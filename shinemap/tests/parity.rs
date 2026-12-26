@@ -3049,6 +3049,258 @@ fn original_v51_compiler() {
 }
 
 #[test]
+#[ignore = "requires installed a_city_1.stx and T00.stx"]
+fn original_layer_and_flare_directives() {
+    let root = env::temp_dir().join(format!("shinemap-layers-{}", std::process::id()));
+    let effects = root.join("Effectors");
+    let textures = root.join("Textures");
+    fs::create_dir_all(&effects).unwrap();
+    fs::create_dir(&textures).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    for file in ["a_city_1.stx", "T00.stx"] {
+        let entry = fs::read_dir(data.join("Textures"))
+            .unwrap()
+            .flatten()
+            .find(|e| e.file_name().eq_ignore_ascii_case(file))
+            .unwrap();
+        fs::copy(entry.path(), textures.join(file)).unwrap();
+    }
+    let (room, mut stages, mut bsp) = inputs("room");
+    bsp.legacy_bugs = true;
+    stages.light = Some(shinemap::light::LightOptions {
+        x87: true,
+        ..Default::default()
+    });
+    let check = |src: &str, script: &str, hashes: [u64; 2]| {
+        let entities = parse_map(src.as_bytes()).unwrap();
+        fs::write(
+            effects.join("flare.ses"),
+            format!(".StartScript\nVersion (1.00)\n{script}\n.EndScript\n"),
+        )
+        .unwrap();
+        for (format, expected) in [shinemap::slv::Format::V50, shinemap::slv::Format::V51]
+            .into_iter()
+            .zip(hashes)
+        {
+            let output = compile_with_options(
+                &entities,
+                Some(&textures),
+                stages,
+                BspOptions { format, ..bsp },
+            )
+            .unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&output)),
+                expected,
+                "{format:?} {script}"
+            );
+        }
+    };
+    // Wine +bsp +light -threads 1. Different image dimensions expose the
+    // winning layer and sequence in SVertexes even without a light source.
+    let wall = room.replace("a_city_1/Vil1", "TestStone");
+    let vil = [0xd88a6b58a4562119, 0xf05356235f8dbbee];
+    let la = [0x31985d99aa2d1d51, 0xfd1d7a3b108b815e];
+    let default = [0x365f19d5ff22af69, 0x64a7c07c7ebc9c9e];
+    for (layer, hashes) in [
+        ("Map = a_city_1/Vil1\n Map = a_city_1/La1", la),
+        ("Map = a_city_1/La1\n Map = a_city_1/Vil1", vil),
+        ("Map = a_city_1/Vil1\n Map", vil),
+        ("Map (a_city_1/Vil1)", vil),
+        ("Map 'a_city_1/Vil1'", vil),
+        ("Bogus\n Map = a_city_1/Vil1", default),
+        ("Map = a_city_1/Vil1\n Bogus\n Map = a_city_1/SR1", vil),
+        ("Map = a_city_1/Vil1\n Map = $lightmap", default),
+        ("Map = $lightmap\n )\n Layer '1' (\n Map = a_city_1/La1", la),
+        (
+            "Map = $Whiteimage\n )\n Layer '1' (\n Map = a_city_1/La1",
+            default,
+        ),
+        (
+            "Map = a_city_1/La1\n )\n Layer '1' (\n Map = a_city_1/Vil1",
+            la,
+        ),
+        ("Sequence ( Maps = a_city_1/La1 )", la),
+        (
+            "Map = $lightmap\n Sequence ( Maps = a_city_1/La1 )",
+            default,
+        ),
+        (
+            "Map = $lightmap\n Sequence ( Maps = a_city_1/La1 )\n )\n Layer '1' (\n Map = a_city_1/Vil1",
+            vil,
+        ),
+        (
+            "Sequence ( Maps = a_city_1/La1\n Time )\n )\n Layer '1' (\n Map = a_city_1/Vil1",
+            vil,
+        ),
+        (
+            "Map = a_city_1/La1\n TexGen = Lightmap\n )\n Layer '1' (\n Map = a_city_1/Vil1",
+            la,
+        ),
+        (
+            "Map = a_city_1/La1\n TexType = Bump\n )\n Layer '1' (\n Map = a_city_1/Vil1",
+            la,
+        ),
+        ("Sequence ( Maps = a_city_1/Vil#1_2 )", vil),
+        ("Sequence ( Time = 2 Loop Maps = a_city_1/La1 )", la),
+        (
+            "Sequence ( Maps = a_city_1/Vil1\n Maps = a_city_1/La1 )",
+            la,
+        ),
+        ("Sequence ( Bogus\n Maps = a_city_1/La1 )", default),
+        (
+            "Map = a_city_1/Vil1\n Sequence ( Maps = a_city_1/La1 )",
+            vil,
+        ),
+        (
+            "Sequence ( Maps = a_city_1/La1 )\n Map = a_city_1/Vil1",
+            vil,
+        ),
+    ] {
+        check(
+            &wall,
+            &format!(".Effector 'TestStone' (\n Layer '0' (\n {layer}\n )\n)"),
+            hashes,
+        );
+    }
+    let pane = inputs("filteralpha2").0;
+    let opaque = [0x0e3e59c3cee6ae5b, 0x7da1adc4344a1f21];
+    let half = [0xe0b4097f97d5067a, 0x369fec915a528d9c];
+    let clear = [0x84ebf73b5dd759a1, 0xe6bbb93a120461eb];
+    for (generator, hashes) in [
+        ("AlphaGen 'Fixed' ( .5px )", half),
+        (
+            "AlphaGen 'Fixed' ( 1.5 )",
+            [0xdd3ec1fe73467028, 0x3fb45e25486cc846],
+        ),
+        (
+            "AlphaGen 'Fixed' ( -0.5 )",
+            [0x05468f5cdd2dc4a1, 0x41a75e5534dc80e7],
+        ),
+        ("AlphaGen 'Fixed' ( 0.5 )\n AlphaGen = Identity", opaque),
+        ("AlphaGen 'Fixed' ( 0.5 )\n AlphaGen = Invalid", half),
+        ("AlphaGen 'Fixed' ( 0.5 )\n AlphaGen = Fixed", clear),
+        ("AlphaGen 'Fixed' ( 0.5 )\n AlphaGen 'Fixed'", opaque),
+        (
+            "AlphaGen 'Fixed' ( 0.25 )\n rgbGen 'Fixed' ( 1 1 1 .5 )",
+            half,
+        ),
+        (
+            "AlphaGen 'Fixed' ( 0.5 )\n rgbGen 'Fixed' (1 1 1 -.5)",
+            clear,
+        ),
+        ("AlphaGen 'Fixed' ( 0.5 )\n rgbGen 'Fixed' (Red)", opaque),
+    ] {
+        check(
+            &pane,
+            &format!(
+                ".Effector 'Probealpha' (
+ ShineMap ( LFType = Alpha )
+ Layer '0' (
+ Map = a_city_1/Vil1
+ {generator}
+ )
+)"
+            ),
+            hashes,
+        );
+    }
+    let automatic = [0xa44827cc4ff99756, 0x2dbc31933ad58643];
+    let suppressed = [0x84b2dda320bce308, 0xd91042d4d27dc75b];
+    let absent = [0x33257c9420e4f7c6, 0x106372f371b6189c];
+    let offset = [0xf5aedca8e9d73cf3, 0x60f4877e3b942196];
+    let red = [0xcbab2cce55daa6a2, 0x425d828984920207];
+    for (reference, settings, hashes) in [
+        ("", "NoBreakable", absent),
+        ("Flare = missing", "NoBreakable", absent),
+        ("Flare = glow", "Flare = a_city_1/Vil1", absent),
+        ("Flare = glow", "NoBreakable", suppressed),
+        (
+            "Flare = glow",
+            "NoLStyle\n NoBreakable",
+            [automatic[0], suppressed[1]],
+        ),
+        (
+            "Flare = glow",
+            "RgbStyle 'LightStyle' (7)\n NoLStyle",
+            [0x1973c17be2aaf977, 0x0fccef202bab6942],
+        ),
+        (
+            "Flare = glow",
+            "NoLStyle\n RgbStyle 'LightStyle' (7)",
+            [automatic[0], 0x0fccef202bab6942],
+        ),
+        ("Flare = glow", "EmitType = NoBreakable", automatic),
+        ("Flare = glow", "RgbStyle = Map", automatic),
+        (
+            "Flare = glow",
+            "RgbStyle = Poly",
+            [0x70877e1038b5a65d, 0x9d111684ff211df0],
+        ),
+        (
+            "Flare = glow",
+            "RgbStyle = Poly\n ColorScale = .3",
+            [0x6801148cc55af308, 0x95eebd02f398e805],
+        ),
+        (
+            "Flare = glow",
+            "RgbStyle = Poly\n ColorScale = 2.1",
+            [0xd0ee57497f640202, 0x5f9e2d28e1ac10db],
+        ),
+        (
+            "Flare = glow",
+            "RgbStyle 'Fixed' (.23 .42 .76 .65)\n ColorScale = .3",
+            [0xd57a7086889b448a, 0x9538fd3ae1bec8e3],
+        ),
+        (
+            "Flare = glow",
+            "RgbStyle 'Fixed' (.23 .42 .76 1)\n ColorScale = .3",
+            [0xc37651313adde449, 0x8102260bd289f934],
+        ),
+        ("Flare = glow", "ColorScale = 2", automatic),
+        ("Flare = glow", "Bogus\n NoBreakable", automatic),
+        ("Flare = glow", "NoBreakableFoo\n Offset = 9", suppressed),
+        ("Flare = glow", "Offset = 9\n Offset", offset),
+        ("Flare = glow", "Offset = 9\n Offset ()", offset),
+        ("Flare = glow", "RgbStyle 'Fixed' (Red)\n RgbStyle", red),
+        (
+            "Flare = glow",
+            "RgbStyle 'Fixed' (Red)\n Bogus\n RgbStyle = Identity",
+            red,
+        ),
+    ] {
+        check(
+            &room,
+            &format!(
+                ".Effector 'glow' (
+ ClientEffect 'PolyBlend' ( Trace )
+ Layer '0' ( Map = a_city_1/Vil1 )
+)
+.Effector 'a_city_1/SR1' (
+ ShineMap ( SurfLight = 80 )
+ Flare (
+ {reference}
+ Offset = 4
+ {settings}
+ )
+ Layer '0' ( Map = a_city_1/SR1 )
+)"
+            ),
+            hashes,
+        );
+    }
+    // Missing T00 produced nonfinite coordinates in Wine. Keep the
+    // deterministic 64-unit projection and do not select a later layer.
+    fs::remove_file(textures.join("T00.stx")).unwrap();
+    check(
+        &wall,
+        ".Effector 'TestStone' ( Layer '0' ( Map = $Whiteimage ) Layer '1' ( Map = a_city_1/La1 ) )",
+        default,
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 #[ignore = "requires installed a_city_1.stx"]
 fn original_params_and_ini_boundaries() {
     let root = env::temp_dir().join(format!("shinemap-params-{}", std::process::id()));

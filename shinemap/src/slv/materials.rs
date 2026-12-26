@@ -46,7 +46,9 @@ struct Effect {
     color: Option<[f64; 3]>,
     flags: i32,
     value: f32,
-    flare: bool,
+    flare: Option<Vec<u8>>,
+    flare_scale: f32,
+    flare_rgba: Option<[f32; 4]>,
     fixed: Option<[f64; 3]>,
     texture_rgb: bool,
     offset: f32,
@@ -197,8 +199,8 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
 }
 
 #[cfg(test)]
-fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
-    parse_named_effect(b"test", body, format, &[], &[], |_, _| {})
+fn parse_effect(script: &[u8], format: super::Format) -> Effect {
+    parse_named_effect(b"test", &tokens(script), format, script, script, |_, _| {})
 }
 
 // ParseEffectorInteger (00443fd0 / 0044dfb0) scans %i. Unlike INI
@@ -269,8 +271,10 @@ fn parse_named_effect(
     let mut section = &[][..];
     let mut depth = 0;
     let mut explicit = false;
-    let mut layer = 0;
-    let mut image_layer = None;
+    let mut active_layers = 0;
+    let mut layer_map: Option<&[u8]> = None;
+    let mut sequence_map = None;
+    let mut sequence = false;
     let mut next_directive = 0;
     for (i, &key) in body.iter().enumerate() {
         match key {
@@ -280,6 +284,26 @@ fn parse_named_effect(
             }
             b")" | b"}" => {
                 depth -= 1;
+                if depth == 1 {
+                    sequence = false;
+                } else if depth == 0 {
+                    // 00442780 / 0044bf30 resolve the final Map at the
+                    // end of the layer, overwriting any Sequence texture.
+                    let sequence = sequence_map.take();
+                    let image = match layer_map.take() {
+                        None => sequence,
+                        Some(b"$lightmap") => None,
+                        Some(b"$whiteimage") => Some(b"t00/white".to_vec()),
+                        Some(map) if map.contains(&b'/') => Some(map.to_vec()),
+                        _ => None,
+                    };
+                    if let Some(image) = image {
+                        if active_layers == 0 && !explicit {
+                            effect.image = image;
+                        }
+                        active_layers += 1;
+                    }
+                }
                 continue;
             }
             _ => (),
@@ -296,33 +320,17 @@ fn parse_named_effect(
             }
             if [b"shinemap".as_slice(), b"params", b"layer"].contains(&key) {
                 section = key;
-                if key == b"layer" {
-                    layer += 1;
-                    if image_layer.is_none() {
-                        effect.filter.alpha = None;
-                    }
+                if key == b"layer" && active_layers == 0 {
+                    effect.filter.alpha = None;
                 }
             } else if key == b"flare" {
-                effect.flare = true;
+                effect.flare_scale = 1.;
                 section = key;
             }
             continue;
         }
-        if depth == 2
-            && section == b"layer"
-            && key == b"maps"
-            && image_layer.is_none()
-            && body.get(i + 1) == Some(&b"=".as_slice())
-            && let Some(image) = body.get(i + 2).and_then(|v| first_frame(v))
-        {
-            // An animated base layer owns the UV scale even when a
-            // later reflection layer names a static image (Tablo2–4).
-            image_layer = Some(layer);
-            if !explicit {
-                effect.image = image;
-            }
-        }
-        if depth != 1 || i < next_directive {
+        let in_sequence = depth == 2 && sequence;
+        if (depth != 1 && !in_sequence) || i < next_directive {
             continue;
         }
         let rest = &body[i + 1..];
@@ -354,14 +362,28 @@ fn parse_named_effect(
                 continue;
             }
         }
-        if section == b"params" {
-            let keyword = lighting::param_keyword(key, format).unwrap_or_default();
+        if matches!(section, b"params" | b"layer" | b"flare") {
+            let table = if in_sequence {
+                b"sequence".as_slice()
+            } else {
+                section
+            };
+            let keyword = lighting::section_keyword(table, key, format).unwrap_or_default();
             if keyword == b"fogonly" {
                 effect.flags |= 0x200410;
             }
+            // v51 004429f0 checks both flags before allocating an
+            // automatic style. Explicit RgbStyle LightStyle survives.
+            if matches!(keyword, b"nobreakable" | b"nolstyle") {
+                effect.no_break = true;
+            }
             if keyword.is_empty() || keyword.len() != key.len() {
-                unknown(section, &key[keyword.len()..]);
-                section = b"";
+                unknown(table, &key[keyword.len()..]);
+                if in_sequence {
+                    sequence = false;
+                } else {
+                    section = b"";
+                }
                 continue;
             }
             let offset = |s: &[u8]| s.as_ptr().addr().checked_sub(script.as_ptr().addr());
@@ -401,6 +423,84 @@ fn parse_named_effect(
                 }
                 _ => &[][..],
             };
+            if section == b"layer" {
+                if in_sequence && argument.is_empty() && key != b"loop" {
+                    // 00442540 / 0044bcf0 abort this sequence on a
+                    // missing Maps, Time or Random argument.
+                    let label = match key {
+                        b"maps" => "Maps",
+                        b"time" => "Time",
+                        _ => "Random",
+                    };
+                    eprintln!(
+                        "ShineMap: missing {label} Sequence argument for layer {active_layers} in Effector '{}'",
+                        String::from_utf8_lossy(name)
+                    );
+                    sequence_map = None;
+                    sequence = false;
+                } else if key == b"sequence" {
+                    sequence = matches!(rest, [b"(" | b"{", ..] | [_, b"(" | b"{", ..]);
+                } else if key == b"maps" && argument.contains(&b'/') {
+                    sequence_map = if argument.contains(&b'#') {
+                        first_frame(argument)
+                    } else {
+                        Some(argument.to_vec())
+                    };
+                } else if key == b"map" && !argument.is_empty() {
+                    layer_map = Some(argument);
+                } else if key == b"map" {
+                    eprintln!(
+                        "ShineMap: missing Map argument for layer {active_layers} in Effector '{}'",
+                        String::from_utf8_lossy(name)
+                    );
+                }
+                if active_layers == 0 && matches!(key, b"alphagen" | b"rgbgen") {
+                    effect.filter.layer_gen(key, argument, rest);
+                }
+                continue;
+            }
+            if section == b"flare" {
+                if argument.is_empty() {
+                    lighting::missing_flare(key, name, format);
+                    continue;
+                }
+                if key == b"flare" {
+                    effect.flare = Some(argument.to_vec());
+                }
+                if key == b"offset" {
+                    effect.offset = effect_floats(&[argument]).next().unwrap_or_default();
+                }
+                if key == b"colorscale" {
+                    effect.flare_scale = effect_floats(&[argument])
+                        .next()
+                        .filter(|v| *v > 0.)
+                        .unwrap_or(1.);
+                }
+                if key == b"rgbstyle" {
+                    let params = match rest {
+                        [_, b"(" | b"{", params @ ..] => params,
+                        _ => &[],
+                    };
+                    effect.texture_rgb = argument == b"poly";
+                    effect.flare_rgba = None;
+                    effect.fixed = (argument == b"fixed").then(|| {
+                        let rgb = effect_rgb(params);
+                        let alpha = effect_floats(params).nth(3).unwrap_or(1.).clamp(0., 1.);
+                        let [r, g, b] = rgb.map(|c| c as f32);
+                        effect.flare_rgba = Some([r, g, b, alpha]);
+                        let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
+                        if peak == 0. {
+                            [0.; 3]
+                        } else {
+                            rgb.map(|x| f64::from((x / peak) as f32))
+                        }
+                    });
+                    if argument == b"lightstyle" {
+                        effect.style = params.first().map_or(0, |v| effect_integer(v) as u32);
+                    }
+                }
+                continue;
+            }
             if argument.is_empty() {
                 if key == b"cull" {
                     effect.emit_back = false;
@@ -471,37 +571,6 @@ fn parse_named_effect(
                 );
             }
             (b"shinemap", b"lfscale") => effect.filter.scale = number(),
-            (b"layer", b"alphagen")
-                if value == b"fixed" && image_layer.is_none_or(|n| n == layer) =>
-            {
-                effect.filter.alpha = rest
-                    .iter()
-                    .take(6)
-                    .find_map(|s| std::str::from_utf8(s).ok()?.parse::<f32>().ok())
-                    .filter(|v| v.is_finite())
-                    .map(|v| (v * 255.) as u8);
-            }
-            (b"flare", b"offset") => effect.offset = number().unwrap_or_default(),
-            (b"flare", b"nobreakable") => effect.no_break = true,
-            (b"flare", b"rgbstyle") => {
-                let params = match args {
-                    [_, b"(" | b"{", params @ ..] => params,
-                    _ => &[],
-                };
-                effect.texture_rgb = value == b"map";
-                effect.fixed = (value == b"fixed").then(|| {
-                    let rgb = effect_rgb(params);
-                    let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
-                    if peak == 0. {
-                        [0.; 3]
-                    } else {
-                        rgb.map(|x| f64::from((x / peak) as f32))
-                    }
-                });
-                if value == b"lightstyle" {
-                    effect.style = params.first().map_or(0, |v| effect_integer(v) as u32);
-                }
-            }
             (b"shinemap", b"surflstyle") if format == super::Format::V51 => {
                 let style = effect_integer(scalar);
                 effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
@@ -556,12 +625,6 @@ fn parse_named_effect(
             (b"shinemap", b"maptexture") => {
                 effect.image = value.to_vec();
                 explicit = true;
-            }
-            (b"layer", b"map") if image_layer.is_none() && value.contains(&b'/') => {
-                image_layer = Some(layer);
-                if !explicit {
-                    effect.image = value.to_vec();
-                }
             }
             _ => (),
         }
@@ -622,12 +685,17 @@ impl Materials {
             }
         }
         paths.sort();
+        let mut definitions = BTreeSet::new();
         for path in paths {
             let source = read(&path, 2 * 1024 * 1024)?;
             let bytes = source.to_ascii_lowercase();
             let items = tokens(&bytes);
             for (i, w) in items.windows(3).enumerate() {
-                if w[0] != b".effector" || !names.contains(w[1]) || !matches!(w[2], b"(" | b"{") {
+                if w[0] != b".effector" || !matches!(w[2], b"(" | b"{") {
+                    continue;
+                }
+                definitions.insert(w[1].to_vec());
+                if !names.contains(w[1]) {
                     continue;
                 }
                 let body = &items[i + 3..];
@@ -670,6 +738,17 @@ impl Materials {
                         },
                     )
                 });
+            }
+        }
+        // 00440cf0 / 0044a490 require an effector reference, even if a
+        // texture by that name exists. Resolve forward and cross-file names.
+        for effect in self.effects.values_mut() {
+            if effect
+                .flare
+                .as_ref()
+                .is_some_and(|target| !definitions.contains(target))
+            {
+                effect.flare = None;
             }
         }
         Ok(())
@@ -791,7 +870,7 @@ impl Materials {
             if let Some(color) = effect.color {
                 return color;
             }
-            if effect.flare && !effect.texture_rgb {
+            if effect.flare.is_some() && !effect.texture_rgb {
                 return effect.fixed.unwrap_or([1.; 3]);
             }
         }
@@ -800,14 +879,20 @@ impl Materials {
 
     pub(crate) fn flare(&self, texture: &[u8]) -> Option<([f64; 3], f32, u32, bool)> {
         let name = texture_name(texture);
-        let e = self.effects.get(&name).filter(|e| e.flare)?;
-        let rgb = if e.texture_rgb {
-            self.colors.get(&name).copied()
+        let e = self.effects.get(&name).filter(|e| e.flare.is_some())?;
+        // 0042c1d8 keeps scale * alpha in the FPU until each channel
+        // store. The final reciprocal also stays in the FPU (0042c235).
+        let [r, g, b, a] = e.flare_rgba.unwrap_or([1.; 4]);
+        let scale = f64::from(e.flare_scale) * f64::from(a);
+        let rgb = [r, g, b].map(|c| (f64::from(c) * scale) as f32);
+        let peak = rgb.into_iter().fold(0f32, f32::max);
+        let color = if peak > 0. && peak.is_finite() {
+            rgb.map(|c| f64::from(c / peak))
         } else {
-            e.fixed
+            [0.; 3]
         };
         Some((
-            rgb.unwrap_or([1.; 3]),
+            color,
             if e.offset == 0. { 1. } else { e.offset },
             e.style,
             e.no_break,
@@ -844,7 +929,7 @@ impl Materials {
         Ok([
             0,
             e.flags,
-            if e.flare && e.value == 0. {
+            if e.flare.is_some() && e.value == 0. {
                 200
             } else {
                 e.value as i32
@@ -991,7 +1076,9 @@ impl Materials {
             if let Some(i) = image.iter().position(|&c| matches!(c, b'/' | b'\\')) {
                 // Editor markers can also appear in isolated map packs
                 // without the entire common.stx archive.
-                if !archives.contains_key(&image[..i]) && result.optional_marker(name) {
+                if !archives.contains_key(&image[..i])
+                    && (result.optional_marker(name) || (!filtered && image == b"t00/white"))
+                {
                     continue;
                 }
                 let key = image[i + 1..].split(|&c| c == b'.').next().unwrap();
@@ -1077,6 +1164,13 @@ impl Materials {
                 }
                 let peak = rgb.into_iter().fold(0f32, f32::max);
                 if peak > 0. {
+                    // Poly first normalizes all four texture channels,
+                    // including the initial alpha of one.
+                    if let Some(e) = result.effects.get_mut(name).filter(|e| e.texture_rgb) {
+                        let a = peak.recip();
+                        let [r, g, b] = rgb.map(|c| c * a);
+                        e.flare_rgba = Some([r, g, b, a]);
+                    }
                     result
                         .colors
                         .insert(name.clone(), rgb.map(|c| f64::from(c / peak)));
@@ -1128,7 +1222,7 @@ impl Materials {
                         if fields[2] == 0 {
                             fields[2] = 200;
                         }
-                    } else if effect.flare && (fields[2] != 0 || effect.value == 0.) {
+                    } else if effect.flare.is_some() && (fields[2] != 0 || effect.value == 0.) {
                         fields[1] |= 1;
                         if fields[2] == 0 {
                             fields[2] = 200;
@@ -1170,7 +1264,7 @@ fn flare_rgb_modes_use_shared_ses_color_and_integer_parsers() {
     for version in [super::Format::V50, super::Format::V51] {
         let parse = |s: &str| {
             let text = format!("flare ( flare = glow rgbstyle {s} )");
-            parse_effect(&tokens(text.as_bytes()), version)
+            parse_effect(text.as_bytes(), version)
         };
         assert_eq!(parse("'lightstyle' (010)").style, 8);
         assert_eq!(parse("'lightstyle' (0x0a)").style, 10);
@@ -1207,9 +1301,8 @@ fn numeric_surface_colors_and_partial_bounds() {
         ("'blue * .5'", Some([0., 0., 0.5])),
     ] {
         let text = format!("shinemap ( surfcolor {input} mins (1 2 3) mins (-4 5px 6) )");
-        let body = tokens(text.as_bytes());
         for version in [super::Format::V50, super::Format::V51] {
-            let effect = parse_effect(&body, version);
+            let effect = parse_effect(text.as_bytes(), version);
             assert_eq!(effect.color, expected, "{input}");
             assert_eq!(
                 effect.mins,
@@ -1225,11 +1318,10 @@ fn numeric_surface_colors_and_partial_bounds() {
 
 #[test]
 fn unknown_filter_directives_keep_previous_transmission() {
-    let body = tokens(
-        b"shinemap ( lftype = coloralpha lffunc = modulate lftype = invalid lffunc = invalid )",
-    );
+    let body =
+        b"shinemap ( lftype = coloralpha lffunc = modulate lftype = invalid lffunc = invalid )";
     for version in [super::Format::V50, super::Format::V51] {
-        assert_eq!(parse_effect(&body, version).filter.mode, 3);
+        assert_eq!(parse_effect(body, version).filter.mode, 3);
     }
 }
 

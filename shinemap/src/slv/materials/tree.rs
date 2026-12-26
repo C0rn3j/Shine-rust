@@ -289,9 +289,9 @@ impl Shape {
 #[test]
 fn v51_tree_ranges_depth_and_branch_rings() {
     use crate::slv::Format;
-    let tokens = super::tokens(b"clienteffect 'tree' (efbark = bark efleaves = leaf branchsize (.125) scale (16) treedepth (1) fullness (0) twist (30 40))");
-    assert!(super::parse_effect(&tokens, Format::V50).tree.is_none());
-    let definition = super::parse_effect(&tokens, Format::V51).tree.unwrap();
+    let script = b"clienteffect 'tree' (efbark = bark efleaves = leaf branchsize (.125) scale (16) treedepth (1) fullness (0) twist (30 40))";
+    assert!(super::parse_effect(script, Format::V50).tree.is_none());
+    let definition = super::parse_effect(script, Format::V51).tree.unwrap();
     let tree = definition.sample(&mut Generator::default());
     assert_eq!(tree.depth, 10);
     assert!((30.0..40.0).contains(&tree.twist));

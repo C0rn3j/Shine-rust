@@ -58,11 +58,85 @@ pub(super) fn missing_param(key: &[u8], name: &[u8], format: Format) {
     }
 }
 
-pub(super) fn param_keyword(key: &[u8], format: Format) -> Option<&[u8]> {
-    params(format).find_map(|s| {
+// ReadEffectorDirective uses ordered prefix matches. Even renderer-only
+// names determine whether the compiler reaches a later Map or Offset.
+// Layer: 004647c8 / 00483510. Flare: 00464578 / 004832b0.
+fn section_names(section: &[u8], format: Format) -> &'static [&'static str] {
+    const FLARE: &[&str] = &[
+        "Flare",
+        "RgbStyle",
+        "ColorScale",
+        "Offset",
+        "EmitType",
+        "NoBreakable",
+        "NoLStyle",
+    ];
+    match section {
+        b"sequence" => &["Maps", "Time", "Random", "Loop"],
+        b"layer" => &[
+            "Map",
+            "TexType",
+            "Blend",
+            "NoPortalBlend",
+            "DepthFunc",
+            "AlphaFunc",
+            "ClampTexCoords",
+            "rgbGen",
+            "AlphaGen",
+            "TexGen",
+            "tcGen",
+            "TexCoordMod",
+            "tcMod",
+            "DepthMask",
+            "NoDepthTest",
+            "Sequence",
+            "Procedure",
+            "NoMipmaps",
+            "BumpDetect",
+            "TexColorOp",
+            "CloudsDepth",
+            "CloudsSize",
+            "CloudsSpeed",
+            "SkyPointColor",
+            "SkyCornerColor",
+            "SkySmoothCornerColor0",
+            "SkySmoothCornerColor1",
+        ],
+        b"flare" if format == Format::V50 => &FLARE[..6],
+        b"flare" => FLARE,
+        _ => &[],
+    }
+}
+
+pub(super) fn missing_flare(key: &[u8], name: &[u8], format: Format) {
+    if let Some(label) = section_names(b"flare", format)[..5]
+        .iter()
+        .find(|s| key.eq_ignore_ascii_case(s.as_bytes()))
+    {
+        eprintln!(
+            "ShineMap: missing {label} argument for Light Stage in Effector '{}'",
+            String::from_utf8_lossy(name)
+        );
+    }
+}
+
+pub(super) fn section_keyword<'a>(
+    section: &[u8],
+    key: &'a [u8],
+    format: Format,
+) -> Option<&'a [u8]> {
+    let prefix = |s: &'static str| {
         key.get(..s.len())
             .filter(|p| p.eq_ignore_ascii_case(s.as_bytes()))
-    })
+    };
+    if section == b"params" {
+        params(format).find_map(prefix)
+    } else {
+        section_names(section, format)
+            .iter()
+            .copied()
+            .find_map(prefix)
+    }
 }
 
 // Order matters for prefix matching (TransHole precedes Trans) and is
@@ -117,10 +191,10 @@ pub(super) fn keyword(key: &[u8], format: Format) -> Option<&[u8]> {
 }
 
 pub(super) fn diagnostic(name: &[u8], line: &[u8], format: Format, section: &[u8]) -> String {
-    let names: Vec<_> = if section == b"params" {
-        params(format).collect()
-    } else {
-        keywords(format).collect()
+    let names: Vec<_> = match section {
+        b"params" => params(format).collect(),
+        b"shinemap" => keywords(format).collect(),
+        _ => section_names(section, format).to_vec(),
     };
     format!(
         "Effector '{}' script error!\n*** Found token '{}' which was not one of the list (Skipping).\n    {}",

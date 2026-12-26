@@ -1709,6 +1709,38 @@ Lightmap 1, Texture/Base 2, Environment 3, SphereMap 4 and
 SphereMapEnvironment 5. `TexType` at slot `+0x12c` is Base 0, Bump 1
 or Env 2. The marker used to skip lightmaps is a separate field.
 
+### Layer and flare selection
+
+The v50 and v51 `Layer` parsers (`00442780`, `0044bf30`) recognize the
+same 27 directives. An unknown directive ends the current block. `Sequence`
+has its own table (`Maps`, `Time`, `Random`, `Loop`), so an unknown sequence
+directive leaves the enclosing layer active. The last nonempty `Map` in a
+layer takes precedence over its sequence regardless of order. `$lightmap`
+skips the layer, while `TexGen = Lightmap` still uses the selected image.
+The first active layer supplies projection dimensions unless `MapTexture`
+overrides them. `$Whiteimage` selects `T00/white`.
+
+`Flare` (`00440cf0`, `0044a490`) needs a named effector target. A bare
+texture name without an effector declaration does not create a linked
+flare. `NoBreakable` suppresses automatic style allocation. The v51-only
+`NoLStyle` does the same while keeping explicit `RgbStyle 'LightStyle'`
+values. In v50 it ends the block as an unknown keyword.
+
+`RgbStyle = Poly` takes its color from the STX header. `Map` falls back
+to identity. For linked flares the first normalization stores a single-
+precision reciprocal as alpha (`0042c146`). The compiler multiplies alpha
+by `ColorScale`, stores each scaled RGB channel and normalizes again
+(`0042c1d8`–`0042c265`). Fractional scales can change the stored color by
+a few units in the last place. LIGHT normalizes its emitter separately.
+
+The [regressions](../shinemap/tests/parity.rs) retain decoded archive
+hashes for layer selection, filter transmission, flare references and
+styles. Of 300 single-worker Wine archives across both formats, 296
+matched every decoded entry. Four `$Whiteimage` probes without `T00.stx`
+differed only in 16 nonfinite UV components per archive. Rust keeps a
+finite 64×64 fallback. All probes with `T00.stx` installed matched. Two
+additional malformed `AlphaGen = Wave` runs exited without an archive.
+
 ### Material transmission
 
 An opaque hit (`LFType` zero) clears RGB and shortens the segment at
@@ -1719,6 +1751,10 @@ when its fraction decreases. Keep these outcomes separate.
 `00439e10` starts with alpha 1. If the selected layer's `AlphaGen` at
 `+0x3d4` is `Fixed` (11), use its byte at `+0x3db` divided by 255.
 `00442cee` writes the low byte of `trunc(value * 255)`.
+Thus out-of-range fixed alpha wraps. A later recognized non-fixed
+`AlphaGen` disables the override, while an invalid mode preserves it.
+`rgbGen 'Fixed'` writes the same alpha byte from its clamped fourth
+component, defaulting to one when the supplied color omits alpha.
 
 * With `LFPerPixel`, evaluate both facet projections as `dot(xyz, hit)+w`.
   `00438b40` divides input UVs by the texture dimensions if surface `+120`

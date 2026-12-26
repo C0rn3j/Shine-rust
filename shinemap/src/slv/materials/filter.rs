@@ -10,6 +10,49 @@ pub(super) struct Settings {
     pub per_pixel: bool,
 }
 
+impl Settings {
+    // Both Layer parsers share the fixed RGBA bytes. Only mode 11
+    // exposes the alpha byte to LIGHT. An unknown mode leaves it alone.
+    pub(super) fn layer_gen(&mut self, key: &[u8], mode: &[u8], rest: &[&[u8]]) {
+        let values = match rest {
+            [_, b"(" | b"{", args @ ..] => args,
+            _ => &[][..],
+        };
+        match (key, mode) {
+            (b"alphagen", b"fixed") => {
+                // With "= Fixed" the numeric scanner sees "Fixed" itself.
+                let fallback = if rest.first() == Some(&b"=".as_slice()) {
+                    0.
+                } else {
+                    1.
+                };
+                let alpha = super::effect_floats(values).next().unwrap_or(fallback);
+                // 00442cee truncates and stores only the low byte.
+                self.alpha = Some((f64::from(alpha) * 255.) as i64 as u8);
+            }
+            (
+                b"alphagen",
+                b"identity"
+                | b"object"
+                | b"oneminusobject"
+                | b"fromclient"
+                | b"oneminusfromclient"
+                | b"lightingspecular"
+                | b"dynlightingspecular"
+                | b"portal"
+                | b"wave"
+                | b"vertdecay"
+                | b"timedecay",
+            ) => self.alpha = None,
+            (b"rgbgen", b"fixed") if self.alpha.is_some() && !values.is_empty() => {
+                let alpha = super::effect_floats(values).nth(3).unwrap_or(1.);
+                self.alpha = Some((alpha.clamp(0., 1.) * 255.) as u8);
+            }
+            _ => (),
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Filter {
     settings: Settings,
@@ -38,7 +81,7 @@ impl Filter {
             .color
             .or(effect.fixed)
             .map(|c| c.map(|x| x as f32))
-            .unwrap_or(if effect.flare && !effect.texture_rgb {
+            .unwrap_or(if effect.flare.is_some() && !effect.texture_rgb {
                 [1.; 3]
             } else {
                 header
@@ -237,8 +280,8 @@ mod tests {
 
     #[test]
     fn first_diffuse_layer_owns_alpha() {
-        let body = super::super::tokens(b"shinemap ( lftype = alphacolor ) layer '0' ( map = $lightmap alphagen 'fixed' ( 0.1 ) ) layer '1' ( map = t01/glass alphagen 'fixed' ( 0.5 ) ) layer '2' ( map = t01/fire alphagen 'fixed' ( 1 ) )");
-        let effect = super::super::parse_effect(&body, crate::slv::Format::V50);
+        let body = b"shinemap ( lftype = alphacolor ) layer '0' ( map = $lightmap alphagen 'fixed' ( 0.1 ) ) layer '1' ( map = t01/glass alphagen 'fixed' ( 0.5 ) ) layer '2' ( map = t01/fire alphagen 'fixed' ( 1 ) )";
+        let effect = super::super::parse_effect(body, crate::slv::Format::V50);
         assert_eq!(effect.filter.mode, 3);
         assert_eq!(effect.image, b"t01/glass");
         assert_eq!(effect.filter.alpha, Some(127));

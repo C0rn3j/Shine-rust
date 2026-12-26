@@ -98,6 +98,8 @@ fn linked_and_standalone_flares() {
         b".Effector 'lamp' (Flare ( Flare = halo RgbStyle 'Fixed' (.9 .5 0 .5) Offset = 4 ))",
     )
     .unwrap();
+    // The target may be declared later in a separate SES file.
+    fs::write(root.join("Effectors/z.ses"), b".Effector 'halo' ( )").unwrap();
     let mut room = parse_map(ROOM).unwrap();
     for face in room[0].brushes.iter_mut().flatten() {
         face.material = if face.material == b"a_city_1/SR1" {
