@@ -961,7 +961,8 @@ where
                         spec,
                     )))
                 });
-                sky = Some(SkyPreview { faces, cloud, gradient, speed, depth, size, lightning });
+                let cloud_colors = if cloud != 0 { cloud_colors(gradient) } else { Box::default() };
+                sky = Some(SkyPreview { faces, cloud, cloud_colors, speed, depth, size, lightning });
             }
         }
         let cull_mode = scripts.as_ref().and_then(|index| {

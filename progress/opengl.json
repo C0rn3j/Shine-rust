@@ -946,14 +946,16 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/sky.rs::sky_script",
+        "src/frontend/map_view/render_surfaces.rs::draw_sky_faces",
         "src/frontend/map_view/render_surfaces.rs::draw_sky_preview",
         "src/frontend/map_view/render.rs::render"
       ],
       "evidence": [
         "src/frontend/map_view/tests.rs::cloud_plane_uses_original_extent_and_script_parameters",
+        "src/frontend/map_view/sky.rs::sky_cloud_grid_matches_direct_gradient_at_every_corner",
         "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
       ],
-      "notes": "Native preview draws script-selected camera-centered skybox faces and a single scrolling cloud plane with an approximate radial interpolation of script color zones, masked by sky surface depth. Static analysis of DrawSkyAndCloudLayers and TransformSkyLocalPointToWorld gives the cloud-plane extent, depth scaling and UV scroll; BuildSkyboxFaceVertex gives skybox extents. This is not a port of the original multi-layer tessellation, color gradients, lightning, visibility, or skybox mapping. Face orientation and runtime appearance are unverified."
+      "notes": "Draws camera-centered faces over one scrolling cloud plane with cached radial colors. Isolated NightBlueLi and DayBlue boundary walls show matching horizon orientation; cloud layers, stars, filtering, lightning and visibility still differ. The native depth mask can hide geometry behind interior sky panels."
     },
     "0x73200": {
       "implementation": "candidate",

@@ -93,7 +93,7 @@ pub(super) struct SkyPreview {
     pub(super) speed: f32,
     pub(super) depth: f32,
     pub(super) size: f32,
-    pub(super) gradient: SkyGradient,
+    pub(super) cloud_colors: Box<[[f32; 3]]>,
     pub(super) lightning: Option<std::cell::RefCell<SkyLightningRuntime>>,
 }
 
@@ -196,6 +196,31 @@ pub(super) fn sky_script(tokens: &[String]) -> Option<(Vec<u8>, Vec<u8>, SkyGrad
     let number = |name: &str| rest.windows(3).find(|w| w[0] == name && w[1] == "=")
         .and_then(|w| w[2].parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0);
     Some((sky, cloud, gradient, speed, number("cloudsdepth")?, number("cloudssize")?))
+}
+
+pub(super) const CLOUD_CELLS: usize = 32;
+
+pub(super) fn cloud_colors(gradient: SkyGradient) -> Box<[[f32; 3]]> {
+    let coord = |i| -16384.0 + i as f32 * (32768.0 / CLOUD_CELLS as f32);
+    (0..=CLOUD_CELLS).flat_map(|y| {
+        (0..=CLOUD_CELLS).map(move |x| sky_gradient_color(gradient, coord(x), coord(y)))
+    }).collect()
+}
+
+#[test]
+fn sky_cloud_grid_matches_direct_gradient_at_every_corner() {
+    let gradient = SkyGradient {
+        point: [3500.0, 2000.0], zones: [4000.0, 8000.0],
+        colors: [[0.1; 3], [0.2; 3], [0.6; 3], [1.0; 3]],
+    };
+    let colors = cloud_colors(gradient);
+    assert_eq!(colors.len(), 33 * 33);
+    for y in 0..=32 {
+        for x in 0..=32 {
+            let coord = |i| (-1024.0 + i as f32 / 32.0 * 2048.0) * 16.0;
+            assert_eq!(colors[y * 33 + x], sky_gradient_color(gradient, coord(x), coord(y)));
+        }
+    }
 }
 
 // Approximate the script's tessellated color zones with radial interpolation.

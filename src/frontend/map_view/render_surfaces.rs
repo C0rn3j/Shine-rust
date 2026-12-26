@@ -11,27 +11,21 @@ use crate::renderer::formats::slv_geometry::Vertex;
 use super::gl::*;
 use super::types::*;
 
-pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type: bool) {
-    // Archive faces and a scrolling cloud ceiling. Face orientation and
-    // cloud projection are approximations pending renderer parity.
+unsafe fn draw_sky_faces(sky: &SkyPreview, sky_rend_type: bool) {
+    // BuildSkyboxFaceVertex (0x200700d0): signed axes at 0x200ab434,
+    // remapped by 0x200ab47c into the loader's ft, bk, lf, rt, dn, up order.
     let d = 1024.0;
     let low = -256.0;
     let high = 768.0;
     let faces = [
-        [[-d,-d,low], [d,-d,low], [d,-d,high], [-d,-d,high]],
-        [[d,d,low], [-d,d,low], [-d,d,high], [d,d,high]],
-        [[-d,d,low], [-d,-d,low], [-d,-d,high], [-d,d,high]],
-        [[d,-d,low], [d,d,low], [d,d,high], [d,-d,high]],
-        [[-d,d,low], [d,d,low], [d,-d,low], [-d,-d,low]],
-        [[-d,-d,high], [d,-d,high], [d,d,high], [-d,d,high]],
+        [[d,-d,low], [-d,-d,low], [-d,-d,high], [d,-d,high]],
+        [[-d,d,low], [d,d,low], [d,d,high], [-d,d,high]],
+        [[-d,-d,low], [-d,d,low], [-d,d,high], [-d,-d,high]],
+        [[d,d,low], [d,-d,low], [d,-d,high], [d,d,high]],
+        [[-d,d,low], [-d,-d,low], [d,-d,low], [d,d,low]],
+        [[d,d,high], [d,-d,high], [-d,-d,high], [-d,d,high]],
     ];
-    let active_lightning = sky.lightning.as_ref().and_then(|cell| {
-        let mut rt = cell.borrow_mut();
-        rt.update(time).map(|(dir, dist)| (rt.texture, rt.depth, rt.size, dir, dist))
-    });
-    let cloud_boost = if active_lightning.is_some() { 1.5 } else { 1.0 };
     unsafe {
-        glDisable(GL_CULL_FACE);
         // Match DrawSkyAndCloudLayers (0x20070250) r_SkyRendType state:
         // nonzero -> 0x40000100 (opaque + GL_ALPHA_TEST GL_GEQUAL 0.5)
         // zero    -> 0x165      (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA + alpha test off)
@@ -50,19 +44,30 @@ pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type
             glBindTexture(GL_TEXTURE_2D, *texture);
             glColor4f(1.0, 1.0, 1.0, 1.0);
             glBegin(GL_QUADS);
-            for (p, uv) in vertices.iter().zip([[0.0,1.0], [1.0,1.0], [1.0,0.0], [0.0,0.0]]) {
+            for (p, uv) in vertices.iter().zip([[0.0125,0.9875], [0.9875,0.9875], [0.9875,0.0125], [0.0125,0.0125]]) {
                 glTexCoord2f(uv[0], uv[1]);
                 glVertex3f(p[0], p[1], p[2]);
             }
             glEnd();
         }
+    }
+}
+
+pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type: bool) {
+    let active_lightning = sky.lightning.as_ref().and_then(|cell| {
+        let mut rt = cell.borrow_mut();
+        rt.update(time).map(|(dir, dist)| (rt.texture, rt.depth, rt.size, dir, dist))
+    });
+    let cloud_boost = if active_lightning.is_some() { 1.5 } else { 1.0 };
+    unsafe {
+        glDisable(GL_CULL_FACE);
         if sky.cloud != 0 {
             glDisable(GL_ALPHA_TEST);
             glDisable(GL_BLEND);
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, sky.cloud);
             let quad = cloud_preview_quad(sky.depth, sky.size, sky.speed, time);
-            let n = 32;
+            let n = CLOUD_CELLS;
             glBegin(GL_QUADS);
             for y in 0..n {
                 for x in 0..n {
@@ -71,7 +76,7 @@ pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type
                         let v = (y + dy) as f32 / n as f32;
                         let px = -1024.0 + u * 2048.0;
                         let py = -1024.0 + v * 2048.0;
-                        let color = sky_gradient_color(sky.gradient, px * 16.0, py * 16.0);
+                        let color = sky.cloud_colors[(y + dy) * (n + 1) + x + dx];
                         glColor4f(
                             (color[0] * cloud_boost).min(1.0),
                             (color[1] * cloud_boost).min(1.0),
@@ -86,6 +91,8 @@ pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type
             }
             glEnd();
         }
+        draw_sky_faces(sky, sky_rend_type);
+        glDisable(GL_ALPHA_TEST);
         if let Some((bolt_tex, bolt_depth, _bolt_size, dir, dist)) = active_lightning {
             if bolt_tex != 0 {
                 let r = (dist / 16.0).clamp(200.0, 850.0);
