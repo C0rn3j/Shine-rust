@@ -111,7 +111,7 @@ impl World {
     // 004310d0 / 00433100 visit the front subtree first. Each split prepends the new
     // separator, then detaches and prepends inherited fragments at BOTH
     // endpoints. The opposite endpoint may already be a finished leaf.
-    pub(super) fn ordered_portals(
+    pub(crate) fn ordered_portals(
         &self,
         rendered: Option<&[bool]>,
     ) -> Result<(Vec<Portal>, Vec<Bounds>), String> {

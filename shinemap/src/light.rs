@@ -145,6 +145,7 @@ struct Scene<'a> {
     format: Format,
     x87: bool,
     world: &'a World,
+    portals: Option<&'a [crate::bsp::portals::Portal]>,
     trace_nodes: Vec<TraceNode>,
     sources: Sources,
     no_trace: bool,
@@ -1011,6 +1012,7 @@ pub(crate) fn bake_with_materials(
         format,
         x87: options.x87,
         world: &level.world,
+        portals: (level.clusters != 0).then_some(&level.portals),
         trace_nodes: TraceNode::build(&level.world),
         sources: Sources::new(
             entities,

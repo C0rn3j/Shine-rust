@@ -485,19 +485,31 @@ impl Geometry {
             }
             start = range.end;
         }
-        let mut portals = world.portals()?;
+        // Combined LIGHT already has the exact second-pass SPRT1 order.
+        // Standalone LIGHT reconstructs the same leaf lists from disk.
+        let rebuilt;
+        let openings = if let Some(portals) = scene.portals {
+            portals
+        } else {
+            let rendered = vec![false; world.planes.planes().len()];
+            rebuilt = world.ordered_portals(Some(&rendered))?.0;
+            &rebuilt
+        };
         let cluster = |i: usize| match world.nodes.get(i) {
             Some(Node::Leaf(l)) => l.cluster,
             _ => None,
         };
-        portals.retain(|p| p.leaves.iter().all(|&id| cluster(id).is_some()));
+        let mut portals: Vec<_> = openings
+            .iter()
+            .filter(|p| p.leaves.iter().all(|&id| cluster(id).is_some()))
+            .collect();
         portals.sort_by_key(|p| cluster(p.leaves[0]));
         for portal in portals {
             let [mut front, mut back] = portal.leaves;
             let Node::Split { plane: id, .. } = world.nodes[portal.split.unwrap()] else {
                 unreachable!()
             };
-            let mut polygon = portal.points;
+            let mut polygon = portal.points.clone();
             let normal = normalized(cross(
                 sub(polygon[2], polygon[0]),
                 sub(polygon[1], polygon[0]),
