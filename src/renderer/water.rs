@@ -706,6 +706,47 @@ impl WaterProcedure {
 
     fn warp_output(&mut self) {
         let w = self.width;
+        let sw = self.sim_w;
+        let curr = if self.parity { &self.plane_b } else { &self.plane_a };
+        let phong = matches!(self.mode, WaterMode::Phong { warp_enabled: false, .. });
+        // Each simulation cell supplies a 2x2 output block. Keep the two
+        // arithmetic shifts separate: rounding once changes negative slopes.
+        for sy in 0..self.sim_h {
+            let top = sy * sw;
+            let bottom = ((sy + 1) & (self.sim_h - 1)) * sw;
+            let gradients = |x: usize| {
+                let l = x.wrapping_sub(1) & (sw - 1);
+                let r = (x + 1) & (sw - 1);
+                [top, bottom].map(|row| i32::from(curr[row + r]) - i32::from(curr[row + l]))
+            };
+            let mut left = gradients(0);
+            for sx in 0..sw {
+                let right = gradients(sx + 1);
+                let [a, b] = left;
+                let c = (a + right[0]) >> 1;
+                let d = (b + right[1]) >> 1;
+                left = right;
+                for (dy, slopes) in [[a, c], [(a + b) >> 1, (c + d) >> 1]].into_iter().enumerate() {
+                    let row = (sy * 2 + dy) * w;
+                    for (dx, slope) in slopes.into_iter().enumerate() {
+                        let x = sx * 2 + dx;
+                        let value = self.wave_lookup[(512 + slope * 2) as usize];
+                        self.output[row + x] = if phong {
+                            let [r, g, b, alpha] = self.source[row + x];
+                            [r.saturating_add(value), g.saturating_add(value), b.saturating_add(value), alpha]
+                        } else {
+                            let src = x.wrapping_add_signed(value as i8 as isize) & (w - 1);
+                            self.source[row + src]
+                        };
+                    }
+                }
+            }
+        }
+    }
+
+    #[cfg(test)]
+    fn warp_scalar(&mut self) {
+        let w = self.width;
         let h = self.height;
         let sw = self.sim_w;
         let sh = self.sim_h;
@@ -770,10 +811,9 @@ impl WaterProcedure {
             if step <= prev {
                 return None;
             }
-            let delta = (step - prev).min(4);
-            for _ in 0..delta {
-                self.step_simulation();
-            }
+            // A late bind advances once. Discard elapsed slots so a culled
+            // surface does not run several wave updates when it reappears.
+            self.step_simulation();
         }
         self.last_step = Some(step);
         self.warp_output();
@@ -784,6 +824,62 @@ impl WaterProcedure {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn water_blocks_match_scalar() {
+        for kind in ["water", "waterphong"] {
+            for (w, h) in [(8, 8), (32, 16), (128, 128), (256, 64)] {
+                let name = format!("{kind}::test");
+                let script = format!("TexProcedure '{name}' ( USize = {w} VSize = {h} WaveAmplitude = 200 FrameRate = 25 Refraction = 0 Drop 'FixedDepth' ( X = 1 Y = 1 Depth = 10 ) )");
+                let pixels: Vec<_> = (0..w*h).map(|i| [i as u8, (i*37) as u8, 231, (i*7) as u8]).collect();
+                let mut p = WaterProcedure::from_named_script(script.as_bytes(), &name, w, h, &pixels).unwrap();
+                for parity in [false, true] {
+                    p.parity = parity;
+                    for (i, v) in p.plane_a.iter_mut().chain(&mut p.plane_b).enumerate() {
+                        *v = (i.wrapping_mul(2654435761) >> 16) as u8;
+                    }
+                    p.warp_scalar();
+                    let expected = p.output.clone();
+                    p.output.fill([0; 4]);
+                    p.warp_output();
+                    assert_eq!(p.output, expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "release microbenchmark; run with --ignored --nocapture"]
+    fn benchmark_water_warp() {
+        let script = b"TexProcedure 'Water::Test' ( USize = 128 VSize = 128 WaveAmplitude = 200 FrameRate = 25 )";
+        let mut p = WaterProcedure::from_named_script(script, "water::test", 128, 128,
+            &vec![[123; 4]; 128 * 128]).unwrap();
+        for (i, v) in p.plane_a.iter_mut().chain(&mut p.plane_b).enumerate() {
+            *v = (i.wrapping_mul(2654435761) >> 16) as u8;
+        }
+        for warp in [WaterProcedure::warp_scalar, WaterProcedure::warp_output] {
+            let start = std::time::Instant::now();
+            for _ in 0..2000 {
+                warp(std::hint::black_box(&mut p));
+                std::hint::black_box(&p.output);
+            }
+            eprintln!("128x128 warp: {:?}/frame", start.elapsed() / 2000);
+        }
+    }
+
+    #[test]
+    fn water_late_bind_steps_once() {
+        let script = b"TexProcedure 'Water::Test' ( USize = 8 VSize = 8 FrameRate = 25 )";
+        let mut p = WaterProcedure::from_named_script(script, "water::test", 8, 8,
+            &[[0; 4]; 64]).unwrap();
+        p.advance(0.0).unwrap();
+        let initial = p.parity;
+        p.advance(2.0).unwrap();
+        assert_ne!(p.parity, initial);
+        assert!(p.advance(2.001).is_none());
+        p.advance(2.05).unwrap();
+        assert_eq!(p.parity, initial);
+    }
 
     #[test]
     fn water_pattern01_parses_and_warps_shipped_texture() {

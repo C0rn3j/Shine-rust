@@ -1028,7 +1028,7 @@ impl LoadedMap {
                     if time_sec.is_finite() && time_sec >= 0.0 {
                         let frame = (time_sec as f64 * 25.0).floor() as u32;
                         if frame > fire.2 {
-                            let pixels = fire.1.advance(frame);
+                            let pixels = fire.1.step_ctf();
                             glBindTexture(GL_TEXTURE_2D, tex_id);
                             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
                                 GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
