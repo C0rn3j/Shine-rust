@@ -60,6 +60,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -tmpin / -tmpout            Resolve implicit SLV paths under the system temp directory
   -delprt                     Remove the standalone .spt after successful VIS output
   --ini <ShineMap.ini>        Read stage defaults and resolve bare map names via [Directories]
+  --log <new.log>             Record resolved inputs, stage options and build result
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
@@ -417,6 +418,7 @@ fn main() -> ExitCode {
     let mut padding = None;
     let mut checkpoint = None;
     let mut ini = None;
+    let mut log = None;
     let mut rest = Vec::new();
     while let Some(arg) = raw.next() {
         if arg == "--format" {
@@ -432,6 +434,14 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 }
             });
+        } else if arg == "--log" {
+            if log.is_some() || {
+                log = raw.next();
+                log.is_none()
+            } {
+                eprintln!("expected one --log <new.log>");
+                return ExitCode::from(2);
+            }
         } else if arg == "--ini" {
             if ini.is_some() || {
                 ini = raw.next();
@@ -476,12 +486,12 @@ fn main() -> ExitCode {
         eprintln!("--vis-checkpoint requires +vis and a separate checkpoint path");
         return ExitCode::from(2);
     }
-    if ini.is_some()
+    if (ini.is_some() || log.is_some())
         && !rest
             .iter()
             .any(|arg| arg.to_string_lossy().starts_with('+'))
     {
-        eprintln!("--ini requires a compiler stage");
+        eprintln!("--ini and --log require a compiler stage");
         return ExitCode::from(2);
     }
     if padding.is_some() && !legacy_bugs {
@@ -824,6 +834,18 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     };
     let mut destinations = vec![out.to_path_buf()];
+    let log = log.as_deref().map(Path::new);
+    if let Some(path) = log {
+        if same_destination(path, &plan.map)
+            || padding
+                .as_deref()
+                .is_some_and(|p| same_destination(path, Path::new(p)))
+        {
+            eprintln!("ShineMap: --log requires a separate path from compiler inputs");
+            return ExitCode::from(2);
+        }
+        destinations.push(path.to_path_buf());
+    }
     if let Some(path) = &sidecar {
         destinations.push(path.with_extension("lin"));
         if !plan.delete_portals {
@@ -851,6 +873,70 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    if matches!(
+        plan.passes.as_slice(),
+        [
+            Pass::Bsp {
+                only_objects: true,
+                ..
+            },
+            Pass::Vis(_),
+            ..
+        ]
+    ) {
+        eprintln!(
+            "ShineMap: -onlyobjs retains existing visibility; use standalone +vis with a portal file"
+        );
+        return ExitCode::from(2);
+    }
+    if dir.is_some() && matches!(plan.passes.as_slice(), [Pass::Vis(_)]) {
+        eprintln!("ShineMap: standalone +vis does not use --textures");
+        return ExitCode::from(2);
+    }
+    let started = std::time::Instant::now();
+    let mut report = match log
+        .map(|path| -> std::io::Result<_> {
+            let mut file = File::create_new(path)?;
+            write!(
+                file,
+                "*** Begin ShineMap ***\r\nMap: {}\r\n",
+                plan.map.display()
+            )?;
+            if let Some(base) = base_path {
+                write!(file, "Base: {}\r\n", base.display())?;
+            }
+            for pass in &plan.passes {
+                write!(file, "{pass:?}\r\n")?;
+            }
+            write!(file, "Output: {}\r\n", out.display())?;
+            Ok(file)
+        })
+        .transpose()
+    {
+        Ok(file) => file,
+        Err(e) => return finish(Err(format!("{}: {e}", log.unwrap().display()))),
+    };
+    let mut complete = |result: Result<(), String>| {
+        if let Some(file) = &mut report {
+            let status = match &result {
+                Ok(()) => format!("Done compile level file '{}'", out.display()),
+                Err(e) => format!("ERROR: {e}"),
+            };
+            if let Err(e) = write!(
+                file,
+                "{status}\r\n{:.3} seconds elapsed\r\n",
+                started.elapsed().as_secs_f64()
+            )
+            .and_then(|_| file.sync_all())
+            {
+                eprintln!("ShineMap: writing compiler log: {e}");
+                if result.is_ok() {
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+        finish(result)
+    };
     match (plan.passes.as_slice(), base.as_deref()) {
         (
             [
@@ -881,7 +967,7 @@ fn main() -> ExitCode {
                     Ok(())
                 };
                 if let Err(e) = dump() {
-                    return finish(Err(e));
+                    return complete(Err(e));
                 }
             }
             let mut stages = slv::Stages::default();
@@ -892,7 +978,7 @@ fn main() -> ExitCode {
                     Pass::Bsp { .. } => unreachable!(),
                 }
             }
-            finish(build_bsp(
+            complete(build_bsp(
                 &plan.map,
                 out,
                 assets,
@@ -919,21 +1005,16 @@ fn main() -> ExitCode {
             let lighting = match rest {
                 [] => None,
                 [Pass::Light(options)] => Some(*options),
-                _ => {
-                    eprintln!(
-                        "ShineMap: -onlyobjs retains existing visibility; use standalone +vis with a portal file"
-                    );
-                    return ExitCode::from(2);
-                }
+                _ => unreachable!(),
             };
-            finish(update_objects(
+            complete(update_objects(
                 base, out, &plan.map, assets, *options, lighting,
             ))
         }
         ([Pass::Light(options)], Some(base)) => {
-            finish(write_update(out, base, Some(*options), assets))
+            complete(write_update(out, base, Some(*options), assets))
         }
-        ([Pass::Vis(options), rest @ ..], Some(base)) if dir.is_none() || !rest.is_empty() => {
+        ([Pass::Vis(options), rest @ ..], Some(base)) => {
             let lighting = match rest {
                 [Pass::Light(options)] => Some(*options),
                 [] => None,
@@ -945,7 +1026,7 @@ fn main() -> ExitCode {
                     .extension()
                     .is_some_and(|s| s.eq_ignore_ascii_case("spt"))
             {
-                return finish(Err("-delprt requires an .spt input".into()));
+                return complete(Err("-delprt requires an .spt input".into()));
             }
             let result = update_vis(
                 base,
@@ -956,7 +1037,7 @@ fn main() -> ExitCode {
                 assets,
                 checkpoint,
             );
-            finish(result.and_then(|()| {
+            complete(result.and_then(|()| {
                 if plan.delete_portals {
                     std::fs::remove_file(&plan.map)
                         .map_err(|e| format!("{}: {e}", plan.map.display()))?;

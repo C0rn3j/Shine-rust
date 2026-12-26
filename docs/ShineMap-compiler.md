@@ -225,6 +225,12 @@ retain their colors (`0043fb10`).
 Unknown keys are ignored. The compiler only reads an INI supplied with
 `--ini`; the directory settings above apply to bare stems.
 
+Use `--log <new.log>` to save a CRLF build report with the resolved map,
+base archive when applicable, stage options, output, result and elapsed time.
+The portable CLI requires a fresh log path. Preview creates no files.
+The report covers stage execution after argument and input archive checks;
+console warnings and original Windows progress messages are excluded.
+
 ### Volume lighting in Rust
 
 ```sh

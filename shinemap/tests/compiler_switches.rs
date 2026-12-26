@@ -1,6 +1,45 @@
 use std::{fs, process::Command};
 
 #[test]
+fn fresh_compiler_logs_record_success_and_failure() {
+    let dir = std::env::temp_dir().join(format!("shine-log-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("room.map"), include_bytes!("fixtures/room.map")).unwrap();
+    let run = |log: &str, args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args(["--log", log])
+            .args(args)
+            .output()
+            .unwrap()
+            .status
+            .code()
+            .unwrap()
+    };
+    assert_eq!(run("preview.log", &["--dry-run", "+bsp", "room.map"]), 0);
+    assert!(!dir.join("preview.log").exists());
+    let args = ["--output", "room.slv", "+bsp", "+vis", "-fast", "room.map"];
+    assert_eq!(run("./room.slv", &args), 2);
+    assert!(!dir.join("room.slv").exists());
+    assert_eq!(run("build.log", &args), 0);
+    let report = fs::read_to_string(dir.join("build.log")).unwrap();
+    assert!(report.contains("Map: room.map\r\n"));
+    assert!(report.contains("fast: true") && report.contains("Done compile level file 'room.slv'"));
+    assert_eq!(run("build.log", &args), 1);
+    assert_eq!(report, fs::read_to_string(dir.join("build.log")).unwrap());
+    assert_eq!(
+        run(
+            "error.log",
+            &["--output", "other.slv", "+bsp", "missing.map"]
+        ),
+        1
+    );
+    let error = fs::read_to_string(dir.join("error.log")).unwrap();
+    assert!(error.contains("ERROR:") && error.contains("missing.map"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn directory_mode_keeps_portals_until_successful_vis() {
     let dir = std::env::temp_dir().join(format!("shine-paths-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
