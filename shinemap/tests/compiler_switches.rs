@@ -121,6 +121,24 @@ fn directory_mode_keeps_portals_until_successful_vis() {
     let tex = archive.read(b"STexInfo", 65536).unwrap().unwrap();
     assert_eq!(&tex[36..40], &55i32.to_le_bytes());
     assert!(bytes == fs::read(dir.join("joined.slv")).unwrap());
+    // Overriding just TexturesPath still uses the installed SES directory.
+    fs::create_dir_all(dir.join("Data/Effectors")).unwrap();
+    fs::copy(
+        dir.join("scripts/test.ses"),
+        dir.join("Data/Effectors/test.ses"),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("Bin/compiler.ini"),
+        "[Directories]\nMapsPath=../source\nSlvPath=../out\nTexturesPath=../images\n",
+    )
+    .unwrap();
+    fs::remove_file(dir.join("Bin/TempShineMap/emit.spt")).unwrap();
+    run(
+        &["--output", "installed.slv", "+bsp", "+light", "emit"],
+        true,
+    );
+    assert!(bytes == fs::read(dir.join("installed.slv")).unwrap());
     fs::write(dir.join("Bin/compiler.ini"), "[BSP]\nVerbose=1\n").unwrap();
     fs::create_dir(dir.join("Bin/Maps")).unwrap();
     fs::create_dir_all(dir.join("Data/Maps")).unwrap();

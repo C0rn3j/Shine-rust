@@ -72,7 +72,9 @@ pub fn directories(
     dirs.temp.get_or_insert_with(|| bin.join("TempShineMap"));
     // Keep asset-free maps usable without an installed game. Explicit
     // roots still report missing paths and override all inferred roots.
-    if dirs.textures.is_none() && !explicit_textures {
+    // The INI resolver looks up all three defaults independently.
+    // A CLI texture root keeps the portable sibling lookup instead.
+    if !explicit_textures {
         for (root, name) in [
             (&mut dirs.textures, "Textures"),
             (&mut dirs.effectors, "Effectors"),

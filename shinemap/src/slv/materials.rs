@@ -737,7 +737,10 @@ impl Materials {
             {
                 continue;
             }
-            if !filtered && !images.contains(name) {
+            // An SES-only installation can still supply surface flags
+            // and emission. Keep the usual 64x64 fallback without an
+            // STX root, but never silently discard a requested filter.
+            if !filtered && (assets.textures.is_none() || !images.contains(name)) {
                 continue;
             }
             let image = result
