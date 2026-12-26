@@ -34,6 +34,46 @@ private installation to check the gradient and the direction of the pipe detail.
 This compares native backends; verification against the original requires a
 separate fixed-camera demo capture.
 
+## Diagnosing bump mapping in the original OpenGL renderer
+
+The workspace capture `dejaime_shinelog.txt` (RTX 4060 Ti, NVIDIA 581.29)
+reports **using** `GL_ARB_multitexture`, `GL_NV_register_combiners` and
+`GL_EXT_texture_cube_map`, followed by `Bump mapping: disabled`. For the
+baseline DLL, `2007b610` clears the flags, calls `2005f020` and prints the
+result. With those three checks passed, the remaining failed check is the
+integer `r_UseBumpmap` at `200a4cc8` (default zero) at detection time.
+The capture does not establish which setting or preset supplied that value.
+The local `NMG/HTT/Bin/Shine.ini` has both `[Render] UseBumpmap` and
+`[OpenGL] NV_register_combiners` off; it differs from the captured run.
+
+For a controlled test, restart between runs, keep multitexture and cube maps
+enabled, and verify the startup messages each time. In a disposable copy try:
+
+```ini
+[Render]
+UseBumpmap = 1
+[OpenGL]
+NV_register_combiners = 1
+NV_vertex_program = 0
+```
+
+Look for `using GL_NV_register_combiners`, `ignoring GL_NV_vertex_program`
+and `Bump mapping: enabled`. Compare the same camera and lighting with
+`UseBumpmap = 0`, then separately change only `NV_vertex_program` to 1.
+`20055e50` registers these GL controls independently. Combiners plus NV
+vertex programs select hardware effectors even with bump disabled (GF2
+when NV texture shaders are ignored, GF3 otherwise). The built-in bump
+pass (`2006ea10`) programs combiners directly. The RTX log selects GF2
+and reports `VProgramms` and `PShaders` failures, but `20036b50` attempts
+both lookups regardless of mode. Those lines alone cannot identify the
+cause of damaged frames. The capture ends during menu initialization.
+The launcher's null guard protects bump dispatch when buffers are absent;
+it does not implement missing passes. This test remains unverified on RTX.
+
+`ShineNative` is separate: the menu stores the option and `--bump` parses
+it, but neither backend currently consumes it to select a bump pass. A
+legacy/modern parity run with `--bump 1` can therefore pass with no effect.
+
 ## Original proposal
 
 This document is a complete engineering specification and roadmap for modernizing `ShineNative` / `ShineWeb` rendering in `shine-rust`:
