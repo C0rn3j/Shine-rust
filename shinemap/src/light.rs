@@ -915,6 +915,7 @@ pub fn bake(
         (extra_wide, no_trace).into(),
         &Materials::default(),
         format,
+        false,
     );
     let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
     if result.is_ok() {
@@ -931,6 +932,7 @@ pub(crate) fn bake_with_materials(
     options: LightOptions,
     materials: &Materials,
     format: Format,
+    disk_order: bool,
 ) -> Result<(), String> {
     let lump = |name, stride| {
         entries
@@ -986,7 +988,7 @@ pub(crate) fn bake_with_materials(
         x87: options.x87,
         world: &level.world,
         trace_nodes: TraceNode::build(&level.world),
-        sources: Sources::new(entities, &level.world, options, materials, format)?,
+        sources: Sources::new(entities, &level.world, options, materials, format, disk_order)?,
         no_trace: options.no_trace,
         no_surface_trace: options.no_surface_trace,
         facets: Vec::new(),

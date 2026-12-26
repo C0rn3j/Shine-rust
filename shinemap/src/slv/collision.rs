@@ -867,6 +867,7 @@ fn compile(
             options,
             &materials,
             bsp.format,
+            false,
         )?;
     }
     if bsp.format == super::Format::V50 {

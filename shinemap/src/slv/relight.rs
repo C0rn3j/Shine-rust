@@ -663,6 +663,7 @@ pub fn relight_with_assets(
         options,
         &materials,
         format,
+        true,
     )?;
     entries.retain(|(name, _)| *name != "SIndexes");
     if entries[1].1 != texture {

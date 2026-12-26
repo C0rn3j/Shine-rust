@@ -1391,7 +1391,7 @@ its effector and, unless `NoSkyLight`, adds a 28-byte box record using the
 first six axial sides expanded by one unit. Normalize the initial direction
 `(0.45, 0.30, 0.90)`. At `0043a833`, if any sky was seen, the early exit
 checks `NoSkyLight` on the **last resolved effector** in EBX, which can
-differ from the saved sky effector. Test mixed brush order separately.
+differ from the saved sky effector.
 
 The first `planet` with nonzero integer `spawnflags` takes precedence:
 normalize its origin with **2000 added to Z** and use its nonzero
@@ -1402,9 +1402,11 @@ test is any absolute component above 0.001. Both paths check world
 `skycolor`, falling back to `SurfLight * SurfColor` when the intensity
 and sum of color components are nonzero.
 
-Rust uses the first sky face of each world brush and honors `NoSkyLight`
-per brush. It does not emulate the order-dependent early exit for mixed
-effectors. Standalone LIGHT reads SES settings for all referenced materials
+Rust scans world brushes in archive order and honors `NoSkyLight`
+per brush. `--legacy-bugs` also reproduces the order-dependent early
+exit, including a final non-sky material with `NoSkyLight`. Ten mixed
+wall, floor and ceiling cases matched Wine in combined and standalone
+LIGHT. Standalone LIGHT reads SES settings for all referenced materials
 when `--textures` is supplied, including non-emitting skies and `LMRes`.
 
 `0043ad90` traces 8192 units toward the sun. If its hit position lies

@@ -1378,6 +1378,85 @@ fn original_sky_settings() {
             assert!(bytes == original, "{name} archive differs");
         }
     }
+    let mut script = String::from(".StartScript\n");
+    for (name, no, sky) in [
+        ("Day", "", "SkyBox = T99/SKY02"),
+        ("Night", "NoSkyLight", "SkyBox = T99/SKY02"),
+        ("Off", "NoSkyLight", ""),
+    ] {
+        script += &format!(
+            ".Effector '{name}'\n(\n ShineMap\n (\n MapTexture = a_city_1/SR1\n {no}\n )\n Params\n (\n {sky}\n )\n)\n"
+        );
+    }
+    fs::write(effects.join("sky.ses"), script + ".EndScript\n").unwrap();
+    for (wall, floor, ceiling, hashes) in [
+        (
+            "Night",
+            "Day",
+            "Night",
+            [0x10d52dc89d3ced9d, 0xb0560c45b541ce40],
+        ),
+        (
+            "Day",
+            "Night",
+            "Day",
+            [0x9938490938f3af65, 0xcdcd27d198e64360],
+        ),
+        (
+            "Night",
+            "Day",
+            "a_city_1/SR1",
+            [0x9f377a684bc1fbdb, 0xd2724af0d7e4655a],
+        ),
+        (
+            "Off",
+            "Day",
+            "Off",
+            [0xb916b620247d20e6, 0x600b952cc50c99cc],
+        ),
+        (
+            "Day",
+            "a_city_1/POL1a",
+            "Night",
+            [0x0e8d36bb56bfa771, 0x7ee444f3b5d5d646],
+        ),
+    ] {
+        let src = inputs("room").0.replacen("a_city_1/Vil1", wall, 6)
+            .replace("a_city_1/POL1a", floor).replace("a_city_1/SR1", ceiling)
+            .replace("\"worldspawn\"", "\"worldspawn\"\n\"skycolor\" \"30 40 0\"\n\"sunorg\" \"0 0 1\"\n\"suncolor\" \"100 50 0\"");
+        let entities = parse_map(src.as_bytes()).unwrap();
+        let opts = LightOptions { x87: true, ..light };
+        for (format, hash) in [shinemap::slv::Format::V50, shinemap::slv::Format::V51]
+            .into_iter()
+            .zip(hashes)
+        {
+            let bytes = compile_with_options(
+                &entities,
+                Some(&textures),
+                Stages {
+                    light: Some(opts),
+                    vis: None,
+                },
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&bytes)),
+                hash,
+                "{format:?} {wall} {floor} {ceiling}"
+            );
+            let relit = relight_with_options(&bytes, opts, Some(&textures)).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&relit)),
+                hash,
+                "relit {format:?} {wall} {floor} {ceiling}"
+            );
+        }
+    }
     fs::remove_dir_all(dir).unwrap();
 }
 

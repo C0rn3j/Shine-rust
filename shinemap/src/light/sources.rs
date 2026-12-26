@@ -142,6 +142,7 @@ impl Sources {
         options: LightOptions,
         materials: &Materials,
         format: Format,
+        disk_order: bool,
     ) -> Result<Self, String> {
         let point_scale = f64::from(7500. * options.point_scale);
         let area_scale = f64::from(0.75 * options.area_scale);
@@ -230,17 +231,36 @@ impl Sources {
         }
         let mut sky = Vec::new();
         let mut fallback_sky = Default::default();
-        for (faces, brush) in w.brushes.iter().zip(&world.brushes) {
-            if let Some(face) = faces
-                .iter()
-                .find(|f| f.overrides.unwrap_or_default()[1] & 4 != 0)
-            {
-                fallback_sky = materials.sky(face.material);
-                if !fallback_sky.disabled {
-                    sky.push((brush.mins, brush.maxs));
+        let mut last = None;
+        let mut found = false;
+        // 0043a640 / 00440940 visit SBrushes and SBrushSides in disk
+        // order. The BSP writer prepends brushes and sorts axial sides;
+        // standalone LIGHT receives these records already reordered.
+        let count = w.brushes.len().min(world.brushes.len());
+        for i in 0..count {
+            let index = if disk_order { i } else { count - 1 - i };
+            let brush = &world.brushes[index];
+            let faces = &w.brushes[index];
+            for side in &brush.sides {
+                let Some(face) = side.source.and_then(|k| faces.get(k)) else {
+                    continue;
+                };
+                if face.material.is_empty() {
+                    continue;
+                }
+                last = Some(face.material);
+                if face.overrides.unwrap_or_default()[1] & 4 != 0 {
+                    found = true;
+                    fallback_sky = materials.sky(face.material);
+                    if !fallback_sky.disabled {
+                        sky.push((brush.mins, brush.maxs));
+                    }
+                    break;
                 }
             }
         }
+        let suppress =
+            options.legacy_bugs && found && last.is_some_and(|name| materials.sky(name).disabled);
         let (direction, sun) = if let Some(planet) = entities.iter().find(|e| {
             get(e, b"classname").eq_ignore_ascii_case(b"planet")
                 && number(e, b"spawnflags") as i32 != 0
@@ -278,8 +298,14 @@ impl Sources {
             } else {
                 [0.45, 0.30, 0.90]
             }),
-            sun: if present(sun) { sun } else { BLACK },
-            sky_color: if present(sky_color) {
+            sun: if !suppress && present(sun) {
+                sun
+            } else {
+                BLACK
+            },
+            sky_color: if suppress {
+                BLACK
+            } else if present(sky_color) {
                 sky_color
             } else if format == Format::V50
                 && options.legacy_bugs
