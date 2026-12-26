@@ -2668,6 +2668,16 @@ Brush 1849 retains the bevel selected while parsing the brush. Looking
 it up again after registering plane 5588 replaced its original plane
 4858 and dropped one side. The two translated bevels are 5442 and 6050.
 
+On `Summoning`, two `NoDraw` planes keep their small X components
+through portal construction. Snapping them as if they were drawn
+changed five leaf bounds in each version. The corrected 29 reconstructed
+v50 MAPs compiled under both versions produced 848 decoded entries:
+42 of 58 archives matched all entries. The remaining differences were
+620 bytes of unused unlit UVs, 59 bytes in v50 effect texture records
+and two invalid v51 fog indices (`Refinery` and `esut`). All 58
+unchanged `-onlyobjs` updates reproduced the Rust archives byte for byte.
+These comparisons use the same reconstructed sources in both compilers.
+
 The [parity test](../shinemap/tests/parity.rs) compares sorted, decoded SPCK
 entries against checksums from the original executable identified above.
 Under Wine, all entries also matched byte-for-byte in direct comparisons:

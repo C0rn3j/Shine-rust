@@ -221,7 +221,7 @@ fn recovered_draw_intersections_and_patch_textures() {
 
 #[test]
 #[cfg(not(debug_assertions))]
-#[ignore = "requires shipped rng, run_ctf, Requiem and installed texture archives"]
+#[ignore = "requires shipped rng, run_ctf, Requiem, Summoning and installed texture archives"]
 fn recovered_fog_intersections_use_stored_planes() {
     use shinemap::slv::{Format, decompile_map};
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
@@ -233,6 +233,10 @@ fn recovered_fog_intersections_use_stored_planes() {
         ("run_ctf.slv", Format::V51, 0xe617e86b702c470f),
         ("Requiem.slv", Format::V50, 0x47cbbdc8a22565b0),
         ("Requiem.slv", Format::V51, 0x712a01c6e83fb934),
+        // NoDraw planes retain tiny X components at five leaf bounds.
+        // v50 uses deterministic defaults for LampFlareN90 scratch fields.
+        ("Summoning.slv", Format::V50, 0x2feaeb977f90e031),
+        ("Summoning.slv", Format::V51, 0x0f3b1c0ba71e09fd),
     ] {
         let map = decompile_map(&fs::read(data.join("Maps").join(name)).unwrap()).unwrap();
         let bsp = compile_with_options(

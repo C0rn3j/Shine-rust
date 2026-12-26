@@ -402,7 +402,13 @@ impl RebuiltWorld {
         if rebuild {
             for face in &faces {
                 let side = &world.brushes[face.brush].sides[face.side];
-                rendered[side.plane_index as usize] = true;
+                // NoDraw sides never reach ComputePlaneBasisVectors. Their
+                // tiny normal components still affect second-pass portals.
+                let Some(k) = side.source else { continue };
+                let source = &entities[0].brushes[face.brush][k];
+                if source.overrides.unwrap_or_default()[1] & 0x80 == 0 {
+                    rendered[side.plane_index as usize] = true;
+                }
             }
         }
         let (ordered, bounds) = world.ordered_portals(Some(&rendered))?;
