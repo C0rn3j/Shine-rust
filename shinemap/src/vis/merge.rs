@@ -197,6 +197,7 @@ mod tests {
                     (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
                 });
             let (leaves, active) = match (name, hash) {
+                ("ruscus58", 0x4fc9cd2702020c7a) => (112, 5192),
                 ("terzon01", 0xa77612cd42cb08f6) => (204, 11888),
                 ("terzon01", 0x36901a13e7b9ecd3) => (204, 11892),
                 ("ht_dm1-source-only", 0xf6dccb3638c6ed05 | 0xdf522bd44be1772d) => (135, 4222),

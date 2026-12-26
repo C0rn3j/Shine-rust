@@ -1334,6 +1334,20 @@ fn ht_dm2_v51_vis_modes() {
     );
 }
 
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP; expensive v51 exact VIS"]
+fn ruscus58_v51_vis_modes() {
+    // The older community sidecar below has 783 clusters. This reference
+    // uses the current source rebuild, with a different portal graph.
+    check_community_vis_modes(
+        env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap().into(),
+        782,
+        0x4fc9cd2702020c7a,
+        &[("-nopassage", 0xad4b72b23873aaec)],
+    );
+}
+
 #[test]
 #[ignore = "requires SHINEMAP_COMMUNITY_SPRT_DIR; expensive exact VIS"]
 fn v51_community_visibility() {

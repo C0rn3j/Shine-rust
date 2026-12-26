@@ -1114,6 +1114,17 @@ limit. Across 8,634 row pairs both visibility and hearability matched.
 The only archive byte differences were the unused SPCK header word and
 padding after directory names.
 
+Set `SHINEMAP_RUSCUS58_MAP` to the community MAP for the corresponding
+782-cluster test. The older 783-cluster export is a separate reference.
+With `-nopassage`, Wine exceeded 95 seconds but finished in 137.17 seconds
+on a retry capped at 300 seconds. One-worker Rust took 54.92 seconds.
+All 782 PVS/PHS pairs and all 15 decoded entries matched. Wine reported
+112 merged leaves and 5,192 active portals for `-merge -nosort` and
+`-merge -nopassage -nosort`. The former exceeded 150 seconds in Wine.
+Both unsorted direct modes exceeded 95 seconds in Wine and 120 seconds
+in serial Rust. The counts do not establish final row parity for those
+three unsorted runs.
+
 On v50 `terzon01` (1,665 clusters, 6,424 portals), original four- and
 eight-worker runs using identical PRT1 bytes differ by 107 PVS bits in
 49 rows and 237 PHS bits in 62 rows. The four-worker original differs
