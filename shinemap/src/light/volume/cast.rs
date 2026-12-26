@@ -133,45 +133,41 @@ impl Geometry {
         }
         let mut cells: Vec<Cell> = scene.world.nodes.iter().map(|_| Cell::default()).collect();
         for (index, s) in surfaces.iter().enumerate() {
-            if word(s, 8) != 1 || word(s, 24) != 6 || word(s, 16) != 4 || word(s, 44) == u32::MAX {
+            if word(s, 8) != 1 || word(s, 24) == 0 || word(s, 44) == u32::MAX {
                 return Ok(None);
             }
-            let mut polygon: Vec<_> = vertices[atlas::span(s, vertices)?]
-                .as_chunks::<44>()
-                .0
-                .iter()
-                .map(|p| vector(p, 0))
-                .collect();
-            // VL_BuildPlanarFacets combines (3,0,2),(2,0,1).
-            polygon.rotate_right(1);
-            let normal = vector(s, 100);
-            let plane = Plane {
-                normal,
-                distance: float(dot(normal, polygon[0])),
-            };
+            let verts = vertices[atlas::span(s, vertices)?].as_chunks::<44>().0;
             let filter = filters[index];
             let steps = [76, 88].map(|i| vector(s, i));
             if steps.iter().any(|&v| dot(v, v) == 0.) || dot(steps[0], steps[1]) != 0. {
                 return Ok(None);
             }
             let axes = steps.map(|v| stored(scale(v, 1. / dot(v, v))));
-            scene
-                .world
-                .visit_winding(Some(word(s, 124) as u16), polygon.clone(), |id, _| {
-                    cells[id].faces.push(index);
-                    Ok(())
-                })?;
-            faces.push(Face {
-                index,
-                polygon,
-                plane,
-                filter,
-                base: vector(s, 64),
-                axes,
-                steps,
-                width: word(s, 56) as usize,
-                offset: [48, 52].map(|i| word(s, i) as usize),
-            });
+            // 0045bea0 combines adjacent triangles sharing a reversed
+            // edge. Each facet casts independently into the same atlas map.
+            Facet::indexed(Facet::indices(s, scene.indices)?, verts, |plane, points| {
+                let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
+                scene.world.visit_winding(
+                    Some(word(s, 124) as u16),
+                    polygon.clone(),
+                    |id, _| {
+                        cells[id].faces.push(faces.len());
+                        Ok(())
+                    },
+                )?;
+                faces.push(Face {
+                    index,
+                    polygon,
+                    plane,
+                    filter,
+                    base: vector(s, 64),
+                    axes,
+                    steps,
+                    width: word(s, 56) as usize,
+                    offset: [48, 52].map(|i| word(s, i) as usize),
+                });
+                Ok(())
+            })?;
         }
         let world = scene.world;
         let mut portals = world.portals()?;
@@ -269,10 +265,10 @@ impl Geometry {
                                 }
                             }
                             if let Some(filter) = face.filter {
-                                hits.push((face.index, beam.clone()));
+                                hits.push((id, beam.clone()));
                                 beam.filters.push(filter);
                             } else {
-                                beam.target = Some((face.index, face.plane));
+                                beam.target = Some((id, face.plane));
                             }
                         }
                         'portals: for (i, portal) in local
@@ -542,7 +538,7 @@ impl Cast<'_> {
     ) {
         for (index, hit) in &self.hits {
             let face = &self.geometry.0[*index];
-            let map = &mut maps[*index];
+            let map = &mut maps[face.index];
             for (row, &(lo, hi, mask)) in map.chunks_mut(face.width).zip(&hit.rows) {
                 for (x, t) in row.iter_mut().enumerate().take(hi + 1).skip(lo) {
                     if t.area <= 0. || t.order >= order {

@@ -400,6 +400,9 @@ impl World {
             // Source brushes and collected faces each passed through a head insertion.
             for side in brush.sides.iter().rev() {
                 let Some(i) = side.source else { continue };
+                if side.winding.is_empty() {
+                    continue;
+                }
                 let flags = input[i].overrides.unwrap_or_default()[1];
                 let priority = if v51 {
                     // 0042d730 and 0042d7f0 use the same priorities.

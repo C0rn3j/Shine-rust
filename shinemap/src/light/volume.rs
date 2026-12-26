@@ -1,7 +1,6 @@
-//! v51 volume pass. Cast point-light pyramids against planar quads.
+//! v51 volume pass. Cast point-light pyramids against indexed planar facets.
 //! Other geometry and emitters use BSP and facet visibility rays.
 use super::*;
-use std::collections::VecDeque;
 mod cast;
 
 impl Scene<'_> {
@@ -388,44 +387,41 @@ impl<'a> LightTree<'a> {
 // A one-pixel gap gets the left color on the second write. Propagate
 // remaining borders before adding ambient.
 fn fill_margins(texels: &mut [Texel], width: usize) {
-    for row in texels.chunks_mut(width) {
-        let mut last: Option<usize> = None;
-        for i in 0..row.len() {
-            if row[i].area > 0. {
-                if let Some(start) = last
-                    && i > start + 1
-                {
-                    for j in 0..(i - start).div_ceil(2) {
-                        row[start + 1 + j].color = row[i].color;
-                        row[i - 1 - j].color = row[start].color;
-                        row[start + 1 + j].area = -1.;
-                        row[i - 1 - j].area = -1.;
+    let height = texels.len() / width;
+    let axes = [(height, width, width, 1), (width, height, 1, width)];
+    for (lines, count, pitch, stride) in axes {
+        for line in 0..lines {
+            let at = |i: usize| line * pitch + i * stride;
+            let mut last: Option<usize> = None;
+            for i in 0..count {
+                if texels[at(i)].area != 0. {
+                    if let Some(start) = last
+                        && i > start + 1
+                    {
+                        for j in 0..(i - start).div_ceil(2) {
+                            texels[at(start + 1 + j)].color = texels[at(i)].color;
+                            texels[at(i - 1 - j)].color = texels[at(start)].color;
+                            texels[at(start + 1 + j)].area = -1.;
+                            texels[at(i - 1 - j)].area = -1.;
+                        }
                     }
+                    last = Some(i);
                 }
-                last = Some(i);
             }
         }
     }
-    let mut queue = VecDeque::new();
-    for (i, t) in texels.iter().enumerate() {
-        if t.area > 0. {
-            queue.push_back(i);
-        }
-    }
-    while let Some(i) = queue.pop_front() {
-        for j in [
-            (i % width != 0).then(|| i - 1),
-            (i % width + 1 < width).then_some(i + 1),
-            i.checked_sub(width),
-            (i + width < texels.len()).then_some(i + width),
-        ]
-        .into_iter()
-        .flatten()
-        {
-            if texels[j].area == 0. {
-                texels[j].color = texels[i].color;
-                texels[j].area = -1.;
-                queue.push_back(j);
+    // Extend each row before filling empty rows from the columns.
+    for (lines, count, pitch, stride) in axes {
+        for line in 0..lines {
+            let mut color = None;
+            for i in (0..count).chain((0..count).rev()) {
+                let t = &mut texels[line * pitch + i * stride];
+                if t.area != 0. {
+                    color = Some(t.color);
+                } else if let Some(rgb) = color {
+                    t.color = rgb;
+                    t.area = -1.;
+                }
             }
         }
     }

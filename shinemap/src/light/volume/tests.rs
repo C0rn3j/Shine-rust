@@ -122,15 +122,19 @@ fn wide_room_matches_all_wine_volume_bytes() {
 }
 
 fn divider(lo: i32, hi: i32, material: &str) -> String {
+    block(72, 88, lo, hi, 144, material)
+}
+
+fn block(left: i32, right: i32, lo: i32, hi: i32, top: i32, material: &str) -> String {
     format!(
         "
 {{
-(72 0 0)(72 1 0)(72 0 1) {material}
-(88 0 0)(88 0 1)(88 1 0) {material}
+({left} 0 0)({left} 1 0)({left} 0 1) {material}
+({right} 0 0)({right} 0 1)({right} 1 0) {material}
 (0 {lo} 0)(0 {lo} 1)(1 {lo} 0) {material}
 (0 {hi} 0)(1 {hi} 0)(0 {hi} 1) {material}
 (0 0 16)(1 0 16)(0 1 16) {material}
-(0 0 144)(0 1 144)(1 0 144) {material}
+(0 0 {top})(0 1 {top})(1 0 {top}) {material}
 }}"
     )
 }
@@ -161,9 +165,31 @@ fn divided_hall(brushes: &str, end: i32) -> Vec<u8> {
 }
 
 fn wall(x: i32, lo: i32, hi: i32) -> String {
-    divider(lo, hi, "Vil1 0 0 0 1 1")
-        .replace("(88 ", &format!("({} ", x + 8))
-        .replace("(72 ", &format!("({x} "))
+    block(x, x + 8, lo, hi, 144, "Vil1 0 0 0 1 1")
+}
+
+#[test]
+fn diagonal_cut_keeps_axial_planes_and_fills_polygon_margins() {
+    // The diagonal leaves the two minimum axial sides with no area.
+    // The low wedge also has a triangular top and pentagonal walls.
+    for (top, hashes) in [
+        (144, [0x2f66ec9a708d1703, 0x889cad4f4d6f5e04]),
+        (80, [0x587c52ba6bb74d92, 0x3be2d6c5c0b5aaa9]),
+    ] {
+        let mut brush = block(80, 144, 80, 144, top, "Vil1 0 0 0 1 1");
+        brush.pop();
+        brush += "(144 80 0)(80 144 0)(144 80 1) Vil1 0 0 0 1 1\n}";
+        let bsp = divided_room(&brush);
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(lighting_hash(&result), expected, "top {top}, radiosity {n}");
+        }
+    }
 }
 
 #[test]

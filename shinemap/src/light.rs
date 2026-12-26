@@ -140,6 +140,7 @@ fn trace_nodes_fit_two_per_64_bytes() {
 }
 
 struct Scene<'a> {
+    indices: &'a [u8],
     format: Format,
     x87: bool,
     world: &'a World,
@@ -986,7 +987,12 @@ pub(crate) fn bake_with_materials(
             .ok_or("invalid inline surface span")?
             .fill(origin);
     }
+    let indices = entries
+        .iter()
+        .find(|e| e.0 == "SIndexes")
+        .map_or(&[][..], |e| e.1.as_slice());
     let mut scene = Scene {
+        indices,
         format,
         x87: options.x87,
         world: &level.world,
@@ -1007,10 +1013,6 @@ pub(crate) fn bake_with_materials(
         facet_links: 0,
         origins,
     };
-    let indices = entries
-        .iter()
-        .find(|e| e.0 == "SIndexes")
-        .map_or(&[][..], |e| e.1.as_slice());
     if !options.no_surface_trace {
         scene.index_planar(
             materials,

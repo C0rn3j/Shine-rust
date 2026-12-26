@@ -478,8 +478,10 @@ impl Brush {
                     other.clip(&mut winding, &mut scratch, 0.)?;
                 }
             }
+            // A diagonal cut can reduce an axial side to a line. Keep
+            // its collision plane and source material in brush order.
             if winding.len() < 3 {
-                return Err(format!("face {i}: empty after clipping"));
+                winding.clear();
             }
             // A surviving seed edge can falsely close a brush missing a face.
             for (k, &a) in winding.iter().enumerate() {
