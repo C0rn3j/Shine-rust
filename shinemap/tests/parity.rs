@@ -175,6 +175,9 @@ fn recovered_draw_intersections_and_patch_textures() {
         ("enter.SLV", Format::V51, 0x85854d98e52d6ad3),
         // The first patch in emission order supplies the group's +0 Y max.
         ("af.slv", Format::V51, 0x3cd33c21801cc83f),
+        // Model 5 retains two distinct snapped heights along surface 2450.
+        ("kraft.slv", Format::V50, 0x43f1f1b2244bec52),
+        ("kraft.slv", Format::V51, 0x33feddb84979c88c),
         // The reconstructed BSP differs from the shipped tree on two
         // grazing rays, but matches the original compiler on this MAP.
         ("konst.slv", Format::V50, 0xcfde02c94df034d1),
@@ -210,11 +213,14 @@ fn recovered_draw_intersections_and_patch_textures() {
 #[cfg(not(debug_assertions))]
 #[ignore = "requires shipped rng, run_ctf and installed texture archives"]
 fn recovered_fog_intersections_use_stored_planes() {
-    use shinemap::slv::decompile_map;
+    use shinemap::slv::{Format, decompile_map};
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
-    for (name, expected) in [
-        ("rng.slv", 0xa09a6238323050ab),
-        ("run_ctf.slv", 0x8f7f36353c451836),
+    for (name, format, expected) in [
+        ("rng.slv", Format::V50, 0xa09a6238323050ab),
+        ("run_ctf.slv", Format::V50, 0x8f7f36353c451836),
+        // v51 also reuses translated planes when choosing texture axes.
+        ("rng.slv", Format::V51, 0xbf932ff1eafe254a),
+        ("run_ctf.slv", Format::V51, 0xe617e86b702c470f),
     ] {
         let map = decompile_map(&fs::read(data.join("Maps").join(name)).unwrap()).unwrap();
         let bsp = compile_with_options(
@@ -222,6 +228,7 @@ fn recovered_fog_intersections_use_stored_planes() {
             Some(&data.join("Textures")),
             Stages::default(),
             BspOptions {
+                format,
                 legacy_bugs: true,
                 ..Default::default()
             },
@@ -229,7 +236,7 @@ fn recovered_fog_intersections_use_stored_planes() {
         .unwrap();
         let mut entries = decoded(&bsp);
         let mut vertices = entries.remove(b"SVertexes".as_slice()).unwrap();
-        // The v50 compiler leaves scratch values in unlit lightmap UVs.
+        // Both compilers leave scratch values in unlit lightmap UVs.
         // Keep all XYZ, texture coordinates, normals and lit UVs.
         for s in entries[b"SSurfaces".as_slice()].as_chunks::<136>().0 {
             let word = |i| u32::from_le_bytes(s[i..i + 4].try_into().unwrap());
@@ -242,7 +249,7 @@ fn recovered_fog_intersections_use_stored_planes() {
             }
         }
         entries.insert(b"SVertexes".to_vec(), vertices);
-        assert_eq!(decoded_hash(entries), expected, "{name}");
+        assert_eq!(decoded_hash(entries), expected, "{name} {format:?}");
     }
 }
 

@@ -83,12 +83,14 @@ pub(super) fn preload_pivot(
         }
         let brush = Brush::build_indexed(faces, planes)?;
         for side in &brush.sides {
-            planes.translate(side.plane_index, pivot.map(f64::from))?;
+            let (_, translated) = planes.translate(side.plane_index, pivot.map(f64::from))?;
             let Some(k) = side.source else { continue };
             let mut face = local_face(&faces[k], pivot)?;
             let fields = materials.defaults_for(&original[k]);
             face.overrides = Some(fields);
-            let axes = draw::projection(side.plane.normal, face.texture);
+            // Translation can reuse an earlier plane on the opposite
+            // side of an X/Y projection tie (rng's rotating doors).
+            let axes = draw::projection(translated.normal, face.texture);
             draw.source_texture(unique, &face, axes, fields)?;
         }
     }
@@ -296,6 +298,18 @@ pub(super) fn append(
             }
             let (mins, maxs) = if options.legacy_bugs && pivot != [0.; 3] {
                 crate::brush::bounds(&brush.sides)?
+            } else if pivot == [0.; 3] && brush.sides.iter().any(|s| s.plane.kind() >= 3) {
+                // Without translation, ClipBrushSidesIntoTree sees the
+                // original float windings, clipped before axial reordering.
+                // On kraft the two ends of one edge snap to different Zs.
+                let mut stored = brush.stored_sides(planes)?;
+                let bounds = crate::brush::bounds(&stored)?;
+                for side in &mut brush.sides {
+                    if let Some(k) = side.source {
+                        side.winding = mem::take(&mut stored[k].winding);
+                    }
+                }
+                bounds
             } else {
                 brush.model_bounds(planes)?
             };
