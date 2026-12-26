@@ -32,11 +32,8 @@ completed checks and historical measurements.
 - [ ] **v51 `PONR`: confirm two volume bounces.** Collect the eight-hour
   serial Wine retry after the 7,200 s timeout. Compare all 17 entries,
   including 2,506,752 `SLighting` bytes and surface 4494's interior sample.
-  Repeat with the packaged Rust compiler and check `SLighting[1483719]`
-  (page 30, x=109, y=23). Two Rust builds differed only in that red byte:
-  the binary predating the clipping fixes wrote 254 (decoded archive hash
-  `7a0ab084867a79c6`); the later bake wrote 255 (`798c3c387db040ed`).
-  Neither hash is a Wine reference. Add the confirmed result to
+  Check Wine's red byte at `SLighting[1483719]` against the packaged
+  compiler's 255. Add the original hash to
   `recovered_ponr_exact_vis_and_interior_beams` only after confirmation.
   `halls` already matches Wine at zero, one and two bounces.
 - [ ] **Extend radiosity coverage.** Compare combined and standalone
@@ -714,6 +711,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   receiver masks. The release test rebuilt BSP and exact VIS, then matched
   the Wine hashes and both samples at zero, one and two bounces. The
   entire test took 940.50 s.
+- [x] Repeat the `PONR` two-bounce relight with the extracted Linux
+  `e226cc75` compiler. Four workers took 1,311.64 s and reproduced the
+  entire 1,760,929-byte Rust archive (decoded hash `798c3c387db040ed`).
+  The earlier binary predating the clipping fixes (`7a0ab084867a79c6`
+  decoded) differed only at page 30, x=109, y=23: red 254 instead of 255.
+  This verifies Rust reproducibility; the serial Wine comparison is open.
 - [x] Run the reconstructed `halls` and `PONR` two-bounce Rust bakes
   in the original game alongside the original compiler's one-bounce
   references. Only `SLighting` changed (351,993 and 753,672 bytes).
