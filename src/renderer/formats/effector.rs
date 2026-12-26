@@ -328,6 +328,11 @@ impl EffectorScriptIndex {
         Ok(index)
     }
 
+    /// Effective definitions after applying pack priority and duplicate resolution.
+    pub fn definitions(&self) -> impl Iterator<Item = (&str, &[String])> {
+        self.entries.iter().map(|(name, body)| (name.as_str(), body.as_slice()))
+    }
+
     pub fn get(&self, name: &str) -> Option<&[String]> {
         self.entries.get(&name.to_ascii_lowercase()).map(Vec::as_slice)
     }
