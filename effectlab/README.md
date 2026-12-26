@@ -62,7 +62,11 @@ python3 effectlab/check_visibility.py target/fog-runs --liquid-fog
 Submerged pairs blue, green and yellow water with matching fog. Each live
 start is inside the pool at Y=146. Separate glove and pistol crops check
 the largest mean channel difference against the original (5 and 11 RGB
-levels respectively). The original changes both projection
+levels respectively) and unshifted pixel MAE (2 and 8). Live spawn traces
+use `--spawn-draw 1` to start the pistol draw at the first pose. In a
+Submerged01 capture the original action slot advanced from frame 255
+to 284 and 289 at samples 20 and 23. Sparse gallery shots retain idle.
+The original changes both projection
 scales underwater; replay supplies their ratio after the material clock in
 `--shots`. These stationary tests cover tint, fog and weapon composition.
 They do not measure entry/exit timing or native generation of the FOV warp.

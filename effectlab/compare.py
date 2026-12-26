@@ -139,7 +139,9 @@ def main():
                     continue
                 keys = list(poses) if poses is live else sorted(poses, key=lambda k: poses[k][-1])
                 spec = ";".join(k + ":" + ",".join(map(str, poses[k])) for k in keys)
-                demo.run(stage, args, [*command, "--replay-frames", str(int(poses is live)), "--shots", spec], stage)
+                live_flag = str(int(poses is live))
+                demo.run(stage, args, [*command, "--replay-frames", live_flag,
+                         "--spawn-draw", live_flag, "--shots", spec], stage)
                 for k in poses:
                     image = dest / f"{k}.png"
                     if not image.is_file():

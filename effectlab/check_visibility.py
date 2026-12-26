@@ -148,12 +148,15 @@ if __name__ == "__main__":
         for backend in ("", "legacy", "modern"):
             path = root / key / "captures" / backend / f"{frame}.png"
             if args.submerged and backend:
-                # Silhouettes differ by several pixels. Compare mean RGB by
-                # region so weapon alignment does not dominate the fog test.
+                # Check both tint and alignment without registering the images.
                 with Image.open(path.parent.parent / path.name) as og, Image.open(path) as native:
                     for part, box, limit in (("glove", (431, 431, 491, 476), 5),
                                              ("pistol", (411, 341, 468, 381), 11)):
-                        a, b = [ImageStat.Stat(im.crop(box).convert("RGB")).mean for im in (og, native)]
+                        crops = [im.crop(box).convert("RGB") for im in (og, native)]
+                        mae = sum(ImageStat.Stat(ImageChops.difference(*crops)).mean) / 3
+                        if mae > (2 if part == "glove" else 8):
+                            failed.append(f"{path}: {part} alignment crop MAE {mae:.2f}")
+                        a, b = [ImageStat.Stat(im).mean for im in crops]
                         delta = max(abs(x - y) for x, y in zip(a, b))
                         if delta > limit:
                             failed.append(f"{path}: {part} mean channel difference {delta:.2f} > {limit}")

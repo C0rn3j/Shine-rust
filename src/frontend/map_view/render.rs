@@ -4775,8 +4775,9 @@ impl LoadedMap {
                 if weapon_hand == 1 {
                     glDisable(0x0B44);
                 }
-                glRotatef(bob_ang[0] + recoil_kick * if dedicated_view { 2.0 } else { 10.0 }, 1.0, 0.0, 0.0);
                 glRotatef(bob_ang[1], 0.0, 0.0, 1.0);
+                // Engine pitch is positive down; rotating +Y about +X points up.
+                glRotatef(-bob_ang[0] + recoil_kick * if dedicated_view { 2.0 } else { 10.0 }, 1.0, 0.0, 0.0);
                 glRotatef(bob_ang[2], 0.0, 1.0, 0.0);
                 // Hand and weapon meshes use a separate camera-local modelview.
                 // Apply the volume pass after chrome, before the screen tint.

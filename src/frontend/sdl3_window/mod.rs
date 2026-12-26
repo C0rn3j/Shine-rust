@@ -2304,6 +2304,7 @@ pub struct RenderSnapshotShot {
 #[cfg(not(target_os = "emscripten"))]
 pub struct RenderSnapshotConfig {
     pub replay_frames: bool,
+    pub spawn_draw: bool,
     pub sonic_at: Option<[f32; 3]>,
     pub data_dir: PathBuf,
     pub custom_maps_dirs: Vec<PathBuf>,
@@ -2494,7 +2495,15 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                         fov: shot.vfov,
                     },
                     shot.time_sec,
-                    crate::frontend::map_view::ViewWeaponFrame::default(),
+                    crate::frontend::map_view::ViewWeaponFrame {
+                        switch: cfg.spawn_draw.then(|| {
+                            let elapsed = shot.time_sec - cfg.shots[0].time_sec;
+                            let duration = crate::frontend::map_view::weapon_switch_duration(
+                                0, true, map.view_weapon_frame_time(0));
+                            (0.0..duration).contains(&elapsed).then_some((true, elapsed))
+                        }).flatten(),
+                        ..Default::default()
+                    },
                     &[],
                     &[],
                     None,
