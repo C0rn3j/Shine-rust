@@ -161,29 +161,68 @@ impl BspFogVolume {
         }
     }
 
+    // The camera, clip plane and animated density are constant across
+    // every triangle and both blend passes of a surface.
+    pub(super) fn prepare(self, eye: [f32; 3], time_sec: f32) -> FogView {
+        let (normal, dist) = self.plane();
+        let density = self.fog_gen.map_or(self.density, |w| w.eval(time_sec)).max(1.0);
+        FogView {
+            eye, normal, dist, density,
+            eye_distance: dot3(eye, normal) - dist,
+            density_factor: 2.0 / (density * density),
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn alpha(self, eye: [f32; 3], point: [f32; 3], high_quality: bool, time_sec: f32) -> f32 {
+        self.prepare(eye, time_sec).alpha(point, high_quality)
+    }
+}
+
+pub(super) struct FogView {
+    eye: [f32; 3],
+    normal: [f32; 3],
+    dist: f32,
+    density: f32,
+    eye_distance: f32,
+    density_factor: f32,
+}
+
+impl FogView {
+    // RendOGL 0x2000f870 doubles density for FogNoTess; 0x20044670
+    // uses forward depth and the fraction inside the volume.
+    pub(super) fn uv(&self, forward: [f32; 3], p: [f32; 3]) -> [f32; 2] {
+        let eye = self.eye;
+        let depth = dot3(forward, [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]]);
+        let e = self.eye_distance;
+        let v = dot3(p, self.normal) - self.dist;
+        let t = if e < 0.0 {
+            if v < 1.0 { 0.03125 } else { 0.03125 + 0.96875 * v / (v - e) }
+        } else if v >= 0.0 { 0.96875 } else { 0.03125 };
+        [depth / (16.0 * self.density) + 1.0 / 512.0, t]
+    }
+
     // Matches RendOGL ComputeBatchVertexFogFactors (0x20044410, r_FogNoTess == 0)
     // when high_quality is true, and the fast sqrt/LookupFogFactor approximation
     // when high_quality is false.
-    pub(super) fn alpha(self, eye: [f32; 3], point: [f32; 3], high_quality: bool, time_sec: f32) -> f32 {
-        let (normal, plane_dist) = self.plane();
-        if self.axis == 0 {
+    pub(super) fn alpha(&self, point: [f32; 3], high_quality: bool) -> f32 {
+        let eye = self.eye;
+        let d_eye = self.eye_distance;
+        let d_vert = dot3(point, self.normal) - self.dist;
+        // 0x20044591 includes points on the plane. A ray from inside
+        // still crosses fog before reaching the boundary.
+        if d_vert < 0.0 || (d_vert == 0.0 && (!high_quality || d_eye <= 0.0)) {
             return 0.0;
         }
-        let d_eye = dot3(eye, normal) - plane_dist;
-        let d_vert = dot3(point, normal) - plane_dist;
-        if d_vert <= 0.0 {
-            return 0.0;
-        }
-        let length = ((point[0] - eye[0]).powi(2)
+        let squared = (point[0] - eye[0]).powi(2)
             + (point[1] - eye[1]).powi(2)
-            + (point[2] - eye[2]).powi(2))
-        .sqrt();
-        let density = self
-            .fog_gen
-            .map_or(self.density, |w| w.eval(time_sec))
-            .max(1.0);
+            + (point[2] - eye[2]).powi(2);
         if high_quality {
-            let density_factor = 2.0 / (density * density);
+            // 0x200445d5 indexes the sqrt table with bits 8..23.
+            // For normal distances, clearing the low byte gives the
+            // same sqrt input without allocating the 256 KiB table.
+            let length = f32::from_bits(squared.to_bits() & !0xff).sqrt();
+            let density_factor = self.density_factor;
             let raw = if d_eye >= 0.0 {
                 (d_eye + d_vert) * density_factor * length * 0.5
             } else {
@@ -196,7 +235,7 @@ impl BspFogVolume {
             } else {
                 (d_vert / (d_vert - d_eye)).clamp(0.0, 1.0)
             };
-            ((fraction * length / density).clamp(0.0, 1.0)).sqrt()
+            ((fraction * squared.sqrt() / self.density).clamp(0.0, 1.0)).sqrt()
         }
     }
 }
@@ -368,6 +407,8 @@ mod fog_only_tests {
         let pit_bottom = [866.0, -1315.0, -615.0];
         assert_eq!(fog.alpha(eye, pit_top, false, 0.0), 0.0);
         assert_eq!(fog.alpha(eye, pit_top, true, 0.0), 0.0);
+        assert_eq!(fog.alpha(pit_bottom, pit_top, true, 0.0), 231.0 * (2.0 / (280.0 * 280.0)) * 231.0 * 0.5);
+        assert_eq!(fog.alpha(pit_top, pit_top, true, 0.0), 0.0);
         let a_low = fog.alpha(eye, pit_bottom, false, 0.0);
         let a_high = fog.alpha(eye, pit_bottom, true, 0.0);
         assert!(a_low > 0.85 && a_low <= 1.0, "expected strong orange fog at pit bottom, got {a_low}");
