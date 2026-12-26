@@ -557,7 +557,7 @@ impl atlas::Atlas {
             },
         )?;
 
-        // Retain at most one light's polygons and scanlines at a time.
+        // Keep the large direct casts serial.
         if let Some(geometry) = &geometry {
             // 00463ea0 appends objects in file order across styles. A
             // filter multiplies all accumulated RGB, including earlier lights.
@@ -592,11 +592,21 @@ impl atlas::Atlas {
             }
             lights.sort_unstable_by_key(|light| light.order);
             if let Some(geometry) = &geometry {
-                for light in lights {
-                    geometry
-                        .cast(scene.world, light.origin, light.power, Default::default())?
-                        .paint(&mut maps, scene, volume, light.color, light.order);
-                }
+                // Secondary beams depend only on the snapshot and geometry.
+                // Apply their filters and color additions in emitter order.
+                options.workers.ordered(
+                    lights.len(),
+                    1,
+                    |i| {
+                        let light = &lights[i];
+                        geometry.cast(scene.world, light.origin, light.power, Default::default())
+                    },
+                    |i, cast| {
+                        let light = &lights[i];
+                        cast.paint(&mut maps, scene, volume, light.color, light.order);
+                        Ok(())
+                    },
+                )?;
                 gain *= 0.5;
                 continue;
             }

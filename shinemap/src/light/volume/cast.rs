@@ -862,6 +862,11 @@ impl Geometry {
             None => plane(cross(stored(sub(b, a)), stored(sub(origin, a))), a),
         };
         let mut hits = Vec::new();
+        // Every facet and portal is tested sequentially. Pending fragments
+        // own their beams, so the clipping buffers can stay with this cast.
+        let mut polygon = Vec::new();
+        let mut poly = Vec::new();
+        let mut scratch = Vec::new();
         let mut pending = vec![(
             beam,
             leaf,
@@ -893,8 +898,7 @@ impl Geometry {
                     if back && !face.two_sided {
                         continue;
                     }
-                    let polygon = beam.intersection(face, back);
-                    if polygon.len() < 3 {
+                    if !beam.intersection(face, back, &mut polygon, &mut poly, &mut scratch) {
                         continue;
                     }
                     for (j, &a) in polygon.iter().enumerate() {
@@ -936,8 +940,7 @@ impl Geometry {
                         continue;
                     }
                     if result.direction.is_some() || portal.plane.signed(origin).abs() > 0.1 {
-                        let mut poly = portal.polygon.clone();
-                        let mut scratch = Vec::new();
+                        poly.clone_from(&portal.polygon);
                         for &(_, edge) in &beam.edges {
                             if !clip_crossing(&mut poly, &mut scratch, edge) {
                                 continue 'portals;
@@ -1028,11 +1031,22 @@ struct Beam {
 // 00461970 rejects BACK and ON for both facets and portals. Final
 // rasterization (0045f4ac) rejects only BACK, so keep chop distinct.
 pub(super) fn clip_crossing(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, p: Plane) -> bool {
-    if !poly.iter().any(|&v| winding_distance(p, v) > 0.01) {
-        poly.clear();
-        return false;
+    // Most side planes accept or reject the entire winding. Only split
+    // when it actually straddles the plane; preserve ON vertices.
+    let mut front = false;
+    let mut back = false;
+    for &v in poly.iter() {
+        let d = winding_distance(p, v);
+        front |= d > 0.01;
+        back |= d < -0.01;
+        if front && back {
+            chop(poly, scratch, p, 0.01);
+            return poly.len() >= 3;
+        }
     }
-    chop(poly, scratch, p, 0.01);
+    if !front {
+        poly.clear();
+    }
     poly.len() >= 3
 }
 
@@ -1135,23 +1149,28 @@ impl Beam {
         }
     }
 
-    fn intersection(&self, face: &Face, back: bool) -> Vec<Point> {
-        let mut poly = face.polygon.clone();
+    fn intersection(
+        &self,
+        face: &Face,
+        back: bool,
+        polygon: &mut Vec<Point>,
+        poly: &mut Vec<Point>,
+        scratch: &mut Vec<Point>,
+    ) -> bool {
+        polygon.clone_from(&face.polygon);
         if back {
-            poly.reverse();
+            polygon.reverse();
         }
-        let mut scratch = Vec::new();
         let cap = self.target.map_or(self.cap, |(_, p)| p);
-        if !clip_crossing(&mut poly, &mut scratch, cap) {
-            return poly;
+        if !clip_crossing(polygon, scratch, cap) {
+            return false;
         }
-        let original = poly.clone();
-        for &(_, p) in &self.edges {
-            if !clip_crossing(&mut poly, &mut scratch, p) {
-                return poly;
-            }
-        }
-        original
+        // The side planes only decide visibility. Cut the beam using the
+        // polygon clipped to its cap, before applying any side planes.
+        poly.clone_from(polygon);
+        self.edges
+            .iter()
+            .all(|&(_, p)| clip_crossing(poly, scratch, p))
     }
 
     fn outside(&self, cut: Plane) -> bool {

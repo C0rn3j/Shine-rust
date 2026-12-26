@@ -163,6 +163,25 @@ fn fractional_point_power_reaches_volume_beams_before_integer_truncation() {
 }
 
 #[test]
+fn parallel_bounces_preserve_serial_color_updates() {
+    let bsp = room(Format::V51, RED, None);
+    let opts = LightOptions {
+        x87: true,
+        legacy_bugs: true,
+        ..volume(2)
+    };
+    let serial = relight_with_options(&bsp, opts, None).unwrap();
+    assert_eq!(lighting_hash(&serial), 0x58ac857bfde18e28);
+    for count in [2, 4, 8] {
+        let parallel = LightOptions {
+            workers: Workers::new(count).unwrap(),
+            ..opts
+        };
+        assert!(relight_with_options(&bsp, parallel, None).unwrap() == serial);
+    }
+}
+
+#[test]
 fn sealed_room_matches_wine_volume_samples() {
     // v51 3d07660b, +light -vol -threads 1 -radiosity N on the same
     // unlit room BSP. Include every decoded byte, including saturated red.
@@ -1790,6 +1809,35 @@ fn coplanar_volume_links_both_leaves_but_measures_only_the_facing_side() {
         })
         .unwrap();
         assert_eq!(leaves, expected);
+    }
+}
+
+#[test]
+fn crossing_fast_paths_match_full_chop_with_reused_buffers() {
+    let plane = Plane {
+        normal: [1., 0., 0.],
+        distance: 0.,
+    };
+    let mut scratch = vec![[42.; 3]; 8];
+    let mut poly = Vec::new();
+    for mut pattern in 0..5usize.pow(4) {
+        poly.clear();
+        for [y, z] in [[0., 0.], [1., 0.], [1., 1.], [0., 1.]] {
+            let x = [-1., -0.009, 0., 0.009, 1.][pattern % 5];
+            pattern /= 5;
+            poly.push([x, y, z]);
+        }
+        let mut expected = poly.clone();
+        if expected.iter().any(|p| p[0] > 0.01) {
+            cast::chop(&mut expected, &mut Vec::new(), plane, 0.01);
+        } else {
+            expected.clear();
+        }
+        assert_eq!(
+            cast::clip_crossing(&mut poly, &mut scratch, plane),
+            expected.len() >= 3
+        );
+        assert_eq!(poly, expected);
     }
 }
 
