@@ -306,6 +306,16 @@ CONTENT_CHECKS = {
 # Suite definitions: (suite_id, map_name, gamma, bump_mapping, shots_spec)
 SUITES = [
     (
+        "enter_mirror",
+        "enter",
+        1.8,
+        False,
+        # Camera yaw zero faces +Y. Look at the rotating panel at (224,-1664,64).
+        "front:224,-1568,64,180,0,0;"
+        "turn:128,-1664,64,-90,0,1.0;"
+        "oblique:160,-1600,64,225,0,1.5",
+    ),
+    (
         "enter_sonic",
         "enter",
         1.8,
@@ -433,6 +443,7 @@ def run_snapshot_pass(
     height: int,
     timeout_sec: int,
     sonic: bool = False,
+    portals: bool = True,
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -459,7 +470,7 @@ def run_snapshot_pass(
         "--gamma",
         f"{gamma:.3f}",
         "--portals",
-        "1",
+        "1" if portals else "0",
         "--detail",
         "1",
         "--fog",
@@ -554,6 +565,12 @@ def main() -> int:
                     shots_spec, mod_dir, args.width, args.height, args.timeout,
                     sonic=suite_id == "enter_sonic",
                 )
+                if suite_id == "enter_mirror":
+                    control_dir = tmp_root / suite_id / "no_portals"
+                    run_snapshot_pass(
+                        args.bin, args.data, display, "modern", map_name, gamma, bump_mapping,
+                        shots_spec, control_dir, args.width, args.height, args.timeout, portals=False,
+                    )
 
                 shot_names = [entry.split(":", 1)[0].strip() for entry in shots_spec.split(";") if entry.strip()]
                 for shot_name in shot_names:
@@ -574,6 +591,18 @@ def main() -> int:
 
                     stats = compare_rgba(leg_rgba, mod_rgba, lw, lh, diff_out=diff_out)
                     shot_errors: list[str] = []
+                    if suite_id == "enter_mirror":
+                        # Both backends could agree on an empty mirror frame.
+                        control = control_dir / f"{shot_name}.png"
+                        cw, ch, disabled = read_rgba_png(control)
+                        if (cw, ch) != (mw, mh):
+                            shot_errors.append("portal control size mismatch")
+                        else:
+                            delta = compare_rgba(disabled, mod_rgba, mw, mh)["mae_rgb"]
+                            if delta < 3.0:
+                                shot_errors.append(f"disabling the mirror changed too little (MAE {delta:.3f})")
+                        if args.keep_diffs is not None:
+                            shutil.copy2(control, args.keep_diffs / f"{suite_id}_{shot_name}_no_portals.png")
                     if suite_id == "enter_sonic":
                         # Two empty renders would also agree. Check the blue cloud
                         # stays local before the wave expands toward the camera.
