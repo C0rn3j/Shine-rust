@@ -70,6 +70,14 @@ fn triangle_area(a: Point, b: Point, c: Point) -> f64 {
     length(xy(cross(sub(b, a), xy(sub(c, a))))) * 0.5
 }
 
+fn winding_area(poly: &[Point]) -> f64 {
+    let fan = poly
+        .windows(2)
+        .skip(1)
+        .map(|p| triangle_area(poly[0], p[0], p[1]));
+    f64::from(fan.sum::<f64>() as f32)
+}
+
 // 0045cf40 clips a planar footprint to the face and then (unless
 // -nostitching) to open leaves. Accumulate triangle moments so that a
 // partial footprint near a wall can still receive and emit light.
@@ -615,6 +623,8 @@ impl atlas::Atlas {
         if let Some(geometry) = &geometry {
             geometry.stitch(&mut maps);
         }
+        #[cfg(all(test, not(debug_assertions)))]
+        tests::capture_atlas(&maps);
         for (s, texels) in surfaces.iter().zip(maps) {
             if texels.is_empty() {
                 continue;

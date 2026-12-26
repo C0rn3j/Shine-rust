@@ -14,7 +14,30 @@ fn vector(r: &[u8], offset: usize) -> Point {
     from_fn(|i| f32::from_bits(word(r, offset + i * 4)) as f64)
 }
 
-fn planes(file: &ResourceArchive<'_>, world: &mut World) -> Result<(), String> {
+#[test]
+fn volume_preserves_asymmetric_brush_planes() {
+    // ht_dm2 SPlanes 1114/1115. Wine snapped only the rendered side.
+    let mut records = Vec::new();
+    for plane in [
+        [0f32, 0.7808688, 0.62469506, -5.],
+        [-1.7453779e-8, -0.7808688, -0.62469506, 5.],
+    ] {
+        records.extend(plane.into_iter().flat_map(f32::to_le_bytes));
+        records.extend(4u32.to_le_bytes());
+    }
+    let bytes = super::pack(&[("SPlanes", records.clone())], Default::default()).unwrap();
+    let file = ResourceArchive::parse(&bytes).unwrap();
+    let mut world = World::default();
+    planes(&file, &mut world, true).unwrap();
+    for i in 0..2 {
+        assert_eq!(
+            world.planes.stored_plane(i).normal,
+            vector(&records, i * 20)
+        );
+    }
+}
+
+fn planes(file: &ResourceArchive<'_>, world: &mut World, volume: bool) -> Result<(), String> {
     let bytes = records::<20>(file, "SPlanes", 65536)?;
     if bytes.len() % 40 != 0 {
         return Err("unpaired SPlanes".into());
@@ -38,6 +61,9 @@ fn planes(file: &ResourceArchive<'_>, world: &mut World) -> Result<(), String> {
             || (0..3).any(|k| (expected.normal[k] - normal[k]).abs() > 1e-6)
         {
             return Err(format!("unsupported SPlanes pair at {i}"));
+        }
+        if volume && i % 2 == 1 {
+            world.planes.set_light_normal(i, normal);
         }
     }
     Ok(())
@@ -609,7 +635,7 @@ pub fn relight_with_assets(
         e.properties.reverse();
     }
     let mut world = World::default();
-    planes(&file, &mut world)?;
+    planes(&file, &mut world, options.volume.is_some())?;
     tree(
         &file,
         &mut world,

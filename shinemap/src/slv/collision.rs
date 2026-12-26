@@ -854,6 +854,11 @@ fn compile(
         if crate::spck::word(face, 8) == 1 {
             let index = crate::spck::word(face, 124) as usize;
             planes[index * 20..index * 20 + 12].copy_from_slice(&face[100..112]);
+            if stages.light.is_some_and(|o| o.volume.is_some()) {
+                let normal =
+                    [100, 104, 108].map(|i| f64::from(f32::from_bits(crate::spck::word(face, i))));
+                level.world.planes.set_light_normal(index, normal);
+            }
         }
     }
     entries.iter_mut().find(|e| e.0 == "SPlanes").unwrap().1 = planes;

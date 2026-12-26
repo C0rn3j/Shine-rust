@@ -64,6 +64,13 @@ impl PlaneTable {
         &self.planes
     }
 
+    // Called after BSP allocation. ComputePlaneBasisVectors can zero a
+    // component in one direction only. Keep the two disk normals distinct
+    // when LIGHT clips a receiver against a brush (0045ca60).
+    pub(crate) fn set_light_normal(&mut self, index: usize, normal: Point) {
+        self.planes[index].normal = normal;
+    }
+
     pub(crate) fn intern(&mut self, plane: Plane) -> Result<(u16, Plane), String> {
         self.intern_stored(plane, plane.distance as f32)
     }

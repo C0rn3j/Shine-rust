@@ -1634,6 +1634,12 @@ fn clipping_rejects_a_back_winding_with_three_on_plane_vertices() {
     let mut scratch = Vec::new();
     cast::chop(&mut points, &mut scratch, plane, 0.01);
     assert_eq!(points.len(), 3);
+    // At a portal this same ON result must not spawn a new beam.
+    assert!(!cast::clip_crossing(
+        &mut points.clone(),
+        &mut scratch,
+        plane
+    ));
     points.push([-1., 1., 0.]);
     cast::chop(&mut points, &mut scratch, plane, 0.01);
     assert!(points.is_empty());
@@ -1648,6 +1654,78 @@ fn split_distance_rounds_the_dot_product_before_the_coplanar_test() {
     let p = stored([1024.0001, 512.12488, 0.]);
     assert!(plane.signed(p) > 0.1);
     assert_eq!(cast::winding_distance(plane, p), 0.0999755859375);
+}
+
+// Capture the original float precision before ambient, saturation and
+// quantization hide errors. Only the fixture's calling thread opts in.
+#[cfg(not(debug_assertions))]
+thread_local! {
+    static ATLAS: std::cell::Cell<Option<(usize,u64,u64)>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(not(debug_assertions))]
+pub(super) fn capture_atlas(maps: &[Vec<Texel>]) {
+    if ATLAS.get().is_none() {
+        return;
+    }
+    let mut areas = Vec::new();
+    let mut colors = Vec::new();
+    for t in maps.iter().flatten() {
+        areas.extend((t.area as f32).to_le_bytes());
+        colors.extend(t.color.into_iter().flat_map(|x| (x as f32).to_le_bytes()));
+    }
+    ATLAS.set(Some((areas.len() / 4, hash(&areas), hash(&colors))));
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets"]
+fn ht_dm2_volume_floats_match_wine() {
+    // v51 +bsp +light -vol -threads 1. Read the Wine area and RGB buffers
+    // after 0045d750, in world surface order, row-major per rectangle.
+    let expected = Some((220560, 0x558594140b1866b6, 0x92b16be8d8274cbd));
+    let root = std::path::PathBuf::from(std::env::var_os("SHINEMAP_HT_DM2").unwrap());
+    let src = std::fs::read(root.join("source.map")).unwrap();
+    let textures = root.join("Data/Textures");
+    let opts = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        ..volume(0)
+    };
+    ATLAS.set(Some((0, 0, 0)));
+    let combined = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&textures),
+        Stages {
+            vis: None,
+            light: Some(opts),
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(ATLAS.take(), expected);
+    ATLAS.set(Some((0, 0, 0)));
+    let standalone = relight_with_options(&combined, opts, Some(&textures)).unwrap();
+    assert_eq!(ATLAS.take(), expected);
+    assert_eq!(lighting_hash(&standalone), 0x5a00a63c49e79b45);
+}
+
+#[test]
+fn emitter_area_preserves_wine_secondary_power() {
+    // ht_dm2 surface 4053, Wine 00460fd3 at atlas sample 242708.
+    let polygon = [
+        [138.6666717529297, 401.5238037109375, 448.],
+        [-640., 640., 448.],
+        [-640., -256., 448.],
+    ];
+    let area = winding_area(&polygon);
+    assert_eq!(area, 348842.65625);
+    let flux = (area * 86.2478256225586) as f32;
+    assert_eq!(flux * 0.05, 1504346.);
 }
 
 #[test]

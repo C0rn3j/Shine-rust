@@ -300,12 +300,15 @@ reload in `00465c00`. It computes the plane from the first three points
 relative to the second point and keeps the original directed winding order.
 The coverage calculation sums clipped brush fragments within each
 open leaf, then combines leaves for a facet and facets for a sample.
-Comparing the float area buffer at `0045d750` on `ht_dm2` reduced the
-number of differing areas from 171 to 62. After rounding both atlas
-steps, a post-seam snapshot still differs at 12 coverage samples across
-four surfaces and 5,567 RGB samples across 354 surfaces. These internal
-float differences do not change the default `ht_dm2` archive's decoded
-lighting bytes. With `-area 0`, all 16 decoded
+On `ht_dm2`, all 220,560 world samples match the single-worker Wine
+snapshot after `0045d750`, including float coverage and all three color
+channels before quantization. Keeping each side's stored plane normal
+removed the last 12 coverage differences: plane 1114 has a zero X
+component while its opposite, 1115, retains a small negative component.
+`00464338` measures the entire emitter fan before rounding its area.
+`00461970` rejects coplanar portal crossings and resumes the parent's
+remaining openings after visiting a child with the same beam. These
+changes removed the remaining 5,567 RGB differences. With `-area 0`, all 16 decoded
 entries match Wine, including 933,888 lightmap bytes. Restoring 595
 unused SPCK name bytes reproduces the 836,471-byte archive.
 Planar footprints sum coverage clipped separately to each indexed facet.

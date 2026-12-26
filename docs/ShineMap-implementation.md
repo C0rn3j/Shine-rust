@@ -249,6 +249,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Stopping the planar seam search at the first incompatible facet
   (`0045d4d0`) fixed all four surfaces at the ramp/wall junction.
   `ht_dm2_volume_ramp_seams` checks their rectangles and the full atlas.
+  `ht_dm2_volume_floats_match_wine` checks 220,560 world samples after
+  stitching, before conversion to bytes. In surface order, the Wine
+  FNV-1a hashes are `558594140b1866b6` for coverage and `92b16be8d8274cbd`
+  for RGB. Keep asymmetric brush normals, round emitter areas once per
+  fan (`00464338`), and resume each portal loop at `00462529`.
   Matching the x87 seam weights also fixed four saturated red samples
   whose blue peak had rounded up by one float step. Combined and
   standalone builds agree byte-for-byte on both maps. Rejecting clipped

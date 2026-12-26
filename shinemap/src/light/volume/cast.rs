@@ -606,16 +606,9 @@ impl Geometry {
                         .fold(BLACK, |s, p| stored(add(s, p))),
                     1. / winding.len() as f64,
                 ));
-                let mut area = 0.;
-                for pair in winding[1..].windows(2) {
-                    area = float(
-                        area + 0.5
-                            * length(stored(cross(
-                                stored(sub(pair[0], winding[0])),
-                                stored(sub(pair[1], winding[0])),
-                            ))),
-                    );
-                }
+                // 00464338 calls the same winding-area routine as receiver
+                // coverage. Only the complete fan sum is rounded to float.
+                let area = winding_area(&winding);
                 let flux = float(power * area);
                 // 004642f0 rejects empty windings before scaling. Even a
                 // zero-power area beam can filter previously deposited RGB.
@@ -799,6 +792,10 @@ impl Geometry {
             Visited::new(self.1.len()),
         )];
         let mut splits = 0;
+        // 00462529 resumes the caller's portal loop with the same beam
+        // after visiting a child. Outside fragments have their own call
+        // root and never return into the parent's remaining openings.
+        let mut callers = Vec::new();
         // 00461970: each outside fragment resumes after the
         // current facet or portal with its own visited masks.
         while let Some((mut beam, mut cell, mut start, mut seen, mut visited)) = pending.pop() {
@@ -864,8 +861,7 @@ impl Geometry {
                         let mut poly = portal.polygon.clone();
                         let mut scratch = Vec::new();
                         for &(_, edge) in &beam.edges {
-                            chop(&mut poly, &mut scratch, edge, 0.01);
-                            if poly.len() < 3 {
+                            if !clip_crossing(&mut poly, &mut scratch, edge) {
                                 continue 'portals;
                             }
                         }
@@ -890,8 +886,15 @@ impl Geometry {
                             ));
                         }
                     }
+                    if i + 1 < local.portals.len() {
+                        callers.push((cell, self.0.len() + i + 1));
+                    }
                     cell = portal.to;
                     start = 0;
+                    continue 'path;
+                }
+                if let Some(resume) = callers.pop() {
+                    (cell, start) = resume;
                     continue 'path;
                 }
                 break;
@@ -942,6 +945,17 @@ struct Beam {
     target: Option<(usize, Plane)>,
     cap: Plane,
     filters: Vec<usize>,
+}
+
+// 00461970 rejects BACK and ON for both facets and portals. Final
+// rasterization (0045f4ac) rejects only BACK, so keep chop distinct.
+pub(super) fn clip_crossing(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, p: Plane) -> bool {
+    if !poly.iter().any(|&v| winding_distance(p, v) > 0.01) {
+        poly.clear();
+        return false;
+    }
+    chop(poly, scratch, p, 0.01);
+    poly.len() >= 3
 }
 
 impl Beam {
@@ -1049,23 +1063,13 @@ impl Beam {
             poly.reverse();
         }
         let mut scratch = Vec::new();
-        // 00461970 rejects both behind and coplanar results.
-        let mut clip = |poly: &mut Vec<Point>, p: Plane| {
-            if poly.iter().any(|&v| winding_distance(p, v) > 0.01) {
-                chop(poly, &mut scratch, p, 0.01);
-            } else {
-                poly.clear();
-            }
-        };
         let cap = self.target.map_or(self.cap, |(_, p)| p);
-        clip(&mut poly, cap);
-        if poly.is_empty() {
+        if !clip_crossing(&mut poly, &mut scratch, cap) {
             return poly;
         }
         let original = poly.clone();
         for &(_, p) in &self.edges {
-            clip(&mut poly, p);
-            if poly.is_empty() {
+            if !clip_crossing(&mut poly, &mut scratch, p) {
                 return poly;
             }
         }
@@ -1337,10 +1341,6 @@ impl Hit {
                 return None;
             }
         }
-        let mut area = 0.;
-        for pair in poly[1..].windows(2) {
-            area += triangle_area(poly[0], pair[0], pair[1]);
-        }
-        Some(float(area))
+        Some(winding_area(&poly))
     }
 }
