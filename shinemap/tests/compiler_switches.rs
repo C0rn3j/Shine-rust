@@ -1,6 +1,48 @@
 use std::{fs, process::Command};
 
 #[test]
+fn legacy_switch_case_and_availability_match_wine_stage_parsers() {
+    for version in ["50", "51"] {
+        for (stage, accepted) in [
+            ("+BSP", true),
+            ("+bsp -nowater", true),
+            ("+bsp -NoWater", false),
+            ("+bsp -NoFog", false),
+            ("+bsp -V", false),
+            ("+bsp -draw", version == "50"),
+            ("+bsp -showseams", version == "51"),
+            ("+bsp +vis -delprt", version == "51"),
+            ("+bsp +vis -merge", version == "51"),
+            ("+bsp +vis -nopassage", version == "51"),
+            ("+bsp +light -notracetrees", version == "51"),
+            ("+bsp +vis -Fast", version == "51"),
+            ("+bsp +light -extra", true),
+            ("+bsp +light -Extra", version == "51"),
+            ("+bsp +LIGHT -EXTRAWIDE", version == "51"),
+        ] {
+            for legacy in [true, false] {
+                let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+                cmd.args(["--dry-run", "--format", version]);
+                if legacy {
+                    cmd.arg("--legacy-bugs");
+                }
+                let result = cmd
+                    .args(stage.split_whitespace())
+                    .arg("room.map")
+                    .output()
+                    .unwrap();
+                assert_eq!(
+                    result.status.success(),
+                    !legacy || accepted,
+                    "v{version} {stage} legacy={legacy}: {}",
+                    String::from_utf8_lossy(&result.stderr)
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn lighting_diagnostics_follow_wine_stage_order() {
     let dir = std::env::temp_dir().join(format!("shine-light-report-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

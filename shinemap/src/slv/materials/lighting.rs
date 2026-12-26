@@ -1,5 +1,48 @@
 use super::{super::Format, Effect};
 
+// ParseEffectorParams tables at 004645b0 / 004832f0. Renderer-only
+// directives still control whether the compiler reaches later settings.
+fn params(format: Format) -> impl Iterator<Item = &'static str> {
+    [
+        "NoMipmaps",
+        "NoSpots",
+        "Material",
+        "PolygonOffset",
+        "FogParms",
+        "FogGen",
+        "Portal",
+        "Lightning",
+        "DeformVertexes",
+        "NoDeformEdges",
+        "TessSize",
+        "SkyBox",
+        "SkyTessPoint",
+        "SkySmoothZone0",
+        "SkySmoothZone1",
+        "SkyBorderColor",
+        "SkySmoothLayersMask",
+        "Cull",
+        "FogOnly",
+        "Sort",
+        "Detail",
+        "NoDetail",
+        "Normal",
+        "BumpEval",
+        "BumpScale",
+        "BumpOffset",
+        "SndEnvironment",
+    ]
+    .into_iter()
+    .chain((format == Format::V51).then_some("LightMaterial"))
+}
+
+pub(super) fn param_keyword(key: &[u8], format: Format) -> Option<&[u8]> {
+    params(format).find_map(|s| {
+        key.get(..s.len())
+            .filter(|p| p.eq_ignore_ascii_case(s.as_bytes()))
+    })
+}
+
 // Order matters for prefix matching (TransHole precedes Trans) and is
 // also the order printed by ReadEffectorDirective (00443c80 / 0044dbc0).
 fn keywords(format: Format) -> impl Iterator<Item = &'static str> {
@@ -51,12 +94,17 @@ pub(super) fn keyword(key: &[u8], format: Format) -> Option<&[u8]> {
     })
 }
 
-pub(super) fn diagnostic(name: &[u8], line: &[u8], format: Format) -> String {
+pub(super) fn diagnostic(name: &[u8], line: &[u8], format: Format, section: &[u8]) -> String {
+    let names: Vec<_> = if section == b"params" {
+        params(format).collect()
+    } else {
+        keywords(format).collect()
+    };
     format!(
         "Effector '{}' script error!\n*** Found token '{}' which was not one of the list (Skipping).\n    {}",
         String::from_utf8_lossy(name),
         String::from_utf8_lossy(line),
-        keywords(format).collect::<Vec<_>>().join("\n    ")
+        names.join("\n    ")
     )
 }
 
@@ -105,9 +153,9 @@ mod tests {
         let body = tokens(b"shinemap ( maptexture = a/b transhole bogus = xxx surflight = 55 ) params ( cull = none )");
         for format in [Format::V50, Format::V51] {
             let mut messages = vec![];
-            let effect = parse_named_effect(b"test", &body, format, |token| {
+            let effect = parse_named_effect(b"test", &body, format, &[], |section, token| {
                 assert_eq!(token, b"bogus");
-                messages.push(diagnostic(b"test", b"Bogus = xxx", format));
+                messages.push(diagnostic(b"test", b"Bogus = xxx", format, section));
             });
             assert_eq!(messages.len(), 1);
             assert!(messages[0].contains("Found token 'Bogus = xxx'"));
@@ -129,8 +177,9 @@ mod tests {
         for format in [Format::V50, Format::V51] {
             let body = tokens(b"shinemap ( hintwrong surflight = 55 )");
             let mut bad = Vec::new();
-            let effect =
-                parse_named_effect(b"test", &body, format, |key| bad.extend_from_slice(key));
+            let effect = parse_named_effect(b"test", &body, format, &[], |_, key| {
+                bad.extend_from_slice(key)
+            });
             if format == Format::V51 {
                 assert_eq!(bad, b"wrong");
                 assert_eq!(effect.flags, 0x100);
@@ -140,7 +189,7 @@ mod tests {
             }
             assert_eq!(effect.value, 0.);
             let body = tokens(b"shinemap ( lftype = bogus surflstyle = 256 surflight = 55 )");
-            let effect = parse_named_effect(b"test", &body, format, |_| panic!());
+            let effect = parse_named_effect(b"test", &body, format, &[], |_, _| panic!());
             assert_eq!(effect.value, 55.);
         }
     }

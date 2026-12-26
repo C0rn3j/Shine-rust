@@ -3031,6 +3031,104 @@ fn original_v51_compiler() {
 }
 
 #[test]
+#[ignore = "requires installed a_city_1.stx"]
+fn original_params_and_ini_boundaries() {
+    let root = env::temp_dir().join(format!("shinemap-params-{}", std::process::id()));
+    let effects = root.join("Effectors");
+    let textures = root.join("Textures");
+    fs::create_dir(&root).unwrap();
+    fs::create_dir(&effects).unwrap();
+    fs::create_dir(&textures).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let city = fs::read_dir(data.join("Textures"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().eq_ignore_ascii_case("a_city_1.stx"))
+        .unwrap();
+    fs::copy(city.path(), textures.join("a_city_1.stx")).unwrap();
+    fs::write(
+        root.join("room.map"),
+        inputs("room").0.replace("a_city_1/Vil1", "TestStone"),
+    )
+    .unwrap();
+    // Wine +bsp -threads 1. MapTexture after Params must survive
+    // termination of the preceding block in both versions.
+    let plain = [0x51d51d0f928eb996, 0x0a33dcd012af1b65];
+    let tess = [0xddb2666c666a9cb4, 0x6ce33f7a34fabb9b];
+    let small = [0x4a25fcd690ec075e, 0x14dfdbdda6471cc5];
+    for (params, ini, hashes) in [
+        ("Foo = 7\n TessSize = 32", "", plain),
+        ("TessSize = 32\n Bogus\n TessSize = 64", "", tess),
+        ("LightMaterial = 1\n TessSize = 32", "", [plain[0], tess[1]]),
+        ("NoMipmaps\n TessSize = 32", "", tess),
+        ("NoMipmapsFoo\n FogOnly", "", plain),
+        ("Sort = FogOnly", "", plain),
+        ("SkyBox", "", plain),
+        ("SkyBox\n TessSize = 32", "", tess),
+        (
+            "SkyBox = T99/SKY02",
+            "",
+            [0xfff386252f7a7352, 0x01164b20a8a908bd],
+        ),
+        ("TessSize = 040", "", tess),
+        ("TessSize '040'", "", tess),
+        ("DeformVertexes 'Wave' ( )\n TessSize = 32", "", tess),
+        ("TessSize = 0x20", "", tess),
+        ("TessSize = 32e1", "", tess),
+        ("TessSize (32)", "", tess),
+        ("", "\u{feff}[LIGHT]\nLMResolution=8", plain),
+        (
+            "",
+            "\u{feff}[BSP]\nNoWater=1\n[LIGHT]\nLMResolution=8",
+            small,
+        ),
+        ("", "[LIGHT]\nLMResolution=\nLMResolution=8", plain),
+    ] {
+        fs::write(effects.join("land.ses"),format!(".StartScript\n.Effector 'TestStone'\n(\n Params\n (\n {params}\n )\n ShineMap\n (\n MapTexture = a_city_1/Vil1\n )\n)\n.EndScript\n")).unwrap();
+        fs::write(
+            root.join("ShineMap.ini"),
+            format!("{ini}\n").replace('\n', "\r\n"),
+        )
+        .unwrap();
+        for (version, hash) in ["50", "51"].into_iter().zip(hashes) {
+            let result = std::process::Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+                .current_dir(&root)
+                .args([
+                    "--format",
+                    version,
+                    "--legacy-bugs",
+                    "--textures",
+                    "Textures",
+                    "--ini",
+                    "ShineMap.ini",
+                    "--output",
+                    "room.slv",
+                    "+bsp",
+                    "-threads",
+                    "1",
+                    "room.map",
+                ])
+                .output()
+                .unwrap();
+            let stderr = String::from_utf8_lossy(&result.stderr);
+            assert!(result.status.success(), "{stderr}");
+            if params.starts_with("Foo") {
+                assert!(stderr.contains("Found token 'Foo = 7'"));
+                assert_eq!(stderr.contains("LightMaterial"), version == "51");
+            }
+            let path = root.join("room.slv");
+            assert_eq!(
+                decoded_hash(decoded(&fs::read(&path).unwrap())),
+                hash,
+                "v{version} {params} {ini}"
+            );
+            fs::remove_file(path).unwrap();
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_ini_settings() {
     let dir = env::temp_dir().join(format!("shinemap-ini-{}", std::process::id()));

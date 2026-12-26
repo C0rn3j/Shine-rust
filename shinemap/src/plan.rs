@@ -49,6 +49,8 @@ pub fn apply_light_scales(passes: &mut [Pass], scales: Vec<LightScale>) -> Resul
 }
 
 pub struct CompilePlan {
+    // Archive relights discover the target version after parsing.
+    mixed_case_option: Option<OsString>,
     pub map: PathBuf,
     pub passes: Vec<Pass>,
     pub verbose: bool,
@@ -233,6 +235,29 @@ pub fn is_vis(token: &std::ffi::OsStr) -> bool {
 }
 
 impl CompilePlan {
+    pub fn validate_legacy_options(&self, v51: bool) -> Result<(), String> {
+        if !v51 && let Some(option) = &self.mixed_case_option {
+            return Err(format!("case-sensitive v50 option: {}", option.display()));
+        }
+        if v51 && self.diagnostics.draw {
+            return Err("-draw requires v50 BSP".into());
+        }
+        if !v51 {
+            let unsupported = self.passes.iter().find_map(|pass| match pass {
+                Pass::Bsp { options, .. } if options.show_seams => Some("-showseams"),
+                Pass::Vis(_) if self.delete_portals => Some("-delprt"),
+                Pass::Vis(o) if o.merge => Some("-merge"),
+                Pass::Vis(o) if o.no_passage => Some("-nopassage"),
+                Pass::Light(o) if o.no_trace_trees => Some("-notracetrees"),
+                _ => None,
+            });
+            if let Some(flag) = unsupported {
+                return Err(format!("{flag} requires v51"));
+            }
+        }
+        Ok(())
+    }
+
     #[cfg(test)]
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self, String> {
         Self::parse_with_legacy(args, false)
@@ -265,6 +290,7 @@ impl CompilePlan {
         let mut tmp_in = false;
         let mut tmp_out = false;
         let mut delete_portals = false;
+        let mut mixed_case_option = None;
         // v51 004433f0 collects these independently of the engine selector.
         // 00435a60 decides which engine runs after parsing all arguments.
         let mut volume = VolumeOptions::default();
@@ -293,6 +319,14 @@ impl CompilePlan {
                 Some("") => return Err("empty map name".into()),
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
                 Some(s) if s.starts_with('-') => {
+                    // Both BSP parsers and v50 VIS/LIGHT compare literal
+                    // bytes. v51 0043cd40 and 004433f0 fold case.
+                    if legacy && arg != token {
+                        if matches!(passes.last(), Some(Pass::Bsp { .. })) {
+                            return Err(format!("case-sensitive BSP option: {}", arg.display()));
+                        }
+                        mixed_case_option.get_or_insert(arg);
+                    }
                     match (passes.last_mut(), s) {
                         (Some(_), "-v") => verbose = true,
                         (Some(Pass::Bsp { .. }), "-verboseobjects") => {
@@ -459,6 +493,7 @@ impl CompilePlan {
             o.volume = Some(volume);
         }
         let plan = Self {
+            mixed_case_option,
             map: map.ok_or("missing map name or path")?,
             passes,
             verbose,

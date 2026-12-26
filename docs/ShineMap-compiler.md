@@ -188,11 +188,19 @@ those directories when the map needs no external assets.
 
 `--ini` reads up to 1 MiB. Sections and keys are case-insensitive, `;`
 starts a comment, and booleans accept yes/no, true/false, on/off or integers.
+The portable reader strips a UTF-8 BOM. In `--legacy-bugs` mode a BOM
+before the first `[` hides that section; later headers still work.
 With `--legacy-bugs`, only a leading `;` after optional whitespace starts
 a comment. Inline semicolons stay in the value. In both original compilers
 `Extra=yes ; note` disables extra sampling while `Extra=1 ; note` enables
 it because the integer converter accepts a prefix. Eighteen Wine runs
 checked `Extra`, `NoFog` and `NoWater` against the compiler logs.
+Legacy mode also follows the original switch comparisons. Both BSP
+parsers (`00432880` / `00434ce0`) and v50 VIS and LIGHT require lowercase
+options. v51 VIS and LIGHT accept mixed case (`0043cd40`, `004433f0`).
+Stage names such as `+BSP` work in both versions. In legacy mode `-draw`
+requires v50; `-showseams`, `-delprt`, `-merge`, `-nopassage` and
+`-notracetrees` require v51. The portable CLI retains its existing aliases.
 By default invalid numeric settings report their line number. With
 `--legacy-bugs`, INI numbers and numeric stage switches use the original
 decimal prefix: `8px` is
@@ -743,6 +751,18 @@ uses the live angle; cosine uses radians rounded to float.
 In the SES `ShineMap` block, v50 stops processing directives at `NoDraw`
 but retains earlier flags. v51 recognizes `NoDraw`, clip types, solid and
 liquid contents, and structural and surface flags (`0044c9e0`).
+
+The SES `Params` tables (`004645b0` / `004832f0`) have 27 common names
+and one v51 addition, `LightMaterial`. Unknown directives end that block;
+earlier settings survive and a following `ShineMap` block still runs.
+For example, `LightMaterial = 1` followed by `TessSize = 32` produces
+tessellated faces only in v51. Renderer-only keys are recognized so the
+parser can reach subsequent compiler settings. `Sort = FogOnly` consumes
+`FogOnly` as a value. A bare `SkyBox` warns and leaves the sky flag unset.
+`TessSize` uses the original `%i` conversion: `040`, `0x20` and `32e1`
+all select 32 units. The [Wine regressions](../shinemap/tests/parity.rs)
+check decoded BSP records for these cases and the INI header boundaries.
+
 Each model groups its own materials before packing into a shared lightmap atlas.
 World patch surfaces retain the control grid, normalized UVs, smoothed normals
 and shared bounds for connected grids. Subdivision determines which open

@@ -31,6 +31,19 @@ fn line_text(raw: &[u8], legacy: bool) -> &[u8] {
     }
 }
 
+// The byte-oriented original only recognizes '[' at the first nonblank
+// byte. A UTF-8 BOM hides that first header, but not subsequent sections.
+fn lines(bytes: &[u8], legacy: bool) -> impl Iterator<Item = &[u8]> {
+    let bytes = if legacy {
+        bytes
+    } else {
+        bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)
+    };
+    bytes
+        .split(|&b| b == b'\n')
+        .map(move |raw| line_text(raw, legacy))
+}
+
 /// Relative paths in portable builds use the supplied INI's directory as
 /// the original Bin directory. Keep Windows separators usable on Unix.
 pub fn directories(
@@ -42,9 +55,7 @@ pub fn directories(
     let mut dirs = Directories::default();
     let mut active = false;
     let mut seen = HashSet::new();
-    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
-    for raw in bytes.split(|&b| b == b'\n') {
-        let text = line_text(raw, legacy);
+    for text in lines(bytes, legacy) {
         if let Some(header) = text.strip_prefix(b"[") {
             if active {
                 break;
@@ -156,9 +167,7 @@ pub fn apply(
     let mut keys = HashSet::new();
     let mut verbose = false;
     let mut wide = false;
-    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
-    for (line, raw) in bytes.split(|&b| b == b'\n').enumerate() {
-        let text = line_text(raw, legacy);
+    for (line, text) in lines(bytes, legacy).enumerate() {
         if text.starts_with(b"[") {
             // LookupIniString (00469390) stops at the first matching
             // section, then at the first matching key in that section.

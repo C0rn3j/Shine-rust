@@ -795,6 +795,9 @@ fn main() -> ExitCode {
     } else {
         !build || format == slv::Format::V51
     };
+    if legacy_bugs && let Err(message) = plan.validate_legacy_options(v51) {
+        return finish(Err(message));
+    }
     if let Some((path, bytes)) = ini {
         match ini::apply(
             &bytes,

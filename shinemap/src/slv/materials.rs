@@ -198,7 +198,7 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
-    parse_named_effect(b"test", body, format, |_| {})
+    parse_named_effect(b"test", body, format, &[], |_, _| {})
 }
 
 // ParseEffectorInteger (00443fd0 / 0044dfb0) scans %i. Unlike INI
@@ -260,7 +260,8 @@ fn parse_named_effect(
     name: &[u8],
     body: &[&[u8]],
     format: super::Format,
-    mut unknown: impl FnMut(&[u8]),
+    script: &[u8],
+    mut unknown: impl FnMut(&[u8], &[u8]),
 ) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
@@ -330,14 +331,14 @@ fn parse_named_effect(
             let Some(keyword) = lighting::keyword(key, format) else {
                 // Allow v50 editor markers without an image.
                 effect.no_draw |= key == b"nodraw";
-                unknown(key);
+                unknown(section, key);
                 section = b"";
                 continue;
             };
             // A flag prefix still takes effect before a bad suffix.
             let flag = lighting::apply_flag(&mut effect, keyword);
             if keyword.len() < key.len() {
-                unknown(&key[keyword.len()..]);
+                unknown(section, &key[keyword.len()..]);
                 section = b"";
                 continue;
             }
@@ -350,6 +351,42 @@ fn parse_named_effect(
             }
             if flag {
                 continue;
+            }
+        }
+        if section == b"params" {
+            let keyword = lighting::param_keyword(key, format).unwrap_or_default();
+            if keyword == b"fogonly" {
+                effect.flags |= 0x200410;
+            }
+            if keyword.is_empty() || keyword.len() != key.len() {
+                unknown(section, &key[keyword.len()..]);
+                section = b"";
+                continue;
+            }
+            match rest {
+                [b"=", ..] => next_directive = i + 3,
+                [b"(" | b"{", ..] => (),
+                // ReadEffectorDirective also consumes a single-quoted
+                // name. tokens() returns the slice inside those quotes.
+                [arg, ..]
+                    if arg
+                        .as_ptr()
+                        .addr()
+                        .checked_sub(script.as_ptr().addr() + 1)
+                        .and_then(|pos| script.get(pos))
+                        == Some(&b'\'') =>
+                {
+                    next_directive = i + 2
+                }
+                _ => {
+                    if key == b"skybox" {
+                        eprintln!(
+                            "ShineMap: missing SkyBox argument in Effector '{}'",
+                            String::from_utf8_lossy(name)
+                        );
+                    }
+                    continue;
+                }
             }
         }
         let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
@@ -478,9 +515,10 @@ fn parse_named_effect(
                 });
                 effect.value = surf_light;
             }
-            (b"params", b"skybox") => effect.flags |= 4,
-            (b"params", b"tesssize") => effect.tess_size = number().unwrap_or_default() as u32,
-            (b"params", b"fogonly") => effect.flags |= 0x200410,
+            (b"params", b"skybox") if !scalar.is_empty() && !matches!(scalar, b")" | b"}") => {
+                effect.flags |= 4
+            }
+            (b"params", b"tesssize") => effect.tess_size = effect_integer(scalar).max(0) as u32,
             (b"shinemap", b"maptexture") => {
                 effect.image = value.to_vec();
                 explicit = true;
@@ -579,7 +617,7 @@ impl Materials {
                         super::Format::V50 => &source[offset(w[1])..][..w[1].len()],
                         super::Format::V51 => w[1],
                     };
-                    parse_named_effect(name, &body[..end], format, |token| {
+                    parse_named_effect(name, &body[..end], format, &bytes, |section, token| {
                         let line = source[offset(token)..]
                             .split(|&b| matches!(b, b'\r' | b'\n'))
                             .next()
@@ -587,7 +625,7 @@ impl Materials {
                         eprintln!(
                             "ShineMap: {}: {}",
                             path.display(),
-                            lighting::diagnostic(name, line, format)
+                            lighting::diagnostic(name, line, format, section)
                         );
                     })
                 });
