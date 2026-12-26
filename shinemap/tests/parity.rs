@@ -192,14 +192,22 @@ fn recovered_halls_volume_seams_and_flare_order() {
         },
     )
     .unwrap();
+    let entries = decoded(&base);
     assert_eq!(
-        lump_hash(&decoded(&base)[b"SVisibility".as_slice()]),
+        lump_hash(&entries[b"SVisibility".as_slice()]),
         0xe7815904af27ad60
     );
+    // Surface 387: store the Z=-96 cut before snapping to eighths.
+    let y = 3770 * 44 + 4;
+    assert_eq!(
+        entries[b"SVertexes".as_slice()][y..y + 4],
+        (-1292.625f32).to_le_bytes()
+    );
+    assert_eq!(decoded_hash(entries), 0xa8e83df5994e5d75);
     // Original standalone v51 +light -vol -radiosity N -threads 1.
     for (radiosity, seam, floor, hash) in [
-        (0, [160, 112, 72], [254, 239, 6], 0x972e496f4b9e0d5d),
-        (1, [165, 115, 75], [255, 242, 8], 0xd9aab926a2c59d1f),
+        (0, [160, 112, 72], [254, 239, 6], 0x456f5d79e321a471),
+        (1, [165, 115, 75], [255, 242, 8], 0xcd86434f038c58d7),
     ] {
         let options = LightOptions {
             volume: Some(VolumeOptions {

@@ -1925,7 +1925,7 @@ fn recovered_halls_combined_beams_match_wine_before_quantization() {
     // Wine 0045ea94, 3,393 world surfaces in disk order.
     assert_eq!(
         ATLAS.take(),
-        Some((280531, 0xde55a9855f920c6e, 0x6e8a300282bd02de))
+        Some((280531, 0xabd67c589f2023d9, 0x6ea31d1310e01363))
     );
 }
 

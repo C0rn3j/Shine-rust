@@ -1645,10 +1645,15 @@ float midpoint. Rounding through double precision gave 98.797943 instead
 of 98.797951. This changed green and blue by one float step, which margin
 filling copied to the next row. Both versions encoded the same bytes.
 
-An independent original BSP and exact VIS run on this MAP reproduced
-the normalized portal file and 15 of 16 decoded entries. `SVertexes`
-differed in 32 bytes, including a one-eighth-unit Y discrepancy on
-surface 387. The standalone LIGHT comparisons above use a common BSP.
+An independent original BSP and exact VIS run on this MAP matched the
+normalized portal file and all 16 decoded entries. At surface 387 the
+Z = −96 split stores Y = −1292.6875 before snapping to −1292.625.
+Keeping the intersection in double precision snapped it to −1292.75
+and changed the subsequent T-junction order. Storing the intersection
+resolved all 32 differing `SVertexes` bytes. Fresh original relights on
+that BSP confirmed both volume results, including the 13 lighting bytes
+that changed in each bake. Linux and Windows GNU under Wine produced
+byte-identical Rust BSP + exact VIS archives.
 
 ### Rebuilding Cross
 

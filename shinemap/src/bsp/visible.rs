@@ -113,11 +113,11 @@ impl World {
                         Location::Crossing => {
                             for child in [1, 0] {
                                 let mut part = points.clone();
-                                self.planes.planes()[*plane as usize ^ (1 - child)].clip(
-                                    &mut part,
-                                    &mut scratch,
-                                    EPS,
-                                )?;
+                                // SplitWindingByPlane stores each intersection
+                                // before further cuts and eighth-unit snapping.
+                                // On halls brush 1132 this rounds Y to -1292.6875.
+                                self.planes.planes()[*plane as usize ^ (1 - child)]
+                                    .clip_precision::<true>(&mut part, &mut scratch, EPS)?;
                                 if part.len() >= 3 {
                                     pending.push((children[child], part));
                                 }
@@ -274,6 +274,41 @@ impl World {
         }
         Ok((count, portal_areas))
     }
+}
+
+#[test]
+fn crossing_stores_the_intersection_before_visible_face_snapping() {
+    let mut world = World::default();
+    let (plane, _) = world
+        .planes
+        .intern(crate::brush::Plane {
+            normal: [0., 0., 1.],
+            distance: -96.,
+        })
+        .unwrap();
+    world.nodes = vec![
+        Node::Split {
+            plane,
+            children: [1, 2],
+        },
+        Node::Leaf(Default::default()),
+        Node::Leaf(Default::default()),
+    ];
+    let winding = vec![
+        [748.6873168945313, -1304.000244140625, -98.],
+        [760.0006713867188, -1292.6868896484375, -98.],
+        [759.999267578125, -1292.688232421875, -94.],
+        [748.6869506835938, -1304.0006103515625, -94.],
+    ];
+    let mut visits = 0;
+    world
+        .visit_winding(None, winding, |_, points| {
+            assert!(points.contains(&[760., -1292.6875, -96.]));
+            visits += 1;
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(visits, 2);
 }
 
 #[test]
