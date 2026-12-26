@@ -3,6 +3,19 @@ use super::*;
 use std::collections::HashMap;
 
 const SIZE: usize = 128;
+
+// BSP 00431b60 and volume 0045a310 both drop the largest normal
+// component. Ties prefer X, then Y.
+pub(super) fn projection_axes(normal: Point) -> (usize, [usize; 2]) {
+    let [x, y, z] = normal.map(f64::abs);
+    if x >= y.max(z) {
+        (0, [1, 2])
+    } else if y >= z {
+        (1, [0, 2])
+    } else {
+        (2, [0, 1])
+    }
+}
 const PAGE: usize = SIZE * SIZE * 3;
 
 fn control_uv(
@@ -530,14 +543,7 @@ impl Layout {
         spacing: f64,
     ) -> Result<(), String> {
         let n = plane.normal;
-        let [x, y, z] = n.map(f64::abs);
-        let (major, axes) = if x >= y.max(z) {
-            (0, [1, 2])
-        } else if y >= z {
-            (1, [0, 2])
-        } else {
-            (2, [0, 1])
-        };
+        let (major, axes) = projection_axes(n);
         let mut lo = [f64::INFINITY; 3];
         let mut hi = [f64::NEG_INFINITY; 3];
         let primary = span(s, vertices)?;

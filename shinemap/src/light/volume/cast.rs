@@ -256,10 +256,19 @@ impl Geometry {
             let verts = vertices[atlas::span(s, vertices)?].as_chunks::<44>().0;
             let filter = filters[index];
             let steps = [76, 88].map(|i| vector(s, i));
-            if steps.iter().any(|&v| dot(v, v) == 0.) || dot(steps[0], steps[1]) != 0. {
+            // 0045a310 projects on two world axes. The stored steps
+            // also contain the slope along the dropped component, so
+            // normalizing them gives incorrect coordinates on tilted faces.
+            let (_, components) = atlas::projection_axes(vector(s, 100));
+            if steps[0][components[0]] == 0. || steps[1][components[1]] == 0. {
                 return Ok(None);
             }
-            let axes = steps.map(|v| stored(scale(v, 1. / dot(v, v))));
+            let axes = from_fn(|k| {
+                let mut axis = BLACK;
+                let i = components[k];
+                axis[i] = float(steps[k][i].recip());
+                axis
+            });
             // 0045bea0 combines adjacent triangles sharing a reversed
             // edge. Each facet casts independently into the same atlas map.
             Facet::indexed(Facet::indices(s, scene.indices)?, verts, |plane, points| {

@@ -153,6 +153,10 @@ fn divided_hall(brushes: &str, end: i32) -> Vec<u8> {
 }
 
 fn hall_with_light(brushes: &str, end: i32, properties: &str) -> Vec<u8> {
+    hall_at(brushes, end, properties, "40 80 80")
+}
+
+fn hall_at(brushes: &str, end: i32, properties: &str, origin: &str) -> Vec<u8> {
     let input = include_str!("../../../tests/fixtures/room.map")
         .replace("(144 ", &format!("({end} "))
         .replace("(160 ", &format!("({} ", end + 16))
@@ -160,7 +164,7 @@ fn hall_with_light(brushes: &str, end: i32, properties: &str) -> Vec<u8> {
         .replace("80 80 80", "32 80 80")
         .replace("\n}\n}\n{", &format!("\n}}{brushes}\n}}\n{{"))
         + &format!(
-            r#"{{ classname light origin "40 80 80" light 80 _color "1 1 1" {properties} }}"#
+            r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" {properties} }}"#
         );
     compile_with_options(
         &parse_map(input.as_bytes()).unwrap(),
@@ -177,6 +181,30 @@ fn hall_with_light(brushes: &str, end: i32, properties: &str) -> Vec<u8> {
 
 fn wall(x: i32, lo: i32, hi: i32) -> String {
     block(x, x + 8, lo, hi, 144, "Vil1 0 0 0 1 1")
+}
+
+#[test]
+fn tilted_volume_receivers_match_wine_on_both_projection_axes() {
+    for (z, hashes) in [
+        (76, [0x8454310746bffa20, 0x85c7839a820bc788]),
+        (96, [0x5eb1e7efa0aeabda, 0x6093cb199e4841db]),
+        (56, [0x610121c68923519e, 0x67be08f9c1e6b034]),
+    ] {
+        let slope = block(72, 128, 40, 120, 144, "Vil1 0 0 0 1 1").replace(
+            "(0 0 144)(0 1 144)(1 0 144)",
+            &format!("(72 40 56)(72 120 {z})(128 40 84)"),
+        );
+        let bsp = hall_at(&slope, 144, "", "60 80 120");
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(lighting_hash(&result), expected, "z {z}, radiosity {n}");
+        }
+    }
 }
 
 #[test]

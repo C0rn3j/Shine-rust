@@ -244,7 +244,7 @@ normal offset and an initial gain of 0.05, halved for each subsequent pass.
 including a doorway, color filters and forced tracing, all 1,130,496
 lightmap RGB bytes and the other decoded entries matched.
 
-For indexed planar surfaces with orthogonal lightmap axes, the caster
+For indexed planar surfaces, the caster
 splits beams at local facets and BSP portals. Standalone LIGHT reconstructs
 the openings from the archived tree. Six additional two-divider comparisons
 and a hall with 138 surfaces, 47 clusters and 46 portals matched all
@@ -261,8 +261,9 @@ For constant color filters the caster restarts from the source leaf after
 each translucent facet, retaining up to 32 crossed facets (`004616b0`).
 Flat and arched filtered patches match with zero and one bounce. The
 shallow patch differs in green and blue at atlas pixel (26, 4) in both runs.
-Per-pixel filtered patches, incompatible archived grids and nonorthogonal
-projection axes still trigger a tracing approximation;
+Tilted faces project onto the two world axes retained by BSP (`0045a310`).
+Three slopes with zero and one bounce matched all 96 decoded records.
+Per-pixel filtered patches and incompatible archived grids still trigger a tracing approximation;
 arbitrary-map equivalence remains unverified.
 
 ### Versions and reconstruction
