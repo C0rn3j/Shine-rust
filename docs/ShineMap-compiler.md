@@ -953,6 +953,10 @@ caps, vaults, domes and unequal dimensions. All 1,218 decoded entries
 matched Wine. Unchanged `+bsp -onlyobjs` updates reproduced all 87 Rust
 archives byte for byte. Standalone `--legacy-bugs --format 51
 --export-portals` reproduced all 87 original SPRT1 files.
+Those sealed rooms have a single cluster. Adding a floor-to-ceiling
+divider to `curveb`, `arcpivot`, `arc02` and `invpipe` produced three
+clusters and two portals each. All eight v50/v51 portal exports and
+120 decoded `+bsp +vis` entries matched single-worker Wine.
 
 `func_group` contributes geometry to the world. v50 keeps its properties
 in `SObjects`; v51 removes the entity after moving its geometry. v51

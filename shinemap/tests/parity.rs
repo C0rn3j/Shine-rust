@@ -3757,6 +3757,50 @@ fn original_filters() {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_curves_with_exact_vis() {
+    use shinemap::slv::{Format, build_portals_with_options};
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    for (name, hashes) in [
+        ("curveb", [0xb18af35a018602e0, 0xcff78bff6d79ec40]),
+        ("arcpivot", [0x2d0a55a15babb2fa, 0x773293fd942de8b0]),
+        ("arc02", [0xaa695e0cd26274df, 0x63a0970046221bdd]),
+        ("invpipe", [0x589fd9cd0c261627, 0xb9900469b94788f0]),
+    ] {
+        let source = inputs(name).0.replacen(
+            "\n}\n}\n",
+            concat!("\n}\n", include_str!("fixtures/curve-divider.inc"), "}\n"),
+            1,
+        );
+        let entities = parse_map(source.as_bytes()).unwrap();
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let world = build_portals_with_options(&entities, Some(&textures), bsp).unwrap();
+            let (text, hash) = match format {
+                Format::V50 => (world.portal_file().unwrap(), 0x53825b7c8bb09d44),
+                Format::V51 => (world.sprt_file().unwrap(), 0x0c253eca29c775bb),
+            };
+            assert_eq!(lump_hash(text.as_bytes()), hash, "{name} {format:?}");
+            let stages = Stages {
+                vis: Some(Default::default()),
+                light: None,
+            };
+            let output = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&output)),
+                expected,
+                "{name} {format:?}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_v51_compiler() {
     for (name, expected) in [
         ("v51arch", 0x9eea6b2db06df427),

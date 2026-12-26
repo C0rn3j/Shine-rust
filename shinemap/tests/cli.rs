@@ -5,12 +5,16 @@ fn legacy_portal_export_skips_the_same_invalid_curve_as_bsp() {
     use std::fs;
     let dir = std::env::temp_dir().join(format!("shinemap-curve-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
-    let room = include_str!("fixtures/room.map");
+    let room = include_str!("fixtures/room.map").replacen(
+        "\n}\n}\n",
+        concat!("\n}\n", include_str!("fixtures/curve-divider.inc"), "}\n"),
+        1,
+    );
     let door = include_str!("fixtures/door.inc");
     let brush = door[door.find("\n{\n").unwrap()..door.rfind('}').unwrap()]
         .replace(" 0 0 0 1 1", " 0 0 0 1 1 256 0 0")
         .replacen("256 0 0", "256 16384 0", 1);
-    let mut curved = room.to_owned();
+    let mut curved = room.clone();
     curved.insert_str(room.find("\n}\n}\n").unwrap() + 2, &brush);
     fs::write(dir.join("room.map"), room).unwrap();
     fs::write(dir.join("curve.map"), curved).unwrap();
@@ -33,6 +37,11 @@ fn legacy_portal_export_skips_the_same_invalid_curve_as_bsp() {
         let skipped = format!("curve{version}.spt");
         assert!(run(false, "room.map", &plain).status.success());
         assert!(run(true, "curve.map", &skipped).status.success());
+        assert!(
+            fs::read_to_string(dir.join(&plain))
+                .unwrap()
+                .contains("\r\n3\r\n2\r\n")
+        );
         assert_eq!(
             fs::read(dir.join(plain)).unwrap(),
             fs::read(dir.join(skipped)).unwrap()
