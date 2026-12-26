@@ -216,13 +216,35 @@ fn check_leaks(
     }
 }
 
+// The output itself is normally absent. Resolve its directory to catch
+// aliases such as Bin/../Data/Maps and Data/Maps before creating any file.
+fn same_destination(a: &Path, b: &Path) -> bool {
+    let resolve = |path: &Path| {
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let parent = parent.canonicalize().ok()?;
+        Some(parent.join(path.file_name()?))
+    };
+    if a == b {
+        return true;
+    }
+    match (resolve(a), resolve(b)) {
+        (Some(a), Some(b)) => {
+            a == b || (cfg!(windows) && a.as_os_str().eq_ignore_ascii_case(b.as_os_str()))
+        }
+        _ => false,
+    }
+}
+
 fn build_bsp(
     path: &Path,
     output: &Path,
     assets: slv::AssetPaths<'_>,
     stages: slv::Stages,
     options: slv::BspOptions,
-    (padding, sidecar): (Option<&Path>, Option<&Path>),
+    (padding, sidecar, delete_portals): (Option<&Path>, Option<&Path>, bool),
     checkpoint: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
@@ -238,7 +260,7 @@ fn build_bsp(
     );
     if let (Some(path), slv::BspSidecar::Leak(text)) = (sidecar, &diagnostic) {
         let trail = path.with_extension("lin");
-        if trail == output {
+        if same_destination(&trail, output) {
             return Err("BSP and leak outputs require separate paths".into());
         }
         write_sidecar(&trail, text)?;
@@ -247,8 +269,10 @@ fn build_bsp(
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
     }
-    if let (Some(path), slv::BspSidecar::Portals(portals)) = (sidecar, diagnostic) {
-        if path == output || output.try_exists().map_err(|e| e.to_string())? {
+    if let (Some(path), slv::BspSidecar::Portals(portals)) = (sidecar, diagnostic)
+        && !delete_portals
+    {
+        if same_destination(path, output) || output.try_exists().map_err(|e| e.to_string())? {
             return Err("BSP and portal outputs require separate fresh paths".into());
         }
         write_sidecar(path, &portals)?;
@@ -720,7 +744,7 @@ fn main() -> ExitCode {
                 .as_deref()
                 .unwrap_or(Path::new(""))
                 .join(stem.with_extension("map"));
-            if build && !plan.delete_portals {
+            if build {
                 sidecar = dirs.temp.map(|p| p.join(portals));
             }
         }
@@ -777,12 +801,6 @@ fn main() -> ExitCode {
         eprintln!("--vis-checkpoint requires exact +vis");
         return ExitCode::from(2);
     }
-    if let Some(path) = checkpoint
-        && (Some(path) == output || Some(path) == sidecar.as_deref())
-    {
-        eprintln!("ShineMap: VIS checkpoint requires a separate path from compiler outputs");
-        return ExitCode::from(2);
-    }
     if let Some(Pass::Bsp { options, .. }) = plan.passes.first_mut() {
         options.format = format;
         options.legacy_bugs = legacy_bugs;
@@ -805,6 +823,34 @@ fn main() -> ExitCode {
     let Some(out) = output else {
         return ExitCode::SUCCESS;
     };
+    let mut destinations = vec![out.to_path_buf()];
+    if let Some(path) = &sidecar {
+        destinations.push(path.with_extension("lin"));
+        if !plan.delete_portals {
+            destinations.push(path.clone());
+        }
+    }
+    if plan.fake_map {
+        destinations.push(out.with_file_name("fakemap.map"));
+    }
+    if plan.test_expand {
+        destinations.push(out.with_file_name("expanded.map"));
+    }
+    if let Some(path) = checkpoint {
+        destinations.push(path.to_path_buf());
+    }
+    for (i, path) in destinations.iter().enumerate() {
+        if destinations[..i]
+            .iter()
+            .any(|other| same_destination(path, other))
+        {
+            eprintln!(
+                "ShineMap: compiler outputs and VIS checkpoint require separate paths: {}",
+                path.display()
+            );
+            return ExitCode::from(2);
+        }
+    }
     match (plan.passes.as_slice(), base.as_deref()) {
         (
             [
@@ -852,7 +898,11 @@ fn main() -> ExitCode {
                 assets,
                 stages,
                 *options,
-                (padding.as_deref().map(Path::new), sidecar.as_deref()),
+                (
+                    padding.as_deref().map(Path::new),
+                    sidecar.as_deref(),
+                    plan.delete_portals,
+                ),
                 checkpoint,
             ))
         }

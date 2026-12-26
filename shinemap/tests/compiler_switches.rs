@@ -31,6 +31,12 @@ fn directory_mode_keeps_portals_until_successful_vis() {
             String::from_utf8_lossy(&out.stderr)
         );
     };
+    for path in ["out/room.slv", "work/room.spt", "work/room.lin"] {
+        run(&["--vis-checkpoint", path, "+bsp", "+vis", "room"], false);
+        assert!(!dir.join(path).exists());
+    }
+    run(&["--output", "work/room.spt", "+bsp", "room"], false);
+    assert!(!dir.join("work/room.spt").exists());
     run(&["+bsp", "-tmpout", "room"], true);
     let portal = dir.join("work/room.spt");
     assert_eq!(fs::read(&portal).unwrap(), b"PRT1\r\n1\r\n0\r\n");
@@ -103,6 +109,9 @@ fn directory_mode_keeps_portals_until_successful_vis() {
     let trail = dir.join("Bin/TempShineMap/leak.lin");
     let bytes = fs::read(&trail).unwrap();
     assert!(bytes.ends_with(b"\r\n"));
+    fs::remove_file(&trail).unwrap();
+    run(&["+bsp", "+vis", "-delprt", "leak"], false);
+    assert_eq!(fs::read(&trail).unwrap(), bytes);
     assert!(!dir.join("Data/Maps/leak.slv").exists());
     run(&["--legacy-bugs", "+bsp", "leak"], false);
     assert_eq!(bytes, fs::read(&trail).unwrap());
