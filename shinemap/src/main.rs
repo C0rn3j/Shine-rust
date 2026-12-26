@@ -22,6 +22,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
+       ShineMap --export-model-preview <model.smd> <new.obj>
        ShineMap [--format 50|51] --list-effector-images <Effectors directory>  Print tab-separated SES names and images
        ShineMap --decompile-map <base.slv> <new.map>  Recover editable brushes and patch grids
        ShineMap --format <50|51> --convert <base.slv> <new.slv>
@@ -615,6 +616,17 @@ fn main() -> ExitCode {
             );
             write_new(Path::new(&output), &shinemap::map::write_map(&entities)?)
         }));
+    }
+    if args.next_if(|s| s == "--export-model-preview").is_some() {
+        let (Some(model), Some(output), None) = (args.next(), args.next(), args.next()) else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish(
+            read_file(Path::new(&model), 64 << 20)
+                .and_then(|bytes| slv::model_preview(&bytes))
+                .and_then(|obj| write_new(Path::new(&output), &obj)),
+        );
     }
     if args.next_if(|s| s == "--export-objects").is_some() {
         let (Some(base), Some(output), None) = (args.next(), args.next(), args.next()) else {

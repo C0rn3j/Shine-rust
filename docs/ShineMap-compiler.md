@@ -1015,6 +1015,14 @@ placement and joint matrices before transforming vertices. ShineNative retains
 its existing animation arithmetic. `Cross.slv` needs `decor/viz01.smd`,
 which was absent locally.
 
+`level/armor.smd` contains a detached pair of empty joints. The compiler
+checks that every drawable bone reaches the model root and rejects cycles
+even among empty joints. A fresh Wine BSP at `(80,80,80)` with yaw 45
+also showed that v50 transforms the two unused vertex slots to the entity
+origin while v51 leaves them at world zero. Both include them in mesh
+bounds. `original_armor_with_detached_joints_and_unused_vertices` checks
+the complete decoded results in both versions.
+
 The [effect writer](../shinemap/src/slv/effect.rs) uses `clefname` for
 standalone effects. It also appends kind-4 records for planar world faces
 with SES flares. Cached `0042a940` computes the vertex mean plus the normal

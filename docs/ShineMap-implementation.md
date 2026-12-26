@@ -412,7 +412,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   [optional preview task](../shinemap/trenchbroom/README.md#play-after-compiling-optional).
 - [x] Generate [static SES image previews](../shinemap/trenchbroom/README.md#static-effector-previews-optional)
   and check both flat and nested aliases in the stock material browser.
-- [ ] Add model previews and Windows/macOS editor tests.
+- [x] Export [rigid model previews](../shinemap/trenchbroom/README.md#rigid-model-previews-optional).
+  Linux TrenchBroom 2026.2 loaded `monk.smd`, `level/rlauncher.smd`
+  and `barrel_2b.smd` as untextured OBJ previews through the FGD.
+  The exporter compensates for the editor's OBJ axis conversion.
+- [ ] Run the editor on Windows and macOS.
 
 ## 7. Differential tests and regression maps
 

@@ -170,13 +170,21 @@ impl Model {
                 base_rotation,
             });
         }
-        for (i, joint) in joints.iter_mut().enumerate() {
-            if i != root && parents[i].is_none() {
-                return Err("disconnected SMD bone".into());
-            }
-            joint.parent = parents[i];
+        for (joint, parent) in joints.iter_mut().zip(parents) {
+            joint.parent = parent;
         }
         let pose = pose_matrices::<true>(&joints, &vec![([0.; 3], [0.; 3]); count])?;
+        // level/armor.smd contains a detached Joint1 -> Joint2 chain
+        // without geometry. Only mesh-bearing bones need a path to the
+        // model root. pose_matrices has already rejected cycles.
+        for (i, b) in bones.chunks_exact(stride).enumerate() {
+            if short(b, links + 6) != 0 {
+                let mut ancestor = i;
+                while ancestor != root {
+                    ancestor = joints[ancestor].parent.ok_or("disconnected SMD mesh")?;
+                }
+            }
+        }
         let optional = |key: &[u8]| {
             file.read(key, 1 << 20)
                 .map(|v| v.unwrap_or_default())
@@ -265,7 +273,7 @@ fn transform(m: &[f32; 16], p: [f32; 3], position: bool) -> [f32; 3] {
 struct Output<'a> {
     draw: &'a mut Draw,
     unique: &'a mut HashMap<Vec<u8>, i32>,
-    level: &'a RebuiltWorld,
+    level: Option<&'a RebuiltWorld>,
     total: usize,
 }
 
@@ -288,7 +296,9 @@ impl Output<'_> {
             }],
             &[([0.; 3], [0.; 3])],
         )?[0];
-        let transform_pose = origin != [0.; 3] || angles != [0.; 3];
+        // Editor previews show the bind pose before entity placement.
+        // BSP retains the original zero-transform shortcut.
+        let transform_pose = self.level.is_none() || origin != [0.; 3] || angles != [0.; 3];
         let (fc, ff, vert) = if model.stride == 324 {
             (196, 204, 220)
         } else {
@@ -378,7 +388,9 @@ impl Output<'_> {
                 } else {
                     ([0.; 3], [0.; 3], [0.; 2])
                 };
-                if transform_pose {
+                // v51 leaves unreferenced slots at world zero. They still
+                // contribute to the surface bounds (level/armor.smd).
+                if transform_pose && (slot.is_some() || draw.format == super::Format::V50) {
                     p = transform(&matrix, p, true);
                     n = transform(&matrix, n, false);
                 }
@@ -393,17 +405,22 @@ impl Output<'_> {
                 bounds.include(p.map(f64::from));
                 points.push(p.map(f64::from));
             }
-            patch::link(
-                self.level,
-                &mut draw.links,
-                surface as i32,
-                points.into_iter(),
-                &mut self.total,
-            )?;
+            let fog = if let Some(level) = self.level {
+                patch::link(
+                    level,
+                    &mut draw.links,
+                    surface as i32,
+                    points.into_iter(),
+                    &mut self.total,
+                )?;
+                super::fog::object_fog(level, &draw.fog, bounds)
+            } else {
+                -1
+            };
             let mut r = [0; 34];
             r[..7].copy_from_slice(&[
                 texture,
-                super::fog::object_fog(self.level, &draw.fog, bounds),
+                fog,
                 3,
                 base as i32,
                 slots.len() as i32,
@@ -428,6 +445,40 @@ impl Output<'_> {
     }
 }
 
+/// Export the rigid bind pose for editor placement. Use the same triangle
+/// validation, scale, seam splits and bone transforms as map_model.
+pub fn model_preview(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    use std::io::Write;
+    let mut draw = Draw::default();
+    Output {
+        draw: &mut draw,
+        unique: &mut HashMap::new(),
+        level: None,
+        total: 0,
+    }
+    .emit(&Model::parse(bytes)?, &Entity::default())?;
+    if draw.indices.is_empty() {
+        return Err("SMD has no triangles".into());
+    }
+    let mut obj = Vec::new();
+    for v in draw.vertices.as_chunks::<44>().0 {
+        let [x, y, z, u, t] = [0, 4, 8, 12, 16].map(|i| float(v, i));
+        // TrenchBroom's Assimp loader maps OBJ (right, up, forward)
+        // to editor (forward, right, up) and flips texture V.
+        writeln!(obj, "v {y} {z} {x}\nvt {u} {}", 1. - t).unwrap();
+    }
+    for s in draw.surfaces.as_chunks::<136>().0 {
+        let base = word(s, 12) + 1;
+        let start = word(s, 20) as usize * 4;
+        let count = word(s, 24) as usize * 4;
+        for face in draw.indices[start..start + count].as_chunks::<12>().0 {
+            let [a, b, c] = [0, 4, 8].map(|i| base + word(face, i));
+            writeln!(obj, "f {a}/{a} {b}/{b} {c}/{c}").unwrap();
+        }
+    }
+    Ok(obj)
+}
+
 pub(super) fn append(
     draw: &mut Draw,
     unique: &mut HashMap<Vec<u8>, i32>,
@@ -439,7 +490,7 @@ pub(super) fn append(
     let mut out = Output {
         draw,
         unique,
-        level,
+        level: Some(level),
         total,
     };
     for (i, e) in entities
@@ -511,6 +562,27 @@ mod tests {
             crate::Workers::default(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn preview_uses_editor_axes_and_one_based_indices() {
+        let obj = String::from_utf8(model_preview(&triangle(2)).unwrap()).unwrap();
+        let vertex = obj
+            .lines()
+            .next()
+            .unwrap()
+            .split_whitespace()
+            .skip(1)
+            .map(|s| s.parse::<f32>().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(vertex, [-2., 0., 0.]);
+        assert_eq!(obj.lines().filter(|l| l.starts_with("vt ")).count(), 3);
+        assert!(obj.ends_with("f 1/1 2/2 3/3\n"));
+        assert!(
+            model_preview(&triangle(3))
+                .unwrap_err()
+                .contains("triangle index")
+        );
     }
 
     #[test]

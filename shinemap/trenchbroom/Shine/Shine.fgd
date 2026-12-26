@@ -50,7 +50,7 @@
     clefname(string) : "Effector"
     suncolor(string) : "Sun RGB"
 ]
-@PointClass = map_model : "Embedded rigid model" [
+@PointClass model({{ model -> "ShineModels/" + model + ".obj" }}) = map_model : "Embedded rigid model" [
     model(string) : "SMD path under models"
     angle(integer) : "Yaw"
     angles(string) : "Pitch yaw roll"

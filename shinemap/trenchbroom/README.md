@@ -117,6 +117,25 @@ texture for placement; blending, animation, lightmaps and client effects
 are visible only in game. The command parses all scripts, so an invalid
 definition can prevent generation even if the current map never uses it.
 
+### Rigid model previews (optional)
+
+For `map_model`, keep the `model` property relative to `Data/models/`,
+including `.smd`. Create the corresponding directory under
+`Data/ShineModels/` and append `.obj` to the preview filename. For
+example, from the project directory for `model` = `level/rlauncher.smd`:
+
+```sh
+mkdir -p Data/ShineModels/level
+ShineMap --export-model-preview Data/models/level/rlauncher.smd Data/ShineModels/level/rlauncher.smd.obj
+```
+
+Reopen the map with **Show point entities** and **Show point entity
+models** enabled. Match spelling and case, using `/` in the property.
+The FGD loads the OBJ for placement. It shows the rigid bind pose using
+TrenchBroom's fallback material; a missing diffuse texture warning is
+expected. Animation and game skins are omitted. The compiler reads the
+original SMD. Keep the OBJ out of game distributions.
+
 ### Play after compiling (optional)
 
 Use a separate, trusted game installation with the repository's 32-bit

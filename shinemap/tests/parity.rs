@@ -157,6 +157,33 @@ fn relight_preserves_both_v51_patch_layouts() {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_armor_with_detached_joints_and_unused_vertices() {
+    use shinemap::slv::Format;
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let src = include_str!("fixtures/room.map").replace("stone", "a_city_1/Vil1")
+        + "\n{ classname map_model model level/armor.smd origin \"80 80 80\" angle 45 }\n";
+    let entities = parse_map(src.as_bytes()).unwrap();
+    for (format, expected) in [
+        (Format::V50, 0xa680c9ff9d9f95fa),
+        (Format::V51, 0x6ec9b6143b7a29ec),
+    ] {
+        let bytes = compile_with_options(
+            &entities,
+            Some(&data.join("Textures")),
+            Stages::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&bytes)), expected, "{format:?}");
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_rotating_platform_and_stationary_control() {
     use shinemap::slv::Format;
     let textures =
