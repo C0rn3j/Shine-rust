@@ -155,6 +155,7 @@ impl FlowRows<'_> {
 #[derive(Default)]
 struct Frame {
     window: usize,
+    generation: usize,
     incoming: usize,
     next: usize,
     first_unseen: usize,
@@ -165,6 +166,7 @@ struct Frame {
 }
 
 struct Flow {
+    generation: usize,
     stack: Vec<Frame>,
     depth: usize,
     visible: Bits,
@@ -414,6 +416,7 @@ impl Graph {
 
     fn start_flow(&self, id: usize, rows: &FlowRows<'_>) -> Flow {
         Flow {
+            generation: usize::from(self.extended),
             stack: vec![Frame {
                 incoming: id,
                 source: self.portals[id].winding.clone(),
@@ -455,7 +458,7 @@ impl Graph {
             let cluster = self.portals[frame.incoming].to;
             let slot = frame.next;
             let Some(&next) = self.outgoing[cluster].get(slot) else {
-                if depth > 1 {
+                if depth > 1 && frame.generation == flow.generation {
                     windows.finish(frame);
                 }
                 depth -= 1;
@@ -575,11 +578,15 @@ impl Graph {
             };
             let descend = seen || more(row);
             visible.set(next);
+            if self.extended && !seen {
+                flow.generation += 1;
+            }
             if descend {
                 if !self.extended && windows.covered(next, candidate, words, row) {
                     continue;
                 }
                 candidate.incoming = next;
+                candidate.generation = flow.generation;
                 candidate.next = 0;
                 candidate.first_unseen = frame.first_unseen;
                 for cache in &mut candidate.separators {
@@ -601,6 +608,9 @@ impl Graph {
                     for ((dst, a), b) in out.iter_mut().zip(words).zip(&row.0) {
                         *dst = a & b;
                     }
+                }
+                if self.extended && windows.repeated(candidate) {
+                    continue;
                 }
                 depth += 1;
             }

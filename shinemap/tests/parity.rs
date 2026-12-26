@@ -542,6 +542,55 @@ fn ht_dm2_volume_ramp_seams() {
     );
 }
 
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets; exact VIS and radiosity"]
+fn ht_dm2_standalone_radiosity() {
+    use shinemap::{light::VolumeOptions, slv::Format, vis::VisOptions};
+    let root = PathBuf::from(env::var_os("SHINEMAP_HT_DM2").unwrap());
+    let src = fs::read(root.join("source.map")).unwrap();
+    let textures = root.join("Data/Textures");
+    let workers = shinemap::Workers::new(4).unwrap();
+    let base = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&textures),
+        Stages {
+            vis: Some(VisOptions {
+                workers,
+                ..Default::default()
+            }),
+            light: None,
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    // Standalone Wine v51 +light -vol -radiosity 1 -threads 1 with
+    // the same base archive and matching SPRT1.
+    let light = LightOptions {
+        volume: Some(VolumeOptions {
+            radiosity: 1,
+            ..Default::default()
+        }),
+        x87: true,
+        legacy_bugs: true,
+        workers,
+        ..Default::default()
+    };
+    let lit = decoded(&relight_with_options(&base, light, Some(&textures)).unwrap());
+    assert_eq!(
+        lump_hash(&lit[b"SVisibility".as_slice()]),
+        0x5897337ae15bccd0
+    );
+    check_light_entries(
+        &lit,
+        [0xf13b1c707b54a90f, 0x9e8d6ebb71ecec82, 0x729110f2ad3d4a08],
+    );
+}
+
 #[test]
 #[ignore = "requires SHINEMAP_MAXROOM with overlaid assets"]
 fn maxroom_volume_sources_and_filters() {
@@ -1344,7 +1393,10 @@ fn ruscus58_v51_vis_modes() {
         env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap().into(),
         782,
         0x4fc9cd2702020c7a,
-        &[("-nopassage", 0xad4b72b23873aaec)],
+        &[
+            ("-nopassage", 0xad4b72b23873aaec),
+            ("-merge -nosort", 0xf4043b6e84f49ca3),
+        ],
     );
 }
 

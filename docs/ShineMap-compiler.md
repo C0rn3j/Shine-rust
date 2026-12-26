@@ -328,6 +328,14 @@ reload in `00465c00`. It computes the plane from the first three points
 relative to the second point and keeps the original directed winding order.
 The coverage calculation sums clipped brush fragments within each
 open leaf, then combines leaves for a facet and facets for a sample.
+With a fresh exact-VIS `ht_dm2` base and matching SPRT1, standalone v51
+`+light -vol -radiosity 1 -threads 1` matched all 17 decoded entries
+with Rust `-x87`. The 933,888 lighting bytes have FNV-1a
+`f13b1c707b54a90f`. The release test `ht_dm2_standalone_radiosity`
+also checks the grid, vertices and visibility using four Rust workers.
+At the default spacing, the two-bounce Rust run finished in 782.66
+seconds; Wine exceeded 900 seconds, leaving that comparison open.
+
 On `ht_dm2`, all 220,560 world samples match the single-worker Wine
 snapshot after `0045d750`, including float coverage and all three color
 channels before quantization. Keeping each side's stored plane normal
@@ -1157,10 +1165,11 @@ With `-nopassage`, Wine exceeded 95 seconds but finished in 137.17 seconds
 on a retry capped at 300 seconds. One-worker Rust took 54.92 seconds.
 All 782 PVS/PHS pairs and all 15 decoded entries matched. Wine reported
 112 merged leaves and 5,192 active portals for `-merge -nosort` and
-`-merge -nopassage -nosort`. The former exceeded 150 seconds in Wine.
-Both unsorted direct modes exceeded 95 seconds in Wine and 120 seconds
-in serial Rust. The counts do not establish final row parity for those
-three unsorted runs.
+`-merge -nopassage -nosort`. Retrying `-merge -nosort` with a longer
+bound completed in 225.84 seconds under Wine. All 782 decoded PVS/PHS
+pairs and 15 entries matched Rust. Cached and uncached Rust produced
+identical 420,371-byte archives. Both unsorted direct modes exceeded
+the initial 95 seconds in Wine and 120 seconds in serial Rust.
 
 On v50 `terzon01` (1,665 clusters, 6,424 portals), original four- and
 eight-worker runs using identical PRT1 bytes differ by 107 PVS bits in

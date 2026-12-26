@@ -1,4 +1,4 @@
-//! Reuse completed v50 windows within one directed row.
+//! Reuse completed windows within one directed row.
 use super::{Bits, Frame, Point};
 
 const SLOTS: usize = 4096;
@@ -7,6 +7,7 @@ const LONG_FLOW: usize = 100_000;
 
 #[derive(Default)]
 struct Window {
+    generation: usize,
     incoming: usize,
     source: Vec<Point>,
     pass: Vec<Point>,
@@ -32,16 +33,10 @@ fn index(incoming: usize, frame: &Frame, slots: usize) -> usize {
 }
 
 impl Windows {
-    pub(super) fn covered(
-        &mut self,
-        incoming: usize,
-        candidate: &mut Frame,
-        parent: &[u64],
-        row: &Bits,
-    ) -> bool {
+    fn lookup(&mut self, incoming: usize, candidate: &mut Frame) -> Option<&Window> {
         self.visits += 1;
         if self.visits < WARMUP {
-            return false;
+            return None;
         }
         if self.slots.is_empty() {
             self.slots.resize_with(SLOTS, Window::default);
@@ -52,7 +47,32 @@ impl Windows {
             self.slots.resize_with(4 * SLOTS, Window::default);
         }
         candidate.window = index(incoming, candidate, self.slots.len());
-        let w = &self.slots[candidate.window];
+        Some(&self.slots[candidate.window])
+    }
+
+    // v51's directional separator prefixes depend on which siblings
+    // survive pruning. Reuse only a completed visit that added nothing,
+    // with identical possible bits and no visible bit added since entry.
+    pub(super) fn repeated(&mut self, candidate: &mut Frame) -> bool {
+        self.lookup(candidate.incoming, candidate).is_some_and(|w| {
+            w.generation == candidate.generation
+                && w.incoming == candidate.incoming
+                && w.pass == candidate.pass
+                && w.source == candidate.source
+                && w.possible.0 == candidate.possible.0
+        })
+    }
+
+    pub(super) fn covered(
+        &mut self,
+        incoming: usize,
+        candidate: &mut Frame,
+        parent: &[u64],
+        row: &Bits,
+    ) -> bool {
+        let Some(w) = self.lookup(incoming, candidate) else {
+            return false;
+        };
         // The source row fixes all rank-dependent pruning rows. With the
         // same two windings, clipping is identical and a smaller possible
         // set can only remove paths. A previously skipped branch had no
@@ -69,12 +89,39 @@ impl Windows {
 
     pub(super) fn finish(&mut self, frame: &mut Frame) {
         if let Some(w) = self.slots.get_mut(frame.window) {
+            w.generation = frame.generation;
             w.incoming = frame.incoming;
             std::mem::swap(&mut w.pass, &mut frame.pass);
             std::mem::swap(&mut w.source, &mut frame.source);
             std::mem::swap(&mut w.possible, &mut frame.possible);
         }
     }
+}
+
+#[test]
+fn v51_reuse_requires_unchanged_visibility_and_identical_candidates() {
+    let mut windows = Windows {
+        visits: WARMUP - 1,
+        ..Default::default()
+    };
+    let make = || Frame {
+        generation: 3,
+        incoming: 7,
+        source: vec![[1., 2., 3.]; 4],
+        pass: vec![[4., 5., 6.]; 3],
+        possible: Bits(vec![5, 1 << 63]),
+        ..Default::default()
+    };
+    let mut frame = make();
+    assert!(!windows.repeated(&mut frame));
+    windows.finish(&mut frame);
+    let mut candidate = make();
+    assert!(windows.repeated(&mut candidate));
+    candidate.possible.0[0] = 1;
+    assert!(!windows.repeated(&mut candidate));
+    candidate.possible.0[0] = 5;
+    candidate.generation += 1;
+    assert!(!windows.repeated(&mut candidate));
 }
 
 #[test]

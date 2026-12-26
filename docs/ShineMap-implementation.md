@@ -731,6 +731,16 @@ candidate bits. Each descent only removes candidates, and visibility only
 grows. v51's sibling-dependent separator prefixes preclude this shortcut.
 Suspending a traversal releases the cache.
 
+v51 uses a stricter rule: both clipped windings, the incoming portal
+and every candidate bit must match. A generation counter advances on
+each newly visible directed portal. Only cache a completed visit if the
+generation stayed constant, and require the same generation at lookup.
+This preserves the sibling-dependent pruning and separator prefixes.
+On the 782-cluster `ruscus58` graph, `-nopassage -nosort -threads 1`
+finished 84 directed rows in a 30-second trial versus 16 without this
+cache. The first 16 checkpoint records matched byte for byte. Rows
+have different costs, so these counts do not measure whole-map speedup.
+
 With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
 CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
 checkpoint comparison matched every directed row and the complete archive.
