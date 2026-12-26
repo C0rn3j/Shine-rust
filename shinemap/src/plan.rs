@@ -14,6 +14,31 @@ pub enum Pass {
     Light(LightOptions),
 }
 
+pub enum LightScale {
+    Area(f32),
+    Point(f32),
+}
+
+// LoadCompilerSettings precedes ParseLightingOptions in both 00433470
+// and 00435a60. Each CLI multiplication stores a float (0043d2a0,
+// 004433f0), so folding the factors before the INI changes rounding.
+pub fn apply_light_scales(passes: &mut [Pass], scales: Vec<LightScale>) -> Result<(), String> {
+    let Some(Pass::Light(o)) = passes.last_mut() else {
+        return Ok(());
+    };
+    for scale in scales {
+        let (target, factor, switch) = match scale {
+            LightScale::Area(v) => (&mut o.area_scale, v, "-area"),
+            LightScale::Point(v) => (&mut o.point_scale, v, "-point"),
+        };
+        *target *= factor;
+        if !target.is_finite() {
+            return Err(format!("{switch} scale overflow"));
+        }
+    }
+    Ok(())
+}
+
 pub struct CompilePlan {
     pub map: PathBuf,
     pub passes: Vec<Pass>,
@@ -171,14 +196,25 @@ impl CompilePlan {
         Self::parse_with_legacy(args, false)
     }
 
-    pub fn parse_with_legacy(
+    #[cfg(test)]
+    fn parse_with_legacy(
         args: impl IntoIterator<Item = OsString>,
         legacy: bool,
     ) -> Result<Self, String> {
+        let (mut plan, scales) = Self::parse_stages(args, legacy)?;
+        apply_light_scales(&mut plan.passes, scales)?;
+        Ok(plan)
+    }
+
+    pub fn parse_stages(
+        args: impl IntoIterator<Item = OsString>,
+        legacy: bool,
+    ) -> Result<(Self, Vec<LightScale>), String> {
         // 00434ce0, 0043cd40 and 004433f0 share the INI numeric converters.
         let integer = |v: OsString| crate::ini::integer(v.as_encoded_bytes(), legacy);
         let real = |v: OsString| crate::ini::real(v.as_encoded_bytes(), legacy);
         let mut passes = Vec::new();
+        let mut scales = Vec::new();
         let mut map = None;
         let mut verbose = false;
         let mut diagnostics = Diagnostics::default();
@@ -307,20 +343,16 @@ impl CompilePlan {
                             diagnostics.no_trace_trees = true
                         }
                         (Some(Pass::Light(o)), "-dump") => o.dump = true,
-                        (Some(Pass::Light(o)), "-area" | "-point") => {
+                        (Some(Pass::Light(_)), "-area" | "-point") => {
                             let factor = args
                                 .next()
                                 .and_then(real)
                                 .ok_or_else(|| format!("missing or invalid {s} scale"))?;
-                            let scale = if s == "-area" {
-                                &mut o.area_scale
+                            scales.push(if s == "-area" {
+                                LightScale::Area(factor)
                             } else {
-                                &mut o.point_scale
-                            };
-                            *scale *= factor;
-                            if !scale.is_finite() {
-                                return Err(format!("{s} scale overflow"));
-                            }
+                                LightScale::Point(factor)
+                            });
                         }
                         (Some(Pass::Light(o)), "-extra") => {
                             if o.sampling == Sampling::Normal {
@@ -385,7 +417,7 @@ impl CompilePlan {
         if use_volume && let Some(Pass::Light(o)) = passes.last_mut() {
             o.volume = Some(volume);
         }
-        Ok(Self {
+        let plan = Self {
             map: map.ok_or("missing map name or path")?,
             passes,
             verbose,
@@ -395,7 +427,8 @@ impl CompilePlan {
             tmp_out,
             delete_portals,
             diagnostics,
-        })
+        };
+        Ok((plan, scales))
     }
 }
 

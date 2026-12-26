@@ -678,7 +678,7 @@ fn main() -> ExitCode {
     } else {
         None
     };
-    let mut plan = match CompilePlan::parse_with_legacy(args, legacy_bugs) {
+    let (mut plan, scales) = match CompilePlan::parse_stages(args, legacy_bugs) {
         Ok(plan) => plan,
         Err(message) => {
             eprintln!("ShineMap: {message}\n\n{HELP}");
@@ -786,7 +786,7 @@ fn main() -> ExitCode {
         Ok(bytes) => bytes,
         Err(message) => return finish(Err(message)),
     };
-    if let Some((path, bytes)) = ini {
+    if ini.is_some() || plan.diagnostics.test_level == Some(0) {
         let v51 = if let Some(bytes) = &base {
             match shinemap::spck::ResourceArchive::parse(bytes).and_then(|a| a.read(b"SHeader", 8))
             {
@@ -796,19 +796,31 @@ fn main() -> ExitCode {
         } else {
             !build || format == slv::Format::V51
         };
-        match ini::apply(
-            &bytes,
-            &mut plan.passes,
-            v51,
-            legacy_bugs,
-            &mut plan.diagnostics,
-        ) {
-            Ok(verbose) => plan.verbose |= verbose,
-            Err(message) => {
-                eprintln!("ShineMap: {}: {message}", path.display());
-                return ExitCode::from(2);
+        if let Some((path, bytes)) = ini {
+            match ini::apply(
+                &bytes,
+                &mut plan.passes,
+                v51,
+                legacy_bugs,
+                &mut plan.diagnostics,
+            ) {
+                Ok(verbose) => plan.verbose |= verbose,
+                Err(message) => {
+                    eprintln!("ShineMap: {}: {message}", path.display());
+                    return ExitCode::from(2);
+                }
             }
         }
+        // v51 0043cf30 prints only a nonzero final level. Keep Some(0)
+        // through INI lookup so -level 0 can suppress a configured level.
+        // v50 004370d0 prints the switch value even when zero.
+        if v51 && plan.diagnostics.test_level == Some(0) {
+            plan.diagnostics.test_level = None;
+        }
+    }
+    if let Err(message) = plan::apply_light_scales(&mut plan.passes, scales) {
+        eprintln!("ShineMap: {message}");
+        return ExitCode::from(2);
     }
     if checkpoint.is_some()
         && !plan

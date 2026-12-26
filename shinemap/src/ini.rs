@@ -493,14 +493,17 @@ mod tests {
 
     #[test]
     fn scales_and_wide_sampling_are_independent() {
-        let mut plan =
-            CompilePlan::parse(["+light", "-point", "3", "-area", "0", "room"].map(OsString::from))
-                .unwrap();
+        let (mut plan, scales) = CompilePlan::parse_stages(
+            ["+light", "-point", "3", "-area", "0", "room"].map(OsString::from),
+            false,
+        )
+        .unwrap();
         apply(
             b"[Light]\nScalePointLight=.5\nScaleAreaLight=3\nExtraWide=1",
             &mut plan.passes,
         )
         .unwrap();
+        crate::plan::apply_light_scales(&mut plan.passes, scales).unwrap();
         let Pass::Light(light) = plan.passes[0] else {
             panic!()
         };

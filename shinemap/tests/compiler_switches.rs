@@ -1,6 +1,64 @@
 use std::{fs, process::Command};
 
 #[test]
+fn ini_precedes_repeated_light_factors_and_vis_level() {
+    let dir = std::env::temp_dir().join(format!("shine-scales-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("compiler.ini"),
+        "[VIS]\nTestLevel=3\n[LIGHT]\nScalePointLight=.7\nScalePointLight=2\nScaleAreaLight=1e-30\n",
+    )
+    .unwrap();
+    for version in ["50", "51"] {
+        for legacy in [false, true] {
+            let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+            cmd.current_dir(&dir)
+                .args(["--format", version, "--ini", "compiler.ini"]);
+            if legacy {
+                cmd.arg("--legacy-bugs");
+            }
+            cmd.args(["--dry-run", "+bsp", "+vis", "-level", "0", "+light"]);
+            // CLI factors alone overflow for area and round differently for point.
+            let output = cmd
+                .args([
+                    "-area", "1e30", "-point", ".8", "-area", "1e10", "-point", ".9", "room",
+                ])
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let text = String::from_utf8(output.stdout).unwrap();
+            assert!(text.contains("point_scale: 0.504"), "{text}");
+            assert!(text.contains("area_scale: 10000000000.0"), "{text}");
+            assert!(!text.contains("testlevel = 3"));
+            assert_eq!(text.contains("testlevel = 0"), version == "50");
+        }
+    }
+    fs::write(dir.join("compiler.ini"), "[LIGHT]\nScalePointLight=1e30\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .current_dir(&dir)
+        .args([
+            "--ini",
+            "compiler.ini",
+            "--dry-run",
+            "+light",
+            "-point",
+            "1e10",
+            "-point",
+            "0",
+            "room",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("-point scale overflow"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn fresh_compiler_logs_record_success_and_failure() {
     let dir = std::env::temp_dir().join(format!("shine-log-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
