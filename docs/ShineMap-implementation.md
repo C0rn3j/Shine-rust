@@ -304,18 +304,20 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
 For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
-`--legacy-bugs +light -x87` matches all 196,608 `SLighting` bytes and
-129,492 vertex bytes in both formats. Only `SGridPoints` differs: 4 of
-42,768 bytes in v50 and 1 in v51. These comparisons use the overlaid textures and
-effectors. Each remaining difference is one channel unit. Building planar
+`--legacy-bugs +light -x87` matches all 16 decoded entries in both
+formats, including 196,608 `SLighting` bytes, 129,492 vertex bytes and
+42,768 grid bytes. These comparisons use the overlaid textures and
+effectors. Reloading the direct green channel before mixing ambient
+light fixed the last four v50 grid bytes. Building planar
 facets from the stored triangle indices corrected two RGB pixels per
 version. The surface sphere rejects false hits far beyond thin triangles
 on surface 350. `maxroom_grid_shadows_and_saturation` checks both effects.
 
 On the original v51 `ht_dm2` BSP, Wine `+light -threads 1` and Rust
 `--legacy-bugs +light -x87 -threads 4` with the same assets differ in
-122 of 933,888 lightmap bytes, 18 of 352,944 grid bytes and 1 of 878,592
-vertex bytes. Every difference is one unit. Matching the original float
+90 of 933,888 lightmap bytes and 12 of 352,944 grid bytes. All 878,592
+vertex bytes and all grid direction bytes match. Every difference is
+one unit in a red channel. Matching the original float
 stores for emitters, sunlight and vertex colors reduced rounding errors.
 Rounding the facet fraction before edge tests corrected both bright pixels
 on surface 1188, covered by `community_group_and_pivot_order`.
@@ -448,6 +450,12 @@ mean user CPU time through passage construction fell from 6.09 to 4.02
 seconds on `customs` and 406 to 280 ms on `ht_dm2`. The passage mask
 hashes matched in each pair. The benchmark stops before recursive flow;
 this shortcut does not apply to v50.
+
+The independent sphere and vertex tests now try the last rejecting
+separator first. Clipping retains the original plane order. In seven
+alternating runs per binary with four workers, median user CPU time for
+the coarse flood and passage construction fell from 4.00 to 3.83 seconds
+on `customs` and 236 to 226 ms on `ht_dm2`. Both mask hashes were unchanged.
 
 Standalone exact VIS measurements on the same saved portal inputs,
 before and after parallelizing exact flow (release build, four workers):

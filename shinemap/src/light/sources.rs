@@ -352,6 +352,13 @@ impl Sources {
     }
 }
 
+// 0043b0a5 / 0043f200 and 0043ee64 store all components, but use
+// the live Z times its stored copy for the squared length.
+fn stored_vector(v: Point) -> (Point, f64) {
+    let [x, y, z] = stored(v);
+    ([x, y, z], v[2] * z + y * y + x * x)
+}
+
 // 004387f0 / 0043ed00: store the normalized directions, cosine and
 // running angle sum as floats. Close the polygon with its first ray.
 fn form_factor(polygon: &[Point], p: Point, n: Point) -> f64 {
@@ -360,8 +367,8 @@ fn form_factor(polygon: &[Point], p: Point, n: Point) -> f64 {
     let mut a = first;
     let mut sum = 0f32;
     for b in polygon[1..].iter().copied().map(ray).chain([first]) {
-        let edge = stored(cross(a, b));
-        let sine = length(edge);
+        let (edge, squared) = stored_vector(cross(a, b));
+        let sine = squared.sqrt();
         if sine >= 0.0001 {
             let cosine = f64::from(dot(a, b) as f32).clamp(-1., 1.);
             let axis = stored(scale(edge, 1. / sine));
@@ -476,18 +483,19 @@ impl Light {
                 linear,
                 cone,
             } => {
+                let (offset, squared) = stored_vector(delta);
+                let linear_scale = f64::from(0.000125_f32);
                 // Grid illumination has no cosine or cone. 0043e430 tests
                 // strength and blockage before 0043e877 computes a direction.
                 // Distant inverse-square lights cannot pass the >1 cutoff.
                 let Some(n) = normal else {
-                    let squared = dot(delta, delta);
                     if !linear && squared >= *intensity {
                         return None;
                     }
                     let distance = squared.sqrt();
                     let d = distance.max(16.);
                     let power = if *linear {
-                        intensity * 0.000125 - d
+                        intensity * linear_scale - d
                     } else {
                         intensity / (d * d)
                     };
@@ -495,19 +503,15 @@ impl Light {
                     if power <= 1. || blocked() {
                         return None;
                     }
-                    let direction = if distance == 0. {
-                        BLACK
-                    } else {
-                        delta.map(|v| v / distance)
-                    };
+                    // The grid recomputes its direction separately.
+                    let direction = normalized(delta);
                     return Some((direction, scale(self.color, power)));
                 };
-                let distance = length(delta);
-                dir = if distance == 0. {
-                    BLACK
-                } else {
-                    delta.map(|x| x / distance)
-                };
+                let distance = squared.sqrt();
+                if distance == 0. {
+                    return None;
+                }
+                dir = scale(offset, distance.recip());
                 // v51 clamps point and spot attenuation after normalizing.
                 let d = if format == Format::V51 {
                     distance.max(16.)
@@ -517,7 +521,7 @@ impl Light {
                 // 0043b0f4 stores normalized components as floats while
                 // keeping the distance on the FPU stack for attenuation.
                 let c = dot(n, stored(dir));
-                if d == 0. || c <= 0. {
+                if c <= 0. {
                     return None;
                 }
                 let strength = if let Some((axis, slope)) = cone {
@@ -528,7 +532,7 @@ impl Light {
                     }
                     intensity / (d * d) * c * (margin / 32.).min(1.)
                 } else if *linear {
-                    intensity * 0.000125 * c - d
+                    intensity * linear_scale * c - d
                 } else {
                     intensity / (d * d) * c
                 };

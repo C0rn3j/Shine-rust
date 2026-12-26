@@ -110,6 +110,7 @@ impl Graph {
             }
             let from = &self.portals[i];
             let mut separators = Separators::default();
+            let mut tests = Vec::new();
             let mut winding = Vec::new();
             let mut scratch = Vec::new();
             let mut masks = Vec::with_capacity(self.outgoing[from.to].len());
@@ -130,12 +131,18 @@ impl Graph {
                     separators.planes.push(plane);
                 }
                 let mut mask = Bits::new(count);
+                tests.clone_from(&separators.planes);
                 for (word, (&a, &b)) in rows[i].0.iter().zip(&rows[j].0).enumerate() {
                     let mut candidates = a & b;
                     while candidates != 0 {
                         let k = word * 64 + candidates.trailing_zeros() as usize;
                         candidates &= candidates - 1;
-                        if separators.admits(&self.portals[k], &mut winding, &mut scratch) {
+                        if separators.admits(
+                            &self.portals[k],
+                            &mut winding,
+                            &mut scratch,
+                            &mut tests,
+                        ) {
                             mask.set(k);
                         }
                     }
@@ -158,11 +165,20 @@ impl Graph {
 }
 
 impl Separators {
-    fn admits(&self, portal: &Portal, winding: &mut Vec<Point>, scratch: &mut Vec<Point>) -> bool {
+    fn admits(
+        &self,
+        portal: &Portal,
+        winding: &mut Vec<Point>,
+        scratch: &mut Vec<Point>,
+        tests: &mut [super::Plane],
+    ) -> bool {
         let (&first, rest) = portal.winding.split_first().unwrap();
         let mut first_survives = true;
-        for &plane in &self.planes {
+        // Nearby openings often fail the same plane. Reorder only the
+        // independent tests; clipping still uses the original plane order.
+        for (i, &plane) in tests.iter().enumerate() {
             if plane.signed(portal.center) < EPS - portal.radius {
+                tests.swap(0, i);
                 return false;
             }
             if plane.signed(first) > EPS {
@@ -170,6 +186,7 @@ impl Separators {
             }
             first_survives = false;
             if !rest.iter().any(|&p| plane.signed(p) > EPS) {
+                tests.swap(0, i);
                 return false;
             }
         }
@@ -212,7 +229,18 @@ fn passage_requires_a_common_surviving_region() {
             ],
             ..Default::default()
         };
-        separators.admits(portal, &mut winding, &mut scratch)
+        let mut tests = separators.planes.clone();
+        let result = separators.admits(portal, &mut winding, &mut scratch, &mut tests);
+        if hi == EPS {
+            assert_eq!(tests[0].normal, [0., -1., 0.]);
+            assert_eq!(separators.planes[0].normal, [0., 1., 0.]);
+        }
+        tests.reverse();
+        assert_eq!(
+            result,
+            separators.admits(portal, &mut winding, &mut scratch, &mut tests)
+        );
+        result
     };
     assert!(test(-1., 9.));
     // Both planes have front vertices, but no single corner is in the strip.

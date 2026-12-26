@@ -106,6 +106,12 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
     assert_eq!(decoded_hash(lumps), expected, "{name}");
 }
 
+fn lump_hash(data: &[u8]) -> u64 {
+    data.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    })
+}
+
 // FNV-1a over sorted, length-delimited decoded entries, ignoring packing.
 fn decoded_hash(lumps: BTreeMap<Vec<u8>, Vec<u8>>) -> u64 {
     let mut hash = 0xcbf29ce484222325u64;
@@ -368,6 +374,11 @@ fn maxroom_grid_shadows_and_saturation() {
         .unwrap();
         let data = decoded(&output);
         let grid = data[b"SGridPoints".as_slice()].as_chunks::<8>().0;
+        let expected_grid = match format {
+            Format::V50 => 0xb55c957cdc215858,
+            Format::V51 => 0xf9010ba1d46d794a,
+        };
+        assert_eq!(lump_hash(&data[b"SGridPoints".as_slice()]), expected_grid);
         // Original single-worker LIGHT: saturated green and three samples
         // along the shadow cast by structural geometry.
         assert_eq!(grid[1868], [132, 132, 126, 255, green, 246, 55, 22]);
@@ -382,9 +393,7 @@ fn maxroom_grid_shadows_and_saturation() {
             Format::V51 => 0xbc0926cc5c9fd324,
         };
         assert_eq!(
-            pixels.iter().fold(0xcbf29ce484222325u64, |h, &b| {
-                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-            }),
+            lump_hash(pixels),
             expected,
             "{format:?} complete MaxRoom lightmap"
         );
@@ -529,6 +538,10 @@ fn community_group_and_pivot_order() {
                 ..Default::default()
             };
             let lit = decoded(&relight_with_options(&output, light, Some(&textures)).unwrap());
+            assert_eq!(lump_hash(&lit[b"SVertexes".as_slice()]), 0xc12da42905c37c28);
+            assert_eq!(lit[b"SGridPoints".as_slice()][75750], 2);
+            let pixels = &lit[b"SLighting".as_slice()];
+            assert_eq!((pixels[204435], pixels[376662]), (255, 101));
             assert_eq!(
                 lit[b"SGridPoints".as_slice()][336576..336579],
                 [225, 241, 255]

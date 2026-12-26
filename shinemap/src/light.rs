@@ -36,7 +36,7 @@ fn length(v: Point) -> f64 {
 }
 fn normalized(v: Point) -> Point {
     let d = length(v);
-    if d == 0. { BLACK } else { v.map(|x| x / d) }
+    if d == 0. { BLACK } else { scale(v, d.recip()) }
 }
 fn peak([r, g, b]: Point) -> f64 {
     r.max(g).max(b)

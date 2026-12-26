@@ -159,18 +159,21 @@ impl Scene<'_> {
                             ambient[2] = f64::from(ambient[2] as f32);
                         }
                     }
-                    if v51 {
-                        // 0043eb50 stores green and blue after summing all
-                        // contributions. Red stays live for the ambient mix.
-                        for k in 1..3 {
-                            direct[k] = f64::from(direct[k] as f32);
+                    // 0043ce47 / 0043eb50 reload green and blue for the
+                    // ambient mix. Red stays live in both versions.
+                    for k in 1..3 {
+                        direct[k] = f64::from(direct[k] as f32);
+                        if v51 {
                             ambient[k] = f64::from(ambient[k] as f32);
                         }
                     }
                     let pack = if v51 { atlas::lightmap_rgb } else { grid_rgb };
                     bytes.extend(pack(add(ambient, scale(direct, 0.25)), self.x87));
                     bytes.extend(pack(direct, self.x87));
-                    bytes.extend(angles(normalized(stored(direction))));
+                    // v50 keeps Z live through the second normalization.
+                    // Both versions reload all components for acos/atan2
+                    // (0043d028 / 0043ec2a).
+                    bytes.extend(angles(stored(normalized(direction)), v51));
                 }
                 Ok(bytes)
             },
@@ -188,15 +191,22 @@ fn direction_xy([x, y, z]: Point) -> Point {
     [f64::from(x as f32), f64::from(y as f32), z]
 }
 
-fn angles([x, y, z]: Point) -> [u8; 2] {
+fn angles([x, y, z]: Point, v51: bool) -> [u8; 2] {
     // 0043d09f / 0043d0ba use signed truncation before keeping the low byte.
-    const K: f64 = 40.58451048824233;
+    // 0043eca2 / 0043ecca convert to degrees before scaling by 255/360.
+    let encode = |angle: f64| {
+        if v51 {
+            angle * 180. * std::f64::consts::FRAC_1_PI * (255. / 360.)
+        } else {
+            angle * 40.58451048824233
+        }
+    };
     if x == 0. && y == 0. {
         [if z > 0. { 0 } else { 128 }, 0]
     } else {
         [
-            (z.clamp(-1., 1.).acos() * K) as u8,
-            (y.atan2(x) * K) as i32 as u8,
+            encode(z.clamp(-1., 1.).acos()) as u8,
+            encode(y.atan2(x)) as i32 as u8,
         ]
     }
 }

@@ -1373,10 +1373,17 @@ direct = sum(w * L)
 ambient = worldAmbient + sum(0.25 * (1 - w) * L) + 0.25 * direct
 ```
 
+Before adding the final quarter of direct light, both versions reload
+direct green and blue as floats while red stays live (`0043ce47` /
+`0043eb50`). For point offsets and polygon edge cross products the
+compiler multiplies the live Z by its stored float copy, then adds the
+squares of stored Y and X (`0043b0a5` / `0043f200`, `00438957` / `0043ee64`).
 Scale ambient and direct independently by peak before truncating to bytes.
-Normalize the direction again. For nonaxial directions the compiler stores
+Normalize the direction again and store all three floats before encoding
+the angles. For nonaxial directions the v50 compiler stores
 the low byte of `trunc(acos(z) * k)` and `trunc(atan2(y,x) * k)` where
 `k = 40.58451048824233` at `00460338` (approximately `255 / (2π)`).
+The v51 path multiplies by 180, 1/π and 255/360 (`0043eca2` / `0043ecca`).
 For X=Y=0 store `(0,0)` if Z is positive, `(128,0)` otherwise, including
 a zero direction. The renderer decodes using `2π / 256`.
 
