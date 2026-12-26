@@ -850,10 +850,18 @@ pub struct LightOptions {
     pub border: bool,
     /// Print classic v51 occlusion masks before hole filling.
     pub dump: bool,
-    pub point_scale: f32,
+    /// Multiplier relative to 7500. A stored f32 power divided by 7500
+    /// needs more than 24 significant bits to round-trip.
+    pub point_scale: f64,
     pub area_scale: f32,
     /// LIGHT sample offset spacing. BSP owns the stored atlas layout.
     pub lm_resolution: Option<u32>,
+}
+
+impl LightOptions {
+    pub fn point_power_scale(self) -> f32 {
+        (7500. * self.point_scale) as f32
+    }
 }
 
 impl Default for LightOptions {

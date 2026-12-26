@@ -526,7 +526,7 @@ impl atlas::Atlas {
 
         // 00463ce0 snapshots the accumulated light and doubles the
         // denominator each pass. Finish all emitters before updating RGB.
-        let mut gain = 7500. * f64::from(options.point_scale) * 0.05;
+        let mut gain = f64::from(options.point_power_scale()) * 0.05;
         for _ in 0..volume.radiosity {
             let mut lights: Vec<_> = maps
                 .iter()

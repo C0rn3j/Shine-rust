@@ -15,8 +15,8 @@ pub enum Pass {
 }
 
 pub enum LightScale {
-    Area(f32),
-    Point(f32),
+    Area(f64),
+    Point(f64),
 }
 
 // LoadCompilerSettings precedes ParseLightingOptions in both 00433470
@@ -27,12 +27,21 @@ pub fn apply_light_scales(passes: &mut [Pass], scales: Vec<LightScale>) -> Resul
         return Ok(());
     };
     for scale in scales {
-        let (target, factor, switch) = match scale {
-            LightScale::Area(v) => (&mut o.area_scale, v, "-area"),
-            LightScale::Point(v) => (&mut o.point_scale, v, "-point"),
+        // The CLI multiplies the stored power by ConvertStringToDouble's
+        // return value directly (0043d400 / 004434b8). Only the product
+        // goes through a single-precision store.
+        let (value, switch) = match scale {
+            LightScale::Area(v) => {
+                o.area_scale = (f64::from(o.area_scale * 0.25) * v) as f32 * 4.;
+                (o.area_scale, "-area")
+            }
+            LightScale::Point(v) => {
+                let power = (f64::from(o.point_power_scale()) * v) as f32;
+                o.point_scale = f64::from(power) / 7500.;
+                (power, "-point")
+            }
         };
-        *target *= factor;
-        if !target.is_finite() {
+        if !value.is_finite() {
             return Err(format!("{switch} scale overflow"));
         }
     }
@@ -341,7 +350,7 @@ impl CompilePlan {
                         (Some(Pass::Light(_)), "-area" | "-point") => {
                             let factor = args
                                 .next()
-                                .and_then(real)
+                                .and_then(|v| crate::ini::real64(v.as_encoded_bytes(), legacy))
                                 .ok_or_else(|| format!("missing or invalid {s} scale"))?;
                             scales.push(if s == "-area" {
                                 LightScale::Area(factor)

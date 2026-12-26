@@ -1,6 +1,57 @@
 use std::{fs, process::Command};
 
 #[test]
+fn cli_point_factors_round_the_scaled_power_like_wine() {
+    let dir = std::env::temp_dir().join(format!("shine-power-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let source = include_str!("fixtures/room.map").replace("stone", "a_city_1/Vil1")
+        + "\n{ classname light origin \"122 82 114\" light 80 }\n";
+    fs::write(dir.join("room.map"), source).unwrap();
+    fs::write(dir.join("compiler.ini"), "[LIGHT]\nScalePointLight=.7\n").unwrap();
+    // Both versions store 7500 * .7 = 5250 before the two CLI factors.
+    // Rounding .7 * .5 * 1.3 first loses one unit of integer light power.
+    for (version, expected) in [("50", 0x37f61073025605f7), ("51", 0x2fd6ff31cf8a0eb1)] {
+        let output = format!("room{version}.slv");
+        let result = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args([
+                "--format",
+                version,
+                "--legacy-bugs",
+                "--ini",
+                "compiler.ini",
+                "--output",
+                &output,
+                "+bsp",
+                "+light",
+                "-point",
+                ".5",
+                "-point",
+                "1.3",
+                "-x87",
+                "room.map",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let bytes = fs::read(dir.join(output)).unwrap();
+        let file = shinemap::spck::ResourceArchive::parse(&bytes).unwrap();
+        let mut hash = 0xcbf29ce484222325u64;
+        for key in [b"SLighting".as_slice(), b"SGridPoints"] {
+            for byte in file.read(key, 1 << 20).unwrap().unwrap() {
+                hash = (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+            }
+        }
+        assert_eq!(hash, expected, "v{version}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn ini_precedes_repeated_light_factors_and_vis_level() {
     let dir = std::env::temp_dir().join(format!("shine-scales-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

@@ -226,7 +226,7 @@ impl Sources {
         format: Format,
         disk_order: bool,
     ) -> Result<Self, String> {
-        let point_scale = f64::from(7500. * options.point_scale);
+        let point_scale = f64::from(options.point_power_scale());
         let area_scale = f64::from(0.75 * options.area_scale);
         if !point_scale.is_finite() || !area_scale.is_finite() {
             return Err("invalid LIGHT scale".into());

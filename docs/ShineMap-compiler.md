@@ -218,7 +218,13 @@ The room with one point light produced 486 open samples in both compilers.
 Explicit switches remain enabled. `ExtraWide` needs `Extra` or `-extra`;
 the single `-extrawide` switch enables both. The INI light multipliers
 apply first, then each `-point` and `-area` factor in command-line order,
-rounding to single precision after each multiplication. A zero INI scale leaves the default
+rounding the running power scale to single precision after each multiplication.
+Both versions start at 7500 for point lights and 0.25 for area lights.
+INI factors are floats; CLI factors retain double precision through the
+multiply (`0043d400`, `004434b8`). With INI `.7` and CLI `-point .5
+-point 1.3`, a light of 80 has power 273000. Rounding the factors first
+would yield 272999. All 32 point and area scale probes matched every
+decoded Wine record. A zero INI scale leaves the default
 unchanged; a zero CLI multiplier disables that source contribution.
 `LMResolution` controls planar sample spacing in world units. The default
 is 16. Zero retains the default; other values truncate to integers and

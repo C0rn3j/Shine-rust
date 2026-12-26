@@ -121,10 +121,17 @@ pub(crate) fn real(value: &[u8], legacy: bool) -> Option<f32> {
             .ok()
             .filter(|v| v.is_finite());
     }
-    let Some((prefix, _)) = shinemap::map::real_prefix(value) else {
-        return Some(0.);
+    let result = real64(value, legacy)? as f32;
+    result.is_finite().then_some(result)
+}
+
+pub(crate) fn real64(value: &[u8], legacy: bool) -> Option<f64> {
+    let text = if legacy {
+        shinemap::map::real_prefix(value).map_or("0", |(prefix, _)| prefix)
+    } else {
+        std::str::from_utf8(value).ok()?
     };
-    let result = prefix.parse::<f64>().ok()? as f32;
+    let result = text.parse::<f64>().ok()?;
     result.is_finite().then_some(result)
 }
 
@@ -265,11 +272,12 @@ pub fn apply(
                     // 00432e10 ignores zero in the INI, unlike -point or -area.
                     if factor != 0. {
                         let scale = if key == b"scalepointlight" {
-                            &mut o.point_scale
+                            o.point_scale *= f64::from(factor);
+                            o.point_power_scale()
                         } else {
-                            &mut o.area_scale
+                            o.area_scale *= factor;
+                            o.area_scale
                         };
-                        *scale *= factor;
                         if !scale.is_finite() {
                             return Err(invalid());
                         }
