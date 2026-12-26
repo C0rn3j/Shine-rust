@@ -223,8 +223,8 @@ fn split(points: &[Point], plane: u16, volume: &Brush) -> Result<Option<Fragment
             normal: p.normal.map(|x| -x),
             distance: -p.distance,
         };
-        inverse.clip(&mut front, &mut scratch, 0.1)?;
-        p.clip(&mut inside, &mut scratch, 0.1)?;
+        inverse.clip_precision::<true>(&mut front, &mut scratch, 0.1)?;
+        p.clip_precision::<true>(&mut inside, &mut scratch, 0.1)?;
         if inside.len() < 3 {
             return Ok(None);
         }
@@ -258,11 +258,15 @@ pub(super) fn partition<'a>(
         if source[brush][face_id].overrides.unwrap_or_default()[1] & 0x80 != 0 {
             continue;
         }
+        // CreateDrawSurfaceForSide snaps before fog clipping. The inside
+        // fragment retains its new intersections (0042e200); only outside
+        // fragments go through CreateDrawSurfaceForSide again.
+        let corners = face.points.iter().copied().map(super::junction::snap);
         parts.push(Surface::Face(Part {
             brush,
             side,
             reverse: false,
-            points: face.points.clone(),
+            points: corners.clone().collect(),
             fog: -1,
         }));
         if fog_side(&source[brush][face_id]) {
@@ -270,7 +274,7 @@ pub(super) fn partition<'a>(
                 brush,
                 side,
                 reverse: true,
-                points: face.points.iter().rev().copied().collect(),
+                points: corners.rev().collect(),
                 fog: -1,
             }));
         }
@@ -326,7 +330,7 @@ pub(super) fn partition<'a>(
                     // CreateDrawSurfaceForSide initializes a new surface even
                     // when an earlier volume already marked the source face.
                     fragments.push(Surface::Face(Part {
-                        points,
+                        points: points.into_iter().map(super::junction::snap).collect(),
                         fog: -1,
                         ..*part
                     }));

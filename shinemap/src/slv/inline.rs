@@ -324,7 +324,7 @@ pub(super) fn append(
             );
             let sides = lump(entries, "SBrushSides");
             let bevel_source = brush.bevel_source();
-            for side in brush.sides {
+            for mut side in brush.sides {
                 let plane_index = side.plane_index;
                 let mut tex = -1;
                 if render && mask & 0x30000 == 0 {
@@ -356,6 +356,9 @@ pub(super) fn append(
                         options.legacy_bugs && pivot != [0.; 3]
                     };
                     if visible && side.winding.len() >= 3 {
+                        for p in &mut side.winding {
+                            *p = super::junction::snap(*p);
+                        }
                         edges.register(&side.winding)?;
                         drawable.push((side, tex, super::fog::fog_side(face)));
                     }

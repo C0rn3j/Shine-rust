@@ -7,7 +7,7 @@ use crate::{
 use std::collections::{BTreeMap, HashMap};
 
 const TOLERANCE: f64 = 0.25;
-fn snap(p: Point) -> Point {
+pub(super) fn snap(p: Point) -> Point {
     p.map(|v| (v * 8. + 0.5).floor() / 8.)
 }
 fn stored(x: f64) -> f64 {
@@ -246,7 +246,7 @@ impl Edges {
             return Ok(());
         }
         for (i, &p) in polygon.iter().enumerate() {
-            self.segment(snap(p), snap(polygon[(i + 1) % polygon.len()]))?;
+            self.segment(p, polygon[(i + 1) % polygon.len()])?;
         }
         Ok(())
     }
@@ -254,9 +254,8 @@ impl Edges {
     pub fn split(&mut self, polygon: &[Point]) -> Result<Vec<Vertex>, String> {
         debug_assert!(self.deferred.is_empty());
         let mut points = Vec::new();
-        for (i, &p) in polygon.iter().enumerate() {
-            let a = snap(p);
-            let b = snap(polygon[(i + 1) % polygon.len()]);
+        for (i, &a) in polygon.iter().enumerate() {
+            let b = polygon[(i + 1) % polygon.len()];
             if a == b && !self.legacy_bugs {
                 continue;
             }
@@ -347,14 +346,14 @@ fn positions(edges: &mut Edges, polygon: &[Point]) -> Vec<Point> {
 #[test]
 fn thin_clipped_faces_collapse_before_leaf_linking() {
     let mut edges = Edges::default();
-    let polygon = [[0., 0., 0.], [8., 0., 0.], [4., 0.001, 0.]];
+    let polygon = [[0., 0., 0.], [8., 0., 0.], [4., 0.001, 0.]].map(snap);
     assert!(edges.split(&polygon).unwrap().is_empty());
     let mut legacy = Edges {
         legacy_bugs: true,
         ..Default::default()
     };
     assert_eq!(legacy.split(&polygon).unwrap().len(), 3);
-    let repeated = [[0.; 3], [0.01, 0., 0.], [8., 0., 0.], [0., 8., 0.]];
+    let repeated = [[0.; 3], [0.01, 0., 0.], [8., 0., 0.], [0., 8., 0.]].map(snap);
     assert_eq!(legacy.split(&repeated).unwrap().len(), 4);
     assert_eq!(edges.split(&repeated).unwrap().len(), 3);
 }

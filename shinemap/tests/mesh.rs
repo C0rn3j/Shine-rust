@@ -293,6 +293,12 @@ fn recovered_cross_keeps_mesh_and_point_flares() {
         assert_eq!(&a[..40], &b[..40]);
     }
     let file = ResourceArchive::parse(&output).unwrap();
+    // Inside fog intersections on both walls retain the stored float;
+    // snapping them again at T-junction repair gives -6.125.
+    let vertices = file.read(b"SVertexes", 1 << 24).unwrap().unwrap();
+    for i in [12824, 12826] {
+        assert_eq!(f(&vertices, i * 44 + 8), -6.1052628);
+    }
     let surfaces = file.read(b"SSurfaces", 1 << 24).unwrap().unwrap();
     assert_eq!(
         surfaces

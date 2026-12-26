@@ -1543,9 +1543,11 @@ Decompile `Cross.slv`, then compile the MAP with `--format 50 --legacy-bugs`
 and `--textures` pointing to the project’s `Data/Textures`. With this
 replacement, BSP retained all 60 point effects, including 34 `LampFlareN90`
 instances. The 976-cluster portal file matched Wine after newline conversion.
-Eleven of 14 decoded BSP entries matched. Remaining differences were two
-plane components, two vertices and unused or uninitialized fields in the
-v50 point-effect texture record. The original compiler also retained
+Thirteen of 14 decoded BSP entries matched. Only ten bytes of the
+`LampFlareN90` v50 texture record differed. Snapping the initial winding
+before fog clipping and keeping the inside intersections at float precision
+restored the two vertices at Z = −6.105263 on surfaces 2176 and 2177.
+The original compiler also retained
 cluster 549 with a surface reference and no portal bounds.
 
 ### Editing objects in an existing v50 or v51 SLV
