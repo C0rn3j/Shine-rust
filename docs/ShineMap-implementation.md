@@ -519,6 +519,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   before and 23.12 s after (33.30 / 23.91 s user CPU, 64,748 / 102,928
   KiB peak RSS). Both produced the same 1,033,762-byte archive. The
   room regression checks two bounces at one, two, four and eight workers.
+- [x] Skip empty leading raster rows and reuse receiver clipping buffers.
+  Four `ht_dm2` default-grid two-bounce relights with four workers
+  (baseline, optimized, optimized, baseline) produced byte-identical
+  949,207-byte archives. Mean peak RSS fell from 161,484 to 121,070 KiB
+  (25.0%) and mean user CPU from 655.81 to 621.42 seconds (5.2%).
+  Wall times overlapped on the shared machine (478–523 vs 472–518 s).
+  Projected receivers still retain coplanar polygons during clipping.
 - [x] Rebuild all 31 installed levels with their stored versions, using
   `--keep-v50-contents` for v50 and recovered model inputs for `Cross`
   and `PONR`. All 36,348 surviving brush contents and 31 object entries
