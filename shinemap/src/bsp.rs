@@ -316,11 +316,20 @@ pub(crate) fn brush_contents(faces: &[Face<'_>], full_detail: bool, v51: bool) -
         if full_detail {
             value &= !0x0800_0000;
         }
-        if value & 0x303ff == 0 && value >= 0 {
+        if value & 0x303ff == 0 {
             value |= 1;
         }
         if value & 0x80 != 0 {
             value |= 0x1800_0000;
+        }
+        // ApplyEffectorToTextureInfo (0042f570 / 00430fe0) runs after
+        // explicit fog contents have been expanded. Surface fog alone
+        // keeps the default solid bit and only v50 adds detail here.
+        if flags & 0x400 != 0 {
+            value |= if v51 { 0x80 } else { 0x0800_0080 };
+        }
+        if v51 && value < 0 {
+            value &= !1;
         }
         translucent |= flags & 0x10 != 0;
         if *first.get_or_insert(value) != value {
@@ -426,7 +435,7 @@ impl World {
         world.structural_bounds = (!faces.is_empty()).then_some(bounds);
         world.build_tree(bounds, faces, v51)?;
         for (number, contents) in brushes {
-            world.filter(number, contents, world.brushes[number].clone())?;
+            world.filter(number, contents, world.brushes[number].clone(), v51)?;
         }
         Ok(world)
     }
@@ -466,7 +475,13 @@ impl World {
         Ok(())
     }
 
-    fn filter(&mut self, number: usize, contents: i32, brush: Brush) -> Result<(), String> {
+    fn filter(
+        &mut self,
+        number: usize,
+        contents: i32,
+        brush: Brush,
+        v51: bool,
+    ) -> Result<(), String> {
         let mut pending = vec![(0, brush)];
         while let Some((id, part)) = pending.pop() {
             match &mut self.nodes[id] {
@@ -475,7 +490,10 @@ impl World {
                     if detail(contents) {
                         continue;
                     }
-                    leaf.opaque |= contents & 0x10008000 == 0;
+                    // v50 ParseBrush (0042fda0) restores nSolid after
+                    // ResolveBrushContentsFromSides clears it for Trans.
+                    leaf.opaque |= contents & 0x8000 == 0
+                        && (contents & 0x1000_0000 == 0 || (!v51 && contents & 1 != 0));
                     leaf.area_portal = !leaf.opaque && (leaf.area_portal || contents & 0x8000 != 0);
                 }
                 Node::Split { plane, children } => {

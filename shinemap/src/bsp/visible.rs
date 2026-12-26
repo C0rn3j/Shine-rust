@@ -203,7 +203,7 @@ impl World {
             if super::detail(contents) || contents & 0x100 != 0 {
                 continue;
             }
-            self.filter(i, contents, self.brushes[i].clone())?;
+            self.filter(i, contents, self.brushes[i].clone(), v51)?;
         }
         Ok(())
     }
@@ -411,7 +411,7 @@ impl RebuiltWorld {
         for i in 0..world.brushes.len() {
             let contents = world.contents[i];
             if super::detail(contents) && contents & 0x100 == 0 {
-                world.filter(i, contents, world.brushes[i].clone())?;
+                world.filter(i, contents, world.brushes[i].clone(), v51)?;
             }
         }
         Ok(Self {

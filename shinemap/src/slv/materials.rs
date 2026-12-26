@@ -1049,9 +1049,6 @@ impl Materials {
                             fields[1] |= 1;
                         }
                     }
-                    if fields[1] & 0x400 != 0 {
-                        fields[0] |= 0x0800_0080;
-                    }
                 }
                 face.overrides = Some(fields);
             }

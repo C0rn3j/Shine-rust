@@ -25,6 +25,59 @@ fn block(lo: [f32; 3], hi: [f32; 3]) -> Vec<Face<'static>> {
 }
 
 #[test]
+fn versioned_brush_flags_match_wine_leaf_links_and_fog() {
+    use shinemap::{
+        slv::{BspOptions, Format, compile_with_options},
+        spck::ResourceArchive,
+    };
+    let room = include_str!("fixtures/room.map").replace("80 80 80", "32 80 80");
+    for (format, contents, flags, stored, links) in [
+        (Format::V50, 0x1000_0000, 0, 0x1000_0001, 20),
+        (Format::V51, 0x1000_0000, 0, 0x1800_0001, 10),
+        (Format::V50, i32::MIN, 0, i32::MIN | 1, 20),
+        (Format::V51, i32::MIN, 0, i32::MIN, 20),
+        (Format::V50, 1, 0x400, 0x0800_0081, 20),
+        (Format::V51, 1, 0x400, 0x81, 26),
+    ] {
+        let mut entities = parse_map(room.as_bytes()).unwrap();
+        let mut wall = block([64., 32., 16.], [80., 112., 144.]);
+        for (i, face) in wall.iter_mut().enumerate() {
+            face.material = b"a_city_1/Vil1";
+            face.overrides = Some([contents, if i < 2 { flags } else { 0 }, 0]);
+        }
+        entities[0].brushes.push(wall);
+        let output = compile_with_options(
+            &entities,
+            None,
+            Default::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let archive = ResourceArchive::parse(&output).unwrap();
+        let lump = |name: &[u8]| archive.read(name, 1 << 20).unwrap().unwrap();
+        assert_eq!(&lump(b"SBrushes")[8..12], &stored.to_le_bytes());
+        assert_eq!(lump(b"SLeafFaces").len(), links * 4);
+        if flags == 0x400 {
+            let fog = lump(b"SFog");
+            assert_eq!(&fog[68..], &3i32.to_le_bytes());
+            // Only the two flagged sides produce reversed surfaces.
+            let surfaces = lump(b"SSurfaces");
+            assert_eq!(surfaces.len(), 20 * 136);
+            let fogged: Vec<_> = surfaces
+                .chunks_exact(136)
+                .enumerate()
+                .filter_map(|(i, s)| (s[4..8] == [0; 4]).then_some(i))
+                .collect();
+            assert_eq!(fogged, [1, 3, 6, 7]);
+        }
+    }
+}
+
+#[test]
 fn shallow_slope_keeps_inverse_normal_and_stored_bevel_height() {
     use shinemap::{
         slv::{BspOptions, Format, Stages, compile_with_options},

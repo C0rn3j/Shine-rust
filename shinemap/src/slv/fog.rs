@@ -235,6 +235,12 @@ fn split(points: &[Point], plane: u16, volume: &Brush) -> Result<Option<Fragment
     Ok(Some((inside, outside)))
 }
 
+// 00429ae0 tests each side independently, even on mixed-content brushes.
+pub(super) fn fog_side(face: &Face<'_>) -> bool {
+    let [contents, flags, _] = face.overrides.unwrap_or_default();
+    contents & 0x80 != 0 || flags & 0x400 != 0
+}
+
 pub(super) fn partition<'a>(
     level: &RebuiltWorld,
     source: &[Vec<Face<'_>>],
@@ -259,7 +265,7 @@ pub(super) fn partition<'a>(
             points: face.points.clone(),
             fog: -1,
         }));
-        if world.contents[brush] & 0x80 != 0 {
+        if fog_side(&source[brush][face_id]) {
             parts.push(Surface::Face(Part {
                 brush,
                 side,
@@ -295,7 +301,7 @@ pub(super) fn partition<'a>(
             .iter()
             .filter_map(|s| s.source)
             .map(|k| &source[i][k])
-            .find(|f| f.overrides.unwrap_or_default()[0] & 0x80 != 0)
+            .find(|f| fog_side(f))
             .ok_or("fog volume missing material")?
             .material;
         let mut visible = -1;

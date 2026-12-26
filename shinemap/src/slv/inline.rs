@@ -357,7 +357,7 @@ pub(super) fn append(
                     };
                     if visible && side.winding.len() >= 3 {
                         edges.register(&side.winding)?;
-                        drawable.push((side, tex, mask & 0x80 != 0));
+                        drawable.push((side, tex, super::fog::fog_side(face)));
                     }
                 }
                 words(sides, [i32::from(plane_index), tex]);
