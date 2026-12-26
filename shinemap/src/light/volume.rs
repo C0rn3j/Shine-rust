@@ -302,7 +302,7 @@ impl Bounce {
         if t.area <= 0. || max <= 0. {
             return None;
         }
-        let power = f64::from((scale_factor * f64::from(length(t.color) as f32) / t.area) as f32);
+        let power = extended::bounce_power(scale_factor, length(t.color) as f32, t.area);
         // Inverse-square attenuation clamps distance to at least 16
         // and drops contributions <= 1 (0045f3d0).
         (power > 256.).then(|| Self {
@@ -572,7 +572,7 @@ impl atlas::Atlas {
 
         // 00463ce0 snapshots the accumulated light and doubles the
         // denominator each pass. Finish all emitters before updating RGB.
-        let mut gain = f64::from(options.point_power_scale()) * 0.05;
+        let mut gain = f64::from(options.point_power_scale());
         for _ in 0..volume.radiosity {
             let mut lights: Vec<_> = maps
                 .iter()

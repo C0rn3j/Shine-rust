@@ -341,8 +341,12 @@ combined build also matched all 41,398 world sample areas and RGB triples
 at `0045ea94`, after seam blending and before ambient. `0045ce10` sums
 each back subtree separately before continuing into the front child.
 Flattening that traversal changed seven stored areas without changing
-the one-bounce output bytes. With two bounces, 13 of 196,608 lighting
-bytes still differ (red 254 versus 255); the other 16 entries match.
+the one-bounce output bytes. Preserving the extended-precision `0.05`
+multiplication in bounce power fixed all 13 differing red bytes at two
+bounces. All 17 entries matched, including 196,608 lighting bytes
+(FNV-1a `96a92c56903bf68c`). The two 730,180-byte archives differed
+only in 630 unused SPCK name bytes. Run `ht_dm2_standalone_two_bounces`
+in release mode with the same asset overlay to repeat this check.
 
 On `ht_dm2`, all 220,560 world samples match the single-worker Wine
 snapshot after `0045d750`, including float coverage and all three color

@@ -546,6 +546,23 @@ fn ht_dm2_volume_ramp_seams() {
 #[test]
 #[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets; exact VIS and radiosity"]
 fn ht_dm2_standalone_radiosity() {
+    check_ht_dm2_radiosity(None, 1, 0xf13b1c707b54a90f, 0x729110f2ad3d4a08);
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets; several minutes of volume casting"]
+fn ht_dm2_standalone_two_bounces() {
+    check_ht_dm2_radiosity(Some(64), 2, 0x96a92c56903bf68c, 0xe50ba10c9021ae81);
+}
+
+#[cfg(not(debug_assertions))]
+fn check_ht_dm2_radiosity(
+    lm_resolution: Option<u32>,
+    radiosity: i32,
+    lighting: u64,
+    vertices: u64,
+) {
     use shinemap::{light::VolumeOptions, slv::Format, vis::VisOptions};
     let root = PathBuf::from(env::var_os("SHINEMAP_HT_DM2").unwrap());
     let src = fs::read(root.join("source.map")).unwrap();
@@ -564,18 +581,20 @@ fn ht_dm2_standalone_radiosity() {
         BspOptions {
             format: Format::V51,
             legacy_bugs: true,
+            lm_resolution,
             ..Default::default()
         },
     )
     .unwrap();
-    // Standalone Wine v51 +light -vol -radiosity 1 -threads 1 with
+    // Standalone Wine v51 +light -vol -radiosity N -threads 1 with
     // the same base archive and matching SPRT1.
     let light = LightOptions {
         volume: Some(VolumeOptions {
-            radiosity: 1,
+            radiosity,
             ..Default::default()
         }),
         x87: true,
+        lm_resolution,
         legacy_bugs: true,
         workers,
         ..Default::default()
@@ -585,10 +604,7 @@ fn ht_dm2_standalone_radiosity() {
         lump_hash(&lit[b"SVisibility".as_slice()]),
         0x5897337ae15bccd0
     );
-    check_light_entries(
-        &lit,
-        [0xf13b1c707b54a90f, 0x9e8d6ebb71ecec82, 0x729110f2ad3d4a08],
-    );
+    check_light_entries(&lit, [lighting, 0x9e8d6ebb71ecec82, vertices]);
 }
 
 #[test]

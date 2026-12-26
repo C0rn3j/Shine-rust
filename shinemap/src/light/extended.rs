@@ -1,4 +1,4 @@
-//! x87 arithmetic for grid lighting and v51 volume seams.
+//! x87 arithmetic for grid lighting, v51 radiosity and volume seams.
 //! Both versions keep the red accumulators in x87 registers (0043ce43 / 0043eb6a).
 //! A tiny error near a float midpoint can change the stored peak and
 //! therefore the result of the subsequent 255/peak normalization.
@@ -65,6 +65,27 @@ impl Wide {
         }
         f64::from(rounded)
     }
+}
+
+// 00463c1d multiplies two stored floats before applying the double
+// constant 0.05. Its small positive error survives until the power spill.
+// The per-bounce factor of two is exact and folded into point_scale.
+pub(super) fn bounce_power(point_scale: f64, magnitude: f32, area: f64) -> f64 {
+    let numerator = Wide(point_scale * f64::from(magnitude), 0.).mul(0.05);
+    let quotient = numerator.0 / area;
+    let residual = (-quotient).mul_add(area, numerator.0) + numerator.1;
+    Wide::rounded(quotient, residual / area).stored()
+}
+
+#[test]
+fn bounce_power_keeps_the_residual_at_a_float_midpoint() {
+    // ht_dm2, LMResolution=64, second bounce from texel 40870.
+    let magnitude = 1_707_919_515_058_176_f32;
+    let midpoint = 187.5 * f64::from(magnitude) / 2048.;
+    assert_eq!(
+        bounce_power(3750., magnitude, 2048.),
+        f64::from((midpoint as f32).next_up())
+    );
 }
 
 // 0045ddbf multiplies by two double constants in x87 registers.

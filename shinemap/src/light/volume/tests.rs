@@ -68,7 +68,7 @@ fn bounce_power_uses_point_scale_and_stops_at_unit_strength() {
         point_scale: 2.,
         ..volume(3)
     };
-    let gain = f64::from(options.point_power_scale()) * 0.05;
+    let gain = f64::from(options.point_power_scale());
     let source = Texel {
         area: 375.,
         color: [192., 256., 0.],

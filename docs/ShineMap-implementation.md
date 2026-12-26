@@ -233,6 +233,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Implement v51 `-vol` / `-new`, clipped lightmap samples and
   radiosity. The original uses a five-unit bounce offset and a gain of
   0.05. Compare sealed-room direct, one-bounce and two-bounce bakes.
+  At `00463c1d`, multiply the stored point scale by the stored RGB
+  magnitude before applying the double constant in extended precision.
+  On `ht_dm2` at spacing 64, the second bounce from texel 40870 has
+  power 156364710084608. Rounding the gain first gave 156364693307392,
+  changing the number of clipping planes from five to four for one
+  contribution to texel 14388. The corrected contribution matches the
+  Wine watchpoint at `00460fd5` (576693.4375).
 - [x] Traverse BSP portals during volume lighting, including a 138-surface
   hall, diagonal cuts, resampled patches, mesh self-shadows and backface
   culling. See [volume lighting coverage](ShineMap-compiler.md#volume-lighting-in-rust).
