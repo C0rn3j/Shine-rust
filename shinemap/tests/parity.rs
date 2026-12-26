@@ -171,6 +171,8 @@ fn recovered_draw_intersections_and_patch_textures() {
     // installation lacks e1u1.stx; trial uses the legacy fallback.
     for (name, format, expected) in [
         ("enter.SLV", Format::V50, 0x75becf411084ddd8),
+        // Inline brush 1241: bevel 3960 inherits NoDraw before translation.
+        ("enter.SLV", Format::V51, 0x85854d98e52d6ad3),
         // The reconstructed BSP differs from the shipped tree on two
         // grazing rays, but matches the original compiler on this MAP.
         ("konst.slv", Format::V50, 0xcfde02c94df034d1),

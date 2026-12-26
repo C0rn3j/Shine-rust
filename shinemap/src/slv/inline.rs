@@ -313,7 +313,13 @@ pub(super) fn append(
             );
             let sides = lump(entries, "SBrushSides");
             let bevel_source = brush.bevel_source();
-            for mut side in brush.sides {
+            // v51 AddBrushBevels copies surface flags from the reordered
+            // first side onto edge bevels (00430f2b). Generated axial
+            // sides only inherit contents and texture (004308ba).
+            let hide_edges = brush.sides[0]
+                .source
+                .is_some_and(|k| original[k].overrides.unwrap_or_default()[1] & 0x80 != 0);
+            for (side_index, mut side) in brush.sides.into_iter().enumerate() {
                 let plane_index = side.plane_index;
                 let mut tex = -1;
                 if render && mask & 0x30000 == 0 {
@@ -342,7 +348,7 @@ pub(super) fn append(
                     let visible = if side.source.is_some() {
                         face.overrides.unwrap_or_default()[1] & 0x80 == 0
                     } else {
-                        options.legacy_bugs && pivot != [0.; 3]
+                        options.legacy_bugs && pivot != [0.; 3] && (side_index < 6 || !hide_edges)
                     };
                     if visible && side.winding.len() >= 3 {
                         for p in &mut side.winding {
