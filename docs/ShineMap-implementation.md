@@ -526,6 +526,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   (25.0%) and mean user CPU from 655.81 to 621.42 seconds (5.2%).
   Wall times overlapped on the shared machine (478–523 vs 472–518 s).
   Projected receivers still retain coplanar polygons during clipping.
+- [x] Store one 128-bit edge mask per volume receiver row. The first
+  and last set bits bound the scan, including the unmarked interior.
+  The mask test covers all 8,256 nonempty column intervals on a page.
+  In four alternating `ht_dm2` zero-bounce builds (new, old, old, new),
+  mean peak RSS fell from 55,148 to 53,136 KiB. All four 1,108,221-byte
+  archives matched. Wall times overlapped (18.09–21.49 s).
 - [x] Rebuild all 31 installed levels with their stored versions, using
   `--keep-v50-contents` for v50 and recovered model inputs for `Cross`
   and `PONR`. All 36,348 surviving brush contents and 31 object entries

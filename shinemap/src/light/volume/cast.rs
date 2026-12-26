@@ -1301,9 +1301,37 @@ impl Beam {
 
 struct Hit {
     first_row: usize,
-    rows: Vec<(usize, usize, u128)>,
+    rows: Vec<u128>,
     edges: Vec<Plane>,
     filters: Vec<usize>,
+}
+
+// Receiver widths are validated against the 128-column lightmap page.
+fn patch_mask(start: usize, end: usize) -> u128 {
+    debug_assert!(start < end && end <= 128);
+    (u128::MAX << start) & (u128::MAX >> (128 - end))
+}
+
+fn row_span(mask: u128, width: usize) -> std::ops::Range<usize> {
+    // Include interior columns between clipped edges. Zero gives an empty scan.
+    let start = mask.trailing_zeros() as usize;
+    let end = 128 - mask.leading_zeros() as usize;
+    start..end.min(width)
+}
+
+#[test]
+fn receiver_masks_cover_patch_rectangles_and_planar_interiors() {
+    assert!(row_span(0, 128).is_empty());
+    for start in 0..128 {
+        for end in start + 1..=128 {
+            let mask = patch_mask(start, end);
+            assert_eq!(mask.count_ones() as usize, end - start);
+            assert_eq!(row_span(mask, 128), start..end);
+            let edges = (1u128 << start) | (1u128 << (end - 1));
+            assert_eq!(row_span(edges, 128), start..end);
+            assert_eq!(row_span(edges, 63), start..end.min(63));
+        }
+    }
 }
 
 impl Hit {
@@ -1311,9 +1339,11 @@ impl Hit {
     // Only marked pixels are clipped; interior pixels take full strength.
     fn new(face: &Face, poly: &[Point], beam: Beam) -> Self {
         if let Some([x, y, end, bottom]) = face.patch {
+            // Every pixel in a patch facet's half-open rectangle is clipped.
+            let mask = patch_mask(x, end);
             return Self {
                 first_row: y,
-                rows: vec![(x, end - 1, u128::MAX); bottom - y],
+                rows: vec![mask; bottom - y],
                 edges: beam.edges.into_iter().map(|e| e.1).collect(),
                 filters: beam.filters,
             };
@@ -1336,7 +1366,7 @@ impl Hit {
             })
             .collect();
         let start = first_row.saturating_sub(face.offset[1]);
-        let mut rows = Vec::new();
+        let mut rows = Vec::with_capacity((last_row + 1).saturating_sub(first_row));
         let mut mark = |x: usize, y: usize| {
             // 0045f3d0 limits the scan to the vertex Y range. Repeated
             // float slope additions can mark a row beyond either end
@@ -1347,12 +1377,9 @@ impl Hit {
             }
             let (x, y) = (x - face.offset[0], y - face.offset[1] - start);
             if rows.len() <= y {
-                rows.resize(y + 1, (128, 0, 0u128));
+                rows.resize(y + 1, 0);
             }
-            let row = &mut rows[y];
-            row.0 = row.0.min(x);
-            row.1 = row.1.max(x);
-            row.2 |= 1u128 << x;
+            rows[y] |= 1u128 << x;
         };
         for (i, &a) in coords.iter().enumerate() {
             let b = coords[(i + 1) % coords.len()];
@@ -1414,8 +1441,8 @@ impl Cast<'_> {
         for (index, hit) in &self.hits {
             let face = &self.geometry.0[*index];
             let map = &mut maps[face.index];
-            for (y, &(lo, hi, mask)) in (hit.first_row..map.len() / face.width).zip(&hit.rows) {
-                for x in lo..=hi.min(face.width - 1) {
+            for (y, &mask) in (hit.first_row..map.len() / face.width).zip(&hit.rows) {
+                for x in row_span(mask, face.width) {
                     let i = y * face.width + x;
                     let t = &map[i];
                     // 0045f3d0 only checks receiver coverage when clipping
