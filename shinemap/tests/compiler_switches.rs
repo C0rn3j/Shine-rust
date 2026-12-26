@@ -48,6 +48,32 @@ fn directory_mode_keeps_portals_until_successful_vis() {
         fs::read(dir.join("out/room.slv")).unwrap(),
         fs::read(dir.join("both.slv")).unwrap()
     );
+    fs::create_dir(dir.join("scripts")).unwrap();
+    fs::create_dir(dir.join("images")).unwrap();
+    fs::write(dir.join("Bin/compiler.ini"),
+        "[Directories]\nMapsPath=../source\nSlvPath=../out\nTexturesPath=../images\nEffectorsPath=../scripts\n").unwrap();
+    fs::write(
+        dir.join("scripts/test.ses"),
+        ".StartScript\n.Effector 'stone'\n(\n ShineMap\n (\n SurfLight = 55\n )\n)\n.EndScript\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("source/emit.map"),
+        include_str!("fixtures/room.map")
+            .replace("a_city_1/Vil1", "stone")
+            .replace("a_city_1/Vil2", "stone")
+            .replace("a_city_1/SR1", "stone")
+            .replace("a_city_1/POL1a", "stone"),
+    )
+    .unwrap();
+    run(&["+bsp", "emit"], true);
+    run(&["--output", "lit.slv", "+light", "emit"], true);
+    run(&["--output", "joined.slv", "+bsp", "+light", "emit"], true);
+    let bytes = fs::read(dir.join("lit.slv")).unwrap();
+    let archive = shinemap::spck::ResourceArchive::parse(&bytes).unwrap();
+    let tex = archive.read(b"STexInfo", 65536).unwrap().unwrap();
+    assert_eq!(&tex[36..40], &55i32.to_le_bytes());
+    assert!(bytes == fs::read(dir.join("joined.slv")).unwrap());
     fs::remove_dir_all(dir).unwrap();
 }
 

@@ -208,7 +208,7 @@ impl Draw {
         entities: &[crate::map::Entity<'_>],
         raw: &[Vec<Face<'_>>],
         materials: &Materials,
-        textures: Option<&std::path::Path>,
+        textures: super::AssetPaths<'_>,
         options: super::BspOptions,
     ) -> Result<Self, String> {
         let world = &level.world;

@@ -1,5 +1,5 @@
 //! World model and BSP record emission for geometry and collision exports.
-use super::{archive, draw::Draw, model_bindings, serialize_for};
+use super::{AssetPaths, archive, draw::Draw, model_bindings, serialize_for};
 use crate::{
     bsp::{Bounds, Node, World, portals::Flood, visible::RebuiltWorld},
     map::Entity,
@@ -270,7 +270,7 @@ pub fn compile_collision_as(
     compile(
         entities,
         false,
-        None,
+        AssetPaths::default(),
         Stages::default(),
         BspOptions {
             format,
@@ -343,35 +343,23 @@ pub fn compile_with_vis_checkpoint(
     bsp: BspOptions,
     checkpoint: Option<&Path>,
 ) -> Result<Vec<u8>, String> {
-    if checkpoint.is_some() && stages.vis.is_none() {
-        return Err("VIS checkpoints require +vis".into());
-    }
-    compile(entities, true, textures, stages, bsp, checkpoint, None)
+    compile_with_assets(entities, textures.into(), stages, bsp, checkpoint, None)
 }
 
 /// Capture the same portal text used by a combined build, including the
 /// selected brush filters and resolved material defaults.
-pub fn compile_with_portals(
+pub fn compile_with_assets(
     entities: &[Entity<'_>],
-    textures: Option<&Path>,
+    assets: AssetPaths<'_>,
     stages: Stages,
     bsp: BspOptions,
     checkpoint: Option<&Path>,
-) -> Result<(Vec<u8>, String), String> {
+    sidecar: Option<&mut String>,
+) -> Result<Vec<u8>, String> {
     if checkpoint.is_some() && stages.vis.is_none() {
         return Err("VIS checkpoints require +vis".into());
     }
-    let mut text = String::new();
-    let output = compile(
-        entities,
-        true,
-        textures,
-        stages,
-        bsp,
-        checkpoint,
-        Some(&mut text),
-    )?;
-    Ok((output, text))
+    compile(entities, true, assets, stages, bsp, checkpoint, sidecar)
 }
 
 pub(super) fn terrain_group(entity: &Entity<'_>) -> bool {
@@ -428,7 +416,7 @@ struct Prepared<'a, 'map, T = RebuiltWorld> {
 /// order, using base plane windings including collision bevels.
 pub fn debug_map(
     entities: &[Entity<'_>],
-    textures: Option<&Path>,
+    textures: AssetPaths<'_>,
     bsp: BspOptions,
     expand: bool,
 ) -> Result<String, String> {
@@ -474,7 +462,7 @@ pub fn build_portals(
         format,
         ..Default::default()
     };
-    Ok(prepare(entities, true, textures, Stages::default(), bsp)?.level)
+    Ok(prepare(entities, true, textures.into(), Stages::default(), bsp)?.level)
 }
 
 /// Stop after the same structural BSP and object flood used by +bsp.
@@ -487,7 +475,7 @@ pub fn check_leaks(
         format,
         ..Default::default()
     };
-    let mut input = prepare_initial(entities, true, textures, bsp)?;
+    let mut input = prepare_initial(entities, true, textures.into(), bsp)?;
     let portals = input.level.portals()?;
     Ok((portals.len(), input.level.flood(&portals, &input.resolved)?))
 }
@@ -495,15 +483,15 @@ pub fn check_leaks(
 fn prepare_initial<'a, 'map>(
     entities: &'a [Entity<'map>],
     render: bool,
-    textures: Option<&Path>,
+    assets: AssetPaths<'_>,
     bsp: BspOptions,
 ) -> Result<Prepared<'a, 'map, World>, String> {
     let mut original = std::borrow::Cow::Borrowed(entities);
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
-    if let Some(dir) = textures {
+    if assets.textures.is_some() || assets.effectors.is_some() {
         materials = super::materials::Materials::load(
-            dir,
+            assets,
             entities,
             bsp.format,
             bsp.format == super::Format::V50,
@@ -604,7 +592,7 @@ fn prepare_initial<'a, 'map>(
                     alpha_maps.visit(
                         entity,
                         &prebuilt[first..],
-                        textures,
+                        assets.textures,
                         bsp.show_seams,
                         |blend| {
                             seams += usize::from(blend.seam);
@@ -674,7 +662,7 @@ fn prepare_initial<'a, 'map>(
 fn prepare<'a, 'map>(
     entities: &'a [Entity<'map>],
     render: bool,
-    textures: Option<&Path>,
+    textures: AssetPaths<'_>,
     stages: Stages,
     bsp: BspOptions,
 ) -> Result<Prepared<'a, 'map>, String> {
@@ -763,7 +751,7 @@ fn link_trees(
 fn compile(
     entities: &[Entity<'_>],
     render: bool,
-    textures: Option<&Path>,
+    textures: AssetPaths<'_>,
     stages: Stages,
     bsp: BspOptions,
     checkpoint: Option<&Path>,

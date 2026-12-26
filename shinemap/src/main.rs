@@ -219,7 +219,7 @@ fn check_leaks(
 fn build_bsp(
     path: &Path,
     output: &Path,
-    textures: Option<&Path>,
+    assets: slv::AssetPaths<'_>,
     stages: slv::Stages,
     options: slv::BspOptions,
     (padding, sidecar): (Option<&Path>, Option<&Path>),
@@ -227,14 +227,15 @@ fn build_bsp(
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities = build_input(path, &bytes, false)?;
-    let (mut result, portals) = if sidecar.is_some() {
-        slv::compile_with_portals(&entities, textures, stages, options, checkpoint)?
-    } else {
-        (
-            slv::compile_with_vis_checkpoint(&entities, textures, stages, options, checkpoint)?,
-            String::new(),
-        )
-    };
+    let mut portals = String::new();
+    let mut result = slv::compile_with_assets(
+        &entities,
+        assets,
+        stages,
+        options,
+        checkpoint,
+        sidecar.map(|_| &mut portals),
+    )?;
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
     }
@@ -257,7 +258,7 @@ fn update_vis(
     portals: &Path,
     (options, legacy): (shinemap::vis::VisOptions, bool),
     lighting: Option<shinemap::light::LightOptions>,
-    textures: Option<&Path>,
+    textures: slv::AssetPaths<'_>,
     checkpoint: Option<&Path>,
 ) -> Result<(), String> {
     let text = read_file(portals, MAP_LIMIT)?;
@@ -279,11 +280,11 @@ fn write_update(
     output: &Path,
     bytes: &[u8],
     lighting: Option<shinemap::light::LightOptions>,
-    textures: Option<&Path>,
+    textures: slv::AssetPaths<'_>,
 ) -> Result<(), String> {
     match lighting {
         Some(options) => {
-            let mut result = slv::relight_with_options(bytes, options, textures)?;
+            let mut result = slv::relight_with_assets(bytes, options, textures)?;
             if options.legacy_bugs {
                 result = slv::legacy_order(result)?;
             }
@@ -353,13 +354,13 @@ fn update_objects(
     base: &[u8],
     output: &Path,
     path: &Path,
-    textures: Option<&Path>,
+    textures: slv::AssetPaths<'_>,
     options: slv::BspOptions,
     lighting: Option<shinemap::light::LightOptions>,
 ) -> Result<(), String> {
     let source = read_source(path)?;
     let entities = build_input(path, &source, true)?;
-    let result = slv::update_objects_with_options(base, &entities, textures, options)?;
+    let result = slv::update_objects_with_assets(base, &entities, textures, options)?;
     write_update(output, &result.bytes, lighting, textures)?;
     if lighting.is_none() && result.needs_relight {
         eprintln!(
@@ -653,11 +654,11 @@ fn main() -> ExitCode {
         _ => ini::Directories::default(),
     };
     let standalone_vis = matches!(plan.passes.first(), Some(Pass::Vis(_)));
-    let dir = dir.or(if standalone_vis && plan.passes.len() == 1 {
-        None
-    } else {
-        dirs.textures.as_deref()
-    });
+    let assets = slv::AssetPaths {
+        textures: dir.or(dirs.textures.as_deref()),
+        effectors: dirs.effectors.as_deref(),
+        models: dirs.models.as_deref(),
+    };
     let mut sidecar = None;
     if bare && (ini.is_some() || plan.tmp_in || plan.tmp_out) {
         let stem = plan.map.clone();
@@ -796,7 +797,7 @@ fn main() -> ExitCode {
                         (plan.test_expand, true, "expanded.map"),
                     ] {
                         if enabled {
-                            let text = slv::debug_map(&entities, dir, *options, expand)?;
+                            let text = slv::debug_map(&entities, assets, *options, expand)?;
                             write_new(&out.with_file_name(name), text.as_bytes())?;
                         }
                     }
@@ -820,7 +821,7 @@ fn main() -> ExitCode {
             finish(build_bsp(
                 &plan.map,
                 out,
-                dir,
+                assets,
                 stages,
                 *options,
                 (padding.as_deref().map(Path::new), sidecar.as_deref()),
@@ -848,11 +849,11 @@ fn main() -> ExitCode {
                 }
             };
             finish(update_objects(
-                base, out, &plan.map, dir, *options, lighting,
+                base, out, &plan.map, assets, *options, lighting,
             ))
         }
         ([Pass::Light(options)], Some(base)) => {
-            finish(write_update(out, base, Some(*options), dir))
+            finish(write_update(out, base, Some(*options), assets))
         }
         ([Pass::Vis(options), rest @ ..], Some(base)) if dir.is_none() || !rest.is_empty() => {
             let lighting = match rest {
@@ -874,7 +875,7 @@ fn main() -> ExitCode {
                 &plan.map,
                 (*options, legacy_bugs),
                 lighting,
-                dir,
+                assets,
                 checkpoint,
             );
             finish(result.and_then(|()| {

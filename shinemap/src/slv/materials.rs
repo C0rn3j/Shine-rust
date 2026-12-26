@@ -513,7 +513,7 @@ impl Materials {
             .unwrap_or([64.; 2])
     }
     pub(super) fn load(
-        dir: &Path,
+        dir: super::AssetPaths<'_>,
         entities: &[Entity<'_>],
         format: super::Format,
         follow_links: bool,
@@ -646,7 +646,7 @@ impl Materials {
     }
 
     pub fn from_disk(
-        dir: &Path,
+        dir: super::AssetPaths<'_>,
         textures: &[u8],
         surfaces: &[u8],
         format: super::Format,
@@ -674,7 +674,7 @@ impl Materials {
     }
 
     fn load_names(
-        dir: &Path,
+        assets: super::AssetPaths<'_>,
         names: &BTreeSet<Vec<u8>>,
         images: &BTreeSet<Vec<u8>>,
         visible: &BTreeSet<Vec<u8>>,
@@ -682,15 +682,22 @@ impl Materials {
         follow_links: bool,
     ) -> Result<Self, String> {
         let mut result = Self::default();
-        if let Some(root) = dir
-            .parent()
+        if let Some(root) = assets.effectors {
+            result.scripts(root, names, format)?;
+        } else if let Some(root) = assets
+            .textures
+            .and_then(Path::parent)
             .map(|p| p.join("Effectors"))
             .filter(|p| p.is_dir())
         {
             result.scripts(&root, names, format)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
-        let archives = archives(dir)?;
+        let archives = assets
+            .textures
+            .map(archives)
+            .transpose()?
+            .unwrap_or_default();
         for name in visible {
             let filtered = result.effects.get(name).is_some_and(|e| e.filter.mode != 0);
             // A Tree client effect is a container for bark and foliage.
@@ -905,9 +912,15 @@ fn standalone_light_only_requires_images_for_referenced_emitters() {
     records[super::TEX_SIZE + 40..][..4].copy_from_slice(b"wall");
     let mut surface = [0u8; 136];
     assert!(
-        matches!(Materials::from_disk(&dir,&records,&surface,super::Format::V50),Err(msg) if msg=="missing e1u1.stx")
+        matches!(Materials::from_disk(Some(dir.as_path()).into(),&records,&surface,super::Format::V50),Err(msg) if msg=="missing e1u1.stx")
     );
     surface[0] = 1;
-    Materials::from_disk(&dir, &records, &surface, super::Format::V50).unwrap();
+    Materials::from_disk(
+        Some(dir.as_path()).into(),
+        &records,
+        &surface,
+        super::Format::V50,
+    )
+    .unwrap();
     fs::remove_dir_all(root).unwrap();
 }

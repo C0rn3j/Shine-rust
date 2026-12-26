@@ -433,7 +433,7 @@ pub(super) fn append(
     unique: &mut HashMap<Vec<u8>, i32>,
     level: &RebuiltWorld,
     entities: &[Entity<'_>],
-    textures: Option<&Path>,
+    assets: super::AssetPaths<'_>,
 ) -> Result<(), String> {
     let total = draw.links.iter().map(Vec::len).sum();
     let mut out = Output {
@@ -448,10 +448,16 @@ pub(super) fn append(
         .skip(1)
         .filter(|(_, e)| e.class_is(b"map_model"))
     {
-        let root = textures
-            .and_then(Path::parent)
-            .ok_or("map_model requires --textures with a sibling models directory")?
-            .join("models");
+        let root = assets
+            .models
+            .map(Path::to_owned)
+            .or_else(|| {
+                assets
+                    .textures
+                    .and_then(Path::parent)
+                    .map(|p| p.join("models"))
+            })
+            .ok_or("map_model requires ModelsPath or --textures with a sibling models directory")?;
         let file = path(&root, field(e, b"model")).map_err(|err| format!("entity {i}: {err}"))?;
         let data = materials::read(&file, 64 << 20)?;
         Model::parse(&data)
@@ -517,6 +523,19 @@ mod tests {
         room.extend(parse_map(br#"{classname map_model model test.SMD origin "80 80 80" angle 90 angles "1 2 3"}"#).unwrap());
         fs::write(&file, triangle(2)).unwrap();
         let bytes = compile_bsp(&room, Some(&dir)).unwrap();
+        let configured = crate::slv::compile_with_assets(
+            &room,
+            crate::slv::AssetPaths {
+                models: Some(&root.join("models")),
+                ..Default::default()
+            },
+            Default::default(),
+            Default::default(),
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(bytes == configured);
         let a = ResourceArchive::parse(&bytes).unwrap();
         let surfaces = lump(&a, "SSurfaces", 1 << 20).unwrap();
         let s = surfaces.as_chunks::<136>().0.iter().last().unwrap();

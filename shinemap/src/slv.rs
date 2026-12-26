@@ -22,10 +22,28 @@ use crate::objects::{TEXT_LIMIT, serialize_for};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{
     BspOptions, Stages, build_portals, check_leaks, compile_bsp, compile_collision,
-    compile_collision_as, compile_with_options, compile_with_portals, compile_with_vis_checkpoint,
+    compile_collision_as, compile_with_assets, compile_with_options, compile_with_vis_checkpoint,
     compile_world, debug_map,
 };
-pub use relight::{relight, relight_with_options, relight_with_textures};
+pub use relight::{relight, relight_with_assets, relight_with_options, relight_with_textures};
+use std::path::Path;
+
+/// Per-build directories. Omitted effectors and models use siblings of Textures.
+#[derive(Clone, Copy, Default)]
+pub struct AssetPaths<'a> {
+    pub textures: Option<&'a Path>,
+    pub effectors: Option<&'a Path>,
+    pub models: Option<&'a Path>,
+}
+
+impl<'a> From<Option<&'a Path>> for AssetPaths<'a> {
+    fn from(textures: Option<&'a Path>) -> Self {
+        Self {
+            textures,
+            ..Default::default()
+        }
+    }
+}
 use std::collections::BTreeMap;
 
 pub const FILE_LIMIT: usize = 256 * 1024 * 1024;
@@ -112,7 +130,7 @@ pub fn resolve_materials_as(
     entities: &mut [Entity<'_>],
     format: Format,
 ) -> Result<(), String> {
-    materials::Materials::load(dir, entities, format, false)?.apply(entities);
+    materials::Materials::load(Some(dir).into(), entities, format, false)?.apply(entities);
     Ok(())
 }
 const MODEL_SIZE: usize = 56;
@@ -496,6 +514,15 @@ pub fn update_objects_with_options(
     textures: Option<&std::path::Path>,
     options: BspOptions,
 ) -> Result<ObjectUpdate, String> {
+    update_objects_with_assets(bytes, entities, textures.into(), options)
+}
+
+pub fn update_objects_with_assets(
+    bytes: &[u8],
+    entities: &[Entity<'_>],
+    assets: AssetPaths<'_>,
+    options: BspOptions,
+) -> Result<ObjectUpdate, String> {
     let archive = open(bytes)?;
     let models = lump(&archive, "SModels", 2048 * MODEL_SIZE)?;
     if models.is_empty() || models.len() % MODEL_SIZE != 0 {
@@ -513,8 +540,8 @@ pub fn update_objects_with_options(
         .iter()
         .any(|e| !e.brushes.is_empty() || !e.patches.is_empty());
     if has_geometry {
-        if let Some(dir) = textures {
-            let loaded = materials::Materials::load(dir, entities, format, false)?;
+        if assets.textures.is_some() || assets.effectors.is_some() {
+            let loaded = materials::Materials::load(assets, entities, format, false)?;
             loaded.apply(source.to_mut());
             materials = Some(loaded);
         }

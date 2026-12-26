@@ -549,6 +549,14 @@ pub fn relight_with_options(
     options: crate::light::LightOptions,
     dir: Option<&std::path::Path>,
 ) -> Result<Vec<u8>, String> {
+    relight_with_assets(bytes, options, dir.into())
+}
+
+pub fn relight_with_assets(
+    bytes: &[u8],
+    options: crate::light::LightOptions,
+    assets: super::AssetPaths<'_>,
+) -> Result<Vec<u8>, String> {
     let file = open(bytes)?;
     let mut names = HashSet::new();
     let mut regions = Vec::with_capacity(2 * file.entries().len() + 1);
@@ -630,8 +638,8 @@ pub fn relight_with_options(
         areas: 0,
         portal_areas: Default::default(),
     };
-    let materials = dir
-        .map(|d| super::materials::Materials::from_disk(d, &texture, &surface, format))
+    let materials = (assets.textures.is_some() || assets.effectors.is_some())
+        .then(|| super::materials::Materials::from_disk(assets, &texture, &surface, format))
         .transpose()?
         .unwrap_or_default();
     let mut entries = vec![

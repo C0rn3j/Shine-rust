@@ -156,7 +156,9 @@ ShineMap --ini ShineMap.ini --textures ../Data/Textures --output room.slv +bsp +
 
 With `--ini` and a bare map stem, `[Directories] MapsPath` locates
 `<stem>.map`, `SlvPath` locates `<stem>.slv`, `TempPath` locates
-`<stem>.spt`, and `TexturesPath` supplies the texture directory. Relative
+`<stem>.spt`, and `TexturesPath` supplies the texture directory.
+`EffectorsPath` and `ModelsPath` can point to separate SES and SMD
+directories. When omitted they default to siblings of `Textures`. Relative
 directories use the INI's parent; both slash styles work. Explicit file
 paths bypass stem resolution. Explicit `--textures`, `--from` and
 `--output` take priority. Outputs must be fresh. For example:

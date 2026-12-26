@@ -13,6 +13,8 @@ pub struct Directories {
     pub slv: Option<PathBuf>,
     pub temp: Option<PathBuf>,
     pub textures: Option<PathBuf>,
+    pub effectors: Option<PathBuf>,
+    pub models: Option<PathBuf>,
 }
 
 /// Relative paths in portable builds use the supplied INI's directory as
@@ -41,6 +43,8 @@ pub fn directories(bytes: &[u8], path: &Path) -> Result<Directories, String> {
                 b"slvpath" => &mut dirs.slv,
                 b"temppath" => &mut dirs.temp,
                 b"texturespath" => &mut dirs.textures,
+                b"effectorspath" => &mut dirs.effectors,
+                b"modelspath" => &mut dirs.models,
                 _ => continue,
             };
             let value = text[i + 1..].trim_ascii();
