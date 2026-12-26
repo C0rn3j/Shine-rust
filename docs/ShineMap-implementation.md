@@ -801,6 +801,11 @@ On the 782-cluster `ruscus58` graph, `-nopassage -nosort -threads 1`
 finished 84 directed rows in a 30-second trial versus 16 without this
 cache. The first 16 checkpoint records matched byte for byte. Rows
 have different costs, so these counts do not measure whole-map speedup.
+The complete single-worker Wine run took 3,626.44 s. Cached and uncached
+Rust produced identical 423,072-byte archives. All 15 decoded entries
+and 782 PVS/PHS row pairs matched Wine; the 532 differing bytes were
+confined to archive padding. `ruscus58_v51_vis_modes` checks the
+141,383-byte `SVisibility` result against FNV-1a `e9baaaf98f2fae2a`.
 
 With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
 CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
