@@ -631,6 +631,7 @@ fn parse_brushes<'a, 'map>(
             {
                 let mut next_patch = 0;
                 let mut ids = Vec::new();
+                let mut inline = Vec::new();
                 let first = prebuilt.len();
                 for (i, faces) in entity.brushes.iter().enumerate() {
                     super::patch::register_through(
@@ -674,6 +675,8 @@ fn parse_brushes<'a, 'map>(
                             )?);
                         } else if index == 0 || entity.world_geometry() {
                             prebuilt.push(brush);
+                        } else if render {
+                            inline.push(brush);
                         }
                     }
                 }
@@ -697,6 +700,7 @@ fn parse_brushes<'a, 'map>(
                         &mut planes,
                         &mut draw,
                         &mut unique,
+                        &mut inline,
                     )?;
                 }
                 if bsp.format == super::Format::V51 && terrain_group(entity) {
@@ -737,6 +741,7 @@ fn parse_brushes<'a, 'map>(
                 }
                 if index == 0 || bsp.format != super::Format::V51 || !entity.editor_group() {
                     draw.source_ids.push(ids);
+                    draw.inline_brushes.push(inline);
                 }
             }
         }
@@ -979,6 +984,7 @@ fn compile(
         &mut level.world.planes,
         bsp,
         &draw.source_ids,
+        draw.inline_brushes,
     )?;
     let mut planes = level.world.planes.encode_planes();
     // ComputePlaneBasisVectors (0042c5c0 / 0042dc10) clears tiny normal

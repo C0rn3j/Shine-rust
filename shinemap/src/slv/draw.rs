@@ -23,6 +23,8 @@ pub(super) struct Draw {
     pub side_textures: Vec<Vec<i32>>,
     // Per entity, brush and original face, before sorting axial sides.
     pub source_ids: Vec<Vec<Vec<i32>>>,
+    // Non-origin inline brushes, in source order, aligned with source_ids.
+    pub inline_brushes: Vec<Vec<crate::brush::Brush>>,
 }
 
 // Axis table at 00463874: strict greatest dot product, ties Z, X, Y.

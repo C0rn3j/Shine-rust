@@ -2663,6 +2663,11 @@ the v50 split at node 168 and its three missing descendants. Only ten
 unused projection bytes on `CoronaN02` differ from the original v50
 build. The v51 build matches every decoded entry.
 
+The v51 `dem` and `dem_dom` exports both match every decoded BSP entry.
+Brush 1849 retains the bevel selected while parsing the brush. Looking
+it up again after registering plane 5588 replaced its original plane
+4858 and dropped one side. The two translated bevels are 5442 and 6050.
+
 The [parity test](../shinemap/tests/parity.rs) compares sorted, decoded SPCK
 entries against checksums from the original executable identified above.
 Under Wine, all entries also matched byte-for-byte in direct comparisons:

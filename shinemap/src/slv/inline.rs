@@ -61,6 +61,7 @@ pub(super) fn local_face<'a>(face: &Face<'a>, pivot: [f32; 3]) -> Result<Face<'a
 // 00430050 translates the entity's linked brush list before the next
 // entity is parsed. Its local planes and texture IDs therefore precede
 // any later func_group that gets folded into the world model.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn preload_pivot(
     index: usize,
     entity: &Entity<'_>,
@@ -69,6 +70,7 @@ pub(super) fn preload_pivot(
     planes: &mut PlaneTable,
     draw: &mut Draw,
     unique: &mut HashMap<Vec<u8>, i32>,
+    brushes: &mut [Brush],
 ) -> Result<(), String> {
     if entity.brushes.is_empty() || entity.world_geometry() {
         return Ok(());
@@ -77,20 +79,21 @@ pub(super) fn preload_pivot(
     if pivot == [0.; 3] {
         return Ok(());
     }
-    for (faces, original) in entity.brushes.iter().zip(&raw.brushes).rev() {
-        if is_origin(faces) {
-            continue;
-        }
-        let brush = Brush::build_indexed(faces, planes)?;
+    let pairs = entity
+        .brushes
+        .iter()
+        .zip(&raw.brushes)
+        .filter(|(b, _)| !is_origin(b));
+    for ((faces, original), brush) in pairs.rev().zip(brushes.iter_mut().rev()) {
+        brush.translate(planes, pivot.map(f64::from))?;
         for side in &brush.sides {
-            let (_, translated) = planes.translate(side.plane_index, pivot.map(f64::from))?;
             let Some(k) = side.source else { continue };
             let mut face = local_face(&faces[k], pivot)?;
             let fields = materials.defaults_for(&original[k]);
             face.overrides = Some(fields);
             // Translation can reuse an earlier plane on the opposite
-            // side of an X/Y projection tie (rng's rotating doors).
-            let axes = draw::projection(translated.normal, face.texture);
+            // side of an X/Y projection tie (rng's func_rotating).
+            let axes = draw::projection(side.plane.normal, face.texture);
             draw.source_texture(unique, &face, axes, fields)?;
         }
     }
@@ -150,6 +153,7 @@ pub(super) fn append(
     planes: &mut PlaneTable,
     options: super::BspOptions,
     preloaded: &[Vec<Vec<i32>>],
+    mut inline: Vec<Vec<Brush>>,
 ) -> Result<(), String> {
     let mut source = Vec::new();
     let mut models = Vec::new();
@@ -220,8 +224,10 @@ pub(super) fn append(
             .enumerate()
         {
             super::patch::register_through(&mut draw, &mut unique, entity, &mut next_patch, i)?;
-            // Register bevels before the next brush, in source order.
-            Brush::build_indexed(faces, planes)?;
+            if !render || preloaded.is_empty() {
+                // Register bevels before the next brush, in source order.
+                Brush::build_indexed(faces, planes)?;
+            }
             if let Some(brushes) = preloaded.get(index) {
                 if !is_origin(faces) {
                     source_ids.push(brushes[i].clone());
@@ -288,15 +294,22 @@ pub(super) fn append(
             .rev()
             .zip(originals.rev())
         {
-            let mut brush = Brush::build_indexed(original, planes)
-                .map_err(|e| format!("entity {index}: {e}"))?;
-            if pivot != [0.; 3] {
-                brush.translate(planes, pivot.map(f64::from))?;
-                if options.legacy_bugs {
-                    brush.rebuild_windings(planes)?;
+            // A later bevel can match an earlier candidate without matching
+            // the plane it originally reused (dem, planes 4858 and 5588).
+            let mut brush = if render && !inline.is_empty() {
+                inline[index]
+                    .pop()
+                    .ok_or("missing preloaded inline brush")?
+            } else {
+                let mut brush = Brush::build_indexed(original, planes)
+                    .map_err(|e| format!("entity {index}: {e}"))?;
+                if pivot != [0.; 3] {
+                    brush.translate(planes, pivot.map(f64::from))?;
                 }
-            }
+                brush
+            };
             let (mins, maxs) = if options.legacy_bugs && pivot != [0.; 3] {
+                brush.rebuild_windings(planes)?;
                 crate::brush::bounds(&brush.sides)?
             } else if pivot == [0.; 3] && brush.sides.iter().any(|s| s.plane.kind() >= 3) {
                 // Without translation, ClipBrushSidesIntoTree sees the

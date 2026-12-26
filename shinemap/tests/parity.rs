@@ -173,6 +173,9 @@ fn recovered_draw_intersections_and_patch_textures() {
         ("enter.SLV", Format::V50, 0x75becf411084ddd8),
         // Inline brush 1241: bevel 3960 inherits NoDraw before translation.
         ("enter.SLV", Format::V51, 0x85854d98e52d6ad3),
+        // Brush 1849 keeps both bevels even after plane 5588 is interned.
+        ("dem.slv", Format::V51, 0x2277079db7f4961c),
+        ("dem_dom.slv", Format::V51, 0xfbe60de455f79a3d),
         // The first patch in emission order supplies the group's +0 Y max.
         ("af.slv", Format::V51, 0x3cd33c21801cc83f),
         // Model 5 retains two distinct snapped heights along surface 2450.
