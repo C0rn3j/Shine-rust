@@ -49,6 +49,24 @@ Version (1.00)
             raise AssertionError("Replaced an existing preview archive")
 
 
+def check_leak_trail(executable, project, room, args, version):
+    source = project / "Flood test-compile.map"
+    trail = project / f"Flood test-{version}.lin"
+    command = [executable, "--format", version[1:], "--textures",
+               args[args.index("--textures") + 1], "--legacy-bugs",
+               "--check-leaks", source.name, trail.name]
+    source.write_bytes(room)
+    subprocess.run(command, cwd=project, check=True)
+    assert not trail.exists()
+    # Remove the west wall. The outside flood reaches the light first.
+    source.write_bytes(room[:room.index(b"// brush 0")] + room[room.index(b"// brush 1"):])
+    result = subprocess.run(command, cwd=project, stderr=subprocess.PIPE)
+    assert result.returncode == 1 and b"leak from entity 2" in result.stderr, result.stderr
+    points = [tuple(map(float, line.split())) for line in trail.read_bytes().splitlines()]
+    assert points == [(-4, 80, 168), (0, 80, 80), (80, 80, 120)], points
+    trail.unlink()
+
+
 def check_checkpoint(executable, project, room, args, version):
     # The stock room has no portals. Add a short floor-to-ceiling divider.
     divider = b"""{
@@ -135,6 +153,7 @@ def check(executable, project):
         if action in ("FullVis", "Volume"):
             bases[suffix] = data
         if action == "FullVis":
+            check_leak_trail(executable, project, room, args, version)
             check_checkpoint(executable, project, room, args, version)
         if updating:
             assert base.read_bytes() == bases[suffix] != data

@@ -101,6 +101,23 @@ Move the previous **output** before repeating a profile or switching
 between FastVis and FullVis. An existing output raises `File exists`
 in the compile window and remains intact.
 
+### Find a leak in TrenchBroom
+
+Duplicate FullVis in **Run → Compile Map**. Keep the export task and
+replace the tool parameters with:
+
+```text
+--format 51 --textures "${GAME_DIR_PATH}/Data/Textures" --check-leaks "${MAP_BASE_NAME}-compile.map" "${MAP_BASE_NAME}-v51.lin"
+```
+
+For v50, change `51` to `50` in both places. If the BSP profile uses
+`--legacy-bugs`, add it here too. A leak makes the task fail and writes
+a `.lin` file beside the MAP. Choose **File → Load Point File** and
+open that file to see the path from outside to the reported entity.
+Move or delete the old trail before checking again. A sealed room
+produces no trail. If the compiler reports no usable entity origin,
+place a player start inside the room and clear of solid brushes.
+
 ### Resume long exact VIS builds
 
 In **Run → Compile Map**, duplicate the FullVis profile. At the start
