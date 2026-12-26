@@ -886,6 +886,10 @@ unsorted modes showed smaller differences. Cold serial runs matched all
 5,192 merged direct, 5,636 direct and 5,192 merged passage records and
 all three complete archives against the previous cache. These are Rust
 comparisons; the 42-record sample was selected by checkpoint order.
+The single-worker Wine comparison for `-merge -nopassage -nosort`
+timed out at 7,200 s after reporting 112 merged leaves, 168 merged
+portals and 5,192 active portals. The Rust result for this eighth
+combination remains outside the Wine hash regression.
 
 With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
 CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
