@@ -400,7 +400,7 @@ impl Facet {
 
     // 0043dc30 pairs (a,b,d), (d,b,c) only when the fourth
     // point lies within 0.1 of the plane through the first three.
-    fn indexed(
+    fn indexed<const VOLUME: bool>(
         mut indices: &[[u8; 4]],
         vertices: &[[u8; 44]],
         mut emit: impl FnMut(Plane, &[[u8; 44]]) -> Result<(), String>,
@@ -412,6 +412,9 @@ impl Facet {
                 .ok_or("invalid shadow vertex index")
         };
         let plane = |a, b, c| {
+            if VOLUME {
+                return volume::cast::facet_plane(a, b, c);
+            }
             let normal = stored(crate::brush::unit(stored(cross(sub(c, a), sub(b, a)))).ok()?);
             Some(Plane {
                 normal,
@@ -428,6 +431,7 @@ impl Facet {
                 && let c = vertex(*n)?
                 && let Some(face) = plane(pa, pb, vector(&c, 0))
                 && face.signed(pd).abs() <= 0.1
+                && (!VOLUME || volume::cast::quad_matches(face, [pa, pb, vector(&c, 0), pd]))
             {
                 emit(face, &[a, b, c, d])?;
                 indices = tail;
@@ -466,7 +470,7 @@ fn indexed_shadow_quad_requires_shared_edge_and_planarity() {
     let sizes = |z: f32, ids: [u32; 6]| {
         let vertices = [[0., 0., 0.], [0., 1., 0.], [1., 1., 0.], [1., 0., z]].map(vertex);
         let mut sizes = Vec::new();
-        Facet::indexed(&ids.map(u32::to_le_bytes), &vertices, |_, facet| {
+        Facet::indexed::<false>(&ids.map(u32::to_le_bytes), &vertices, |_, facet| {
             sizes.push(facet.len());
             Ok(())
         })?;
@@ -520,7 +524,7 @@ impl Scene<'_> {
                 .ok_or("invalid shadow vertices")?;
             let ix = Facet::indices(s, indices)?;
             let index = self.facets.len();
-            Facet::indexed(ix, polygon, |plane, verts| {
+            Facet::indexed::<false>(ix, polygon, |plane, verts| {
                 if self.facets.len() >= 1 << 20 {
                     return Err("too many lighting facets".into());
                 }

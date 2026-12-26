@@ -781,7 +781,7 @@ fn compile(
         resolved,
         text,
         mut level,
-        materials,
+        mut materials,
         mut draw,
     } = prepare(entities, render, textures, stages, bsp, |flood| {
         sealed = matches!(flood, Flood::Sealed { .. });
@@ -808,6 +808,9 @@ fn compile(
         )?;
         if bsp.format == super::Format::V51 {
             link_trees(&mut draw, &level, &materials)?;
+        }
+        if stages.light.is_some() {
+            materials.load_mesh_filters(textures, &draw)?;
         }
     }
     out.write_brushes(&level, &draw, world)?;

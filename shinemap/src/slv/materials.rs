@@ -17,6 +17,7 @@ pub(super) use tree::Tree;
 
 #[derive(Default)]
 pub(crate) struct Materials {
+    filter_bytes: usize,
     links: BTreeMap<Vec<u8>, Vec<u8>>,
     sizes: BTreeMap<Vec<u8>, [f64; 2]>,
     defaults: BTreeMap<Vec<u8>, [i32; 3]>,
@@ -607,7 +608,7 @@ impl Materials {
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        let mut result = Self::load_names(dir, &names, &names, &names, format, follow_links)?;
+        let mut result = Self::load_names(dir, &names, &names, &names, format, follow_links, 0)?;
         if result.effects.values().any(|e| e.tree.is_some()) {
             result.generate_trees(entities)?;
         }
@@ -736,6 +737,43 @@ impl Materials {
         ])
     }
 
+    // SMD skin names first become available after the world draw pass.
+    // Resolve them as LIGHT does when reading an existing archive.
+    pub(super) fn load_mesh_filters(
+        &mut self,
+        assets: super::AssetPaths<'_>,
+        draw: &super::draw::Draw,
+    ) -> Result<(), String> {
+        let textures = draw.textures.as_chunks::<{ super::TEX_SIZE }>().0;
+        let names: BTreeSet<_> = draw
+            .surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .filter(|s| word(*s, 8) == 3)
+            .filter_map(|s| textures.get(word(s, 0) as usize))
+            .map(|t| texture_name(t))
+            .filter(|name| !self.effects.contains_key(name))
+            .collect();
+        if !names.is_empty() {
+            let extra = Self::load_names(
+                assets,
+                &names,
+                &BTreeSet::new(),
+                &names,
+                draw.format,
+                false,
+                self.filter_bytes,
+            )?;
+            self.filter_bytes = extra.filter_bytes;
+            self.effects.extend(extra.effects);
+            self.filters.extend(extra.filters);
+            self.colors.extend(extra.colors);
+            self.sizes.extend(extra.sizes);
+        }
+        Ok(())
+    }
+
     pub fn from_disk(
         dir: super::AssetPaths<'_>,
         textures: &[u8],
@@ -761,7 +799,7 @@ impl Materials {
             .filter(|t| word(&t[..], 32) & emitter_flags != 0 || word(&t[..], 36) != 0)
             .map(|t| texture_name(t))
             .collect();
-        Self::load_names(dir, &names, &images, &visible, format, false)
+        Self::load_names(dir, &names, &images, &visible, format, false, 0)
     }
 
     fn load_names(
@@ -771,6 +809,7 @@ impl Materials {
         visible: &BTreeSet<Vec<u8>>,
         format: super::Format,
         follow_links: bool,
+        filter_bytes: usize,
     ) -> Result<Self, String> {
         let mut result = Self::default();
         if let Some(root) = assets.effectors {
@@ -845,7 +884,8 @@ impl Materials {
                 ));
             }
         }
-        let mut budget = 256 * 1024 * 1024;
+        const LIMIT: usize = 256 * 1024 * 1024;
+        let mut budget = LIMIT - filter_bytes;
         for (stem, entries) in needed {
             let path = archives
                 .get(&stem)
@@ -919,6 +959,7 @@ impl Materials {
         if follow_links {
             result.load_links(&archives)?;
         }
+        result.filter_bytes = LIMIT - budget;
         Ok(result)
     }
 

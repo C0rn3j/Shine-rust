@@ -283,6 +283,13 @@ brush side, splits it across open leaves and projects parallel beams
 through portals (`00465010`, `004629f0`, `00462700`). All 22 additional
 Wine builds matched every decoded record, including oblique directions,
 a divider and zero or one bounce.
+Twelve additional directional builds with filtered panes and patches
+also matched. For embedded meshes the combined compiler resolves the
+skin's SES filter once the SMD has supplied its name. `0045c400` links
+the whole surface to each leaf touched by any of its facets. This
+matters when a model extends past a wall or ceiling. All 18 `dish.smd`
+builds with opaque, constant-color, per-pixel and two-sided materials
+matched every decoded record, including oblique sun shadows.
 For constant color filters the caster restarts from the source leaf after
 each translucent facet, retaining up to 32 crossed facets (`004616b0`).
 Flat, shallow and arched filtered patches match with zero and one bounce.

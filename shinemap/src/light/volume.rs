@@ -1,7 +1,7 @@
 //! v51 volume pass. Cast point, spot, area and bounce beams through BSP
 //! portals. Incompatible grids use visibility rays.
 use super::*;
-mod cast;
+pub(super) mod cast;
 
 impl Scene<'_> {
     // 0045c400 accepts unindexed patches. Add them after grid, vertex

@@ -977,6 +977,100 @@ fn volume_mesh_shadows_and_self_shadowed_vertices_match_wine() {
 }
 
 #[test]
+#[ignore = "requires installed dish.smd and a_city_1.stx"]
+fn filtered_mesh_skins_match_wine_in_combined_and_standalone_light() {
+    use crate::slv::{AssetPaths, compile_with_assets, relight_with_assets};
+    use std::fs;
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let effects = std::env::temp_dir().join(format!("shinemap-vl-skin-{}", std::process::id()));
+    fs::create_dir(&effects).unwrap();
+    let assets = AssetPaths {
+        textures: Some(&data.join("Textures")),
+        models: Some(&data.join("models")),
+        effectors: Some(&effects),
+    };
+    let input = include_str!("../../../tests/fixtures/room.map").replace("80 80 80", "32 80 80")
+        + r#"
+        { classname light origin "60 80 120" light 80 _color "1 1 1" }
+        { classname map_model origin "80 80 64" model "dish.smd" angle 90 }
+        "#;
+    for (pixel, params, sun, hashes) in [
+        ("", "", "", [0x6f82c83b2c0040fc, 0xb387d242e344cc91]),
+        ("LFPerPixel", "", "", [0xacae5f659710d8c5; 2]),
+        (
+            "LFPerPixel",
+            "Params ( Cull = None )",
+            "",
+            [0xd429c5154f025fbd; 2],
+        ),
+        ("LFPerPixel", "", "1 0 -2", [0x1a4e6fa3e0301647; 2]),
+        ("LFPerPixel", "", "-1 0 -2", [0x1ddb2cb9907601b7; 2]),
+        ("LFPerPixel", "", "0 0 -1", [0xe96f9779a4c308da; 2]),
+        ("", "", "1 0 -2", [0xee0c56d453bccd14, 0x7c56b20b66254d73]),
+    ] {
+        let source = if sun.is_empty() {
+            input.clone()
+        } else {
+            input
+                .replace(
+                    "\"worldspawn\"",
+                    &format!("\"worldspawn\"\n\"sunorg\" \"{sun}\"\n\"suncolor\" \"100 50 0\""),
+                )
+                .replace("SR1 0 0 0 0.5 0.5", "SR1 0 0 0 0.5 0.5 1 4 0")
+        };
+        let entities = parse_map(source.as_bytes()).unwrap();
+        fs::write(
+            effects.join("probe.ses"),
+            format!(
+                ".Effector 'dish' ( {params}
+             ShineMap ( LFType = Color {pixel} SurfColor ( 1 0.5 0.25 ) )
+             Layer '0' ( Map = a_city_1/Vil1 AlphaGen 'Fixed' ( 0.5 ) ) )"
+            ),
+        )
+        .unwrap();
+        let compile = |light| {
+            compile_with_assets(
+                &entities,
+                assets,
+                Stages {
+                    light,
+                    ..Default::default()
+                },
+                BspOptions {
+                    format: Format::V51,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+                None,
+                None,
+            )
+            .unwrap()
+        };
+        let bsp = compile(None);
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let combined = compile(Some(opts));
+            let standalone = relight_with_assets(&bsp, opts, assets).unwrap();
+            assert_eq!(
+                lighting_hash(&combined),
+                expected,
+                "{pixel} {params} {sun} {n}"
+            );
+            assert_eq!(
+                lighting_hash(&standalone),
+                expected,
+                "{pixel} {params} {sun} {n}"
+            );
+        }
+    }
+    fs::remove_dir_all(effects).unwrap();
+}
+
+#[test]
 fn patch_facets_match_wine_with_and_without_bounces() {
     let arch = include_str!("../../../tests/fixtures/arch.inc");
     for (height, origin, no_cull, hashes) in [

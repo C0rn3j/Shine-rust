@@ -239,9 +239,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   `-noflarelights` on combined and standalone LIGHT.
 - [x] Match `-nosurf` for meshes in both versions. Compare v51 `-samplesize`
   on planes and a bowed patch, plus `-stylesmin` on a dim light and flare.
-- [ ] Check filtered mesh seams, singular
-  projection planes (currently fall back to BSP axes or a patch corner UV), reflected
-  light and flare intensity in game.
+- [x] Check filtered mesh seams, singular volume projections, directional
+  sky portals and models crossing a leaf boundary against Wine.
+- [ ] Check reflected light and flare intensity in game.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
 - [x] Apply global `LMResolution` and material `LMRes` overrides. Validate
   archived rectangles and retain BSP layout during standalone LIGHT.

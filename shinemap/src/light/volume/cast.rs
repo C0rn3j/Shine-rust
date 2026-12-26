@@ -49,6 +49,22 @@ fn plane(n: Point, p: Point) -> Plane {
     }
 }
 
+pub(in crate::light) fn facet_plane(a: Point, b: Point, c: Point) -> Option<Plane> {
+    let p = plane(cross(stored(sub(c, a)), stored(sub(b, a))), a);
+    (p.normal != BLACK).then_some(p)
+}
+
+// 0045b790 checks the other three cyclic triples against the first
+// plane. A near-planar fourth point alone cannot establish convexity.
+pub(in crate::light) fn quad_matches(first: Plane, v: [Point; 4]) -> bool {
+    (1..4).all(|i| {
+        facet_plane(v[i], v[(i + 1) % 4], v[(i + 2) % 4]).is_some_and(|p| {
+            (p.distance - first.distance).abs() < 0.02
+                && sub(p.normal, first.normal).iter().all(|n| n.abs() < 0.0001)
+        })
+    })
+}
+
 // 00459fb0 fits normalized texture coordinates without an affine bias.
 // The reciprocal and every row operation are stored as floats. A single
 // ULP can select the opposite end of a repeating texture.
@@ -139,7 +155,7 @@ struct Opening {
 
 #[derive(Default)]
 struct Cell {
-    faces: Vec<usize>,
+    faces: Vec<std::ops::Range<usize>>,
     portals: Vec<Opening>,
 }
 
@@ -231,29 +247,28 @@ impl Geometry {
                     continue;
                 }
                 let verts = vertices[atlas::span(s, vertices)?].as_chunks::<44>().0;
-                let side = (word(s, 8) == 1).then(|| word(s, 124) as u16);
-                Facet::indexed(Facet::indices(s, scene.indices)?, verts, |plane, points| {
-                    let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
-                    scene.world.visit_winding(side, polygon.clone(), |id, _| {
-                        cells[id].faces.push(faces.len());
+                Facet::indexed::<true>(
+                    Facet::indices(s, scene.indices)?,
+                    verts,
+                    |plane, points| {
+                        let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
+                        faces.push(Face {
+                            two_sided,
+                            patch: None,
+                            index,
+                            polygon,
+                            plane,
+                            filter: filters[index],
+                            texture_uv: indexed_uv(points),
+                            width: 0,
+                            base: BLACK,
+                            axes: [BLACK; 2],
+                            steps: [BLACK; 2],
+                            offset: [0; 2],
+                        });
                         Ok(())
-                    })?;
-                    faces.push(Face {
-                        two_sided,
-                        patch: None,
-                        index,
-                        polygon,
-                        plane,
-                        filter: filters[index],
-                        texture_uv: indexed_uv(points),
-                        width: 0,
-                        base: BLACK,
-                        axes: [BLACK; 2],
-                        steps: [BLACK; 2],
-                        offset: [0; 2],
-                    });
-                    Ok(())
-                })?;
+                    },
+                )?;
                 continue;
             }
             if word(s, 8) == 2 && word(s, 44) != u32::MAX {
@@ -299,10 +314,6 @@ impl Geometry {
                                 let xyz = from_fn(|k| polygon[k]);
                                 Box::new(texture_axes(xyz, ids.map(|k| uv[k])))
                             });
-                            scene.world.visit_winding(None, polygon.clone(), |id, _| {
-                                cells[id].faces.push(faces.len());
-                                Ok(())
-                            })?;
                             faces.push(Face {
                                 two_sided,
                                 patch: Some([x[0], y[0], x[1], y[1]]),
@@ -319,16 +330,14 @@ impl Geometry {
                             });
                             Ok(())
                         };
-                        let first = plane(cross(sub(c, a), sub(b, a)), a);
-                        if first.normal != BLACK {
-                            if first.signed(d).abs() <= 0.1 {
+                        if let Some(first) = facet_plane(a, b, c) {
+                            if first.signed(d).abs() <= 0.1 && quad_matches(first, [a, b, c, d]) {
                                 emit(vec![a, b, c, d], first, false)?;
                                 continue;
                             }
                             emit(vec![a, b, c], first, false)?;
                         }
-                        let second = plane(cross(sub(d, a), sub(c, a)), a);
-                        if second.normal != BLACK {
+                        if let Some(second) = facet_plane(a, c, d) {
                             emit(vec![a, c, d], second, true)?;
                         }
                     }
@@ -356,16 +365,8 @@ impl Geometry {
             });
             // 0045bea0 combines adjacent triangles sharing a reversed
             // edge. Each facet casts independently into the same atlas map.
-            Facet::indexed(Facet::indices(s, scene.indices)?, verts, |plane, points| {
+            Facet::indexed::<true>(Facet::indices(s, scene.indices)?, verts, |plane, points| {
                 let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
-                scene.world.visit_winding(
-                    Some(word(s, 124) as u16),
-                    polygon.clone(),
-                    |id, _| {
-                        cells[id].faces.push(faces.len());
-                        Ok(())
-                    },
-                )?;
                 faces.push(Face {
                     two_sided,
                     patch: None,
@@ -384,6 +385,23 @@ impl Geometry {
             })?;
         }
         let world = scene.world;
+        // 0045c400 splits each facet, but 00459db0 links its entire
+        // parent surface once per leaf. Keep one range per such link.
+        let mut start = 0;
+        for group in faces.chunk_by(|a, b| a.index == b.index) {
+            let range = start..start + group.len();
+            let s = &surfaces[group[0].index];
+            let side = (word(s, 8) == 1).then(|| word(s, 124) as u16);
+            for face in group {
+                world.visit_winding(side, face.polygon.clone(), |id, _| {
+                    if cells[id].faces.last() != Some(&range) {
+                        cells[id].faces.push(range.clone());
+                    }
+                    Ok(())
+                })?;
+            }
+            start = range.end;
+        }
         let mut portals = world.portals()?;
         let cluster = |i: usize| match world.nodes.get(i) {
             Some(Node::Leaf(l)) => l.cluster,
@@ -626,7 +644,7 @@ impl Geometry {
         let origin = result.origin;
         let cut_plane = |a, b| match result.direction {
             Some(dir) => plane(cross(dir, stored(sub(b, a))), a),
-            None => plane(cross(sub(b, a), sub(origin, a)), a),
+            None => plane(cross(stored(sub(b, a)), stored(sub(origin, a))), a),
         };
         let mut hits = Vec::new();
         let mut pending = vec![(
@@ -643,7 +661,11 @@ impl Geometry {
             'path: loop {
                 visited.insert(cell);
                 let local = &self.1[cell];
-                'faces: for (i, &id) in local.faces.iter().enumerate().skip(start) {
+                let first = local.faces.partition_point(|range| range.end <= start);
+                'faces: for id in local.faces[first..]
+                    .iter()
+                    .flat_map(|r| r.start.max(start)..r.end)
+                {
                     if !seen.insert(id) {
                         continue;
                     }
@@ -652,10 +674,7 @@ impl Geometry {
                     if back && !face.two_sided {
                         continue;
                     }
-                    let mut polygon = beam.intersection(face);
-                    if back {
-                        polygon.reverse();
-                    }
+                    let polygon = beam.intersection(face, back);
                     if polygon.len() < 3 {
                         continue;
                     }
@@ -670,7 +689,7 @@ impl Geometry {
                             if splits > 16384 {
                                 return Err("volume subdivision limit exceeded".into());
                             }
-                            pending.push((other, cell, i + 1, seen.clone(), visited.clone()));
+                            pending.push((other, cell, id + 1, seen.clone(), visited.clone()));
                         }
                     }
                     beam.target = Some((
@@ -686,7 +705,7 @@ impl Geometry {
                     .portals
                     .iter()
                     .enumerate()
-                    .skip(start.saturating_sub(local.faces.len()))
+                    .skip(start.saturating_sub(self.0.len()))
                 {
                     if visited.contains(portal.to)
                         || (result.direction.is_none() && portal.plane.signed(origin) > 0.)
@@ -721,7 +740,7 @@ impl Geometry {
                             pending.push((
                                 other,
                                 cell,
-                                local.faces.len() + i + 1,
+                                self.0.len() + i + 1,
                                 seen.clone(),
                                 visited.clone(),
                             ));
@@ -871,8 +890,11 @@ impl Beam {
         }
     }
 
-    fn intersection(&self, face: &Face) -> Vec<Point> {
+    fn intersection(&self, face: &Face, back: bool) -> Vec<Point> {
         let mut poly = face.polygon.clone();
+        if back {
+            poly.reverse();
+        }
         let mut scratch = Vec::new();
         // 00461970 rejects both behind and coplanar results.
         let mut clip = |poly: &mut Vec<Point>, p: Plane| {
@@ -921,12 +943,12 @@ impl Beam {
             let b = self.edges[(i + 1) % self.edges.len()].0;
             let (da, db) = (side(a), side(b));
             if da >= 0. {
-                front.push((a, if da == 0. && db < 0. { cut } else { edge }));
+                front.push((a, if da == 0. && db <= 0. { cut } else { edge }));
             }
             if da <= 0. {
                 back.push((
                     a,
-                    if da == 0. && db > 0. {
+                    if da == 0. && db >= 0. {
                         reverse(cut)
                     } else {
                         edge
@@ -934,7 +956,14 @@ impl Beam {
                 ));
             }
             if da * db < 0. {
-                let mid = stored(add(a, scale(sub(b, a), float(da / (da - db)))));
+                let fraction = float(da / (da - db));
+                let mid = from_fn(|k| {
+                    if cut.normal[k].abs() == 1. {
+                        cut.normal[k] * cut.distance
+                    } else {
+                        float(a[k] + fraction * (b[k] - a[k]))
+                    }
+                });
                 front.push((mid, if da > 0. { cut } else { edge }));
                 back.push((mid, if da < 0. { reverse(cut) } else { edge }));
             }

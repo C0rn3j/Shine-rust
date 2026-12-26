@@ -233,7 +233,7 @@ impl Atlas {
                             materials.texture_filter(tex).is_some(),
                         ) {
                             let ix = Facet::indices(s, indices)?;
-                            Facet::indexed(ix, polygon, |plane, verts| {
+                            Facet::indexed::<false>(ix, polygon, |plane, verts| {
                                 scene.sources.emitter(
                                     emission,
                                     verts
