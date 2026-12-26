@@ -1262,9 +1262,10 @@ fn ruscus58_standalone_volume() {
         0xe64affafee33be5e
     );
     // Original v51 standalone +light -vol -radiosity N -threads 1.
-    // The second run deliberately changes LMResolution *after* BSP.
+    // The last run deliberately changes LMResolution *after* BSP.
     for (lm_resolution, radiosity, lighting, archive) in [
         (None, 0, 0x342fe79145f0e302, 0x258c9d70769b5c86),
+        (None, 1, 0x9f14e55cc4d3c105, 0x68ff11860f3e819b),
         (Some(64), 1, 0xb11b1781c75cbd43, 0x432c34891b7e9f7d),
     ] {
         let options = LightOptions {

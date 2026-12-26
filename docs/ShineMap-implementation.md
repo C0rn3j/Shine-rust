@@ -536,7 +536,10 @@ At default spacing, all 17 decoded entries matched single-worker Wine,
 including 1,474,560 lightmap bytes and 366,048 grid records. The two
 1,514,622-byte archives differed only in 630 unused name bytes.
 Standalone LIGHT took 211.84 s in Rust and 402.17 s in Wine, each with
-one worker on a shared machine.
+one worker on a shared machine. One bounce on the same default grid
+matched all 17 entries again (`SLighting` FNV-1a `9f14e55cc4d3c105`),
+taking 248.20 s in Rust and 524.83 s in Wine. The regression also checks
+the [changed-spacing case](ShineMap-compiler.md) independently.
 On `customs`, standalone Wine `+light -threads 1` on fresh original BSPs
 matches combined Rust BSP/LIGHT (no VIS) in v50 (`0x984f755c0dee0be1`)
 and v51 (`0x6af0b4e5ce136637`). Both complete archives also match with
