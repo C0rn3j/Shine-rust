@@ -557,6 +557,13 @@ fn ht_dm2_standalone_two_bounces() {
 }
 
 #[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets; expensive full-resolution radiosity"]
+fn ht_dm2_standalone_two_bounces_default_grid() {
+    check_ht_dm2_radiosity(None, 2, 0x6cb51952a7a39a7f, 0x729110f2ad3d4a08);
+}
+
+#[cfg(not(debug_assertions))]
 fn check_ht_dm2_radiosity(
     lm_resolution: Option<u32>,
     radiosity: i32,

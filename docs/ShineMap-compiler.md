@@ -348,6 +348,13 @@ bounces. All 17 entries matched, including 196,608 lighting bytes
 only in 630 unused SPCK name bytes. Run `ht_dm2_standalone_two_bounces`
 in release mode with the same asset overlay to repeat this check.
 
+At default spacing the same correction resolved 22 lighting bytes.
+All 17 decoded entries matched single-worker Wine, including 933,888
+lighting bytes (FNV-1a `6cb51952a7a39a7f`). Only 630 unused name bytes
+differed across the 949,207-byte archives. The original standalone pass
+took 971 s. `ht_dm2_standalone_two_bounces_default_grid` checks the
+visibility, lighting, grid and vertex hashes with four Rust workers.
+
 On `ht_dm2`, all 220,560 world samples match the single-worker Wine
 snapshot after `0045d750`, including float coverage and all three color
 channels before quantization. Keeping each side's stored plane normal
