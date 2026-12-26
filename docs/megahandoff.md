@@ -23,20 +23,26 @@
   - In all 3 LOS lookahead loops, added `is_jump_pt(wp) || is_jump_pt(next_wp)` and `!self.player_on_ladder(...)` guards (keeping `(p[2] - bot.feet[2]).abs() < 64.0` so `Guards_ctf_2v2 Paul` stays at `256.2u`).
   - Updated `nav_jump_point` launch trigger Z check to `((jp[2] - 30.0) - bot.feet[2]).abs() <= 32.0`.
   - Added `nav_cursor_respects_og_waypoint_center_z_and_tmm_dom_lr300_does_not_stall` in `tests.rs`.
-- *(Current commit)* — **`Match OG ai_fasttrace=1, ai_besttrace=1, and 3-phase mover traversal in pathing and BFS`** (`530.3u` -> **`491.7u`** default / `504.5u` -> **`480.7u`** legacy; **8/8 soak maps pass** in `2.35s`, **54/54 targeted unit tests pass**):
+- `5ec7a06` — **`Match OG ai_fasttrace=1, ai_besttrace=1, and 3-phase mover traversal in pathing and BFS`** (`530.3u` -> **`491.7u`** default / `504.5u` -> **`480.7u`** legacy; **8/8 soak maps pass** in `2.35s`, **54/54 targeted unit tests pass**):
   - Verified directly from `NMG/HTT/Bin/ShineEng.dll` PE `.data` that both `ai_fasttrace` (`0x1017d240`) and `ai_besttrace` (`0x10186128`) register with default string `"1"` (earlier docs were misled by the uninitialized `integer_value` slot `0x1017d250 == 0` on disk before `ConsoleVariableRegister`).
   - Switched `NavPathMode::from_env()` default / `"og"` / `"fasttrace"` to `NavPathMode::OgFastTrace` (with `"recursive"` / `"dfs"` -> `NavPathMode::OgRecursive`, `"dijkstra"` -> `NavPathMode::ReverseDijkstra`).
   - Added `compute_og_waypoint_node_cost` (`ComputeWaypointNodeCost` `0x1010efa0`) with `water_level` / `hasawater` parsing and upgraded `compute_og_fasttrace_path_steps` to full `SearchReachableWaypointGraph` (`0x1010d5e0`) with `ai_besttrace = 1` cost relaxation, unconditional `g_byFastRandIndex` increment, and 3-phase mover traversal (static `referenceneis`, `func_door`-gated `mgmlink`, `state != 1` `mgmframe` exits).
   - Ported OG `CollectWaypointsBfs` (`0x1010cc20`) 3-phase traversal (static `referenceneis`, `func_door`-gated `mgmlink`, and all `mgmframe` targets) into `VisibleWaypointsCache::refresh`.
   - Updated `scripts/ai-benchmark.py` and `scripts/compare-ai.py` `--pathing` choices to `og`, `fasttrace`, `recursive`, `dijkstra`.
   - Added unit tests `compute_og_waypoint_node_cost_matches_1010efa0`, `og_fasttrace_besttrace_prefers_lower_cost_floor_over_ladder_shortcut`, `og_fasttrace_func_door_mover_links_are_one_way`, and `visible_waypoints_cache_enforces_func_door_one_way_links`.
+- *(Current commit)* — **`Fix static curb oscillation stall, OB_Walk stuck re-think cadence, and document OG C_ItemState 5s cache bug`** (**`492.7u`** default / **`482.5u`** legacy; **8/8 soak maps pass** in `2.14s`, **54/54 targeted unit tests** + **3/3 `native_launch` pass**):
+  - Gated grounded `vertical_ride` on `self.waypoint_on_lift(bot.feet)` so bouncing on static curb lips (e.g., `Guards_ctf_2v2 Paul` at `(-1168, -396)`) accumulates `stuck_time` instead of decaying it.
+  - Added a reverse-direction fallback (`-wish`) in all 3 `bot.stuck_time >= 0.75` unstuck strafe blocks when both perpendicular `bot_strafe_clear` probes are blocked.
+  - Added a grounded unstuck hop at `bot.stuck_time >= 0.85` only when both perpendicular strafes are blocked (so wall corners like `Cross_dm Baster` strafe cleanly instead of hopping into airborne `-20000` penalties).
+  - Capped `bot.find_item_think_timer` to `0.2s` when `stuck_time >= 1.0` aborts `OB_Walk` (matching OG `FindItem_CheckChild` `0x100b85c0`), eliminating a latent `4.0s` idle `obj = none` freeze.
+  - Documented the Ghidra-verified `C_ItemState_Think` (`0x100a55b0`) `5.0 + jitter` stale empty-pad bug in `docs/AI-BEHAVIOR-RE.md` §13 (`enter_dm Baster` `t=5.60..10.30`).
 
 ---
 
 ## 3. Current Benchmark Baseline (`--duration 12.0 --dt 0.05 --rng const:16383`)
 
-- **Default mode (`/tmp/ai-base-cur.json`):** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 491.7u`** (down from `530.3u` / `532.6u` / `560.0u` / `714.5u`!).
-- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 480.7u`** (down from `504.5u` / `517.5u` / `526.0u` / `715.4u`!).
+- **Default mode (`/tmp/ai-base-cur2.json`):** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 492.7u`** (down from `530.3u` / `532.6u` / `560.0u` / `714.5u`!).
+- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 482.5u`** (down from `504.5u` / `517.5u` / `526.0u` / `715.4u`!).
 
 | Scenario | Bot | OG/Nat | Default `mean_dPos` | `max_dPos` | `postDiv` | `--legacy-og-bugs` `mean_dPos` |
 |---|---|---:|---:|---:|---:|---:|
@@ -44,8 +50,8 @@
 | `enter_dm` | LR300 | 239/240 | 317.8u | 1090.5u | 1.4s | 325.1u |
 | `Cross_dm` | Baster | 239/240 | 259.9u | 517.6u | 5.2s | 437.2u |
 | `Cross_dm` | LR300 | 239/240 | 395.8u | 790.7u | 1.4s | 350.7u |
-| `Requiem_tdm` | Baster | 239/240 | 336.6u | 680.5u | 1.4s | 449.0u |
-| `Requiem_tdm` | LR300 | 239/240 | 596.8u | 1082.5u | 1.4s | 611.9u |
+| `Requiem_tdm` | Baster | 239/240 | 336.6u | 680.5u | 1.4s | 451.5u |
+| `Requiem_tdm` | LR300 | 239/240 | 596.8u | 1082.5u | 1.4s | 625.8u |
 | `Orcstone_dm` | Baster | 239/240 | 761.0u | 1469.4u | 1.4s | 369.4u |
 | `Orcstone_dm` | LR300 | 239/240 | 296.9u | 1273.5u | 1.4s | 310.8u |
 | `af_ctf` | Baster | 239/240 | 267.3u | 686.6u | none | 267.3u |
@@ -55,9 +61,9 @@
 | `dl_ctf_2v2` | Ron | 477/480 | 374.9u | 684.0u | 1.4s | 281.3u |
 | `dl_ctf_2v2` | Paul | 477/480 | 375.7u | 710.6u | 1.7s | 375.6u |
 | `Guards_ctf_2v2` | KC | 477/480 | 301.0u | 662.2u | 1.4s | 263.4u |
-| `Guards_ctf_2v2` | LR300 | 477/480 | 752.6u | 1495.5u | 1.7s | 763.0u |
+| `Guards_ctf_2v2` | LR300 | 477/480 | 751.2u | 1492.1u | 1.7s | 761.6u |
 | `Guards_ctf_2v2` | Ron | 477/480 | 384.5u | 951.4u | 1.4s | 374.8u |
-| `Guards_ctf_2v2` | Paul | 477/480 | 491.7u | 678.5u | 1.7s | 491.7u |
+| `Guards_ctf_2v2` | Paul | 477/480 | 515.4u | 760.0u | 1.7s | 515.4u |
 | `dem_dom` | Baster | 239/240 | 451.6u | 1003.7u | 1.6s | 451.6u |
 | `dem_dom` | LR300 | 239/240 | 537.4u | 1036.0u | 4.9s | 537.4u |
 | `tmm_dom` | Baster | 239/231 | 766.6u | 1199.2u | 1.7s | 747.2u |
@@ -65,12 +71,12 @@
 
 ---
 
-## 4. Prioritized Next Parity Fixes (Step 4)
-1. **`enter_dm` `Baster` (`1096.2u`)** — OG picked up `weapon_grenadelauncher` at `t=5.60` (`own_w` `0x0001 -> 0x0009`) yet paced on the empty pad until `TAKEITEM_END_ITEMRESPAWN_TOO_FAR` at `t=10.30`; check `C_ItemState` slot 1 in Ghidra to verify if this is an OG bug (gate behind `--legacy-og-bugs` if clean).
-2. **`dl_ctf_2v2` `LR300` (`861.5u`) & `Guards_ctf_2v2` `LR300` (`752.6u`) / `Paul` (`491.7u`)** — inspect route / target differences under `OgFastTrace` (`ai_fasttrace = 1`, `ai_besttrace = 1`).
-3. **`tmm_dom` `Baster` (`766.6u`) & `dem_dom` `LR300` (`537.4u`)**.
-4. **Universal `~0.35-0.4s` startup movement lead (`t=1.0..1.5` across all maps)** — OG spawns airborne (`z = floor + 29`), creates `OB_TakeItem` with `stuck=-1` at `t=1.30`, computes path at `t=1.40`, moves at `t=1.50`.
-5. **`Requiem_tdm` `LR300` (`596.8u`) & `leonova` TDM soak / `s=9` combat parity**.
+## 4. Remaining Known Differences & Future Notes
+1. **`enter_dm` `Baster` (`1096.2u`)** — Verified OG bug (`C_ItemState_Think` `0x100a55b0` only refreshes slot 1 respawn time every `5.0 + jitter` seconds, so OG camps the empty `weapon_grenadelauncher` pad for `4.7s` from `t=5.60..10.30`). Documented in `docs/AI-BEHAVIOR-RE.md` §13; `ShineNative` stays clean.
+2. **`dl_ctf_2v2` `LR300` (`861.5u`), `Guards_ctf_2v2` `LR300` (`751.2u`), `tmm_dom` `Baster` (`766.6u`)** — Same routes as OG with `~1s` startup timing lead (OG spawns airborne, drops `t=1.0..1.2`, plans at `t=1.40`, moves at `t=1.50`).
+3. **`Guards_ctf_2v2` `Paul` (`515.4u`)** — Now clears the `(-1168, -396)` curb cleanly (`t=13.00` at `(-898, -349)`); remaining delta is OG Paul stalling at `(-1580, -459)` for `4s`.
+4. **`Requiem_tdm` `LR300` (`596.8u`)** — OG stalls on a ramp lip for `8s`.
+5. **Future optional parity work:** `s=9` combat parity, `leonova` TDM soak (2 pre-existing oscillation flips under `dt=1/30`).
 
 > Notes:
 > - `af_ctf` `LR300` (`764.4u -> 445.6u`) and `dem_dom` `Baster` (`697.5u -> 451.6u`) are now resolved via `ai_fasttrace = 1` + `ai_besttrace = 1` + 3-phase `CollectWaypointsBfs` / `SearchReachableWaypointGraph`.

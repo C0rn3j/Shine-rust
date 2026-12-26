@@ -4027,6 +4027,8 @@ impl LoadedMap {
                         } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
                             bot.strafe_side = !bot.strafe_side;
                             wish = [-perp[0], -perp[1]];
+                        } else if self.bot_strafe_clear(bot.feet, [-wish[0], -wish[1]]) {
+                            wish = [-wish[0], -wish[1]];
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
@@ -4375,6 +4377,8 @@ impl LoadedMap {
                         } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
                             bot.strafe_side = !bot.strafe_side;
                             wish = [-perp[0], -perp[1]];
+                        } else if self.bot_strafe_clear(bot.feet, [-wish[0], -wish[1]]) {
+                            wish = [-wish[0], -wish[1]];
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
@@ -4775,6 +4779,8 @@ impl LoadedMap {
                         } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
                             bot.strafe_side = !bot.strafe_side;
                             wish = [-perp[0], -perp[1]];
+                        } else if self.bot_strafe_clear(bot.feet, [-wish[0], -wish[1]]) {
+                            wish = [-wish[0], -wish[1]];
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
@@ -5014,6 +5020,17 @@ impl LoadedMap {
                 && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
                 && (jp[0] - bot.feet[0]).hypot(jp[1] - bot.feet[1]) <= 40.0
                 && ((jp[2] - 30.0) - bot.feet[2]).abs() <= 32.0
+            {
+                bot_jump = true;
+            }
+            if bot.on_ground
+                && !on_ladder_now
+                && bot.water_level == 0
+                && bot.stuck_time >= 0.85
+                && wish != [0.0, 0.0]
+                && !self.waypoint_on_lift(bot.feet)
+                && !self.bot_strafe_clear(bot.feet, [-wish[1], wish[0]])
+                && !self.bot_strafe_clear(bot.feet, [wish[1], -wish[0]])
             {
                 bot_jump = true;
             }
@@ -5356,7 +5373,9 @@ impl LoadedMap {
             let ladder_z_progress = trace_wp.map_or(moved_z, |wp| {
                 (wp[2] - previous[2]).abs() - (wp[2] - bot.feet[2]).abs()
             });
-            let vertical_ride = ((bot.on_ground || bot.velocity[2].abs() > 320.0) && moved_z >= dt * 20.0)
+            let vertical_ride = (((bot.on_ground && self.waypoint_on_lift(bot.feet))
+                || bot.velocity[2].abs() > 320.0)
+                && moved_z >= dt * 20.0)
                 || (on_ladder_after && ladder_z_progress >= dt * 20.0);
             if (wish != [0.0, 0.0] || overhead_pickup_stall)
                 && progress < dt * 20.0
@@ -5377,8 +5396,14 @@ impl LoadedMap {
                     if !self.bot_spawns.is_empty() {
                         bot.patrol_index = (bot.patrol_index + 1) % self.bot_spawns.len();
                     }
-                    bot.patrol_previous = bot.patrol_target;
-                    bot.patrol_target = None;
+                    if let Some(prev_patrol) = bot.patrol_target.take() {
+                        bot.patrol_previous = Some(prev_patrol);
+                        // Match OG `FindItem_CheckChild` (`0x100b85c0`) `0.2s` re-think cadence
+                        // when `OB_Walk` aborts on stuck so bots never freeze idle for `4.0s`.
+                        bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                    } else {
+                        bot.patrol_previous = None;
+                    }
                     bot.active_nav_path.clear();
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = None;
