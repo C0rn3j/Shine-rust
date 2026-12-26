@@ -53,7 +53,9 @@ fn expand(lines: &mut [Vec<Sample>], ids: &mut Vec<usize>, spacing: f64) {
                         let lerp = |x: Point, y: Point| {
                             add(x, scale(sub(y, x), t)).map(|v| f64::from(v as f32))
                         };
-                        (lerp(a.0, b.0), normalized(lerp(a.1, b.1)))
+                        // 00429f10 stores the normalized BakeVertex before
+                        // the second axis interpolates between columns.
+                        (lerp(a.0, b.0), stored(normalized(lerp(a.1, b.1))))
                     }),
                 );
             }
@@ -66,6 +68,7 @@ impl Mesh {
     pub(super) fn resample(&mut self, spacing: Option<f64>, facet_ids: bool) {
         let width = self.columns.len();
         self.smooth();
+        self.sample_normals.iter_mut().for_each(|n| *n = stored(*n));
         if facet_ids {
             self.columns = (0..width).collect();
             self.rows = (0..self.rows.len()).collect();

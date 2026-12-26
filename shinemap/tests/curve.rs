@@ -136,6 +136,65 @@ fn v51_alternate_bend_cap_checks_the_last_horizontal_midpoint() {
     }
 }
 
+#[test]
+fn alternate_cap_lighting_matches_standalone_wine() {
+    use shinemap::{
+        light::LightOptions,
+        slv::{Stages, relight_with_options},
+    };
+    let light = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        ..Default::default()
+    };
+    for (flags, format, expected) in [
+        (b"0aa0dd", Format::V51, 0x879c8d1d96c8f088),
+        (b"0aa0dd", Format::V50, 0x30a83c57a3decc50),
+        (b"0adda0", Format::V51, 0x20871d48ecb56ff4),
+        (b"0adda0", Format::V50, 0x145d997909a8def9),
+        // A one-byte red difference at (37, 4) if the first interpolation
+        // pass retains double precision normals.
+        (b"dd0a0a", Format::V51, 0x2c4edc4cfed72078),
+    ] {
+        let mut entities = room(flags);
+        entities.extend(
+            parse_map(br#"{ "classname" "light" "origin" "122 82 114" "light" "80" }"#).unwrap(),
+        );
+        let brush = entities[0].brushes.last_mut().unwrap();
+        brush[5].points = [[0., 0., 104.], [0., 1., 104.], [1., 0., 104.]];
+        for (i, face) in brush.iter_mut().enumerate() {
+            for p in &mut face.points {
+                p[i / 2] = [48., 104., 52., 108., 32., 104.][i];
+            }
+        }
+        let build = |light| {
+            compile_with_options(
+                &entities,
+                None,
+                Stages { vis: None, light },
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        let base = build(None);
+        for bytes in [
+            build(Some(light)),
+            relight_with_options(&base, light, None).unwrap(),
+        ] {
+            let archive = ResourceArchive::parse(&bytes).unwrap();
+            let data = archive.read(b"SLighting", 1 << 20).unwrap().unwrap();
+            let hash = data.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            });
+            assert_eq!(hash, expected, "{format:?} {flags:?}");
+        }
+    }
+}
+
 // Same length-delimited FNV-1a as tests/parity.rs, excluding archive padding.
 fn decoded_hash(bytes: &[u8]) -> u64 {
     let archive = ResourceArchive::parse(bytes).unwrap();

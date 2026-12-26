@@ -355,6 +355,7 @@ impl DrawRecords<'_> {
                         &Brush::build(faces)?,
                         faces,
                         self.materials.unwrap_or(&fallback),
+                        self.format,
                         legacy,
                     )?);
                 }

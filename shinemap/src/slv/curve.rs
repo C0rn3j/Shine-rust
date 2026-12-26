@@ -86,6 +86,7 @@ pub(super) fn convert<'a>(
     brush: &Brush,
     faces: &[Face<'a>],
     materials: &Materials,
+    format: super::Format,
     legacy: bool,
 ) -> Result<Vec<Patch<'a>>, String> {
     let cage = match Cage::new(brush, faces) {
@@ -142,7 +143,15 @@ pub(super) fn convert<'a>(
                 continue;
             }
             let mut rim = profile.clone();
-            if reverse ^ (rim.len() == 5) ^ (cap % 2 == 0) {
+            // v50 BuildCurvePatch2A_14 (004159a0) writes the +Y
+            // alternate cap with its two rim endpoints interchanged.
+            let flipped_cap = legacy
+                && format == super::Format::V50
+                && corners == [1, 4]
+                && rounds.is_empty()
+                && cap == 3
+                && face.overrides.unwrap_or_default()[1] & 0x40000 != 0;
+            if reverse ^ (rim.len() == 5) ^ (cap % 2 == 0) ^ flipped_cap {
                 rim.reverse();
             }
             if face.overrides.unwrap_or_default()[1] & 0x40000 != 0 && rim.len() >= 5 {

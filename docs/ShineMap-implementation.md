@@ -35,7 +35,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   14 v50 entries at `004648a8`. Compare integer styles and resolutions,
   fractional emitter power, color clamping and partial vectors.
 - [x] Resolve 74 named `SurfColor` entries and their multipliers in both versions.
-- [ ] Check malformed effector diagnostics.
+- [x] Check unknown `ShineMap` keywords and invalid `LFType` in 12 Wine
+  probes. Unknown keywords stop the current block; invalid filter types
+  warn and allow later directives.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
 - [x] Add VIS payloads to new and existing v50 and v51 archives.
@@ -146,6 +148,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   two 5×3 strips per end. The `cap*b` parity cases run with plain `+bsp`.
 - [x] Reconstruct non-axial curve brushes from shared corners. All 116
   decoded BSP comparisons matched, including alternate bend caps in v51.
+- [x] Compare combined and standalone classic LIGHT on 45 alternate bend
+  cap cases, including the v50 +Y reversal and v51 unsplit rows.
 - [ ] Verify moving models in game.
 - [x] Repair T-junctions on nearby world and inline brush edges. Compare
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.

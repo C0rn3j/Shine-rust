@@ -60,55 +60,6 @@ pub(super) fn alternate_patch_grid(
         .then_some(mesh)
 }
 
-// v51 00429140: the vertical test overwrites only X with the smoothed Z.
-// Y and Z retain the result of the last horizontal span on the last row.
-// On an alternate bend cap the entire middle row coincides, so this test
-// can accept the original three rows instead of repeatedly splitting them.
-fn unsplit_cap_rows(vertices: &[u8], spacing: f64) -> Option<Vec<usize>> {
-    let p: [Point; 9] = from_fn(|i| vector(vertices, i * 44));
-    let [a, center, _, _, _, _, b, _, _] = p;
-    if [2, 3, 4, 5, 7, 8].into_iter().any(|i| p[i] != center) {
-        return None;
-    }
-    let mut lines = p
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .map(|row| row.to_vec())
-        .collect::<Vec<_>>();
-    crate::slv::patch::grid::subdivide(&mut lines, &mut [], 999., SIZE, false);
-    let smooth = |a, b, c| stored(scale(add(add(a, c), scale(b, 2.)), 0.25));
-    let [.., left, mid, right] = lines[2].as_slice() else {
-        unreachable!()
-    };
-    let [_, y, z] = smooth(*left, *mid, *right);
-    for (&top, &bottom) in lines[0].iter().zip(&lines[2]) {
-        let test = [smooth(top, center, bottom)[2], y, z];
-        if length(sub(center, test)) > 8.
-            || (top[2] - center[2]).abs() > 999.
-            || (bottom[2] - center[2]).abs() > 999.
-        {
-            return None;
-        }
-    }
-    // 00429970 collapses the straight columns down to the rim and the
-    // coincident edge. Only the rim contributes length to 0042a0c0.
-    let mid = smooth(a, center, b);
-    let axis = normalized(sub(b, a));
-    let delta = sub(mid, a);
-    if length(sub(delta, scale(axis, dot(delta, axis)))) < 0.1 {
-        return None;
-    }
-    let intervals = |end| {
-        let distance = length(sub(mid, end)) as f32;
-        1 + ((f64::from(distance) / spacing) as usize).min((SIZE - 3) / 2)
-    };
-    let mut rows = vec![0; intervals(a)];
-    rows.extend(std::iter::repeat_n(1, intervals(b)));
-    rows.push(2);
-    Some(rows)
-}
-
 // 0043c5ee: the sample buffer is f32. Red stays on the FPU stack until
 // truncation; green and blue are stored back after the double-precision scale.
 pub(super) fn lightmap_rgb(color: Point, extended: bool) -> [u8; 3] {
@@ -550,16 +501,7 @@ impl Layout {
     ) -> Result<(), String> {
         let mesh = Mesh::lightmap(s, vertices, options.format, options.legacy_bugs, spacing)?;
         let width = word(s, 128) as usize;
-        let cap_rows = if options.format == Format::V51
-            && options.legacy_bugs
-            && width == 3
-            && word(s, 132) == 3
-        {
-            unsplit_cap_rows(vertices, spacing)
-        } else {
-            None
-        };
-        let rows = cap_rows.as_deref().unwrap_or(&mesh.rows);
+        let rows = &mesh.rows;
         let xy = self.rectangle(s, mesh.columns.len(), rows.len())?;
         for (i, v) in vertices.as_chunks_mut::<44>().0.iter_mut().enumerate() {
             let [u, t] = control_uv(&mesh.columns, rows, xy, i % width, i / width)

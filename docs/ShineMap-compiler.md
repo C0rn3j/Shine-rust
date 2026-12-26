@@ -218,7 +218,8 @@ The room with one point light produced 486 open samples in both compilers.
 
 Explicit switches remain enabled. `ExtraWide` needs `Extra` or `-extra`;
 the single `-extrawide` switch enables both. The INI light multipliers
-combine with `-point` and `-area`. A zero INI scale leaves the default
+apply first, then each `-point` and `-area` factor in command-line order,
+rounding to single precision after each multiplication. A zero INI scale leaves the default
 unchanged; a zero CLI multiplier disables that source contribution.
 `LMResolution` controls planar sample spacing in world units. The default
 is 16. Zero retains the default; other values truncate to integers and
@@ -244,7 +245,8 @@ base archive when applicable, stage options, output, result and elapsed time.
 The portable CLI requires a fresh log path. Preview creates no files.
 The report and verbose preview include diagnostic-only switches such as
 `-micro`, `-level`, `-noweld` and `-notracetrees`. The v51 `-level`
-argument overrides INI `TestLevel`. The setting leaves portal flow unchanged.
+argument overrides INI `TestLevel`. An explicit zero suppresses the v51
+diagnostic; v50 reports zero. The setting leaves portal flow unchanged.
 The report covers stage execution after argument and input archive checks;
 console warnings and original Windows progress messages are excluded.
 
@@ -676,6 +678,15 @@ With only `32768` sides marked, each becomes a separate planar grid.
 Alternate `262144` caps and slanted six-sided curve brushes are also
 supported. The slanted path reconstructs shared corners from the face
 windings. Its 0.01-unit corner tolerance is inferred.
+
+With `--legacy-bugs`, v50 reverses the alternate +Y cap of a bend marked
+on +X and −Z (`004159a0`). v51 keeps the usual orientation. For v51 caps
+with a coincident middle row, BSP and LIGHT share the vertical subdivision
+test (`00429140`). Interpolated normals pass through float storage before
+the second axis (`00429f10`). All 45 Wine cases matched every decoded
+entry in both combined and standalone classic LIGHT with `-x87`: twelve
+bend orientations and eight cap variations per version, plus five v51
+heights around the subdivision threshold.
 
 The 74 v50 curve and pivot references use `+bsp`, adding `+light -threads 1`
 for `arclight`. They cover all twelve bends, all three cylinder axes,

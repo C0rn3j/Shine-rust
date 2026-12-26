@@ -574,6 +574,7 @@ fn prepare_initial<'a, 'map>(
                                 &brush,
                                 faces,
                                 &materials,
+                                bsp.format,
                                 bsp.legacy_bugs,
                             )?);
                         } else if index == 0 || entity.world_geometry() {
