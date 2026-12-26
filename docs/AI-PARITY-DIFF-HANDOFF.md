@@ -155,7 +155,7 @@ Cross-checking in Ghidra (`ghidra-htt`):
 
 ---
 
-## 4. Current State (`HEAD = 13c2dd2`)
+## 4. Current State (`HEAD = 9d255b2`)
 
 ### Completed & Committed Milestones (Do Not Re-Do)
 
@@ -208,6 +208,9 @@ Cross-checking in Ghidra (`ghidra-htt`):
     - Added a grounded unstuck hop at `bot.stuck_time >= 0.85` only when both perpendicular strafes are blocked (so wall corners like `Cross_dm Baster` strafe cleanly instead of hopping into airborne `-20000` penalties).
     - Capped `bot.find_item_think_timer` to `0.2s` when `stuck_time >= 1.0` aborts `OB_Walk` (matching OG `FindItem_CheckChild` `0x100b85c0`), eliminating a latent `4.0s` idle `obj = none` freeze.
     - Documented the Ghidra-verified `C_ItemState_Think` (`0x100a55b0`) `5.0 + jitter` stale empty-pad bug in `docs/AI-BEHAVIOR-RE.md` §13 (`enter_dm Baster` `t=5.60..10.30`).
+  - `9d255b2` — **`Switch --ai-trace to OG mover frame order and initialize lift door_time`** (**`492.7u`** default / **`482.4u`** legacy / **`458.3u`** `--pin-airborne`; 9/9 scenarios, 0 errors):
+    - Exposed `step_lifts_og_motion`/`triggers` and `step_rotators_og_motion`/`triggers` on `LoadedMap`, added `LoadedMap::set_lift_time` (`src/frontend/map_view/sim.rs`), and switched `--ai-trace` (`src/bin/shine_native.rs`) to OG motion-before-bots / triggers-after-bots ordering with `lift.door_time` initialized to `start_time`.
+    - Re-baselined after the physics/weapon-timing commits (`71e1f2f` → `9d255b2`): `492.6u → 492.7u` default (`Requiem_tdm` Baster `+22.8u`, LR300 `-19.8u`; 20/22 tracks unchanged) and `482.4u → 482.4u` legacy (22/22 tracks unchanged). Note that the human weapon-switch timing fixes (`48b431f`, `2956243`, `57f32f8`, `10a8c1f`) and `step_player_with_actors_full` `jump_held`/`ducked` paths do not run in `sim_bots.rs`.
 
 ### Closed / Verified Non-Bugs (Do Not Re-Investigate)
 - **`af` CTF `t=1.30s` `weapon_rocketlauncher` vs. flag:** 1-tick startup artifact; OG frame `00004.0` (`t=1.40s`) spawns `CTF_OB_Commander` and switches both bots to enemy flags immediately.
@@ -229,27 +232,27 @@ Cross-checking in Ghidra (`ghidra-htt`):
 - **Globals:** `g_sBotWaypointGraph` (`CReferenceMap` at `0x1032c870`), including `nTrajectorySamples` (`0x1032c97c`) and `flMapLoadTime` (`0x10331990`); `g_nCtf_base_defender_check_line` (`0x10341a38`), `g_cvar_sv_RuleTask.string_value` (`0x10173854`), `g_cvar_sv_RuleTaskNum.integer_value` (`0x10173878`).
 - **Key plate/pre/eol comments added:** `GameRulesSelectGameTypeAndTask` (`0x1004f040`), `AICallback_R_*_TakeItem`, `AICallback_R_Lr300_BaseOrgCtrl` (`0x1008c500`), `AICallback_R_Fighting` (`0x100c2d4e`), `UpdateBotMovementAndAimControls` (`0x100ce580`), `IsBotAirborneOrFalling` (`0x100da6c0`), `CheckBotStuckAndJump` (`0x100e2820`), `g_cvar_ai_fasttrace` (`0x1017d240`, default string `"1"`; `0x1017d250` on disk is only the uninitialized runtime `integer_value` slot before `ConsoleVariableRegister`), `g_cvar_w_sonic_shot_size.numeric_value` (was `g_flW_sonic_shot_size`, `0x10190774`, default `"20"`, 23 read xrefs), plus plate comments on physics/movement/AI cvars (`pl_AirAccelerate`, `pl_maxairspeed`, `pl_jump_speed`, `sv_gravity`, `w_missile_damage`, `w_missile_size`), `g_nAiAccuracyCorrect` (`0x1017d0e8`), `g_nBotControlsDebugLine` (`0x10346ebc`), `g_flPlayerHullMinX..MaxZ` (`0x10191820..0x10191834`), and `g_nBotHullRadius`/`g_nBotHullMinZ` (`0x1034839c`, `0x103483a0`).
 
-### Current Benchmark Baseline (`HEAD = 13c2dd2`, `--duration 12.0 --dt 0.05 --rng const:16383`)
+### Current Benchmark Baseline (`HEAD = 9d255b2`, `--duration 12.0 --dt 0.05 --rng const:16383`)
 
-- **Progression (default / `--legacy-og-bugs`):** `714.5u` → `560.0u` (`69f8459`) → `532.6u` (`506de18`) → `530.3u` (`79edbb3`) → `491.7u` (`5ec7a06`) → **`492.7u`** (`13c2dd2`) / `715.4u` → `526.0u` → `517.5u` → `504.5u` → `480.7u` → **`482.5u`**.
-- **Default mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 492.7u`**.
-- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 482.5u`**.
-- **Verification at `13c2dd2`:**
+- **Progression (default / `--legacy-og-bugs`):** `714.5u` → `560.0u` (`69f8459`) → `532.6u` (`506de18`) → `530.3u` (`79edbb3`) → `491.7u` (`5ec7a06`) → `492.7u` (`13c2dd2`) → `492.6u` (`71e1f2f`) → **`492.7u`** (`9d255b2`) / `715.4u` → `526.0u` → `517.5u` → `504.5u` → `480.7u` → `482.5u` (`13c2dd2`) → **`482.4u`** (`9d255b2`).
+- **Default mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 492.7u`** (`--pin-airborne`: **`458.3u`**, `-34.4u`; time-lag-aligned sweep: `495.6u` raw → **`311.2u`** `lagMean`).
+- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 482.4u`**.
+- **Verification at `13c2dd2` (unit/soak; `9d255b2` verified via `ai-benchmark.py --build` and `--legacy-og-bugs`):**
   - Targeted unit tests (`engine::bot_logic`, `engine::ctf`, `engine::ee_logic`, `og_fasttrace_*`, `og_recursive_*`, `og_jump_*`, `nav_cursor_*`): **54 passed, 0 failed**.
   - `cargo test -p shine-launcher --test native_launch`: **3 passed, 0 failed**.
   - 8-map release soak (`af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf`): **1 passed, 0 failed** (`2.14s`).
-  - Pre-existing unrelated unit test failure: `airborne_acceleration_and_gravity_are_applied_to_player` in `step_player`.
+  - Note: test target had an unrelated WIP compile error in `render.rs:2125` (`wave_deformed_position_scaled`) at `71e1f2f` / `9d255b2`.
 
 | Scenario | Bot | OG/Nat | Default `mean_dPos` | `max_dPos` | `postDiv` | `--legacy-og-bugs` `mean_dPos` |
 |---|---|---:|---:|---:|---:|---:|
-| `enter_dm` | Baster | 239/240 | 1096.2u | 2333.3u | 4.6s | 1090.3u |
+| `enter_dm` | Baster | 239/240 | 1094.1u | 2336.4u | 4.6s | 1090.2u |
 | `enter_dm` | LR300 | 239/240 | 317.8u | 1090.5u | 1.4s | 325.1u |
 | `Cross_dm` | Baster | 239/240 | 259.9u | 517.6u | 5.2s | 437.2u |
 | `Cross_dm` | LR300 | 239/240 | 395.8u | 790.7u | 1.4s | 350.7u |
-| `Requiem_tdm` | Baster | 239/240 | 336.6u | 680.5u | 1.4s | 451.5u |
-| `Requiem_tdm` | LR300 | 239/240 | 596.8u | 1082.5u | 1.4s | 625.8u |
+| `Requiem_tdm` | Baster | 239/240 | 359.4u | 706.3u | 1.4s | 451.5u |
+| `Requiem_tdm` | LR300 | 239/240 | 577.0u | 1056.1u | 1.4s | 625.8u |
 | `Orcstone_dm` | Baster | 239/240 | 761.0u | 1469.4u | 1.4s | 369.4u |
-| `Orcstone_dm` | LR300 | 239/240 | 296.9u | 1273.5u | 1.4s | 310.8u |
+| `Orcstone_dm` | LR300 | 239/240 | 296.6u | 1273.5u | 1.4s | 310.8u |
 | `af_ctf` | Baster | 239/240 | 267.3u | 686.6u | none | 267.3u |
 | `af_ctf` | LR300 | 239/240 | 445.6u | 710.9u | none | 445.6u |
 | `dl_ctf_2v2` | KC | 477/480 | 292.0u | 578.0u | 1.4s | 312.9u |
@@ -257,23 +260,33 @@ Cross-checking in Ghidra (`ghidra-htt`):
 | `dl_ctf_2v2` | Ron | 477/480 | 374.9u | 684.0u | 1.4s | 281.3u |
 | `dl_ctf_2v2` | Paul | 477/480 | 375.7u | 710.6u | 1.7s | 375.6u |
 | `Guards_ctf_2v2` | KC | 477/480 | 301.0u | 662.2u | 1.4s | 263.4u |
-| `Guards_ctf_2v2` | LR300 | 477/480 | 751.2u | 1492.1u | 1.7s | 761.6u |
-| `Guards_ctf_2v2` | Ron | 477/480 | 384.5u | 951.4u | 1.4s | 374.8u |
+| `Guards_ctf_2v2` | LR300 | 477/480 | 750.1u | 1488.1u | 1.7s | 759.9u |
+| `Guards_ctf_2v2` | Ron | 477/480 | 384.8u | 951.4u | 1.4s | 374.8u |
 | `Guards_ctf_2v2` | Paul | 477/480 | 515.4u | 760.0u | 1.7s | 515.4u |
 | `dem_dom` | Baster | 239/240 | 451.6u | 1003.7u | 1.6s | 451.6u |
 | `dem_dom` | LR300 | 239/240 | 537.4u | 1036.0u | 4.9s | 537.4u |
-| `tmm_dom` | Baster | 239/231 | 766.6u | 1199.2u | 1.7s | 747.2u |
+| `tmm_dom` | Baster | 239/231 | 766.6u | 1199.0u | 1.7s | 747.2u |
 | `tmm_dom` | LR300 | 239/240 | 454.2u | 837.1u | 1.6s | 459.6u |
 
 ---
 
 ## 5. Remaining Known Differences & Open Priorities
 
+### Diagnosed Root Causes of Remaining Gap (`9d255b2`)
+1. **Phase/speed lead (~185u / ~37% of `492.7u` — time-shifted sweep `495.6u` raw → `311.2u` `lagMean`):**
+   - **Continuous 360° full-speed steering vs. OG 8-way yaw-relative buttons + corner braking** (`UpdateBotMovementAndAimControls` `0x100ce580:1340-1515` + `BuildBotUserCmd` `0x100f7d50`): `sim_bots.rs:4020-4021`, `4370-4371`, `4772-4773` clamp `bot.yaw` at `og_nav_turn_rate_deg` but set `wish = [delta[0]/d, delta[1]/d]` at full `320 u/s` ignoring `bot.yaw` — with no 8-way button quantization, no `local_ac` braking branch, no `TraceAndSlideBotStep` ledge probes, and 20 Hz vs. OG 10 Hz updates. Native bots average 10–33% faster around corners (e.g. `af_ctf LR300` `325.1` vs `290.4 u/s`, `Guards_ctf_2v2 LR300` `323.4` vs `242.5 u/s`, `tmm_dom Baster` `309.5` vs `247.2 u/s`).
+   - **Startup head start (`0.4s–0.8s` on every bot):** Native bots move by `t=1.2s` vs. OG `t=1.5s–2.4s` (median `1.6s`: airborne `OB_Landing` drop + 3–5 10 Hz `CIdealWorld` think frames). `--pin-airborne` alone drops overall `mean_dPos` from `492.7u` → `458.3u` (`-34.4u`).
+   - Key lag-aligned examples (constant shift `lag` in `[-3.0, +3.0]s`): `af_ctf Baster` `267.3u → 87.9u @ +1.0s`, `af_ctf LR300` `454.1u → 128.6u @ +1.7s`, `dl_ctf_2v2 Ron` `365.8u → 112.3u @ +2.2s`, `Guards_ctf_2v2 LR300` `750.1u → 196.6u @ +3.0s`, `dem_dom Baster` `451.6u → 138.4u @ +1.8s`, `tmm_dom Baster` `766.6u → 313.2u @ +3.0s`.
+2. **Actionable `ShineNative` bugs:**
+   - **`dem_dom` premature ladder-waypoint advance (`sim_bots.rs:649-650`):** `d_xy <= 48.0 && (wp[2] - bot.feet[2]).abs() < 64.0` advances past the top ladder node (`z = -367.6`) while `feet.z = -429.5` (still 62u below the top). Both `LR300` (`t=3.6..4.9s`, `lagMean = 450.8u`) and `Baster` (`t=7.5..9.0s`) steer sideways off the twin ladders, plummet 244u to `z = -624`, abort `DOM_OB_Check_Point`, and reroute across the bottom floor.
+   - **`af_ctf` Baster late ledge/jump-pad bounce (`t=11.0..13.0s`):** Tracks OG within `88u` (lag-adjusted) through `t=10.0s`, then bounces backwards at `(-224,-13,54) → (-403,10,44)` while OG crosses cleanly (`dPos` spikes `138u → 686.6u`).
+   - **`rotator_time` stuck at `0.0` in `--ai-trace` (`src/bin/shine_native.rs:401-406`):** Updates `set_sim_time` (`last_time`) and `set_lift_time`, but never calls `set_rotator_time(sim_time)`. `sim_bots.rs:2740-3821` reads `self.rotator_time` for `item_staleness`, DOM `last_visited` staleness, `take_item_timeout`, and `enemy_unseen_time`, and `sim.rs:291` reads it for `effect_triggers` cooldowns.
+
 ### Remaining Known Benchmark Differences
-1. **`enter_dm` `Baster` (`1096.2u`)** — Verified OG bug (`C_ItemState_Think` `0x100a55b0` only refreshes slot 1 respawn time every `5.0 + jitter` seconds, so OG camps the empty `weapon_grenadelauncher` pad for `4.7s` from `t=5.60..10.30`). Documented in `docs/AI-BEHAVIOR-RE.md` §13; `ShineNative` stays clean.
-2. **`dl_ctf_2v2` `LR300` (`861.5u`), `Guards_ctf_2v2` `LR300` (`751.2u`), `tmm_dom` `Baster` (`766.6u`)** — Same routes as OG with `~1s` startup timing lead (OG spawns airborne, drops `t=1.0..1.2`, plans at `t=1.40`, moves at `t=1.50`).
+1. **`enter_dm` `Baster` (`1094.1u`)** — Verified OG bug (`C_ItemState_Think` `0x100a55b0` only refreshes slot 1 respawn time every `5.0 + jitter` seconds, so OG camps the empty `weapon_grenadelauncher` pad for `4.7s` from `t=5.60..10.30`). Documented in `docs/AI-BEHAVIOR-RE.md` §13; `ShineNative` stays clean.
+2. **`dl_ctf_2v2` `LR300` (`861.5u`), `Guards_ctf_2v2` `LR300` (`750.1u`), `tmm_dom` `Baster` (`766.6u`)** — Same routes as OG with `~1–3s` startup/cornering timing lead (OG spawns airborne, drops `t=1.0..1.2`, plans at `t=1.40`, moves at `t=1.50`); in `dl_ctf_2v2`, OG `LR300` also flips roles via the `t=1.7s` dual-commander race and detours for `weapon_machinegun` at `t=7.5..10.5s` (`lagMean = 513.5u`).
 3. **`Guards_ctf_2v2` `Paul` (`515.4u`)** — Now clears the `(-1168, -396)` curb cleanly (`t=13.00` at `(-898, -349)`); remaining delta is OG Paul stalling at `(-1580, -459)` for `4s`.
-4. **`Requiem_tdm` `LR300` (`596.8u`)** — OG stalls on a ramp lip for `8s`.
+4. **`Requiem_tdm` `LR300` (`577.0u`)** — OG stalls on a ramp lip for `8s` (`OG_spd = 105.5 u/s`).
 
 ### Optional Future Work
 - **Drive down remaining 2 `all_maps_bots_do_not_freeze_or_oscillate` issues (`leonova` TDM under exact `dt = 1.0/30.0`):**
