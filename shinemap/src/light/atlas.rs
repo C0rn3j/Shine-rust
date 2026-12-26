@@ -64,9 +64,13 @@ pub(super) fn alternate_patch_grid(
         return Some((other, !legacy, spacing));
     }
     for rows in [legacy, !legacy] {
-        let (mut lo, mut hi) = (1, 64);
+        // Only INI resolution is capped at 64. CLI and SES can be larger.
+        // All steps beyond the ±32768 control box's diagonal produce the
+        // same unexpanded grid. Search the common INI range first.
+        let (mut lo, mut hi) = (1, 1 << 17);
         while lo <= hi {
-            let mid = (lo + hi) / 2;
+            let end = if lo <= 64 { hi.min(64) } else { hi };
+            let mid = (lo + end) / 2;
             let step = f64::from(mid);
             let mesh = grid(rows, step)?;
             match dims(&mesh).cmp(&(w, h)) {

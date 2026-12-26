@@ -1309,6 +1309,31 @@ fn vertical_span_scratch_matches_wine_on_narrow_patches() {
             6,
             [0xe0231b903c59728e, 0x31b9bb799c2e0eae],
         ),
+        (
+            &[32, 52, 56, 60, 62],
+            6,
+            [0x6c72ab0f6b792bab, 0x7e22715d0d88cd01],
+        ),
+        (
+            &[32, 52, 56, 60, 63],
+            6,
+            [0xb30d6d7d990215b8, 0xf17ba7313d0cc476],
+        ),
+        (
+            &[32, 52, 56, 60, 61, 62, 63],
+            6,
+            [0xb30d6d7d990215b8, 0xf17ba7313d0cc476],
+        ),
+        (
+            &[32, 52, 56, 60, 61, 62, 67],
+            6,
+            [0xbf2da6239ccb927b, 0x500c2e08a837e627],
+        ),
+        (
+            &[32, 52, 56, 60, 61, 62, 71],
+            6,
+            [0xd9eff80c483db8b1, 0x837632c9dcb4c601],
+        ),
     ] {
         let mut patch = format!("\n{{\npatchDef2\n{{\nVil1\n( 3 {} 0 0 0 )\n(\n", ys.len());
         for (k, x) in [60, 64, 68].into_iter().enumerate() {
@@ -1344,22 +1369,32 @@ fn vertical_span_scratch_matches_wine_on_narrow_patches() {
 
 #[test]
 fn standalone_volume_recovers_missing_wine_sample_size() {
-    let input = include_str!("../../../tests/fixtures/room.map")
-        .replace("80 80 80", "32 80 80")
-        .replace(
-            "\n}\n}\n{",
-            &format!(
-                "\n}}\n{}\n}}\n{{",
-                include_str!("../../../tests/fixtures/arch.inc")
-            ),
-        )
-        + r#"{ classname light origin "60 80 120" light 80 }"#;
-    let entities = parse_map(input.as_bytes()).unwrap();
-    for (step, hashes) in [
-        (8, [0x20fc36106f6d1c08, 0xf8c55ea5cb90ef49]),
-        (12, [0xce79969766f131df, 0x80c47132d3c45561]),
-        (24, [0x145ee901ff42afc5, 0xdaad1721aa4e5417]),
+    let arch = include_str!("../../../tests/fixtures/arch.inc");
+    let wide = r#"{
+patchDef2
+{
+a_city_1/Vil1
+( 3 3 0 0 0 )
+(
+( ( 24 48 64 0 0 ) ( 24 52 67 0 1 ) ( 24 56 64 0 2 ) )
+( ( 80 48 64 1 0 ) ( 80 52 67 1 1 ) ( 80 56 64 1 2 ) )
+( ( 136 48 64 2 0 ) ( 136 52 67 2 1 ) ( 136 56 64 2 2 ) )
+)
+}
+}"#;
+    for (patch, step, hashes) in [
+        (arch, 8, [0x20fc36106f6d1c08, 0xf8c55ea5cb90ef49]),
+        (arch, 12, [0xce79969766f131df, 0x80c47132d3c45561]),
+        (arch, 24, [0x145ee901ff42afc5, 0xdaad1721aa4e5417]),
+        (wide, 72, [0xfbf79963be9af44b, 0xb10144c37e0a6158]),
+        (wide, 112, [0x3139dcb8eb1c2ce6, 0x8387491138f49489]),
+        (wide, 128, [0x7a1602108d23bcb0; 2]),
     ] {
+        let input = include_str!("../../../tests/fixtures/room.map")
+            .replace("80 80 80", "32 80 80")
+            .replace("\n}\n}\n{", &format!("\n}}\n{patch}\n}}\n{{"))
+            + r#"{ classname light origin "60 80 120" light 80 }"#;
+        let entities = parse_map(input.as_bytes()).unwrap();
         let bsp = compile_with_options(
             &entities,
             None,

@@ -200,8 +200,8 @@ fn expand_samples(
     double_and_transpose(&vertical, height)
 }
 
-// Some shipped patch grids (including even dimensions in both v51 maps)
-// differ from 00428ef0. Even control ordinals mark the ends of each
+// Fallback for v50 grids that differ from 00428ef0.
+// Even control ordinals mark the ends of each
 // quadratic span in atlas space. Interior controls need not lie on the curve.
 fn weights(knots: &[usize], count: usize) -> Result<Vec<(usize, Point)>, String> {
     if count < 2
