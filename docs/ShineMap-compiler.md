@@ -784,7 +784,13 @@ alpha (`00439300`, `0043b9c0`; v51 `0043fb72`). Rust currently traces each
 triangle separately. Original quad coalescing and filtered mesh seams
 still need comparison. Alternate planar
 geometry receives the updated page coordinates. Unrelated payloads keep
-their stored bytes. Standalone LIGHT without `--textures` rebaked all 29
+their stored bytes. For a compressed entry updated in place, the writer
+can also keep the existing stream if its declared length matches and a
+bounded decode exactly equals the new bytes. This preserves alternative
+valid LZSS encodings. Changed entries are recompressed, and the writer
+still checks every baked entry by reading back the final archive.
+
+Standalone LIGHT without `--textures` rebaked all 29
 installed v50 maps. ShineNative loaded each copy and checked its surface page
 references. This check does not compare the new pixels to the originals.
 To check a directory of rebaked copies with ShineNative:

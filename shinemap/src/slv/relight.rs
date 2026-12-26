@@ -444,7 +444,19 @@ fn write(
             .find(|(name, _)| e.name.eq_ignore_ascii_case(name.as_bytes()))
         {
             if e.compression == 2 {
-                append(record, &compress(data))?;
+                let start = e.file_offset as usize;
+                let stored = &bytes[start..start + e.stored_size as usize];
+                // A relight often leaves the entire surface table intact.
+                // Reuse a stream only after a bounded decode and full byte
+                // comparison. Obsolete or damaged lighting can be replaced.
+                if stored.len() >= 4
+                    && word(stored, 0) as usize == data.len()
+                    && matches!(file.read(e.name, data.len()), Ok(Some(old)) if old == *data)
+                {
+                    append(record, stored)?;
+                } else {
+                    append(record, &compress(data))?;
+                }
             } else {
                 append(record, data)?;
             }
@@ -470,6 +482,37 @@ fn write(
         }
     }
     Ok(out)
+}
+
+#[test]
+fn reuse_only_matching_valid_lighting_streams() {
+    let data = vec![b' '; 18];
+    let mut bytes = super::pack(
+        &[
+            ("SHeader", Format::V51.header().to_vec()),
+            ("SObjects", b"{}\n".to_vec()),
+            ("SModels", vec![0; 56]),
+            ("SLighting", data.clone()),
+        ],
+        crate::Workers::default(),
+    )
+    .unwrap();
+    let file = open(&bytes).unwrap();
+    let entry = file.find(b"SLighting").unwrap();
+    let start = entry.file_offset as usize;
+    assert_eq!(entry.stored_size, 7);
+    // A different valid reference into the dictionary's leading spaces.
+    let canonical = bytes.clone();
+    bytes[start + 5..start + 7].copy_from_slice(&[0, 0x1f]);
+    assert_ne!(bytes, canonical);
+    let bake = |input: &[u8], pixels: Vec<u8>| {
+        write(input, &open(input).unwrap(), &[("SLighting", pixels)]).unwrap()
+    };
+    assert_eq!(bake(&bytes, data.clone()), bytes);
+    assert_ne!(bake(&bytes, vec![0; 18]), bytes);
+    // A reference into the uninitialized tail must be replaced.
+    bytes[start + 5..start + 7].fill(0xff);
+    assert_eq!(bake(&bytes, data), canonical);
 }
 
 /// Bake planar faces, meshes and quadratic patches using only the BSP and SObjects.

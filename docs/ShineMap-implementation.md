@@ -467,6 +467,17 @@ With both changes, six alternating runs per binary of `+bsp +vis -fast
 All 36 archives matched their respective baselines. Measurements were
 under concurrent load and include BSP and FastVis, without LIGHT.
 
+Standalone LIGHT checks matching compressed records before re-encoding
+them. On v51 BSPs with `-x87 -notrace -nogrid -novertex -threads 8`,
+median user CPU time across three runs per binary went from 1.70 to
+1.59 s on `ht_dm2` and 5.63 to 5.42 s on `customs`. All archives matched.
+With full tracing on already lit `customs`, median elapsed time went from
+4.31 to 3.98 s for v50 and 2.96 to 2.63 s for v51. CPU differences were
+smaller (14.65 to 14.58 s and 10.90 to 10.60 s). All twelve outputs were
+byte-identical to their Wine inputs.
+`reuse_only_matching_valid_lighting_streams` covers an alternate valid
+dictionary reference, a same-length change and a damaged stream.
+
 The first LIGHT scheduling change buffered up to three results per worker
 for ordered grid and atlas output, reducing the queue size for switched
 styles. Median
