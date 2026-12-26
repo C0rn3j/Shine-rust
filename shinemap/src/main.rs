@@ -243,6 +243,9 @@ fn build_bsp(
         if path == output || output.try_exists().map_err(|e| e.to_string())? {
             return Err("BSP and portal outputs require separate fresh paths".into());
         }
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        }
         write_new(path, portals.replace('\n', "\r\n").as_bytes())?;
     }
     println!(
@@ -647,7 +650,7 @@ fn main() -> ExitCode {
     };
     let bare = plan.map.file_name() == Some(plan.map.as_os_str()) && plan.map.extension().is_none();
     let dirs = match &ini {
-        Some((path, bytes)) if bare => match ini::directories(bytes, path) {
+        Some((path, bytes)) if bare => match ini::directories(bytes, path, dir.is_some()) {
             Ok(d) => d,
             Err(e) => return finish(Err(e)),
         },

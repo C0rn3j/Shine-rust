@@ -173,6 +173,13 @@ file to `TempPath`, then reads both and writes the visible level to
 `SlvPath`. `-delprt` removes the input `.spt` only after successful
 standalone output. Combined builds with `-delprt` keep portals in memory.
 
+Both original executables default to `Maps` for source maps, `../Data/Maps`
+for compiled levels, and `TempShineMap` for sidecars. A bare stem with
+`--ini` uses these defaults even with no `[Directories]` section. The
+compiler creates the portal directory as needed. It looks for installed
+assets in `../Data/{Textures,Effectors,Models}` and allows builds without
+those directories when the map needs no external assets.
+
 `--ini` reads up to 1 MiB. Sections and keys are case-insensitive, `;`
 starts a comment, and booleans accept yes/no, true/false, on/off or integers.
 The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:

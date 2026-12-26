@@ -19,7 +19,11 @@ pub struct Directories {
 
 /// Relative paths in portable builds use the supplied INI's directory as
 /// the original Bin directory. Keep Windows separators usable on Unix.
-pub fn directories(bytes: &[u8], path: &Path) -> Result<Directories, String> {
+pub fn directories(
+    bytes: &[u8],
+    path: &Path,
+    explicit_textures: bool,
+) -> Result<Directories, String> {
     let mut dirs = Directories::default();
     let mut active = false;
     let mut seen = HashSet::new();
@@ -57,6 +61,26 @@ pub fn directories(bytes: &[u8], path: &Path) -> Result<Directories, String> {
                     .unwrap_or(Path::new("."))
                     .join(value.replace('\\', "/")),
             );
+        }
+    }
+    // Both 0044e180 (v50) and 00469640 (v51) use Maps under Bin
+    // for sources, but the sibling Data/Maps for compiled archives.
+    let bin = path.parent().unwrap_or(Path::new("."));
+    let data = bin.join("../Data");
+    dirs.maps.get_or_insert_with(|| bin.join("Maps"));
+    dirs.slv.get_or_insert_with(|| data.join("Maps"));
+    dirs.temp.get_or_insert_with(|| bin.join("TempShineMap"));
+    // Keep asset-free maps usable without an installed game. Explicit
+    // roots still report missing paths and override all inferred roots.
+    if dirs.textures.is_none() && !explicit_textures {
+        for (root, name) in [
+            (&mut dirs.textures, "Textures"),
+            (&mut dirs.effectors, "Effectors"),
+            (&mut dirs.models, "Models"),
+        ] {
+            if root.is_none() && data.join(name).is_dir() {
+                *root = Some(data.join(name));
+            }
         }
     }
     Ok(dirs)

@@ -452,10 +452,14 @@ pub(super) fn append(
             .models
             .map(Path::to_owned)
             .or_else(|| {
-                assets
-                    .textures
-                    .and_then(Path::parent)
-                    .map(|p| p.join("models"))
+                assets.textures.and_then(Path::parent).map(|p| {
+                    let lower = p.join("models");
+                    if lower.is_dir() {
+                        lower
+                    } else {
+                        p.join("Models")
+                    }
+                })
             })
             .ok_or("map_model requires ModelsPath or --textures with a sibling models directory")?;
         let file = path(&root, field(e, b"model")).map_err(|err| format!("entity {i}: {err}"))?;

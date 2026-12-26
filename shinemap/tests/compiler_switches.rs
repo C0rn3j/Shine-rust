@@ -68,12 +68,25 @@ fn directory_mode_keeps_portals_until_successful_vis() {
     .unwrap();
     run(&["+bsp", "emit"], true);
     run(&["--output", "lit.slv", "+light", "emit"], true);
+    run(&["--output", "joined.slv", "+bsp", "+light", "emit"], false);
+    fs::remove_file(dir.join("Bin/TempShineMap/emit.spt")).unwrap();
     run(&["--output", "joined.slv", "+bsp", "+light", "emit"], true);
     let bytes = fs::read(dir.join("lit.slv")).unwrap();
     let archive = shinemap::spck::ResourceArchive::parse(&bytes).unwrap();
     let tex = archive.read(b"STexInfo", 65536).unwrap().unwrap();
     assert_eq!(&tex[36..40], &55i32.to_le_bytes());
     assert!(bytes == fs::read(dir.join("joined.slv")).unwrap());
+    fs::write(dir.join("Bin/compiler.ini"), "[BSP]\nVerbose=1\n").unwrap();
+    fs::create_dir(dir.join("Bin/Maps")).unwrap();
+    fs::create_dir_all(dir.join("Data/Maps")).unwrap();
+    fs::copy(
+        dir.join("source/room.map"),
+        dir.join("Bin/Maps/default.map"),
+    )
+    .unwrap();
+    run(&["+bsp", "default"], true);
+    assert!(dir.join("Data/Maps/default.slv").is_file());
+    assert!(dir.join("Bin/TempShineMap/default.spt").is_file());
     fs::remove_dir_all(dir).unwrap();
 }
 
