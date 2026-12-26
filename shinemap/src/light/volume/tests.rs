@@ -46,6 +46,75 @@ fn volume(radiosity: i32) -> LightOptions {
 
 const RED: &str = r#"{ classname light origin "46 46 30" light 120 _color "1 0 0" }"#;
 
+#[test]
+fn point_scale_changes_bounces_even_with_equal_direct_power() {
+    let bake = |light: &str, point_scale, n| {
+        let opts = LightOptions {
+            point_scale,
+            ..volume(n)
+        };
+        lighting(&room(Format::V51, light, Some(opts)))
+    };
+    let half = RED.replace("light 120", "light 60");
+    assert_eq!(bake(RED, 1., 0), bake(&half, 2., 0));
+    let first = bake(&half, 2., 1);
+    assert_ne!(first, bake(RED, 1., 1));
+    assert_ne!(first, bake(&half, 2., 2));
+}
+
+#[test]
+fn bounce_power_uses_point_scale_and_stops_at_unit_strength() {
+    let options = LightOptions {
+        point_scale: 2.,
+        ..volume(3)
+    };
+    let gain = f64::from(options.point_power_scale()) * 0.05;
+    let source = Texel {
+        area: 375.,
+        color: [192., 256., 0.],
+        ..Default::default()
+    };
+    let receiver = Texel {
+        position: [0., 0., -5.],
+        normal: [0., 0., f64::from(1_f32.next_up())],
+        ..Default::default()
+    };
+    let first = Bounce::new(&source, gain).unwrap();
+    assert_eq!(first.color, [0.75, 1., 0.]);
+    assert_eq!(first.power, 640.);
+    assert_eq!(first.strength(&receiver), 2.5);
+    assert_eq!(Bounce::new(&source, gain / 2.).unwrap().power, 320.);
+    assert!(Bounce::new(&source, gain / 4.).is_none());
+    assert!(
+        Bounce::new(
+            &Texel {
+                color: [256., 0., 0.],
+                ..source
+            },
+            gain / 2.
+        )
+        .is_none()
+    );
+}
+
+#[test]
+fn bounce_bounds_allow_distance_to_round_down_at_cutoff() {
+    let light = Bounce {
+        origin: [17., 0., 0.],
+        power: f64::from(289_f32.next_up()),
+        color: [1.; 3],
+        order: 1,
+    };
+    let receiver = Texel {
+        position: [-2_f64.powi(-20), 0., 0.],
+        normal: [1., 0., 0.],
+        ..Default::default()
+    };
+    let tree = LightTree::build(std::slice::from_ref(&light));
+    assert!(tree.lo[0] <= receiver.position[0]);
+    assert_eq!(light.strength(&receiver), f64::from(1_f32.next_up()));
+}
+
 fn lighting_hash(result: &[u8]) -> u64 {
     hash(&lighting(result))
 }

@@ -278,6 +278,19 @@ impl Bounce {
         })
     }
 
+    fn strength(&self, receiver: &Texel) -> f64 {
+        // 0045f3d0 stores the coordinate differences and caps the cosine
+        // at one before comparing the rounded strength against one.
+        let delta = stored(sub(self.origin, receiver.position));
+        let distance = length(delta);
+        if distance == 0. {
+            return 0.;
+        }
+        let cosine = dot(stored(scale(delta, distance.recip())), receiver.normal) as f32;
+        let d = f64::from(distance as f32).max(16.);
+        f64::from((self.power / (d * d) * f64::from(cosine.min(1.))) as f32)
+    }
+
     fn illuminate(&self, receiver: &Texel, tracer: &mut Tracer<'_>) -> Point {
         // 00463c5d restores the emitting pixel from the snapshot after
         // each flood. Only subsequent emitters survive that write. Use
@@ -285,15 +298,7 @@ impl Bounce {
         if self.order <= receiver.order {
             return BLACK;
         }
-        let delta = sub(self.origin, receiver.position);
-        let squared = dot(delta, delta);
-        if squared >= self.power || squared == 0. {
-            return BLACK;
-        }
-        let distance = squared.sqrt();
-        let cosine = dot(stored(scale(delta, distance.recip())), receiver.normal) as f32;
-        let d = f64::from(distance as f32).max(16.);
-        let strength = f64::from((self.power / (d * d) * f64::from(cosine)) as f32);
+        let strength = self.strength(receiver);
         if strength <= 1.
             || (!tracer.no_trace
                 && tracer
@@ -314,8 +319,7 @@ impl Bounce {
     }
 }
 
-// A receiver can only see a point light inside its sqrt(power) radius.
-// Bound groups of those spheres so distant surfaces do not require a
+// Bound groups of point lights so distant surfaces do not require a
 // quadratic scan of the baked world on every pass.
 struct LightTree<'a> {
     lo: Point,
@@ -329,7 +333,9 @@ impl<'a> LightTree<'a> {
         let mut lo = [f64::INFINITY; 3];
         let mut hi = [f64::NEG_INFINITY; 3];
         for light in lights.iter() {
-            let radius = light.power.sqrt();
+            // Both the delta components and distance round to f32 before
+            // attenuation, so a point just beyond sqrt(power) can survive.
+            let radius = light.power.sqrt() * (1. + f64::from(f32::EPSILON) * 2.);
             for k in 0..3 {
                 lo[k] = lo[k].min(light.origin[k] - radius);
                 hi[k] = hi[k].max(light.origin[k] + radius);
