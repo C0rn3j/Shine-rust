@@ -72,7 +72,7 @@ pub(super) fn append(
         let position = vector(e, b"origin")?;
         let Some(bounds) = materials.point_bounds(material, position, draw.legacy_bugs) else {
             eprintln!(
-                "ShineMap: skipping map_effect '{}' without ClientEffect",
+                "ShineMap: skipping map_effect '{}' without ClientEffect or Flare",
                 String::from_utf8_lossy(material)
             );
             continue;

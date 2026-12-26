@@ -1034,8 +1034,17 @@ from five maps. Material names, UVs, indices, positions, normals and bounds
 matched bit-for-bit on Linux x86-64. The compiler models the float stores in
 `0044b390`, including the singular Euler angle literal `1.570795`, and combines
 placement and joint matrices before transforming vertices. ShineNative retains
-its existing animation arithmetic. `Cross.slv` needs `decor/viz01.smd`,
-which was absent locally.
+its existing animation arithmetic. See [the Cross rebuild](#rebuilding-cross)
+for a locally verified replacement for its missing `decor/viz01.smd`.
+
+In legacy builds a `map_effect` requires a `ClientEffect` or `Flare`
+section. An empty `Flare` section still registers the point, even when
+there is no usable reference for a linked flare. The v50 compiler gives
+a linked point flare with zero power a default power of 200. The v51
+compiler registers a default texture instead (`00438340`); an unpowered
+point consumes no light style. The [Wine tests](../shinemap/tests/parity.rs)
+cover both versions, including absent references and fixed RGB. The v50
+reference hashes zero the two uninitialized texture shifts in this room.
 
 `level/armor.smd` contains a detached pair of empty joints. The compiler
 checks that every drawable bone reaches the model root and rejects cycles
@@ -1438,8 +1447,8 @@ All 31 installed levels exported and passed `--check-geometry`, covering
 36,348 brushes and 2,222 patch grids. Four zero-thickness brushes in
 `Orcstone` and one in `Summoning` were omitted. BSP rebuilt 27 levels
 with installed assets and two (`mining`, `trial`) using fallback dimensions
-because `e1u1.stx` was unavailable. `Cross` and `PONR` still require
-`decor/viz01.smd` and `tank.smd` respectively. All 29 rebuilds completed
+because `e1u1.stx` was unavailable. This sweep excluded `Cross` and `PONR`
+because of missing SMDs. All 29 rebuilds completed
 v50 BSP, fast VIS and LIGHT and passed ShineNative's `load_rebaked_levels`
 test. `blade` required traced lighting because `-notrace` exceeded the
 256 switched-style atlas limit; the other 28 used `-notrace`. Original
@@ -1462,8 +1471,7 @@ their surface flags, so recompiling can still change their contents.
 Across the 29 shipped levels rebuilt at their stored versions, all
 118 corrected brushes retained their original contents. Of 33,481
 rebuilt brushes, 216 still differed in contents. All 29 object entries
-matched byte for byte. `Cross` and `PONR` still need `decor/viz01.smd`
-and `tank.smd` respectively.
+matched byte for byte. `PONR` still needs `tank.smd`.
 
 The [ShineNative test](../tests/shinemap_collision.rs) traces from all
 29 Deathmatch spawn points in those four maps. With `SHINEMAP_BIN` and
@@ -1472,6 +1480,39 @@ shinemap_collision -- --ignored`. All 696 world brush traces matched
 start/all-solid status and hit distance within 0.01 units (six axial
 directions, a point and an eight-unit half-size box, solid-only and
 solid-plus-window masks). These traces exclude patches and movers.
+
+### Rebuilding Cross
+
+The [Cross regression](../shinemap/tests/mesh.rs) uses a copy of the
+installed `monk_1.smd` at scale 1.45. All 286 positions, UVs and normals
+and 1,254 indices match the shipped `Cross.slv` mesh exactly. The original
+`viz01.smd` file was unavailable. To reproduce this in a separate editor
+project, run the following Python from its `Data` directory. It only
+accepts the verified source edition and refuses to replace an existing file.
+
+```python
+from hashlib import sha256
+from pathlib import Path
+from struct import pack_into
+
+model = bytearray(Path("models/monk_1.smd").read_bytes())
+if sha256(model).hexdigest() != "cb84fcdeaed9828fd1a94a4752732a23642a9d39d74cfee9ce984008029ec61a":
+    raise ValueError("unverified monk_1.smd edition")
+pack_into("<f", model, 108 + 160, 1.45)  # MModelInfo scale
+target = Path("models/decor/viz01.smd")
+target.parent.mkdir(exist_ok=True)
+with target.open("xb") as out:
+    out.write(model)
+```
+
+Decompile `Cross.slv`, then compile the MAP with `--format 50 --legacy-bugs`
+and `--textures` pointing to the project’s `Data/Textures`. With this
+replacement, BSP retained all 60 point effects, including 34 `LampFlareN90`
+instances. The 976-cluster portal file matched Wine after newline conversion.
+Eleven of 14 decoded BSP entries matched. Remaining differences were two
+plane components, two vertices and unused or uninitialized fields in the
+v50 point-effect texture record. The original compiler also retained
+cluster 549 with a surface reference and no portal bounds.
 
 ### Editing objects in an existing v50 or v51 SLV
 

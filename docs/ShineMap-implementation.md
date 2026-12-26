@@ -417,7 +417,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   126,759, 88,763, 66,495 and 197,548 pixels changed in the same crops.
   `halls` was substantially brighter (mean RGB 32.4/24.5/8.3 shipped,
   48.8/36.8/11.0 rebuilt). Original bake settings are unknown.
-- [ ] Resolve `decor/viz01.smd` and `tank.smd` for `Cross` and `PONR`.
+- [x] [Rebuild Cross](ShineMap-compiler.md#rebuilding-cross) with a scaled
+  local model. ShineNative loaded the fast VIS and classic LIGHT build.
+  With exact VIS and classic LIGHT, all 219 bot records matched the shipped
+  map after excluding entity IDs. Both original OpenGL clients reached 40
+  seconds; 1,647 pixels differed in the 680×305 full-bright spawn crop.
+- [ ] Resolve `tank.smd` for `PONR`.
   Check other spawn points, moving geometry and reconstructed lighting.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections

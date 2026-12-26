@@ -1085,16 +1085,26 @@ pub(crate) fn bake_with_materials(
     }
     // 00437ebd / 004429f0 store the truncated length of the diffuse
     // sky RGB vector in each referenced sky texture.
-    if let Some(value) = scene.sources.sky_value() {
+    let sky = scene.sources.sky_value();
+    if sky.is_some() || format == Format::V50 {
         let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
         for surface in surfaces.as_chunks::<136>().0 {
-            if let Some(tex) = table
+            let Some(tex) = table
                 .as_chunks_mut::<TEX_SIZE>()
                 .0
                 .get_mut(word(surface, 0) as usize)
+            else {
+                continue;
+            };
+            if let Some(value) = sky
                 && word(tex, 32) & 4 != 0
             {
                 tex[36..40].copy_from_slice(&value.to_le_bytes());
+            } else if format == Format::V50
+                && word(surface, 8) == 4
+                && materials.default_flare_power(tex)
+            {
+                tex[36..40].copy_from_slice(&200i32.to_le_bytes());
             }
         }
     }

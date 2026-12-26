@@ -148,6 +148,81 @@ fn meshes(bytes: &[u8]) -> Vec<Mesh> {
 }
 
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with Cross and monk_1.smd"]
+fn recovered_cross_keeps_mesh_and_point_flares() {
+    use shinemap::slv::{AssetPaths, BspOptions, compile_with_assets, decompile_map};
+    let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let original = fs::read(root.join("Maps/Cross.slv")).unwrap();
+    let map = decompile_map(&original).unwrap();
+    assert_eq!((map.brushes, map.patches), (1432, 316));
+
+    // The local edition lacks decor/viz01.smd. Its embedded mesh matches
+    // monk_1.smd with a different scale in the uncompressed model header.
+    let mut model = fs::read(root.join("models/monk_1.smd")).unwrap();
+    let archive = ResourceArchive::parse(&model).unwrap();
+    let info = archive.find(b"MModelInfo").unwrap();
+    assert_eq!((info.compression, info.stored_size), (0, 168));
+    let scale = info.file_offset as usize + 160;
+    assert_eq!(f(&model, scale), 1.8);
+    model[scale..scale + 4].copy_from_slice(&1.45f32.to_le_bytes());
+    let models = std::env::temp_dir().join(format!("shinemap-cross-{}", std::process::id()));
+    fs::create_dir(&models).unwrap();
+    fs::create_dir(models.join("decor")).unwrap();
+    fs::write(models.join("decor/viz01.smd"), model).unwrap();
+    let output = compile_with_assets(
+        &parse_map(&map.source).unwrap(),
+        AssetPaths {
+            textures: Some(&root.join("Textures")),
+            models: Some(&models),
+            ..Default::default()
+        },
+        Default::default(),
+        BspOptions {
+            legacy_bugs: true,
+            ..Default::default()
+        },
+        None,
+        None,
+    );
+    fs::remove_dir_all(models).unwrap();
+    let output = output.unwrap();
+    assert_eq!(
+        object_text(&original).unwrap(),
+        object_text(&output).unwrap()
+    );
+    let [old] = meshes(&original)
+        .try_into()
+        .unwrap_or_else(|_: Vec<Mesh>| panic!("expected one original mesh"));
+    let [new] = meshes(&output)
+        .try_into()
+        .unwrap_or_else(|_: Vec<Mesh>| panic!("expected one rebuilt mesh"));
+    assert_eq!(old.0, new.0);
+    assert_eq!(old.3, new.3);
+    assert_eq!((new.2.len(), new.3.len()), (286 * 44, 1254 * 4));
+    assert_eq!(old.2.len(), new.2.len());
+    for (a, b) in old
+        .2
+        .as_chunks::<44>()
+        .0
+        .iter()
+        .zip(new.2.as_chunks::<44>().0)
+    {
+        assert_eq!(&a[..40], &b[..40]);
+    }
+    let file = ResourceArchive::parse(&output).unwrap();
+    let surfaces = file.read(b"SSurfaces", 1 << 24).unwrap().unwrap();
+    assert_eq!(
+        surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .filter(|s| word(&s[..], 8) == 4)
+            .count(),
+        60
+    );
+}
+
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with retail maps and models"]
 fn compare_embedded_models() {
     let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());

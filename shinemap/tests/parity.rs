@@ -3601,6 +3601,50 @@ fn original_layer_and_flare_directives() {
             );
         }
     };
+    // Point effects accept Flare even without ClientEffect. Only the two
+    // uninitialized v50 texture shifts were zeroed in the Wine references.
+    let point = format!("{room}\n{{ classname map_effect clefname Probe origin \"80 80 64\" }}\n");
+    let unlinked = [0x4745abbf156d8f89, 0x03bb5cfaab4ec16d];
+    let default_flare = [0x7b14ef7ebb5c3519, 0x138baac8d2a9e545];
+    let powered = [0x02320bd15c632a21, 0x138baac8d2a9e545];
+    for (stage, hashes) in [
+        (
+            "ShineMap ( NoLightmap )",
+            [0xee97c69e86674bb9, 0x87fc6f85175e787a],
+        ),
+        ("ClientEffect 'PolyBlend' ( Trace )", unlinked),
+        ("Flare ( )", unlinked),
+        ("Flare ( Flare = missing )", unlinked),
+        ("Flare ( Flare = glow )", default_flare),
+        (
+            "ShineMap ( NoLightmap ) Flare ( Flare = glow )",
+            default_flare,
+        ),
+        (
+            "ShineMap ( SurfLight = 0 ) Flare ( Flare = glow )",
+            default_flare,
+        ),
+        (
+            "ShineMap ( SurfLight = 80 ) Flare ( Flare = glow )",
+            powered,
+        ),
+        (
+            "ShineMap ( SurfLight = 0.5 ) Flare ( Flare = glow )",
+            powered,
+        ),
+        (
+            "Flare ( Flare = glow RgbStyle 'Fixed' (0.9 0.5 0 0.5) ColorScale = 2 )",
+            [0x556dd6d99032f78c, 0xf8b885fb31ace2cc],
+        ),
+    ] {
+        check(
+            &point,
+            &format!(
+                ".Effector 'glow' ( ClientEffect 'PolyBlend' ( Trace ) Layer '0' ( Map = a_city_1/Vil1 ) )\n.Effector 'Probe' (\n {stage}\n Layer '0' ( Map = a_city_1/SR1 )\n)"
+            ),
+            hashes,
+        );
+    }
     // Wine +bsp +light -threads 1. Different image dimensions expose the
     // winning layer and sequence in SVertexes even without a light source.
     let wall = room.replace("a_city_1/Vil1", "TestStone");

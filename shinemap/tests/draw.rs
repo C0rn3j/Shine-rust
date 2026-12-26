@@ -348,6 +348,7 @@ fn fogged_effects_precede_split_fragments_and_use_versioned_bounds() {
         .Effector 'Probe' ( ClientEffect 'PolyBlend' ()
             ShineMap ( Mins ( -24 -8 -8 ) Maxs ( 24 8 8 ) ) )
         .Effector 'NoStage' ( ShineMap ( NoLightmap ) )
+        .Effector 'Glow' ( Flare ( Flare = Probe ) )
     ",
     )
     .unwrap();
@@ -361,6 +362,7 @@ fn fogged_effects_precede_split_fragments_and_use_versioned_bounds() {
         ("Probe", 96),
         ("Probe", 112),
         ("NoStage", 48),
+        ("Glow", 112),
     ] {
         room += &format!("\n{{ classname map_effect clefname {name} origin \"{x} 80 64\" }}\n");
     }
@@ -384,7 +386,9 @@ fn fogged_effects_precede_split_fragments_and_use_versioned_bounds() {
         .unwrap();
         let surfaces = read(&bytes, "SSurfaces");
         let records = surfaces.as_chunks::<136>().0;
-        assert_eq!(records.len(), 15);
+        assert_eq!(records.len(), 16);
+        assert_eq!(int(&records[11], 8), 4);
+        assert!(read(&bytes, "STexInfo").windows(5).any(|s| s == b"Glow\0"));
         for (r, fog) in records[8..11].iter().zip(expected) {
             assert_eq!((int(r, 8), int(r, 4)), (4, fog));
         }

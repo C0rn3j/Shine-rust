@@ -198,8 +198,9 @@ impl Atlas {
                     continue;
                 }
                 let style = word(s, 132) as usize;
-                if (flare && (scene.format == Format::V50 || word(tex, 36) != 0))
-                    || (128..256).contains(&style)
+                if (flare && word(tex, 36) != 0)
+                    || (scene.format == Format::V50 && materials.default_flare_power(tex))
+                    || (!flare && (128..256).contains(&style))
                 {
                     scene.sources.flare(
                         style,

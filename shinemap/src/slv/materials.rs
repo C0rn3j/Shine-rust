@@ -30,7 +30,7 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
-    client_effect: bool,
+    point_effect: bool,
     mins: [f32; 3],
     maxs: [f32; 3],
     surface_style: i32,
@@ -337,7 +337,7 @@ fn parse_named_effect(
             }
             section = b"";
             if key == b"clienteffect" {
-                effect.client_effect = true;
+                effect.point_effect = true;
                 section = key;
                 if format == super::Format::V51
                     && let Some(tree) = tree::Definition::parse(&body[i + 1..])
@@ -351,6 +351,9 @@ fn parse_named_effect(
                     effect.filter.alpha = None;
                 }
             } else if key == b"flare" {
+                // 00440cf0 / 0044a490 mark the point effect before
+                // checking the linked flare reference or RGB style.
+                effect.point_effect = true;
                 effect.flare_scale = 1.;
                 section = key;
             }
@@ -976,6 +979,16 @@ impl Materials {
         ))
     }
 
+    // 00437e20 supplies the v50 default during LIGHT. A nonzero SES
+    // SurfLight suppresses the default even when it truncates to zero.
+    pub(crate) fn default_flare_power(&self, tex: &[u8]) -> bool {
+        word(tex, 36) == 0
+            && self
+                .effects
+                .get(&texture_name(tex))
+                .is_some_and(|e| e.flare.is_some() && e.value == 0.)
+    }
+
     pub(super) fn point_bounds(
         &self,
         name: &[u8],
@@ -983,7 +996,7 @@ impl Materials {
         legacy: bool,
     ) -> Option<crate::bsp::Bounds> {
         let e = self.effects.get(&name.to_ascii_lowercase());
-        if legacy && !e.is_some_and(|e| e.client_effect) {
+        if legacy && !e.is_some_and(|e| e.point_effect) {
             return None;
         }
         let offset = |v: [f32; 3]| std::array::from_fn(|i| f64::from(origin[i] + v[i]));
@@ -994,24 +1007,16 @@ impl Materials {
     }
 
     pub(super) fn point_effect(&self, name: &[u8]) -> Result<[i32; 3], String> {
-        let e = self
-            .effects
-            .get(&name.to_ascii_lowercase())
-            .ok_or_else(|| {
-                format!(
-                    "map_effect: unknown clefname {} (check --textures and Effectors)",
-                    String::from_utf8_lossy(name)
-                )
-            })?;
-        Ok([
-            0,
-            e.flags,
-            if e.flare.is_some() && e.value == 0. {
-                200
-            } else {
-                e.value as i32
-            },
-        ])
+        let key = name.to_ascii_lowercase();
+        if !self.effects.contains_key(&key) {
+            return Err(format!(
+                "map_effect: unknown clefname {} (check --textures and Effectors)",
+                String::from_utf8_lossy(name)
+            ));
+        }
+        // 00438340 registers the default texture, without applying the
+        // effector's brush flags or synthesizing a flare light.
+        Ok(self.defaults.get(&key).copied().unwrap_or_default())
     }
 
     // SMD skin names first become available after the world draw pass.
