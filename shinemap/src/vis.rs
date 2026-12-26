@@ -23,6 +23,22 @@ pub struct VisOptions {
 #[derive(Clone, Default)]
 struct Bits(Vec<u64>);
 impl Bits {
+    // Direct flow often scans a long run of empty intersections before
+    // rejecting a previously seen opening. Reduce eight words per branch
+    // so the compiler can vectorize the intersection and exclusion.
+    fn adds_visibility(&self, possible: &[u64], visible: &Bits, start: usize) -> bool {
+        let (a, ar) = possible[start..].as_chunks::<8>();
+        let (b, br) = self.0[start..].as_chunks::<8>();
+        let (c, cr) = visible.0[start..].as_chunks::<8>();
+        a.iter().zip(b).zip(c).any(|((a, b), c)| {
+            let mut more = 0;
+            for i in 0..8 {
+                more |= a[i] & b[i] & !c[i];
+            }
+            more != 0
+        }) || ar.iter().zip(br).zip(cr).any(|((a, b), c)| a & b & !c != 0)
+    }
+
     fn new(n: usize) -> Self {
         Self(vec![0; n.div_ceil(64)])
     }
@@ -452,7 +468,7 @@ impl Graph {
                 let unseen = |i: usize| words[i] & row.0[i] & !visible.0[i];
                 let range = frame.first_unseen..words.len();
                 match mask {
-                    None => range.into_iter().any(|i| unseen(i) != 0),
+                    None => row.adds_visibility(words, &visible, frame.first_unseen),
                     Some(Mask::Dense(bits)) => {
                         range.into_iter().any(|i| unseen(i) & bits.0[i] != 0)
                     }
@@ -1113,6 +1129,21 @@ mod tests {
                 "portal {i}"
             );
         }
+    }
+
+    #[test]
+    fn direct_flow_scans_partial_blocks_after_the_visible_prefix() {
+        let visible = Bits(vec![0x55; 25]);
+        let mut row = Bits(vec![0x5f; 25]);
+        let possible = vec![0xf5; 25];
+        for i in 0..25 {
+            row.0[i] |= 0x80;
+            for start in 0..=25 {
+                assert_eq!(row.adds_visibility(&possible, &visible, start), start <= i);
+            }
+            row.0[i] &= !0x80;
+        }
+        assert!(!row.adds_visibility(&possible, &visible, 0));
     }
 
     #[test]

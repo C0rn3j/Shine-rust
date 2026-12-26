@@ -493,6 +493,14 @@ fell from 16.89 to 16.24 seconds for v50 and 9.54 to 9.28 seconds for
 v51. The complete archives matched. Wall times varied under concurrent
 load. These measurements do not establish a speedup on `customs`.
 
+Direct exact flow checks eight 64-bit words per branch when testing
+whether an opening can add visibility. The scalar tail starts after the
+last complete block, including when a parent has already consumed part
+of the row. The passage-mask paths are unchanged. On v50 `ht_dm2`,
+four-worker median user CPU time across three runs per binary went from
+15.65 to 15.41 s, within the observed timing variation. The complete
+archives matched on both `ht_dm2` and `ruscus58`.
+
 Standalone exact VIS measurements on the same saved portal inputs,
 before and after parallelizing exact flow (release build, four workers):
 `ht_dm2` v50 took 15.1 then 5.2 seconds and `ruscus58` v51 took 45.9
