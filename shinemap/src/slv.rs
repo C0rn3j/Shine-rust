@@ -536,6 +536,7 @@ pub fn update_objects_with_assets(
     let mut source = std::borrow::Cow::Borrowed(entities);
     let mut raw = std::borrow::Cow::Borrowed(entities);
     let mut materials = None;
+    let mut filtered_fog = std::collections::BTreeSet::new();
     // Test before filtering: removing every source brush must not turn a
     // full map into an unchecked property-only export.
     let has_geometry = entities
@@ -549,12 +550,21 @@ pub fn update_objects_with_assets(
             materials = Some(loaded);
         }
         if options.no_water || options.no_detail {
+            let options = BspOptions { format, ..options };
+            let mut replay_fog = false;
             for (entity, original) in source.to_mut().iter_mut().zip(raw.to_mut()) {
                 let mut resolved = entity.brushes.iter();
-                original
-                    .brushes
-                    .retain(|_| !options.skips_brush(resolved.next().unwrap()));
+                original.brushes.retain(|faces| {
+                    let skip = options.skips_brush(resolved.next().unwrap());
+                    if skip && let Some(m) = &materials {
+                        replay_fog |= faces.iter().any(|f| m.defaults_for(f)[0] & 0x80 != 0);
+                    }
+                    !skip
+                });
                 entity.brushes.retain(|b| !options.skips_brush(b));
+            }
+            if replay_fog {
+                filtered_fog = collision::filtered_fog_ids(entities, assets, options)?;
             }
         }
     }
@@ -576,6 +586,7 @@ pub fn update_objects_with_assets(
             &raw,
             format,
             materials.as_ref(),
+            filtered_fog,
         )?;
     }
     let result = replace_lump(bytes, &archive, b"SObjects", &new)?;

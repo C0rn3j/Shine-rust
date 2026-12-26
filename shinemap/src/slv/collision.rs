@@ -510,12 +510,29 @@ pub fn check_leaks(
     Ok((portals.len(), input.level.flood(&portals, &input.resolved)?))
 }
 
-fn prepare_initial<'a, 'map>(
+struct ParsedBrushes {
+    planes: crate::brush::PlaneTable,
+    prebuilt: Vec<crate::brush::Brush>,
+    filtered_fog: std::collections::BTreeSet<u32>,
+}
+
+pub(super) fn filtered_fog_ids(
+    entities: &[Entity<'_>],
+    assets: AssetPaths<'_>,
+    bsp: BspOptions,
+) -> Result<std::collections::BTreeSet<u32>, String> {
+    Ok(parse_brushes(entities, true, assets, bsp)?
+        .level
+        .filtered_fog)
+}
+
+fn parse_brushes<'a, 'map>(
     entities: &'a [Entity<'map>],
     render: bool,
     assets: AssetPaths<'_>,
     bsp: BspOptions,
-) -> Result<Prepared<'a, 'map, World>, String> {
+) -> Result<Prepared<'a, 'map, ParsedBrushes>, String> {
+    let mut filtered_fog = std::collections::BTreeSet::new();
     let mut original = std::borrow::Cow::Borrowed(entities);
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
@@ -579,7 +596,16 @@ fn prepare_initial<'a, 'map>(
                             materials.defaults_for(source),
                         )?);
                     }
-                    if !remove(faces) {
+                    if skip(faces) {
+                        // -onlyobjs cannot recover these IDs from SBrushSides:
+                        // the brush was discarded after mutating shared records.
+                        for (source, id) in raw.brushes[i].iter().zip(side_ids) {
+                            let [contents, flags, _] = materials.defaults_for(source);
+                            if contents & 0x80 != 0 && flags & 0x200000 == 0 {
+                                filtered_fog.insert(id as u32);
+                            }
+                        }
+                    } else if !curve(faces) {
                         ids.push(side_ids);
                     }
                     if !skip(faces) && !crate::brush::is_origin(faces) {
@@ -673,6 +699,36 @@ fn prepare_initial<'a, 'map>(
                 .for_each(drop);
         }
     }
+    Ok(Prepared {
+        original,
+        resolved,
+        text,
+        materials,
+        draw,
+        level: ParsedBrushes {
+            planes,
+            prebuilt,
+            filtered_fog,
+        },
+    })
+}
+
+fn prepare_initial<'a, 'map>(
+    entities: &'a [Entity<'map>],
+    render: bool,
+    assets: AssetPaths<'_>,
+    bsp: BspOptions,
+) -> Result<Prepared<'a, 'map, World>, String> {
+    let Prepared {
+        original,
+        resolved,
+        text,
+        materials,
+        draw,
+        level: ParsedBrushes {
+            planes, prebuilt, ..
+        },
+    } = parse_brushes(entities, render, assets, bsp)?;
     let entities = &resolved[..];
     let world = entities.first().ok_or("missing worldspawn")?;
     if world.properties.is_empty() {

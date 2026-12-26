@@ -132,6 +132,7 @@ pub(super) fn check(
     original: &[Entity<'_>],
     format: Format,
     materials: Option<&Materials>,
+    mut fog_textures: std::collections::BTreeSet<u32>,
 ) -> Result<(), String> {
     let mut source = entities.to_vec();
     let mut hulls = source_hulls(entities, format == Format::V51)?;
@@ -163,7 +164,6 @@ pub(super) fn check(
     let draw = DrawRecords::read(file, format, materials)?;
     // Collision order can put the solid user of a texture before its
     // fog user. Check the shared record after seeing all source sides.
-    let mut fog_textures = std::collections::BTreeSet::new();
     let mut pending = std::collections::BTreeMap::new();
     let brushes = records::<12>(file, "SBrushes", 8192)?;
     let sides = records::<8>(file, "SBrushSides", 65536)?;

@@ -232,6 +232,23 @@ fn object_edits_recognize_fog_mutating_a_shared_solid_texture() {
         let mut changed = room.clone();
         changed[0].brushes[2][0].overrides = Some([1, 0, 0]);
         assert!(update(&changed).is_err_and(|e| e.contains("rebuild geometry")));
+        let mut filtered = room.clone();
+        for face in filtered[0].brushes.last_mut().unwrap() {
+            face.overrides = Some([0x0800_0080, 0, 0]);
+        }
+        let options = BspOptions {
+            no_detail: true,
+            ..options
+        };
+        let base =
+            compile_with_options(&filtered, Some(&dir), Default::default(), options).unwrap();
+        assert_eq!(read(&base, "SBrushes").len(), 6 * 12);
+        assert!(
+            update_objects_with_options(&base, &filtered, Some(&dir), options)
+                .unwrap()
+                .bytes
+                == base
+        );
     }
     fs::remove_dir_all(dir).unwrap();
 }
