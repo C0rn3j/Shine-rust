@@ -42,3 +42,10 @@ jobs:
           name: ShineMap-${{ matrix.target }}
           path: target/${{ matrix.target }}/release/${{ matrix.binary }}
           if-no-files-found: error
+      - name: Upload shared TrenchBroom configuration and example
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ShineMap-TrenchBroom
+          path: shinemap/trenchbroom/
+          if-no-files-found: error

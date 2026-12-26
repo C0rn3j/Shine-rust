@@ -7,6 +7,14 @@ ShineMap, recovering existing levels and other compiler options.
 
 ## Install
 
+The manual **Build ShineMap** workflow publishes `ShineMap-TrenchBroom`
+once per run alongside the platform-specific compiler downloads. Extract
+the editor archive and the compiler for your platform. On Linux and macOS
+run `chmod +x ShineMap` in the extracted compiler directory. The editor
+archive contains this guide, the profiles, the example and the smoke test.
+The linked repository docs and the separate `stxtool` are available in
+the source repository.
+
 1. Close TrenchBroom. Copy the entire [Shine](Shine) directory into the
    user games directory so that `games/Shine/GameConfig.cfg` exists.
    Back up any existing Shine profiles first.
@@ -43,8 +51,11 @@ ShineMap, recovering existing levels and other compiler options.
 To test the eight profile commands outside the editor, run
 `python3 shinemap/trenchbroom/check_profiles.py target/release/ShineMap`
 from the repository root (use `ShineMap.exe` on Windows). This uses
-`room.map` and synthetic texture dimensions in a temporary project. It
-checks command arguments and output files; editor export and texture
+`room.map` and synthetic texture dimensions in a temporary project.
+From the extracted editor archive, use `python3 check_profiles.py /path/to/ShineMap`.
+The check changes the light from 300 to 80, verifies both edited object
+exports, checks the base SLV is preserved and compares Relight byte for
+byte with Objects followed by a separate LIGHT pass. Editor export and texture
 previews still require TrenchBroom. The manual ShineMap build workflow
 runs this check on Linux, Windows and macOS.
 

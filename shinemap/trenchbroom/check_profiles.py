@@ -23,6 +23,11 @@ def check(executable, project):
     (project / "Data/Textures/a_city_1.stx").write_bytes(archive)
     name = "Test room"
     tested = set()
+    room = (source / "room.map").read_bytes()
+    assert room.count(b'"light" "300"') == 1
+    edited = room.replace(b'"light" "300"', b'"light" "80"')
+    bases = {}
+    updates = {}
     for profile in profiles:
         _, version, action = profile["name"].split()
         export, tool = profile["tasks"]
@@ -31,27 +36,46 @@ def check(executable, project):
         # room.map is already exported. Use spaces in both substitutions
         # before tokenization to catch lost quotes in the profile.
         target = export["target"].replace("${MAP_BASE_NAME}", name)
-        (project / target).write_bytes((source / "room.map").read_bytes())
+        updating = action in ("Objects", "Relight")
+        (project / target).write_bytes(edited if updating else room)
         args = shlex.split(tool["parameters"].replace(
             "${GAME_DIR_PATH}", project.as_posix()
         ).replace("${MAP_BASE_NAME}", name))
         base = project / f"{name}-{version}.slv"
         out = project / args[args.index("--output") + 1]
-        if action in ("FastVis", "FullVis"):
+        if not updating:
             assert out == base and args[args.index("--format") + 1] == version[1:]
             assert ("-fast" in args) == (action == "FastVis")
         else:
             assert project / args[args.index("--from") + 1] == base and out != base
             assert "-onlyobjs" in args and ("+light" in args) == (action == "Relight")
         subprocess.run([executable, *args], cwd=project, check=True)
-        assert out.read_bytes().startswith(b"SPCK")
-        if action == "Objects":
-            assert out.read_bytes() == base.read_bytes()
+        data = out.read_bytes()
+        assert data.startswith(b"SPCK")
+        if action == "FullVis":
+            bases[version] = data
+        if updating:
+            assert base.read_bytes() == bases[version] != data
+            properties = project / f"{version}-{action}.map"
+            subprocess.run([executable, "--export-objects", out, properties],
+                           cwd=project, check=True)
+            assert b'"light" "80"' in properties.read_bytes()
+            updates[version, action] = out
         if action == "FastVis":
             out.unlink()  # FullVis deliberately uses the same base name.
         tested.add((version, action))
     assert tested == {(v, a) for v in ("v50", "v51")
                       for a in ("FastVis", "FullVis", "Objects", "Relight")}
+    for version in ("v50", "v51"):
+        # The combined edit and bake must equal a separate LIGHT pass.
+        objects = updates[version, "Objects"]
+        relit = updates[version, "Relight"].read_bytes()
+        separate = project / f"{version}-separate.slv"
+        subprocess.run([executable, "--textures", project / "Data/Textures",
+                        "--output", separate, "+light", objects],
+                       cwd=project, check=True)
+        assert relit != objects.read_bytes()
+        assert relit == separate.read_bytes()
     print(f"Passed {len(tested)} TrenchBroom profile commands")
 
 
