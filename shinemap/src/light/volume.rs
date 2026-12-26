@@ -1,5 +1,5 @@
 //! v51 volume pass. Cast point, spot, area and bounce beams through BSP
-//! portals. Directional sunlight and incompatible grids use visibility rays.
+//! portals. Incompatible grids use visibility rays.
 use super::*;
 mod cast;
 
@@ -466,13 +466,16 @@ impl atlas::Atlas {
                 for (j, t) in texels.iter_mut().enumerate().filter(|(_, t)| t.area > 0.) {
                     // 00463990 scans columns, then rows within a column.
                     t.order = (i * 128 + j % width) * 128 + j / width;
+                    if geometry.is_some() {
+                        continue;
+                    }
                     tracer.volume_ray_start = Some(t.ray_start);
                     for (&style, lights) in &scene.sources.styles {
                         tracer.contributions(
                             t.position,
                             Some(t.normal),
                             style,
-                            lights.iter().filter(|_| geometry.is_none()),
+                            lights.iter(),
                             |_, color| {
                                 t.color = stored(add(t.color, color));
                             },
@@ -499,6 +502,7 @@ impl atlas::Atlas {
                 }
             }
             geometry.paint_emitters(&mut maps, scene, volume, options.area_scale)?;
+            geometry.paint_sun(&mut maps, scene, volume)?;
         }
 
         // 00463ce0 snapshots the accumulated light and doubles the

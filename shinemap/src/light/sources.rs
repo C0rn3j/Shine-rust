@@ -6,6 +6,7 @@ pub(super) struct Sources {
     pub ambient: Point,
     pub styles: BTreeMap<usize, Vec<Light>>,
     pub sky: Vec<(Point, Point)>,
+    pub sky_portals: Vec<(usize, usize)>,
     pub sun: Point,
     pub sun_dir: Point,
     sky_color: Point,
@@ -313,6 +314,7 @@ impl Sources {
                 });
         }
         let mut sky = Vec::new();
+        let mut sky_portals = Vec::new();
         let mut fallback_sky = Default::default();
         let mut last = None;
         let mut found = false;
@@ -324,7 +326,7 @@ impl Sources {
             let index = if disk_order { i } else { count - 1 - i };
             let brush = &world.brushes[index];
             let faces = &w.brushes[index];
-            for side in &brush.sides {
+            for (side_index, side) in brush.sides.iter().enumerate() {
                 let Some(face) = side.source.and_then(|k| faces.get(k)) else {
                     continue;
                 };
@@ -337,6 +339,10 @@ impl Sources {
                     fallback_sky = materials.sky(face.material);
                     if !fallback_sky.disabled {
                         sky.push((brush.mins, brush.maxs));
+                        if options.volume.is_some() {
+                            sky_portals.push((index, side_index));
+                            continue;
+                        }
                     }
                     break;
                 }
@@ -376,6 +382,7 @@ impl Sources {
             ambient: scale(vec3(w, b"_color"), number(w, b"ambient")),
             styles,
             sky,
+            sky_portals,
             sun_dir: normalized(if present(direction) {
                 direction
             } else {

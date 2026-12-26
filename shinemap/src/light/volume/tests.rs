@@ -802,6 +802,7 @@ fn sky_volume_emission_matches_wine() {
     let sky = r#""skycolor" "30 40 0""#;
     let sun = r#""sunorg" "0 0 1"
 "suncolor" "100 50 0""#;
+    let divider = || block(72, 80, 16, 96, 144, "a_city_1/Vil1 0 0 0 1 1");
     for (keys, wall, hashes) in [
         (
             sky.to_string(),
@@ -812,6 +813,37 @@ fn sky_volume_emission_matches_wine() {
             sun.to_string(),
             String::new(),
             [0x27cc69a96bbda676, 0xf26ca8fdb67f05e6],
+        ),
+        (
+            sun.replace("0 0 1", "0 0 -1"),
+            String::new(),
+            [0x7854edeeaf2ddeb8, 0x30eb0a8a47901e8c],
+        ),
+        (
+            sun.replace("0 0 1", "1 0 -2"),
+            String::new(),
+            [0xa38a22e5f71566fd, 0xb3dfc101e5bac925],
+        ),
+        (
+            sun.replace("0 0 1", "1 2 -4"),
+            String::new(),
+            [0xdab6169efd6e906b, 0x84666a8a9a833cd0],
+        ),
+        (
+            sun.replace("0 0 1", "0 0 -1"),
+            divider(),
+            [0x1107862dd4d02e6e, 0x23cd1aef3e9bd687],
+        ),
+        (
+            sun.replace("0 0 1", "-1 1 -2"),
+            divider(),
+            [0x484c40dfe5463588, 0xa1038df4def2ec29],
+        ),
+        (
+            sun.replace("0 0 1", "1 1 -1")
+                .replace("100 50 0", "250 90 40"),
+            divider(),
+            [0x5272537f969a6feb, 0xb29569e15c808feb],
         ),
         (
             format!("{sky}\n{sun}"),

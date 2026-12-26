@@ -495,6 +495,81 @@ impl Geometry {
         Ok(())
     }
 
+    // 00465010 builds the reversed brush side. 004629f0 splits that
+    // aperture across open leaves before 00462700 extrudes each piece.
+    pub(super) fn paint_sun(
+        &self,
+        maps: &mut [Vec<Texel>],
+        scene: &Scene<'_>,
+        volume: VolumeOptions,
+    ) -> Result<(), String> {
+        let sources = &scene.sources;
+        if sources.sun == BLACK {
+            return Ok(());
+        }
+        let dir = stored(sources.sun_dir);
+        for &(index, side) in &sources.sky_portals {
+            let brush = &scene.world.brushes[index];
+            let face = &brush.sides[side];
+            if dot(face.plane.normal, dir) <= 0. {
+                continue;
+            }
+            let mut poly = reverse(face.plane).seed_winding::<true>()?;
+            let mut scratch = Vec::new();
+            for (k, other) in brush.sides.iter().enumerate() {
+                if k != side {
+                    chop(&mut poly, &mut scratch, reverse(other.plane), 0.1);
+                }
+            }
+            if poly.len() < 3 {
+                continue;
+            }
+            let mut cast = Cast {
+                area: None,
+                direction: Some(dir),
+                origin: poly[0],
+                power: 0.,
+                attenuation: Default::default(),
+                geometry: self,
+                hits: Vec::new(),
+            };
+            scene
+                .world
+                .visit_winding(Some(face.plane_index), poly, |leaf, part| {
+                    if part.len() < 3 {
+                        return Ok(());
+                    }
+                    let edges: Vec<_> = part
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &a)| {
+                            let delta = stored(sub(part[(i + 1) % part.len()], a));
+                            (
+                                stored(add(a, scale(dir, 65536.))),
+                                plane(cross(dir, delta), a),
+                            )
+                        })
+                        .collect();
+                    let cap = Plane {
+                        normal: scale(dir, -1.),
+                        distance: float(-dot(dir, edges[0].0)),
+                    };
+                    self.trace_beam(
+                        &mut cast,
+                        leaf,
+                        Beam {
+                            edges,
+                            cap,
+                            target: None,
+                            filters: Vec::new(),
+                        },
+                    )
+                })?;
+            cast.paint(maps, scene, volume, sources.sun, usize::MAX);
+        }
+        Ok(())
+    }
+
     pub(super) fn cast(
         &self,
         world: &World,
@@ -504,6 +579,7 @@ impl Geometry {
     ) -> Result<Cast<'_>, String> {
         let mut result = Cast {
             area: None,
+            direction: None,
             origin,
             power,
             attenuation,
@@ -541,147 +617,159 @@ impl Geometry {
                 }
                 None => Beam::new(origin, side / 2, [-1., 1.][side % 2], radius),
             };
-            let mut hits = Vec::new();
-            let mut pending = vec![(
-                beam,
-                leaf,
-                0,
-                Visited::new(self.0.len()),
-                Visited::new(self.1.len()),
-            )];
-            let mut splits = 0;
-            // 00461970: each outside fragment resumes after the
-            // current facet or portal with its own visited masks.
-            while let Some((mut beam, mut cell, mut start, mut seen, mut visited)) = pending.pop() {
-                'path: loop {
-                    visited.insert(cell);
-                    let local = &self.1[cell];
-                    'faces: for (i, &id) in local.faces.iter().enumerate().skip(start) {
-                        if !seen.insert(id) {
-                            continue;
-                        }
-                        let face = &self.0[id];
-                        let back = face.plane.signed(origin) < 0.;
-                        if back && !face.two_sided {
-                            continue;
-                        }
-                        let mut polygon = beam.intersection(face);
-                        if back {
-                            polygon.reverse();
-                        }
-                        if polygon.len() < 3 {
-                            continue;
-                        }
-                        for (j, &a) in polygon.iter().enumerate() {
-                            let b = polygon[(j + 1) % polygon.len()];
-                            let cut = plane(cross(sub(b, a), sub(origin, a)), a);
-                            if beam.outside(cut) {
-                                continue 'faces;
-                            }
-                            if let Some(other) = beam.split(cut) {
-                                splits += 1;
-                                if splits > 16384 {
-                                    return Err("volume subdivision limit exceeded".into());
-                                }
-                                pending.push((other, cell, i + 1, seen.clone(), visited.clone()));
-                            }
-                        }
-                        beam.target = Some((
-                            id,
-                            if back {
-                                reverse(face.plane)
-                            } else {
-                                face.plane
-                            },
-                        ));
-                    }
-                    'portals: for (i, portal) in local
-                        .portals
-                        .iter()
-                        .enumerate()
-                        .skip(start.saturating_sub(local.faces.len()))
-                    {
-                        if visited.contains(portal.to) || portal.plane.signed(origin) > 0. {
-                            continue;
-                        }
-                        let cap = beam.target.map_or(beam.cap, |(_, p)| p);
-                        if !portal.polygon.iter().any(|&p| cap.signed(p) > -0.01) {
-                            continue;
-                        }
-                        if portal.plane.signed(origin).abs() > 0.1 {
-                            let mut poly = portal.polygon.clone();
-                            let mut scratch = Vec::new();
-                            for &(_, edge) in &beam.edges {
-                                chop(&mut poly, &mut scratch, edge, 0.01);
-                                if poly.len() < 3 {
-                                    continue 'portals;
-                                }
-                            }
-                        }
-                        for (j, &a) in portal.polygon.iter().enumerate() {
-                            let b = portal.polygon[(j + 1) % portal.polygon.len()];
-                            let cut = plane(cross(sub(b, a), sub(origin, a)), a);
-                            if beam.outside(cut) {
-                                continue 'portals;
-                            }
-                            if let Some(other) = beam.split(cut) {
-                                splits += 1;
-                                if splits > 16384 {
-                                    return Err("volume subdivision limit exceeded".into());
-                                }
-                                pending.push((
-                                    other,
-                                    cell,
-                                    local.faces.len() + i + 1,
-                                    seen.clone(),
-                                    visited.clone(),
-                                ));
-                            }
-                        }
-                        cell = portal.to;
-                        start = 0;
-                        continue 'path;
-                    }
-                    break;
-                }
-                if let Some((index, _)) = beam.target {
-                    // 004616b0 restarts at the source leaf after the
-                    // nearest translucent facet. Only the crossed facets
-                    // remain visited, including individual patch triangles.
-                    if self.0[index].filter.is_some() {
-                        if beam.filters.len() >= 32 {
-                            return Err("light volume crossed more than 32 filters".into());
-                        }
-                        let mut transmitted = beam.clone();
-                        transmitted.target = None;
-                        transmitted.filters.push(index);
-                        let mut crossed = Visited::new(self.0.len());
-                        for &id in &transmitted.filters {
-                            crossed.insert(id);
-                        }
-                        pending.push((transmitted, leaf, 0, crossed, Visited::new(self.1.len())));
-                    }
-                    hits.push((index, beam));
-                }
-            }
-            // 00461810 visits each outside fragment before carrying
-            // on with the inside. Reverse our iterative traversal.
-            for (i, beam) in hits.into_iter().rev() {
-                let face = &self.0[i];
-                if face.width == 0 {
-                    continue;
-                }
-                let mut poly = face.polygon.clone();
-                let mut scratch = Vec::new();
-                for &(_, edge) in &beam.edges {
-                    chop(&mut poly, &mut scratch, edge, 0.01);
-                }
-                if poly.len() >= 3 {
-                    result.hits.push((i, Hit::new(face, poly, beam)));
-                }
-            }
+            self.trace_beam(&mut result, leaf, beam)?;
         }
         Ok(result)
+    }
+
+    fn trace_beam(&self, result: &mut Cast<'_>, leaf: usize, beam: Beam) -> Result<(), String> {
+        let origin = result.origin;
+        let cut_plane = |a, b| match result.direction {
+            Some(dir) => plane(cross(dir, stored(sub(b, a))), a),
+            None => plane(cross(sub(b, a), sub(origin, a)), a),
+        };
+        let mut hits = Vec::new();
+        let mut pending = vec![(
+            beam,
+            leaf,
+            0,
+            Visited::new(self.0.len()),
+            Visited::new(self.1.len()),
+        )];
+        let mut splits = 0;
+        // 00461970: each outside fragment resumes after the
+        // current facet or portal with its own visited masks.
+        while let Some((mut beam, mut cell, mut start, mut seen, mut visited)) = pending.pop() {
+            'path: loop {
+                visited.insert(cell);
+                let local = &self.1[cell];
+                'faces: for (i, &id) in local.faces.iter().enumerate().skip(start) {
+                    if !seen.insert(id) {
+                        continue;
+                    }
+                    let face = &self.0[id];
+                    let back = result.direction.is_none() && face.plane.signed(origin) < 0.;
+                    if back && !face.two_sided {
+                        continue;
+                    }
+                    let mut polygon = beam.intersection(face);
+                    if back {
+                        polygon.reverse();
+                    }
+                    if polygon.len() < 3 {
+                        continue;
+                    }
+                    for (j, &a) in polygon.iter().enumerate() {
+                        let b = polygon[(j + 1) % polygon.len()];
+                        let cut = cut_plane(a, b);
+                        if beam.outside(cut) {
+                            continue 'faces;
+                        }
+                        if let Some(other) = beam.split(cut) {
+                            splits += 1;
+                            if splits > 16384 {
+                                return Err("volume subdivision limit exceeded".into());
+                            }
+                            pending.push((other, cell, i + 1, seen.clone(), visited.clone()));
+                        }
+                    }
+                    beam.target = Some((
+                        id,
+                        if back {
+                            reverse(face.plane)
+                        } else {
+                            face.plane
+                        },
+                    ));
+                }
+                'portals: for (i, portal) in local
+                    .portals
+                    .iter()
+                    .enumerate()
+                    .skip(start.saturating_sub(local.faces.len()))
+                {
+                    if visited.contains(portal.to)
+                        || (result.direction.is_none() && portal.plane.signed(origin) > 0.)
+                    {
+                        continue;
+                    }
+                    let cap = beam.target.map_or(beam.cap, |(_, p)| p);
+                    if !portal.polygon.iter().any(|&p| cap.signed(p) > -0.01) {
+                        continue;
+                    }
+                    if result.direction.is_some() || portal.plane.signed(origin).abs() > 0.1 {
+                        let mut poly = portal.polygon.clone();
+                        let mut scratch = Vec::new();
+                        for &(_, edge) in &beam.edges {
+                            chop(&mut poly, &mut scratch, edge, 0.01);
+                            if poly.len() < 3 {
+                                continue 'portals;
+                            }
+                        }
+                    }
+                    for (j, &a) in portal.polygon.iter().enumerate() {
+                        let b = portal.polygon[(j + 1) % portal.polygon.len()];
+                        let cut = cut_plane(a, b);
+                        if beam.outside(cut) {
+                            continue 'portals;
+                        }
+                        if let Some(other) = beam.split(cut) {
+                            splits += 1;
+                            if splits > 16384 {
+                                return Err("volume subdivision limit exceeded".into());
+                            }
+                            pending.push((
+                                other,
+                                cell,
+                                local.faces.len() + i + 1,
+                                seen.clone(),
+                                visited.clone(),
+                            ));
+                        }
+                    }
+                    cell = portal.to;
+                    start = 0;
+                    continue 'path;
+                }
+                break;
+            }
+            if let Some((index, _)) = beam.target {
+                // 004616b0 restarts at the source leaf after the
+                // nearest translucent facet. Only the crossed facets
+                // remain visited, including individual patch triangles.
+                if self.0[index].filter.is_some() {
+                    if beam.filters.len() >= 32 {
+                        return Err("light volume crossed more than 32 filters".into());
+                    }
+                    let mut transmitted = beam.clone();
+                    transmitted.target = None;
+                    transmitted.filters.push(index);
+                    let mut crossed = Visited::new(self.0.len());
+                    for &id in &transmitted.filters {
+                        crossed.insert(id);
+                    }
+                    pending.push((transmitted, leaf, 0, crossed, Visited::new(self.1.len())));
+                }
+                hits.push((index, beam));
+            }
+        }
+        // 00461810 visits each outside fragment before carrying
+        // on with the inside. Reverse our iterative traversal.
+        for (i, beam) in hits.into_iter().rev() {
+            let face = &self.0[i];
+            if face.width == 0 {
+                continue;
+            }
+            let mut poly = face.polygon.clone();
+            let mut scratch = Vec::new();
+            for &(_, edge) in &beam.edges {
+                chop(&mut poly, &mut scratch, edge, 0.01);
+            }
+            if poly.len() >= 3 {
+                result.hits.push((i, Hit::new(face, poly, beam)));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -940,6 +1028,7 @@ impl Hit {
 
 pub(super) struct Cast<'a> {
     area: Option<&'a [Point]>,
+    direction: Option<Point>,
     geometry: &'a Geometry,
     origin: Point,
     power: f64,
@@ -966,7 +1055,11 @@ impl Cast<'_> {
                     if t.area <= 0. || t.order >= order {
                         continue;
                     }
-                    let delta = stored(sub(self.origin, t.position));
+                    let origin = self.direction.map_or(self.origin, |dir| {
+                        let distance = float(dot(self.origin, dir) - dot(t.position, dir));
+                        stored(add(t.position, scale(dir, distance)))
+                    });
+                    let delta = stored(sub(origin, t.position));
                     let factor = self.attenuation.cone_factor(self.origin, t.position, delta);
                     if factor <= 0. {
                         continue;
@@ -978,7 +1071,9 @@ impl Cast<'_> {
                     let cosine =
                         float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
                     let d = float(distance).max(16.);
-                    let strength = if let Some(polygon) = self.area {
+                    let strength = if self.direction.is_some() {
+                        cosine
+                    } else if let Some(polygon) = self.area {
                         float(sources::form_factor(polygon, t.position, t.normal))
                     } else {
                         float(
@@ -986,7 +1081,13 @@ impl Cast<'_> {
                                 .volume_strength(self.power * factor, cosine, d),
                         )
                     };
-                    if strength <= if self.area.is_some() { 0. } else { 1. } {
+                    if strength
+                        <= if self.area.is_some() || self.direction.is_some() {
+                            0.
+                        } else {
+                            1.
+                        }
+                    {
                         continue;
                     }
                     let amount = if mask & (1 << x) == 0 {
@@ -1011,7 +1112,7 @@ impl Cast<'_> {
                             let crossed = &self.geometry.0[id];
                             let factor = crossed.transmission(
                                 scene,
-                                self.origin,
+                                origin,
                                 t.position,
                                 volume.accurate_filter,
                             );

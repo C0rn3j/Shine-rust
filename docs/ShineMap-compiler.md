@@ -276,9 +276,13 @@ Area lights use four triangular beams per emitting side. `00464970` visits
 both winding orientations and repeats the reverse orientation for `Cull = None`.
 Unsplit windings also emit a point light 24 units farther along the normal.
 Six planar builds, six emitting filtered patch builds and six sky/sun
-builds matched every decoded record. The sun-only room had the same
-lightmap as the point-lit control; directional sky portals in other
-layouts remain unverified.
+builds matched every decoded record. Volume sunlight travels along
+`sunorg` from the sky face: a ceiling with `0 0 1` leaves the floor
+unchanged, while `0 0 -1` illuminates it. The caster clips the reversed
+brush side, splits it across open leaves and projects parallel beams
+through portals (`00465010`, `004629f0`, `00462700`). All 22 additional
+Wine builds matched every decoded record, including oblique directions,
+a divider and zero or one bounce.
 For constant color filters the caster restarts from the source leaf after
 each translucent facet, retaining up to 32 crossed facets (`004616b0`).
 Flat, shallow and arched filtered patches match with zero and one bounce.
