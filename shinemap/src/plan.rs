@@ -179,7 +179,7 @@ impl Diagnostics {
                     if v51 && o.no_trace_trees {
                         lines.push("Not tracing Procedural trees".into());
                     }
-                    if v51 {
+                    if v51 || o.styles_min.is_some() {
                         lines.push(format!("Min styles value: {}", o.styles_min.unwrap_or(5)));
                     }
                     for (enabled, message) in [

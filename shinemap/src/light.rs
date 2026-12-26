@@ -1021,10 +1021,10 @@ pub(crate) fn bake_with_materials(
             || options.no_grid
             || options.no_flare_lights
             || options.sample_size.is_some()
-            || options.styles_min.is_some())
+            || (options.legacy_bugs && options.styles_min.is_some()))
     {
         return Err(
-            "-novertex, -nogrid, -noflarelights, -samplesize and -stylesmin require v51 LIGHT"
+            "-novertex, -nogrid, -noflarelights, -samplesize and legacy -stylesmin require v51 LIGHT"
                 .into(),
         );
     }

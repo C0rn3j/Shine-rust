@@ -182,6 +182,48 @@ fn bsp_shadow_and_no_trace() {
 }
 
 #[test]
+fn portable_v50_style_threshold_keeps_the_default_and_legacy_rules() {
+    use shinemap::{light::LightOptions, slv::relight_with_options};
+    let e = room(
+        br#"{ classname light origin "45 52 96" light 4 style 3 }
+        { classname light origin "45 52 96" light 60 }"#,
+    );
+    let base = compile_world(
+        &e,
+        None,
+        Stages {
+            vis: None,
+            light: None,
+        },
+    )
+    .unwrap();
+    let bake = |styles_min, legacy_bugs| {
+        relight_with_options(
+            &base,
+            LightOptions {
+                styles_min,
+                legacy_bugs,
+                ..Default::default()
+            },
+            None,
+        )
+    };
+    let default = bake(None, false).unwrap();
+    assert!(default == bake(Some(0), false).unwrap());
+    let cropped = bake(Some(100), false).unwrap();
+    let read = |data: &[u8], name: &[u8]| {
+        ResourceArchive::parse(data)
+            .unwrap()
+            .read(name, 1 << 20)
+            .unwrap()
+    };
+    assert!(read(&default, b"SLStyles").is_some());
+    assert!(read(&cropped, b"SLStyles").is_none());
+    assert!(read(&default, b"SLighting") == read(&cropped, b"SLighting"));
+    assert!(bake(Some(5), true).unwrap_err().contains("-stylesmin"));
+}
+
+#[test]
 fn v51_sample_size_sets_layout_and_styles_min_only_crops_styles() {
     use shinemap::light::LightOptions;
     use shinemap::slv::{BspOptions, Format, compile_with_options, relight_with_options};

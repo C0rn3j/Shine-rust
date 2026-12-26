@@ -162,6 +162,87 @@ fn original_scaled_supersampling_on_shipped_bsps() {
 }
 
 #[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with esut and textures"]
+fn portable_esut_crop_recovers_shipped_styles() {
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let base = fs::read(data.join("Maps/esut.slv")).unwrap();
+    let opts = LightOptions {
+        point_scale: 0.7,
+        styles_min: Some(5),
+        x87: true,
+        sampling: Sampling::ExtraWide,
+        workers: shinemap::Workers::new(4).unwrap(),
+        ..Default::default()
+    };
+    let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
+    let mut shipped = decoded(&base);
+    let mut actual = decoded(&lit);
+    let a = shipped.remove(b"SLighting".as_slice()).unwrap();
+    let b = actual.remove(b"SLighting".as_slice()).unwrap();
+    assert_eq!(a.len(), b.len());
+    assert!(a.iter().zip(b).filter(|(x, y)| **x != *y).count() <= 9);
+    assert!(shipped == actual);
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with Site667 and textures"]
+fn original_site667_wide_interior_and_switched_pixels() {
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let base = fs::read(data.join("Maps/Site667.slv")).unwrap();
+    let opts = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        sampling: Sampling::ExtraWide,
+        workers: shinemap::Workers::new(4).unwrap(),
+        ..Default::default()
+    };
+    let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
+    let lumps = decoded(&lit);
+    let mut pixels = lumps[b"SLighting".as_slice()].clone();
+    let styles = &lumps[b"SLStyles".as_slice()];
+    let colors = &lumps[b"SLStyleData".as_slice()];
+    let mut switched = BTreeMap::new();
+    let word = |s: &[u8], i| u32::from_le_bytes(s[i..i + 4].try_into().unwrap()) as usize;
+    // v50 0043b9c0 can read past column 255 of the supersample buffer.
+    // Ignore its two affected output columns on full-width surfaces only.
+    // Compare expanded style pixels because the reads also change cropping.
+    for s in lumps[b"SSurfaces".as_slice()].as_chunks::<136>().0 {
+        let [page, y, w, h, count, first] = [44, 52, 56, 60, 112, 116].map(|i| word(s, i));
+        if page == u32::MAX as usize {
+            continue;
+        }
+        if w == 128 {
+            for row in y..y + h {
+                let i = ((page * 128 + row) * 128 + 126) * 3;
+                pixels[i..i + 6].fill(0);
+            }
+        }
+        for r in &styles.as_chunks::<24>().0[first..first + count] {
+            let [style, x, y, width, height, offset] = [0, 4, 8, 12, 16, 20].map(|i| word(r, i));
+            for j in 0..width * height {
+                let col = x + j % width;
+                let rgb = &colors[offset + j * 3..offset + j * 3 + 3];
+                if (w == 128 && col >= 126) || rgb == [0; 3] {
+                    continue;
+                }
+                let pos = (page * 128 + y + j / width) * 128 + col;
+                assert!(switched.insert((style as u32, pos as u32), rgb).is_none());
+            }
+        }
+    }
+    assert_eq!(switched.len(), 96_848);
+    for ((style, pos), rgb) in switched {
+        pixels.extend(style.to_le_bytes());
+        pixels.extend(pos.to_le_bytes());
+        pixels.extend_from_slice(rgb);
+    }
+    // Identical for two single-worker Wine runs with different raw archives.
+    assert_eq!(lump_hash(&pixels), 0x82a2f0aabe6f6e92);
+}
+
+#[test]
 fn relight_preserves_both_v51_patch_layouts() {
     let entities = parse_map(include_bytes!("../trenchbroom/room.map")).unwrap();
     for legacy_bugs in [false, true] {

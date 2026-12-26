@@ -882,11 +882,10 @@ impl Tracer<'_> {
                 style,
                 &colors[..w * h],
                 options.x87,
-                if scene.format == Format::V51 {
-                    options.styles_min.unwrap_or(5) as f32
-                } else {
-                    0.
-                },
+                options.styles_min.unwrap_or(match scene.format {
+                    Format::V50 => 0,
+                    Format::V51 => 5,
+                }) as f32,
             ) {
                 rects.push(rect);
             }

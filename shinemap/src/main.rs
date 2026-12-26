@@ -48,7 +48,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-nosurf]            Classic tracing: skip surface shadows and filters
          [-patchshadows]      v51 compatibility; zero-index patches still cast no shadows
          [-samplesize N]      v51: set BSP and LIGHT spacing (minimum 1)
-         [-stylesmin N]       v51: crop switched styles above this intensity
+         [-stylesmin N]       crop switched styles (v50 portable only; v51)
          [-notracetrees]      Skip procedural tree shadows in v51 LIGHT
   +rad*                       Alias for +light; +vis* also selects +vis
   -vol* | -new                After +light or +rad*, use v51 volume lighting

@@ -281,6 +281,11 @@ INI values outside 1–128 reset to 5, while the CLI accepts signed integers
 directly. A sample extends the rectangle if any channel is strictly above
 the threshold before byte packing. Dimmer samples inside the rectangle
 retain their colors (`0043fb10`).
+
+Portable v50 LIGHT also accepts an explicit `-stylesmin N` to recover
+cropped styles. Its default remains zero. The v50 INI setting is ignored,
+and `--legacy-bugs` rejects this switch on v50 as the original did.
+
 Unknown keys are ignored. The compiler only reads an INI supplied with
 `--ini`; the directory settings above apply to bare stems.
 
@@ -1487,7 +1492,9 @@ ShineMap --legacy-bugs --textures Data/Textures --output halls-relit.slv +light 
 `ruiner` and `PONR` match all 17 and 19 decoded entries respectively. Grid and vertex data match on
 the first four levels. Switched light styles on `esut` and `Site667`
 differ from the shipped data. A fresh single-worker original `esut`
-bake also changes the shipped styles. On `halls`, Rust matches all 20
+bake also changes the shipped styles. For `esut`, omit `--legacy-bugs`
+and add `-stylesmin 5` to recover every shipped entry except the nine
+lightmap bytes above. On `halls`, Rust matches all 20
 entries from fresh single-worker Wine runs with normal, `-extra` and
 `-extrawide` sampling. The table compares relights of stored geometry;
 rebuilding from a recovered MAP can change both geometry and atlas layout.

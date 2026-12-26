@@ -441,6 +441,18 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   lightmap bytes. Both normal and wide relights match single-worker Wine;
   wide also matches every shipped entry. Windows GNU under Wine and Linux
   produced identical wide archives for `PONR`, `Site667`, `esut` and `halls`.
+- [x] Verify portable v50 `-stylesmin 5` on `esut` with `-point 0.7
+  -extrawide -x87`. All 17,808 style record bytes and 67,920 style
+  data bytes match the installed level. The original v50 compiler with
+  the fitted point scale emits 37,824 and 303,975 bytes respectively.
+- [x] Compare `Site667` wide sampling against two serial Wine bakes.
+  At `0043b9c0`, the inclusive neighbor test permits column 256 on a
+  256-column scratch buffer. The original runs differed in 14 lighting
+  and 350 switched bytes, all in columns 126–127 of surface 415.
+  Rust keeps scratch reads in bounds. Excluding those two columns on
+  the six full-width receivers and expanding cropped styles by pixel
+  gives identical base lighting and 96,848 nonblack switched pixels
+  across both originals and Rust. Raw style rectangles still differ.
 - [x] [Rebuild Cross](ShineMap-compiler.md#rebuilding-cross) with a scaled
   local model. ShineNative loaded the fast VIS and classic LIGHT build.
   With exact VIS and classic LIGHT, all 219 bot records matched the shipped
