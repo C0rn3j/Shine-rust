@@ -1,4 +1,4 @@
-use shinemap::light::{LightOptions, Sampling};
+use shinemap::light::{LightOptions, Sampling, VolumeOptions};
 use shinemap::slv::BspOptions;
 use shinemap::{Workers, vis::VisOptions};
 use std::{ffi::OsString, path::PathBuf};
@@ -17,12 +17,33 @@ pub enum Pass {
 pub struct CompilePlan {
     pub map: PathBuf,
     pub passes: Vec<Pass>,
+    pub verbose: bool,
+}
+
+pub fn is_light(token: &std::ffi::OsStr) -> bool {
+    token.eq_ignore_ascii_case("+light")
+        || token
+            .as_encoded_bytes()
+            .get(..4)
+            .is_some_and(|s| s.eq_ignore_ascii_case(b"+rad"))
+}
+
+pub fn is_vis(token: &std::ffi::OsStr) -> bool {
+    token
+        .as_encoded_bytes()
+        .get(..4)
+        .is_some_and(|s| s.eq_ignore_ascii_case(b"+vis"))
 }
 
 impl CompilePlan {
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self, String> {
         let mut passes = Vec::new();
         let mut map = None;
+        let mut verbose = false;
+        // v51 004433f0 collects these independently of the engine selector.
+        // 00435a60 decides which engine runs after parsing all arguments.
+        let mut volume = VolumeOptions::default();
+        let mut use_volume = false;
         let mut args = args.into_iter();
         let auto_workers =
             || Workers::new(std::thread::available_parallelism().map_or(1, |n| n.get().min(8)));
@@ -36,11 +57,11 @@ impl CompilePlan {
                     only_objects: false,
                     options: Default::default(),
                 },
-                Some("+vis") => Pass::Vis(VisOptions {
+                Some(_) if is_vis(&token) => Pass::Vis(VisOptions {
                     workers: auto_workers()?,
                     ..Default::default()
                 }),
-                Some("+light") => Pass::Light(LightOptions {
+                Some(_) if is_light(&token) => Pass::Light(LightOptions {
                     workers: auto_workers()?,
                     ..Default::default()
                 }),
@@ -48,6 +69,12 @@ impl CompilePlan {
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
                 Some(s) if s.starts_with('-') => {
                     match (passes.last_mut(), s) {
+                        (Some(_), "-v") | (Some(Pass::Bsp { .. }), "-verboseobjects") => {
+                            verbose = true
+                        }
+                        (Some(Pass::Bsp { options, .. }), "-showseams") => {
+                            options.show_seams = true
+                        }
                         (Some(Pass::Bsp { only_objects, .. }), "-onlyobjs") => *only_objects = true,
                         (Some(Pass::Bsp { options, .. }), "-notjunc") => {
                             options.no_tjunctions = true
@@ -75,6 +102,13 @@ impl CompilePlan {
                             Some(Pass::Bsp { .. }),
                             "-noweld" | "-nomerge" | "-nosubdiv" | "-nofill",
                         ) => (),
+                        // The portable compiler only writes explicit output paths.
+                        (Some(Pass::Bsp { .. }), "-testexpand" | "-fakemap" | "-tmpout")
+                        | (Some(Pass::Vis(_)), "-tmpin" | "-tmpout" | "-delprt") => {
+                            eprintln!(
+                                "ShineMap: ignoring {s}; implicit file operations are disabled"
+                            );
+                        }
                         (Some(Pass::Vis(o)), "-fast") => o.fast = true,
                         // v50 004370d0 and v51 0043cd40 parse TestLevel.
                         // Neither portal flow reads it, even for -level 4.
@@ -86,18 +120,40 @@ impl CompilePlan {
                         (Some(Pass::Vis(o)), "-nosort") => o.no_sort = true,
                         (Some(Pass::Vis(o)), "-merge") => o.merge = true,
                         (Some(Pass::Vis(o)), "-nopassage") => o.no_passage = true,
-                        (
-                            Some(
-                                Pass::Vis(VisOptions { workers, .. })
-                                | Pass::Light(LightOptions { workers, .. }),
-                            ),
-                            "-threads",
-                        ) => {
+                        (Some(pass), "-threads") => {
                             let count = args
                                 .next()
                                 .and_then(|v| v.to_str()?.parse().ok())
                                 .ok_or("missing or invalid -threads count")?;
-                            *workers = Workers::new(count)?;
+                            let workers = Workers::new(count)?;
+                            match pass {
+                                Pass::Vis(o) => o.workers = workers,
+                                Pass::Light(o) => o.workers = workers,
+                                // The BSP builder currently runs serially.
+                                Pass::Bsp { .. } => (),
+                            }
+                        }
+                        (Some(Pass::Light(_)), s) if s == "-new" || s.starts_with("-vol") => {
+                            use_volume = true
+                        }
+                        (Some(Pass::Light(_)), "-nostitching") => volume.no_stitching = true,
+                        (Some(Pass::Light(_)), "-nofilter") => volume.no_filter = true,
+                        (Some(Pass::Light(_)), "-accuratefilter") => volume.accurate_filter = true,
+                        (Some(Pass::Light(_)), "-nobackfaceculling") => {
+                            volume.no_backface_culling = true
+                        }
+                        (Some(Pass::Light(_)), "-tracelight") => volume.trace_light = true,
+                        (Some(Pass::Light(_)), "-radiosity") => {
+                            volume.radiosity = args
+                                .next()
+                                .and_then(|v| v.to_str()?.parse().ok())
+                                .ok_or("missing or invalid -radiosity integer")?;
+                        }
+                        // 00448500 skips procedural tree shadows. The portable
+                        // tracer currently has no procedural tree geometry.
+                        (Some(Pass::Light(_)), "-notracetrees") => (),
+                        (Some(Pass::Light(_)), "-dump") => {
+                            eprintln!("ShineMap: -dump occlusion diagnostics are unavailable");
                         }
                         (Some(Pass::Light(o)), "-area" | "-point") => {
                             let factor = args
@@ -166,7 +222,7 @@ impl CompilePlan {
             return Err("-leaktest conflicts with -ignoreleak and -onlyobjs".into());
         }
         if passes.iter().any(
-            |p| matches!(p,Pass::Bsp{only_objects:true,options} if options.no_fog || options.no_tjunctions || options.ignore_leak),
+            |p| matches!(p,Pass::Bsp{only_objects:true,options} if options.no_fog || options.no_tjunctions || options.ignore_leak || options.show_seams),
         ) {
             return Err("only brush filters can accompany -onlyobjs".into());
         }
@@ -175,9 +231,13 @@ impl CompilePlan {
             Pass::Vis(_) => 1,
             Pass::Light(_) => 2,
         });
+        if use_volume && let Some(Pass::Light(o)) = passes.last_mut() {
+            o.volume = Some(volume);
+        }
         Ok(Self {
             map: map.ok_or("missing map name or path")?,
             passes,
+            verbose,
         })
     }
 }
@@ -185,6 +245,50 @@ impl CompilePlan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn volume_engine_selection_is_independent_of_stage_and_option_order() {
+        for stage in ["+light", "+RAD", "+radiosity"] {
+            for mode in ["-new", "-VOL", "-volume", ""] {
+                let command = format!(
+                    "{stage} -nostitching -radiosity -1 -accuratefilter {mode} -nofilter -nobackfaceculling -tracelight -threads 3 +visibility -fast +bsp -showseams -threads 1 room"
+                );
+                let plan =
+                    CompilePlan::parse(command.split_whitespace().map(OsString::from)).unwrap();
+                let [
+                    Pass::Bsp { options, .. },
+                    Pass::Vis(vis),
+                    Pass::Light(light),
+                ] = plan.passes.as_slice()
+                else {
+                    panic!()
+                };
+                assert!(options.show_seams && vis.fast);
+                assert_eq!(light.workers, Workers::new(3).unwrap());
+                assert_eq!(
+                    light.volume,
+                    (!mode.is_empty()).then_some(VolumeOptions {
+                        radiosity: -1,
+                        no_stitching: true,
+                        no_filter: true,
+                        accurate_filter: true,
+                        no_backface_culling: true,
+                        trace_light: true,
+                    })
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn compatibility_switches_leave_payload_options_alone() {
+        let parse = |s: &str| CompilePlan::parse(s.split_whitespace().map(OsString::from)).unwrap();
+        let plan = parse(
+            "+bsp -verboseobjects -tmpout -fakemap -testexpand +vis -tmpin -tmpout -delprt +light -v -notracetrees -dump room",
+        );
+        assert!(plan.verbose);
+        assert_eq!(plan.passes, parse("+bsp +vis +light room").passes);
+    }
 
     #[test]
     fn stage_order_and_options() {
@@ -341,6 +445,14 @@ mod tests {
             "+vis -micro 1 map",
             "+bsp -patchshadows map",
             "+vis -area 2 map",
+            "+bsp -threads 0 room",
+            "+bsp -onlyobjs -showseams room",
+            "+vis -new room",
+            "+bsp -vol room",
+            "+rad -radiosity room",
+            "+rad -radiosity 1.5 room",
+            "+rad +light room",
+            "+light -showseams room",
         ] {
             assert!(
                 CompilePlan::parse(args.split_whitespace().map(OsString::from)).is_err(),

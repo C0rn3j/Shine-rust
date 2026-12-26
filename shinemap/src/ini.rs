@@ -1,6 +1,8 @@
-//! Stage settings read by 00432e10. Paths and file creation stay under CLI control.
+//! Stage settings read by v50 00432e10 and v51 00435300.
+//! Paths and file creation stay under CLI control.
 use crate::plan::Pass;
 use shinemap::light::Sampling;
+use std::collections::HashSet;
 
 fn boolean(value: &[u8]) -> Option<bool> {
     match value.to_ascii_lowercase().as_slice() {
@@ -10,18 +12,33 @@ fn boolean(value: &[u8]) -> Option<bool> {
     }
 }
 
-pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
+/// Returns whether a selected stage requested verbose diagnostics.
+pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool) -> Result<bool, String> {
     let mut section = Vec::new();
+    let mut sections = HashSet::new();
+    let mut keys = HashSet::new();
+    let mut verbose = false;
     let mut wide = false;
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
     for (line, raw) in bytes.split(|&b| b == b'\n').enumerate() {
         let text = raw.split(|&b| b == b';').next().unwrap().trim_ascii();
         if text.starts_with(b"[") {
-            section = text[1..]
-                .strip_suffix(b"]")
-                .ok_or_else(|| format!("invalid section at line {}", line + 1))?
-                .trim_ascii()
-                .to_ascii_lowercase();
+            // LookupIniString (00469390) stops at the first matching
+            // section, then at the first matching key in that section.
+            let end = text
+                .iter()
+                .position(|&b| b == b']')
+                .ok_or_else(|| format!("invalid section at line {}", line + 1))?;
+            section = text[1..end].trim_ascii().to_ascii_lowercase();
+            if !matches!(section.as_slice(), b"bsp" | b"vis" | b"light")
+                || !sections.insert(section.clone())
+            {
+                section.clear();
+            }
+            keys.clear();
+            continue;
+        }
+        if section.is_empty() {
             continue;
         }
         let Some(eq) = text.iter().position(|&b| b == b'=') else {
@@ -29,6 +46,9 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
         };
         let key = text[..eq].trim_ascii().to_ascii_lowercase();
         let value = text[eq + 1..].trim_ascii();
+        if !keys.insert(key.clone()) || value.is_empty() {
+            continue;
+        }
         let invalid = || {
             format!(
                 "invalid {} at line {}",
@@ -46,6 +66,9 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
         };
         for pass in passes.iter_mut() {
             match (pass, section.as_slice(), key.as_slice()) {
+                (Pass::Bsp { .. }, b"bsp", b"verbose") | (Pass::Vis(_), b"vis", b"verbose") => {
+                    verbose |= enabled()?
+                }
                 (Pass::Bsp { options, .. }, b"bsp", b"nowater") => options.no_water |= enabled()?,
                 (
                     Pass::Bsp {
@@ -90,10 +113,23 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
                 ) => options.no_tjunctions |= enabled()?,
                 (Pass::Vis(o), b"vis", b"fast") => o.fast |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
-                (Pass::Vis(o), b"vis", b"merge") => o.merge |= enabled()?,
-                (Pass::Vis(o), b"vis", b"nopassage") => o.no_passage |= enabled()?,
-                (Pass::Light(o), b"light", b"noflarelights") => o.no_flare_lights |= enabled()?,
-                (Pass::Light(o), b"light", b"stylesmin") if o.styles_min.is_none() => {
+                (Pass::Vis(_), b"vis", b"testlevel") => {
+                    // Parsed for diagnostics only, like -level.
+                    std::str::from_utf8(value)
+                        .ok()
+                        .and_then(|v| v.parse::<i32>().ok())
+                        .ok_or_else(invalid)?;
+                }
+                (Pass::Vis(o), b"vis", b"merge") if v51 => o.merge |= enabled()?,
+                (Pass::Vis(o), b"vis", b"nopassage") if v51 => o.no_passage |= enabled()?,
+                (Pass::Light(_), b"light", b"notracetrees") if v51 => {
+                    // See -notracetrees in plan.rs.
+                    enabled()?;
+                }
+                (Pass::Light(o), b"light", b"noflarelights") if v51 => {
+                    o.no_flare_lights |= enabled()?
+                }
+                (Pass::Light(o), b"light", b"stylesmin") if v51 && o.styles_min.is_none() => {
                     let n = std::str::from_utf8(value)
                         .ok()
                         .and_then(|v| v.parse::<i32>().ok())
@@ -135,7 +171,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
             o.sampling = Sampling::ExtraWide;
         }
     }
-    Ok(())
+    Ok(verbose)
 }
 
 #[cfg(test)]
@@ -143,6 +179,42 @@ mod tests {
     use super::*;
     use crate::plan::CompilePlan;
     use std::ffi::OsString;
+
+    fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<bool, String> {
+        super::apply(bytes, passes, true)
+    }
+
+    #[test]
+    fn first_section_and_key_win_even_when_empty() {
+        let mut passes = [Pass::Light(Default::default())];
+        apply(b"[ Light ]\nScaleAreaLight=3\nscalearealight=2\nExtra=\nExtra=yes\n[LIGHT]\nScalePointLight=4", &mut passes).unwrap();
+        let Pass::Light(light) = passes[0] else {
+            panic!()
+        };
+        assert_eq!((light.area_scale, light.point_scale), (3., 1.));
+        assert_eq!(light.sampling, Sampling::Normal);
+    }
+
+    #[test]
+    fn v50_ignores_v51_defaults() {
+        let ini = b"[BSP]\nVerbose=yes\n[VIS]\nMerge=1\nNoPassage=on\nTestLevel=4\n[LIGHT]\nNoTraceTrees=1\nNoFlareLights=1\nStylesMin=11";
+        for v51 in [true, false] {
+            let mut plan =
+                CompilePlan::parse(["+bsp", "+vis", "+light", "room"].map(OsString::from)).unwrap();
+            assert!(super::apply(ini, &mut plan.passes, v51).unwrap());
+            let [_, Pass::Vis(vis), Pass::Light(light)] = plan.passes.as_slice() else {
+                panic!()
+            };
+            assert_eq!(vis.merge, v51);
+            assert_eq!(vis.no_passage, v51);
+            assert_eq!(light.no_flare_lights, v51);
+            assert_eq!(light.styles_min, v51.then_some(11));
+            assert_eq!(
+                super::apply(b"[LIGHT]\nNoTraceTrees=bad", &mut plan.passes, v51).is_err(),
+                v51
+            );
+        }
+    }
 
     #[test]
     fn v51_cli_overrides_ini_ranges() {

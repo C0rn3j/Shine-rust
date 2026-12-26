@@ -29,6 +29,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--textures <directory>] --output <new.slv> +light <base.slv>
        ShineMap [--textures <dir>] --from <base.slv> --output <new.slv> +bsp -onlyobjs [brush filters] [+light] <source.map>
   +bsp   [-nofog] [-notjunc]  Build geometry, optionally skipping fog or edge repair
+         [-showseams]         v51: show terrain seams
          [-nowater] [-nodetail] [-fulldetail]  Omit liquids, omit detail or make it structural
          [-ignoreleak]        Continue through exterior leaves; still requires a flood seed
          [-leaktest]          Require a sealed world even with --legacy-bugs
@@ -43,9 +44,17 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-patchshadows]      v51 compatibility; zero-index patches still cast no shadows
          [-samplesize N]      v51: set BSP and LIGHT spacing (minimum 1)
          [-stylesmin N]       v51: crop switched styles above this intensity
+         [-notracetrees]      Procedural tree shadows are currently always skipped
+  +rad*                       Alias for +light; +vis* also selects +vis
+  -vol* | -new                After +light or +rad*, use v51 volume lighting
+         [-radiosity N] [-nostitching] [-nofilter] [-accuratefilter]
+         [-nobackfaceculling] [-tracelight]  Volume settings alone do not enable it
+  -v                          Print the resolved compiler plan
   -x87                        Match original single-worker LIGHT red rounding
   -area N  -point N           After +light, multiply area or point light intensity
-  -threads N                  Select 1–16 workers per stage (+vis and +light auto up to 8)
+  -threads N                  Select 1–16 workers per stage (BSP serial, VIS/LIGHT auto up to 8)
+  Compatibility only: BSP -noweld -nomerge -nosubdiv -nofill -verboseobjects
+  Implicit files (-tmpin/-tmpout/-delprt/-testexpand/-fakemap) and -dump are skipped.
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS
@@ -227,7 +236,7 @@ fn build_bsp(
 }
 
 fn update_vis(
-    base: &Path,
+    base: &[u8],
     output: &Path,
     portals: &Path,
     options: shinemap::vis::VisOptions,
@@ -235,10 +244,9 @@ fn update_vis(
     textures: Option<&Path>,
     checkpoint: Option<&Path>,
 ) -> Result<(), String> {
-    let bytes = read_file(base, slv::FILE_LIMIT)?;
     let text = read_file(portals, MAP_LIMIT)?;
     let vis = slv::update_visibility_with_checkpoint(
-        &bytes,
+        base,
         std::str::from_utf8(&text).map_err(|_| "invalid portal text")?,
         options,
         checkpoint,
@@ -261,19 +269,6 @@ fn write_update(
         ),
         None => write_new(output, bytes),
     }
-}
-
-fn relight(
-    base: &Path,
-    output: &Path,
-    options: shinemap::light::LightOptions,
-    textures: Option<&Path>,
-) -> Result<(), String> {
-    let bytes = read_file(base, slv::FILE_LIMIT)?;
-    write_new(
-        output,
-        &slv::relight_with_options(&bytes, options, textures)?,
-    )
 }
 
 fn export_collision(
@@ -333,7 +328,7 @@ fn export_objects(base: &Path, output: &Path) -> Result<(), String> {
 }
 
 fn update_objects(
-    base: &Path,
+    base: &[u8],
     output: &Path,
     path: &Path,
     textures: Option<&Path>,
@@ -342,8 +337,7 @@ fn update_objects(
 ) -> Result<(), String> {
     let source = read_source(path)?;
     let entities = build_input(path, &source, true)?;
-    let bytes = read_file(base, slv::FILE_LIMIT)?;
-    let result = slv::update_objects_with_options(&bytes, &entities, textures, options)?;
+    let result = slv::update_objects_with_options(base, &entities, textures, options)?;
     write_update(output, &result.bytes, lighting, textures)?;
     if lighting.is_none() && result.needs_relight {
         eprintln!(
@@ -412,7 +406,7 @@ fn main() -> ExitCode {
     }
     let checkpoint = checkpoint.as_deref().map(Path::new);
     if let Some(path) = checkpoint
-        && (!rest.iter().any(|arg| arg.eq_ignore_ascii_case("+vis"))
+        && (!rest.iter().any(|arg| plan::is_vis(arg))
             || rest
                 .windows(2)
                 .any(|p| p[0] == "--output" && Path::new(&p[1]) == path))
@@ -453,7 +447,7 @@ fn main() -> ExitCode {
         && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
     if !build
         && (padding.is_some()
-            || (legacy_bugs && !rest.iter().any(|s| s.eq_ignore_ascii_case("+light")))
+            || (legacy_bugs && !rest.iter().any(|s| plan::is_light(s)))
             || (format.is_some()
                 && !rest.iter().any(|s| {
                     s == "--export-collision" || s == "--export-portals" || s == "--check-leaks"
@@ -619,13 +613,50 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    // Existing archives determine which INI keys are meaningful. Preview
+    // never opens a map, so show the full option set for standalone passes.
+    let (base_path, output) = match (output.as_deref(), &paths) {
+        (None, None) if dry_run => (None, None),
+        (Some(out), None) if build => (None, Some(Path::new(out))),
+        (Some(out), None) if matches!(plan.passes.as_slice(), [Pass::Light(_)]) => {
+            (Some(plan.map.as_path()), Some(Path::new(out)))
+        }
+        (None, Some((base, out)))
+            if !build && !matches!(plan.passes.first(), Some(Pass::Light(_))) =>
+        {
+            (Some(Path::new(base)), Some(Path::new(out)))
+        }
+        _ => {
+            eprintln!("ShineMap: invalid stage combination or missing --output/--from\n{HELP}");
+            return ExitCode::from(2);
+        }
+    };
+    let base = match base_path
+        .map(|path| read_file(path, slv::FILE_LIMIT))
+        .transpose()
+    {
+        Ok(bytes) => bytes,
+        Err(message) => return finish(Err(message)),
+    };
     if let Some(path) = ini {
         let path = Path::new(&path);
-        if let Err(message) =
-            read_file(path, 1024 * 1024).and_then(|bytes| ini::apply(&bytes, &mut plan.passes))
+        let v51 = if let Some(bytes) = &base {
+            match shinemap::spck::ResourceArchive::parse(bytes).and_then(|a| a.read(b"SHeader", 8))
+            {
+                Ok(Some(header)) => header == b"SBSP\x33\0\0\0",
+                _ => return finish(Err("invalid SLV header".into())),
+            }
+        } else {
+            !build || format == slv::Format::V51
+        };
+        match read_file(path, 1024 * 1024)
+            .and_then(|bytes| ini::apply(&bytes, &mut plan.passes, v51))
         {
-            eprintln!("ShineMap: {}: {message}", path.display());
-            return ExitCode::from(2);
+            Ok(verbose) => plan.verbose |= verbose,
+            Err(message) => {
+                eprintln!("ShineMap: {}: {message}", path.display());
+                return ExitCode::from(2);
+            }
         }
     }
     if checkpoint.is_some()
@@ -644,104 +675,84 @@ fn main() -> ExitCode {
     if let Some(Pass::Light(options)) = plan.passes.last_mut() {
         options.legacy_bugs = legacy_bugs;
     }
-    if !dry_run {
-        match (plan.passes.as_slice(), output, paths, textures) {
-            (
-                [
-                    Pass::Bsp {
-                        only_objects: false,
-                        options,
-                    },
-                    rest @ ..,
-                ],
-                Some(out),
-                None,
-                dir,
-            ) => {
-                let mut stages = slv::Stages::default();
-                for pass in rest {
-                    match *pass {
-                        Pass::Vis(options) => stages.vis = Some(options),
-                        Pass::Light(options) => stages.light = Some(options),
-                        Pass::Bsp { .. } => unreachable!(),
-                    }
-                }
-                return finish(build_bsp(
-                    &plan.map,
-                    Path::new(&out),
-                    dir.as_deref().map(Path::new),
-                    stages,
-                    *options,
-                    padding.as_deref().map(Path::new),
-                    checkpoint,
-                ));
-            }
-            (
-                [
-                    Pass::Bsp {
-                        only_objects: true,
-                        options,
-                    },
-                    rest @ ..,
-                ],
-                None,
-                Some((base, out)),
-                dir,
-            ) => {
-                let lighting = match rest {
-                    [] => None,
-                    [Pass::Light(options)] => Some(*options),
-                    _ => {
-                        eprintln!(
-                            "ShineMap: -onlyobjs retains existing visibility; use standalone +vis with a portal file"
-                        );
-                        return ExitCode::from(2);
-                    }
-                };
-                return finish(update_objects(
-                    Path::new(&base),
-                    Path::new(&out),
-                    &plan.map,
-                    dir.as_deref().map(Path::new),
-                    *options,
-                    lighting,
-                ));
-            }
-            ([Pass::Light(options)], Some(out), None, dir) => {
-                return finish(relight(
-                    &plan.map,
-                    Path::new(&out),
-                    *options,
-                    dir.as_deref().map(Path::new),
-                ));
-            }
-            ([Pass::Vis(options), rest @ ..], None, Some((base, out)), dir)
-                if dir.is_none() || !rest.is_empty() =>
-            {
-                let lighting = match rest {
-                    [Pass::Light(options)] => Some(*options),
-                    [] => None,
-                    _ => unreachable!(),
-                };
-                return finish(update_vis(
-                    Path::new(&base),
-                    Path::new(&out),
-                    &plan.map,
-                    *options,
-                    lighting,
-                    dir.as_deref().map(Path::new),
-                    checkpoint,
-                ));
-            }
-            _ => {
-                eprintln!("ShineMap: invalid stage combination or missing --output/--from\n{HELP}");
-                return ExitCode::from(2);
-            }
+    if dry_run || plan.verbose {
+        println!("Map: {}", plan.map.display());
+        for pass in &plan.passes {
+            println!("{pass:?}");
         }
     }
-    println!("Map: {}", plan.map.display());
-    for pass in plan.passes {
-        println!("{pass:?}");
+    let Some(out) = output else {
+        return ExitCode::SUCCESS;
+    };
+    match (plan.passes.as_slice(), base.as_deref()) {
+        (
+            [
+                Pass::Bsp {
+                    only_objects: false,
+                    options,
+                },
+                rest @ ..,
+            ],
+            None,
+        ) => {
+            let mut stages = slv::Stages::default();
+            for pass in rest {
+                match *pass {
+                    Pass::Vis(options) => stages.vis = Some(options),
+                    Pass::Light(options) => stages.light = Some(options),
+                    Pass::Bsp { .. } => unreachable!(),
+                }
+            }
+            finish(build_bsp(
+                &plan.map,
+                out,
+                dir,
+                stages,
+                *options,
+                padding.as_deref().map(Path::new),
+                checkpoint,
+            ))
+        }
+        (
+            [
+                Pass::Bsp {
+                    only_objects: true,
+                    options,
+                },
+                rest @ ..,
+            ],
+            Some(base),
+        ) => {
+            let lighting = match rest {
+                [] => None,
+                [Pass::Light(options)] => Some(*options),
+                _ => {
+                    eprintln!(
+                        "ShineMap: -onlyobjs retains existing visibility; use standalone +vis with a portal file"
+                    );
+                    return ExitCode::from(2);
+                }
+            };
+            finish(update_objects(
+                base, out, &plan.map, dir, *options, lighting,
+            ))
+        }
+        ([Pass::Light(options)], Some(base)) => {
+            finish(write_update(out, base, Some(*options), dir))
+        }
+        ([Pass::Vis(options), rest @ ..], Some(base)) if dir.is_none() || !rest.is_empty() => {
+            let lighting = match rest {
+                [Pass::Light(options)] => Some(*options),
+                [] => None,
+                _ => unreachable!(),
+            };
+            finish(update_vis(
+                base, out, &plan.map, *options, lighting, dir, checkpoint,
+            ))
+        }
+        _ => {
+            eprintln!("ShineMap: invalid stage combination or missing --output/--from\n{HELP}");
+            ExitCode::from(2)
+        }
     }
-    ExitCode::SUCCESS
 }
