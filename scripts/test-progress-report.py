@@ -117,6 +117,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "1000", "address": "20001000", "name": "unknown"},
                           {"rva": "44f90", "address": "20044f90", "name": "load_fonts"},
                           {"rva": "45990", "address": "20045990", "name": "draw_formatted_text"},
+                          {"rva": "48f00", "address": "20048f00", "name": "IsBoundsOutsideViewFrustum"},
                           {"rva": "295c0", "address": "200295c0", "name": "append_2d_fan"},
                           {"rva": "2ba80", "address": "2002ba80", "name": "EmitLightFlareInstance"},
                           {"rva": "76e10", "address": "20076e10", "name": "ComputeDepthOccludedSpriteColor"},

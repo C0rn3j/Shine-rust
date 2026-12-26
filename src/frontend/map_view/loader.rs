@@ -2763,11 +2763,24 @@ where
         }
     }
 
+    let mut fog_equal = Vec::new();
+    let mut fog_only = Vec::new();
+    for (index, surface) in surfaces.iter().enumerate() {
+        if surface.fog.is_none() { continue; }
+        match surface.blend {
+            SurfaceBlend::FogOnly => fog_only.push(index),
+            SurfaceBlend::Opaque | SurfaceBlend::Cutout
+                if surface.mover.is_none() && surface.rotator.is_none() => fog_equal.push(index),
+            _ => {}
+        }
+    }
     let mut map = LoadedMap {
         name: display_name,
         gravity: worldspawn_gravity(&entities),
         movement: MovementSettings::from_worldspawn(&entities),
         surface_count: surfaces.len(),
+        fog_equal,
+        fog_only,
         surfaces,
         sky,
         fog_texture,

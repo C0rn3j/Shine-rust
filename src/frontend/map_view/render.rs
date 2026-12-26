@@ -2105,13 +2105,12 @@ impl LoadedMap {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
-                for surf in &self.surfaces {
+                for &index in &self.fog_equal {
+                    let surf = &self.surfaces[index];
                     if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
                         continue;
                     }
                     let Some(fog) = surf.fog else { continue };
-                    if surf.mover.is_some() || surf.rotator.is_some()
-                        || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) { continue; }
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     draw_surface_fog_pass(
                         surf,
@@ -2129,10 +2128,8 @@ impl LoadedMap {
                 // in RendOGL LoadBspSurfaces (0x20010d30) + BeginEffectorRenderBuffersWithLightmap
                 // (0x2006fbc0) these have 0 base layers and render only the appended fog pass.
                 glDepthFunc(GL_LEQUAL);
-                for surf in &self.surfaces {
-                    if surf.blend != SurfaceBlend::FogOnly {
-                        continue;
-                    }
+                for &index in &self.fog_only {
+                    let surf = &self.surfaces[index];
                     let Some(fog) = surf.fog else { continue };
                     apply_cull_mode(surf.cull_mode);
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);

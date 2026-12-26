@@ -48,6 +48,9 @@ pub struct LoadedMap {
     pub gravity: f32,
     movement: MovementSettings,
     surfaces: Vec<LoadedSurface>,
+    // Stable BSP order within each depth pass. Breakage and LOD remain dynamic.
+    fog_equal: Vec<usize>,
+    fog_only: Vec<usize>,
     sky: Option<SkyPreview>,
     fog_texture: u32,
     owned_textures: Vec<u32>,
