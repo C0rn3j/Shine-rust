@@ -1481,6 +1481,8 @@ impl LoadedMap {
                                 fog,
                                 &lod_indices,
                                 cam_pos,
+                                cam_forward,
+                                self.fog_texture,
                                 opts.two_part_fog,
                                 opts.fog_quality_high,
                                 time_sec,
@@ -2072,7 +2074,7 @@ impl LoadedMap {
                 glColor4f(1.0, 1.0, 1.0, 1.0);
             }
 
-            // Moving models and exact original fog coordinates remain separate.
+            // Moving models remain separate.
             // BSP SFog volume overlay pass (FogN52, FogN02, FogLavaGreen01, etc.).
             if opts.show_fog {
                 glDisable(GL_TEXTURE_2D);
@@ -2093,6 +2095,8 @@ impl LoadedMap {
                         fog,
                         &lod_indices,
                         cam_pos,
+                        cam_forward,
+                        self.fog_texture,
                         opts.two_part_fog,
                         opts.fog_quality_high,
                         time_sec,
@@ -2114,6 +2118,8 @@ impl LoadedMap {
                         fog,
                         &lod_indices,
                         cam_pos,
+                        cam_forward,
+                        self.fog_texture,
                         opts.two_part_fog,
                         opts.fog_quality_high,
                         time_sec,
@@ -3257,6 +3263,8 @@ impl LoadedMap {
                         fog,
                         &lod_indices,
                         cam_pos,
+                        cam_forward,
+                        self.fog_texture,
                         opts.two_part_fog,
                         opts.fog_quality_high,
                         time_sec,

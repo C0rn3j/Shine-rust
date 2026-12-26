@@ -2027,6 +2027,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         movement: MovementSettings::from_worldspawn(&entities),
         surfaces: Vec::new(),
         sky: None,
+        fog_texture: 0,
         owned_textures: Vec::new(),
         purple_fire: None,
         blue_fire: None,

@@ -164,16 +164,63 @@ pub(super) fn surface_lod_indices<'a>(
     }
 }
 
+// RendOGL LoadBspFogVolumes (0x2000f870) doubles density and wave parameters
+// for FogNoTess. GenerateFogVertexTexcoords (0x20044670) uses view depth.
+fn fog_uv(fog: BspFogVolume, eye: [f32; 3], forward: [f32; 3], p: [f32; 3], time: f32) -> [f32; 2] {
+    let density = fog.fog_gen.map_or(2.0 * fog.density.max(1.0), |wave| {
+        (2.0 * wave.eval(time)).max(1.0)
+    });
+    let depth = dot3(forward, [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]]);
+    let (normal, dist) = fog.plane();
+    let e = dot3(eye, normal) - dist;
+    let v = dot3(p, normal) - dist;
+    let t = if e < 0.0 {
+        if v < 1.0 { 0.03125 } else { 0.03125 + 0.96875 * v / (v - e) }
+    } else if v >= 0.0 { 0.96875 } else { 0.03125 };
+    [depth / (8.0 * density) + 1.0 / 512.0, t]
+}
+
+#[test]
+fn fog_uv_uses_forward_depth_and_clips_at_the_volume_plane() {
+    let fog = BspFogVolume {
+        min: [0.0; 3], max: [144.0; 3], color: [1.0; 3],
+        density: 300.0, axis: 1, fog_gen: None,
+    };
+    let uv = |eye_z, x, z| fog_uv(fog, [0.0, 0.0, eye_z], [0.0, 1.0, 0.0], [x, 150.0, z], 0.0);
+    assert_eq!(uv(55.0, 0.0, 0.0), [150.0 / 4800.0 + 1.0 / 512.0, 0.96875]);
+    assert_eq!(uv(55.0, 0.0, 0.0), uv(55.0, 72.0, 144.0));
+    assert_eq!(uv(200.0, 0.0, 144.0)[1], 0.03125);
+    assert_eq!(uv(200.0, 0.0, 88.0)[1], 0.03125 + 0.96875 / 2.0);
+}
+
 pub(super) unsafe fn draw_surface_fog_pass(
     surf: &LoadedSurface,
     fog: BspFogVolume,
     lod_indices: &[u32],
     cam_pos: [f32; 3],
+    cam_forward: [f32; 3],
+    fog_texture: u32,
     two_part_fog: bool,
     fog_quality_high: bool,
     time_sec: f32,
 ) {
     unsafe {
+        if !fog_quality_high && fog_texture != 0 {
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, fog_texture);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glColor4f(fog.color[0], fog.color[1], fog.color[2], 1.0);
+            glBegin(GL_TRIANGLES);
+            for &idx in lod_indices {
+                let p = surf.vertices[idx as usize].position;
+                let [s, t] = fog_uv(fog, cam_pos, cam_forward, p, time_sec);
+                glTexCoord2f(s, t);
+                glVertex3f(p[0], p[1], p[2]);
+            }
+            glEnd();
+            glDisable(GL_TEXTURE_2D);
+            return;
+        }
         let draw_pass = |src: u32, dst: u32, color_fn: &dyn Fn(f32) -> [f32; 4]| {
             glBlendFunc(src, dst);
             glBegin(GL_TRIANGLES);

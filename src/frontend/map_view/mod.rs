@@ -49,6 +49,7 @@ pub struct LoadedMap {
     movement: MovementSettings,
     surfaces: Vec<LoadedSurface>,
     sky: Option<SkyPreview>,
+    fog_texture: u32,
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
     blue_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::DeskFire, u32)>>,

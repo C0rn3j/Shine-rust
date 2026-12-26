@@ -622,6 +622,10 @@ pub(super) fn upload_lightmap_rgba(rgba: &[u8]) -> Option<u32> {
     if rgba.len() != lightmap::RGBA_BYTES {
         return None;
     }
+    upload_clamped_rgba(rgba, LIGHTMAP_SIDE as c_int, LIGHTMAP_SIDE as c_int)
+}
+
+fn upload_clamped_rgba(rgba: &[u8], width: c_int, height: c_int) -> Option<u32> {
     let mut id = 0u32;
     unsafe {
         glGenTextures(1, &mut id);
@@ -637,8 +641,8 @@ pub(super) fn upload_lightmap_rgba(rgba: &[u8]) -> Option<u32> {
             GL_TEXTURE_2D,
             0,
             GL_RGBA as c_int,
-            LIGHTMAP_SIDE as c_int,
-            LIGHTMAP_SIDE as c_int,
+            width,
+            height,
             0,
             GL_RGBA,
             GL_UNSIGNED_BYTE,
@@ -2716,6 +2720,14 @@ where
     if detail_mask != 0 {
         owned_textures.push(detail_mask);
     }
+    let fog_texture = if fog_volumes.iter().any(Option::is_some) {
+        use crate::renderer::fog::{WIDTH, HEIGHT, generate_fog_rgba};
+        upload_clamped_rgba(&generate_fog_rgba(), WIDTH as c_int, HEIGHT as c_int).unwrap_or(0)
+    } else { 0 };
+    if fog_texture != 0 {
+        owned_textures.push(fog_texture);
+        no_mipmaps_textures.push(fog_texture);
+    }
     let dlight_spot_texture = upload_dlight_spot_texture();
     if dlight_spot_texture != 0 {
         owned_textures.push(dlight_spot_texture);
@@ -2750,6 +2762,7 @@ where
         surface_count: surfaces.len(),
         surfaces,
         sky,
+        fog_texture,
         owned_textures,
         purple_fire: purple_fire.map(std::cell::RefCell::new),
         blue_fire: blue_fire.map(std::cell::RefCell::new),
