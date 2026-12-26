@@ -49,6 +49,62 @@ fn float(data: &[u8], offset: usize) -> f32 {
 }
 
 #[test]
+fn v51_ses_origin_matches_an_explicit_marker_during_build_and_edit() {
+    use shinemap::slv::{
+        AssetPaths, BspOptions, Format, compile_with_assets, update_objects_with_assets,
+    };
+    use std::fs;
+
+    let dir = std::env::temp_dir().join(format!("shine-origin-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("pivot.ses"),
+        ".StartScript\n.Effector 'Pivot'\n(\n ShineMap\n (\n Origin\n )\n)\n.EndScript\n",
+    )
+    .unwrap();
+    let assets = AssetPaths {
+        effectors: Some(&dir),
+        ..Default::default()
+    };
+    let options = BspOptions {
+        format: Format::V51,
+        ..Default::default()
+    };
+    let mut entities = room();
+    for face in &mut entities[2].brushes[1] {
+        face.material = b"Pivot";
+    }
+    let expected = compile_with_assets(
+        &entities,
+        Default::default(),
+        Default::default(),
+        options,
+        None,
+        None,
+    )
+    .unwrap();
+    for face in &mut entities[2].brushes[1] {
+        face.overrides = Some([1, 0, 0]);
+    }
+    let level =
+        compile_with_assets(&entities, assets, Default::default(), options, None, None).unwrap();
+    assert_eq!(
+        object_text(&level).unwrap(),
+        object_text(&expected).unwrap()
+    );
+    assert!(level == expected);
+    entities[2].properties.push((b"targetname", b"entrance"));
+    let edit = update_objects_with_assets(&level, &entities, assets, options).unwrap();
+    assert!(
+        object_text(&edit.bytes)
+            .unwrap()
+            .windows(8)
+            .any(|s| s == b"entrance")
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn object_edits_check_model_local_shapes_even_for_identical_classes_and_origins() {
     let mut entities = room();
     for (i, entity) in entities[2..].iter_mut().enumerate() {

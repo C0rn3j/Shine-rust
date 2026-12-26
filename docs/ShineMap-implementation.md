@@ -793,9 +793,11 @@ from the serial reference; the distributed map's settings remain unknown.
   passage mode after applying the original float stores during clipping.
 - [x] Match direct `-merge -nopassage` on the same three maps by checking
   all valid separator vertices during recursive clipping.
-- [ ] Resolve v51 fog side indices and lighting differences.
-- [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
-  standalone reruns. Explain tolerated numeric differences.
+- [x] Identify the allocation-dependent `v51fogbox` side index and retain
+  the valid forward side. See the [Wine observations](ShineMap-compiler.md#differential-tests).
+- [x] Compare decoded BSP, VIS and LIGHT records on the documented
+  fixtures, including standalone reruns. The volume comparisons cover
+  MaxRoom, `ht_dm2` and six fractional slopes with zero and one bounce.
 - [ ] Compare collision traces, visibility, lighting and gameplay in both engines.
 - [ ] Once SLV output is understood, build the [EffectLab test rooms](ShineMap-audit.md#deferred-effectlabslv-test-map)
   and automate fixed-camera and gameplay regression checks.

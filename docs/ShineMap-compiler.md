@@ -1096,9 +1096,10 @@ original compiler's response to that overflow is unverified.
 Standalone `+light` reconstructs the world from v50 or v51 disk records, including
 inline origins, planar geometry, patch control grids and `SObjects`. It
 traces indexed mesh shadows and updates kind-3 vertex RGB while preserving
-alpha (`00439300`, `0043b9c0`; v51 `0043fb72`). Rust currently traces each
-triangle separately. Original quad coalescing and filtered mesh seams
-still need comparison. Alternate planar
+alpha (`00439300`, `0043b9c0`; v51 `0043fb72`). Indexed facets combine
+adjacent triangles with a shared reversed edge and a compatible plane.
+Volume casting also checks the cyclic triangle planes of the quad.
+Alternate planar
 geometry receives the updated page coordinates. Unrelated payloads keep
 their stored bytes. For a compressed entry updated in place, the writer
 can also keep the existing stream if its declared length matches and a
@@ -1247,8 +1248,12 @@ object list here. Updating visibility separately requires a portal file.
 An explicit `0x01000000` contents bit on the first side identifies an origin
 brush. Its bounds midpoint supplies the integer `origin` (truncated toward
 zero). The marker alone consumes no inline model index and is invalid in
-worldspawn. Material-derived origin flags and model-local geometry transforms
-still need implementation.
+worldspawn. In v51 the SES `Origin` directive also marks a pivot. The
+compiler translates inline geometry into model space and adjusts the
+texture shifts. Four Wine door builds with the marker before or after
+the door brush matched all 14 decoded entries. Both explicit and SES
+markers replaced `1 2 3` with `72 64 80`. Full-map object updates apply
+the same material settings before checking the local geometry.
 
 The [writer](../shinemap/src/slv.rs) retains the archive layout, relocates
 directory links and payload offsets and preserves all other stored payloads.
@@ -1664,8 +1669,9 @@ These counts concern script text; they do not establish which maps use it.
 vertex positions as rows. Both projection biases are zero. This can
 produce a singular system even for a valid triangle: in x86 emulation,
 positions `(0,0,0)`, `(1,0,0)`, `(0,1,0)` with UV = XY gave NaNs for
-all six coefficients. Guard nonfinite results before texel indexing in
-Rust. The desired fallback for such faces remains open.
+all six coefficients. Classic planar filtering keeps the BSP's affine
+projection when no usable triangle is found. Volume filtering uses the
+first texel for singular projections.
 
 Run `python3 scripts/test-shinemap-filter.py` with Python Unicorn and the
 selected EXE. It emulates `0043fca0`, `00438b40`, `0043a230` and their

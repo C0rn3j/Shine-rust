@@ -8,7 +8,7 @@ const EXTENT: f64 = 32768.;
 const NORMAL_EPSILON: f64 = 1e-5;
 const DIST_EPSILON: f64 = 0.01;
 
-/// Resolve the explicit contents override. Material defaults are still pending.
+/// Read the first side's contents after any material overrides have been applied.
 pub fn is_origin(faces: &[Face<'_>]) -> bool {
     faces
         .first()
