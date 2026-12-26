@@ -115,6 +115,71 @@ fn shallow_slope_keeps_inverse_normal_and_stored_bevel_height() {
     }
 }
 
+#[test]
+fn adjacent_walls_match_wine_surface_and_vertex_order() {
+    use shinemap::{
+        slv::{BspOptions, Format, Stages, compile_with_options},
+        spck::ResourceArchive,
+    };
+    let room = include_str!("fixtures/room.map")
+        .replace("stone", "a_city_1/Vil1")
+        .replace("80 80 80", "32 80 80");
+    let detail = 1 << 27;
+    for (gap, offset, rise, contents, v50, v51) in [
+        (0., 0., 0., 1, 0x693f9894c9934cfc, 0x693f9894c9934cfc),
+        (0., 4., 0., 1, 0x2a9df06508e66807, 0x2a9df06508e66807),
+        (0., 4., 0., detail, 0x9f58efb95fb1a620, 0xe4d838283ae43620),
+        (0., 4., 11., detail, 0x1c0fb92a8a13f290, 0x978ea1f063470b60),
+        (0.05, 0., 0., 1, 0x4e8dddf1ff4d109e, 0x4e8dddf1ff4d109e),
+        (0.125, 0., 0., 1, 0x84b90488e0dee49e, 0x84b90488e0dee49e),
+        (-0.125, 0., 0., 1, 0x0516efc530dcb55e, 0x0d4575e89027f87e),
+        (-8., 0., 0., 1, 0x25f0e6b12cf76b5a, 0xdd3b6b0f29cec37a),
+    ] {
+        let mut entities = parse_map(room.as_bytes()).unwrap();
+        for (x, lo, hi) in [(64., 32., 72.), (64. + offset, 72. + gap, 112.)] {
+            let r = x + 16.;
+            let mut wall = block([x, lo, 16.], [r, hi, 144.]);
+            wall[0].points = [[x, 0., 0.], [x + rise, 128., 0.], [x, 0., 1.]];
+            wall[1].points = [[r, 0., 0.], [r, 0., 1.], [r + rise, 128., 0.]];
+            for f in &mut wall {
+                f.material = b"a_city_1/Vil1";
+                f.texture = [0., 0., 0., 1., 1.];
+                f.overrides = Some([contents, 0, 0]);
+            }
+            entities[0].brushes.push(wall);
+        }
+        for (format, expected) in [(Format::V50, v50), (Format::V51, v51)] {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let bytes = compile_with_options(&entities, None, Stages::default(), bsp).unwrap();
+            let archive = ResourceArchive::parse(&bytes).unwrap();
+            // Include topology, draw ranges and XYZ without requiring the STX dimensions.
+            let mut hash = 0xcbf29ce484222325u64;
+            for (name, stride, count) in [
+                ("SNodes", 1, 1),
+                ("SLeafs", 1, 1),
+                ("SSurfaces", 136, 28),
+                ("SVertexes", 44, 12),
+                ("SIndexes", 1, 1),
+            ] {
+                let data = archive.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
+                for record in data.chunks(stride) {
+                    for &b in &record[..count] {
+                        hash = (hash ^ u64::from(b)).wrapping_mul(0x100000001b3);
+                    }
+                }
+            }
+            assert_eq!(
+                hash, expected,
+                "{format:?} gap={gap} offset={offset} rise={rise}"
+            );
+        }
+    }
+}
+
 fn root(world: &World) -> shinemap::brush::Plane {
     let Node::Split { plane, .. } = world.nodes[0] else {
         panic!("missing root split")

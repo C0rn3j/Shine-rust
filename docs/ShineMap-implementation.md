@@ -155,8 +155,14 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
 - [x] Subdivide and weld alternate planar meshes for SES `TessSize`.
 - [x] Apply `FogTess` to fog fragments with and without material subdivision.
-- [ ] Check surface merging; compare
-  equal-score splits, bounds and edge continuity.
+- [x] Compare adjacent faces, offsets, narrow gaps, overlap, tilted walls
+  and detail brushes in both versions. All 28 Wine builds matched every
+  decoded entry and portal file. The flush structural pair produced 12
+  surfaces and 48 vertices; a four-unit step produced 14 and 56.
+  [BSP tests](../shinemap/tests/bsp.rs) also check split ties and bounds.
+- [x] Check 62 contents and surface flag probes against both Wine versions,
+  including high-bit contents and per-side fog. All decoded entries and
+  portal files matched.
 - [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
 - [ ] Validate compiler diagnostics and logs.
 
