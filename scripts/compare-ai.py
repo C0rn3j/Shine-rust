@@ -534,10 +534,44 @@ def compare_traces(
                 )
 
         mean_d = sum(dists) / len(dists) if dists else 0.0
+        best_lag_s = 0.0
+        lag_mean_d = mean_d
+        min_pairs = min(40, len(dists))
+        if min_pairs > 0:
+            for lag_tenths in range(-30, 31):
+                pair_dists: List[float] = []
+                for tk in all_ticks:
+                    o_lag = og_by_key.get((bot, tk + lag_tenths))
+                    n_lag = nat_by_key.get((bot, tk))
+                    if o_lag is not None and n_lag is not None:
+                        d_lag = dist3(o_lag.pos, n_lag.pos)
+                        if d_lag is not None:
+                            pair_dists.append(d_lag)
+                if len(pair_dists) >= min_pairs:
+                    m_lag = sum(pair_dists) / len(pair_dists)
+                    if m_lag < lag_mean_d:
+                        lag_mean_d = m_lag
+                        best_lag_s = lag_tenths / 10.0
+
+        def avg_hspeed(samples: List[TraceSample]) -> float:
+            vs = [
+                math.hypot(s.vel[0], s.vel[1])
+                for s in samples
+                if s.bot == bot and s.t >= 1.5 and s.vel is not None
+            ]
+            return sum(vs) / len(vs) if vs else 0.0
+
+        og_spd = avg_hspeed(og_samples)
+        nat_spd = avg_hspeed(nat_samples)
+
         summary["bots"][bot] = {
             "matched_ticks": len(dists),
             "mean_dpos": round(mean_d, 2),
             "max_dpos": round(max_d, 2),
+            "best_lag_s": round(best_lag_s, 2),
+            "lag_mean_dpos": round(lag_mean_d, 2),
+            "og_avg_speed": round(og_spd, 1),
+            "native_avg_speed": round(nat_spd, 1),
             "first_div_t": round(first_target_diff[0], 2) if first_target_diff else None,
             "first_post_startup_div_t": round(first_post_startup_diff[0], 2) if first_post_startup_diff else None,
             "first_pos_drift_t": round(first_pos_diff[0], 2) if first_pos_diff else None,
@@ -545,7 +579,11 @@ def compare_traces(
 
         if not quiet:
             print()
-            print(f"Summary [{bot}]: matched_ticks={len(dists)}, mean_dPos={mean_d:.1f}u, max_dPos={max_d:.1f}u")
+            print(
+                f"Summary [{bot}]: matched_ticks={len(dists)}, mean_dPos={mean_d:.1f}u, "
+                f"max_dPos={max_d:.1f}u, lagMean={lag_mean_d:.1f}u ({best_lag_s:+.1f}s), "
+                f"spd=OG {og_spd:.0f}/Nat {nat_spd:.0f} u/s"
+            )
             if first_target_diff:
                 t_div, o, n = first_target_diff
                 print(f"  First target divergence at t={t_div:.2f}s:")

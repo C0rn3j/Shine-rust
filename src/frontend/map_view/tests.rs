@@ -7996,3 +7996,116 @@ fn nav_cursor_respects_og_waypoint_center_z_and_tmm_dom_lr300_does_not_stall() {
         "LR300 stalled at tmm_dom ledge (-207/-264, 1008, -112), max stuck={max_ledge_stuck:.2}s"
     );
 }
+
+#[test]
+fn dem_dom_bots_climb_ladders_without_detaching() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("dem_dom", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Baster").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=LR300").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, true, true, |_| None);
+
+    // 1. Direct cursor guards matching OG `HasBotReachedPathDescriptor` (`0x100d6fd0:50-59`):
+    //    - Airborne on a ladder must NOT mark a higher non-ladder exit (#183) reached.
+    //    - Airborne off a ladder must NOT mark a ladder node (#913) reached.
+    let saved_on_ground = map.bots[1].on_ground;
+    let mut test_bot = map.bots.remove(1);
+    test_bot.on_ground = false;
+    test_bot.feet = [-628.0, -706.5, -310.0];
+    assert!(map.player_on_ladder(test_bot.feet), "expected test position to lie on dem_dom ladder");
+    test_bot.active_nav_path = vec![[-582.1, -661.4, -268.7], [-628.0, -711.1, -154.0]];
+    test_bot.nav_path_cursor = 0;
+    map.advance_nav_path_cursor(&mut test_bot);
+    assert_eq!(
+        test_bot.nav_path_cursor, 0,
+        "must not mark higher non-ladder exit #183 reached while climbing airborne on ladder"
+    );
+
+    test_bot.feet = [-608.2, -691.3, -215.6];
+    assert!(!map.player_on_ladder(test_bot.feet), "expected overshoot position to be off ladder");
+    test_bot.active_nav_path = vec![[-628.0, -711.1, -154.0], [-607.1, -763.5, -207.4]];
+    test_bot.nav_path_cursor = 0;
+    map.advance_nav_path_cursor(&mut test_bot);
+    assert_eq!(
+        test_bot.nav_path_cursor, 0,
+        "must not mark ladder node #913 reached while airborne off ladder"
+    );
+    test_bot.on_ground = saved_on_ground;
+    map.bots.push(test_bot);
+
+    // 2. Real deterministic dem_dom stepping with OG mover frame order and pinned spawns:
+    //    both bots must climb their twin ladders onto the upper walkway (z >= -250), and
+    //    LR300 must reach the upper DOM control point (0, -712, -224).
+    let _rng = super::types::ScopedDeterministicRng::constant(16383);
+    let pins = [
+        ([1184.0f32, 256.0, -624.0], 190.6f32),
+        ([-720.0f32, -1184.0, -624.0], 40.0f32),
+    ];
+    for (bot, (pos, yaw)) in map.bots.iter_mut().zip(pins) {
+        bot.feet = pos;
+        bot.yaw = yaw;
+        bot.velocity = [0.0; 3];
+        bot.on_ground = false;
+        bot.active_nav_path.clear();
+        bot.nav_path_cursor = 0;
+        bot.nav_path_target = None;
+        bot.ai.nav_jump_point = None;
+    }
+    map.sv_game_type = "dom".to_string();
+    let mut dummy_feet = [99999.0f32, 99999.0, 99999.0];
+    let mut dummy_vel = [0.0f32; 3];
+    let rules = WeaponRulesOverrides::default();
+    let dt = 0.05f32;
+    let mut sim_time = 1.0f32;
+    map.set_sim_time(sim_time);
+    map.set_lift_time(sim_time);
+
+    let upper_cp = [0.0f32, -712.0, -224.0];
+    let mut baster_max_z = f32::NEG_INFINITY;
+    let mut lr300_max_z = f32::NEG_INFINITY;
+    let mut lr300_min_dist_upper_cp = f32::INFINITY;
+    for _ in 0..240 {
+        sim_time += dt;
+        map.set_sim_time(sim_time);
+        map.step_lifts_og_motion(&mut dummy_feet, &mut dummy_vel, dt);
+        map.step_rotators_og_motion(&mut dummy_feet, dt);
+        let _ = map.step_bots_with_rules_and_projectiles(
+            dummy_feet,
+            0.0,
+            true,
+            false,
+            dt,
+            None,
+            &rules,
+            &[],
+        );
+        map.step_lifts_og_triggers(dummy_feet);
+        map.step_rotators_og_triggers(dummy_feet);
+        map.step_pickups(dummy_feet, 0, 0, dt);
+        if !map.dom_points.is_empty() {
+            map.step_domination(dummy_feet, false, dt);
+        }
+        baster_max_z = baster_max_z.max(map.bots[0].feet[2]);
+        lr300_max_z = lr300_max_z.max(map.bots[1].feet[2]);
+        let d_cp = (0..3)
+            .map(|i| (map.bots[1].feet[i] - upper_cp[i]).powi(2))
+            .sum::<f32>()
+            .sqrt();
+        lr300_min_dist_upper_cp = lr300_min_dist_upper_cp.min(d_cp);
+    }
+    assert!(
+        baster_max_z >= -250.0,
+        "dem_dom Baster failed to climb ladder onto upper walkway, max_z={baster_max_z:.1}"
+    );
+    assert!(
+        lr300_max_z >= -250.0,
+        "dem_dom LR300 failed to climb ladder onto upper walkway, max_z={lr300_max_z:.1}"
+    );
+    assert!(
+        lr300_min_dist_upper_cp <= 64.0,
+        "dem_dom LR300 failed to reach upper CP (0,-712,-224), min_dist={lr300_min_dist_upper_cp:.1}"
+    );
+}

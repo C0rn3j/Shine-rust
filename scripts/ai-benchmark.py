@@ -241,15 +241,16 @@ def main() -> int:
     results = [results_by_idx[i] for i in range(len(scenarios))]
     total_s = time.monotonic() - t_total
 
-    hdr = f"{'Scenario':<15} | {'Bot':<7} | {'OG/Nat':<9} | {'mean_dPos':>9} | {'max_dPos':>8} | {'postDiv':>7} | {'OG':>4} | {'Time':>5}"
+    hdr = f"{'Scenario':<15} | {'Bot':<7} | {'OG/Nat':<9} | {'mean_dPos':>9} | {'lagMean':>8} | {'lag':>6} | {'max_dPos':>8} | {'spd OG/N':>9} | {'postDiv':>7} | {'OG':>4} | {'Time':>5}"
     if baseline_by_id:
-        hdr += f" | {'delta':>8}"
+        hdr += f" | {'delta':>8} | {'lagD':>8}"
     print(hdr)
     print("-" * len(hdr))
 
     errors = 0
     regressions: List[str] = []
     all_means: List[float] = []
+    all_lag_means: List[float] = []
     for r in results:
         if "error" in r:
             errors += 1
@@ -265,25 +266,40 @@ def main() -> int:
             og_col = og_src if idx == 0 else ""
             t_col = f"{r['elapsed_s']:.1f}s" if idx == 0 else ""
             mean_d = stats["mean_dpos"]
+            lag_mean = stats.get("lag_mean_dpos", mean_d)
+            best_lag = stats.get("best_lag_s", 0.0)
+            spd_str = f"{stats.get('og_avg_speed', 0.0):3.0f}/{stats.get('native_avg_speed', 0.0):3.0f}"
             all_means.append(mean_d)
+            all_lag_means.append(lag_mean)
             post_div = f"{stats['first_post_startup_div_t']:.1f}s" if stats.get("first_post_startup_div_t") is not None else "none"
             line = (
                 f"{sc_col:<15} | {bot:<7} | {samp_col:<9} | {mean_d:8.1f}u | "
-                f"{stats['max_dpos']:7.1f}u | {post_div:>7} | {og_col:>4} | {t_col:>5}"
+                f"{lag_mean:7.1f}u | {best_lag:+5.1f}s | {stats['max_dpos']:7.1f}u | "
+                f"{spd_str:>9} | {post_div:>7} | {og_col:>4} | {t_col:>5}"
             )
             if baseline_by_id:
                 if bot in base_bots:
                     delta = mean_d - base_bots[bot]["mean_dpos"]
                     line += f" | {delta:+7.1f}u"
+                    if "lag_mean_dpos" in base_bots[bot]:
+                        lag_delta = lag_mean - base_bots[bot]["lag_mean_dpos"]
+                        line += f" | {lag_delta:+7.1f}u"
+                    else:
+                        line += f" | {'n/a':>8}"
                     if args.fail_on_regression is not None and delta > args.fail_on_regression:
                         regressions.append(f"{r['id']}/{bot}: {delta:+.1f}u")
                 else:
-                    line += f" | {'n/a':>8}"
+                    line += f" | {'n/a':>8} | {'n/a':>8}"
             print(line)
 
     overall_mean = sum(all_means) / len(all_means) if all_means else 0.0
+    overall_lag_mean = sum(all_lag_means) / len(all_lag_means) if all_lag_means else 0.0
     print("-" * len(hdr))
-    print(f"Scenarios: {len(results)} ({errors} errors), bot-tracks: {len(all_means)}, overall mean_dPos: {overall_mean:.1f}u, wall time: {total_s:.1f}s")
+    print(
+        f"Scenarios: {len(results)} ({errors} errors), bot-tracks: {len(all_means)}, "
+        f"overall mean_dPos: {overall_mean:.1f}u, overall lagMean: {overall_lag_mean:.1f}u, "
+        f"wall time: {total_s:.1f}s"
+    )
 
     if args.save_baseline is not None:
         args.save_baseline.parent.mkdir(parents=True, exist_ok=True)
@@ -293,6 +309,7 @@ def main() -> int:
             "rng": args.rng,
             "pathing": args.pathing,
             "overall_mean_dpos": round(overall_mean, 2),
+            "overall_lag_mean_dpos": round(overall_lag_mean, 2),
             "scenarios": results,
         }
         args.save_baseline.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
