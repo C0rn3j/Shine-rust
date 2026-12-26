@@ -290,16 +290,24 @@ pub(super) fn wave_deformed_position_scaled(
     v: &Vertex,
     wave: Option<WaveDeformSpec>,
     time: f32,
-    wave_scale: f32,
+    opts: &super::RenderOptions,
 ) -> [f32; 3] {
     use crate::renderer::formats::resource::DeformKind;
     let Some(w) = wave else { return v.position };
     let div = if w.div.abs() > 1e-4 { w.div } else { 150.0 };
-    let amp = w.amp * wave_scale;
+    let amp = w.amp * opts.wave_scale;
     let p = v.position;
     let (phase, dir) = match w.kind {
         DeformKind::Bulge => (time * w.freq + w.phase, v.normal),
-        DeformKind::Wave => (time * w.freq + (p[0] + p[1] + p[2]) / div + w.phase, v.normal),
+        DeformKind::Wave => {
+            // RendOGL 200432f0 indexes the 1024-entry table initialized
+            // at 2006f5f0 with both endpoints of the sine period included.
+            let t = f64::from(opts.material_time.unwrap_or(time));
+            let sum = f64::from(p[0]) + f64::from(p[2]) + f64::from(p[1]);
+            let cycles = t * f64::from(w.freq) + sum * f64::from(div.recip()) + f64::from(w.phase);
+            let index = (cycles * 1024.0).round_ties_even() as i64 & 1023;
+            (index as f32 / 1023.0, v.normal)
+        }
         DeformKind::Squeeze => (
             time * w.freq + (p[0] + p[1] + p[2] + v.texture_uv[0] + v.texture_uv[1]) / div + w.phase,
             v.normal,
@@ -509,7 +517,7 @@ pub(super) unsafe fn draw_surface_animated_base(
             if !surf.tc_mods.is_empty() {
                 uv = tc.apply(uv, v.position);
             }
-            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts.wave_scale);
+            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts);
             glTexCoord2f(uv[0], uv[1]);
             glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
             glVertex3f(pos[0], pos[1], pos[2]);
@@ -633,7 +641,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
                 if !layer.tc_mods.is_empty() {
                     uv = tc.apply(uv, v.position);
                 }
-                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts.wave_scale);
+                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts);
                 if let Some(decay) = vert_decay {
                     let a = crate::renderer::formats::resource::vert_decay_alpha(decay, decay_max_z, pos[2])
                         .map_or(base_alpha, |u| f32::from(u) / 255.0);

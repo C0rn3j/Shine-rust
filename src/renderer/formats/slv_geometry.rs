@@ -308,6 +308,23 @@ fn range(first: i32, count: i32, max: usize, name: &'static str)
 }
 
 impl Geometry {
+    /// LoadBspSurfaces (20010d30): the second planar mesh contains the
+    /// TessSize grid. Its vertices carry interpolated UVs but no normals.
+    pub(crate) fn use_deform_grid(&self, face: &Surface, mesh: &mut SurfaceMesh) -> Result<(), GeometryError> {
+        let word = |i: usize| i32::from_le_bytes(face.disk_record[i*4..i*4+4].try_into().unwrap());
+        if face.kind != 1 || word(8) <= 0 || word(10) <= 0 { return Ok(()); }
+        let vr = range(word(7), word(8), self.vertices.len(), "grid vertices")?;
+        let ir = range(word(9), word(10), self.indices.len(), "grid indices")?;
+        if ir.len() % 3 != 0 || self.indices[ir.clone()].iter().any(|&i| i as usize >= vr.len()) {
+            return Err(GeometryError::BadIndex);
+        }
+        let normal = std::array::from_fn(|i| f32::from_bits(word(25+i) as u32));
+        mesh.vertices = self.vertices[vr].to_vec();
+        for v in &mut mesh.vertices { v.normal = normal; }
+        mesh.indices = self.indices[ir].iter().map(|&i| i as u32).collect();
+        Ok(())
+    }
+
     /// Convert one planar, triangle-soup, or quadratic patch surface for a
     /// renderer. Other SLV surface kinds are returned as `None`, not silently
     /// interpreted as triangles.

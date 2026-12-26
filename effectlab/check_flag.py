@@ -1,0 +1,47 @@
+"""Check Materials01 against OG and save full-screen difference sheets."""
+import argparse
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
+
+
+def check_flag(root):
+    captures = root / "Materials01/captures"
+    failures = []
+    for frame in ("live20", "live23"):
+        og = Image.open(captures / f"{frame}.png").convert("RGB")
+        # Inside the moving edges, clear of the console and weapon.
+        box = (200, 48, 440, 282)
+        if og.size != (640, 480) or ImageStat.Stat(og.crop(box)).stddev[0] < 15:
+            raise ValueError(f"{frame}: expected the textured red flag")
+        for backend in ("legacy", "modern"):
+            folder = captures / backend
+            native = Image.open(folder / f"{frame}.png").convert("RGB")
+            delta = ImageChops.difference(og, native)
+            r, g, b = delta.split()
+            peak = ImageChops.lighter(r, ImageChops.lighter(g, b))
+            crop = peak.crop(box)
+            changed = crop.width * crop.height - crop.histogram()[0]
+            maximum = crop.getextrema()[1]
+            print(f"{backend} {frame}: {changed} flag pixels differ, maximum delta {maximum}")
+            if maximum > 1 or changed > 100:
+                failures.append(f"{backend} {frame}")
+            mask = peak.point(lambda v: 255 if v else 0)
+            amplified = delta.point(lambda v: min(255, v * 8))
+            sheet = Image.new("RGB", (1310, 1050), "#171b22")
+            draw = ImageDraw.Draw(sheet)
+            panels = [(f"OG / {frame}", og), (f"ShineNative / {backend}", native),
+                      ("Absolute RGB difference x8", amplified), ("White = any difference", mask)]
+            for i, (label, image) in enumerate(panels):
+                x, y = 10 + i % 2 * 650, i // 2 * 520
+                draw.text((x, y + 8), label, font=ImageFont.load_default(size=20))
+                sheet.paste(image, (x, y + 40))
+            sheet.save(folder / f"{frame}-full.png")
+    if failures:
+        raise SystemExit(f"Flag comparison failed: {failures}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    check_flag(parser.parse_args().root)

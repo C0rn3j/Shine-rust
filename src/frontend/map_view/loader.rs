@@ -1764,6 +1764,10 @@ where
             };
             (mesh, None)
         };
+        if wave_deforms.get(mesh.texture_info).is_some_and(Option::is_some) {
+            // Keep the base polygon when a custom map has an invalid grid.
+            let _ = lit.geometry.use_deform_grid(surf_rec, &mut mesh);
+        }
         if mesh.indices.is_empty() || mesh.vertices.is_empty() {
             continue;
         }

@@ -219,6 +219,42 @@ pub(super) fn upload_png_file_texture(path: &Path) -> Option<GlTexture> {
     })
 }
 
+// RendOGL 2007d6a0 / 20035f70: square uploads interpolate between
+// endpoint texels and truncate. Keep the logical dimensions for UVs.
+fn square_texture(src: &[[u8; 4]], w: usize, h: usize) -> Vec<[u8; 4]> {
+    let side = w.max(h);
+    let span = side - 1;
+    let mut dst = Vec::with_capacity(side * side);
+    for y in 0..side {
+        for x in 0..side {
+            let (base, step, frac) = if w < h {
+                let u = x * (w - 1);
+                (y * w + u / span, 1, u % span)
+            } else {
+                let v = y * (h - 1);
+                (v / span * w + x, w, v % span)
+            };
+            let a = src[base];
+            dst.push(if frac == 0 { a } else {
+                let b = src[base + step];
+                std::array::from_fn(|c| {
+                    ((a[c] as usize * (span - frac) + b[c] as usize * frac) / span) as u8
+                })
+            });
+        }
+    }
+    dst
+}
+
+#[test]
+fn square_texture_interpolates_short_axis_with_fixed_endpoints() {
+    let row = [[165; 4], [171; 4]];
+    let expected = [[165; 4], [167; 4], [169; 4], [171; 4]];
+    assert_eq!(square_texture(&row.repeat(4), 2, 4), expected.repeat(4));
+    let columns = [[165; 4], [171; 4]].map(|p| [p; 4]).concat();
+    assert_eq!(square_texture(&columns, 4, 2), expected.map(|p| [p; 4]).concat());
+}
+
 fn upload_rgba_texture_to_id(
     existing_id: Option<u32>,
     textures_dirs: &[PathBuf],
@@ -238,6 +274,11 @@ fn upload_rgba_texture_to_id(
     };
     let out_w = w;
     let out_h = h;
+    if repeat && w != h && w.max(h) <= 4096 && tex.compressed.is_none() {
+        pixels = square_texture(&pixels, w as usize, h as usize);
+        w = w.max(h);
+        h = w;
+    }
     let mut id = existing_id.unwrap_or(0);
     // Match RendOGL CreateOrUpdateTextureFromPixels (0x2007d6a0): uncompressed payloads
     // always upload as GL_RGBA; r_CompressTextures only gates pre-compressed DXT1/DXT3/DXT5

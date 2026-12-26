@@ -156,6 +156,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "27be0", "address": "20027be0", "name": "ClipTraceIntervalAgainstPlane"},
                           {"rva": "35260", "address": "20035260", "name": "TracePatchCollisionFacets"},
                           {"rva": "35520", "address": "20035520", "name": "TestBoxAgainstPatchCollision"},
+                          {"rva": "35f70", "address": "20035f70", "name": "ResizeFourChannelImageWithIPL"},
+                          {"rva": "432f0", "address": "200432f0", "name": "DeformVerticesAlongNormalsWave"},
                           {"rva": "1a80", "address": "20001a80", "name": "RotateVectorAroundAxis"},
                           {"rva": "34a0", "address": "200034a0", "name": "UpdateTextureProcedureTime"},
                           {"rva": "f870", "address": "2000f870", "name": "LoadBspFogVolumes"},

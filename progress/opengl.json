@@ -110,10 +110,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/loader.rs::load_slv_map_with_sky_uploader_and_shift"
+        "src/frontend/map_view/loader.rs::load_slv_map_with_sky_uploader_and_shift",
+        "src/renderer/formats/slv_geometry.rs::use_deform_grid"
       ],
       "evidence": [
-        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
+        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl",
+        "effectlab/check_flag.py"
       ],
       "notes": "Partial: retains standalone FogOnly BSP faces when SSurfaces.fog >= 0. Precomputes separate ordered surface indices for depth-equal and standalone fog draws. EffectLab --liquid-fog checks eight liquid fog materials against original frames."
     },
@@ -659,6 +661,14 @@
       ],
       "notes": "Native preview uses stationary box plane classifications on approximate triangular grid facets. Omits original bevels and optional contact-plane selection; invalid indices are ignored. Synthetic tests only; no DLL-oracle comparison."
     },
+    "0x35f70": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/gl_textures.rs::square_texture"],
+      "evidence": ["src/frontend/sdl3_window/gl_textures.rs::square_texture_interpolates_short_axis_with_fixed_endpoints", "effectlab/check_flag.py"],
+      "notes": "Square expansion of rectangular repeating uncompressed textures. Original GOLD01Y1 64x128 to 128x128 GL readback matched endpoint interpolation with integer truncation across all RGB samples."
+    },
     "0x3ced0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -695,6 +705,14 @@
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Static callback analysis models the positive-height finite-input alpha interpolation and compiler's two byte parameters. Native rendering estimates the batch maximum Z from connected surfaces sharing an effector and mover; render grouping, coordinate provenance, x87 rounding, zero or negative height, runtime and visual equivalence remain unverified."
+    },
+    "0x432f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/render_surfaces.rs::wave_deformed_position_scaled"],
+      "evidence": ["effectlab/check_flag.py"],
+      "notes": "Spatial sine waves use the material clock and 1024 phase slots on the SLV deformation grid. Compared RedCTFFlagN01 at frames 20 and 23. Other waveform types and pinned edges unverified."
     },
     "0x43bc0": {
       "implementation": "candidate",

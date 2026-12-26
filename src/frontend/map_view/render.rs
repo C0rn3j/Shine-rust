@@ -1569,7 +1569,7 @@ impl LoadedMap {
                         glBegin(GL_TRIANGLES);
                         for &idx in lod_indices.as_ref() {
                             let v = &surf.vertices[idx as usize];
-                            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
+                            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, &opts);
                             glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
                             glVertex3f(pos[0], pos[1], pos[2]);
                         }
@@ -1757,7 +1757,7 @@ impl LoadedMap {
                         if !layer.tc_mods.is_empty() {
                             uv = tc.apply(uv, v.position);
                         }
-                        let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
+                        let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, &opts);
                         if let Some(decay) = vert_decay {
                             let a = crate::renderer::formats::resource::vert_decay_alpha(decay, decay_max_z, pos[2])
                                 .map_or(base_alpha, |u| f32::from(u) / 255.0);
@@ -1877,7 +1877,7 @@ impl LoadedMap {
                     let vertices = [ &surf.vertices[triangle[0] as usize],
                         &surf.vertices[triangle[1] as usize], &surf.vertices[triangle[2] as usize] ];
                     let positions = vertices.map(|v|
-                        wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale));
+                        wave_deformed_position_scaled(v, surf.wave_deform, time_sec, &opts));
                     let coords = [0, 1, 2].map(|i|
                         overlay_uv(overlay, positions[i], vertices[i].normal, eye, time_sec));
                     if let [Some(a), Some(b), Some(c)] = coords {
@@ -2073,7 +2073,7 @@ impl LoadedMap {
                                 continue;
                             }
                             for v in verts {
-                                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
+                                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, &opts);
                                 let dx = local_cam[0] - pos[0];
                                 let dy = local_cam[1] - pos[1];
                                 detail_mask_uv(dx * inv_dist + 0.5, dy * inv_dist + 0.5);
@@ -2122,7 +2122,7 @@ impl LoadedMap {
                                     continue;
                                 }
                                 for v in verts {
-                                    let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
+                                    let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, &opts);
                                     let dx = cam_pos[0] - pos[0];
                                     let dy = cam_pos[1] - pos[1];
                                     detail_mask_uv(dx * inv_dist + 0.5, dy * inv_dist + 0.5);
