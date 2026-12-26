@@ -1414,6 +1414,10 @@ face-axis mismatches from 6,488 to 370 before MAP serialization. In all
 370 remaining cases the two rows restricted to the selected coordinate
 pair have zero determinant. This check excludes offsets and treats signed
 zeros as equal.
+Computing the inverse rotation and scale in double precision before
+storing MAP floats removed platform-dependent choices between equivalent
+projections. Linux x86-64 and Windows GNU x86-64 under Wine exported
+byte-identical MAP text for all 31 shipped levels.
 
 The result is an approximation. Near-coincident bevels and narrow slivers
 are filtered heuristically. Original plane points, face order, groups,

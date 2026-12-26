@@ -52,12 +52,20 @@ fn projection(
         return Err("nonfinite texture axes".into());
     }
     let [u, v] = rows;
-    let sx = u[a].hypot(u[b]).recip();
-    let sy = v[a].hypot(v[b]).recip().copysign(u[b] * v[a] - u[a] * v[b]);
+    // Platform atan2f/hypotf implementations can disagree by one ULP,
+    // changing which equivalent MAP rotation or scale is tried first.
+    // Keep the inverse in double precision until the MAP parameter store.
+    let scale = |row: [f32; 4]| {
+        let x = f64::from(row[a]);
+        let y = f64::from(row[b]);
+        (x * x + y * y).sqrt().recip() as f32
+    };
+    let sx = scale(u);
+    let sy = scale(v).copysign(u[b] * v[a] - u[a] * v[b]);
     let mut result = [
         u[3] - pivot[a],
         v[3] + pivot[b],
-        u[b].atan2(u[a]).to_degrees(),
+        f64::from(u[b]).atan2(f64::from(u[a])).to_degrees() as f32,
         sx,
         sy,
     ];

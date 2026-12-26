@@ -412,6 +412,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   differences among 206,649, 206,635, 183,413 and 205,655 stable pixels.
   These captures check visible layout and texture placement at one view
   per map. Animation phases were unsynchronized and baked lighting was off.
+  Repeating with `FullBright=0` again matched all 876 bot records and
+  all clients reached 40 seconds. Baked lighting visibly differed:
+  126,759, 88,763, 66,495 and 197,548 pixels changed in the same crops.
+  `halls` was substantially brighter (mean RGB 32.4/24.5/8.3 shipped,
+  48.8/36.8/11.0 rebuilt). Original bake settings are unknown.
 - [ ] Resolve `decor/viz01.smd` and `tank.smd` for `Cross` and `PONR`.
   Check other spawn points, moving geometry and reconstructed lighting.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
