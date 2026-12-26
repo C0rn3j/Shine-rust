@@ -283,7 +283,7 @@ fn original_spot_targets_and_linear_flags() {
     use shinemap::slv::Format;
     // Standalone Wine +light -threads 1 on each Rust BSP, without VIS.
     // A spot still uses the version's point attenuation on the grid.
-    for (flags, target, v50, v51) in [
+    let ordinary = [
         (0, "", 0x701707b4bad3f181, 0xa89b3de9431d1f4c),
         (1, "", 0x225462f9f7bd677e, 0x8370a5d0e0b9e217),
         (8, "", 0xdafadd5db3082929, 0x3a2e445ad2ffe1f4),
@@ -294,11 +294,23 @@ fn original_spot_targets_and_linear_flags() {
         (0, "AIM", 0x7752ab14213a168f, 0x96b514126ba4787c),
         (0, "unknown", 0xa7f76d874a392dda, 0xf2c77ba66152b021),
         (0, "zero", 0x31500cf9a51eb56d, 0x8c9c7632de7f454c),
-    ] {
+    ];
+    // Saturation makes the cone projection's intermediate float stores
+    // observable in red, even on a surface that appears fully lit.
+    let bright = [
+        (36, 0x023f18c4eee5c2c6, 0x0e99396a19a37c21),
+        (16, 0xf33d5efb6229864c, 0x96a127a8e1cd4c53),
+        (58, 0x31654cf7fe0edfd9, 0xec4f922cc0ae7f55),
+    ];
+    for (flags, target, intensity, radius, v50, v51) in ordinary
+        .map(|(flags, target, a, b)| (flags, target, 180, 36, a, b))
+        .into_iter()
+        .chain(bright.map(|(radius, a, b)| (0, "aim", 18000, radius, a, b)))
+    {
         let source = format!(
             r#"{}
-{{ classname light origin "46 67 120" light 180 _color "1 .57 .3"
-   spawnflags {flags} radius 36 target "{target}" }}
+{{ classname light origin "46 67 120" light {intensity} _color "1 .57 .3"
+   spawnflags {flags} radius {radius} target "{target}" }}
 {{ classname info_null origin "110 96 24" targetname aim }}
 {{ classname info_null origin "46 67 120" targetname zero }}
 "#,
@@ -332,7 +344,7 @@ fn original_spot_targets_and_linear_flags() {
                 assert_eq!(
                     decoded_hash(decoded(&output)),
                     expected,
-                    "{format:?} flags={flags} target={target:?}"
+                    "{format:?} flags={flags} target={target:?} intensity={intensity} radius={radius}"
                 );
             }
         }

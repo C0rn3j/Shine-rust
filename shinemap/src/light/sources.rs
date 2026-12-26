@@ -157,11 +157,11 @@ impl Sources {
             let intensity = fallback(number(e, b"light"), fallback(number(e, b"_light"), 300.));
             let target = get(e, b"target");
             let cone = targets.get(&format.light_target(target)).map(|t| {
-                let axis = sub(vec3(t, b"origin"), origin);
-                (
-                    normalized(axis),
-                    (fallback(number(e, b"radius"), 64.) + 16.) / fallback(length(axis), 64.),
-                )
+                // 00438768 / 00442335 spill the length after normalizing.
+                let axis = stored(sub(vec3(t, b"origin"), origin));
+                let distance = fallback(f64::from(length(axis) as f32), 64.);
+                let slope = (fallback(number(e, b"radius"), 64.) + 16.) / distance;
+                (stored(normalized(axis)), f64::from(slope as f32))
             });
             let linear_flag = match format {
                 Format::V50 => 8,
@@ -538,9 +538,24 @@ impl Light {
                     return None;
                 }
                 let strength = if let Some((axis, slope)) = cone {
-                    let z = -dot(delta, *axis);
-                    let margin = z * slope - length(add(delta, scale(*axis, z)));
-                    if z < 0. || margin <= 0. {
+                    let z = -(delta[2] * axis[2] + offset[1] * axis[1] + offset[0] * axis[0]);
+                    if z < 0. {
+                        return None;
+                    }
+                    // The projected point has one live component, Z at
+                    // 0043b1f3 and X at 0043f331. v50 also spills the X/Y
+                    // differences before computing the radial distance.
+                    let projected = add(self.origin, scale(*axis, z));
+                    let mut radial = sub(p, stored(projected));
+                    match format {
+                        Format::V50 => {
+                            radial = stored(radial);
+                            radial[2] = p[2] - projected[2];
+                        }
+                        Format::V51 => radial[0] = p[0] - projected[0],
+                    }
+                    let margin = f64::from((z * slope) as f32) - f64::from(length(radial) as f32);
+                    if margin <= 0. {
                         return None;
                     }
                     intensity / (d * d) * c * (margin / 32.).min(1.)

@@ -1118,6 +1118,11 @@ dot product of the sample normal with the unit direction toward the light.
   for each zero operand before adding 16. At axial depth `z >= 0`, let
   `margin = z * slope - distanceFromAxis`. Require positive margin and
   use `(I / d²) * c * min(1, margin / 32)`.
+  Both versions store the normalized axis, target distance, slope,
+  projected radius and radial distance as floats. v50 keeps the projected
+  Z live and stores the X/Y offsets (`0043b1f3`); v51 keeps projected X
+  live and stores projected Y/Z (`0043f331`). The high-intensity spotlight
+  tests exercise both paths at radii 16, 36 and 58.
 * Area (kind 1): `00437860` bisects the first excessive X/Y/Z extent at
   its midpoint with tolerance 0.1. Reject area `<= 0` or `> 20000000`.
   `00450230` averages vertices for the center. `004387f0` sums signed

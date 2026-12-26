@@ -159,9 +159,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 - [x] Build BSP and opaque detail shadows, with inline model origins.
 - [x] Implement point, spot, area and sun/sky sources; test attenuation and shadows.
-- [x] Match 20 original single-worker Wine LIGHT outputs for off-axis spots,
+- [x] Match 26 original single-worker Wine LIGHT outputs for off-axis spots,
   coincident and missing targets, mixed case and attenuation flags 0, 1, 8
-  and 9. `original_spot_targets_and_linear_flags` compares every decoded
+  and 9, including six saturated cone projections at intensity 18000.
+  `original_spot_targets_and_linear_flags` compares every decoded
   entry for standalone and combined Rust builds with `-x87`, without VIS.
   Object-only edits check the first matching target using the archive version.
 - [x] Apply SES sky defaults and `NoSkyLight`; compare four original sky fixtures.
