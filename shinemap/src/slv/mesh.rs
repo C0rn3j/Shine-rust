@@ -642,6 +642,17 @@ mod tests {
                 .any(|r| word(r, 0) as usize == surfaces.len() / 136 - 1)
         );
         assert!(recover_model(&bytes, b"missing.smd").is_err());
+        let corrupt = |entry: &str, offset: usize, value: u32| {
+            let mut data = lump(&a, entry, 1 << 20).unwrap();
+            data[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+            let damaged = crate::slv::replace_lump(&bytes, &a, entry.as_bytes(), &data).unwrap();
+            recover_model(&damaged, b"test.smd").unwrap_err()
+        };
+        let mesh = surfaces.len() - 136;
+        assert!(corrupt("SSurfaces", mesh + 8, 1).contains("ambiguous"));
+        assert!(corrupt("SSurfaces", mesh + 12, u32::MAX).contains("mesh vertex"));
+        assert!(corrupt("SSurfaces", mesh + 20, u32::MAX).contains("mesh index"));
+        assert!(corrupt("SIndexes", word(s, 20) as usize * 4, 3).contains("local mesh index"));
         let recovered = recover_model(&bytes, b"Test.smd").unwrap();
         fs::write(&file, &recovered).unwrap();
         let rebuilt = compile_bsp(&room, Some(&dir)).unwrap();
