@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-26, compiler `e226cc75`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `e226cc75`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -32,7 +32,11 @@ completed checks and historical measurements.
 - [ ] **v51 `PONR`: confirm two volume bounces.** Collect the eight-hour
   serial Wine retry after the 7,200 s timeout. Compare all 17 entries,
   including 2,506,752 `SLighting` bytes and surface 4494's interior sample.
-  Rust's decoded hash is `798c3c387db040ed`. Add the reference to
+  Repeat with the packaged Rust compiler and check `SLighting[1483719]`
+  (page 30, x=109, y=23). Two Rust builds differed only in that red byte:
+  the binary predating the clipping fixes wrote 254 (decoded archive hash
+  `7a0ab084867a79c6`); the later bake wrote 255 (`798c3c387db040ed`).
+  Neither hash is a Wine reference. Add the confirmed result to
   `recovered_ponr_exact_vis_and_interior_beams` only after confirmation.
   `halls` already matches Wine at zero, one and two bounces.
 - [ ] **Extend radiosity coverage.** Compare combined and standalone
