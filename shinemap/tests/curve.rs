@@ -97,6 +97,45 @@ fn invalid_curve_is_skipped_only_in_legacy_mode() {
     }
 }
 
+#[test]
+fn v51_alternate_bend_cap_checks_the_last_horizontal_midpoint() {
+    // Wine v51 +bsp: last horizontal midpoint has Y=52. The vertical
+    // error is sqrt((48-z)^2 + 4^2), with a split threshold of 8.
+    for (z, height, middle) in [(41., 11, 6.), (42., 9, 4.), (54., 9, 4.), (55., 11, 6.)] {
+        let mut entities = room(b"a0a0d0");
+        for p in &mut entities[0].brushes.last_mut().unwrap()[4].points {
+            p[2] = z;
+        }
+        let bytes = compile_with_options(
+            &entities,
+            None,
+            Default::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let archive = ResourceArchive::parse(&bytes).unwrap();
+        let surfaces = archive.read(b"SSurfaces", 1 << 20).unwrap().unwrap();
+        let vertices = archive.read(b"SVertexes", 1 << 20).unwrap().unwrap();
+        let word = |data: &[u8], i| u32::from_le_bytes(data[i..i + 4].try_into().unwrap());
+        assert_eq!(
+            [word(&surfaces, 56), word(&surfaces, 60)],
+            [6, height],
+            "z={z}"
+        );
+        let y = word(&surfaces, 52) as f32;
+        for (row, offset) in [0., middle, (height - 1) as f32].into_iter().enumerate() {
+            for col in 0..3 {
+                let uv = f32::from_bits(word(&vertices, (row * 3 + col) * 44 + 24));
+                assert_eq!(uv, (y + offset + 0.5) / 128., "z={z} row={row}");
+            }
+        }
+    }
+}
+
 // Same length-delimited FNV-1a as tests/parity.rs, excluding archive padding.
 fn decoded_hash(bytes: &[u8]) -> u64 {
     let archive = ResourceArchive::parse(bytes).unwrap();
@@ -127,6 +166,7 @@ fn original_sloped_curves() {
     for (flags, hashes) in [
         (b"a0a000", [0x4b8309f1af780b0f, 0x6f4b7ded2f907627]),
         (b"a0a0cc", [0x2c8027d998507a3c, 0xcd2c9cad26318a67]),
+        (b"a0a0dd", [0x76389709946aa256, 0x039f4f46c281206b]),
         (b"aab0cc", [0xa920ef92b91e3d9, 0xcd1bc62ddbf8cc12]),
         (b"bbbbcc", [0xa99fa602c26ed142, 0xaf7758a43eaa9404]),
         (b"bbbbdd", [0x184d556721b9d54, 0x2cf5685b500baa21]),
