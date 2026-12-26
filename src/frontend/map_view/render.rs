@@ -1180,7 +1180,7 @@ impl LoadedMap {
             gun_offset: v_gun_offset,
             shotgun_reload,
             horizontal_speed,
-            on_ground,
+            signed_stride,
             muzzle_flash,
         } = weapon;
         self.last_time.set(time_sec);
@@ -4755,20 +4755,19 @@ impl LoadedMap {
                 glMatrixMode(GL_MODELVIEW);
                 glLoadIdentity();
                 glRotatef(-90.0, 1.0, 0.0, 0.0);
-                let (bob_x, bob_z) = viewmodel_bob(time_sec, horizontal_speed, on_ground);
-                let bob_ang = viewmodel_bob_angles(time_sec, horizontal_speed, on_ground, active_weapon);
+                let bob_ang = viewmodel_bob_angles(time_sec, horizontal_speed, signed_stride, active_weapon);
                 let dedicated_view = hand.view.is_some();
                 if dedicated_view {
                     glTranslatef(
-                        bob_x + v_gun_offset[1],
+                        v_gun_offset[1],
                         v_gun_offset[0] - recoil_kick * 2.0,
-                        bob_z + view_weapon_fov_drop(fov, aspect as f32) + v_gun_offset[2],
+                        view_weapon_fov_drop(fov, aspect as f32) + v_gun_offset[2],
                     );
                 } else {
                     glTranslatef(
-                        2.5 + bob_x + v_gun_offset[1],
+                        2.5 + v_gun_offset[1],
                         16.0 + v_gun_offset[0] - recoil_kick * 3.5,
-                        -7.5 + bob_z + v_gun_offset[2],
+                        -7.5 + v_gun_offset[2],
                     );
                 }
                 let x_scale = if weapon_hand == 1 { -1.0 } else { 1.0 };

@@ -1194,7 +1194,8 @@ impl Sdl3Window {
                     impacts: Vec::new(),
                     weapon_rules,
                     sonic_clouds: Vec::new(),
-                    weapon_switch: None,
+                    weapon_switch: (self.demo_player.is_none() && briefing_text.is_none())
+                        .then_some(WeaponSwitchState::Draw { elapsed: 0.0 }),
                     pending_weapon_switch: None,
                     weapon_hand: 0,
                     v_gun_offset: [0.0; 3],

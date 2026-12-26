@@ -16,6 +16,30 @@ pub(super) enum WeaponSwitchState {
     Draw { elapsed: f32 },
 }
 
+impl WeaponSwitchState {
+    // The local third-person clip covers both halves of a switch.
+    pub(super) fn upper_progress(self, weapon: usize, frame_time: f32) -> f32 {
+        let (draw, elapsed) = match self {
+            Self::Holster { elapsed, .. } => (false, elapsed),
+            Self::Draw { elapsed } => (true, elapsed),
+        };
+        let duration = crate::frontend::map_view::weapon_switch_duration(weapon, draw, frame_time);
+        let fraction = if duration > 0.0 { (elapsed / duration).clamp(0.0, 1.0) } else { 1.0 };
+        (if draw { 0.5 } else { 0.0 }) + 0.5 * fraction
+    }
+}
+
+#[test]
+fn switch_progress_tracks_both_weapon_clips() {
+    for weapon in 0..9 {
+        let duration = |draw| crate::frontend::map_view::weapon_switch_duration(weapon, draw, 0.033);
+        let holster = WeaponSwitchState::Holster { target: 1, elapsed: duration(false) / 2.0 };
+        let draw = WeaponSwitchState::Draw { elapsed: duration(true) / 2.0 };
+        assert_eq!(holster.upper_progress(weapon, 0.033), 0.25);
+        assert_eq!(draw.upper_progress(weapon, 0.033), 0.75);
+    }
+}
+
 /// Returns whether the active weapon is in `WEAPON_STATE_BUSY (3)` (`ShineEng.dll` `ThinkWeapon*`),
 /// during which a weapon switch request is queued in `pending_weapon_switch` rather than
 /// immediately starting the holster animation.
@@ -1019,6 +1043,11 @@ impl ViewZoom {
 }
 
 impl ActiveGameSession {
+    pub(super) fn signed_stride(&self) -> f32 {
+        let wave = ((self.bob_cycle * 2.0).fract() * std::f32::consts::PI).sin().abs();
+        if self.bob_cycle >= 0.5 { -wave } else { wave }
+    }
+
     pub(super) fn hud_clock(&self) -> u32 {
         let countdown = self.task_type.eq_ignore_ascii_case("Domination");
         match_clock_seconds(if countdown { self.time_limit_secs } else { None }, self.match_elapsed)
@@ -1032,7 +1061,7 @@ impl ActiveGameSession {
         self.fire_cooldown = 0.0;
         self.recoil_kick = 0.0;
         self.weapon_fire_animation = None;
-        self.weapon_switch = None;
+        self.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
         self.pending_weapon_switch = None;
         self.elektra_release_elapsed = None;
         self.machinegun_release_elapsed = None;
@@ -1351,4 +1380,9 @@ fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw
     assert!(request_weapon_switch(&mut sess, 0, ft));
     assert_eq!(sess.pending_weapon_switch, Some(0));
     assert_eq!(sess.weapon_switch, None);
+    sess.reset_death_loadout();
+    assert_eq!(sess.active_weapon, 0);
+    assert_eq!(sess.weapon_switch, Some(WeaponSwitchState::Draw { elapsed: 0.0 }));
+    assert!(!is_weapon_busy(&sess, ft));
+    assert_eq!(sess.pending_weapon_switch, None);
 }

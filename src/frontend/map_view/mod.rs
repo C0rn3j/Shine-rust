@@ -416,7 +416,7 @@ pub struct ViewWeaponFrame {
     pub gun_offset: [f32; 3],
     pub shotgun_reload: bool,
     pub horizontal_speed: f32,
-    pub on_ground: bool,
+    pub signed_stride: f32,
     pub muzzle_flash: bool,
 }
 

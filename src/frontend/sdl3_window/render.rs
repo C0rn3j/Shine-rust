@@ -370,13 +370,13 @@ impl Sdl3Window {
                 };
                 let dp = sess.damage_view_kick.0 * factor * 0.35;
                 let dr = sess.damage_view_kick.1 * factor * 0.35;
-                let bob_sin = ((sess.bob_cycle * 2.0).fract() * std::f32::consts::PI).sin().abs();
-                let bob_side = if sess.bob_cycle >= 0.5 { -1.0 } else { 1.0 };
+                let stride = sess.signed_stride();
+                let bob_sin = stride.abs();
                 let bob_speed = sess.bob_xy_speed.max(200.0);
                 let crouch_scale = if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 };
                 let bob_pru = [
                     0.002 * bob_sin * bob_speed * crouch_scale,
-                    0.002 * bob_sin * bob_speed * crouch_scale * bob_side,
+                    0.002 * stride * bob_speed * crouch_scale,
                     (0.005 * bob_sin * sess.bob_xy_speed).min(6.0),
                 ];
                 let (sy, cy) = self.cam_yaw.to_radians().sin_cos();
@@ -461,8 +461,9 @@ impl Sdl3Window {
                     ]),
                     shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0)
                         || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.weapon_ammo(2) > 0),
-                    horizontal_speed: self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
-                    on_ground: self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
+                    horizontal_speed: self.game_session.as_ref().map_or(0.0, |s| s.bob_xy_speed),
+                    signed_stride: self.game_session.as_ref().filter(|s| s.on_ground && !s.noclip)
+                        .map_or(0.0, |s| s.signed_stride()),
                     muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
                 },
                 projs,
@@ -550,10 +551,8 @@ impl Sdl3Window {
                     local_player_crouching: self.keys_held.contains(&SDLK_C),
                     local_player_aim_pitch: base_pitch,
                     local_player_switch_progress: self.game_session.as_ref().and_then(|s| {
-                        s.weapon_switch.map(|sw| match sw {
-                            WeaponSwitchState::Holster { elapsed, .. } => (elapsed / 0.6).clamp(0.0, 0.5),
-                            WeaponSwitchState::Draw { elapsed } => (0.5 + elapsed / 0.6).clamp(0.5, 1.0),
-                        })
+                        s.weapon_switch.map(|sw| sw.upper_progress(s.active_weapon,
+                            map.view_weapon_frame_time(s.active_weapon)))
                     }),
                 },
             );

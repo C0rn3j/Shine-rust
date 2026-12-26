@@ -151,6 +151,7 @@ impl Sdl3Window {
                     || self.keys_held.contains(&self.controls_settings.keys[4]);
                 if dismiss {
                     sess.briefing_text = None;
+                    sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
                     self.mouse_left_held = false;
                     let feet = map.spawn_pos;
                     map.spawn_player_burst(feet);

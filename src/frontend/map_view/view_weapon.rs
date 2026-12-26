@@ -719,14 +719,6 @@ pub(super) fn hyperblaster_release_samples_post_fire_then_idle() {
     assert_eq!(release_weapon_frame(6, 1.51, 0.05), Some((20, 20, 0.0)));
 }
 
-pub(super) fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -> (f32, f32) {
-    if !on_ground || !time.is_finite() || !horizontal_speed.is_finite() || horizontal_speed < 10.0 {
-        return (0.0, 0.0);
-    }
-    let amplitude = (horizontal_speed / 200.0).clamp(0.0, 1.0) * 0.25;
-    ((time * 2.2).cos() * amplitude, (time * 4.4).sin() * amplitude)
-}
-
 #[test]
 fn weapon_chrome_uses_entity_axes_and_mirrors_only_the_lateral_axis() {
     // Looking along +Y, then pitching straight up with the same right axis.
@@ -744,36 +736,30 @@ fn weapon_chrome_uses_entity_axes_and_mirrors_only_the_lateral_axis() {
 }
 
 /// Viewmodel bob angles matching `ClientCalculateViewWeaponTransform` (`0x10014650`).
-pub(super) fn viewmodel_bob_angles(time: f32, horizontal_speed: f32, on_ground: bool, active_weapon: usize) -> [f32; 3] {
-    if !time.is_finite() || !horizontal_speed.is_finite() {
+// ClientCalculateViewWeaponTransform (10014650): the gait drives angles;
+// only idle sway uses the clock. Translation already includes the weapon spring.
+pub(super) fn viewmodel_bob_angles(time: f32, horizontal_speed: f32, stride: f32, active_weapon: usize) -> [f32; 3] {
+    if !time.is_finite() || !horizontal_speed.is_finite() || !stride.is_finite() {
         return [0.0; 3];
     }
-    let speed = horizontal_speed.min(350.0);
+    let speed = horizontal_speed;
     let sway = time.sin() * (speed + 40.0) * 0.01;
-    if !on_ground || speed < 20.0 {
-        return [sway, sway, sway];
-    }
-    let phase = time * 10.0;
-    let bob_sin = phase.sin().abs();
-    let bob_side = if phase.sin() < 0.0 { -1.0 } else { 1.0 };
     let scale = if active_weapon == 5 { 0.25 } else { 1.0 };
-    let fbob = speed * bob_side * scale;
+    let fbob = speed * stride * scale;
     [
-        bob_sin * speed * 0.005 + sway,
-        fbob * bob_sin * 0.01 + sway,
-        fbob * bob_sin * 0.005 + sway,
+        stride.abs() * speed * 0.005 + sway,
+        fbob * 0.01 + sway,
+        fbob * 0.005 + sway,
     ]
 }
 
 #[cfg(test)]
 #[test]
-pub(super) fn viewmodel_bob_requires_grounded_horizontal_movement() {
-    for time in [0.0, 0.5, 1.0, 12.0] {
-        assert_eq!(viewmodel_bob(time, 0.0, true), (0.0, 0.0));
-        assert_eq!(viewmodel_bob(time, 200.0, false), (0.0, 0.0));
-    }
-    assert_ne!(viewmodel_bob(0.5, 200.0, true), (0.0, 0.0));
-    assert_eq!(viewmodel_bob(f32::NAN, 200.0, true), (0.0, 0.0));
+pub(super) fn viewmodel_bob_follows_camera_stride() {
+    assert_eq!(viewmodel_bob_angles(0.0, 200.0, 0.0, 0), [0.0; 3]);
+    assert_eq!(viewmodel_bob_angles(0.0, 200.0, 1.0, 0), [1.0, 2.0, 1.0]);
+    assert_eq!(viewmodel_bob_angles(0.0, 200.0, -1.0, 0), [1.0, -2.0, -1.0]);
+    assert_eq!(viewmodel_bob_angles(0.0, 200.0, -1.0, 5), [1.0, -0.5, -0.25]);
 }
 
 pub(super) fn held_weapon_triangles(
