@@ -20,9 +20,13 @@ pub(super) fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane,
         if d.abs() <= epsilon { 0. } else { d }
     };
     scratch.clear();
+    let mut front = false;
+    let mut back = false;
     for (i, &a) in poly.iter().enumerate() {
         let b = poly[(i + 1) % poly.len()];
         let (da, db) = (dist(a), dist(b));
+        front |= da > 0.;
+        back |= da < 0.;
         if da >= 0. {
             scratch.push(a);
         }
@@ -37,7 +41,14 @@ pub(super) fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane,
             }));
         }
     }
-    std::mem::swap(poly, scratch);
+    // 0045c790 returns BACK even if three or more vertices are on
+    // the plane. Keeping them can cast a degenerate outline into a
+    // nonempty sample when rasterization clips again at epsilon zero.
+    if back && !front {
+        poly.clear();
+    } else {
+        std::mem::swap(poly, scratch);
+    }
 }
 
 // 00459ec0 links a coplanar facet to both children. 0045ce10 measures

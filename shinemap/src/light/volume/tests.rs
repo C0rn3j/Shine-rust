@@ -1529,6 +1529,21 @@ fn coplanar_volume_links_both_leaves_but_measures_only_the_facing_side() {
 }
 
 #[test]
+fn clipping_rejects_a_back_winding_with_three_on_plane_vertices() {
+    let plane = Plane {
+        normal: [1., 0., 0.],
+        distance: 0.,
+    };
+    let mut points = vec![[0., 0., 0.], [0.005, 1., 0.], [0., 2., 0.]];
+    let mut scratch = Vec::new();
+    cast::chop(&mut points, &mut scratch, plane, 0.01);
+    assert_eq!(points.len(), 3);
+    points.push([-1., 1., 0.]);
+    cast::chop(&mut points, &mut scratch, plane, 0.01);
+    assert!(points.is_empty());
+}
+
+#[test]
 fn split_distance_rounds_the_dot_product_before_the_coplanar_test() {
     let plane = Plane {
         normal: stored([0.6, 0.8, 0.]),

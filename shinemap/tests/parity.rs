@@ -512,6 +512,9 @@ fn ht_dm2_volume_ramp_seams() {
         (1293, 13, 36, 15, 11, 10, 0xf4c46d3440ad7069),
         (1406, 17, 0, 39, 16, 12, 0xa791f1afb60016db),
         (1420, 17, 72, 34, 16, 13, 0x25de3e2b6e44c57b),
+        // A grazing secondary light used to add a spurious fragment
+        // at (6, 5), which margin filling spread across the row.
+        (3361, 2, 51, 112, 13, 1, 0x9383dc2d9d859871),
     ] {
         let mut pixels = Vec::new();
         for row in y..y + h {
@@ -547,15 +550,17 @@ fn maxroom_volume_sources_and_filters() {
     let textures = root.join("Data/Textures");
     // Wine v51 +bsp +light -vol -threads 1. Zero-scale area beams
     // can still filter the contributions of earlier object lights.
-    for (point_scale, area_scale, no_filter, expected) in [
-        (1., 1., false, 0x0a2c5e234f4d68c5),
-        (1., 0., false, 0xf46d2a5c52f3fd63),
-        (1., 0., true, 0x33aa5918d6e72154),
-        (0., 1., false, 0xbe6119e86ccf253b),
+    for (point_scale, area_scale, no_filter, no_stitching, expected) in [
+        (1., 1., false, false, 0x0a2c5e234f4d68c5),
+        (1., 1., false, true, 0x9cc40409d8aef68e),
+        (1., 0., false, false, 0xf46d2a5c52f3fd63),
+        (1., 0., true, false, 0x33aa5918d6e72154),
+        (0., 1., false, false, 0xbe6119e86ccf253b),
     ] {
         let light = LightOptions {
             volume: Some(VolumeOptions {
                 no_filter,
+                no_stitching,
                 ..Default::default()
             }),
             point_scale,
