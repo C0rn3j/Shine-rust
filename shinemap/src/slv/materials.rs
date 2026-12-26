@@ -704,7 +704,7 @@ impl Materials {
     fn scripts(
         &mut self,
         root: &Path,
-        names: &BTreeSet<Vec<u8>>,
+        names: Option<&BTreeSet<Vec<u8>>>,
         format: super::Format,
     ) -> Result<(), String> {
         let mut stack = vec![root.to_owned()];
@@ -747,7 +747,7 @@ impl Materials {
                     continue;
                 }
                 definitions.insert(w[1].to_vec());
-                if !names.contains(w[1]) {
+                if names.is_some_and(|names| !names.contains(w[1])) {
                     continue;
                 }
                 let body = &items[i + 3..];
@@ -1094,14 +1094,14 @@ impl Materials {
     ) -> Result<Self, String> {
         let mut result = Self::default();
         if let Some(root) = assets.effectors {
-            result.scripts(root, names, format)?;
+            result.scripts(root, Some(names), format)?;
         } else if let Some(root) = assets
             .textures
             .and_then(Path::parent)
             .map(|p| p.join("Effectors"))
             .filter(|p| p.is_dir())
         {
-            result.scripts(&root, names, format)?;
+            result.scripts(&root, Some(names), format)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
         let mut missing_archives = BTreeSet::new();
@@ -1334,6 +1334,22 @@ impl Materials {
             }
         }
     }
+}
+
+/// Static editor previews use the same image selection and duplicate
+/// definition order as BSP. Names are ASCII case folded like SES lookups.
+pub fn effector_images(
+    root: &Path,
+    format: super::Format,
+) -> Result<BTreeMap<Vec<u8>, Vec<u8>>, String> {
+    let mut materials = Materials::default();
+    materials.scripts(root, None, format)?;
+    Ok(materials
+        .effects
+        .into_iter()
+        .filter(|(_, effect)| !effect.image.is_empty())
+        .map(|(name, effect)| (name, effect.image))
+        .collect())
 }
 
 fn texture_name(record: &[u8]) -> Vec<u8> {

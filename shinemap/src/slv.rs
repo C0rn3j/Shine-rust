@@ -12,6 +12,7 @@ pub use format::{Format, convert};
 mod inline;
 mod junction;
 pub(crate) mod materials;
+pub use materials::effector_images;
 mod mesh;
 mod object_geometry;
 pub(crate) mod patch;

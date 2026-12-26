@@ -22,6 +22,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
+       ShineMap [--format 50|51] --list-effector-images <Effectors directory>  Print tab-separated SES names and images
        ShineMap --decompile-map <base.slv> <new.map>  Recover editable brushes and patch grids
        ShineMap --format <50|51> --convert <base.slv> <new.slv>
        ShineMap [--format <50|51>] [--legacy-bugs] [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
@@ -525,7 +526,10 @@ fn main() -> ExitCode {
                 && !rest.iter().any(|s| plan::is_light(s) || plan::is_vis(s)))
             || (format.is_some()
                 && !rest.iter().any(|s| {
-                    s == "--export-collision" || s == "--export-portals" || s == "--check-leaks"
+                    s == "--export-collision"
+                        || s == "--export-portals"
+                        || s == "--check-leaks"
+                        || s == "--list-effector-images"
                 })))
     {
         eprintln!(
@@ -535,6 +539,28 @@ fn main() -> ExitCode {
     }
     let format = format.unwrap_or_default();
     let mut args = rest.into_iter().peekable();
+    if args.next_if(|s| s == "--list-effector-images").is_some() {
+        let (Some(root), None) = (args.next(), args.next()) else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish(
+            slv::effector_images(Path::new(&root), format).and_then(|images| {
+                let mut out = std::io::stdout().lock();
+                for (name, image) in images {
+                    if name.iter().chain(&image).any(u8::is_ascii_control) {
+                        return Err("control character in SES name or image".into());
+                    }
+                    out.write_all(&name)
+                        .and_then(|_| out.write_all(b"\t"))
+                        .and_then(|_| out.write_all(&image))
+                        .and_then(|_| out.write_all(b"\n"))
+                        .map_err(|e| e.to_string())?;
+                }
+                Ok(())
+            }),
+        );
+    }
     if args.next_if(|s| s == "--restore-patch-headers").is_some() {
         let (Some(backup), Some(edited), Some(output), None) =
             (args.next(), args.next(), args.next(), args.next())

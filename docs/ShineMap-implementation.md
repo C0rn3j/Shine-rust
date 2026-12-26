@@ -410,7 +410,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Both formats matched the FullVis exports after each geometry edit.
 - [x] Launch both FullVis builds from stock Linux TrenchBroom using the
   [optional preview task](../shinemap/trenchbroom/README.md#play-after-compiling-optional).
-- [ ] Add effector and model previews and Windows/macOS editor tests.
+- [x] Generate [static SES image previews](../shinemap/trenchbroom/README.md#static-effector-previews-optional)
+  and check both flat and nested aliases in the stock material browser.
+- [ ] Add model previews and Windows/macOS editor tests.
 
 ## 7. Differential tests and regression maps
 

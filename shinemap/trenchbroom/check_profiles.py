@@ -6,6 +6,43 @@ import struct
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
+
+
+def check_effector_previews(executable, project):
+    from effector_previews import build
+
+    data = project / "Data"
+    scripts = data / "Effectors"
+    scripts.mkdir()
+    (scripts / "a.ses").write_text("""\
+.StartScript
+Version (1.00)
+.Effector 'Demo/Wall' ( Layer '0' ( Map = $lightmap ) Layer '1' ( Map = city/Tile.tga ) )
+.Effector 'Panel' ( ShineMap ( MapTexture = city/Panel ) Layer '0' ( Map = city/Tile ) )
+.Effector '../outside' ( Layer '0' ( Map = city/Tile ) )
+.Effector 'City/Tile' ( Layer '0' ( Map = city/Panel ) )
+.Effector 'Missing' ( Layer '0' ( Map = city/Absent ) )
+.EndScript
+""")
+    (scripts / "Z.ses").write_text(".Effector 'demo/wall' ( Layer '0' ( Map = city/Panel ) )")
+    images = data / "Textures/City"
+    images.mkdir()
+    (images / "Tile.PNG").write_bytes(b"wall")
+    (images / "Panel.png").write_bytes(b"panel")
+    for version in (50, 51):
+        output = data / f"Previews{version}.zip"
+        build(executable, data, version, output)
+        with ZipFile(output) as archive:
+            assert archive.namelist() == ["Textures/demo/wall.png", "Textures/panel.png"]
+            assert archive.read("Textures/demo/wall.png") == b"wall"
+            assert archive.read("Textures/panel.png") == b"panel"
+        try:
+            build(executable, data, version, output)
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("Replaced an existing preview archive")
 
 
 def check(executable, project):
@@ -77,6 +114,7 @@ def check(executable, project):
         assert relit != objects.read_bytes()
         assert relit == separate.read_bytes()
     print(f"Passed {len(tested)} TrenchBroom profile commands")
+    check_effector_previews(executable, project)
 
 
 if __name__ == "__main__":

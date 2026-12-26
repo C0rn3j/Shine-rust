@@ -93,6 +93,30 @@ Move the previous **output** before repeating a profile or switching
 between FastVis and FullVis. An existing output raises `File exists`
 in the compile window and remains intact.
 
+### Static effector previews (optional)
+
+After unpacking PNG previews, close the editor and run this from the
+editor archive directory with Python 3.8 or newer:
+
+```sh
+python3 effector_previews.py /path/to/ShineMap "/path/to/project/Data" --format 51
+```
+
+Use `--format 50` for the older SES rules. The helper calls ShineMap's
+`--list-effector-images` command on `Data/Effectors`, matches names
+against unpacked PNG or TGA files in `Data/Textures`, and creates
+`Data/ShinePreviews.zip`. TrenchBroom reads this package automatically.
+Keep it in the editor project. Move the previous ZIP out of `Data` before
+regenerating. The compiler and game still need the original SES and STX
+files.
+
+The material browser shows lowercase aliases using the compiler's
+`MapTexture`, layer or first sequence frame. Existing loose previews win.
+Missing images and unsupported names are skipped. This gives a static
+texture for placement; blending, animation, lightmaps and client effects
+are visible only in game. The command parses all scripts, so an invalid
+definition can prevent generation even if the current map never uses it.
+
 ### Play after compiling (optional)
 
 Use a separate, trusted game installation with the repository's 32-bit
@@ -187,6 +211,11 @@ using the Rust launcher. Both FullVis profiles with the optional preview
 task launched `Rotate room.map` under Wine, reached 30 simulated seconds
 and removed their temporary copies. The v50 client also displayed a
 connection timeout warning. Windows and macOS editor runs remain open.
+
+The stock material browser displayed both `demo/wall` and `redwall`
+from a generated ZIP using two distinct `a_city_1` images. With the
+`ht_dm2` overlay and just `lens` and `t09` unpacked, the v51 helper
+generated 114 aliases, including `flare1` and `lensflaren01`.
 
 The editor saved a linked duplicate of a wall translated 32 units along
 X, then moved the 3×3 patch 16 units along X. After each save, direct

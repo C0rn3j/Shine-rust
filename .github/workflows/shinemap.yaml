@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: '3.x'
       - name: Test release compiler with TrenchBroom profiles
-        run: python shinemap/trenchbroom/check_profiles.py target/${{ matrix.target }}/release/${{ matrix.binary }}
+        run: python -B shinemap/trenchbroom/check_profiles.py target/${{ matrix.target }}/release/${{ matrix.binary }}
       - name: Test preview staging and cleanup
         run: python -B shinemap/trenchbroom/test_preview.py
       - name: Upload compiler
