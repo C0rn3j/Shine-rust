@@ -812,7 +812,7 @@ fn compile(
     if bsp.format == super::Format::V50 {
         let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
         *table = super::Format::narrow(table)?;
-        materials.link_textures(&mut entries)?;
+        materials.link_textures(&mut entries, &draw.link_fields)?;
     }
     // Optional lumps are produced later than their slots in 0044c5c0.
     let order = [

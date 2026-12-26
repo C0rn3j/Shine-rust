@@ -76,6 +76,7 @@ impl Materials {
     pub(in crate::slv) fn link_textures(
         &self,
         entries: &mut [(&str, Vec<u8>)],
+        raw: &HashMap<usize, [u8; 8]>,
     ) -> Result<(), String> {
         if self.links.is_empty() {
             return Ok(());
@@ -85,7 +86,7 @@ impl Materials {
         let mut sources = std::collections::HashSet::new();
         let mut frames: Vec<[u8; 76]> = Vec::new();
         let mut remap = Vec::new();
-        for &source in table.as_chunks::<76>().0 {
+        for (original, &source) in table.as_chunks::<76>().0.iter().enumerate() {
             let mut frame = source;
             let mut previous: Option<usize> = None;
             loop {
@@ -114,6 +115,11 @@ impl Materials {
                 let Some(next) = self.links.get(&name.to_ascii_lowercase()) else {
                     break;
                 };
+                // 004348f0 recursively copies the raw side, changing only
+                // the name. The caller applies SES to the source afterwards.
+                if let Some(fields) = raw.get(&original) {
+                    frame[32..40].copy_from_slice(fields);
+                }
                 frame[40..72].fill(0);
                 frame[40..40 + next.len()].copy_from_slice(next);
                 previous = Some(id);
@@ -163,7 +169,9 @@ mod tests {
         for (i, side) in entries[1].1.as_chunks_mut::<8>().0.iter_mut().enumerate() {
             side[4] = i as u8;
         }
-        materials.link_textures(&mut entries).unwrap();
+        materials
+            .link_textures(&mut entries, &HashMap::new())
+            .unwrap();
         assert_eq!(entries[0].1.len(), 4 * 76);
         assert_eq!(word(&entries[0].1, 72), 1);
         assert_eq!(word(&entries[0].1, 76 + 72), 0);

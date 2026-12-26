@@ -2249,6 +2249,52 @@ fn original_linked_textures() {
         }
         fs::write(textures.join("a_city_1.stx"), bytes).unwrap();
         check_with_textures(name, expected, textures.clone());
+        if name == "linkone" {
+            let effects = dir.join("Effectors");
+            fs::create_dir(&effects).unwrap();
+            for (source, target, image, hash) in [
+                ("NoLightmap", "", true, 0x626ce0c9bee896fa),
+                ("", "NoLightmap", true, 0x87e8b46008675506),
+                ("SurfLight = 55", "SurfLight = 88", true, 0xb88140beb6f75f65),
+                ("NoLightmap", "", false, 0x759359e1a51d67fa),
+                ("", "NoLightmap", false, 0x7da15a1089cee986),
+                (
+                    "SurfLight = 55",
+                    "SurfLight = 88",
+                    false,
+                    0x23a6eabc2be5a0cd,
+                ),
+                (
+                    "MapTexture = a_city_1/La1",
+                    "TransHole",
+                    false,
+                    0x015adcde6df8688a,
+                ),
+            ] {
+                let mut script = String::from(".StartScript\n");
+                for (texture, settings) in [(a, source), (b, target)] {
+                    if settings.is_empty() {
+                        continue;
+                    }
+                    script.push_str(&format!(".Effector '{texture}'\n(\n ShineMap\n (\n"));
+                    if image {
+                        script.push_str(&format!(" MapTexture = {texture}\n"));
+                    }
+                    script.push_str(&format!(" {settings}\n )\n)\n"));
+                }
+                script.push_str(".EndScript\n");
+                fs::write(effects.join("links.ses"), script).unwrap();
+                let (src, stages, bsp) = inputs("room");
+                let entities = parse_map(src.as_bytes()).unwrap();
+                let output = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+                assert_eq!(
+                    decoded_hash(decoded(&output)),
+                    hash,
+                    "{source} / {target} image={image}"
+                );
+            }
+            fs::remove_dir_all(effects).unwrap();
+        }
     }
     fs::remove_dir_all(dir).unwrap();
 }

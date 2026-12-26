@@ -434,8 +434,12 @@ at `-1` in the Wine probes. Each linked frame inherits the projection,
 flags and value of its source. Existing frames can close a cycle, and
 an unqualified name such as `La1` ends the chain. Six probes cover
 single links, self-links, loops, short names and chains including a
-frame absent from the source map. Links combined with SES overrides
-remain unverified. v51 has no link field.
+frame absent from the source map. Seven additional Wine probes cover SES
+overrides on the source, target or both. Linked frames inherit the raw
+side fields before SES applies `NoLightmap` or `SurfLight` to the source.
+`MapTexture` selects the projected image independently of the STX used
+for the link. A v50 effector without an image uses 64×64 projection in
+these probes. v51 has no link field.
 
 Positive `Params/TessSize` values generate an [alternate mesh](../shinemap/src/slv/tess.rs)
 for each planar face, including inline brushes and fog fragments. The primary

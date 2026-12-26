@@ -633,6 +633,7 @@ impl Materials {
             result.scripts(&root, names, format)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
+        let archives = archives(dir)?;
         for name in visible {
             let filtered = result.effects.get(name).is_some_and(|e| e.filter.mode != 0);
             // A Tree client effect is a container for bark and foliage.
@@ -660,12 +661,27 @@ impl Materials {
                     name,
                     key.to_vec(),
                     image == name,
+                    false,
                 ));
             } else if filtered {
                 result.filters.insert(name.clone(), Default::default());
             }
+            // v50 CacheStxTextureMetadata uses the side's own name even
+            // when the effector selects a different image for projection.
+            if follow_links
+                && image != name
+                && let Some(i) = name.iter().position(|&c| matches!(c, b'/' | b'\\'))
+                && archives.contains_key(&name[..i])
+            {
+                let key = name[i + 1..].split(|&c| c == b'.').next().unwrap();
+                needed.entry(name[..i].to_vec()).or_default().push((
+                    name,
+                    key.to_vec(),
+                    true,
+                    true,
+                ));
+            }
         }
-        let archives = archives(dir)?;
         let mut budget = 256 * 1024 * 1024;
         for (stem, entries) in needed {
             let path = archives
@@ -674,10 +690,20 @@ impl Materials {
             let bytes = read(path, 128 * 1024 * 1024)?;
             let archive =
                 ResourceArchive::parse(&bytes).map_err(|e| format!("{}: {e:?}", path.display()))?;
-            for (name, key, direct) in entries {
+            for (name, key, direct, metadata_only) in entries {
                 let data = archive
                     .read(&key, 64 * 1024 * 1024)
                     .map_err(|e| format!("STX: {e:?}"))?;
+                if metadata_only {
+                    if let Some(data) = data.filter(|b| b.len() >= 108) {
+                        result.cache_link(name, &data)?;
+                        result.defaults.insert(
+                            name.clone(),
+                            [0x58, 0x50, 0x5c].map(|i| word(&data, i) as i32),
+                        );
+                    }
+                    continue;
+                }
                 // Retail common.stx lacks editor markers such as caulk and
                 // trigger. Explicit image references and filters still need data.
                 if data.is_none()
@@ -701,6 +727,16 @@ impl Materials {
                 if size.iter().any(|&v| v == 0 || v > 65536) {
                     return Err("invalid STX dimensions".into());
                 }
+                let size = if format == super::Format::V50
+                    && direct
+                    && result.effects.get(name).is_some_and(|e| e.image.is_empty())
+                {
+                    // A named effector without an image uses the default
+                    // projection even when its own STX supplies side flags.
+                    [64, 64]
+                } else {
+                    size
+                };
                 result.sizes.insert(name.clone(), size.map(f64::from));
                 // 00445730 and 00437e20: normalize STX average RGB by peak.
                 let rgb = [0x60, 0x64, 0x68].map(|i| word(&data, i) as f32 * (1.0 / 255.0));

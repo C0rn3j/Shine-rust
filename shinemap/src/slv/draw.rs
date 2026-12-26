@@ -12,6 +12,8 @@ pub(super) struct Draw {
     pub format: super::Format,
     pub legacy_bugs: bool,
     pub textures: Vec<u8>,
+    // v50 resolves linked frames before applying SES to the source side.
+    pub link_fields: HashMap<usize, [u8; 8]>,
     pub vertices: Vec<u8>,
     pub indices: Vec<u8>,
     pub surfaces: Vec<u8>,
@@ -118,6 +120,10 @@ impl Draw {
         let id = (self.textures.len() / super::TEX_SIZE) as i32;
         if id >= 32768 {
             return Err("too many texture records".into());
+        }
+        if self.format == super::Format::V50 && lookup[32..40] != record[32..40] {
+            self.link_fields
+                .insert(id as usize, lookup[32..40].try_into().unwrap());
         }
         lookup[32..40].copy_from_slice(&record[32..40]);
         unique.entry(lookup).or_insert(id);
