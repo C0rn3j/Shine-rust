@@ -93,7 +93,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compare the retained initial BSP for a 0.1-unit divider and final
   BSPs and portals for thin, tilted and mixed-content grid cuts. All 24
   decoded archive comparisons and 22 emitted sidecars matched both originals.
-- [ ] Compare intermediate first-pass trees on sealed maps separately.
+- [x] Compare first-pass trees separately on the same enclosed grid halls.
+  Moving the only spawn inside a wall prevents the second pass without
+  changing the brushes. All 24 v50/v51 builds matched every decoded Wine
+  entry. `sealed_grid_halls_retain_wine_first_pass_without_a_seed` checks
+  nodes, leaves and leaf brush references for five layouts per version.
 - [x] Emit collision brushes, axial bevels, brush sides, nodes, leaves, leaf
   references and the world model to a [collision-only SLV](ShineMap-compiler.md#exporting-world-collision).
   [Offline traces](../tests/shinemap_collision.rs) hit all six room boundaries.

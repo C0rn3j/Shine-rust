@@ -1042,6 +1042,10 @@ seed in either original; legacy mode retained its initial BSP. The
 [Portal regressions](../shinemap/tests/bsp.rs) also cover tilted sides,
 detail, clip and water. For all 21 nonempty portal sets, exact VIS with
 four Rust workers matched every decoded record from single-worker Wine.
+Moving the spawn from `80 80 80` to `8 80 80` inside the west wall
+exposes the first BSP separately: both originals retain it when there
+is no valid flood seed. All 24 additional legacy builds matched every
+decoded record, including the initial node bounds and brush assignments.
 More complex non-axial windings remain unverified.
 
 ### Baking lighting

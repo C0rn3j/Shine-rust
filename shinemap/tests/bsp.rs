@@ -250,12 +250,91 @@ fn room() -> Vec<Vec<Face<'static>>> {
     walls
 }
 
+fn grid_hall(
+    room: &str,
+    x: f32,
+    width: f32,
+    slope: f32,
+    contents: i32,
+) -> Vec<shinemap::map::Entity<'_>> {
+    let mut entities = parse_map(room.as_bytes()).unwrap();
+    for (left, right, lo, hi, rise, hint, kind) in [
+        (x, x + width, 16., 65., slope, 0x20, contents),
+        (x, x + width, 95., 144., slope, 0x100, contents),
+        (2044., 2052., 16., 89., 0., 0x100, 1),
+    ] {
+        let mut wall = block([left, lo, 16.], [right, hi, 144.]);
+        wall[0].points = [[left, 0., 0.], [left + rise, 128., 0.], [left, 0., 1.]];
+        wall[1].points = [[right, 0., 0.], [right, 0., 1.], [right + rise, 128., 0.]];
+        for (i, face) in wall.iter_mut().enumerate() {
+            face.material = b"a_city_1/Vil1";
+            face.overrides = Some([kind, if i < 2 { hint } else { 0 }, 0]);
+        }
+        entities[0].brushes.push(wall);
+    }
+    entities
+}
+
+fn long_room() -> String {
+    include_str!("fixtures/room.map")
+        .replace("(144 ", "(2200 ")
+        .replace("(160 ", "(2216 ")
+}
+
+#[test]
+fn sealed_grid_halls_retain_wine_first_pass_without_a_seed() {
+    use shinemap::{
+        slv::{BspOptions, Format, compile_with_options},
+        spck::ResourceArchive,
+    };
+    // The spawn is inside the west wall. Neither compiler fills outside
+    // or rebuilds, so this exposes the tree used for the initial flood.
+    let room = long_room()
+        .replace("80 80 80", "8 80 80")
+        .replace("stone", "a_city_1/Vil1");
+    for (x, width, slope, contents, v50, v51) in [
+        (1020., 8., 0., 1, 0x90e7827d1571b711, 0x371a3b0aea5e123b),
+        (1012., 8., 23., 1, 0x5252bf4c16c86386, 0x670644331da5bf2b),
+        (
+            1023.875,
+            0.25,
+            0.,
+            1,
+            0xd8de273777041c39,
+            0x35e4a0a71d43089e,
+        ),
+        (1020., 8., 0., 65536, 0x6d25bbd5000de070, 0x9247a013ed6b0bcc),
+        (1020., 8., 0., 32, 0xe13a35b73b675991, 0xa67c617f60395d2b),
+    ] {
+        let entities = grid_hall(&room, x, width, slope, contents);
+        for (format, expected) in [(Format::V50, v50), (Format::V51, v51)] {
+            let bytes = compile_with_options(
+                &entities,
+                None,
+                Default::default(),
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            let archive = ResourceArchive::parse(&bytes).unwrap();
+            let hash = ["SNodes", "SLeafs", "SLeafBrushes"]
+                .into_iter()
+                .flat_map(|key| archive.read(key.as_bytes(), 1 << 20).unwrap().unwrap())
+                .fold(0xcbf29ce484222325u64, |h, b| {
+                    (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+                });
+            assert_eq!(hash, expected, "{format:?} x={x} contents={contents}");
+        }
+    }
+}
+
 #[test]
 fn mixed_hints_at_grid_splits_match_wine_portals() {
     use shinemap::slv::{Format, build_portals};
-    let room = include_str!("fixtures/room.map")
-        .replace("(144 ", "(2200 ")
-        .replace("(160 ", "(2216 ");
+    let room = long_room();
     for (x, width, slope, contents, v50, v51) in [
         (1020., 8., 0., 1, 0x2e7318412bc0814c, 0xf0e232c77a865ae0),
         (1024., 8., 0., 1, 0xfca8a22cf0e57a18, 0x49f3d69fd20665a0),
@@ -290,20 +369,7 @@ fn mixed_hints_at_grid_splits_match_wine_portals() {
         ),
         (1020., 8., 0., 32, 0x2e7318412bc0814c, 0xf0e232c77a865ae0),
     ] {
-        let mut entities = parse_map(room.as_bytes()).unwrap();
-        for (left, right, lo, hi, rise, hint, kind) in [
-            (x, x + width, 16., 65., slope, 0x20, contents),
-            (x, x + width, 95., 144., slope, 0x100, contents),
-            (2044., 2052., 16., 89., 0., 0x100, 1),
-        ] {
-            let mut wall = block([left, lo, 16.], [right, hi, 144.]);
-            wall[0].points = [[left, 0., 0.], [left + rise, 128., 0.], [left, 0., 1.]];
-            wall[1].points = [[right, 0., 0.], [right, 0., 1.], [right + rise, 128., 0.]];
-            for (i, face) in wall.iter_mut().enumerate() {
-                face.overrides = Some([kind, if i < 2 { hint } else { 0 }, 0]);
-            }
-            entities[0].brushes.push(wall);
-        }
+        let entities = grid_hall(&room, x, width, slope, contents);
         for (format, expected) in [(Format::V50, v50), (Format::V51, v51)] {
             let world = build_portals(&entities, None, format).unwrap();
             let text = match format {
