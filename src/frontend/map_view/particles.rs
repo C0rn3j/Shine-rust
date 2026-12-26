@@ -426,14 +426,13 @@ impl ParticleSprayInstance {
     // RendOGL 2002caa0 tests the whole spray after simulation. Include
     // displaced positions, billboard extents and the actual trail start
     // so a visible edge cannot disappear with the emitter off screen.
-    pub(super) fn outside_view(&self, planes: &[[f32; 4]; 4]) -> bool {
-        use super::render::aabb_outside_frustum;
+    pub(super) fn outside_view(&self, outside: impl Fn([f32; 3], [f32; 3]) -> bool) -> bool {
         use ParticleSprayMode::*;
 
         let Some(first) = self.particles.first() else { return true };
         let world = |p: [f32; 3]| std::array::from_fn(|k| p[k] + self.emitter_origin[k]);
         let sample = world(first.position);
-        if !aabb_outside_frustum(planes, sample, sample) {
+        if !outside(sample, sample) {
             return false;
         }
         let mut lo = first.position;
@@ -462,7 +461,7 @@ impl ParticleSprayInstance {
                 hi[k] = hi[k].max(p.position[k]).max(start[k]);
             }
         }
-        aabb_outside_frustum(planes, world(lo).map(|v| v - pad), world(hi).map(|v| v + pad))
+        outside(world(lo).map(|v| v - pad), world(hi).map(|v| v + pad))
     }
 
     pub(super) fn new(emitter_origin: [f32; 3], entity_yaw_deg: f32, config: ParticleSprayConfig) -> Self {
@@ -1095,7 +1094,7 @@ mod tests {
         "#).unwrap();
         let cfg = parse_particle_spray_config(&tokens).unwrap();
         let mut spray = ParticleSprayInstance::new([-20., 0., 0.], 0., cfg);
-        let planes = [[1., 0., 0., 0.]; 4];
+        let planes = |lo, hi| super::super::render::aabb_outside_frustum(&[[1., 0., 0., 0.]; 4], lo, hi);
         let mut rng = MsvcrtRandom::seeded(1);
         spray.step_with_time(0.05, 0.05, &mut rng);
         assert!(spray.outside_view(&planes));

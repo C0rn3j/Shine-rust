@@ -9,7 +9,53 @@ use super::render::{
 };
 use super::render_surfaces::*;
 
+// Slopes in eye space are unchanged by the projection shared by the stencil
+// and its contents. Bound the mask before switching to the child modelview.
+// If the mask crosses the eye plane, keep the full view.
+fn aperture(view: &[f32; 16], points: impl Iterator<Item = [f32; 3]>) -> Option<[f32; 4]> {
+    let mut bounds = [f32::NEG_INFINITY; 4];
+    for [x, y, z] in points {
+        let row = |r: usize| view[r] * x + view[4 + r] * y + view[8 + r] * z + view[12 + r];
+        let depth = -row(2);
+        if depth <= 1.0 { return None; }
+        let (u, v) = (row(0), row(1));
+        for (limit, value) in bounds.iter_mut().zip([u, -u, v, -v]) {
+            // Expand in both position and depth to cover transform roundoff.
+            let outer = value + 0.5;
+            *limit = limit.max(outer / (depth - outer.signum() * 0.5) + 0.002);
+        }
+    }
+    bounds.iter().all(|v| v.is_finite()).then_some(bounds)
+}
+
+// Pull each inequality (limit * -z >= signed coordinate) back through
+// the actual child transform, including all enclosing portal transforms.
+fn aperture_planes(view: &[f32; 16], bounds: [f32; 4]) -> [[f64; 4]; 4] {
+    std::array::from_fn(|i| {
+        let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
+        std::array::from_fn(|j| {
+            -f64::from(bounds[i]) * f64::from(view[4 * j + 2]) - sign * f64::from(view[4 * j + i / 2])
+        })
+    })
+}
+
+#[test]
+fn aperture_keeps_edge_intersections_in_translated_child_view() {
+    let mut view = [0.0; 16];
+    for i in [0, 5, 10, 15] { view[i] = 1.0; }
+    let mask = [[-2.0, -2.0, -20.0], [2.0, 2.0, -20.0]];
+    let bounds = aperture(&view, mask.into_iter()).unwrap();
+    assert!(aperture(&view, mask.into_iter().chain([[0.0; 3]])).is_none());
+    view[12] = -100.0;
+    let planes = aperture_planes(&view, bounds);
+    let outside = |lo, hi| planes.iter().any(|&p| aabb_behind_clip_plane(p, lo, hi));
+    assert!(!outside([109.0, -1.0, -100.0], [130.0, 1.0, -90.0]));
+    assert!(outside([120.0, -1.0, -100.0], [130.0, 1.0, -90.0]));
+    assert!(outside([99.0, -30.0, -100.0], [101.0, -20.0, -90.0]));
+}
+
 pub(super) struct PortalRenderCtx<'a> {
+    pub(super) far_limit: f64,
     pub(super) wall: Option<super::render::Wall>,
     pub(super) far_plane: [f64; 4],
     pub(super) opts: &'a RenderOptions,
@@ -133,6 +179,13 @@ impl LoadedMap {
                 continue;
             }
 
+            let opening = if !opts.no_cull && mirror.mover.is_none() && mirror.rotator.is_none() {
+                let mut view = [0.0; 16];
+                glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
+                aperture(&view, mirror.vertices.iter().map(|v| v.position))
+            } else {
+                None
+            };
             glEnable(GL_STENCIL_TEST);
             glDisable(GL_BLEND);
             glDisable(GL_ALPHA_TEST);
@@ -271,6 +324,13 @@ impl LoadedMap {
 
             glPushMatrix();
             glMultMatrixf(view_mat.as_ptr());
+            let mut child_view = [0.0; 16];
+            glGetFloatv(GL_MODELVIEW_MATRIX, child_view.as_mut_ptr());
+            let mask_planes = opening.map(|bounds| aperture_planes(&child_view, bounds));
+            // The camera target is not necessarily the transformed eye.
+            // Use the actual modelview Z row for the axial far test.
+            let mut child_far = [2, 6, 10, 14].map(|i| f64::from(child_view[i]));
+            child_far[3] += ctx.far_limit;
             if flip_front_face {
                 glFrontFace(GL_CW);
             }
@@ -318,6 +378,13 @@ impl LoadedMap {
                     continue;
                 }
                 if surf.mover.is_none() && surf.rotator.is_none() {
+                    let outside = |p| aabb_behind_clip_plane(p, surf.bounds_min, surf.bounds_max);
+                    if !opts.no_cull && surf.wave_deform.is_none()
+                        && (outside(child_far) || mask_planes.as_ref().is_some_and(|planes|
+                            planes.iter().copied().any(outside)))
+                    {
+                        continue;
+                    }
                     if aabb_behind_clip_plane(clip_eq, surf.bounds_min, surf.bounds_max) {
                         continue;
                     }
@@ -726,8 +793,6 @@ impl LoadedMap {
             glDepthMask(1);
 
             if !projectiles.is_empty() || !impacts.is_empty() || (opts.particles && !self.world_effects.borrow().is_empty()) {
-                let mut child_view = [0.0f32; 16];
-                glGetFloatv(GL_MODELVIEW_MATRIX, child_view.as_mut_ptr());
                 let child_cam_right = [child_view[0], child_view[4], child_view[8]];
                 let child_cam_up = [child_view[1], child_view[5], child_view[9]];
                 glDisable(GL_CULL_FACE);

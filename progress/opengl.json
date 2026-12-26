@@ -789,13 +789,17 @@
         "src/frontend/map_view/render.rs::aabb_outside_frustum",
         "src/frontend/map_view/render.rs::far_clip_plane",
         "src/frontend/map_view/wall_occlusion.rs::Wall::hides",
+        "src/frontend/map_view/particles.rs::ParticleSprayInstance::outside_view",
+        "src/frontend/map_view/render_portals.rs::aperture_planes",
         "src/frontend/map_view/render_portals.rs::render_portal_surfaces_recursive"
       ],
       "evidence": [
         "src/frontend/map_view/render.rs::far_clip_keeps_corners_and_straddling_boxes",
+        "src/frontend/map_view/render_portals.rs::aperture_keeps_edge_intersections_in_translated_child_view",
+        "src/frontend/map_view/particles.rs::spray_culling_keeps_billboard_edges_and_old_trail_endpoints",
         "src/frontend/map_view/wall_occlusion.rs::wall_occlusion_requires_full_coverage"
       ],
-      "notes": "Native main view also rejects static surfaces and portal masks wholly beyond the projection far plane or fully covered by a nearby opaque rectangular wall. These are submission optimizations; equivalence to the original bounds test is unverified."
+      "notes": "Native culling covers static surfaces, fog layers, portal masks and simulated spray bounds. Portal views restrict static geometry to the far plane and an expanded rectangle around the projected stencil. Moving masks and masks crossing the eye plane retain the full view. Equivalence to the original bounds test is unverified."
     },
     "0x49d80": {
       "implementation": "candidate",

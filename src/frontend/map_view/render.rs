@@ -145,16 +145,19 @@ pub(super) fn aabb_outside_frustum(planes: &[[f32; 4]; 4], bmin: [f32; 3], bmax:
 // Use axial depth, not radial distance: the far corners are farther than z_far.
 // Allow for cancellation in the float projection's z/w comparison. For extreme
 // far/near ratios where the far clip can round to infinity, keep everything.
-fn far_clip_plane(eye: [f32; 3], forward: [f32; 3], near: f64, far: f64) -> [f64; 4] {
-    let [x, y, z] = forward.map(f64::from);
+fn far_clip_limit(near: f64, far: f64) -> f64 {
     let error = 8.0 * f64::from(f32::EPSILON) * far / near;
-    let limit = if error < 1.0 { far / (1.0 - error) } else { f64::INFINITY };
+    if error < 1.0 { far / (1.0 - error) } else { f64::INFINITY }
+}
+
+fn far_clip_plane(eye: [f32; 3], forward: [f32; 3], limit: f64) -> [f64; 4] {
+    let [x, y, z] = forward.map(f64::from);
     [-x, -y, -z, limit + f64::from(dot3(eye, forward))]
 }
 
 #[test]
 fn far_clip_keeps_corners_and_straddling_boxes() {
-    let plane = far_clip_plane([-15016.0, 240.0, 48.0], [1.0, 0.0, 0.0], 1.0, 8192.0);
+    let plane = far_clip_plane([-15016.0, 240.0, 48.0], [1.0, 0.0, 0.0], far_clip_limit(1.0, 8192.0));
     let outside = |x| aabb_behind_clip_plane(plane, [x, 6000.0, 48.0], [x + 256.0, 6100.0, 64.0]);
     assert!(!outside(-7000.0));
     assert!(!outside(-6824.0));
@@ -1274,7 +1277,8 @@ impl LoadedMap {
             eff_cam_pos, yaw_deg, eff_pitch_deg, eff_roll_deg, fov, aspect as f32,
         );
         let forward = camera_axes(yaw_deg, eff_pitch_deg).0;
-        let far_plane = far_clip_plane(eff_cam_pos, forward, near, far);
+        let far_limit = far_clip_limit(near, far);
+        let far_plane = far_clip_plane(eff_cam_pos, forward, far_limit);
         let wall = if opts.no_cull { None } else {
             Wall::find(&self.surfaces, eff_cam_pos, forward,
                 (near * near + right * right + top * top).sqrt() as f32, &frustum_planes)
@@ -1914,6 +1918,7 @@ impl LoadedMap {
             // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
             if opts.portals {
                 let portal_ctx = PortalRenderCtx {
+                    far_limit,
                     wall,
                     far_plane,
                     opts: &opts,
@@ -2119,6 +2124,7 @@ impl LoadedMap {
                 glDepthMask(0);
                 for &index in &self.fog_equal {
                     let surf = &self.surfaces[index];
+                    if hidden_layer(surf) { continue; }
                     if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
                         continue;
                     }
@@ -2142,6 +2148,7 @@ impl LoadedMap {
                 glDepthFunc(GL_LEQUAL);
                 for &index in &self.fog_only {
                     let surf = &self.surfaces[index];
+                    if hidden_layer(surf) { continue; }
                     let Some(fog) = surf.fog else { continue };
                     apply_cull_mode(surf.cull_mode);
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
@@ -3130,19 +3137,25 @@ impl LoadedMap {
                 if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky | SurfaceBlend::FogOnly) {
                     continue;
                 }
-                // Preserve procedural updates in their original sorted order.
-                if hidden_layer(surf) && !self.is_procedural_texture(surf.texture_at(time_sec)) {
+                // Keep procedural updates in depth order. Legacy liquid layers
+                // depend on fixed-function state from the preceding draws.
+                let skip_draw = hidden_layer(surf);
+                if skip_draw && !self.is_procedural_texture(surf.texture_at(time_sec)) {
                     continue;
                 }
                 let depth = surface_eye_depth(surf.center,
                     surf.rotator.and_then(|i| self.rotators.get(i)),
                     surf.mover.and_then(|i| self.lifts.get(i)), time_sec, &view);
-                translucent.push((depth, surf));
+                translucent.push((depth, (surf, skip_draw && modern_single_pass_lm)));
             }
             sort_back_to_front(&mut translucent);
             glEnable(GL_BLEND);
             glDepthMask(0);
-            for (_, surf) in translucent {
+            for (_, (surf, skip_draw)) in translucent {
+                if skip_draw {
+                    self.advance_surface_procedural_texture(surf, surf.texture_at(time_sec), pvs_src, time_sec, &opts);
+                    continue;
+                }
                 let alpha = match surf.blend {
                     SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky | SurfaceBlend::FogOnly => continue,
                     SurfaceBlend::Alpha(a) => {
@@ -3698,10 +3711,17 @@ impl LoadedMap {
                     glDepthMask(0);
                     for spray in sprays.iter() {
                         if !spray.enabled || (!opts.particles && !spray.player_spawn) || spray.particles.is_empty() { continue; }
-                        if !opts.no_cull && spray.outside_view(&frustum_planes) { continue; }
-                        glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
                         let simple = |mode| matches!(mode, ParticleSprayMode::Lines | ParticleSprayMode::Points);
                         let secondary = spray.config.collide_plane.as_ref().map(|c| &c.sparks);
+                        // Line and point widths are screen-space; the world bounds
+                        // only enclose their centerlines, so keep them at wall edges.
+                        let use_wall = !simple(spray.config.mode) && !secondary.is_some_and(|s| simple(s.mode));
+                        if !opts.no_cull && spray.outside_view(|lo, hi| {
+                            aabb_outside_frustum(&frustum_planes, lo, hi)
+                                || aabb_behind_clip_plane(far_plane, lo, hi)
+                                || (use_wall && wall.is_some_and(|w| w.hides(lo, hi)))
+                        }) { continue; }
+                        glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
                         let separate = !simple(spray.config.mode) && secondary.is_some_and(|s| simple(s.mode));
                         let render_stage = |is_spark: bool,
                                             mode: ParticleSprayMode,
