@@ -13,7 +13,7 @@ use super::render_surfaces::*;
 
 #[path = "wall_occlusion.rs"]
 mod wall_occlusion;
-pub(super) use wall_occlusion::Wall;
+pub(super) use wall_occlusion::WallOccluders;
 
 pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     let mut d = if ldir.iter().all(|v| v.is_finite()) { ldir } else { [0.0, 0.0, 1.0] };
@@ -328,6 +328,35 @@ pub(super) fn pose_bot_model_stateful(
 }
 
 impl LoadedMap {
+    // A trace beginning inside a brush has no entry face. Find the first
+    // upward exit of the containing liquid instead, including sloped tops.
+    fn liquid_color_at(&self, eye: [f32; 3]) -> Option<[f32; 3]> {
+        let bsp = &self.collision;
+        let leaf = bsp.leaves.get(bsp.find_point_leaf(eye, self.first_node).ok()?)?;
+        let first = usize::try_from(leaf.source_28).ok()?;
+        let count = usize::try_from(leaf.source_2a).ok()?;
+        for &idx in bsp.leaf_brushes.get(first..first.checked_add(count)?)? {
+            let &[start, n, contents] = bsp.brushes.get(idx as usize)?;
+            if contents as u32 & CONTENTS_LIQUID_MASK == 0 { continue; }
+            let start = usize::try_from(start).ok()?;
+            let sides = bsp.brush_sides.get(start..start.checked_add(n as u8 as usize)?)?;
+            let mut height = 500.0;
+            let mut top = None;
+            for side in sides {
+                let plane = bsp.planes.get(side.plane)?;
+                let [x, y, z] = plane.normal;
+                let gap = plane.distance - (eye[0]*x + eye[1]*y + eye[2]*z);
+                if gap < 0.0 { top = None; break; }
+                if z > 0.0 && gap < height * z {
+                    height = gap / z;
+                    top = self.liquid_colors.get(&(side.texture_info as usize)).copied();
+                }
+            }
+            if top.is_some() { return top; }
+        }
+        None
+    }
+
     #[cfg(test)]
     pub(crate) fn demo_player_pose(&self, number: u16) -> Option<(Vec<[f32; 3]>, bool)> {
         self.demo_entities.iter().find_map(|ent| {
@@ -1252,7 +1281,8 @@ impl LoadedMap {
             }
             self.lightmaps_dirty.set(false);
         }
-        let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
+        let aspect = opts.projection_aspect.map(f64::from)
+            .unwrap_or_else(|| (win_w.max(1) as f64) / (win_h.max(1) as f64));
         let near = f64::from(opts.z_near.max(0.1));
         let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
         // A horizontal zoom of 22 degrees projects to about 12.5 vertical at 16:9.
@@ -1279,14 +1309,14 @@ impl LoadedMap {
         let forward = camera_axes(yaw_deg, eff_pitch_deg).0;
         let far_limit = far_clip_limit(near, far);
         let far_plane = far_clip_plane(eff_cam_pos, forward, far_limit);
-        let wall = if opts.no_cull { None } else {
-            Wall::find(&self.surfaces, eff_cam_pos, forward,
+        let walls = if opts.no_cull { None } else {
+            WallOccluders::find(&self.surfaces, eff_cam_pos, forward, near as f32,
                 (near * near + right * right + top * top).sqrt() as f32, &frustum_planes)
         };
         let hidden = |surf: &LoadedSurface| !opts.no_cull
             && surf.mover.is_none() && surf.rotator.is_none() && surf.wave_deform.is_none()
             && (aabb_behind_clip_plane(far_plane, surf.bounds_min, surf.bounds_max)
-                || wall.is_some_and(|w| w.hides(surf.bounds_min, surf.bounds_max)));
+                || walls.as_ref().is_some_and(|w| w.hides(surf.bounds_min, surf.bounds_max)));
         let hidden_layer = |surf: &LoadedSurface| hidden(surf)
             || (!opts.no_cull && surf.mover.is_none() && surf.rotator.is_none()
                 && surf.wave_deform.is_none()
@@ -1811,7 +1841,8 @@ impl LoadedMap {
             glEnable(GL_BLEND);
             glDepthMask(0);
             glDepthFunc(GL_EQUAL);
-            for surf in &self.surfaces {
+            for &index in &self.overlay_surfaces {
+                let surf = &self.surfaces[index];
                 if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
                     continue;
                 }
@@ -1919,7 +1950,7 @@ impl LoadedMap {
             if opts.portals {
                 let portal_ctx = PortalRenderCtx {
                     far_limit,
-                    wall,
+                    walls,
                     far_plane,
                     opts: &opts,
                     cam_pos,
@@ -1968,10 +1999,9 @@ impl LoadedMap {
                 for _layer in 0..opts.detail_nums.min(8) {
                     let inv_dist = 1.0 / layer_dist;
                     detail_batch.clear();
-                    for (surf_idx, surf) in self.surfaces.iter().enumerate() {
-                        if surf.detail_texture_id == 0
-                            || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                            || hidden(surf)
+                    for &surf_idx in &self.detail_surfaces {
+                        let surf = &self.surfaces[surf_idx];
+                        if hidden(surf)
                             || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
                         {
                             continue;
@@ -3719,7 +3749,7 @@ impl LoadedMap {
                         if !opts.no_cull && spray.outside_view(|lo, hi| {
                             aabb_outside_frustum(&frustum_planes, lo, hi)
                                 || aabb_behind_clip_plane(far_plane, lo, hi)
-                                || (use_wall && wall.is_some_and(|w| w.hides(lo, hi)))
+                                || (use_wall && walls.as_ref().is_some_and(|w| w.hides(lo, hi)))
                         }) { continue; }
                         glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
                         let separate = !simple(spray.config.mode) && secondary.is_some_and(|s| simple(s.mode));
@@ -4473,10 +4503,11 @@ impl LoadedMap {
             }
 
             // Environmental underwater tint & sun-flare blinding overlay (DrawViewEnvironmentalOverlay 0x20056b90)
-            {
-                let cam_contents = self.point_contents(cam_pos);
+            let cam_contents = self.point_contents(cam_pos);
+            let submerged = cam_contents & CONTENTS_LIQUID_MASK != 0;
+            let draw_environment = || {
                 let mut env_rgba: Option<[f32; 4]> = None;
-                if (cam_contents & CONTENTS_LIQUID_MASK) != 0 {
+                if submerged {
                     let fallback = if (cam_contents & CONTENTS_LAVA) != 0 {
                         [0.6, 0.15, 0.05]
                     } else if (cam_contents & CONTENTS_SLIME) != 0 {
@@ -4484,29 +4515,7 @@ impl LoadedMap {
                     } else {
                         [0.1, 0.25, 0.45]
                     };
-                    let end_z = [cam_pos[0], cam_pos[1], cam_pos[2] + 500.0];
-                    let surface_rgb = self
-                        .collision
-                        .trace_world_brush_texture_info(
-                            cam_pos,
-                            end_z,
-                            [0.0; 3],
-                            [0.0; 3],
-                            self.first_node,
-                            CONTENTS_LIQUID_MASK,
-                        )
-                        .ok()
-                        .and_then(|(tr, texinfo)| {
-                            if tr.fraction < 1.0 {
-                                texinfo
-                                    .and_then(|ti| usize::try_from(ti).ok())
-                                    .and_then(|ti| self.surfaces.iter().find(|s| s.texture_info == ti))
-                                    .map(|s| [s.tint[0], s.tint[1], s.tint[2]])
-                            } else {
-                                None
-                            }
-                        })
-                        .unwrap_or(fallback);
+                    let surface_rgb = self.liquid_color_at(cam_pos).unwrap_or(fallback);
                     env_rgba = Some([surface_rgb[0], surface_rgb[1], surface_rgb[2], 0.4]);
                 }
                 if sun_flare_dot >= 0.75 {
@@ -4548,8 +4557,9 @@ impl LoadedMap {
                     glPopMatrix();
                     glMatrixMode(GL_MODELVIEW);
                 }
-            }
+            };
 
+            if !submerged { draw_environment(); }
             // Stencil shadow volumes + fullscreen darkening overlay
             // (BuildAndRenderStencilShadowVolume 0x200762a0 + DrawStencilShadowFullscreenOverlay 0x20076670)
             if opts.enhanced_shadows && !stencil_shadow_volumes.is_empty() {
@@ -4988,6 +4998,8 @@ impl LoadedMap {
                     }
                 }
             }
+            // The liquid tint covers the weapon as well as the world.
+            if submerged { draw_environment(); }
         }
     }
 }

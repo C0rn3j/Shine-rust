@@ -483,6 +483,14 @@ impl WaterProcedure {
         Some(proc_inst)
     }
 
+    pub(crate) fn source_rgb(&self) -> [f32; 3] {
+        let mut sum = [0u32; 3];
+        for pixel in &self.source {
+            for i in 0..3 { sum[i] += u32::from(pixel[i]); }
+        }
+        sum.map(|v| v as f32 / (255.0 * self.source.len() as f32))
+    }
+
     pub fn width(&self) -> usize {
         self.width
     }

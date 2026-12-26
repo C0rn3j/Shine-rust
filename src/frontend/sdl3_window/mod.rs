@@ -2291,6 +2291,7 @@ pub use crate::frontend::gl_backend::GlBackendKind;
 
 #[cfg(not(target_os = "emscripten"))]
 pub struct RenderSnapshotShot {
+    pub projection_aspect: Option<f32>,
     pub material_time: Option<f32>,
     pub vfov: f32,
     pub name: String,
@@ -2468,6 +2469,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
 
                 let opts = crate::frontend::map_view::RenderOptions {
                     material_time: shot.material_time,
+                    projection_aspect: shot.projection_aspect,
                     lightmaps: cfg.lightmaps,
                     sky_texture: cfg.sky_texture,
                     coronas: cfg.coronas,

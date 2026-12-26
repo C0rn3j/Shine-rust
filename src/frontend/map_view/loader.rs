@@ -2763,9 +2763,21 @@ where
         }
     }
 
+    // Sample each shared source once, before procedural displacement.
+    let colors: HashMap<_, _> = water_procedures.iter().map(|(id, p)| (*id, p.source_rgb())).collect();
+    let liquid_colors = materials.iter().enumerate().filter_map(|(i, m)| {
+        let (id, _) = m.as_ref()?;
+        Some((i, *colors.get(id)?))
+    }).collect();
     let mut fog_equal = Vec::new();
+    let mut overlay_surfaces = Vec::new();
+    let mut detail_surfaces = Vec::new();
     let mut fog_only = Vec::new();
     for (index, surface) in surfaces.iter().enumerate() {
+        if surface.overlay.is_some() { overlay_surfaces.push(index); }
+        if surface.detail_texture_id != 0 && matches!(surface.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
+            detail_surfaces.push(index);
+        }
         if surface.fog.is_none() { continue; }
         match surface.blend {
             SurfaceBlend::FogOnly => fog_only.push(index),
@@ -2780,6 +2792,9 @@ where
         movement: MovementSettings::from_worldspawn(&entities),
         surface_count: surfaces.len(),
         fog_equal,
+        overlay_surfaces,
+        detail_surfaces,
+        liquid_colors,
         fog_only,
         surfaces,
         sky,

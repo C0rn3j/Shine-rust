@@ -495,6 +495,7 @@ impl Sdl3Window {
                     no_draw: self.no_draw,
                     wave_scale: self.wave_scale,
                     material_time: None,
+                    projection_aspect: None,
                     detail_textures: self.advanced_graphics.detail_textures,
                     detail_distance: self.detail_distance,
                     detail_scale: self.detail_scale,
@@ -692,8 +693,9 @@ impl Sdl3Window {
                     if self.show_map_info {
                         draw_solid_rect(8.0, INFO_Y, (w - 16.0).min(640.0), INFO_HEIGHT, 0.03, 0.05, 0.09, 0.68);
                         let line1 = format!(
-                            "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}",
+                            "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  {}x{}  vFOV {render_fov:.2}",
                             if noclip { "NOCLIP" } else { "WALK" },
+                            self.width, self.height,
                         );
                         // Match the eye and angles used by the world view, including bob.
                         let mut eye = render_cam_pos;

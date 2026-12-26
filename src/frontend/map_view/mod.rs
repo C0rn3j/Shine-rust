@@ -50,6 +50,9 @@ pub struct LoadedMap {
     surfaces: Vec<LoadedSurface>,
     // Stable BSP order within each depth pass. Breakage and LOD remain dynamic.
     fog_equal: Vec<usize>,
+    overlay_surfaces: Vec<usize>,
+    detail_surfaces: Vec<usize>,
+    liquid_colors: std::collections::HashMap<usize, [f32; 3]>,
     fog_only: Vec<usize>,
     sky: Option<SkyPreview>,
     fog_texture: u32,
@@ -445,6 +448,8 @@ pub struct RenderOptions {
     pub wave_scale: f32,
     /// Captured renderer texture-coordinate clock. Defaults to scene time.
     pub material_time: Option<f32>,
+    /// Ratio of vertical to horizontal projection scale during underwater replay.
+    pub projection_aspect: Option<f32>,
     pub detail_textures: bool,
     pub detail_distance: f32,
     pub detail_scale: f32,
@@ -519,6 +524,7 @@ impl Default for RenderOptions {
             no_draw: false,
             wave_scale: 1.0,
             material_time: None,
+            projection_aspect: None,
             detail_textures: true,
             detail_distance: 200.0,
             detail_scale: 8.0,
