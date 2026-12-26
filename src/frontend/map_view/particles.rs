@@ -358,6 +358,22 @@ pub(super) struct SprayParticle {
 }
 
 impl SprayParticle {
+    #[inline]
+    fn advance(&mut self, force: [f32; 3]) {
+        self.history[0] = self.position;
+        for axis in 0..3 {
+            self.origin[axis] += self.velocity[axis];
+            self.velocity[axis] += force[axis];
+        }
+        self.position = self.origin;
+        self.prev_color = self.color;
+        for c in 0..4 {
+            self.color[c] += self.color_delta[c];
+        }
+        self.size = (self.size + self.size_delta).max(0.0);
+        self.life_remaining -= 1;
+    }
+
     /// RenderParticleSpray (2002dd70): start at the oldest configured
     /// history entry and cap the count without stretching the step.
     pub(super) fn segments(&self, stack: i32, spacing: f32, limit: usize) -> ([f32; 3], [f32; 3], usize) {
@@ -407,6 +423,48 @@ pub(super) struct ParticleSprayInstance {
 }
 
 impl ParticleSprayInstance {
+    // RendOGL 2002caa0 tests the whole spray after simulation. Include
+    // displaced positions, billboard extents and the actual trail start
+    // so a visible edge cannot disappear with the emitter off screen.
+    pub(super) fn outside_view(&self, planes: &[[f32; 4]; 4]) -> bool {
+        use super::render::aabb_outside_frustum;
+        use ParticleSprayMode::*;
+
+        let Some(first) = self.particles.first() else { return true };
+        let world = |p: [f32; 3]| std::array::from_fn(|k| p[k] + self.emitter_origin[k]);
+        let sample = world(first.position);
+        if !aabb_outside_frustum(planes, sample, sample) {
+            return false;
+        }
+        let mut lo = first.position;
+        let mut hi = lo;
+        let mut pad = 1.0_f32;
+        for p in &self.particles {
+            let mut mode = self.config.mode;
+            let mut stack = self.config.stack_size;
+            if p.is_spark && !matches!(mode, Lines | Points)
+                && let Some(c) = &self.config.collide_plane
+            {
+                mode = c.sparks.mode;
+                stack = c.sparks.stack_size;
+            }
+            // A square of side `size` fits within this radius at any roll.
+            if !matches!(mode, Lines | Points) {
+                pad = pad.max(p.size);
+            }
+            let start = match mode {
+                Lines => p.history[0],
+                PolySegs | Beam => p.history[stack.clamp(1, 8) as usize - 1],
+                _ => p.position,
+            };
+            for k in 0..3 {
+                lo[k] = lo[k].min(p.position[k]).min(start[k]);
+                hi[k] = hi[k].max(p.position[k]).max(start[k]);
+            }
+        }
+        aabb_outside_frustum(planes, world(lo).map(|v| v - pad), world(hi).map(|v| v + pad))
+    }
+
     pub(super) fn new(emitter_origin: [f32; 3], entity_yaw_deg: f32, config: ParticleSprayConfig) -> Self {
         let cap = config.total_particles.min(2048);
         let max_total_emits = config
@@ -563,52 +621,56 @@ impl ParticleSprayInstance {
         // Count occupied slots while advancing the pool, once per frame.
         // Particles expiring during this step stay allocated until the next.
         let mut spark_count = 0;
-        let pending_sparks = {
+        // 2002d4a0 prepends new particles to the active list. Store oldest
+        // first and preserve survivor order for newest-first rendering.
+        let pending_sparks = if self.config.collide_plane.is_none()
+            && self.config.stack_size <= 1
+            && self.config.movement_stages.is_empty()
+            && self.config.squeeze_scale == 0.0
+        {
+            // Write the updated particle directly into its surviving slot.
+            // Avoid updating the source and then moving it again on expiry.
+            let mut write = 0;
+            for read in 0..self.particles.len() {
+                if self.particles[read].life_remaining <= 0 { continue; }
+                let mut next = self.particles[read].clone();
+                next.advance(self.config.force);
+                self.particles[write] = next;
+                write += 1;
+            }
+            self.particles.truncate(write);
+            Vec::new()
+        } else {
             let mut pending_sparks: Vec<[f32; 3]> = Vec::new();
-            let mut idx = 0;
-            while idx < self.particles.len() {
-                let p = &mut self.particles[idx];
+            self.particles.retain_mut(|p| {
                 if p.life_remaining <= 0 {
-                    self.particles.swap_remove(idx);
-                    continue;
+                    return false;
                 }
                 spark_count += usize::from(p.is_spark);
-                let (force, movement_stages, squeeze_scale) = if p.is_spark {
-                    if let Some(ref c) = self.config.collide_plane {
-                        (c.sparks.force, c.sparks.movement_stages.as_slice(), c.sparks.squeeze_scale)
-                    } else {
-                        (self.config.force, self.config.movement_stages.as_slice(), self.config.squeeze_scale)
-                    }
+                let (force, movement_stages, squeeze_scale, stack) = if p.is_spark
+                    && let Some(ref c) = self.config.collide_plane
+                {
+                    (c.sparks.force, c.sparks.movement_stages.as_slice(), c.sparks.squeeze_scale, c.sparks.stack_size)
                 } else {
-                    (self.config.force, self.config.movement_stages.as_slice(), self.config.squeeze_scale)
+                    (self.config.force, self.config.movement_stages.as_slice(), self.config.squeeze_scale, self.config.stack_size)
                 };
-                p.history.copy_within(..7, 1);
-                p.history[0] = p.position;
-                for axis in 0..3 {
-                    p.origin[axis] += p.velocity[axis];
+                // 2002d060: ordinary points and lines need just the last position.
+                if stack > 1 {
+                    p.history.copy_within(..stack.min(8) as usize - 1, 1);
                 }
-                p.position = p.origin;
+                let life_before_step = p.life_remaining;
+                p.advance(force);
                 if !movement_stages.is_empty() || squeeze_scale != 0.0 {
                     apply_movement_stages(
                         &mut p.position,
                         p.movement_axis,
-                        p.life_remaining,
+                        life_before_step,
                         p.life_initial,
                         movement_stages,
                         squeeze_scale,
                         time_sec,
                     );
                 }
-                for axis in 0..3 {
-                    p.velocity[axis] += force[axis];
-                }
-                p.prev_color = p.color;
-                for c in 0..4 {
-                    p.color[c] += p.color_delta[c];
-                }
-                p.size = (p.size + p.size_delta).max(0.0);
-                p.life_remaining -= 1;
-
                 if !p.is_spark
                     && let Some(ref collide) = self.config.collide_plane
                 {
@@ -632,15 +694,15 @@ impl ParticleSprayInstance {
                         }
                     }
                 }
-                idx += 1;
-            }
+                true
+            });
             pending_sparks
         };
         let primary_count = self.particles.len() - spark_count;
         if !pending_sparks.is_empty() && let Some(collide) = self.config.collide_plane.clone() {
             let max_sparks = self.config.total_particles.saturating_mul(collide.num_sparks);
             let mut available = max_sparks.saturating_sub(spark_count);
-            for hit_pos in pending_sparks {
+            for hit_pos in pending_sparks.into_iter().rev() {
                 let count = available.min(collide.num_sparks);
                 for _ in 0..count {
                     self.spawn_spark(hit_pos, &collide.sparks, rng);
@@ -1023,6 +1085,82 @@ mod tests {
     use super::*;
     use crate::renderer::formats::effector::tokenize_effector_script;
     use crate::renderer::formats::resource::ShaderWaveKind;
+
+    #[test]
+    fn spray_culling_keeps_billboard_edges_and_old_trail_endpoints() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' ( TotalParticles = 2 Emits = 2
+            Particle ( PolySegs StackSize = 3 Life = 10 StartSize = 4 ) )
+          Layer '0' ( Map = Lens/31 )
+        "#).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).unwrap();
+        let mut spray = ParticleSprayInstance::new([-20., 0., 0.], 0., cfg);
+        let planes = [[1., 0., 0., 0.]; 4];
+        let mut rng = MsvcrtRandom::seeded(1);
+        spray.step_with_time(0.05, 0.05, &mut rng);
+        assert!(spray.outside_view(&planes));
+        spray.particles[1].history[2][0] = 25.;
+        assert!(!spray.outside_view(&planes));
+        spray.config.mode = ParticleSprayMode::Lines;
+        assert!(spray.outside_view(&planes));
+        spray.particles[1].history[0][0] = 25.;
+        assert!(!spray.outside_view(&planes));
+        spray.config.mode = ParticleSprayMode::Polygons;
+        assert!(spray.outside_view(&planes));
+        spray.particles[1].position[0] = 19.;
+        assert!(!spray.outside_view(&planes));
+        spray.emitter_origin[0] = 10.;
+        assert!(!spray.outside_view(&planes));
+    }
+
+    #[test]
+    fn simple_spray_matches_general_update_through_expiry_and_refill() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' ( TotalParticles = 50 Emits = 9 VarEmits = 7
+            Particle ( Lines Pitch = -90 Speed = 4 Life = 8 VarLife = 5
+                       StartSize = 2 EndSize = 1 Force (0 0 -2) ) )
+          Layer '0' ( Map = $whiteimage )
+        "#).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).unwrap();
+        let mut simple = ParticleSprayInstance::new([0.; 3], 0., cfg);
+        let mut general = simple.clone();
+        general.config.stack_size = 2;
+        let mut a = MsvcrtRandom::seeded(1);
+        let mut b = MsvcrtRandom::seeded(1);
+        for frame in 0..50 {
+            simple.step_with_time(0.05, frame as f32 * 0.05, &mut a);
+            general.step_with_time(0.05, frame as f32 * 0.05, &mut b);
+            assert_eq!(a, b);
+            assert_eq!(simple.particles.len(), general.particles.len());
+            for (p, q) in simple.particles.iter().zip(&general.particles) {
+                assert_eq!(p.position, q.position);
+                assert_eq!(p.history[0], q.history[0]);
+                assert_eq!(p.color, q.color);
+                assert_eq!(p.size, q.size);
+                assert_eq!(p.life_remaining, q.life_remaining);
+            }
+        }
+    }
+
+    #[test]
+    fn spray_expiry_keeps_survivors_in_spawn_order() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' ( TotalParticles = 4 Emits = 4
+            Particle ( Lines Life = 10 Speed = 0 ) )
+          Layer '0' ( Map = $whiteimage )
+        "#).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).unwrap();
+        let mut spray = ParticleSprayInstance::new([0.; 3], 0., cfg);
+        let mut rng = MsvcrtRandom::seeded(1);
+        spray.step_with_time(0.05, 0.05, &mut rng);
+        for (i, p) in spray.particles.iter_mut().enumerate() {
+            p.position[0] = i as f32 + 1.;
+        }
+        spray.particles[0].life_remaining = 0;
+        spray.step_with_time(0.05, 0.1, &mut rng);
+        let draw_order: Vec<_> = spray.particles.iter().rev().map(|p| p.history[0][0]).collect();
+        assert_eq!(draw_order, [0., 4., 3., 2.]);
+    }
 
     #[test]
     fn spray_capacity_counts_live_sparks_separately_and_preserves_rng() {

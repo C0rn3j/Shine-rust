@@ -3661,52 +3661,60 @@ impl LoadedMap {
                     glDepthMask(0);
                     for spray in sprays.iter() {
                         if !spray.enabled || (!opts.particles && !spray.player_spawn) || spray.particles.is_empty() { continue; }
+                        if !opts.no_cull && spray.outside_view(&frustum_planes) { continue; }
                         glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
+                        let simple = |mode| matches!(mode, ParticleSprayMode::Lines | ParticleSprayMode::Points);
+                        let secondary = spray.config.collide_plane.as_ref().map(|c| &c.sparks);
+                        let separate = !simple(spray.config.mode) && secondary.is_some_and(|s| simple(s.mode));
                         let render_stage = |is_spark: bool,
                                             mode: ParticleSprayMode,
                                             smooth: bool,
                                             size: f32,
                                             segm_offs: f32,
                                             segms_max: usize| {
-                            if !spray.particles.iter().any(|p| p.is_spark == is_spark) {
-                                return;
-                            }
-                            if matches!(
-                                mode,
-                                ParticleSprayMode::PolySegs
-                                    | ParticleSprayMode::Polygons
-                                    | ParticleSprayMode::Beam
-                            ) {
+                            let mut active = spray.particles.iter().rev().filter(|p| !separate || p.is_spark == is_spark).peekable();
+                            if active.peek().is_none() { return; }
+                            if !simple(mode) {
                                 if spray.texture_id != 0 {
                                     glEnable(GL_TEXTURE_2D);
                                     glBindTexture(GL_TEXTURE_2D, spray.texture_id);
                                 } else {
                                     glDisable(GL_TEXTURE_2D);
                                 }
+                                // RendOGL 2002dd70 combines the camera axes once,
+                                // then scales the four corners only when size changes.
+                                let top_left: [f32; 3] = std::array::from_fn(|i| up[i] - right[i]);
+                                let top_right: [f32; 3] = std::array::from_fn(|i| up[i] + right[i]);
+                                let corners = [top_left, top_right, top_left.map(|v| -v), top_right.map(|v| -v)];
+                                let mut previous_size = -1.0;
+                                let mut offsets = [[0.0; 3]; 4];
                                 glBegin(GL_QUADS);
-                                for p in spray.particles.iter().filter(|p| p.is_spark == is_spark) {
+                                for p in active {
                                     let [r, g, b, a] = p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0);
                                     glColor4f(r, g, b, a);
-                                    let half_size = p.size * 0.5;
+                                    if previous_size != p.size {
+                                        offsets = corners.map(|corner| corner.map(|v| v * (p.size * 0.5)));
+                                        previous_size = p.size;
+                                    }
+                                    let (mode, stack, spacing, limit) = if p.is_spark && let Some(s) = secondary {
+                                        (s.mode, s.stack_size, s.segm_offs, s.segms_max)
+                                    } else {
+                                        (mode, spray.config.stack_size, segm_offs, segms_max)
+                                    };
                                     let (start, step, num_segs) = if mode == ParticleSprayMode::Polygons {
                                         (p.position, [0.0; 3], 1)
                                     } else {
-                                        let stack = if is_spark {
-                                            spray.config.collide_plane.as_ref().map_or(1, |c| c.sparks.stack_size)
-                                        } else { spray.config.stack_size };
-                                        p.segments(stack, segm_offs, segms_max)
+                                        p.segments(stack, spacing, limit)
                                     };
                                     let mut seg_pos: [f32; 3] = std::array::from_fn(|i| spray.emitter_origin[i] + start[i]);
                                     for _ in 0..num_segs {
-                                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                                            let x = (u * 2.0 - 1.0) * half_size;
-                                            // 2002dd70: v=0 is the +up edge of the billboard.
-                                            let y = (1.0 - v * 2.0) * half_size;
+                                        let uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+                                        for ((u, v), offset) in uv.into_iter().zip(&offsets) {
                                             glTexCoord2f(u, v);
                                             glVertex3f(
-                                                seg_pos[0] + right[0] * x + up[0] * y,
-                                                seg_pos[1] + right[1] * x + up[1] * y,
-                                                seg_pos[2] + right[2] * x + up[2] * y,
+                                                seg_pos[0] + offset[0],
+                                                seg_pos[1] + offset[1],
+                                                seg_pos[2] + offset[2],
                                             );
                                         }
                                         seg_pos[0] += step[0];
@@ -3728,7 +3736,9 @@ impl LoadedMap {
                                 glPointSize(size.max(1.0));
                                 glBegin(GL_POINTS);
                             }
-                            for p in spray.particles.iter().filter(|p| p.is_spark == is_spark) {
+                            // 20076f50 draws the complete active list once for
+                            // point/line sprays, including collision sparks.
+                            for p in active {
                                 if is_lines {
                                     glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
                                     glVertex3f(
@@ -3753,45 +3763,10 @@ impl LoadedMap {
                                 if smooth { glDisable(GL_POINT_SMOOTH); }
                             }
                         };
-                        if matches!(
-                            spray.config.mode,
-                            ParticleSprayMode::Points | ParticleSprayMode::Lines
-                        ) {
-                            render_stage(
-                                false,
-                                spray.config.mode,
-                                spray.config.smooth,
-                                spray.config.size,
-                                spray.config.segm_offs,
-                                spray.config.segms_max,
-                            );
-                            render_stage(
-                                true,
-                                spray.config.mode,
-                                spray.config.smooth,
-                                spray.config.size,
-                                spray.config.segm_offs,
-                                spray.config.segms_max,
-                            );
-                        } else {
-                            render_stage(
-                                false,
-                                spray.config.mode,
-                                spray.config.smooth,
-                                spray.config.size,
-                                spray.config.segm_offs,
-                                spray.config.segms_max,
-                            );
-                            if let Some(ref collide) = spray.config.collide_plane {
-                                render_stage(
-                                    true,
-                                    collide.sparks.mode,
-                                    collide.sparks.smooth,
-                                    collide.sparks.size,
-                                    collide.sparks.segm_offs,
-                                    collide.sparks.segms_max,
-                                );
-                            }
+                        let cfg = &spray.config;
+                        render_stage(false, cfg.mode, cfg.smooth, cfg.size, cfg.segm_offs, cfg.segms_max);
+                        if separate && let Some(s) = secondary {
+                            render_stage(true, s.mode, s.smooth, s.size, s.segm_offs, s.segms_max);
                         }
                     }
                     glDepthMask(1);
