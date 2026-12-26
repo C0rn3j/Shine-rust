@@ -10,6 +10,7 @@ use super::render::{
 use super::render_surfaces::*;
 
 pub(super) struct PortalRenderCtx<'a> {
+    pub(super) wall: Option<super::render::Wall>,
     pub(super) far_plane: [f64; 4],
     pub(super) opts: &'a RenderOptions,
     pub(super) cam_pos: [f32; 3],
@@ -121,6 +122,7 @@ impl LoadedMap {
                 // cameras have a different view, so only use the main plane here.
                 if aabb_outside_frustum(planes, bmin, bmax)
                     || (depth == 0 && !opts.no_cull && aabb_behind_clip_plane(ctx.far_plane, bmin, bmax))
+                    || (depth == 0 && ctx.wall.is_some_and(|wall| wall.hides(bmin, bmax)))
                 {
                     continue;
                 }

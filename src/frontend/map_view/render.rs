@@ -11,6 +11,10 @@ use super::loader::*;
 use super::render_portals::PortalRenderCtx;
 use super::render_surfaces::*;
 
+#[path = "wall_occlusion.rs"]
+mod wall_occlusion;
+pub(super) use wall_occlusion::Wall;
+
 pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     let mut d = if ldir.iter().all(|v| v.is_finite()) { ldir } else { [0.0, 0.0, 1.0] };
     // Keep shadow projection angled downward so silhouettes land near the actor
@@ -1266,18 +1270,23 @@ impl LoadedMap {
         let eff_cam_pos = [cam_pos[0], cam_pos[1], cam_pos[2] + bob_up];
         let eff_pitch_deg = pitch_deg + bob_tilt.0;
         let eff_roll_deg = bob_tilt.1 + opts.damage_roll_deg;
-        let far_plane = far_clip_plane(eff_cam_pos, camera_axes(yaw_deg, eff_pitch_deg).0, near, far);
-        let beyond_far = |surf: &LoadedSurface| !opts.no_cull
-            && surf.mover.is_none() && surf.rotator.is_none() && surf.wave_deform.is_none()
-            && aabb_behind_clip_plane(far_plane, surf.bounds_min, surf.bounds_max);
         let frustum_planes = frustum_planes_world(
-            eff_cam_pos,
-            yaw_deg,
-            eff_pitch_deg,
-            eff_roll_deg,
-            fov,
-            aspect as f32,
+            eff_cam_pos, yaw_deg, eff_pitch_deg, eff_roll_deg, fov, aspect as f32,
         );
+        let forward = camera_axes(yaw_deg, eff_pitch_deg).0;
+        let far_plane = far_clip_plane(eff_cam_pos, forward, near, far);
+        let wall = if opts.no_cull { None } else {
+            Wall::find(&self.surfaces, eff_cam_pos, forward,
+                (near * near + right * right + top * top).sqrt() as f32, &frustum_planes)
+        };
+        let hidden = |surf: &LoadedSurface| !opts.no_cull
+            && surf.mover.is_none() && surf.rotator.is_none() && surf.wave_deform.is_none()
+            && (aabb_behind_clip_plane(far_plane, surf.bounds_min, surf.bounds_max)
+                || wall.is_some_and(|w| w.hides(surf.bounds_min, surf.bounds_max)));
+        let hidden_layer = |surf: &LoadedSurface| hidden(surf)
+            || (!opts.no_cull && surf.mover.is_none() && surf.rotator.is_none()
+                && surf.wave_deform.is_none()
+                && aabb_outside_frustum(&frustum_planes, surf.bounds_min, surf.bounds_max));
         if !opts.draw_world || opts.no_draw {
             unsafe {
                 glClearColor(0.0, 0.0, 0.0, 1.0);
@@ -1386,7 +1395,7 @@ impl LoadedMap {
                 }
                 let texture_id = surf.texture_at(time_sec);
                 self.advance_surface_procedural_texture(surf, texture_id, pvs_src, time_sec, &opts);
-                if beyond_far(surf) {
+                if hidden(surf) {
                     continue;
                 }
                 let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
@@ -1803,6 +1812,7 @@ impl LoadedMap {
                     continue;
                 }
                 let Some(overlay) = surf.overlay else { continue };
+                if hidden_layer(surf) { continue; }
                 let lift = surf.mover.and_then(|i| self.lifts.get(i));
                 let rot = surf.rotator.and_then(|i| self.rotators.get(i));
                 let mut eye = cam_pos;
@@ -1904,6 +1914,7 @@ impl LoadedMap {
             // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
             if opts.portals {
                 let portal_ctx = PortalRenderCtx {
+                    wall,
                     far_plane,
                     opts: &opts,
                     cam_pos,
@@ -1955,6 +1966,7 @@ impl LoadedMap {
                     for (surf_idx, surf) in self.surfaces.iter().enumerate() {
                         if surf.detail_texture_id == 0
                             || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                            || hidden(surf)
                             || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
                         {
                             continue;
@@ -3119,7 +3131,7 @@ impl LoadedMap {
                     continue;
                 }
                 // Preserve procedural updates in their original sorted order.
-                if beyond_far(surf) && !self.is_procedural_texture(surf.texture_at(time_sec)) {
+                if hidden_layer(surf) && !self.is_procedural_texture(surf.texture_at(time_sec)) {
                     continue;
                 }
                 let depth = surface_eye_depth(surf.center,

@@ -788,12 +788,14 @@
       "rust": [
         "src/frontend/map_view/render.rs::aabb_outside_frustum",
         "src/frontend/map_view/render.rs::far_clip_plane",
+        "src/frontend/map_view/wall_occlusion.rs::Wall::hides",
         "src/frontend/map_view/render_portals.rs::render_portal_surfaces_recursive"
       ],
       "evidence": [
-        "src/frontend/map_view/render.rs::far_clip_keeps_corners_and_straddling_boxes"
+        "src/frontend/map_view/render.rs::far_clip_keeps_corners_and_straddling_boxes",
+        "src/frontend/map_view/wall_occlusion.rs::wall_occlusion_requires_full_coverage"
       ],
-      "notes": "Native main view also rejects static surfaces and portal masks wholly beyond the projection far plane. This is a submission optimization; equivalence to the original bounds test is unverified."
+      "notes": "Native main view also rejects static surfaces and portal masks wholly beyond the projection far plane or fully covered by a nearby opaque rectangular wall. These are submission optimizations; equivalence to the original bounds test is unverified."
     },
     "0x49d80": {
       "implementation": "candidate",
