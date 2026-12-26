@@ -1585,6 +1585,143 @@ fn original_sky_settings() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+#[test]
+#[ignore = "requires installed a_city_1.stx for vertex UVs"]
+fn oblique_octagons_match_wine_bsp_portals_and_exact_vis() {
+    use shinemap::slv::{Format, build_portals};
+    use std::fmt::Write;
+    // Each side leans by (dx,dy) over 64 units of height. The cap has
+    // independent slopes, so clipping determines the upper ring.
+    fn prism([dx, dy, u, v]: [i32; 4], offset: [f32; 3]) -> String {
+        let ring = [
+            (48, 64),
+            (65, 45),
+            (100, 46),
+            (120, 63),
+            (121, 92),
+            (99, 117),
+            (65, 118),
+            (49, 101),
+        ];
+        let mut text = String::from("{\n");
+        let mut side = |points: [[i32; 3]; 3]| {
+            for [x, y, z] in points {
+                write!(
+                    text,
+                    "( {} {} {} ) ",
+                    x as f32 + offset[0],
+                    y as f32 + offset[1],
+                    z as f32 + offset[2]
+                )
+                .unwrap();
+            }
+            text.push_str("a_city_1/Vil1 0 0 0 1 1\n");
+        };
+        for (i, (x, y)) in ring.into_iter().enumerate() {
+            let (a, b) = ring[(i + 1) % ring.len()];
+            side([[x, y, 32], [x + dx, y + dy, 96], [a, b, 32]]);
+        }
+        side([[80, 80, 32], [112, 80, 32], [80, 112, 32]]);
+        side([[80, 80, 96], [80, 112, 96 + v], [112, 80, 96 + u]]);
+        text + "}\n"
+    }
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    // Single-worker Wine +bsp +vis. Each pair is the CRLF portal file
+    // and all decoded SLV entries, in v50 then v51 order.
+    for (lean, overlap, expected) in [
+        (
+            [7, -5, 7, -5],
+            false,
+            [
+                (0xc5900b9abfca7b27, 0xafb775b698e567d5),
+                (0xd406f87df0276747, 0x67d25354f1edf1f8),
+            ],
+        ),
+        (
+            [3, 9, -11, 6],
+            false,
+            [
+                (0x58fa346cb0e0aab0, 0xb726128f3a3a5513),
+                (0xae5264c1e00d489f, 0xc35c57587e605c21),
+            ],
+        ),
+        (
+            [7, -5, 7, -5],
+            true,
+            [
+                (0xca5497e37c808de2, 0xea1ebf14ae947b73),
+                (0xee20803a1e005c6f, 0xb73839a9e7a113dc),
+            ],
+        ),
+        (
+            [3, 9, -11, 6],
+            true,
+            [
+                (0x1c8e0f6da7923717, 0x0d9e3922be73c807),
+                (0xe9d282cda17a444b, 0x09359d1f48f2087c),
+            ],
+        ),
+    ] {
+        let mut brushes = prism(lean, [0.; 3]);
+        if overlap {
+            brushes += &prism([-9, 2, 6, 3], [12.125, 9.25, 23.75]);
+        }
+        let src = inputs("room")
+            .0
+            .replace(
+                "80 80 80",
+                if overlap { "992 -1020 80" } else { "32 80 80" },
+            )
+            .replace("\n}\n}\n{", &format!("\n}}\n{brushes}}}\n{{"));
+        let mut entities = parse_map(src.as_bytes()).unwrap();
+        if overlap {
+            // Cross two 1024-unit BSP cuts, one at a negative coordinate.
+            for face in entities[0].brushes.iter_mut().flatten() {
+                for p in &mut face.points {
+                    p[0] += 960.;
+                    p[1] -= 1100.;
+                }
+            }
+        }
+        for (format, (portal_hash, archive_hash)) in
+            [Format::V50, Format::V51].into_iter().zip(expected)
+        {
+            let world = build_portals(&entities, None, format).unwrap();
+            let text = match format {
+                Format::V50 => world.portal_file(),
+                Format::V51 => world.sprt_file(),
+            }
+            .unwrap()
+            .replace('\n', "\r\n");
+            assert_eq!(
+                lump_hash(text.as_bytes()),
+                portal_hash,
+                "{lean:?} {overlap} {format:?}"
+            );
+            let output = compile_with_options(
+                &entities,
+                Some(&textures),
+                Stages {
+                    vis: Some(Default::default()),
+                    light: None,
+                },
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&output)),
+                archive_hash,
+                "{lean:?} {overlap} {format:?}"
+            );
+        }
+    }
+}
+
 fn inputs(name: &str) -> (String, Stages, BspOptions) {
     let mut src = include_str!("fixtures/room.map")
         .replace("stone", "a_city_1/Vil1")

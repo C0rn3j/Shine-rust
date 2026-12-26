@@ -1075,7 +1075,19 @@ Moving the spawn from `80 80 80` to `8 80 80` inside the west wall
 exposes the first BSP separately: both originals retain it when there
 is no valid flood seed. All 24 additional legacy builds matched every
 decoded record, including the initial node bounds and brush assignments.
-More complex non-axial windings remain unverified.
+
+`BuildBrushWindings` (`00401480` / `004014c0`) clips each base winding
+against the other source planes before computing bounds. v51 `004306b0`
+also generates edge bevels. Ten octagonal brush layouts varied side lean,
+cap slope and ring symmetry. Each was tested alone, overlapping another
+oblique brush, and with a fractional overlap across X=1024 and Y=-1024.
+Across both versions, all 60 BSP builds matched Wine (840 decoded entries),
+as did all 60 portal files after CRLF conversion and all 60 exact VIS builds
+(900 decoded entries, four Rust workers against one Wine worker).
+`oblique_octagons_match_wine_bsp_portals_and_exact_vis` retains eight
+cases, including a 38-cluster layout with 117 portals. These comparisons
+cover the emitted geometry and visibility. Intermediate windings were
+not captured.
 
 ### Baking lighting
 
