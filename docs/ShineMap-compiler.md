@@ -1465,6 +1465,35 @@ regression checks original object text, 2,591 ordered brush bounds
 442 patch grids, including duplicates. This checks axial bounds only;
 sloped faces can still differ.
 
+### Approximating installed bakes
+
+For these five levels, use `--legacy-bugs +light -x87 -extrawide` with
+the additional scales below. These are empirical settings. The original
+build commands are unavailable. For example, to relight a copy of the
+installed v51 `halls` using its existing BSP:
+
+```sh
+ShineMap --legacy-bugs --textures Data/Textures --output halls-relit.slv +light -x87 -extrawide -point 0.61 Data/Maps/halls.slv
+```
+
+| Level | Extra LIGHT options | Different `SLighting` bytes vs installed BSP's original bake |
+|---|---|---:|
+| `ruiner` | `-area 0.785` | 0 / 491,520 |
+| `esut` | `-point 0.7` | 9 / 344,064 |
+| `Site667` | none | 295 / 491,520 |
+| `PONR` | `-point 0.8` | 28 / 2,457,600 |
+| `halls` | `-point 0.61` | 2,723 / 1,179,648 |
+
+`ruiner` matches all 17 decoded entries. Grid and vertex data match on
+the first four levels. Switched light styles on `esut` and `Site667`
+differ from the shipped data. A fresh single-worker original `esut`
+bake also changes the shipped styles. On `halls`, Rust matches all 20
+entries from fresh single-worker Wine runs with normal, `-extra` and
+`-extrawide` sampling. The table compares relights of stored geometry;
+rebuilding from a recovered MAP can change both geometry and atlas layout.
+
+### Recovering v50 collision contents
+
 On v50, a hidden solid with `Trans` on its faces would become a window
 when recompiled. The exporter clears `Trans` only when every recovered
 face has `NoDraw` and the v50 contents calculation would make this

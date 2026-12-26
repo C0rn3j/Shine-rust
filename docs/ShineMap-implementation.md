@@ -417,6 +417,22 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   126,759, 88,763, 66,495 and 197,548 pixels changed in the same crops.
   `halls` was substantially brighter (mean RGB 32.4/24.5/8.3 shipped,
   48.8/36.8/11.0 rebuilt). Original bake settings are unknown.
+- [x] Estimate [classic LIGHT settings](ShineMap-compiler.md#approximating-installed-bakes)
+  by varying point and area scales separately on installed BSPs, then
+  compare the reconstructed maps with exact VIS and `-extrawide`.
+  The original game reached 40 seconds on all ten baked-light clients.
+  All 1,095 dedicated-server bot records matched after excluding entity
+  IDs. In the 680×305 spawn crops, `esut`, `ruiner`, `Site667`, `halls`
+  and `PONR` differed at 705, 752, 20,266, 1,862 and 63 pixels. Excluding
+  pixels changing between either run's final two frames left 48, 39,
+  90, 943 and 63 differences. On `halls`, mean absolute RGB error fell
+  from (16.87,12.51,3.00) to (0.12,0.10,0.04). These captures precede
+  the quarter-step rounding fix below.
+- [x] Preserve X and store Y/Z separately after the first supersampling
+  offset (`0043bc2e` / `0043fde0`). This corrected the last red byte
+  on `ruiner` surface 1348 and 14 of 42 bytes on the shipped `PONR`
+  BSP. Test the original `ruiner` and three `halls` relights with
+  `original_scaled_supersampling_on_shipped_bsps`.
 - [x] [Rebuild Cross](ShineMap-compiler.md#rebuilding-cross) with a scaled
   local model. ShineNative loaded the fast VIS and classic LIGHT build.
   With exact VIS and classic LIGHT, all 219 bot records matched the shipped

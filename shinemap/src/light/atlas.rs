@@ -1012,7 +1012,7 @@ impl Tracer<'_> {
         let [origin, mut u, mut v, n] = [64, 76, 88, 100].map(|i| vector(s, i));
         let mut base = origin;
         let factor = if wide {
-            base = stored(sub(base, scale(add(u, v), 0.25)));
+            base = supersample_origin(base, u, v);
             u = scale(u, 0.5);
             v = scale(v, 0.5);
             2
@@ -1029,6 +1029,28 @@ impl Tracer<'_> {
         }
         samples
     }
+}
+
+// 0043bc2e / 0043fde0 keep X in an x87 register while spilling Y and Z
+// between the two quarter-step offsets. A single store shifts sloped
+// receivers by one float step before any sample is traced.
+fn supersample_origin(origin: Point, u: Point, v: Point) -> Point {
+    let [x, y, z] = sub(origin, scale(u, 0.25));
+    stored(sub(
+        [x, f64::from(y as f32), f64::from(z as f32)],
+        scale(v, 0.25),
+    ))
+}
+
+#[test]
+fn supersampling_spills_only_the_last_two_coordinates() {
+    // PONR surface 2172's Y projection, repeated on all three axes.
+    let base = supersample_origin(
+        [2319.998046875; 3],
+        [-1.3333407640457153; 3],
+        [1.122826099395752; 3],
+    );
+    assert_eq!(base, [2320.05078125, 2320.050537109375, 2320.050537109375]);
 }
 
 // 0043b9c0: only originally open samples can fill a hole. Wide filtering
