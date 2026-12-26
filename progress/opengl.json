@@ -1082,7 +1082,7 @@
     },
     "0x75f80": {
       "implementation": "candidate",
-      "verification": "unverified",
+      "verification": "installation_tested",
       "deployment": "partial_call_sites",
       "call_sites": ["0x76068"],
       "switch": "SHINE_FIX_BUMP_STRIDE",

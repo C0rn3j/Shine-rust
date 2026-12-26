@@ -38,6 +38,10 @@ The modified `Shine.exe`:
 * Fixes a crash on launch with OpenGL backend due to extension-list stack overflow
 * Fixes two crashes with OpenGL backend - both could be triggered by loading Requiem of Revultion
 * Fixes a crash when toggling the Bump map
+* Corrects the texture coordinate stride in the original OpenGL bump passes.
+  `SHINE_FIX_BUMP_STRIDE=0` restores the DLL's original behavior for comparison.
+  Check `shine-rust.log` for `RendOGL first bump UV draw` to confirm the pass ran.
+  This does not enable missing NVIDIA extensions. Visual results on NVIDIA are unverified.
 * Fixes security vulnerabilities related to chat formatting
 * Fixes the `status` command - correctly shows active-player count and player-row output
 * Overrides some functions to use our reimplemented Rust ones - this is an artefact of early RE and isn't really needed

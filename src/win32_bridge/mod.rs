@@ -1,3 +1,4 @@
+mod bump_stride;
 mod deterministic;
 mod demo_capture;
 mod music_windows;
@@ -8078,10 +8079,11 @@ pub fn main() {
         let fix_sparks_page = !rust_renderer && replacement_enabled("SHINE_FIX_SPARKS_DEP");
         let fix_water_source = !rust_renderer && replacement_enabled("SHINE_FIX_WATER_SOURCE");
         let fix_bump_guard = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_GUARD");
+        let fix_bump_stride = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_STRIDE");
         if rust_renderer {
             log("experimental Rust renderer selected; original renderer fixes skipped");
         }
-        if fix_gl_extensions || fix_sparks_page || fix_water_source || fix_bump_guard {
+        if fix_gl_extensions || fix_sparks_page || fix_water_source || fix_bump_guard || fix_bump_stride {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
@@ -8107,6 +8109,13 @@ pub fn main() {
                         log(&format!("RendOGL bump mapping null guard not installed: {}; original renderer remains active", error));
                     }
                 }
+                if fix_bump_stride {
+                    if let Err(error) = bump_stride::install(renderer) {
+                        log(&format!("RendOGL bump UV stride fix not installed: {error}"));
+                    } else if std::env::var_os("SHINE_TEST_HOOKS_ONLY").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                        bump_stride::test_draw(renderer);
+                    }
+                }
             }
             SetLastError(saved_error);
         }
@@ -8121,6 +8130,9 @@ pub fn main() {
         }
         if !fix_bump_guard {
             log("RendOGL bump mapping null guard disabled");
+        }
+        if !fix_bump_stride {
+            log("RendOGL bump UV stride fix disabled");
         }
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if std::env::var_os("SHINE_TEST_DEBUG_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {

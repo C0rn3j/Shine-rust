@@ -75,10 +75,12 @@ texture samples even on a cold start. It does not change vertex positions.
 The tangent calculation at `20075580` also assumes UV offset 16; check
 the actual layout before attributing a second failure to that assumption.
 
-To isolate the stride issue, capture a draw at `20076068` with the active
-batch stride and compare the same view with only unit 0's stride corrected.
-Keep unit 1's 16-byte vector stride intact. If the draw is never reached,
-this bug cannot explain that frame.
+`Shine.exe` redirects only `20076068` to pass the active batch stride.
+Compare the same view with `SHINE_FIX_BUMP_STRIDE=0` and with the default.
+Look for `RendOGL first bump UV draw` in the default run's `shine-rust.log`;
+installation alone does not establish that the draw ran. The hooks-only
+test invokes the DLL with mock GL callbacks, including unit 1's unchanged
+16-byte vector stride. Visual results on NVIDIA remain unverified.
 
 ### Live Apply versus a cold start
 
