@@ -77,7 +77,9 @@ pub(super) fn accurate_filter(
 
 #[derive(Clone, Copy, Default)]
 struct Texel {
+    order: usize,
     position: Point,
+    ray_start: Point,
     normal: Point,
     area: f64,
     color: Point,
@@ -96,14 +98,17 @@ impl Texel {
             let (b, c) = (pair[0], pair[1]);
             let area = length(cross(sub(b, a), sub(c, a))) * 0.5;
             self.area += area;
-            self.position = add(self.position, scale(add(add(a, b), c), area / 3.));
+            self.ray_start = add(self.ray_start, scale(add(add(a, b), c), area / 3.));
         }
     }
 
-    fn finish(&mut self, normal: Point) {
+    fn finish(&mut self, position: Point, normal: Point) {
         if self.area > 0. {
             self.normal = normal;
-            self.position = stored(add(scale(self.position, self.area.recip()), normal));
+            // 0045f3d0 evaluates the unshifted grid point, even when
+            // only a sliver of the texel is visible at a face boundary.
+            self.position = stored(position);
+            self.ray_start = stored(add(scale(self.ray_start, self.area.recip()), normal));
         }
     }
 }
@@ -200,7 +205,7 @@ fn footprints(
                 let i = y * w + x;
                 let quad = [i, i + w, i + w + 1, i + 1].map(|j| points[j].0);
                 measure(&mut result[i], quad.to_vec(), None)?;
-                result[i].finish(points[i].1);
+                result[i].finish(points[i].0, points[i].1);
             }
         }
     } else {
@@ -245,7 +250,7 @@ fn footprints(
             }
             if !cell.is_empty() {
                 measure(texel, cell, Some(word(surface, 124) as u16))?;
-                texel.finish(normal);
+                texel.finish(add(corner, scale(add(u, v), 0.5)), normal);
             }
         }
     }
@@ -253,9 +258,10 @@ fn footprints(
 }
 
 // 00463990 emits a peak-normalized point light for each covered pixel.
-// The offset and gain constants are unresolved in the cached C. Use the
-// same one-unit bias as direct samples and estimate gain at 0.1.
+// 00463b12 reads 5.0f from 0047d568. 00463c37 multiplies RGB length
+// and point scale by 0.05 (double at 0047d200) before dividing by area.
 struct Bounce {
+    order: usize,
     origin: Point,
     color: Point,
     power: f64,
@@ -267,28 +273,37 @@ impl Bounce {
         if t.area <= 0. || max <= 0. {
             return None;
         }
-        let power = scale_factor * length(t.color) / t.area;
+        let power = f64::from((scale_factor * f64::from(length(t.color) as f32) / t.area) as f32);
         // Inverse-square attenuation clamps distance to at least 16
         // and drops contributions <= 1 (0045f3d0).
         (power > 256.).then(|| Self {
-            origin: t.position,
-            color: scale(t.color, max.recip()),
+            order: t.order,
+            origin: stored(add(t.position, scale(t.normal, 5.))),
+            color: stored(scale(t.color, f64::from((max as f32).recip()))),
             power,
         })
     }
 
     fn illuminate(&self, receiver: &Texel, tracer: &mut Tracer<'_>) -> Point {
+        // 00463c5d restores the emitting pixel from the snapshot after
+        // each flood. Only subsequent emitters survive that write. Use
+        // single-worker order even when evaluating receivers in parallel.
+        if self.order <= receiver.order {
+            return BLACK;
+        }
         let delta = sub(self.origin, receiver.position);
         let squared = dot(delta, delta);
         if squared >= self.power || squared == 0. {
             return BLACK;
         }
-        let cosine = dot(delta, receiver.normal) / squared.sqrt();
-        let strength = self.power * cosine / squared.max(256.);
+        let distance = squared.sqrt();
+        let cosine = dot(stored(scale(delta, distance.recip())), receiver.normal) as f32;
+        let d = f64::from(distance as f32).max(16.);
+        let strength = f64::from((self.power / (d * d) * f64::from(cosine)) as f32);
         if strength <= 1.
             || (!tracer.no_trace
                 && tracer
-                    .trace::<false, false>(receiver.position, self.origin)
+                    .trace::<false, false>(receiver.ray_start, self.origin)
                     .is_some())
         {
             return BLACK;
@@ -316,7 +331,7 @@ struct LightTree<'a> {
 }
 
 impl<'a> LightTree<'a> {
-    fn build(lights: &'a mut [Bounce]) -> Self {
+    fn build(lights: &'a [Bounce]) -> Self {
         let mut lo = [f64::INFINITY; 3];
         let mut hi = [f64::NEG_INFINITY; 3];
         for light in lights.iter() {
@@ -334,11 +349,9 @@ impl<'a> LightTree<'a> {
                 children: None,
             };
         }
-        let span = sub(hi, lo);
-        let axis = (0..3).max_by(|&a, &b| span[a].total_cmp(&span[b])).unwrap();
-        let mid = lights.len() / 2;
-        lights.select_nth_unstable_by(mid, |a, b| a.origin[axis].total_cmp(&b.origin[axis]));
-        let (left, right) = lights.split_at_mut(mid);
+        // Keep the original accumulation order: every addition spills
+        // RGB to floats. Adjacent columns are already spatially local.
+        let (left, right) = lights.split_at(lights.len() / 2);
         Self {
             lo,
             hi,
@@ -437,7 +450,11 @@ impl atlas::Atlas {
                 )?;
                 let mut tracer = scene.tracer(Some(i));
                 tracer.volume = Some(volume);
-                for t in texels.iter_mut().filter(|t| t.area > 0.) {
+                let width = word(s, 56) as usize;
+                for (j, t) in texels.iter_mut().enumerate().filter(|(_, t)| t.area > 0.) {
+                    // 00463990 scans columns, then rows within a column.
+                    t.order = (i * 128 + j % width) * 128 + j / width;
+                    tracer.volume_ray_start = Some(t.ray_start);
                     for (&style, lights) in &scene.sources.styles {
                         tracer.contributions(
                             t.position,
@@ -460,7 +477,7 @@ impl atlas::Atlas {
 
         // 00463ce0 snapshots the accumulated light and doubles the
         // denominator each pass. Finish all emitters before updating RGB.
-        let mut gain = 7500. * f64::from(options.point_scale) * 0.1;
+        let mut gain = 7500. * f64::from(options.point_scale) * 0.05;
         for _ in 0..volume.radiosity {
             let mut lights: Vec<_> = maps
                 .iter()
@@ -470,7 +487,8 @@ impl atlas::Atlas {
             if lights.is_empty() {
                 break;
             }
-            let tree = LightTree::build(&mut lights);
+            lights.sort_unstable_by_key(|light| light.order);
+            let tree = LightTree::build(&lights);
             let next = options.workers.table(world_count, |i| {
                 let mut tracer = scene.tracer(Some(i));
                 tracer.volume = Some(volume);

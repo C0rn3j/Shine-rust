@@ -162,6 +162,7 @@ struct Tracer<'a> {
     excluded: Option<usize>,
     transmission: [f32; 3],
     volume: Option<VolumeOptions>,
+    volume_ray_start: Option<Point>,
 }
 
 impl<'a> std::ops::Deref for Tracer<'a> {
@@ -543,6 +544,7 @@ impl Scene<'_> {
             excluded,
             transmission: [1.; 3],
             volume: None,
+            volume_ray_start: None,
         }
     }
 }
@@ -721,7 +723,9 @@ impl Tracer<'_> {
             let Some((dir, color)) =
                 light.evaluate(p, normal, self.format, self.volume.is_some(), || {
                     (normal.is_none() || !self.no_trace)
-                        && self.trace::<false, false>(p, light.origin).is_some()
+                        && self
+                            .trace::<false, false>(self.volume_ray_start.unwrap_or(p), light.origin)
+                            .is_some()
                 })
             else {
                 continue;

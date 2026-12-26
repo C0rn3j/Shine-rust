@@ -47,6 +47,82 @@ fn volume(radiosity: i32) -> LightOptions {
 const RED: &str = r#"{ classname light origin "46 46 30" light 120 _color "1 0 0" }"#;
 
 #[test]
+fn sealed_room_matches_wine_volume_samples() {
+    // v51 3d07660b, +light -vol -threads 1 -radiosity N on the same
+    // unlit room BSP. Hash all decoded SLighting bytes except for the
+    // 254/255 distinction in saturated red (x87 precision).
+    for (light, expected) in [
+        (
+            r#"{ classname light origin "80 80 80" light 70 _color "1 .5 .25" }"#,
+            [0x33e68409ed71ff11; 3],
+        ),
+        (
+            r#"{ classname light origin "80 80 38" light 65 _color "1 0 0" }"#,
+            [0xe81c68fa52ebe8a4; 3],
+        ),
+        (
+            RED,
+            [0xf6e23a84d4e8365a, 0x3906ad879bb2815e, 0xa21cef975c1428ed],
+        ),
+        (
+            r#"{ classname light origin "46 67 120" light 180 _color "1 .57 .3" }"#,
+            [0xf17137f86d469932, 0x82d9a84058710e5b, 0xad680e1b2599e028],
+        ),
+    ] {
+        let bsp = room(Format::V51, light, None);
+        for (n, hash) in expected.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let rgb = lighting(&relight_with_options(&bsp, opts, None).unwrap());
+            let mut actual = 0xcbf29ce484222325u64;
+            for (i, byte) in rgb.into_iter().enumerate() {
+                let channel = if i % 3 == 0 { byte.min(254) } else { byte };
+                actual = (actual ^ u64::from(channel)).wrapping_mul(0x100000001b3);
+            }
+            assert_eq!(actual, hash, "{light}, radiosity {n}");
+        }
+    }
+}
+
+#[test]
+fn wide_room_matches_all_wine_volume_bytes() {
+    // Same Wine command as above, 192x128x128 interior, green peak.
+    let input = include_str!("../../../tests/fixtures/room.map")
+        .replace("(144 ", "(208 ")
+        .replace("(160 ", "(224 ")
+        + r#"{ classname light origin "180 40 33" light 220 _color ".33 1 .75" }"#;
+    let bsp = compile_with_options(
+        &parse_map(input.as_bytes()).unwrap(),
+        None,
+        Stages::default(),
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    for (n, expected) in [0x903607c37a690a94, 0x932727f704591a19, 0x1b3e4b2161058987]
+        .into_iter()
+        .enumerate()
+    {
+        let opts = LightOptions {
+            x87: true,
+            legacy_bugs: true,
+            ..volume(n as i32)
+        };
+        let rgb = lighting(&relight_with_options(&bsp, opts, None).unwrap());
+        let actual = rgb.into_iter().fold(0xcbf29ce484222325u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
+        });
+        assert_eq!(actual, expected, "radiosity {n}");
+    }
+}
+
+#[test]
 fn direct_and_bounced_light_survive_relighting() {
     let bsp = room(Format::V51, RED, None);
     let bake = |o| lighting(&relight_with_options(&bsp, o, None).unwrap());
