@@ -4,6 +4,8 @@ use super::{Bits, Frame, Point};
 const SLOTS: usize = 4096;
 const WARMUP: usize = 5000;
 const LONG_FLOW: usize = 100_000;
+const MERGED_DIRECT_FLOW: usize = 500_000;
+const LARGE_SLOTS: usize = 16 * SLOTS;
 
 #[derive(Default)]
 struct Window {
@@ -18,6 +20,7 @@ struct Window {
 pub(super) struct Windows {
     visits: usize,
     slots: Vec<Window>,
+    merged_direct: bool,
 }
 
 fn index(incoming: usize, frame: &Frame, slots: usize, exact: bool) -> usize {
@@ -39,6 +42,13 @@ fn index(incoming: usize, frame: &Frame, slots: usize, exact: bool) -> usize {
 }
 
 impl Windows {
+    pub(super) fn new(merged_direct: bool) -> Self {
+        Self {
+            merged_direct,
+            ..Self::default()
+        }
+    }
+
     fn lookup(&mut self, incoming: usize, candidate: &mut Frame, exact: bool) -> Option<&Window> {
         self.visits += 1;
         if self.visits < WARMUP {
@@ -51,6 +61,14 @@ impl Windows {
             // old entries in the first quarter; they can safely be evicted
             // because every hit rechecks the full key and candidate mask.
             self.slots.resize_with(4 * SLOTS, Window::default);
+        } else if self.visits == MERGED_DIRECT_FLOW
+            && exact
+            && self.merged_direct
+            // Limit the possible-bit storage in this tier to 64 MiB per
+            // worker. The two clipped windings and headers are additional.
+            && candidate.possible.0.len() <= 128
+        {
+            self.slots.resize_with(LARGE_SLOTS, Window::default);
         }
         candidate.window = index(incoming, candidate, self.slots.len(), exact);
         Some(&self.slots[candidate.window])
@@ -102,6 +120,27 @@ impl Windows {
             std::mem::swap(&mut w.source, &mut frame.source);
             std::mem::swap(&mut w.possible, &mut frame.possible);
         }
+    }
+}
+
+#[test]
+fn largest_cache_is_limited_to_long_merged_direct_rows_with_small_masks() {
+    for (merged_direct, exact, words, expected) in [
+        (true, true, 128, LARGE_SLOTS),
+        (true, true, 129, 4 * SLOTS),
+        (false, true, 128, 4 * SLOTS),
+        (true, false, 128, 4 * SLOTS),
+    ] {
+        let mut windows = Windows::new(merged_direct);
+        let mut frame = Frame {
+            possible: Bits(vec![0; words]),
+            ..Default::default()
+        };
+        for visits in [WARMUP, LONG_FLOW, MERGED_DIRECT_FLOW] {
+            windows.visits = visits - 1;
+            windows.lookup(1, &mut frame, exact).unwrap();
+        }
+        assert_eq!(windows.slots.len(), expected);
     }
 }
 

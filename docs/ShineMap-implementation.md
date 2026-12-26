@@ -1009,6 +1009,19 @@ unsorted modes showed smaller differences. Cold serial runs matched all
 5,192 merged direct, 5,636 direct and 5,192 merged passage records and
 all three complete archives against the previous cache. These are Rust
 comparisons; the 42-record sample was selected by checkpoint order.
+
+On v51 direct flow (`-nopassage`) where merging removed portals, a
+row reaching 500,000 window lookups grows to 65,536 slots if its mask
+has at most 128 words. That limits mask payloads in the larger table
+to 64 MiB per worker, plus headers and windings. In a cold single-worker
+`ruscus58 -merge -nopassage -nosort` trial, the previous 16,384 slots
+used 205.19 user CPU seconds and 32,724 KiB peak RSS. Testing 32,768
+and 65,536 slots gave 174.72 and 141.90 user seconds, with peaks of
+48,268 and 86,992 KiB. All 5,192 checkpoint records and the 421,332-byte
+archive matched byte for byte. Timings vary with shared-host load.
+The first 42 records showed little benefit for unmerged direct flow;
+that mode, passage flow and v50 retain the previous limits.
+
 The single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
 portals and 5,192 active portals. The Rust result for this eighth

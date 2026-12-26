@@ -579,9 +579,15 @@ trust. Row checksums detect accidental corruption. Budget approximately
 the portal text size plus one bit per pair of directed portals and 12 bytes
 per row, with rows rounded up to whole 64-bit words.
 
-Each traversal reuses winding
-and bitset storage by depth. Outgoing portals share separator planes only
-when their source winding is unchanged. LIGHT distributes grid batches
+Each VIS traversal reuses winding and bitset storage by depth. Outgoing
+portals share separator planes only when their source winding is unchanged.
+For long v51 `-merge -nopassage` traversals that removed portals, each
+worker can cache up to 65,536 clipped windows. This tier uses up to 64 MiB
+of candidate masks per worker plus winding and table storage. Reduce
+`+vis -threads N` if memory is tight. The cache is temporary and does
+not affect checkpoint compatibility.
+
+LIGHT distributes grid batches
 and surface sampling. Each worker has its own trace stack and excluded surface.
 For v51 volume radiosity, workers cast secondary beams concurrently.
 Completed casts wait for their turn in emitter order so each floating-point

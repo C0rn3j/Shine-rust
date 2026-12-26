@@ -446,7 +446,8 @@ impl Graph {
         // Scope the cache to this execution slice so paused jobs don't
         // retain it. v51's directional separator prefixes depend on which
         // siblings were tried, so only v50 can use the subset rule.
-        let mut windows = windows::Windows::default();
+        let merged_direct = passages.is_none() && self.active_slots.len() > self.portals.len();
+        let mut windows = windows::Windows::new(merged_direct);
         let visible = &mut flow.visible;
         while depth > 0 {
             if stack.len() == depth {
