@@ -59,8 +59,8 @@ fn parallel_sloped_ends_keep_their_own_rims() {
     let bytes = compile_bsp(&entities, None).unwrap();
     let archive = ResourceArchive::parse(&bytes).unwrap();
     let vertices = archive.read(b"SVertexes", 1 << 20).unwrap().unwrap();
-    for (cap, base) in vertices.chunks_exact(9 * 44).zip([80., 32.]) {
-        for vertex in cap.chunks_exact(44) {
+    for (cap, base) in vertices.as_chunks::<{ 9 * 44 }>().0.iter().zip([80., 32.]) {
+        for vertex in cap.as_chunks::<44>().0 {
             let x = f32::from_le_bytes(vertex[..4].try_into().unwrap());
             let z = f32::from_le_bytes(vertex[8..12].try_into().unwrap());
             assert!((z - (base + (x - 48.) * 0.5)).abs() < 0.001);

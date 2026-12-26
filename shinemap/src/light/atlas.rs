@@ -32,7 +32,12 @@ fn unsplit_cap_rows(vertices: &[u8], spacing: f64) -> Option<Vec<usize>> {
     if [2, 3, 4, 5, 7, 8].into_iter().any(|i| p[i] != center) {
         return None;
     }
-    let mut lines = p.chunks_exact(3).map(<[_]>::to_vec).collect::<Vec<_>>();
+    let mut lines = p
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|row| row.to_vec())
+        .collect::<Vec<_>>();
     crate::slv::patch::grid::subdivide(&mut lines, &mut [], 999., SIZE, false);
     let smooth = |a, b, c| stored(scale(add(add(a, c), scale(b, 2.)), 0.25));
     let [.., left, mid, right] = lines[2].as_slice() else {
