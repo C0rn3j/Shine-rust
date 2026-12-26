@@ -15,6 +15,11 @@ pub struct VisibleFace {
     pub points: Vec<Point>,
 }
 
+struct DrawHull {
+    face: usize,
+    corners: Vec<Point>,
+}
+
 pub struct RebuiltWorld {
     pub world: World,
     pub(crate) bounds: Vec<Bounds>,
@@ -66,24 +71,24 @@ fn merge(hull: &mut Vec<Point>, points: Vec<Point>, normal: Point) -> Result<(),
 }
 
 impl World {
-    fn exposed(&self, side: &Side) -> Result<Vec<Point>, String> {
+    fn exposed<const DRAW: bool>(&self, side: &Side) -> Result<Vec<Point>, String> {
         let mut hull = Vec::new();
-        self.visit_open(side, &side.winding, |_, points| {
+        self.walk_winding::<DRAW>(Some(side.plane_index), side.winding.clone(), |_, points| {
             merge(&mut hull, points, side.plane.normal)
         })?;
         Ok(hull)
     }
 
-    pub(crate) fn visit_open(
+    pub(crate) fn visit_winding(
         &self,
-        side: &Side,
-        polygon: &[Point],
+        side: Option<u16>,
+        polygon: Vec<Point>,
         visit: impl FnMut(usize, Vec<Point>) -> Result<(), String>,
     ) -> Result<(), String> {
-        self.visit_winding(Some(side.plane_index), polygon.to_vec(), visit)
+        self.walk_winding::<false>(side, polygon, visit)
     }
 
-    pub(crate) fn visit_winding(
+    fn walk_winding<const DRAW: bool>(
         &self,
         side: Option<u16>,
         polygon: Vec<Point>,
@@ -113,11 +118,13 @@ impl World {
                         Location::Crossing => {
                             for child in [1, 0] {
                                 let mut part = points.clone();
-                                self.planes.planes()[*plane as usize ^ (1 - child)].clip(
-                                    &mut part,
-                                    &mut scratch,
-                                    EPS,
-                                )?;
+                                let index = *plane as usize ^ (1 - child);
+                                let cut = if DRAW {
+                                    self.planes.stored_plane(index)
+                                } else {
+                                    self.planes.planes()[index]
+                                };
+                                cut.clip_precision::<DRAW>(&mut part, &mut scratch, EPS)?;
                                 if part.len() >= 3 {
                                     pending.push((children[child], part));
                                 }
@@ -130,8 +137,9 @@ impl World {
         Ok(())
     }
 
-    fn visible_faces(&self) -> Result<Vec<VisibleFace>, String> {
+    fn visible_faces(&self) -> Result<(Vec<VisibleFace>, Vec<DrawHull>), String> {
         let mut faces = Vec::new();
+        let mut draw = Vec::new();
         for (brush, b) in self.brushes.iter().enumerate() {
             if self.contents[brush] & (0x30000 | 0x100) != 0 {
                 continue;
@@ -147,8 +155,20 @@ impl World {
             for (side, s) in b.sides.iter().enumerate().rev() {
                 let Some(k) = s.source else { continue };
                 let s = stored.as_ref().map_or(s, |sides| &sides[k]);
-                let points = self.exposed(s)?;
+                let points = self.exposed::<false>(s)?;
                 if points.len() >= 3 {
+                    // Keep the precise hull for tree construction and portal
+                    // bounds. SplitWindingByPlane (0046c460) reads stored
+                    // planes and spills intersections before draw snapping.
+                    if points != s.winding {
+                        let corners = self.exposed::<true>(s)?;
+                        if corners.len() >= 3 && corners != points {
+                            draw.push(DrawHull {
+                                face: faces.len(),
+                                corners,
+                            });
+                        }
+                    }
                     faces.push(VisibleFace {
                         brush,
                         side,
@@ -157,7 +177,7 @@ impl World {
                 }
             }
         }
-        Ok(faces)
+        Ok((faces, draw))
     }
 
     fn rebuild(
@@ -309,10 +329,14 @@ fn near_coplanar_winding_visits_only_the_back_leaf() {
     };
     let mut visits = Vec::new();
     world
-        .visit_open(&side, &side.winding, |id, points| {
-            visits.push((id, points));
-            Ok(())
-        })
+        .visit_winding(
+            Some(side.plane_index),
+            side.winding.clone(),
+            |id, points| {
+                visits.push((id, points));
+                Ok(())
+            },
+        )
         .unwrap();
     assert_eq!(visits, [(2, side.winding)]);
 }
@@ -361,10 +385,13 @@ impl RebuiltWorld {
                 return Err(format!("leak from entity {entity}; use --check-leaks"));
             }
         };
-        let faces = world.visible_faces()?;
+        let (mut faces, draw) = world.visible_faces()?;
         drop(initial);
         if rebuild {
             world.rebuild(&faces, &entities[0].brushes, v51)?;
+        }
+        for hull in draw {
+            faces[hull.face].points = hull.corners;
         }
         let order = world.number_clusters();
         let clusters = order.len();

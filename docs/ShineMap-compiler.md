@@ -1661,11 +1661,14 @@ An independent original BSP and exact VIS run on this MAP matched the
 normalized portal file and all 16 decoded entries. At surface 387 the
 Z = −96 split gives a draw vertex stored at Y = −1292.6875 before
 snapping to −1292.625. Snapping directly from double precision gave
-−1292.75 and changed the subsequent T-junction order. The float store
-belongs at draw-surface creation. Rounding throughout BSP traversal
-also changed seven `ht_dm1` boundary faces at cluster 878, moving the
-outer Y limit from −2186.735107 to −2186.735352. The draw-only change
-resolved all 32 differing `SVertexes` bytes. Fresh original relights on
+−1292.75 and changed the subsequent T-junction order. For clipped draw
+faces, replay the cuts with stored planes and float intersections
+(`0046c460`). This also restores X = 614.125 on `ruscus58` and
+Y = −116.625 on reconstructed `Summoning` surface 5241. Keep the
+precise hull for BSP construction: rounding throughout traversal
+changed seven `ht_dm1` boundary faces at cluster 878, moving the
+outer Y limit from −2186.735107 to −2186.735352. The draw correction
+resolved all 32 differing `halls` `SVertexes` bytes. Fresh original relights on
 that BSP confirmed both volume results, including the 13 lighting bytes
 that changed in each bake. Linux and Windows GNU under Wine produced
 byte-identical Rust BSP + exact VIS archives.
