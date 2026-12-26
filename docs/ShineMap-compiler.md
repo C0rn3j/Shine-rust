@@ -938,6 +938,11 @@ all 524,562 visibility bytes (zero PVS and PHS differences) and the entire
 548,388-byte archive after restoring unused SPCK bytes. Use this serial
 reference for `SHINEMAP_TERZON01_V50` in the release regression test.
 
+On v51 `customs` (2,610 clusters, 9,447 portals), single-worker Wine took
+1,357.26 s and six-worker Rust took 110.32 s on the same BSP and SPRT1.
+All 15 decoded entries matched, including all 1,330,312 visibility bytes.
+Restoring 664 unused padding bytes reproduced the 1,041,544-byte archive.
+
 On v50 `customs` (2,620 clusters, 9,456 portals), the original eight-worker
 run took 1,585.71 s. Rust took 214.41 s with six workers on the same inputs.
 All 14 nonvisibility records matched. The reference differs by 637 PVS

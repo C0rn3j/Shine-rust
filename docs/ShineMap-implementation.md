@@ -718,6 +718,10 @@ require 469 MiB of dense mask words alone. ShineNative loaded the result
 after `+light -notrace`. This run used fallback texture dimensions and
 has no original v51 visibility reference.
 
+The separate 2,610-cluster `customs` build with resolved textures matched
+serial Wine in every decoded record. Set `SHINEMAP_CUSTOMS_V51` to the
+Wine build root for the release test `customs_v51_exact_visibility`.
+
 ### Compiler fixtures
 
 - [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)

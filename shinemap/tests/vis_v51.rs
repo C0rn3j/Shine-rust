@@ -19,24 +19,31 @@ fn narrow_leading_edge_retains_both_flow_planes() {
 #[test]
 #[ignore = "requires SHINEMAP_TERZON01_V51 with the 1651-cluster SPRT1 and Wine +vis -threads 1 output"]
 fn terzon01_exact_visibility() {
-    check_terzon01("SHINEMAP_TERZON01_V51", 1651, 515550, 1);
+    check_exact("SHINEMAP_TERZON01_V51", "terzon01", 1651, 515550, 1);
 }
 
 #[cfg(not(debug_assertions))]
 #[test]
 #[ignore = "requires SHINEMAP_TERZON01_V50 with the 1665-cluster PRT1 and Wine +vis -threads 1 output"]
 fn terzon01_v50_exact_visibility() {
-    check_terzon01("SHINEMAP_TERZON01_V50", 1665, 524562, 4);
+    check_exact("SHINEMAP_TERZON01_V50", "terzon01", 1665, 524562, 4);
 }
 
-fn check_terzon01(variable: &str, clusters: usize, bytes: usize, workers: usize) {
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_CUSTOMS_V51 with the 2610-cluster SPRT1 and Wine +vis -threads 1 output"]
+fn customs_v51_exact_visibility() {
+    check_exact("SHINEMAP_CUSTOMS_V51", "customs", 2610, 1330312, 6);
+}
+
+fn check_exact(variable: &str, name: &str, clusters: usize, bytes: usize, workers: usize) {
     use shinemap::spck::ResourceArchive;
     use shinemap::vis::{VisOptions, compile_with_options};
     use std::{env, fs, path::PathBuf};
 
     let root = PathBuf::from(env::var_os(variable).unwrap());
-    let text = fs::read_to_string(root.join("Bin/TempShineMap/terzon01.spt")).unwrap();
-    let slv = fs::read(root.join("Data/Maps/terzon01.slv")).unwrap();
+    let text = fs::read_to_string(root.join(format!("Bin/TempShineMap/{name}.spt"))).unwrap();
+    let slv = fs::read(root.join(format!("Data/Maps/{name}.slv"))).unwrap();
     let expected = ResourceArchive::parse(&slv)
         .unwrap()
         .read(b"SVisibility", 4 << 20)
