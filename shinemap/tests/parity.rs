@@ -187,6 +187,10 @@ fn recovered_draw_intersections_and_patch_textures() {
         // Diagonals parallel to the basis seed retain their original ID.
         ("Site667.slv", Format::V50, 0xcb66a92601d68418),
         ("Site667.slv", Format::V51, 0x6eaabb170befae4d),
+        // Tiny cap ties keep the first extreme. The v50 reference uses
+        // deterministic defaults for CoronaN02's unused projection fields.
+        ("prayer.slv", Format::V50, 0xcfdbb2d53c2910fa),
+        ("prayer.slv", Format::V51, 0x356f2b86905b85bd),
         // Surface 4970: a rotated axis nearly cancels an 8800-texel shift.
         ("tmm_ctf.slv", Format::V50, 0x9b2d7558eb239625),
         ("tmm_dom.slv", Format::V50, 0x829555b36c2244a4),
@@ -214,7 +218,7 @@ fn recovered_draw_intersections_and_patch_textures() {
 
 #[test]
 #[cfg(not(debug_assertions))]
-#[ignore = "requires shipped rng, run_ctf and installed texture archives"]
+#[ignore = "requires shipped rng, run_ctf, Requiem and installed texture archives"]
 fn recovered_fog_intersections_use_stored_planes() {
     use shinemap::slv::{Format, decompile_map};
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
@@ -224,6 +228,8 @@ fn recovered_fog_intersections_use_stored_planes() {
         // v51 also reuses translated planes when choosing texture axes.
         ("rng.slv", Format::V51, 0xbf932ff1eafe254a),
         ("run_ctf.slv", Format::V51, 0xe617e86b702c470f),
+        ("Requiem.slv", Format::V50, 0x47cbbdc8a22565b0),
+        ("Requiem.slv", Format::V51, 0x712a01c6e83fb934),
     ] {
         let map = decompile_map(&fs::read(data.join("Maps").join(name)).unwrap()).unwrap();
         let bsp = compile_with_options(

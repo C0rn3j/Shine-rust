@@ -2656,6 +2656,13 @@ every decoded BSP entry in both versions. Unchanged `-onlyobjs` updates
 also reproduced all ten `kraft`, `Requiem`, `enter`, `rng` and `run_ctf`
 archives across the two versions.
 
+On `prayer`, a narrow brush cut has fewer than three edges longer
+than 0.2 units. When opposite vertices are equally far from the cut,
+the first one determines which child receives the brush. This restores
+the v50 split at node 168 and its three missing descendants. Only ten
+unused projection bytes on `CoronaN02` differ from the original v50
+build. The v51 build matches every decoded entry.
+
 The [parity test](../shinemap/tests/parity.rs) compares sorted, decoded SPCK
 entries against checksums from the original executable identified above.
 Under Wine, all entries also matched byte-for-byte in direct comparisons:

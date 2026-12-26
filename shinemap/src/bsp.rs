@@ -254,7 +254,18 @@ fn split_brush(
         side.plane.clip(&mut cap, &mut scratch, 0.)?;
     }
     if tiny(&cap) {
-        return Ok(if max > -min {
+        // ClassifyBrushMostlySide (004011c0) only replaces the side on
+        // a strictly larger distance. Equal extrema keep the first vertex.
+        let front = max > -min
+            || (max == -min
+                && brush
+                    .sides
+                    .iter()
+                    .flat_map(|s| &s.winding)
+                    .map(|&p| plane.signed(p))
+                    .find(|d| d.abs() == max)
+                    == Some(max));
+        return Ok(if front {
             [Some(brush), None]
         } else {
             [None, Some(brush)]
