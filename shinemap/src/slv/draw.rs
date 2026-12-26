@@ -458,18 +458,19 @@ impl Draw {
                 let [x, y, z, w] = axes[i].map(f64::from);
                 // 004296f0 stores both texel and normalized coordinates
                 // before subtracting the whole repeats shared by this face.
-                // A large integral texel offset can cancel one product
-                // exactly. Cancel it first so a tiny rotated component
-                // survives as it does in the wider x87 accumulator.
+                // 0042989b adds Z, Y, X, then the offset. On tmm_ctf a
+                // shift of 8800 nearly cancels Y; keep the low bits of X
+                // through that cancellation, including at the f32 midpoint.
                 let [a, b, c] = [x * p[0], y * p[1], z * p[2]];
-                let texel = if a == -w {
-                    b + c
-                } else if b == -w {
-                    a + c
-                } else if c == -w {
-                    a + b
+                let texel = if w == 0. {
+                    c + b + a + w
                 } else {
-                    a + b + c + w
+                    use crate::extended::Wide;
+                    Wide(c, 0.)
+                        .add(Wide(b, 0.))
+                        .add(Wide(a, 0.))
+                        .add(Wide(w, 0.))
+                        .stored()
                 };
                 f64::from(texel as f32 / size[i] as f32)
             })
