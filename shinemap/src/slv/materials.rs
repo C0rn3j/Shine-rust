@@ -200,7 +200,7 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 fn parse_effect(script: &[u8], format: super::Format) -> Effect {
-    parse_named_effect(b"test", &tokens(script), format, script, script, |_, _| {})
+    parse_named_effect(b"test", &tokens(script), format, script, script, |_, _| {}).unwrap()
 }
 
 // ParseEffectorInteger (00443fd0 / 0044dfb0) scans %i. Unlike INI
@@ -265,8 +265,9 @@ fn parse_named_effect(
     script: &[u8],
     source: &[u8],
     mut unknown: impl FnMut(&[u8], &[u8]),
-) -> Effect {
+) -> Result<Effect, String> {
     let mut effect = Effect::default();
+    let mut wave = false;
     let mut surf_light = 0.;
     let mut section = &[][..];
     let mut depth = 0;
@@ -286,6 +287,7 @@ fn parse_named_effect(
                 depth -= 1;
                 if depth == 1 {
                     sequence = false;
+                    wave = false;
                 } else if depth == 0 {
                     // 00442780 / 0044bf30 resolve the final Map at the
                     // end of the layer, overwriting any Sequence texture.
@@ -330,7 +332,8 @@ fn parse_named_effect(
             continue;
         }
         let in_sequence = depth == 2 && sequence;
-        if (depth != 1 && !in_sequence) || i < next_directive {
+        let in_wave = depth == 2 && wave;
+        if (depth != 1 && !in_sequence && !in_wave) || i < next_directive {
             continue;
         }
         let rest = &body[i + 1..];
@@ -363,7 +366,9 @@ fn parse_named_effect(
             }
         }
         if matches!(section, b"params" | b"layer" | b"flare") {
-            let table = if in_sequence {
+            let table = if in_wave {
+                b"wave".as_slice()
+            } else if in_sequence {
                 b"sequence".as_slice()
             } else {
                 section
@@ -379,7 +384,24 @@ fn parse_named_effect(
             }
             if keyword.is_empty() || keyword.len() != key.len() {
                 unknown(table, &key[keyword.len()..]);
-                if in_sequence {
+                if in_wave {
+                    wave = false;
+                    // The original unknown-token diagnostic needs a newline
+                    // before the end of the nested block.
+                    let tail = key
+                        .as_ptr()
+                        .addr()
+                        .checked_sub(script.as_ptr().addr())
+                        .and_then(|start| script.get(start..))
+                        .unwrap_or_default();
+                    if tail.iter().find(|&&c| matches!(c, b'\n' | b')' | b'}')) != Some(&b'\n') {
+                        return Err(format!(
+                            "invalid Wave directive in Effector '{}': {}",
+                            String::from_utf8_lossy(name),
+                            String::from_utf8_lossy(key)
+                        ));
+                    }
+                } else if in_sequence {
                     sequence = false;
                 } else {
                     section = b"";
@@ -424,6 +446,28 @@ fn parse_named_effect(
                 _ => &[][..],
             };
             if section == b"layer" {
+                // 00440770 / 00449f10: Wave changes the generator mode,
+                // but the waveform itself is evaluated only by the renderer.
+                if in_wave {
+                    if key != b"clamp" && argument.is_empty() {
+                        return Err(format!(
+                            "missing Wave {} value in Effector '{}'",
+                            String::from_utf8_lossy(key),
+                            String::from_utf8_lossy(name)
+                        ));
+                    }
+                    continue;
+                }
+                if matches!(key, b"alphagen" | b"rgbgen") && argument == b"wave" {
+                    if !matches!(rest, [b"wave", b"(" | b"{", ..]) {
+                        return Err(format!(
+                            "{} 'Wave' requires a block in Effector '{}'",
+                            String::from_utf8_lossy(key),
+                            String::from_utf8_lossy(name)
+                        ));
+                    }
+                    wave = true;
+                }
                 if in_sequence && argument.is_empty() && key != b"loop" {
                     // 00442540 / 0044bcf0 abort this sequence on a
                     // missing Maps, Time or Random argument.
@@ -634,7 +678,7 @@ fn parse_named_effect(
     {
         effect.sky.diffuse = rgb.map(|c| f64::from(c as f32 * surf_light));
     }
-    effect
+    Ok(effect)
 }
 
 impl Materials {
@@ -711,7 +755,9 @@ impl Materials {
                         depth == 0
                     })
                     .ok_or_else(|| format!("{}: unterminated effector", path.display()))?;
-                self.effects.entry(w[1].to_vec()).or_insert_with(|| {
+                if let std::collections::btree_map::Entry::Vacant(entry) =
+                    self.effects.entry(w[1].to_vec())
+                {
                     // Token slices refer to the case-folded script at
                     // the same byte offsets as the original input.
                     let offset = |s: &[u8]| s.as_ptr().addr() - bytes.as_ptr().addr();
@@ -719,7 +765,7 @@ impl Materials {
                         super::Format::V50 => &source[offset(w[1])..][..w[1].len()],
                         super::Format::V51 => w[1],
                     };
-                    parse_named_effect(
+                    let effect = parse_named_effect(
                         name,
                         &body[..end],
                         format,
@@ -737,7 +783,9 @@ impl Materials {
                             );
                         },
                     )
-                });
+                    .map_err(|error| format!("{}: {error}", path.display()))?;
+                    entry.insert(effect);
+                }
             }
         }
         // 00440cf0 / 0044a490 require an effector reference, even if a

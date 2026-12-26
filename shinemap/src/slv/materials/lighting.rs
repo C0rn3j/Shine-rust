@@ -73,6 +73,7 @@ fn section_names(section: &[u8], format: Format) -> &'static [&'static str] {
     ];
     match section {
         b"sequence" => &["Maps", "Time", "Random", "Loop"],
+        b"wave" => &["Type", "Level", "Amp", "Phase", "Freq", "Clamp"],
         b"layer" => &[
             "Map",
             "TexType",
@@ -252,7 +253,8 @@ mod tests {
             let effect = parse_named_effect(b"test", &body, format, &[], &[], |section, token| {
                 assert_eq!(token, b"bogus");
                 messages.push(diagnostic(b"test", b"Bogus = xxx", format, section));
-            });
+            })
+            .unwrap();
             assert_eq!(messages.len(), 1);
             assert!(messages[0].contains("Found token 'Bogus = xxx'"));
             assert_eq!(messages[0].contains("NoDraw"), format == Format::V51);
@@ -275,7 +277,8 @@ mod tests {
             let mut bad = Vec::new();
             let effect = parse_named_effect(b"test", &body, format, &[], &[], |_, key| {
                 bad.extend_from_slice(key)
-            });
+            })
+            .unwrap();
             if format == Format::V51 {
                 assert_eq!(bad, b"wrong");
                 assert_eq!(effect.flags, 0x100);
@@ -285,7 +288,8 @@ mod tests {
             }
             assert_eq!(effect.value, 0.);
             let body = tokens(b"shinemap ( lftype = bogus surflstyle = 256 surflight = 55 )");
-            let effect = parse_named_effect(b"test", &body, format, &[], &[], |_, _| panic!());
+            let effect =
+                parse_named_effect(b"test", &body, format, &[], &[], |_, _| panic!()).unwrap();
             assert_eq!(effect.value, 55.);
         }
     }

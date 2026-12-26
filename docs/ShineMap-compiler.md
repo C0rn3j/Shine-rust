@@ -1741,6 +1741,16 @@ differed only in 16 nonfinite UV components per archive. Rust keeps a
 finite 64×64 fallback. All probes with `T00.stx` installed matched. Two
 additional malformed `AlphaGen = Wave` runs exited without an archive.
 
+The Wave parsers (`00440770`, `00449f10`) accept `AlphaGen 'Wave' ()`
+or a block containing `Type`, `Level`, `Amp`, `Phase`, `Freq` and `Clamp`.
+Wave disables fixed alpha; `rgbGen 'Wave'` leaves it intact. An unknown
+directive followed by a newline stops just the Wave block. In 44 further
+Wine runs, all 28 successful archives matched every decoded entry.
+The other 16 runs produced no archive, including `AlphaGen = Wave`, a
+missing block, missing `Type` or `Level` values, and an unknown directive
+without a newline before the closing delimiter. Rust reports an effector
+error for those cases. Wine logged access violations on both versions.
+
 ### Material transmission
 
 An opaque hit (`LFType` zero) clears RGB and shortens the segment at

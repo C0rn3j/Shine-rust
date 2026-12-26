@@ -3168,6 +3168,29 @@ fn original_layer_and_flare_directives() {
     let half = [0xe0b4097f97d5067a, 0x369fec915a528d9c];
     let clear = [0x84ebf73b5dd759a1, 0xe6bbb93a120461eb];
     for (generator, hashes) in [
+        ("AlphaGen 'Fixed' (.5)\n AlphaGen 'Wave' ()", opaque),
+        (
+            "AlphaGen 'Fixed' (.5)\n AlphaGen 'Wave' ( Type = Sin\n Level = 0.9\n Amp = 0.1\n Phase = 0\n Freq = 0.5\n Clamp\n )",
+            opaque,
+        ),
+        (
+            "AlphaGen 'Fixed' (.5)\n AlphaGen 'Wave' { Type = Triangle }",
+            opaque,
+        ),
+        (
+            "AlphaGen 'Fixed' (.5)\n AlphaGen 'Wave' ( Type = Unknown )",
+            opaque,
+        ),
+        (
+            "AlphaGen 'Fixed' (.5)\n AlphaGen 'Wave' ( Amp = Bad )",
+            opaque,
+        ),
+        (
+            "AlphaGen 'Fixed' (.5)\n AlphaGen 'Wave' ( Type = Sin\n Bogus = 1\n )\n AlphaGen 'Fixed' (.5)",
+            half,
+        ),
+        ("AlphaGen 'Fixed' (.5)\n rgbGen 'Wave' ( Type = Sin )", half),
+        ("AlphaGen 'Fixed' (.5)\n AlphaGen Wave", half),
         ("AlphaGen 'Fixed' ( .5px )", half),
         (
             "AlphaGen 'Fixed' ( 1.5 )",
@@ -3204,6 +3227,34 @@ fn original_layer_and_flare_directives() {
             ),
             hashes,
         );
+    }
+    // Both originals exited without an archive. Report the offending
+    // effector instead of reproducing the original access violation.
+    let entities = parse_map(pane.as_bytes()).unwrap();
+    for bad in [
+        "AlphaGen = Wave",
+        "AlphaGen 'Wave'",
+        "AlphaGen 'Wave' ( Bogus = 1 )",
+        "AlphaGen 'Wave' ( Type )",
+        "AlphaGen 'Wave' ( Level )",
+        "AlphaGen (Wave)",
+        "AlphaGen = Wave ( Type = Sin )",
+        "rgbGen = Wave",
+    ] {
+        fs::write(effects.join("flare.ses"), format!(".StartScript\nVersion (1.00)\n.Effector 'Probealpha' (\n ShineMap ( LFType = Alpha )\n Layer '0' (\n Map = a_city_1/Vil1\n AlphaGen 'Fixed' (.5)\n {bad}\n )\n)\n.EndScript\n")).unwrap();
+        for format in [shinemap::slv::Format::V50, shinemap::slv::Format::V51] {
+            let error = compile_with_options(
+                &entities,
+                Some(&textures),
+                stages,
+                BspOptions { format, ..bsp },
+            )
+            .unwrap_err();
+            assert!(
+                error.contains("Wave") && error.to_ascii_lowercase().contains("probealpha"),
+                "{bad}: {error}"
+            );
+        }
     }
     let automatic = [0xa44827cc4ff99756, 0x2dbc31933ad58643];
     let suppressed = [0x84b2dda320bce308, 0xd91042d4d27dc75b];
