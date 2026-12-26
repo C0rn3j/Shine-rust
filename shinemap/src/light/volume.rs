@@ -106,27 +106,26 @@ impl Texel {
 fn chop_brush(
     polygon: Vec<Point>,
     brush: &crate::brush::Brush,
+    planes: &crate::brush::PlaneTable,
     out: &mut Vec<Vec<Point>>,
 ) -> Result<(), String> {
     let start = out.len();
     let mut inside = polygon.clone();
     let mut scratch = Vec::new();
+    let eps = f64::from(0.1f32);
     for side in &brush.sides {
-        let p = side.plane;
-        if inside.iter().all(|&q| p.signed(q) >= -0.1) {
+        let p = planes.stored_plane(side.plane_index as usize);
+        let distance = |q| f64::from(p.signed(q) as f32);
+        if inside.iter().all(|&q| distance(q) >= -eps) {
             out.truncate(start);
             out.push(polygon);
             return Ok(());
         }
-        if inside.iter().any(|&q| p.signed(q) > 0.1) {
+        if inside.iter().any(|&q| distance(q) > eps) {
             let mut outside = inside.clone();
-            Plane {
-                normal: scale(p.normal, -1.),
-                distance: -p.distance,
-            }
-            .clip(&mut outside, &mut scratch, 0.1)?;
+            cast::reverse(p).clip_precision::<true>(&mut outside, &mut scratch, eps)?;
             out.push(outside);
-            p.clip(&mut inside, &mut scratch, 0.1)?;
+            p.clip_precision::<true>(&mut inside, &mut scratch, eps)?;
         }
     }
     Ok(())
@@ -161,7 +160,12 @@ fn footprints(
                     }
                     let mut next = Vec::new();
                     for piece in pieces {
-                        chop_brush(piece, &scene.world.brushes[index], &mut next)?;
+                        chop_brush(
+                            piece,
+                            &scene.world.brushes[index],
+                            &scene.world.planes,
+                            &mut next,
+                        )?;
                         if next.len() > 64 {
                             return Err("too many volume texel fragments".into());
                         }

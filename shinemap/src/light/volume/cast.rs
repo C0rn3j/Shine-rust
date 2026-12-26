@@ -1227,7 +1227,7 @@ impl Cast<'_> {
                                 .map(|k| map[k].position);
                             hit.clipped_area(quad.to_vec())
                         } else {
-                            hit.area(t.position, face.steps)
+                            hit.area(face, x, y)
                         };
                         let Some(area) = area else { continue };
                         float(strength * area / t.area)
@@ -1255,9 +1255,22 @@ impl Cast<'_> {
 }
 
 impl Hit {
-    fn area(&self, p: Point, [u, v]: [Point; 2]) -> Option<f64> {
-        let a = sub(p, scale(add(u, v), 0.5));
-        self.clipped_area(vec![a, add(a, v), add(add(a, u), v), add(a, u)])
+    fn area(&self, face: &Face, x: usize, y: usize) -> Option<f64> {
+        // 0045f3d0 stores each corner directly from the atlas basis.
+        // A rounded sample center loses the low bits on tilted faces.
+        let [u, v] = face.steps;
+        let corner = |dx, dy| {
+            stored(add(
+                face.base,
+                add(scale(u, x as f64 + dx), scale(v, y as f64 + dy)),
+            ))
+        };
+        self.clipped_area(vec![
+            corner(-0.5, -0.5),
+            corner(-0.5, 0.5),
+            corner(0.5, 0.5),
+            corner(0.5, -0.5),
+        ])
     }
 
     fn clipped_area(&self, mut poly: Vec<Point>) -> Option<f64> {

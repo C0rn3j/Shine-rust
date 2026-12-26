@@ -358,6 +358,7 @@ fn tilted_volume_receivers_match_wine_on_both_projection_axes() {
         ("96", [0x5eb1e7efa0aeabda, 0x6093cb199e4841db]),
         ("56", [0x610121c68923519e, 0x67be08f9c1e6b034]),
         ("56.055", [0xde9c26583621696a, 0xfc66256768c29668]),
+        ("96.03", [0xde053e78fff63260, 0xefe319be3adf5439]),
     ] {
         let slope = block(72, 128, 40, 120, 144, "Vil1 0 0 0 1 1").replace(
             "(0 0 144)(0 1 144)(1 0 144)",
@@ -1523,7 +1524,7 @@ fn stitching_chops_solid_interiors_but_keeps_coplanar_faces() {
     let visible_area = |z| {
         let mut pieces = Vec::new();
         let square = vec![[8., 64., z], [24., 64., z], [24., 80., z], [8., 80., z]];
-        chop_brush(square, wall, &mut pieces).unwrap();
+        chop_brush(square, wall, &level.world.planes, &mut pieces).unwrap();
         let mut t = Texel::default();
         for piece in pieces {
             t.include(&piece);
