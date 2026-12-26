@@ -27,7 +27,8 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
-    tree: Option<Tree>,
+    tree: Option<tree::Definition>,
+    generated_tree: Option<Tree>,
     no_draw: bool,
     contents: u32,
     filter: filter::Settings,
@@ -202,7 +203,7 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
         if depth == 0 {
             if format == super::Format::V51 && key == b"clienteffect" {
                 section = key;
-                if let Some(tree) = Tree::parse(&body[i + 1..]) {
+                if let Some(tree) = tree::Definition::parse(&body[i + 1..]) {
                     effect.tree = Some(tree);
                 }
             }
@@ -424,7 +425,10 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
 
 impl Materials {
     pub(super) fn tree(&self, texture: &[u8]) -> Option<&Tree> {
-        self.effects.get(&texture_name(texture))?.tree.as_ref()
+        self.effects
+            .get(&texture_name(texture))?
+            .generated_tree
+            .as_ref()
     }
 
     pub(crate) fn texture_filter(&self, texture: &[u8]) -> Option<&std::sync::Arc<Filter>> {
@@ -521,7 +525,46 @@ impl Materials {
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        Self::load_names(dir, &names, &names, &names, format, follow_links)
+        let mut result = Self::load_names(dir, &names, &names, &names, format, follow_links)?;
+        if result.effects.values().any(|e| e.tree.is_some()) {
+            result.generate_trees(entities)?;
+        }
+        Ok(result)
+    }
+
+    // 00449950 caches resolved effectors. Geometry requests them while
+    // parsing the map; 0042ddf0 then visits map_effects in entity order.
+    // Script filenames and the sorted texture lookup table do not set RNG order.
+    fn generate_trees(&mut self, entities: &[Entity<'_>]) -> Result<(), String> {
+        let mut rng = tree::Generator::default();
+        let mut resolve = |name: &[u8]| -> Result<(), String> {
+            if let Some(effect) = self.effects.get_mut(&name.to_ascii_lowercase())
+                && let Some(definition) = effect.tree.take()
+            {
+                effect.generated_tree = Some(definition.generate(&mut rng)?);
+            }
+            Ok(())
+        };
+        for entity in entities {
+            let mut patches = entity.patches.iter().enumerate().peekable();
+            for (i, brush) in entity.brushes.iter().enumerate() {
+                while let Some((_, patch)) = patches
+                    .next_if(|(j, _)| entity.patch_brush_counts.get(*j).is_some_and(|&n| n <= i))
+                {
+                    resolve(patch.material)?;
+                }
+                for face in brush {
+                    resolve(face.material)?;
+                }
+            }
+            for (_, patch) in patches {
+                resolve(patch.material)?;
+            }
+        }
+        for entity in entities.iter().filter(|e| e.class_is(b"map_effect")) {
+            resolve(super::mesh::field(entity, b"clefname"))?;
+        }
+        Ok(())
     }
 
     pub(crate) fn sky(&self, name: &[u8]) -> Sky {

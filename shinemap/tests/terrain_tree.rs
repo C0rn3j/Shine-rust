@@ -14,25 +14,34 @@ fn v51_tree_leaf_references_match_wine() {
     let textures = root.join("Textures");
     fs::create_dir_all(&textures).unwrap();
     fs::create_dir_all(root.join("Effectors")).unwrap();
-    for (name, settings, expected) in [
-        (
-            "elm",
-            "Scale (20) TreeDepth (10) Spread (.6) Balance (.4) Fullness (.5) Twist (32.25) BranchSize (.12) Character (3) Depth (.2)",
-            0x75298c5706080b3f,
-        ),
-        (
-            "ash",
-            "Scale (18 24) TreeDepth (10) Spread (.45 .75) Balance (.35 .6) Fullness (.5) Twist (-75 95) BranchSize (.12) Character (1 5) Depth (.2)",
-            0xbd17f066bbf16cee,
-        ),
+    let fixed = "Scale (20) TreeDepth (10) Spread (.6) Balance (.4) Fullness (.5) Twist (32.25) BranchSize (.12) Character (3) Depth (.2)";
+    let ranged = "Scale (18 24) TreeDepth (10) Spread (.45 .75) Balance (.35 .6) Fullness (.5) Twist (-75 95) BranchSize (.12) Character (1 5) Depth (.2)";
+    let mut script = String::from(".StartScript\nVersion (1.00)\n");
+    for (name, settings) in [("elm", fixed), ("ash", ranged), ("fir", fixed)] {
+        script += &format!(
+            ".Effector '{name}' ( ClientEffect 'Tree' ( EfBark = a_city_1/Vil1\n EfLeaves = a_city_1/Vil1\n LeafSize (2)\n {settings} ) )\n"
+        );
+    }
+    script += ".EndScript\n";
+    fs::write(root.join("Effectors/tree.ses"), script).unwrap();
+    // Same script, different first-use order. Elm and fir have identical
+    // numeric directives, isolating the shared branch RNG from range draws.
+    for (order, brush_tree, expected) in [
+        ("elm", false, 0x75298c5706080b3f),
+        ("ash", false, 0xbd17f066bbf16cee),
+        ("elm ash", false, 0x08de1ae8a28ee266),
+        ("ash elm", false, 0xd102bfbe667ab92c),
+        ("elm fir", false, 0x61a15dcadff31a97),
+        ("ash ash fir elm", false, 0x6f61f2b54c309d0f),
+        // A brush resolves elm before any map_effect is processed.
+        ("ash", true, 0xaba641f6845a1fcb),
     ] {
-        fs::write(root.join("Effectors/tree.ses"), format!(
-            ".StartScript\nVersion (1.00)\n.Effector '{name}' ( ClientEffect 'Tree' ( EfBark = a_city_1/Vil1\n EfLeaves = a_city_1/Vil1\n LeafSize (2)\n {settings} ) )\n.EndScript\n"
-        )).unwrap();
+        let mut names = order.split_ascii_whitespace().cycle();
         let mut source = include_str!("fixtures/room.map").to_owned();
         for x in (-32..=192).step_by(16) {
             for y in [16, 80, 144] {
                 for z in [-96, -64, -48, -32, 8, 80, 160] {
+                    let name = names.next().unwrap();
                     source += &format!(
                         "\n{{ classname map_effect clefname {name} origin \"{x} {y} {z}\" }}\n"
                     );
@@ -42,6 +51,9 @@ fn v51_tree_leaf_references_match_wine() {
         let mut entities = parse_map(source.as_bytes()).unwrap();
         for f in entities[0].brushes.iter_mut().flatten() {
             f.material = b"stone";
+        }
+        if brush_tree {
+            entities[0].brushes[0][0].material = b"elm";
         }
         let output = compile_with_options(
             &entities,
@@ -62,7 +74,7 @@ fn v51_tree_leaf_references_match_wine() {
         let hash = links.iter().fold(0xcbf29ce484222325u64, |h, x| {
             (h ^ u64::from(*x)).wrapping_mul(0x100000001b3)
         });
-        assert_eq!(hash, expected, "{name}");
+        assert_eq!(hash, expected, "{order}, brush_tree={brush_tree}");
     }
     fs::remove_dir_all(root).unwrap();
 }

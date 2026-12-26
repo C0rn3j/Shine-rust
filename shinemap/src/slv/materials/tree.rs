@@ -4,8 +4,67 @@ use std::array::from_fn;
 
 type Vec3 = [f32; 3];
 
-#[derive(Debug)]
 pub(crate) struct Tree {
+    points: Vec<Vec3>,
+    branches: usize,
+}
+
+impl Tree {
+    pub(crate) fn positions(&self, budget: &mut usize) -> Result<&[Vec3], String> {
+        charge(budget, self.branches)?;
+        Ok(&self.points)
+    }
+}
+
+fn charge(budget: &mut usize, count: usize) -> Result<(), String> {
+    *budget = budget
+        .checked_sub(count)
+        .ok_or("procedural tree branch budget exceeded")?;
+    Ok(())
+}
+
+// 0047107b and 004472a0: the two generators have independent state, both
+// initialized to one. Keep them local to a single map build.
+pub(super) struct Generator {
+    seed: u32,
+    branches: BranchRandom,
+    budget: usize,
+}
+
+impl Default for Generator {
+    fn default() -> Self {
+        Self {
+            seed: 1,
+            branches: BranchRandom(1),
+            budget: 128_000,
+        }
+    }
+}
+
+impl Generator {
+    fn random(&mut self) -> u32 {
+        self.seed = self.seed.wrapping_mul(214013).wrapping_add(2531011);
+        (self.seed >> 16) & 32767
+    }
+}
+
+pub(super) struct Definition(Vec<(Parameter, f32, f32)>);
+
+#[derive(Clone, Copy)]
+enum Parameter {
+    LeafSize,
+    BranchSize,
+    Fullness,
+    Depth,
+    Spread,
+    Balance,
+    Twist,
+    Scale,
+    TreeDepth,
+    Character,
+}
+
+struct Shape {
     radius: f32,
     balance: f32,
     spread: f32,
@@ -17,7 +76,7 @@ pub(crate) struct Tree {
     character: u32,
 }
 
-impl Tree {
+impl Definition {
     // 00447d10 constructor, 0044d040 range parsing and 00448390..004484e0
     // setters. The keyword table at 00483758 assigns Fullness to +2c
     // (random variation) and Balance to +34 (the split ratio).
@@ -26,24 +85,7 @@ impl Tree {
             return None;
         };
         let mut rest = rest;
-        // 0047107b and 00447d53. Start each effector at the first tree's
-        // stream position; the original process shares both RNGs.
-        let mut seed = 1u32;
-        let mut random = || {
-            seed = seed.wrapping_mul(214013).wrapping_add(2531011);
-            (seed >> 16) & 32767
-        };
-        let mut tree = Self {
-            radius: 0.12,
-            balance: 0.,
-            spread: 1.,
-            fullness: 0.,
-            twist: 30.,
-            scale: 0.,
-            cutoff: 0.07,
-            depth: 31,
-            character: random() * 10 / 32768,
-        };
+        let mut ranges = Vec::new();
         while let Some((&key, tail)) = rest.split_first() {
             if matches!(key, b")" | b"}") {
                 break;
@@ -61,58 +103,101 @@ impl Tree {
                 rest = tail;
                 args
             };
-            if matches!(key, b"efbark" | b"efleaves") {
-                continue;
-            }
+            let parameter = match key {
+                b"leafsize" => Parameter::LeafSize,
+                b"branchsize" => Parameter::BranchSize,
+                b"balance" => Parameter::Balance,
+                b"spread" => Parameter::Spread,
+                b"fullness" => Parameter::Fullness,
+                b"twist" => Parameter::Twist,
+                b"scale" => Parameter::Scale,
+                b"treedepth" => Parameter::TreeDepth,
+                b"character" => Parameter::Character,
+                b"depth" => Parameter::Depth,
+                _ => continue,
+            };
             let mut values = args
                 .iter()
                 .flat_map(|s| s.split(u8::is_ascii_whitespace))
                 .filter_map(|s| std::str::from_utf8(s).ok()?.parse::<f32>().ok());
-            let Some(lo) = values.next() else { continue };
+            let lo = values.next().unwrap_or(0.5);
             let hi = values.next().unwrap_or(lo);
+            ranges.push((parameter, lo, hi));
+        }
+        Some(Self(ranges))
+    }
+
+    fn sample(&self, rng: &mut Generator) -> Shape {
+        let mut tree = Shape {
+            radius: 0.12,
+            balance: 0.,
+            spread: 1.,
+            fullness: 0.,
+            twist: 30.,
+            scale: 0.,
+            cutoff: 0.07,
+            depth: 31,
+            character: rng.random() * 10 / 32768,
+        };
+        for &(parameter, lo, hi) in &self.0 {
             // 0044d41f uses a stored float reciprocal. Integer directives
             // go directly through __ftol before the float spill.
             let sample = f64::from(lo)
-                + (f64::from(hi) - f64::from(lo)) * f64::from(random()) * f64::from(1f32 / 32767.);
+                + (f64::from(hi) - f64::from(lo))
+                    * f64::from(rng.random())
+                    * f64::from(1f32 / 32767.);
             let value = sample as f32;
             if !value.is_finite() {
                 continue;
             }
-            match key {
-                b"branchsize" => tree.radius = value,
-                b"balance" => tree.balance = value.clamp(0., 1.),
-                b"spread" => tree.spread = value,
-                b"fullness" => tree.fullness = value,
-                b"twist" => tree.twist = value,
-                b"scale" => tree.scale = value,
-                b"treedepth" => tree.depth = (sample as usize).clamp(10, 64),
-                b"character" => tree.character = (sample as i32).max(0) as u32,
+            match parameter {
+                // Leaf quads are not linked, but even a fixed LeafSize
+                // consumes one draw in 0044d040.
+                Parameter::LeafSize => (),
+                Parameter::BranchSize => tree.radius = value,
+                Parameter::Balance => tree.balance = value.clamp(0., 1.),
+                Parameter::Spread => tree.spread = value,
+                Parameter::Fullness => tree.fullness = value,
+                Parameter::Twist => tree.twist = value,
+                Parameter::Scale => tree.scale = value,
+                Parameter::TreeDepth => tree.depth = (sample as usize).clamp(10, 64),
+                Parameter::Character => tree.character = (sample as i32).max(0) as u32,
                 // 00448410, constants 0047d484 and 0047d488.
-                b"depth" => {
+                Parameter::Depth => {
                     tree.cutoff = ((1. - f64::from(value)).powi(4) * f64::from(0.49f32)
                         + f64::from(0.01f32)) as f32
                 }
-                _ => {}
             }
         }
-        Some(tree)
+        tree
     }
 
-    pub(crate) fn positions(&self, budget: &mut usize) -> Result<Vec<Vec3>, String> {
+    pub(super) fn generate(&self, rng: &mut Generator) -> Result<Tree, String> {
+        let shape = self.sample(rng);
+        rng.branches.advance_root(shape.character);
+        shape.generate(&mut rng.branches, &mut rng.budget)
+    }
+}
+
+impl Shape {
+    fn generate(&self, state: &mut BranchRandom, budget: &mut usize) -> Result<Tree, String> {
+        let before = *budget;
         let mut points = Vec::new();
         let root = Frame {
             twist: 0.,
             origin: [0.; 3],
             axes: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
         };
-        let mut state = BranchRandom::root(self.character);
-        self.branch(&root, 1., 1, &mut state, &mut points, budget)?;
+        self.branch(&root, 1., 1, state, &mut points, budget)?;
         // 00445da0 extends the trunk half a unit below its origin.
         root.ring(self.radius * 1.5, -0.5, self.scale, &mut points);
         if points.iter().flatten().any(|x| !x.is_finite()) {
             return Err("nonfinite procedural tree position".into());
         }
-        Ok(points)
+        Ok(Tree {
+            points,
+            branches: before - *budget,
+        })
     }
 
     // 00445f50 builds two tapered rings per branch, then recurses on
@@ -126,9 +211,7 @@ impl Tree {
         points: &mut Vec<Vec3>,
         budget: &mut usize,
     ) -> Result<(), String> {
-        *budget = budget
-            .checked_sub(1)
-            .ok_or("procedural tree branch budget exceeded")?;
+        charge(budget, 1)?;
         let [a, b] = [1. - f64::from(self.balance), f64::from(self.balance)].map(|weight| {
             let jitter = ((f64::from(state.next()) * 0.3 - 0.1) * f64::from(self.fullness)) as f32;
             (weight.sqrt() + f64::from(jitter)).clamp(0., 1.) as f32
@@ -153,9 +236,11 @@ fn v51_tree_ranges_depth_and_branch_rings() {
     use crate::slv::Format;
     let tokens = super::tokens(b"clienteffect 'tree' (efbark = bark efleaves = leaf branchsize (.125) scale (16) treedepth (1) fullness (0) twist (30 40))");
     assert!(super::parse_effect(&tokens, Format::V50).tree.is_none());
-    let tree = super::parse_effect(&tokens, Format::V51).tree.unwrap();
+    let definition = super::parse_effect(&tokens, Format::V51).tree.unwrap();
+    let tree = definition.sample(&mut Generator::default());
     assert_eq!(tree.depth, 10);
     assert!((30.0..40.0).contains(&tree.twist));
+    let tree = definition.generate(&mut Generator::default()).unwrap();
     let points = tree.positions(&mut 10).unwrap();
     assert_eq!(points.len(), 126);
     assert_eq!(points[0], [2., 0., 2.]);
@@ -167,10 +252,13 @@ fn v51_tree_ranges_depth_and_branch_rings() {
 #[test]
 fn v51_tree_keyword_table_and_generator() {
     let tokens = super::tokens(b"'tree' { balance = .25 fullness '.75' depth (.5) character (3) }");
-    let tree = Tree::parse(&tokens).unwrap();
+    let tree = Definition::parse(&tokens)
+        .unwrap()
+        .sample(&mut Generator::default());
     assert_eq!((tree.balance, tree.fullness), (0.25, 0.75));
     assert_eq!(tree.cutoff, 0.040625);
-    let mut random = BranchRandom::root(tree.character);
+    let mut random = BranchRandom(1);
+    random.advance_root(tree.character);
     assert_eq!(random.0, 984943658);
     random.next();
     assert_eq!(random.0, 1144108930);
@@ -185,20 +273,18 @@ struct BranchRandom(u64);
 
 impl BranchRandom {
     const MOD: u64 = 2147483647;
-    fn root(character: u32) -> Self {
+    fn advance_root(&mut self, character: u32) {
         // 00447db8 consumes one value, then 00447f30 replaces the root
         // Character times. Skip ahead without an input-sized loop.
         let mut count = character + 1;
         let mut multiplier = 16807;
-        let mut state = 1;
         while count != 0 {
             if count & 1 != 0 {
-                state = state * multiplier % Self::MOD;
+                self.0 = self.0 * multiplier % Self::MOD;
             }
             multiplier = multiplier * multiplier % Self::MOD;
             count >>= 1;
         }
-        Self(state)
     }
 
     fn next(&mut self) -> f32 {
