@@ -453,6 +453,18 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   the six full-width receivers and expanding cropped styles by pixel
   gives identical base lighting and 96,848 nonblack switched pixels
   across both originals and Rust. Raw style rectangles still differ.
+- [x] Apply the classic shadow sphere to patches and meshes before
+  accepting facet hits (`004396f0` / `0043e160`). On `esut`, Wine
+  reported patch 2's center `(0,-609,28)` and radius `40.3980179`.
+  The ray from `(-4,-615,68)` toward `(0,560,116)` passes 40.40856
+  units away. Rejecting that facet restored the light's `1.89653051`
+  contribution and matched all 36 unfiltered RGB triples on face 158
+  at `0043bf47`. All nine remaining `SLighting` differences disappeared.
+  The legacy bake matches Wine and the portable crop matches all 20
+  installed entries. Earlier reconstructed MAP runs with the portable
+  crop on `esut` and corrected filters on `PONR` matched 438 bot
+  records excluding IDs and ran through 40 seconds on all four clients.
+  Respectively 48/206,668 and 63/207,400 stable crop pixels differed.
 - [x] [Rebuild Cross](ShineMap-compiler.md#rebuilding-cross) with a scaled
   local model. ShineNative loaded the fast VIS and classic LIGHT build.
   With exact VIS and classic LIGHT, all 219 bot records matched the shipped

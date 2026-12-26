@@ -176,13 +176,16 @@ fn portable_esut_crop_recovers_shipped_styles() {
         ..Default::default()
     };
     let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
-    let mut shipped = decoded(&base);
-    let mut actual = decoded(&lit);
-    let a = shipped.remove(b"SLighting".as_slice()).unwrap();
-    let b = actual.remove(b"SLighting".as_slice()).unwrap();
-    assert_eq!(a.len(), b.len());
-    assert!(a.iter().zip(b).filter(|(x, y)| **x != *y).count() <= 9);
-    assert!(shipped == actual);
+    assert!(decoded(&base) == decoded(&lit));
+    // The original v50 compiler retains every nonzero style sample.
+    // Both paths must reject patch 2's outlying facet hits at (±4,-615,68).
+    let legacy = LightOptions {
+        legacy_bugs: true,
+        styles_min: None,
+        ..opts
+    };
+    let lit = relight_with_options(&base, legacy, Some(&data.join("Textures"))).unwrap();
+    assert_eq!(decoded_hash(decoded(&lit)), 0xaa0a282d16137f35);
 }
 
 #[test]

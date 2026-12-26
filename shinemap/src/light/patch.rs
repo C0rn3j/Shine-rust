@@ -405,6 +405,9 @@ impl Scene<'_> {
             if !ix.len().is_multiple_of(3) {
                 return Err("invalid mesh triangle count".into());
             }
+            if !verts.is_empty() {
+                self.bounds[index] = Some(ShadowSphere::new(verts, self.origins[index]));
+            }
             for tri in ix.as_chunks::<3>().0 {
                 let mut v = [[0u8; 44]; 3];
                 for (dst, id) in v.iter_mut().zip(tri) {

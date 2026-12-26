@@ -278,7 +278,15 @@ impl Atlas {
                     }
                     // +76/+88 are shared patch LOD bounds, not projection axes.
                     let filter = materials.texture_filter(tex);
-                    let mesh = Mesh::shadow(s, &vertices[range], filter.is_some())?;
+                    let controls = &vertices[range];
+                    let mesh = Mesh::shadow(s, controls, filter.is_some())?;
+                    // 004396f0 / 0043e160 bound the original controls before
+                    // tessellation. Edge tolerance can extend a facet beyond
+                    // this sphere, as on esut's narrow lamp housing.
+                    scene.bounds[index] = Some(ShadowSphere::new(
+                        controls.as_chunks::<44>().0,
+                        scene.origins[index],
+                    ));
                     scene.patch_facets(index, mesh, emission, filter)?;
                 }
                 _ => return Err("lighting requires planar faces or quadratic patches".into()),

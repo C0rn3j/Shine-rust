@@ -245,7 +245,7 @@ struct ShadowSphere {
 }
 
 impl ShadowSphere {
-    fn new(vertices: &[[u8; 44]]) -> Self {
+    fn new(vertices: &[[u8; 44]], origin: Point) -> Self {
         let mut lo = vector(&vertices[0], 0);
         let mut hi = lo;
         for v in vertices {
@@ -257,7 +257,7 @@ impl ShadowSphere {
         }
         let center = stored(scale(add(lo, hi), 0.5));
         Self {
-            center,
+            center: add(center, origin),
             radius: f64::from(length(sub(hi, center)) as f32),
         }
     }
@@ -586,7 +586,7 @@ impl Scene<'_> {
                 Ok(())
             })?;
             let end = self.facets.len();
-            self.bounds[surface] = Some(ShadowSphere::new(polygon));
+            self.bounds[surface] = Some(ShadowSphere::new(polygon, BLACK));
             let corners = if ix.len() == 3 * (n - 1) { n - 1 } else { n };
             let points = polygon[..corners].iter().map(|v| vector(v, 0)).collect();
             self.world

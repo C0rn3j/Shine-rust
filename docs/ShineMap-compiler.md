@@ -1484,7 +1484,7 @@ ShineMap --legacy-bugs --textures Data/Textures --output halls-relit.slv +light 
 | Level | Extra LIGHT options | Different `SLighting` bytes vs installed BSP's original bake |
 |---|---|---:|
 | `ruiner` | `-area 0.785` | 0 / 491,520 |
-| `esut` | `-point 0.7` | 9 / 344,064 |
+| `esut` | `-point 0.7` | 0 / 344,064 |
 | `Site667` | none | 278 / 491,520 |
 | `PONR` | `-point 0.8` | 0 / 2,457,600 |
 | `halls` | `-point 0.61` | 2,723 / 1,179,648 |
@@ -1493,8 +1493,8 @@ ShineMap --legacy-bugs --textures Data/Textures --output halls-relit.slv +light 
 the first four levels. Switched light styles on `esut` and `Site667`
 differ from the shipped data. A fresh single-worker original `esut`
 bake also changes the shipped styles. For `esut`, omit `--legacy-bugs`
-and add `-stylesmin 5` to recover every shipped entry except the nine
-lightmap bytes above. On `halls`, Rust matches all 20
+and add `-stylesmin 5` to recover all 20 shipped entries. On `halls`,
+Rust matches all 20
 entries from fresh single-worker Wine runs with normal, `-extra` and
 `-extrawide` sampling. The table compares relights of stored geometry;
 rebuilding from a recovered MAP can change both geometry and atlas layout.
