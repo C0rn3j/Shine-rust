@@ -284,7 +284,7 @@ impl Graph {
             };
             let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.
-            let plane = portal_plane(&points)
+            let plane = portal_plane(&points, extended)
                 .ok_or_else(|| format!("degenerate or nonplanar portal {i}"))?;
             let (center, radius) = sphere(&points);
             let reversed = points.iter().rev().copied().collect();
@@ -704,31 +704,34 @@ impl Graph {
     }
 }
 
-fn portal_plane(points: &[Point]) -> Option<Plane> {
+fn portal_plane(points: &[Point], extended: bool) -> Option<Plane> {
     let triangle = |edge: &[Point]| cross(sub(edge[0], points[0]), sub(edge[1], points[0]));
-    let checked = |area| {
+    let plane = |area| {
         let normal = unit(area).ok()?.map(stored);
-        let plane = Plane {
+        Some(Plane {
             normal,
             distance: stored(dot(normal, points[0])),
-        };
-        points
-            .iter()
-            .all(|&p| plane.signed(p).abs() <= EPS)
-            .then_some(plane)
+        })
     };
-    // Keep the original three-point convention when it works. Rounded
-    // intersections can leave an extremely short first edge (Summoning).
-    // Retry with the largest triangle, retaining the same planarity bound.
+    let planar = |plane: &Plane| points.iter().all(|&p| plane.signed(p).abs() <= EPS);
     // 00436520 / 0043b140 use the opposite winding to brush planes.
-    let first = crate::brush::plane_area(points[2], points[1], points[0]);
-    checked(first).or_else(|| {
-        let area = points[1..]
-            .windows(2)
-            .map(triangle)
-            .max_by(|&a, &b| dot(a, a).total_cmp(&dot(b, b)))?;
-        checked(area)
-    })
+    let first = plane(crate::brush::plane_area(points[2], points[1], points[0]));
+    if first.is_some_and(|p| planar(&p)) {
+        return first;
+    }
+    // Rounding a short leading edge can tilt the first triangle. Validate
+    // against the largest fan triangle, but retain v51's first usable normal
+    // (0043b140): replacing it changes flood sizes and hence exact flow order.
+    let area = points[1..]
+        .windows(2)
+        .map(triangle)
+        .max_by(|&a, &b| dot(a, a).total_cmp(&dot(b, b)))?;
+    let fallback = plane(area).filter(planar)?;
+    if extended {
+        first.or(Some(fallback))
+    } else {
+        Some(fallback)
+    }
 }
 
 // Keep the front half. The original falls back to the input if splitting

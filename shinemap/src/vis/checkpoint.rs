@@ -9,6 +9,7 @@ use std::{
 
 // Bump when portal numbering, sort dependencies or clipping semantics change.
 const MAGIC: &[u8] = b"ShineMap VIS 1\n";
+const SPRT_MAGIC: &[u8] = b"ShineMap VIS 2\n";
 
 pub(super) struct Checkpoint(Mutex<Option<File>>);
 
@@ -26,7 +27,12 @@ impl Checkpoint {
         rows: &[OnceLock<Result<Bits, String>>],
     ) -> io::Result<Self> {
         let invalid = |msg| io::Error::new(io::ErrorKind::InvalidData, msg);
-        let mut header = MAGIC.to_vec();
+        let mut header = if text.trim_start().starts_with("SPRT1") {
+            SPRT_MAGIC
+        } else {
+            MAGIC
+        }
+        .to_vec();
         header.extend([
             options.no_sort as u8,
             options.merge as u8,
