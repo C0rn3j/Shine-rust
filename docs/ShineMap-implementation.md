@@ -1135,6 +1135,11 @@ before starting exact flow, then compare every output byte to Wine.
   Running the original v50 compiler on the exported `konst.map` produced
   the same 14 decoded BSP entries as Rust, including the leaf links.
   The discrepancy is between the shipped level and its reconstruction.
+- [x] Load 58 pairs of Rust and original-compiler BSPs in ShineNative
+  from the same 29 reconstructed sources under v50 and v51. The object
+  lists matched. All 13,008 world brush traces from multiplayer starts
+  matched solid flags and travel distance within 0.01 units, including
+  the grazing `konst` rays in both versions.
 - [ ] Compare collision traces, visibility, lighting and gameplay in both engines.
 - [ ] Once SLV output is understood, build the [EffectLab test rooms](ShineMap-audit.md#deferred-effectlabslv-test-map)
   and automate fixed-camera and gameplay regression checks.
