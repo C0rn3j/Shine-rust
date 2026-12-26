@@ -794,7 +794,7 @@ before starting exact flow, then compare every output byte to Wine.
 - [x] Rebuild v51 patch lightmap grids for BSP and LIGHT (`004338d0`,
   `0043fb10`). Remove nearly collinear controls, then resample at the
   material spacing. `--legacy-bugs` retains the horizontal test vectors
-  and updates the vertical span slot using Z (`004295d3`). Eighteen narrow
+  and updates the vertical span slot using Z (`004295d3`). All 36 narrow
   patch builds matched Wine. Standalone LIGHT recovered twelve additional
   Wine grids with unspecified spacing and checks all control UVs before
   accepting a replacement. `0043e160` skips zero-index patches

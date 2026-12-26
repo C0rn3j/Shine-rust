@@ -1294,45 +1294,68 @@ fn filtered_mesh_skins_match_wine_in_combined_and_standalone_light() {
 
 #[test]
 fn vertical_span_scratch_matches_wine_on_narrow_patches() {
-    // v51 +bsp +light -vol -threads 1, with zero and one bounce.
+    // v51 +bsp +light -vol -threads 1, with zero through two bounces.
     // Moving the last row one unit changes the retained horizontal Y.
     for (ys, height, hashes) in [
         (
             &[48, 52, 56][..],
             3,
-            [0x65875f38c60cbbb6, 0x05d89c4d64cdbf96],
+            [0x65875f38c60cbbb6, 0x05d89c4d64cdbf96, 0x5d256c3afe33fbb9],
         ),
-        (&[48, 52, 57], 5, [0x1bc9287f36eed1c9, 0xf2c3487e24f5179d]),
-        (&[32, 52, 56], 4, [0x018a10d0af3d1665, 0x8c13c2edc0fb3e25]),
+        (
+            &[48, 52, 57],
+            5,
+            [0x1bc9287f36eed1c9, 0xf2c3487e24f5179d, 0xd72b3f122cd65f1e],
+        ),
+        (
+            &[32, 52, 56],
+            4,
+            [0x018a10d0af3d1665, 0x8c13c2edc0fb3e25, 0xc6fbc3fdb5cc6db2],
+        ),
         (
             &[32, 52, 56, 60, 61],
             6,
-            [0xe0231b903c59728e, 0x31b9bb799c2e0eae],
+            [0xe0231b903c59728e, 0x31b9bb799c2e0eae, 0xfccf5e8e6390e42b],
         ),
         (
             &[32, 52, 56, 60, 62],
             6,
-            [0x6c72ab0f6b792bab, 0x7e22715d0d88cd01],
+            [0x6c72ab0f6b792bab, 0x7e22715d0d88cd01, 0xbc0fb2324a4e3cc2],
         ),
         (
             &[32, 52, 56, 60, 63],
             6,
-            [0xb30d6d7d990215b8, 0xf17ba7313d0cc476],
+            [0xb30d6d7d990215b8, 0xf17ba7313d0cc476, 0x92d7e5b25b1d1499],
         ),
         (
             &[32, 52, 56, 60, 61, 62, 63],
             6,
-            [0xb30d6d7d990215b8, 0xf17ba7313d0cc476],
+            [0xb30d6d7d990215b8, 0xf17ba7313d0cc476, 0x92d7e5b25b1d1499],
         ),
         (
             &[32, 52, 56, 60, 61, 62, 67],
             6,
-            [0xbf2da6239ccb927b, 0x500c2e08a837e627],
+            [0xbf2da6239ccb927b, 0x500c2e08a837e627, 0x89b283d5dedb4090],
         ),
         (
             &[32, 52, 56, 60, 61, 62, 71],
             6,
-            [0xd9eff80c483db8b1, 0x837632c9dcb4c601],
+            [0xd9eff80c483db8b1, 0x837632c9dcb4c601, 0x3eda334ce4e2c148],
+        ),
+        (
+            &[49, 50, 51, 52, 53, 54, 55, 56, 57],
+            6,
+            [0x5d64426658f61143, 0x4f283454051c1d6b, 0xee6b6c0e172fc802],
+        ),
+        (
+            &[49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59],
+            6,
+            [0x3c920075eb530624, 0x11f35fcc0b5914d2, 0x948dd430726ecd43],
+        ),
+        (
+            &[49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61],
+            6,
+            [0x72047b20f5f1cf43, 0x1ccdc08e27a8bfa7, 0x9e8c67ff7c12206a],
         ),
     ] {
         let mut patch = format!("\n{{\npatchDef2\n{{\nVil1\n( 3 {} 0 0 0 )\n(\n", ys.len());

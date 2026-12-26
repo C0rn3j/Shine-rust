@@ -1090,8 +1090,8 @@ two slots per accepted span. The Rust implementation models the shared
 edge slots without writing outside its arrays. The first span often
 reaches 127 rows, but a narrow patch can pass immediately. Moving one
 row from Y=56 to 57 changed the test patch from 2×3 to 2×5 samples.
-All eighteen completed three-, five- and seven-row volume builds matched
-Wine, including one bounce. A separate seven-row probe (Y=48 through
+All 36 completed volume builds matched Wine: twelve layouts from three
+through thirteen rows with zero, one and two bounces. A separate seven-row probe (Y=48 through
 54 in unit steps) exited with code 5 in Wine after writing the portal
 file. Rust produced a level; there is no reference archive for that case.
 Only v50 retains quadratic interpolation from even control

@@ -526,6 +526,46 @@ fn write(
 }
 
 #[test]
+fn corrupt_control_uv_blocks_alternate_v51_grid_in_both_bakers() {
+    let map = include_bytes!("../../trenchbroom/room.map");
+    let bsp = super::compile_with_options(
+        &parse_map(map).unwrap(),
+        None,
+        super::Stages::default(),
+        super::BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            lm_resolution: Some(8),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let file = open(&bsp).unwrap();
+    let surfaces = lump(&file, "SSurfaces", FILE_LIMIT).unwrap();
+    let patch = surfaces
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .find(|s| word(*s, 8) == 2)
+        .unwrap();
+    let mut vertices = lump(&file, "SVertexes", FILE_LIMIT).unwrap();
+    vertices[44 * word(patch, 12) as usize + 20] ^= 1;
+    let damaged = write(&bsp, &file, &[("SVertexes", vertices)]).unwrap();
+    for (volume, message) in [
+        (None, "Patch lightmap miscount"),
+        (Some(Default::default()), "Mesh lightmap miscount"),
+    ] {
+        let opts = crate::light::LightOptions {
+            volume,
+            ..Default::default()
+        };
+        relight_with_options(&bsp, opts, None).unwrap();
+        let error = relight_with_options(&damaged, opts, None).unwrap_err();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
 fn reuse_only_matching_valid_lighting_streams() {
     let data = vec![b' '; 18];
     let mut bytes = super::pack(
