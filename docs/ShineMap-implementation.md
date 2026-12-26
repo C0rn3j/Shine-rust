@@ -18,12 +18,12 @@ completed checks and historical measurements.
 
 ### Finish the large-map comparisons
 
-- [ ] **v50 `konst`: finish exact VIS and the game comparison.** Record cold
+- [ ] **v50 `konst`: verify exact VIS against Wine.** Record cold
   and resumed wall time, CPU time and peak memory for 11,470 directed rows.
   Compare the complete row sets across worker counts and the decoded result
-  against serial Wine on the same PRT1. Check the rebuilt and shipped levels
-  in the original dedicated server and OpenGL client, including both grazing
-  rays described in [Compiler fixtures](#compiler-fixtures).
+  against serial Wine on the same PRT1. Investigate the 4,892 differing
+  pixels in the shipped/rebuilt comparison and exercise both grazing rays
+  from [Compiler fixtures](#compiler-fixtures) in the original engine.
 - [ ] **Optimize expensive exact rows.** Profile separator generation,
   clipping and window reuse on `konst`. Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
@@ -730,6 +730,15 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Wine. ShineNative loaded all four files and matched 48 brush traces.
   Each original-server pair matched 110 bot records byte for byte. All
   four clients reached 40 seconds; both 680×305 crop pairs were identical.
+- [x] Compare shipped `konst` with a reconstructed v50 `--legacy-bugs`
+  build using four-worker exact VIS and classic `+light -x87`. The original
+  dedicated server produced 219 byte-identical bot records. Both original
+  OpenGL clients reached 40 simulated seconds with baked lighting. All
+  207,400 crop pixels were stable between the last two frames of each run;
+  4,892 differed between builds (mean absolute RGB error 0.04/0.04/0.03
+  across the crop). The rebuild has 1,339 clusters versus 1,382 shipped,
+  so the shipped visibility rows cannot serve as a direct reference.
+  Rebuilt `SVisibility` was 455,242 bytes (FNV-1a `5b7ec297864bd036`).
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.
@@ -1232,6 +1241,7 @@ All 15 decoded entries and 782 PVS/PHS row pairs matched Rust; all 532
 differing archive bytes were padding. The 144,958-byte `SVisibility`
 hash was `187966eb991ae52a`. `ruscus58_v51_vis_modes` now covers all
 eight combinations on the 782-cluster SPRT1 (`4fc9cd2702020c7a`).
+The expanded four-worker release regression passed in 175.70 s.
 
 With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
 CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
