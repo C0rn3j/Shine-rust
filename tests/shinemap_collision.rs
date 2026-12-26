@@ -39,33 +39,76 @@ fn trace_recovered_deathmatch_spawns() {
                 .success()
         );
         let new = PreparedLevel::parse(&fs::read(archive).unwrap()).unwrap();
-        let objects = String::from_utf8_lossy(&old.metadata.objects);
-        let mut traces = 0;
-        for block in objects
-            .split('}')
-            .filter(|s| s.contains("\"info_player_deathmatch\""))
-        {
-            let origin = block
-                .split_once("\"origin\"")
-                .unwrap()
-                .1
-                .split('"')
-                .nth(1)
-                .unwrap();
-            let mut xyz = origin.split_whitespace();
-            let start: [f32; 3] = std::array::from_fn(|_| xyz.next().unwrap().parse().unwrap());
-            for axis in 0..3 {
-                for distance in [-1024., 1024.] {
-                    let mut end = start;
-                    end[axis] += distance;
-                    for radius in [0., 8.] {
-                        for mask in [1, 3] {
-                            let [a, b] = [&old, &new].map(|level| {
+        let traces = compare_spawn_traces(name, &old, &new, false);
+        assert_eq!(traces, if name == "halls" { 264 } else { 144 });
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "requires SHINEMAP_REBUILT_DIRECTORY with matching <name>-stock.slv and <name>.slv files"]
+fn trace_rebuilt_multiplayer_spawns() {
+    let dir = std::path::PathBuf::from(std::env::var_os("SHINEMAP_REBUILT_DIRECTORY").unwrap());
+    let mut total = 0;
+    for entry in fs::read_dir(&dir).unwrap() {
+        let entry = entry.unwrap();
+        let file = entry.file_name();
+        let Some(name) = file.to_str().and_then(|s| s.strip_suffix("-stock.slv")) else {
+            continue;
+        };
+        let stock = PreparedLevel::parse(&fs::read(entry.path()).unwrap()).unwrap();
+        let rebuilt =
+            PreparedLevel::parse(&fs::read(dir.join(format!("{name}.slv"))).unwrap()).unwrap();
+        assert!(
+            stock.metadata.objects == rebuilt.metadata.objects,
+            "{name}: objects changed"
+        );
+        let count = compare_spawn_traces(name, &stock, &rebuilt, true);
+        assert!(count > 0, "{name}: no multiplayer spawns");
+        total += count;
+    }
+    assert!(total > 0);
+    eprintln!("{total} world brush traces across all pairs");
+}
+
+fn compare_spawn_traces(
+    name: &str,
+    old: &PreparedLevel,
+    new: &PreparedLevel,
+    teams: bool,
+) -> usize {
+    let objects = String::from_utf8_lossy(&old.metadata.objects);
+    let mut traces = 0;
+    for block in objects.split('}').filter(|s| {
+        s.contains("\"info_player_deathmatch\"")
+            || teams && (s.contains("\"info_player_team1\"") || s.contains("\"info_player_team2\""))
+    }) {
+        let origin = block
+            .split_once("\"origin\"")
+            .unwrap()
+            .1
+            .split('"')
+            .nth(1)
+            .unwrap();
+        let mut xyz = origin.split_whitespace();
+        let start: [f32; 3] = std::array::from_fn(|_| xyz.next().unwrap().parse().unwrap());
+        for axis in 0..3 {
+            for distance in [-1024., 1024.] {
+                let mut end = start;
+                end[axis] += distance;
+                for radius in [0., 8.] {
+                    for mask in [1, 3] {
+                        let trace = |dz: f32| {
+                            let mut from = start;
+                            let mut to = end;
+                            from[2] += dz;
+                            to[2] += dz;
+                            let hits = [old, new].map(|level| {
                                 level
                                     .collision
                                     .trace_world_brushes(
-                                        start,
-                                        end,
+                                        from,
+                                        to,
                                         [-radius; 3],
                                         [radius; 3],
                                         0,
@@ -73,21 +116,56 @@ fn trace_recovered_deathmatch_spawns() {
                                     )
                                     .unwrap()
                             });
-                            assert_eq!((a.start_solid, a.all_solid), (b.start_solid, b.all_solid));
-                            assert!(
-                                (a.fraction - b.fraction).abs() * 1024. < 0.01,
-                                "{name} {start:?} to {end:?}, radius {radius} mask {mask}: {a:?} vs {b:?}"
+                            let [a, b] = &hits;
+                            assert_eq!(
+                                (a.start_solid, a.all_solid),
+                                (b.start_solid, b.all_solid),
+                                "{name} {from:?} to {to:?}, radius {radius} mask {mask}"
                             );
-                            traces += 1;
+                            hits
+                        };
+                        let [a, b] = trace(0.);
+                        // The original BSP excludes the brush in the back
+                        // child at Z=432. Another split in the reconstruction
+                        // also links it through a leaf without that Z cut.
+                        let grazing = match (name, start, axis, distance, radius) {
+                            ("konst", [208., 1024., 432.], 1, 1024., 0.) => {
+                                Some([0.09885302, 0.082016684])
+                            }
+                            ("konst", [-1248., 48., 432.], 0, -1024., 0.) => {
+                                Some([1., 0.066391684])
+                            }
+                            _ => None,
+                        };
+                        if let Some(expected) = grazing {
+                            for dz in [-0.125, 0.125] {
+                                let [above, rebuilt] = trace(dz);
+                                assert!(
+                                    (above.fraction - rebuilt.fraction).abs() * 1024. < 0.01,
+                                    "{name} {start:?} dz={dz}: {above:?} vs {rebuilt:?}"
+                                );
+                            }
+                            if a.fraction != b.fraction {
+                                assert_eq!([a.fraction, b.fraction], expected);
+                                eprintln!(
+                                    "{name}: grazing ray {start:?} mask {mask}: {expected:?}"
+                                );
+                                traces += 1;
+                                continue;
+                            }
                         }
+                        assert!(
+                            (a.fraction - b.fraction).abs() * 1024. < 0.01,
+                            "{name} {start:?} to {end:?}, radius {radius} mask {mask}: {a:?} vs {b:?}"
+                        );
+                        traces += 1;
                     }
                 }
             }
         }
-        assert_eq!(traces, if name == "halls" { 264 } else { 144 });
-        eprintln!("{name}: {traces} world brush traces");
     }
-    fs::remove_dir_all(dir).unwrap();
+    eprintln!("{name}: {traces} world brush traces");
+    traces
 }
 
 #[test]

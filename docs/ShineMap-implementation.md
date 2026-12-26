@@ -1111,6 +1111,20 @@ before starting exact flow, then compare every output byte to Wine.
 - [x] Compare decoded BSP, VIS and LIGHT records on the documented
   fixtures, including standalone reruns. The volume comparisons cover
   MaxRoom, `ht_dm2` and six fractional slopes with zero and one bounce.
+- [x] Compare all 31 rebuilt levels with the shipped archives in
+  `trace_rebuilt_multiplayer_spawns`. Set `SHINEMAP_REBUILT_DIRECTORY`
+  to a directory of `<name>-stock.slv` and `<name>.slv` pairs. With
+  `--keep-v50-contents` on v50, all 31 object lists and 36,348 retained
+  brush contents matched. Unchanged `-onlyobjs` updates reproduced the
+  rebuilt files. From 169 Deathmatch and 123 team starts, ShineNative
+  cast 1,024-unit traces in six directions with masks 1 and 3. All
+  3,504 eight-unit half-extent box traces and 3,500 of 3,504 point
+  traces matched solid flags and travel distance within 0.01 units.
+  At Z=432 on `konst`, two grazing rays differed for both masks:
+  +Y from `(208,1024,432)` and −X from `(-1248,48,432)`. The rebuilt
+  tree links brush 342 through an additional leaf without the Z=432
+  split on the +Y path. The test records the differing fractions and
+  checks agreement one eighth of a unit above and below both rays.
 - [ ] Compare collision traces, visibility, lighting and gameplay in both engines.
 - [ ] Once SLV output is understood, build the [EffectLab test rooms](ShineMap-audit.md#deferred-effectlabslv-test-map)
   and automate fixed-camera and gameplay regression checks.
