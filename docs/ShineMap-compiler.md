@@ -1471,7 +1471,7 @@ their surface flags, so recompiling can still change their contents.
 Across the 29 shipped levels rebuilt at their stored versions, all
 118 corrected brushes retained their original contents. Of 33,481
 rebuilt brushes, 216 still differed in contents. All 29 object entries
-matched byte for byte. `PONR` still needs `tank.smd`.
+matched byte for byte. Separate runs below cover `PONR` and `Cross`.
 
 The [ShineNative test](../tests/shinemap_collision.rs) traces from all
 29 Deathmatch spawn points in those four maps. With `SHINEMAP_BIN` and
@@ -1480,6 +1480,37 @@ shinemap_collision -- --ignored`. All 696 world brush traces matched
 start/all-solid status and hit distance within 0.01 units (six axial
 directions, a point and an eight-unit half-size box, solid-only and
 solid-plus-window masks). These traces exclude patches and movers.
+
+### Recovering a missing rigid model
+
+`--recover-model` reads the first instance of a named `map_model` from
+an SLV and writes a single-bone SMD for the compiler. Run this in a
+separate project with the original level and its assets:
+
+```sh
+ShineMap --recover-model Data/Maps/PONR.slv tank.smd Data/models/tank.smd
+ShineMap --decompile-map Data/Maps/PONR.slv PONR.map
+ShineMap --format 51 --legacy-bugs --textures Data/Textures --output rebuilt.slv +bsp +vis +light -x87 PONR.map
+```
+
+The output directory must exist and the file must be new. The name
+argument matches the entity property case-insensitively. The command
+assumes one mesh per `map_model` in entity order and rejects mismatched
+counts. The SLV does not record explicit ownership. Inspect the result
+before using it, especially on levels with multi-bone models. Recovery
+undoes the first placement and preserves split UV vertices, triangles
+and material. It cannot restore original animation, alternate skins,
+joint hierarchy or precision lost in the placement. Use this file as
+compiler input only.
+
+On `PONR`, the original Windows v51 compiler accepted the recovered
+`tank.smd`. The Rust and Wine BSPs agreed on 13 of 14 entries and the
+1,315-cluster, 4,177-portal SPRT1 file after newline conversion. Six
+small normal components in `SPlanes` differed by one float step each.
+Against the shipped level, all four meshes retained their UVs and indices.
+Three placements matched all positions and normals exactly; the fourth
+differed by at most 0.000245 units per coordinate and 0.0000001 per normal
+component. See the [placement tests](../shinemap/tests/mesh.rs).
 
 ### Rebuilding Cross
 

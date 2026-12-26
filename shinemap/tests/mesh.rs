@@ -126,13 +126,14 @@ fn meshes(bytes: &[u8]) -> Vec<Mesh> {
     let t = read(b"STexInfo");
     let vertices = read(b"SVertexes");
     let indices = read(b"SIndexes");
+    let stride = if read(b"SHeader")[4] == 50 { 76 } else { 104 };
     read(b"SSurfaces")
         .as_chunks::<136>()
         .0
         .iter()
         .filter(|s| word(&s[..], 8) == 3)
         .map(|s| {
-            let tex = word(s, 0) * 76;
+            let tex = word(s, 0) * stride;
             let v = word(s, 12) * 44;
             let i = word(s, 20) * 4;
             assert_eq!(word(s, 44), u32::MAX as usize);
@@ -145,6 +146,66 @@ fn meshes(bytes: &[u8]) -> Vec<Mesh> {
             )
         })
         .collect()
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv"]
+fn recovered_ponr_model_rebuilds_every_placement() {
+    use shinemap::slv::{AssetPaths, BspOptions, Format, compile_with_assets, decompile_map};
+    use std::process::Command;
+    let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let level = root.join("Maps/PONR.slv");
+    let original = fs::read(&level).unwrap();
+    let map = decompile_map(&original).unwrap();
+    let models = std::env::temp_dir().join(format!("shinemap-ponr-{}", std::process::id()));
+    fs::create_dir(&models).unwrap();
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+    cmd.arg("--recover-model")
+        .arg(&level)
+        .arg("Tank.smd")
+        .arg(models.join("tank.smd"));
+    assert!(cmd.output().unwrap().status.success());
+    assert!(!cmd.output().unwrap().status.success());
+    let output = compile_with_assets(
+        &parse_map(&map.source).unwrap(),
+        AssetPaths {
+            textures: Some(&root.join("Textures")),
+            models: Some(&models),
+            ..Default::default()
+        },
+        Default::default(),
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+        None,
+        None,
+    );
+    fs::remove_dir_all(models).unwrap();
+    let output = output.unwrap();
+    assert_eq!(
+        object_text(&original).unwrap(),
+        object_text(&output).unwrap()
+    );
+    let old = meshes(&original);
+    let new = meshes(&output);
+    assert_eq!((old.len(), new.len()), (4, 4));
+    for (i, (a, b)) in old.iter().zip(new).enumerate() {
+        assert_eq!(a.0, b.0);
+        assert_eq!(a.3, b.3);
+        assert_eq!((a.2.len(), b.2.len()), (144 * 44, 144 * 44));
+        for (u, v) in a.2.as_chunks::<44>().0.iter().zip(b.2.as_chunks::<44>().0) {
+            if i < 3 {
+                assert_eq!(&u[..40], &v[..40]);
+            }
+            assert_eq!(&u[12..20], &v[12..20]);
+            for k in [0, 4, 8] {
+                assert!((f(u, k) - f(v, k)).abs() <= 0.000245);
+                assert!((f(u, k + 28) - f(v, k + 28)).abs() <= 1e-7);
+            }
+        }
+    }
 }
 
 #[test]

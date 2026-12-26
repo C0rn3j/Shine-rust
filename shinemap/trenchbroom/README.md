@@ -136,6 +136,18 @@ TrenchBroom's fallback material; a missing diffuse texture warning is
 expected. Animation and game skins are omitted. The compiler reads the
 original SMD. Keep the OBJ out of game distributions.
 
+When a recovered level lacks a rigid model, you can use the first
+embedded placement to make a local compiler input and preview:
+
+```sh
+ShineMap --recover-model Data/Maps/PONR.slv tank.smd Data/models/tank.smd
+ShineMap --export-model-preview Data/models/tank.smd Data/ShineModels/tank.smd.obj
+```
+
+Create the destination directories first. This assumes one mesh per
+`map_model` in entity order. Check the preview: the SLV loses ownership
+information, animation and the original bone hierarchy.
+
 ### Play after compiling (optional)
 
 Use a separate, trusted game installation with the repository's 32-bit

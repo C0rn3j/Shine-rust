@@ -17,6 +17,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod recover;
+pub use recover::recover_model;
+
 fn short(b: &[u8], i: usize) -> usize {
     u16::from_le_bytes([b[i], b[i + 1]]) as usize
 }
@@ -277,28 +280,33 @@ struct Output<'a> {
     total: usize,
 }
 
+fn placement(entity: &Entity<'_>) -> Result<([f32; 16], bool), String> {
+    let [yaw] = vector(entity, b"angle")?;
+    let angles = if yaw != 0. {
+        [0., yaw, 0.]
+    } else {
+        vector(entity, b"angles")?
+    };
+    let origin = vector(entity, b"origin")?;
+    // 0044a470 concatenates translation, Z, Y, X in that order.
+    let placement = pose_matrices::<true>(
+        &[PoseBone {
+            parent: None,
+            flags: 8 | 6,
+            base_translation: origin,
+            base_rotation: angles,
+        }],
+        &[([0.; 3], [0.; 3])],
+    )?[0];
+    Ok((placement, origin != [0.; 3] || angles != [0.; 3]))
+}
+
 impl Output<'_> {
     fn emit(&mut self, model: &Model, entity: &Entity<'_>) -> Result<(), String> {
-        let [yaw] = vector(entity, b"angle")?;
-        let angles = if yaw != 0. {
-            [0., yaw, 0.]
-        } else {
-            vector(entity, b"angles")?
-        };
-        let origin = vector(entity, b"origin")?;
-        // 0044a470 concatenates translation, Z, Y, X in that order.
-        let placement = pose_matrices::<true>(
-            &[PoseBone {
-                parent: None,
-                flags: 8 | 6,
-                base_translation: origin,
-                base_rotation: angles,
-            }],
-            &[([0.; 3], [0.; 3])],
-        )?[0];
+        let (placement, placed) = placement(entity)?;
         // Editor previews show the bind pose before entity placement.
         // BSP retains the original zero-transform shortcut.
-        let transform_pose = self.level.is_none() || origin != [0.; 3] || angles != [0.; 3];
+        let transform_pose = self.level.is_none() || placed;
         let (fc, ff, vert) = if model.stride == 324 {
             (196, 204, 220)
         } else {
@@ -356,12 +364,15 @@ impl Output<'_> {
                 texture: [0., 0., 0., 1., 1.],
                 overrides: None,
             };
-            let record = draw.texture(&face, draw::projection([1., 0., 0.], face.texture))?;
+            let mut record = draw.texture(&face, draw::projection([1., 0., 0.], face.texture))?;
             let texture = *self
                 .unique
                 .entry(draw::texture_key(&record))
                 .or_insert_with(|| {
                     let index = (draw.textures.len() / super::TEX_SIZE) as i32;
+                    // Like map_effect, v51 registers the default texture
+                    // with the supplied spelling on first insertion.
+                    record[40..40 + face.material.len()].copy_from_slice(face.material);
                     draw.textures.extend(record);
                     index
                 });
@@ -630,6 +641,17 @@ mod tests {
                 .iter()
                 .any(|r| word(r, 0) as usize == surfaces.len() / 136 - 1)
         );
+        assert!(recover_model(&bytes, b"missing.smd").is_err());
+        let recovered = recover_model(&bytes, b"Test.smd").unwrap();
+        fs::write(&file, &recovered).unwrap();
+        let rebuilt = compile_bsp(&room, Some(&dir)).unwrap();
+        let archive = ResourceArchive::parse(&rebuilt).unwrap();
+        let verts = lump(&archive, "SVertexes", 1 << 20).unwrap();
+        for i in (start..start + 3 * 44).step_by(44) {
+            for offset in [0, 4, 8, 12, 16, 28, 32, 36] {
+                assert!((float(&v, i + offset) - float(&verts, i + offset)).abs() < 1e-5);
+            }
+        }
         fs::write(&file, triangle(3)).unwrap();
         assert!(
             compile_bsp(&room, Some(&dir))

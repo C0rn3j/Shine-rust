@@ -422,8 +422,14 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   With exact VIS and classic LIGHT, all 219 bot records matched the shipped
   map after excluding entity IDs. Both original OpenGL clients reached 40
   seconds; 1,647 pixels differed in the 680×305 full-bright spawn crop.
-- [ ] Resolve `tank.smd` for `PONR`.
-  Check other spawn points, moving geometry and reconstructed lighting.
+- [x] [Recover a rigid compiler input](ShineMap-compiler.md#recovering-a-missing-rigid-model)
+  for `PONR` from its embedded `tank.smd` instance. Linux and Windows GNU
+  under Wine produced identical SMDs for `PONR` and `Cross`. ShineNative
+  loaded the v51 exact VIS and classic LIGHT rebuild of `PONR`. Both
+  original clients reached 40 seconds, all 219 bot records matched after
+  excluding entity IDs, and 60 pixels in the 680×305 full-bright spawn
+  crop differed by one channel step at most.
+- [ ] Check other spawn points, moving geometry and reconstructed lighting.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.

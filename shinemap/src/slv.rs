@@ -14,7 +14,7 @@ mod junction;
 pub(crate) mod materials;
 pub use materials::effector_images;
 mod mesh;
-pub use mesh::model_preview;
+pub use mesh::{model_preview, recover_model};
 mod object_geometry;
 pub(crate) mod patch;
 mod relight;

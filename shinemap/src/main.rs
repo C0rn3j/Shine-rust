@@ -23,6 +23,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --export-model-preview <model.smd> <new.obj>
+       ShineMap --recover-model <base.slv> <model-name.smd> <new.smd>  Recover a rigid compiler input
        ShineMap [--format 50|51] --list-effector-images <Effectors directory>  Print tab-separated SES names and images
        ShineMap --decompile-map <base.slv> <new.map>  Recover editable brushes and patch grids
        ShineMap --format <50|51> --convert <base.slv> <new.slv>
@@ -619,6 +620,24 @@ fn main() -> ExitCode {
             );
             write_new(Path::new(&output), &shinemap::map::write_map(&entities)?)
         }));
+    }
+    if args.next_if(|s| s == "--recover-model").is_some() {
+        let (Some(source), Some(model), Some(output), None) =
+            (args.next(), args.next(), args.next(), args.next())
+        else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish(
+            read_file(Path::new(&source), slv::FILE_LIMIT)
+                .and_then(|bytes| {
+                    slv::recover_model(
+                        &bytes,
+                        model.to_str().ok_or("invalid model name")?.as_bytes(),
+                    )
+                })
+                .and_then(|smd| write_new(Path::new(&output), &smd)),
+        );
     }
     if args.next_if(|s| s == "--export-model-preview").is_some() {
         let (Some(model), Some(output), None) = (args.next(), args.next(), args.next()) else {
