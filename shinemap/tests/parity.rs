@@ -475,6 +475,53 @@ fn community_maxroom_bsp() {
     }
 }
 
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets"]
+fn ht_dm2_volume_ramp_seams() {
+    use shinemap::slv::Format;
+    let root = PathBuf::from(env::var_os("SHINEMAP_HT_DM2").unwrap());
+    let src = fs::read(root.join("source.map")).unwrap();
+    let textures = root.join("Data/Textures");
+    let light = LightOptions {
+        volume: Some(Default::default()),
+        legacy_bugs: true,
+        x87: true,
+        ..Default::default()
+    };
+    let output = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&textures),
+        Stages {
+            vis: None,
+            light: Some(light),
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let data = decoded(&output);
+    let rgb = &data[b"SLighting".as_slice()];
+    // Wine +bsp +light -vol -threads 1. Surface 1406 ends with a
+    // narrow vertical triangle along the wall at x=768.
+    for (surface, page, x, y, w, h, expected) in [
+        (1289, 13, 75, 15, 3, 6, 0xeb42d99077c68c9a),
+        (1293, 13, 36, 15, 11, 10, 0xf4c46d3440ad7069),
+        (1406, 17, 0, 39, 16, 12, 0xa791f1afb60016db),
+        (1420, 17, 72, 34, 16, 13, 0x25de3e2b6e44c57b),
+    ] {
+        let mut pixels = Vec::new();
+        for row in y..y + h {
+            let start = ((page * 128 + row) * 128 + x) * 3;
+            pixels.extend_from_slice(&rgb[start..start + w * 3]);
+        }
+        assert_eq!(lump_hash(&pixels), expected, "surface {surface}");
+    }
+}
+
 #[test]
 #[ignore = "requires SHINEMAP_MAXROOM with overlaid assets"]
 fn maxroom_volume_sources_and_filters() {

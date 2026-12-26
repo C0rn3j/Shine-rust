@@ -6,8 +6,10 @@ impl Geometry {
     // first endpoint, retaining that order even across neighboring bins.
     pub(in crate::light::volume) fn stitch(&self, maps: &mut [Vec<Texel>]) {
         let mut edges = HashMap::<[i32; 3], Vec<(usize, usize)>>::new();
+        let mut first = vec![usize::MAX; maps.len()];
         let bin = |p: Point| p.map(|x| x.floor() as i32);
         for (i, face) in self.0.iter().enumerate().filter(|(_, f)| f.width != 0) {
+            first[face.index] = first[face.index].min(i);
             for (j, &p) in face.polygon.iter().enumerate() {
                 edges.entry(bin(p)).or_default().push((i, j));
             }
@@ -35,6 +37,12 @@ impl Geometry {
                                     && dot(face.plane.normal, other.plane.normal) >= 0.9
                                     && near(q, other.polygon[k])
                                     && near(p, other.polygon[(k + 1) % other.polygon.len()])
+                                    // 0045d4d0 abandons a planar surface on
+                                    // its first incompatible facet normal.
+                                    && (other.patch.is_some()
+                                        || self.0[first[other.index]..i].iter().all(|f| {
+                                            dot(face.plane.normal, f.plane.normal) >= 0.9
+                                        }))
                                 {
                                     found = Some((i, k));
                                     break;
