@@ -436,7 +436,21 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   680×305 spawn crops were identical, and all 219 bot records matched
   after excluding entity IDs. Windows GNU under Wine also reproduced
   both Linux standalone archives byte for byte at zero and one bounce.
-- [ ] Check other spawn points, moving geometry and reconstructed lighting.
+- [x] Rebuild all 31 installed levels with their stored versions, using
+  `--keep-v50-contents` for v50 and recovered model inputs for `Cross`
+  and `PONR`. All 36,348 surviving brush contents and 31 object entries
+  matched. Unchanged full-source object edits reproduced every rebuild.
+  Windows GNU under Wine matched Linux BSP bytes on `ruiner`, `Summoning`,
+  `rng`, `run_ctf` and `dl` and accepted all five unchanged edits.
+- [x] Compare all six Deathmatch starts in each of `ruiner` and `Summoning`.
+  The original dedicated server ran the unmodified starts and five cyclic
+  permutations of spawn origins via `-onlyobjs` on both shipped and rebuilt
+  levels. All 2,628 bot records matched after excluding entity IDs. All four
+  OpenGL clients with the original starts reached 40 seconds. Full-bright
+  crops differed at 691 and 7,746 pixels respectively. Excluding pixels
+  changing between either client's final two frames left 39 differences
+  among 206,680 stable pixels and 62 among 199,553.
+- [ ] Check reconstructed lighting and moving geometry on more levels.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.
