@@ -319,6 +319,7 @@ pub(super) fn wave_deformed_position_scaled(
 // Simple animated walls share a single offset or rotation across the draw.
 // Keep ordered chains and position-dependent modifiers on the general path.
 pub(super) enum LayerUv<'a> {
+    Turbulence { amp: f32, phase: f32, stretch: Option<f32> },
     Offset([f32; 2]),
     Rotation(f32, f32),
     General(&'a [TexCoordMod], f32),
@@ -327,6 +328,20 @@ pub(super) enum LayerUv<'a> {
 impl<'a> LayerUv<'a> {
     pub(super) fn prepare(mods: &'a [TexCoordMod], time: f32) -> Self {
         match mods {
+            [TexCoordMod::Turbulence { amp, phase, freq }, tail @ ..]
+                if time.is_finite() && matches!(tail, [] | [TexCoordMod::Stretch { .. }]) =>
+            {
+                // Liquid layers share one stretch wave and phase across all vertices.
+                let stretch = match tail {
+                    [TexCoordMod::Stretch { form, base, amp, phase, freq }] => {
+                        let value = crate::renderer::formats::resource::eval_effector_wave(
+                            *form, *base, *amp, *phase, *freq, time);
+                        (value.abs() > 1e-6).then(|| 1.0 / value)
+                    }
+                    _ => None,
+                };
+                Self::Turbulence { amp: *amp, phase: time * freq + phase, stretch }
+            }
             [TexCoordMod::Scroll(speed)] if time.is_finite() => Self::Offset(speed.map(|s| {
                 let d = s * time;
                 d - d.ceil()
@@ -342,6 +357,13 @@ impl<'a> LayerUv<'a> {
     pub(super) fn apply(&self, uv: [f32; 2], pos: [f32; 3]) -> [f32; 2] {
         if !uv[0].is_finite() || !uv[1].is_finite() { return uv; }
         match *self {
+            Self::Turbulence { amp, phase, stretch } => {
+                let mut out = uv;
+                out[0] += amp * (((pos[0] + pos[2]) / 1024.0 + phase) * std::f32::consts::TAU).sin();
+                out[1] += amp * ((pos[1] / 1024.0 + phase) * std::f32::consts::TAU).sin();
+                if let Some(inv) = stretch { out = out.map(|v| (v - 0.5) * inv + 0.5); }
+                out
+            }
             Self::Offset([du, dv]) => [uv[0] + du, uv[1] + dv],
             Self::Rotation(s, c) => {
                 let (u, v) = (uv[0] - 0.5, uv[1] - 0.5);
@@ -357,11 +379,15 @@ fn prepared_layer_uv_matches_ordered_modifiers() {
     use TexCoordMod::{Rotate, Scroll};
     let scroll = Scroll([-0.25, 4.0]);
     let rotation = Rotate(45.0);
-    for mods in [&[scroll][..], &[rotation], &[scroll, rotation], &[rotation, scroll]] {
+    let turb = TexCoordMod::Turbulence { amp: 0.2, phase: 0.1, freq: 0.02 };
+    let stretch = TexCoordMod::Stretch { form: 7, base: 1.0, amp: 0.1, phase: 64.0, freq: 0.3 };
+    for mods in [&[scroll][..], &[rotation], &[scroll, rotation], &[rotation, scroll],
+                 &[turb], &[turb, stretch], &[turb, rotation]] {
         for t in [-2.0, 0.0, 2.03833, f32::INFINITY] {
             let prepared = LayerUv::prepare(mods, t);
             for uv in [[0.0, 1.0], [-4.25, 0.8], [0.25, f32::INFINITY]] {
-                assert_eq!(prepared.apply(uv, [0.0; 3]), apply_texcoord_mods(uv, [0.0; 3], t, mods));
+                let pos = [15328.0, 192.0, 8.0];
+                assert_eq!(prepared.apply(uv, pos), apply_texcoord_mods(uv, pos, t, mods));
             }
         }
     }
@@ -517,6 +543,10 @@ pub(super) unsafe fn draw_extra_wall_layers(
                 continue;
             }
             match layer.blend {
+                WallEffectBlend::DstColorSrcAlpha => {
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_DST_COLOR, GL_SRC_ALPHA);
+                }
                 WallEffectBlend::Additive => {
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_ONE, GL_ONE);

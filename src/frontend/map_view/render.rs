@@ -1404,6 +1404,7 @@ impl LoadedMap {
                                 WallEffectBlend::AdditiveAlpha => 1,
                                 WallEffectBlend::Alpha(_) | WallEffectBlend::VertDecay(_) => 2,
                                 WallEffectBlend::Opaque => 3,
+                                WallEffectBlend::DstColorSrcAlpha => 4,
                             };
                             batched_add_wall.push((surf.cull_mode, bk, tex_id, lm_id, surf_idx, li));
                         }
@@ -1606,6 +1607,10 @@ impl LoadedMap {
                     let layer = &surf.extra_wall_layers[li];
                     apply_cull_mode(cull);
                     match bk {
+                        4 => {
+                            glEnable(GL_BLEND);
+                            glBlendFunc(GL_DST_COLOR, GL_SRC_ALPHA);
+                        }
                         0 => {
                             glEnable(GL_BLEND);
                             glBlendFunc(GL_ONE, GL_ONE);

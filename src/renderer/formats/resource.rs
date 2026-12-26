@@ -1500,7 +1500,7 @@ pub enum TexCoordMod {
     Transform { row0: [f32; 3], row1: [f32; 3] },
 }
 
-fn eval_effector_wave(form: u8, base: f32, amp: f32, phase: f32, freq: f32, time: f32) -> f32 {
+pub(crate) fn eval_effector_wave(form: u8, base: f32, amp: f32, phase: f32, freq: f32, time: f32) -> f32 {
     let t = (time * freq + phase).rem_euclid(1.0);
     let sample = match form {
         1 => (t * std::f32::consts::TAU).sin(),
@@ -1761,6 +1761,8 @@ pub fn parse_texcoord_mods(body: &[String]) -> Option<Vec<TexCoordMod>> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum WallEffectBlend {
     Opaque,
+    /// Acid1 reflection: source * destination + destination * source alpha.
+    DstColorSrcAlpha,
     Alpha(f32),
     Additive,
     AdditiveAlpha,
@@ -2096,6 +2098,9 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             match parts.as_slice() {
                                 ["one", "one"] => blend = WallEffectBlend::Additive,
                                 ["src_alpha", "one"] => blend = WallEffectBlend::AdditiveAlpha,
+                                ["dst_color", "src_alpha"] if !layers.is_empty() => {
+                                    blend = WallEffectBlend::DstColorSrcAlpha;
+                                }
                                 ["src_alpha", "one_minus_src_alpha"] => {
                                     if !matches!(blend, WallEffectBlend::VertDecay(_)) {
                                         blend = WallEffectBlend::Alpha(tint[3]);
@@ -3425,6 +3430,19 @@ mod tests {
         let rgba = t01.load_texture_source(b"METL01N2", 1024 * 1024).unwrap().unwrap();
         assert_eq!((rgba.width, rgba.height, rgba.pixels.len()), (64, 64, 4096));
         assert!(rgba.indexed.is_none());
+    }
+
+    #[test]
+    fn acid_reflection_uses_destination_color() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(std::path::Path::new(&dir)).unwrap();
+        let acid = wall_effect_spec(scripts.get("Acid1").unwrap()).unwrap();
+        assert_eq!(acid.blend, WallEffectBlend::Alpha(0.8));
+        assert_eq!(acid.extra_layers.len(), 1);
+        let layer = &acid.extra_layers[0];
+        assert_eq!(layer.blend, WallEffectBlend::DstColorSrcAlpha);
+        assert_eq!(layer.tint, [0.0, 1.0, 0.0, 0.5]);
+        assert_eq!(layer.tex_gen, TexGenMode::Environment);
     }
 
     #[test]

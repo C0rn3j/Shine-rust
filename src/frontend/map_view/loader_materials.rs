@@ -770,6 +770,7 @@ pub(super) fn classify_material(
         if let Some(spec) = wall_effect_spec(tokens) {
             let blend = match spec.blend {
                 WallEffectBlend::Opaque => SurfaceBlend::Opaque,
+                WallEffectBlend::DstColorSrcAlpha => return None, // extra layers only
                 WallEffectBlend::Alpha(a) => SurfaceBlend::Alpha(a),
                 WallEffectBlend::Additive => SurfaceBlend::Additive,
                 WallEffectBlend::AdditiveAlpha => SurfaceBlend::AdditiveAlpha,
