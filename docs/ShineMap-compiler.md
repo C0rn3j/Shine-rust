@@ -1099,7 +1099,10 @@ zero, then negative values become zero. Read `light`, then `_light` if
 zero, then 300 if still zero. Multiply by the point scale (initially 7500
 at `00464028`) and truncate toward zero. Missing `_color` gives white;
 `0044f6d0` divides supplied RGB by its largest channel, returning black
-for a zero maximum. Spawn flag `8` selects linear attenuation.
+for a zero maximum. Linear attenuation uses spawn flag `8` in v50
+(`00438470`) and `1` in v51 (`00442060`). Setting both bits (`9`)
+selects linear attenuation in either compiler. This affects the grid
+for spotlights too; their surface attenuation still uses the cone below.
 
 `0043aee0 EvaluateSurfaceLighting` starts with world ambient. Let `I` be
 the scaled integer intensity, `d` the distance to the light and `c` the
@@ -1109,8 +1112,9 @@ dot product of the sample normal with the unit direction toward the light.
   linear attenuation. The point and spot paths discard strength `<= 1`.
   Traced contributions multiply strength by light color and per-channel
   transmission, skipping blocked rays.
-* Spot (kind 2): a matching `targetname` supplies the axis from light to
-  target. Cone slope is `(radius + 16) / targetDistance`, substituting 64
+* Spot (kind 2): the first matching `targetname` supplies the axis from light to
+  target. v50 compares bytes; v51 ignores ASCII case. Empty or unmatched
+  targets leave a point light. Cone slope is `(radius + 16) / targetDistance`, substituting 64
   for each zero operand before adding 16. At axial depth `z >= 0`, let
   `margin = z * slope - distanceFromAxis`. Require positive margin and
   use `(I / d²) * c * min(1, margin / 32)`.

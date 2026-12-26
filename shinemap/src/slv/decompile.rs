@@ -225,7 +225,7 @@ pub fn decompile_map(bytes: &[u8]) -> Result<MapExport, String> {
     let objects = lump(&file, "SObjects", TEXT_LIMIT)?;
     let models = records::<MODEL_SIZE>(&file, "SModels", 2048)?;
     let models = models.as_chunks::<MODEL_SIZE>().0;
-    model_bindings(&objects, models.len())?;
+    model_bindings(&objects, models.len(), format)?;
     let mut entities = parse_map(&objects[..objects.len() - 1])?;
     let mut owners = vec![0; models.len()];
     for (i, e) in entities.iter_mut().enumerate() {

@@ -279,6 +279,67 @@ fn original_indexed_sky_lights() {
 }
 
 #[test]
+fn original_spot_targets_and_linear_flags() {
+    use shinemap::slv::Format;
+    // Standalone Wine +light -threads 1 on each Rust BSP, without VIS.
+    // A spot still uses the version's point attenuation on the grid.
+    for (flags, target, v50, v51) in [
+        (0, "", 0x701707b4bad3f181, 0xa89b3de9431d1f4c),
+        (1, "", 0x225462f9f7bd677e, 0x8370a5d0e0b9e217),
+        (8, "", 0xdafadd5db3082929, 0x3a2e445ad2ffe1f4),
+        (9, "", 0x1fa6ec75cc3b158e, 0xca03dd5daf65b9bf),
+        (0, "aim", 0x29df4dea1d146303, 0x73d7f598cc64e05c),
+        (1, "aim", 0x3f61945f42145150, 0x30254f3d840d7331),
+        (8, "aim", 0x9a2c037b0dddf295, 0x85dc1040aab5fe64),
+        (0, "AIM", 0x7752ab14213a168f, 0x96b514126ba4787c),
+        (0, "unknown", 0xa7f76d874a392dda, 0xf2c77ba66152b021),
+        (0, "zero", 0x31500cf9a51eb56d, 0x8c9c7632de7f454c),
+    ] {
+        let source = format!(
+            r#"{}
+{{ classname light origin "46 67 120" light 180 _color "1 .57 .3"
+   spawnflags {flags} radius 36 target "{target}" }}
+{{ classname info_null origin "110 96 24" targetname aim }}
+{{ classname info_null origin "46 67 120" targetname zero }}
+"#,
+            include_str!("fixtures/room.map")
+        );
+        let entities = parse_map(source.as_bytes()).unwrap();
+        for (format, expected) in [(Format::V50, v50), (Format::V51, v51)] {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let light = LightOptions {
+                legacy_bugs: true,
+                x87: true,
+                ..Default::default()
+            };
+            let base = compile_with_options(&entities, None, Stages::default(), bsp).unwrap();
+            let relit = relight_with_options(&base, light, None).unwrap();
+            let combined = compile_with_options(
+                &entities,
+                None,
+                Stages {
+                    light: Some(light),
+                    vis: None,
+                },
+                bsp,
+            )
+            .unwrap();
+            for output in [relit, combined] {
+                assert_eq!(
+                    decoded_hash(decoded(&output)),
+                    expected,
+                    "{format:?} flags={flags} target={target:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn original_close_light_and_switched_ambient() {
     use shinemap::slv::Format;
     // Original standalone +light -threads 1 on Rust BSPs. The center

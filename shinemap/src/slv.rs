@@ -254,12 +254,14 @@ struct LightBinding<'a> {
     target_origin: Option<&'a [u8]>,
 }
 
-fn lighting_inputs<'a>(entities: &[Entity<'a>]) -> LightingInputs<'a> {
+fn lighting_inputs<'a>(entities: &[Entity<'a>], format: Format) -> LightingInputs<'a> {
     let mut targets = BTreeMap::new();
     for e in entities {
         let name = key(e, b"targetname");
         if !name.is_empty() {
-            targets.entry(name).or_insert_with(|| key(e, b"origin"));
+            targets
+                .entry(format.light_target(name))
+                .or_insert_with(|| key(e, b"origin"));
         }
     }
     let mut inputs = LightingInputs {
@@ -299,14 +301,16 @@ fn lighting_inputs<'a>(entities: &[Entity<'a>]) -> LightingInputs<'a> {
             ];
             inputs.lights.push(LightBinding {
                 fields: fields.map(|k| key(e, k)),
-                target_origin: targets.get(key(e, b"target")).copied(),
+                target_origin: targets
+                    .get(&format.light_target(key(e, b"target")))
+                    .copied(),
             });
         }
     }
     inputs
 }
 
-fn model_bindings(text: &[u8], count: usize) -> Result<Bindings<'_>, String> {
+fn model_bindings(text: &[u8], count: usize, format: Format) -> Result<Bindings<'_>, String> {
     let source = text
         .strip_suffix(&[0])
         .ok_or("missing SObjects terminator")?;
@@ -353,7 +357,7 @@ fn model_bindings(text: &[u8], count: usize) -> Result<Bindings<'_>, String> {
     Ok(Bindings {
         inline: bindings,
         embedded,
-        lighting: lighting_inputs(&entities),
+        lighting: lighting_inputs(&entities, format),
     })
 }
 
@@ -416,8 +420,8 @@ pub fn update_objects_with_options(
     }
     let entities = &source[..];
     let new = serialize_for(entities, format)?;
-    let before = model_bindings(&old, count)?;
-    let after = model_bindings(&new, count)?;
+    let before = model_bindings(&old, count, format)?;
+    let after = model_bindings(&new, count, format)?;
     if before.embedded != after.embedded {
         return Err("embedded model or effect changed; rebuild geometry".into());
     }

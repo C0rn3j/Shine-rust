@@ -515,14 +515,14 @@ pub fn relight_with_options(
     // entire input to the standalone pass. Restore source property precedence.
     let model = records::<56>(&file, "SModels", 1024)?;
     let text = lump(&file, "SObjects", TEXT_LIMIT)?;
-    model_bindings(&text, model.len() / 56)?;
+    let format = Format::read(&file)?;
+    model_bindings(&text, model.len() / 56, format)?;
     let mut entities = parse_map(&text[..text.len() - 1])?;
     for e in &entities {
         if !e.brushes.is_empty() || !e.patches.is_empty() {
             return Err("geometry in SObjects".into());
         }
     }
-    let format = Format::read(&file)?;
     let texture = format.expand(&lump(&file, "STexInfo", 32768 * TEX_SIZE)?, false)?;
     if texture.is_empty() {
         return Err("empty STexInfo".into());

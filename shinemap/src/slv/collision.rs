@@ -712,6 +712,7 @@ fn compile(
     model_bindings(
         &entries.iter().find(|e| e.0 == "SObjects").unwrap().1,
         models,
+        bsp.format,
     )?;
     if let Some(options) = stages.vis {
         let portals = match bsp.format {

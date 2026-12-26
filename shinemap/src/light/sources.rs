@@ -115,6 +115,13 @@ impl Sources {
         let mut styles = BTreeMap::<usize, Vec<Light>>::new();
         styles.insert(0, Vec::new());
         let mut groups = Vec::<&[u8]>::new();
+        let mut targets = BTreeMap::new();
+        for e in entities {
+            let name = get(e, b"targetname");
+            if !name.is_empty() {
+                targets.entry(format.light_target(name)).or_insert(e);
+            }
+        }
         for e in entities {
             if !get(e, b"classname")
                 .get(..5)
@@ -149,19 +156,20 @@ impl Sources {
             };
             let intensity = fallback(number(e, b"light"), fallback(number(e, b"_light"), 300.));
             let target = get(e, b"target");
-            let cone = entities
-                .iter()
-                .find(|t| !target.is_empty() && get(t, b"targetname") == target)
-                .map(|t| {
-                    let axis = sub(vec3(t, b"origin"), origin);
-                    (
-                        normalized(axis),
-                        (fallback(number(e, b"radius"), 64.) + 16.) / fallback(length(axis), 64.),
-                    )
-                });
+            let cone = targets.get(&format.light_target(target)).map(|t| {
+                let axis = sub(vec3(t, b"origin"), origin);
+                (
+                    normalized(axis),
+                    (fallback(number(e, b"radius"), 64.) + 16.) / fallback(length(axis), 64.),
+                )
+            });
+            let linear_flag = match format {
+                Format::V50 => 8,
+                Format::V51 => 1,
+            };
             let kind = Kind::Local {
                 intensity: (intensity * point_scale) as i32 as f64,
-                linear: number(e, b"spawnflags") as i32 & 8 != 0,
+                linear: number(e, b"spawnflags") as i32 & linear_flag != 0,
                 cone,
             };
             styles

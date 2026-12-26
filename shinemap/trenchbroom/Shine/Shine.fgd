@@ -39,6 +39,10 @@
     light(integer) : "Intensity" : 300
     _color(string) : "RGB" : "1 1 1"
     radius(string) : "Spot radius"
+    spawnflags(flags) = [
+        1 : "Linear attenuation (v51)" : 0
+        8 : "Linear attenuation (v50)" : 0
+    ]
     style(integer) : "Style"
     _style(integer) : "Style override"
 ]

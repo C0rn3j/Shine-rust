@@ -58,6 +58,13 @@ MAP to the base, so changes from earlier runs must still be in the MAP.
 Rebuild after geometry or material edits. Relighting a FastVis build
 keeps its approximate visibility.
 
+For a spotlight, use the same spelling and case for the light's `target`
+and the destination's `targetname`. v50 requires an exact match; v51
+ignores ASCII case. The first matching entity supplies the aim point.
+After moving it, use Relight. For linear point lights in a map targeting
+both versions, check both linear attenuation flags (`8` for v50, `1`
+for v51). On spotlights these flags change grid lighting only.
+
 If you plan to run the original v51 LIGHT on a Rust BSP containing
 patches, add `--legacy-bugs` to the BSP command. On `room.map`, the
 original expects a 9×11 patch lightmap and aborts with `Patch lightmap

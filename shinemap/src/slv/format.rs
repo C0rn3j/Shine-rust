@@ -14,6 +14,16 @@ pub enum Format {
 }
 
 impl Format {
+    // CreateObjectLights: 00438470 compares bytes, while 00442060
+    // calls CompareStringsIgnoreCase. Keep the first matching entity.
+    pub(crate) fn light_target(self, name: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+        if self == Self::V51 && name.iter().any(u8::is_ascii_uppercase) {
+            std::borrow::Cow::Owned(name.to_ascii_lowercase())
+        } else {
+            std::borrow::Cow::Borrowed(name)
+        }
+    }
+
     pub fn version(self) -> u32 {
         match self {
             Self::V50 => 50,

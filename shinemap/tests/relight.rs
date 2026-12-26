@@ -104,6 +104,41 @@ fn object_edits_report_stale_lighting_including_spotlight_targets() {
 }
 
 #[test]
+fn moving_first_matching_spotlight_target_uses_archive_version() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, update_objects_with_status};
+    for format in [Format::V50, Format::V51] {
+        let mut entities = room();
+        entities[2].properties.push((b"target", b"AIM"));
+        entities.extend(
+            parse_map(
+                br#"{ classname info_null targetname aim origin "80 80 80" }
+                    { classname info_null targetname AIM origin "64 64 64" }"#,
+            )
+            .unwrap(),
+        );
+        let lit = compile_with_options(
+            &entities,
+            None,
+            Stages {
+                vis: None,
+                light: Some(Default::default()),
+            },
+            BspOptions {
+                format,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        for i in [4, 5] {
+            entities[i].properties.push((b"origin", b"96 80 80"));
+            let update = update_objects_with_status(&lit, &entities).unwrap();
+            assert_eq!(update.needs_relight, (i == 4) == (format == Format::V51));
+            entities[i].properties.pop();
+        }
+    }
+}
+
+#[test]
 fn cli_edits_and_relights_in_one_output_for_both_formats() {
     use shinemap::slv::{BspOptions, Format, compile_with_options};
     use std::{fs, process::Command};
