@@ -3,20 +3,32 @@
 const N: usize = 4096;
 const LOOK: usize = 18;
 const START: usize = N - LOOK;
-const NIL: usize = N;
+const NIL: u16 = N as u16;
+const _: () = assert!(N + 256 <= u16::MAX as usize);
+
+// A tree root already selects the first byte. The mirrored end of the
+// ring makes the entire 18-byte lookahead contiguous even across wrap.
+fn match_len(a: &[u8; LOOK], b: &[u8; LOOK]) -> usize {
+    let mut len = 1;
+    while len < LOOK && a[len] == b[len] {
+        len += 1;
+    }
+    len
+}
 
 struct Tree {
     ring: [u8; N + LOOK - 1],
-    parent: Vec<usize>,
-    children: Vec<[usize; 2]>,
+    parent: Vec<u16>,
+    children: Vec<[u16; 2]>,
 }
 
 impl Tree {
-    fn replace(&mut self, old: usize, new: usize) {
+    fn replace(&mut self, old: usize, new: u16) {
         let parent = self.parent[old];
-        let side = usize::from(self.children[parent][1] == old);
-        self.children[parent][side] = new;
-        self.parent[new] = parent;
+        let links = &mut self.children[parent as usize];
+        let side = usize::from(links[1] as usize == old);
+        links[side] = new;
+        self.parent[new as usize] = parent;
         self.parent[old] = NIL;
     }
 
@@ -29,18 +41,18 @@ impl Tree {
             self.replace(p, if left == NIL { right } else { left });
             return;
         }
-        let mut pred = left;
+        let mut pred = left as usize;
         while self.children[pred][1] != NIL {
-            pred = self.children[pred][1];
+            pred = self.children[pred][1] as usize;
         }
-        if pred != left {
+        if pred != left as usize {
             self.replace(pred, self.children[pred][0]);
             self.children[pred][0] = left;
-            self.parent[left] = pred;
+            self.parent[left as usize] = pred as u16;
         }
         self.children[pred][1] = right;
-        self.parent[right] = pred;
-        self.replace(p, pred);
+        self.parent[right as usize] = pred as u16;
+        self.replace(p, pred as u16);
     }
 
     fn insert(&mut self, p: usize) -> (usize, usize) {
@@ -51,27 +63,26 @@ impl Tree {
         loop {
             let next = self.children[node][side];
             if next == NIL {
-                self.children[node][side] = p;
-                self.parent[p] = node;
+                self.children[node][side] = p as u16;
+                self.parent[p] = node as u16;
                 return best;
             }
-            node = next;
-            let mut len = 1;
-            while len < LOOK && self.ring[p + len] == self.ring[node + len] {
-                len += 1;
-            }
+            node = next as usize;
+            let a = self.ring[p..].first_chunk::<LOOK>().unwrap();
+            let b = self.ring[node..].first_chunk::<LOOK>().unwrap();
+            let len = match_len(a, b);
             if len > best.1 {
                 best = (node, len);
             }
             if len == LOOK {
                 self.children[p] = self.children[node];
                 for child in self.children[p] {
-                    self.parent[child] = p;
+                    self.parent[child as usize] = p as u16;
                 }
-                self.replace(node, p);
+                self.replace(node, p as u16);
                 return best;
             }
-            side = usize::from(self.ring[p + len] > self.ring[node + len]);
+            side = usize::from(a[len] > b[len]);
         }
     }
 }
@@ -126,4 +137,58 @@ pub(super) fn encode(data: &[u8]) -> Vec<u8> {
         }
     }
     out
+}
+
+#[test]
+fn match_ties_across_ring_wrap_keep_the_same_tokens() {
+    // Two different periods create repeated prefixes with different tails.
+    // Hash the pre-compaction encoder's tokens, including its length word.
+    let mut data = Vec::new();
+    for i in 0..9000u32 {
+        data.extend((i % 187).to_le_bytes());
+        data.push((i * 71) as u8);
+    }
+    let encoded = encode(&data);
+    assert_eq!(encoded.len(), 29460);
+    let hash = encoded.iter().fold(0xcbf29ce484222325u64, |h, &v| {
+        (h ^ u64::from(v)).wrapping_mul(0x100000001b3)
+    });
+    assert_eq!(hash, 0x2a2fb6e581fd3c67);
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with shipped Maps"]
+fn shipped_compressed_payloads_match() {
+    use crate::spck::ResourceArchive;
+    use std::{env, fs, path::PathBuf};
+    let root = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let mut checked = 0;
+    for file in fs::read_dir(root.join("Maps")).unwrap() {
+        let path = file.unwrap().path();
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("slv"))
+        {
+            continue;
+        }
+        let bytes = fs::read(&path).unwrap();
+        let archive = ResourceArchive::parse(&bytes).unwrap();
+        for entry in archive.entries().iter().filter(|e| e.compression == 2) {
+            let data = archive
+                .read(entry.name, super::FILE_LIMIT)
+                .unwrap()
+                .unwrap();
+            let start = entry.file_offset as usize;
+            let expected = &bytes[start..start + entry.stored_size as usize];
+            assert!(
+                encode(&data) == expected,
+                "{}: {}",
+                path.display(),
+                String::from_utf8_lossy(entry.name)
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 0);
 }

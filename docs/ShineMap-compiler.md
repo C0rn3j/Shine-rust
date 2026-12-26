@@ -213,8 +213,13 @@ the original directory order. For combined or standalone LIGHT it skips
 lightmap styles with no local sources, matching `0043b9c0`. This can leave
 a sun-only room with black surface lightmaps and a lit grid. By default
 Rust still evaluates ambient and sunlight for those surfaces.
-The LZSS encoder follows `00451710` in both
-modes. `00451170` leaves the word at SPCK offset 8 unwritten; directory
+The LZSS encoder follows `00451710` in both modes. All 4,096 ring slots,
+the sentinel and the 256 roots fit in 16-bit tree links. The release
+test `shipped_compressed_payloads_match` decodes and re-encodes each
+compressed entry independently and compares the stored bytes, including
+the length word. All 572 compressed entries across 31 shipped SLVs match.
+
+`00451170` leaves the word at SPCK offset 8 unwritten; directory
 names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
