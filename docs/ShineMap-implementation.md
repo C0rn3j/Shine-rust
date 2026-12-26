@@ -72,8 +72,14 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   ShineNative loaded all 31 shipped levels after adding a light and running
   `-onlyobjs +light` with four workers, using `-notrace` on 30 levels and
   tracing on `blade.slv` to stay within the 256-page style limit.
-- [ ] Validate edits in the original game. Property-only exports cannot
-  verify brush geometry.
+- [x] Swap `ht_dm2` Deathmatch spawn origins `-96 1696 216` and
+  `672 152 288` with `+bsp -onlyobjs`. Only `SObjects` changed in either
+  format. Under the original engine DLL the first Baster trace at 1.10 s
+  moved from `(-96,1696,213)` to `(672,152,285)`. All 219 edited trace
+  lines matched between versions after excluding entity IDs. One initial
+  v50 launcher run overflowed its stack before recording a trace; the
+  same file completed on retry and in a second staging directory.
+  Property-only exports cannot verify brush geometry.
 
 ## 2. First playable room
 
@@ -106,7 +112,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   and a player spawn. Render the room in both ShineNative OpenGL backends.
 - [x] Check [ShineNative movement](../tests/shinemap_movement.rs), including
   spawn, gravity, jump, wall blocking and sliding into a corner.
-- [ ] Load the sealed room and check movement in the original game.
+- [x] Load both versions of the sealed TrenchBroom sample with the
+  original game DLLs under Wine. Holding W moved the view from the
+  ceiling/wall junction toward the wall in both builds. This was a
+  visual movement check; collision distances were not instrumented.
 
 ## 3. Complete BSP
 
