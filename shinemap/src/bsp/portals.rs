@@ -133,8 +133,19 @@ impl World {
             }
             plane
         };
+        // Standalone LIGHT has the archived BSP and world brushes but
+        // no source build bounds. Enclose those brushes to reconstruct
+        // the internal portals; exterior fragments are discarded.
         let walls = boundary(
             self.structural_bounds
+                .or_else(|| {
+                    let mut bounds = Bounds::empty();
+                    for b in &self.brushes {
+                        bounds.include(b.mins);
+                        bounds.include(b.maxs);
+                    }
+                    (!self.brushes.is_empty()).then_some(bounds)
+                })
                 .ok_or("no structural world brushes")?,
         );
         let mut lists = vec![Vec::<usize>::new(); self.nodes.len()];

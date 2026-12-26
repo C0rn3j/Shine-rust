@@ -59,18 +59,79 @@ struct Face {
     steps: [Point; 2],
     width: usize,
     offset: [usize; 2],
-    leaves: Vec<usize>,
 }
 
-pub(super) struct Geometry(Vec<Face>);
+struct Opening {
+    to: usize,
+    plane: Plane,
+    polygon: Vec<Point>,
+}
+
+#[derive(Default)]
+struct Cell {
+    faces: Vec<usize>,
+    portals: Vec<Opening>,
+}
+
+pub(super) struct Geometry(Vec<Face>, Vec<Cell>);
+
+#[derive(Clone)]
+struct Visited(Vec<u64>);
+
+impl Visited {
+    fn new(count: usize) -> Self {
+        Self(vec![0; count.div_ceil(64)])
+    }
+
+    fn contains(&self, id: usize) -> bool {
+        self.0[id / 64] & (1 << (id % 64)) != 0
+    }
+
+    fn insert(&mut self, id: usize) -> bool {
+        let fresh = !self.contains(id);
+        self.0[id / 64] |= 1 << (id % 64);
+        fresh
+    }
+}
 
 impl Geometry {
+    // VL_PointInSolidLeaf (0045eb90) tries both children within 0.1
+    // units of a split. Edge texels often lie on a second wall.
+    fn source_leaf(world: &World, origin: Point) -> Option<usize> {
+        let mut stack = vec![0];
+        while let Some(id) = stack.pop() {
+            match &world.nodes[id] {
+                Node::Leaf(l) if l.cluster.is_some() => return Some(id),
+                Node::Leaf(_) => (),
+                Node::Split { plane, children } => {
+                    let distance = float(world.planes.planes()[*plane as usize].signed(origin));
+                    if distance <= 0.1 {
+                        stack.push(children[1]);
+                    }
+                    if distance >= -0.1 {
+                        stack.push(children[0]);
+                    }
+                }
+            }
+        }
+        None
+    }
+
     pub(super) fn new(
         scene: &Scene<'_>,
         surfaces: &[[u8; 136]],
         vertices: &[u8],
     ) -> Result<Option<Self>, String> {
         let mut faces = Vec::new();
+        let mut filters = vec![None; surfaces.len()];
+        for (i, facet) in scene.facets.iter().enumerate() {
+            if facet.filter.is_some()
+                && let Some(slot) = filters.get_mut(facet.surface)
+            {
+                slot.get_or_insert(i);
+            }
+        }
+        let mut cells: Vec<Cell> = scene.world.nodes.iter().map(|_| Cell::default()).collect();
         for (index, s) in surfaces.iter().enumerate() {
             if word(s, 8) != 1 || word(s, 24) != 6 || word(s, 16) != 4 || word(s, 44) == u32::MAX {
                 return Ok(None);
@@ -88,20 +149,16 @@ impl Geometry {
                 normal,
                 distance: float(dot(normal, polygon[0])),
             };
-            let filter = scene
-                .facets
-                .iter()
-                .position(|f| f.surface == index && f.filter.is_some());
+            let filter = filters[index];
             let steps = [76, 88].map(|i| vector(s, i));
             if steps.iter().any(|&v| dot(v, v) == 0.) || dot(steps[0], steps[1]) != 0. {
                 return Ok(None);
             }
             let axes = steps.map(|v| stored(scale(v, 1. / dot(v, v))));
-            let mut leaves = Vec::new();
             scene
                 .world
                 .visit_winding(Some(word(s, 124) as u16), polygon.clone(), |id, _| {
-                    leaves.push(id);
+                    cells[id].faces.push(index);
                     Ok(())
                 })?;
             faces.push(Face {
@@ -114,10 +171,32 @@ impl Geometry {
                 steps,
                 width: word(s, 56) as usize,
                 offset: [48, 52].map(|i| word(s, i) as usize),
-                leaves,
             });
         }
-        Ok(Some(Self(faces)))
+        let world = scene.world;
+        let mut portals = world.portals()?;
+        let cluster = |i: usize| match world.nodes.get(i) {
+            Some(Node::Leaf(l)) => l.cluster,
+            _ => None,
+        };
+        portals.retain(|p| p.leaves.iter().all(|&id| cluster(id).is_some()));
+        portals.sort_by_key(|p| cluster(p.leaves[0]));
+        for portal in portals {
+            let [front, back] = portal.leaves;
+            let Node::Split { plane: id, .. } = world.nodes[portal.split.unwrap()] else {
+                unreachable!()
+            };
+            let split = world.planes.planes()[id as usize];
+            for (from, to, plane) in [(front, back, reverse(split)), (back, front, split)] {
+                let mut polygon = portal.points.clone();
+                let normal = cross(sub(polygon[1], polygon[0]), sub(polygon[2], polygon[0]));
+                if dot(normal, plane.normal) < 0. {
+                    polygon.reverse();
+                }
+                cells[from].portals.push(Opening { to, plane, polygon });
+            }
+        }
+        Ok(Some(Self(faces, cells)))
     }
 
     pub(super) fn cast(
@@ -126,55 +205,124 @@ impl Geometry {
         origin: Point,
         power: f64,
     ) -> Result<Cast<'_>, String> {
-        let mut leaf = 0;
-        while let Node::Split { plane, children } = world.nodes[leaf] {
-            leaf = children[usize::from(world.planes.planes()[plane as usize].signed(origin) < 0.)];
-        }
-        // 00461970 visits local facets before continuing through portals.
-        // Preserve surface order within both groups; remote geometry
-        // still needs to pass the cuts made by the local walls.
-        let mut ordered: Vec<_> = self.0.iter().collect();
-        ordered.sort_by_key(|face| !face.leaves.contains(&leaf));
         let mut result = Cast {
             origin,
             power,
             geometry: self,
-            hits: (0..self.0.len()).map(|_| Vec::new()).collect(),
+            hits: Vec::new(),
         };
         if power <= 256. {
             return Ok(result);
         }
+        let Some(leaf) = Self::source_leaf(world, origin) else {
+            return Ok(result);
+        };
         for axis in 0..3 {
             for sign in [-1., 1.] {
                 let mut hits = Vec::new();
-                let mut pending = vec![(Beam::new(origin, axis, sign, float(power.sqrt())), 0)];
+                let mut pending = vec![(
+                    Beam::new(origin, axis, sign, float(power.sqrt())),
+                    leaf,
+                    0,
+                    Visited::new(self.0.len()),
+                    Visited::new(self.1.len()),
+                )];
                 let mut splits = 0;
-                while let Some((mut beam, start)) = pending.pop() {
-                    for (i, face) in ordered.iter().enumerate().skip(start) {
-                        if face.plane.signed(origin) < 0. {
-                            continue;
-                        }
-                        let polygon = beam.intersection(face)?;
-                        if polygon.len() < 3 {
-                            continue;
-                        }
-                        for (j, &a) in polygon.iter().enumerate() {
-                            let b = polygon[(j + 1) % polygon.len()];
-                            let cut = plane(cross(sub(b, a), sub(origin, a)), a);
-                            if let Some(other) = beam.split(cut) {
-                                splits += 1;
-                                if splits > 16384 {
-                                    return Err("volume subdivision limit exceeded".into());
+                // 00461970: each outside fragment resumes after the
+                // current facet or portal with its own visited masks.
+                while let Some((mut beam, mut cell, mut start, mut seen, mut visited)) =
+                    pending.pop()
+                {
+                    'path: loop {
+                        visited.insert(cell);
+                        let local = &self.1[cell];
+                        'faces: for (i, &id) in local.faces.iter().enumerate().skip(start) {
+                            if !seen.insert(id) {
+                                continue;
+                            }
+                            let face = &self.0[id];
+                            if face.plane.signed(origin) < 0. {
+                                continue;
+                            }
+                            let polygon = beam.intersection(face)?;
+                            if polygon.len() < 3 {
+                                continue;
+                            }
+                            for (j, &a) in polygon.iter().enumerate() {
+                                let b = polygon[(j + 1) % polygon.len()];
+                                let cut = plane(cross(sub(b, a), sub(origin, a)), a);
+                                if beam.outside(cut) {
+                                    continue 'faces;
                                 }
-                                pending.push((other, i + 1));
+                                if let Some(other) = beam.split(cut) {
+                                    splits += 1;
+                                    if splits > 16384 {
+                                        return Err("volume subdivision limit exceeded".into());
+                                    }
+                                    pending.push((
+                                        other,
+                                        cell,
+                                        i + 1,
+                                        seen.clone(),
+                                        visited.clone(),
+                                    ));
+                                }
+                            }
+                            if let Some(filter) = face.filter {
+                                hits.push((face.index, beam.clone()));
+                                beam.filters.push(filter);
+                            } else {
+                                beam.target = Some((face.index, face.plane));
                             }
                         }
-                        if let Some(filter) = face.filter {
-                            hits.push((face.index, beam.clone()));
-                            beam.filters.push(filter);
-                        } else {
-                            beam.target = Some((face.index, face.plane));
+                        'portals: for (i, portal) in local
+                            .portals
+                            .iter()
+                            .enumerate()
+                            .skip(start.saturating_sub(local.faces.len()))
+                        {
+                            if visited.contains(portal.to) || portal.plane.signed(origin) > 0. {
+                                continue;
+                            }
+                            let cap = beam.target.map_or(beam.cap, |(_, p)| p);
+                            if !portal.polygon.iter().any(|&p| cap.signed(p) > -0.01) {
+                                continue;
+                            }
+                            if portal.plane.signed(origin).abs() > 0.1 {
+                                let mut poly = portal.polygon.clone();
+                                let mut scratch = Vec::new();
+                                for &(_, edge) in &beam.edges {
+                                    chop(&mut poly, &mut scratch, edge, 0.01);
+                                    if poly.len() < 3 {
+                                        continue 'portals;
+                                    }
+                                }
+                            }
+                            for (j, &a) in portal.polygon.iter().enumerate() {
+                                let b = portal.polygon[(j + 1) % portal.polygon.len()];
+                                let cut = plane(cross(sub(b, a), sub(origin, a)), a);
+                                if beam.outside(cut) {
+                                    continue 'portals;
+                                }
+                                if let Some(other) = beam.split(cut) {
+                                    splits += 1;
+                                    if splits > 16384 {
+                                        return Err("volume subdivision limit exceeded".into());
+                                    }
+                                    pending.push((
+                                        other,
+                                        cell,
+                                        local.faces.len() + i + 1,
+                                        seen.clone(),
+                                        visited.clone(),
+                                    ));
+                                }
+                            }
+                            cell = portal.to;
+                            start = 0;
+                            continue 'path;
                         }
+                        break;
                     }
                     if let Some((index, _)) = beam.target {
                         hits.push((index, beam));
@@ -190,7 +338,7 @@ impl Geometry {
                         chop(&mut poly, &mut scratch, edge, 0.01);
                     }
                     if poly.len() >= 3 {
-                        result.hits[i].push(Hit::new(face, poly, beam));
+                        result.hits.push((i, Hit::new(face, poly, beam)));
                     }
                 }
             }
@@ -257,6 +405,11 @@ impl Beam {
             }
         }
         Ok(original)
+    }
+
+    fn outside(&self, cut: Plane) -> bool {
+        self.edges.iter().any(|e| float(cut.signed(e.0)) < -0.1)
+            && self.edges.iter().all(|e| float(cut.signed(e.0)) <= 0.1)
     }
 
     // 00461050 stores a plane for the outgoing edge of every point.
@@ -375,7 +528,7 @@ pub(super) struct Cast<'a> {
     geometry: &'a Geometry,
     origin: Point,
     power: f64,
-    hits: Vec<Vec<Hit>>,
+    hits: Vec<(usize, Hit)>,
 }
 
 impl Cast<'_> {
@@ -387,44 +540,44 @@ impl Cast<'_> {
         color: Point,
         order: usize,
     ) {
-        for ((face, hits), map) in self.geometry.0.iter().zip(&self.hits).zip(maps) {
-            for hit in hits {
-                for (row, &(lo, hi, mask)) in map.chunks_mut(face.width).zip(&hit.rows) {
-                    for (x, t) in row.iter_mut().enumerate().take(hi + 1).skip(lo) {
-                        if t.area <= 0. || t.order >= order {
-                            continue;
-                        }
-                        let delta = stored(sub(self.origin, t.position));
-                        let distance = length(delta);
-                        if distance == 0. {
-                            continue;
-                        }
-                        let cosine =
-                            float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
-                        let d = float(distance).max(16.);
-                        let strength = float(self.power / (d * d) * cosine);
-                        if strength <= 1. {
-                            continue;
-                        }
-                        let amount = if mask & (1 << x) == 0 {
-                            strength
-                        } else {
-                            float(strength * hit.area(t.position, face.steps) / t.area)
-                        };
-                        if amount <= 0. {
-                            continue;
-                        }
-                        t.color = stored(add(t.color, scale(color, amount)));
-                        if !volume.no_filter {
-                            for &id in &hit.filters {
-                                let facet = &scene.facets[id];
-                                let filter = facet.filter.as_ref().unwrap();
-                                let p = facet
-                                    .intersection(t.position, self.origin)
-                                    .map_or(t.position, |(_, p)| p);
-                                let factor = filter.transmission(p, volume.accurate_filter);
-                                t.color = stored(from_fn(|k| t.color[k] * f64::from(factor[k])));
-                            }
+        for (index, hit) in &self.hits {
+            let face = &self.geometry.0[*index];
+            let map = &mut maps[*index];
+            for (row, &(lo, hi, mask)) in map.chunks_mut(face.width).zip(&hit.rows) {
+                for (x, t) in row.iter_mut().enumerate().take(hi + 1).skip(lo) {
+                    if t.area <= 0. || t.order >= order {
+                        continue;
+                    }
+                    let delta = stored(sub(self.origin, t.position));
+                    let distance = length(delta);
+                    if distance == 0. {
+                        continue;
+                    }
+                    let cosine =
+                        float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
+                    let d = float(distance).max(16.);
+                    let strength = float(self.power / (d * d) * cosine);
+                    if strength <= 1. {
+                        continue;
+                    }
+                    let amount = if mask & (1 << x) == 0 {
+                        strength
+                    } else {
+                        float(strength * hit.area(t.position, face.steps) / t.area)
+                    };
+                    if amount <= 0. {
+                        continue;
+                    }
+                    t.color = stored(add(t.color, scale(color, amount)));
+                    if !volume.no_filter {
+                        for &id in &hit.filters {
+                            let facet = &scene.facets[id];
+                            let filter = facet.filter.as_ref().unwrap();
+                            let p = facet
+                                .intersection(t.position, self.origin)
+                                .map_or(t.position, |(_, p)| p);
+                            let factor = filter.transmission(p, volume.accurate_filter);
+                            t.color = stored(from_fn(|k| t.color[k] * f64::from(factor[k])));
                         }
                     }
                 }

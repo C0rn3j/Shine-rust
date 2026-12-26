@@ -454,12 +454,9 @@ impl atlas::Atlas {
                     .ok_or("volume lightmaps exceed atlas capacity")?;
             }
         }
-        // Splitting against every facet is quadratic without portal
-        // pruning. Retain the spatially culled path for large worlds.
-        let geometry = if !scene.no_trace
-            && !scene.no_surface_trace
-            && !volume.no_backface_culling
-            && world_count <= 128
+        // Portal traversal restricts each beam to the facets in the
+        // cells it enters. Mixed meshes still use the tracing path.
+        let geometry = if !scene.no_trace && !scene.no_surface_trace && !volume.no_backface_culling
         {
             cast::Geometry::new(scene, surfaces, vertices)?
         } else {

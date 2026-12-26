@@ -238,10 +238,12 @@ normal offset and an initial gain of 0.05, halved for each subsequent pass.
 including a doorway, color filters and forced tracing, all 1,130,496
 lightmap RGB bytes and the other decoded entries matched.
 
-The polygon clipping path currently handles up to 128 lightmapped planar
-quads with orthogonal lightmap axes. Larger or mixed worlds use a tracing
-approximation. The caster visits local facets before remote facets;
-equivalence to the original portal flood on arbitrary maps is unverified.
+For lightmapped planar quads with orthogonal lightmap axes, the caster
+splits beams at local facets and BSP portals. Standalone LIGHT reconstructs
+the openings from the archived tree. Six additional two-divider comparisons
+and a hall with 138 surfaces, 47 clusters and 46 portals matched all
+344,064 lighting bytes. Mixed worlds still use a tracing approximation;
+arbitrary-map equivalence remains unverified.
 
 ### Versions and reconstruction
 

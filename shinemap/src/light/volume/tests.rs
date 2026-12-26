@@ -136,7 +136,13 @@ fn divider(lo: i32, hi: i32, material: &str) -> String {
 }
 
 fn divided_room(brushes: &str) -> Vec<u8> {
+    divided_hall(brushes, 144)
+}
+
+fn divided_hall(brushes: &str, end: i32) -> Vec<u8> {
     let input = include_str!("../../../tests/fixtures/room.map")
+        .replace("(144 ", &format!("({end} "))
+        .replace("(160 ", &format!("({} ", end + 16))
         .replace("a_city_1/", "")
         .replace("80 80 80", "32 80 80")
         .replace("\n}\n}\n{", &format!("\n}}{brushes}\n}}\n{{"))
@@ -152,6 +158,59 @@ fn divided_room(brushes: &str) -> Vec<u8> {
         },
     )
     .unwrap()
+}
+
+fn wall(x: i32, lo: i32, hi: i32) -> String {
+    divider(lo, hi, "Vil1 0 0 0 1 1")
+        .replace("(88 ", &format!("({} ", x + 8))
+        .replace("(72 ", &format!("({x} "))
+}
+
+#[test]
+fn portal_flood_matches_wine_beyond_128_surfaces() {
+    // 138 quads, 47 clusters, 46 portals. Wine v51 -vol -radiosity 0.
+    let mut brushes = String::new();
+    for x in (56..760).step_by(32) {
+        brushes += &wall(x, 16, 64);
+        brushes += &wall(x, 96, 144);
+    }
+    let bsp = divided_hall(&brushes, 848);
+    let opts = LightOptions {
+        x87: true,
+        legacy_bugs: true,
+        ..volume(0)
+    };
+    let result = relight_with_options(&bsp, opts, None).unwrap();
+    assert_eq!(lighting_hash(&result), 0xc29018397e19eca8);
+}
+
+#[test]
+fn portal_flood_matches_wine_through_two_dividers() {
+    for (brushes, hashes) in [
+        (
+            wall(56, 16, 64) + &wall(56, 96, 144) + &wall(96, 16, 64) + &wall(96, 96, 144),
+            [0x2a4a6c45c87e3cbc, 0x1f4c00030ca1122b],
+        ),
+        (
+            wall(56, 16, 72) + &wall(96, 80, 144),
+            [0x83b1d0e0f8b4e549, 0x2558797e01599221],
+        ),
+        (
+            wall(56, 16, 100) + &wall(96, 60, 144),
+            [0x089326db0cd857d1, 0x442b313a66d25fc1],
+        ),
+    ] {
+        let bsp = divided_room(&brushes);
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(lighting_hash(&result), expected, "{brushes}, radiosity {n}");
+        }
+    }
 }
 
 #[test]
