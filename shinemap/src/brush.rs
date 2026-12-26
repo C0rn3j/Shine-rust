@@ -211,7 +211,30 @@ fn spill_xy([x, y, z]: Point) -> Point {
 // FindPlaneFromPoints (0042ef30 / 004302f0) stores X and Y of the
 // second edge and cross product. Z remains in the x87 register stack.
 pub(crate) fn plane_area(a: Point, b: Point, c: Point) -> Point {
-    spill_xy(cross(sub(a, b), spill_xy(sub(c, b))))
+    use crate::extended::Wide;
+    let u = sub(a, b);
+    let v = spill_xy(sub(c, b));
+    // At 00430329..00430343 both products remain extended until
+    // subtraction. Nearly parallel terms can cancel down to a tiny
+    // component on the opposite (unsnapped) side of a rendered plane.
+    let component = |j: usize, k: usize| {
+        Wide(u[j], 0.)
+            .mul(v[k])
+            .add(Wide(-u[k], 0.).mul(v[j]))
+            .stored()
+    };
+    [component(1, 2), component(2, 0), u[0] * v[1] - u[1] * v[0]]
+}
+
+#[test]
+fn reconstructed_diagonal_keeps_tiny_plane_component() {
+    let plane = Plane::from_points([
+        [16.984324, 0., -62.275745],
+        [1004.90234, 0., 207.1569],
+        [16.984324, -1024., -62.275745],
+    ])
+    .unwrap();
+    assert_eq!(plane.normal[1] as f32, 2.4504756e-9);
 }
 
 impl Plane {

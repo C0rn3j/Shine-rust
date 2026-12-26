@@ -13,6 +13,26 @@ fn f(b: &[u8], i: usize) -> f32 {
 }
 type Mesh = (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>);
 
+fn decoded_hash(bytes: &[u8]) -> u64 {
+    let file = ResourceArchive::parse(bytes).unwrap();
+    let mut names: Vec<_> = file.entries().iter().map(|e| e.name).collect();
+    names.sort_unstable();
+    let mut hash = 0xcbf29ce484222325u64;
+    for name in names {
+        let data = file.read(name, 1 << 26).unwrap().unwrap();
+        for byte in name
+            .iter()
+            .copied()
+            .chain([0])
+            .chain((data.len() as u64).to_le_bytes())
+            .chain(data)
+        {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+        }
+    }
+    hash
+}
+
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with retail models"]
 fn editor_preview_tracks_placed_meshes_across_bones() {
@@ -184,6 +204,8 @@ fn recovered_ponr_model_rebuilds_every_placement() {
     );
     fs::remove_dir_all(models).unwrap();
     let output = output.unwrap();
+    // Original v51 +bsp -threads 1, using the same recovered MAP and SMD.
+    assert_eq!(decoded_hash(&output), 0x2faed7f799069d26);
     assert_eq!(
         object_text(&original).unwrap(),
         object_text(&output).unwrap()

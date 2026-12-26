@@ -1504,9 +1504,12 @@ joint hierarchy or precision lost in the placement. Use this file as
 compiler input only.
 
 On `PONR`, the original Windows v51 compiler accepted the recovered
-`tank.smd`. The Rust and Wine BSPs agreed on 13 of 14 entries and the
-1,315-cluster, 4,177-portal SPRT1 file after newline conversion. Six
-small normal components in `SPlanes` differed by one float step each.
+`tank.smd`. The Rust and Wine BSPs agreed on all 14 entries and the
+1,315-cluster, 4,177-portal SPRT1 file after newline conversion. Preserving
+extended products before subtraction at `00430329` fixed six small
+normal components in `SPlanes`. Exact VIS also matched all 15 entries
+against single-worker Wine, including 208,567 bytes of `SVisibility`
+(FNV-1a `b82667e3c776396b`).
 Against the shipped level, all four meshes retained their UVs and indices.
 Three placements matched all positions and normals exactly; the fourth
 differed by at most 0.000245 units per coordinate and 0.0000001 per normal
