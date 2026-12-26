@@ -81,6 +81,13 @@ is a proxy for visibility of the backing through holes. Use the actual PNGs
 when adjusting the lighting, pose or materials. The count alone cannot
 identify which renderer stage caused a difference.
 
+[Recorded baseline](baseline.csv): 12 start positions, two frames each,
+using the medium preset and Mesa software GL. The original shows 3,710
+and 3,723 gold pixels in Flags11; both native backends show zero. Original
+captures also contain console warnings, including a server connection timeout,
+and the original log warns about a missing lightmap on `t05/flor03g0`.
+Treat the full-frame errors as diagnostics, not acceptance thresholds.
+
 `gameplay.json` is a fresh manual recording sheet; null means no manual run.
 See [native gameplay results](gameplay-results.md) for automated measurements.
 The opt-in Rust tests exercise the default compiled fixture;
