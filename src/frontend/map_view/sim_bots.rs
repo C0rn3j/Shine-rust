@@ -957,6 +957,7 @@ impl LoadedMap {
                     bot.last_enemy_pos = None;
                     bot.ctf_defend_returning = false;
                     bot.dom_active_point = None;
+                    bot.dom_last_failed_point = None;
                     bot.ctf_defend_timer = 0.0;
                     bot.ctf_carrier_defend_target = None;
                     bot.last_enemy_lost_time = 0.0;
@@ -3045,6 +3046,7 @@ impl LoadedMap {
                     if let Some(active_idx) = bot.dom_active_point {
                         if !self.dom_points.get(active_idx).is_some_and(|p| p.owner_team != bot_team) {
                             bot.dom_active_point = None;
+                            bot.dom_last_failed_point = None;
                         }
                     }
                 }
@@ -3054,45 +3056,70 @@ impl LoadedMap {
                     let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
                     let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count();
                     let unowned_count = self.dom_points.len().saturating_sub(own_owned);
+                    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+                        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+                    };
+                    let skip_failed = if unowned_count > 1 {
+                        bot.dom_last_failed_point
+                            .filter(|&(_, fpos)| dist_sq(bot.feet, fpos) <= 96.0 * 96.0)
+                            .map(|(fi, _)| fi)
+                    } else {
+                        None
+                    };
                     let best_dom_score = self
                         .dom_points
                         .iter()
                         .enumerate()
-                        .filter(|(_, pt)| pt.owner_team != bot_team)
+                        .filter(|(pt_idx, pt)| pt.owner_team != bot_team && skip_failed != Some(*pt_idx))
                         .map(|(pt_idx, pt)| {
-                            let d3 = (pt.origin[0] - bot.feet[0])
-                                .hypot(pt.origin[1] - bot.feet[1])
-                                .hypot(pt.origin[2] - bot.feet[2]);
+                            let d3 = dist_sq(pt.origin, bot.feet).sqrt();
                             let hops = if !self.bot_patrol_graph.is_empty() {
                                 nearest_rp(pt.origin).and_then(|rp| bot.visible_wp_cache.hops.get(&rp).copied())
                             } else {
                                 None
                             };
                             let is_recent = bot.dom_recent_points.contains(&Some(pt_idx));
+                            let is_last_failed = bot.dom_last_failed_point.is_some_and(|(fi, _)| fi == pt_idx);
                             let hurt_dmg = self.check_hurt(pt.origin).map_or(0, |(dmg, _)| dmg);
-                            crate::engine::bot_logic::dom_free_walker_point_score(
-                                own_owned,
-                                unowned_count,
-                                pt.owner_team == 0,
-                                d3,
-                                hops,
-                                is_recent,
-                                hurt_dmg,
-                            )
+                            if dom_is_attack_enemy_points {
+                                let crowded_count = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
+                                    *other_i != index
+                                        && *other_alive
+                                        && other_team.as_deref() == own_team
+                                        && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
+                                }).count();
+                                crate::engine::bot_logic::dom_attack_enemy_points_score(
+                                    hops,
+                                    d3,
+                                    pt.owner_team == 0,
+                                    crowded_count,
+                                    is_recent,
+                                    is_last_failed,
+                                    own_owned < unowned_count,
+                                    hurt_dmg,
+                                )
+                            } else {
+                                crate::engine::bot_logic::dom_free_walker_point_score(
+                                    own_owned,
+                                    unowned_count,
+                                    pt.owner_team == 0,
+                                    d3,
+                                    hops,
+                                    is_recent,
+                                    hurt_dmg,
+                                )
+                            }
                         })
                         .fold(0.0f32, f32::max);
-                    // Exact OG `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`): runs on a `1.5s`
-                    // cadence (`flNext_think_time = now + 1.5`), and while `OB_TakeItem` is active,
-                    // `R_*_TakeItem` (`case 6, subtype 2`) only subtracts `-80..-350`, so a positive
-                    // `DOM_S_Check_Point` preempts `OB_TakeItem` (`TAKEITEM_END_NOT_MAIN`, verified
-                    // on `dem_dom` Baster frame `00020.1` and `tmm_dom` LR300 `t=3.00s`).
-                    // Skip when `DOM_OB_OWNER_DEFENDER` is active (`dom_escort_owner.is_some()`):
-                    // `DOM_R_OWNER_DEFENDER` (`0x1009bee0`) only applies `-800.0` to cat-6 actions
-                    // and does not lock `dom_active_point`, so preempting causes a 1-tick flip
-                    // loop every 1.5s (`dem_dom` soak bot=2).
+                    // Exact OG DOM think cadences: `DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150:274`)
+                    // runs every `1.0s` (`<= 3.0`), `DOM_FREE_WALKER_Think` (`0x100995b0:220`)
+                    // runs every `1.5s` (`<= 2.5`). While `OB_TakeItem` is active, a positive
+                    // `DOM_S_Check_Point` preempts `OB_TakeItem` (`TAKEITEM_END_NOT_MAIN`).
+                    // Skip when `DOM_OB_OWNER_DEFENDER` is active (`dom_escort_owner.is_some()`).
+                    let dom_think_window = if dom_is_attack_enemy_points { 3.0 } else { 2.5 };
                     let dom_preempts_take_item = bot.active_pickup_target.is_some()
                         && bot.find_item_think_timer > 0.0
-                        && bot.find_item_think_timer <= 2.5
+                        && bot.find_item_think_timer <= dom_think_window
                         && best_dom_score > 350.0
                         && dom_escort_owner.is_none();
                     if dom_preempts_take_item {
@@ -3656,9 +3683,16 @@ impl LoadedMap {
                 let dist_sq = |a: [f32; 3], b: [f32; 3]| {
                     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
                 };
+                let skip_failed = if unowned_count > 1 {
+                    bot.dom_last_failed_point
+                        .filter(|&(_, fpos)| dist_sq(bot.feet, fpos) <= 96.0 * 96.0)
+                        .map(|(fi, _)| fi)
+                } else {
+                    None
+                };
                 self.dom_points.iter()
                     .enumerate()
-                    .filter(|(_, pt)| pt.owner_team != bot_team)
+                    .filter(|(pt_idx, pt)| pt.owner_team != bot_team && skip_failed != Some(*pt_idx))
                     .max_by(|(ia, a), (ib, b)| {
                         let score = |pt_idx: usize, pt: &DominationPoint| {
                             let my_dist = dist_sq(pt.origin, bot.feet).sqrt();
@@ -3668,6 +3702,7 @@ impl LoadedMap {
                                 None
                             };
                             let is_recent = bot.dom_recent_points.contains(&Some(pt_idx));
+                            let is_last_failed = bot.dom_last_failed_point.is_some_and(|(fi, _)| fi == pt_idx);
                             let hurt_dmg = self.check_hurt(pt.origin).map_or(0, |(dmg, _)| dmg);
                             let crowded_count = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
                                 *other_i != index
@@ -3677,11 +3712,14 @@ impl LoadedMap {
                             }).count();
                             if dom_is_attack_enemy_points {
                                 crate::engine::bot_logic::dom_attack_enemy_points_score(
-                                    hops.unwrap_or(64) as usize,
+                                    hops,
+                                    my_dist,
                                     pt.owner_team == 0,
                                     crowded_count,
                                     is_recent,
-                                    unowned_count > own_owned,
+                                    is_last_failed,
+                                    own_owned < unowned_count,
+                                    hurt_dmg,
                                 )
                             } else {
                                 crate::engine::bot_logic::dom_free_walker_point_score(
@@ -3843,10 +3881,13 @@ impl LoadedMap {
                             let d_xy = (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]);
                             let d_z = (target_point[2] - bot.feet[2]).abs();
                             if d_xy > 288.0 || d_z > 96.0 {
-                                if pt_idx != usize::MAX && !bot.dom_recent_points.contains(&Some(pt_idx)) {
-                                    let slot = bot.dom_recent_cursor % 3;
-                                    bot.dom_recent_points[slot] = Some(pt_idx);
-                                    bot.dom_recent_cursor = (slot + 1) % 3;
+                                if pt_idx != usize::MAX {
+                                    bot.dom_last_failed_point = Some((pt_idx, bot.feet));
+                                    if !bot.dom_recent_points.contains(&Some(pt_idx)) {
+                                        let slot = bot.dom_recent_cursor % 3;
+                                        bot.dom_recent_points[slot] = Some(pt_idx);
+                                        bot.dom_recent_cursor = (slot + 1) % 3;
+                                    }
                                 }
                                 bot.dom_active_point = None;
                                 bot.nav_path_target = None;

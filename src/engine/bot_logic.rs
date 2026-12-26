@@ -5342,27 +5342,50 @@ impl DomCommanderState {
 }
 
 /// Exact OG `DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`) candidate point score.
+/// Exact OG `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150:151-245`) control-point score.
+#[allow(clippy::too_many_arguments)]
 pub fn dom_attack_enemy_points_score(
-    bfs_hops: usize,
+    hops_if_visible: Option<u8>,
+    dist3: f32,
     is_neutral: bool,
     assigned_teammates: usize,
     in_recent_ring: bool,
+    is_last_failed_point: bool,
     more_enemy_than_own: bool,
+    hurt_damage: i32,
 ) -> f32 {
-    let mut s = (64i32 - bfs_hops.min(64) as i32) as f32 * 180.0;
+    if let Some(hops) = hops_if_visible {
+        // When `pCVar14->nSearch_gen == g_nWaypoint_search_gen`, OG overwrites `flScore`
+        // with `(64 - hops) * 180`, then applies teammate spread and recent-ring penalties.
+        let mut s = (64i32 - i32::from(hops).min(64)) as f32 * 180.0;
+        if assigned_teammates == 0 {
+            s += 250.0;
+        } else {
+            s -= assigned_teammates as f32 * 200.0;
+        }
+        if in_recent_ring {
+            s -= 350.0;
+        }
+        return s;
+    }
+    let mut s = 1000.0;
+    if is_last_failed_point {
+        s -= 1000.0;
+    }
+    if hurt_damage > 10 {
+        s = -(hurt_damage as f32) * 800.0;
+    }
     if more_enemy_than_own {
         s += 1000.0;
     }
     if is_neutral {
         s += 500.0;
     }
-    if assigned_teammates == 0 {
-        s += 250.0;
-    } else {
-        s -= assigned_teammates as f32 * 200.0;
+    if dist3 <= 1024.0 {
+        s += dist3 * 2.0;
     }
-    if in_recent_ring {
-        s -= 350.0;
+    if dist3 <= 260.0 {
+        s += 5800.0;
     }
     s
 }
@@ -6635,8 +6658,14 @@ mod tests {
         ];
         cmd.update_team(1, &dead_actors, &[0, 1], 1);
         assert_eq!(cmd.assignment(1, 1).role, DomRole::FreeWalker);
-        assert!(dom_attack_enemy_points_score(5, true, 0, false, true)
-            > dom_attack_enemy_points_score(5, false, 2, true, false));
+        // Visible-waypoint scoring (`pCVar14->nSearch_gen == g_nWaypoint_search_gen`).
+        assert!(dom_attack_enemy_points_score(Some(5), 500.0, true, 0, false, false, true, 0)
+            > dom_attack_enemy_points_score(Some(5), 500.0, false, 2, true, false, false, 0));
+        // Non-visible scoring verified against OG `tmm_dom` `LR300*.log` frame `00007.0`.
+        assert!((dom_attack_enemy_points_score(None, 907.45, true, 0, true, true, true, 0) - 3314.9).abs() < 1e-2);
+        assert_eq!(dom_attack_enemy_points_score(None, 2000.0, true, 0, false, false, true, 0), 2500.0);
+        assert_eq!(dom_attack_enemy_points_score(None, 200.0, false, 0, false, false, false, 0), 7200.0);
+        assert_eq!(dom_attack_enemy_points_score(None, 2000.0, false, 0, false, false, false, 15), -12000.0);
         assert!(dom_owner_defender_point_in_range([0.0; 3], [300.0, 0.0, 0.0]));
         assert!(!dom_owner_defender_point_in_range([0.0; 3], [600.0, 0.0, 0.0]));
 

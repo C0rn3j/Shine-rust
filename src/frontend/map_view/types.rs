@@ -3620,6 +3620,9 @@ pub struct BotActor {
     pub(super) dom_recent_points: [Option<usize>; 3],
     pub(super) dom_recent_cursor: usize,
     pub(super) dom_active_point: Option<usize>,
+    /// Last DOM control point that failed with `NO_TRACE` (`DOM_OB_Main` slot 6) plus
+    /// bot position at failure so disconnected islands do not retry at 30 Hz from the same spot.
+    pub(super) dom_last_failed_point: Option<(usize, [f32; 3])>,
     /// Last-known visible enemy eye position and seconds elapsed since LOS was lost
     /// (`AICallback_RLAUNCHER_Fire_Check_1` `0x100b30a0`: 0.6s; `HYPERBLASTER` `0x100b0e60`: 0.3s).
     pub(super) last_enemy_pos: Option<[f32; 3]>,
