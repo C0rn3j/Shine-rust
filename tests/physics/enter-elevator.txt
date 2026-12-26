@@ -3,20 +3,23 @@
 # *2 and *3 are horizontal sliding func_door pair (speed=250, lip=16, angle=180/360)
 
 # Case 1: Ride vertical func_door lift (*13) up, wait at top, ride back down
-case 1 start 1376 928 -248.9 0 0 0 90 0 1 watch *13
+case 1 start 1376 928 -247.9875 0 0 0 90 0 1 watch *13
   seg 1.20    0   0   0  90 0 0x0
   seg 3.20    0   0   0  90 0 0x0
   seg 1.50    0   0   0  90 0 0x0
 
 # Case 2: Jump mid-ascent on vertical func_door lift (*13)
-case 2 start 1376 928 -248.9 0 0 0 90 0 1 watch *13
-  seg 0.30    0   0   0  90 0 0x0
+# Starts jump at 0.60s so all three rates (20/60/120Hz) exercise ascending-lift
+# caught pushes (1/3/5 ticks) and land squarely in AirMove (avoiding both the
+# 20Hz 0.0125u trace-epsilon knife-edge and OG's <0.25u ground-probe pogo bug).
+case 2 start 1376 928 -247.9875 0 0 0 90 0 1 watch *13
+  seg 0.60    0   0   0  90 0 0x0
   seg 0.10    0   0 127  90 0 0x0002
-  seg 1.20    0   0   0  90 0 0x0
+  seg 0.90    0   0   0  90 0 0x0
   seg 1.00    0   0   0  90 0 0x0
 
 # Case 3: Approach horizontal sliding func_door pair (*2,*3), hold open, step back and let close
-case 3 start -288 -610 0.1 0 0 0 90 0 1 watch *2,*3
+case 3 start -288 -610 4.0125 0 0 0 90 0 1 watch *2,*3
   seg 0.80    0   0   0  90 0 0x0
   seg 0.60 -127   0   0  90 0 0x0
   seg 3.80    0   0   0  90 0 0x0

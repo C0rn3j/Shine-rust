@@ -184,6 +184,8 @@ fn lift_velocity(lift: &Lift) -> [f32; 3] {
         } else {
             lift.direction.map(|d| d * lift.speed)
         }
+    } else if let Some((_, corr)) = lift.door_correction {
+        lift.direction.map(|d| d * corr)
     } else {
         match lift.phase {
             LiftPhase::Up => lift.direction.map(|d| d * lift.speed),
@@ -328,6 +330,9 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
         map.rotators.clone_from(&initial_rotators);
         let mut sim_time = 1.2f32;
         map.set_sim_time(sim_time);
+        for lift in &mut map.lifts {
+            lift.door_time = sim_time;
+        }
 
         let mut feet = case.pos;
         let mut vel = case.vel;
@@ -364,7 +369,7 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
                 sim_time += dt;
                 map.set_sim_time(sim_time);
 
-                let sounds = map.step_lifts(&mut feet, &mut vel, dt);
+                let sounds = map.step_lifts_og_motion(&mut feet, &mut vel, dt);
                 map.step_rotators(&mut feet, dt);
                 if sounds.crush_damage > 0 {
                     health = (health - sounds.crush_damage as f32).max(0.0);
@@ -489,6 +494,7 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
                     }
                 }
 
+                map.step_lifts_og_triggers(feet);
                 tick += 1;
                 write_actor_row(
                     &mut actor_out,

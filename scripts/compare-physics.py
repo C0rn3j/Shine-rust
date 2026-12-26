@@ -15,6 +15,7 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -340,7 +341,7 @@ def capture_og_rate(
         }
         env.update(
             WINEPREFIX=str(stage / "wineprefix"),
-            WINEDLLOVERRIDES="mscoree,mshtml=",
+            WINEDLLOVERRIDES="winedbg.exe=d;mscoree,mshtml=",
             WINEDEBUG="-all",
             SHINE_DETERMINISTIC_RNG="const:16383",
             SHINE_FIXED_DT=str(dt),
@@ -350,7 +351,7 @@ def capture_og_rate(
             SHINE_PHYSICS_TRACE_OG="og",
         )
         res = None
-        for attempt in range(3):
+        for attempt in range(5):
             actor_tmp.unlink(missing_ok=True)
             movers_tmp.unlink(missing_ok=True)
             res = subprocess.run(
@@ -371,6 +372,7 @@ def capture_og_rate(
             ):
                 break
             logs.append(f"=== case {case.case_id} attempt={attempt+1} exit={res.returncode} (retrying) ===\n{combined}")
+            time.sleep(0.5)
         else:
             log_path.write_text("\n".join(logs), encoding="utf-8")
             raise RuntimeError(

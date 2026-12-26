@@ -3708,10 +3708,84 @@ impl LoadedMap {
 
     /// Advance each lift once, triggered by and carrying all living actors.
     pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
-        self.advance_lifts(feet, velocity, dt, dt)
+        self.activate_lift_triggers(*feet);
+        self.advance_lifts_motion(feet, velocity, dt, dt, true)
+    }
+
+    /// OG frame-order motion pass (runs before player movement).
+    pub(super) fn step_lifts_og_motion(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
+        self.advance_lifts_motion(feet, velocity, dt, dt, false)
+    }
+
+    /// OG frame-order trigger pass (runs after player movement).
+    pub(super) fn step_lifts_og_triggers(&mut self, feet: [f32; 3]) {
+        self.activate_lift_triggers(feet);
+    }
+
+    fn activate_lift_triggers(&mut self, player_feet: [f32; 3]) {
+        // ServerWorldLinkObject (0x10059c40) expands every entity's absbox by ±1.0, and
+        // ServerWorldCollectAreaObjectsRecursive (0x10059230) compares both expanded boxes
+        // inclusively (2.0 total padding per axis).
+        const ABSBOX_PAD: f32 = 2.0;
+        let in_box = |feet: [f32; 3], tmin: [f32; 3], tmax: [f32; 3]| {
+            feet[0] + PLAYER_RADIUS + ABSBOX_PAD >= tmin[0]
+                && feet[0] - PLAYER_RADIUS - ABSBOX_PAD <= tmax[0]
+                && feet[1] + PLAYER_RADIUS + ABSBOX_PAD >= tmin[1]
+                && feet[1] - PLAYER_RADIUS - ABSBOX_PAD <= tmax[1]
+                && feet[2] - ABSBOX_PAD <= tmax[2]
+                && feet[2] + PLAYER_HEIGHT + ABSBOX_PAD >= tmin[2]
+        };
+        let bot_positions: Vec<[f32; 3]> = self.bots.iter()
+            .filter(|b| b.health > 0)
+            .map(|b| b.feet)
+            .collect();
+        for lift in &mut self.lifts {
+            if !lift.waypoints.is_empty() {
+                continue;
+            }
+            let now = lift.door_time;
+            if now + 1e-5 < lift.trigger_cooldown_until {
+                continue;
+            }
+            let triggered = std::iter::once(player_feet)
+                .chain(bot_positions.iter().copied())
+                .any(|f| {
+                    in_box(f, lift.trigger_min, lift.trigger_max)
+                        || lift.extra_triggers.iter().any(|&(tmin, tmax)| in_box(f, tmin, tmax))
+                });
+            if !triggered {
+                continue;
+            }
+            lift.trigger_cooldown_until = now + lift.trigger_cooldown_sec;
+            let wait_time = if lift.wait < 0.0 || (lift.spawnflags & 0x20 != 0) {
+                f32::INFINITY
+            } else {
+                lift.wait
+            };
+            // DoorOnUse (0x10070260) -> StartDoorMotionTowardSecondEndpoint (0x10070500).
+            match lift.phase {
+                LiftPhase::Bottom | LiftPhase::Down => {
+                    lift.phase = LiftPhase::Up;
+                    lift.door_correction = None;
+                    lift.door_leg = Some((now + (lift.distance - lift.offset) / lift.speed, lift.offset));
+                }
+                LiftPhase::Waiting(_) => {
+                    if wait_time.is_finite() {
+                        lift.phase = LiftPhase::Waiting(wait_time);
+                        lift.door_leg = Some((now + wait_time, lift.distance));
+                    }
+                }
+                LiftPhase::Up => {}
+            }
+        }
     }
 
     fn advance_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, train_dt: f32) -> DoorSounds {
+        self.activate_lift_triggers(*feet);
+        self.advance_lifts_motion(feet, velocity, dt, train_dt, true)
+    }
+
+    fn advance_lifts_motion(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, train_dt: f32, _pre_triggered: bool) -> DoorSounds {
         if !dt.is_finite() || dt <= 0.0 { return DoorSounds::default(); }
         let collision = &self.collision;
         let patch_collision = &self.patch_collision;
@@ -3925,44 +3999,110 @@ impl LoadedMap {
                 continue;
             }
             let top = lift.bounds_max[2] - 1.0 + lift.offset;
-            let in_box = |feet: &[f32; 3], tmin: [f32; 3], tmax: [f32; 3]| {
-                feet[0] + PLAYER_RADIUS >= tmin[0]
-                    && feet[0] - PLAYER_RADIUS <= tmax[0]
-                    && feet[1] + PLAYER_RADIUS >= tmin[1]
-                    && feet[1] - PLAYER_RADIUS <= tmax[1]
-                    && feet[2] <= tmax[2]
-                    && feet[2] + PLAYER_HEIGHT >= tmin[2]
-            };
-            let trigger = actors.iter().any(|(feet, _)| {
-                in_box(feet, lift.trigger_min, lift.trigger_max)
-                    || lift.extra_triggers.iter().any(|&(tmin, tmax)| in_box(feet, tmin, tmax))
-            });
             let wait_time = if lift.wait < 0.0 || (lift.spawnflags & 0x20 != 0) {
                 f32::INFINITY
             } else {
                 lift.wait
             };
+            let prev_time = lift.door_time;
+            lift.door_time += dt;
             let waiting = matches!(lift.phase, LiftPhase::Waiting(_));
             let previous_phase = lift.phase;
-            match lift.phase {
-                LiftPhase::Bottom if trigger => lift.phase = LiftPhase::Up,
-                LiftPhase::Down if trigger && lift.automatic => lift.phase = LiftPhase::Up,
-                LiftPhase::Waiting(_) if trigger && lift.automatic => lift.phase = LiftPhase::Waiting(wait_time),
-                LiftPhase::Waiting(t) if t <= dt => lift.phase = LiftPhase::Down,
-                LiftPhase::Waiting(t) => lift.phase = LiftPhase::Waiting(t - dt),
-                _ => {}
-            }
             let old = lift.offset;
             match lift.phase {
+                LiftPhase::Bottom => {}
                 LiftPhase::Up => {
-                    lift.offset = (old + lift.speed * dt).min(lift.distance);
-                    if lift.offset >= lift.distance { lift.phase = LiftPhase::Waiting(wait_time); }
+                    if let Some((until, corr_speed)) = lift.door_correction {
+                        if lift.door_time + 0.001 >= until {
+                            lift.door_correction = None;
+                            lift.offset = lift.distance;
+                            lift.phase = LiftPhase::Waiting(wait_time);
+                            lift.door_leg = wait_time.is_finite().then_some((until + wait_time, lift.distance));
+                        } else {
+                            lift.offset += corr_speed * dt;
+                        }
+                    } else {
+                        let (deadline, mut origin) = lift.door_leg.unwrap_or_else(|| {
+                            (prev_time + (lift.distance - old) / lift.speed, old)
+                        });
+                        let excess = (lift.door_time - deadline).clamp(0.0, dt);
+                        let elapsed = dt - excess;
+                        origin += lift.speed * elapsed;
+                        lift.door_leg = Some((deadline, origin));
+                        lift.offset = origin.min(lift.distance);
+                        if lift.door_time + 0.001 >= deadline {
+                            let residual = lift.distance - origin;
+                            let arrival = lift.door_time.min(deadline);
+                            if residual.abs() > 1e-6 && dt < 0.25 {
+                                let until = arrival + 0.1;
+                                let corr_speed = residual * 10.0;
+                                lift.door_correction = Some((until, corr_speed));
+                                lift.offset = origin + excess * corr_speed;
+                            } else {
+                                lift.offset = lift.distance;
+                                lift.door_correction = None;
+                                lift.phase = LiftPhase::Waiting(wait_time);
+                                lift.door_leg = wait_time.is_finite().then_some((arrival + wait_time, lift.distance));
+                            }
+                        }
+                    }
                 }
-                LiftPhase::Down if !waiting => {
-                    lift.offset = (old - lift.speed * dt).max(0.0);
-                    if lift.offset <= 0.0 { lift.phase = LiftPhase::Bottom; }
+                LiftPhase::Waiting(rem) => {
+                    if wait_time.is_finite() {
+                        let deadline = lift.door_leg.map_or(prev_time + rem, |l| l.0);
+                        if lift.door_time + 0.001 >= deadline {
+                            lift.phase = LiftPhase::Down;
+                            let start = deadline.max(prev_time).min(lift.door_time);
+                            let rem_dt = lift.door_time - start;
+                            lift.offset = (lift.distance - lift.speed * rem_dt).max(0.0);
+                            lift.door_leg = Some((start + lift.distance / lift.speed, lift.offset));
+                            lift.door_correction = None;
+                            if rem_dt * lift.speed >= lift.distance {
+                                lift.offset = 0.0;
+                                lift.phase = LiftPhase::Bottom;
+                                lift.door_leg = None;
+                            }
+                        } else {
+                            lift.phase = LiftPhase::Waiting((deadline - lift.door_time).max(0.0));
+                        }
+                    }
                 }
-                _ => {}
+                LiftPhase::Down => {
+                    if let Some((until, corr_speed)) = lift.door_correction {
+                        if lift.door_time + 0.001 >= until {
+                            lift.door_correction = None;
+                            lift.offset = 0.0;
+                            lift.phase = LiftPhase::Bottom;
+                            lift.door_leg = None;
+                        } else {
+                            lift.offset += corr_speed * dt;
+                        }
+                    } else {
+                        let (deadline, mut origin) = lift.door_leg.unwrap_or_else(|| {
+                            (prev_time + old / lift.speed, old)
+                        });
+                        let excess = (lift.door_time - deadline).clamp(0.0, dt);
+                        let elapsed = dt - excess;
+                        origin -= lift.speed * elapsed;
+                        lift.door_leg = Some((deadline, origin));
+                        lift.offset = origin.max(0.0);
+                        if lift.door_time + 0.001 >= deadline {
+                            let residual = -origin;
+                            let arrival = lift.door_time.min(deadline);
+                            if residual.abs() > 1e-6 && dt < 0.25 {
+                                let until = arrival + 0.1;
+                                let corr_speed = residual * 10.0;
+                                lift.door_correction = Some((until, corr_speed));
+                                lift.offset = origin + excess * corr_speed;
+                            } else {
+                                lift.offset = 0.0;
+                                lift.door_correction = None;
+                                lift.phase = LiftPhase::Bottom;
+                                lift.door_leg = None;
+                            }
+                        }
+                    }
+                }
             }
             let (bounds_min, bounds_max, direction) = (lift.bounds_min, lift.bounds_max, lift.direction);
             let motion = |feet: &[f32; 3], velocity: &[f32; 3], offset: f32| {
@@ -3970,12 +4110,19 @@ impl LoadedMap {
                     && feet[0] - PLAYER_RADIUS <= bounds_max[0]
                     && feet[1] + PLAYER_RADIUS >= bounds_min[1]
                     && feet[1] - PLAYER_RADIUS <= bounds_max[1];
-                let riding = direction == [0.0, 0.0, 1.0] && overlaps && velocity[2] <= 0.0
+                // Allow small positive 1.001 clip overbounce residual (<= 1.0) while riding.
+                let riding = direction == [0.0, 0.0, 1.0] && overlaps && velocity[2] <= 1.0
                     && feet[2] >= top - 2.0 && feet[2] <= top + 0.25;
-                let caught = direction == [0.0, 0.0, 1.0] && overlaps && offset > old
-                    && feet[2] >= top - 2.0 && feet[2] <= top + offset - old;
-                let z = if riding { feet[2] + offset - old } else { feet[2].max(top + 0.0125 + offset - old) };
-                (riding || caught, z)
+                let caught = !riding && direction == [0.0, 0.0, 1.0] && overlaps && offset > old
+                    && feet[2] >= top - 2.0 && feet[2] < top + offset - old;
+                // EntityTryPushMoveWithRollback (0x1004aec0) translates airborne caught entities
+                // by full delta_move without zeroing velocity; clamp floor clears sub-top actors.
+                let z = if riding {
+                    feet[2] + offset - old
+                } else {
+                    (feet[2] + offset - old).max(top + 0.0125 + offset - old)
+                };
+                (riding, caught, z)
             };
             // Match OG EntityMovePusherChain (0x1004b3c0) + EntityTryPushMoveWithRollback
             // (0x1004aec0) + DoorOnBlocked (0x10070980) / HandleMoverBlockedEntity (0x10071240):
@@ -3984,7 +4131,8 @@ impl LoadedMap {
             let mut blocked = false;
             if lift.offset > old {
                 blocked = actors.iter().any(|(feet, velocity)| {
-                    let (carried, carried_z) = motion(feet, velocity, lift.offset);
+                    let (riding, caught, carried_z) = motion(feet, velocity, lift.offset);
+                    let carried = riding || caught;
                     carried && [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dx|
                     [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dy| {
                         let point = [feet[0] + dx, feet[1] + dy, carried_z + PLAYER_HEIGHT - 1.0];
@@ -4016,7 +4164,8 @@ impl LoadedMap {
                     collision.box_contents(lmin, lmax, lift.first_node).unwrap_or(0) & CONTENTS_SOLID_MASK != 0
                 };
                 blocked = actors.iter().any(|(feet, velocity)| {
-                    let (carried, _) = motion(feet, velocity, lift.offset);
+                    let (riding, caught, _) = motion(feet, velocity, lift.offset);
+                    let carried = riding || caught;
                     if carried {
                         return false;
                     }
@@ -4041,10 +4190,12 @@ impl LoadedMap {
                 }
             }
             for (feet, velocity) in &mut actors {
-                let (carried, carried_z) = motion(feet, velocity, lift.offset);
-                if carried {
+                let (riding, caught, carried_z) = motion(feet, velocity, lift.offset);
+                if riding || caught {
                     feet[2] = carried_z;
-                    velocity[2] = 0.0;
+                    if riding && velocity[2] < 0.0 {
+                        velocity[2] = 0.0;
+                    }
                 }
             }
             let center = std::array::from_fn(|i| {
@@ -4056,7 +4207,8 @@ impl LoadedMap {
             // Automatic sliding doors dispatch start on opening from Bottom and stop on closing to Bottom.
             // Triggered elevators/platforms (!lift.automatic) also dispatch start/stop at the top endpoint.
             let started_now = (previous_phase == LiftPhase::Bottom && (moving || moved))
-                || (!lift.automatic && waiting && matches!(lift.phase, LiftPhase::Down));
+                || (!lift.automatic && waiting && matches!(lift.phase, LiftPhase::Down))
+                || (_pre_triggered && previous_phase == LiftPhase::Up && old == 0.0 && moved);
             let stopped_now = (lift.phase == LiftPhase::Bottom && (was_moving || moved))
                 || (!lift.automatic && previous_phase == LiftPhase::Up && matches!(lift.phase, LiftPhase::Waiting(_)));
             sounds.started |= started_now;
@@ -4778,11 +4930,21 @@ impl LoadedMap {
             if hit.fraction < result.fraction {
                 sky = false;
                 velocity = lift.map_or([0.0; 3], |l| {
-                    let speed = match l.phase {
-                        LiftPhase::Up if l.waypoint_wait <= 0.0 => l.speed,
-                        LiftPhase::Up => l.correction.map_or(0., |(_, speed)| speed),
-                        LiftPhase::Down => -l.speed,
-                        _ => 0.0,
+                    let speed = if !l.waypoints.is_empty() {
+                        match l.phase {
+                            LiftPhase::Up if l.waypoint_wait <= 0.0 => l.speed,
+                            LiftPhase::Up => l.correction.map_or(0., |(_, speed)| speed),
+                            LiftPhase::Down => -l.speed,
+                            _ => 0.0,
+                        }
+                    } else if let Some((_, corr)) = l.door_correction {
+                        corr
+                    } else {
+                        match l.phase {
+                            LiftPhase::Up => l.speed,
+                            LiftPhase::Down => -l.speed,
+                            _ => 0.0,
+                        }
                     };
                     l.direction.map(|d| d * speed)
                 });

@@ -3400,6 +3400,8 @@ fn translucent_depth_uses_view_and_moving_brush_transforms() {
         phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
         waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0., train_time: 0., train_leg: None,
         correction: None,
+        door_time: 0., door_leg: None, door_correction: None,
+        trigger_cooldown_until: 0., trigger_cooldown_sec: 0.,
         damage: 0., damage_cooldown: 0.,
         portal_areas: None, portal_open: false };
     let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);
@@ -3469,7 +3471,9 @@ fn enter_doors_move_and_remain_solid() {
     assert!(map.point_solid([-416.0, -568.0, 64.0]));
     assert_eq!(map.step_lifts(&mut feet, &mut velocity, 0.1), DoorSounds::default());
     feet = [0.0, 0.0, 0.0];
-    let sound = map.step_lifts(&mut feet, &mut velocity, 3.1);
+    // With OG's 1.0s auto-door trigger debounce (0x1007006a) and arrival+3.0s deadline
+    // (0.328 + 3.0 = 3.328s), stepping 2.9s from t=0.6s lands mid-close (t=3.5s).
+    let sound = map.step_lifts(&mut feet, &mut velocity, 2.9);
     assert!(!sound.started && sound.moving && !sound.stopped);
     let sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
     assert!(!sound.started && !sound.moving && sound.stopped);

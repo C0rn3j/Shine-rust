@@ -420,6 +420,11 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 train_time: 1.2,
                 train_leg: None,
                 correction: None,
+                door_time: 0.0,
+                door_leg: None,
+                door_correction: None,
+                trigger_cooldown_until: 0.0,
+                trigger_cooldown_sec: 0.0,
                 damage,
                 damage_cooldown: 0.0,
                 portal_areas: None,
@@ -461,9 +466,9 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         });
         if !distance.is_finite() || distance <= 0.0 { continue; }
         let spawnflags = ent_u32(door, "spawnflags");
-        let (trigger_min, trigger_max, extra_triggers) = if is_button {
+        let (trigger_min, trigger_max, extra_triggers, trigger_cooldown_sec) = if is_button {
             // Driven by EffectTrigger / damage_button_ray instead of an auto-door box.
-            ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3], Vec::new())
+            ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3], Vec::new(), 0.0)
         } else if is_plat && automatic {
             // CreateDoorTriggerVolumeEntity (0x100710f0): inset 25u XY trigger; PLAT_LOW_TRIGGER (spawnflags & 1) caps z_max.
             let mut min_x = bounds_min[0] + 25.0;
@@ -483,22 +488,33 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             if spawnflags & 1 != 0 {
                 max_z = min_z + 8.0;
             }
-            ([min_x, min_y, min_z], [max_x, max_y, max_z], Vec::new())
+            ([min_x, min_y, min_z], [max_x, max_y, max_z], Vec::new(), 0.2)
         } else if automatic {
+            // CreateDoorProximityTrigger (0x10070080) + touch callback (0x1007006a): 1.0s debounce.
             (std::array::from_fn(|i| bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
              std::array::from_fn(|i| bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }),
-             Vec::new())
+             Vec::new(),
+             1.0)
         } else {
             let name = door.get("targetname").unwrap();
             // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`) when no `trigger_multiple` matches.
-            let mut matching = entities.iter()
+            let matching_ents: Vec<_> = entities.iter()
                 .filter(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
                     && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
+                .collect();
+            // InitializeTriggerMultipleEntity (0x1011a410): default wait cooldown is 0.2s.
+            let trig_wait = matching_ents.first()
+                .map(|e| {
+                    let w = ent_f32(e, "wait", 0.2, |v| v.is_finite() && *v >= 0.0);
+                    if w == 0.0 { 0.2 } else { w }
+                })
+                .unwrap_or(0.2);
+            let mut matching = matching_ents.into_iter()
                 .filter_map(|trigger| resolve_entity_bounds(trigger, submodels));
             if let Some((first_min, first_max)) = matching.next() {
-                (first_min, first_max, matching.collect())
+                (first_min, first_max, matching.collect(), trig_wait)
             } else {
-                ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3], Vec::new())
+                ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3], Vec::new(), trig_wait)
             }
         };
         // InitializeDoorEntityOnSpawn (0x1006f970): func_door START_OPEN (spawnflags & 1)
@@ -538,6 +554,11 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             train_time: 0.,
             train_leg: None,
             correction: None,
+            door_time: 0.0,
+            door_leg: None,
+            door_correction: None,
+            trigger_cooldown_until: 0.0,
+            trigger_cooldown_sec,
             damage,
             damage_cooldown: 0.0,
             portal_areas: None,

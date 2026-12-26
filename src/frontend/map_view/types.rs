@@ -1818,6 +1818,13 @@ pub(super) struct Lift {
     pub(super) train_time: f32,
     pub(super) train_leg: Option<(f32, [f32; 3])>,
     pub(super) correction: Option<(f32, f32)>,
+    /// Single-precision door/plat mover timing (`StepMoverTowardTarget` `0x10073870`).
+    pub(super) door_time: f32,
+    pub(super) door_leg: Option<(f32, f32)>,
+    pub(super) door_correction: Option<(f32, f32)>,
+    /// Next time this lift's trigger may fire (`0x1007006a` / `0x1011a410`).
+    pub(super) trigger_cooldown_until: f32,
+    pub(super) trigger_cooldown_sec: f32,
     /// Block/crush damage from `dmg` keyvalue (OG `func_train` defaults to 100.0 unless spawnflags & 4).
     pub(super) damage: f32,
     /// Cooldown until next blocked damage tick (OG `HandleTrainBlockedDamage`: 0.5s).
