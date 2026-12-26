@@ -78,12 +78,14 @@ unsafe extern "fastcall" fn choose(effect: *mut u8, format: u32) {
         kind = light.add(13).read();
         // Undo the compiler's "already interleaved" optimization only
         // for the two known sources. Both draws consume UV slot zero.
-        if matches!(result, 0x25 | 0x27)
-            && light.add(14).read() != 0
-            && kind == 6
-            && diffuse.add(13).read() == 6
-        {
-            diffuse.add(13).write(2);
+        let packed = matches!(result, 0x25 | 0x27) && diffuse.add(13).read() == 6;
+        // 0x2c/0x2e already source base UVs separately. Flag 0x04
+        // puts the lightmap at +24, but its solo draw reads +16.
+        let mixed = matches!(result, 0x2c | 0x2e);
+        if kind == 6 && (mixed || (packed && light.add(14).read() != 0)) {
+            if packed {
+                diffuse.add(13).write(2);
+            }
             light.add(13).write(1);
             result = 0x38 | (format & 2);
         }
@@ -169,11 +171,19 @@ unsafe fn test_format(base: *mut u8) {
     for (rva, value) in &mut slots {
         ptr::swap(base.add(*rva).cast::<usize>(), value);
     }
-    layers[1] = 1;
-    for (index, source) in [(0, uv), (14, lm)] {
-        generate(layers.as_ptr().add(index));
-        assert_eq!(vertices[4..6], source[..2]);
-        assert_eq!(vertices[12..14], source[2..]);
+    for input in [7, 0xe, 0x2c, 0x2e] {
+        if input != 7 {
+            light[3] = 6 << 8;
+            layers[1] = 3;
+            choose(effect.as_mut_ptr().cast(), input);
+            assert_eq!(effect[5], 0x38 | (input as usize & 2));
+        }
+        layers[1] = 1;
+        for (index, source) in [(0, uv), (14, lm)] {
+            generate(layers.as_ptr().add(index));
+            assert_eq!(vertices[4..6], source[..2]);
+            assert_eq!(vertices[12..14], source[2..]);
+        }
     }
     for (rva, value) in slots {
         base.add(rva).cast::<usize>().write(value);

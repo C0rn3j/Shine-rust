@@ -138,6 +138,13 @@ the selection helper and actual generator with synthetic data. The
 `RendOGL bump format:` samples show whether these cases occur on hardware
 (second_texgen=255 means no single-texture second pass was inspected).
 
+Both Bumpmap4 runs stopped blinking, but the black floor and corrupted
+panels remained with lighting draws omitted. Of 24 logged samples, 21
+showed `0xe->0x2e second_texgen=6`. Face emitter `200314f0` writes lightmap
+UVs at +24 for 0x2e, while `20072800` reads +16 and generator 6 leaves it
+unchanged. For 0x2c/0x2e with a solo second pass using generator 6, select
+0x38/0x3a and generator 1 for that pass, preserving the base generator.
+
 `SHINE_FIX_BUMP_FORMAT=0` disables this candidate. `SHINE_BUMP_BASE_ONLY=1`
 omits lighting geometry calls at 20075dde, 20075e0b and 20075e6f while
 retaining state setup, cleanup and separate lightmap passes. Diagnostic only.
