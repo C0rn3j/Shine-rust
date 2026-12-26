@@ -149,6 +149,21 @@ unchanged. For 0x2c/0x2e with a solo second pass using generator 6, select
 omits lighting geometry calls at 20075dde, 20075e0b and 20075e6f while
 retaining state setup, cleanup and separate lightmap passes. Diagnostic only.
 
+### Enter pipe and wall stripes
+
+`Enter_Forced_Bumpmap5.jpg` shows improved world surfaces with a dark pipe
+and striped wall. The earlier log recorded `EnvN03 0x2c->0x2c`. Its script
+in `Vicont/Lena_Bump.ses` follows the lightmap with chrome, so the format
+hook now checks the second pass even when more passes follow.
+
+At `2007e157` the DLL extracts a single channel, saves it at `[esp+54h]`
+after stack cleanup, then reads `[esp+4ch]` (original pixel stream) at
+`2007e1db`, advancing one byte per sample with Y varying fastest. This can
+turn repeating RGBA components into stripes. `SHINE_FIX_BUMP_HEIGHT`
+copies the extracted bytes in row order into the existing grid and resumes
+at `2007e212`. The DLL retains ownership of both allocations. Set the switch
+to 0 for comparison. The visual cause remains unconfirmed.
+
 ### DOT3 and EMBM
 
 DOT3 computes a three-component dot product between a sampled normal and

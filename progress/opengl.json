@@ -676,7 +676,7 @@
       "switch": "SHINE_FIX_BUMP_FORMAT",
       "rust": ["src/win32_bridge/bump_format.rs::choose"],
       "evidence": ["src/win32_bridge/bump_format.rs::test_format", "scripts/test-default-hooks.py"],
-      "notes": "World DOT3 normal and UV selection at 0x3860a. Synthetic helper and DLL UV generator tested; live format distribution and visuals pending."
+      "notes": "World DOT3 normal and UV selection at 0x3860a. Bumpmap5 improved general surfaces. Synthetic mixed-layout test includes a third pass for reflective materials; pipe visuals pending."
     },
     "0x3ced0": {
       "implementation": "candidate",
@@ -1210,6 +1210,16 @@
         "scripts/test-renderer-textures.py"
       ],
       "notes": "Wine DLL oracle compares terminating inputs -16..4096 and selected extremes in four mode values; returns None rather than invoking the alternative mode's infinite loop above 0x40000000. Not integrated into the renderer."
+    },
+    "0x7d6a0": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "call_sites": ["0x7e1db"],
+      "switch": "SHINE_FIX_BUMP_HEIGHT",
+      "rust": ["src/win32_bridge/bump_height.rs::fill"],
+      "evidence": ["scripts/test-default-hooks.py"],
+      "notes": "Replace height grid fill loop with row-major copy of extracted channel. Synthetic callback test only; NVIDIA wall appearance pending."
     },
     "0x7e450": {
       "implementation": "candidate",

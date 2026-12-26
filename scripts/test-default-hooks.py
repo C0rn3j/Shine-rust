@@ -11,7 +11,7 @@ exe = root / "target/i686-pc-windows-gnu/release/Shine.exe"
 avi = root.parent / "NMG/HTT/Data/Video/intronmg.avi"
 switches = ["SHINE_FOLDER_MUSIC", "SHINE_FIX_DATAGRAM_SOURCE", "SHINE_FIX_STATUS", "SHINE_FIX_FORMAT_STRINGS", "SHINE_FIX_GL_EXTENSIONS", "SHINE_FIX_SPARKS_DEP", "SHINE_FIX_WATER_SOURCE", "SHINE_FIX_BUMP_GUARD", "SHINE_REPLACE_NETWORK_HELPERS", "SHINE_REPLACE_NETWORK_PORT_SCAN", "SHINE_FIX_AVI_NULL_FRAME", "SHINE_REPLACE_AVI_CLOCK",
             "SHINE_FIX_BUMP_STRIDE", "SHINE_FIX_BUMP_LAYERS", "SHINE_FIX_BUMP_STATE",
-            "SHINE_FIX_BUMP_FORMAT", "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
+            "SHINE_FIX_BUMP_FORMAT", "SHINE_FIX_BUMP_HEIGHT", "SHINE_REPLACE_AVI_START_CLOCK", "SHINE_REPLACE_AVI_FILE",
             "SHINE_REPLACE_RENDER_PARSER", "SHINE_REPLACE_CONSOLE_LINK_CHECK",
             "SHINE_SKIP_CD_CHECK", "SHINE_REPLACE_STARTUP_OPTIONS", "SHINE_REPLACE_SIZE_BUFFER_INIT", "SHINE_REPLACE_POINTER_ARRAY_CONSTRUCT", "SHINE_REPLACE_STARTUP_CONFIG_STRING", "SHINE_REPLACE_CONFIG_SECTION", "SHINE_REPLACE_CONFIG_KEY", "SHINE_REPLACE_CONFIG_ENUM", "SHINE_REPLACE_CONFIG_INTEGER", "SHINE_REPLACE_CONFIG_FLOAT", "SHINE_REPLACE_CVAR_STRING", "SHINE_REPLACE_COMMAND_LOOKUP", "SHINE_REPLACE_CVAR_FIND", "SHINE_REPLACE_CONFIG_SECTION_ENUM", "SHINE_REPLACE_STARTUP_CLEARS", "SHINE_REPLACE_INPUT_TOKENS",
             "SHINE_REPLACE_SCRIPT_SKIP", "SHINE_REPLACE_VECTOR_RECORD", "SHINE_REPLACE_RECORD_5C"]
@@ -41,6 +41,7 @@ individual_optouts = {
     "SHINE_FIX_BUMP_LAYERS": set(),
     "SHINE_FIX_BUMP_STATE": set(),
     "SHINE_FIX_BUMP_FORMAT": set(),
+    "SHINE_FIX_BUMP_HEIGHT": set(),
     "SHINE_REPLACE_NETWORK_HELPERS": {"0x3af5", "0x3f08", "0x1a83e", "0x556b6", "0x12da2b"},
     "SHINE_REPLACE_CONFIG_FLOAT": {"0x1450ba"},
     "SHINE_REPLACE_CVAR_STRING": {"0x124438"},
@@ -105,6 +106,8 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
         stride_enabled = env.get("SHINE_FIX_BUMP_STRIDE") != "0"
         layers_enabled = env.get("SHINE_FIX_BUMP_LAYERS") != "0"
         state_enabled = env.get("SHINE_FIX_BUMP_STATE") != "0"
+        if ("RendOGL bump height grid test passed" in log) != (env.get("SHINE_FIX_BUMP_HEIGHT") != "0"):
+            raise SystemExit(f"{mode}: unexpected bump height result:\n{log}")
         if ("RendOGL diagnostic: skipped DOT3 lighting draws" in log) != (mode == "base-only"):
             raise SystemExit(f"{mode}: unexpected bump diagnostic result:\n{log}")
         if ("RendOGL bump format UV handoff passed" in log) != (env.get("SHINE_FIX_BUMP_FORMAT") != "0"):

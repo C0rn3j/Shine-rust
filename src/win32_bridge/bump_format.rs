@@ -66,7 +66,8 @@ unsafe extern "fastcall" fn choose(effect: *mut u8, format: u32) {
         result |= 0x20;
     }
     let mut kind = 255;
-    if effect.add(120).cast::<i32>().read_unaligned() == 2
+    // Reflective materials such as EnvN03 append chrome after the lightmap.
+    if effect.add(120).cast::<i32>().read_unaligned() >= 2
         && layers.add(60).cast::<i32>().read_unaligned() == 1
     {
         let diffuse = layers.cast::<*mut *mut u8>().read_unaligned().read();
@@ -136,7 +137,7 @@ pub(super) unsafe fn install(renderer: Handle) -> Result<(), String> {
 
 unsafe fn test_format(base: *mut u8) {
     let mut effect = [0usize; 76];
-    let mut layers = [0usize; 28];
+    let mut layers = [0usize; 42];
     let mut diffuse = [1u32, 0, 0, 6 << 8, 0, 0, 0, 0];
     let mut light = [1u32, 0, 0, 0x10600, 0, 0, 0, 0];
     let textures = [diffuse.as_mut_ptr(), light.as_mut_ptr()];
@@ -173,6 +174,7 @@ unsafe fn test_format(base: *mut u8) {
     }
     for input in [7, 0xe, 0x2c, 0x2e] {
         if input != 7 {
+            effect[30] = if input == 0x2c { 3 } else { 2 };
             light[3] = 6 << 8;
             layers[1] = 3;
             choose(effect.as_mut_ptr().cast(), input);

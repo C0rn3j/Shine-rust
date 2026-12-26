@@ -1,6 +1,7 @@
 mod bump_layers;
 mod bump_state;
 mod bump_format;
+mod bump_height;
 mod bump_stride;
 mod deterministic;
 mod demo_capture;
@@ -8086,12 +8087,13 @@ pub fn main() {
         let fix_bump_layers = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_LAYERS");
         let fix_bump_state = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_STATE");
         let fix_bump_format = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_FORMAT");
+        let fix_bump_height = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_HEIGHT");
         let base_only = !rust_renderer && std::env::var("SHINE_BUMP_BASE_ONLY").as_deref() == Ok("1");
         if rust_renderer {
             log("experimental Rust renderer selected; original renderer fixes skipped");
         }
         if fix_gl_extensions || fix_sparks_page || fix_water_source || fix_bump_guard
-            || fix_bump_stride || fix_bump_layers || fix_bump_state || fix_bump_format || base_only {
+            || fix_bump_stride || fix_bump_layers || fix_bump_state || fix_bump_format || fix_bump_height || base_only {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
@@ -8129,6 +8131,11 @@ pub fn main() {
                         log(&format!("RendOGL bump layer fix not installed: {error}"));
                     } else if std::env::var_os("SHINE_TEST_HOOKS_ONLY").as_deref() == Some(std::ffi::OsStr::new("1")) {
                         bump_layers::test_generation(renderer);
+                    }
+                }
+                if fix_bump_height {
+                    if let Err(error) = bump_height::install(renderer) {
+                        log(&format!("RendOGL bump height fix not installed: {error}"));
                     }
                 }
                 if base_only {
