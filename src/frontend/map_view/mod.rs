@@ -394,6 +394,11 @@ pub(crate) fn camera_axes(yaw_deg: f32, pitch_deg: f32) -> ([f32; 3], [f32; 3], 
     ([-sy * cp, cy * cp, -sp], [cy, sy, 0.0], [-sy * sp, cy * sp, cp])
 }
 
+// RendOGL shares this endpoint-inclusive table between waves and grid lighting.
+static WAVE_SINE: std::sync::LazyLock<[f32; 1024]> = std::sync::LazyLock::new(|| {
+    std::array::from_fn(|i| (i as f64 * (std::f64::consts::TAU / 1023.0)).sin() as f32)
+});
+
 /// Camera and viewport parameters passed to `LoadedMap::render`.
 #[derive(Clone, Copy, Debug)]
 pub struct RenderCamera {

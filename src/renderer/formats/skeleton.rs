@@ -442,12 +442,20 @@ impl Skeleton {
     pub fn skinned_vertices_from_matrices(&self, vertices: &[[f32; 3]], matrices: &[[f32; 16]])
         -> Result<Vec<[f32; 3]>, &'static str>
     {
+        self.skin_vertices(vertices, matrices, false)
+    }
+
+    /// Bone-local output retains seam blending but leaves the final rigid
+    /// transform for the GL modelview matrix, as in RendOGL's SMD batches.
+    pub(crate) fn skin_vertices(&self, vertices: &[[f32; 3]], matrices: &[[f32; 16]], bone_local: bool)
+        -> Result<Vec<[f32; 3]>, &'static str>
+    {
         let bone_count = self.vertex_ranges.len();
         if matrices.len() != bone_count { return Err("bone count mismatch"); }
         let has_skinning = self.bone_joint_influences.iter().any(|v| !v.is_empty())
             || self.bone_depend_groups.iter().any(|v| !v.is_empty());
         let Some(pose_bones) = self.pose_bones.as_ref().filter(|_| has_skinning) else {
-            return self.rigid_vertices_from_matrices(vertices, matrices);
+            return if bone_local { Ok(vertices.to_vec()) } else { self.rigid_vertices_from_matrices(vertices, matrices) };
         };
         if pose_bones.len() != bone_count { return Err("bone count mismatch"); }
 
@@ -574,7 +582,7 @@ impl Skeleton {
                 let i = first + offset;
                 if assigned[i] { return Err("overlapping vertex ranges"); }
                 assigned[i] = true;
-                let q = xform(m_self, p_local);
+                let q = if bone_local { p_local } else { xform(m_self, p_local) };
                 if q.iter().any(|v| !v.is_finite()) { return Err("nonfinite animated vertex"); }
                 output[i] = q;
             }

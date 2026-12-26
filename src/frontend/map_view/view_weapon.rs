@@ -24,6 +24,8 @@ pub(super) struct ViewWeaponModel {
 }
 
 pub(super) struct ViewWeaponGroup {
+    pub bone: usize,
+    pub cull: u8,
     pub(super) texture: u32,
     pub(super) chrome_texture: u32,
     pub(super) lighting_diffuse: bool,
@@ -457,12 +459,52 @@ pub(super) fn view_weapon_posed_matrices(
     model.mesh.skeleton.as_ref()?.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()
 }
 
+/// RendOGL submits a separate entity for each bone. The entity origin
+/// passes through world-space f32 storage before GL applies the view.
+pub(super) fn weapon_bone_modelview(
+    weapon: &[f32; 16], mut bone: [f32; 16], x_scale: f32,
+    basis: [[f32; 3]; 3], camera: [f32; 3],
+) -> [f32; 16] {
+    for col in bone.chunks_exact_mut(4) {
+        (col[0], col[1]) = (-col[1] * x_scale, col[0]);
+    }
+    let mut mv = crate::frontend::gl_backend::math::mul(weapon, &bone);
+    let delta: [f32; 3] = std::array::from_fn(|i| {
+        let d = (0..3).map(|k| basis[k][i] * mv[12 + k]).sum::<f32>();
+        (camera[i] + d) - camera[i] - d
+    });
+    for k in 0..3 {
+        mv[12 + k] += (0..3).map(|i| basis[k][i] * delta[i]).sum::<f32>();
+    }
+    mv
+}
+
+#[test]
+fn weapon_bone_translation_rounds_at_world_origin_before_view_transform() {
+    let identity = crate::frontend::gl_backend::math::IDENTITY;
+    let basis = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+    let mut bone = identity;
+    bone[13] = -12.0003;
+    let near = weapon_bone_modelview(&identity, bone, 1., basis, [0.; 3]);
+    let far = weapon_bone_modelview(&identity, bone, 1., basis, [-14960., 0., 0.]);
+    assert_eq!(near[12], 12.0003);
+    assert_eq!(far[12], 12.);
+    assert_eq!(&near[..12], &far[..12]);
+}
+
+#[cfg(test)]
 fn pose_view_weapon_frame(
     model: &ViewWeaponModel,
     frame: u16,
     next: u16,
     fraction: f32,
 ) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>)> {
+    posed_weapon_geometry(model, frame, next, fraction, false).map(|(v, n, _)| (v, n))
+}
+
+pub(super) fn posed_weapon_geometry(
+    model: &ViewWeaponModel, frame: u16, next: u16, fraction: f32, bone_local: bool,
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 16]>)> {
     let action = model.action.as_ref()?;
     let skeleton = model.mesh.skeleton.as_ref()?;
     let source_verts = model.mesh.rigid_source_vertices.as_deref()?;
@@ -479,15 +521,16 @@ fn pose_view_weapon_frame(
     };
     let matrices = skeleton.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()?;
     let vertices = skeleton
-        .skinned_vertices_from_matrices(source_verts, &matrices)
-        .or_else(|_| skeleton.rigid_vertices_from_matrices(source_verts, &matrices))
+        .skin_vertices(source_verts, &matrices, bone_local)
+        .or_else(|_| if bone_local { Ok(source_verts.to_vec()) } else { skeleton.rigid_vertices_from_matrices(source_verts, &matrices) })
         .ok()?;
     let normals = model.mesh.rigid_source_normals.as_deref()
         .and_then(|src| skeleton.rigid_normals_from_matrices(src, &matrices).ok())
         .unwrap_or_else(|| model.mesh.normals.clone());
-    Some((vertices, normals))
+    Some((vertices, normals, matrices))
 }
 
+#[cfg(test)]
 pub(super) fn view_weapon_pose(
     model: &ViewWeaponModel,
     weapon: usize,
@@ -725,6 +768,7 @@ pub(super) fn sonic_fire_uses_first_frame_unscaled_then_doubled() {
     assert_eq!(view_weapon_frame(8, Some(end_t + 0.001), ft, false), Some((101, 101, 0.0)));
 }
 
+#[cfg(test)]
 pub(super) fn switch_weapon_pose(
     model: &ViewWeaponModel,
     weapon: usize,
@@ -736,6 +780,7 @@ pub(super) fn switch_weapon_pose(
     pose_view_weapon_frame(model, frame, next, fraction)
 }
 
+#[cfg(test)]
 pub(super) fn release_weapon_pose(
     model: &ViewWeaponModel,
     weapon: usize,

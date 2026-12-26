@@ -3535,12 +3535,14 @@ impl LoadedMap {
                         a[k] += (p[k] as f32) * w;
                         d[k] += (p[k + 3] as f32) * w;
                     }
-                    // g_aWave_sin_table[byte * 4] over 1024 entries => byte / 256.0 * TAU.
-                    let lat = (p[6] as f32 / 256.0) * std::f32::consts::TAU;
-                    let lng = (p[7] as f32 / 256.0) * std::f32::consts::TAU;
-                    dv[0] += lng.cos() * lat.sin() * w;
-                    dv[1] += lng.sin() * lat.sin() * w;
-                    dv[2] += lat.cos() * w;
+                    // SampleWorldAndDynamicLightingAtPoint (20049420) advances
+                    // 256 slots for cosine, wrapping at the table boundary.
+                    let lat = usize::from(p[6]) * 4;
+                    let lng = usize::from(p[7]) * 4;
+                    let sin = &super::WAVE_SINE;
+                    dv[0] += sin[(lng + 256) & 1023] * sin[lat] * w;
+                    dv[1] += sin[lng] * sin[lat] * w;
+                    dv[2] += sin[(lat + 256) & 1023] * w;
                 }
             }
             if total_w > 0.0 && total_w < 0.99 {

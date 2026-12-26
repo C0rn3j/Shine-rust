@@ -4764,7 +4764,7 @@ impl LoadedMap {
                 glClear(GL_DEPTH_BUFFER_BIT);
                 glMatrixMode(GL_MODELVIEW);
                 glLoadIdentity();
-                glRotatef(-90.0, 1.0, 0.0, 0.0);
+                glMultMatrixf(Z_UP_TO_Y_UP.as_ptr());
                 let bob_ang = viewmodel_bob_angles(time_sec, horizontal_speed, signed_stride, active_weapon);
                 let dedicated_view = hand.view.is_some();
                 if dedicated_view {
@@ -4833,17 +4833,20 @@ impl LoadedMap {
                     glEnable(GL_TEXTURE_2D);
                 };
                 if let Some(view) = &hand.view {
-                    let posed = weapon_switch
-                        .and_then(|(is_draw, elapsed)| switch_weapon_pose(view, active_weapon, is_draw, elapsed))
-                        .or_else(|| if matches!(active_weapon, 1 | 6 | 7) {
-                            weapon_release_elapsed.and_then(|elapsed| release_weapon_pose(view, active_weapon, elapsed))
-                                .or_else(|| view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload))
-                        } else {
-                            view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
-                        });
+                    // The fog pass consumes model-space positions across all bones.
+                    let bone_local = weapon_fog.is_none() && view.mesh.rigid_source_normals.is_some();
+                    let posed = view.action.as_ref().and_then(|a| a.frame_time).and_then(|dt| {
+                        let (frame, next, fraction) = weapon_switch
+                            .and_then(|(draw, elapsed)| switch_weapon_frame(active_weapon, draw, elapsed, dt))
+                            .or_else(|| weapon_release_elapsed
+                                .filter(|_| matches!(active_weapon, 1 | 6 | 7))
+                                .and_then(|elapsed| release_weapon_frame(active_weapon, elapsed, dt)))
+                            .or_else(|| view_weapon_frame(active_weapon, weapon_fire_elapsed, dt, shotgun_reload))?;
+                        posed_weapon_geometry(view, frame, next, fraction, bone_local)
+                    });
                     let (vertices, normals) = posed
                         .as_ref()
-                        .map_or((view.mesh.vertices.as_slice(), view.mesh.normals.as_slice()), |(v, n)| {
+                        .map_or((view.mesh.vertices.as_slice(), view.mesh.normals.as_slice()), |(v, n, _)| {
                             (v.as_slice(), n.as_slice())
                         });
                     let (vm_amb, vm_dir, vm_ldir) = if opts.model_lighting {
@@ -4861,6 +4864,7 @@ impl LoadedMap {
                         weapon_mv[col] * cam_right[i] + weapon_mv[col + 1] * cam_up[i]
                             - weapon_mv[col + 2] * cam_forward[i]
                     });
+                    let camera_basis = [cam_right, cam_up, cam_forward.map(|x| -x)];
                     let (cam_right, cam_fwd, cam_up) = (axis(0), axis(4), axis(8));
                     let local_ldir = [
                         vm_ldir[0] * cam_right[0] + vm_ldir[1] * cam_right[1] + vm_ldir[2] * cam_right[2],
@@ -4869,6 +4873,21 @@ impl LoadedMap {
                     ];
                     let use_smooth = normals.len() == vertices.len();
                     for group in &view.groups {
+                        let bone = posed.as_ref().filter(|_| bone_local).and_then(|p| p.2.get(group.bone));
+                        if let Some(m) = bone {
+                            let mv = weapon_bone_modelview(&weapon_mv, *m, x_scale, camera_basis, eff_cam_pos);
+                            glLoadIdentity();
+                            glMultMatrixf(mv.as_ptr());
+                        }
+                        let position = |vi: usize| {
+                            let [x, y, z] = vertices[vi];
+                            if bone.is_some() { [x, y, z] } else { [-y * x_scale, x, z] }
+                        };
+                        let cull = match (group.cull, weapon_hand) {
+                            (0 | 1, 1) => 1 - group.cull,
+                            _ => group.cull,
+                        };
+                        apply_cull_mode(cull);
                         let base_tint = if group.texture != 0 {
                             glEnable(GL_TEXTURE_2D);
                             glBindTexture(GL_TEXTURE_2D, group.texture);
@@ -4914,16 +4933,17 @@ impl LoadedMap {
                                     } else {
                                         face_dot
                                     };
-                                    glColor4f(
-                                        ((vm_amb[0] + dot * vm_dir[0]) * base_tint[0]).clamp(0.0, 1.0),
-                                        ((vm_amb[1] + dot * vm_dir[1]) * base_tint[1]).clamp(0.0, 1.0),
-                                        ((vm_amb[2] + dot * vm_dir[2]) * base_tint[2]).clamp(0.0, 1.0),
-                                        1.0,
-                                    );
-                                    let [x, y, z] = vertices[vi];
+                                    // RendOGL 20042c70 packs vertex lighting into
+                                    // bytes before interpolation across the face.
+                                    let lit = |i: usize| {
+                                        let value = (vm_amb[i] + dot * vm_dir[i]) * base_tint[i];
+                                        (value.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0
+                                    };
+                                    glColor4f(lit(0), lit(1), lit(2), 1.0);
+                                    let [x, y, z] = position(vi);
                                     let uv = view.mesh.texcoords[uv_idx as usize];
                                     glTexCoord2f(uv[0], uv[1]);
-                                    glVertex3f(-y * x_scale, x, z);
+                                    glVertex3f(x, y, z);
                                 }
                             }
                             glEnd();
@@ -4931,10 +4951,10 @@ impl LoadedMap {
                             glColor4f(base_tint[0], base_tint[1], base_tint[2], 1.0);
                             glBegin(GL_TRIANGLES);
                             for &(vert_idx, uv_idx) in &group.corners {
-                                let [x, y, z] = vertices[vert_idx as usize];
+                                let [x, y, z] = position(vert_idx as usize);
                                 let uv = view.mesh.texcoords[uv_idx as usize];
                                 glTexCoord2f(uv[0], uv[1]);
-                                glVertex3f(-y * x_scale, x, z);
+                                glVertex3f(x, y, z);
                             }
                             glEnd();
                         }
@@ -4951,9 +4971,9 @@ impl LoadedMap {
                                 let vi = vert_idx as usize;
                                 let n = normals.get(vi).copied().unwrap_or([0.0, 0.0, 1.0]);
                                 let uv = view_weapon_sphere_map_env_uv(n, cam_right, cam_fwd, cam_up, x_scale);
-                                let [x, y, z] = vertices[vi];
+                                let [x, y, z] = position(vi);
                                 glTexCoord2f(uv[0], uv[1]);
-                                glVertex3f(-y * x_scale, x, z);
+                                glVertex3f(x, y, z);
                             }
                             glEnd();
                             glDepthFunc(GL_LEQUAL);
@@ -4961,6 +4981,9 @@ impl LoadedMap {
                             glDisable(GL_BLEND);
                         }
                     }
+                    glDisable(GL_CULL_FACE);
+                    glLoadIdentity();
+                    glMultMatrixf(weapon_mv.as_ptr());
                     fog_weapon(&mut view.groups.iter().flat_map(|group| &group.corners).map(|&(idx, _)| {
                         let [x, y, z] = vertices[idx as usize];
                         [-y * x_scale, x, z]

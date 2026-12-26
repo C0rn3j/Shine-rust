@@ -2563,6 +2563,14 @@ where
                         }
                         if !vertices.is_empty() {
                             groups.push(ViewWeaponGroup {
+                                bone,
+                                cull: std::str::from_utf8(material).ok()
+                                    .and_then(|name| scripts.as_ref()?.get(name))
+                                    .and_then(|tokens| tokens.windows(3).find(|w|
+                                        w[0].eq_ignore_ascii_case("cull") && w[1] == "="))
+                                    .map_or(2, |w| match w[2].to_ascii_lowercase().as_str() {
+                                        "front" => 0, "back" => 1, _ => 2,
+                                    }),
                                 texture,
                                 chrome_texture,
                                 lighting_diffuse,
