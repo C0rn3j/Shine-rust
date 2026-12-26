@@ -1,6 +1,7 @@
 //! Resolve SES and STX metadata for BSP and LIGHT.
 mod filter;
 mod links;
+mod tree;
 use crate::{
     map::Entity,
     spck::{ResourceArchive, word},
@@ -12,6 +13,7 @@ use std::{
     io::Read,
     path::Path,
 };
+pub(super) use tree::Tree;
 
 #[derive(Default)]
 pub(crate) struct Materials {
@@ -25,6 +27,7 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
+    tree: Option<Tree>,
     no_draw: bool,
     contents: u32,
     filter: filter::Settings,
@@ -197,6 +200,12 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
             _ => (),
         }
         if depth == 0 {
+            if format == super::Format::V51 && key == b"clienteffect" {
+                section = key;
+                if let Some(tree) = Tree::parse(&body[i + 1..]) {
+                    effect.tree = Some(tree);
+                }
+            }
             if [b"shinemap".as_slice(), b"params", b"layer"].contains(&key) {
                 section = key;
                 if key == b"layer" {
@@ -414,6 +423,10 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
 }
 
 impl Materials {
+    pub(super) fn tree(&self, texture: &[u8]) -> Option<&Tree> {
+        self.effects.get(&texture_name(texture))?.tree.as_ref()
+    }
+
     pub(crate) fn texture_filter(&self, texture: &[u8]) -> Option<&std::sync::Arc<Filter>> {
         if self.filters.is_empty() {
             return None;
@@ -622,6 +635,16 @@ impl Materials {
         let mut needed = BTreeMap::<_, Vec<_>>::new();
         for name in visible {
             let filtered = result.effects.get(name).is_some_and(|e| e.filter.mode != 0);
+            // A Tree client effect is a container for bark and foliage.
+            // A slash in the effector name does not imply a matching STX.
+            if !filtered
+                && result
+                    .effects
+                    .get(name)
+                    .is_some_and(|e| e.tree.is_some() && e.image.is_empty())
+            {
+                continue;
+            }
             if !filtered && !images.contains(name) {
                 continue;
             }

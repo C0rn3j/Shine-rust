@@ -642,6 +642,58 @@ fn prepare<'a, 'map>(
     })
 }
 
+// FilterDrawSurfacesIntoTree (0042c310) selects a tree-specific callback
+// for these effect surfaces. Replace the generic point links before writing
+// SLeafFaces, preserving surface order and sharing each generated tree.
+fn link_trees(
+    draw: &mut Draw,
+    level: &RebuiltWorld,
+    materials: &super::materials::Materials,
+) -> Result<(), String> {
+    use crate::spck::word;
+    use std::collections::BTreeMap;
+    let mut branches = BTreeMap::new();
+    let mut budget = 128_000usize;
+    let mut trees = Vec::new();
+    for (index, surface) in draw.surfaces.as_chunks::<136>().0.iter().enumerate() {
+        if word(surface, 8) != 4 {
+            continue;
+        }
+        let texture = word(surface, 0) as usize;
+        if let std::collections::btree_map::Entry::Vacant(entry) = branches.entry(texture) {
+            let Some(tree) = materials.tree(&draw.textures[texture * super::TEX_SIZE..]) else {
+                continue;
+            };
+            entry.insert(tree.positions(&mut budget)?);
+        }
+        let origin = [64, 68, 72].map(|i| f32::from_bits(word(surface, i)));
+        trees.push((index as i32, texture, origin));
+    }
+    if trees.is_empty() {
+        return Ok(());
+    }
+    let mut total = 0;
+    for links in &mut draw.links {
+        links.retain(|id| trees.binary_search_by_key(id, |t| t.0).is_err());
+        total += links.len();
+    }
+    let mut remaining = 16_000_000usize;
+    for (index, texture, origin) in trees {
+        let vertices = &branches[&texture];
+        remaining = remaining
+            .checked_sub(vertices.len())
+            .ok_or("procedural tree point budget exceeded")?;
+        let points = vertices
+            .iter()
+            .map(|p| std::array::from_fn(|i| f64::from(origin[i] + p[i])));
+        super::patch::link(level, &mut draw.links, index, points, &mut total)?;
+    }
+    for links in &mut draw.links {
+        links.sort_unstable();
+    }
+    Ok(())
+}
+
 fn compile(
     entities: &[Entity<'_>],
     render: bool,
@@ -670,6 +722,9 @@ fn compile(
             textures,
             bsp,
         )?;
+        if bsp.format == super::Format::V51 {
+            link_trees(&mut draw, &level, &materials)?;
+        }
     }
     out.write_brushes(&level, &draw, world)?;
     out.write_tree(&level, &mut draw, bsp.legacy_bugs)?;
