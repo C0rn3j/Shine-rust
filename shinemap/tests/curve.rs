@@ -1,0 +1,157 @@
+use shinemap::{
+    map::{Entity, parse_map},
+    slv::{BspOptions, Format, compile_bsp, compile_with_options},
+    spck::ResourceArchive,
+};
+use std::{env, path::PathBuf};
+
+fn room(flags: &[u8; 6]) -> Vec<Entity<'static>> {
+    let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+    let mut sides = parse_map(include_bytes!("fixtures/door.inc")).unwrap()[0]
+        .brushes
+        .remove(0);
+    // The top rises from z=80 to z=112. Adding its axial bevel leaves
+    // the real top in slot six, after the generated plane.
+    sides[5].points = [[48., 48., 80.], [48., 112., 80.], [112., 48., 112.]];
+    for (side, flag) in sides.iter_mut().zip(flags) {
+        let surface = match flag {
+            b'a' => 0x2000,
+            b'b' => 0x4000,
+            b'c' => 0x8000,
+            b'd' => 0x40000,
+            b'0' => 0,
+            _ => unreachable!(),
+        };
+        side.overrides = Some([256, surface, 0]);
+    }
+    entities[0].brushes.push(sides);
+    entities
+}
+
+#[test]
+fn bend_uses_individual_edge_heights_and_arc_lengths() {
+    let entities = room(b"a0a000");
+    let bytes = compile_bsp(&entities, None).unwrap();
+    let archive = ResourceArchive::parse(&bytes).unwrap();
+    let vertices = archive.read(b"SVertexes", 1 << 20).unwrap().unwrap();
+    let control = |i: usize| -> [f32; 5] {
+        std::array::from_fn(|k| {
+            let start = 44 * i + 4 * k;
+            f32::from_le_bytes(vertices[start..start + 4].try_into().unwrap())
+        })
+    };
+    assert_eq!(control(0), [48., 112., 48., 0., 0.]);
+    assert_eq!(control(5), [112., 48., 80., 1. + 68f32.sqrt() / 8., 0.5]);
+    let [x, y, z, u, v] = control(8);
+    assert_eq!([x, y, z, v], [112., 48., 112., 1.]);
+    assert!((u - (1. + 1.25f32.sqrt())).abs() < 0.00001);
+    assert_eq!(
+        archive.read(b"SBrushes", 1 << 20).unwrap().unwrap().len(),
+        6 * 12
+    );
+}
+
+#[test]
+fn parallel_sloped_ends_keep_their_own_rims() {
+    let mut entities = room(b"a0a0cc");
+    entities[0].brushes.last_mut().unwrap()[4].points =
+        [[48., 48., 32.], [112., 48., 64.], [48., 112., 32.]];
+    let bytes = compile_bsp(&entities, None).unwrap();
+    let archive = ResourceArchive::parse(&bytes).unwrap();
+    let vertices = archive.read(b"SVertexes", 1 << 20).unwrap().unwrap();
+    for (cap, base) in vertices.chunks_exact(9 * 44).zip([80., 32.]) {
+        for vertex in cap.chunks_exact(44) {
+            let x = f32::from_le_bytes(vertex[..4].try_into().unwrap());
+            let z = f32::from_le_bytes(vertex[8..12].try_into().unwrap());
+            assert!((z - (base + (x - 48.) * 0.5)).abs() < 0.001);
+        }
+    }
+}
+
+#[test]
+fn invalid_curve_is_skipped_only_in_legacy_mode() {
+    let mut crossed = room(b"a0a000");
+    crossed[0].brushes.last_mut().unwrap()[1].points =
+        [[80., 48., 48.], [112., 48., 112.], [80., 112., 48.]];
+    for entities in [crossed, room(b"a0000c"), room(b"000000")] {
+        assert!(
+            compile_bsp(&entities, None)
+                .unwrap_err()
+                .contains("curved brush")
+        );
+        let bytes = compile_with_options(
+            &entities,
+            None,
+            Default::default(),
+            BspOptions {
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let archive = ResourceArchive::parse(&bytes).unwrap();
+        assert_eq!(
+            archive.read(b"SVertexes", 1 << 20).unwrap().unwrap().len(),
+            24 * 44
+        );
+    }
+}
+
+// Same length-delimited FNV-1a as tests/parity.rs, excluding archive padding.
+fn decoded_hash(bytes: &[u8]) -> u64 {
+    let archive = ResourceArchive::parse(bytes).unwrap();
+    let mut names: Vec<_> = archive.entries().iter().map(|e| e.name).collect();
+    names.sort();
+    let mut hash = 0xcbf29ce484222325u64;
+    for name in names {
+        let data = archive.read(name, 1 << 20).unwrap().unwrap();
+        for byte in name
+            .iter()
+            .copied()
+            .chain([0])
+            .chain((data.len() as u64).to_le_bytes())
+            .chain(data)
+        {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+        }
+    }
+    hash
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with a_city_1.stx"]
+fn original_sloped_curves() {
+    // Wine +bsp -threads 1, v50 de64f7d6 and v51 3d07660b.
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    for (flags, hashes) in [
+        (b"a0a000", [0x4b8309f1af780b0f, 0x6f4b7ded2f907627]),
+        (b"a0a0cc", [0x2c8027d998507a3c, 0xcd2c9cad26318a67]),
+        (b"aab0cc", [0xa920ef92b91e3d9, 0xcd1bc62ddbf8cc12]),
+        (b"bbbbcc", [0xa99fa602c26ed142, 0xaf7758a43eaa9404]),
+        (b"bbbbdd", [0x184d556721b9d54, 0x2cf5685b500baa21]),
+        (b"bbbbbb", [0x161f5a9caebf3634, 0x25fa984c39651029]),
+        (b"aaaaac", [0x68492ebbfae84aa6, 0xa065d99242cd24ce]),
+        (b"bbbbbc", [0x108df9ea5c53a4a0, 0xe58985337b76f315]),
+        (b"cbbbbb", [0x46a932d18f53ac8f, 0x5847f482e8da6a6b]),
+        (b"00000c", [0xe8f220a895c17b14, 0xf7edb6779c2d5b7]),
+        (b"acac00", [0x3382d9d4114ec533, 0x503f6334849e8bf5]),
+        (b"00acca", [0xb9b74315e438b783, 0x721913f58eb7af1d]),
+        (b"00bcaa", [0x99483f03e0e2677b, 0x6c4f71a8a9e15aff]),
+    ] {
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            let bytes = compile_with_options(
+                &room(flags),
+                Some(&textures),
+                Default::default(),
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(decoded_hash(&bytes), expected, "{format:?} {flags:?}");
+        }
+    }
+}
