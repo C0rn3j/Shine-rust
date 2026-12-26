@@ -367,13 +367,13 @@ pub(crate) fn detail(contents: i32) -> bool {
 
 impl World {
     pub fn build(source: &[Vec<Face<'_>>]) -> Result<Self, String> {
-        Self::build_with_planes(source, PlaneTable::default(), false, false, vec![])
+        Self::build_with_planes(source, PlaneTable::default(), contents, false, vec![])
     }
 
     pub(crate) fn build_with_planes(
         source: &[Vec<Face<'_>>],
         planes: PlaneTable,
-        full_detail: bool,
+        resolve_contents: impl Fn(&[Face<'_>]) -> i32,
         v51: bool,
         prebuilt: Vec<Brush>,
     ) -> Result<Self, String> {
@@ -395,7 +395,7 @@ impl World {
                     .map_err(|e| format!("brush {number}: {e}"))?,
             });
             let brush = &world.brushes[number];
-            let contents = brush_contents(input, full_detail, v51);
+            let contents = resolve_contents(input);
             world.contents.push(contents);
             if contents & 0x01000000 != 0 {
                 return Err(format!("brush {number}: origin brush in worldspawn"));

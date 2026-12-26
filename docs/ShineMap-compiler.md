@@ -1473,6 +1473,31 @@ Across the 29 shipped levels rebuilt at their stored versions, all
 rebuilt brushes, 216 still differed in contents. All 29 object entries
 matched byte for byte. Separate runs below cover `PONR` and `Cross`.
 
+For recovered v50 maps, use `--keep-v50-contents` on both the initial
+build and subsequent full-source object edits:
+
+```sh
+ShineMap --decompile-map Data/Maps/ruiner.slv ruiner.map
+ShineMap --keep-v50-contents --legacy-bugs --textures Data/Textures --output rebuilt.slv +bsp +vis +light -x87 ruiner.map
+ShineMap --keep-v50-contents --legacy-bugs --textures Data/Textures --from rebuilt.slv --output edited.slv +bsp -onlyobjs ruiner.map
+```
+
+This Rust recovery option preserves a uniform resolved brush mask of
+`1`, `0x08000001`, `0x08000008`, `0x08000020` or `0x08000040` when
+`Trans` alone would add translucency or replace solid with window. It
+leaves the texture flags intact. It applies to world and inline brushes,
+including newly edited brushes with those masks. Leave it off for normal
+authoring. It requires v50 and excludes `-fulldetail`.
+
+The option resolved all 216 differences, including structural brush 65
+in `Summoning`. With recovered `viz01.smd` and `tank.smd`, all 31
+stored-version BSP rebuilds matched the ordered contents of all 36,348
+recoverable brushes and every `SObjects` entry. Five zero-thickness
+brushes were omitted. Full-source `-onlyobjs` reproduced all 31 rebuilt
+archives unchanged. The geometry check compares the emitted float planes:
+using construction distances instead rejected unchanged brushes near
+integer snapping thresholds in `dl`, `rng` and `run_ctf`.
+
 The [ShineNative test](../tests/shinemap_collision.rs) traces from all
 29 Deathmatch spawn points in those four maps. With `SHINEMAP_BIN` and
 `SHINE_TEST_DATA_DIRECTORY` set, run `cargo test -p shine-launcher --test

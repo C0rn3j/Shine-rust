@@ -5,6 +5,73 @@ use shinemap::{
 };
 use std::{fs, path::Path, process::Command};
 
+fn brush_contents(bytes: &[u8]) -> Vec<u32> {
+    ResourceArchive::parse(bytes)
+        .unwrap()
+        .read(b"SBrushes", 1 << 24)
+        .unwrap()
+        .unwrap()
+        .as_chunks::<12>()
+        .0
+        .iter()
+        .map(|r| u32::from_le_bytes(r[8..].try_into().unwrap()))
+        .collect()
+}
+
+#[test]
+fn v50_recovery_preserves_trans_on_visible_inline_faces() {
+    use shinemap::slv::update_objects_with_options;
+    let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+    entities.extend(parse_map(include_bytes!("fixtures/door.inc")).unwrap());
+    let recover = BspOptions {
+        keep_v50_contents: true,
+        ..Default::default()
+    };
+    for (stored, normal) in [
+        (1, 0x1800_0002),
+        (0x0800_0001, 0x1800_0002),
+        (0x0800_0008, 0x1800_0008),
+        (0x0800_0020, 0x1800_0020),
+        (0x0800_0040, 0x1800_0040),
+    ] {
+        for face in &mut entities[2].brushes[0] {
+            face.overrides = Some([stored, 0x10, 0]);
+        }
+        let compile = |options| compile_with_options(&entities, None, Default::default(), options);
+        let standard = compile(Default::default()).unwrap();
+        let bytes = compile(recover).unwrap();
+        assert_eq!(brush_contents(&standard).last(), Some(&normal));
+        assert_eq!(brush_contents(&bytes).last(), Some(&(stored as u32)));
+        let textures = |data: &[u8]| {
+            ResourceArchive::parse(data)
+                .unwrap()
+                .read(b"STexInfo", 1 << 20)
+                .unwrap()
+                .unwrap()
+        };
+        assert_eq!(textures(&bytes), textures(&standard));
+        assert!(update_objects(&bytes, &entities).is_err());
+        assert!(
+            update_objects_with_options(&bytes, &entities, None, recover)
+                .unwrap()
+                .bytes
+                == bytes
+        );
+    }
+    for options in [
+        BspOptions {
+            format: Format::V51,
+            ..recover
+        },
+        BspOptions {
+            full_detail: true,
+            ..recover
+        },
+    ] {
+        assert!(compile_with_options(&entities, None, Default::default(), options).is_err());
+    }
+}
+
 #[test]
 fn recover_world_door_and_patch_in_both_formats() {
     let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
@@ -146,6 +213,7 @@ fn recovered_spawn_maps_keep_objects_brush_bounds_and_patch_controls() {
             BspOptions {
                 format,
                 legacy_bugs: true,
+                keep_v50_contents: format == Format::V50,
                 ..Default::default()
             },
         )
@@ -157,6 +225,11 @@ fn recovered_spawn_maps_keep_objects_brush_bounds_and_patch_controls() {
         );
         let (a, x) = geometry(&original);
         let (b, y) = geometry(&rebuilt);
+        assert_eq!(
+            brush_contents(&original),
+            brush_contents(&rebuilt),
+            "{name}"
+        );
         assert_eq!(
             (a.len(), b.len(), x.len()),
             (brushes, brushes, patches),
@@ -204,4 +277,78 @@ fn shipped_collision_brushes_and_patch_grids() {
         counts.2 += map.collapsed.len();
     }
     assert_eq!(counts, (31, 36348, 5));
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with all Gold levels and assets"]
+fn recovered_levels_keep_collision_contents_and_accept_full_object_updates() {
+    use shinemap::slv::{
+        AssetPaths, compile_with_assets, recover_model, update_objects_with_assets,
+    };
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let models = std::env::temp_dir().join(format!("shinemap-recovered-{}", std::process::id()));
+    fs::create_dir(&models).unwrap();
+    fs::create_dir(models.join("decor")).unwrap();
+    let mut count = 0;
+    for entry in fs::read_dir(data.join("Maps")).unwrap() {
+        let path = entry.unwrap().path();
+        if !path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("slv"))
+        {
+            continue;
+        }
+        let name = path.file_stem().unwrap().to_str().unwrap();
+        let original = fs::read(&path).unwrap();
+        let archive = ResourceArchive::parse(&original).unwrap();
+        let format = match archive.read(b"SHeader", 4096).unwrap().unwrap()[4] {
+            50 => Format::V50,
+            51 => Format::V51,
+            v => panic!("{name}: unexpected version {v}"),
+        };
+        let missing = match name {
+            "Cross" => Some("decor/viz01.smd"),
+            "PONR" => Some("tank.smd"),
+            _ => None,
+        };
+        if let Some(model) = missing {
+            fs::write(
+                models.join(model),
+                recover_model(&original, model.as_bytes()).unwrap(),
+            )
+            .unwrap();
+        }
+        let assets = AssetPaths {
+            textures: Some(&data.join("Textures")),
+            models: missing.map(|_| models.as_path()),
+            ..Default::default()
+        };
+        let options = BspOptions {
+            format,
+            legacy_bugs: true,
+            keep_v50_contents: format == Format::V50,
+            ..Default::default()
+        };
+        let map = decompile_map(&original).unwrap();
+        let entities = parse_map(&map.source).unwrap();
+        let bsp = compile_with_assets(&entities, assets, Default::default(), options, None, None)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let mut expected = brush_contents(&original);
+        for &i in map.collapsed.iter().rev() {
+            expected.remove(i);
+        }
+        assert_eq!(brush_contents(&bsp), expected, "{name}");
+        assert_eq!(
+            object_text(&bsp).unwrap(),
+            object_text(&original).unwrap(),
+            "{name}"
+        );
+        let updated = update_objects_with_assets(&bsp, &entities, assets, options)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(updated.bytes == bsp, "{name}: unchanged object update");
+        count += expected.len();
+    }
+    fs::remove_dir_all(models).unwrap();
+    assert_eq!(count, 36348);
 }

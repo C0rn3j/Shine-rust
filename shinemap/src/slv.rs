@@ -533,6 +533,8 @@ pub fn update_objects_with_assets(
     let count = models.len() / MODEL_SIZE;
     let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
     let format = Format::read(&archive)?;
+    let options = BspOptions { format, ..options };
+    options.validate_recovery()?;
     let mut source = std::borrow::Cow::Borrowed(entities);
     let mut raw = std::borrow::Cow::Borrowed(entities);
     let mut materials = None;
@@ -550,7 +552,6 @@ pub fn update_objects_with_assets(
             materials = Some(loaded);
         }
         if options.no_water || options.no_detail {
-            let options = BspOptions { format, ..options };
             let mut replay_fog = false;
             for (entity, original) in source.to_mut().iter_mut().zip(raw.to_mut()) {
                 let mut resolved = entity.brushes.iter();
@@ -584,7 +585,7 @@ pub fn update_objects_with_assets(
             &models,
             entities,
             &raw,
-            format,
+            options,
             materials.as_ref(),
             filtered_fog,
         )?;

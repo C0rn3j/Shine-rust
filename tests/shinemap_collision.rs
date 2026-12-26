@@ -27,6 +27,7 @@ fn trace_recovered_deathmatch_spawns() {
             Command::new(&exe)
                 .arg("--format")
                 .arg(old.metadata.version.to_string())
+                .args((old.metadata.version == 50).then_some("--keep-v50-contents"))
                 .args(["--legacy-bugs", "--textures"])
                 .arg(data.join("Textures"))
                 .arg("--output")

@@ -330,7 +330,7 @@ impl RebuiltWorld {
         let world = World::build_with_planes(
             &entities.first().ok_or("missing worldspawn")?.brushes,
             crate::brush::PlaneTable::for_version(v51),
-            false,
+            |faces| super::brush_contents(faces, false, v51),
             v51,
             vec![],
         )?;

@@ -310,6 +310,8 @@ pub struct Stages {
 pub struct BspOptions {
     pub format: super::Format,
     pub legacy_bugs: bool,
+    /// Recover uniform v50 brush contents despite translucent surface flags.
+    pub keep_v50_contents: bool,
     pub no_fog: bool,
     pub no_water: bool,
     pub no_detail: bool,
@@ -327,9 +329,43 @@ pub struct BspOptions {
 }
 
 impl BspOptions {
-    pub(super) fn skips_brush(self, faces: &[crate::map::Face<'_>]) -> bool {
+    pub(super) fn validate_recovery(self) -> Result<(), String> {
+        if self.keep_v50_contents && (self.format != super::Format::V50 || self.full_detail) {
+            return Err("--keep-v50-contents requires v50 without -fulldetail".into());
+        }
+        Ok(())
+    }
+
+    pub(super) fn contents(self, faces: &[crate::map::Face<'_>]) -> i32 {
         let mask =
             crate::bsp::brush_contents(faces, self.full_detail, self.format == super::Format::V51);
+        if !self.keep_v50_contents || self.full_detail {
+            return mask;
+        }
+        let Some([stored, _, _]) = faces.first().and_then(|f| f.overrides) else {
+            return mask;
+        };
+        // Summoning also has a structural solid with Trans on only
+        // some sides. Keep the surface flags and restore the uniform
+        // collision value only for the conversions seen in v50 maps.
+        let converted = match stored {
+            1 | 0x0800_0001 => 0x1800_0002,
+            0x0800_0008 | 0x0800_0020 | 0x0800_0040 => stored | 0x1000_0000,
+            _ => return mask,
+        };
+        if mask == converted
+            && faces
+                .iter()
+                .all(|f| f.overrides.is_some_and(|v| v[0] == stored))
+        {
+            stored
+        } else {
+            mask
+        }
+    }
+
+    pub(super) fn skips_brush(self, faces: &[crate::map::Face<'_>]) -> bool {
+        let mask = self.contents(faces);
         (self.no_water && mask & 0x38 != 0) || (self.no_detail && mask & 0x0800_0000 != 0)
     }
 }
@@ -543,6 +579,7 @@ fn parse_brushes<'a, 'map>(
     assets: AssetPaths<'_>,
     bsp: BspOptions,
 ) -> Result<Prepared<'a, 'map, ParsedBrushes>, String> {
+    bsp.validate_recovery()?;
     let mut filtered_fog = std::collections::BTreeSet::new();
     let mut original = std::borrow::Cow::Borrowed(entities);
     let mut resolved = std::borrow::Cow::Borrowed(entities);
@@ -754,7 +791,7 @@ fn prepare_initial<'a, 'map>(
     let level = World::build_with_planes(
         &world.brushes,
         planes,
-        bsp.full_detail,
+        |faces| bsp.contents(faces),
         bsp.format == super::Format::V51,
         prebuilt,
     )?;

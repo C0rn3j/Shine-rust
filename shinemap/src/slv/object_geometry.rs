@@ -122,6 +122,14 @@ fn source_hulls(entities: &[Entity<'_>], v51: bool) -> Result<Vec<Vec<Option<Bru
         }
         hulls.push(brushes);
     }
+    // Compare the values emitted to SPlanes. The high-precision plane
+    // used to close a brush can snap to a different distance than the
+    // stored float dot product near an integer (dl, rng and run_ctf).
+    for brush in hulls.iter_mut().flatten().flatten() {
+        for side in &mut brush.sides {
+            side.plane = table.stored_plane(side.plane_index as usize);
+        }
+    }
     Ok(hulls)
 }
 
@@ -130,10 +138,11 @@ pub(super) fn check(
     models: &[u8],
     entities: &[Entity<'_>],
     original: &[Entity<'_>],
-    format: Format,
+    options: super::BspOptions,
     materials: Option<&Materials>,
     mut fog_textures: std::collections::BTreeSet<u32>,
 ) -> Result<(), String> {
+    let format = options.format;
     let mut source = entities.to_vec();
     let mut hulls = source_hulls(entities, format == Format::V51)?;
     if format == Format::V51 {
@@ -205,10 +214,13 @@ pub(super) fn check(
             let contents = word(disk, 8) as i32;
             // Omitted fields may come from STX or SES. The archive also
             // lacks the -fulldetail setting used during compilation.
+            let alternate = super::BspOptions {
+                full_detail: !options.full_detail,
+                ..options
+            };
             if faces.iter().all(|f| f.overrides.is_some())
-                && ![false, true].iter().any(|&full| {
-                    crate::bsp::brush_contents(faces, full, format == Format::V51) == contents
-                })
+                && options.contents(faces) != contents
+                && (options.keep_v50_contents || alternate.contents(faces) != contents)
             {
                 return Err(format!(
                     "model *{id}, brush {number}: contents changed; rebuild geometry"

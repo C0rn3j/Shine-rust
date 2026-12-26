@@ -68,6 +68,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
+  --keep-v50-contents         Preserve recovered v50 collision on translucent brushes
   --vis-checkpoint <file>     Save or resume exact +vis rows using a trusted local file
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
@@ -419,6 +420,7 @@ fn main() -> ExitCode {
     let mut raw = env::args_os().skip(1);
     let mut format = None;
     let mut legacy_bugs = false;
+    let mut keep_v50_contents = false;
     let mut padding = None;
     let mut checkpoint = None;
     let mut ini = None;
@@ -472,6 +474,8 @@ fn main() -> ExitCode {
             }
         } else if arg == "--legacy-bugs" {
             legacy_bugs = true;
+        } else if arg == "--keep-v50-contents" {
+            keep_v50_contents = true;
         } else {
             let takes_path = matches!(arg.to_str(), Some("--textures" | "--from" | "--output"));
             rest.push(arg);
@@ -498,6 +502,11 @@ fn main() -> ExitCode {
         eprintln!("--ini and --log require a compiler stage");
         return ExitCode::from(2);
     }
+    let bsp_selected = rest.iter().any(|s| s.eq_ignore_ascii_case("+bsp"));
+    if keep_v50_contents && !bsp_selected {
+        eprintln!("--keep-v50-contents requires +bsp");
+        return ExitCode::from(2);
+    }
     if padding.is_some() && !legacy_bugs {
         eprintln!("--padding-from requires --legacy-bugs");
         return ExitCode::from(2);
@@ -519,7 +528,6 @@ fn main() -> ExitCode {
                 .and_then(|bytes| write_new(Path::new(dst), &bytes)),
         );
     }
-    let bsp_selected = rest.iter().any(|s| s.eq_ignore_ascii_case("+bsp"));
     let build = bsp_selected && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
     if !build
         && (padding.is_some()
@@ -895,6 +903,11 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     if let Some(Pass::Bsp { options, .. }) = plan.passes.first_mut() {
+        if keep_v50_contents && (v51 || options.full_detail) {
+            eprintln!("--keep-v50-contents requires v50 without -fulldetail");
+            return ExitCode::from(2);
+        }
+        options.keep_v50_contents = keep_v50_contents;
         options.format = format;
         options.legacy_bugs = legacy_bugs;
     }
