@@ -175,6 +175,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   polygons in combined and standalone LIGHT. Original v50 `+light` and
   `+light -nosurf` differ at two RGB samples in `bsp_shadow_and_no_trace`;
   both complete lightmaps match with `-x87`.
+- [x] Build indexed planar shadow triangles and combine matching pairs
+  into quads. Reject degenerate triangles and test surface bounds. Reuse
+  intersections of exactly coplanar facets in a leaf, preserving order
+  when the leaf contains transmission filters.
 - [x] Match v51 grid direction stores, color accumulation and final RGB
   scaling (`0043ea7f`, `0043eb50`, `00441f60`). Check saturated green
   and structural shadows in `maxroom_grid_shadows_and_saturation`.
@@ -300,12 +304,14 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
 For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
-`--legacy-bugs +light -x87` differs from Wine in 14 of 196,608 `SLighting`
-bytes and 8 of 42,768 `SGridPoints` bytes in v50. v51 differs in 12
+`--legacy-bugs +light -x87` differs from Wine in 8 of 196,608 `SLighting`
+bytes and 8 of 42,768 `SGridPoints` bytes in v50. v51 differs in 6
 lighting bytes and 5 grid bytes. All other decoded entries match, including
 all 129,492 vertex bytes. These comparisons use the overlaid textures and
-effectors. The original combines some adjacent triangles into quads;
-Rust still tests each convex planar polygon as a single facet.
+effectors. Each remaining difference is one channel unit. Building planar
+facets from the stored triangle indices corrected two RGB pixels per
+version. The surface sphere rejects false hits far beyond thin triangles
+on surface 350. `maxroom_grid_shadows_and_saturation` checks both effects.
 
 For planar grids with at least 16 samples, LIGHT bounds the actual open
 sample positions after nudging and excludes lights that cannot contribute
@@ -382,11 +388,18 @@ times across five runs per binary fell from 397 to 225 ms on v50 `customs`,
 fast VIS archives and both exact `ht_dm2` archives remained byte-identical.
 These changes leave recursive exact flow and checkpoint numbering intact.
 
-LIGHT buffers up to three additional results per worker for ordered grid
-and atlas output, reducing the queue size for switched styles. Median
+The first LIGHT scheduling change buffered up to three results per worker
+for ordered grid and atlas output, reducing the queue size for switched
+styles. Median
 eight-worker standalone v51 LIGHT wall time across three runs per binary
 fell from 2.27 to 1.98 seconds on `customs` and 700 to 634 ms on `ht_dm2`.
 Both output archives matched the previous build.
+
+With indexed shadows, LIGHT assigns surface jobs dynamically when the
+uncropped RGB rectangles and their records fit an estimated 8 MiB budget.
+It publishes results in surface order. Larger atlases use the bounded
+queues above. The grid skips all 80 fallback probes when a single solid
+leaf contains the entire 18-unit search cube.
 
 The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
 `SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS

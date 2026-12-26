@@ -18,11 +18,43 @@ fn grid_rgb(v: Point, extended: bool) -> [u8; 3] {
 }
 
 impl Tracer<'_> {
+    // A solid leaf covering the whole search cube rules out all 80
+    // corner probes. Stop at the first split that touches the cube.
+    fn buried(&self, p: Point) -> bool {
+        let mut id = 0;
+        loop {
+            match self.scene.trace_nodes[id] {
+                TraceNode::Leaf { solid } => return solid,
+                TraceNode::Split {
+                    plane,
+                    axis,
+                    children,
+                } => {
+                    let (d, radius) = if let Some(k) = axis {
+                        (p[k] - plane.distance, 18.)
+                    } else {
+                        (
+                            plane.signed(p),
+                            18. * plane.normal.map(f64::abs).iter().sum::<f64>() + 0.001,
+                        )
+                    };
+                    if d.abs() <= radius {
+                        return false;
+                    }
+                    id = children[usize::from(d < 0.)];
+                }
+            }
+        }
+    }
+
     // 0043ca32: move solid samples to the first open corner of an
     // expanding cube. A completely buried sample stays all zero.
     fn grid_position(&mut self, p: Point) -> Option<Point> {
         if self.open(p) {
             return Some(p);
+        }
+        if self.buried(p) {
+            return None;
         }
         for r in 9..=18 {
             for mask in 0..8 {

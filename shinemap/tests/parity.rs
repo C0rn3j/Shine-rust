@@ -320,6 +320,18 @@ fn maxroom_grid_shadows_and_saturation() {
         assert_eq!(grid[1956], [57, 57, 51, 139, 139, 122, 60, 2]);
         assert_eq!(grid[1972], [44, 44, 39, 126, 126, 110, 60, 6]);
         assert_eq!(grid[2550], [57, 57, 51, 137, 137, 120, 69, 4]);
+        // Two atlas rectangles sample the same shadow. Thin triangles
+        // on surface 350 also need the whole-surface sphere rejection.
+        let pixels = &data[b"SLighting".as_slice()];
+        for (offset, rgb) in [
+            (12732, [78, 78, 76]),
+            (15033, [78, 78, 76]),
+            (16851, [71, 71, 71]),
+            (16881, [39, 39, 38]),
+            (99810, [56, 56, 56]),
+        ] {
+            assert_eq!(pixels[offset..offset + 3], rgb, "{format:?} +{offset}");
+        }
     }
 }
 

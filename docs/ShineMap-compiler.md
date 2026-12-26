@@ -1137,7 +1137,15 @@ fraction one and blocked zero. `BakeTraceScratch` holds the endpoints,
 open leaf list and result pointer. The facet pass deduplicates surfaces
 and excludes the current surface. `-nosurf` skips this pass. The sphere
 test at `00439d64` uses **segment length times radius** as the upper
-bound on the center projection. Test this unusual product explicitly.
+bound on the center projection. `shadow_sphere_uses_original_projection_product`
+checks the boundary.
+
+Rust uses the full ray for facets in each visited leaf. It checks planar
+surface spheres after a candidate hit, and tracks successful filter hits
+to avoid applying the same facet again in another leaf. Opaque facets in
+one leaf can share an intersection when their planes match exactly.
+The v51 references are `0043dc30` for triangle pairing, `0043e160` for
+surface bounds, `00441240` for sphere rejection and `00441b80` for traversal.
 
 `BakeTraceSurface` (56 bytes) stores bounds, center, radius, patch flag,
 facet count, facets and material. `BakeFacet` (164 bytes) has a plane,

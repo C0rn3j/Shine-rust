@@ -449,7 +449,7 @@ impl Scene<'_> {
                         if self.facet_links > 1 << 23 {
                             return Err("too many lighting facet leaf references".into());
                         }
-                        self.leaf_facets[id].push(facet);
+                        self.leaf_facets[id].push(FacetLink::new(facet));
                     }
                 }
                 Node::Split { plane, children } => {

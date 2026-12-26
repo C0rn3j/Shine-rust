@@ -117,7 +117,8 @@ struct Scene<'a> {
     no_trace: bool,
     no_surface_trace: bool,
     facets: Vec<Facet>,
-    leaf_facets: Vec<Vec<usize>>,
+    leaf_facets: Vec<Vec<FacetLink>>,
+    bounds: Vec<Option<ShadowSphere>>,
     facet_links: usize,
     origins: Vec<Point>,
 }
@@ -127,7 +128,8 @@ struct Scene<'a> {
 struct Tracer<'a> {
     scene: &'a Scene<'a>,
     pending: Vec<(usize, Point, Point)>,
-    segments: Vec<(usize, Point, Point)>,
+    leaves: Vec<usize>,
+    transmitted: Vec<usize>,
     excluded: Option<usize>,
     transmission: [f32; 3],
 }
@@ -145,6 +147,94 @@ struct Facet {
     edges: Vec<Plane>,
     surface: usize,
     filter: Option<Box<SurfaceFilter>>,
+}
+
+// Consecutive facets on a shared plane need only one ray intersection.
+#[derive(Clone, Copy)]
+struct FacetLink {
+    index: u32,
+    count: u32,
+    axis: u32,
+    coord: f32,
+}
+
+impl FacetLink {
+    fn new(index: usize) -> Self {
+        Self {
+            index: index as u32,
+            count: 1,
+            axis: 3,
+            coord: 0.,
+        }
+    }
+
+    fn group(links: &mut [Self], facets: &[Facet]) {
+        let plane = |link: &Self| facets[link.index as usize].plane;
+        // Keep filtered facets in material order for transmission.
+        if links.len() > 2
+            && links
+                .iter()
+                .all(|l| facets[l.index as usize].filter.is_none())
+        {
+            links.sort_unstable_by_key(|l| {
+                let p = plane(l);
+                (p.normal.map(f64::to_bits), p.distance.to_bits())
+            });
+        }
+        for run in links.chunk_by_mut(|a, b| {
+            let (a, b) = (plane(a), plane(b));
+            a.normal == b.normal && a.distance == b.distance
+        }) {
+            run[0].count = run.len() as u32;
+            let p = plane(&run[0]);
+            if let Some(k) = (0..3).find(|&k| {
+                p.normal[k].abs() == 1.
+                    && p.normal[(k + 1) % 3] == 0.
+                    && p.normal[(k + 2) % 3] == 0.
+            }) {
+                let coord = p.distance * p.normal[k];
+                if f64::from(coord as f32) == coord {
+                    run[0].axis = k as u32;
+                    run[0].coord = coord as f32;
+                }
+            }
+        }
+    }
+}
+
+struct ShadowSphere {
+    center: Point,
+    radius: f64,
+}
+
+impl ShadowSphere {
+    fn new(vertices: &[[u8; 44]]) -> Self {
+        let mut lo = vector(&vertices[0], 0);
+        let mut hi = lo;
+        for v in vertices {
+            let p = vector(v, 0);
+            for k in 0..3 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+            }
+        }
+        let center = stored(scale(add(lo, hi), 0.5));
+        Self {
+            center,
+            radius: f64::from(length(sub(hi, center)) as f32),
+        }
+    }
+
+    // 00441240 uses length * radius for the upper projection bound.
+    fn rejects(&self, start: Point, end: Point) -> bool {
+        let delta = stored(sub(end, start));
+        let len = length(delta);
+        let dir = stored(normalized(delta));
+        let along = dot(sub(self.center, start), dir);
+        along > len * self.radius
+            || along < -self.radius
+            || length(sub(add(start, scale(dir, along)), self.center)) > self.radius
+    }
 }
 
 struct SurfaceFilter {
@@ -216,10 +306,10 @@ impl Facet {
             .enumerate()
             .map(|(i, &a)| {
                 let b = points[(i + 1) % points.len()];
-                let normal = normalized(cross(plane.normal, sub(b, a)));
+                let normal = stored(normalized(stored(cross(plane.normal, sub(b, a)))));
                 Plane {
                     normal,
-                    distance: dot(normal, a),
+                    distance: f64::from(dot(normal, a) as f32),
                 }
             })
             .collect();
@@ -231,19 +321,97 @@ impl Facet {
         }
     }
 
-    fn hit(&self, start: Point, end: Point) -> Option<(f64, Point)> {
+    fn intersection(&self, start: Point, end: Point) -> Option<(f64, Point)> {
         let a = self.plane.signed(start);
         let b = self.plane.signed(end);
-        if a.abs() < 1. || b.abs() < 1. || a * b >= 0. {
+        if a * b >= 0. || a.abs() < 1. || b.abs() < 1. {
             return None;
         }
         let t = (a - 0.1) / (a - b);
-        let hit = add(start, scale(sub(end, start), t));
-        self.edges
-            .iter()
-            .all(|edge| edge.signed(hit) <= 0.1)
-            .then_some((t, hit))
+        let hit = stored(add(start, scale(sub(end, start), t)));
+        Some((t, hit))
     }
+
+    // 0043dc30 pairs (a,b,d), (d,b,c) only when the fourth
+    // point lies within 0.1 of the plane through the first three.
+    fn indexed(
+        mut indices: &[[u8; 4]],
+        vertices: &[[u8; 44]],
+        mut emit: impl FnMut(Plane, &[[u8; 44]]) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let vertex = |id: [u8; 4]| {
+            vertices
+                .get(u32::from_le_bytes(id) as usize)
+                .copied()
+                .ok_or("invalid shadow vertex index")
+        };
+        let plane = |a, b, c| {
+            let normal = stored(crate::brush::unit(stored(cross(sub(c, a), sub(b, a)))).ok()?);
+            Some(Plane {
+                normal,
+                distance: f64::from(dot(normal, a) as f32),
+            })
+        };
+        while let [i, j, k, rest @ ..] = indices {
+            let [a, b, d] = [vertex(*i)?, vertex(*j)?, vertex(*k)?];
+            let [pa, pb, pd] = [a, b, d].map(|v| vector(&v, 0));
+            indices = rest;
+            if let [l, m, n, tail @ ..] = rest
+                && l == k
+                && m == j
+                && let c = vertex(*n)?
+                && let Some(face) = plane(pa, pb, vector(&c, 0))
+                && face.signed(pd).abs() <= 0.1
+            {
+                emit(face, &[a, b, c, d])?;
+                indices = tail;
+            } else if let Some(face) = plane(pa, pb, pd) {
+                emit(face, &[a, b, d])?;
+            }
+        }
+        if !indices.is_empty() {
+            return Err("invalid shadow triangle count".into());
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn shadow_sphere_uses_original_projection_product() {
+    let sphere = ShadowSphere {
+        center: [12., 0., 0.],
+        radius: 2.,
+    };
+    assert!(!sphere.rejects(BLACK, [6., 0., 0.]));
+    assert!(sphere.rejects(BLACK, [5.99, 0., 0.]));
+    assert!(sphere.rejects(BLACK, [-12., 0., 0.]));
+    assert!(sphere.rejects([0., 2.01, 0.], [12., 2.01, 0.]));
+}
+
+#[test]
+fn indexed_shadow_quad_requires_shared_edge_and_planarity() {
+    let vertex = |p: [f32; 3]| {
+        let mut v = [0; 44];
+        for (dst, x) in v.as_chunks_mut::<4>().0.iter_mut().zip(p) {
+            *dst = x.to_le_bytes();
+        }
+        v
+    };
+    let sizes = |z: f32, ids: [u32; 6]| {
+        let vertices = [[0., 0., 0.], [0., 1., 0.], [1., 1., 0.], [1., 0., z]].map(vertex);
+        let mut sizes = Vec::new();
+        Facet::indexed(&ids.map(u32::to_le_bytes), &vertices, |_, facet| {
+            sizes.push(facet.len());
+            Ok(())
+        })?;
+        Ok::<_, String>(sizes)
+    };
+    let pair = [0, 1, 3, 3, 1, 2];
+    assert_eq!(sizes(0.09, pair).unwrap(), [4]);
+    assert_eq!(sizes(0.11, pair).unwrap(), [3, 3]);
+    assert_eq!(sizes(0., [0, 1, 3, 1, 2, 3]).unwrap(), [3, 3]);
+    assert_eq!(sizes(0., [0, 0, 3, 3, 1, 2]).unwrap(), [3]);
+    assert!(sizes(0., [0, 1, 3, 3, 1, 4]).is_err());
 }
 
 impl Scene<'_> {
@@ -255,6 +423,7 @@ impl Scene<'_> {
         textures: &[u8],
         surfaces: &[u8],
         vertices: &[u8],
+        indices: &[u8],
         count: usize,
     ) -> Result<(), String> {
         let textures = textures.as_chunks::<TEX_SIZE>().0;
@@ -279,32 +448,44 @@ impl Scene<'_> {
             if plane_index as usize >= self.world.planes.planes().len() {
                 return Err("invalid shadow plane".into());
             }
-            let plane = self.world.planes.stored_plane(plane_index as usize);
             let first = word(s, 12) as usize;
-            let mut n = word(s, 16) as usize;
+            let n = word(s, 16) as usize;
             if !(3..=257).contains(&n) {
                 return Err("invalid shadow polygon".into());
-            }
-            if word(s, 24) as usize == 3 * (n - 1) {
-                n -= 1;
             }
             let polygon = vertices
                 .get(first..)
                 .and_then(|v| v.get(..n))
                 .ok_or("invalid shadow vertices")?;
-            let points: Vec<_> = polygon.iter().map(|v| vector(v, 0)).collect();
-            let mut facet = Facet::new(plane, &points, surface);
-            facet.filter =
-                material.map(|m| Box::new(SurfaceFilter::planar(m, t, polygon, word(s, 120) != 0)));
+            let ix = indices
+                .as_chunks::<4>()
+                .0
+                .get(word(s, 20) as usize..)
+                .and_then(|v| v.get(..word(s, 24) as usize))
+                .ok_or("invalid shadow indices")?;
             let index = self.facets.len();
-            self.facets.push(facet);
+            Facet::indexed(ix, polygon, |plane, verts| {
+                if self.facets.len() >= 1 << 20 {
+                    return Err("too many lighting facets".into());
+                }
+                let points: Vec<_> = verts.iter().map(|v| vector(v, 0)).collect();
+                let mut facet = Facet::new(plane, &points, surface);
+                facet.filter = material
+                    .map(|m| Box::new(SurfaceFilter::planar(m, t, verts, word(s, 120) != 0)));
+                self.facets.push(facet);
+                Ok(())
+            })?;
+            let end = self.facets.len();
+            self.bounds[surface] = Some(ShadowSphere::new(polygon));
+            let corners = if ix.len() == 3 * (n - 1) { n - 1 } else { n };
+            let points = polygon[..corners].iter().map(|v| vector(v, 0)).collect();
             self.world
                 .visit_winding(Some(plane_index as u16), points, |id, _| {
-                    self.facet_links += 1;
+                    self.facet_links += end - index;
                     if self.facet_links > 1 << 23 {
                         return Err("too many lighting facet leaf references".into());
                     }
-                    self.leaf_facets[id].push(index);
+                    self.leaf_facets[id].extend((index..end).map(FacetLink::new));
                     Ok(())
                 })?;
         }
@@ -315,7 +496,8 @@ impl Scene<'_> {
         Tracer {
             scene: self,
             pending: Vec::new(),
-            segments: Vec::new(),
+            leaves: Vec::new(),
+            transmitted: Vec::new(),
             excluded,
             transmission: [1.; 3],
         }
@@ -332,7 +514,8 @@ impl Tracer<'_> {
     ) -> Option<Point> {
         self.transmission = [1.; 3];
         self.pending.clear();
-        self.segments.clear();
+        self.leaves.clear();
+        self.transmitted.clear();
         // Descend directly through single-child tests and the near side
         // of a split. Only deferred far segments need stack storage.
         let (mut id, mut a, mut b) = (0, start, end);
@@ -346,7 +529,7 @@ impl Tracer<'_> {
                         break Some(a);
                     }
                     if !POINT && !self.no_surface_trace && !self.leaf_facets[id].is_empty() {
-                        self.segments.push((id, a, b));
+                        self.leaves.push(id);
                     }
                     let Some(segment) = self.pending.pop() else {
                         break None;
@@ -391,27 +574,55 @@ impl Tracer<'_> {
         };
         // 00441b80 walks the BSP first. Only sky rays need the nearest
         // facet when a later segment already entered a solid leaf.
-        for &(id, a, b) in &self.segments {
+        // Leaves select candidates; 00441b80 tests the whole ray, even
+        // when the 0.1-unit bias moves the hit across a leaf boundary.
+        let lo: Point = from_fn(|k| start[k].min(end[k]) + 1.);
+        let hi: Point = from_fn(|k| start[k].max(end[k]) - 1.);
+        for &id in &self.leaves {
             let mut hit = None;
-            for &i in &self.scene.leaf_facets[id] {
-                let facet = &self.scene.facets[i];
-                if self.excluded == Some(facet.surface) {
+            let mut links = self.scene.leaf_facets[id].as_slice();
+            while let Some(first) = links.first() {
+                let (group, rest) = links.split_at(first.count as usize);
+                links = rest;
+                let axis = first.axis as usize;
+                if axis < 3
+                    && (f64::from(first.coord) < lo[axis] || f64::from(first.coord) > hi[axis])
+                {
                     continue;
                 }
-                let Some((t, p)) = facet.hit(start, end) else {
+                let Some((t, p)) = self.scene.facets[first.index as usize].intersection(start, end)
+                else {
                     continue;
                 };
-                if dot(sub(p, a), sub(p, b)) > 0. {
-                    continue;
-                }
-                if let Some(filter) = &facet.filter {
-                    let uv = filter.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
-                    let factor = filter.material.factor(uv);
-                    self.transmission = from_fn(|k| self.transmission[k] * factor[k]);
-                } else if !SKY {
-                    return Some(p);
-                } else if hit.is_none_or(|(old, _)| t < old) {
-                    hit = Some((t, p));
+                for link in group {
+                    let i = link.index as usize;
+                    let facet = &self.scene.facets[i];
+                    if self.excluded == Some(facet.surface)
+                        || facet.edges.iter().any(|edge| edge.signed(p) > 0.1)
+                    {
+                        continue;
+                    }
+                    // Delay the surface test until a facet hits. The sphere
+                    // rejects extensions of very thin triangles at edge tolerance.
+                    if self.scene.bounds[facet.surface]
+                        .as_ref()
+                        .is_some_and(|sphere| sphere.rejects(start, end))
+                    {
+                        continue;
+                    }
+                    if let Some(filter) = &facet.filter {
+                        if self.transmitted.contains(&i) {
+                            continue;
+                        }
+                        self.transmitted.push(i);
+                        let uv = filter.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
+                        let factor = filter.material.factor(uv);
+                        self.transmission = from_fn(|k| self.transmission[k] * factor[k]);
+                    } else if !SKY {
+                        return Some(p);
+                    } else if hit.is_none_or(|(old, _)| t < old) {
+                        hit = Some((t, p));
+                    }
                 }
             }
             if let Some((_, p)) = hit {
@@ -677,6 +888,7 @@ pub(crate) fn bake_with_materials(
         no_trace: options.no_trace,
         no_surface_trace: options.no_surface_trace,
         facets: Vec::new(),
+        bounds: (0..surfaces.len() / 136).map(|_| None).collect(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],
         facet_links: 0,
         origins,
@@ -687,6 +899,10 @@ pub(crate) fn bake_with_materials(
             textures,
             &surfaces,
             &vertices,
+            entries
+                .iter()
+                .find(|e| e.0 == "SIndexes")
+                .map_or(&[], |e| e.1.as_slice()),
             word(model, 44) as usize,
         )?;
     }

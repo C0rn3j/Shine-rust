@@ -172,6 +172,9 @@ impl Atlas {
                 _ => return Err("lighting requires planar faces or quadratic patches".into()),
             }
         }
+        for links in &mut scene.leaf_facets {
+            FacetLink::group(links, &scene.facets);
+        }
         atlas.pages.resize(pages * PAGE, 0);
         // 0043b5b0: planar vertex colors are evaluated without tracing.
         for (index, s) in surfaces
@@ -459,59 +462,77 @@ impl Atlas {
         let inputs = surfaces.as_chunks::<136>().0;
         let mut spans = Vec::new();
         let mut style_layout = Layout::new();
-        options.workers.ordered(
-            inputs.len(),
-            // Buffer at most three pages of RGB per worker. Switched
-            // lighting can return a separate rectangle for every style.
-            3 / scene.sources.styles.len().max(1),
-            |index| {
-                let s = &inputs[index];
-                if word(s, 44) == u32::MAX {
-                    return Ok(Vec::new());
-                }
-                scene.tracer(Some(index)).bake_surface(
-                    index,
-                    s,
-                    vertices,
-                    options,
-                    self.steps[index],
-                )
-            },
-            |index, rects| {
-                let page = word(&inputs[index], 44) as usize;
-                let first = self.styles.len() / 24;
-                for Rect {
-                    style,
-                    x,
-                    y,
-                    w,
-                    h,
-                    pixels,
-                } in rects
-                {
-                    if style == 0 {
-                        for (j, row) in pixels.chunks_exact(w * 3).enumerate() {
-                            let start = page * PAGE + ((y + j) * SIZE + x) * 3;
-                            self.pages[start..start + row.len()].copy_from_slice(row);
-                        }
-                        continue;
+        let compute = |index: usize| {
+            let s = &inputs[index];
+            if word(s, 44) == u32::MAX {
+                return Ok(Vec::new());
+            }
+            scene
+                .tracer(Some(index))
+                .bake_surface(index, s, vertices, options, self.steps[index])
+        };
+        let mut publish = |index: usize, rects: Vec<Rect>| {
+            let page = word(&inputs[index], 44) as usize;
+            let first = self.styles.len() / 24;
+            for Rect {
+                style,
+                x,
+                y,
+                w,
+                h,
+                pixels,
+            } in rects
+            {
+                if style == 0 {
+                    for (j, row) in pixels.chunks_exact(w * 3).enumerate() {
+                        let start = page * PAGE + ((y + j) * SIZE + x) * 3;
+                        self.pages[start..start + row.len()].copy_from_slice(row);
                     }
-                    style_layout.pack_style(self.styles.len() / 24, w, h)?;
-                    if self.data.len() + pixels.len() > 32 << 20 {
-                        return Err("light style lump exceeds runtime limit".into());
-                    }
-                    for v in [style, x, y, w, h, self.data.len()] {
-                        self.styles.extend((v as i32).to_le_bytes());
-                    }
-                    self.data.extend(pixels);
+                    continue;
                 }
-                let count = self.styles.len() / 24 - first;
-                if count > 0 {
-                    spans.push((index, first, count));
+                style_layout.pack_style(self.styles.len() / 24, w, h)?;
+                if self.data.len() + pixels.len() > 32 << 20 {
+                    return Err("light style lump exceeds runtime limit".into());
                 }
-                Ok(())
-            },
-        )?;
+                for v in [style, x, y, w, h, self.data.len()] {
+                    self.styles.extend((v as i32).to_le_bytes());
+                }
+                self.data.extend(pixels);
+            }
+            let count = self.styles.len() / 24 - first;
+            if count > 0 {
+                spans.push((index, first, count));
+            }
+            Ok(())
+        };
+        let styles = scene.sources.styles.len().max(1);
+        // Large rectangles take much longer than small ones. Let workers
+        // claim the next surface independently when all RGB results fit
+        // within 8 MiB. Count every style at its uncropped dimensions.
+        let budget = (8 << 20) / styles;
+        if options.workers != crate::Workers::default()
+            && inputs
+                .iter()
+                .try_fold(budget, |left, s| {
+                    if word(s, 44) == u32::MAX {
+                        Some(left)
+                    } else {
+                        left.checked_sub(
+                            3 * word(s, 56) as usize * word(s, 60) as usize + size_of::<Rect>(),
+                        )
+                    }
+                })
+                .is_some()
+        {
+            let results = options.workers.table(inputs.len(), compute)?;
+            for (index, rects) in results.into_iter().enumerate() {
+                publish(index, rects?)?;
+            }
+        } else {
+            options
+                .workers
+                .ordered(inputs.len(), 3 / styles, compute, publish)?;
+        }
         for (index, first, count) in spans {
             let s = &mut surfaces[index * 136..][..136];
             put(s, 112, count as u32);
