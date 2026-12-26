@@ -290,6 +290,10 @@ and a hall with 138 surfaces, 47 clusters and 46 portals matched all
 surfaces matched all decoded entries, including the horizontal and vertical
 margin fills. After radiosity, a sample must cover more than one tenth
 of the global sample spacing in area to seed the margin fill (`0045dfa0`).
+The caster applies the portal writer's integer snap and six-decimal
+rounding before storing each coordinate as a float, matching the SPRT1
+reload in `00465c00`. It computes the plane from the first three points
+relative to the second point and keeps the original directed winding order.
 Planar footprints sum coverage clipped separately to each indexed facet.
 Coplanar casting facets link both BSP children; receiver measurements
 follow the facing side. Direct illumination uses the hit facet normal,

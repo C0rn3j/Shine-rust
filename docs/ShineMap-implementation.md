@@ -238,7 +238,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Restoring unused padding reproduces the complete 161,486-byte archive
   and the `-area 0`, `-point 0` and `-area 0 -nofilter` variants.
 - [ ] Resolve remaining community volume differences. `ht_dm2` differs
-  only in 59 of 933,888 lighting bytes, all on planar faces. MaxRoom
+  only in 37 of 933,888 lighting bytes after SPRT1 coordinate rounding,
+  all on planar faces. MaxRoom
   with `-nostitching` differs in 12 lighting bytes. ShineNative loaded
   both earlier exact-VIS volume builds.
   Preserve vertex-lit patch occluders and embedded model skin filters.

@@ -500,23 +500,48 @@ fn portal_decimal_ties_round_away_from_zero() {
     let mut text = String::new();
     write_winding(&mut text, &[[728.7265625, -728.7265625, -0.]]);
     assert_eq!(text, "(728.726563 -728.726563 0 ) \n");
+    for v in [0.00099, -0.00101, 1.0009765625, -1.001953125, 728.7265625] {
+        let mut line = String::new();
+        write_winding(&mut line, &[[v, 0., 0.]]);
+        let printed: f64 = line[1..]
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert_eq!(portal_coordinate(v), f64::from(printed as f32));
+    }
+}
+
+// MSVCRT rounds half a millionth away from zero. The scaled f32
+// coordinate is exact in f64. Return the value in millionths and
+// whether the writer selected the integer form.
+fn portal_decimal(value: f64) -> (i64, bool) {
+    let v = f64::from(value as f32);
+    let rounded = (v + 0.5).floor();
+    if (v - rounded).abs() < 0.001 {
+        (rounded as i64 * 1_000_000, true)
+    } else {
+        ((v * 1_000_000.).round() as i64, false)
+    }
+}
+
+pub(crate) fn portal_coordinate(value: f64) -> f64 {
+    f64::from((portal_decimal(value).0 as f64 / 1_000_000.) as f32)
 }
 
 fn write_winding(text: &mut String, points: &[Point]) {
     for point in points {
         text.push('(');
         for &v in point {
-            let v = f64::from(v as f32);
-            let rounded = (v + 0.5).floor();
-            if (v - rounded).abs() < 0.001 {
-                write!(text, "{} ", rounded as i32).unwrap();
+            let (micro, integer) = portal_decimal(v);
+            if integer {
+                write!(text, "{} ", micro / 1_000_000).unwrap();
             } else {
-                // MSVCRT rounds half a millionth away from zero. The
-                // scaled f32 coordinate is exact in f64.
-                let micro = (v.abs() * 1_000_000.).round() as u64;
-                if v < 0. {
+                if micro < 0 {
                     text.push('-');
                 }
+                let micro = micro.unsigned_abs();
                 write!(text, "{}.{:06} ", micro / 1_000_000, micro % 1_000_000).unwrap();
             }
         }

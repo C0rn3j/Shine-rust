@@ -493,19 +493,41 @@ impl Geometry {
         portals.retain(|p| p.leaves.iter().all(|&id| cluster(id).is_some()));
         portals.sort_by_key(|p| cluster(p.leaves[0]));
         for portal in portals {
-            let [front, back] = portal.leaves;
+            let [mut front, mut back] = portal.leaves;
             let Node::Split { plane: id, .. } = world.nodes[portal.split.unwrap()] else {
                 unreachable!()
             };
-            let split = world.planes.planes()[id as usize];
-            for (from, to, plane) in [(front, back, reverse(split)), (back, front, split)] {
-                let mut polygon = portal.points.clone();
-                let normal = cross(sub(polygon[1], polygon[0]), sub(polygon[2], polygon[0]));
-                if dot(normal, plane.normal) < 0. {
-                    polygon.reverse();
-                }
-                cells[from].portals.push(Opening { to, plane, polygon });
+            let mut polygon = portal.points;
+            let normal = normalized(cross(
+                sub(polygon[2], polygon[0]),
+                sub(polygon[1], polygon[0]),
+            ));
+            if dot(normal, world.planes.planes()[id as usize].normal) < 0.99 {
+                std::mem::swap(&mut front, &mut back);
             }
+            // 00465c00 reloads SPRT1 coordinates through double then
+            // float. The opening plane uses vertex 1 as the edge origin.
+            for p in &mut polygon {
+                *p = p.map(crate::bsp::visible::portal_coordinate);
+            }
+            let split = plane(
+                cross(
+                    stored(sub(polygon[0], polygon[1])),
+                    stored(sub(polygon[2], polygon[1])),
+                ),
+                polygon[0],
+            );
+            cells[front].portals.push(Opening {
+                to: back,
+                plane: reverse(split),
+                polygon: polygon.clone(),
+            });
+            polygon.reverse();
+            cells[back].portals.push(Opening {
+                to: front,
+                plane: split,
+                polygon,
+            });
         }
         Ok(Some(Self(faces, cells)))
     }
