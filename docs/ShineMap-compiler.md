@@ -249,8 +249,14 @@ six flat and curved patch builds matched all decoded entries, including
 294,912 lighting bytes. Four additional builds with `dish.smd` and
 `players/baster.smd` matched every decoded entry, including mesh self-shadows
 in `SVertexes`. The `-nobackfaceculling` tests place the light below a
-patch and verify both direct light and one bounce. Filtered patches,
-incompatible archived grids and nonorthogonal projection axes still trigger a tracing approximation;
+patch and verify both direct light and one bounce. Fourteen doorway probes
+match Wine for distance and angle scales and spawn flags 1, 2, 4 and 8.
+For constant color filters the caster restarts from the source leaf after
+each translucent facet, retaining up to 32 crossed facets (`004616b0`).
+Flat and arched filtered patches match with zero and one bounce. The
+shallow patch differs in green and blue at atlas pixel (26, 4) in both runs.
+Per-pixel filtered patches, incompatible archived grids and nonorthogonal
+projection axes still trigger a tracing approximation;
 arbitrary-map equivalence remains unverified.
 
 ### Versions and reconstruction

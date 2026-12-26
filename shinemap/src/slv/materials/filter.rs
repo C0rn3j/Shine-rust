@@ -19,6 +19,10 @@ pub(crate) struct Filter {
 }
 
 impl Filter {
+    pub(crate) fn per_pixel(&self) -> bool {
+        self.settings.per_pixel
+    }
+
     pub(crate) fn dimension(&self, k: usize) -> f64 {
         self.size[k] as f64
     }

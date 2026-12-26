@@ -176,7 +176,20 @@ impl Geometry {
                 })?;
                 continue;
             }
-            if word(s, 8) == 2 && word(s, 44) != u32::MAX && filters[index].is_none() {
+            if word(s, 8) == 2 && word(s, 44) != u32::MAX {
+                // Classic shadow facets and the resampled volume grid
+                // differ. Only constant filters can share their projection.
+                let filter = filters[index];
+                if filter.is_some_and(|id| {
+                    scene.facets[id]
+                        .filter
+                        .as_ref()
+                        .unwrap()
+                        .material
+                        .per_pixel()
+                }) {
+                    return Ok(None);
+                }
                 let mesh = patch::Mesh::volume_grid(
                     s,
                     &vertices[atlas::span(s, vertices)?],
@@ -212,7 +225,7 @@ impl Geometry {
                                 index,
                                 polygon,
                                 plane,
-                                filter: None,
+                                filter,
                                 width,
                                 base: BLACK,
                                 axes: [BLACK; 2],
@@ -306,14 +319,16 @@ impl Geometry {
         world: &World,
         origin: Point,
         power: f64,
+        attenuation: sources::Attenuation,
     ) -> Result<Cast<'_>, String> {
         let mut result = Cast {
             origin,
             power,
+            attenuation,
             geometry: self,
             hits: Vec::new(),
         };
-        if power <= 256. {
+        if attenuation.volume_strength(power, 1., 16.) <= 1. {
             return Ok(result);
         }
         let Some(leaf) = Self::source_leaf(world, origin) else {
@@ -323,7 +338,7 @@ impl Geometry {
             for sign in [-1., 1.] {
                 let mut hits = Vec::new();
                 let mut pending = vec![(
-                    Beam::new(origin, axis, sign, float(power.sqrt())),
+                    Beam::new(origin, axis, sign, float(attenuation.radius(power))),
                     leaf,
                     0,
                     Visited::new(self.0.len()),
@@ -347,7 +362,7 @@ impl Geometry {
                             if back && !face.two_sided {
                                 continue;
                             }
-                            let mut polygon = beam.intersection(face)?;
+                            let mut polygon = beam.intersection(face);
                             if back {
                                 polygon.reverse();
                             }
@@ -374,19 +389,14 @@ impl Geometry {
                                     ));
                                 }
                             }
-                            if let Some(filter) = face.filter {
-                                hits.push((id, beam.clone()));
-                                beam.filters.push(filter);
-                            } else {
-                                beam.target = Some((
-                                    id,
-                                    if back {
-                                        reverse(face.plane)
-                                    } else {
-                                        face.plane
-                                    },
-                                ));
-                            }
+                            beam.target = Some((
+                                id,
+                                if back {
+                                    reverse(face.plane)
+                                } else {
+                                    face.plane
+                                },
+                            ));
                         }
                         'portals: for (i, portal) in local
                             .portals
@@ -438,6 +448,28 @@ impl Geometry {
                         break;
                     }
                     if let Some((index, _)) = beam.target {
+                        // 004616b0 restarts at the source leaf after the
+                        // nearest translucent facet. Only the crossed facets
+                        // remain visited, including individual patch triangles.
+                        if self.0[index].filter.is_some() {
+                            if beam.filters.len() >= 32 {
+                                return Err("light volume crossed more than 32 filters".into());
+                            }
+                            let mut transmitted = beam.clone();
+                            transmitted.target = None;
+                            transmitted.filters.push(index);
+                            let mut crossed = Visited::new(self.0.len());
+                            for &id in &transmitted.filters {
+                                crossed.insert(id);
+                            }
+                            pending.push((
+                                transmitted,
+                                leaf,
+                                0,
+                                crossed,
+                                Visited::new(self.1.len()),
+                            ));
+                        }
                         hits.push((index, beam));
                     }
                 }
@@ -505,22 +537,33 @@ impl Beam {
         }
     }
 
-    fn intersection(&self, face: &Face) -> Result<Vec<Point>, String> {
+    fn intersection(&self, face: &Face) -> Vec<Point> {
         let mut poly = face.polygon.clone();
         let mut scratch = Vec::new();
+        // 00461970 rejects both behind and coplanar results.
+        let mut clip = |poly: &mut Vec<Point>, p: Plane| {
+            if poly
+                .iter()
+                .any(|&v| float(float(dot(p.normal, v)) - p.distance) > 0.01)
+            {
+                chop(poly, &mut scratch, p, 0.01);
+            } else {
+                poly.clear();
+            }
+        };
         let cap = self.target.map_or(self.cap, |(_, p)| p);
-        reverse(cap).clip_precision::<true>(&mut poly, &mut scratch, 0.01)?;
+        clip(&mut poly, cap);
         if poly.is_empty() {
-            return Ok(poly);
+            return poly;
         }
         let original = poly.clone();
         for &(_, p) in &self.edges {
-            reverse(p).clip_precision::<true>(&mut poly, &mut scratch, 0.01)?;
+            clip(&mut poly, p);
             if poly.is_empty() {
-                return Ok(poly);
+                return poly;
             }
         }
-        Ok(original)
+        original
     }
 
     fn outside(&self, cut: Plane) -> bool {
@@ -653,6 +696,7 @@ pub(super) struct Cast<'a> {
     geometry: &'a Geometry,
     origin: Point,
     power: f64,
+    attenuation: sources::Attenuation,
     hits: Vec<(usize, Hit)>,
 }
 
@@ -683,7 +727,7 @@ impl Cast<'_> {
                     let cosine =
                         float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
                     let d = float(distance).max(16.);
-                    let strength = float(self.power / (d * d) * cosine);
+                    let strength = float(self.attenuation.volume_strength(self.power, cosine, d));
                     if strength <= 1. {
                         continue;
                     }
@@ -703,7 +747,7 @@ impl Cast<'_> {
                     t.color = stored(add(t.color, scale(color, amount)));
                     if !volume.no_filter {
                         for &id in &hit.filters {
-                            let facet = &scene.facets[id];
+                            let facet = &scene.facets[self.geometry.0[id].filter.unwrap()];
                             let filter = facet.filter.as_ref().unwrap();
                             let p = facet
                                 .intersection(t.position, self.origin)

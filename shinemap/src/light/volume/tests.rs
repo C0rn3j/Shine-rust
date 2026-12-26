@@ -149,13 +149,19 @@ fn divided_room(brushes: &str) -> Vec<u8> {
 }
 
 fn divided_hall(brushes: &str, end: i32) -> Vec<u8> {
+    hall_with_light(brushes, end, "")
+}
+
+fn hall_with_light(brushes: &str, end: i32, properties: &str) -> Vec<u8> {
     let input = include_str!("../../../tests/fixtures/room.map")
         .replace("(144 ", &format!("({end} "))
         .replace("(160 ", &format!("({} ", end + 16))
         .replace("a_city_1/", "")
         .replace("80 80 80", "32 80 80")
         .replace("\n}\n}\n{", &format!("\n}}{brushes}\n}}\n{{"))
-        + r#"{ classname light origin "40 80 80" light 80 _color "1 1 1" }"#;
+        + &format!(
+            r#"{{ classname light origin "40 80 80" light 80 _color "1 1 1" {properties} }}"#
+        );
     compile_with_options(
         &parse_map(input.as_bytes()).unwrap(),
         None,
@@ -240,6 +246,44 @@ fn portal_flood_matches_wine_through_two_dividers() {
             };
             let result = relight_with_options(&bsp, opts, None).unwrap();
             assert_eq!(lighting_hash(&result), expected, "{brushes}, radiosity {n}");
+        }
+    }
+}
+
+#[test]
+fn attenuated_volume_beams_match_wine_through_doorway() {
+    let walls = wall(56, 16, 64) + &wall(56, 96, 144);
+    for (properties, hashes) in [
+        (
+            "atten_anglescale 0.6",
+            [0x245f145bc7720dd8, 0xe9e579b6a26c0bb3],
+        ),
+        (
+            "atten_distscale 3",
+            [0x9d6c18a97f9386c3, 0x7553a57df4a4bea1],
+        ),
+        (
+            "atten_distscale 0.5",
+            [0x799c3ca48e87743b, 0x744a46fc527266a7],
+        ),
+        ("spawnflags 4", [0xcfb7d9f63836db2f, 0xbb03a3e6a0fda263]),
+        ("spawnflags 8", [0x34bceda40eb90c86, 0xaa17a69065dc2d77]),
+        ("spawnflags 1", [0x649e0aece778ac92; 2]),
+        ("spawnflags 2", [0x68c00ea49d512325; 2]),
+    ] {
+        let bsp = hall_with_light(&walls, 144, properties);
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(
+                lighting_hash(&result),
+                expected,
+                "{properties}, radiosity {n}"
+            );
         }
     }
 }
@@ -338,6 +382,54 @@ fn color_filter_matches_wine_at_volume_boundaries() {
         )
         .unwrap();
         assert_eq!(lighting_hash(&result), expected, "{flag}");
+    }
+    let arch =
+        include_str!("../../../tests/fixtures/arch.inc").replace("a_city_1/Vil1", "Probered");
+    for (height, hashes) in [
+        ("48", [0xac41d462c40956aa, 0x94a699b62a14eaee]),
+        ("112", [0x5d54300de02fde20, 0xe2523a72095c1062]),
+    ] {
+        let input = include_str!("../../../tests/fixtures/room.map")
+            .replace("a_city_1/", "")
+            .replace("80 80 80", "32 80 80")
+            .replace(
+                "\n}\n}\n{",
+                &format!("\n}}\n{}\n}}\n{{", arch.replace("112", height)),
+            )
+            + r#"{ classname light origin "60 80 120" light 80 _color "1 1 1" }"#;
+        let bsp = compile_with_options(
+            &parse_map(input.as_bytes()).unwrap(),
+            None,
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = crate::slv::relight_with_assets(
+                &bsp,
+                opts,
+                crate::slv::AssetPaths {
+                    textures: Some(&root),
+                    effectors: Some(&effects),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                lighting_hash(&result),
+                expected,
+                "filtered height {height}, radiosity {n}"
+            );
+        }
     }
     fs::remove_dir_all(root).unwrap();
 }

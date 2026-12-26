@@ -36,23 +36,38 @@ enum Kind {
 
 // 00463ea0 records these additional object properties only for VL.
 #[derive(Clone, Copy, Default)]
-struct Attenuation {
+pub(super) struct Attenuation {
     flags: i32,
     distance: f64,
     angle: f64,
 }
 
 impl Attenuation {
+    pub(super) fn volume_strength(self, power: f64, cosine: f64, distance: f64) -> f64 {
+        self.strength(power, cosine, distance, self.flags & 1 != 0)
+    }
+
+    pub(super) fn radius(self, power: f64) -> f64 {
+        if self.flags & 1 != 0 && self.flags & 2 == 0 {
+            power * f64::from(0.000125_f32)
+        } else {
+            power.sqrt()
+        }
+    }
+
     // 0045f3d0: flag 8 overrides 4, and 2 overrides linear falloff.
     fn strength(self, intensity: f64, mut cosine: f64, d: f64, linear: bool) -> f64 {
         cosine = cosine.min(1.);
-        if self.flags & 8 != 0 {
-            cosine = 1. - (1. - cosine).powi(3);
-        } else if self.flags & 4 != 0 {
-            cosine = 1. - (1. - cosine).powi(2);
+        // 004608f3 stores the complement, its power, and the final
+        // cosine separately before applying atten_anglescale.
+        if self.flags & 12 != 0 {
+            let complement = f64::from((1. - cosine) as f32);
+            let exponent = if self.flags & 8 != 0 { 3 } else { 2 };
+            cosine = 1. - f64::from(complement.powi(exponent) as f32);
         }
+        cosine = f64::from(cosine as f32);
         if self.angle > 0. {
-            cosine = (cosine / self.angle).min(1.);
+            cosine = f64::from((cosine / self.angle) as f32).min(1.);
         }
         let distance = if self.distance > 0. {
             self.distance
@@ -538,19 +553,14 @@ fn planar_grid_keeps_emitters_at_the_visibility_boundary() {
 
 impl Light {
     // VL casts ordinary point lights as six pyramids.
-    pub(super) fn volume_point(&self) -> Option<(f64, Point)> {
+    pub(super) fn volume_point(&self) -> Option<(f64, Point, Attenuation)> {
         match self.kind {
             Kind::Local {
                 intensity,
-                linear: false,
                 cone: None,
                 attenuation,
-            } if attenuation.flags & 14 == 0
-                && attenuation.distance <= 0.
-                && attenuation.angle <= 0. =>
-            {
-                Some((intensity, self.color))
-            }
+                ..
+            } => Some((intensity, self.color, attenuation)),
             _ => None,
         }
     }

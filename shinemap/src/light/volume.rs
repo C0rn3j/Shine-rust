@@ -523,14 +523,10 @@ impl atlas::Atlas {
         if let Some(geometry) = &geometry {
             for lights in scene.sources.styles.values() {
                 for light in lights.iter().rev() {
-                    if let Some((power, color)) = light.volume_point() {
-                        geometry.cast(scene.world, light.origin, power)?.paint(
-                            &mut maps,
-                            scene,
-                            volume,
-                            color,
-                            usize::MAX,
-                        );
+                    if let Some((power, color, attenuation)) = light.volume_point() {
+                        geometry
+                            .cast(scene.world, light.origin, power, attenuation)?
+                            .paint(&mut maps, scene, volume, color, usize::MAX);
                     }
                 }
             }
@@ -552,7 +548,7 @@ impl atlas::Atlas {
             if let Some(geometry) = &geometry {
                 for light in lights {
                     geometry
-                        .cast(scene.world, light.origin, light.power)?
+                        .cast(scene.world, light.origin, light.power, Default::default())?
                         .paint(&mut maps, scene, volume, light.color, light.order);
                 }
                 gain *= 0.5;
