@@ -229,6 +229,25 @@ fn tiny(points: &[Point]) -> bool {
         < 3
 }
 
+// ClassifyBrushMostlySide (004011c0) only replaces the side on a
+// strictly larger distance. Equal extrema keep the first vertex.
+fn mostly_front(distances: impl Iterator<Item = f64>) -> bool {
+    let mut best = 0f64;
+    for d in distances {
+        if d.abs() > best.abs() {
+            best = d;
+        }
+    }
+    best >= 0.
+}
+
+#[test]
+fn tiny_cap_keeps_first_extreme_on_either_side() {
+    assert!(mostly_front([1., -8., 16., -16.].into_iter()));
+    assert!(!mostly_front([-1., 8., -16., 16.].into_iter()));
+    assert!(mostly_front([-16., 16.125].into_iter()));
+}
+
 fn split_brush(
     brush: Brush,
     index: u16,
@@ -237,8 +256,12 @@ fn split_brush(
     let plane = planes.planes()[index as usize];
     let mut min = 0f64;
     let mut max = 0f64;
-    for &point in brush.sides.iter().flat_map(|s| &s.winding) {
-        let d = plane.signed(point);
+    let distances = brush
+        .sides
+        .iter()
+        .flat_map(|s| &s.winding)
+        .map(|&point| plane.signed(point));
+    for d in distances.clone() {
         min = min.min(d);
         max = max.max(d);
     }
@@ -254,17 +277,7 @@ fn split_brush(
         side.plane.clip(&mut cap, &mut scratch, 0.)?;
     }
     if tiny(&cap) {
-        // ClassifyBrushMostlySide (004011c0) only replaces the side on
-        // a strictly larger distance. Equal extrema keep the first vertex.
-        let front = max > -min
-            || (max == -min
-                && brush
-                    .sides
-                    .iter()
-                    .flat_map(|s| &s.winding)
-                    .map(|&p| plane.signed(p))
-                    .find(|d| d.abs() == max)
-                    == Some(max));
+        let front = max > -min || (max == -min && mostly_front(distances));
         return Ok(if front {
             [Some(brush), None]
         } else {
