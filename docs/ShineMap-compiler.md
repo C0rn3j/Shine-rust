@@ -305,6 +305,14 @@ Eight Wine builds with adjoining faces at four angles and zero or one
 bounce matched every decoded record. Fractional slopes still have
 small discrepancies in four of twelve separate tilted-room probes.
 
+The secondary grid and vertex pass (`004431d0`) creates object lights
+before surface lights, reversing classic LIGHT's creation order. Area
+windings survive `-area 0`: `004642f0` tests the unscaled area, and
+`00463679` retries the tangent order once when the source lies on or
+behind the stored cap. The resulting beam can still filter existing RGB.
+On MaxRoom, `-area 0` yields lightmap FNV-1a `f46d2a5c52f3fd63`;
+adding `-nofilter` yields `33aa5918d6e72154`. Both match Wine.
+
 The winding area calculation keeps the triangle fan sum in a register
 until the final float store (`0046be70`). Point beams store the far corners
 as floats before constructing their planes (`00462ae0`). This affects

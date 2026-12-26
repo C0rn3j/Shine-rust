@@ -257,13 +257,17 @@ impl Atlas {
         }
         // 0043d5e0 / 004437f0 create surface lights before BakeWorldLighting
         // prepends object lights. The sample loops walk vectors in reverse.
-        for (style, count) in object_lights {
-            scene
-                .sources
-                .styles
-                .get_mut(&style)
-                .unwrap()
-                .rotate_left(count);
+        // The secondary grid and vertex pass in 004431d0 creates objects
+        // first, then surfaces. Preserve that order for volume LIGHT.
+        if options.volume.is_none() {
+            for (style, count) in object_lights {
+                scene
+                    .sources
+                    .styles
+                    .get_mut(&style)
+                    .unwrap()
+                    .rotate_left(count);
+            }
         }
         for links in &mut scene.leaf_facets {
             FacetLink::group(links, &scene.facets);

@@ -477,6 +477,62 @@ fn community_maxroom_bsp() {
 
 #[test]
 #[ignore = "requires SHINEMAP_MAXROOM with overlaid assets"]
+fn maxroom_volume_sources_and_filters() {
+    use shinemap::{light::VolumeOptions, slv::Format};
+    let root = PathBuf::from(env::var_os("SHINEMAP_MAXROOM").unwrap());
+    let src = fs::read(root.join("Data/Maps/maxroom.map")).unwrap();
+    let entities = parse_map(&src).unwrap();
+    let textures = root.join("Data/Textures");
+    // Wine v51 +bsp +light -vol -threads 1. Zero-scale area beams
+    // can still filter the contributions of earlier object lights.
+    for (point_scale, area_scale, no_filter, expected) in [
+        (1., 1., false, 0x0a2c5e234f4d68c5),
+        (1., 0., false, 0xf46d2a5c52f3fd63),
+        (1., 0., true, 0x33aa5918d6e72154),
+        (0., 1., false, 0xbe6119e86ccf253b),
+    ] {
+        let light = LightOptions {
+            volume: Some(VolumeOptions {
+                no_filter,
+                ..Default::default()
+            }),
+            point_scale,
+            area_scale,
+            legacy_bugs: true,
+            x87: true,
+            ..Default::default()
+        };
+        let output = compile_with_options(
+            &entities,
+            Some(&textures),
+            Stages {
+                vis: None,
+                light: Some(light),
+            },
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let data = decoded(&output);
+        assert_eq!(
+            lump_hash(&data[b"SLighting".as_slice()]),
+            expected,
+            "{light:?}"
+        );
+        if point_scale == 1. && area_scale == 1. {
+            assert_eq!(
+                lump_hash(&data[b"SGridPoints".as_slice()]),
+                0x912108b3b3f95cd7
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires SHINEMAP_MAXROOM with overlaid assets"]
 fn maxroom_grid_shadows_and_saturation() {
     use shinemap::slv::Format;
     let root = PathBuf::from(env::var_os("SHINEMAP_MAXROOM").unwrap());

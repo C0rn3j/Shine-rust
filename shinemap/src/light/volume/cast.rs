@@ -560,7 +560,9 @@ impl Geometry {
                     );
                 }
                 let flux = float(power * area);
-                if flux <= 0. || area > 20_000_000. {
+                // 004642f0 rejects empty windings before scaling. Even a
+                // zero-power area beam can filter previously deposited RGB.
+                if area <= 0. || area > 20_000_000. || flux < 0. {
                     continue;
                 }
                 // 00464970 uses an inclusive loop: forward and reverse,
@@ -899,14 +901,20 @@ impl Beam {
             tangent(2, [-1., 1.][side % 2]),
             stored(add(origin, scale(n, depth))),
         ];
-        if dot(cross(sub(corners[0], origin), sub(corners[1], origin)), n) < 0. {
+        // 004634c4 starts with the tangent order set by the two signs.
+        // 00463679 compares the live dot product to the stored cap distance
+        // and retries once, including when the radius rounds to zero.
+        if side == 1 || side == 2 {
             corners.swap(0, 1);
         }
-        let [a, b, c] = corners;
-        let cap = plane(
-            cross(stored(sub(c, a)), stored(sub(b, a))),
-            stored(add(origin, scale(n, radius))),
-        );
+        let far = stored(add(origin, scale(n, radius)));
+        let make_cap =
+            |[a, b, c]: [Point; 3]| plane(cross(stored(sub(c, a)), stored(sub(b, a))), far);
+        let mut cap = make_cap(corners);
+        if cap.signed(origin) <= 0. {
+            corners.swap(0, 1);
+            cap = make_cap(corners);
+        }
         Self::pyramid(origin, corners, cap)
     }
 

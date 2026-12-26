@@ -233,11 +233,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   lighting hash from `8682db543ae70e48` to `e1909083ec4e933e` in Wine and Rust.
 - [x] Measure indexed facets separately and blend shared edges after margin
   filling. Eight adjacent-face Wine comparisons cover zero and one bounce.
-- [ ] Resolve remaining community volume differences. With `+bsp +light
-  -vol -threads 1` and Rust `--legacy-bugs -x87`, all 196,608 MaxRoom
-  lighting bytes match. `ht_dm2` differs in 241 of 933,888 lighting bytes
-  (182 on patches and 59 on planar faces). Three and 14 grid bytes
-  respectively and two `ht_dm2` vertex bytes also differ. ShineNative loaded
+- [x] Match all decoded MaxRoom records with `+bsp +light -vol -threads 1`
+  and Rust `--legacy-bugs -x87`, including the secondary grid pass.
+  Restoring unused padding reproduces the complete 161,486-byte archive
+  and the `-area 0`, `-point 0` and `-area 0 -nofilter` variants.
+- [ ] Resolve remaining community volume differences. `ht_dm2` differs
+  only in 241 of 933,888 lighting bytes (182 on patches and 59 on planar
+  faces). MaxRoom with `-nostitching` differs in 12 lighting bytes. ShineNative loaded
   both earlier exact-VIS volume builds.
   Preserve vertex-lit patch occluders and embedded model skin filters.
   Check alternate v51 patch row layouts in both directions and reject
