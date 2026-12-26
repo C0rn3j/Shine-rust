@@ -203,6 +203,7 @@ impl Atlas {
                     || (!flare && (128..256).contains(&style))
                 {
                     scene.sources.flare(
+                        index,
                         style,
                         vector(s, 64),
                         vector(s, 76),

@@ -163,6 +163,65 @@ fn original_scaled_supersampling_on_shipped_bsps() {
 
 #[test]
 #[cfg(not(debug_assertions))]
+#[ignore = "requires installed halls, models and textures; expensive exact VIS and volume LIGHT"]
+fn recovered_halls_volume_seams_and_flare_order() {
+    use shinemap::{
+        Workers,
+        light::VolumeOptions,
+        slv::{Format, decompile_map},
+        vis::VisOptions,
+    };
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let textures = data.join("Textures");
+    let map = decompile_map(&fs::read(data.join("Maps/halls.slv")).unwrap()).unwrap();
+    let workers = Workers::new(4).unwrap();
+    let base = compile_with_options(
+        &parse_map(&map.source).unwrap(),
+        Some(&textures),
+        Stages {
+            vis: Some(VisOptions {
+                workers,
+                ..Default::default()
+            }),
+            light: None,
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        lump_hash(&decoded(&base)[b"SVisibility".as_slice()]),
+        0xe7815904af27ad60
+    );
+    // Original standalone v51 +light -vol -radiosity N -threads 1.
+    for (radiosity, seam, floor, hash) in [
+        (0, [160, 112, 72], [254, 239, 6], 0x972e496f4b9e0d5d),
+        (1, [165, 115, 75], [255, 242, 8], 0xd9aab926a2c59d1f),
+    ] {
+        let options = LightOptions {
+            volume: Some(VolumeOptions {
+                radiosity,
+                ..Default::default()
+            }),
+            workers,
+            legacy_bugs: true,
+            x87: true,
+            ..Default::default()
+        };
+        let lit = decoded(&relight_with_options(&base, options, Some(&textures)).unwrap());
+        let rgb = &lit[b"SLighting".as_slice()];
+        let edge = (14 * 16384 + 97 * 128 + 111) * 3;
+        assert_eq!(rgb[edge..edge + 3], seam); // patch 132, column 34
+        assert_eq!(rgb[169407..169410], floor); // surface 2271, column 21
+        assert_eq!(decoded_hash(lit), hash);
+    }
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with esut and textures"]
 fn portable_esut_crop_recovers_shipped_styles() {
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());

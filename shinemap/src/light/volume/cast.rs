@@ -159,6 +159,10 @@ pub(in crate::light) fn quad_matches(first: Plane, v: [Point; 4]) -> bool {
 // The reciprocal and every row operation are stored as floats. A single
 // ULP can select the opposite end of a repeating texture.
 fn texture_axes(xyz: [Point; 3], uv: [Point; 3]) -> [Point; 2] {
+    solve_axes::<false>(xyz, uv)
+}
+
+fn solve_axes<const LIGHTMAP: bool>(xyz: [Point; 3], uv: [Point; 3]) -> [Point; 2] {
     let mut rows: [[f64; 5]; 3] = from_fn(|i| {
         let [x, y, z] = xyz[i];
         [x, y, z, uv[i][0], uv[i][1]]
@@ -167,10 +171,18 @@ fn texture_axes(xyz: [Point; 3], uv: [Point; 3]) -> [Point; 2] {
         // 00459fb0 swaps only for a strict maximum. When the second
         // and third X magnitudes tie above the first, keep row zero.
         // The resulting float UVs can select different filter texels.
-        let pivot = (i + 1..3)
-            .find(|&j| (i..3).all(|k| k == j || rows[j][i].abs() > rows[k][i].abs()))
-            .unwrap_or(i);
+        // 0045a310 instead picks the first maximum and skips elimination
+        // at zero pivots. Even a patch lying in Z=0 retains seam axes.
+        let pivot = if LIGHTMAP {
+            (i..3).find(|&j| (i..3).all(|k| rows[j][i].abs() >= rows[k][i].abs()))
+        } else {
+            (i + 1..3).find(|&j| (i..3).all(|k| k == j || rows[j][i].abs() > rows[k][i].abs()))
+        }
+        .unwrap_or(i);
         rows.swap(i, pivot);
+        if LIGHTMAP && rows[i][i] == 0. {
+            continue;
+        }
         let inv = float(rows[i][i].recip());
         if !inv.is_finite() {
             return [BLACK; 2];
@@ -217,6 +229,31 @@ fn equal_larger_pivots_keep_the_first_filter_row() {
     assert_eq!(
         axes.map(|a| (float(dot(a, p)).fract() * 64.) as i32),
         [38, 39]
+    );
+}
+
+#[test]
+fn flat_patch_keeps_lightmap_axes_at_zero_z_pivot() {
+    // Recovered halls surface 132, last quad at 0045dfa0. A zero
+    // projection would blend column 33 instead of the outer column 34.
+    let axes = solve_axes::<true>(
+        [
+            [289.625, -2305.75, 0.],
+            [289.625, -2416., 0.],
+            [288., -2416., 0.],
+        ],
+        [
+            [31.75 / 128., 0., 0.],
+            [31.75 / 128., 10. / 128., 0.],
+            [34. / 128., 10. / 128., 0.],
+        ],
+    );
+    assert_eq!(
+        axes,
+        [
+            stored([-0.00036951693, -0.0001539925, -0.01697766]),
+            stored([-0.00504896, -0.0006341993, 0.008204561]),
+        ]
     );
 }
 
@@ -464,12 +501,12 @@ impl Geometry {
                                 .iter()
                                 .map(|&id| from_fn(|k| lightmap[id][k] as f32 * 128.))
                                 .collect();
-                            let axes = texture_axes(
+                            let axes = solve_axes::<true>(
                                 from_fn(|i| polygon[i]),
                                 from_fn(|i| {
                                     [
-                                        f64::from(atlas_uv[i][0]) - offset[0] as f64 - 0.5,
-                                        f64::from(atlas_uv[i][1]) - offset[1] as f64 - 0.5,
+                                        (f64::from(atlas_uv[i][0]) - offset[0] as f64 - 0.5) / 128.,
+                                        (f64::from(atlas_uv[i][1]) - offset[1] as f64 - 0.5) / 128.,
                                         0.,
                                     ]
                                 }),
@@ -654,7 +691,34 @@ impl Geometry {
         volume: VolumeOptions,
         area_scale: f32,
     ) -> Result<(), String> {
+        // 00463ea0 emits entities in file order across styles. 00464970
+        // then interleaves point flares and area lights in surface order.
+        // Both float accumulation and filters depend on that ordering.
+        let mut beams: Vec<_> = scene
+            .sources
+            .styles
+            .values()
+            .flatten()
+            .filter_map(|light| Some((light.origin, light.volume_point()?)))
+            .collect();
+        beams.sort_by_key(|(_, (_, _, a))| a.beam_order());
+        let mut beams = beams.into_iter().peekable();
+        let mut paint_through = |index, maps: &mut [Vec<Texel>]| -> Result<(), String> {
+            while let Some((origin, (power, color, attenuation))) =
+                beams.next_if(|(_, (_, _, a))| a.beam_order() <= (true, index))
+            {
+                self.cast(scene.world, origin, power, attenuation)?.paint(
+                    maps,
+                    scene,
+                    volume,
+                    color,
+                    usize::MAX,
+                );
+            }
+            Ok(())
+        };
         for face in &self.0 {
+            paint_through(face.index, maps)?;
             let emission = scene.volume_emissions[face.index];
             let (hue, value) = if emission.flags & 4 != 0 {
                 let Some(sky) = scene.sources.volume_sky() else {
@@ -725,7 +789,7 @@ impl Geometry {
                 }
             }
         }
-        Ok(())
+        paint_through(usize::MAX, maps)
     }
 
     // 00465010 builds the reversed brush side. 004629f0 splits that

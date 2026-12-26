@@ -43,7 +43,7 @@ pub(super) struct Attenuation {
     // 00442060's truncated integer even during a volume bake.
     beam_power: Option<f32>,
     beam_color: Option<[f32; 3]>,
-    pub(super) object_order: usize,
+    source_index: usize,
     secondary: bool,
     flags: i32,
     distance: f64,
@@ -52,6 +52,10 @@ pub(super) struct Attenuation {
 }
 
 impl Attenuation {
+    pub(super) fn beam_order(self) -> (bool, usize) {
+        (self.beam_power.is_none(), self.source_index)
+    }
+
     pub(super) fn area(normal: Point) -> Self {
         Self {
             area_normal: Some(normal),
@@ -203,6 +207,7 @@ impl Sources {
     // 0043818f: kind-4 flares use the same point scale as light entities.
     pub fn flare(
         &mut self,
+        surface: usize,
         style: usize,
         origin: Point,
         color: Point,
@@ -217,7 +222,7 @@ impl Sources {
             kind: Kind::Local {
                 intensity: (fallback(value as f64, 200.) * self.point_scale) as i32 as f64,
                 attenuation: Attenuation {
-                    object_order: usize::MAX,
+                    source_index: surface,
                     ..Default::default()
                 },
                 linear: false,
@@ -317,7 +322,7 @@ impl Sources {
                             let scale = if max == 0. { 1. } else { max.recip() };
                             raw_color.map(|c| c as f32 * scale)
                         }),
-                        object_order,
+                        source_index: object_order,
                         flags,
                         distance: number(e, b"atten_distscale"),
                         angle: number(e, b"atten_anglescale"),

@@ -516,6 +516,16 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   crops differed at 691 and 7,746 pixels respectively. Excluding pixels
   changing between either client's final two frames left 39 differences
   among 206,680 stable pixels and 62 among 199,553.
+- [x] Rebuild `halls` with exact VIS and compare zero and one volume
+  bounce against single-worker Wine on that BSP. The two runs initially
+  differed in 925 and 766 `SLighting` bytes. Preserve partial patch
+  matrices at zero pivots (`0045a310`) and interleave surface flares
+  with area emitters (`00464970`). All 20 decoded entries now match
+  in both runs. The combined one-bounce build reproduced the standalone
+  Rust archive byte for byte. Original clients running that build and
+  the Wine relight reached 40 seconds with baked lighting. Their 680×305
+  crops differed at 1,679 pixels, including one of 205,655 pixels stable
+  across both pairs of frames. All 219 bot records matched excluding IDs.
 - [ ] Check reconstructed lighting and moving geometry on more levels.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections

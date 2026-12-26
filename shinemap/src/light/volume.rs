@@ -559,21 +559,6 @@ impl atlas::Atlas {
 
         // Keep the large direct casts serial.
         if let Some(geometry) = &geometry {
-            // 00463ea0 appends objects in file order across styles. A
-            // filter multiplies all accumulated RGB, including earlier lights.
-            let mut beams: Vec<_> = scene
-                .sources
-                .styles
-                .values()
-                .flatten()
-                .filter_map(|light| Some((light.origin, light.volume_point()?)))
-                .collect();
-            beams.sort_by_key(|(_, (_, _, a))| a.object_order);
-            for (origin, (power, color, attenuation)) in beams {
-                geometry
-                    .cast(scene.world, origin, power, attenuation)?
-                    .paint(&mut maps, scene, volume, color, usize::MAX);
-            }
             geometry.paint_emitters(&mut maps, scene, volume, options.area_scale)?;
             geometry.paint_sun(&mut maps, scene, volume)?;
         }

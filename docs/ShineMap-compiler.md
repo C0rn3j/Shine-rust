@@ -1612,11 +1612,31 @@ On the recovered exact-VIS input, standalone zero- and one-bounce relights
 matched all 17 decoded entries each, including 2,506,752 `SLighting`
 bytes. The 2,202,993- and 1,855,452-byte archives each differed in
 698 unused name bytes and four header bytes at offsets 8–11. ShineNative
-loaded both. Before quantization, 882 of 548,104 zero-bounce world RGB
-triples differed across 11 surfaces; the largest channel difference was
-0.003693 on water patch 35. These comparisons use the original compiler
+loaded both. After the portal, intersection and scan fixes, all 548,104
+zero-bounce world RGB triples also matched before quantization.
+These comparisons use the original compiler
 on the recovered source. The shipped map's original bake settings remain
 unknown.
+
+### Volume lighting on reconstructed halls
+
+The v51 standalone compiler with `+light -vol -radiosity N -threads 1`
+and Rust with `-x87` matched all 20 decoded entries for both zero and one
+bounce on the same rebuilt exact-VIS BSP (1,281 clusters, 4,183 portals).
+`recovered_halls_volume_seams_and_flare_order` checks both archive hashes.
+These comparisons use the installed assets and a MAP exported from the
+shipped level. They are separate from the fitted classic relight above.
+
+Two details affect visible results:
+
+* `0045a310` skips elimination at a zero pivot when solving the patch
+  lightmap matrix. The remaining coefficients still select the seam
+  column. On surface 132, the seam with surface 786 uses column 34.
+* `00463ea0` casts entity lights in object order. `00464970` then visits
+  area lights and flares in surface order. At surface 2271, pixel (21,0),
+  Wine added four contributions from `(884,−1134.9,574.222229)` before
+  the flares. Moving them last changed red from 940.556396 to 940.556458,
+  enough to change the saturated byte from 254 to 255.
 
 ### Rebuilding Cross
 
