@@ -6,6 +6,8 @@ use crate::{
 };
 use std::path::Path;
 
+mod terrain;
+
 pub(super) fn words(bytes: &mut Vec<u8>, values: impl IntoIterator<Item = i32>) {
     for v in values {
         bytes.extend(v.to_le_bytes());
@@ -304,6 +306,8 @@ pub struct BspOptions {
     /// Planar lightmap spacing in world units. Defaults to 16.
     pub lm_resolution: Option<u32>,
     pub no_tjunctions: bool,
+    /// Highlight terrain windings spanning more than two layers.
+    pub show_seams: bool,
 }
 
 impl BspOptions {
@@ -369,20 +373,6 @@ fn terrain_sides(
     draw: &mut Draw,
     unique: &mut std::collections::HashMap<Vec<u8>, i32>,
 ) -> Result<(), String> {
-    use super::mesh::field;
-    if field(entity, b"effector").is_empty() {
-        return Err("terrain group requires an effector".into());
-    }
-    if !std::str::from_utf8(field(entity, b"layers"))
-        .ok()
-        .and_then(|v| v.parse::<i32>().ok())
-        .is_some_and(|n| n > 0)
-    {
-        return Err("terrain group requires a positive layers count".into());
-    }
-    if field(entity, b"alphamap").is_empty() {
-        return Err("terrain group requires an alphamap".into());
-    }
     for face in entity.brushes.iter_mut().rev().flatten() {
         let fields = face.overrides.unwrap_or_default();
         if !remap_terrain(face) {
@@ -476,6 +466,7 @@ fn prepare_initial<'a, 'map>(
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
             let mut unique = std::collections::HashMap::new();
+            let mut alpha_maps = terrain::AlphaMaps::default();
             for (index, (entity, raw)) in resolved
                 .to_mut()
                 .iter_mut()
@@ -543,6 +534,21 @@ fn prepare_initial<'a, 'map>(
                     )?;
                 }
                 if bsp.format == super::Format::V51 && terrain_group(entity) {
+                    let mut seams = 0;
+                    alpha_maps.visit(
+                        entity,
+                        &prebuilt[first..],
+                        textures,
+                        bsp.show_seams,
+                        |blend| {
+                            seams += usize::from(blend.seam);
+                        },
+                    )?;
+                    if bsp.show_seams && seams != 0 {
+                        eprintln!(
+                            "terrain group {index}: {seams} multi-layer seams (common/white)"
+                        );
+                    }
                     terrain_sides(entity, &mut draw, &mut unique)?;
                     ids.iter_mut().for_each(Vec::clear);
                 }

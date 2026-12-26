@@ -54,6 +54,58 @@ pub(super) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn archives(dir: &Path) -> Result<BTreeMap<Vec<u8>, std::path::PathBuf>, String> {
+    let mut archives = BTreeMap::new();
+    for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if !path
+            .extension()
+            .is_some_and(|s| s.eq_ignore_ascii_case("stx"))
+        {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if archives
+            .insert(stem.as_bytes().to_ascii_lowercase(), path)
+            .is_some()
+        {
+            return Err("ambiguous STX archive names".into());
+        }
+    }
+    Ok(archives)
+}
+
+pub(super) fn alpha_map(
+    dir: &Path,
+    name: &[u8],
+    budget: &mut usize,
+) -> Result<([usize; 2], Vec<u8>), String> {
+    let split = name
+        .iter()
+        .position(|&c| matches!(c, b'/' | b'\\'))
+        .ok_or("expected archive/texture alphamap")?;
+    let (stem, key) = (&name[..split], &name[split + 1..]);
+    let paths = archives(dir)?;
+    let path = paths.get(stem).ok_or("missing alphamap archive")?;
+    let bytes = read(path, 128 * 1024 * 1024)?;
+    let archive = ResourceArchive::parse(&bytes).map_err(|e| format!("alphamap STX: {e:?}"))?;
+    let data = archive
+        .read(key.split(|&c| c == b'.').next().unwrap(), 64 * 1024 * 1024)
+        .map_err(|e| format!("alphamap: {e:?}"))?
+        .filter(|d| d.len() >= 108)
+        .ok_or("missing or invalid alphamap")?;
+    let size = [32, 36].map(|i| word(&data, i) as usize);
+    if size.iter().any(|&v| !(2..=65536).contains(&v)) {
+        return Err("invalid alphamap dimensions (minimum 2x2)".into());
+    }
+    let pixels = filter::decode_pixels(&archive, &data, budget)?;
+    // LoadAlphaMap (00436de0) reads consecutive bytes of LoadBakeTexture's
+    // RGBA buffer, stopping after width * height bytes.
+    Ok((size, pixels.as_flattened()[..pixels.len()].to_vec()))
+}
+
 // Keep names as byte slices, including legacy code pages. The original
 // accepts single-quoted arguments and both kinds of block delimiters.
 fn tokens(mut input: &[u8]) -> Vec<&[u8]> {
@@ -590,25 +642,7 @@ impl Materials {
                 result.filters.insert(name.clone(), Default::default());
             }
         }
-        let mut archives = BTreeMap::new();
-        for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
-            let path = entry.map_err(|e| e.to_string())?.path();
-            if !path
-                .extension()
-                .is_some_and(|s| s.eq_ignore_ascii_case("stx"))
-            {
-                continue;
-            }
-            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-                continue;
-            };
-            if archives
-                .insert(stem.as_bytes().to_ascii_lowercase(), path)
-                .is_some()
-            {
-                return Err("ambiguous STX archive names".into());
-            }
-        }
+        let archives = archives(dir)?;
         let mut budget = 256 * 1024 * 1024;
         for (stem, entries) in needed {
             let path = archives

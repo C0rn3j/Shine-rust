@@ -48,62 +48,74 @@ impl Filter {
         if !effect.filter.per_pixel {
             return Ok(filter);
         }
-        let n = size[0].checked_mul(size[1]).ok_or("STX area overflow")?;
-        if n > *budget / 4 {
-            return Err("LIGHT filter textures exceed 256 MiB".into());
-        }
-        *budget -= n * 4;
-        let offset = word(data, 40) as usize;
-        let flags = word(data, 84);
-        if offset < 108 || flags & 0x1c00000 != 0 {
-            return Err("unsupported LIGHT filter texture layout".into());
-        }
-        let raw = data.get(offset..).ok_or("invalid STX pixel offset")?;
-        let truncated = "truncated STX filter image";
-        filter.pixels = match word(data, 76) {
-            0 => {
-                let shared;
-                let (palette, indices) = if flags & 1 != 0 {
-                    raw.split_at_checked(1024).ok_or(truncated)?
-                } else {
-                    shared = archive
-                        .read(b"Palette", 1024)
-                        .map_err(|_| "invalid STX palette")?
-                        .filter(|p| p.len() == 1024)
-                        .ok_or("missing STX palette")?;
-                    (shared.as_slice(), raw)
-                };
-                indices
-                    .get(..n)
-                    .ok_or(truncated)?
-                    .iter()
-                    .map(|&i| {
-                        let p = i as usize * 4;
-                        [palette[p + 2], palette[p + 1], palette[p], palette[p + 3]]
-                    })
-                    .collect()
-            }
-            2 => raw
-                .get(..n * 3)
-                .ok_or(truncated)?
-                .as_chunks::<3>()
-                .0
-                .iter()
-                .map(|&[b, g, r]| [r, g, b, 255])
-                .collect(),
-            3 => raw
-                .get(..n * 4)
-                .ok_or(truncated)?
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .map(|&[b, g, r, a]| [r, g, b, a])
-                .collect(),
-            _ => return Err("unsupported STX filter image format".into()),
-        };
+        filter.pixels = decode_pixels(archive, data, budget)?;
         Ok(filter)
     }
+}
 
+pub(super) fn decode_pixels(
+    archive: &ResourceArchive<'_>,
+    data: &[u8],
+    budget: &mut usize,
+) -> Result<Vec<[u8; 4]>, String> {
+    let size = [32, 36].map(|i| word(data, i) as usize);
+    let n = size[0].checked_mul(size[1]).ok_or("STX area overflow")?;
+    if n > *budget / 4 {
+        return Err("STX pixel budget exceeded".into());
+    }
+    *budget -= n * 4;
+    let offset = word(data, 40) as usize;
+    let flags = word(data, 84);
+    if offset < 108 || flags & 0x1c00000 != 0 {
+        return Err("unsupported LIGHT filter texture layout".into());
+    }
+    let raw = data.get(offset..).ok_or("invalid STX pixel offset")?;
+    let truncated = "truncated STX filter image";
+    let pixels = match word(data, 76) {
+        0 => {
+            let shared;
+            let (palette, indices) = if flags & 1 != 0 {
+                raw.split_at_checked(1024).ok_or(truncated)?
+            } else {
+                shared = archive
+                    .read(b"Palette", 1024)
+                    .map_err(|_| "invalid STX palette")?
+                    .filter(|p| p.len() == 1024)
+                    .ok_or("missing STX palette")?;
+                (shared.as_slice(), raw)
+            };
+            indices
+                .get(..n)
+                .ok_or(truncated)?
+                .iter()
+                .map(|&i| {
+                    let p = i as usize * 4;
+                    [palette[p + 2], palette[p + 1], palette[p], palette[p + 3]]
+                })
+                .collect()
+        }
+        2 => raw
+            .get(..n * 3)
+            .ok_or(truncated)?
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|&[b, g, r]| [r, g, b, 255])
+            .collect(),
+        3 => raw
+            .get(..n * 4)
+            .ok_or(truncated)?
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&[b, g, r, a]| [r, g, b, a])
+            .collect(),
+        _ => return Err("unsupported STX filter image format".into()),
+    };
+    Ok(pixels)
+}
+
+impl Filter {
     pub(crate) fn factor(&self, texels: [f64; 2]) -> [f32; 3] {
         let s = self.settings;
         if s.mode == 0 {
