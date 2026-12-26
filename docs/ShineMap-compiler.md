@@ -217,7 +217,10 @@ ShineNative loaded all 62 converted and restored files. The original `.map`
 sources for `PONR` and `halls` remain unavailable for recompilation.
 
 `--legacy-bugs` on a new BSP enables the fog defect described below and
-the original directory order. For combined or standalone LIGHT it skips
+the original directory order. Standalone VIS and LIGHT also restore this
+order in legacy mode. On `ht_dm1`, standalone exact VIS matched both
+originals apart from unused SPCK padding (585,620 bytes in v50 and
+603,858 in v51). For combined or standalone LIGHT legacy mode skips
 lightmap styles with no local sources, matching `0043b9c0`. This can leave
 a sun-only room with black surface lightmaps and a lit grid. By default
 Rust still evaluates ambient and sunlight for those surfaces.
@@ -564,10 +567,17 @@ records remain. `00434ab0` starts the world surface range after the temporary
 terrain cells. The ten terrain probes emitted planar faces, including
 `v51twocell` with two separated blocks and `v51terrshadow` with LIGHT.
 Changing the layer count, alphamap and effector together in `v51terrlayers`
-left all decoded entries unchanged. Rust reproduces these disk records
-and checks the required keys. It does not sample the alphamap, validate
-its dimensions or build intermediate blended meshes. Sloped terrain and
-original-game rendering remain unverified.
+left all decoded entries unchanged. Rust checks the alphamap dimensions,
+samples each winding corner and selects a layer pair in 2048-unit cells.
+`min` and `max` override the group's bounds. `BspOptions::terrain_blends`
+exposes the temporary material and corner alpha values. `-showseams`
+selects `common/white` for windings crossing more than two layers.
+Sloped terrain and original-game rendering remain unverified.
+
+v51 Tree client effects generate recursive branch positions for linking
+the effect to BSP leaves. Four Wine comparisons, including two maps with
+315 trees, matched every decoded entry. The generated branch positions
+are temporary; the level stores the effect and its leaf references.
 
 `func_areaportal` moves its
 single brush to the world and gets a sequential `style` starting at 1.

@@ -855,31 +855,8 @@ fn compile(
         materials.link_textures(&mut entries, &draw.link_fields)?;
     }
     // Optional lumps are produced later than their slots in 0044c5c0.
-    let order = [
-        "SHeader",
-        "SPlanes",
-        "SLeafs",
-        "SVertexes",
-        "SIndexes",
-        "SNodes",
-        "STexInfo",
-        "SSurfaces",
-        "SBrushes",
-        "SFog",
-        "SBrushSides",
-        "SLeafFaces",
-        "SLeafBrushes",
-        "SModels",
-        "SLighting",
-        "SLStyleData",
-        "SLStyles",
-        "SVisibility",
-        "SObjects",
-        "SGridPoints",
-    ];
     if bsp.legacy_bugs {
-        entries
-            .sort_by_key(|(name, _)| order.iter().position(|v| v == name).unwrap_or(order.len()));
+        entries.sort_by_key(|(name, _)| super::legacy_rank(name.as_bytes()));
     }
     let workers = stages
         .light

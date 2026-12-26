@@ -242,7 +242,7 @@ fn update_vis(
     base: &[u8],
     output: &Path,
     portals: &Path,
-    options: shinemap::vis::VisOptions,
+    (options, legacy): (shinemap::vis::VisOptions, bool),
     lighting: Option<shinemap::light::LightOptions>,
     textures: Option<&Path>,
     checkpoint: Option<&Path>,
@@ -254,6 +254,9 @@ fn update_vis(
         options,
         checkpoint,
     )?;
+    if legacy && lighting.is_none() {
+        return write_new(output, &slv::legacy_order(vis)?);
+    }
     write_update(output, &vis, lighting, textures)
 }
 
@@ -266,10 +269,13 @@ fn write_update(
     textures: Option<&Path>,
 ) -> Result<(), String> {
     match lighting {
-        Some(options) => write_new(
-            output,
-            &slv::relight_with_options(bytes, options, textures)?,
-        ),
+        Some(options) => {
+            let mut result = slv::relight_with_options(bytes, options, textures)?;
+            if options.legacy_bugs {
+                result = slv::legacy_order(result)?;
+            }
+            write_new(output, &result)
+        }
         None => write_new(output, bytes),
     }
 }
@@ -450,14 +456,14 @@ fn main() -> ExitCode {
         && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
     if !build
         && (padding.is_some()
-            || (legacy_bugs && !rest.iter().any(|s| plan::is_light(s)))
+            || (legacy_bugs && !rest.iter().any(|s| plan::is_light(s) || plan::is_vis(s)))
             || (format.is_some()
                 && !rest.iter().any(|s| {
                     s == "--export-collision" || s == "--export-portals" || s == "--check-leaks"
                 })))
     {
         eprintln!(
-            "--legacy-bugs requires BSP or LIGHT; --padding-from requires a new BSP; use --convert to change an existing SLV's format"
+            "--legacy-bugs requires BSP, VIS or LIGHT; --padding-from requires a new BSP; use --convert to change an existing SLV's format"
         );
         return ExitCode::from(2);
     }
@@ -778,7 +784,13 @@ fn main() -> ExitCode {
                 _ => unreachable!(),
             };
             finish(update_vis(
-                base, out, &plan.map, *options, lighting, dir, checkpoint,
+                base,
+                out,
+                &plan.map,
+                (*options, legacy_bugs),
+                lighting,
+                dir,
+                checkpoint,
             ))
         }
         _ => {

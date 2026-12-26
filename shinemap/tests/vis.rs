@@ -293,6 +293,40 @@ fn standalone_and_combined_cli_match() {
         fs::read(dir.join("both51.slv")).unwrap()
     );
     let text = fs::read_to_string(dir.join("extended.spt")).unwrap();
+    for (version, portals) in [("50", "test.spt"), ("51", "extended.spt")] {
+        let base = format!("legacy{version}.slv");
+        let vis = format!("vis-legacy{version}.slv");
+        let both = format!("both-legacy{version}.slv");
+        run(&[
+            "--legacy-bugs",
+            "--format",
+            version,
+            "--output",
+            &base,
+            "+bsp",
+            map,
+        ]);
+        run(&[
+            "--legacy-bugs",
+            "--from",
+            &base,
+            "--output",
+            &vis,
+            "+vis",
+            portals,
+        ]);
+        run(&[
+            "--legacy-bugs",
+            "--format",
+            version,
+            "--output",
+            &both,
+            "+bsp",
+            "+vis",
+            map,
+        ]);
+        assert!(fs::read(dir.join(vis)).unwrap() == fs::read(dir.join(both)).unwrap());
+    }
     assert!(text.starts_with("SPRT1\r\n1\r\n0\r\n6\r\n"));
     assert_eq!(text.lines().count(), 10);
     assert_eq!(

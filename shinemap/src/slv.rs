@@ -29,6 +29,79 @@ pub use relight::{relight, relight_with_options, relight_with_textures};
 use std::collections::BTreeMap;
 
 pub const FILE_LIMIT: usize = 256 * 1024 * 1024;
+
+fn legacy_rank(name: &[u8]) -> usize {
+    let order = [
+        "SHeader",
+        "SPlanes",
+        "SLeafs",
+        "SVertexes",
+        "SIndexes",
+        "SNodes",
+        "STexInfo",
+        "SSurfaces",
+        "SBrushes",
+        "SFog",
+        "SBrushSides",
+        "SLeafFaces",
+        "SLeafBrushes",
+        "SModels",
+        "SLighting",
+        "SLStyleData",
+        "SLStyles",
+        "SVisibility",
+        "SObjects",
+        "SGridPoints",
+    ];
+    order
+        .iter()
+        .position(|v| name.eq_ignore_ascii_case(v.as_bytes()))
+        .unwrap_or(order.len())
+}
+
+/// Restore the compiler's directory order after standalone passes without
+/// recompressing any entries. Refuse to discard gaps or trailing data.
+pub fn legacy_order(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+    let archive = open(&bytes)?;
+    let mut records = Vec::new();
+    let mut pos = 20;
+    let mut next = word(&bytes, 16);
+    for entry in archive.entries() {
+        if next as usize != pos || entry.file_offset as usize != pos + 88 {
+            return Err("legacy ordering requires an interleaved archive".into());
+        }
+        next = word(&bytes, pos + 72);
+        let end = pos + 88 + entry.stored_size as usize;
+        records.push((legacy_rank(entry.name), &bytes[pos..end]));
+        pos = end;
+    }
+    if pos != bytes.len() {
+        return Err("unexpected trailing data in legacy archive".into());
+    }
+    if records.is_sorted_by_key(|r| r.0) {
+        return Ok(bytes);
+    }
+    records.sort_by_key(|r| r.0);
+    let mut result = Vec::with_capacity(bytes.len());
+    result.extend_from_slice(&bytes[..20]);
+    let mut prev = u32::MAX;
+    for (_, record) in records {
+        let start = result.len();
+        result.extend_from_slice(record);
+        let next = if result.len() == bytes.len() {
+            u32::MAX
+        } else {
+            result.len() as u32
+        };
+        for (i, value) in [(68, (start + 88) as u32), (72, next), (76, prev)] {
+            result[start + i..start + i + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        prev = start as u32;
+    }
+    open(&result)?;
+    Ok(result)
+}
+
 /// Apply the same defaults used by a textured build to diagnostic input.
 pub fn resolve_materials(dir: &std::path::Path, entities: &mut [Entity<'_>]) -> Result<(), String> {
     resolve_materials_as(dir, entities, Format::V50)
