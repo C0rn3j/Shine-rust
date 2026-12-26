@@ -1,5 +1,7 @@
 use super::*;
 
+mod extended;
+
 // 0043ceca / 0043cf79 keep the first product on the FPU stack, then
 // reload the scale and store the remaining products as floats.
 fn grid_rgb(v: Point, extended: bool) -> [u8; 3] {
@@ -168,7 +170,11 @@ impl Scene<'_> {
                         }
                     }
                     let pack = if v51 { atlas::lightmap_rgb } else { grid_rgb };
-                    bytes.extend(pack(add(ambient, scale(direct, 0.25)), self.x87));
+                    let mut mixed = add(ambient, scale(direct, 0.25));
+                    if self.x87 && !v51 && extended::near_midpoint(mixed[0], lights.len()) {
+                        mixed[0] = extended::ambient_red(self.sources.ambient[0], sum, &lights);
+                    }
+                    bytes.extend(pack(mixed, self.x87));
                     bytes.extend(pack(direct, self.x87));
                     // v50 keeps Z live through the second normalization.
                     // Both versions reload all components for acos/atan2

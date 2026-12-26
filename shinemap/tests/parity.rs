@@ -761,6 +761,37 @@ fn community_group_and_pivot_order() {
 }
 
 #[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES with overlaid assets"]
+fn v50_ruscus58_combined_light() {
+    let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
+    let textures = PathBuf::from(env::var_os("SHINEMAP_RUSCUS58_TEXTURES").unwrap());
+    let output = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&textures),
+        Stages {
+            vis: None,
+            light: Some(LightOptions {
+                legacy_bugs: true,
+                x87: true,
+                workers: shinemap::Workers::new(8).unwrap(),
+                ..Default::default()
+            }),
+        },
+        BspOptions {
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let entries = decoded(&output);
+    // Original v50 BSP + single-worker Wine LIGHT. Ambient red receives
+    // 245 contributions at (832, -3776, 384), just above a float midpoint.
+    assert_eq!(entries[b"SGridPoints".as_slice()][107596 * 8], 254);
+    assert_eq!(decoded_hash(entries), 0x43b7738ff890fcb4);
+}
+
+#[test]
 #[ignore = "requires SHINEMAP_RUSCUS58_MAP pointing to the community source"]
 fn v50_ruscus58_planes_and_visibility() {
     let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();

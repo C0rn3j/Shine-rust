@@ -1396,6 +1396,12 @@ direct green and blue as floats while red stays live (`0043ce47` /
 compiler multiplies the live Z by its stored float copy, then adds the
 squares of stored Y and X (`0043b0a5` / `0043f200`, `00438957` / `0043ee64`).
 Scale ambient and direct independently by peak before truncating to bytes.
+With `-x87`, v50 replays the red sums near saturated ambient float
+midpoints, carrying eleven extra significand bits in a residual. At
+`ruscus58` grid point 107596 the 245 contributions put ambient red just
+above 483.66835021972656. The store at `0043ce43` rounds up, making
+the normalized red byte 254 instead of 255. This is a targeted precision
+correction; it does not emulate every x87 instruction.
 Normalize the direction again and store all three floats before encoding
 the angles. For nonaxial directions the v50 compiler stores
 the low byte of `trunc(acos(z) * k)` and `trunc(atan2(y,x) * k)` where

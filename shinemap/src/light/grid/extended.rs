@@ -1,0 +1,110 @@
+//! v50 keeps the red accumulators in x87 registers through 0043ce43.
+//! A tiny error near a float midpoint can change the stored peak and
+//! therefore the result of the subsequent 255/peak normalization.
+use super::Point;
+
+pub(super) fn near_midpoint(red: f64, count: usize) -> bool {
+    if red <= 255. || count == 0 || !red.is_finite() {
+        return false;
+    }
+    let rounded = red as f32;
+    let neighbor = if red > f64::from(rounded) {
+        rounded.next_up()
+    } else {
+        rounded.next_down()
+    };
+    let midpoint = (f64::from(rounded) + f64::from(neighbor)) * 0.5;
+    (red - midpoint).abs() <= red * f64::EPSILON * (count + 8) as f64
+}
+
+// Keep eleven extra fraction bits in a residual. Round after each operation,
+// including products, since the two partial sums round independently.
+#[derive(Clone, Copy)]
+struct Wide(f64, f64);
+
+impl Wide {
+    fn rounded(hi: f64, lo: f64) -> Self {
+        let sum = hi + lo;
+        if sum == 0. {
+            return Self(0., 0.);
+        }
+        let remainder = (hi - sum) + lo;
+        let binade = f64::from_bits(sum.abs().to_bits() & (0x7ff << 52));
+        let mut step = binade * 2f64.powi(-63);
+        if sum.abs() == binade && remainder * sum < 0. {
+            step *= 0.5;
+        }
+        Self(sum, (remainder / step).round_ties_even() * step)
+    }
+
+    fn add(self, rhs: Self) -> Self {
+        let sum = self.0 + rhs.0;
+        let b = sum - self.0;
+        let error = (self.0 - (sum - b)) + (rhs.0 - b);
+        Self::rounded(sum, error + (self.1 + rhs.1))
+    }
+
+    fn mul(self, rhs: f64) -> Self {
+        let product = self.0 * rhs;
+        Self::rounded(product, self.0.mul_add(rhs, -product) + self.1 * rhs)
+    }
+
+    fn stored(self) -> f64 {
+        // Avoid double rounding when the high part is itself a midpoint.
+        let rounded = self.0 as f32;
+        let neighbor = if self.0 > f64::from(rounded) {
+            rounded.next_up()
+        } else {
+            rounded.next_down()
+        };
+        if self.0 == (f64::from(rounded) + f64::from(neighbor)) * 0.5
+            && self.1 * (f64::from(neighbor) - self.0) > 0.
+        {
+            return f64::from(neighbor);
+        }
+        f64::from(rounded)
+    }
+}
+
+pub(super) fn ambient_red(ambient: f64, sum: Point, lights: &[(Point, Point)]) -> f64 {
+    let [x, y, z] = sum;
+    let squared = Wide(x * x, 0.).add(Wide(y * y, 0.)).add(Wide(z * z, 0.));
+    let root = squared.0.sqrt();
+    let inv = if root == 0. {
+        Wide(0., 0.)
+    } else {
+        let length = Wide::rounded(
+            root,
+            ((-root).mul_add(root, squared.0) + squared.1) / (2. * root),
+        );
+        let q = length.0.recip();
+        Wide::rounded(q, ((-q).mul_add(length.0, 1.) - q * length.1) * q)
+    };
+    let (x, y, z) = (inv.mul(x).stored(), inv.mul(y).stored(), inv.mul(z));
+    let mut indirect = Wide(ambient, 0.);
+    let mut direct = Wide(0., 0.);
+    for &([dx, dy, dz], [red, _, _]) in lights {
+        let mut weight = Wide(x * dx, 0.).add(Wide(y * dy, 0.)).add(z.mul(dz));
+        if weight.0 < 0. {
+            weight = Wide(0., 0.);
+        }
+        direct = direct.add(weight.mul(red));
+        let rest = Wide(1., 0.).add(Wide(-weight.0, -weight.1));
+        indirect = indirect.add(rest.mul(0.25 * red));
+    }
+    indirect.add(direct.mul(0.25)).stored()
+}
+
+#[test]
+fn residual_selects_the_float_at_a_saturated_grid_midpoint() {
+    let mid = 483.66835021972656;
+    let step = 2f64.powi(-55);
+    assert!(near_midpoint(mid - 2. * f64::EPSILON * mid, 245));
+    assert!(!near_midpoint(mid + 0.000001, 245));
+    let low = Wide::rounded(mid, step * 0.5).stored();
+    let high = Wide::rounded(mid, step * 2.).stored();
+    assert_eq!(low, 483.6683349609375);
+    assert_eq!(high, 483.6683654785156);
+    assert_eq!(super::grid_rgb([low; 3], true)[0], 255);
+    assert_eq!(super::grid_rgb([high; 3], true)[0], 254);
+}

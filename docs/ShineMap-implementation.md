@@ -331,8 +331,12 @@ For these four cases and both MaxRoom versions, combined Rust
 Wine archives byte-for-byte with `--legacy-bugs --padding-from <reference.slv>`.
 Only unused SPCK padding came from the reference. The tests compare all
 decoded entries without copying padding. These comparisons omit VIS.
-Both original `ruscus58` LIGHT runs exceeded 180 seconds under Wine
-with one worker, so these results exclude that map.
+On a longer retry the original v50 `ruscus58` LIGHT completed in 549 s
+with one Wine worker. The combined eight-worker Rust BSP/LIGHT build
+matched all 16 decoded entries (`0x43b7738ff890fcb4`) and the whole file
+with trusted padding restoration. Release test `v50_ruscus58_combined_light`
+uses `SHINEMAP_RUSCUS58_MAP` and `SHINEMAP_RUSCUS58_TEXTURES`. Original
+v51 LIGHT still timed out at 600 s.
 Rounding the facet fraction before edge tests corrected both bright pixels
 on surface 1188, covered by `community_group_and_pivot_order`.
 Before indexed emission, 400,217 v51 lightmap bytes differed. Both versions
