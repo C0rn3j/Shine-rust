@@ -200,6 +200,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   hall, diagonal cuts, resampled patches, mesh self-shadows and backface
   culling. See [volume lighting coverage](ShineMap-compiler.md#volume-lighting-in-rust).
 - [x] Handle reversed emitters for `Cull = None` and v51 `SurfLStyle`.
+- [x] Compare all twelve alternate bend orientations with Wine before and
+  after one volume bounce. Check small margin areas and fractional beam
+  origins in [curve tests](../shinemap/tests/curve.rs).
 - [x] Cast directional sky beams through portal and filter boundaries.
   Preserve vertex-lit patch occluders and embedded model skin filters.
   Check alternate v51 patch row layouts in both directions and reject

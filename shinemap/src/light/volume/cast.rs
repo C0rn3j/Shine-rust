@@ -856,12 +856,15 @@ impl Beam {
     }
 
     fn new(origin: Point, axis: usize, sign: f64, radius: f64) -> Self {
+        // 00462ae0 stores the far corners before subtracting the origin.
+        // The rounding is visible on beams from fractional bounce origins.
+        let extent = radius.max(65536.);
         let mut corners = [(1., 1.), (1., -1.), (-1., -1.), (-1., 1.)].map(|(u, v)| {
             let mut p = origin;
-            p[axis] += 65536. * sign;
-            p[(axis + 1) % 3] += 65536. * u;
-            p[(axis + 2) % 3] += 65536. * v;
-            p
+            p[axis] += extent * sign;
+            p[(axis + 1) % 3] += extent * u;
+            p[(axis + 2) % 3] += extent * v;
+            stored(p)
         });
         if sign > 0. {
             corners.swap(0, 2);
@@ -1178,10 +1181,8 @@ impl Hit {
         }
         let mut area = 0.;
         for pair in poly[1..].windows(2) {
-            area = float(
-                area + 0.5 * length(stored(cross(sub(pair[0], poly[0]), sub(pair[1], poly[0])))),
-            );
+            area += triangle_area(poly[0], pair[0], pair[1]);
         }
-        Some(area)
+        Some(float(area))
     }
 }

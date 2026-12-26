@@ -63,6 +63,13 @@ struct Texel {
     color: Point,
 }
 
+// 0046be70 spills only X and Y of the second edge and cross product.
+// The fan sum stays in a register until the caller stores the winding area.
+fn triangle_area(a: Point, b: Point, c: Point) -> f64 {
+    let xy = |[x, y, z]: Point| [f64::from(x as f32), f64::from(y as f32), z];
+    length(xy(cross(sub(b, a), xy(sub(c, a))))) * 0.5
+}
+
 // 0045cf40 clips a planar footprint to the face and then (unless
 // -nostitching) to open leaves. Accumulate triangle moments so that a
 // partial footprint near a wall can still receive and emit light.
@@ -72,12 +79,14 @@ impl Texel {
             return;
         }
         let a = polygon[0];
+        let mut total = 0.;
         for pair in polygon[1..].windows(2) {
             let (b, c) = (pair[0], pair[1]);
-            let area = length(cross(sub(b, a), sub(c, a))) * 0.5;
-            self.area += area;
+            let area = triangle_area(a, b, c);
+            total += area;
             self.ray_start = add(self.ray_start, scale(add(add(a, b), c), area / 3.));
         }
+        self.area = f64::from(self.area as f32 + total as f32);
     }
 
     fn finish(&mut self, position: Point, normal: Point) {
@@ -368,7 +377,14 @@ impl<'a> LightTree<'a> {
 // 0045dfa0 fills internal gaps from the opposite endpoints first.
 // A one-pixel gap gets the left color on the second write. Propagate
 // remaining borders before adding ambient.
-fn fill_margins(texels: &mut [Texel], width: usize) {
+fn fill_margins(texels: &mut [Texel], width: usize, spacing: u32) {
+    // 0045dfa0 builds its valid-texel mask after radiosity, using the
+    // global sample size even on surfaces with a local LMRes override.
+    for t in texels.iter_mut() {
+        if t.area <= f64::from(spacing) * 0.1 {
+            t.area = 0.;
+        }
+    }
     let height = texels.len() / width;
     let axes = [(height, width, width, 1), (width, height, 1, width)];
     for (lines, count, pitch, stride) in axes {
@@ -554,7 +570,11 @@ impl atlas::Atlas {
                 continue;
             }
             let [page, x, y, w] = [44, 48, 52, 56].map(|i| word(s, i) as usize);
-            fill_margins(&mut texels, w);
+            fill_margins(
+                &mut texels,
+                w,
+                options.sample_size.or(options.lm_resolution).unwrap_or(16),
+            );
             for (i, t) in texels.iter().enumerate() {
                 let dst = ((page * 128 + y + i / w) * 128 + x + i % w) * 3;
                 let rgb = atlas::lightmap_rgb(add(t.color, scene.sources.ambient), options.x87);

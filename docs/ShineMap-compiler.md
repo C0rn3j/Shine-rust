@@ -269,7 +269,16 @@ the openings from the archived tree. Six additional two-divider comparisons
 and a hall with 138 surfaces, 47 clusters and 46 portals matched all
 344,064 lighting bytes. Four diagonal cuts with triangular and pentagonal
 surfaces matched all decoded entries, including the horizontal and vertical
-margin fills. The caster also handles unfiltered lightmapped patches:
+margin fills. After radiosity, a sample must cover more than one tenth
+of the global sample spacing in area to seed the margin fill (`0045dfa0`).
+The winding area calculation keeps the triangle fan sum in a register
+until the final float store (`0046be70`). Point beams store the far corners
+as floats before constructing their planes (`00462ae0`). This affects
+fractional bounce origins. All twelve alternate bend orientations matched
+every decoded Wine record with zero and one bounce, both in combined
+builds and when relighting an original BSP.
+
+The caster also handles unfiltered lightmapped patches:
 six flat and curved patch builds matched all decoded entries, including
 294,912 lighting bytes. Four additional builds with `dish.smd` and
 `players/baster.smd` matched every decoded entry, including mesh self-shadows

@@ -139,7 +139,7 @@ fn v51_alternate_bend_cap_checks_the_last_horizontal_midpoint() {
 #[test]
 fn alternate_cap_lighting_matches_standalone_wine() {
     use shinemap::{
-        light::LightOptions,
+        light::{LightOptions, VolumeOptions},
         slv::{Stages, relight_with_options},
     };
     let light = LightOptions {
@@ -147,7 +147,7 @@ fn alternate_cap_lighting_matches_standalone_wine() {
         x87: true,
         ..Default::default()
     };
-    for (flags, format, expected) in [
+    let classic = [
         (b"0aa0dd", Format::V51, 0x879c8d1d96c8f088),
         (b"0aa0dd", Format::V50, 0x30a83c57a3decc50),
         (b"0adda0", Format::V51, 0x20871d48ecb56ff4),
@@ -155,7 +155,31 @@ fn alternate_cap_lighting_matches_standalone_wine() {
         // A one-byte red difference at (37, 4) if the first interpolation
         // pass retains double precision normals.
         (b"dd0a0a", Format::V51, 0x2c4edc4cfed72078),
-    ] {
+    ];
+    let volume = [
+        (b"a0a0dd", 0, 0xf346d49a0a9ca879),
+        (b"dd0aa0", 1, 0x88dd7ffed013d871),
+        // Fractional bounce origins change coverage after storing the
+        // beam corners. Check both the direct and bounced lightmaps.
+        (b"dda00a", 0, 0x0708b312b0ccbe3c),
+        (b"dda00a", 1, 0x24f08538a089b810),
+    ];
+    for (flags, format, expected, volume) in classic
+        .map(|(flags, format, hash)| (flags, format, hash, None))
+        .into_iter()
+        .chain(volume.map(|(flags, radiosity, hash)| {
+            (
+                flags,
+                Format::V51,
+                hash,
+                Some(VolumeOptions {
+                    radiosity,
+                    ..Default::default()
+                }),
+            )
+        }))
+    {
+        let light = LightOptions { volume, ..light };
         let mut entities = room(flags);
         entities.extend(
             parse_map(br#"{ "classname" "light" "origin" "122 82 114" "light" "80" }"#).unwrap(),
