@@ -196,6 +196,47 @@ fn int(data: &[u8], offset: usize) -> i32 {
 }
 
 #[test]
+fn object_edits_recognize_fog_mutating_a_shared_solid_texture() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, update_objects_with_options};
+    let dir = std::env::temp_dir().join(format!("shinemap-fog-edit-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let mut room = parse_map(ROOM).unwrap();
+    for face in room[0].brushes.iter_mut().flatten() {
+        face.material = b"mist";
+        face.overrides = Some([1, 0, 0]);
+    }
+    let mut fog = room[0].brushes[0].clone();
+    for (i, face) in fog.iter_mut().enumerate() {
+        face.overrides = Some([0x80, 0, 0]);
+        if i == 1 {
+            for p in &mut face.points {
+                p[0] = 80.;
+            }
+        }
+    }
+    room[0].brushes.push(fog);
+    // A separate NoLightmap record must still require the original flag.
+    room[0].brushes[2][0].material = b"other";
+    room[0].brushes[2][0].overrides = Some([1, 0x200000, 0]);
+    for format in [Format::V50, Format::V51] {
+        let options = BspOptions {
+            format,
+            ..Default::default()
+        };
+        let base = compile_with_options(&room, Some(&dir), Default::default(), options).unwrap();
+        let update = |src: &[_]| update_objects_with_options(&base, src, Some(&dir), options);
+        assert!(update(&room).unwrap().bytes == base);
+        let mut changed = room.clone();
+        changed[0].brushes[0][0].overrides = Some([1, 2, 0]);
+        assert!(update(&changed).is_err_and(|e| e.contains("rebuild geometry")));
+        let mut changed = room.clone();
+        changed[0].brushes[2][0].overrides = Some([1, 0, 0]);
+        assert!(update(&changed).is_err_and(|e| e.contains("rebuild geometry")));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn half_room_fog_splits_walls_and_reverses_the_volume_boundary() {
     let mut entities = parse_map(ROOM).unwrap();
     let mut volume = entities[0].brushes[0].clone();

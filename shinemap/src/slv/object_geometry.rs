@@ -161,6 +161,10 @@ pub(super) fn check(
         )
         .collect();
     let draw = DrawRecords::read(file, format, materials)?;
+    // Collision order can put the solid user of a texture before its
+    // fog user. Check the shared record after seeing all source sides.
+    let mut fog_textures = std::collections::BTreeSet::new();
+    let mut pending = std::collections::BTreeMap::new();
     let brushes = records::<12>(file, "SBrushes", 8192)?;
     let sides = records::<8>(file, "SBrushSides", 65536)?;
     let planes = records::<20>(file, "SPlanes", 65536)?;
@@ -284,24 +288,37 @@ pub(super) fn check(
                 } else {
                     local[k].overrides
                 };
-                if !draw.material_matches(
-                    texture,
-                    local[k].material,
-                    Some(super::draw::projection(side.plane.normal, local[k].texture)),
-                    fields.map(|resolved| {
-                        let [contents, source_flags, _] = defaults.unwrap_or(resolved);
-                        let [_, mut flags, value] = resolved;
-                        // source_texture sets NoLightmap after interning a
-                        // side with explicit fog contents, before LIGHT.
-                        if contents & 0x80 != 0 {
-                            flags |= 0x200000;
+                let fields = fields.map(|resolved| {
+                    let [contents, source_flags, _] = defaults.unwrap_or(resolved);
+                    let [_, mut flags, value] = resolved;
+                    if contents & 0x80 != 0 {
+                        if source_flags & 0x200000 == 0 {
+                            fog_textures.insert(texture);
                         }
-                        super::draw::brush_fields(source_flags, flags, value)
-                    }),
-                ) {
-                    return Err(format!(
-                        "model *{id}, brush {number}, face {k}: material, projection, flags or value changed; rebuild geometry"
-                    ));
+                        flags |= 0x200000;
+                    }
+                    super::draw::brush_fields(source_flags, flags, value)
+                });
+                let axes = super::draw::projection(side.plane.normal, local[k].texture);
+                let matches =
+                    |fields| draw.material_matches(texture, local[k].material, Some(axes), fields);
+                if !matches(fields) {
+                    let error = || {
+                        format!(
+                            "model *{id}, brush {number}, face {k}: material, projection, flags or value changed; rebuild geometry"
+                        )
+                    };
+                    // source_texture can add NoLightmap to a record already
+                    // referenced by a plain side. Require the exact same ID
+                    // and keep checking all other flags, power and axes.
+                    if let Some([flags, value]) = fields
+                        && flags & 0x200000 == 0
+                        && matches(Some([flags | 0x200000, value]))
+                    {
+                        pending.entry(texture).or_insert_with(error);
+                    } else {
+                        return Err(error());
+                    }
                 }
             }
             if id == 0 && contents & 0x80 != 0 && file.find(b"SFog").is_some() {
@@ -336,6 +353,11 @@ pub(super) fn check(
     }
     if models.next().is_some() {
         return Err("missing source model; rebuild geometry".into());
+    }
+    for (texture, error) in pending {
+        if !fog_textures.contains(&texture) {
+            return Err(error);
+        }
     }
     Ok(())
 }
