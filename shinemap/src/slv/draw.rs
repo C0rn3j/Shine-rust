@@ -97,10 +97,13 @@ pub(super) fn texture_fields(flags: i32, value: i32) -> [i32; 2] {
     ]
 }
 
-// 00430fe0 applies the 200 default only to an existing light flag.
+// 00430fe0 clears unused power even for the default effector. Apply
+// this after lookup: the source value still participates in interning.
 // A fractional SES SurfLight can set the flag and then truncate to zero.
 pub(super) fn brush_fields(source_flags: i32, flags: i32, value: i32) -> [i32; 2] {
-    if source_flags & 1 == 0 {
+    if flags & 1 == 0 {
+        [flags, 0]
+    } else if source_flags & 1 == 0 {
         [flags, value]
     } else {
         texture_fields(flags, value)

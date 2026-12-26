@@ -147,7 +147,9 @@ or retextured patch, inspect the backup and transfer the fields manually.
 
 TrenchBroom 2026.2 on Linux loaded the user configuration, FGD and PNG
 previews. A six-brush room with a patch retained the face parameters
-`7 -3 30 0.5 0.5 1 2 77` and XYZ/ST controls after saving. The second
+`7 -3 30 0.5 0.5 1 2 77` and XYZ/ST controls after saving. The last
+number is a source value. Both original compilers clear it in `STexInfo`
+on this slick surface because it does not emit light. The second
 save after reopening matched the first byte for byte. All eight profiles
 ran inside the Linux editor on `Test Project/Test room.map`. ShineNative
 loaded all eight outputs. Each format produced identical files for this

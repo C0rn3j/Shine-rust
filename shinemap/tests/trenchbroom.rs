@@ -193,6 +193,13 @@ fn editor_room_retains_projection_flags_and_patch_in_both_formats() {
         assert_eq!(exported.nonzero_patch_headers, 0);
         assert!(exported.source.starts_with(header));
         let recovered = parse_map(&exported.source).unwrap();
+        // The editor preserves value 77. Both compilers clear that value
+        // on the slick side because neither MAP nor SES enables emission.
+        assert!(recovered[0].brushes.iter().flatten().any(|side| {
+            side.overrides == Some([1, 2, 0])
+                && side.material.eq_ignore_ascii_case(b"a_city_1/Vil1")
+        }));
+        assert!(update_objects(&slv, &entities).unwrap() == slv);
         assert!(update_objects(&slv, &recovered).unwrap() == slv);
     }
 }

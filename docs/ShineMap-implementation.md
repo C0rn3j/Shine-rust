@@ -173,7 +173,14 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   decoded BSP comparisons matched, including alternate bend caps in v51.
 - [x] Compare combined and standalone classic LIGHT on 45 alternate bend
   cap cases, including the v50 +Y reversal and v51 unsplit rows.
-- [ ] Verify moving models in game.
+- [x] Verify a sliding `func_door` in the original dedicated server
+  under Wine. In a copy of the sample room without the patch, a
+  `trigger_once` targeted the platform under the Deathmatch spawn.
+  At speed 20, angle -2 and wait 2, Baster's Z reached 22 by 2.10 s,
+  rose to 36 at 4.60 s and returned to 40 by 5.10 s. A `func_wall`
+  control stayed at 40 after landing. All 110 trace lines per run
+  matched the corresponding original compiler build byte for byte
+  for both fixtures and both versions. Rotating movers remain untested.
 - [x] Repair T-junctions on nearby world and inline brush edges. Compare
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
 - [x] Subdivide and weld alternate planar meshes for SES `TessSize`.
