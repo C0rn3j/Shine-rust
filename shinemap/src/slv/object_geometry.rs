@@ -288,8 +288,14 @@ pub(super) fn check(
                     texture,
                     local[k].material,
                     Some(super::draw::projection(side.plane.normal, local[k].texture)),
-                    fields.map(|[_, flags, value]| {
-                        let source_flags = defaults.map_or(flags, |fields| fields[1]);
+                    fields.map(|resolved| {
+                        let [contents, source_flags, _] = defaults.unwrap_or(resolved);
+                        let [_, mut flags, value] = resolved;
+                        // source_texture sets NoLightmap after interning a
+                        // side with explicit fog contents, before LIGHT.
+                        if contents & 0x80 != 0 {
+                            flags |= 0x200000;
+                        }
                         super::draw::brush_fields(source_flags, flags, value)
                     }),
                 ) {

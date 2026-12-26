@@ -1336,6 +1336,18 @@ fn ht_dm1_partial_texture_install() {
         )
         .unwrap();
         assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
+        let updated = shinemap::slv::update_objects_with_options(
+            &output,
+            &entities,
+            Some(&textures),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(updated.bytes == output);
     }
 }
 
