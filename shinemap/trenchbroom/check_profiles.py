@@ -1,0 +1,60 @@
+"""Exercise the shipped TrenchBroom tool commands on a release build."""
+import json
+from pathlib import Path
+import shlex
+import struct
+import subprocess
+import sys
+import tempfile
+
+
+def check(executable, project):
+    source = Path(__file__).resolve().parent
+    config = source / "Shine/CompilationProfiles.cfg"
+    profiles = json.loads(config.read_text(encoding="utf-8"))["profiles"]
+    (project / "Data/Textures").mkdir(parents=True)
+    # Minimal SPCK v1 with uncompressed STX dimension headers. No game assets.
+    materials = [b"Vil1", b"Vil2", b"POL1a", b"SR1"]
+    archive = bytearray(struct.pack("<4s4I", b"SPCK", 1, 0, len(materials), 20))
+    for i, material in enumerate(materials):
+        following = len(archive) + 88 + 108 if i + 1 < len(materials) else -1
+        archive.extend(struct.pack("<64s6i", material, 108, 108, following, -1, 0, 0))
+        archive.extend(struct.pack("<32xII68x", 64, 64))
+    (project / "Data/Textures/a_city_1.stx").write_bytes(archive)
+    name = "Test room"
+    tested = set()
+    for profile in profiles:
+        _, version, action = profile["name"].split()
+        export, tool = profile["tasks"]
+        assert export["type"] == "export" and export["stripTbProperties"]
+        assert tool["tool"] == "${shinemap}" and tool["treatNonZeroResultCodeAsError"]
+        # room.map is already exported. Use spaces in both substitutions
+        # before tokenization to catch lost quotes in the profile.
+        target = export["target"].replace("${MAP_BASE_NAME}", name)
+        (project / target).write_bytes((source / "room.map").read_bytes())
+        args = shlex.split(tool["parameters"].replace(
+            "${GAME_DIR_PATH}", project.as_posix()
+        ).replace("${MAP_BASE_NAME}", name))
+        base = project / f"{name}-{version}.slv"
+        out = project / args[args.index("--output") + 1]
+        if action in ("FastVis", "FullVis"):
+            assert out == base and args[args.index("--format") + 1] == version[1:]
+            assert ("-fast" in args) == (action == "FastVis")
+        else:
+            assert project / args[args.index("--from") + 1] == base and out != base
+            assert "-onlyobjs" in args and ("+light" in args) == (action == "Relight")
+        subprocess.run([executable, *args], cwd=project, check=True)
+        assert out.read_bytes().startswith(b"SPCK")
+        if action == "Objects":
+            assert out.read_bytes() == base.read_bytes()
+        if action == "FastVis":
+            out.unlink()  # FullVis deliberately uses the same base name.
+        tested.add((version, action))
+    assert tested == {(v, a) for v in ("v50", "v51")
+                      for a in ("FastVis", "FullVis", "Objects", "Relight")}
+    print(f"Passed {len(tested)} TrenchBroom profile commands")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="Shine project ") as directory:
+        check(Path(sys.argv[1]).resolve(strict=True), Path(directory))

@@ -40,6 +40,14 @@ ShineMap, recovering existing levels and other compiler options.
 
 ## Compile
 
+To test the eight profile commands outside the editor, run
+`python3 shinemap/trenchbroom/check_profiles.py target/release/ShineMap`
+from the repository root (use `ShineMap.exe` on Windows). This uses
+`room.map` and synthetic texture dimensions in a temporary project. It
+checks command arguments and output files; editor export and texture
+previews still require TrenchBroom. The manual ShineMap build workflow
+runs this check on Linux, Windows and macOS.
+
 Use **Run → Compile Map** and choose a v50 or v51 profile. Each profile
 exports the current map with editor metadata stripped. Reserve
 `<name>-compile.map` for this export: TrenchBroom replaces it on each run.
