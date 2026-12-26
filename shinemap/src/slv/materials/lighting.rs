@@ -72,6 +72,19 @@ fn section_names(section: &[u8], format: Format) -> &'static [&'static str] {
         "NoLStyle",
     ];
     match section {
+        b"effector" => &[
+            "Params",
+            "Flare",
+            "SunFlares",
+            "CurFlare",
+            "Layer",
+            "ClientEffect",
+            "Orient",
+            "ShineMap",
+            "TexProcedure",
+            "LightStyle",
+            "DeclareMaterial",
+        ],
         b"sequence" => &["Maps", "Time", "Random", "Loop"],
         b"wave" => &["Type", "Level", "Amp", "Phase", "Freq", "Clamp"],
         b"layer" => &[

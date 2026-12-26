@@ -3760,6 +3760,35 @@ fn original_layer_and_flare_directives() {
     let automatic = [0xa44827cc4ff99756, 0x2dbc31933ad58643];
     let suppressed = [0x84b2dda320bce308, 0xd91042d4d27dc75b];
     let absent = [0x33257c9420e4f7c6, 0x106372f371b6189c];
+    let no_layer = [0x62183956c99c0101, 0xff40ed31dcbc6526];
+    let white_emission = [0x8adde18b5b298056, 0xb45294c8498f349e];
+    let vil_emission = [0x600a0d2b01fd61bd, 0x2e475747d8ff69ec];
+    for (prefix, expected) in [
+        ("Bogus", no_layer),
+        ("Bogus ( Map = a_city_1/Vil1 )", no_layer),
+        ("Orient 'Layer' ( Map = a_city_1/Vil1 )", absent),
+        ("Layer 'Params' ( Map = a_city_1/Vil1 )", vil_emission),
+        ("Layer 'ShineMap' ( Map = a_city_1/Vil1 )", vil_emission),
+        (
+            "Layer '0' ( Map = a_city_1/Vil1 )\n Bogus",
+            [0x84b1c057ff1bca61, 0xb65409072e057a86],
+        ),
+    ] {
+        check(
+            &room,
+            &format!(
+                ".Effector 'a_city_1/SR1' (\n {prefix}\n ShineMap ( SurfLight = 80 )\n Layer '1' ( Map = a_city_1/SR1 )\n)"
+            ),
+            expected,
+        );
+    }
+    for suffix in ["", "Bogus", "Layer ( Map = $lightmap )"] {
+        check(
+            &room,
+            &format!(".Effector 'a_city_1/SR1' (\n ShineMap ( SurfLight = 80 )\n {suffix}\n)"),
+            white_emission,
+        );
+    }
     let offset = [0xf5aedca8e9d73cf3, 0x60f4877e3b942196];
     let red = [0xcbab2cce55daa6a2, 0x425d828984920207];
     for (reference, settings, hashes) in [

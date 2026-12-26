@@ -277,6 +277,13 @@ fn parse_named_effect(
     let mut sequence_map = None;
     let mut sequence = false;
     let mut next_directive = 0;
+    let offset = |s: &[u8]| s.as_ptr().addr().checked_sub(script.as_ptr().addr());
+    let quoted = |s: &[u8]| {
+        offset(s)
+            .and_then(|pos| pos.checked_sub(1))
+            .and_then(|pos| script.get(pos))
+            == Some(&b'\'')
+    };
     for (i, &key) in body.iter().enumerate() {
         match key {
             b"(" | b"{" => {
@@ -311,6 +318,24 @@ fn parse_named_effect(
             _ => (),
         }
         if depth == 0 {
+            // 00443590 / 0044cea0 read the quoted section name and
+            // value together with the keyword. A label such as 'Params'
+            // must not change the dispatch of the following block.
+            if i < next_directive {
+                continue;
+            }
+            if lighting::section_keyword(b"effector", key, format) != Some(key) {
+                unknown(b"effector", key);
+                break;
+            }
+            next_directive = i + 1;
+            if body.get(next_directive).is_some_and(|s| quoted(s)) {
+                next_directive += 1;
+            }
+            if body.get(next_directive) == Some(&b"=".as_slice()) {
+                next_directive += 2;
+            }
+            section = b"";
             if key == b"clienteffect" {
                 effect.client_effect = true;
                 section = key;
@@ -408,7 +433,6 @@ fn parse_named_effect(
                 }
                 continue;
             }
-            let offset = |s: &[u8]| s.as_ptr().addr().checked_sub(script.as_ptr().addr());
             let argument = match rest {
                 [b"=", arg, ..] if !matches!(*arg, b")" | b"}") => {
                     next_directive = i + 3;
@@ -434,12 +458,7 @@ fn parse_named_effect(
                 }
                 // ReadEffectorDirective also consumes a single-quoted
                 // name. tokens() returns the slice inside those quotes.
-                [arg, ..]
-                    if offset(arg)
-                        .and_then(|pos| pos.checked_sub(1))
-                        .and_then(|pos| script.get(pos))
-                        == Some(&b'\'') =>
-                {
+                [arg, ..] if quoted(arg) => {
                     next_directive = i + 2;
                     *arg
                 }
@@ -1230,16 +1249,12 @@ impl Materials {
                 if size.iter().any(|&v| v == 0 || v > 65536) {
                     return Err("invalid STX dimensions".into());
                 }
-                let size = if format == super::Format::V50
-                    && direct
-                    && result.effects.get(name).is_some_and(|e| e.image.is_empty())
-                {
-                    // A named effector without an image uses the default
-                    // projection even when its own STX supplies side flags.
-                    [64, 64]
-                } else {
-                    size
-                };
+                // In both versions an image-less effector can inherit
+                // side flags and links from its namesake STX. It keeps
+                // the default projection and white emission, however.
+                let no_image =
+                    direct && result.effects.get(name).is_some_and(|e| e.image.is_empty());
+                let size = if no_image { [64, 64] } else { size };
                 result.sizes.insert(name.clone(), size.map(f64::from));
                 // 00445730 and 00437e20: normalize STX average RGB by peak.
                 let rgb = [0x60, 0x64, 0x68].map(|i| word(&data, i) as f32 * (1.0 / 255.0));
@@ -1248,7 +1263,7 @@ impl Materials {
                     result.filters.insert(name.clone(), filter.into());
                 }
                 let peak = rgb.into_iter().fold(0f32, f32::max);
-                if peak > 0. {
+                if peak > 0. && !no_image {
                     // Poly first normalizes all four texture channels,
                     // including the initial alpha of one.
                     if let Some(e) = result.effects.get_mut(name).filter(|e| e.texture_rgb) {

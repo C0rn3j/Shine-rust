@@ -1894,6 +1894,17 @@ or Env 2. The marker used to skip lightmaps is a separate field.
 
 ### Layer and flare selection
 
+Both versions dispatch eleven outer effector directives (`00443590`,
+`0044cea0`). An unknown outer keyword ends the definition. Quoted labels
+such as `Layer 'Params'` are arguments, and renderer-only sections such
+as `Orient` have their own scope. An effector with no selected image
+keeps 64×64 projection and white default emission even if its name also
+identifies an STX entry. That entry can still supply side defaults.
+All 28 successful outer-section Wine builds matched every decoded entry.
+Of 22 additional image-selection probes, 18 matched completely; the
+other four used invalid images or absent `T00/white` and produced
+nonfinite UVs in Wine. Rust uses finite coordinates.
+
 The v50 and v51 `Layer` parsers (`00442780`, `0044bf30`) recognize the
 same 27 directives. An unknown directive ends the current block. `Sequence`
 has its own table (`Maps`, `Time`, `Random`, `Loop`), so an unknown sequence
