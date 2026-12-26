@@ -100,10 +100,10 @@ def main():
             live[key] = [*meta["camera"][:5], meta.get("scene_time", meta["time"]), meta["camera"][6]]
             if "material_time" in meta:
                 live[key].append(meta["material_time"])
-            if submerged:
-                if "material_time" not in meta:
-                    raise ValueError("Submerged replay requires renderer clocks")
+                # Preserve the renderer's f32 projection ratio even at 4:3.
                 live[key].append(py / px)
+            elif submerged:
+                raise ValueError("Submerged replay requires renderer clocks")
             if n not in frames:
                 continue
             report["frames"][key] = meta

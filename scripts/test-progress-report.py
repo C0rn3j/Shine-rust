@@ -185,6 +185,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "43de0", "address": "20043de0", "name": "ComputeSphereMapEntityAxisTexcoords"},
                           {"rva": "43fe0", "address": "20043fe0", "name": "ScrollVertexTexcoords"},
                           {"rva": "460b0", "address": "200460b0", "name": "QueueLightmapIfStylesChanged"},
+                          {"rva": "56660", "address": "20056660", "name": "SetPerspectiveProjectionAndViewport"},
                           {"rva": "5f9a0", "address": "2005f9a0", "name": "CLightOGL::CLightOGL_mfUploadBlock"},
                           {"rva": "5fbe0", "address": "2005fbe0", "name": "UpdateLightmapTextureStyles"},
                           {"rva": "73200", "address": "20073200", "name": "OGLRenderer::RenderDynamicLightPassesForCurrentMesh"},

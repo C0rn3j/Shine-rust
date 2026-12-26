@@ -306,7 +306,11 @@ pub(super) fn wave_deformed_position_scaled(
             let sum = f64::from(p[0]) + f64::from(p[2]) + f64::from(p[1]);
             let cycles = t * f64::from(w.freq) + sum * f64::from(div.recip()) + f64::from(w.phase);
             let index = (cycles * 1024.0).round_ties_even() as i64 & 1023;
-            (index as f32 / 1023.0, v.normal)
+            static SINE: std::sync::LazyLock<[f32; 1024]> = std::sync::LazyLock::new(|| {
+                std::array::from_fn(|i| (i as f64 * (std::f64::consts::TAU / 1023.0)).sin() as f32)
+            });
+            let disp = w.level + amp * SINE[index as usize];
+            return std::array::from_fn(|i| p[i] + v.normal[i] * disp);
         }
         DeformKind::Squeeze => (
             time * w.freq + (p[0] + p[1] + p[2] + v.texture_uv[0] + v.texture_uv[1]) / div + w.phase,

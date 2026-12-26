@@ -1351,8 +1351,15 @@ impl LoadedMap {
             glRotatef(eff_roll_deg, 0.0, 0.0, 1.0);
             glRotatef(eff_pitch_deg, 1.0, 0.0, 0.0);
             glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
-            // SLV world coordinates are Z-up; rotate -90 deg around X to map +Z -> +Y and +Y -> -Z.
-            glRotatef(-90.0, 1.0, 0.0, 0.0);
+            // Exact SLV Z-up to GL Y-up basis. A trig rotation leaves
+            // a residual cosine that perturbs interpolated texcoords.
+            const Z_UP_TO_Y_UP: [f32; 16] = [
+                1.0, 0.0,  0.0, 0.0,
+                0.0, 0.0, -1.0, 0.0,
+                0.0, 1.0,  0.0, 0.0,
+                0.0, 0.0,  0.0, 1.0,
+            ];
+            glMultMatrixf(Z_UP_TO_Y_UP.as_ptr());
             glTranslatef(-eff_cam_pos[0], -eff_cam_pos[1], -eff_cam_pos[2]);
 
             glEnable(GL_DEPTH_TEST);

@@ -21,7 +21,8 @@ layout(location = 2) in vec4 a_color;
 layout(location = 3) in vec2 a_lm_uv;
 
 uniform mat4 u_modelview;
-uniform mat4 u_projection;
+uniform mat4 u_mvp;
+invariant gl_Position;
 uniform int u_clip_enabled;
 uniform vec4 u_clip_plane_eye;
 uniform float u_point_size;
@@ -33,7 +34,7 @@ out float v_clip_dist;
 
 void main() {
     vec4 eye_pos = u_modelview * vec4(a_pos, 1.0);
-    gl_Position = u_projection * eye_pos;
+    gl_Position = u_mvp * vec4(a_pos, 1.0);
     gl_PointSize = u_point_size;
 
     v_uv = a_uv;
@@ -117,7 +118,7 @@ void main() {
 
 pub(crate) struct ShimUniforms {
     pub modelview: c_int,
-    pub projection: c_int,
+    pub mvp: c_int,
     pub clip_enabled: c_int,
     pub clip_plane_eye: c_int,
     pub point_size: c_int,
@@ -211,7 +212,7 @@ pub(crate) unsafe fn build_shim_program(procs: &ModernProcs) -> Result<ShimProgr
     let loc = |name: &CStr| unsafe { (procs.get_uniform_location)(program, name.as_ptr()) };
     let uniforms = ShimUniforms {
         modelview: loc(c"u_modelview"),
-        projection: loc(c"u_projection"),
+        mvp: loc(c"u_mvp"),
         clip_enabled: loc(c"u_clip_enabled"),
         clip_plane_eye: loc(c"u_clip_plane_eye"),
         point_size: loc(c"u_point_size"),

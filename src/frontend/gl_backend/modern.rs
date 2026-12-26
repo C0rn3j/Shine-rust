@@ -80,7 +80,7 @@ enum Cmd {
     FrontFace(u32),
     LineWidth(f32),
     SetModelView(u32),
-    SetProjection(u32),
+    SetMvp(u32),
     SetClipEnabled(i32),
     SetClipPlane(u32),
     SetPointSize(f32),
@@ -612,17 +612,20 @@ impl ModernGlState {
         let proj = *self.projection.top();
 
         let e = &mut self.emitted;
-        if !e.uniforms_initialized || e.modelview != mv {
+        let view_changed = !e.uniforms_initialized || e.modelview != mv;
+        if view_changed {
             let idx = self.staged_mats.len() as u32;
             self.staged_mats.push(mv);
             e.modelview = mv;
             self.commands.push(Cmd::SetModelView(idx));
         }
-        if !e.uniforms_initialized || e.projection != proj {
+        if view_changed || e.projection != proj {
             let idx = self.staged_mats.len() as u32;
-            self.staged_mats.push(proj);
+            // Fixed-function GL combines these before transforming vertices.
+            // Eye-space clipping still requires the separate modelview.
+            self.staged_mats.push(math::mul(&proj, &mv));
             e.projection = proj;
-            self.commands.push(Cmd::SetProjection(idx));
+            self.commands.push(Cmd::SetMvp(idx));
         }
         if e.clip_enabled != clip_enabled {
             e.clip_enabled = clip_enabled;
@@ -752,9 +755,9 @@ impl ModernGlState {
                         let m = &self.staged_mats[idx as usize];
                         (p.uniform_matrix_4fv)(u.modelview, 1, 0, m.as_ptr());
                     }
-                    Cmd::SetProjection(idx) => {
+                    Cmd::SetMvp(idx) => {
                         let m = &self.staged_mats[idx as usize];
-                        (p.uniform_matrix_4fv)(u.projection, 1, 0, m.as_ptr());
+                        (p.uniform_matrix_4fv)(u.mvp, 1, 0, m.as_ptr());
                     }
                     Cmd::SetClipEnabled(en) => (p.uniform_1i)(u.clip_enabled, en),
                     Cmd::SetClipPlane(idx) => {

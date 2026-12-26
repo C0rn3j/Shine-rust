@@ -946,6 +946,14 @@
       ],
       "notes": "Experimental slot +0x94 resolves the effector index from RUST_EFFECTOR_TABLE and forwards to +0x98 with zero UV scales."
     },
+    "0x56660": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/render.rs::render", "src/frontend/gl_backend/modern.rs"],
+      "evidence": ["effectlab/check_flag.py"],
+      "notes": "EffectLab preserves the original projection ratio. Modern GL combines projection and modelview before transforming positions; world coordinates use an exact Z-up basis. Small 1/255 differences remain on Materials01."
+    },
     "0x56b90": {
       "implementation": "candidate",
       "verification": "unverified",
