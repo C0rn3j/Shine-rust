@@ -174,6 +174,9 @@ fn recovered_draw_intersections_and_patch_textures() {
         // The reconstructed BSP differs from the shipped tree on two
         // grazing rays, but matches the original compiler on this MAP.
         ("konst.slv", Format::V50, 0xcfde02c94df034d1),
+        // Collapsed edges retain -1, including in the center fan average.
+        ("Locust.slv", Format::V50, 0x8ecd07037022e879),
+        ("dl.slv", Format::V50, 0x9e0d2d058598f512),
         ("trial.slv", Format::V50, 0xe56f1bc905f41e06),
         // All 15 patches reuse six mixed-case texture records.
         ("trial.slv", Format::V51, 0x8eecde15c51397b2),

@@ -181,13 +181,17 @@ impl Edges {
         Ok(())
     }
 
-    fn segment(&mut self, a: Point, b: Point) -> Result<(), String> {
+    fn measure(a: Point, b: Point) -> (Point, f64) {
         // 0042ce07 multiplies live Z by its stored copy. The edge length
         // stays in the FPU through normalization, then rounds for sorting.
         let raw = sub(b, a);
         let delta = raw.map(stored);
         let [x, y, z] = delta;
-        let magnitude = (raw[2] * z + y * y + x * x).sqrt();
+        (delta, (raw[2] * z + y * y + x * x).sqrt())
+    }
+
+    fn segment(&mut self, a: Point, b: Point) -> Result<(), String> {
+        let (delta, magnitude) = Self::measure(a, b);
         let length = magnitude as f32;
         if length < 0.1 {
             return Ok(());
@@ -261,10 +265,13 @@ impl Edges {
             if a == b && !self.legacy_bugs {
                 continue;
             }
-            let id = self.find(a, b);
+            // 0042cde0 returns -1 before searching the line table for
+            // short edges. A collapsed corner can lie on several lines.
+            let short = self.legacy_bugs && !self.disabled && (Self::measure(a, b).1 as f32) < 0.1;
+            let id = if short { None } else { self.find(a, b) };
             points.push(Vertex {
                 position: a,
-                edge: id.unwrap_or(0) as f32,
+                edge: if short { -1. } else { id.unwrap_or(0) as f32 },
                 interpolation: None,
             });
             if let Some(id) = id {
@@ -364,7 +371,12 @@ fn thin_clipped_faces_collapse_before_leaf_linking() {
     };
     assert_eq!(legacy.split(&polygon).unwrap().len(), 3);
     let repeated = [[0.; 3], [0.01, 0., 0.], [8., 0., 0.], [0., 8., 0.]].map(snap);
-    assert_eq!(legacy.split(&repeated).unwrap().len(), 4);
+    legacy.register(&repeated).unwrap();
+    legacy.finish().unwrap();
+    let corners = legacy.split(&repeated).unwrap();
+    assert_eq!(corners.len(), 4);
+    assert_eq!(corners[0].edge, -1.);
+    assert_eq!(corners[1].edge, 0.);
     assert_eq!(edges.split(&repeated).unwrap().len(), 3);
 }
 
