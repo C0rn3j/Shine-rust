@@ -24,8 +24,9 @@ use crate::objects::{TEXT_LIMIT, serialize_for};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{
     BspOptions, BspSidecar, Stages, build_portals, build_portals_with_options, check_leaks,
-    compile_bsp, compile_collision, compile_collision_as, compile_with_assets,
-    compile_with_options, compile_with_vis_checkpoint, compile_world, debug_map,
+    check_leaks_with_options, compile_bsp, compile_collision, compile_collision_as,
+    compile_with_assets, compile_with_options, compile_with_vis_checkpoint, compile_world,
+    debug_map,
 };
 pub use relight::{relight, relight_with_assets, relight_with_options, relight_with_textures};
 use std::path::Path;

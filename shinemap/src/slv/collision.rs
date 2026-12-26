@@ -564,10 +564,23 @@ pub fn check_leaks(
     textures: Option<&Path>,
     format: super::Format,
 ) -> Result<(usize, Flood), String> {
-    let bsp = BspOptions {
-        format,
-        ..Default::default()
-    };
+    check_leaks_with_options(
+        entities,
+        textures,
+        BspOptions {
+            format,
+            ..Default::default()
+        },
+    )
+}
+
+/// Apply BSP geometry options but always report the actual flood, even
+/// when a legacy BSP-only build would continue after a leak.
+pub fn check_leaks_with_options(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    bsp: BspOptions,
+) -> Result<(usize, Flood), String> {
     let mut input = prepare_initial(entities, true, textures.into(), bsp)?;
     let portals = input.level.portals()?;
     Ok((portals.len(), input.level.flood(&portals, &input.resolved)?))

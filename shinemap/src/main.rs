@@ -18,7 +18,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --rewrite-map <source.map> <new.map>  Expand includes and write classic map syntax
        ShineMap --restore-patch-headers <backup.map> <edited.map> <new.map>
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
-       ShineMap [--format 50|51] --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
+       ShineMap [--format 50|51] [--legacy-bugs] --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
        ShineMap [--format 50|51] [--legacy-bugs] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
@@ -198,11 +198,20 @@ fn check_leaks(
     output: Option<&Path>,
     textures: Option<&Path>,
     format: slv::Format,
+    legacy_bugs: bool,
 ) -> Result<(), String> {
     use shinemap::bsp::portals::{Flood, line_file};
     let source = read_source(path)?;
     let entities = build_input(path, &source, false)?;
-    let (count, flood) = slv::check_leaks(&entities, textures, format)?;
+    let (count, flood) = slv::check_leaks_with_options(
+        &entities,
+        textures,
+        slv::BspOptions {
+            format,
+            legacy_bugs,
+            ..Default::default()
+        },
+    )?;
     println!("world portals={count}");
     match flood {
         Flood::NoSeed => Err("no usable entity origin in open space".into()),
@@ -544,11 +553,11 @@ fn main() -> ExitCode {
     }
     if legacy_bugs
         && !bsp_selected
-        && !rest
-            .iter()
-            .any(|s| plan::is_light(s) || plan::is_vis(s) || s == "--export-portals")
+        && !rest.iter().any(|s| {
+            plan::is_light(s) || plan::is_vis(s) || s == "--export-portals" || s == "--check-leaks"
+        })
     {
-        eprintln!("--legacy-bugs requires BSP, VIS, LIGHT or --export-portals");
+        eprintln!("--legacy-bugs requires BSP, VIS, LIGHT, --export-portals or --check-leaks");
         return ExitCode::from(2);
     }
     if !build
@@ -728,6 +737,7 @@ fn main() -> ExitCode {
             output.as_deref().map(Path::new),
             dir,
             format,
+            legacy_bugs,
         ));
     }
     if let Some(mode) = args.next_if(|s| s == "--check" || s == "--check-geometry") {

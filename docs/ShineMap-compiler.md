@@ -1155,10 +1155,15 @@ in both formats. Equal cluster counts alone do not establish that the
 portal files belong to the same BSP.
 
 For a BSP built with `--legacy-bugs`, use the same flag with
-`--export-portals`. This includes the original handling of unsupported
-curve combinations: the legacy path warns and skips the brush, while
+`--export-portals` and `--check-leaks`. For unsupported curve
+combinations the legacy path warns and skips the brush, while
 the default path rejects it. Use the same `--textures` path for both.
 Portal export still requires a successful flood, as in `+bsp +vis`.
+`--check-leaks` still reports a leak with exit code 1 and writes the
+requested trail even when a legacy BSP-only build could continue.
+Across both versions the legacy check reported all 174 curve builds
+as sealed, reproduced ten original leak trails byte for byte and wrote
+no trail for either map without a usable seed.
 
 Standalone VIS also accepts the observed v51 `SPRT1` variant. Its header
 adds a boundary face count after the cluster and portal counts. Each portal

@@ -763,6 +763,16 @@ fn cli_reports_leak_and_protects_existing_trail() {
         .output()
         .unwrap();
     assert_eq!(v51.status.code(), Some(1));
+    let legacy_flood = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .current_dir(&dir)
+        .args(["--legacy-bugs", "--check-leaks", "room.map", "legacy.lin"])
+        .output()
+        .unwrap();
+    assert_eq!(legacy_flood.status.code(), Some(1));
+    assert_eq!(
+        fs::read(dir.join("legacy.lin")).unwrap(),
+        fs::read(&trail).unwrap()
+    );
     assert_eq!(
         fs::read(dir.join("v51.lin")).unwrap(),
         fs::read(&trail).unwrap()

@@ -33,6 +33,21 @@ fn legacy_portal_export_skips_the_same_invalid_curve_as_bsp() {
         assert_eq!(strict.status.code(), Some(1));
         assert!(String::from_utf8_lossy(&strict.stderr).contains("unsupported curved brush"));
         assert!(!dir.join("strict.spt").exists());
+        let flood = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args([
+                "--format",
+                version,
+                "--legacy-bugs",
+                "--check-leaks",
+                "curve.map",
+                "curve.lin",
+            ])
+            .output()
+            .unwrap();
+        assert!(flood.status.success(), "{flood:?}");
+        assert!(String::from_utf8_lossy(&flood.stdout).contains("sealed:"));
+        assert!(!dir.join("curve.lin").exists());
         let plain = format!("room{version}.spt");
         let skipped = format!("curve{version}.spt");
         assert!(run(false, "room.map", &plain).status.success());
