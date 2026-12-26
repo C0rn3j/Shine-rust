@@ -429,6 +429,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   original clients reached 40 seconds, all 219 bot records matched after
   excluding entity IDs, and 60 pixels in the 680×305 full-bright spawn
   crop differed by one channel step at most.
+- [x] Compare recovered `PONR` with a fresh original v51 one-bounce
+  volume bake. Combined Rust BSP, exact VIS and LIGHT matched all 17
+  decoded entries of the original standalone relight. Both original
+  OpenGL clients reached 40 seconds with baked lighting enabled. The
+  680×305 spawn crops were identical, and all 219 bot records matched
+  after excluding entity IDs. Windows GNU under Wine also reproduced
+  both Linux standalone archives byte for byte at zero and one bounce.
 - [ ] Check other spawn points, moving geometry and reconstructed lighting.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
