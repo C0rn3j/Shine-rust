@@ -8,10 +8,16 @@ fn move_player_in_compiled_room() {
     let compiler = std::env::var_os("SHINEMAP_BIN").expect("set SHINEMAP_BIN");
     let dir = std::env::temp_dir().join(format!("shine-movement-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
+    // The full 64-unit swept hull touches the ceiling at the shared
+    // fixture's original spawn. Start in free space for the gravity check.
+    let source =
+        include_str!("../shinemap/tests/fixtures/room.map").replace("\"80 80 80\"", "\"80 80 64\"");
+    fs::write(dir.join("room.map"), source).unwrap();
     let status = Command::new(compiler)
         .arg("--output")
         .arg(dir.join("room.slv"))
-        .args(["+bsp", "+vis", "shinemap/tests/fixtures/room.map"])
+        .args(["+bsp", "+vis"])
+        .arg(dir.join("room.map"))
         .status()
         .unwrap();
     assert!(status.success());
@@ -23,12 +29,11 @@ fn move_player_in_compiled_room() {
     let map = load_slv_map("room", &dir, None, |_| None);
     fs::remove_dir_all(dir).unwrap();
     let map = map.unwrap();
-    assert_eq!(map.spawn_pos, [80.; 3]);
+    assert_eq!(map.spawn_pos, [80., 80., 64.]);
 
-    // The room spans 16..144 on every axis. The player hull is inset
-    // one unit vertically at both feet and head.
-    let floor = 16. - 1.;
-    let ceiling = 144. - (PLAYER_HEIGHT - 1.);
+    // trace_player_box sweeps from the feet to the full player height.
+    let floor = 16.;
+    let ceiling = 144. - PLAYER_HEIGHT;
     let wall = 144. - PLAYER_RADIUS;
     let mut feet = map.spawn_pos;
     let mut velocity = [0.; 3];
@@ -60,7 +65,10 @@ fn move_player_in_compiled_room() {
 
     let idle = [0.; 2];
     let (falling, speed, ground) = step(idle, false);
-    assert!(!ground && falling[2] < map.spawn_pos[2] && speed[2] < 0.);
+    assert!(
+        !ground && falling[2] < map.spawn_pos[2] && speed[2] < 0.,
+        "first step: feet={falling:?} speed={speed:?} grounded={ground}"
+    );
     for _ in 0..100 {
         step(idle, false);
     }
