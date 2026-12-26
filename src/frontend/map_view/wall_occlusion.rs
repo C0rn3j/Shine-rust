@@ -1,8 +1,11 @@
-//! Conservative main-view occlusion by one axis-aligned opaque wall.
+//! Conservative main-view occlusion by axis-aligned opaque walls.
 use super::{LoadedSurface, SurfaceBlend, aabb_outside_frustum};
 
 #[derive(Clone, Copy)]
-pub(crate) struct Wall {
+pub(crate) struct WallOccluders([Option<Rectangle>; 2]);
+
+#[derive(Clone, Copy)]
+struct Rectangle {
     eye: [f32; 3],
     axis: usize,
     distance: f32,
@@ -11,27 +14,30 @@ pub(crate) struct Wall {
     hi: [f32; 3],
 }
 
-impl Wall {
+impl WallOccluders {
     pub(crate) fn find(
         surfaces: &[LoadedSurface],
         eye: [f32; 3],
         forward: [f32; 3],
+        near: f32,
         near_radius: f32,
         planes: &[[f32; 4]; 4],
     ) -> Option<Self> {
-        let axis = usize::from(forward[1].abs() > forward[0].abs());
-        let side = 1 - axis;
-        let mut closest = f32::INFINITY;
-        let mut result = None;
+        // A wide view can look straight down a corridor at its edge even
+        // when the crosshair points at the other wall. Keep both axes.
+        let mut closest = [f32::INFINITY; 2];
+        let mut result = [None; 2];
         for s in surfaces {
             let lo = s.bounds_min;
             let hi = s.bounds_max;
+            let axis = usize::from(lo[0] != hi[0]);
+            let side = 1 - axis;
             let distance = lo[axis] - eye[axis];
             // Keep the entire near rectangle on the camera side of the wall.
             if lo[axis] != hi[axis]
                 || distance * forward[axis] <= 0.0
                 || distance.abs() <= near_radius + 1.0
-                || distance.abs() >= closest
+                || distance.abs() >= closest[axis]
                 || ![side, 2]
                     .into_iter()
                     .all(|i| lo[i] + 1.0 < eye[i] && eye[i] < hi[i] - 1.0)
@@ -48,30 +54,36 @@ impl Wall {
             {
                 continue;
             }
-            let wall = Self::new(eye, axis, lo, hi);
+            let wall = Rectangle::new(eye, axis, lo, hi, near);
             if wall.min_depth.is_finite()
                 && wall.filled(s.indices.as_slice(), s.cull_mode, |i| {
                     s.vertices[i].position
                 })
             {
-                result = Some(wall);
-                closest = distance.abs();
+                result[axis] = Some(wall);
+                closest[axis] = distance.abs();
             }
         }
-        result
+        result.iter().any(Option::is_some).then_some(Self(result))
     }
 
-    fn new(eye: [f32; 3], axis: usize, lo: [f32; 3], hi: [f32; 3]) -> Self {
+    pub(crate) fn hides(&self, lo: [f32; 3], hi: [f32; 3]) -> bool {
+        self.0.iter().flatten().any(|wall| wall.hides(lo, hi))
+    }
+}
+
+impl Rectangle {
+    fn new(eye: [f32; 3], axis: usize, lo: [f32; 3], hi: [f32; 3], near: f32) -> Self {
         let distance = lo[axis] - eye[axis];
         // At long range the depth buffer can tie even for separated faces.
         // Along one ray the depth difference is at least near/z_wall *
         // (1 - wall_distance/box_distance). Budget two 16-bit depth steps
-        // using the smallest supported near plane and farthest wall corner.
+        // using the active near plane and farthest wall corner.
         let range = (0..3)
             .map(|i| (lo[i] - eye[i]).abs().max((hi[i] - eye[i]).abs()).powi(2))
             .sum::<f32>()
             .sqrt();
-        let margin = 1.0 - 2.0 * range / (65535.0 * 0.1);
+        let margin = 1.0 - 2.0 * range / (65535.0 * near);
         let min_depth = if margin > 0.0 {
             (distance.abs() / margin).max(distance.abs() + 1.0)
         } else {
@@ -146,7 +158,7 @@ impl Wall {
         })
     }
 
-    pub(crate) fn hides(self, lo: [f32; 3], hi: [f32; 3]) -> bool {
+    fn hides(&self, lo: [f32; 3], hi: [f32; 3]) -> bool {
         let a = self.axis;
         let nearest = if self.distance > 0.0 { lo[a] } else { hi[a] };
         let depth = nearest - self.eye[a];
@@ -164,12 +176,27 @@ impl Wall {
 }
 
 #[test]
+fn oblique_view_hides_portals_behind_side_divider() {
+    let eye = [3117.61, 191.99, 48.25];
+    let front = Rectangle::new(eye, 1, [3080., 0., 0.], [3256., 0., 208.], 4.);
+    let divider = |near| Rectangle::new(eye, 0, [5544., 128., 0.], [5544., 256., 208.], near);
+    let masks = WallOccluders([Some(divider(4.)), Some(front)]);
+    let lo = [6096., 208., 32.];
+    let hi = [6224., 208., 160.];
+    assert!(!front.hides(lo, hi));
+    assert!(masks.hides(lo, hi));
+    assert!(!masks.hides([6096., 64., 32.], hi));
+    assert!(!divider(0.1).hides(lo, hi));
+}
+
+#[test]
 fn wall_occlusion_requires_full_coverage() {
-    let wall = Wall::new(
+    let wall = Rectangle::new(
         [-5208.02, 239.98, 48.09],
         0,
         [-5192.0, 128.0, 0.0],
         [-5192.0, 256.0, 208.0],
+        0.1,
     );
     let pos = |i: usize| {
         [
@@ -189,11 +216,12 @@ fn wall_occlusion_requires_full_coverage() {
 
 #[test]
 fn split_wall_keeps_aisle_and_nearby_water_visible() {
-    let wall = Wall::new(
+    let wall = Rectangle::new(
         [20862.94, 239.52, 48.07],
         0,
         [20696.0, 128.0, 0.0],
         [20696.0, 256.0, 208.0],
+        0.1,
     );
     let pos = |i: usize| {
         let [y, z] = [
