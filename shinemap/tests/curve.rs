@@ -69,6 +69,51 @@ fn parallel_sloped_ends_keep_their_own_rims() {
 }
 
 #[test]
+fn mixed_curve_flags_select_one_role_per_side() {
+    for format in [Format::V50, Format::V51] {
+        let vertices = |flags, side: usize, extra, legacy_bugs| {
+            let mut entities = room(flags);
+            entities[0].brushes.last_mut().unwrap()[side]
+                .overrides
+                .as_mut()
+                .unwrap()[1] |= extra;
+            let bytes = compile_with_options(
+                &entities,
+                None,
+                Default::default(),
+                BspOptions {
+                    format,
+                    legacy_bugs,
+                    ..Default::default()
+                },
+            )?;
+            Ok::<_, String>(
+                ResourceArchive::parse(&bytes)
+                    .unwrap()
+                    .read(b"SVertexes", 1 << 20)
+                    .unwrap()
+                    .unwrap(),
+            )
+        };
+        let bend = vertices(b"a0a000", 0, 0, false).unwrap();
+        assert_eq!(vertices(b"a0a000", 0, 0x4000, false).unwrap(), bend);
+        assert_eq!(vertices(b"a0a000", 2, 0x8000, false).unwrap(), bend);
+        for flags in [b"a0a00c", b"bbbb0c"] {
+            assert_eq!(
+                vertices(flags, 5, 0x40000, false).unwrap(),
+                vertices(flags, 5, 0, false).unwrap()
+            );
+        }
+        assert!(
+            vertices(b"a0a000", 0, 0x8000, false)
+                .unwrap_err()
+                .contains("cap flags")
+        );
+        assert_eq!(vertices(b"a0a000", 0, 0x8000, true).unwrap().len(), 24 * 44);
+    }
+}
+
+#[test]
 fn invalid_curve_is_skipped_only_in_legacy_mode() {
     let mut crossed = room(b"a0a000");
     crossed[0].brushes.last_mut().unwrap()[1].points =

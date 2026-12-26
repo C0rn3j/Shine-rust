@@ -106,12 +106,14 @@ pub(super) fn convert<'a>(
         let face = &faces[side.source.unwrap()];
         let flags = face.overrides.unwrap_or_default()[1];
         invert |= flags & 0x6000 != 0 && flags & 0x100000 != 0;
-        match flags & 0x4e000 {
-            0 => (),
-            0x2000 => corners.push(i),
-            0x4000 => rounds.push(i),
-            0x8000 | 0x40000 => caps.push(i),
-            _ => return Err(format!("unsupported curved side flags {flags:#x}")),
+        // 00426b60 / 00426db0 classify each side once, in this order.
+        // Keep the full flags for patch parameters and cap projection.
+        if flags & 0x2000 != 0 {
+            corners.push(i);
+        } else if flags & 0x4000 != 0 {
+            rounds.push(i);
+        } else if flags & 0x48000 != 0 {
+            caps.push(i);
         }
     }
     let mut patches = Vec::new();
@@ -128,7 +130,17 @@ pub(super) fn convert<'a>(
             }
             return Err("unsupported curved brush side combination".into());
         };
-        patches.push((i, body));
+        // The first body side also selects the builder's output branch.
+        // A cap bit there selects a cap on an occupied side; the original
+        // drops its empty patch. Later body sides were already consumed.
+        let first = &faces[brush.sides[i].source.unwrap()];
+        if first.overrides.unwrap_or_default()[1] & 0x48000 == 0 {
+            patches.push((i, body));
+        } else if legacy {
+            eprintln!("ShineMap: skipping curved body with cap flags on its first side");
+        } else {
+            return Err("curved brush has cap flags on its first body side".into());
+        }
         for cap in caps {
             let face = &faces[brush.sides[cap].source.unwrap()];
             if cap / 2 != axis {
@@ -150,11 +162,11 @@ pub(super) fn convert<'a>(
                 && corners == [1, 4]
                 && rounds.is_empty()
                 && cap == 3
-                && face.overrides.unwrap_or_default()[1] & 0x40000 != 0;
+                && alternate_cap(face);
             if reverse ^ (rim.len() == 5) ^ (cap % 2 == 0) ^ flipped_cap {
                 rim.reverse();
             }
-            if face.overrides.unwrap_or_default()[1] & 0x40000 != 0 && rim.len() >= 5 {
+            if alternate_cap(face) && rim.len() >= 5 {
                 for patch in outer_caps(brush, face, materials, cap, &rim) {
                     patches.push((cap, patch));
                 }
@@ -171,6 +183,11 @@ pub(super) fn convert<'a>(
     }
     patches.sort_by_key(|(i, _)| *i);
     Ok(patches.into_iter().map(|(_, patch)| patch).collect())
+}
+
+// The cap builders test the ordinary cap bit first (e.g. 004159a0).
+fn alternate_cap(face: &Face<'_>) -> bool {
+    face.overrides.unwrap_or_default()[1] & 0x48000 == 0x40000
 }
 
 // The lateral branches of the 2A and 2A1B builders repeat the first
@@ -414,7 +431,7 @@ fn project_cap<'a>(
             }
             3 => {
                 for k in [x, y] {
-                    p[k] = if flags & 0x40000 != 0 {
+                    p[k] = if alternate_cap(face) {
                         rim[if col == 0 { row } else { 1 }][k]
                     } else if col == 2 {
                         rim[row][k]

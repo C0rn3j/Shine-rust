@@ -3766,6 +3766,48 @@ fn divided_curve(name: &str) -> String {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_mixed_curve_flags() {
+    use shinemap::slv::Format;
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    for (shape, side, flags, hashes) in [
+        ("arc02", 0, 0x6000, [0xf7895fa52f4a80d0, 0x0acc445ea84a9c02]),
+        ("arc02", 0, 0xa000, [0x1e0a202d36f8d4e9, 0x8d910e59e0c5ac85]),
+        (
+            "arc02",
+            5,
+            0x48000,
+            [0x675bf1e6ac2a49e8, 0x46479f275e38d060],
+        ),
+        (
+            "arc0123",
+            5,
+            0x148000,
+            [0x48e623249589aea9, 0x1141feb4a1ee3fa4],
+        ),
+    ] {
+        let source = inputs(shape).0;
+        let mut entities = parse_map(source.as_bytes()).unwrap();
+        entities[0].brushes.last_mut().unwrap()[side].overrides = Some([256, flags, 0]);
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let output =
+                compile_with_options(&entities, Some(&textures), Stages::default(), bsp).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&output)),
+                expected,
+                "{shape} {flags:#x} {format:?}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_lit_deathmatch_bend() {
     use shinemap::{light::VolumeOptions, slv::Format};
     let textures =

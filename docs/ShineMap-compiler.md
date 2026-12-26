@@ -921,6 +921,13 @@ or BSP seal.
 | Five | 16384 | 9×3 dome with a middle ring at the tip height |
 | Six | 16384 | 9×5 sphere |
 
+When several curve bits are set on one side, both compilers count
+`8192` before `16384`, then consider caps (`00426b60` / `00426db0`).
+If both cap bits are set, `32768` selects the ordinary cap. Avoid
+putting cap flags on the first body side: the tested bend and cylinder
+builders discard the body in this case. Rust reports an error by default
+and skips that body with `--legacy-bugs`.
+
 Add `1048576` to a marked side to invert the grid. In legacy mode, `00427a8f`
 swaps only the two outer rows, leaving a sphere's inner rows in their
 original order. Legacy mode also reproduces `00406a10` counting a corner
