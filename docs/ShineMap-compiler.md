@@ -1515,6 +1515,21 @@ Three placements matched all positions and normals exactly; the fourth
 differed by at most 0.000245 units per coordinate and 0.0000001 per normal
 component. See the [placement tests](../shinemap/tests/mesh.rs).
 
+For standalone v51 `+light -vol -x87`, the `t12/hole05y6`
+panels on page 48 exposed an important distinction. `0045f3d0` uses the
+coverage buffer only when clipping pixels along beam edges. Interior
+pixels can still receive full light on a panel with zero measured area.
+For example, surface 4494 at local (10, 2) receives RGB (171, 169, 169)
+without radiosity and (255, 254, 254) with one bounce. Storing the edge
+vector before the facet cross product (`0045b46d`) also fixed 234
+coverage differences on four fan surfaces. All 548,104 world coverage
+samples then matched a zero-bounce Wine capture at `0045ea94`.
+The original facet matrix at `00463ea0` also confirmed that tied X
+magnitudes on the second and third vertices leave the first row in place.
+This selects filter texel (38, 39) on the beam from (−2696, 2800, −256)
+to surface 4450. At `0045f361` the red accumulator fell from 210.270065
+to 185.532410; swapping the tied rows selected (38, 38) and left 16.491770.
+
 ### Rebuilding Cross
 
 The [Cross regression](../shinemap/tests/mesh.rs) uses a copy of the

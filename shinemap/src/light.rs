@@ -363,12 +363,20 @@ impl Facet {
     }
 
     fn new(plane: Plane, points: &[Point], surface: usize) -> Self {
+        Self::with_edges::<false>(plane, points, surface)
+    }
+
+    fn with_edges<const VOLUME: bool>(plane: Plane, points: &[Point], surface: usize) -> Self {
         let edges = points
             .iter()
             .enumerate()
             .map(|(i, &a)| {
                 let b = points[(i + 1) % points.len()];
-                let normal = stored(normalized(stored(cross(plane.normal, sub(b, a)))));
+                // VL_BuildTriangleFacet (0045b46d) stores the edge before
+                // crossing it with the normal, including fan-center edges.
+                let edge = sub(b, a);
+                let edge = if VOLUME { stored(edge) } else { edge };
+                let normal = stored(normalized(stored(cross(plane.normal, edge))));
                 Plane {
                     normal,
                     distance: f64::from(dot(normal, a) as f32),

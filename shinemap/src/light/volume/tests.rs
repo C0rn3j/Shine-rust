@@ -1936,6 +1936,32 @@ fn emitter_area_preserves_wine_secondary_power() {
 }
 
 #[test]
+fn fan_center_edges_preserve_volume_coverage() {
+    // PONR surface 3715, column 11, row 3 at 0045ea94. The texel
+    // straddles the diagonal from the fan center to the bottom corner.
+    let base = stored([-1455.9998, 1696., -512.]);
+    let steps = [stored([-2.6664932, 16., 0.]), [0., 0., 16.]];
+    let center = stored([-1462.4, 1734.4, -148.8]);
+    let corner = [-1488., 1888., -512.];
+    let mut area = 0f32;
+    for [a, b, c] in [
+        [center, corner, [-1488., 1888., 416.]],
+        [center, [-1456., 1696., -512.], corner],
+    ] {
+        let plane = cast::facet_plane(a, b, c).unwrap();
+        let facet = Facet::with_edges::<true>(plane, &[a, b, c], 0);
+        let mut cell = [(10.5, 2.5), (11.5, 2.5), (11.5, 3.5), (10.5, 3.5)]
+            .map(|(x, y)| atlas_point(base, steps, x, y))
+            .to_vec();
+        for edge in facet.edges {
+            cast::chop(&mut cell, &mut Vec::new(), cast::reverse(edge), 0.);
+        }
+        area += winding_area(&cell) as f32;
+    }
+    assert_eq!(area, 259.534);
+}
+
+#[test]
 fn stitching_chops_solid_interiors_but_keeps_coplanar_faces() {
     let entities = parse_map(include_bytes!("../../../tests/fixtures/room.map")).unwrap();
     let level = RebuiltWorld::build_v51(&entities).unwrap();

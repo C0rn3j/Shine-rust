@@ -164,12 +164,12 @@ fn texture_axes(xyz: [Point; 3], uv: [Point; 3]) -> [Point; 2] {
         [x, y, z, uv[i][0], uv[i][1]]
     });
     for i in 0..3 {
-        let mut pivot = i;
-        for j in i + 1..3 {
-            if rows[j][i].abs() > rows[pivot][i].abs() {
-                pivot = j;
-            }
-        }
+        // 00459fb0 swaps only for a strict maximum. When the second
+        // and third X magnitudes tie above the first, keep row zero.
+        // The resulting float UVs can select different filter texels.
+        let pivot = (i + 1..3)
+            .find(|&j| (i..3).all(|k| k == j || rows[j][i].abs() > rows[k][i].abs()))
+            .unwrap_or(i);
         rows.swap(i, pivot);
         let inv = float(rows[i][i].recip());
         if !inv.is_finite() {
@@ -187,6 +187,37 @@ fn texture_axes(xyz: [Point; 3], uv: [Point; 3]) -> [Point; 2] {
         let x = float(rows[0][3 + k] - z * rows[0][2] - y * rows[0][1]);
         [x, y, z]
     })
+}
+
+#[test]
+fn equal_larger_pivots_keep_the_first_filter_row() {
+    // PONR surface 4494 filters a light from (-2696, 2800, -256)
+    // reaching surface 4450. Swapping the tied rows selects V=38.
+    let axes = texture_axes(
+        [
+            [-2368., 2692.5, -436.],
+            [-2540., 2692.5, -436.],
+            [-2540., 2692.5, -512.],
+        ],
+        [
+            [0.625, 0.0625, 0.],
+            [3.3125, 0.0625, 0.],
+            [3.3125, 1.25, 0.],
+        ],
+    );
+    // Both rows read from the original facet at +0xa8 and +0xb8.
+    assert_eq!(
+        axes,
+        [
+            stored([-0.0156249963, -0.0135097457, -4.48897169e-10]),
+            stored([1.18308946e-10, -0.00250696368, -0.015625]),
+        ]
+    );
+    let p = [-2366.78125, 2692.5, -471.];
+    assert_eq!(
+        axes.map(|a| (float(dot(a, p)).fract() * 64.) as i32),
+        [38, 39]
+    );
 }
 
 struct Face {
@@ -1290,7 +1321,9 @@ impl Cast<'_> {
                 for x in lo..=hi.min(face.width - 1) {
                     let i = y * face.width + x;
                     let t = &map[i];
-                    if t.area <= 0. || t.order >= order {
+                    // 0045f3d0 only checks receiver coverage when clipping
+                    // an edge pixel. Interior pixels take full strength.
+                    if t.order >= order || (mask & (1 << x) != 0 && t.area <= 0.) {
                         continue;
                     }
                     let origin = self.direction.map_or(self.origin, |dir| {

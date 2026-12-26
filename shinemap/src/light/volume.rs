@@ -104,11 +104,11 @@ impl Texel {
     }
 
     fn finish(&mut self, position: Point, normal: Point) {
+        // Interior beam samples use the grid position even if the whole
+        // footprint was discarded by the coverage pass.
+        self.position = stored(position);
         if self.area > 0. {
             self.normal = normal;
-            // 0045f3d0 evaluates the unshifted grid point, even when
-            // only a sliver of the texel is visible at a face boundary.
-            self.position = stored(position);
             self.ray_start = stored(add(scale(self.ray_start, self.area.recip()), normal));
         }
     }
@@ -251,7 +251,7 @@ fn footprints(
             vertices.as_chunks::<44>().0,
             |plane, points| {
                 let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
-                facets.push(Facet::new(plane, &polygon, 0));
+                facets.push(Facet::with_edges::<true>(plane, &polygon, 0));
                 Ok(())
             },
         )?;

@@ -171,13 +171,20 @@ fn meshes(bytes: &[u8]) -> Vec<Mesh> {
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv"]
 fn recovered_ponr_model_rebuilds_every_placement() {
+    let (original, output) = rebuild_ponr(Default::default(), "mesh");
+    // Original v51 +bsp -threads 1, using the same recovered MAP and SMD.
+    assert_eq!(decoded_hash(&output), 0x2faed7f799069d26);
+    check_ponr_placements(&original, &output);
+}
+
+fn rebuild_ponr(stages: shinemap::slv::Stages, tag: &str) -> (Vec<u8>, Vec<u8>) {
     use shinemap::slv::{AssetPaths, BspOptions, Format, compile_with_assets, decompile_map};
     use std::process::Command;
     let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
     let level = root.join("Maps/PONR.slv");
     let original = fs::read(&level).unwrap();
     let map = decompile_map(&original).unwrap();
-    let models = std::env::temp_dir().join(format!("shinemap-ponr-{}", std::process::id()));
+    let models = std::env::temp_dir().join(format!("shinemap-ponr-{tag}-{}", std::process::id()));
     fs::create_dir(&models).unwrap();
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
     cmd.arg("--recover-model")
@@ -193,7 +200,7 @@ fn recovered_ponr_model_rebuilds_every_placement() {
             models: Some(&models),
             ..Default::default()
         },
-        Default::default(),
+        stages,
         BspOptions {
             format: Format::V51,
             legacy_bugs: true,
@@ -203,15 +210,58 @@ fn recovered_ponr_model_rebuilds_every_placement() {
         None,
     );
     fs::remove_dir_all(models).unwrap();
-    let output = output.unwrap();
-    // Original v51 +bsp -threads 1, using the same recovered MAP and SMD.
-    assert_eq!(decoded_hash(&output), 0x2faed7f799069d26);
-    assert_eq!(
-        object_text(&original).unwrap(),
-        object_text(&output).unwrap()
+    (original, output.unwrap())
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv; expensive VIS and volume LIGHT"]
+fn recovered_ponr_exact_vis_and_interior_beams() {
+    use shinemap::{
+        Workers,
+        light::{LightOptions, VolumeOptions},
+        slv::{Stages, relight_with_options},
+        vis::VisOptions,
+    };
+    let workers = Workers::new(4).unwrap();
+    let (_, base) = rebuild_ponr(
+        Stages {
+            vis: Some(VisOptions {
+                workers,
+                ..Default::default()
+            }),
+            light: None,
+        },
+        "volume",
     );
-    let old = meshes(&original);
-    let new = meshes(&output);
+    assert_eq!(decoded_hash(&base), 0xacf87ee4edbc7921);
+    let textures =
+        PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    for (radiosity, rgb) in [(0, [171, 169, 169]), (1, [255, 254, 254])] {
+        let options = LightOptions {
+            volume: Some(VolumeOptions {
+                radiosity,
+                ..Default::default()
+            }),
+            x87: true,
+            legacy_bugs: true,
+            workers,
+            ..Default::default()
+        };
+        let lit = relight_with_options(&base, options, Some(&textures)).unwrap();
+        let file = ResourceArchive::parse(&lit).unwrap();
+        let data = file.read(b"SLighting", 1 << 24).unwrap().unwrap();
+        // Surface 4494, t12/hole05y6: Wine reports zero coverage on the
+        // entire rectangle but lights pixels inside the projected beam.
+        let offset = (48 * 16384 + 2 * 128 + 10) * 3;
+        assert_eq!(data[offset..offset + 3], rgb);
+    }
+}
+
+fn check_ponr_placements(original: &[u8], output: &[u8]) {
+    assert_eq!(object_text(original).unwrap(), object_text(output).unwrap());
+    let old = meshes(original);
+    let new = meshes(output);
     assert_eq!((old.len(), new.len()), (4, 4));
     for (i, (a, b)) in old.iter().zip(new).enumerate() {
         assert_eq!(a.0, b.0);
