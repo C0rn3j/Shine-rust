@@ -913,7 +913,9 @@ portal files matched byte-for-byte. The 0.1-unit divider left no usable
 seed in either original; legacy mode retained its initial BSP. The
 0.25-unit divider produced seven clusters in v50 and one in v51.
 [Portal regressions](../shinemap/tests/bsp.rs) also cover tilted sides,
-detail, clip and water. More complex non-axial windings remain unverified.
+detail, clip and water. For all 21 nonempty portal sets, exact VIS with
+four Rust workers matched every decoded record from single-worker Wine.
+More complex non-axial windings remain unverified.
 
 ### Baking lighting
 

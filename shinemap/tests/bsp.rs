@@ -150,6 +150,14 @@ fn mixed_hints_at_grid_splits_match_wine_portals() {
             0x3902fd1a59da3309,
         ),
         (1020., 8., 0., 65536, 0x34df50212990a662, 0x3902fd1a59da3309),
+        (
+            1020.,
+            8.,
+            0.,
+            0x08000000,
+            0x34df50212990a662,
+            0x3902fd1a59da3309,
+        ),
         (1020., 8., 0., 32, 0x2e7318412bc0814c, 0xf0e232c77a865ae0),
     ] {
         let mut entities = parse_map(room.as_bytes()).unwrap();
@@ -174,13 +182,30 @@ fn mixed_hints_at_grid_splits_match_wine_portals() {
             }
             .unwrap()
             .replace('\n', "\r\n");
-            let hash = text.bytes().fold(0xcbf29ce484222325u64, |h, b| {
-                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-            });
+            let hash = |bytes: &[u8]| {
+                bytes.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+                    (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+                })
+            };
             assert_eq!(
-                hash, expected,
+                hash(text.as_bytes()),
+                expected,
                 "{format:?} x={x} width={width} contents={contents}"
             );
+            // Single-worker original +vis on the same sidecars. The v51
+            // original crashes on the zero-portal quarter-unit case.
+            let vis_hash = match (world.clusters, format) {
+                (1, Format::V51) => continue,
+                (5, _) => 0x6009c0cf910b3787,
+                (6, _) => 0x1049a91a4a59d2e7,
+                (7, _) => 0x5b449387b0292ed5,
+                (8, Format::V51) => 0xac3f4185a81974fd,
+                (9, Format::V51) => 0x0f9e23d590872670,
+                (9, Format::V50) => 0x2d54dfe389218c60,
+                _ => panic!("unexpected cluster count"),
+            };
+            let visibility = shinemap::vis::compile(&text, world.clusters, false, false).unwrap();
+            assert_eq!(hash(&visibility), vis_hash);
         }
     }
 }
