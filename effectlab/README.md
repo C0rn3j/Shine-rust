@@ -88,6 +88,8 @@ cargo build --release --bin Shine --target i686-pc-windows-gnu
 cargo build --release --bin ShineNative
 python3 effectlab/compare.py target/effectlab target/flags-run --gallery
 python3 effectlab/suite.py target/room-runs --gallery
+# Replay the same SLVs, traces and original frames after a renderer change:
+python3 effectlab/suite.py target/replayed --reference target/room-runs
 python3 effectlab/summarize.py target/room-runs --sheet target/rooms.png --gallery target/gallery.png > target/room-runs.csv
 python3 effectlab/check_visibility.py target/room-runs
 ```

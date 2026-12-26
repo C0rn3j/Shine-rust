@@ -1,5 +1,6 @@
 """Collect original and native comparisons at selected bays, serially."""
 import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +17,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--gallery", action="store_true", help="Include native gallery at Flags11")
+    parser.add_argument("--reference", type=Path, help="Reuse compiled bays and original captures from a prior suite")
     parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
     parser.add_argument("bays", nargs="*", default=DEFAULT)
     args = parser.parse_args()
@@ -30,10 +32,17 @@ if __name__ == "__main__":
         lab = args.out / key
         try:
             # The engine supports one sky effector per map.
-            generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)
-            compile_map(lab)
+            if args.reference:
+                lab.mkdir()
+                for name in ("shots.json", "EffectLab.slv"):
+                    shutil.copyfile(args.reference / key / name, lab / name)
+            else:
+                generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)
+                compile_map(lab)
             with (lab / "run.log").open("w") as log:
                 command = [sys.executable, Path(__file__).with_name("compare.py"), lab, lab / "captures"]
+                if args.reference:
+                    command.extend(["--reference", args.reference / key / "captures"])
                 if key == "Flags11" and args.gallery:
                     command.append("--gallery")
                 subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
