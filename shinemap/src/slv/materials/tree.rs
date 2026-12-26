@@ -4,15 +4,39 @@ use std::array::from_fn;
 
 type Vec3 = [f32; 3];
 
+#[derive(Default)]
 pub(crate) struct Tree {
     points: Vec<Vec3>,
     branches: usize,
+    // First point of each pair of six-sided rings, in strip emission order.
+    strips: Vec<[usize; 2]>,
+    leaves: Vec<[Vec3; 4]>,
 }
 
 impl Tree {
     pub(crate) fn positions(&self, budget: &mut usize) -> Result<&[Vec3], String> {
         charge(budget, self.branches)?;
         Ok(&self.points)
+    }
+
+    /// Local branch facets. 00448500 restarts winding at each 14-index
+    /// strip and reverses the outer two vertices of every odd triangle.
+    pub(crate) fn triangles(&self) -> impl Iterator<Item = [Vec3; 3]> {
+        self.strips.iter().flat_map(move |&[upper, lower]| {
+            (0..6).flat_map(move |i| {
+                let j = (i + 1) % 6;
+                let p = &self.points;
+                [
+                    [p[upper + i], p[lower + i], p[upper + j]],
+                    [p[lower + j], p[upper + j], p[lower + i]],
+                ]
+            })
+        })
+    }
+
+    /// Local leaf facets follow all the branch triangles in 00448500.
+    pub(crate) fn leaves(&self) -> impl Iterator<Item = [Vec3; 4]> {
+        self.leaves.iter().copied()
     }
 }
 
@@ -65,6 +89,7 @@ enum Parameter {
 }
 
 struct Shape {
+    leaf_size: f32,
     radius: f32,
     balance: f32,
     spread: f32,
@@ -131,6 +156,7 @@ impl Definition {
 
     fn sample(&self, rng: &mut Generator) -> Shape {
         let mut tree = Shape {
+            leaf_size: 1.,
             radius: 0.12,
             balance: 0.,
             spread: 1.,
@@ -155,7 +181,7 @@ impl Definition {
             match parameter {
                 // Leaf quads are not linked, but even a fixed LeafSize
                 // consumes one draw in 0044d040.
-                Parameter::LeafSize => (),
+                Parameter::LeafSize => tree.leaf_size = value,
                 Parameter::BranchSize => tree.radius = value,
                 Parameter::Balance => tree.balance = value.clamp(0., 1.),
                 Parameter::Spread => tree.spread = value,
@@ -184,22 +210,31 @@ impl Definition {
 impl Shape {
     fn generate(&self, state: &mut BranchRandom, budget: &mut usize) -> Result<Tree, String> {
         let before = *budget;
-        let mut points = Vec::new();
+        let mut tree = Tree::default();
         let root = Frame {
             twist: 0.,
             origin: [0.; 3],
             axes: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
         };
-        self.branch(&root, 1., 1, state, &mut points, budget)?;
+        self.branch(&root, 1., 1, state, &mut tree, budget)?;
         // 00445da0 extends the trunk half a unit below its origin.
-        root.ring(self.radius * 1.5, -0.5, self.scale, &mut points);
-        if points.iter().flatten().any(|x| !x.is_finite()) {
+        tree.strips.push([0, tree.points.len()]);
+        root.ring(self.radius * 1.5, -0.5, self.scale, &mut tree.points);
+        if tree
+            .points
+            .iter()
+            .chain(tree.leaves.iter().flatten())
+            .flatten()
+            .any(|x| !x.is_finite())
+        {
             return Err("nonfinite procedural tree position".into());
         }
-        Ok(Tree {
-            points,
-            branches: before - *budget,
-        })
+        tree.branches = before - *budget;
+        // Each branch contributes one body and two child slots. A slot
+        // becomes either a connector or a leaf; the root adds one strip.
+        debug_assert_eq!(tree.strips.len(), 2 * tree.branches);
+        debug_assert_eq!(tree.leaves.len(), tree.branches + 1);
+        Ok(tree)
     }
 
     // 00445f50 builds two tapered rings per branch, then recurses on
@@ -210,7 +245,7 @@ impl Shape {
         size: f32,
         depth: usize,
         state: &mut BranchRandom,
-        points: &mut Vec<Vec3>,
+        tree: &mut Tree,
         budget: &mut usize,
     ) -> Result<(), String> {
         charge(budget, 1)?;
@@ -218,16 +253,34 @@ impl Shape {
             let jitter = ((f64::from(state.next()) * 0.3 - 0.1) * f64::from(self.fullness)) as f32;
             (weight.sqrt() + f64::from(jitter)).clamp(0., 1.) as f32
         });
-        frame.ring(self.radius, self.radius, self.scale, points);
-        frame.ring(self.radius * a.max(b), 1. - self.radius, self.scale, points);
-        if depth < self.depth {
-            let twist = frame.twist + self.twist;
-            for (factor, bend) in [(a, self.balance), (b, self.balance - 1.)] {
-                if size * factor >= self.cutoff {
-                    let child = frame.child(twist, bend * self.spread * 90., factor);
-                    self.branch(&child, size * factor, depth + 1, state, points, budget)?;
-                }
+        let lower = tree.points.len();
+        frame.ring(self.radius, self.radius, self.scale, &mut tree.points);
+        let upper = tree.points.len();
+        frame.ring(
+            self.radius * a.max(b),
+            1. - self.radius,
+            self.scale,
+            &mut tree.points,
+        );
+        let twist = frame.twist + self.twist;
+        let mut children = [None; 2];
+        for (slot, (factor, bend)) in children
+            .iter_mut()
+            .zip([(a, self.balance), (b, self.balance - 1.)])
+        {
+            let child = frame.child(twist, bend * self.spread * 90., factor);
+            if depth < self.depth && size * factor >= self.cutoff {
+                *slot = Some(tree.points.len());
+                self.branch(&child, size * factor, depth + 1, state, tree, budget)?;
+            } else {
+                tree.leaves.push(child.leaf(self.leaf_size, self.scale));
             }
+        }
+        // 00445f50 appends the body, then B and A connectors after both
+        // subtrees. Infer upper/lower ordering from the root in 00445da0.
+        tree.strips.push([upper, lower]);
+        for child in children.into_iter().rev().flatten() {
+            tree.strips.push([child, upper]);
         }
         Ok(())
     }
@@ -249,6 +302,59 @@ fn v51_tree_ranges_depth_and_branch_rings() {
     assert_eq!(points[6], [2., 0., 14.]);
     assert_eq!(points[120][2], -8.);
     assert!(tree.positions(&mut 9).is_err());
+}
+
+#[test]
+fn lighting_strips_follow_subtrees_and_close_each_ring() {
+    // Both children grow once: sqrt(.45) > cutoff > .55.
+    let tokens = super::tokens(b"tree (scale (16) balance (.45) depth (-.05) spread (0))");
+    let tree = Definition::parse(&tokens)
+        .unwrap()
+        .generate(&mut Generator::default())
+        .unwrap();
+    let p = tree.positions(&mut 3).unwrap();
+    let triangles: Vec<_> = tree.triangles().collect();
+    assert_eq!(triangles.len(), 72);
+    // A, B, parent, B joint, A joint, trunk extension.
+    for (strip, [u, l]) in
+        triangles
+            .chunks_exact(12)
+            .zip([[18, 12], [30, 24], [6, 0], [24, 6], [12, 6], [0, 36]])
+    {
+        assert_eq!(strip[0], [p[u], p[l], p[u + 1]]);
+        assert_eq!(strip[1], [p[l + 1], p[u + 1], p[l]]);
+        assert_eq!(strip[10], [p[u + 5], p[l + 5], p[u]]);
+        assert_eq!(strip[11], [p[l], p[u], p[l + 5]]);
+    }
+}
+
+#[test]
+fn lighting_leaves_use_terminal_frames_in_child_order() {
+    for (settings, half_width) in [("", 16.), ("leafsize (2)", 32.)] {
+        let script = format!("tree (scale (16) treedepth (10) spread (0) {settings})");
+        let tree = Definition::parse(&super::tokens(script.as_bytes()))
+            .unwrap()
+            .generate(&mut Generator::default())
+            .unwrap();
+        let mut leaves = tree.leaves();
+        // A reaches the depth limit; each B has zero scale and is
+        // emitted as recursion unwinds. None contributes BSP positions.
+        let top = 160. + 2. * half_width;
+        assert_eq!(
+            leaves.next().unwrap(),
+            [
+                [0., -half_width, 160.],
+                [0., half_width, 160.],
+                [0., half_width, top],
+                [0., -half_width, top],
+            ]
+        );
+        for i in (1..=10).rev() {
+            assert_eq!(leaves.next().unwrap(), [[0., 0., i as f32 * 16.]; 4]);
+        }
+        assert!(leaves.next().is_none());
+        assert_eq!(tree.positions(&mut 10).unwrap().len(), 126);
+    }
 }
 
 #[test]
@@ -346,6 +452,16 @@ struct Frame {
 }
 
 impl Frame {
+    // 004474f0, 004479c0: the terminal child's Y/Z plane, with its
+    // base centered at the origin. Keep even collapsed quads in order.
+    fn leaf(&self, size: f32, scale: f32) -> [Vec3; 4] {
+        let height = size + size;
+        [(-size, 0.), (size, 0.), (size, height), (-size, height)].map(|(y, z)| {
+            let delta = self.transform([0., y, z]);
+            from_fn(|k| (self.origin[k] + delta[k]) * scale)
+        })
+    }
+
     fn transform(&self, [x, y, z]: Vec3) -> Vec3 {
         from_fn(|i| self.axes[0][i] * x + self.axes[1][i] * y + self.axes[2][i] * z)
     }
