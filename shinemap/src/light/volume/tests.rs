@@ -326,11 +326,38 @@ fn spot_volumes_match_wine_through_doorways_and_at_oblique_angles() {
 }
 
 #[test]
+fn shared_volume_edges_blend_in_surface_order_up_to_the_normal_cutoff() {
+    let left = block(32, 80, 32, 128, 64, "Vil1 0 0 0 1 1");
+    for (z, hashes) in [
+        (64, [0x61ddc9f7b6223f1b, 0xaae388e29a748ecb]),
+        (72, [0xbee29bba9f0c0ba6, 0xdc3f9bdf03344839]),
+        (80, [0x745f36422148ebb1, 0x415785b832def3c3]),
+        (88, [0x9dd098cab67f8805, 0x56d497682b216a19]),
+    ] {
+        let right = block(80, 128, 32, 128, 64, "SR1 0 0 0 1 1").replace(
+            "(0 0 64)(0 1 64)(1 0 64)",
+            &format!("(80 32 64)(80 128 64)(128 32 {z})"),
+        );
+        let bsp = hall_at(&format!("{left}{right}"), 144, "", "60 80 120");
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let options = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let level = relight_with_options(&bsp, options, None).unwrap();
+            assert_eq!(lighting_hash(&level), expected, "z {z}, radiosity {n}");
+        }
+    }
+}
+
+#[test]
 fn tilted_volume_receivers_match_wine_on_both_projection_axes() {
     for (z, hashes) in [
-        (76, [0x8454310746bffa20, 0x85c7839a820bc788]),
-        (96, [0x5eb1e7efa0aeabda, 0x6093cb199e4841db]),
-        (56, [0x610121c68923519e, 0x67be08f9c1e6b034]),
+        ("76", [0x8454310746bffa20, 0x85c7839a820bc788]),
+        ("96", [0x5eb1e7efa0aeabda, 0x6093cb199e4841db]),
+        ("56", [0x610121c68923519e, 0x67be08f9c1e6b034]),
+        ("56.055", [0xde9c26583621696a, 0xfc66256768c29668]),
     ] {
         let slope = block(72, 128, 40, 120, 144, "Vil1 0 0 0 1 1").replace(
             "(0 0 144)(0 1 144)(1 0 144)",
@@ -1440,6 +1467,47 @@ fn trace_override_uses_standard_lightmaps_and_v50_rejects_volume() {
             .unwrap_err()
             .contains("requires v51")
     );
+}
+
+#[test]
+fn coplanar_volume_links_both_leaves_but_measures_only_the_facing_side() {
+    let mut world = World::default();
+    let (plane, _) = world
+        .planes
+        .intern(Plane {
+            normal: [1., 0., 0.],
+            distance: 0.,
+        })
+        .unwrap();
+    let leaf = |cluster| {
+        Node::Leaf(crate::bsp::Leaf {
+            cluster: Some(cluster),
+            ..Default::default()
+        })
+    };
+    world.nodes = vec![
+        Node::Split {
+            plane,
+            children: [1, 2],
+        },
+        leaf(0),
+        leaf(1),
+    ];
+    let polygon = vec![[0., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+    for (normal, expected) in [
+        (None, vec![2, 1]),
+        (Some([1., 0., 0.]), vec![1]),
+        (Some([-1., 0., 0.]), vec![2]),
+    ] {
+        let mut leaves = Vec::new();
+        cast::visit_volume(&world, polygon.clone(), normal, |id, part| {
+            assert_eq!(part, polygon);
+            leaves.push(id);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(leaves, expected);
+    }
 }
 
 #[test]

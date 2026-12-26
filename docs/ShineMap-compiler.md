@@ -290,6 +290,21 @@ and a hall with 138 surfaces, 47 clusters and 46 portals matched all
 surfaces matched all decoded entries, including the horizontal and vertical
 margin fills. After radiosity, a sample must cover more than one tenth
 of the global sample spacing in area to seed the margin fill (`0045dfa0`).
+Planar footprints sum coverage clipped separately to each indexed facet.
+Coplanar casting facets link both BSP children; receiver measurements
+follow the facing side. Direct illumination uses the hit facet normal,
+while planar bounce origins use the first facet's normal.
+
+After filling margins, `0045d4d0` finds reversed edges on other surfaces
+with matching endpoints (each component within 0.1) and a normal dot
+product of at least 0.9. `0045d750` walks axis-aligned atlas edges in
+surface order. It retains 30% of the local color and takes 70% from
+the neighbor when the original covered area is at least 0.01; otherwise
+it copies the neighbor. The reverse visit reads the updated colors.
+Eight Wine builds with adjoining faces at four angles and zero or one
+bounce matched every decoded record. Fractional slopes still have
+small discrepancies in four of twelve separate tilted-room probes.
+
 The winding area calculation keeps the triangle fan sum in a register
 until the final float store (`0046be70`). Point beams store the far corners
 as floats before constructing their planes (`00462ae0`). This affects

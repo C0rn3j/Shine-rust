@@ -2,13 +2,14 @@
 //! Each cut keeps its original plane: recomputing it from the far
 //! winding loses enough precision to change saturated lightmap bytes.
 use super::*;
+mod seams;
 
 fn float(x: f64) -> f64 {
     f64::from(x as f32)
 }
 
 // 0045c7d9 spills the dot product before subtracting the plane distance.
-fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane, epsilon: f64) {
+pub(super) fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane, epsilon: f64) {
     let dist = |p| {
         let d = float(float(dot(edge.normal, p)) - edge.distance);
         if d.abs() <= epsilon { 0. } else { d }
@@ -34,7 +35,60 @@ fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane, epsilon: f
     std::mem::swap(poly, scratch);
 }
 
-fn reverse(p: Plane) -> Plane {
+// 00459ec0 links a coplanar facet to both children. 0045ce10 measures
+// a coplanar receiver only on the side selected by its normal. Both visit
+// the back fragment first and split using the stored BSP plane.
+pub(super) fn visit_volume(
+    world: &World,
+    polygon: Vec<Point>,
+    receiver: Option<Point>,
+    mut visit: impl FnMut(usize, Vec<Point>) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut pending = vec![(0, polygon)];
+    let mut scratch = Vec::new();
+    let eps = float(0.1);
+    while let Some((id, points)) = pending.pop() {
+        match &world.nodes[id] {
+            Node::Leaf(leaf) => {
+                if leaf.cluster.is_some() {
+                    visit(id, points)?;
+                }
+            }
+            Node::Split { plane, children } => {
+                let p = world.planes.stored_plane(*plane as usize);
+                let front = points.iter().any(|&v| float(p.signed(v)) > eps);
+                let back = points.iter().any(|&v| float(p.signed(v)) < -eps);
+                match (front, back) {
+                    (true, true) => {
+                        for child in [0, 1] {
+                            let mut part = points.clone();
+                            world
+                                .planes
+                                .stored_plane(*plane as usize ^ (1 - child))
+                                .clip_precision::<true>(&mut part, &mut scratch, eps)?;
+                            if part.len() >= 3 {
+                                pending.push((children[child], part));
+                            }
+                        }
+                    }
+                    (false, false) => {
+                        if let Some(normal) = receiver {
+                            pending
+                                .push((children[usize::from(dot(normal, p.normal) <= 0.)], points));
+                        } else {
+                            pending.push((children[0], points.clone()));
+                            pending.push((children[1], points));
+                        }
+                    }
+                    _ => pending.push((children[usize::from(back)], points)),
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn reverse(p: Plane) -> Plane {
     Plane {
         normal: scale(p.normal, -1.),
         distance: -p.distance,
@@ -112,6 +166,7 @@ struct Face {
     steps: [Point; 2],
     width: usize,
     offset: [usize; 2],
+    atlas_uv: Vec<[f32; 2]>,
 }
 
 impl Face {
@@ -265,6 +320,7 @@ impl Geometry {
                             axes: [BLACK; 2],
                             steps: [BLACK; 2],
                             offset: [0; 2],
+                            atlas_uv: Vec::new(),
                         });
                         Ok(())
                     },
@@ -322,9 +378,28 @@ impl Geometry {
                                 let xyz = from_fn(|k| polygon[k]);
                                 Box::new(texture_axes(xyz, ids.map(|k| uv[k])))
                             });
+                            let offset = [48, 52].map(|i| word(s, i) as usize);
+                            let corners = [[x[0], y[0]], [x[0], y[1]], [x[1], y[1]], [x[1], y[0]]];
+                            let atlas_uv: Vec<[f32; 2]> = (0..polygon.len())
+                                .map(|i| {
+                                    let xy = corners[if second && i > 0 { i + 1 } else { i }];
+                                    from_fn(|k| (offset[k] + xy[k]) as f32 + 0.5)
+                                })
+                                .collect();
+                            let axes = texture_axes(
+                                from_fn(|i| polygon[i]),
+                                from_fn(|i| {
+                                    [
+                                        f64::from(atlas_uv[i][0]) - offset[0] as f64 - 0.5,
+                                        f64::from(atlas_uv[i][1]) - offset[1] as f64 - 0.5,
+                                        0.,
+                                    ]
+                                }),
+                            );
                             faces.push(Face {
                                 two_sided,
                                 patch: Some([x[0], y[0], x[1], y[1]]),
+                                atlas_uv,
                                 index,
                                 polygon,
                                 plane,
@@ -332,9 +407,9 @@ impl Geometry {
                                 texture_uv: patch_uv,
                                 width: if receiver { width } else { 0 },
                                 base: BLACK,
-                                axes: [BLACK; 2],
+                                axes,
                                 steps: [BLACK; 2],
-                                offset: [0; 2],
+                                offset,
                             });
                             Ok(())
                         };
@@ -388,6 +463,10 @@ impl Geometry {
                     steps,
                     width: word(s, 56) as usize,
                     offset: [48, 52].map(|i| word(s, i) as usize),
+                    atlas_uv: points
+                        .iter()
+                        .map(|p| [20, 24].map(|k| f32::from_bits(word(p, k)) * 128.))
+                        .collect(),
                 });
                 Ok(())
             })?;
@@ -398,10 +477,8 @@ impl Geometry {
         let mut start = 0;
         for group in faces.chunk_by(|a, b| a.index == b.index) {
             let range = start..start + group.len();
-            let s = &surfaces[group[0].index];
-            let side = (word(s, 8) == 1).then(|| word(s, 124) as u16);
             for face in group {
-                world.visit_winding(side, face.polygon.clone(), |id, _| {
+                visit_volume(world, face.polygon.clone(), None, |id, _| {
                     if cells[id].faces.last() != Some(&range) {
                         cells[id].faces.push(range.clone());
                     }
@@ -1108,13 +1185,19 @@ impl Cast<'_> {
                     if distance == 0. {
                         continue;
                     }
-                    let cosine =
-                        float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
+                    // 0045f3d0 uses the indexed facet normal on planar
+                    // receivers and the interpolated sample normal on patches.
+                    let normal = if face.patch.is_some() {
+                        t.normal
+                    } else {
+                        face.plane.normal
+                    };
+                    let cosine = float(dot(stored(scale(delta, distance.recip())), normal)).min(1.);
                     let d = float(distance).max(16.);
                     let strength = if self.direction.is_some() {
                         cosine
                     } else if let Some(polygon) = self.area {
-                        float(sources::form_factor(polygon, t.position, t.normal))
+                        float(sources::form_factor(polygon, t.position, normal))
                     } else {
                         float(
                             self.attenuation

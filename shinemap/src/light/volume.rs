@@ -143,11 +143,11 @@ fn footprints(
     let [w, h] = [56, 60].map(|i| word(surface, i) as usize);
     let mut result = vec![Texel::default(); w * h];
     let vertices = &vertices[atlas::span(surface, vertices)?];
-    let measure = |texel: &mut Texel, polygon: Vec<Point>, side| -> Result<(), String> {
+    let measure = |texel: &mut Texel, polygon: Vec<Point>, normal| -> Result<(), String> {
         if volume.no_stitching {
             texel.include(&polygon);
         } else {
-            scene.world.visit_winding(side, polygon, |id, part| {
+            cast::visit_volume(scene.world, polygon, Some(normal), |id, part| {
                 let Node::Leaf(leaf) = &scene.world.nodes[id] else {
                     unreachable!()
                 };
@@ -198,29 +198,25 @@ fn footprints(
             for x in 0..w - 1 {
                 let i = y * w + x;
                 let quad = [i, i + w, i + w + 1, i + 1].map(|j| points[j].0);
-                measure(&mut result[i], quad.to_vec(), None)?;
+                measure(&mut result[i], quad.to_vec(), points[i].1)?;
                 result[i].finish(points[i].0, points[i].1);
             }
         }
     } else {
         let [base, u, v, normal] = [64, 76, 88, 100].map(|i| vector(surface, i));
-        let count = vertices.len() / 44;
-        let corners = count - usize::from(word(surface, 24) as usize == 3 * (count - 1));
-        let polygon: Vec<_> = vertices
-            .as_chunks::<44>()
-            .0
-            .iter()
-            .take(corners)
-            .map(|p| vector(p, 0))
-            .collect();
-        let face = Facet::new(
-            Plane {
-                normal,
-                distance: dot(normal, base),
+        // 0045cf40 sums clipped areas for each indexed facet separately.
+        let mut facets = Vec::new();
+        Facet::indexed::<true>(
+            Facet::indices(surface, scene.indices)?,
+            vertices.as_chunks::<44>().0,
+            |plane, points| {
+                let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
+                facets.push(Facet::new(plane, &polygon, 0));
+                Ok(())
             },
-            &polygon,
-            0,
-        );
+        )?;
+        // 00463990 offsets planar bounce origins along the first facet.
+        let normal = facets.first().map_or(normal, |f| f.plane.normal);
         let mut scratch = Vec::new();
         for (i, texel) in result.iter_mut().enumerate() {
             let corner = add(
@@ -230,22 +226,26 @@ fn footprints(
                     scale(v, (i / w) as f64 - 0.5),
                 ),
             );
-            let mut cell = vec![
+            let cell = [
                 corner,
                 add(corner, u),
                 add(add(corner, u), v),
                 add(corner, v),
-            ];
-            for &edge in &face.edges {
-                edge.clip(&mut cell, &mut scratch, 0.0001)?;
-                if cell.is_empty() {
-                    break;
+            ]
+            .map(stored);
+            for facet in &facets {
+                let mut part = cell.to_vec();
+                for &edge in &facet.edges {
+                    cast::chop(&mut part, &mut scratch, cast::reverse(edge), 0.);
+                    if part.len() < 3 {
+                        break;
+                    }
+                }
+                if part.len() >= 3 {
+                    measure(texel, part, facet.plane.normal)?;
                 }
             }
-            if !cell.is_empty() {
-                measure(texel, cell, Some(word(surface, 124) as u16))?;
-                texel.finish(add(corner, scale(add(u, v), 0.5)), normal);
-            }
+            texel.finish(add(corner, scale(add(u, v), 0.5)), normal);
         }
     }
     Ok(result)
@@ -386,11 +386,11 @@ impl<'a> LightTree<'a> {
 fn fill_margins(texels: &mut [Texel], width: usize, spacing: u32) {
     // 0045dfa0 builds its valid-texel mask after radiosity, using the
     // global sample size even on surfaces with a local LMRes override.
-    for t in texels.iter_mut() {
-        if t.area <= f64::from(spacing) * 0.1 {
-            t.area = 0.;
-        }
-    }
+    // Keep the original area for the separate 0.01 seam test.
+    let mut valid: Vec<_> = texels
+        .iter()
+        .map(|t| t.area > f64::from(spacing) * 0.1)
+        .collect();
     let height = texels.len() / width;
     let axes = [(height, width, width, 1), (width, height, 1, width)];
     for (lines, count, pitch, stride) in axes {
@@ -398,15 +398,15 @@ fn fill_margins(texels: &mut [Texel], width: usize, spacing: u32) {
             let at = |i: usize| line * pitch + i * stride;
             let mut last: Option<usize> = None;
             for i in 0..count {
-                if texels[at(i)].area != 0. {
+                if valid[at(i)] {
                     if let Some(start) = last
                         && i > start + 1
                     {
                         for j in 0..(i - start).div_ceil(2) {
                             texels[at(start + 1 + j)].color = texels[at(i)].color;
                             texels[at(i - 1 - j)].color = texels[at(start)].color;
-                            texels[at(start + 1 + j)].area = -1.;
-                            texels[at(i - 1 - j)].area = -1.;
+                            valid[at(start + 1 + j)] = true;
+                            valid[at(i - 1 - j)] = true;
                         }
                     }
                     last = Some(i);
@@ -419,12 +419,13 @@ fn fill_margins(texels: &mut [Texel], width: usize, spacing: u32) {
         for line in 0..lines {
             let mut color = None;
             for i in (0..count).chain((0..count).rev()) {
-                let t = &mut texels[line * pitch + i * stride];
-                if t.area != 0. {
+                let index = line * pitch + i * stride;
+                let t = &mut texels[index];
+                if valid[index] {
                     color = Some(t.color);
                 } else if let Some(rgb) = color {
                     t.color = rgb;
-                    t.area = -1.;
+                    valid[index] = true;
                 }
             }
         }
@@ -575,16 +576,24 @@ impl atlas::Atlas {
             }
             gain *= 0.5;
         }
-        for (s, mut texels) in surfaces.iter().zip(maps) {
+        for (s, texels) in surfaces.iter().zip(&mut maps) {
+            if texels.is_empty() {
+                continue;
+            }
+            fill_margins(
+                texels,
+                word(s, 56) as usize,
+                options.sample_size.or(options.lm_resolution).unwrap_or(16),
+            );
+        }
+        if let Some(geometry) = &geometry {
+            geometry.stitch(&mut maps);
+        }
+        for (s, texels) in surfaces.iter().zip(maps) {
             if texels.is_empty() {
                 continue;
             }
             let [page, x, y, w] = [44, 48, 52, 56].map(|i| word(s, i) as usize);
-            fill_margins(
-                &mut texels,
-                w,
-                options.sample_size.or(options.lm_resolution).unwrap_or(16),
-            );
             for (i, t) in texels.iter().enumerate() {
                 let dst = ((page * 128 + y + i / w) * 128 + x + i % w) * 3;
                 let rgb = atlas::lightmap_rgb(add(t.color, scene.sources.ambient), options.x87);

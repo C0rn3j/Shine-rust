@@ -231,10 +231,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Preserve object order across styles and front-first emitter subdivision
   for volume lighting. Reversing two lights across a filter changes the
   lighting hash from `8682db543ae70e48` to `e1909083ec4e933e` in Wine and Rust.
+- [x] Measure indexed facets separately and blend shared edges after margin
+  filling. Eight adjacent-face Wine comparisons cover zero and one bounce.
 - [ ] Resolve remaining community volume differences. With `+bsp +light
-  -vol -threads 1` and Rust `--legacy-bugs -x87`, restoring source order
-  reduced MaxRoom lighting differences from 26,810 to 1,544 of 196,608 bytes
-  and `ht_dm2` from 32,795 to 30,034 of 933,888. Three and 14 grid bytes
+  -vol -threads 1` and Rust `--legacy-bugs -x87`, all 196,608 MaxRoom
+  lighting bytes match. `ht_dm2` differs in 241 of 933,888 lighting bytes
+  (182 on patches and 59 on planar faces). Three and 14 grid bytes
   respectively and two `ht_dm2` vertex bytes also differ. ShineNative loaded
   both earlier exact-VIS volume builds.
   Preserve vertex-lit patch occluders and embedded model skin filters.
