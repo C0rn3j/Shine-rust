@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import math
 import re
 import shutil
 import sys
@@ -14,6 +15,20 @@ from generate import ROOT
 
 sys.path.insert(0, str(ROOT / "scripts"))
 demo = importlib.import_module("compare-demo")
+
+
+def live_metadata(line, size):
+    fields = line.split()
+    if len(fields) == 17:
+        # Archived live captures predate the renderer-clock column.
+        return demo.og_metadata(line, size)
+    if len(fields) != 19:
+        raise ValueError(f"Bad live trace: {line}")
+    meta = demo.og_metadata(" ".join(fields[:17]), size)
+    scene, material = map(float, fields[-2:])
+    if not all(math.isfinite(t) and t >= 0 for t in (scene, material)):
+        raise ValueError(f"Bad renderer clocks: {scene}, {material}")
+    return dict(meta, scene_time=scene, material_time=material)
 
 
 def main():
@@ -77,11 +92,13 @@ def main():
         # original camera trace, even when only retaining two screenshots.
         for n in range(max(frames, default=-1) + 1):
             key = f"live{n}"
-            meta = demo.og_metadata(lines[n], size)
+            meta = live_metadata(lines[n], size)
             px, py = meta["projection_xy"]
             if abs(py / px - args.width / args.height) > .001 or abs(meta["camera"][5]) > .01:
                 raise ValueError(f"Unsupported projection or roll: {meta}")
-            live[key] = [*meta["camera"][:5], meta["time"], meta["camera"][6]]
+            live[key] = [*meta["camera"][:5], meta.get("scene_time", meta["time"]), meta["camera"][6]]
+            if "material_time" in meta:
+                live[key].append(meta["material_time"])
             if n not in frames:
                 continue
             report["frames"][key] = meta

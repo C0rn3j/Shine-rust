@@ -494,6 +494,7 @@ impl Sdl3Window {
                     draw_world: self.draw_world,
                     no_draw: self.no_draw,
                     wave_scale: self.wave_scale,
+                    material_time: None,
                     detail_textures: self.advanced_graphics.detail_textures,
                     detail_distance: self.detail_distance,
                     detail_scale: self.detail_scale,

@@ -393,7 +393,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts);
                 if !use_inline_lm && lightmaps && surf.lightmap_id != 0 {
                     // Modulate static lightmap immediately per surface so coplanar
                     // overlapping BSP faces never double-darken the framebuffer.
@@ -429,7 +429,7 @@ impl LoadedMap {
                     set_lightmap_texture(lightmap_id);
                     glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
                     let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
-                    draw_surface_animated_base(surf, &lod_indices, child_cam_pos, None, time_sec, opts.wave_scale);
+                    draw_surface_animated_base(surf, &lod_indices, child_cam_pos, None, time_sec, opts);
                 }
             }
             if modern_single_pass_lm {
@@ -712,7 +712,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts);
                 glPopMatrix();
             }
             glDisable(GL_BLEND);

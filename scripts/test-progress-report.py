@@ -171,6 +171,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "2ee60", "address": "2002ee60", "name": "ParseParticleStageParameters"},
                           {"rva": "43bc0", "address": "20043bc0", "name": "ComputeEnvironmentMapTexcoords"},
                           {"rva": "43de0", "address": "20043de0", "name": "ComputeSphereMapEntityAxisTexcoords"},
+                          {"rva": "43fe0", "address": "20043fe0", "name": "ScrollVertexTexcoords"},
                           {"rva": "460b0", "address": "200460b0", "name": "QueueLightmapIfStylesChanged"},
                           {"rva": "5fbe0", "address": "2005fbe0", "name": "UpdateLightmapTextureStyles"},
                           {"rva": "73200", "address": "20073200", "name": "OGLRenderer::RenderDynamicLightPassesForCurrentMesh"},

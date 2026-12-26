@@ -80,7 +80,12 @@ readback during connected play. The default timedemo guard remains in effect
 without that opt-in. The original DLLs run via the replacement launcher.
 Readback captures frames 20 and 23 with no movement or activation. Both
 ShineNative backends load the same staged SLV and replay all 24 camera poses
-in order, using the measured XYZ, yaw, pitch, client time and vertical FOV.
+in order, using the measured XYZ, yaw, pitch, scene time and vertical FOV.
+Live traces append two floats to the 17-column demo format: renderer scene
+time and the wall texture-coordinate clock. The latter advances independently
+of client time and can start thousands of seconds ahead. `--shots` accepts it
+after vertical FOV. Archived 17-column traces fall back to client time for
+both clocks. A new live capture is required to verify the Fire01 scroll phase.
 This matters because particle sprays advance once per rendered frame.
 Only the two matching frames are retained. The runner rejects roll and
 nonstandard aspect ratios. `report.json` records the SLV digest, graphics, commands,
@@ -118,6 +123,8 @@ The visibility check rejects empty flag cutouts, fog, snow, mirrors and
 remote portal views using deliberately low pixel-count thresholds. It
 checks the original as well as both native backends. These checks are
 specific to this map and framing. They cannot establish pixel parity.
+Fire01 checks visible red pixels and a mean RGB error of at most 1 inside
+the flame, since a phase shift can preserve the overall color distribution.
 Atmosphere01 and Atmosphere02 require blue and brown mountain silhouettes,
 respectively, and mean RGB error at most 5 in a fixed horizon crop.
 Atmosphere05 also requires full-frame mean absolute error at most 8 on

@@ -116,7 +116,7 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
             .create(true)
             .append(true)
             .open("og-trace.txt")?;
-        writeln!(
+        write!(
             file,
             "{w} {h} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
             int(0x1ec5ac),
@@ -135,6 +135,14 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
             f(276),
             f(296)
         )?;
+        if c.live {
+            // Verified RendOGL g_flRender_scene_time, sampled before the swap.
+            let scene = ptr::read_volatile((c.renderer + 0x542878) as *const f32);
+            // ScrollVertexTexcoords reads this second clock directly.
+            let material = ptr::read_volatile((c.renderer + 0x54287c) as *const f32);
+            write!(file, " {scene} {material}")?;
+        }
+        writeln!(file)?;
         if c.frames.binary_search(&n).is_err() {
             return Ok(false);
         }

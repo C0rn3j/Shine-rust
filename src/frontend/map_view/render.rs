@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::os::raw::c_int;
 
 use crate::renderer::formats::lightmap::{self, SIDE as LIGHTMAP_SIDE};
-use crate::renderer::formats::resource::{apply_texcoord_mods, vert_decay_alpha};
+use crate::renderer::formats::resource::vert_decay_alpha;
 
 use super::gl::*;
 use super::types::*;
@@ -1439,7 +1439,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, opts.wave_scale);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, &opts);
 
                 if !use_inline_lm && (has_extra || has_decal || has_lightmap) {
                     glEnable(GL_BLEND);
@@ -1456,7 +1456,7 @@ impl LoadedMap {
                                 cam_pos,
                                 surf_rot,
                                 time_sec,
-                                opts.wave_scale,
+                                &opts,
                             );
                         }
                         if opts.show_fog
@@ -1486,7 +1486,7 @@ impl LoadedMap {
                         glEnable(GL_TEXTURE_2D);
                         glColor4f(1.0, 1.0, 1.0, 1.0);
                         glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
-                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, opts.wave_scale);
+                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, &opts);
                     }
                     if has_lightmap {
                         // Static lightmap modulated over this surface's base pass only.
@@ -1522,7 +1522,7 @@ impl LoadedMap {
                     set_lightmap_texture(lightmap_id);
                     glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, opts.wave_scale);
+                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, &opts);
                 }
             }
             if !batched_cutout.is_empty() {
@@ -1537,7 +1537,7 @@ impl LoadedMap {
                     set_lightmap_texture(lightmap_id);
                     glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, opts.wave_scale);
+                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, &opts);
                 }
                 glDisable(GL_ALPHA_TEST);
             }
@@ -1655,6 +1655,7 @@ impl LoadedMap {
                         0.0
                     };
                     glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
+                    let tc = LayerUv::prepare(&layer.tc_mods, opts.material_time.unwrap_or(time_sec));
                     glBegin(GL_TRIANGLES);
                     for &idx in lod_indices.iter() {
                         let v = &surf.vertices[idx as usize];
@@ -1678,7 +1679,7 @@ impl LoadedMap {
                             }
                         };
                         if !layer.tc_mods.is_empty() {
-                            uv = apply_texcoord_mods(uv, v.position, time_sec, &layer.tc_mods);
+                            uv = tc.apply(uv, v.position);
                         }
                         let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
                         if let Some(decay) = vert_decay {
@@ -3212,11 +3213,12 @@ impl LoadedMap {
                         glEnd();
                     }
                 } else if let SurfaceBlend::VertDecay(decay) = surf.blend {
+                    let tc = LayerUv::prepare(&surf.tc_mods, opts.material_time.unwrap_or(time_sec));
                     glBegin(GL_TRIANGLES);
                     for &idx in &surf.indices {
                         let v = &surf.vertices[idx as usize];
                         let alpha = vert_decay_alpha(decay, surf.decay_max_z, v.position[2]).unwrap_or(0);
-                        let uv = apply_texcoord_mods(v.texture_uv, v.position, time_sec, &surf.tc_mods);
+                        let uv = tc.apply(v.texture_uv, v.position);
                         glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], f32::from(alpha) / 255.0);
                         glTexCoord2f(uv[0], uv[1]);
                         glVertex3f(v.position[0], v.position[1], v.position[2]);
@@ -3227,7 +3229,7 @@ impl LoadedMap {
                     self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec);
                 } else {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                    draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, &opts);
                 }
                 if !surf.extra_wall_layers.is_empty() {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
@@ -3237,7 +3239,7 @@ impl LoadedMap {
                         cam_pos,
                         surf.rotator.and_then(|i| self.rotators.get(i)),
                         time_sec,
-                        opts.wave_scale,
+                        &opts,
                     );
                 }
                 if opts.show_fog

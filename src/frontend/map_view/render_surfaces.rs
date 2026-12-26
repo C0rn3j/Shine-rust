@@ -4,7 +4,7 @@ use std::os::raw::c_int;
 
 use crate::renderer::formats::resource::{
     apply_texcoord_mods, lava_preview_uv,
-    ShaderColorMode, TexGenMode, WaveDeformSpec,
+    ShaderColorMode, TexCoordMod, TexGenMode, WaveDeformSpec,
 };
 use crate::renderer::formats::slv_geometry::Vertex;
 
@@ -316,13 +316,64 @@ pub(super) fn wave_deformed_position_scaled(
     [p[0] + dir[0] * disp, p[1] + dir[1] * disp, p[2] + dir[2] * disp]
 }
 
+// Simple animated walls share a single offset or rotation across the draw.
+// Keep ordered chains and position-dependent modifiers on the general path.
+pub(super) enum LayerUv<'a> {
+    Offset([f32; 2]),
+    Rotation(f32, f32),
+    General(&'a [TexCoordMod], f32),
+}
+
+impl<'a> LayerUv<'a> {
+    pub(super) fn prepare(mods: &'a [TexCoordMod], time: f32) -> Self {
+        match mods {
+            [TexCoordMod::Scroll(speed)] if time.is_finite() => Self::Offset(speed.map(|s| {
+                let d = s * time;
+                d - d.ceil()
+            })),
+            [TexCoordMod::Rotate(rate)] if time.is_finite() => {
+                let (s, c) = (-rate * time).to_radians().sin_cos();
+                Self::Rotation(s, c)
+            }
+            _ => Self::General(mods, time),
+        }
+    }
+
+    pub(super) fn apply(&self, uv: [f32; 2], pos: [f32; 3]) -> [f32; 2] {
+        if !uv[0].is_finite() || !uv[1].is_finite() { return uv; }
+        match *self {
+            Self::Offset([du, dv]) => [uv[0] + du, uv[1] + dv],
+            Self::Rotation(s, c) => {
+                let (u, v) = (uv[0] - 0.5, uv[1] - 0.5);
+                [u * c - v * s + 0.5, u * s + v * c + 0.5]
+            }
+            Self::General(mods, time) => apply_texcoord_mods(uv, pos, time, mods),
+        }
+    }
+}
+
+#[test]
+fn prepared_layer_uv_matches_ordered_modifiers() {
+    use TexCoordMod::{Rotate, Scroll};
+    let scroll = Scroll([-0.25, 4.0]);
+    let rotation = Rotate(45.0);
+    for mods in [&[scroll][..], &[rotation], &[scroll, rotation], &[rotation, scroll]] {
+        for t in [-2.0, 0.0, 2.03833, f32::INFINITY] {
+            let prepared = LayerUv::prepare(mods, t);
+            for uv in [[0.0, 1.0], [-4.25, 0.8], [0.25, f32::INFINITY]] {
+                assert_eq!(prepared.apply(uv, [0.0; 3]), apply_texcoord_mods(uv, [0.0; 3], t, mods));
+            }
+        }
+    }
+}
+
 pub(super) unsafe fn draw_surface_animated_base(
     surf: &LoadedSurface,
     indices: &[u32],
     cam_pos: [f32; 3],
     rot: Option<&RotatingBrush>,
     time: f32,
-    wave_scale: f32,
+    opts: &super::RenderOptions,
 ) {
     if !surf.lava_animation
         && surf.wave_deform.is_none()
@@ -367,6 +418,7 @@ pub(super) unsafe fn draw_surface_animated_base(
         if !per_vertex_color {
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
         }
+        let tc = LayerUv::prepare(&surf.tc_mods, opts.material_time.unwrap_or(time));
         glBegin(GL_TRIANGLES);
         for &idx in indices {
             let v = &surf.vertices[idx as usize];
@@ -429,9 +481,9 @@ pub(super) unsafe fn draw_surface_animated_base(
                 ];
             }
             if !surf.tc_mods.is_empty() {
-                uv = apply_texcoord_mods(uv, v.position, time, &surf.tc_mods);
+                uv = tc.apply(uv, v.position);
             }
-            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, wave_scale);
+            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts.wave_scale);
             glTexCoord2f(uv[0], uv[1]);
             glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
             glVertex3f(pos[0], pos[1], pos[2]);
@@ -446,7 +498,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
     cam_pos: [f32; 3],
     rot: Option<&RotatingBrush>,
     time: f32,
-    wave_scale: f32,
+    opts: &super::RenderOptions,
 ) {
     use crate::renderer::formats::resource::WallEffectBlend;
     unsafe {
@@ -518,6 +570,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
                 0.0
             };
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
+            let tc = LayerUv::prepare(&layer.tc_mods, opts.material_time.unwrap_or(time));
             glBegin(GL_TRIANGLES);
             for &idx in lod_indices {
                 let v = &surf.vertices[idx as usize];
@@ -548,9 +601,9 @@ pub(super) unsafe fn draw_extra_wall_layers(
                     }
                 };
                 if !layer.tc_mods.is_empty() {
-                    uv = apply_texcoord_mods(uv, v.position, time, &layer.tc_mods);
+                    uv = tc.apply(uv, v.position);
                 }
-                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, wave_scale);
+                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts.wave_scale);
                 if let Some(decay) = vert_decay {
                     let a = crate::renderer::formats::resource::vert_decay_alpha(decay, decay_max_z, pos[2])
                         .map_or(base_alpha, |u| f32::from(u) / 255.0);

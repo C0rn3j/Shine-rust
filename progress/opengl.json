@@ -693,6 +693,21 @@
       ],
       "notes": "Matches RendOGL.dll ComputeSphereMapEntityAxisTexcoords (0x20043de0) dispatched from GenerateAndModifyLayerTexcoords (0x2004a040) case 5 (SphereMapEnvironment), reading per-vertex SMD normals from MVertexes +0x0c..+0x18 (0x20014070 / 0x20019bb0) and yaw-only [forward, -right (left), up] aRender_axis matching ShineEng QueueClientFrameMediaObject (0x1000f210). Paired with unlit RGBGen Fixed (0x2004a2d0 case 0xb). Confirmed working by user visual check."
     },
+    "0x43fe0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render_surfaces.rs::draw_surface_animated_base",
+        "src/frontend/map_view/render_surfaces.rs::draw_extra_wall_layers",
+        "src/renderer/formats/resource.rs::apply_texcoord_mods"
+      ],
+      "evidence": [
+        "src/frontend/map_view/render_surfaces.rs::prepared_layer_uv_matches_ordered_modifiers",
+        "effectlab/check_visibility.py"
+      ],
+      "notes": "Scroll consumes RendOGL +0x54287c. Live FireN01 captures show an advancing clock distinct from scene time. Snapshot replay accepts it separately for wall UVs. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
+    },
     "0x44f90": {
       "implementation": "candidate",
       "verification": "unverified",

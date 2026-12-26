@@ -140,8 +140,8 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                         .map(|p| p.trim().parse::<f32>())
                         .collect::<Result<_, _>>()
                         .map_err(|_| format!("invalid floats in shot {spec:?}"))?;
-                    if !(6..=7).contains(&nums.len()) || nums.iter().any(|v| !v.is_finite()) {
-                        return Err(format!("shot needs finite x,y,z,yaw,pitch,time[,vfov]: {spec:?}"));
+                    if !(6..=8).contains(&nums.len()) || nums.iter().any(|v| !v.is_finite()) {
+                        return Err(format!("shot needs finite x,y,z,yaw,pitch,time[,vfov[,material_time]]: {spec:?}"));
                     }
                     let vfov = nums.get(6).copied().unwrap_or(75.0);
                     if !(0.01..=179.0).contains(&vfov) {
@@ -153,6 +153,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                         yaw_deg: nums[3],
                         pitch_deg: nums[4],
                         time_sec: nums[5],
+                        material_time: nums.get(7).copied(),
                         vfov,
                     });
                 }
@@ -175,7 +176,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             "--help" | "-h" => {
                 eprintln!(
                     "Usage: ShineNative --render-snapshot --backend legacy|modern --map <name>\n\
-                     \x20 --shots \"name:x,y,z,yaw,pitch,time[,vfov];...\" --out-dir <dir> (vfov defaults to 75 degrees)\n\
+                     \x20 --shots \"name:x,y,z,yaw,pitch,time[,vfov[,material_time]];...\" --out-dir <dir> (vfov defaults to 75 degrees)\n\
                      \x20 [--sonic-at x,y,z] (cloud at 0s, burst at 0.1s; chronological shots)\n\
                      \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\
                      \x20 [--portals 1] [--portals-recursive 1] [--detail 1] [--fog 1]\n\

@@ -429,6 +429,8 @@ pub struct RenderOptions {
     pub draw_world: bool,
     pub no_draw: bool,
     pub wave_scale: f32,
+    /// Captured renderer texture-coordinate clock. Defaults to scene time.
+    pub material_time: Option<f32>,
     pub detail_textures: bool,
     pub detail_distance: f32,
     pub detail_scale: f32,
@@ -502,6 +504,7 @@ impl Default for RenderOptions {
             draw_world: true,
             no_draw: false,
             wave_scale: 1.0,
+            material_time: None,
             detail_textures: true,
             detail_distance: 200.0,
             detail_scale: 8.0,

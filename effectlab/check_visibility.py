@@ -40,7 +40,9 @@ if __name__ == "__main__":
     root = args.root
     center = (168, 87, 472, 280)
     horizon = (254, 114, 400, 272)
+    fire = (210, 60, 430, 270)
     cases = {
+        "Fire01": (lambda c: c[0] > c[1] + 50, 20000, fire),
         "Atmosphere01": (lambda c: c[2] > c[0] + 10, 8000, horizon),
         "Atmosphere02": (lambda c: c[0] > c[2] + 10, 8000, horizon),
         "Flags11": (None, 1000, None),          # gold through holes
@@ -81,15 +83,16 @@ if __name__ == "__main__":
             print(f"{key} {name} {frame} {backend or 'original'}: {pixels}")
             if pixels < minimum:
                 failed.append(f"{path}: {pixels} < {minimum}")
-            if bounds == horizon:
+            if bounds in (horizon, fire):
                 with Image.open(path) as image:
                     crop = image.convert("RGB").crop(bounds)
                 if not backend:
                     reference = crop
                 else:
                     error = sum(ImageStat.Stat(ImageChops.difference(reference, crop)).mean) / 3
-                    if error > 5:
-                        failed.append(f"{path}: horizon MAE {error:.2f} > 5")
+                    limit = 1 if bounds == fire else 5
+                    if error > limit:
+                        failed.append(f"{path}: crop MAE {error:.2f} > {limit}")
     failed.extend(f"Missing comparison: {key}" for key in sorted(cases.keys() - checked))
     if failed:
         sys.exit("\n".join(failed))
