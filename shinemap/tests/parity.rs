@@ -440,6 +440,12 @@ fn community_combined_bsp_light() {
             Format::V50,
             0x47c7bfa3e1806d43,
         ),
+        (
+            "SHINEMAP_TERZON01",
+            "Data/Maps/terzon01.map",
+            Format::V51,
+            0xb6d39e7637641f10,
+        ),
     ] {
         let root = PathBuf::from(env::var_os(variable).unwrap());
         let src = fs::read(root.join(path)).unwrap();
