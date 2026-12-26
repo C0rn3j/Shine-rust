@@ -41,8 +41,7 @@ completed checks and historical measurements.
   Rust's decoded hash is `798c3c387db040ed`. Add the reference to
   `recovered_ponr_exact_vis_and_interior_beams` only after confirmation.
   `halls` already matches Wine at zero, one and two bounces.
-- [ ] **Extend radiosity coverage.** Repeat the confirmed two-bounce
-  `halls` test on the current receiver code. Compare combined and standalone
+- [ ] **Extend radiosity coverage.** Compare combined and standalone
   two-bounce builds on `halls`, `PONR` and `ruscus58` at default and changed
   spacing. Check grid dimensions, style records, vertex RGB and complete
   lightmaps; isolate pre-quantization coverage and RGB if a byte differs.
@@ -713,6 +712,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   1,228,800 lighting bytes. The patch seam and floor samples were
   `[255,229,127]` and `[254,200,18]`. Elapsed times under shared load
   were 6,280.62 s for Wine and 1,807.57 s for four-worker Rust.
+- [x] Rerun `recovered_halls_volume_seams_and_flare_order` with compact
+  receiver masks. The release test rebuilt BSP and exact VIS, then matched
+  the Wine hashes and both samples at zero, one and two bounces. The
+  entire test took 940.50 s.
 - [x] Run the reconstructed `halls` and `PONR` two-bounce Rust bakes
   in the original game alongside the original compiler's one-bounce
   references. Only `SLighting` changed (351,993 and 753,672 bytes).
