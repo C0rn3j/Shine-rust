@@ -8,8 +8,7 @@ use std::{
 };
 
 // Bump when portal numbering, sort dependencies or clipping semantics change.
-const MAGIC: &[u8] = b"ShineMap VIS 1\n";
-const SPRT_MAGIC: &[u8] = b"ShineMap VIS 2\n";
+const MAGIC: &[u8] = b"ShineMap VIS 2\n";
 
 pub(super) struct Checkpoint(Mutex<Option<File>>);
 
@@ -27,12 +26,7 @@ impl Checkpoint {
         rows: &[OnceLock<Result<Bits, String>>],
     ) -> io::Result<Self> {
         let invalid = |msg| io::Error::new(io::ErrorKind::InvalidData, msg);
-        let mut header = if text.trim_start().starts_with("SPRT1") {
-            SPRT_MAGIC
-        } else {
-            MAGIC
-        }
-        .to_vec();
+        let mut header = MAGIC.to_vec();
         header.extend([
             options.no_sort as u8,
             options.merge as u8,
@@ -144,6 +138,10 @@ fn checkpoint_requires_identical_portals_and_exclusive_access() {
     drop(file);
     assert!(open("PRT1\n2\n0\n").is_err());
     drop(open("PRT1\n1\n0\n").unwrap());
+    let mut stale = std::fs::read(&path).unwrap();
+    stale[..MAGIC.len()].copy_from_slice(b"ShineMap VIS 1\n");
+    std::fs::write(&path, stale).unwrap();
+    assert!(open("PRT1\n1\n0\n").is_err());
     std::fs::remove_file(path).unwrap();
     std::fs::remove_dir(dir).unwrap();
 }

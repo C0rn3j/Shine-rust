@@ -284,7 +284,7 @@ impl Graph {
             };
             let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.
-            let plane = portal_plane(&points, extended)
+            let plane = portal_plane(&points)
                 .ok_or_else(|| format!("degenerate or nonplanar portal {i}"))?;
             let (center, radius) = sphere(&points);
             let reversed = points.iter().rev().copied().collect();
@@ -704,7 +704,7 @@ impl Graph {
     }
 }
 
-fn portal_plane(points: &[Point], extended: bool) -> Option<Plane> {
+fn portal_plane(points: &[Point]) -> Option<Plane> {
     let triangle = |edge: &[Point]| cross(sub(edge[0], points[0]), sub(edge[1], points[0]));
     let plane = |area| {
         let normal = unit(area).ok()?.map(stored);
@@ -720,18 +720,14 @@ fn portal_plane(points: &[Point], extended: bool) -> Option<Plane> {
         return first;
     }
     // Rounding a short leading edge can tilt the first triangle. Validate
-    // against the largest fan triangle, but retain v51's first usable normal
-    // (0043b140): replacing it changes flood sizes and hence exact flow order.
+    // against the largest fan triangle, but retain the first usable normal
+    // (00436520 / 0043b140): replacing it changes exact flow order.
     let area = points[1..]
         .windows(2)
         .map(triangle)
         .max_by(|&a, &b| dot(a, a).total_cmp(&dot(b, b)))?;
     let fallback = plane(area).filter(planar)?;
-    if extended {
-        first.or(Some(fallback))
-    } else {
-        Some(fallback)
-    }
+    first.or(Some(fallback))
 }
 
 // Keep the front half. The original falls back to the input if splitting

@@ -10,8 +10,8 @@ impl Boundary {
     pub(super) fn new(points: Vec<Point>) -> Result<Self, String> {
         // SPRT1 rounding can leave the first three vertices collinear
         // on a valid boundary (customs, cluster 633).
-        let plane = super::portal_plane(&points, true)
-            .ok_or("degenerate or nonplanar SPRT1 boundary face")?;
+        let plane =
+            super::portal_plane(&points).ok_or("degenerate or nonplanar SPRT1 boundary face")?;
         Ok(Self { plane, points })
     }
 }

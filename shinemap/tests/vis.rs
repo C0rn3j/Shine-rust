@@ -198,7 +198,7 @@ fn v51_merge_expands_original_cluster_ids_and_respects_hints() {
 }
 
 #[test]
-fn narrow_first_triangle_does_not_override_the_portal_plane() {
+fn narrow_first_triangle_still_validates_the_full_winding() {
     let input = "PRT1 2 1 5 0 1 (0 0 0)(1 0 0)(1 0.001 0.001)(1 8 0)(0 8 0)";
     assert!(compile(input, 2, false, false).is_ok());
     assert!(compile(&input.replace("0.001 0.001", "0.001 1"), 2, false, false).is_err());

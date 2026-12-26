@@ -164,13 +164,18 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   the 559,916-byte Wine archive after restoring unused SPCK padding.
   Two narrow portals need their first triangle for flow even
   though the widest triangle is used to validate the winding. Regenerate
-  old SPRT1 checkpoints; PRT1 checkpoints remain compatible.
+  version 1 checkpoints for either input. A separate Wine v50 test with a
+  tilted first triangle returned `0x03` for the first PVS byte, confirming
+  the same rule for PRT1.
 
 ## 5. LIGHT
 
 - [x] Implement v51 `-vol` / `-new`, clipped lightmap samples and
   radiosity. The original uses a five-unit bounce offset and a gain of
   0.05. Compare sealed-room direct, one-bounce and two-bounce bakes.
+- [x] Traverse BSP portals during volume lighting, including a 138-surface
+  hall, diagonal cuts, resampled patches, mesh self-shadows and backface
+  culling. See [volume lighting coverage](ShineMap-compiler.md#volume-lighting-in-rust).
 - [x] Handle reversed emitters for `Cull = None` and v51 `SurfLStyle`.
   Ten combined LIGHT probes matched every decoded record.
 
