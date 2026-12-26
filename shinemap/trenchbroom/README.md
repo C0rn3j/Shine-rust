@@ -163,14 +163,19 @@ The editor saved a linked duplicate of a wall translated 32 units along
 X, then moved the 3×3 patch 16 units along X. After each save, direct
 FullVis builds matched the editor exports byte for byte in both formats.
 The saved coordinates already include the group translation; applying
-`_tb_transformation` again would move the wall twice.
+`_tb_transformation` again would move the wall twice. Rotating a linked
+wall 180° around Z and then lowering just the center patch control from
+Z=112 to Z=96 also matched both FullVis profiles after each edit. Both
+reconstructed maps retained the new control and its original ST values.
 
 Direct builds matched both profiles byte-for-byte on two layer tests:
 a hidden ceiling with a grouped arch and a separate excluded light, and
 a room on a custom layer with the default layer excluded. All four
 `-onlyobjs` updates also matched. ShineNative loaded all eight outputs.
-A separate Save As preserved a `message` containing mixed legacy and
-UTF-8 bytes. That test left the property untouched in the editor.
+Appending ` edit` to a `message` containing both `E9` and `C3 A9` in
+the Entity inspector preserved both byte sequences in the saved MAP
+and in both SLV object exports. The inspector displayed the UTF-8 bytes
+as two characters, so check the encoding before replacing legacy text.
 
 The #5673 reproduction recovered byte-for-byte, including both v50 and
 v51 builds before and after repair. Separately, simulating a reset of all

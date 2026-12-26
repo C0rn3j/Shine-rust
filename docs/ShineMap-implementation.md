@@ -388,8 +388,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compare direct builds to Linux editor FullVis exports after creating
   a linked wall duplicate translated by 32 on X and moving a 3×3 patch
   by 16 on X. All four v50/v51 archives matched.
-- [ ] Check edited legacy text, rotations and individual patch control edits.
-  Add effector and model previews, launch profiles and Windows/macOS tests.
+- [x] Edit a mixed Latin-1/UTF-8 message, rotate a linked wall 180° about Z
+  and lower the center patch control by 16 in Linux TrenchBroom 2026.2.
+  Both formats matched the FullVis exports after each geometry edit.
+- [ ] Add effector and model previews, launch profiles and Windows/macOS tests.
 
 ## 7. Differential tests and regression maps
 
