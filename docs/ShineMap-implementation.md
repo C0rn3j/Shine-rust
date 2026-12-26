@@ -534,6 +534,13 @@ FNV-1a `754a06182cd33049`. ShineNative loaded the fallback-texture
 build after `+light -notrace`. This is a Rust performance reference;
 original exact visibility on this input remains unverified.
 
+On the same v50 `customs` inputs, a cold eight-worker run with checkpoint
+writing and grouped intersections took 1,065.0 s wall time and 1,613.5 s
+user CPU under concurrent load. The visibility length and hash matched
+the earlier run. These timings do not establish a cold speedup. Reusing
+all 18,912 rows from the 45,770,890-byte checkpoint took 0.172 s and
+reproduced the entire 1,026,871-byte archive byte-for-byte.
+
 `--vis-checkpoint` saves exact directed portal rows for either version.
 An interrupted four-worker standalone v50 `ruscus58` run left 3,031
 of 5,642 rows after four seconds. Resuming with eight workers took
