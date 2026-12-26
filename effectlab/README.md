@@ -16,6 +16,17 @@ interpolation (within 0.004 frame), duration (within 10 µs), and that the
 shipped native mesh moves. This does not compare pixels, input latency,
 interrupted switches or third-person animation.
 
+Run `python3 effectlab/weapon_switch.py --fire` for 54 local DM trials
+on Enter. For each incoming weapon the test taps during holster, holds
+briefly across the handoff, presses during draw, presses at idle, taps on
+the final outgoing update, then holds through spin-up. It gives the player
+ammo and extra health to survive splash damage. The original client
+predicts one command ahead of the server; the test checks both action
+slots and compares native attack eligibility and first-shot timing with
+server ammo consumption (pistol: recoil). Captures are under
+`target/effectlab/weapon-fire/`. The nominal step is 50 ms. This covers
+the first shot with ammo available, not sustained rates or empty weapons.
+
 ## Map comparisons
 
 From `shine-rust/`, use the installed `../NMG/HTT/Data` (loose SES and

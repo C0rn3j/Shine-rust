@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::{ffi::c_void, io::Write, ptr, sync::OnceLock};
 
 struct Capture {
+    fire_test: bool,
     weapon_test: bool,
     live: bool,
     engine: usize,
@@ -50,6 +51,7 @@ pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
         }
         CAPTURE
             .set(Capture {
+                fire_test: std::env::var("SHINE_TEST_WEAPON_SWITCH").as_deref() == Ok("fire"),
                 weapon_test: std::env::var("SHINE_TEST_WEAPON_SWITCH").as_deref() == Ok("1"),
                 live: std::env::var("SHINE_CAPTURE_LIVE").as_deref() == Ok("1"),
                 engine,
@@ -103,8 +105,8 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
             return Ok(false);
         }
         let n = ORDINAL.fetch_add(1, Ordering::Relaxed);
-        if c.live && c.weapon_test {
-            trace_switch(c.engine, n)?;
+        if c.live && (c.weapon_test || c.fire_test) {
+            trace_switch(c.engine, n, c.fire_test)?;
         }
         if std::env::var("SHINE_TRACE_DEMO_RNG").as_deref() == Ok("1") {
             log(&format!("demo RNG frame={n} draws={}", super::deterministic::rng_draw_count()));
@@ -177,7 +179,7 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
 // Only used in a staged, single-player local DM capture with verified DLLs.
 // Issue the same request as HandleSelectWeaponByIndexCommand, leaving
 // ThinkWeapon, the server handoff and the client's action slots untouched.
-unsafe fn trace_switch(base: usize, n: u32) -> std::io::Result<()> {
+unsafe fn trace_switch(base: usize, n: u32, fire: bool) -> std::io::Result<()> {
     unsafe {
         let word = |p: usize| ptr::read_unaligned(p as *const usize);
         let table = word(base + 0x2a83c0);
@@ -197,11 +199,51 @@ unsafe fn trace_switch(base: usize, n: u32) -> std::io::Result<()> {
             f(base + 0x1d0940), word(ps + 0x168) & 0xffff, word(slot+16) as i32,
             word(slot+20) as i32, word(slot+4), word(slot+8), f(slot+32),
             f(slot+36), f(slot+40), f(slot+44), word(slot+12))?;
-        if n >= 80 && n <= 720 && n % 80 == 0 {
+        let period = if fire { 150 } else { 80 };
+        let trial = n / period;
+        if fire {
+            let server = ps + 0x230 + 20;
+            let ammo: i32 = (0..9).map(|i| *((ps + 0x1e4 + 2*i) as *const i16) as i32).sum();
+            let mut events = std::fs::OpenOptions::new().create(true).append(true).open("fire.txt")?;
+            writeln!(events, "{n} {} {} {} {} {} {} {} {} {}",
+                f(base + 0x29f908), word(ps + 0x168) & 0xffff, word(ps + 0x3f0) & 1,
+                word(ps + 0x3e4), word(server+16), word(server+20), ammo, word(ps+0x164) & 0xffff,
+                f(ps + 1044))?;
+            // ClientInputBuildUserCommand reads HELD/PRESSED from aButtons[13].
+            // Supply a local input level; observe the actual server button above.
+            if trial > 0 {
+                let tick = n % period;
+                let held = match (trial - 1) / 9 {
+                    0 => (1..4).contains(&tick),
+                    1 => (1..23).contains(&tick),
+                    2 => {
+                        let start = [18, 12, 9, 17, 10, 20, 23, 17, 17][(trial as usize - 1) % 9];
+                        (start..start+12).contains(&tick)
+                    }
+                    3 => (74..86).contains(&tick),
+                    // A pulse on the final outgoing action update and
+                    // a sustained press through the incoming spin-up.
+                    4 => tick == [16, 7, 6, 13, 6, 16, 19, 13, 13][(trial as usize - 1) % 9],
+                    5 => (1..36).contains(&tick),
+                    _ => false,
+                };
+                let state = (base + 0x1ebcd0 + 601268 + 1856 + 13*8 + 2) as *mut u8;
+                *state = u8::from(held);
+            }
+        }
+        if trial > 0 && trial <= (if fire { 54 } else { 9 }) && n % period == 0 {
+            // Prevent splash damage from turning a later trial into a respawn.
+            if fire {
+                *((player + 0x4c) as *mut f32) = 1000.0;
+                *((ps + 0x164) as *mut i16) = 1000;
+                // Clear persistent recoil so the no-ammo-cost pistol's
+                // first kick is distinguishable from the preceding trial.
+                *((ps + 1044) as *mut f32) = 0.0;
+            }
             *((ps + 0x172) as *mut u16) |= 0x1ff;
             for i in 0..9 { *((ps + 0x1e4 + 2*i) as *mut i16) = 100; }
             let select: unsafe extern "C" fn(usize, u32) -> u8 = std::mem::transmute(base + 0x11ab90);
-            if select(player, (n / 80) % 9) == 0 {
+            if select(player, trial % 9) == 0 {
                 return Err(std::io::Error::other("original rejected switch"));
             }
         }

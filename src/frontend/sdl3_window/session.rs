@@ -344,15 +344,25 @@ impl MachinegunEvents {
 #[derive(Debug)]
 pub(super) struct ElektraEvents {
     pub(super) next_tick: f32,
+    loop_started: bool,
 }
 
 impl ElektraEvents {
     pub(super) fn new(frame_time: f32) -> Self {
-        Self { next_tick: 10.0 * frame_time }
+        Self { next_tick: 10.0 * frame_time, loop_started: false }
     }
 
     pub(super) fn advance(&mut self, elapsed: f32, frame_time: f32) -> usize {
         let ft = frame_time.max(0.001);
+        // OnElektraStartLoopAnim (1011dc10) installs frame 30. Its first
+        // event waits for the next update, after the release check.
+        if !self.loop_started {
+            if elapsed >= self.next_tick {
+                self.loop_started = true;
+                self.next_tick = elapsed;
+            }
+            return 0;
+        }
         let mut shots = 0;
         while elapsed >= self.next_tick {
             shots += 1;
@@ -520,8 +530,8 @@ pub(super) fn machinegun_elektra_and_sonic_ammo_slot_match_og() {
     let mut el = ElektraEvents::new(0.033);
     assert_eq!(el.advance(0.10, 0.033), 0); // startup 20..30
     assert_eq!(el.advance(0.32, 0.033), 0);
-    assert_eq!(el.advance(0.33, 0.033), 1); // frame 30
-    assert_eq!(el.advance(0.363, 0.033), 1);
+    assert_eq!(el.advance(0.33, 0.033), 0); // install loop
+    assert_eq!(el.advance(0.364, 0.033), 2); // frames 30 and 31
 
     let rules = crate::frontend::map_view::WeaponRulesOverrides::default();
     let owned = [true, true, false, false, false, false, true, false, true];
@@ -1042,7 +1052,32 @@ impl ViewZoom {
     }
 }
 
+pub(super) fn single_shot_time(weapon: usize, ft: f32) -> Option<f32> {
+    match weapon {
+        0 | 3 | 4 | 5 => Some(ft),
+        2 => Some(2.0 * ft),
+        8 => Some(crate::frontend::map_view::sonic_cycle_times(ft).0),
+        _ => None,
+    }
+}
+
 impl ActiveGameSession {
+    // ThinkWeapon dispatches the incoming attack on the first draw update.
+    // A released press from an earlier holster update is never queued.
+    pub(super) fn can_start_attack(&self, attack: bool, ft: f32) -> bool {
+        if !attack || self.fire_cooldown > 0.0 ||
+            matches!(self.weapon_switch, Some(WeaponSwitchState::Holster { .. })) {
+            return false;
+        }
+        match self.active_weapon {
+            1 => self.machinegun_release_elapsed.is_none()
+                && !matches!(self.weapon_fire_animation, Some((1, _))),
+            6 => hyperblaster_fire_gate(self.weapon_fire_animation, ft) == HyperblasterFireGate::Start,
+            7 => !matches!(self.weapon_fire_animation, Some((7, _))),
+            _ => true,
+        }
+    }
+
     /// True exactly on the holster-to-draw handoff (weapon change sound).
     pub(super) fn advance_weapon_switch(&mut self, dt: f32, ft: f32) -> bool {
         use crate::frontend::map_view::weapon_switch_duration;
@@ -1370,6 +1405,124 @@ fn switch_test_session() -> ActiveGameSession {
         death_gibbed: false,
         death_raw_health: 0,
     }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "run python3 effectlab/weapon_switch.py --fire"]
+fn original_weapon_fire_trace() {
+    let data = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap();
+    let data = Path::new(&data);
+    let map = crate::frontend::map_view::load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let trace = std::fs::read_to_string("target/effectlab/weapon-fire/fire.txt").unwrap();
+    let rows: Vec<_> = trace.lines().map(|line| {
+        let fields: Vec<_> = line.split_whitespace().map(|s| s.parse::<f32>().unwrap()).collect();
+        assert_eq!(fields.len(), 10);
+        assert!(fields.iter().all(|v| v.is_finite()));
+        fields
+    }).collect();
+    assert_eq!(rows.len(), 8250);
+    let views = std::fs::read_to_string("target/effectlab/weapon-fire/switch.txt").unwrap();
+    let views: Vec<_> = views.lines().map(|line| {
+        let fields: Vec<_> = line.split_whitespace().map(|s| s.parse::<f32>().unwrap()).collect();
+        assert_eq!(fields.len(), 12);
+        fields
+    }).collect();
+    assert_eq!(views.len(), rows.len());
+    let mut failures = Vec::new();
+    for trial in 1..=54 {
+        let source = (trial - 1) % 9;
+        let target = trial % 9;
+        let case = (trial - 1) / 9;
+        let group = &rows[trial*150..(trial+1)*150];
+        let label = format!("{} -> {} {}", source, target,
+            ["tap", "short hold", "draw", "idle", "last holster", "hold"][case]);
+        let mut sess = switch_test_session();
+        sess.reset_death_loadout();
+        sess.active_weapon = source;
+        sess.owned_weapons.fill(true);
+        sess.ammo.fill(100);
+        let old_ft = map.view_weapon_frame_time(source);
+        let ft = map.view_weapon_frame_time(target);
+        assert!(request_weapon_switch(&mut sess, target, old_ft));
+        let mut accepted = None;
+        let mut shot = None;
+        let mut mg = MachinegunEvents::default();
+        let mut hb = HyperblasterEvents::default();
+        let mut el = ElektraEvents::new(ft);
+        let mut og_start = None;
+        let mut og_shot = None;
+        let mut handoff = None;
+        let mut held_ticks = 0;
+        for i in 1..149 {
+            let r = &group[i];
+            assert_eq!(r[0], (trial*150+i) as f32);
+            assert!(r[8] > 0.0, "{label}: player died");
+            // Client prediction is one command ahead of local DM server
+            // processing. Check both action slots against that same input.
+            let server = &group[i+1];
+            let view = &views[trial*150+i];
+            let held = server[3] == 1.0;
+            held_ticks += usize::from(held);
+            let dt = r[1] - group[i-1][1];
+            assert!((0.045..0.055).contains(&dt));
+            if i > 1 && sess.advance_weapon_switch(dt, map.view_weapon_frame_time(sess.active_weapon)) {
+                handoff = Some(i);
+            }
+            assert_eq!(sess.active_weapon as f32, r[2], "{label} tick {i}");
+            if accepted.is_none() && sess.can_start_attack(held, ft) {
+                assert_eq!(sess.active_weapon, target);
+                accepted = Some(i);
+                sess.weapon_switch = None;
+                sess.weapon_fire_animation = Some((target, 0.0));
+            }
+            if accepted.is_some() && accepted != Some(i) && shot.is_none() {
+                advance_elektra_release(&mut sess.weapon_fire_animation, &mut sess.elektra_release_elapsed,
+                    target, held, sess.ammo[7], dt, ft);
+                advance_machinegun_release(&mut sess.weapon_fire_animation, &mut sess.machinegun_release_elapsed,
+                    target, held, sess.ammo[1], dt, ft);
+                advance_hyperblaster_release(&mut sess.weapon_fire_animation, &mut sess.hyperblaster_release_elapsed,
+                    target, held, sess.ammo[6], dt, ft);
+                if let Some((_, elapsed)) = &mut sess.weapon_fire_animation {
+                    *elapsed += dt;
+                    let fired = match target {
+                        1 => mg.advance(*elapsed, ft) > 0,
+                        6 => hb.advance(*elapsed, ft) > 0,
+                        7 => el.advance(*elapsed, ft) > 0,
+                        _ => *elapsed >= single_shot_time(target, ft).unwrap(),
+                    };
+                    if fired { shot = Some(i); }
+                }
+            }
+            let fire_range = [(50,60),(20,23),(20,35),(20,30),(20,25),(20,75),(23,33),(20,30),(20,60)][target];
+            if (server[5] as usize, server[6] as usize) == fire_range && server[2] == target as f32 {
+                og_start.get_or_insert(i);
+            }
+            if og_start.is_none() || og_start == Some(i) {
+                let predicted = view[2] == target as f32 && (view[3] as usize, view[4] as usize) == fire_range;
+                assert_eq!(predicted, og_start == Some(i), "{label} prediction at {i}");
+            }
+            // Pistol has unlimited ammo; its server callback kicks pitch by -2.
+            if server[7] < 900.0 || (target == 0 && server[9] == -2.0) {
+                og_shot.get_or_insert(i);
+            }
+        }
+        assert!(held_ticks > 0 && handoff.is_some());
+        assert_eq!(og_start.is_none(), matches!(case, 0 | 4), "{label}");
+        if case == 4 { assert_eq!(group[handoff.unwrap()][3], 1.0, "{label}"); }
+        if matches!(case, 1 | 5) { assert_eq!(og_start, handoff, "{label}"); }
+        if matches!(case, 2 | 3) {
+            let before = &group[og_start.unwrap()];
+            assert_eq!((before[5] - before[6]).abs() > 1.0, case == 2, "{label}");
+        }
+        assert_eq!(og_shot.is_some(), !matches!(case, 0 | 4) &&
+            !(case == 1 && matches!(target, 6 | 7)), "{label}");
+        if accepted != og_start || shot != og_shot {
+            failures.push(format!("{label}: native {accepted:?}/{shot:?}, OG {og_start:?}/{og_shot:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    println!("54 weapon switches: 18 blocked presses, 36 accepted attacks, 34 first shots, 2 canceled spin-ups");
 }
 
 #[cfg(test)]

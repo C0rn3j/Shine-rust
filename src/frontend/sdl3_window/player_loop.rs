@@ -1058,15 +1058,7 @@ impl Sdl3Window {
                     }
                 }
                 if *weapon == sess.active_weapon {
-                    let fire_event_t = match *weapon {
-                        0 => Some(ft),                 // Pistol frame 51 (50..60)
-                        2 => Some(2.0 * ft),           // Shotgun frame 22 (20..35)
-                        3 => Some(ft),                 // Grenade Launcher frame 21 (20..30)
-                        4 => Some(ft),                 // Rifle frame 21 (20..25)
-                        5 => Some(ft),                 // Rocket Launcher frame 21 (20..75)
-                        8 => Some(crate::frontend::map_view::sonic_cycle_times(ft).0), // Sonic frame 32 (23 * ft)
-                        _ => None,
-                    };
+                    let fire_event_t = single_shot_time(*weapon, ft);
                     if let Some(ev_t) = fire_event_t
                         && previous < ev_t
                         && *elapsed >= ev_t
@@ -1084,11 +1076,9 @@ impl Sdl3Window {
             ];
             // OG ThinkWeapon* sets WEAPON_STATE_READY + flags 0x802 immediately on Draw,
             // so Draw animations are interruptible on the first tick; only Holster blocks firing.
-            let not_holstering = !matches!(sess.weapon_switch, Some(WeaponSwitchState::Holster { .. }));
-            if not_holstering && attack && sess.active_weapon == 6 && sess.fire_cooldown <= 0.0
+            let start_attack = sess.can_start_attack(attack, map.view_weapon_frame_time(sess.active_weapon));
+            if start_attack && sess.active_weapon == 6
                 && sess.ammo[6] >= crate::frontend::map_view::WEAPONS[6].ammo_per_shot
-                && hyperblaster_fire_gate(sess.weapon_fire_animation, map.view_weapon_frame_time(6))
-                    == HyperblasterFireGate::Start
             {
                 sess.weapon_switch = None;
                 sess.weapon_fire_animation = Some((6, 0.0));
@@ -1096,10 +1086,7 @@ impl Sdl3Window {
                 sess.hyperblaster_release_elapsed = None;
                 self.sfx.play("weapon/hyperblaster/start_1.wav");
             }
-            if not_holstering && attack && sess.active_weapon == 1 && sess.fire_cooldown <= 0.0
-                && sess.machinegun_release_elapsed.is_none()
-                && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 1)
-            {
+            if start_attack && sess.active_weapon == 1 {
                 if sess.ammo[1] >= crate::frontend::map_view::WEAPONS[1].ammo_per_shot {
                     sess.weapon_switch = None;
                     sess.weapon_fire_animation = Some((1, 0.0));
@@ -1109,9 +1096,7 @@ impl Sdl3Window {
                     trigger_empty_weapon_switch(sess, &mut self.sfx, 1, map.view_weapon_frame_time(1));
                 }
             }
-            if not_holstering && attack && sess.active_weapon == 7 && sess.fire_cooldown <= 0.0
-                && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 7)
-            {
+            if start_attack && sess.active_weapon == 7 {
                 if sess.ammo[7] >= crate::frontend::map_view::WEAPONS[7].ammo_per_shot {
                     let ft = map.view_weapon_frame_time(7);
                     sess.weapon_switch = None;
@@ -1122,7 +1107,7 @@ impl Sdl3Window {
                     trigger_empty_weapon_switch(sess, &mut self.sfx, 7, map.view_weapon_frame_time(7));
                 }
             }
-            if not_holstering && attack && !matches!(sess.active_weapon, 1 | 6 | 7) && sess.fire_cooldown <= 0.0 {
+            if start_attack && !matches!(sess.active_weapon, 1 | 6 | 7) {
                 let widx = sess.active_weapon.min(crate::frontend::map_view::WEAPONS.len() - 1);
                 let wdef = crate::frontend::map_view::WEAPONS[widx];
                 let slot = weapon_ammo_slot(widx);
