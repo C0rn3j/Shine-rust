@@ -398,8 +398,22 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   [`--decompile-map`](ShineMap-compiler.md#recovering-editable-geometry-from-a-v50-or-v51-slv).
   Check all 31 shipped maps; rebuild 29 through BSP, fast VIS and LIGHT
   and load all 29 in ShineNative.
-- [ ] Resolve missing model assets and compare recovered brush shapes,
-  texture alignment, patch positions and entity behavior in game.
+- [x] Compare four recovered maps with their shipped counterparts in the
+  original game. Rebuild `esut`, `ruiner`, `Site667` and `halls` with
+  their stored formats, `--legacy-bugs`, exact VIS and classic LIGHT
+  (`-x87`). The original dedicated server ran Baster and LR300 for
+  12 seconds per map. All 876 trace records matched after excluding
+  entity IDs. [ShineNative collision tests](../tests/shinemap_collision.rs)
+  also checked 696 traces from the 29 Deathmatch spawns.
+  All eight original OpenGL clients reached 40 seconds under Wine with
+  `FullBright=1`. In 680×305 spawn-view crops, 600, 741, 9,454 and
+  1,695 pixels differed respectively. Excluding pixels that changed
+  between the last two captures of either run left 52, 38, 77 and 5
+  differences among 206,649, 206,635, 183,413 and 205,655 stable pixels.
+  These captures check visible layout and texture placement at one view
+  per map. Animation phases were unsynchronized and baked lighting was off.
+- [ ] Resolve `decor/viz01.smd` and `tank.smd` for `Cross` and `PONR`.
+  Check other spawn points, moving geometry and reconstructed lighting.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.
