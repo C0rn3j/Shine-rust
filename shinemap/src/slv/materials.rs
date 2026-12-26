@@ -244,6 +244,18 @@ fn effect_floats<'a>(args: &'a [&'a [u8]]) -> impl Iterator<Item = f32> + 'a {
     .fuse()
 }
 
+// ParseEffectorColorOrRgba (004453e0 / 0044efc0) is shared by
+// ShineMap SurfColor and Flare RgbStyle 'Fixed'.
+fn effect_rgb(args: &[&[u8]]) -> [f64; 3] {
+    palette::named(args).unwrap_or_else(|| {
+        let mut rgb = [1.; 3];
+        for (channel, v) in rgb.iter_mut().zip(effect_floats(args)) {
+            *channel = f64::from(v.clamp(0., 1.));
+        }
+        rgb
+    })
+}
+
 fn parse_named_effect(
     name: &[u8],
     body: &[&[u8]],
@@ -393,15 +405,25 @@ fn parse_named_effect(
             }
             (b"flare", b"offset") => effect.offset = number().unwrap_or_default(),
             (b"flare", b"nobreakable") => effect.no_break = true,
-            (b"flare", b"rgbstyle") if value == b"lightstyle" => {
-                effect.style = rest
-                    .iter()
-                    .take(5)
-                    .find_map(|s| std::str::from_utf8(s).ok()?.parse::<u8>().ok())
-                    .unwrap_or_default()
-                    .into();
+            (b"flare", b"rgbstyle") => {
+                let params = match args {
+                    [_, b"(" | b"{", params @ ..] => params,
+                    _ => &[],
+                };
+                effect.texture_rgb = value == b"map";
+                effect.fixed = (value == b"fixed").then(|| {
+                    let rgb = effect_rgb(params);
+                    let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
+                    if peak == 0. {
+                        [0.; 3]
+                    } else {
+                        rgb.map(|x| f64::from((x / peak) as f32))
+                    }
+                });
+                if value == b"lightstyle" {
+                    effect.style = params.first().map_or(0, |v| effect_integer(v) as u32);
+                }
             }
-            (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
             (b"shinemap", b"surflstyle") if format == super::Format::V51 => {
                 let style = effect_integer(scalar);
                 effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
@@ -428,15 +450,8 @@ fn parse_named_effect(
             }
             (b"shinemap", b"lmres") => effect.lm_res = effect_integer(scalar).max(0) as u32,
             (b"shinemap", b"surfcolor") => {
-                // 004453e0 / 0044efc0 default unscanned channels to
-                // white, then clamp. Black requests the texture color.
-                let rgb = palette::named(args).unwrap_or_else(|| {
-                    let mut rgb = [1.; 3];
-                    for (channel, v) in rgb.iter_mut().zip(effect_floats(args)) {
-                        *channel = f64::from(v.clamp(0., 1.));
-                    }
-                    rgb
-                });
+                // Black requests the texture color only for SurfColor.
+                let rgb = effect_rgb(args);
                 effect.color = (rgb != [0.; 3]).then_some(rgb);
             }
             (b"shinemap", b"mins" | b"maxs") if format == super::Format::V51 => {
@@ -448,31 +463,6 @@ fn parse_named_effect(
                 };
                 for (coord, v) in coords.iter_mut().zip(effect_floats(args)) {
                     *coord = v;
-                }
-            }
-            (b"flare", b"rgbstyle") if value == b"fixed" => {
-                let mut components = args[1..]
-                    .iter()
-                    .skip_while(|&&s| matches!(s, b"(" | b"{"))
-                    .flat_map(|v| v.split(u8::is_ascii_whitespace))
-                    .filter(|v| !v.is_empty());
-                let mut rgb = [0.; 3];
-                if rgb.iter_mut().all(|c| {
-                    let Some(v) = components
-                        .next()
-                        .and_then(|b| std::str::from_utf8(b).ok())
-                        .and_then(|s| s.parse::<f64>().ok())
-                        .filter(|v| v.is_finite())
-                    else {
-                        return false;
-                    };
-                    *c = v;
-                    true
-                }) {
-                    let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
-                    if peak > 0. {
-                        effect.fixed = Some(rgb.map(|x| x / peak));
-                    }
                 }
             }
             (b"shinemap", b"surflight") => {
@@ -1094,6 +1084,28 @@ fn texture_name(record: &[u8]) -> Vec<u8> {
         .next()
         .unwrap()
         .to_ascii_lowercase()
+}
+
+#[test]
+fn flare_rgb_modes_use_shared_ses_color_and_integer_parsers() {
+    for version in [super::Format::V50, super::Format::V51] {
+        let parse = |s: &str| {
+            let text = format!("flare ( flare = glow rgbstyle {s} )");
+            parse_effect(&tokens(text.as_bytes()), version)
+        };
+        assert_eq!(parse("'lightstyle' (010)").style, 8);
+        assert_eq!(parse("'lightstyle' (0x0a)").style, 10);
+        assert_eq!(parse("'lightstyle' (12abc)").style, 12);
+        assert_eq!(parse("'fixed' (red)").fixed, Some([1., 0., 0.]));
+        assert_eq!(parse("'fixed' (2 .5 .75 1)").fixed, Some([1., 0.5, 0.75]));
+        assert_eq!(
+            parse("'fixed' (.2 .3)").fixed,
+            Some([0.2f32, 0.3, 1.].map(f64::from))
+        );
+        assert_eq!(parse("'fixed' (0 0 0 1)").fixed, Some([0.; 3]));
+        assert_eq!(parse("'fixed' (.5 .2 1) rgbstyle = identity").fixed, None);
+        assert_eq!(parse("'lightstyle' (7) rgbstyle = identity").style, 7);
+    }
 }
 
 #[test]

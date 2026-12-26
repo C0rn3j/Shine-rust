@@ -808,8 +808,14 @@ face at +128. LIGHT assigns up to 128 breakable styles starting at 128
 and uses point emission. The comparison covers position, RGB and direction
 for 135 standalone records in seven levels, all bit-exact. Inline flares
 follow their model's faces, use model-local coordinates and share the world
-style counter. Complete SES validation and original-game light intensity
-remain unverified.
+style counter. `RgbStyle 'LightStyle'` uses the same octal, hexadecimal
+and decimal prefix rules as `SurfLStyle`. `RgbStyle 'Fixed'` accepts
+named colors and defaults missing numeric channels to white before
+normalization. In 22 v50/v51 probes all decoded records matched. Two
+additional black flares exposed unwritten stack values: `0042a940` skips
+the output assignment at zero peak. Rust stores black, which also avoids
+the spurious switched lighting seen in the v50 probe. Complete SES
+validation and original-game light intensity remain unverified.
 
 ### Compiling visibility
 
