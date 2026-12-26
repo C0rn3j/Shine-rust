@@ -265,8 +265,9 @@ Twelve builds covering narrow, wide, downward and angled cones in a room
 and through a doorway matched all decoded entries with zero and one bounce.
 For constant color filters the caster restarts from the source leaf after
 each translucent facet, retaining up to 32 crossed facets (`004616b0`).
-Flat and arched filtered patches match with zero and one bounce. The
-shallow patch differs in green and blue at atlas pixel (26, 4) in both runs.
+Flat, shallow and arched filtered patches match with zero and one bounce.
+At the shallow patch boundary, a surviving fragment with zero computed
+area still filters previously accumulated light (`00460fb2`).
 Tilted faces project onto the two world axes retained by BSP (`0045a310`).
 Three slopes with zero and one bounce matched all 96 decoded records.
 Per-pixel filtering fits texture coordinates to each volume facet with

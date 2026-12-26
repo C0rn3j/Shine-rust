@@ -862,16 +862,19 @@ impl Cast<'_> {
                     }
                     let amount = if mask & (1 << x) == 0 {
                         strength
-                    } else if face.patch.is_some() {
-                        let quad =
-                            [i, i + face.width, i + face.width + 1, i + 1].map(|k| map[k].position);
-                        float(strength * hit.clipped_area(quad.to_vec()) / t.area)
                     } else {
-                        float(strength * hit.area(t.position, face.steps) / t.area)
+                        let area = if face.patch.is_some() {
+                            let quad = [i, i + face.width, i + face.width + 1, i + 1]
+                                .map(|k| map[k].position);
+                            hit.clipped_area(quad.to_vec())
+                        } else {
+                            hit.area(t.position, face.steps)
+                        };
+                        let Some(area) = area else { continue };
+                        float(strength * area / t.area)
                     };
-                    if amount <= 0. {
-                        continue;
-                    }
+                    // 00460fb2 filters accumulated color even when a
+                    // surviving polygon's area rounds to zero.
                     let t = &mut map[i];
                     t.color = stored(add(t.color, scale(color, amount)));
                     if !volume.no_filter {
@@ -893,17 +896,17 @@ impl Cast<'_> {
 }
 
 impl Hit {
-    fn area(&self, p: Point, [u, v]: [Point; 2]) -> f64 {
+    fn area(&self, p: Point, [u, v]: [Point; 2]) -> Option<f64> {
         let a = sub(p, scale(add(u, v), 0.5));
         self.clipped_area(vec![a, add(a, v), add(add(a, u), v), add(a, u)])
     }
 
-    fn clipped_area(&self, mut poly: Vec<Point>) -> f64 {
+    fn clipped_area(&self, mut poly: Vec<Point>) -> Option<f64> {
         let mut scratch = Vec::new();
         for &edge in &self.edges {
             chop(&mut poly, &mut scratch, edge, 0.);
             if poly.len() < 3 {
-                return 0.;
+                return None;
             }
         }
         let mut area = 0.;
@@ -912,6 +915,6 @@ impl Hit {
                 area + 0.5 * length(stored(cross(sub(pair[0], poly[0]), sub(pair[1], poly[0])))),
             );
         }
-        area
+        Some(area)
     }
 }

@@ -471,6 +471,7 @@ fn color_filter_matches_wine_at_volume_boundaries() {
         include_str!("../../../tests/fixtures/arch.inc").replace("a_city_1/Vil1", "Probered");
     for (height, hashes) in [
         ("48", [0xac41d462c40956aa, 0x94a699b62a14eaee]),
+        ("80", [0x1e8b8cb8d3f72e2e, 0x90c78a9384ef2997]),
         ("112", [0x5d54300de02fde20, 0xe2523a72095c1062]),
     ] {
         let input = include_str!("../../../tests/fixtures/room.map")
