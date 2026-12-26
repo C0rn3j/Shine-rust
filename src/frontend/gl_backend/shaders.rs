@@ -16,9 +16,9 @@ const SHADER_HEADER: &str = "#version 330 core\n";
 
 const VERTEX_BODY: &str = r#"
 layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec2 a_uv;
+layout(location = 1) in vec4 a_uv;
 layout(location = 2) in vec4 a_color;
-layout(location = 3) in vec2 a_lm_uv;
+layout(location = 3) in vec4 a_lm_uv;
 
 uniform mat4 u_modelview;
 uniform mat4 u_mvp;
@@ -27,8 +27,8 @@ uniform int u_clip_enabled;
 uniform vec4 u_clip_plane_eye;
 uniform float u_point_size;
 
-out vec2 v_uv;
-out vec2 v_lm_uv;
+out vec3 v_uv;
+out vec3 v_lm_uv;
 out vec4 v_color;
 out float v_clip_dist;
 
@@ -37,8 +37,12 @@ void main() {
     gl_Position = u_mvp * vec4(a_pos, 1.0);
     gl_PointSize = u_point_size;
 
-    v_uv = a_uv;
-    v_lm_uv = a_lm_uv;
+    // Fixed-function GL interpolates (s,t,q) before dividing by q.
+    // The two-component attributes supply q=1 via GL's default W.
+    // A literal 1 here lets the compiler eliminate that division and
+    // changes rounding at bilinear sampling boundaries.
+    v_uv = a_uv.xyw;
+    v_lm_uv = a_lm_uv.xyw;
     v_color = a_color;
     v_clip_dist = (u_clip_enabled != 0) ? dot(eye_pos, u_clip_plane_eye) : 1.0;
 }
@@ -57,8 +61,8 @@ uniform int u_clip_enabled;
 uniform int u_point_smooth;
 uniform float u_inv_gamma;      // 1.0 normally; 1.0/gamma during GammaPostProcess quad
 
-in vec2 v_uv;
-in vec2 v_lm_uv;
+in vec3 v_uv;
+in vec3 v_lm_uv;
 in vec4 v_color;
 in float v_clip_dist;
 
@@ -88,10 +92,10 @@ void main() {
 
     vec4 color = v_color;
     if (u_tex_enabled != 0) {
-        vec4 texel = texture(u_tex, v_uv);
+        vec4 texel = textureProj(u_tex, v_uv);
         if (u_tex_env_mode == 1) {
             // RendOGL mode 5: Lens/dot_r on texture unit 1.
-            vec3 rgb = mix(v_color.rgb, texel.rgb, texture(u_lightmap, v_lm_uv).rgb);
+            vec3 rgb = mix(v_color.rgb, texel.rgb, textureProj(u_lightmap, v_lm_uv).rgb);
             color = vec4(rgb, texel.a * v_color.a);
         } else {
             // GL_MODULATE
@@ -104,7 +108,8 @@ void main() {
     }
 
     if (u_lm_enabled != 0 && u_tex_env_mode == 0) {
-        color.rgb *= texture(u_lightmap, clamp(v_lm_uv, 0.0, 1.0)).rgb;
+        vec2 lm_uv = v_lm_uv.xy / v_lm_uv.z;
+        color.rgb *= texture(u_lightmap, clamp(lm_uv, 0.0, 1.0)).rgb;
     }
 
     if (abs(u_inv_gamma - 1.0) > 1e-4) {

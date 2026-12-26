@@ -961,7 +961,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/render.rs::render", "src/frontend/gl_backend/modern.rs"],
       "evidence": ["effectlab/check_flag.py"],
-      "notes": "EffectLab preserves the original projection ratio. Modern GL combines projection and modelview before transforming positions; world coordinates use an exact Z-up basis. Small 1/255 differences remain on Materials01."
+      "notes": "EffectLab preserves the original projection ratio. Modern GL combines projection and modelview before transforming positions; world coordinates use an exact Z-up basis. Materials01 frames 20 and 23 match outside the console and weapon regions with projective texture sampling."
     },
     "0x56b90": {
       "implementation": "candidate",
@@ -1047,9 +1047,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::upload_lightmap_rgba"],
+      "rust": ["src/frontend/map_view/loader.rs::upload_lightmap_rgba", "src/frontend/gl_backend/shaders.rs"],
       "evidence": ["effectlab/check_flag.py"],
-      "notes": "Desktop RGB8 lightmaps use legacy GL_CLAMP or clamped UVs plus a black border on core GL. Materials01 compares wall and floor pixels on two frames. Legacy multipass rounding remains different; WebGL retains edge clamping."
+      "notes": "Desktop RGB8 lightmaps use legacy GL_CLAMP or clamped UVs plus a black border on core GL. Modern shaders interpolate GL's default q component for both diffuse and lightmap coordinates before projective division. Materials01 checks exact RGB equality on two frames outside console and weapon regions. Legacy multipass rounding remains different; WebGL retains edge clamping."
     },
     "0x5fbe0": {
       "implementation": "candidate",

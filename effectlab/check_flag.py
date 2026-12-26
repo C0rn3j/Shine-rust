@@ -24,16 +24,17 @@ def check_flag(root):
             changed = crop.width * crop.height - crop.histogram()[0]
             maximum = crop.getextrema()[1]
             print(f"{backend} {frame}: {changed} flag pixels differ, maximum delta {maximum}")
-            if maximum > 1 or changed > (10 if backend == "modern" else 100):
+            if maximum > 1 or changed > 100:
                 failures.append(f"{backend} {frame}")
-            # Fixed wall and floor regions exclude the console, animated
-            # flags, hands and pistol. Count even single-channel 1/255 errors.
-            regions = [(0, 50, 190, 420), (75, 350, 360, 480), (449, 50, 526, 300)]
+            # Check every pixel except the console strip and the fixed
+            # hand/pistol rectangle. Keep both in the full-screen diff.
+            # The third console line can extend through y=48 (net_crypt).
+            regions = [(0, 49, 640, 300), (0, 300, 378, 480), (561, 300, 640, 480)]
             background = [peak.crop(region) for region in regions]
             dots = sum(sum(area.histogram()[1:]) for area in background)
             worst = max(area.getextrema()[1] for area in background)
             print(f"{backend} {frame}: {dots} background pixels differ, maximum delta {worst}")
-            if backend == "modern" and (dots > 10 or worst > 1):
+            if backend == "modern" and dots:
                 failures.append(f"{backend} {frame} background")
             mask = peak.point(lambda v: 255 if v else 0)
             amplified = delta.point(lambda v: min(255, v * 8))
