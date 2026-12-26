@@ -214,7 +214,10 @@ impl Plane {
         let disk_distance = snap(stored(dot(normal.map(stored), a))) as f32;
         let distance = snap(dot(normal, a));
         for axis in 0..3 {
-            if 1. - normal[axis].abs() < NORMAL_EPSILON {
+            // Both executables reload the stored component for the
+            // axial test (004303e6). At slope 0.00447 the f64 normal
+            // is inside the threshold but its f32 value is outside.
+            if 1. - stored(normal[axis]).abs() < NORMAL_EPSILON {
                 let sign = normal[axis].signum();
                 normal = [0.; 3];
                 normal[axis] = sign;

@@ -110,12 +110,20 @@ fn plane_snapping_uses_strict_thresholds() {
     };
     assert_eq!(x(-4.009), -4.);
     assert_ne!(x(-4.011), -4.);
+    for sign in [-1., 1.] {
+        assert_eq!(x(16. + sign * 0.00999), 16.);
+        assert_ne!(x(16. + sign * 0.01), 16.);
+        assert_ne!(x(16. + sign * 0.01001), 16.);
+    }
     let normal = |v| {
         Plane::from_points([[0., 0., 0.], [0., 0., 1.], [v, 1., 0.]])
             .unwrap()
             .normal
     };
     assert_eq!(normal(0.004), [1., 0., 0.]);
+    assert_eq!(normal(0.00446), [1., 0., 0.]);
+    assert_ne!(normal(0.00447), [1., 0., 0.]);
+    assert_ne!(normal(0.004472), [1., 0., 0.]);
     assert_ne!(normal(0.005), [1., 0., 0.]);
 }
 

@@ -70,7 +70,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compute bounds, area, volume and six ordered axial collision sides.
 - [x] Intern paired planes across brushes and encode 20-byte `SPlanes` records.
   Adjacent cube tests check shared boundary indices and axial pair order.
-- [ ] Compare plane ordering and snapping thresholds against original compiler output.
+- [x] Compare plane ordering and snapping thresholds against both originals.
+  All 22 room builds matched every decoded record. Distances 16 ± 0.00999
+  snap to 16, while 16 ± 0.01 and 16 ± 0.01001 remain distinct. A wall
+  with slope 0.00446 snaps to X; 0.00447 through 0.00448 remain tilted
+  because the normalized component is stored as a float before comparison.
 - [x] Build the first world BSP, split structural brushes and classify opaque
   leaves using explicit flags. [Tests](../shinemap/tests/bsp.rs) sample a
   six-wall room, overlapping solids, a slope and a two-axis grid cut.
