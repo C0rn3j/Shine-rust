@@ -1125,6 +1125,9 @@ before starting exact flow, then compare every output byte to Wine.
   tree links brush 342 through an additional leaf without the Z=432
   split on the +Y path. The test records the differing fractions and
   checks agreement one eighth of a unit above and below both rays.
+  Running the original v50 compiler on the exported `konst.map` produced
+  the same 14 decoded BSP entries as Rust, including the leaf links.
+  The discrepancy is between the shipped level and its reconstruction.
 - [ ] Compare collision traces, visibility, lighting and gameplay in both engines.
 - [ ] Once SLV output is understood, build the [EffectLab test rooms](ShineMap-audit.md#deferred-effectlabslv-test-map)
   and automate fixed-camera and gameplay regression checks.
