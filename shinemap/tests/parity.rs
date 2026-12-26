@@ -184,6 +184,9 @@ fn recovered_draw_intersections_and_patch_textures() {
         // Collapsed edges retain -1, including in the center fan average.
         ("Locust.slv", Format::V50, 0x8ecd07037022e879),
         ("dl.slv", Format::V50, 0x9e0d2d058598f512),
+        // Diagonals parallel to the basis seed retain their original ID.
+        ("Site667.slv", Format::V50, 0xcb66a92601d68418),
+        ("Site667.slv", Format::V51, 0x6eaabb170befae4d),
         // Surface 4970: a rotated axis nearly cancels an 8800-texel shift.
         ("tmm_ctf.slv", Format::V50, 0x9b2d7558eb239625),
         ("tmm_dom.slv", Format::V50, 0x829555b36c2244a4),

@@ -4,7 +4,7 @@ use crate::{
     brush::{Point, cross, dot, sub, unit},
     map::Patch,
 };
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 const TOLERANCE: f64 = 0.25;
 pub(super) fn snap(p: Point) -> Point {
@@ -67,6 +67,7 @@ impl Line {
 }
 
 struct Segment {
+    corner: Option<usize>,
     a: Point,
     b: Point,
     dir: Point,
@@ -101,6 +102,8 @@ pub(super) struct Edges {
     axial: HashMap<(usize, i32, i32), Vec<usize>>,
     oblique: Vec<usize>,
     deferred: Vec<Segment>,
+    // Both world and inline emission consume faces in registration order.
+    corners: VecDeque<Option<usize>>,
     scratch_edges: Vec<f32>,
     disabled: bool,
     legacy_bugs: bool,
@@ -176,6 +179,9 @@ impl Edges {
             self.lines.push(Line::new(a, dir));
             id
         };
+        if let Some(i) = s.corner {
+            self.corners[i] = Some(id);
+        }
         self.lines[id].insert(a);
         self.lines[id].insert(b);
         Ok(())
@@ -190,7 +196,7 @@ impl Edges {
         (delta, (raw[2] * z + y * y + x * x).sqrt())
     }
 
-    fn segment(&mut self, a: Point, b: Point) -> Result<(), String> {
+    fn segment(&mut self, a: Point, b: Point, corner: Option<usize>) -> Result<(), String> {
         let (delta, magnitude) = Self::measure(a, b);
         let length = magnitude as f32;
         if length < 0.1 {
@@ -198,7 +204,13 @@ impl Edges {
         }
         let scale = magnitude.recip();
         let dir = delta.map(|v| stored(v * scale));
-        let segment = Segment { a, b, dir, length };
+        let segment = Segment {
+            a,
+            b,
+            dir,
+            length,
+            corner,
+        };
         if dir.iter().sum::<f64>().abs() == 1. {
             return self.add(segment);
         }
@@ -239,7 +251,7 @@ impl Edges {
                         if a.into_iter().chain(c).any(|x| x.abs() > 32768.) {
                             return Err("patch edge outside map bounds".into());
                         }
-                        self.segment(a, c)?;
+                        self.segment(a, c, None)?;
                     }
                 }
             }
@@ -252,7 +264,9 @@ impl Edges {
             return Ok(());
         }
         for (i, &p) in polygon.iter().enumerate() {
-            self.segment(p, polygon[(i + 1) % polygon.len()])?;
+            let corner = self.corners.len();
+            self.corners.push_back(None);
+            self.segment(p, polygon[(i + 1) % polygon.len()], Some(corner))?;
         }
         Ok(())
     }
@@ -262,13 +276,20 @@ impl Edges {
         let mut points = Vec::new();
         for (i, &a) in polygon.iter().enumerate() {
             let b = polygon[(i + 1) % polygon.len()];
+            // 0042d820 saves the line ID on the corner, including after
+            // sorting diagonals. A (1,1,-1) direction is parallel to the
+            // basis seed, so searching again can miss its own line.
+            let id = if self.disabled {
+                None
+            } else {
+                self.corners.pop_front().ok_or("unregistered draw corner")?
+            };
             if a == b && !self.legacy_bugs {
                 continue;
             }
             // 0042cde0 returns -1 before searching the line table for
             // short edges. A collapsed corner can lie on several lines.
-            let short = self.legacy_bugs && !self.disabled && (Self::measure(a, b).1 as f32) < 0.1;
-            let id = if short { None } else { self.find(a, b) };
+            let short = self.legacy_bugs && !self.disabled && id.is_none();
             points.push(Vertex {
                 position: a,
                 edge: if short { -1. } else { id.unwrap_or(0) as f32 },
@@ -362,21 +383,32 @@ fn draw_snap_reads_the_stored_split_intersection() {
 
 #[test]
 fn thin_clipped_faces_collapse_before_leaf_linking() {
-    let mut edges = Edges::default();
+    let mut edges = Edges {
+        disabled: true,
+        ..Default::default()
+    };
     let polygon = [[0., 0., 0.], [8., 0., 0.], [4., 0.001, 0.]].map(snap);
     assert!(edges.split(&polygon).unwrap().is_empty());
     let mut legacy = Edges {
+        disabled: true,
         legacy_bugs: true,
         ..Default::default()
     };
     assert_eq!(legacy.split(&polygon).unwrap().len(), 3);
     let repeated = [[0.; 3], [0.01, 0., 0.], [8., 0., 0.], [0., 8., 0.]].map(snap);
+    let mut legacy = Edges {
+        legacy_bugs: true,
+        ..Default::default()
+    };
     legacy.register(&repeated).unwrap();
     legacy.finish().unwrap();
     let corners = legacy.split(&repeated).unwrap();
     assert_eq!(corners.len(), 4);
     assert_eq!(corners[0].edge, -1.);
     assert_eq!(corners[1].edge, 0.);
+    let mut edges = Edges::default();
+    edges.register(&repeated).unwrap();
+    edges.finish().unwrap();
     assert_eq!(edges.split(&repeated).unwrap().len(), 3);
 }
 
@@ -387,16 +419,32 @@ fn near_lines_keep_first_projected_vertex_and_both_plane_limits() {
     edges.register(&[a, b, c]).unwrap();
     let p = [4., -1.25, 0.25];
     let q = [8., -1.25, 0.25];
-    edges.segment(p, q).unwrap();
+    edges.segment(p, q, None).unwrap();
     // Both spans are axial so the first pair wins before diagonal sorting.
-    edges.segment([4.125, -1., 0.], [4.25, -1., 0.]).unwrap();
-    edges.segment([9., -1.251, 0.], [10., -1., 0.]).unwrap();
+    edges
+        .segment([4.125, -1., 0.], [4.25, -1., 0.], None)
+        .unwrap();
+    edges
+        .segment([9., -1.251, 0.], [10., -1., 0.], None)
+        .unwrap();
+    edges.register(&[a, b, c]).unwrap();
     assert_eq!(
         positions(&mut edges, &[a, b, c]),
         [a, p, [4.25, -1., 0.], q, b, c]
     );
     let split = edges.split(&[a, b, c]).unwrap();
     assert_eq!(split[1].interpolation, Some((a, b, 0.25)));
+}
+
+#[test]
+fn diagonal_parallel_to_basis_seed_keeps_registered_id() {
+    let mut edges = Edges::default();
+    let points = [[1664., 0., 384.], [1632., -32., 416.], [1664., 0., 416.]];
+    edges.register(&points).unwrap();
+    edges.finish().unwrap();
+    assert_eq!(edges.find(points[0], points[1]), None);
+    let id = edges.split(&points).unwrap()[0].edge as usize;
+    assert_eq!(edges.lines[id].start, points[0]);
 }
 
 #[test]
@@ -433,6 +481,7 @@ fn patch_border_registers_only_straight_span_endpoints() {
     let mut edges = Edges::default();
     edges.register_patch(&patch).unwrap();
     let [a, b, c] = [[0., 0., 0.], [48., 0., 0.], [0., 0., 8.]];
+    edges.register(&[a, b, c]).unwrap();
     assert_eq!(
         positions(&mut edges, &[a, b, c]),
         [a, [8., 0., 0.], [24., 0., 0.], b, c]
@@ -447,6 +496,7 @@ fn shared_diagonal_keeps_each_winding_order() {
     let d = [0., 0., 32.];
     let mut edges = Edges::default();
     edges.register(&[a, b, d]).unwrap();
+    edges.register(&[b, a, d]).unwrap();
     edges.register(&[b, c, [32., 0., 0.]]).unwrap();
     assert_eq!(positions(&mut edges, &[a, b, d]), [a, c, b, d]);
     assert_eq!(positions(&mut edges, &[b, a, d]), [b, c, a, d]);

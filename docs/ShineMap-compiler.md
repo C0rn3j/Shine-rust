@@ -1707,6 +1707,10 @@ before fog clipping and keeping the inside intersections at float precision
 restored the two vertices at Z = −6.105263 on surfaces 2176 and 2177.
 The original compiler also retained
 cluster 549 with a surface reference and no portal bounds.
+For v51 the comparison used `--recover-model` to supply `decor/viz01.smd`.
+All 15 decoded entries matched Wine, including cluster 627's single
+surface reference and inverted `99999` / `-99999` bounds. Only
+`--legacy-bugs` writes those bounds; portable builds use the parent cell.
 
 ### Editing objects in an existing v50 or v51 SLV
 
@@ -2638,8 +2642,19 @@ which source files or settings produced the shipped levels.
 normals (`ruiner`) and mixed-case patch texture reuse (`trial`).
 `recovered_fog_intersections_use_stored_planes` compares `rng` and
 `run_ctf` after clearing only the lightmap UVs of unlit surfaces. Using
-stored fog planes reduced the differing vertex bytes from 766 to 89
-per map, all in those unused fields.
+stored fog planes reduced the differing v50 vertex bytes from 766 to 89
+per map, all in those unused fields. In v51 the translated `func_rotating`
+planes select the texture axes, avoiding three extra `a_city_1/la2`
+records. Only 94 unused lightmap UV bytes per map differ in v51.
+
+On `kraft`, the untranslated inline model uses the stored windings
+before axial reordering. This preserves both 169.5 and 169.625 along
+surface 2450. On `Site667`, T-junction repair retains the IDs assigned
+to the original corners. Searching for the same line again can fail
+when its direction is parallel to the basis seed. Both maps matched
+every decoded BSP entry in both versions. Unchanged `-onlyobjs` updates
+also reproduced all ten `kraft`, `Requiem`, `enter`, `rng` and `run_ctf`
+archives across the two versions.
 
 The [parity test](../shinemap/tests/parity.rs) compares sorted, decoded SPCK
 entries against checksums from the original executable identified above.
