@@ -18,6 +18,8 @@ pub struct CompilePlan {
     pub map: PathBuf,
     pub passes: Vec<Pass>,
     pub verbose: bool,
+    pub fake_map: bool,
+    pub test_expand: bool,
 }
 
 pub fn is_light(token: &std::ffi::OsStr) -> bool {
@@ -40,6 +42,8 @@ impl CompilePlan {
         let mut passes = Vec::new();
         let mut map = None;
         let mut verbose = false;
+        let mut fake_map = false;
+        let mut test_expand = false;
         // v51 004433f0 collects these independently of the engine selector.
         // 00435a60 decides which engine runs after parsing all arguments.
         let mut volume = VolumeOptions::default();
@@ -103,7 +107,9 @@ impl CompilePlan {
                             "-noweld" | "-nomerge" | "-nosubdiv" | "-nofill",
                         ) => (),
                         // The portable compiler only writes explicit output paths.
-                        (Some(Pass::Bsp { .. }), "-testexpand" | "-fakemap" | "-tmpout")
+                        (Some(Pass::Bsp { .. }), "-testexpand") => test_expand = true,
+                        (Some(Pass::Bsp { .. }), "-fakemap") => fake_map = true,
+                        (Some(Pass::Bsp { .. }), "-tmpout")
                         | (Some(Pass::Vis(_)), "-tmpin" | "-tmpout" | "-delprt") => {
                             eprintln!(
                                 "ShineMap: ignoring {s}; implicit file operations are disabled"
@@ -238,6 +244,8 @@ impl CompilePlan {
             map: map.ok_or("missing map name or path")?,
             passes,
             verbose,
+            fake_map,
+            test_expand,
         })
     }
 }
@@ -287,6 +295,7 @@ mod tests {
             "+bsp -verboseobjects -tmpout -fakemap -testexpand +vis -tmpin -tmpout -delprt +light -v -notracetrees -dump room",
         );
         assert!(plan.verbose);
+        assert!(plan.fake_map && plan.test_expand);
         assert_eq!(plan.passes, parse("+bsp +vis +light room").passes);
     }
 

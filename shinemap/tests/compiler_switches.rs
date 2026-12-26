@@ -67,3 +67,43 @@ fn ini_defaults_follow_new_and_archived_sbsp_versions() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+#[test]
+fn v51_debug_map_sidecars_match_wine() {
+    let dir = std::env::temp_dir().join(format!("shine-debug-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let run = |mode: &str, name: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args([
+                "--format",
+                "51",
+                "--output",
+                name,
+                "+bsp",
+                mode,
+                concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/room.map"),
+            ])
+            .output()
+            .unwrap()
+    };
+    let fake = run("-fakemap", "room.slv");
+    assert!(fake.status.success(), "{:?}", fake.stderr);
+    assert!(dir.join("room.slv").exists());
+    let expanded = run("-testexpand", "expanded.slv");
+    assert!(!expanded.status.success());
+    assert!(String::from_utf8_lossy(&expanded.stderr).contains("after expanding"));
+    assert!(!dir.join("expanded.slv").exists());
+    assert!(!run("-fakemap", "again.slv").status.success());
+    assert!(!dir.join("again.slv").exists());
+    for (name, expected) in [
+        ("fakemap.map", 0xfdd39a37884bd08e),
+        ("expanded.map", 0x35ed5daba2f48917),
+    ] {
+        let bytes = std::fs::read(dir.join(name)).unwrap();
+        let hash = bytes.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        });
+        assert_eq!(hash, expected, "{name}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

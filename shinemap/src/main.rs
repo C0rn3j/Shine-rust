@@ -30,6 +30,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--textures <dir>] --from <base.slv> --output <new.slv> +bsp -onlyobjs [brush filters] [+light] <source.map>
   +bsp   [-nofog] [-notjunc]  Build geometry, optionally skipping fog or edge repair
          [-showseams]         v51: show terrain seams
+         [-fakemap] [-testexpand]  v51: write fakemap.map or expanded.map beside the output;
+                              -testexpand stops with an error before writing the SLV
          [-nowater] [-nodetail] [-fulldetail]  Omit liquids, omit detail or make it structural
          [-ignoreleak]        Continue through exterior leaves; still requires a flood seed
          [-leaktest]          Require a sealed world even with --legacy-bugs
@@ -54,7 +56,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  Select 1–16 workers per stage (BSP serial, VIS/LIGHT auto up to 8)
   Compatibility only: BSP -noweld -nomerge -nosubdiv -nofill -verboseobjects
-  Implicit files (-tmpin/-tmpout/-delprt/-testexpand/-fakemap) and -dump are skipped.
+  Implicit files (-tmpin/-tmpout/-delprt) and -dump are skipped.
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS
@@ -675,6 +677,12 @@ fn main() -> ExitCode {
     if let Some(Pass::Light(options)) = plan.passes.last_mut() {
         options.legacy_bugs = legacy_bugs;
     }
+    if (plan.fake_map || plan.test_expand)
+        && !matches!(plan.passes.first(), Some(Pass::Bsp { only_objects:false, options }) if options.format == slv::Format::V51)
+    {
+        eprintln!("ShineMap: -fakemap and -testexpand require a new v51 BSP");
+        return ExitCode::from(2);
+    }
     if dry_run || plan.verbose {
         println!("Map: {}", plan.map.display());
         for pass in &plan.passes {
@@ -695,6 +703,28 @@ fn main() -> ExitCode {
             ],
             None,
         ) => {
+            if plan.fake_map || plan.test_expand {
+                let dump = || -> Result<(), String> {
+                    let bytes = read_source(&plan.map)?;
+                    let entities = build_input(&plan.map, &bytes, false)?;
+                    for (enabled, expand, name) in [
+                        (plan.fake_map, false, "fakemap.map"),
+                        (plan.test_expand, true, "expanded.map"),
+                    ] {
+                        if enabled {
+                            let text = slv::debug_map(&entities, dir, *options, expand)?;
+                            write_new(&out.with_file_name(name), text.as_bytes())?;
+                        }
+                    }
+                    if plan.test_expand {
+                        return Err("can't proceed after expanding brushes".into());
+                    }
+                    Ok(())
+                };
+                if let Err(e) = dump() {
+                    return finish(Err(e));
+                }
+            }
             let mut stages = slv::Stages::default();
             for pass in rest {
                 match *pass {

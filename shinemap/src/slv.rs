@@ -23,6 +23,7 @@ use crate::spck::{ResourceArchive, word};
 pub use collision::{
     BspOptions, Stages, build_portals, check_leaks, compile_bsp, compile_collision,
     compile_collision_as, compile_with_options, compile_with_vis_checkpoint, compile_world,
+    debug_map,
 };
 pub use relight::{relight, relight_with_options, relight_with_textures};
 use std::collections::BTreeMap;

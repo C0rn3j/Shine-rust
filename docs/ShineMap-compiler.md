@@ -274,6 +274,14 @@ The compiler writes results in input order, including switched light spans.
 `+bsp -notjunc` skips shared-edge repair for world geometry and inline
 models. `+bsp -nofog` skips fog assignment, splitting and `SFog` output.
 
+For a new v51 BSP, `-fakemap` writes `fakemap.map` beside the requested
+SLV and continues compiling. `-testexpand` writes `expanded.map` there
+and stops with an error before writing the SLV, as in the original.
+Both require fresh paths. These files show world brush planes, including
+bevels, with `notexture` on every face. The expanded file offsets each
+plane by the support distance of a 16-unit half-extent cube. Both room
+sidecars matched Wine byte-for-byte (`v51_debug_map_sidecars_match_wine`).
+
 `-nowater` removes water, slime and lava (`0x38`). `-nodetail` removes
 brushes with resolved detail contents, including ordinary clip and translucent
 brushes. Both preserve source planes and texture records (`0042f9b0`,
@@ -526,7 +534,9 @@ Use `32768` on either or both end faces of a bend, cylinder or vault for
 3×3 caps. The compiler projects each cap using its own face texture axes,
 then subtracts the floor of the minimum UV along each axis (`00427bb0`).
 With only `32768` sides marked, each becomes a separate planar grid.
-The alternate `262144` caps and slanted curve brushes remain unsupported.
+Alternate `262144` caps and slanted six-sided curve brushes are also
+supported. The slanted path reconstructs shared corners from the face
+windings. Its 0.01-unit corner tolerance is inferred.
 
 The 74 v50 curve and pivot references use `+bsp`, adding `+light -threads 1`
 for `arclight`. They cover all twelve bends, all three cylinder axes,

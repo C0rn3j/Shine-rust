@@ -398,6 +398,46 @@ struct Prepared<'a, 'map, T = RebuiltWorld> {
     draw: Draw,
 }
 
+/// v51 00402330/00432550: dump the world brush list in reverse insertion
+/// order, using base plane windings including collision bevels.
+pub fn debug_map(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    bsp: BspOptions,
+    expand: bool,
+) -> Result<String, String> {
+    use std::fmt::Write;
+    if bsp.format != super::Format::V51 {
+        return Err("debug brush maps require v51 BSP".into());
+    }
+    let mut world = prepare_initial(entities, true, textures, bsp)?.level;
+    let mut text = String::from("{\n\"classname\" \"worldspawn\"\n");
+    for brush in world.brushes.iter().rev() {
+        text.push_str("{\n");
+        for side in &brush.sides {
+            let mut plane = world.planes.stored_plane(side.plane_index as usize);
+            if expand {
+                let mut distance = plane.distance as f32;
+                for n in plane.normal {
+                    distance += (n as f32).abs() * 16.;
+                }
+                plane.distance = distance.into();
+                plane = world.planes.intern(plane)?.1;
+            }
+            for &[x, y, z] in &plane.seed_winding::<true>()?[..3] {
+                write!(text, "( {} {} {} ) ", x as i32, y as i32, z as i32).unwrap();
+            }
+            text.push_str("notexture 0 0 0 1 1\n");
+            if text.len() > super::FILE_LIMIT {
+                return Err("debug map exceeds file limit".into());
+            }
+        }
+        text.push_str("}\n");
+    }
+    text.push_str("}\n");
+    Ok(text)
+}
+
 /// Use the same parse order, pivots, brush filters and plane table as +bsp.
 pub fn build_portals(
     entities: &[Entity<'_>],
