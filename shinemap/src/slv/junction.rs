@@ -8,7 +8,9 @@ use std::collections::{BTreeMap, HashMap};
 
 const TOLERANCE: f64 = 0.25;
 pub(super) fn snap(p: Point) -> Point {
-    p.map(|v| (v * 8. + 0.5).floor() / 8.)
+    // Draw surfaces read stored float corners. Keep the underlying BSP
+    // coordinates precise for subsequent splits and outer portal bounds.
+    p.map(|v| (stored(v) * 8. + 0.5).floor() / 8.)
 }
 fn stored(x: f64) -> f64 {
     f64::from(x as f32)
@@ -341,6 +343,14 @@ fn positions(edges: &mut Edges, polygon: &[Point]) -> Vec<Point> {
         .iter()
         .map(|v| v.position)
         .collect()
+}
+
+#[test]
+fn draw_snap_reads_the_stored_split_intersection() {
+    // halls brush 1132, cut by Z = -96 halfway along this edge.
+    let y = (-1292.6868896484375 - 1292.688232421875) * 0.5;
+    assert_eq!(stored(y), -1292.6875);
+    assert_eq!(snap([760., y, -96.]), [760., -1292.625, -96.]);
 }
 
 #[test]
