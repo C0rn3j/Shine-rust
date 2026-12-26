@@ -14,9 +14,21 @@ cargo test --release --test effectlab -- --ignored --nocapture
 fast VIS and baked LIGHT. Walk east along the clear southern aisle, looking
 north. Digit panels count from 01 in each room. `shots.json` and source
 comments give the names. The room order is Materials, Flags, Animation,
-Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics
-and Gameplay. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
+Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
+Gameplay and Floors. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
 gold. The team 1 start is in Gameplay.
+
+The final room has walkable horizontal samples: Enter's `Hell05_purple`
+and `LavaRed01`, then `FireCtfBlueN01` and `FireCtfRedN01`. These test
+appearance only; the pads have no lava damage. The native gallery looks
+down 45 degrees at 1.0 and 1.4 seconds. Live checks use a lower-screen
+crop to check color and frame differences; slight camera bob can also
+contribute to differences. To run just these cases:
+
+```sh
+python3 effectlab/suite.py target/floor-runs Floors01 Floors02 Floors03 Floors04
+python3 effectlab/check_visibility.py target/floor-runs --floors
+```
 
 The generator expands the [standard table](../docs/ShineMap.md#standard-effects)
 including the wildcard cutouts and Tesla range. Add cases in `cases()` and

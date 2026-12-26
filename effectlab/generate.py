@@ -53,6 +53,8 @@ def cases(data):
         "Interactive": "button door lift breakable trigger".split(),
         "Physics": "ladder playerclip swim jump".split(),
         "Gameplay": "item_health weapon_shotgun teleport destination spawn".split(),
+        # Append to preserve the positions of all existing camera and gameplay tests.
+        "Floors": ["Hell05_purple", "LavaRed01", "FireCtfBlueN01", "FireCtfRedN01"],
     }
     for name in standard:
         for prefix, room in [
@@ -130,6 +132,9 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 shots[key]["inside"] = [cx, 172, 88, 180, 0]
             if room == "Water":
                 shots[key]["surface"] = [cx, 72, 152, 0, 42]
+            if room == "Floors":
+                shots[key]["pose"] = [cx, 64, 112, 0, 45]
+                shots[key]["times"] = [1, 1.4]
             world.append(f"// {key}: {n}")
             sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
             world.extend([box(x, 0, -16, 176, 256, 16), box(x, -16, 0, 176, 16, 208),
@@ -197,6 +202,9 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 # Geometry inside the volume receives the fog pass.
                 world.append(box(cx-64, 230, 4, 128, 8, 132, WALL, DETAIL))
                 world.append(box(cx-40, 190, 0, 20, 20, 100, GOLD, DETAIL))
+            elif room == "Floors":
+                # Shallow, walkable samples. Only the upper face runs the effect.
+                world.append(box(cx-72, 96, 0, 144, 148, 8, n, DETAIL, 0, 5))
             elif room == "Water" or n == "swim":
                 if room == "Water":
                     for dx in (-48, 0, 48):

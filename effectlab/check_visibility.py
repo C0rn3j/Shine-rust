@@ -36,12 +36,21 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--particles", action="store_true", help="Check the four additional spray bays only")
     mode.add_argument("--sky-panels", action="store_true", help="Expect the rear wall behind each sky panel")
+    mode.add_argument("--floors", action="store_true", help="Check only the four animated floor bays")
     args = parser.parse_args()
     root = args.root
     center = (168, 87, 472, 280)
     horizon = (254, 114, 400, 272)
     fire = (210, 60, 430, 270)
+    floor = (176, 350, 360, 464)  # exclude weapon, labels and adjacent samples
+    floors = {
+        "Floors01": (lambda c: min(c[0], c[2]) > c[1] + 30, 1500, floor),
+        "Floors02": (lambda c: c[0] > 120 and c[0] > c[1] > c[2] + 15, 8000, floor),
+        "Floors03": (lambda c: c[2] > max(c[:2]) + 25, 400, floor),
+        "Floors04": (lambda c: c[0] > max(c[1:]) + 25, 400, floor),
+    }
     cases = {
+        **floors,
         "Fire01": (lambda c: c[0] > c[1] + 50, 20000, fire),
         "Atmosphere01": (lambda c: c[2] > c[0] + 10, 8000, horizon),
         "Atmosphere02": (lambda c: c[0] > c[2] + 10, 8000, horizon),
@@ -51,6 +60,8 @@ if __name__ == "__main__":
         "Mirrors01": (colorful, 5000, center),  # remote stained glass
         "Mirrors09": (colorful, 500, center),   # reflected gold
     }
+    if args.floors:
+        cases = floors
     if args.sky_panels:
         cases = {key: (lambda c: max(c) < 12, 18000, horizon)
                  for key in ("Atmosphere01", "Atmosphere02")}
@@ -83,6 +94,11 @@ if __name__ == "__main__":
             print(f"{key} {name} {frame} {backend or 'original'}: {pixels}")
             if pixels < minimum:
                 failed.append(f"{path}: {pixels} < {minimum}")
+            if key in floors and frame == "live23":
+                with Image.open(path.with_name("live20.png")) as a, Image.open(path) as b:
+                    delta = ImageChops.difference(a.convert("RGB").crop(floor), b.convert("RGB").crop(floor))
+                    if sum(ImageStat.Stat(delta).mean) / 3 < 0.5:
+                        failed.append(f"{path}: no appreciable floor motion")
             if bounds in (horizon, fire):
                 with Image.open(path) as image:
                     crop = image.convert("RGB").crop(bounds)

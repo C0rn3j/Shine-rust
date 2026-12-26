@@ -9,7 +9,9 @@ from generate import generate, cases, DATA
 class Gallery(unittest.TestCase):
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 12)
+        self.assertEqual(len(rooms), 13)
+        self.assertEqual(rooms["Floors"][:2], ["Hell05_purple", "LavaRed01"])
+        self.assertTrue(set(rooms["Floors"]).isdisjoint(missing))
         self.assertEqual(len(set(rooms["Flags"])), 15)
         self.assertEqual(rooms["Flags"][10], "FlagPinkDirtHole")
         self.assertEqual(rooms["Animation"][7], "OverFlareN01")
@@ -35,6 +37,17 @@ class Gallery(unittest.TestCase):
             text = (out / "EffectLab.map").read_text()
             self.assertIn(" FlagPinkDirtHole ", text)
             self.assertNotIn(" FlagYellow ", text)
+
+    def test_procedural_floor_top_and_camera(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out, only="Floors01", start="Floors01")
+            shot = json.loads((out / "shots.json").read_text())["Floors01"]
+            self.assertEqual(shot["pose"][4], 45)
+            faces = [line for line in (out / "EffectLab.map").read_text().splitlines()
+                     if " Hell05_purple " in line]
+            self.assertEqual(len(faces), 1)
+            self.assertEqual(faces[0].count(" 8)"), 3)
 
     def test_sky_is_a_boundary_face(self):
         with tempfile.TemporaryDirectory() as tmp:

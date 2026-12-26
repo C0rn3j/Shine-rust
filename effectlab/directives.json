@@ -1,5 +1,6 @@
 {
   "observed_differences": [
+    {"cases": ["Floors01", "Floors03", "Floors04"], "feature": "Procedural fire floors", "status": "All animate. Original Hell05_purple has brighter highlights; both native CTF samples have more colored coverage in the measured frames. Compare procedural timing and palette before attributing a cause."},
     {"cases": ["Flags11"], "feature": "FlagPinkDirtHole alpha cutout", "status": "Both native backends now expose gold through the holes. Compare silhouette and counts with the original."},
     {"cases": ["Atmosphere05"], "feature": "FogN03", "status": "Medium now samples T00_fog using view depth and doubled density. Frame MAE fell from 33.87/33.61 to 3.08/2.59 (Legacy). High quality and moving models remain unverified."},
     {"cases": ["Atmosphere01", "Atmosphere02"], "feature": "SkyBox", "status": "Both horizons and occlusion by walls behind interior sky panels match in the tested views. Cloud colors, stars and filtering remain approximate."},
