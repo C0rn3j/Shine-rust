@@ -28,7 +28,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   room check in section 6.
 - [x] Load loose STX dimensions and defaults, face overrides and selected SES flags.
 - [x] Resolve v50 STX frame links, including cycles and indirect frames.
-- [ ] Resolve remaining effector directives and check links combined with SES overrides.
+- [x] Check linked frames with SES overrides in seven additional Wine probes.
+- [ ] Resolve remaining effector directives.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
 - [x] Add VIS payloads to new and existing v50 and v51 archives.
@@ -104,7 +105,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Match version-specific `group_info` and `func_group` removal, including
   plane retention and object-only updates. Reproduce the planar terrain
   records observed in ten v51 group probes.
-- [ ] Check alphamap dimensions, terrain cell blending and sloped terrain.
+- [x] Check alphamap dimensions and temporary terrain cell blending.
+- [ ] Verify sloped terrain against a successful original compile.
 - [x] Split planar faces at convex fog volumes and write `SFog` records.
 - [x] Embed rigid `map_model` meshes and link their vertices to open leaves.
 - [x] Emit `map_effect` and planar world flares, including face references.
@@ -613,7 +615,7 @@ the partial run does not measure a cold `customs` build.
 
 The shared queue alone completed a cold run on the same v50 `customs`
 input in 1,082.1 s (1,820.6 s user CPU), matching all 18,912 directed
-rows and the entire archive. Long v50 traversals now cache up to 4,096
+rows and the entire archive. Long v50 traversals initially cache up to 4,096
 completed windows after 5,000 descents. Reuse requires the same directed
 portal and both identical windings, with a subset of the previous
 candidate bits. Each descent only removes candidates, and visibility only
@@ -627,6 +629,12 @@ The first cold eight-worker run with this cache took 297.5 s (690.8 s
 user CPU) with zero reused rows. All 18,912 directed rows and the full
 1,026,871-byte archive matched the uncached baseline. These measurements
 use the earlier common portal input, not a fresh original VIS reference.
+
+Growing the table to 16,384 slots after 100,000 visits reduced a cold
+eight-worker run to 164.24 s (551.22 s user CPU). The comparison again
+matched all 18,912 directed rows and the entire archive. A repeat with
+the fixed 4,096 slots took 317.57 s (732.72 s user CPU). Growth is local
+to each active traversal and releases its storage on suspension.
 
 `--vis-checkpoint` saves exact directed portal rows for either version.
 An interrupted four-worker standalone v50 `ruscus58` run left 3,031

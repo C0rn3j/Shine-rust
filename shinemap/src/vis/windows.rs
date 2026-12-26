@@ -3,6 +3,7 @@ use super::{Bits, Frame, Point};
 
 const SLOTS: usize = 4096;
 const WARMUP: usize = 5000;
+const LONG_FLOW: usize = 100_000;
 
 #[derive(Default)]
 struct Window {
@@ -18,7 +19,7 @@ pub(super) struct Windows {
     slots: Vec<Window>,
 }
 
-fn index(incoming: usize, frame: &Frame) -> usize {
+fn index(incoming: usize, frame: &Frame, slots: usize) -> usize {
     // Collisions only evict an entry. Always check both polygons in full.
     let mut h = incoming as u64;
     for p in frame.source.iter().chain(&frame.pass) {
@@ -27,7 +28,7 @@ fn index(incoming: usize, frame: &Frame) -> usize {
             ^ p[1].to_bits().rotate_left(20)
             ^ p[2].to_bits().rotate_left(40);
     }
-    (h.wrapping_mul(0x9e3779b97f4a7c15) >> (64 - SLOTS.ilog2())) as usize
+    (h.wrapping_mul(0x9e3779b97f4a7c15) >> (64 - slots.ilog2())) as usize
 }
 
 impl Windows {
@@ -44,8 +45,13 @@ impl Windows {
         }
         if self.slots.is_empty() {
             self.slots.resize_with(SLOTS, Window::default);
+        } else if self.visits == LONG_FLOW {
+            // Only the most expensive rows need the larger table. Keep
+            // old entries in the first quarter; they can safely be evicted
+            // because every hit rechecks the full key and candidate mask.
+            self.slots.resize_with(4 * SLOTS, Window::default);
         }
-        candidate.window = index(incoming, candidate);
+        candidate.window = index(incoming, candidate, self.slots.len());
         let w = &self.slots[candidate.window];
         // The source row fixes all rank-dependent pruning rows. With the
         // same two windings, clipping is identical and a smaller possible
