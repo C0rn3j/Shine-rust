@@ -79,6 +79,7 @@ impl Scene<'_> {
         const BATCH: usize = 128;
         options.workers.ordered(
             count.div_ceil(BATCH),
+            3,
             |batch| {
                 let mut tracer = self.tracer(None);
                 let mut bytes = Vec::with_capacity(BATCH * 8);

@@ -98,57 +98,61 @@ impl Graph {
             .sum::<usize>();
         const LIMIT: usize = 256 << 20;
         const ERROR: &str = "VIS passages exceed 256 MiB; use -nopassage for direct flow";
-        let mut remaining = LIMIT
-            .checked_sub(pairs * size_of::<Mask>() + count * size_of::<Vec<Mask>>())
-            .ok_or(ERROR)?;
-        let mut table = Vec::with_capacity(count);
-        workers.ordered(
-            count,
-            |i| {
-                let from = &self.portals[i];
-                let mut separators = Separators::default();
-                let mut winding = Vec::new();
-                let mut scratch = Vec::new();
-                let mut masks = Vec::with_capacity(self.outgoing[from.to].len());
-                for &j in &self.outgoing[from.to] {
-                    // The incoming row is always part of frame.possible.
-                    if !rows[i].has(j) {
-                        masks.push(Mask::Sparse(Box::default()));
-                        continue;
-                    }
-                    // Use both full windings here, independent of clipping in
-                    // a particular recursive flow and before publishing exact rows.
-                    let to = &self.portals[j];
-                    separators.reset();
-                    let end = from.winding.len() + to.winding.len();
-                    while let Some(plane) =
-                        separators.next_until::<true>(&from.winding, &to.winding, end)
-                    {
-                        separators.planes.push(plane);
-                    }
-                    let mut mask = Bits::new(count);
-                    for (word, (&a, &b)) in rows[i].0.iter().zip(&rows[j].0).enumerate() {
-                        let mut candidates = a & b;
-                        while candidates != 0 {
-                            let k = word * 64 + candidates.trailing_zeros() as usize;
-                            candidates &= candidates - 1;
-                            if separators.admits(&self.portals[k], &mut winding, &mut scratch) {
-                                mask.set(k);
-                            }
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let overhead = pairs * size_of::<Mask>() + count * size_of::<Vec<Mask>>();
+        if overhead > LIMIT {
+            return Err(ERROR.into());
+        }
+        let used = AtomicUsize::new(overhead);
+        let table = workers.table(count, |i| {
+            if used.load(Ordering::Relaxed) > LIMIT {
+                return Vec::new();
+            }
+            let from = &self.portals[i];
+            let mut separators = Separators::default();
+            let mut winding = Vec::new();
+            let mut scratch = Vec::new();
+            let mut masks = Vec::with_capacity(self.outgoing[from.to].len());
+            for &j in &self.outgoing[from.to] {
+                // The incoming row is always part of frame.possible.
+                if !rows[i].has(j) {
+                    masks.push(Mask::Sparse(Box::default()));
+                    continue;
+                }
+                // Use both full windings here, independent of clipping in
+                // a particular recursive flow and before publishing exact rows.
+                let to = &self.portals[j];
+                separators.reset();
+                let end = from.winding.len() + to.winding.len();
+                while let Some(plane) =
+                    separators.next_until::<true>(&from.winding, &to.winding, end)
+                {
+                    separators.planes.push(plane);
+                }
+                let mut mask = Bits::new(count);
+                for (word, (&a, &b)) in rows[i].0.iter().zip(&rows[j].0).enumerate() {
+                    let mut candidates = a & b;
+                    while candidates != 0 {
+                        let k = word * 64 + candidates.trailing_zeros() as usize;
+                        candidates &= candidates - 1;
+                        if separators.admits(&self.portals[k], &mut winding, &mut scratch) {
+                            mask.set(k);
                         }
                     }
-                    masks.push(Mask::pack(mask));
                 }
-                Ok(masks)
-            },
-            |_, masks| {
-                for mask in &masks {
-                    remaining = remaining.checked_sub(mask.bytes()).ok_or(ERROR)?;
-                }
-                table.push(masks);
-                Ok(())
-            },
-        )?;
+                masks.push(Mask::pack(mask));
+            }
+            // Charge before retaining a finished row. At most one
+            // uncharged row per worker can be under construction.
+            let bytes = masks.iter().map(Mask::bytes).sum::<usize>();
+            if used.fetch_add(bytes, Ordering::Relaxed) + bytes > LIMIT {
+                return Vec::new();
+            }
+            masks
+        })?;
+        if used.into_inner() > LIMIT {
+            return Err(ERROR.into());
+        }
         Ok(table)
     }
 }

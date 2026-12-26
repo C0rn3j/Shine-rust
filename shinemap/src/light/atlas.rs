@@ -452,6 +452,9 @@ impl Atlas {
         let mut style_layout = Layout::new();
         options.workers.ordered(
             inputs.len(),
+            // Buffer at most three pages of RGB per worker. Switched
+            // lighting can return a separate rectangle for every style.
+            3 / scene.sources.styles.len().max(1),
             |index| {
                 let s = &inputs[index];
                 if word(s, 44) == u32::MAX {

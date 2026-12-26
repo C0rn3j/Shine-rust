@@ -565,22 +565,15 @@ impl Graph {
                     .map_err(|e| format!("{}: {e}", path.display()))
             })
             .transpose()?;
-        let mut rows = Vec::with_capacity(self.portals.len());
         if checkpoint.is_some() && exact.iter().all(|slot| slot.get().is_some()) {
+            let mut rows = Vec::with_capacity(self.portals.len());
             for slot in exact {
                 rows.push(slot.into_inner().unwrap()?);
             }
             return self.cluster_visibility(&rows, workers, merge);
         }
         let edges = self.openings();
-        workers.ordered(
-            self.portals.len(),
-            |i| Ok(self.flood_openings(i, &edges)),
-            |_, row| {
-                rows.push(row);
-                Ok(())
-            },
-        )?;
+        let mut rows = workers.table(self.portals.len(), |i| self.flood_openings(i, &edges))?;
         drop(edges);
         if !fast {
             let passages = if self.extended && !no_passage {
@@ -639,37 +632,28 @@ impl Graph {
         workers: crate::Workers,
         merge: bool,
     ) -> Result<Vec<Bits>, String> {
-        let mut pvs = Vec::new();
-        workers.ordered(
-            self.outgoing.len(),
-            |cluster| {
-                let cluster = self.roots[cluster];
-                let out = &self.outgoing[cluster];
-                let mut bits = Bits::new(self.outgoing.len());
-                bits.set(cluster);
-                let mut portals = Bits::new(self.portals.len());
-                for &id in out {
-                    portals.union(&rows[id]);
-                    portals.set(id);
-                }
-                for id in portals.members() {
-                    bits.set(self.portals[id].to);
-                }
-                if merge {
-                    for (id, &root) in self.roots.iter().enumerate() {
-                        if bits.has(root) {
-                            bits.set(id);
-                        }
+        workers.table(self.outgoing.len(), |cluster| {
+            let cluster = self.roots[cluster];
+            let out = &self.outgoing[cluster];
+            let mut bits = Bits::new(self.outgoing.len());
+            bits.set(cluster);
+            let mut portals = Bits::new(self.portals.len());
+            for &id in out {
+                portals.union(&rows[id]);
+                portals.set(id);
+            }
+            for id in portals.members() {
+                bits.set(self.portals[id].to);
+            }
+            if merge {
+                for (id, &root) in self.roots.iter().enumerate() {
+                    if bits.has(root) {
+                        bits.set(id);
                     }
                 }
-                Ok(bits)
-            },
-            |_, bits| {
-                pvs.push(bits);
-                Ok(())
-            },
-        )?;
-        Ok(pvs)
+            }
+            bits
+        })
     }
 }
 
@@ -986,16 +970,29 @@ fn encode(pvs: &[Bits], workers: crate::Workers) -> Result<Vec<u8>, String> {
     for (i, row) in pvs.iter().enumerate() {
         append(4 + 8 * i, row)?;
     }
+    // PHS rows stream into the compressed lump. Limit each worker to
+    // 64 KiB of uncompressed words even at the 32768-cluster limit.
+    const BATCH: usize = 16;
     workers.ordered(
-        n,
-        |i| {
-            let mut phs = Bits::new(n);
-            for j in pvs[i].members() {
-                phs.union(&pvs[j]);
+        n.div_ceil(BATCH),
+        0,
+        |batch| {
+            let mut rows = Vec::with_capacity(BATCH);
+            for row in &pvs[batch * BATCH..n.min((batch + 1) * BATCH)] {
+                let mut phs = Bits::new(n);
+                for j in row.members() {
+                    phs.union(&pvs[j]);
+                }
+                rows.push(phs);
             }
-            Ok(phs)
+            Ok(rows)
         },
-        |i, phs| append(8 + 8 * i, &phs),
+        |batch, rows| {
+            for (i, row) in rows.iter().enumerate() {
+                append(8 + 8 * (batch * BATCH + i), row)?;
+            }
+            Ok(())
+        },
     )?;
     Ok(out)
 }
@@ -1228,6 +1225,29 @@ mod tests {
         plane.distance = 11.;
         clip_limited(&mut points, plane, &mut scratch, 12);
         assert!(points.is_empty());
+    }
+
+    #[test]
+    fn phs_offsets_across_partial_batches() {
+        let n = 67;
+        // A chain sees its successor and hears the next two clusters.
+        let pvs: Vec<_> = (0..n)
+            .map(|i| {
+                let mut row = Bits::new(n);
+                row.set(i);
+                row.set((i + 1) % n);
+                row
+            })
+            .collect();
+        let encoded = encode(&pvs, crate::Workers::new(4).unwrap()).unwrap();
+        let mut expected = Vec::new();
+        for (i, mut row) in pvs.iter().cloned().enumerate() {
+            row.set((i + 2) % n);
+            expected.clear();
+            compress_row(&mut expected, &row, n);
+            let start = word(&encoded, 8 + 8 * i) as usize;
+            assert_eq!(encoded[start..start + expected.len()], expected);
+        }
     }
 
     #[test]

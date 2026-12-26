@@ -374,6 +374,20 @@ per binary fell from 2.10 to 1.27 seconds for v50 `customs`, 107 to
 community fast VIS archives matched the prior Rust binary, including
 five v51 runs with `-merge`. These timings exclude the exact clipping pass.
 
+Flood, passage and cluster visibility tables now assign independent rows
+to available workers. PHS compression consumes ordered batches of 16 rows.
+On the same saved sidecars, eight-worker standalone fast VIS median wall
+times across five runs per binary fell from 397 to 225 ms on v50 `customs`,
+33 to 20 ms on v50 `ht_dm2` and 47 to 27 ms on v51 `ruscus58`. All twelve
+fast VIS archives and both exact `ht_dm2` archives remained byte-identical.
+These changes leave recursive exact flow and checkpoint numbering intact.
+
+LIGHT buffers up to three additional results per worker for ordered grid
+and atlas output, reducing the queue size for switched styles. Median
+eight-worker standalone v51 LIGHT wall time across three runs per binary
+fell from 2.27 to 1.98 seconds on `customs` and 700 to 634 ms on `ht_dm2`.
+Both output archives matched the previous build.
+
 The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
 `SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS
 on that BSP's PRT1 differs from the distributed PVS in 3,957,087 bits
