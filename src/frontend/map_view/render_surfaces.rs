@@ -53,7 +53,46 @@ unsafe fn draw_sky_faces(sky: &SkyPreview, sky_rend_type: bool) {
     }
 }
 
-pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type: bool) {
+const CLOUD_TILE: usize = 4;
+const _: () = assert!(CLOUD_CELLS % CLOUD_TILE == 0);
+
+// Reject blocks before submitting any immediate-mode vertices.
+// The cloud plane follows the base camera, while the frustum includes bob.
+fn cloud_tiles(origin: [f32; 3], depth: f32, planes: Option<&[[f32; 4]; 4]>)
+    -> impl Iterator<Item = (usize, usize)> {
+    const STEP: f32 = 2048.0 * CLOUD_TILE as f32 / CLOUD_CELLS as f32;
+    (0..CLOUD_CELLS).step_by(CLOUD_TILE).flat_map(move |y| {
+        (0..CLOUD_CELLS).step_by(CLOUD_TILE).filter_map(move |x| {
+            if let Some(planes) = planes {
+                let left = origin[0] - 1024.0 + (x / CLOUD_TILE) as f32 * STEP;
+                let bottom = origin[1] - 1024.0 + (y / CLOUD_TILE) as f32 * STEP;
+                let z = origin[2] + depth / 16.0;
+                if super::render::aabb_outside_frustum(planes,
+                    [left - 1.0, bottom - 1.0, z - 1.0],
+                    [left + STEP + 1.0, bottom + STEP + 1.0, z + 1.0]) {
+                    return None;
+                }
+            }
+            Some((x, y))
+        })
+    })
+}
+
+#[test]
+fn sky_cloud_tiles_cull_only_outside_the_view() {
+    let eye = [8000.0, 40.0, 55.0];
+    let planes = |pitch| super::render::frustum_planes_world(eye, 0.0, pitch, 0.0, 73.74, 4.0 / 3.0);
+    assert_eq!(cloud_tiles(eye, 2048.0, None).count(), 64);
+    assert_eq!(cloud_tiles(eye, 2048.0, Some(&planes(90.0))).count(), 0);
+    let forward = planes(0.0);
+    let tiles: Vec<_> = cloud_tiles(eye, 2048.0, Some(&forward)).collect();
+    assert!(tiles.len() <= 32);
+    assert!(tiles.contains(&(16, 20)));
+    assert!(tiles.contains(&(12, 28)));
+}
+
+pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type: bool,
+    origin: [f32; 3], planes: Option<&[[f32; 4]; 4]>) {
     let active_lightning = sky.lightning.as_ref().and_then(|cell| {
         let mut rt = cell.borrow_mut();
         rt.update(time).map(|(dir, dist)| (rt.texture, rt.depth, rt.size, dir, dist))
@@ -69,8 +108,8 @@ pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type
             let quad = cloud_preview_quad(sky.depth, sky.size, sky.speed, time);
             let n = CLOUD_CELLS;
             glBegin(GL_QUADS);
-            for y in 0..n {
-                for x in 0..n {
+            for (tx, ty) in cloud_tiles(origin, sky.depth, planes) {
+                for (x, y) in (ty..ty + CLOUD_TILE).flat_map(|y| (tx..tx + CLOUD_TILE).map(move |x| (x, y))) {
                     for (dx, dy) in [(0, 0), (0, 1), (1, 1), (1, 0)] {
                         let u = (x + dx) as f32 / n as f32;
                         let v = (y + dy) as f32 / n as f32;

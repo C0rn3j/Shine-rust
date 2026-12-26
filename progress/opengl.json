@@ -953,9 +953,10 @@
       "evidence": [
         "src/frontend/map_view/tests.rs::cloud_plane_uses_original_extent_and_script_parameters",
         "src/frontend/map_view/sky.rs::sky_cloud_grid_matches_direct_gradient_at_every_corner",
+        "src/frontend/map_view/render_surfaces.rs::sky_cloud_tiles_cull_only_outside_the_view",
         "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
       ],
-      "notes": "Draws camera-centered faces over one scrolling cloud plane with cached radial colors. Isolated NightBlueLi and DayBlue boundary walls show matching horizon orientation; cloud layers, stars, filtering, lightning and visibility still differ. The native depth mask can hide geometry behind interior sky panels."
+      "notes": "Draws camera-centered faces over a scrolling cloud plane with cached radial colors and frustum-culled tiles. Sky leaves world depth untouched. Isolated NightBlueLi and DayBlue boundary walls show matching horizon orientation; interior panels allow the rear wall to draw. Cloud layers, stars, filtering, lightning and visibility remain approximate."
     },
     "0x73200": {
       "implementation": "candidate",

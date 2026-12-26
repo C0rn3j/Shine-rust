@@ -1298,7 +1298,8 @@ impl LoadedMap {
                 glDepthMask(0);
                 glPushMatrix();
                 glTranslatef(cam_pos[0], cam_pos[1], cam_pos[2]);
-                draw_sky_preview(sky, time_sec, opts.sky_rend_type);
+                draw_sky_preview(sky, time_sec, opts.sky_rend_type, cam_pos,
+                    (!opts.no_cull).then_some(&frustum_planes));
                 glPopMatrix();
                 if !self.sky_planets.is_empty() {
                     glEnable(GL_BLEND);
@@ -1309,20 +1310,8 @@ impl LoadedMap {
                 }
                 glEnable(GL_DEPTH_TEST);
                 glDepthMask(1);
-                // Sky polygons occlude geometry behind them while preserving
-                // the camera-centered background already drawn in color.
-                glColorMask(0, 0, 0, 0);
-                glDisable(GL_TEXTURE_2D);
-                for surf in &self.surfaces {
-                    if surf.blend != SurfaceBlend::Sky { continue; }
-                    glBegin(GL_TRIANGLES);
-                    for &index in &surf.indices {
-                        let p = surf.vertices[index as usize].position;
-                        glVertex3f(p[0], p[1], p[2]);
-                    }
-                    glEnd();
-                }
-                glColorMask(1, 1, 1, 1);
+                // Sky is a far background. A sky face inside the BSP must
+                // still allow opaque geometry behind the face to draw.
             }
 
             // Pass 1+1a+1b+2: Opaque/cutout surfaces rendered atomically per surface
