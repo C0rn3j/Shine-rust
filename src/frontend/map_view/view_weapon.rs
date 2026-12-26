@@ -516,7 +516,8 @@ pub(super) fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32)
 }
 
 /// `(holster_first, holster_last, draw_first, draw_last)` from `ShineEng.dll` viewmodel
-/// descriptors (`0x10190808..0x10191058`), clamped to each weapon `.sms` track's max keyframe.
+/// descriptors (`0x10190808..0x10191058`). Sparse tracks hold their last
+/// key; the action clock still runs through the descriptor's final interval.
 /// Note: MachineGun (`1`) plays both holster (`100..88`) and draw (`88..58`) in reverse
 /// (`0x20000000` flag in `StartSmdAnimationActionWithFrameRanges`), and scales draw
 /// `flFrame_time *= 1.5` after dispatch.
@@ -527,10 +528,10 @@ pub fn weapon_switch_frames(weapon: usize) -> (u16, u16, u16, u16) {
         2 => (120, 130, 140, 150),
         3 => (30, 50, 50, 101),
         4 => (30, 40, 42, 60),
-        5 => (75, 100, 100, 125),
-        6 => (200, 230, 230, 260),
+        5 => (75, 100, 100, 126),
+        6 => (200, 230, 230, 261),
         7 => (60, 80, 80, 100),
-        8 => (60, 80, 80, 100),
+        8 => (60, 80, 80, 101),
         _ => (50, 50, 50, 50),
     }
 }
@@ -588,27 +589,98 @@ pub(super) fn switch_weapon_frame(weapon: usize, is_draw: bool, elapsed: f32, fr
 
 #[cfg(test)]
 #[test]
+#[ignore = "run python3 effectlab/weapon_switch.py to capture the original first"]
+fn original_weapon_switch_trace() {
+    let data = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").expect("shipped Data directory");
+    let data = Path::new(&data);
+    let map = super::load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let trace = std::fs::read_to_string("target/effectlab/weapon-switch/switch.txt").unwrap();
+    let rows: Vec<_> = trace.lines().map(|line| {
+        let fields: Vec<_> = line.split_whitespace().map(|s| s.parse::<f32>().unwrap()).collect();
+        assert_eq!(fields.len(), 12);
+        assert!(fields.iter().all(|v| v.is_finite()));
+        fields
+    }).collect();
+    assert_eq!(rows.len(), 820);
+    for (n, row) in rows.iter().enumerate() {
+        assert_eq!(row[0], n as f32);
+        if n > 0 { assert!((0.045..0.055).contains(&(row[1] - rows[n-1][1]))); }
+    }
+    let mut failures = Vec::new();
+    for source in 0..9 {
+        let mut n = 80 * (source + 1) + 1;
+        for (weapon, draw) in [(source, false), ((source + 1) % 9, true)] {
+            let view = map.hand_models[weapon].as_ref().unwrap().view.as_ref().unwrap();
+            let ft = view.action.as_ref().unwrap().frame_time.unwrap();
+            let start = rows[n][1];
+            let first = n;
+            let label = format!("{} {}", WEAPONS[weapon].name, if draw { "draw" } else { "holster" });
+            let duration = weapon_switch_duration(weapon, draw, ft);
+            let mut max_error = 0.0f32;
+            let mut moving = false;
+            let mut previous = None;
+            // The original action slot stays on the same start time until
+            // the next action. Do not derive its end from native ranges.
+            while rows[n][8] == start {
+                let r = &rows[n];
+                assert_eq!(r[2], weapon as f32, "{label} sample {n}");
+                let elapsed = r[1] - start;
+                let (cur, next, fraction) = switch_weapon_frame(weapon, draw, elapsed, ft).unwrap();
+                let og_fraction = (r[1] - r[9]) / (r[10] - r[9]);
+                assert!((0.0..=1.0).contains(&og_fraction));
+                let error = (fraction - og_fraction).abs();
+                max_error = max_error.max(error);
+                if elapsed >= duration || cur as f32 != r[5] || next as f32 != r[6] || error > 0.004 {
+                    failures.push(format!("{label} sample {n}: {cur}->{next} {fraction:.4} vs OG {}->{} {og_fraction:.4}", r[5], r[6]));
+                }
+                let (vertices, _) = switch_weapon_pose(view, weapon, draw, elapsed).unwrap();
+                assert_eq!(vertices.len(), view.mesh.vertices.len());
+                assert!(vertices.iter().flatten().all(|v| v.is_finite()));
+                if let Some(old) = previous.replace(vertices) {
+                    moving |= old != *previous.as_ref().unwrap();
+                }
+                n += 1;
+            }
+            assert!(moving, "{label} produced a stationary mesh");
+            let r = &rows[first];
+            let steps = (r[4] - r[3]).abs();
+            let og_duration = r[10] - start + (steps - 1.0) * r[7];
+            if (duration - og_duration).abs() > 0.00001 || rows[n][1] - start < duration {
+                failures.push(format!("{label}: duration {duration} vs OG {og_duration}"));
+            }
+            println!("{label}: {}->{} {:.1} ms, {} samples, max fraction error {max_error:.5}",
+                r[3], r[4], duration * 1000.0, n-first);
+        }
+        let target = (source + 1) % 9;
+        assert_eq!(rows[n][2], target as f32);
+        assert_eq!(rows[n][5], VIEW_WEAPON_FRAMES[target].0 as f32, "idle after {source}");
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[cfg(test)]
+#[test]
 pub(super) fn weapon_switch_descriptors_match_selected_engine_when_available() {
     let Ok(dll) = std::fs::read("../Bin/ShineEng.dll") else { return };
-    // (holster_rva, draw_rva, max_keyframe_in_sms)
+    // (holster_rva, draw_rva)
     let descriptors = [
-        (0x190d78usize, 0x190d50usize, 340u16), // 0 Pistol
-        (0x190830, 0x190808, 100),              // 1 MachineGun (reversed)
-        (0x190ad8, 0x190ab0, 150),              // 2 Shotgun
-        (0x1909f0, 0x1909c8, 180),              // 3 GrenadeLauncher
-        (0x190bc0, 0x190b98, 100),              // 4 Rifle
-        (0x190ca8, 0x190c80, 125),              // 5 RocketLauncher
-        (0x190e38, 0x190e10, 260),              // 6 HyperBlaster
-        (0x191058, 0x191030, 100),              // 7 Elektra
-        (0x190f88, 0x190f60, 100),              // 8 Sonic
+        (0x190d78usize, 0x190d50usize), // Pistol
+        (0x190830, 0x190808), // MachineGun (reversed)
+        (0x190ad8, 0x190ab0), // Shotgun
+        (0x1909f0, 0x1909c8), // GrenadeLauncher
+        (0x190bc0, 0x190b98), // Rifle
+        (0x190ca8, 0x190c80), // RocketLauncher
+        (0x190e38, 0x190e10), // HyperBlaster
+        (0x191058, 0x191030), // Elektra
+        (0x190f88, 0x190f60), // Sonic
     ];
     let word = |offset: usize| u32::from_le_bytes(dll[offset..offset + 4].try_into().unwrap()) as u16;
-    for (idx, (h_off, d_off, max_kf)) in descriptors.into_iter().enumerate() {
+    for (idx, (h_off, d_off)) in descriptors.into_iter().enumerate() {
         let expected = (
-            word(h_off + 4).min(max_kf),
-            word(h_off + 8).min(max_kf),
-            word(d_off + 4).min(max_kf),
-            word(d_off + 8).min(max_kf),
+            word(h_off + 4),
+            word(h_off + 8),
+            word(d_off + 4),
+            word(d_off + 8),
         );
         assert_eq!(weapon_switch_frames(idx), expected, "weapon {idx}");
     }

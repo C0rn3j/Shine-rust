@@ -1,5 +1,23 @@
 # EffectLab
 
+## First-person weapon switches
+
+Run `python3 effectlab/weapon_switch.py` from `shine-rust/`. This builds the
+32-bit launcher and runs the verified original DLLs under Wine on Enter.
+The local DM player receives all weapons and ammo. Every 80 frames the test
+requests the next weapon through `SelectEntityNextWeapon`, cycling from
+pistol through Sonic and back. The target is an uninterrupted switch.
+
+Two Rust tests replay `target/effectlab/weapon-switch/switch.txt` (820
+samples at a nominal 50 ms step). One compares active weapon, holster,
+draw and idle transitions using the interactive switch state machine from
+the first visible holster sample. The other checks both action keys,
+interpolation (within 0.004 frame), duration (within 10 µs), and that the
+shipped native mesh moves. This does not compare pixels, input latency,
+interrupted switches or third-person animation.
+
+## Map comparisons
+
 From `shine-rust/`, use the installed `../NMG/HTT/Data` (loose SES and
 optimized STX packs) and a fresh output directory:
 

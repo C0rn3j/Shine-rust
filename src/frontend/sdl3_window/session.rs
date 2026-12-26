@@ -1043,6 +1043,33 @@ impl ViewZoom {
 }
 
 impl ActiveGameSession {
+    /// True exactly on the holster-to-draw handoff (weapon change sound).
+    pub(super) fn advance_weapon_switch(&mut self, dt: f32, ft: f32) -> bool {
+        use crate::frontend::map_view::weapon_switch_duration;
+        match self.weapon_switch.as_mut() {
+            Some(WeaponSwitchState::Holster { target, elapsed }) => {
+                *elapsed += dt;
+                if *elapsed >= weapon_switch_duration(self.active_weapon, false, ft) {
+                    self.active_weapon = *target;
+                    self.fire_cooldown = 0.0;
+                    self.weapon_fire_animation = None;
+                    self.pending_weapon_switch = None;
+                    self.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
+                    self.weapon_bar_highlight_timer = 1.5;
+                    return true;
+                }
+            }
+            Some(WeaponSwitchState::Draw { elapsed }) => {
+                *elapsed += dt;
+                if *elapsed >= weapon_switch_duration(self.active_weapon, true, ft) {
+                    self.weapon_switch = None;
+                }
+            }
+            None => {}
+        }
+        false
+    }
+
     pub(super) fn signed_stride(&self) -> f32 {
         let wave = ((self.bob_cycle * 2.0).fract() * std::f32::consts::PI).sin().abs();
         if self.bob_cycle >= 0.5 { -wave } else { wave }
@@ -1253,9 +1280,8 @@ fn machinegun_and_elektra_release_wait_for_startup_completion() {
 }
 
 #[cfg(test)]
-#[test]
-fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw() {
-    let mut sess = ActiveGameSession {
+fn switch_test_session() -> ActiveGameSession {
+    ActiveGameSession {
         mission_title: String::new(),
         task_type: String::new(),
         score_limit: None,
@@ -1343,7 +1369,47 @@ fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw
         respawn_input_locked: false,
         death_gibbed: false,
         death_raw_health: 0,
-    };
+    }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "run python3 effectlab/weapon_switch.py"]
+fn original_weapon_switch_trace_handoffs() {
+    let data = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap();
+    let data = Path::new(&data);
+    let map = crate::frontend::map_view::load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let mut sess = switch_test_session();
+    sess.reset_death_loadout();
+    sess.owned_weapons.fill(true);
+    let trace = std::fs::read_to_string("target/effectlab/weapon-switch/switch.txt").unwrap();
+    let mut previous = 0.0;
+    let mut changes = 0;
+    assert_eq!(trace.lines().count(), 820);
+    for (n, line) in trace.lines().enumerate() {
+        let r: Vec<f32> = line.split_whitespace().map(|x| x.parse().unwrap()).collect();
+        let ft = map.view_weapon_frame_time(sess.active_weapon);
+        let changed = if n > 80 && n <= 721 && n % 80 == 1 {
+            assert!(request_weapon_switch(&mut sess, (n / 80) % 9, ft));
+            false
+        } else {
+            sess.advance_weapon_switch(if n == 0 { 0.0 } else { r[1] - previous }, ft)
+        };
+        previous = r[1];
+        changes += usize::from(changed);
+        assert_eq!(sess.active_weapon as f32, r[2], "weapon at {n}");
+        let expected = if (r[4] - r[3]).abs() <= 1.0 { None }
+            else { Some(n < 81 || sess.active_weapon == (n / 80) % 9) };
+        let phase = sess.weapon_switch.map(|s| matches!(s, WeaponSwitchState::Draw { .. }));
+        assert_eq!(phase, expected, "phase at {n}");
+    }
+    assert_eq!(changes, 9);
+}
+
+#[cfg(test)]
+#[test]
+fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw() {
+    let mut sess = switch_test_session();
     let ft = 0.033;
     // Shotgun mid-fire/reload (fire_cooldown > 0): switch is queued, does not cancel shot
     assert!(request_weapon_switch(&mut sess, 1, ft));

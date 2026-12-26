@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::{ffi::c_void, io::Write, ptr, sync::OnceLock};
 
 struct Capture {
+    weapon_test: bool,
     live: bool,
     engine: usize,
     renderer: usize,
@@ -49,6 +50,7 @@ pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
         }
         CAPTURE
             .set(Capture {
+                weapon_test: std::env::var("SHINE_TEST_WEAPON_SWITCH").as_deref() == Ok("1"),
                 live: std::env::var("SHINE_CAPTURE_LIVE").as_deref() == Ok("1"),
                 engine,
                 renderer,
@@ -101,6 +103,9 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
             return Ok(false);
         }
         let n = ORDINAL.fetch_add(1, Ordering::Relaxed);
+        if c.live && c.weapon_test {
+            trace_switch(c.engine, n)?;
+        }
         if std::env::var("SHINE_TRACE_DEMO_RNG").as_deref() == Ok("1") {
             log(&format!("demo RNG frame={n} draws={}", super::deterministic::rng_draw_count()));
         }
@@ -166,5 +171,40 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
         }
         std::fs::write(format!("og-{n}.rgba"), pixels)?;
         Ok(c.frames.last() == Some(&n))
+    }
+}
+
+// Only used in a staged, single-player local DM capture with verified DLLs.
+// Issue the same request as HandleSelectWeaponByIndexCommand, leaving
+// ThinkWeapon, the server handoff and the client's action slots untouched.
+unsafe fn trace_switch(base: usize, n: u32) -> std::io::Result<()> {
+    unsafe {
+        let word = |p: usize| ptr::read_unaligned(p as *const usize);
+        let table = word(base + 0x2a83c0);
+        let view = word(base + 0x1d082c);
+        if table == 0 || view == 0 || word(base + 0x337e70) < 2 {
+            return Err(std::io::Error::other("missing local weapon test context"));
+        }
+        let player = word(table + 4);
+        let ps = if player == 0 { 0 } else { word(player + 0x358) };
+        if ps == 0 || word(ps + 0x20) != 1 {
+            return Err(std::io::Error::other("expected player in entity 1"));
+        }
+        let slot = view + 0x19c + 20;
+        let f = |p| f32::from_bits(word(p) as u32);
+        let mut out = std::fs::OpenOptions::new().create(true).append(true).open("switch.txt")?;
+        writeln!(out, "{n} {} {} {} {} {} {} {} {} {} {} {}",
+            f(base + 0x1d0940), word(ps + 0x168) & 0xffff, word(slot+16) as i32,
+            word(slot+20) as i32, word(slot+4), word(slot+8), f(slot+32),
+            f(slot+36), f(slot+40), f(slot+44), word(slot+12))?;
+        if n >= 80 && n <= 720 && n % 80 == 0 {
+            *((ps + 0x172) as *mut u16) |= 0x1ff;
+            for i in 0..9 { *((ps + 0x1e4 + 2*i) as *mut i16) = 100; }
+            let select: unsafe extern "C" fn(usize, u32) -> u8 = std::mem::transmute(base + 0x11ab90);
+            if select(player, (n / 80) % 9) == 0 {
+                return Err(std::io::Error::other("original rejected switch"));
+            }
+        }
+        Ok(())
     }
 }

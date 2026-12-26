@@ -1006,35 +1006,10 @@ impl Sdl3Window {
                 sess.tactical_organ_damage[1],
                 self.start_time.elapsed().as_secs_f32(),
             );
-            if let Some(sw) = sess.weapon_switch {
-                match sw {
-                    WeaponSwitchState::Holster { target, mut elapsed } => {
-                        elapsed += dt;
-                        let ft = map.view_weapon_frame_time(sess.active_weapon);
-                        let dur = crate::frontend::map_view::weapon_switch_duration(sess.active_weapon, false, ft);
-                        if elapsed >= dur {
-                            sess.active_weapon = target;
-                            sess.fire_cooldown = 0.0;
-                            sess.weapon_fire_animation = None;
-                            sess.pending_weapon_switch = None;
-                            sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
-                            sess.weapon_bar_highlight_timer = 1.5;
-                            self.sfx.play("weapon/change.wav");
-                        } else {
-                            sess.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed });
-                        }
-                    }
-                    WeaponSwitchState::Draw { mut elapsed } => {
-                        elapsed += dt;
-                        let ft = map.view_weapon_frame_time(sess.active_weapon);
-                        let dur = crate::frontend::map_view::weapon_switch_duration(sess.active_weapon, true, ft);
-                        if elapsed >= dur {
-                            sess.weapon_switch = None;
-                        } else {
-                            sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed });
-                        }
-                    }
-                }
+            if sess.weapon_switch.is_some()
+                && sess.advance_weapon_switch(dt, map.view_weapon_frame_time(sess.active_weapon))
+            {
+                self.sfx.play("weapon/change.wav");
             }
             if let Some(target) = sess.pending_weapon_switch {
                 let ft = map.view_weapon_frame_time(sess.active_weapon);
