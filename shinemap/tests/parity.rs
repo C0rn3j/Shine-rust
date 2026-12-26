@@ -180,6 +180,8 @@ fn recovered_draw_intersections_and_patch_textures() {
         // Surface 4970: a rotated axis nearly cancels an 8800-texel shift.
         ("tmm_ctf.slv", Format::V50, 0x9b2d7558eb239625),
         ("tmm_dom.slv", Format::V50, 0x829555b36c2244a4),
+        // Neighbor deltas on the oblique patches affect 22 normal bytes.
+        ("ruiner.slv", Format::V50, 0x1cd6acb75cac3300),
         ("trial.slv", Format::V50, 0xe56f1bc905f41e06),
         // All 15 patches reuse six mixed-case texture records.
         ("trial.slv", Format::V51, 0x8eecde15c51397b2),
