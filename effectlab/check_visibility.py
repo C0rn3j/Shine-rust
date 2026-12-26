@@ -147,6 +147,16 @@ if __name__ == "__main__":
         predicate, minimum, bounds = cases[key]
         for backend in ("", "legacy", "modern"):
             path = root / key / "captures" / backend / f"{frame}.png"
+            if args.submerged and backend:
+                # Silhouettes differ by several pixels. Compare mean RGB by
+                # region so weapon alignment does not dominate the fog test.
+                with Image.open(path.parent.parent / path.name) as og, Image.open(path) as native:
+                    for part, box, limit in (("glove", (431, 431, 491, 476), 5),
+                                             ("pistol", (411, 341, 468, 381), 11)):
+                        a, b = [ImageStat.Stat(im.crop(box).convert("RGB")).mean for im in (og, native)]
+                        delta = max(abs(x - y) for x, y in zip(a, b))
+                        if delta > limit:
+                            failed.append(f"{path}: {part} mean channel difference {delta:.2f} > {limit}")
             pixels = count(path, predicate, bounds)
             print(f"{key} {name} {frame} {backend or 'original'}: {pixels}")
             if pixels < minimum:

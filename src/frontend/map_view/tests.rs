@@ -2134,6 +2134,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         fog_only: Vec::new(),
         sky: None,
         fog_texture: 0,
+        view_fogs: Vec::new(),
         owned_textures: Vec::new(),
         purple_fire: None,
         blue_fire: None,

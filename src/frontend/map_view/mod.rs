@@ -56,6 +56,7 @@ pub struct LoadedMap {
     fog_only: Vec<usize>,
     sky: Option<SkyPreview>,
     fog_texture: u32,
+    view_fogs: Vec<BspFogVolume>,
     owned_textures: Vec<u32>,
     purple_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::PurpleFloorFire)>>,
     blue_fire: Option<std::cell::RefCell<(u32, crate::renderer::fire::DeskFire, u32)>>,

@@ -60,7 +60,9 @@ python3 effectlab/check_visibility.py target/fog-runs --liquid-fog
 ```
 
 Submerged pairs blue, green and yellow water with matching fog. Each live
-start is inside the pool at Y=146. The original changes both projection
+start is inside the pool at Y=146. Separate glove and pistol crops check
+the largest mean channel difference against the original (5 and 11 RGB
+levels respectively). The original changes both projection
 scales underwater; replay supplies their ratio after the material clock in
 `--shots`. These stationary tests cover tint, fog and weapon composition.
 They do not measure entry/exit timing or native generation of the FOV warp.

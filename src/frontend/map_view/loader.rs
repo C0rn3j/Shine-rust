@@ -2799,6 +2799,7 @@ where
         surfaces,
         sky,
         fog_texture,
+        view_fogs: fog_volumes.into_iter().flatten().collect(),
         owned_textures,
         purple_fire: purple_fire.map(std::cell::RefCell::new),
         blue_fire: blue_fire.map(std::cell::RefCell::new),

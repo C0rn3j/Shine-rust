@@ -4778,6 +4778,50 @@ impl LoadedMap {
                 glRotatef(bob_ang[0] + recoil_kick * if dedicated_view { 2.0 } else { 10.0 }, 1.0, 0.0, 0.0);
                 glRotatef(bob_ang[1], 0.0, 0.0, 1.0);
                 glRotatef(bob_ang[2], 0.0, 1.0, 0.0);
+                // Hand and weapon meshes use a separate camera-local modelview.
+                // Apply the volume pass after chrome, before the screen tint.
+                let weapon_fog = (submerged && opts.show_fog).then(|| {
+                    self.view_fogs.iter().find(|f| (0..3).all(|i|
+                        f.min[i] <= cam_pos[i] && cam_pos[i] <= f.max[i])).copied()
+                }).flatten();
+                let fog_weapon = |positions: &mut dyn Iterator<Item = [f32; 3]>| {
+                    let Some(fog) = weapon_fog else { return };
+                    let fog_view = fog.prepare(cam_pos, time_sec);
+                    let mut mv = [0.0; 16];
+                    glGetFloatv(GL_MODELVIEW_MATRIX, mv.as_mut_ptr());
+                    let textured = !opts.fog_quality_high && self.fog_texture != 0;
+                    if textured {
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, self.fog_texture);
+                        glColor4f(fog.color[0], fog.color[1], fog.color[2], 1.0);
+                    } else {
+                        glDisable(GL_TEXTURE_2D);
+                    }
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    glDepthMask(0);
+                    glDepthFunc(GL_EQUAL);
+                    glBegin(GL_TRIANGLES);
+                    for [x, y, z] in positions {
+                        let coord = |i: usize| mv[i]*x + mv[i+4]*y + mv[i+8]*z + mv[i+12];
+                        let (right, up, depth) = (coord(0), coord(1), -coord(2));
+                        let world = std::array::from_fn(|i| cam_pos[i] + right*cam_right[i]
+                            + up*cam_up[i] + depth*cam_forward[i]);
+                        if textured {
+                            let [s, t] = fog_view.uv(cam_forward, world);
+                            glTexCoord2f(s, t);
+                        } else {
+                            glColor4f(fog.color[0], fog.color[1], fog.color[2],
+                                fog_view.alpha(world, opts.fog_quality_high));
+                        }
+                        glVertex3f(x, y, z);
+                    }
+                    glEnd();
+                    glDepthFunc(GL_LEQUAL);
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                    glEnable(GL_TEXTURE_2D);
+                };
                 if let Some(view) = &hand.view {
                     let posed = weapon_switch
                         .and_then(|(is_draw, elapsed)| switch_weapon_pose(view, active_weapon, is_draw, elapsed))
@@ -4899,6 +4943,10 @@ impl LoadedMap {
                             glDisable(GL_BLEND);
                         }
                     }
+                    fog_weapon(&mut view.groups.iter().flat_map(|group| &group.corners).map(|&(idx, _)| {
+                        let [x, y, z] = vertices[idx as usize];
+                        [-y * x_scale, x, z]
+                    }));
                 } else {
                 if hand.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
@@ -4914,6 +4962,7 @@ impl LoadedMap {
                     glVertex3f(v[0], v[1], v[2]);
                 }
                 glEnd();
+                fog_weapon(&mut hand.triangles.iter().map(|(v, _)| *v));
                 if muzzle_flash && !hand.flash_triangles.is_empty() {
                     if hand.flash_texture_id != 0 {
                         glEnable(GL_TEXTURE_2D);

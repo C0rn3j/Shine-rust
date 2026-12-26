@@ -1019,7 +1019,7 @@
       "evidence": [
         "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
       ],
-      "notes": "Partial: renders SurfaceBlend::FogOnly faces with draw_surface_fog_pass under GL_LEQUAL, matching RendOGL appending fog layers onto 0-layer FogOnly effectors."
+      "notes": "Partial: draws standalone FogOnly faces under GL_LEQUAL. Submerged view hands and weapon receive a depth-equal volume pass after chrome, before the screen tint. EffectLab --submerged checks glove and pistol colors separately. Third-person model fog assignment is unverified."
     },
     "0x70250": {
       "implementation": "candidate",
