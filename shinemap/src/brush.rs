@@ -218,6 +218,13 @@ pub(crate) fn plane_area(a: Point, b: Point, c: Point) -> Point {
     // subtraction. Nearly parallel terms can cancel down to a tiny
     // component on the opposite (unsnapped) side of a rendered plane.
     let component = |j: usize, k: usize| {
+        // A zero product cannot cancel significant digits. Ordinary
+        // subtraction also preserves -0 - +0 in the encoded normal.
+        let left = u[j] * v[k];
+        let right = u[k] * v[j];
+        if left == 0. || right == 0. {
+            return stored(left - right);
+        }
         Wide(u[j], 0.)
             .mul(v[k])
             .add(Wide(-u[k], 0.).mul(v[j]))
@@ -228,6 +235,8 @@ pub(crate) fn plane_area(a: Point, b: Point, c: Point) -> Point {
 
 #[test]
 fn reconstructed_diagonal_keeps_tiny_plane_component() {
+    let area = plane_area([1., 1., 0.], [0.; 3], [-1., 0., 0.]);
+    assert_eq!(area[1].to_bits(), (-0.0f64).to_bits());
     let plane = Plane::from_points([
         [16.984324, 0., -62.275745],
         [1004.90234, 0., 207.1569],
