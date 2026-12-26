@@ -24,6 +24,17 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   misplaced switches, unsafe paths and invalid worker counts.
 - [x] Match 32 Wine builds with repeated area and point factors, including
   rounding the running power scale after each CLI multiplication.
+- [x] Compare six v50 and fourteen v51 BSP + LIGHT runs with combined
+  INI defaults and CLI overrides. `check_mixed_light_options` covers
+  sampling order, repeated and zero scales, trace controls, volume
+  aliases, filter switches, style thresholds and repeated `-samplesize`.
+  All 320 decoded entries matched single-worker Wine.
+- [x] Check SES lighting arguments on 59 successful original builds.
+  Five cases per version originally differed: padded named colors,
+  numeric assignments with extra words, missing `SurfColor`, empty
+  `SurfLight` and parenthesized `MapTexture`. All 59 now match.
+  Missing `SurfLight`, bare `SurfLight 30` and bare `LMRes 32` exited
+  with code 5 in both originals and supplied no reference archive.
 - [x] Read explicit `--ini` BSP, VIS and LIGHT settings and compare 28 builds.
 - [x] Resolve bare map stems, installed and overridden asset directories,
   temporary paths, portal deletion, leak trails and fresh CRLF build logs.

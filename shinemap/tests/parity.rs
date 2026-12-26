@@ -4308,7 +4308,105 @@ fn original_params_and_ini_boundaries() {
             fs::remove_file(path).unwrap();
         }
     }
+    check_mixed_light_options(&root);
     fs::remove_dir_all(root).unwrap();
+}
+
+// Single-worker Wine BSP + LIGHT. Use the same isolated texture install
+// as the Params tests so installed SES overrides cannot affect the room.
+fn check_mixed_light_options(root: &std::path::Path) {
+    fs::write(root.join("room.map"), inputs("room").0).unwrap();
+    fs::write(
+        root.join("Effectors/land.ses"),
+        "\
+.StartScript
+Version (1.00)
+.Effector 'a_city_1/SR1' (
+ ShineMap ( SurfLight = 80 SurfColor (.35 .6 .85) )
+ Layer '0' ( Map = a_city_1/SR1 )
+)
+.EndScript\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("ShineMap.ini"),
+        "\
+[LIGHT]
+ScalePointLight=1.145
+ScaleAreaLight=0.365
+ExtraWide=1
+StylesMin=11
+LMResolution=16\n",
+    )
+    .unwrap();
+    let check = |version: &str, switches: &str, expected: u64| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(root)
+            .args([
+                "--format",
+                version,
+                "--legacy-bugs",
+                "--textures",
+                "Textures",
+                "--ini",
+                "ShineMap.ini",
+                "--output",
+                "room.slv",
+                "+bsp",
+                "+light",
+                "-threads",
+                "1",
+            ])
+            .args(switches.split_ascii_whitespace())
+            .args(["-x87", "room.map"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let path = root.join("room.slv");
+        assert_eq!(
+            decoded_hash(decoded(&fs::read(&path).unwrap())),
+            expected,
+            "v{version} {switches}"
+        );
+        fs::remove_file(path).unwrap();
+    };
+    for (switches, v50, v51) in [
+        ("-extra -extrawide", 0x88d42dd5dd47f1df, 0x6316fcbde73df537),
+        ("-extrawide -extra", 0x88d42dd5dd47f1df, 0x6316fcbde73df537),
+        (
+            "-point .762 -area .8 -point 1.314",
+            0x56b4a4e5d2b5a900,
+            0x6039263f0099ba9a,
+        ),
+        ("-point 0 -area 0", 0x380c59b35627d018, 0x3ec2641a883b6c27),
+        ("-nosurf -notrace", 0xf36aba5467bbb5a7, 0x03dec8bba2cd5cbe),
+        ("-border -extra", 0x9a0dc319b9291470, 0x73736981cdc4f57f),
+    ] {
+        check("50", switches, v50);
+        check("51", switches, v51);
+    }
+    for (switches, hash) in [
+        ("-volumetric -radiosity 1 -extrawide", 0x43580ddd4302f841),
+        ("-new -radiosity 1 -samplesize 24", 0x2dfa1015cb7ca793),
+        ("-samplesize 8 -samplesize 24", 0xfa02dbf231c963a5),
+        ("-samplesize 24 -samplesize 8", 0x20db0e41018199c2),
+        ("-nogrid -novertex -stylesmin 128", 0xc11117f9dd5a2d90),
+        ("-stylesmin 0 -novertexlighting", 0x7ac426cfb8fb3f16),
+        (
+            "-vol -notrace -nosurf -novertex -nogrid",
+            0x64674557c5626987,
+        ),
+        (
+            "-vol -radiosity 1 -nofilter -accuratefilter",
+            0x43580ddd4302f841,
+        ),
+    ] {
+        check("51", switches, hash);
+    }
 }
 
 #[test]
