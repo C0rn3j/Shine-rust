@@ -1638,6 +1638,18 @@ Two details affect visible results:
   the flares. Moving them last changed red from 940.556396 to 940.556458,
   enough to change the saturated byte from 254 to 255.
 
+The combined zero-bounce build also matches all 280,531 world sample
+areas and RGB triples captured at `0045ea94`. At patch 17, pixel (10,46),
+the square roots in `0046bf06` place a clipped quad's area just above a
+float midpoint. Rounding through double precision gave 98.797943 instead
+of 98.797951. This changed green and blue by one float step, which margin
+filling copied to the next row. Both versions encoded the same bytes.
+
+An independent original BSP and exact VIS run on this MAP reproduced
+the normalized portal file and 15 of 16 decoded entries. `SVertexes`
+differed in 32 bytes, including a one-eighth-unit Y discrepancy on
+surface 387. The standalone LIGHT comparisons above use a common BSP.
+
 ### Rebuilding Cross
 
 The [Cross regression](../shinemap/tests/mesh.rs) uses a copy of the

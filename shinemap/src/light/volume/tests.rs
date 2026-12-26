@@ -1896,6 +1896,41 @@ pub(super) fn capture_atlas(maps: &[Vec<Texel>]) {
 
 #[cfg(not(debug_assertions))]
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with halls.slv, textures and models"]
+fn recovered_halls_combined_beams_match_wine_before_quantization() {
+    use std::{fs, path::PathBuf};
+    let data = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let level = fs::read(data.join("Maps/halls.slv")).unwrap();
+    let map = crate::slv::decompile_map(&level).unwrap();
+    ATLAS.set(Some((0, 0, 0)));
+    compile_with_options(
+        &parse_map(&map.source).unwrap(),
+        Some(&data.join("Textures")),
+        Stages {
+            vis: None,
+            light: Some(LightOptions {
+                legacy_bugs: true,
+                x87: true,
+                workers: Workers::new(4).unwrap(),
+                ..volume(0)
+            }),
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    // Wine 0045ea94, 3,393 world surfaces in disk order.
+    assert_eq!(
+        ATLAS.take(),
+        Some((280531, 0xde55a9855f920c6e, 0x6e8a300282bd02de))
+    );
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv and textures"]
 fn recovered_ponr_relight_preserves_combined_portal_precision() {
     use crate::slv::{AssetPaths, compile_with_assets, decompile_map, recover_model};

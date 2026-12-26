@@ -83,14 +83,10 @@ fn seam_rounding_preserves_the_blue_peak_before_red_normalization() {
 pub(super) fn ambient_red(ambient: f64, sum: Point, lights: &[(Point, Point)], v51: bool) -> f64 {
     let [x, y, z] = sum;
     let squared = Wide(x * x, 0.).add(Wide(y * y, 0.)).add(Wide(z * z, 0.));
-    let root = squared.0.sqrt();
-    let inv = if root == 0. {
+    let length = squared.sqrt();
+    let inv = if length.0 == 0. {
         Wide(0., 0.)
     } else {
-        let length = Wide::rounded(
-            root,
-            ((-root).mul_add(root, squared.0) + squared.1) / (2. * root),
-        );
         let q = length.0.recip();
         Wide::rounded(q, ((-q).mul_add(length.0, 1.) - q * length.1) * q)
     };

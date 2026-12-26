@@ -73,17 +73,45 @@ struct Texel {
 
 // 0046be70 spills only X and Y of the second edge and cross product.
 // The fan sum stays in a register until the caller stores the winding area.
-fn triangle_area(a: Point, b: Point, c: Point) -> f64 {
+fn triangle_cross(a: Point, b: Point, c: Point) -> Point {
     let xy = |[x, y, z]: Point| [f64::from(x as f32), f64::from(y as f32), z];
-    length(xy(cross(sub(b, a), xy(sub(c, a))))) * 0.5
+    xy(cross(sub(b, a), xy(sub(c, a))))
+}
+
+fn triangle_area(a: Point, b: Point, c: Point) -> f64 {
+    length(triangle_cross(a, b, c)) * 0.5
 }
 
 fn winding_area(poly: &[Point]) -> f64 {
-    let fan = poly
-        .windows(2)
-        .skip(1)
-        .map(|p| triangle_area(poly[0], p[0], p[1]));
-    f64::from(fan.sum::<f64>() as f32)
+    use crate::extended::Wide;
+    let fan = poly.windows(2).skip(1);
+    let sum = fan
+        .clone()
+        .map(|p| triangle_area(poly[0], p[0], p[1]))
+        .sum::<f64>();
+    // At a float midpoint the residual of FSQRT (0046bf06) can decide
+    // which way the final area rounds. Keep the common path inexpensive.
+    if sum.to_bits() & 0x1fff_ffff != 0x1000_0000 {
+        return f64::from(sum as f32);
+    }
+    fan.fold(Wide(0., 0.), |total, p| {
+        let [x, y, z] = triangle_cross(poly[0], p[0], p[1]);
+        let squared = Wide(z, 0.).mul(z).add(Wide(y * y, 0.)).add(Wide(x * x, 0.));
+        total.add(squared.sqrt().mul(0.5))
+    })
+    .stored()
+}
+
+#[test]
+fn winding_area_preserves_the_square_root_residual() {
+    // halls patch 17 at (10,46), clipped by the beam from (948,-1582.9,536).
+    let poly = [
+        [941.75, -1319.0625, 508.2475280761719],
+        [941.75, -1319.0625, 496.3404235839844],
+        [934.0302734375, -1315.845947265625, 496.3404235839844],
+        [934.0302734375, -1315.845947265625, 508.06060791015625],
+    ];
+    assert_eq!(winding_area(&poly), 98.7979507446289);
 }
 
 // 0045cf40 clips a planar footprint to the face and then (unless

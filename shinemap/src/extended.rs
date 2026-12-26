@@ -30,6 +30,14 @@ impl Wide {
         Self::rounded(product, self.0.mul_add(rhs, -product) + self.1 * rhs)
     }
 
+    pub fn sqrt(self) -> Self {
+        let root = self.0.sqrt();
+        if root == 0. {
+            return Self(0., 0.);
+        }
+        Self::rounded(root, ((-root).mul_add(root, self.0) + self.1) / (2. * root))
+    }
+
     pub fn stored(self) -> f64 {
         // Avoid double rounding when the high part is itself a midpoint.
         let rounded = self.0 as f32;
