@@ -188,6 +188,11 @@ those directories when the map needs no external assets.
 
 `--ini` reads up to 1 MiB. Sections and keys are case-insensitive, `;`
 starts a comment, and booleans accept yes/no, true/false, on/off or integers.
+With `--legacy-bugs`, only a leading `;` after optional whitespace starts
+a comment. Inline semicolons stay in the value. In both original compilers
+`Extra=yes ; note` disables extra sampling while `Extra=1 ; note` enables
+it because the integer converter accepts a prefix. Eighteen Wine runs
+checked `Extra`, `NoFog` and `NoWater` against the compiler logs.
 By default invalid numeric settings report their line number. With
 `--legacy-bugs`, INI numbers and numeric stage switches use the original
 decimal prefix: `8px` is
@@ -726,7 +731,8 @@ instead of Y produced zeroed endpoints in ShineMap.exe at the first
 crossing interval. Rust keeps the source endpoints and pads at the seam.
 The [regression test](../shinemap/tests/patch.rs) checks both directions.
 `--legacy-bugs` restores the overwritten control and zero slot for `mistx`.
-Overlapping fog volumes and original-game fog rendering remain unverified.
+Overlapping fog surfaces were compared separately below. Original-game
+fog rendering remains unverified.
 
 ### Embedding models and effects
 

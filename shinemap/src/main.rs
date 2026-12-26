@@ -696,10 +696,12 @@ fn main() -> ExitCode {
     };
     let bare = plan.map.file_name() == Some(plan.map.as_os_str()) && plan.map.extension().is_none();
     let dirs = match &ini {
-        Some((path, bytes)) if bare => match ini::directories(bytes, path, dir.is_some()) {
-            Ok(d) => d,
-            Err(e) => return finish(Err(e)),
-        },
+        Some((path, bytes)) if bare => {
+            match ini::directories(bytes, path, dir.is_some(), legacy_bugs) {
+                Ok(d) => d,
+                Err(e) => return finish(Err(e)),
+            }
+        }
         _ => ini::Directories::default(),
     };
     let standalone_vis = matches!(plan.passes.first(), Some(Pass::Vis(_)));

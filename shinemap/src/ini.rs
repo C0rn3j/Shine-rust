@@ -17,19 +17,34 @@ pub struct Directories {
     pub models: Option<PathBuf>,
 }
 
+// CIniFile_ParseStream (00468cf0) recognizes a comment at the first
+// nonblank character. An inline semicolon remains in the value.
+fn line_text(raw: &[u8], legacy: bool) -> &[u8] {
+    let text = raw.trim_ascii();
+    if text.starts_with(b";") {
+        return &[];
+    }
+    if legacy {
+        text
+    } else {
+        text.split(|&b| b == b';').next().unwrap().trim_ascii_end()
+    }
+}
+
 /// Relative paths in portable builds use the supplied INI's directory as
 /// the original Bin directory. Keep Windows separators usable on Unix.
 pub fn directories(
     bytes: &[u8],
     path: &Path,
     explicit_textures: bool,
+    legacy: bool,
 ) -> Result<Directories, String> {
     let mut dirs = Directories::default();
     let mut active = false;
     let mut seen = HashSet::new();
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
     for raw in bytes.split(|&b| b == b'\n') {
-        let text = raw.split(|&b| b == b';').next().unwrap().trim_ascii();
+        let text = line_text(raw, legacy);
         if let Some(header) = text.strip_prefix(b"[") {
             if active {
                 break;
@@ -136,7 +151,7 @@ pub fn apply(
     let mut wide = false;
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
     for (line, raw) in bytes.split(|&b| b == b'\n').enumerate() {
-        let text = raw.split(|&b| b == b';').next().unwrap().trim_ascii();
+        let text = line_text(raw, legacy);
         if text.starts_with(b"[") {
             // LookupIniString (00469390) stops at the first matching
             // section, then at the first matching key in that section.
@@ -292,6 +307,29 @@ mod tests {
 
     fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<bool, String> {
         super::apply(bytes, passes, true, false, &mut Default::default())
+    }
+
+    #[test]
+    fn legacy_semicolons_preserve_boolean_suffixes_and_directory_names() {
+        let ini = b"[Directories]\n ; MapsPath=ignored\nMapsPath=Maps;Archive\n[BSP]\nNoFog=yes ; note\nNoWater=1 ; note\n[LIGHT]\nExtra=true;note";
+        for legacy in [false, true] {
+            let dirs = directories(ini, Path::new("Bin/ShineMap.ini"), false, legacy).unwrap();
+            assert_eq!(
+                dirs.maps.unwrap(),
+                Path::new("Bin").join(if legacy { "Maps;Archive" } else { "Maps" })
+            );
+            for v51 in [false, true] {
+                let mut plan =
+                    CompilePlan::parse(["+bsp", "+light", "room"].map(OsString::from)).unwrap();
+                super::apply(ini, &mut plan.passes, v51, legacy, &mut plan.diagnostics).unwrap();
+                let [Pass::Bsp { options, .. }, Pass::Light(light)] = plan.passes.as_slice() else {
+                    panic!()
+                };
+                assert_eq!(options.no_fog, !legacy);
+                assert!(options.no_water);
+                assert_eq!(light.sampling == Sampling::Extra, !legacy);
+            }
+        }
     }
 
     #[test]
