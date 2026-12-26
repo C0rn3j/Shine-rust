@@ -129,6 +129,23 @@ fn hash(bytes: &[u8]) -> u64 {
 }
 
 #[test]
+fn fractional_point_power_reaches_volume_beams_before_integer_truncation() {
+    let light = r#"{ classname light origin "80 80 20" light 121.88888 }"#;
+    let options = LightOptions {
+        x87: true,
+        legacy_bugs: true,
+        ..volume(0)
+    };
+    let base = room(Format::V51, light, None);
+    for level in [
+        room(Format::V51, light, Some(options)),
+        relight_with_options(&base, options, None).unwrap(),
+    ] {
+        assert_eq!(lighting_hash(&level), 0x282cb7c5573e1f2c);
+    }
+}
+
+#[test]
 fn sealed_room_matches_wine_volume_samples() {
     // v51 3d07660b, +light -vol -threads 1 -radiosity N on the same
     // unlit room BSP. Include every decoded byte, including saturated red.

@@ -39,6 +39,9 @@ enum Kind {
 #[derive(Clone, Copy, Default)]
 pub(super) struct Attenuation {
     pub(super) area_normal: Option<Point>,
+    // 00463ea0 stores a float for beams. Grid and classic tracing use
+    // 00442060's truncated integer even during a volume bake.
+    beam_power: Option<f32>,
     secondary: bool,
     flags: i32,
     distance: f64,
@@ -288,11 +291,16 @@ impl Sources {
                 Format::V51 => 1,
             };
             let flags = number(e, b"spawnflags") as i32;
+            let beam_power = (intensity * point_scale) as f32;
+            if options.volume.is_some() && !beam_power.is_finite() {
+                return Err("nonfinite volume light power".into());
+            }
             let kind = Kind::Local {
                 intensity: (intensity * point_scale) as i32 as f64,
                 linear: flags & linear_flag != 0,
                 attenuation: if options.volume.is_some() {
                     Attenuation {
+                        beam_power: Some(beam_power),
                         flags,
                         distance: number(e, b"atten_distscale"),
                         angle: number(e, b"atten_anglescale"),
@@ -605,7 +613,11 @@ impl Light {
                 intensity,
                 attenuation,
                 ..
-            } if !attenuation.secondary => Some((intensity, self.color, attenuation)),
+            } if !attenuation.secondary => Some((
+                attenuation.beam_power.map_or(intensity, f64::from),
+                self.color,
+                attenuation,
+            )),
             _ => None,
         }
     }
@@ -712,6 +724,7 @@ impl Light {
                 if c <= 0. {
                     return None;
                 }
+                let volume_power = attenuation.beam_power.map_or(*intensity, f64::from);
                 let strength = if let Some((axis, slope)) = cone {
                     let z = -(delta[2] * axis[2] + offset[1] * axis[1] + offset[0] * axis[0]);
                     if z < 0. {
@@ -734,13 +747,13 @@ impl Light {
                         return None;
                     }
                     let strength = if volume {
-                        attenuation.strength(*intensity, c, d, *linear)
+                        attenuation.strength(volume_power, c, d, *linear)
                     } else {
                         intensity / (d * d) * c
                     };
                     strength * (margin / 32.).min(1.)
                 } else if volume {
-                    attenuation.strength(*intensity, c, d, *linear)
+                    attenuation.strength(volume_power, c, d, *linear)
                 } else if *linear {
                     intensity * linear_scale * c - d
                 } else {

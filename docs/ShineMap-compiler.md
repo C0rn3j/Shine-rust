@@ -272,6 +272,11 @@ normal offset and an initial gain of 0.05, halved for each subsequent pass.
 including a doorway, color filters and forced tracing, all 1,130,496
 lightmap RGB bytes and the other decoded entries matched.
 
+Volume beams retain the single-precision product of object intensity and
+point scale (`00463ea0`). Classic and grid lighting use the truncated
+integer. Ten fractional-power probes matched every decoded Wine entry.
+Truncating `121.88888` times 7500 before casting changed five lightmap bytes.
+
 For indexed planar surfaces, the caster
 splits beams at local facets and BSP portals. Standalone LIGHT reconstructs
 the openings from the archived tree. Six additional two-divider comparisons
