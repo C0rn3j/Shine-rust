@@ -194,8 +194,7 @@ fn weights(knots: &[usize], count: usize) -> Result<Vec<(usize, Point)>, String>
     Ok(result)
 }
 
-// Compatibility approximation for an archived grid. The v51 compiler's
-// subdivision and normal generation have not been recovered.
+// Approximate archived layouts that neither known subdivision reproduces.
 pub(super) fn archived_samples(
     s: &[u8],
     vertices: &[u8],

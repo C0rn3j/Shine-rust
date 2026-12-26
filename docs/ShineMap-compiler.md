@@ -1697,6 +1697,13 @@ point lighting. The v51 facet builder skips patches with zero indices,
 so those patches receive lighting without casting shadows. The v51
 `+light -patchshadows` switch leaves that check in place. Wine produced
 identical decoded entries with and without it on `trenchbroom/room.map`.
+When standalone Rust LIGHT finds a different grid size than expected,
+it tries the other v51 subdivision rule and requires the rectangle size
+and every control UV to match before using it. Other layouts still use
+interpolation from the archived UVs. On the original 9×11 room BSP this
+removed all 189 differing `SLighting` bytes with `+light -x87` and no
+`--legacy-bugs`.
+
 After T-junction
 repair, `0042e790` rotates the winding to the first vertex whose two
 neighbors both start new source edges, if one exists. `v51extra` and

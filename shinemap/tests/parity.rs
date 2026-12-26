@@ -123,6 +123,33 @@ fn decoded_hash(lumps: BTreeMap<Vec<u8>, Vec<u8>>) -> u64 {
 }
 
 #[test]
+fn relight_preserves_both_v51_patch_layouts() {
+    let entities = parse_map(include_bytes!("../trenchbroom/room.map")).unwrap();
+    for legacy_bugs in [false, true] {
+        let bsp = BspOptions {
+            format: shinemap::slv::Format::V51,
+            legacy_bugs,
+            ..Default::default()
+        };
+        let base = compile_with_options(&entities, None, Stages::default(), bsp).unwrap();
+        for sampling in [Sampling::Normal, Sampling::Extra] {
+            let bake = |legacy_bugs| {
+                let light = LightOptions {
+                    legacy_bugs,
+                    sampling,
+                    ..Default::default()
+                };
+                relight_with_options(&base, light, None).unwrap()
+            };
+            assert!(
+                bake(legacy_bugs) == bake(!legacy_bugs),
+                "{legacy_bugs} {sampling:?}"
+            );
+        }
+    }
+}
+
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_editor_room_micro_and_patch_shadows() {
     use std::process::Command;
@@ -164,6 +191,15 @@ fn original_editor_room_micro_and_patch_shadows() {
             hash
         );
     }
+    // Relighting the stored 9x11 rectangle should recognize its layout
+    // even when new BSPs would use symmetric subdivision.
+    let base = fs::read(dir.join("51.slv")).unwrap();
+    let light = LightOptions {
+        x87: true,
+        ..Default::default()
+    };
+    let relit = relight_with_options(&base, light, Some(&textures)).unwrap();
+    assert_eq!(decoded_hash(decoded(&relit)), 0xbabd5cae93407693);
     for extra in [false, true] {
         let mut args = vec!["+light", "-x87"];
         if extra {

@@ -5,6 +5,19 @@ use std::collections::HashMap;
 const SIZE: usize = 128;
 const PAGE: usize = SIZE * SIZE * 3;
 
+impl Mesh {
+    fn control_uv(&self, xy: [usize; 2], col: usize, row: usize) -> Option<[u32; 2]> {
+        let coordinate = |ids: &[usize], origin: usize, control: usize| {
+            let sample = ids.iter().position(|&id| id >= control)?;
+            Some((((origin + sample) as f32 + 0.5) / SIZE as f32).to_bits())
+        };
+        Some([
+            coordinate(&self.columns, xy[0], col)?,
+            coordinate(&self.rows, xy[1], row)?,
+        ])
+    }
+}
+
 // 0043c5ee: the sample buffer is f32. Red stays on the FPU stack until
 // truncation; green and blue are stored back after the double-precision scale.
 pub(super) fn lightmap_rgb(color: Point, extended: bool) -> [u8; 3] {
@@ -342,15 +355,11 @@ impl Layout {
         let width = word(s, 128) as usize;
         let xy = self.rectangle(s, mesh.columns.len(), mesh.rows.len())?;
         for (i, v) in vertices.as_chunks_mut::<44>().0.iter_mut().enumerate() {
-            for (axis, ids) in [&mesh.columns, &mesh.rows].into_iter().enumerate() {
-                let control = if axis == 0 { i % width } else { i / width };
-                let sample = ids
-                    .iter()
-                    .position(|&id| id >= control)
-                    .ok_or("lost patch control during subdivision")?;
-                let uv = ((xy[axis] + sample) as f32 + 0.5) / SIZE as f32;
-                put(v, 20 + 4 * axis, uv.to_bits());
-            }
+            let [u, t] = mesh
+                .control_uv(xy, i % width, i / width)
+                .ok_or("lost patch control during subdivision")?;
+            put(v, 20, u);
+            put(v, 24, t);
         }
         Ok(())
     }
@@ -562,7 +571,30 @@ impl Tracer<'_> {
         let positions = if word(s, 8) == 2 {
             let controls = &vertices[span(s, vertices)?];
             let mesh = Mesh::lightmap(s, controls, scene.format, options.legacy_bugs, spacing)?;
-            let samples = if (w, h) == (mesh.columns.len(), mesh.rows.len()) {
+            let fits = |mesh: &Mesh| (w, h) == (mesh.columns.len(), mesh.rows.len());
+            // Standalone LIGHT can receive a BSP packed with the other
+            // v51 row test. Verify every stored UV before switching grids.
+            let mesh = Some(mesh).filter(fits).or_else(|| {
+                if scene.format != Format::V51 {
+                    return None;
+                }
+                let width = word(s, 128) as usize;
+                Mesh::lightmap(s, controls, scene.format, !options.legacy_bugs, spacing)
+                    .ok()
+                    .filter(fits)
+                    .filter(|mesh| {
+                        controls
+                            .as_chunks::<44>()
+                            .0
+                            .iter()
+                            .enumerate()
+                            .all(|(i, v)| {
+                                mesh.control_uv([x, y], i % width, i / width)
+                                    == Some([word(v, 20), word(v, 24)])
+                            })
+                    })
+            });
+            let samples = if let Some(mesh) = mesh {
                 mesh.samples(extra)
             } else {
                 super::patch::archived_samples(s, controls, extra)?
