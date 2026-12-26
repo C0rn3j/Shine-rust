@@ -203,9 +203,9 @@ pub fn tokenize_effector_script(input: &[u8]) -> Result<Vec<String>, &'static st
     Ok(tokens)
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct EffectorScriptIndex {
-    entries: std::collections::HashMap<String, Vec<String>>,
+    entries: std::sync::Arc<std::collections::HashMap<String, Vec<String>>>,
 }
 
 impl EffectorScriptIndex {
@@ -233,7 +233,7 @@ impl EffectorScriptIndex {
                     return Err("unbalanced effector parentheses");
                 }
                 let body = tokens[body_start..j - 1].to_vec();
-                self.entries.entry(name.clone()).or_insert(body);
+                std::sync::Arc::make_mut(&mut self.entries).entry(name.clone()).or_insert(body);
                 i = j;
             } else {
                 i += 1;
@@ -251,10 +251,19 @@ impl EffectorScriptIndex {
     /// overrides (e.g. `Overrides/Data/Effectors/basic/Materials.ses`) shadow
     /// lower-priority packs and the base OG `Data/Effectors/`.
     pub fn scan_directories(data_directories: &[std::path::PathBuf]) -> Result<Self, String> {
+        use std::collections::HashMap;
         use std::io::Read;
+        use std::path::PathBuf;
+        use std::sync::{Mutex, OnceLock};
+        use std::time::SystemTime;
+
+        type CacheSig = Vec<(PathBuf, u64, Option<SystemTime>)>;
+        type CacheMap = HashMap<Vec<PathBuf>, (CacheSig, EffectorScriptIndex)>;
+        static CACHE: OnceLock<Mutex<CacheMap>> = OnceLock::new();
+
         const MAX_FILES: usize = 2048;
         const FILE_LIMIT: u64 = 2 * 1024 * 1024;
-        let mut index = Self::default();
+        let mut signature: CacheSig = Vec::new();
         let mut files_read = 0usize;
         for data_directory in data_directories {
             let Some(effectors_dir) = crate::engine::custom_maps::find_relative_dir_ci(
@@ -286,19 +295,35 @@ impl EffectorScriptIndex {
                         if files_read > MAX_FILES {
                             return Err("too many .ses files".into());
                         }
-                        let file = std::fs::File::open(&path)
+                        let meta = std::fs::metadata(&path)
                             .map_err(|error| format!("open {}: {error}", path.display()))?;
-                        let mut bytes = Vec::new();
-                        file.take(FILE_LIMIT + 1).read_to_end(&mut bytes)
-                            .map_err(|error| format!("read {}: {error}", path.display()))?;
-                        index.add_script_bytes(&bytes)
-                            .map_err(|error| format!("parse {}: {error}", path.display()))?;
+                        signature.push((path, meta.len(), meta.modified().ok()));
                     }
                 }
                 for sub in subdirs.into_iter().rev() {
                     stack.push(sub);
                 }
             }
+        }
+        let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Ok(guard) = cache.lock()
+            && let Some((cached_sig, cached_index)) = guard.get(data_directories)
+            && cached_sig == &signature
+        {
+            return Ok(cached_index.clone());
+        }
+        let mut index = Self::default();
+        for (path, _, _) in &signature {
+            let file = std::fs::File::open(path)
+                .map_err(|error| format!("open {}: {error}", path.display()))?;
+            let mut bytes = Vec::new();
+            file.take(FILE_LIMIT + 1).read_to_end(&mut bytes)
+                .map_err(|error| format!("read {}: {error}", path.display()))?;
+            index.add_script_bytes(&bytes)
+                .map_err(|error| format!("parse {}: {error}", path.display()))?;
+        }
+        if let Ok(mut guard) = cache.lock() {
+            guard.insert(data_directories.to_vec(), (signature, index.clone()));
         }
         Ok(index)
     }

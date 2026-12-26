@@ -535,45 +535,104 @@ pub(super) fn find_relative_file_ci(root: &Path, rel_parts: &[&str]) -> Option<P
 
 /// Reads `<subdir>/<stem>.7z` when present (preferring it over `<stem>.map`),
 /// falling back to `<subdir>/<stem>.map`. Paths are matched case-insensitively.
-pub(super) fn read_map_or_7z_ci(root: &Path, subdir: &str, stem: &str) -> Option<Vec<u8>> {
+fn read_map_or_7z_ci_entry(
+    root: &Path,
+    subdir: &str,
+    stem: &str,
+) -> Option<(PathBuf, u64, Option<std::time::SystemTime>, std::sync::Arc<[u8]>)> {
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex, OnceLock};
+    use std::time::SystemTime;
+
+    type CacheKey = (PathBuf, u64, Option<SystemTime>);
+    static CACHE: OnceLock<Mutex<HashMap<CacheKey, Arc<[u8]>>>> = OnceLock::new();
+
+    let stat_key = |path: &Path| -> Option<CacheKey> {
+        let meta = std::fs::metadata(path).ok()?;
+        Some((path.to_path_buf(), meta.len(), meta.modified().ok()))
+    };
     let archive_name = format!("{stem}.7z");
-    if let Some(archive_path) = find_relative_file_ci(root, &[subdir, &archive_name]) {
-        let file = std::fs::File::open(&archive_path).ok()?;
-        let mut archive = sevenz_turbo::ArchiveReader::new(file, sevenz_turbo::Password::empty()).ok()?;
-        let mut extracted = None;
-        let _ = archive.for_each_entries(|entry, reader| {
-            if !entry.is_directory() && extracted.is_none() {
-                let entry_name = entry.name().replace('\\', "/");
-                let filename = entry_name.rsplit('/').next().unwrap_or(&entry_name);
-                if filename.to_ascii_lowercase().ends_with(".map") {
-                    let mut buf = Vec::new();
-                    reader.read_to_end(&mut buf)?;
-                    extracted = Some(buf);
-                    return Ok(false);
+    if let Some(archive_path) = find_relative_file_ci(root, &[subdir, &archive_name])
+        && let Some(key) = stat_key(&archive_path)
+    {
+        let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Ok(guard) = cache.lock()
+            && let Some(bytes) = guard.get(&key)
+        {
+            return Some((key.0, key.1, key.2, Arc::clone(bytes)));
+        }
+        if let Ok(file) = std::fs::File::open(&archive_path)
+            && let Ok(mut archive) =
+                sevenz_turbo::ArchiveReader::new(file, sevenz_turbo::Password::empty())
+        {
+            let mut extracted = None;
+            let _ = archive.for_each_entries(|entry, reader| {
+                if !entry.is_directory() && extracted.is_none() {
+                    let entry_name = entry.name().replace('\\', "/");
+                    let filename = entry_name.rsplit('/').next().unwrap_or(&entry_name);
+                    if filename.to_ascii_lowercase().ends_with(".map") {
+                        let mut buf = Vec::new();
+                        reader.read_to_end(&mut buf)?;
+                        extracted = Some(buf);
+                        return Ok(false);
+                    }
                 }
+                Ok(true)
+            });
+            if let Some(buf) = extracted {
+                let arc: Arc<[u8]> = Arc::from(buf);
+                if let Ok(mut guard) = cache.lock() {
+                    guard.insert(key.clone(), Arc::clone(&arc));
+                }
+                return Some((key.0, key.1, key.2, arc));
             }
-            Ok(true)
-        });
-        if extracted.is_some() {
-            return extracted;
         }
     }
     let map_name = format!("{stem}.map");
-    find_relative_file_ci(root, &[subdir, &map_name]).and_then(|path| std::fs::read(path).ok())
+    let path = find_relative_file_ci(root, &[subdir, &map_name])?;
+    let key = stat_key(&path)?;
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock()
+        && let Some(bytes) = guard.get(&key)
+    {
+        return Some((key.0, key.1, key.2, Arc::clone(bytes)));
+    }
+    let buf = std::fs::read(&path).ok()?;
+    let arc: Arc<[u8]> = Arc::from(buf);
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(key.clone(), Arc::clone(&arc));
+    }
+    Some((key.0, key.1, key.2, arc))
+}
+
+#[cfg(test)]
+pub(super) fn read_map_or_7z_ci(root: &Path, subdir: &str, stem: &str) -> Option<Vec<u8>> {
+    read_map_or_7z_ci_entry(root, subdir, stem).map(|(_, _, _, arc)| arc.to_vec())
+}
+
+/// Reads `<subdir>/<stem>.{7z,map}` from the highest-priority layer in `layers`,
+/// returning its stat-validated cache key alongside shared bytes.
+pub(super) fn read_map_or_7z_ci_layered_arc(
+    layers: &crate::engine::custom_maps::DataLayers,
+    subdir: &str,
+    stem: &str,
+) -> Option<(PathBuf, u64, Option<std::time::SystemTime>, std::sync::Arc<[u8]>)> {
+    for root in &layers.roots {
+        if let Some(entry) = read_map_or_7z_ci_entry(root, subdir, stem) {
+            return Some(entry);
+        }
+    }
+    None
 }
 
 /// Reads `<subdir>/<stem>.{7z,map}` from the highest-priority layer in `layers`.
+#[cfg(test)]
 pub(super) fn read_map_or_7z_ci_layered(
     layers: &crate::engine::custom_maps::DataLayers,
     subdir: &str,
     stem: &str,
 ) -> Option<Vec<u8>> {
-    for root in &layers.roots {
-        if let Some(bytes) = read_map_or_7z_ci(root, subdir, stem) {
-            return Some(bytes);
-        }
-    }
-    None
+    read_map_or_7z_ci_layered_arc(layers, subdir, stem).map(|(_, _, _, arc)| arc.to_vec())
 }
 
 pub(super) fn resolve_smd_texture_name(

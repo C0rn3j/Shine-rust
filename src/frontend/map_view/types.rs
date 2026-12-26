@@ -3605,6 +3605,9 @@ pub(super) struct BotAiRuntimeState {
     pub(super) carrier_stuck_count: i32,
     /// `C_EnemyState` timestamp for current pending `S_CheckAttack` turn target.
     pub(super) last_attacker_alert_pos: Option<[f32; 3]>,
+    /// Per-bot cache mapping static point bit-keys (`[x,y,z].to_bits()`) to nearest refpoint index.
+    pub(super) nearest_rp_cache: std::collections::HashMap<[u32; 3], usize>,
+    pub(super) nearest_rp_cache_graph_len: usize,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.

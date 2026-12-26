@@ -5362,90 +5362,107 @@ fn ctf_bots_do_not_freeze_on_ramps_or_oscillate_early() {
     let dt = 1.0 / 30.0;
     let ticks = 30 * 30; // 30 seconds headless simulation
 
-    for map_name in ["tmm_ctf", "af", "mining"] {
-        let mut map = load_slv_map(map_name, &data.join("Maps"), Some(data), |_| None)
-            .unwrap_or_else(|e| panic!("failed to load {map_name}: {e}"));
-        let [blue_base, red_base] = map
-            .ctf_bases
-            .unwrap_or_else(|| panic!("{map_name} missing ctf_bases"));
-        let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
-        map.spawn_bot_previews(data, &roster, true, |_| None);
+    let results: Vec<Result<(), String>> = std::thread::scope(|s| {
+        let roster = &roster;
+        let handles: Vec<_> = ["tmm_ctf", "af", "mining"]
+            .into_iter()
+            .map(|map_name| {
+                s.spawn(move || -> Result<(), String> {
+                    let mut map = load_slv_map(map_name, &data.join("Maps"), Some(data), |_| None)
+                        .map_err(|e| format!("failed to load {map_name}: {e}"))?;
+                    let [blue_base, red_base] = map
+                        .ctf_bases
+                        .ok_or_else(|| format!("{map_name} missing ctf_bases"))?;
+                    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+                    map.spawn_bot_previews(data, roster, true, |_| None);
 
-        let n = map.bots.len();
-        let mut anchor_pos: Vec<[f32; 3]> = map.bots.iter().map(|b| b.feet).collect();
-        let mut still_ticks: Vec<usize> = vec![0; n];
-        let mut max_still_ticks: Vec<usize> = vec![0; n];
-        let mut max_still_info: Vec<String> = vec![String::new(); n];
-        let mut last_target: Vec<Option<[f32; 3]>> = vec![None; n];
-        let mut target_flips: Vec<usize> = vec![0; n];
+                    let n = map.bots.len();
+                    let mut anchor_pos: Vec<[f32; 3]> = map.bots.iter().map(|b| b.feet).collect();
+                    let mut still_ticks: Vec<usize> = vec![0; n];
+                    let mut max_still_ticks: Vec<usize> = vec![0; n];
+                    let mut max_still_info: Vec<String> = vec![String::new(); n];
+                    let mut last_target: Vec<Option<[f32; 3]>> = vec![None; n];
+                    let mut target_flips: Vec<usize> = vec![0; n];
 
-        let mut dummy_feet = [9999.0f32, 9999.0, 9999.0];
-        let mut dummy_vel = [0.0f32; 3];
-        for tick in 0..ticks {
-            // Place spectator player far outside the map so combat with player doesn't mask nav bugs.
-            map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
-            map.step_bots(dummy_feet, true, false, dt, Some(&ctf));
-            map.step_pickups(dummy_feet, 0, 0, dt);
-            for (i, b) in map.bots.iter().enumerate() {
-                if b.health <= 0 {
-                    still_ticks[i] = 0;
-                    anchor_pos[i] = b.feet;
-                    continue;
-                }
-                let d3 = ((b.feet[0] - anchor_pos[i][0]).powi(2)
-                    + (b.feet[1] - anchor_pos[i][1]).powi(2)
-                    + (b.feet[2] - anchor_pos[i][2]).powi(2))
-                .sqrt();
-                let at_base = b.nav_path_target.is_some_and(|t| {
-                    (t[0] - blue_base[0]).hypot(t[1] - blue_base[1]) < 48.0
-                        || (t[0] - red_base[0]).hypot(t[1] - red_base[1]) < 48.0
-                });
-                let on_vertical_lift = map.waypoint_on_lift(b.feet)
-                    || b
-                        .active_nav_path
-                        .get(b.nav_path_cursor)
-                        .is_some_and(|&wp| map.waypoint_on_lift(wp));
-                if d3 < 24.0 && b.nav_path_target.is_some() && !at_base && !on_vertical_lift {
-                    still_ticks[i] += 1;
-                    if still_ticks[i] > max_still_ticks[i] {
-                        max_still_ticks[i] = still_ticks[i];
-                        max_still_info[i] = format!(
-                            "t={:.1}s pos=({:.0},{:.0},{:.0}) tgt={:?} wp={:?} stuck={:.2}",
-                            tick as f32 * dt,
-                            b.feet[0],
-                            b.feet[1],
-                            b.feet[2],
-                            b.nav_path_target,
-                            b.active_nav_path.get(b.nav_path_cursor).copied(),
-                            b.stuck_time,
-                        );
+                    let mut dummy_feet = [9999.0f32, 9999.0, 9999.0];
+                    let mut dummy_vel = [0.0f32; 3];
+                    for tick in 0..ticks {
+                        // Place spectator player far outside the map so combat with player doesn't mask nav bugs.
+                        map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
+                        map.step_bots(dummy_feet, true, false, dt, Some(&ctf));
+                        map.step_pickups(dummy_feet, 0, 0, dt);
+                        for (i, b) in map.bots.iter().enumerate() {
+                            if b.health <= 0 {
+                                still_ticks[i] = 0;
+                                anchor_pos[i] = b.feet;
+                                continue;
+                            }
+                            let d3 = ((b.feet[0] - anchor_pos[i][0]).powi(2)
+                                + (b.feet[1] - anchor_pos[i][1]).powi(2)
+                                + (b.feet[2] - anchor_pos[i][2]).powi(2))
+                            .sqrt();
+                            let at_base = b.nav_path_target.is_some_and(|t| {
+                                (t[0] - blue_base[0]).hypot(t[1] - blue_base[1]) < 48.0
+                                    || (t[0] - red_base[0]).hypot(t[1] - red_base[1]) < 48.0
+                            });
+                            let on_vertical_lift = map.waypoint_on_lift(b.feet)
+                                || b
+                                    .active_nav_path
+                                    .get(b.nav_path_cursor)
+                                    .is_some_and(|&wp| map.waypoint_on_lift(wp));
+                            if d3 < 24.0 && b.nav_path_target.is_some() && !at_base && !on_vertical_lift {
+                                still_ticks[i] += 1;
+                                if still_ticks[i] > max_still_ticks[i] {
+                                    max_still_ticks[i] = still_ticks[i];
+                                    max_still_info[i] = format!(
+                                        "t={:.1}s pos=({:.0},{:.0},{:.0}) tgt={:?} wp={:?} stuck={:.2}",
+                                        tick as f32 * dt,
+                                        b.feet[0],
+                                        b.feet[1],
+                                        b.feet[2],
+                                        b.nav_path_target,
+                                        b.active_nav_path.get(b.nav_path_cursor).copied(),
+                                        b.stuck_time,
+                                    );
+                                }
+                            } else {
+                                still_ticks[i] = 0;
+                                anchor_pos[i] = b.feet;
+                            }
+                            if b.nav_path_target != last_target[i] {
+                                if last_target[i].is_some() && b.nav_path_target.is_some() {
+                                    target_flips[i] += 1;
+                                }
+                                last_target[i] = b.nav_path_target;
+                            }
+                        }
                     }
-                } else {
-                    still_ticks[i] = 0;
-                    anchor_pos[i] = b.feet;
-                }
-                if b.nav_path_target != last_target[i] {
-                    if last_target[i].is_some() && b.nav_path_target.is_some() {
-                        target_flips[i] += 1;
-                    }
-                    last_target[i] = b.nav_path_target;
-                }
-            }
-        }
 
-        for i in 0..n {
-            // Allow up to 4.0s for riding a slow elevator shaft (`mining` ~2.5s).
-            assert!(
-                max_still_ticks[i] < 120,
-                "{map_name} bot={i} froze for {:.1}s: {}",
-                max_still_ticks[i] as f32 * dt,
-                max_still_info[i]
-            );
-            assert!(
-                target_flips[i] <= 20,
-                "{map_name} bot={i} oscillated nav target {} times in 30s",
-                target_flips[i]
-            );
+                    for i in 0..n {
+                        // Allow up to 4.0s for riding a slow elevator shaft (`mining` ~2.5s).
+                        if max_still_ticks[i] >= 120 {
+                            return Err(format!(
+                                "{map_name} bot={i} froze for {:.1}s: {}",
+                                max_still_ticks[i] as f32 * dt,
+                                max_still_info[i]
+                            ));
+                        }
+                        if target_flips[i] > 20 {
+                            return Err(format!(
+                                "{map_name} bot={i} oscillated nav target {} times in 30s",
+                                target_flips[i]
+                            ));
+                        }
+                    }
+                    Ok(())
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    for res in results {
+        if let Err(msg) = res {
+            panic!("{msg}");
         }
     }
 }
@@ -5494,152 +5511,172 @@ fn all_maps_bots_do_not_freeze_or_oscillate() {
     ];
     let dt = 1.0 / 30.0;
     let ticks = 30 * 30;
-    let mut failures = Vec::new();
+    let failures = std::sync::Mutex::new(Vec::new());
+    let next_idx = std::sync::atomic::AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .min(map_names.len().max(1));
 
-    for map_name in &map_names {
-        let mut map = match load_slv_map(map_name, &maps_dir, Some(data), |_| None) {
-            Ok(m) => m,
-            Err(e) => {
-                eprintln!("[SKIP] {map_name}: load failed: {e}");
-                continue;
-            }
-        };
-        let ctf = map
-            .ctf_bases
-            .map(|[blue_base, red_base]| crate::engine::ctf::CtfMatch::new(blue_base, red_base));
-        let team_game = ctf.is_some() || !map.dom_points.is_empty();
-        let mode = if ctf.is_some() {
-            "CTF"
-        } else if !map.dom_points.is_empty() {
-            "DOM"
-        } else {
-            "TDM"
-        };
-        map.spawn_bot_previews(data, &roster, team_game, |_| None);
-        if map.bots.is_empty() {
-            eprintln!("[SKIP] {map_name} ({mode}): no bot spawns");
-            continue;
-        }
+    std::thread::scope(|s| {
+        for _ in 0..workers {
+            s.spawn(|| {
+                loop {
+                    let idx = next_idx.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(map_name) = map_names.get(idx) else {
+                        break;
+                    };
+                    let mut map = match load_slv_map(map_name, &maps_dir, Some(data), |_| None) {
+                        Ok(m) => m,
+                        Err(e) => {
+                            eprintln!("[SKIP] {map_name}: load failed: {e}");
+                            continue;
+                        }
+                    };
+                    let ctf = map
+                        .ctf_bases
+                        .map(|[blue_base, red_base]| crate::engine::ctf::CtfMatch::new(blue_base, red_base));
+                    let team_game = ctf.is_some() || !map.dom_points.is_empty();
+                    let mode = if ctf.is_some() {
+                        "CTF"
+                    } else if !map.dom_points.is_empty() {
+                        "DOM"
+                    } else {
+                        "TDM"
+                    };
+                    map.spawn_bot_previews(data, &roster, team_game, |_| None);
+                    if map.bots.is_empty() {
+                        eprintln!("[SKIP] {map_name} ({mode}): no bot spawns");
+                        continue;
+                    }
 
-        let n = map.bots.len();
-        let mut anchor_pos: Vec<[f32; 3]> = map.bots.iter().map(|b| b.feet).collect();
-        let mut still_ticks: Vec<usize> = vec![0; n];
-        let mut max_still_ticks: Vec<usize> = vec![0; n];
-        let mut max_still_info: Vec<String> = vec![String::new(); n];
-        let mut last_target: Vec<Option<[f32; 3]>> = vec![None; n];
-        let mut target_flips: Vec<usize> = vec![0; n];
-        let mut flip_pairs: Vec<std::collections::HashMap<([i32; 3], [i32; 3]), usize>> =
-            vec![std::collections::HashMap::new(); n];
-        let mut dummy_feet = [9999.0f32, 9999.0, 9999.0];
-        let mut dummy_vel = [0.0f32; 3];
+                    let n = map.bots.len();
+                    let mut anchor_pos: Vec<[f32; 3]> = map.bots.iter().map(|b| b.feet).collect();
+                    let mut still_ticks: Vec<usize> = vec![0; n];
+                    let mut max_still_ticks: Vec<usize> = vec![0; n];
+                    let mut max_still_info: Vec<String> = vec![String::new(); n];
+                    let mut last_target: Vec<Option<[f32; 3]>> = vec![None; n];
+                    let mut target_flips: Vec<usize> = vec![0; n];
+                    let mut flip_pairs: Vec<std::collections::HashMap<([i32; 3], [i32; 3]), usize>> =
+                        vec![std::collections::HashMap::new(); n];
+                    let mut dummy_feet = [9999.0f32, 9999.0, 9999.0];
+                    let mut dummy_vel = [0.0f32; 3];
 
-        for tick in 0..ticks {
-            map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
-            map.step_bots(dummy_feet, team_game, false, dt, ctf.as_ref());
-            map.step_pickups(dummy_feet, 0, 0, dt);
-            if !map.dom_points.is_empty() {
-                map.step_domination(dummy_feet, false, dt);
-            }
-            for (i, b) in map.bots.iter().enumerate() {
-                if b.health <= 0 {
-                    still_ticks[i] = 0;
-                    anchor_pos[i] = b.feet;
-                    continue;
-                }
-                let at_base = ctf.as_ref().is_some_and(|c| {
-                    b.nav_path_target.is_some_and(|t| {
-                        (t[0] - c.bases[0][0]).hypot(t[1] - c.bases[0][1]) < 48.0
-                            || (t[0] - c.bases[1][0]).hypot(t[1] - c.bases[1][1]) < 48.0
-                    })
-                });
-                let d3 = ((b.feet[0] - anchor_pos[i][0]).powi(2)
-                    + (b.feet[1] - anchor_pos[i][1]).powi(2)
-                    + (b.feet[2] - anchor_pos[i][2]).powi(2))
-                .sqrt();
-                let on_vertical_lift = map.waypoint_on_lift(b.feet)
-                    || b
-                        .active_nav_path
-                        .get(b.nav_path_cursor)
-                        .is_some_and(|&wp| map.waypoint_on_lift(wp));
-                if d3 < 24.0 && b.nav_path_target.is_some() && !at_base && !on_vertical_lift {
-                    still_ticks[i] += 1;
-                    if still_ticks[i] > max_still_ticks[i] {
-                        max_still_ticks[i] = still_ticks[i];
-                        max_still_info[i] = format!(
-                            "t={:.1}s pos=({:.0},{:.0},{:.0}) tgt={:?} wp={:?} stuck={:.2}",
-                            tick as f32 * dt,
-                            b.feet[0],
-                            b.feet[1],
-                            b.feet[2],
-                            b.nav_path_target,
-                            b.active_nav_path.get(b.nav_path_cursor).copied(),
-                            b.stuck_time,
+                    for tick in 0..ticks {
+                        map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
+                        map.step_bots(dummy_feet, team_game, false, dt, ctf.as_ref());
+                        map.step_pickups(dummy_feet, 0, 0, dt);
+                        if !map.dom_points.is_empty() {
+                            map.step_domination(dummy_feet, false, dt);
+                        }
+                        for (i, b) in map.bots.iter().enumerate() {
+                            if b.health <= 0 {
+                                still_ticks[i] = 0;
+                                anchor_pos[i] = b.feet;
+                                continue;
+                            }
+                            let at_base = ctf.as_ref().is_some_and(|c| {
+                                b.nav_path_target.is_some_and(|t| {
+                                    (t[0] - c.bases[0][0]).hypot(t[1] - c.bases[0][1]) < 48.0
+                                        || (t[0] - c.bases[1][0]).hypot(t[1] - c.bases[1][1]) < 48.0
+                                })
+                            });
+                            let d3 = ((b.feet[0] - anchor_pos[i][0]).powi(2)
+                                + (b.feet[1] - anchor_pos[i][1]).powi(2)
+                                + (b.feet[2] - anchor_pos[i][2]).powi(2))
+                            .sqrt();
+                            let on_vertical_lift = map.waypoint_on_lift(b.feet)
+                                || b
+                                    .active_nav_path
+                                    .get(b.nav_path_cursor)
+                                    .is_some_and(|&wp| map.waypoint_on_lift(wp));
+                            if d3 < 24.0 && b.nav_path_target.is_some() && !at_base && !on_vertical_lift {
+                                still_ticks[i] += 1;
+                                if still_ticks[i] > max_still_ticks[i] {
+                                    max_still_ticks[i] = still_ticks[i];
+                                    max_still_info[i] = format!(
+                                        "t={:.1}s pos=({:.0},{:.0},{:.0}) tgt={:?} wp={:?} stuck={:.2}",
+                                        tick as f32 * dt,
+                                        b.feet[0],
+                                        b.feet[1],
+                                        b.feet[2],
+                                        b.nav_path_target,
+                                        b.active_nav_path.get(b.nav_path_cursor).copied(),
+                                        b.stuck_time,
+                                    );
+                                }
+                            } else {
+                                still_ticks[i] = 0;
+                                anchor_pos[i] = b.feet;
+                            }
+                            if b.nav_path_target != last_target[i] {
+                                if let (Some(prev), Some(curr)) = (last_target[i], b.nav_path_target) {
+                                    target_flips[i] += 1;
+                                    let q = |p: [f32; 3]| [p[0].round() as i32, p[1].round() as i32, p[2].round() as i32];
+                                    let (a, c) = (q(prev), q(curr));
+                                    let key = if a <= c { (a, c) } else { (c, a) };
+                                    *flip_pairs[i].entry(key).or_insert(0) += 1;
+                                }
+                                last_target[i] = b.nav_path_target;
+                            }
+                        }
+                    }
+
+                    let describe_target = |q: [i32; 3]| -> String {
+                        let pt = [q[0] as f32, q[1] as f32, q[2] as f32];
+                        if let Some(p) = map.pickups.iter().find(|p| {
+                            (p.origin[0] - pt[0]).abs() <= 4.0
+                                && (p.origin[1] - pt[1]).abs() <= 4.0
+                                && (p.origin[2] - pt[2]).abs() <= 4.0
+                        }) {
+                            return format!("{:?}@({},{},{})", p.kind, q[0], q[1], q[2]);
+                        }
+                        if let Some([b, r]) = map.ctf_bases {
+                            if (b[0] - pt[0]).hypot(b[1] - pt[1]) <= 16.0 {
+                                return format!("blue_flag@({},{},{})", q[0], q[1], q[2]);
+                            }
+                            if (r[0] - pt[0]).hypot(r[1] - pt[1]) <= 16.0 {
+                                return format!("red_flag@({},{},{})", q[0], q[1], q[2]);
+                            }
+                        }
+                        format!("({},{},{})", q[0], q[1], q[2])
+                    };
+
+                    let mut local_failures = Vec::new();
+                    for i in 0..n {
+                        let bot_label = format!(
+                            "{}/{}",
+                            String::from_utf8_lossy(map.bots[i].roster.option(b"n").unwrap_or(&map.bots[i].roster.logic)),
+                            String::from_utf8_lossy(&map.bots[i].roster.logic),
                         );
+                        if max_still_ticks[i] >= 120 {
+                            local_failures.push(format!(
+                                "{map_name} ({mode}) bot={i} ({bot_label}) froze for {:.1}s: {}",
+                                max_still_ticks[i] as f32 * dt,
+                                max_still_info[i]
+                            ));
+                        }
+                        if target_flips[i] > 20 {
+                            let top_pair = flip_pairs[i]
+                                .iter()
+                                .max_by_key(|(_, cnt)| **cnt)
+                                .map(|(&(a, c), &cnt)| format!(" [top: {} <-> {} ({cnt}x)]", describe_target(a), describe_target(c)))
+                                .unwrap_or_default();
+                            local_failures.push(format!(
+                                "{map_name} ({mode}) bot={i} ({bot_label}) oscillated nav target {} times in 30s{top_pair}",
+                                target_flips[i]
+                            ));
+                        }
                     }
-                } else {
-                    still_ticks[i] = 0;
-                    anchor_pos[i] = b.feet;
-                }
-                if b.nav_path_target != last_target[i] {
-                    if let (Some(prev), Some(curr)) = (last_target[i], b.nav_path_target) {
-                        target_flips[i] += 1;
-                        let q = |p: [f32; 3]| [p[0].round() as i32, p[1].round() as i32, p[2].round() as i32];
-                        let (a, c) = (q(prev), q(curr));
-                        let key = if a <= c { (a, c) } else { (c, a) };
-                        *flip_pairs[i].entry(key).or_insert(0) += 1;
+                    if !local_failures.is_empty() {
+                        failures.lock().unwrap().extend(local_failures);
                     }
-                    last_target[i] = b.nav_path_target;
                 }
-            }
+            });
         }
+    });
 
-        let describe_target = |q: [i32; 3]| -> String {
-            let pt = [q[0] as f32, q[1] as f32, q[2] as f32];
-            if let Some(p) = map.pickups.iter().find(|p| {
-                (p.origin[0] - pt[0]).abs() <= 4.0
-                    && (p.origin[1] - pt[1]).abs() <= 4.0
-                    && (p.origin[2] - pt[2]).abs() <= 4.0
-            }) {
-                return format!("{:?}@({},{},{})", p.kind, q[0], q[1], q[2]);
-            }
-            if let Some([b, r]) = map.ctf_bases {
-                if (b[0] - pt[0]).hypot(b[1] - pt[1]) <= 16.0 {
-                    return format!("blue_flag@({},{},{})", q[0], q[1], q[2]);
-                }
-                if (r[0] - pt[0]).hypot(r[1] - pt[1]) <= 16.0 {
-                    return format!("red_flag@({},{},{})", q[0], q[1], q[2]);
-                }
-            }
-            format!("({},{},{})", q[0], q[1], q[2])
-        };
-
-        for i in 0..n {
-            let bot_label = format!(
-                "{}/{}",
-                String::from_utf8_lossy(map.bots[i].roster.option(b"n").unwrap_or(&map.bots[i].roster.logic)),
-                String::from_utf8_lossy(&map.bots[i].roster.logic),
-            );
-            if max_still_ticks[i] >= 120 {
-                failures.push(format!(
-                    "{map_name} ({mode}) bot={i} ({bot_label}) froze for {:.1}s: {}",
-                    max_still_ticks[i] as f32 * dt,
-                    max_still_info[i]
-                ));
-            }
-            if target_flips[i] > 20 {
-                let top_pair = flip_pairs[i]
-                    .iter()
-                    .max_by_key(|(_, cnt)| **cnt)
-                    .map(|(&(a, c), &cnt)| format!(" [top: {} <-> {} ({cnt}x)]", describe_target(a), describe_target(c)))
-                    .unwrap_or_default();
-                failures.push(format!(
-                    "{map_name} ({mode}) bot={i} ({bot_label}) oscillated nav target {} times in 30s{top_pair}",
-                    target_flips[i]
-                ));
-            }
-        }
-    }
-
+    let mut failures = failures.into_inner().unwrap();
+    failures.sort();
     assert!(
         failures.is_empty(),
         "all-maps bot soak found {} issue(s):\n{}",

@@ -666,7 +666,7 @@ def main() -> int:
             key = compute_og_cache_key(args.map, args.mode, bots, args.duration, args.dt, args.rng, args.shine_exe)
             og_cache_entry = args.og_cache_dir / f"{args.map.lower()}_{args.mode}_{key}"
 
-        if og_cache_entry is not None and (og_cache_entry / "og-trace.log").is_file():
+        if og_cache_entry is not None and (og_cache_entry / "og-trace.log").is_file() and (og_cache_entry / "og-trace.log").stat().st_size > 0:
             cached_og = True
             og_trace_path = og_cache_entry / "og-trace.log"
             cache_dir = og_cache_entry / "Cache"
@@ -689,6 +689,11 @@ def main() -> int:
             og_trace_path, cache_dir = run_og(
                 stage, args.map, args.mode, bots, args.duration, args.dt, args.rng, args.timeout
             )
+            og_samples = parse_trace_file(og_trace_path)
+            if not og_samples:
+                print(f"ERROR: OG produced 0 [AI_TRACE] lines. Inspect {stage / 'Bin' / 'shine-rust.log'}.", file=sys.stderr)
+                cleanup = False
+                return 1
             if og_cache_entry is not None and og_trace_path.is_file():
                 tmp_cache = args.og_cache_dir / f".tmp-{os.getpid()}-{og_cache_entry.name}"
                 tmp_cache.mkdir(parents=True, exist_ok=True)

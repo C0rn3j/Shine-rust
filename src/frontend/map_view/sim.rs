@@ -503,29 +503,62 @@ where
         return None;
     }
     let filename = format!("{}.smd", String::from_utf8_lossy(model));
-    let mut mesh = layers.find_relative_file_ci(&["models", "players", &filename])
-        .and_then(|p| std::fs::read(p).ok())
-        .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())?;
-    mesh.prepare_rigid_player_preview();
-    let weapon_bone = mesh.skeleton.as_ref()
-        .and_then(|s| player_weapon_bone_layered(layers, model, &s.bone_names));
-    let mut vertex_group = vec![None; mesh.vertices.len()];
-    if let Some(skel) = mesh.skeleton.as_ref() {
-        let bone_groups = player_alias_groups_layered(layers, model, &skel.bone_names);
-        let vg_len = vertex_group.len();
-        for (bone_idx, &(start, count)) in skel.vertex_ranges.iter().enumerate() {
-            let group = bone_groups.get(bone_idx).copied().flatten();
-            if group.is_some() {
-                let start = start.min(vg_len);
-                let end = start.saturating_add(count).min(vg_len);
-                for slot in &mut vertex_group[start..end] {
-                    *slot = group;
+    let smd_path = layers.find_relative_file_ci(&["models", "players", &filename])?;
+    let meta = std::fs::metadata(&smd_path).ok()?;
+    let cache_key = (
+        smd_path.clone(),
+        meta.len(),
+        meta.modified().ok(),
+        layers.roots.clone(),
+    );
+    type ModelTemplate = (
+        crate::renderer::formats::smd::SmdModelData,
+        Vec<crate::renderer::formats::sma::Action>,
+        Option<usize>,
+        Vec<Option<usize>>,
+        bool,
+    );
+    type ModelCache = std::collections::HashMap<
+        (std::path::PathBuf, u64, Option<std::time::SystemTime>, Vec<std::path::PathBuf>),
+        std::sync::Arc<ModelTemplate>,
+    >;
+    static MODEL_CACHE: std::sync::OnceLock<std::sync::Mutex<ModelCache>> =
+        std::sync::OnceLock::new();
+    let cache = MODEL_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let template = if let Ok(guard) = cache.lock()
+        && let Some(hit) = guard.get(&cache_key)
+    {
+        std::sync::Arc::clone(hit)
+    } else {
+        let bytes = std::fs::read(&smd_path).ok()?;
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok()?;
+        mesh.prepare_rigid_player_preview();
+        let weapon_bone = mesh.skeleton.as_ref()
+            .and_then(|s| player_weapon_bone_layered(layers, model, &s.bone_names));
+        let mut vertex_group = vec![None; mesh.vertices.len()];
+        if let Some(skel) = mesh.skeleton.as_ref() {
+            let bone_groups = player_alias_groups_layered(layers, model, &skel.bone_names);
+            let vg_len = vertex_group.len();
+            for (bone_idx, &(start, count)) in skel.vertex_ranges.iter().enumerate() {
+                let group = bone_groups.get(bone_idx).copied().flatten();
+                if group.is_some() {
+                    let start = start.min(vg_len);
+                    let end = start.saturating_add(count).min(vg_len);
+                    for slot in &mut vertex_group[start..end] {
+                        *slot = group;
+                    }
                 }
             }
         }
-    }
-    let is_robotic = is_robotic_player_model(model);
-    let actions = player_animation_actions_layered(layers, model);
+        let is_robotic = is_robotic_player_model(model);
+        let actions = player_animation_actions_layered(layers, model);
+        let arc = std::sync::Arc::new((mesh, actions, weapon_bone, vertex_group, is_robotic));
+        if let Ok(mut guard) = cache.lock() {
+            guard.insert(cache_key, std::sync::Arc::clone(&arc));
+        }
+        arc
+    };
+    let (mesh, actions, weapon_bone, vertex_group, is_robotic) = (*template).clone();
     let texture_id = player_team_texture_name(&mesh.default_effector, team_game, team, scripts)
         .and_then(|name| upload_texture(&name))
         .filter(|&id| id != 0)
@@ -660,12 +693,42 @@ impl LoadedMap {
 
     pub(crate) fn reload_navigation(&mut self, layers: &crate::engine::custom_maps::DataLayers, frames: bool) -> usize {
         let nav_stem = format!("{}_rmp", self.name);
-        let nav_bytes = read_map_or_7z_ci_layered(layers, "BotMaps", &nav_stem);
-        let Some(graph) = nav_bytes.as_deref().and_then(|bytes| crate::engine::bot_logic::patrol_graph_with_frames(bytes, frames))
-            .filter(|g| !g.is_empty()) else { return 0; };
-        self.bot_patrol_graph = graph;
-        self.bot_refpoint_clusters = nav_bytes.as_deref()
-            .and_then(crate::engine::bot_logic::refpoint_clusters).unwrap_or_default();
+        let Some((nav_path, nav_len, nav_mtime, nav_bytes)) =
+            read_map_or_7z_ci_layered_arc(layers, "BotMaps", &nav_stem)
+        else {
+            return 0;
+        };
+        type NavCacheVal = (
+            Vec<crate::engine::bot_logic::PatrolPoint>,
+            Vec<crate::engine::bot_logic::RefPointCluster>,
+        );
+        type NavCacheMap = std::collections::HashMap<
+            (std::path::PathBuf, u64, Option<std::time::SystemTime>, bool),
+            std::sync::Arc<NavCacheVal>,
+        >;
+        static NAV_CACHE: std::sync::OnceLock<std::sync::Mutex<NavCacheMap>> =
+            std::sync::OnceLock::new();
+        let key = (nav_path, nav_len, nav_mtime, frames);
+        let cache = NAV_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+        let parsed = if let Ok(guard) = cache.lock()
+            && let Some(hit) = guard.get(&key)
+        {
+            std::sync::Arc::clone(hit)
+        } else {
+            let Some((graph, clusters)) =
+                crate::engine::bot_logic::patrol_graph_and_clusters_with_frames(&nav_bytes, frames)
+                    .filter(|(g, _)| !g.is_empty())
+            else {
+                return 0;
+            };
+            let arc = std::sync::Arc::new((graph, clusters));
+            if let Ok(mut guard) = cache.lock() {
+                guard.insert(key, std::sync::Arc::clone(&arc));
+            }
+            arc
+        };
+        self.bot_patrol_graph = parsed.0.clone();
+        self.bot_refpoint_clusters = parsed.1.clone();
         for bot in &mut self.bots {
             bot.patrol_index = 0;
             bot.patrol_target = None;
@@ -909,11 +972,58 @@ impl LoadedMap {
             }
             let logic_stem = String::from_utf8_lossy(&entry.logic);
             let logic_name = format!("{logic_stem}.map");
-            let logic = read_map_or_7z_ci_layered(layers, "Scripts", &logic_stem)
-                .and_then(|bytes| crate::engine::bot_logic::parse(&bytes).ok());
-            let Some(logic) = logic else {
+            let ini_name = format!("{logic_stem}.ini");
+            let Some((script_path, script_len, script_mtime, script_bytes)) =
+                read_map_or_7z_ci_layered_arc(layers, "Scripts", &logic_stem)
+            else {
                 warnings.push(format!("Cannot load bot logic {logic_name}"));
                 continue;
+            };
+            let ini_sig = layers
+                .roots
+                .iter()
+                .find_map(|root| find_relative_file_ci(root, &["Scripts", &ini_name]))
+                .and_then(|p| {
+                    let meta = std::fs::metadata(&p).ok()?;
+                    Some((p, meta.len(), meta.modified().ok()))
+                });
+            type ScriptCacheVal = (
+                Vec<crate::engine::bot_logic::LogicEntity>,
+                crate::engine::bot_logic::BotIdealProfile,
+                crate::engine::bot_logic::BotSayBank,
+            );
+            type ScriptCacheKey = (
+                std::path::PathBuf,
+                u64,
+                Option<std::time::SystemTime>,
+                Option<(std::path::PathBuf, u64, Option<std::time::SystemTime>)>,
+            );
+            static SCRIPT_CACHE: std::sync::OnceLock<
+                std::sync::Mutex<std::collections::HashMap<ScriptCacheKey, std::sync::Arc<ScriptCacheVal>>>,
+            > = std::sync::OnceLock::new();
+            let s_key = (script_path, script_len, script_mtime, ini_sig.clone());
+            let s_cache = SCRIPT_CACHE
+                .get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+            let script_data = if let Ok(guard) = s_cache.lock()
+                && let Some(hit) = guard.get(&s_key)
+            {
+                std::sync::Arc::clone(hit)
+            } else {
+                let Ok(logic) = crate::engine::bot_logic::parse(&script_bytes) else {
+                    warnings.push(format!("Cannot load bot logic {logic_name}"));
+                    continue;
+                };
+                let ideal_profile = crate::engine::bot_logic::BotIdealProfile::from_entities(&logic);
+                let say_bank = ini_sig
+                    .as_ref()
+                    .and_then(|(p, _, _)| std::fs::read(p).ok())
+                    .map(|bytes| crate::engine::bot_logic::BotSayBank::parse_ini(&bytes))
+                    .unwrap_or_default();
+                let arc = std::sync::Arc::new((logic, ideal_profile, say_bank));
+                if let Ok(mut guard) = s_cache.lock() {
+                    guard.insert(s_key, std::sync::Arc::clone(&arc));
+                }
+                arc
             };
             let model = entry.option(b"m").unwrap_or(&entry.logic);
             let loaded = load_player_model_for_team_layered(
@@ -941,13 +1051,7 @@ impl LoadedMap {
             };
             if texture_id != 0 && !self.owned_textures.contains(&texture_id) { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(loaded_model));
-            let ideal_profile = crate::engine::bot_logic::BotIdealProfile::from_entities(&logic);
-            let ini_name = format!("{logic_stem}.ini");
-            let say_bank = layers.roots.iter()
-                .find_map(|root| find_relative_file_ci(root, &["Scripts", &ini_name]))
-                .and_then(|p| std::fs::read(p).ok())
-                .map(|bytes| crate::engine::bot_logic::BotSayBank::parse_ini(&bytes))
-                .unwrap_or_default();
+            let (logic, ideal_profile, say_bank) = (*script_data).clone();
             let spawn_time = self.rotator_time;
             let bname = String::from_utf8_lossy(entry.option(b"n").unwrap_or(&entry.logic));
             let blogic = String::from_utf8_lossy(&entry.logic);
@@ -2159,7 +2263,13 @@ pub(crate) fn find_og_ledge_drop_path(
 
     // Step 1 (`0x100daad0:136-169`): gather up to 24 visible breakaway nodes.
     let vis_nodes: Vec<usize> = if !visible_hops.is_empty() {
-        visible_hops.keys().copied().filter(|&i| i < graph.len()).collect()
+        let mut nodes: Vec<usize> = visible_hops
+            .keys()
+            .copied()
+            .filter(|&i| i < graph.len())
+            .collect();
+        nodes.sort_unstable_by_key(|&i| (visible_hops[&i], i));
+        nodes
     } else {
         let mut visited = HashSet::with_capacity(256);
         let mut q = VecDeque::new();

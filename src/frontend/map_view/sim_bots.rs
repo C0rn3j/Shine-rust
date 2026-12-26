@@ -579,6 +579,7 @@ impl LoadedMap {
     /// Ambiguous coordinates or mover names are left unchanged rather than
     /// attributing a waypoint to the wrong entity.
     fn live_waypoint_position(&self, pos: [f32; 3]) -> [f32; 3] {
+        if self.lifts.is_empty() { return pos; }
         let mut points = self.bot_patrol_graph.iter().filter(|point| point.origin == pos);
         let Some(point) = points.next() else { return pos };
         if points.next().is_some() { return pos; }
@@ -692,24 +693,30 @@ impl LoadedMap {
         };
         if matches!(mode, NavPathMode::OgRecursive | NavPathMode::OgFastTrace)
             && !self.bot_patrol_graph.is_empty()
+            && (path.is_empty() || path.len() > 15)
         {
             let dist_sq = |a: [f32; 3], b: [f32; 3]| {
                 (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
             };
-            let start_rp_z = self
-                .bot_patrol_graph
-                .iter()
-                .min_by(|a, b| dist_sq(a.origin, bot_feet).total_cmp(&dist_sq(b.origin, bot_feet)))
-                .map_or(bot_feet[2], |p| p.origin[2]);
-            let target_rp_z = self
-                .bot_patrol_graph
-                .iter()
-                .min_by(|a, b| {
-                    dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
-                })
-                .map_or(target_point[2], |p| p.origin[2]);
+            let need_drop = if path.is_empty() {
+                true
+            } else {
+                let start_rp_z = self
+                    .bot_patrol_graph
+                    .iter()
+                    .min_by(|a, b| dist_sq(a.origin, bot_feet).total_cmp(&dist_sq(b.origin, bot_feet)))
+                    .map_or(bot_feet[2], |p| p.origin[2]);
+                let target_rp_z = self
+                    .bot_patrol_graph
+                    .iter()
+                    .min_by(|a, b| {
+                        dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+                    })
+                    .map_or(target_point[2], |p| p.origin[2]);
+                target_rp_z + 100.0 < start_rp_z
+            };
             // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570:404-411`).
-            if path.is_empty() || (path.len() > 15 && target_rp_z + 100.0 < start_rp_z) {
+            if need_drop {
                 let drop_path = find_og_ledge_drop_path(
                     &self.bot_patrol_graph,
                     visible_hops,
@@ -808,6 +815,12 @@ impl LoadedMap {
     ) -> BotStepResult {
         if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
         let mut bots = std::mem::take(&mut self.bots);
+        let ladder_nodes: Vec<usize> = self
+            .bot_patrol_graph
+            .iter()
+            .enumerate()
+            .filter_map(|(i, n)| (n.poi_type == 7).then_some(i))
+            .collect();
         let threats = std::cell::OnceCell::new();
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
@@ -1246,9 +1259,13 @@ impl LoadedMap {
                         da.total_cmp(&db)
                     })
                     .map(|(i, _)| i)?;
-                self.bot_refpoint_clusters
-                    .iter()
-                    .position(|c| c.points.contains(&rp_idx))
+                self.bot_patrol_graph[rp_idx]
+                    .cluster_idx
+                    .or_else(|| {
+                        self.bot_refpoint_clusters
+                            .iter()
+                            .position(|c| c.points.contains(&rp_idx))
+                    })
                     .or_else(|| {
                         self.bot_refpoint_clusters
                             .iter()
@@ -2412,15 +2429,24 @@ impl LoadedMap {
                 let has_usable_weapon = bot_usable_weapons_mask(bot, rules.sonic_shot_size) != 0;
                 let unarmed = !has_usable_weapon;
                 // Refresh per-bot 256-node / 32-hop BFS cache (`RefreshBotVisibleWaypoints` `0x100e2610`).
-                if !self.bot_patrol_graph.is_empty() {
-                    if let Some((bot_rp, _)) = self.bot_patrol_graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+                let cached_bot_rp = if !self.bot_patrol_graph.is_empty() {
+                    let brp = self.bot_patrol_graph.iter().enumerate().min_by(|(_, a), (_, b)| {
                         let da = (a.origin[0] - bot.feet[0]).powi(2) + (a.origin[1] - bot.feet[1]).powi(2) + (a.origin[2] - bot.feet[2]).powi(2);
                         let db = (b.origin[0] - bot.feet[0]).powi(2) + (b.origin[1] - bot.feet[1]).powi(2) + (b.origin[2] - bot.feet[2]).powi(2);
                         da.total_cmp(&db)
-                    }) {
+                    }).map(|(i, _)| i);
+                    if let Some(bot_rp) = brp {
                         bot.visible_wp_cache.refresh(&self.bot_patrol_graph, bot_rp);
                     }
+                    brp
+                } else {
+                    None
+                };
+                if bot.ai.nearest_rp_cache_graph_len != self.bot_patrol_graph.len() {
+                    bot.ai.nearest_rp_cache.clear();
+                    bot.ai.nearest_rp_cache_graph_len = self.bot_patrol_graph.len();
                 }
+                let rp_cache = std::cell::RefCell::new(std::mem::take(&mut bot.ai.nearest_rp_cache));
                 let visible_wp_count = if self.bot_patrol_graph.is_empty() {
                     0
                 } else {
@@ -2429,7 +2455,14 @@ impl LoadedMap {
                 let now_time = self.rotator_time;
                 bot.find_item_think_timer = (bot.find_item_think_timer - dt).max(0.0);
                 let nearest_rp = |pos: [f32; 3]| -> Option<usize> {
-                    self.bot_patrol_graph
+                    if self.bot_patrol_graph.is_empty() {
+                        return None;
+                    }
+                    let key = [pos[0].to_bits(), pos[1].to_bits(), pos[2].to_bits()];
+                    if let Some(&idx) = rp_cache.borrow().get(&key) {
+                        return Some(idx);
+                    }
+                    let idx = self.bot_patrol_graph
                         .iter()
                         .enumerate()
                         .min_by(|(_, a), (_, b)| {
@@ -2437,7 +2470,9 @@ impl LoadedMap {
                             let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
                             da.total_cmp(&db)
                         })
-                        .map(|(i, _)| i)
+                        .map(|(i, _)| i)?;
+                    rp_cache.borrow_mut().insert(key, idx);
+                    Some(idx)
                 };
                 let mut chosen_pickup_target: Option<[f32; 3]> = None;
                 let mut ran_find_item_think = false;
@@ -2544,6 +2579,34 @@ impl LoadedMap {
                     // distance from bot and keep up to 24 nearest (`0x17 < index`).
                     candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
                     candidates.truncate(24);
+                    let nearest_cluster = |pos: [f32; 3]| -> Option<usize> {
+                        let rp_idx = nearest_rp(pos)?;
+                        self.bot_patrol_graph[rp_idx]
+                            .cluster_idx
+                            .or_else(|| {
+                                self.bot_refpoint_clusters
+                                    .iter()
+                                    .position(|c| c.points.contains(&rp_idx))
+                            })
+                            .or_else(|| {
+                                self.bot_refpoint_clusters
+                                    .iter()
+                                    .enumerate()
+                                    .min_by(|(_, a), (_, b)| {
+                                        let da = (a.origin[0] - pos[0]).powi(2) + (a.origin[1] - pos[1]).powi(2) + (a.origin[2] - pos[2]).powi(2);
+                                        let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
+                                        da.total_cmp(&db)
+                                    })
+                                    .map(|(i, _)| i)
+                            })
+                    };
+                    let own_stand_cluster = role_ctx.and_then(|(_, _, _, _, own_stand, base_def_active, _)| {
+                        if base_def_active && !self.bot_refpoint_clusters.is_empty() {
+                            nearest_cluster(own_stand)
+                        } else {
+                            None
+                        }
+                    });
                     let mut scored: Vec<(f32, u32, f32, f32, f32, [f32; 3])> = candidates
                         .into_iter()
                         .filter_map(|(d, p)| {
@@ -2759,25 +2822,8 @@ impl LoadedMap {
                                     .hypot(p.origin[2] - own_stand[2]);
                                 // Exact OG lookup (`R_BaseDefender` `0x10096c60`):
                                 // `cluster = *(int *)(entity->refpoint + 0xd4)` via `refpoint` membership.
-                                let nearest_cluster = |pos: [f32; 3]| -> Option<usize> {
-                                    let rp_idx = nearest_rp(pos)?;
-                                    self.bot_refpoint_clusters
-                                        .iter()
-                                        .position(|c| c.points.contains(&rp_idx))
-                                        .or_else(|| {
-                                            self.bot_refpoint_clusters
-                                                .iter()
-                                                .enumerate()
-                                                .min_by(|(_, a), (_, b)| {
-                                                    let da = (a.origin[0] - pos[0]).powi(2) + (a.origin[1] - pos[1]).powi(2) + (a.origin[2] - pos[2]).powi(2);
-                                                    let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
-                                                    da.total_cmp(&db)
-                                                })
-                                                .map(|(i, _)| i)
-                                        })
-                                };
                                 let (same_cluster, adj_cluster) = if base_def_active && !self.bot_refpoint_clusters.is_empty() {
-                                    match (nearest_cluster(p.origin), nearest_cluster(own_stand)) {
+                                    match (nearest_cluster(p.origin), own_stand_cluster) {
                                         (Some(ic), Some(sc)) if ic == sc => (true, false),
                                         (Some(ic), Some(sc)) => (false, self.bot_refpoint_clusters[sc].neighbor_clusters.contains(&ic)),
                                         _ => (false, false),
@@ -2824,7 +2870,7 @@ impl LoadedMap {
                                     })
                                 });
                                 let has_breakaway = item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].has_breakaway);
-                                let bot_rp = nearest_rp(b.feet);
+                                let bot_rp = cached_bot_rp;
                                 let same_rp = item_rp.is_some() && item_rp == bot_rp;
                                 // Match OG `IsBotAirborneOrFalling` (`0x100da6c0`): only suppress
                                 // category-6 items when the bot has no solid ground within
@@ -4004,7 +4050,12 @@ impl LoadedMap {
                 bot.walk_timeout = (bot.walk_timeout - dt).max(0.0);
                 let graph = &self.bot_patrol_graph;
                 let clusters = &self.bot_refpoint_clusters;
-                let cluster_of = |idx: usize| clusters.iter().position(|c| c.points.contains(&idx));
+                let cluster_of = |idx: usize| {
+                    graph
+                        .get(idx)
+                        .and_then(|pt| pt.cluster_idx)
+                        .or_else(|| clusters.iter().position(|c| c.points.contains(&idx)))
+                };
                 let need_new_target = match bot.patrol_target {
                     None => true,
                     Some(t) if t >= graph.len() || bot.walk_timeout <= 0.0 => true,
@@ -4023,15 +4074,7 @@ impl LoadedMap {
                     }
                 };
                 if need_new_target {
-                    let bot_rp = graph
-                        .iter()
-                        .enumerate()
-                        .min_by(|(_, a), (_, b)| {
-                            let da = (0..3).map(|i| (a.origin[i] - bot.feet[i]).powi(2)).sum::<f32>();
-                            let db = (0..3).map(|i| (b.origin[i] - bot.feet[i]).powi(2)).sum::<f32>();
-                            da.total_cmp(&db)
-                        })
-                        .map(|(i, _)| i);
+                    let bot_rp = cached_bot_rp;
                     let cur_cluster = bot_rp.and_then(cluster_of);
                     let history_cap = (clusters.len() / 3).min(8);
                     let mut rng = (bot.patrol_turn as u32)
@@ -4045,6 +4088,7 @@ impl LoadedMap {
                         .iter()
                         .map(|(&idx, &h)| (idx, h))
                         .collect();
+                    cands.sort_unstable_by_key(|&(idx, h)| (h, idx));
                     // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`): when the 256-node
                     // visible BFS finds `< 10` nodes (isolated ledge/island like Site667 #297/#301),
                     // pick a random non-adjacent cluster (up to 20 tries) and run a 512-node / 18-hop
@@ -4358,6 +4402,7 @@ impl LoadedMap {
                 if let Some(yaw) = combat_yaw {
                     bot.yaw = yaw;
                 }
+                bot.ai.nearest_rp_cache = rp_cache.into_inner();
             }
             let on_ladder_now = self.player_on_ladder(bot.feet);
             let mut bot_jump = false;
@@ -4469,18 +4514,16 @@ impl LoadedMap {
             let mut bot_pitch = 0.0f32;
             let active_wp = bot.active_nav_path.get(bot.nav_path_cursor).copied().or(trace_wp);
             if let Some(wp) = active_wp {
-                let ladder_node = self.bot_patrol_graph.iter().find(|n| {
-                    n.poi_type == 7
-                        && (n.origin[0] - wp[0]).hypot(n.origin[1] - wp[1]) <= 24.0
-                        && (n.origin[2] - wp[2]).abs() <= 48.0
-                });
-                let next_ladder = bot.active_nav_path.get(bot.nav_path_cursor + 1).and_then(|&nwp| {
-                    self.bot_patrol_graph.iter().find(|n| {
-                        n.poi_type == 7
-                            && (n.origin[0] - nwp[0]).hypot(n.origin[1] - nwp[1]) <= 24.0
-                            && (n.origin[2] - nwp[2]).abs() <= 48.0
+                let find_ladder = |p: [f32; 3]| {
+                    ladder_nodes.iter().find_map(|&idx| {
+                        let n = &self.bot_patrol_graph[idx];
+                        ((n.origin[0] - p[0]).hypot(n.origin[1] - p[1]) <= 24.0
+                            && (n.origin[2] - p[2]).abs() <= 48.0)
+                            .then_some(n)
                     })
-                });
+                };
+                let ladder_node = find_ladder(wp);
+                let next_ladder = bot.active_nav_path.get(bot.nav_path_cursor + 1).and_then(|&nwp| find_ladder(nwp));
                 let active_ladder = ladder_node.or(next_ladder);
                 let ldir_xy = active_ladder
                     .and_then(|n| n.ladder_dir)
@@ -4547,9 +4590,9 @@ impl LoadedMap {
                 });
                 let direct_path = bot.active_nav_path.len() <= 1 && !bot.active_nav_path.is_empty();
                 let wp_is_ladder = bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
-                    self.bot_patrol_graph.iter().any(|n| {
-                        n.poi_type == 7
-                            && (n.origin[0] - wp[0]).hypot(n.origin[1] - wp[1]) <= 24.0
+                    ladder_nodes.iter().any(|&idx| {
+                        let n = &self.bot_patrol_graph[idx];
+                        (n.origin[0] - wp[0]).hypot(n.origin[1] - wp[1]) <= 24.0
                             && (n.origin[2] - wp[2]).abs() <= 48.0
                     })
                 });

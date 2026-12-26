@@ -9,7 +9,9 @@ against a saved JSON baseline.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -116,6 +118,13 @@ def main() -> int:
     parser.add_argument("--pathing", default="og", choices=["og", "fasttrace", "dijkstra"], help="ShineNative pathing mode (default: og)")
     parser.add_argument("--legacy-og-bugs", action="store_true", help="Pass --legacy-og-bugs (SHINE_AI_LEGACY_OG_BUGS=1) to compare-ai.py")
     parser.add_argument("--no-cache", action="store_true", help="Force fresh OG Wine runs instead of using --cache-og")
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=0,
+        help="Parallel worker count (default: 0 = auto: cpu_count when cached, 1 with --no-cache)",
+    )
     parser.add_argument("--og-cache-dir", type=Path, default=None, help="Custom OG cache directory")
     parser.add_argument("--pin-airborne", action="store_true", help="Pass --pin-airborne to compare-ai.py")
     parser.add_argument("--build", action="store_true", help="Build ShineNative (--release) once before running")
@@ -152,11 +161,40 @@ def main() -> int:
         for row in raw.get("scenarios", []):
             baseline_by_id[row["id"]] = row
 
-    results: List[Dict[str, Any]] = []
+    jobs = args.jobs if args.jobs > 0 else (1 if args.no_cache else min(len(scenarios), os.cpu_count() or 4))
+
+    compare_mod = None
+    if not args.no_cache:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("compare_ai", COMPARE_SCRIPT)
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules["compare_ai"] = mod
+            spec.loader.exec_module(mod)
+            compare_mod = mod
+
+    def is_cached(sc: Dict[str, Any]) -> bool:
+        if compare_mod is None:
+            return False
+        cache_root = args.og_cache_dir if args.og_cache_dir is not None else compare_mod.DEFAULT_OG_CACHE_DIR
+        bots = [b.strip() for b in sc["bots"].split(";") if b.strip()]
+        key = compare_mod.compute_og_cache_key(
+            sc["map"], sc["mode"], bots, args.duration, args.dt, args.rng, compare_mod.DEFAULT_SHINE_EXE
+        )
+        trace = cache_root / f"{sc['map'].lower()}_{sc['mode']}_{key}" / "og-trace.log"
+        return trace.is_file() and trace.stat().st_size > 0
+
     t_total = time.monotonic()
-    for sc in scenarios:
-        res = run_scenario(
-            sc,
+    results_by_idx: Dict[int, Dict[str, Any]] = {}
+    cached_indices: List[int] = []
+    uncached_indices: List[int] = []
+    for i, sc in enumerate(scenarios):
+        (cached_indices if is_cached(sc) else uncached_indices).append(i)
+
+    # Run OG Wine cache misses sequentially so parallel Wine processes never collide.
+    for i in uncached_indices:
+        results_by_idx[i] = run_scenario(
+            scenarios[i],
             args.duration,
             args.dt,
             args.rng,
@@ -166,8 +204,41 @@ def main() -> int:
             pin_airborne=args.pin_airborne,
             legacy_og_bugs=args.legacy_og_bugs,
         )
-        results.append(res)
 
+    if jobs <= 1 or len(cached_indices) <= 1:
+        for i in cached_indices:
+            results_by_idx[i] = run_scenario(
+                scenarios[i],
+                args.duration,
+                args.dt,
+                args.rng,
+                args.pathing,
+                cache_og=not args.no_cache,
+                og_cache_dir=args.og_cache_dir,
+                pin_airborne=args.pin_airborne,
+                legacy_og_bugs=args.legacy_og_bugs,
+            )
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            futs = {
+                i: pool.submit(
+                    run_scenario,
+                    scenarios[i],
+                    args.duration,
+                    args.dt,
+                    args.rng,
+                    args.pathing,
+                    cache_og=not args.no_cache,
+                    og_cache_dir=args.og_cache_dir,
+                    pin_airborne=args.pin_airborne,
+                    legacy_og_bugs=args.legacy_og_bugs,
+                )
+                for i in cached_indices
+            }
+            for i, f in futs.items():
+                results_by_idx[i] = f.result()
+
+    results = [results_by_idx[i] for i in range(len(scenarios))]
     total_s = time.monotonic() - t_total
 
     hdr = f"{'Scenario':<15} | {'Bot':<7} | {'OG/Nat':<9} | {'mean_dPos':>9} | {'max_dPos':>8} | {'postDiv':>7} | {'OG':>4} | {'Time':>5}"

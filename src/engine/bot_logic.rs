@@ -263,21 +263,90 @@ pub struct RefPointCluster {
     pub neighbor_clusters: Vec<usize>,
 }
 
+fn parse_borrowed<'a>(input: &'a [u8]) -> Result<Vec<Vec<(&'a [u8], &'a [u8])>>, LogicParseError> {
+    struct Reader<'a> { input: &'a [u8], pos: usize }
+    impl<'a> Reader<'a> {
+        fn skip(&mut self) {
+            loop {
+                while self.input.get(self.pos).is_some_and(u8::is_ascii_whitespace) { self.pos += 1; }
+                if self.input.get(self.pos..self.pos + 2) != Some(b"//") { break; }
+                while self.input.get(self.pos).is_some_and(|&b| b != b'\n') { self.pos += 1; }
+            }
+        }
+        fn error(&self, message: &'static str) -> LogicParseError {
+            LogicParseError { offset: self.pos, message }
+        }
+        fn quoted(&mut self) -> Result<&'a [u8], LogicParseError> {
+            self.skip();
+            if self.input.get(self.pos) != Some(&b'"') { return Err(self.error("expected quoted string")); }
+            self.pos += 1;
+            let start = self.pos;
+            while self.input.get(self.pos).is_some_and(|&b| b != b'"') { self.pos += 1; }
+            if self.pos == self.input.len() { return Err(self.error("unterminated quoted string")); }
+            let value = &self.input[start..self.pos];
+            self.pos += 1;
+            Ok(value)
+        }
+    }
+    let mut r = Reader { input, pos: 0 };
+    let mut entities = Vec::new();
+    loop {
+        r.skip();
+        match r.input.get(r.pos) {
+            None => return Ok(entities),
+            Some(b'{') => r.pos += 1,
+            _ => return Err(r.error("expected entity opening brace")),
+        }
+        let mut fields = Vec::new();
+        loop {
+            r.skip();
+            match r.input.get(r.pos) {
+                Some(b'}') => { r.pos += 1; break; }
+                None => return Err(r.error("unterminated entity")),
+                _ => {
+                    let key = r.quoted()?;
+                    let value = r.quoted()?;
+                    fields.push((key, value));
+                }
+            }
+        }
+        entities.push(fields);
+    }
+}
+
+fn get_field<'a>(fields: &[(&'a [u8], &'a [u8])], key: &[u8]) -> Option<&'a [u8]> {
+    fields.iter().rev()
+        .find(|(k, _)| k.eq_ignore_ascii_case(key))
+        .map(|(_, v)| *v)
+}
+
 /// Parses `refpointcluster` records alongside `refpoint` indices from a `BotMaps/*_rmp.map`.
 pub fn refpoint_clusters(input: &[u8]) -> Option<Vec<RefPointCluster>> {
+    let entities = parse_borrowed(input).ok()?;
+    refpoint_clusters_from_entities(&entities)
+}
+
+fn refpoint_clusters_from_entities(entities: &[Vec<(&[u8], &[u8])>]) -> Option<Vec<RefPointCluster>> {
     use std::collections::HashMap;
-    let entities = parse(input).ok()?;
     let mut point_ids = HashMap::new();
-    for entity in entities.iter().filter(|e| e.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpoint"))) {
-        let text = |key: &[u8]| std::str::from_utf8(entity.get(key)?).ok();
+    for entity in entities.iter().filter(|e| get_field(e, b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpoint"))) {
+        let text = |key: &[u8]| std::str::from_utf8(get_field(entity, key)?).ok();
         let id: u32 = text(b"num")?.parse().ok()?;
         let next = point_ids.len();
         point_ids.insert(id, next);
     }
+    refpoint_clusters_with_point_ids(entities, &point_ids)
+}
+
+fn refpoint_clusters_with_point_ids(
+    entities: &[Vec<(&[u8], &[u8])>],
+    point_ids: &std::collections::HashMap<u32, usize>,
+) -> Option<Vec<RefPointCluster>> {
+    use std::collections::HashMap;
     let mut cluster_ids = HashMap::new();
     let mut raw = Vec::new();
-    for entity in entities.iter().filter(|e| e.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpointcluster"))) {
-        let text = |key: &[u8]| std::str::from_utf8(entity.get(key)?).ok();
+    for entity in entities.iter().filter(|e| get_field(e, b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpointcluster"))) {
+        let text = |key: &[u8]| std::str::from_utf8(get_field(entity, key)?).ok();
         let id: u32 = text(b"num")?.parse().ok()?;
         let coords: Vec<f32> = text(b"origin")?.split_ascii_whitespace()
             .map(str::parse).collect::<Result<_, _>>().ok()?;
@@ -359,6 +428,8 @@ pub struct PatrolPoint {
     /// Breakaway ledge drop-off samples parsed from `environmentpoints*` / `envpoiflags*`
     /// where `hasabreakaway != 0` and `(flags & 3) == 3`.
     pub ledge_points: Vec<LedgeDropPoint>,
+    /// Cached index into `refpoint_clusters` (first cluster containing this refpoint).
+    pub cluster_idx: Option<usize>,
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -366,12 +437,38 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
 }
 
 pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Option<Vec<PatrolPoint>> {
+    let entities = parse_borrowed(input).ok()?;
+    patrol_graph_from_entities(&entities, include_frames).map(|(graph, _)| graph)
+}
+
+pub(crate) fn patrol_graph_and_clusters_with_frames(
+    input: &[u8],
+    include_frames: bool,
+) -> Option<(Vec<PatrolPoint>, Vec<RefPointCluster>)> {
+    let entities = parse_borrowed(input).ok()?;
+    let (mut graph, ids) = patrol_graph_from_entities(&entities, include_frames)?;
+    let clusters = refpoint_clusters_with_point_ids(&entities, &ids).unwrap_or_default();
+    for (ci, cluster) in clusters.iter().enumerate() {
+        for &rp_idx in &cluster.points {
+            if let Some(pt) = graph.get_mut(rp_idx)
+                && pt.cluster_idx.is_none()
+            {
+                pt.cluster_idx = Some(ci);
+            }
+        }
+    }
+    Some((graph, clusters))
+}
+
+fn patrol_graph_from_entities(
+    entities: &[Vec<(&[u8], &[u8])>],
+    include_frames: bool,
+) -> Option<(Vec<PatrolPoint>, std::collections::HashMap<u32, usize>)> {
     use std::collections::HashMap;
-    let entities = parse(input).ok()?;
     let mut ids = HashMap::new();
     let mut pending = Vec::new();
-    for entity in entities.iter().filter(|e| e.get(b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpoint"))) {
-        let text = |key: &[u8]| std::str::from_utf8(entity.get(key)?).ok();
+    for entity in entities.iter().filter(|e| get_field(e, b"classname").is_some_and(|c| c.eq_ignore_ascii_case(b"refpoint"))) {
+        let text = |key: &[u8]| std::str::from_utf8(get_field(entity, key)?).ok();
         let id: u32 = text(b"num")?.parse().ok()?;
         let coords: Vec<f32> = text(b"origin")?.split_ascii_whitespace()
             .map(str::parse).collect::<Result<_, _>>().ok()?;
@@ -393,7 +490,7 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
         let mut moving_ground_links = Vec::new();
         for k in 0..nmgmlinks {
             let key = format!("mgmlink{k}");
-            if let Some(val) = entity.get(key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
+            if let Some(val) = get_field(entity, key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
                 let mut fields = val.split_ascii_whitespace();
                 if let Some(target_id) = fields.next().and_then(|t| t.parse::<u32>().ok()) {
                     if let Some(frame_index) = fields.next().and_then(|t| t.parse::<i32>().ok()) {
@@ -414,7 +511,7 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
         let mut moving_ground_frames = Vec::new();
         for k in 0..nmgmframes {
             let key = format!("mgmframe{k}");
-            if let Some(val) = entity.get(key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
+            if let Some(val) = get_field(entity, key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
                 let toks: Vec<&str> = val.split_ascii_whitespace().collect();
                 if toks.len() >= 8 {
                     if let Ok(fcnt) = toks[7].parse::<usize>() {
@@ -458,14 +555,14 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
         let mut has_door_trigger = false;
         for i in 0..ntriggers {
             let key = format!("trigger{i}_class_name");
-            if let Some(v) = entity.get(key.as_bytes()) {
+            if let Some(v) = get_field(entity, key.as_bytes()) {
                 if v.eq_ignore_ascii_case(b"trigger_hurt") { has_trigger_hurt = true; }
                 else if v.eq_ignore_ascii_case(b"teleport") { has_teleport = true; }
                 else if v.eq_ignore_ascii_case(b"trigger_jumppad") { has_jumppad = true; }
                 else if v.eq_ignore_ascii_case(b"door_trigger") { has_door_trigger = true; }
             }
         }
-        let has_water = entity.fields.iter().any(|(k, v)| {
+        let has_water = entity.iter().any(|(k, v)| {
             k.len() >= 11
                 && k[..11].eq_ignore_ascii_case(b"envpoiflags")
                 && std::str::from_utf8(v).ok().is_some_and(|s| {
@@ -487,7 +584,7 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
         let ledge_points = if has_breakaway {
             let mut ep: HashMap<usize, [f32; 3]> = HashMap::new();
             let mut ef: Vec<(usize, u8)> = Vec::new();
-            for (k, v) in &entity.fields {
+            for (k, v) in entity.iter() {
                 if k.len() > 17 && k[..17].eq_ignore_ascii_case(b"environmentpoints") {
                     if let Some(base) = std::str::from_utf8(&k[17..]).ok().and_then(|s| s.parse::<usize>().ok())
                         && let Ok(s) = std::str::from_utf8(v)
@@ -525,9 +622,9 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
             id,
             [coords[0], coords[1], coords[2]],
             neighbors,
-            entity.get(b"groundclass").map(|v| v.to_vec()),
+            get_field(entity, b"groundclass").map(|v| v.to_vec()),
             text(b"groundnum").and_then(|v| v.trim().parse::<i32>().ok()),
-            entity.get(b"groundtargetname").map(|v| v.to_vec()),
+            get_field(entity, b"groundtargetname").map(|v| v.to_vec()),
             moving_ground_links,
             moving_ground_frames,
             radius,
@@ -544,7 +641,7 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
         ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir, env_point_count, ledge_points)| {
+    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir, env_point_count, ledge_points)| {
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
@@ -566,8 +663,10 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
             ladder_dir,
             env_point_count,
             ledge_points,
+            cluster_idx: None,
         })
-    }).collect()
+    }).collect::<Option<_>>()?;
+    Some((graph, ids))
 }
 
 /// Tactical waypoint-scoring parameters from `OB_FightingPros` (`Scripts/*.map`)
