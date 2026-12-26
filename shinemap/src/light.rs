@@ -92,21 +92,23 @@ fn extended_red_rounds_at_integer_boundaries() {
     }
 }
 
-// 00441150: keep the disk plane with its children so each ray can
-// traverse the tree without loading brush geometry or leaf contents.
+// 00441150: keep the distance ready for the common axial test. Oblique
+// normals already passed through disk floats, so widen them on demand.
 enum TraceNode {
     Leaf {
         solid: bool,
     },
     Split {
-        plane: Plane,
-        children: [usize; 2],
-        axis: Option<usize>,
+        distance: f64,
+        normal: [f32; 3],
+        children: [u32; 2],
+        axis: u8,
     },
 }
 
 impl TraceNode {
     fn build(world: &World) -> Vec<Self> {
+        assert!(u32::try_from(world.nodes.len()).is_ok());
         world
             .nodes
             .iter()
@@ -116,16 +118,22 @@ impl TraceNode {
                 },
                 Node::Split { plane, children } => {
                     let plane = world.planes.stored_plane(plane as usize);
-                    let axis = plane.normal.iter().position(|&n| n == 1.);
+                    let axis = plane.normal.iter().position(|&n| n == 1.).unwrap_or(3);
                     Self::Split {
-                        plane,
-                        children,
-                        axis,
+                        distance: plane.distance,
+                        normal: plane.normal.map(|x| x as f32),
+                        children: children.map(|i| i as u32),
+                        axis: axis as u8,
                     }
                 }
             })
             .collect()
     }
+}
+
+#[test]
+fn trace_nodes_fit_two_per_64_bytes() {
+    assert!(size_of::<TraceNode>() <= 32);
 }
 
 struct Scene<'a> {
@@ -552,9 +560,9 @@ impl Tracer<'_> {
         // of a split. Only deferred far segments need stack storage.
         let (mut id, mut a, mut b) = (0, start, end);
         let solid = loop {
-            match &self.scene.trace_nodes[id] {
+            match self.scene.trace_nodes[id] {
                 TraceNode::Leaf { solid } => {
-                    if *solid {
+                    if solid {
                         if !SKY {
                             return Some(a);
                         }
@@ -569,25 +577,32 @@ impl Tracer<'_> {
                     (id, a, b) = segment;
                 }
                 TraceNode::Split {
-                    plane,
+                    distance,
+                    normal,
                     axis,
                     children: [front, back],
                 } => {
-                    let signed =
-                        |p: Point| axis.map_or_else(|| plane.signed(p), |k| p[k] - plane.distance);
+                    let (front, back) = (front as usize, back as usize);
+                    let signed = |p: Point| {
+                        if axis < 3 {
+                            p[axis as usize] - distance
+                        } else {
+                            dot(normal.map(f64::from), p) - distance
+                        }
+                    };
                     let da = signed(a);
                     if POINT {
                         if da == 0. {
-                            self.pending.push((*back, a, b));
+                            self.pending.push((back, a, b));
                         }
-                        id = if da < 0. { *back } else { *front };
+                        id = if da < 0. { back } else { front };
                         continue;
                     }
                     let db = signed(b);
                     if da >= -0.1 && db >= -0.1 {
-                        id = *front;
+                        id = front;
                     } else if da < 0.1 && db < 0.1 {
-                        id = *back;
+                        id = back;
                     } else {
                         // 00441b18 keeps the fraction live and stores all
                         // three coordinates before descending either child.
@@ -597,8 +612,8 @@ impl Tracer<'_> {
                         } else {
                             (front, back)
                         };
-                        self.pending.push((*far, mid, b));
-                        id = *near;
+                        self.pending.push((far, mid, b));
+                        id = near;
                         b = mid;
                     }
                 }

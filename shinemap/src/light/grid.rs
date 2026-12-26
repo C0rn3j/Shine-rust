@@ -28,22 +28,24 @@ impl Tracer<'_> {
             match self.scene.trace_nodes[id] {
                 TraceNode::Leaf { solid } => return solid,
                 TraceNode::Split {
-                    plane,
+                    normal,
+                    distance,
                     axis,
                     children,
                 } => {
-                    let (d, radius) = if let Some(k) = axis {
-                        (p[k] - plane.distance, 18.)
+                    let (d, radius) = if axis < 3 {
+                        (p[axis as usize] - distance, 18.)
                     } else {
+                        let normal = normal.map(f64::from);
                         (
-                            plane.signed(p),
-                            18. * plane.normal.map(f64::abs).iter().sum::<f64>() + 0.001,
+                            dot(normal, p) - distance,
+                            18. * normal.map(f64::abs).iter().sum::<f64>() + 0.001,
                         )
                     };
                     if d.abs() <= radius {
                         return false;
                     }
-                    id = children[usize::from(d < 0.)];
+                    id = children[usize::from(d < 0.)] as usize;
                 }
             }
         }

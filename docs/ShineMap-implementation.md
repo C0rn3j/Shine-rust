@@ -441,6 +441,15 @@ It publishes results in surface order. Larger atlases use the bounded
 queues above. The grid skips all 80 fallback probes when a single solid
 leaf contains the entire 18-unit search cube.
 
+LIGHT trace nodes fit in 32 bytes. Axial splits keep a ready-to-use `f64`
+distance; oblique splits widen the original float normal for arithmetic.
+Across four alternating runs per binary, four-worker standalone v51 LIGHT
+median user CPU time went from 4.03 to 3.96 s on `ht_dm2` and 8.72 to
+8.38 s on `customs`. All archives matched. On v50 `ruscus58` one pair of
+eight-worker runs gave 295 and 293 CPU seconds, with wall time increasing
+from 46.4 to 47.5 s under concurrent load. Its standalone output matched
+all 16 original decoded entries.
+
 At `97a7a3a`, four-worker standalone v51 LIGHT median wall time over five
 runs fell from 2.50 to 1.76 s on `customs` and 1.01 to 0.80 s on `ht_dm2`
 versus `6dd4034`. Median user CPU time rose from 4.99 to 5.56 s and 1.92
