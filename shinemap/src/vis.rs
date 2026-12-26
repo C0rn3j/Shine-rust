@@ -6,6 +6,7 @@ mod merge;
 mod order;
 mod passage;
 mod schedule;
+mod windows;
 use passage::Mask;
 
 const EPS: f64 = 0.1;
@@ -153,6 +154,7 @@ impl FlowRows<'_> {
 
 #[derive(Default)]
 struct Frame {
+    window: usize,
     incoming: usize,
     next: usize,
     first_unseen: usize,
@@ -438,6 +440,10 @@ impl Graph {
         let mut depth = flow.depth;
         let mut scratch = Vec::new();
         let mut temporary = Separators::default();
+        // Scope the cache to this execution slice so paused jobs don't
+        // retain it. v51's directional separator prefixes depend on which
+        // siblings were tried, so only v50 can use the subset rule.
+        let mut windows = windows::Windows::default();
         let visible = &mut flow.visible;
         while depth > 0 {
             if stack.len() == depth {
@@ -449,6 +455,9 @@ impl Graph {
             let cluster = self.portals[frame.incoming].to;
             let slot = frame.next;
             let Some(&next) = self.outgoing[cluster].get(slot) else {
+                if depth > 1 {
+                    windows.finish(frame);
+                }
                 depth -= 1;
                 continue;
             };
@@ -567,6 +576,9 @@ impl Graph {
             let descend = seen || more(row);
             visible.set(next);
             if descend {
+                if !self.extended && windows.covered(next, candidate, words, row) {
+                    continue;
+                }
                 candidate.incoming = next;
                 candidate.next = 0;
                 candidate.first_unseen = frame.first_unseen;

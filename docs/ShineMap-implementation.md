@@ -611,6 +611,19 @@ checkpoint took 149.8 then 133.9 s, with every directed row and the
 complete archive identical. These shared-host timings vary substantially;
 the partial run does not measure a cold `customs` build.
 
+The shared queue alone completed a cold run on the same v50 `customs`
+input in 1,082.1 s (1,820.6 s user CPU), matching all 18,912 directed
+rows and the entire archive. Long v50 traversals now cache up to 4,096
+completed windows after 5,000 descents. Reuse requires the same directed
+portal and both identical windings, with a subset of the previous
+candidate bits. Each descent only removes candidates, and visibility only
+grows. v51's sibling-dependent separator prefixes preclude this shortcut.
+Suspending a traversal releases the cache.
+
+With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
+CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
+checkpoint comparison matched every directed row and the complete archive.
+
 `--vis-checkpoint` saves exact directed portal rows for either version.
 An interrupted four-worker standalone v50 `ruscus58` run left 3,031
 of 5,642 rows after four seconds. Resuming with eight workers took
