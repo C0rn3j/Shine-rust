@@ -491,6 +491,11 @@ Fresh original `customs` BSPs followed by `+vis -fast -threads 1` match
 combined Rust BSP/FastVis in both formats. `community_customs_fast_vis`
 checks all decoded entries (v50 `0x3b3a898d25587a84`, v51 `0x5218868e72ce9bca`).
 Both complete archives matched with trusted padding restoration.
+The release test also relights those FastVis builds against original
+single-worker Wine LIGHT (v50 `0xfcd2010740409b7a`, v51 `0xe63b61e08726f128`).
+Combined Rust BSP/FastVis/LIGHT with `-x87` matched both complete archives
+with trusted padding. The first v51 Wine attempt faulted while scanning
+effectors; a retry in a shorter staging path completed.
 
 The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
 `SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS

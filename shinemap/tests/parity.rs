@@ -679,9 +679,9 @@ fn community_customs_fast_vis() {
     let entities = parse_map(&src).unwrap();
     // Original BSP followed by standalone +vis -fast -threads 1 on
     // its own portal file. The distributed map has different visibility.
-    for (format, expected) in [
-        (Format::V50, 0x3b3a898d25587a84),
-        (Format::V51, 0x5218868e72ce9bca),
+    for (format, expected, lit) in [
+        (Format::V50, 0x3b3a898d25587a84, 0xfcd2010740409b7a),
+        (Format::V51, 0x5218868e72ce9bca, 0xe63b61e08726f128),
     ] {
         let output = compile_with_options(
             &entities,
@@ -702,6 +702,21 @@ fn community_customs_fast_vis() {
         )
         .unwrap();
         assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
+        if !cfg!(debug_assertions) {
+            let lighting = LightOptions {
+                legacy_bugs: true,
+                x87: true,
+                workers: shinemap::Workers::new(4).unwrap(),
+                ..Default::default()
+            };
+            let relit =
+                relight_with_options(&output, lighting, Some(&root.join("Data/Textures"))).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&relit)),
+                lit,
+                "{format:?} FastVis + LIGHT"
+            );
+        }
     }
 }
 
