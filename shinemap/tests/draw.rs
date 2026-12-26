@@ -452,6 +452,9 @@ fn fractional_ses_light_retains_grid_direction_after_bsp_truncation() {
     for face in entities[0].brushes.iter_mut().flatten() {
         face.material = b"lamp";
     }
+    let mut group = parse_map(b"{ classname func_group }").unwrap().remove(0);
+    group.brushes = entities[0].brushes.split_off(4);
+    entities.push(group);
     for (syntax, flag, power) in [
         ("= 0", 0, 0),
         ("= .75", 1, 0),

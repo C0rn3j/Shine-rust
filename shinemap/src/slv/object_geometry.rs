@@ -147,6 +147,19 @@ pub(super) fn check(
         }
     }
     crate::map::move_world_geometry(&mut source)?;
+    // Keep references to the raw faces in the same order as the resolved
+    // world. Each group contributes its brushes in reverse source order.
+    let world_faces: Vec<_> = original[0]
+        .brushes
+        .iter()
+        .chain(
+            original
+                .iter()
+                .skip(1)
+                .filter(|e| e.world_geometry())
+                .flat_map(|e| e.brushes.iter().rev()),
+        )
+        .collect();
     let draw = DrawRecords::read(file, format, materials)?;
     let brushes = records::<12>(file, "SBrushes", 8192)?;
     let sides = records::<8>(file, "SBrushSides", 65536)?;
@@ -258,10 +271,16 @@ pub(super) fn check(
                 }
                 // Translated inline sides are re-interned using the source
                 // defaults, without the SES overlay (see inline::append).
-                let fields = if let Some(m) = materials
-                    && pivot != [0.; 3]
-                {
-                    Some(m.defaults_for(&original[index].brushes[source_index][k]))
+                let defaults = materials.map(|m| {
+                    let raw = if index == 0 {
+                        world_faces[source_index]
+                    } else {
+                        &original[index].brushes[source_index]
+                    };
+                    m.defaults_for(&raw[k])
+                });
+                let fields = if defaults.is_some() && pivot != [0.; 3] {
+                    defaults
                 } else {
                     local[k].overrides
                 };
@@ -270,9 +289,7 @@ pub(super) fn check(
                     local[k].material,
                     Some(super::draw::projection(side.plane.normal, local[k].texture)),
                     fields.map(|[_, flags, value]| {
-                        let source_flags = materials.map_or(flags, |m| {
-                            m.defaults_for(&original[index].brushes[source_index][k])[1]
-                        });
+                        let source_flags = defaults.map_or(flags, |fields| fields[1]);
                         super::draw::brush_fields(source_flags, flags, value)
                     }),
                 ) {
