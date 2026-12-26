@@ -659,6 +659,21 @@
       ],
       "notes": "Native preview uses stationary box plane classifications on approximate triangular grid facets. Omits original bevels and optional contact-plane selection; invalid indices are ignored. Synthetic tests only; no DLL-oracle comparison."
     },
+    "0x3ced0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/resource.rs::wall_effect_spec",
+        "src/frontend/map_view/render_surfaces.rs::draw_extra_wall_layers"
+      ],
+      "evidence": [
+        "src/renderer/formats/resource.rs::acid_reflection_uses_destination_color",
+        "src/frontend/map_view/render_surfaces.rs::prepared_layer_uv_matches_ordered_modifiers",
+        "effectlab/check_visibility.py"
+      ],
+      "notes": "Partial wall-layer parser. Acid1 accepts DST_COLOR SRC_ALPHA on an extra environment layer. Liquid UV preparation shares turbulence phase and stretch across vertices. EffectLab --liquids checks two frames per surface; it does not verify general layer compilation or bump mapping."
+    },
     "0x430e0": {
       "implementation": "candidate",
       "verification": "unverified",

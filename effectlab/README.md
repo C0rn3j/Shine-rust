@@ -15,7 +15,7 @@ fast VIS and baked LIGHT. Walk east along the clear southern aisle, looking
 north. Digit panels count from 01 in each room. `shots.json` and source
 comments give the names. The room order is Materials, Flags, Animation,
 Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
-Gameplay, Floors, Heat, Liquids and Displays. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
+Gameplay, Floors, Heat, Liquids, Displays, Acid and Pools. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
 gold. The team 1 start is in Gameplay.
 
 Floors has walkable horizontal samples: Enter's `Hell05_purple`
@@ -29,6 +29,24 @@ contribute to differences. To run just these cases:
 python3 effectlab/suite.py target/floor-runs Floors01 Floors02 Floors03 Floors04
 python3 effectlab/check_visibility.py target/floor-runs --floors
 ```
+
+Run the dedicated liquid comparisons separately from the default sampler:
+
+```sh
+python3 effectlab/suite.py target/liquid-runs --liquids
+python3 effectlab/check_visibility.py target/liquid-runs --liquids
+python3 effectlab/summarize.py target/liquid-runs --sheet target/liquids.png
+```
+
+The 25 cases cover Acid1, BloodRed01, Green_Slime01, LavaGreen01, LavaRed01–04,
+Water01Blue01–08, Water02Green01–06, Water03Yellow01, CapsulaWaterGreen01
+and PoolN01. The checker compares a strip of pool surface or a foreground
+floor crop against the original and rejects flat or unchanged samples.
+Camera bob contributes to frame differences; this cannot prove the correct
+procedure ran. These are surface tests, excluding bump variants, submerged
+fog, damage and particle effects. The Landa `lavan05` definition references
+`T50/lava2`, absent from the installed pack (`lava02` is a different name).
+WaterN02–09 and LavaN01–02 occur in commented script text.
 
 Heat, Liquids and Displays add 25 procedural materials found in shipped maps.
 To compare compiled coverage against loose SLVs in the installed Maps directory:

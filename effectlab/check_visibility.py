@@ -10,6 +10,41 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
 from summarize import gold_pixels, rows
+from suite import LIQUIDS
+
+
+def check_liquids(root):
+    seen = set()
+    failed = []
+    for key, name, frame, *_ in rows(root):
+        if key not in LIQUIDS:
+            continue
+        seen.add(key)
+        # Thin strip just below the near-horizontal pool surface; the low
+        # pads instead occupy the foreground left of the weapon.
+        pad = key.startswith(("Heat", "Acid", "Floors"))
+        box = (176, 350, 360, 464) if pad else (180, 269, 380, 286)
+        for backend in ("", "legacy", "modern"):
+            folder = root / key / "captures" / backend
+            with Image.open(folder / f"{frame}.png") as image:
+                crop = image.convert("RGB").crop(box)
+            if not backend:
+                original = crop
+            stats = ImageStat.Stat(crop)
+            error = sum(ImageStat.Stat(ImageChops.difference(original, crop)).mean) / 3
+            label = f"{key} {name} {frame} {backend or 'original'}"
+            print(f"{label}: crop MAE {error:.2f}")
+            if max(stats.stddev) < 1 or error > (20 if pad else 12):
+                failed.append(f"{label}: flat or mismatched liquid crop ({error:.2f})")
+            if frame == "live23":
+                with Image.open(folder / "live20.png") as image:
+                    before = image.convert("RGB").crop(box)
+                motion = sum(ImageStat.Stat(ImageChops.difference(before, crop)).mean) / 3
+                if motion < 0.25:
+                    failed.append(f"{label}: little frame change ({motion:.2f})")
+    failed.extend(f"Missing comparison: {key}" for key in sorted(set(LIQUIDS) - seen))
+    if failed:
+        sys.exit("\n".join(failed))
 
 
 def bright(rgb):
@@ -34,11 +69,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--liquids", action="store_true", help="Check all liquid surface crops and frame changes")
     mode.add_argument("--particles", action="store_true", help="Check the four additional spray bays only")
     mode.add_argument("--sky-panels", action="store_true", help="Expect the rear wall behind each sky panel")
     mode.add_argument("--floors", action="store_true", help="Check only the four animated floor bays")
     args = parser.parse_args()
     root = args.root
+    if args.liquids:
+        check_liquids(root)
+        sys.exit(0)
     center = (168, 87, 472, 280)
     horizon = (254, 114, 400, 272)
     fire = (210, 60, 430, 270)

@@ -13,14 +13,24 @@ DEFAULT = ["Materials12", "Flags11", "Animation08", "Water02", "Fire01", "Lighti
            "Floors01", "Floors02", "Floors03", "Floors04",
            "Heat01", "Heat02", "Liquids01", "Displays01", "Displays02", "Displays07"]
 
+LIQUIDS = ["Acid01", "Heat09", "Heat10", "Heat11", "Floors02"] + [
+    f"{room}{i:02}" for room, count in (("Water", 4), ("Liquids", 7), ("Pools", 7))
+    for i in range(1, count + 1)
+] + ["Acid02", "Acid03"]
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--gallery", action="store_true", help="Include native gallery at Flags11")
     parser.add_argument("--reference", type=Path, help="Reuse compiled bays and original captures from a prior suite")
     parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
+    parser.add_argument("--liquids", action="store_true", help="Compare the 25 liquid bays")
     parser.add_argument("bays", nargs="*", default=DEFAULT)
     args = parser.parse_args()
+    if args.liquids and (args.sky_panels or args.gallery or args.bays != DEFAULT):
+        parser.error("--liquids selects its own bays without a gallery")
+    if args.liquids:
+        args.bays = LIQUIDS
     args.out.mkdir(parents=True)
     failed = []
     skies = ("Atmosphere01", "Atmosphere02")

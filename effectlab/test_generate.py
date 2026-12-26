@@ -1,4 +1,6 @@
 import json
+import re
+from suite import LIQUIDS
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,9 +9,21 @@ from generate import generate, cases, DATA
 
 
 class Gallery(unittest.TestCase):
+    def test_liquid_suite_covers_shipped_basic_script_and_acid(self):
+        rooms, missing = cases(DATA)
+        names = {f"{room}{i:02}": name for room, values in rooms.items()
+                 for i, name in enumerate(values, 1)}
+        script = (DATA / "Effectors/basic/liquids_basic.ses").read_text("latin1")
+        expected = set(re.findall(r"(?im)^\s*\.effector\s+'([^']+)'", script)) | {"Acid1"}
+        self.assertEqual(len(LIQUIDS), len(expected))
+        self.assertEqual({names[key] for key in LIQUIDS}, expected)
+        self.assertTrue(expected.isdisjoint(missing))
+
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 16)
+        self.assertEqual(len(rooms), 18)
+        self.assertEqual(rooms["Acid"][0], "Acid1")
+        self.assertTrue(set(rooms["Acid"] + rooms["Pools"]).isdisjoint(missing))
         wing = rooms["Heat"] + rooms["Liquids"] + rooms["Displays"]
         self.assertEqual(len(set(wing)), 25)
         self.assertTrue(set(wing).isdisjoint(missing))

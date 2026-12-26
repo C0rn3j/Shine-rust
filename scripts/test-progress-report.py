@@ -170,6 +170,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "2e9c0", "address": "2002e9c0", "name": "ParseParticleSqueezeMovement"},
                           {"rva": "2ea70", "address": "2002ea70", "name": "ParseParticleMovementStage"},
                           {"rva": "2ee60", "address": "2002ee60", "name": "ParseParticleStageParameters"},
+                          {"rva": "3ced0", "address": "2003ced0", "name": "EffectorCompileLayer"},
                           {"rva": "43bc0", "address": "20043bc0", "name": "ComputeEnvironmentMapTexcoords"},
                           {"rva": "43de0", "address": "20043de0", "name": "ComputeSphereMapEntityAxisTexcoords"},
                           {"rva": "43fe0", "address": "20043fe0", "name": "ScrollVertexTexcoords"},
