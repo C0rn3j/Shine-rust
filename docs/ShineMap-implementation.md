@@ -540,6 +540,11 @@ one worker on a shared machine. One bounce on the same default grid
 matched all 17 entries again (`SLighting` FNV-1a `9f14e55cc4d3c105`),
 taking 248.20 s in Rust and 524.83 s in Wine. The regression also checks
 the [changed-spacing case](ShineMap-compiler.md) independently.
+The companion `ruscus58_coarse_volume` builds both BSP and LIGHT with
+`LMResolution=64`. All 17 entries matched at zero and one bounce,
+including the 393,216-byte `SLighting` pages (FNV-1a `72e865bdd6ea7311`
+and `b80b6b8e8739b906`). Single-worker times were 176.88 and 230.55 s
+in Rust versus 398.31 and 424.11 s in Wine.
 On `customs`, standalone Wine `+light -threads 1` on fresh original BSPs
 matches combined Rust BSP/LIGHT (no VIS) in v50 (`0x984f755c0dee0be1`)
 and v51 (`0x6af0b4e5ce136637`). Both complete archives also match with

@@ -1236,6 +1236,38 @@ fn v51_ruscus58_combined_light() {
 #[cfg(not(debug_assertions))]
 #[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES; exact VIS and volume LIGHT"]
 fn ruscus58_standalone_volume() {
+    // The last run deliberately changes LMResolution *after* BSP.
+    check_ruscus58_volume(
+        None,
+        0xeaf33987a02d1a39,
+        &[
+            (None, 0, 0x342fe79145f0e302, 0x258c9d70769b5c86),
+            (None, 1, 0x9f14e55cc4d3c105, 0x68ff11860f3e819b),
+            (Some(64), 1, 0xb11b1781c75cbd43, 0x432c34891b7e9f7d),
+        ],
+    );
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES; exact VIS and volume LIGHT"]
+fn ruscus58_coarse_volume() {
+    check_ruscus58_volume(
+        Some(64),
+        0x39b8e237a0decd01,
+        &[
+            (Some(64), 0, 0x72e865bdd6ea7311, 0xf67b15ec84a31dc1),
+            (Some(64), 1, 0xb80b6b8e8739b906, 0x75dffaf8b124b75c),
+        ],
+    );
+}
+
+#[cfg(not(debug_assertions))]
+fn check_ruscus58_volume(
+    bsp_resolution: Option<u32>,
+    vertices: u64,
+    cases: &[(Option<u32>, i32, u64, u64)],
+) {
     use shinemap::{light::VolumeOptions, slv::Format, vis::VisOptions};
     let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
     let textures = PathBuf::from(env::var_os("SHINEMAP_RUSCUS58_TEXTURES").unwrap());
@@ -1253,6 +1285,7 @@ fn ruscus58_standalone_volume() {
         BspOptions {
             format: Format::V51,
             legacy_bugs: true,
+            lm_resolution: bsp_resolution,
             ..Default::default()
         },
     )
@@ -1262,12 +1295,7 @@ fn ruscus58_standalone_volume() {
         0xe64affafee33be5e
     );
     // Original v51 standalone +light -vol -radiosity N -threads 1.
-    // The last run deliberately changes LMResolution *after* BSP.
-    for (lm_resolution, radiosity, lighting, archive) in [
-        (None, 0, 0x342fe79145f0e302, 0x258c9d70769b5c86),
-        (None, 1, 0x9f14e55cc4d3c105, 0x68ff11860f3e819b),
-        (Some(64), 1, 0xb11b1781c75cbd43, 0x432c34891b7e9f7d),
-    ] {
+    for &(lm_resolution, radiosity, lighting, archive) in cases {
         let options = LightOptions {
             volume: Some(VolumeOptions {
                 radiosity,
@@ -1280,7 +1308,7 @@ fn ruscus58_standalone_volume() {
             ..Default::default()
         };
         let lit = decoded(&relight_with_options(&base, options, Some(&textures)).unwrap());
-        check_light_entries(&lit, [lighting, 0x0b11740ba778ea39, 0xeaf33987a02d1a39]);
+        check_light_entries(&lit, [lighting, 0x0b11740ba778ea39, vertices]);
         assert_eq!(decoded_hash(lit), archive);
     }
 }
