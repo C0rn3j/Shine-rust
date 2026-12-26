@@ -327,6 +327,7 @@ def main():
     p.add_argument("--churn", action="store_true", help="Run the three independent Sonic entity reuse trials")
     p.add_argument("--continuous", action="store_true", help="Keep the same server across churn trials")
     p.add_argument("--bot-inputs", action="store_true", help="Diagnostic replay of target commands instead of autonomous decisions")
+    p.add_argument("--legacy-og-bugs", action="store_true", help="Enable SHINE_AI_LEGACY_OG_BUGS=1 during native projectile bot trace")
     p.add_argument("--reference", type=Path, help="Reuse a previous capture without Wine")
     p.add_argument("--data", type=Path, default=AI["DEFAULT_DATA_DIR"])
     p.add_argument("--native", type=Path, default=AI["DEFAULT_SHINE_NATIVE"])
@@ -440,10 +441,14 @@ def main():
                     raise ValueError(f"{snapshot}: expected one allocator state per Sonic target")
                 shutil.copyfile(snapshot, clock.with_suffix(".slots.txt"))
             native = out / f"native-{hz}.csv"
+            native_env = os.environ.copy()
+            native_env["SHINE_AI_DETERMINISTIC"] = os.environ.get("SHINE_AI_DETERMINISTIC", "const:16383")
+            if args.legacy_og_bugs:
+                native_env["SHINE_AI_LEGACY_OG_BUGS"] = "1"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
                             native, stage / "Data" if not args.reference else data, args.map, str(dt),
                             str(args.seconds), clock, *(["--bot-inputs"] if args.bot_inputs else
-                            ["--continuous" if args.continuous else "--churn"] if args.churn else [])], cwd=out, check=True, timeout=90)
+                            ["--continuous" if args.continuous else "--churn"] if args.churn else [])], cwd=out, env=native_env, check=True, timeout=90)
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             if targets:

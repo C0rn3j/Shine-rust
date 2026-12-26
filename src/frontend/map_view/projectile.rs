@@ -132,11 +132,14 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
     let initial_lifts = map.lifts.clone();
     let frame_dt = dt as f32;
     for (id, mut shot, feet) in shots {
-        if let Some(targets) = &mut targets {
-            targets.prepare(&mut map, data, feet.as_ref())?;
-        }
         if !extra.is_empty() {
             shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
+        }
+        if let Some(targets) = &mut targets {
+            targets.prepare(&mut map, data, feet.as_ref(), shot.spawn_time, frame_dt)?;
+            if targets.target_index() > 0 {
+                shot.owner_bot = Some(0);
+            }
         }
         map.lifts.clone_from(&initial_lifts);
         if !continuous { map.entity_slots = snapshots.remove(&id).unwrap_or_default(); }

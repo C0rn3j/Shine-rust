@@ -113,7 +113,7 @@ def main() -> int:
     parser.add_argument("--duration", type=float, default=12.0, help="Match duration in seconds (default: 12.0)")
     parser.add_argument("--dt", type=float, default=0.05, help="Fixed simulation step (default: 0.05)")
     parser.add_argument("--rng", default="const:16383", help="RNG mode (default: const:16383)")
-    parser.add_argument("--pathing", default="og", choices=["og", "dijkstra"], help="ShineNative pathing mode (default: og)")
+    parser.add_argument("--pathing", default="og", choices=["og", "fasttrace", "dijkstra"], help="ShineNative pathing mode (default: og)")
     parser.add_argument("--legacy-og-bugs", action="store_true", help="Pass --legacy-og-bugs (SHINE_AI_LEGACY_OG_BUGS=1) to compare-ai.py")
     parser.add_argument("--no-cache", action="store_true", help="Force fresh OG Wine runs instead of using --cache-og")
     parser.add_argument("--og-cache-dir", type=Path, default=None, help="Custom OG cache directory")

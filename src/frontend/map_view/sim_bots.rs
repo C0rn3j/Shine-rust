@@ -4153,6 +4153,26 @@ impl LoadedMap {
                             &mut bot.active_nav_path,
                             bot.nav_path_cursor,
                         );
+                        let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                            .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                        let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
+                        let p_proc = bot.ideal_profile.polish_check_proc;
+                        crate::engine::bot_logic::polish_nav_path_nodes(
+                            p_proc,
+                            p_qual,
+                            &self.bot_patrol_graph,
+                            &mut bot.active_nav_path,
+                            bot.nav_path_cursor,
+                            |a, b| {
+                                self.trace_world_box(
+                                    a,
+                                    b,
+                                    [-16.0, -16.0, -24.0],
+                                    [16.0, 16.0, 32.0],
+                                )
+                                .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                            },
+                        );
                     }
                 }
                 // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the

@@ -740,41 +740,125 @@ pub fn lcg_next(seed: &mut u32) -> u32 {
     *seed
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum DeterministicRngMode {
+    Off,
+    Const(f32),
+    MsvcLcg,
+}
+
+static MSVC_LCG_STATE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+
+thread_local! {
+    static DETERMINISTIC_RNG_TLS: std::cell::Cell<Option<(DeterministicRngMode, u32)>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Thread-local deterministic RNG override for unit tests (avoids racing global state).
+pub(crate) struct ScopedDeterministicRng(Option<(DeterministicRngMode, u32)>);
+
+impl ScopedDeterministicRng {
+    pub(crate) fn constant(value: i32) -> Self {
+        let val = ((value & 0x7fff) as f32) / 32767.0;
+        let prev = DETERMINISTIC_RNG_TLS.with(|slot| slot.replace(Some((DeterministicRngMode::Const(val), 0))));
+        Self(prev)
+    }
+
+    pub(crate) fn lcg(seed: u32) -> Self {
+        let prev = DETERMINISTIC_RNG_TLS.with(|slot| slot.replace(Some((DeterministicRngMode::MsvcLcg, seed))));
+        Self(prev)
+    }
+}
+
+impl Drop for ScopedDeterministicRng {
+    fn drop(&mut self) {
+        let prev = self.0;
+        DETERMINISTIC_RNG_TLS.with(|slot| slot.set(prev));
+    }
+}
+
 /// Optional deterministic RNG override via `SHINE_AI_DETERMINISTIC`:
-/// - `1` or `const` => returns `16383.0 / 32767.0` (`~0.499985`), matching
+/// - `1`, `true`, or `const` => `const:16383` (`16383.0 / 32767.0 ≈ 0.499985`), matching
 ///   `Shine.exe` under `SHINE_DETERMINISTIC_RNG=const:16383`.
-/// - `const:<N>` => returns `((N & 0x7fff) as f32) / 32767.0`.
-pub(crate) fn deterministic_rng_override() -> Option<f32> {
-    static OVERRIDE: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
-    *OVERRIDE.get_or_init(|| {
-        let raw = std::env::var("SHINE_AI_DETERMINISTIC").ok()?;
+/// - `const:<N>` => `((N & 0x7fff) as f32) / 32767.0`.
+/// - `lcg` or `lcg:<seed>` => pinned MSVC-compatible LCG (`state * 214013 + 2531011`),
+///   matching `src/win32_bridge/deterministic.rs`.
+pub(crate) fn deterministic_rng_mode() -> DeterministicRngMode {
+    static MODE: std::sync::OnceLock<DeterministicRngMode> = std::sync::OnceLock::new();
+    *MODE.get_or_init(|| {
+        let Ok(raw) = std::env::var("SHINE_AI_DETERMINISTIC") else {
+            return DeterministicRngMode::Off;
+        };
         let trimmed = raw.trim();
         if trimmed.is_empty() || trimmed == "0" || trimmed.eq_ignore_ascii_case("false") {
-            return None;
+            return DeterministicRngMode::Off;
         }
         if trimmed == "1"
             || trimmed.eq_ignore_ascii_case("true")
             || trimmed.eq_ignore_ascii_case("const")
         {
-            return Some(16383.0 / 32767.0);
+            return DeterministicRngMode::Const(16383.0 / 32767.0);
         }
         if let Some(rest) = trimmed
             .strip_prefix("const:")
             .or_else(|| trimmed.strip_prefix("CONST:"))
         {
-            let val: i32 = rest.trim().parse().ok()?;
-            return Some(((val & 0x7fff) as f32) / 32767.0);
+            if let Ok(val) = rest.trim().parse::<i32>() {
+                return DeterministicRngMode::Const(((val & 0x7fff) as f32) / 32767.0);
+            }
+            return DeterministicRngMode::Off;
         }
-        None
+        if trimmed.eq_ignore_ascii_case("lcg") {
+            MSVC_LCG_STATE.store(1, std::sync::atomic::Ordering::Relaxed);
+            return DeterministicRngMode::MsvcLcg;
+        }
+        if let Some(rest) = trimmed
+            .strip_prefix("lcg:")
+            .or_else(|| trimmed.strip_prefix("LCG:"))
+        {
+            let seed = rest.trim().parse::<u32>().unwrap_or(1);
+            MSVC_LCG_STATE.store(seed, std::sync::atomic::Ordering::Relaxed);
+            return DeterministicRngMode::MsvcLcg;
+        }
+        DeterministicRngMode::Off
     })
+}
+
+fn msvc_lcg_next_atomic() -> f32 {
+    use std::sync::atomic::Ordering;
+    let mut prev = MSVC_LCG_STATE.load(Ordering::Relaxed);
+    loop {
+        let next = prev.wrapping_mul(214_013).wrapping_add(2_531_011);
+        match MSVC_LCG_STATE.compare_exchange_weak(prev, next, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => return ((next >> 16) & 0x7fff) as f32 / 32767.0,
+            Err(actual) => prev = actual,
+        }
+    }
 }
 
 #[inline]
 pub fn lcg_unit_f32(seed: &mut u32) -> f32 {
-    if let Some(fixed) = deterministic_rng_override() {
-        return fixed;
+    let tls_val = DETERMINISTIC_RNG_TLS.with(|slot| match slot.get() {
+        Some((DeterministicRngMode::Const(v), _)) => Some(Some(v)),
+        Some((DeterministicRngMode::MsvcLcg, s)) => {
+            let next = s.wrapping_mul(214_013).wrapping_add(2_531_011);
+            slot.set(Some((DeterministicRngMode::MsvcLcg, next)));
+            Some(Some(((next >> 16) & 0x7fff) as f32 / 32767.0))
+        }
+        Some((DeterministicRngMode::Off, _)) => Some(None),
+        None => None,
+    });
+    if let Some(override_val) = tls_val {
+        return match override_val {
+            Some(v) => v,
+            None => ((lcg_next(seed) >> 16) & 0x7fff) as f32 / 32767.0,
+        };
     }
-    ((lcg_next(seed) >> 16) & 0x7fff) as f32 / 32767.0
+    match deterministic_rng_mode() {
+        DeterministicRngMode::Const(v) => v,
+        DeterministicRngMode::MsvcLcg => msvc_lcg_next_atomic(),
+        DeterministicRngMode::Off => ((lcg_next(seed) >> 16) & 0x7fff) as f32 / 32767.0,
+    }
 }
 
 #[inline]

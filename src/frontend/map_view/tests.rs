@@ -987,6 +987,62 @@ fn projectile_lead_aim_point_and_rocket_safety_match_og() {
 }
 
 #[test]
+fn deterministic_rng_msvc_lcg_matches_og_sequence() {
+    use super::types::{ScopedDeterministicRng, lcg_unit_f32};
+    let mut seed = 123u32;
+    {
+        let _g = ScopedDeterministicRng::constant(16383);
+        assert_eq!(lcg_unit_f32(&mut seed), 16383.0 / 32767.0);
+        assert_eq!(lcg_unit_f32(&mut seed), 16383.0 / 32767.0);
+    }
+    {
+        let _g = ScopedDeterministicRng::lcg(1);
+        let mut expected = 1u32;
+        for _ in 0..5 {
+            expected = expected.wrapping_mul(214_013).wrapping_add(2_531_011);
+            let want = ((expected >> 16) & 0x7fff) as f32 / 32767.0;
+            assert_eq!(lcg_unit_f32(&mut seed).to_bits(), want.to_bits());
+        }
+    }
+}
+
+#[test]
+fn og_recursive_path_teleporter_one_way_guard_and_fallback_scoring() {
+    use super::sim::{RecursivePathStep, compute_og_recursive_path_steps};
+    use crate::engine::bot_logic::PatrolPoint;
+
+    // 0 -> 1(teleport) <-> 2(triggerless), 1 -> 3(goal). Guard must block backtracking 1 -> 2 when
+    // exploring from 0 -> 1, and still reach 3 cleanly.
+    let tp_graph = vec![
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1], ..Default::default() },
+        PatrolPoint { origin: [100.0, 0.0, 0.0], neighbors: vec![2, 3], has_teleport: true, ..Default::default() },
+        PatrolPoint { origin: [50.0, 50.0, 0.0], neighbors: vec![1, 3], ..Default::default() },
+        PatrolPoint { origin: [200.0, 0.0, 0.0], neighbors: vec![], ..Default::default() },
+    ];
+    let mut seed = 1u32;
+    let steps = compute_og_recursive_path_steps(&tp_graph, [0.0; 3], [200.0, 0.0, 0.0], &mut seed);
+    assert_eq!(
+        steps,
+        vec![
+            RecursivePathStep::RefPoint(1),
+            RecursivePathStep::RefPoint(3),
+            RecursivePathStep::Destination([200.0, 0.0, 0.0]),
+        ]
+    );
+
+    // Fallback start selection (`0x100dbe50`): node 0 is isolated, nodes 1 & 2 are equidistant
+    // from start; node 2 has higher `env_point_count` so it wins over node 1.
+    let fb_graph = vec![
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![], env_point_count: 0, ..Default::default() },
+        PatrolPoint { origin: [100.0, 0.0, 0.0], neighbors: vec![3], env_point_count: 0, ..Default::default() },
+        PatrolPoint { origin: [0.0, 100.0, 0.0], neighbors: vec![3], env_point_count: 100, ..Default::default() },
+        PatrolPoint { origin: [500.0, 500.0, 0.0], neighbors: vec![], env_point_count: 10, ..Default::default() },
+    ];
+    let fb_steps = compute_og_recursive_path_steps(&fb_graph, [0.0; 3], [500.0, 500.0, 0.0], &mut seed);
+    assert_eq!(fb_steps.first(), Some(&RecursivePathStep::RefPoint(2)));
+}
+
+#[test]
 fn legacy_og_bugs_flag_toggles_rl_skill_0_cooldown_bypass() {
     use super::sim_bots::bot_weapon_fire_cooldown;
     let mut burst = 0.0;

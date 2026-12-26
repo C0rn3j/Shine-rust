@@ -1732,6 +1732,15 @@ fn select_og_fallback_start_nodes(
         } else {
             (neis as f32) * 80.0
         };
+        // Exact OG `FindBotPathToTargetList` (`0x100dbe50:202-218`) env-point & radius terms.
+        score += if pt.env_point_count == 0 {
+            -1000.0
+        } else {
+            (pt.env_point_count as f32) * 8.0
+        };
+        if !pt.has_breakaway {
+            score -= 400.0 + (pt.radius * pt.radius) / (pt.env_point_count as f32 + 1.0);
+        }
         scored.push((score, i));
     }
     scored.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -1771,10 +1780,12 @@ pub(crate) fn compute_og_recursive_path_steps(
     let run_dfs = |from_idx: usize, seed: &mut u32, reverse_override: Option<bool>| -> Vec<usize> {
         let n = graph.len();
         let mut hops = vec![u8::MAX; n];
+        let mut depth_of = vec![u8::MAX; n];
         let mut seen = vec![false; n];
         let mut pred: Vec<Option<usize>> = vec![None; n];
         seen[from_idx] = true;
         hops[from_idx] = 0;
+        depth_of[from_idx] = 0;
 
         let mut expansions: usize = 0;
         let mut best_goal_hops: usize = 0x41;
@@ -1784,6 +1795,7 @@ pub(crate) fn compute_og_recursive_path_steps(
             graph: &'a [crate::engine::bot_logic::PatrolPoint],
             goal_idx: usize,
             hops: &'a mut [u8],
+            depth_of: &'a mut [u8],
             seen: &'a mut [bool],
             pred: &'a mut [Option<usize>],
             expansions: &'a mut usize,
@@ -1800,21 +1812,32 @@ pub(crate) fn compute_og_recursive_path_steps(
             *ctx.expansions += 1;
             if curr == ctx.goal_idx {
                 let h = ctx.hops[curr] as usize;
-                if h < *ctx.best_goal_hops {
-                    *ctx.best_goal_hops = h;
-                    let mut path = Vec::new();
-                    let mut visited = vec![false; ctx.graph.len()];
-                    let mut node = Some(curr);
-                    while let Some(u) = node {
-                        if visited[u] || path.len() >= 64 {
-                            break;
+                // Mirror OG `100d1f10.c:55-61` + `ReconstructWaypointPathDescriptors` (`10108610.c`):
+                // accept equal-or-better hop count and reconstruct into depth-indexed slots.
+                if h <= *ctx.best_goal_hops {
+                    let goal_depth = ctx.depth_of[curr] as usize;
+                    if goal_depth < 0x40 {
+                        let mut slots: Vec<Option<usize>> = vec![None; goal_depth + 1];
+                        let mut node = Some(curr);
+                        let mut ok = true;
+                        while let Some(u) = node {
+                            let du = ctx.depth_of[u] as usize;
+                            if du > goal_depth || slots[du].is_some() {
+                                ok = false;
+                                break;
+                            }
+                            slots[du] = Some(u);
+                            node = ctx.pred[u];
+                            if node.is_none() && du != 0 {
+                                ok = false;
+                                break;
+                            }
                         }
-                        visited[u] = true;
-                        path.push(u);
-                        node = ctx.pred[u];
+                        if ok && slots.iter().all(Option::is_some) {
+                            *ctx.best_goal_hops = h;
+                            *ctx.best_path = slots.into_iter().map(Option::unwrap).collect();
+                        }
                     }
-                    path.reverse();
-                    *ctx.best_path = path;
                 }
                 return;
             }
@@ -1826,6 +1849,7 @@ pub(crate) fn compute_og_recursive_path_steps(
                 return;
             }
             let u_hurt = ctx.graph[curr].has_trigger_hurt;
+            let u_tp = ctx.graph[curr].has_teleport;
             let reverse = ctx
                 .reverse_override
                 .unwrap_or_else(|| super::types::lcg_unit_f32(ctx.rng_seed) > 0.5);
@@ -1835,7 +1859,19 @@ pub(crate) fn compute_og_recursive_path_steps(
                 if next >= ctx.graph.len() {
                     continue;
                 }
-                let v_hurt = ctx.graph[next].has_trigger_hurt;
+                let next_node = &ctx.graph[next];
+                let v_hurt = next_node.has_trigger_hurt;
+                // Exact OG `100d1f10.c:125-145` teleporter one-way guard: do not backtrack
+                // from a teleport node to a reciprocal triggerless neighbor.
+                if u_tp
+                    && !next_node.has_teleport
+                    && !next_node.has_jumppad
+                    && !next_node.has_door_trigger
+                    && !v_hurt
+                    && next_node.neighbors.contains(&curr)
+                {
+                    continue;
+                }
                 // Exact `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule: forbid
                 // `hurt -> hurt` once not escaping a starting hurt zone (allow goal itself).
                 if u_hurt && !leaving_hurt && v_hurt && next != ctx.goal_idx {
@@ -1846,6 +1882,7 @@ pub(crate) fn compute_og_recursive_path_steps(
                 if !ctx.seen[next] || next_h < ctx.hops[next] {
                     ctx.seen[next] = true;
                     ctx.hops[next] = next_h;
+                    ctx.depth_of[next] = (depth + 1) as u8;
                     ctx.pred[next] = Some(curr);
                     search(ctx, next, depth + 1, next_leaving_hurt);
                 }
@@ -1856,6 +1893,7 @@ pub(crate) fn compute_og_recursive_path_steps(
             graph,
             goal_idx,
             hops: &mut hops,
+            depth_of: &mut depth_of,
             seen: &mut seen,
             pred: &mut pred,
             expansions: &mut expansions,
@@ -1870,9 +1908,10 @@ pub(crate) fn compute_og_recursive_path_steps(
 
     let mut best_path = run_dfs(start_idx, rng_seed, None);
     let mut used_fallback = false;
-    // OG `FindBotPathToTargetList` (`0x100dbe50`) fallback start-node selector:
-    // if primary DFS fails or takes a long detour while nearby same-floor nodes are
-    // inside the 10-hop BFS from goal_idx, try the top 4 scored fallback start nodes.
+    // OG `FindBotPathToTargetList` (`0x100dbe50`) filters every candidate with
+    // `CheckWaypointLineOfSightToPoint` before scoring; because this pure-graph helper lacks
+    // world-geometry LOS, keep `require_in_bfs = true` when primary DFS already found a path
+    // (`best_path.len() > 20`) so behind-wall/cross-stairwell nodes are not substituted.
     let fallback_cands = if best_path.is_empty() {
         select_og_fallback_start_nodes(graph, start, goal_idx, start_idx, 320.0, 96.0, false)
     } else if best_path.len() > 20 {

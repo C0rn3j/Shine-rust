@@ -79,11 +79,22 @@ axes and movement. For native decisions, prefix a single run with
 `SHINE_AI_LEGACY_OG_BUGS=1` to simulate the verified OG `ShineEng.dll` AI bugs
 during parity comparisons (off by default; see [AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md)).
 
-At 60 Hz the native rocket target enters `OB_Fighting` at 1.20 s. The
-original begins in `OB_Respawn`, selects `OB_TakeItem` at 1.40 s and
-activates a 21-entry path at 1.50 s. For Sonic the original selects the
-item at 1.30 s and activates that path at 1.40 s at all three rates.
-These observations are diagnostics, not fixed delays to put in the AI.
-Native trials currently initialize one target and use a fixed shooter;
-the original runs two bots before impact. Objective selection, pre-impact
-history and navigation remain separate AI work.
+The autonomous harness (`src/frontend/map_view/projectile_target.rs` and
+`projectile.rs`) now spawns the same 2-bot DM roster as OG (`Baster t=1 s=0 n=Shooter`,
+`LR300 t=2 s=0 n=Target`) for surviving-bot autonomous trials (`steering == 4`
+without `--bot-inputs`), steps both bots + pickups from `t = 1.0` to `spawn_time`
+with dedicated-server omission args (`[1e6; 3]`, `0.0` HP) instead of a fake
+500-HP human player, sets `shot.owner_bot = Some(0)`, restores `pre_launch_safe`
+on Sonic cloud `frame == 1`, and passes `SHINE_AI_DETERMINISTIC=const:16383`
+from `scripts/compare-projectiles.py` (alongside `--legacy-og-bugs`).
+
+That eliminates the artificial `OB_Fighting` trigger at `1.20s` (the rocket
+target now enters `OB_Walk` `nav=0/29` at `1.20s`, with matching contacts and
+Sonic dispatch times; `bot-rocket` fails at ticks `4/7/12` with final error
+`1220.97u / 224.11u / 107.44u` across 20/60/120 Hz). For `bot-sonic`, the
+autonomous target's `pre_launch_safe` is saved from its real `t = 1.0..spawn_time`
+spawn `(832, 704, -232)` while the scenario poses the target at `(-160, 64, 33)`,
+so `frame == 1` snaps back to `(832, 704, -232)` (`first_difference` at ticks
+`9/21/40`, `position_error ~1210u`). `--legacy-og-bugs` produces identical
+results on both openings. Objective selection, pre-impact history, Sonic
+pre-launch pose alignment, and navigation remain separate AI work.

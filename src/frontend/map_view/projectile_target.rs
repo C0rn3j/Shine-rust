@@ -48,7 +48,6 @@ impl FlightSegment {
 }
 
 pub(super) struct Target {
-    shooter: [f32; 3],
     pub(super) steps: u64,
     pub(super) steering: i8,
     feet: [f32; 3],
@@ -61,8 +60,7 @@ pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<Target>)> {
     if matches!(fields.len(), 11 | 15 | 16 | 17) && fields[1] == "fire" {
         let (id, shot) = scenario(&fields[..8].join(" "))?;
         let feet: [f32; 3] = [fields[8].parse().ok()?, fields[9].parse().ok()?, fields[10].parse().ok()?];
-        let shooter = [fields[3].parse().ok()?, fields[4].parse().ok()?, fields[5].parse().ok()?];
-        let mut target = Target { shooter, feet, velocity: None, armor: 0, steps: 0, steering: 0 };
+        let mut target = Target { feet, velocity: None, armor: 0, steps: 0, steering: 0 };
         if fields.len() == 17 {
             target.steering = fields[16].parse().ok()?;
             if !matches!(target.steering, -1 | 1 | 2 | 3 | 4 | 5) { return None; }
@@ -91,6 +89,8 @@ pub(super) struct Targets {
     output: File,
     rules: WeaponRulesOverrides,
     moving: bool,
+    target_idx: usize,
+    pre_launch_safe: Option<[f32; 3]>,
 }
 
 struct BotCommands {
@@ -170,21 +170,67 @@ impl Targets {
             moving: false,
             output: File::create(output.with_extension("hits.csv"))?,
             rules: parse_weapon_rules_from_script(&script, "Arcade"),
+            target_idx: 0,
+            pre_launch_safe: None,
         })
     }
 
-    pub(super) fn prepare(&mut self, map: &mut LoadedMap, data: &Path, target: Option<&Target>) -> Result<(), &'static str> {
+    pub(super) fn target_index(&self) -> usize {
+        self.target_idx
+    }
+
+    pub(super) fn prepare(
+        &mut self,
+        map: &mut LoadedMap,
+        data: &Path,
+        target: Option<&Target>,
+        spawn_time: f32,
+        frame_dt: f32,
+    ) -> Result<(), &'static str> {
         self.moving = target.is_some_and(|t| t.velocity.is_some());
+        self.pre_launch_safe = None;
         let Some(target) = target else {
             map.bots.clear();
+            self.target_idx = 0;
             return Ok(());
         };
-        if map.bots.is_empty() {
-            let logic: &[u8] = if target.steering >= 4 { b"LR300 t=2 s=0 n=Target" } else { b"Mario m=lr300" };
-            let roster = [crate::engine::bot_logic::BotRosterEntry::parse(logic).unwrap()];
+        if target.steering == 4 && self.commands.is_none() {
+            // Autonomous surviving-bot trials: spawn the exact 2-bot DM roster matching
+            // OG `projectile_trace.rs:312-316` and run pre-impact frames from t=1.0 to
+            // `spawn_time` with no fake human enemy.
+            let roster = [
+                crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Shooter").unwrap(),
+                crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap(),
+            ];
             map.spawn_bot_previews(data, &roster, false, |_| None);
+            self.target_idx = 1;
+            let mut pre_t = 1.0f32;
+            map.set_sim_time(pre_t);
+            while pre_t + frame_dt * 0.5 < spawn_time {
+                pre_t += frame_dt;
+                map.set_sim_time(pre_t);
+                map.step_bots_with_rules_and_projectiles(
+                    [1e6; 3],
+                    0.0,
+                    false,
+                    false,
+                    frame_dt,
+                    None,
+                    &self.rules,
+                    &[],
+                );
+                map.step_pickups([1e6; 3], 0, 0, frame_dt);
+            }
+            self.pre_launch_safe = map.bots.get(self.target_idx).map(|b| b.feet);
+        } else {
+            self.target_idx = 0;
+            if map.bots.is_empty() {
+                let logic: &[u8] = if target.steering >= 4 { b"LR300 t=2 s=0 n=Target" } else { b"Mario m=lr300" };
+                let roster = [crate::engine::bot_logic::BotRosterEntry::parse(logic).unwrap()];
+                map.spawn_bot_previews(data, &roster, false, |_| None);
+            }
         }
-        let bot = map.bots.first_mut().ok_or("could not create target bot")?;
+        let bot = map.bots.get_mut(self.target_idx).ok_or("could not create target bot")?;
         bot.feet = target.feet;
         bot.health = if target.steering == 5 { 30 } else { 500 };
         bot.armor = target.armor;
@@ -197,20 +243,20 @@ impl Targets {
 
     pub(super) fn drift(&self, map: &mut LoadedMap, dt: f32) {
         if self.moving {
-            let bot = &mut map.bots[0];
+            let bot = &mut map.bots[self.target_idx];
             for i in 0..3 { bot.feet[i] += bot.velocity[i] * dt; }
         }
     }
 
     fn motion(&self, map: &LoadedMap) -> String {
         if !self.moving { return String::new(); }
-        let bot = &map.bots[0];
+        let bot = &map.bots[self.target_idx];
         let [x,y,z] = bot.feet;
         format!(",{x},{y},{z},{}", bot.on_ground as u8)
     }
 
     pub(super) fn follow(&mut self, map: &mut LoadedMap, id: i64, tick: u64, target: &Target, dt: f32, mut now: f32) -> std::io::Result<()> {
-        let bot = &map.bots[0];
+        let bot = &map.bots[self.target_idx];
         let (mut feet, mut velocity, mut ground) = (bot.feet, bot.velocity, bot.on_ground);
         let mut timer = bot.knockback_time;
         let mut landing = 0.;
@@ -229,12 +275,13 @@ impl Targets {
                     if let Some(cmd) = &mut self.commands {
                         cmd.advance(map, now, false)?;
                     } else {
-                        map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                        map.step_bots_with_rules_and_projectiles([1e6; 3], 0., false, false, dt, None, &self.rules, &[]);
+                        map.step_pickups([1e6; 3], 0, 0, dt);
                     }
                 }
                 map.entity_slots.time = now;
                 map.entity_slots.finish_frame(now, map.pickups.iter().filter_map(|p| p.entity_slot));
-                if map.bots[0].take_gibbed() {
+                if map.bots[self.target_idx].take_gibbed() {
                     map.entity_slots.gib_event();
                     triggered = true;
                 }
@@ -253,7 +300,7 @@ impl Targets {
                 axis => axis as f32,
             };
             map.step_player_with_actors(&mut feet, &mut velocity, &mut ground, [forward, 0.], false, false, 0., dt, &[], &mut timer, &mut landing);
-            let bot = &mut map.bots[0];
+            let bot = &mut map.bots[self.target_idx];
             bot.feet = feet;
             bot.velocity = velocity;
             bot.on_ground = ground;
@@ -302,17 +349,24 @@ impl Targets {
                 map.set_sim_time(map.entity_slots.time + dt);
                 if let Some(cmd) = &mut self.commands {
                     if frame == 1 {
-                        map.bots[0].feet = cmd.safe;
-                        map.bots[0].on_ground = false;
+                        map.bots[self.target_idx].feet = cmd.safe;
+                        map.bots[self.target_idx].on_ground = false;
                     }
                     cmd.advance(map, map.entity_slots.time + dt, false)?;
                 } else {
-                    map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                    if frame == 1
+                        && let Some(safe) = self.pre_launch_safe
+                    {
+                        map.bots[self.target_idx].feet = safe;
+                        map.bots[self.target_idx].on_ground = false;
+                    }
+                    map.step_bots_with_rules_and_projectiles([1e6; 3], 0., false, false, dt, None, &self.rules, &[]);
+                    map.step_pickups([1e6; 3], 0, 0, dt);
                 }
                 map.entity_slots.time += dt;
                 map.entity_slots.finish_frame(map.entity_slots.time, std::iter::once(cloud.slot)
                     .chain(map.pickups.iter().filter_map(|p| p.entity_slot)));
-                if map.bots[0].take_gibbed() { map.entity_slots.gib_event(); }
+                if map.bots[self.target_idx].take_gibbed() { map.entity_slots.gib_event(); }
             }
             let Some((stage, time, elapsed)) = cloud.step(shot.clock.now, dt, self.rules.sonic_life_time) else { continue };
             if target.steering == 4 {
@@ -321,14 +375,15 @@ impl Targets {
                 self.drift(map, time - previous);
                 previous = time;
             } else {
-                map.bots[0].velocity = [0.; 3];
-                map.bots[0].on_ground = true;
+                map.bots[self.target_idx].velocity = [0.; 3];
+                map.bots[self.target_idx].on_ground = true;
             }
             if matches!(stage, SonicStage::Damage) { cloud.trace(map); }
-            cloud.bots(map, stage, elapsed, &self.rules, &mut [true]);
+            let mut credit = vec![true; map.bots.len()];
+            cloud.bots(map, stage, elapsed, &self.rules, &mut credit);
             tick += 1;
-            let bot = &map.bots[0];
-            let health = bot.health as f32 - cloud.pending_damage(1);
+            let bot = &map.bots[self.target_idx];
+            let health = bot.health as f32 - cloud.pending_damage(self.target_idx + 1);
             let [x,y,z] = bot.velocity;
             let motion = self.motion(map);
             writeln!(self.output, "{id},{tick},{health},{},{x},{y},{z}{motion},{time},{elapsed}", bot.armor)?;
@@ -338,7 +393,7 @@ impl Targets {
     }
 
     fn sample(&mut self, map: &LoadedMap, id: i64, tick: u64, suffix: &str) -> std::io::Result<()> {
-        let bot = &map.bots[0];
+        let bot = &map.bots[self.target_idx];
         let [vx, vy, vz] = bot.velocity;
         let motion = self.motion(map);
         let health = if bot.health == 0 { bot.death_raw_health } else { bot.health };
