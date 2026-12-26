@@ -14,12 +14,13 @@
   - [ ] Document the slot format and version checks. Static leads in `ShineEng.dll`: `ServerWriteSaveGameFiles` (`0x10058410`), `ServerLoadSaveGameFiles` (`0x10058730`), `slot%i`, `CServer.sve` and `CSObjects.map`.
 - [ ] Multiplayer
   - [ ] Dedicated headless server mode
+- [ ] Not all cvars are implemented, see [CONSOLE-COMMANDS.md](./CONSOLE-COMMANDS.md)
 - [ ] Detect OS resolution instead of defaulting to 640x480 via Shine.ini
 - [ ] Reverse map editor and make a FOSS one
+  - [ ] ShineMap is the map compiler - Rust port is almost done
+  - [ ] TrenchBroom is an existing editor for which we should ship a config for when we're done with implementing it
   - [ ] Port de_dust2 for fun
-- [ ] Check visual parity between OG (FOV 60) and Native - maybe implement a screenshotting system in OG too?
-  - [ ] The view camera in first person is slightly off compared to OG by some degrees/positioning
-  - [ ] Light levels (red ceiling light on Enter for example) are off, Native is brighter - open session Light Brightness on JNK - and restore stashed changes
+- [ ] The view camera in first person is slightly off compared to OG by some degrees/positioning
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
   - [ ] Player shadows render weirdly, as if projected out of the player
@@ -33,7 +34,7 @@
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
 - [ ] Bump mapping renders like garbage and I cannot get it working in OG game to compare if it's supposed to look so dark
 - [ ] Touch controls - without it the web version is sucky on mobile
-- [ ] AI behavior isn't perfect - might almost be now, though
+- [ ] AI behavior isn't perfect - slowly getting close though - EE not implemented
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
 - [x] Fully working demo playback - very likely completely done
 - [ ] Fully working demo recording
