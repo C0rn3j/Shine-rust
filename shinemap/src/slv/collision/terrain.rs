@@ -153,10 +153,11 @@ impl AlphaMaps {
             let brush = brushes.next().ok_or("missing terrain brush")?;
             for side in &brush.sides {
                 let Some(i) = side.source else { continue };
-                let material = faces[i].material;
-                let marker = material
-                    .windows(7)
-                    .any(|s| s.eq_ignore_ascii_case(b"terrain"));
+                // ParseBrushSides (00431480) copies at most 63 bytes and calls
+                // 0047bed6 before SetTerrainTextures searches the effector name.
+                let raw = faces[i].material;
+                let material = raw[..raw.len().min(63)].to_ascii_lowercase();
+                let marker = material.windows(7).any(|s| s == b"terrain");
                 if side.winding.is_empty()
                     || (!marker && faces[i].overrides.unwrap_or_default()[1] & 0x80 != 0)
                 {
@@ -169,7 +170,7 @@ impl AlphaMaps {
                 let hi = corners.iter().map(|c| c.1).max().unwrap();
                 let seam = marker && corners.iter().any(|c| c.1 != lo && c.1 != hi);
                 let material = if !marker {
-                    material.to_vec()
+                    material
                 } else if seam && options.show_seams {
                     b"common/white".to_vec()
                 } else {
@@ -193,6 +194,56 @@ impl AlphaMaps {
         }
         Ok(())
     }
+}
+
+#[test]
+fn terrain_side_selection_uses_parsed_brush_names() {
+    use crate::map::parse_map;
+    let mut group =
+        parse_map(b"{ classname func_group terrain 1 alphamap mix layers 3 effector Moss }")
+            .unwrap()
+            .remove(0);
+    let mut wall = parse_map(include_bytes!("../../../tests/fixtures/room.map")).unwrap()[0]
+        .brushes
+        .remove(0);
+    let brush = Brush::build_indexed(&wall, &mut PlaneTable::for_version(true)).unwrap();
+    let mut horizontal = brush
+        .sides
+        .iter()
+        .filter(|s| !s.winding.is_empty() && s.winding.iter().all(|p| p[2] == s.winding[0][2]));
+    // The last letter of the marker falls outside the brush name buffer.
+    let long = format!("{}terrain", "x".repeat(57));
+    for face in &mut wall {
+        face.material = long.as_bytes();
+        face.overrides = Some([1, 0x80, 0]);
+    }
+    wall[horizontal.next().unwrap().source.unwrap()].material = b"Rock/TeRrAiN_edge";
+    let plain = &mut wall[horizontal.next().unwrap().source.unwrap()];
+    plain.material = b"Rock/Slate";
+    plain.overrides = Some([1, 0, 0]);
+    group.brushes.push(wall);
+    let mut maps = AlphaMaps::default();
+    maps.maps
+        .insert(b"mix".to_vec(), ([2, 2], vec![0, 1, 2, 1]));
+    let options = BspOptions {
+        show_seams: true,
+        ..Default::default()
+    };
+    let mut sides = Vec::new();
+    maps.visit(&group, &[brush], None, options, |blend| {
+        assert_eq!(blend.corners.iter().filter(|c| c.1 == 255).count(), 1);
+        assert_eq!(blend.corners.iter().filter(|c| c.1 == 0).count(), 3);
+        sides.push((blend.material, blend.seam));
+    })
+    .unwrap();
+    sides.sort();
+    assert_eq!(
+        sides,
+        [
+            (b"common/white".to_vec(), true),
+            (b"rock/slate".to_vec(), false)
+        ]
+    );
 }
 
 #[test]
