@@ -50,6 +50,7 @@ fn plane(n: Point, p: Point) -> Plane {
 }
 
 struct Face {
+    two_sided: bool,
     patch: Option<[usize; 4]>,
     index: usize,
     polygon: Vec<Point>,
@@ -124,10 +125,15 @@ impl Geometry {
         vertices: &[u8],
         spacing: &[f64],
         legacy: bool,
+        no_cull: bool,
     ) -> Result<Option<Self>, String> {
         let mut faces = Vec::new();
         let mut filters = vec![None; surfaces.len()];
+        let mut active = vec![false; surfaces.len()];
         for (i, facet) in scene.facets.iter().enumerate() {
+            if let Some(slot) = active.get_mut(facet.surface) {
+                *slot = true;
+            }
             if facet.filter.is_some()
                 && let Some(slot) = filters.get_mut(facet.surface)
             {
@@ -136,6 +142,40 @@ impl Geometry {
         }
         let mut cells: Vec<Cell> = scene.world.nodes.iter().map(|_| Cell::default()).collect();
         for (index, s) in surfaces.iter().enumerate() {
+            let two_sided = no_cull || scene.two_sided[index];
+            if word(s, 8) != 2 && word(s, 24) == 0 {
+                continue;
+            }
+            if word(s, 44) == u32::MAX && matches!(word(s, 8), 1 | 3) {
+                // Vertex-lit meshes can stop a beam but have no atlas rectangle.
+                if !active[index] {
+                    continue;
+                }
+                let verts = vertices[atlas::span(s, vertices)?].as_chunks::<44>().0;
+                let side = (word(s, 8) == 1).then(|| word(s, 124) as u16);
+                Facet::indexed(Facet::indices(s, scene.indices)?, verts, |plane, points| {
+                    let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
+                    scene.world.visit_winding(side, polygon.clone(), |id, _| {
+                        cells[id].faces.push(faces.len());
+                        Ok(())
+                    })?;
+                    faces.push(Face {
+                        two_sided,
+                        patch: None,
+                        index,
+                        polygon,
+                        plane,
+                        filter: filters[index],
+                        width: 0,
+                        base: BLACK,
+                        axes: [BLACK; 2],
+                        steps: [BLACK; 2],
+                        offset: [0; 2],
+                    });
+                    Ok(())
+                })?;
+                continue;
+            }
             if word(s, 8) == 2 && word(s, 44) != u32::MAX && filters[index].is_none() {
                 let mesh = patch::Mesh::volume_grid(
                     s,
@@ -167,6 +207,7 @@ impl Geometry {
                                 Ok(())
                             })?;
                             faces.push(Face {
+                                two_sided,
                                 patch: Some([x[0], y[0], x[1], y[1]]),
                                 index,
                                 polygon,
@@ -219,6 +260,7 @@ impl Geometry {
                     },
                 )?;
                 faces.push(Face {
+                    two_sided,
                     patch: None,
                     index,
                     polygon,
@@ -301,10 +343,14 @@ impl Geometry {
                                 continue;
                             }
                             let face = &self.0[id];
-                            if face.plane.signed(origin) < 0. {
+                            let back = face.plane.signed(origin) < 0.;
+                            if back && !face.two_sided {
                                 continue;
                             }
-                            let polygon = beam.intersection(face)?;
+                            let mut polygon = beam.intersection(face)?;
+                            if back {
+                                polygon.reverse();
+                            }
                             if polygon.len() < 3 {
                                 continue;
                             }
@@ -332,7 +378,14 @@ impl Geometry {
                                 hits.push((id, beam.clone()));
                                 beam.filters.push(filter);
                             } else {
-                                beam.target = Some((id, face.plane));
+                                beam.target = Some((
+                                    id,
+                                    if back {
+                                        reverse(face.plane)
+                                    } else {
+                                        face.plane
+                                    },
+                                ));
                             }
                         }
                         'portals: for (i, portal) in local
@@ -392,6 +445,9 @@ impl Geometry {
                 // on with the inside. Reverse our iterative traversal.
                 for (i, beam) in hits.into_iter().rev() {
                     let face = &self.0[i];
+                    if face.width == 0 {
+                        continue;
+                    }
                     let mut poly = face.polygon.clone();
                     let mut scratch = Vec::new();
                     for &(_, edge) in &beam.edges {

@@ -300,7 +300,9 @@ impl Atlas {
             let (index, range) = jobs[i].clone();
             let s = &inputs[index];
             let mesh = word(s, 8) == 3;
-            let mut tracer = scene.tracer(Some(index));
+            // The secondary v51 vertex pass also tests shadow facets
+            // belonging to the sampled mesh itself (00443150).
+            let mut tracer = scene.tracer((options.volume.is_none() || !mesh).then_some(index));
             let mut colors = Vec::with_capacity(range.len() / 44);
             for v in vertices[range].as_chunks::<44>().0 {
                 // 0043b5b0 / 0043f690 pass the stored vertex position directly,

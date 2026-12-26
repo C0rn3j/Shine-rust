@@ -47,8 +47,13 @@ fn volume(radiosity: i32) -> LightOptions {
 const RED: &str = r#"{ classname light origin "46 46 30" light 120 _color "1 0 0" }"#;
 
 fn lighting_hash(result: &[u8]) -> u64 {
-    lighting(result)
-        .into_iter()
+    hash(&lighting(result))
+}
+
+fn hash(bytes: &[u8]) -> u64 {
+    bytes
+        .iter()
+        .copied()
         .fold(0xcbf29ce484222325u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
         })
@@ -375,12 +380,110 @@ fn volume_attenuation_changes_only_surface_lighting() {
 }
 
 #[test]
+#[ignore = "requires installed models and a_city_1.stx"]
+fn volume_mesh_shadows_and_self_shadowed_vertices_match_wine() {
+    use crate::slv::{AssetPaths, compile_with_assets};
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let assets = AssetPaths {
+        textures: Some(&data.join("Textures")),
+        models: Some(&data.join("models")),
+        effectors: Some(std::path::Path::new("tests/fixtures")),
+    };
+    for (model, vertices, hashes) in [
+        ("dish", 0x36807328b8c2e5a8, [0x45503a9893de8930; 2]),
+        (
+            "players/baster",
+            0x570e024a0258179b,
+            [0xeadf91458c03dd74, 0xc9392be52bda62b8],
+        ),
+    ] {
+        let input = include_str!("../../../tests/fixtures/room.map")
+            .replace("80 80 80", "32 80 80")
+            + &format!(
+                r#"
+                {{ classname light origin "60 80 120" light 80 _color "1 1 1" }}
+                {{ classname map_model origin "80 80 64" model "{model}.smd" angle 90 }}
+            "#
+            );
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = compile_with_assets(
+                &parse_map(input.as_bytes()).unwrap(),
+                assets,
+                Stages {
+                    light: Some(opts),
+                    ..Default::default()
+                },
+                BspOptions {
+                    format: Format::V51,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+                None,
+                None,
+            )
+            .unwrap();
+            assert_eq!(lighting_hash(&result), expected, "{model}, radiosity {n}");
+            let lump = ResourceArchive::parse(&result)
+                .unwrap()
+                .read(b"SVertexes", 1 << 24)
+                .unwrap()
+                .unwrap();
+            assert_eq!(hash(&lump), vertices, "{model}");
+        }
+    }
+}
+
+#[test]
 fn patch_facets_match_wine_with_and_without_bounces() {
     let arch = include_str!("../../../tests/fixtures/arch.inc");
-    for (height, hashes) in [
-        ("48", [0x4ac9c6e57955a532, 0x0e6a6077593ce91e]),
-        ("80", [0xd0ad233cd84addf3, 0xcb8bf5bf115c24f8]),
-        ("112", [0xb082afa788cef267, 0x9804bb0c244cd02b]),
+    for (height, origin, no_cull, hashes) in [
+        (
+            "48",
+            "60 80 120",
+            false,
+            [0x4ac9c6e57955a532, 0x0e6a6077593ce91e],
+        ),
+        (
+            "80",
+            "60 80 120",
+            false,
+            [0xd0ad233cd84addf3, 0xcb8bf5bf115c24f8],
+        ),
+        (
+            "112",
+            "60 80 120",
+            false,
+            [0xb082afa788cef267, 0x9804bb0c244cd02b],
+        ),
+        (
+            "48",
+            "65 72 26",
+            false,
+            [0x60b937ae43b98713, 0x4e2e37ebbeafebbb],
+        ),
+        (
+            "112",
+            "65 72 26",
+            false,
+            [0x202c7968b15bffc3, 0x186b48ba24f3e8e7],
+        ),
+        (
+            "48",
+            "65 72 26",
+            true,
+            [0xf67bd6d5557fc74d, 0xd34c0c0eff2a6511],
+        ),
+        (
+            "112",
+            "65 72 26",
+            true,
+            [0x7c1b2b0d800699b4, 0xb2330bb53aeb2558],
+        ),
     ] {
         let input = include_str!("../../../tests/fixtures/room.map")
             .replace("80 80 80", "32 80 80")
@@ -388,7 +491,7 @@ fn patch_facets_match_wine_with_and_without_bounces() {
                 "\n}\n}\n{",
                 &format!("\n}}\n{}\n}}\n{{", arch.replace("112", height)),
             )
-            + r#"{ classname light origin "60 80 120" light 80 _color "1 1 1" }"#;
+            + &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" }}"#);
         let bsp = compile_with_options(
             &parse_map(input.as_bytes()).unwrap(),
             None,
@@ -401,16 +504,17 @@ fn patch_facets_match_wine_with_and_without_bounces() {
         )
         .unwrap();
         for (n, expected) in hashes.into_iter().enumerate() {
-            let opts = LightOptions {
+            let mut opts = LightOptions {
                 x87: true,
                 legacy_bugs: true,
                 ..volume(n as i32)
             };
+            opts.volume.as_mut().unwrap().no_backface_culling = no_cull;
             let result = relight_with_options(&bsp, opts, None).unwrap();
             assert_eq!(
                 lighting_hash(&result),
                 expected,
-                "height {height}, radiosity {n}"
+                "height {height}, origin {origin}, no_cull {no_cull}, radiosity {n}"
             );
         }
     }

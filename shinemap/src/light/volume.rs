@@ -22,14 +22,19 @@ impl Scene<'_> {
             .take(world_count)
             .enumerate()
         {
+            let tex = textures
+                .as_chunks::<TEX_SIZE>()
+                .0
+                .get(word(s, 0) as usize)
+                .ok_or("invalid volume texture")?;
+            let (style, emit_back) = materials.emission_options(tex);
+            self.two_sided.push(emit_back);
             if word(s, 8) != 2 || word(s, 24) != 0 {
                 continue;
             }
-            let tex = &textures.as_chunks::<TEX_SIZE>().0[word(s, 0) as usize];
             let filter = materials.texture_filter(tex);
             let mesh =
                 patch::Mesh::shadow(s, &vertices[atlas::span(s, vertices)?], filter.is_some())?;
-            let (style, emit_back) = materials.emission_options(tex);
             let emission = Emission {
                 style,
                 emit_back,
@@ -455,10 +460,16 @@ impl atlas::Atlas {
             }
         }
         // Portal traversal restricts each beam to the facets in the
-        // cells it enters. Mixed meshes still use the tracing path.
-        let geometry = if !scene.no_trace && !scene.no_surface_trace && !volume.no_backface_culling
-        {
-            cast::Geometry::new(scene, surfaces, vertices, &self.steps, options.legacy_bugs)?
+        // cells it enters.
+        let geometry = if !scene.no_trace && !scene.no_surface_trace {
+            cast::Geometry::new(
+                scene,
+                surfaces,
+                vertices,
+                &self.steps,
+                options.legacy_bugs,
+                volume.no_backface_culling,
+            )?
         } else {
             None
         };

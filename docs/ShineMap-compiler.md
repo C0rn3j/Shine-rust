@@ -246,8 +246,11 @@ and a hall with 138 surfaces, 47 clusters and 46 portals matched all
 surfaces matched all decoded entries, including the horizontal and vertical
 margin fills. The caster also handles unfiltered lightmapped patches:
 six flat and curved patch builds matched all decoded entries, including
-294,912 lighting bytes. Filtered patches, incompatible archived grids and
-embedded triangle meshes still trigger a tracing approximation;
+294,912 lighting bytes. Four additional builds with `dish.smd` and
+`players/baster.smd` matched every decoded entry, including mesh self-shadows
+in `SVertexes`. The `-nobackfaceculling` tests place the light below a
+patch and verify both direct light and one bounce. Filtered patches,
+incompatible archived grids and nonorthogonal projection axes still trigger a tracing approximation;
 arbitrary-map equivalence remains unverified.
 
 ### Versions and reconstruction
