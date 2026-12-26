@@ -335,6 +335,8 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
         let mut knockback_time = 0.0f32;
         let mut landing_time = 0.0f32;
         let mut health = 500.0f32;
+        let mut ducked = false;
+        let mut jump_held = false;
         let mut teleport_cd = 0.0f32;
         let mut jumppad_cd = 0.0f32;
         let mut hurt_cd = 0.0f32;
@@ -375,32 +377,57 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
 
                 let fwd = seg.fwd as f32;
                 let side = seg.side as f32;
+                let clear_jump_held = seg.up < 10;
+                if clear_jump_held {
+                    jump_held = false;
+                }
+                // PlayerTryGroundJump (0x101204d0:21-22): when grounded with PMF_JUMP_HELD set,
+                // zero cmd.up_move before PlayerCalculateCommandScale runs.
+                let jump_btn = seg.up >= 10 || (seg.buttons & 0x0002 != 0);
+                let effective_up = if on_ground && jump_btn && jump_held {
+                    0.0
+                } else {
+                    seg.up as f32
+                };
                 let len = fwd.hypot(side);
+                let q_yaw = ((seg.yaw * 65536.0 / 360.0).round() as i32 as i16 as f32)
+                    * (360.0 / 65536.0);
+                let q_pitch = ((seg.pitch * 65536.0 / 360.0).round() as i32 as i16 as f32)
+                    * (360.0 / 65536.0);
                 let wish = if len > 0.0 {
-                    let (s, c) = seg.yaw.to_radians().sin_cos();
+                    let (s, c) = q_yaw.to_radians().sin_cos();
                     [(fwd * c + side * s) / len, (fwd * s - side * c) / len]
                 } else {
                     [0.0, 0.0]
                 };
-                let jump = seg.up >= 10 || (seg.buttons & 0x0002 != 0);
-                if len > 0.0 {
-                    map.movement.player_speed =
-                        base_player_speed * fwd.abs().max(side.abs()) / 127.0;
-                }
-                map.step_player_with_actors(
+                // Exact OG PlayerCalculateCommandScale (0x1011fe50).
+                let max_axis = fwd.abs().max(side.abs()).max(effective_up.abs());
+                let total_3d = (fwd * fwd + side * side + effective_up * effective_up).sqrt();
+                let wish_speed = if max_axis > 0.0 && total_3d > 0.0 {
+                    let scale = (max_axis * base_player_speed) / (total_3d * 127.0);
+                    len * scale
+                } else {
+                    0.0
+                };
+                let crouch = seg.up < 0;
+                map.step_player_with_actors_full(
                     &mut feet,
                     &mut vel,
                     &mut on_ground,
                     wish,
-                    jump,
+                    jump_btn,
                     false,
-                    seg.pitch,
+                    q_pitch,
                     dt,
                     &[],
                     &mut knockback_time,
                     &mut landing_time,
+                    Some(wish_speed),
+                    crouch,
+                    Some(&mut ducked),
+                    Some(&mut jump_held),
+                    clear_jump_held,
                 );
-                map.movement.player_speed = base_player_speed;
 
                 if !was_on_ground && on_ground {
                     let (ground_normal, ground_flags, _) = map.ground_surface_info(feet);

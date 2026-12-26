@@ -4711,8 +4711,19 @@ impl LoadedMap {
     pub(super) fn trace_player_box(&self, start: [f32; 3], end: [f32; 3], actors: &[[f32; 3]])
         -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
     {
+        self.trace_player_box_height(start, end, PLAYER_HEIGHT, actors)
+    }
+
+    pub(super) fn trace_player_box_height(
+        &self,
+        start: [f32; 3],
+        end: [f32; 3],
+        height: f32,
+        actors: &[[f32; 3]],
+    ) -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
+    {
         let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 0.0];
-        let max = [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT];
+        let max = [PLAYER_RADIUS, PLAYER_RADIUS, height];
         let mut result = self.trace_world_box(start, end, min, max)?;
         // Keep damage rays separate: they check world occlusion up to the pane.
         let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 1.0);
@@ -4856,32 +4867,101 @@ impl LoadedMap {
         on_ground: &mut bool,
         wish_xy: [f32; 2],
         jump: bool,
-        _sprint: bool,
+        sprint: bool,
         pitch_deg: f32,
         dt: f32,
         actors: &[[f32; 3]],
         knockback_time: &mut f32,
         landing_time: &mut f32,
     ) {
+        self.step_player_with_actors_full(
+            feet, velocity, on_ground, wish_xy, jump, sprint, pitch_deg, dt, actors,
+            knockback_time, landing_time, None, false, None, None, !jump,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn step_player_with_actors_full(
+        &self,
+        feet: &mut [f32; 3],
+        velocity: &mut [f32; 3],
+        on_ground: &mut bool,
+        wish_xy: [f32; 2],
+        jump: bool,
+        _sprint: bool,
+        pitch_deg: f32,
+        dt: f32,
+        actors: &[[f32; 3]],
+        knockback_time: &mut f32,
+        landing_time: &mut f32,
+        wish_speed_override: Option<f32>,
+        crouch: bool,
+        mut ducked: Option<&mut bool>,
+        mut jump_held: Option<&mut bool>,
+        clear_jump_held: bool,
+    ) {
         // StepPlayerMovementSimulation (10122960) caps each command slice.
         let mut dt = dt.min(1.);
         while dt > 0.066 {
-            self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump,
-                _sprint, pitch_deg, 0.066, actors, knockback_time, landing_time);
+            self.step_player_with_actors_full(
+                feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, 0.066, actors,
+                knockback_time, landing_time, wish_speed_override, crouch,
+                ducked.as_deref_mut(), jump_held.as_deref_mut(), clear_jump_held,
+            );
             dt -= 0.066;
         }
         *knockback_time = (*knockback_time - dt).max(0.);
         *landing_time = (*landing_time - dt).max(0.);
         let previous_vz = velocity[2];
         let kicked = *knockback_time > 0.;
-        let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
+
+        // ExecutePlayerMoveStep (0x101225d0:103): clear PMF_JUMP_HELD when up_move < 10.
+        if clear_jump_held {
+            if let Some(held) = jump_held.as_deref_mut() {
+                *held = false;
+            }
+        }
+
+        // SetPlayerMovementBounds (0x101221a0:55-86): shrink/restore hull height for PMF_DUCKED.
+        let is_ducked = if let Some(d) = ducked.as_deref_mut() {
+            if crouch {
+                *d = true;
+            } else if *d {
+                if self.trace_player_box_height(*feet, *feet, PLAYER_HEIGHT, actors).is_ok_and(|h| !h.all_solid) {
+                    *d = false;
+                }
+            }
+            *d
+        } else {
+            false
+        };
+        let height = if is_ducked { PLAYER_HEIGHT * 0.5 } else { PLAYER_HEIGHT };
+
+        // ExecutePlayerMoveStep (0x101225d0:148-151): unstuck check runs before ground probe & accel.
+        if self.trace_player_box_height(*feet, *feet, height, actors).is_ok_and(|h| h.all_solid) {
+            'unstuck: for dist in [1.0f32, 2.0, 4.0] {
+                for (dx, dy, dz) in [
+                    (0.0, 0.0, dist),
+                    (dist, 0.0, 0.0), (-dist, 0.0, 0.0), (0.0, dist, 0.0), (0.0, -dist, 0.0),
+                    (dist, dist, 0.0), (-dist, dist, 0.0), (dist, -dist, 0.0), (-dist, -dist, 0.0),
+                ] {
+                    let cand = [feet[0] + dx, feet[1] + dy, feet[2] + dz];
+                    if self.trace_player_box_height(cand, cand, height, actors).is_ok_and(|h| !h.all_solid) {
+                        *feet = cand;
+                        break 'unstuck;
+                    }
+                }
+            }
+        }
+
+        let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, height) & CONTENTS_LADDER) != 0;
         let water_level = if on_ladder { 0 } else { self.player_water_level(*feet) };
         let swimming = water_level >= 2;
         // PlayerCategorizeGroundTrace runs before friction as well as after
         // movement. A blast can invalidate the preceding frame's contact.
         if !on_ladder && !swimming {
             let below = [feet[0], feet[1], feet[2] - 0.25];
-            if let Ok(hit) = self.trace_player_box(*feet, below, actors) {
+            if let Ok(hit) = self.trace_player_box_height(*feet, below, height, actors) {
                 let separating = velocity[2] > 0. &&
                     (0..3).map(|i| velocity[i] * hit.normal[i]).sum::<f32>() > 10.;
                 *on_ground = !hit.all_solid && hit.fraction < 1. && hit.normal[2] >= 0.7 && !separating;
@@ -4889,23 +4969,30 @@ impl LoadedMap {
         }
         // Exact OG `ShineEng.dll` water physics cvars (`RegisterVariablesOnce_1011e730`):
         // `pl_WaterFriction = 1.0`, `pl_WaterAccelerate = 4.0`, `pl_SwimScale = 0.5`,
-        // `pl_WadeScale = 0.7`, `pl_waterjump_factor = 0.1`.
+        // `pl_WadeScale = 0.7`, `pl_waterjump_factor = 0.1`, `pl_DuckScale = 0.25`.
         const OG_WATER_FRICTION: f32 = 1.0;
         const OG_WATER_ACCELERATE: f32 = 4.0;
         const OG_SWIM_SCALE: f32 = 0.5;
         const OG_WADE_SCALE: f32 = 0.7;
         const OG_WATERJUMP_FACTOR: f32 = 0.1;
+        const OG_DUCK_SCALE: f32 = 0.25;
+        let raw_wish = wish_speed_override.unwrap_or(self.movement.player_speed);
+        let can_jump = match jump_held.as_deref() {
+            Some(true) => false,
+            _ => jump,
+        };
         if on_ladder {
             // OG `pl_maxladder_h_speed` (`0x101918d4`) = 50 u/s.
             velocity[0] = wish_xy[0] * 50.0;
             velocity[1] = wish_xy[1] * 50.0;
         } else if swimming {
-            if jump && *on_ground {
+            if can_jump && *on_ground {
                 // OG CheckPlayerJumpInput (0x10120580): jumping from the floor in waterlevel >= 2
                 // adds half pl_jump_speed, clears ground, and skips water friction/swim accel for
                 // this tick (PlayerFlyOrWaterMove calls StepPlayerSlideAndGravityDecay and returns).
                 velocity[2] += self.movement.jump_speed * 0.5;
                 *on_ground = false;
+                if let Some(held) = jump_held.as_deref_mut() { *held = true; }
             } else {
                 if jump {
                     // OG CheckPlayerJumpInput (0x10120580) when off the floor (nGround_object_num == 0x3ff):
@@ -4926,7 +5013,7 @@ impl LoadedMap {
                     velocity[2] *= scale;
                 }
                 // OG PlayerFlyOrWaterMove (0x101207f0) + PlayerAccelerateWishVelocity (0x1011fc40).
-                let swim_speed = self.movement.player_speed.min(self.movement.max_speed) * OG_SWIM_SCALE;
+                let swim_speed = raw_wish.min(self.movement.max_speed) * OG_SWIM_SCALE;
                 if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
                     accelerate_horizontal(velocity, wish_xy, swim_speed, OG_WATER_ACCELERATE, dt);
                 } else {
@@ -4945,17 +5032,18 @@ impl LoadedMap {
             if !*on_ground && velocity.iter().map(|v| v * v).sum::<f32>() < 1. {
                 *velocity = [0.; 3];
             }
-            if jump && *on_ground {
+            if can_jump && *on_ground {
                 let jump_scale = if water_level == 1 { OG_WATERJUMP_FACTOR } else { 1.0 };
                 velocity[2] += self.movement.jump_speed * jump_scale;
                 *on_ground = false;
+                if let Some(held) = jump_held.as_deref_mut() { *held = true; }
             }
             if *on_ground {
                 // OG PlayerApplyMovementFriction (0x1011f9f0): skip ground friction on SURF_SLICK (0x02).
                 let (_, ground_flags, _) = self.ground_surface_info(*feet);
                 if !kicked && (ground_flags & SURF_SLICK) == 0 {
                     let below = [feet[0], feet[1], feet[2] - 0.25];
-                    let normal = self.trace_player_box(*feet, below, actors).ok()
+                    let normal = self.trace_player_box_height(*feet, below, height, actors).ok()
                         .filter(|hit| !hit.all_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
                         .map_or([0.0, 0.0, 1.0], |hit| hit.normal);
                     apply_ground_friction(velocity, normal, self.movement, dt);
@@ -4963,9 +5051,13 @@ impl LoadedMap {
             }
             let wade_scale = if water_level == 1 { OG_WADE_SCALE } else { 1.0 };
             let (speed, acceleration) = if *on_ground && !kicked {
-                (self.movement.player_speed.min(self.movement.max_speed) * wade_scale, self.movement.acceleration)
+                let mut gs = raw_wish.min(self.movement.max_speed);
+                if is_ducked {
+                    gs = gs.min(self.movement.player_speed * OG_DUCK_SCALE);
+                }
+                (gs * wade_scale, self.movement.acceleration)
             } else {
-                (self.movement.player_speed.min(self.movement.max_air_speed) * wade_scale, self.movement.air_acceleration)
+                (raw_wish.min(self.movement.max_air_speed) * wade_scale, self.movement.air_acceleration)
             };
             if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
                 accelerate_horizontal(velocity, wish_xy, speed, acceleration, dt);
@@ -4988,25 +5080,10 @@ impl LoadedMap {
         // Sweep as a single vector, allowing the candidate slide solver to
         // preserve tangential velocity rather than blocking each axis in turn.
         // Keep the sampled fallback for invalid/unavailable collision data.
-        if self.trace_player_box(*feet, *feet, actors).is_ok_and(|h| h.all_solid) {
-            'unstuck: for dist in [1.0f32, 2.0, 4.0] {
-                for (dx, dy, dz) in [
-                    (0.0, 0.0, dist),
-                    (dist, 0.0, 0.0), (-dist, 0.0, 0.0), (0.0, dist, 0.0), (0.0, -dist, 0.0),
-                    (dist, dist, 0.0), (-dist, dist, 0.0), (dist, -dist, 0.0), (-dist, -dist, 0.0),
-                ] {
-                    let cand = [feet[0] + dx, feet[1] + dy, feet[2] + dz];
-                    if self.trace_player_box(cand, cand, actors).is_ok_and(|h| !h.all_solid) {
-                        *feet = cand;
-                        break 'unstuck;
-                    }
-                }
-            }
-        }
         let mut swept_feet = *feet;
         let mut swept_velocity = *velocity;
         let mut trace_failed = false;
-        let mut trace = |start, end| match self.trace_player_box(start, end, actors) {
+        let mut trace = |start, end| match self.trace_player_box_height(start, end, height, actors) {
             Ok(hit) => hit,
             Err(_) => {
                 trace_failed = true;
@@ -5051,9 +5128,13 @@ impl LoadedMap {
         if !*on_ground || swept_velocity[0] != 0. || swept_velocity[1] != 0. {
             let incoming = swept_velocity;
             step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
-            // While the movement timer runs, the slide constrains position
-            // but the next command retains the incoming impulse and gravity.
-            if (kicked && !*on_ground || *landing_time > 0.) && !swimming && !on_ladder {
+            // PlayerSlideMoveWithGravity (0x1011eb00:122 vs 159/255/284): restore incoming
+            // velocity on normal loop exit while pm_time != 0, NOT on early-return [0,0,0] stops.
+            if (kicked && !*on_ground || *landing_time > 0.)
+                && !swimming
+                && !on_ladder
+                && swept_velocity != [0.0; 3]
+            {
                 swept_velocity = incoming;
                 swept_velocity[2] -= gravity * dt;
             }
