@@ -399,12 +399,13 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     let ticks = (duration / dt).round() as usize;
     let mut sim_time = start_time;
     map.set_sim_time(sim_time);
+    map.set_lift_time(sim_time);
 
     for _ in 0..ticks {
         sim_time += dt;
         map.set_sim_time(sim_time);
-        map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
-        map.step_rotators(&mut dummy_feet, dt);
+        map.step_lifts_og_motion(&mut dummy_feet, &mut dummy_vel, dt);
+        map.step_rotators_og_motion(&mut dummy_feet, dt);
         let _ = map.step_bots_with_rules_and_projectiles(
             dummy_feet,
             0.0,
@@ -415,6 +416,8 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
             &rules,
             &[],
         );
+        map.step_lifts_og_triggers(dummy_feet);
+        map.step_rotators_og_triggers(dummy_feet);
         map.step_pickups(dummy_feet, 0, 0, dt);
         if let Some(ref mut ctf_match) = ctf {
             let actors: Vec<Actor> = map

@@ -259,7 +259,7 @@ impl LoadedMap {
 
     /// OG frame-order trigger pass for `rotator_triggers` / `pending_triggers` / `effect_triggers`
     /// (runs after player movement, matching `TriggerEntityAreaTouches`).
-    pub(super) fn step_rotators_og_triggers(&mut self, feet: [f32; 3]) {
+    pub fn step_rotators_og_triggers(&mut self, feet: [f32; 3]) {
         let actor_in_box = |p: [f32; 3], bmin: [f32; 3], bmax: [f32; 3]| {
             (0..2).all(|i| p[i] + PLAYER_RADIUS >= bmin[i] && p[i] - PLAYER_RADIUS <= bmax[i])
                 && p[2] + PLAYER_HEIGHT >= bmin[2]
@@ -341,7 +341,7 @@ impl LoadedMap {
 
     /// OG frame-order motion pass for rotators, corpses, and gravity controls
     /// (runs before player movement).
-    pub(super) fn step_rotators_og_motion(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
+    pub fn step_rotators_og_motion(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
         if !dt.is_finite() || dt <= 0.0 { return 0; }
         let now_corpse = self.rotator_time;
         self.player_corpses.retain(|c| now_corpse < c.despawn_time);
@@ -3725,13 +3725,22 @@ impl LoadedMap {
         self.advance_lifts_motion(feet, velocity, dt, dt, true)
     }
 
+    /// Synchronize each lift's `door_time` clock to the simulation start time.
+    pub fn set_lift_time(&mut self, time: f32) {
+        if time.is_finite() && time >= 0.0 {
+            for lift in &mut self.lifts {
+                lift.door_time = time;
+            }
+        }
+    }
+
     /// OG frame-order motion pass (runs before player movement).
-    pub(super) fn step_lifts_og_motion(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
+    pub fn step_lifts_og_motion(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
         self.advance_lifts_motion(feet, velocity, dt, dt, false)
     }
 
     /// OG frame-order trigger pass (runs after player movement).
-    pub(super) fn step_lifts_og_triggers(&mut self, feet: [f32; 3]) {
+    pub fn step_lifts_og_triggers(&mut self, feet: [f32; 3]) {
         self.activate_lift_triggers(feet);
     }
 
