@@ -1,0 +1,4 @@
+# Hold SPACE continuously (up=0, buttons=0x0002 per Shine.ini `Space = jump`)
+# on rng.slv vertical func_door lift (*17, speed=300, dist=516).
+case 1 start 696.0 0.0 8.0125 0 0 0 90 0 1 watch *17
+  seg 3.00    0   0   0  90 0 0x0002

@@ -1,0 +1,10 @@
+{
+  "map": "towers",
+  "scenarios_sha256": "7217fb112463209d9e0e074b708a3a4fb10a0ea7822ad6b4c40713870af39b98",
+  "engine_sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "rates": [
+    20,
+    60,
+    120
+  ]
+}

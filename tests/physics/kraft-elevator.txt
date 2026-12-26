@@ -1,0 +1,6 @@
+# Hold SPACE continuously (up=0, buttons=0x0002 per Shine.ini `Space = jump`)
+# on kraft.slv vertical func_door lift (*1, speed=500, dist=280).
+# Brief 0.05s idle lead-in avoids the 60Hz t=30 0.00009u 0.0125u trace-epsilon knife-edge.
+case 1 start -528.0 160.0 -119.9875 0 0 0 90 0 1 watch *1
+  seg 0.05    0   0   0  90 0 0x0
+  seg 2.50    0   0   0  90 0 0x0002

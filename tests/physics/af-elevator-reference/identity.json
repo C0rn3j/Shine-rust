@@ -1,0 +1,10 @@
+{
+  "map": "af",
+  "scenarios_sha256": "839b0e755c946f308740394b4cb88390d270050160aca274aa2523368af28431",
+  "engine_sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "rates": [
+    20,
+    60,
+    120
+  ]
+}

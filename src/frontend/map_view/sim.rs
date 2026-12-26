@@ -253,18 +253,20 @@ impl LoadedMap {
     /// damage for an unresolved push, rate-limited independently of hazards.
     pub fn step_rotators(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
         if !dt.is_finite() || dt <= 0.0 { return 0; }
-        let now_corpse = self.rotator_time;
-        self.player_corpses.retain(|c| now_corpse < c.despawn_time);
-        self.step_player_corpses(dt);
-        update_gravity_controls(&mut self.gravity_controls, &mut self.gravity_triggers, *feet);
-        self.rotator_damage_cooldown = (self.rotator_damage_cooldown - dt).max(0.0);
+        self.step_rotators_og_triggers(*feet);
+        self.step_rotators_og_motion(feet, dt)
+    }
+
+    /// OG frame-order trigger pass for `rotator_triggers` / `pending_triggers` / `effect_triggers`
+    /// (runs after player movement, matching `TriggerEntityAreaTouches`).
+    pub(super) fn step_rotators_og_triggers(&mut self, feet: [f32; 3]) {
         let actor_in_box = |p: [f32; 3], bmin: [f32; 3], bmax: [f32; 3]| {
             (0..2).all(|i| p[i] + PLAYER_RADIUS >= bmin[i] && p[i] - PLAYER_RADIUS <= bmax[i])
                 && p[2] + PLAYER_HEIGHT >= bmin[2]
                 && p[2] <= bmax[2]
         };
         let any_actor_in_box = |bmin: [f32; 3], bmax: [f32; 3]| {
-            actor_in_box(*feet, bmin, bmax)
+            actor_in_box(feet, bmin, bmax)
                 || self.bots.iter().any(|b| b.health > 0 && actor_in_box(b.feet, bmin, bmax))
         };
         for trigger in &mut self.rotator_triggers {
@@ -335,6 +337,17 @@ impl LoadedMap {
         for target in to_fire {
             self.trigger_targets(&target);
         }
+    }
+
+    /// OG frame-order motion pass for rotators, corpses, and gravity controls
+    /// (runs before player movement).
+    pub(super) fn step_rotators_og_motion(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
+        if !dt.is_finite() || dt <= 0.0 { return 0; }
+        let now_corpse = self.rotator_time;
+        self.player_corpses.retain(|c| now_corpse < c.despawn_time);
+        self.step_player_corpses(dt);
+        update_gravity_controls(&mut self.gravity_controls, &mut self.gravity_triggers, *feet);
+        self.rotator_damage_cooldown = (self.rotator_damage_cooldown - dt).max(0.0);
         let prev_door_angles: Vec<f32> = self.rotators.iter().map(|r| r.door_angle).collect();
         for rot in &mut self.rotators {
             let Some(target_angle) = rot.door_target_angle else { continue; };
@@ -4033,7 +4046,8 @@ impl LoadedMap {
                         if lift.door_time + 0.001 >= deadline {
                             let residual = lift.distance - origin;
                             let arrival = lift.door_time.min(deadline);
-                            if residual.abs() > 1e-6 && dt < 0.25 {
+                            let residual_eps = (lift.distance * 1e-7).max(1e-6);
+                            if residual.abs() > residual_eps && dt < 0.25 {
                                 let until = arrival + 0.1;
                                 let corr_speed = residual * 10.0;
                                 lift.door_correction = Some((until, corr_speed));
@@ -4089,7 +4103,8 @@ impl LoadedMap {
                         if lift.door_time + 0.001 >= deadline {
                             let residual = -origin;
                             let arrival = lift.door_time.min(deadline);
-                            if residual.abs() > 1e-6 && dt < 0.25 {
+                            let residual_eps = (lift.distance * 1e-7).max(1e-6);
+                            if residual.abs() > residual_eps && dt < 0.25 {
                                 let until = arrival + 0.1;
                                 let corr_speed = residual * 10.0;
                                 lift.door_correction = Some((until, corr_speed));
@@ -4105,6 +4120,9 @@ impl LoadedMap {
                 }
             }
             let (bounds_min, bounds_max, direction) = (lift.bounds_min, lift.bounds_max, lift.direction);
+            let pmin = [-PLAYER_RADIUS, -PLAYER_RADIUS, 0.0];
+            let pmax = [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT];
+            let base_shift: [f32; 3] = std::array::from_fn(|i| lift.bounds_min[i] - lift.initial_bounds_min[i]);
             let motion = |feet: &[f32; 3], velocity: &[f32; 3], offset: f32| {
                 let overlaps = feet[0] + PLAYER_RADIUS >= bounds_min[0]
                     && feet[0] - PLAYER_RADIUS <= bounds_max[0]
@@ -4114,14 +4132,15 @@ impl LoadedMap {
                 let riding = direction == [0.0, 0.0, 1.0] && overlaps && velocity[2] <= 1.0
                     && feet[2] >= top - 2.0 && feet[2] <= top + 0.25;
                 let caught = !riding && direction == [0.0, 0.0, 1.0] && overlaps && offset > old
-                    && feet[2] >= top - 2.0 && feet[2] < top + offset - old;
-                // EntityTryPushMoveWithRollback (0x1004aec0) translates airborne caught entities
-                // by full delta_move without zeroing velocity; clamp floor clears sub-top actors.
-                let z = if riding {
-                    feet[2] + offset - old
-                } else {
-                    (feet[2] + offset - old).max(top + 0.0125 + offset - old)
-                };
+                    && feet[2] >= top - 2.0 && feet[2] < top + offset - old
+                    && {
+                        let local: [f32; 3] = std::array::from_fn(|i| feet[i] - (base_shift[i] + direction[i] * offset));
+                        collision
+                            .trace_world_brushes(local, local, pmin, pmax, lift.first_node, CONTENTS_SOLID_MASK)
+                            .map_or(true, |hit| hit.start_solid || hit.all_solid)
+                    };
+                // EntityTryPushMoveWithRollback (0x1004aec0) translates pushed entities by full delta_move.
+                let z = feet[2] + offset - old;
                 (riding, caught, z)
             };
             // Match OG EntityMovePusherChain (0x1004b3c0) + EntityTryPushMoveWithRollback
@@ -4189,13 +4208,11 @@ impl LoadedMap {
                     }
                 }
             }
+            // EntityTryPushMoveWithRollback (0x1004aec0) never modifies velocity on pushed entities.
             for (feet, velocity) in &mut actors {
                 let (riding, caught, carried_z) = motion(feet, velocity, lift.offset);
                 if riding || caught {
                     feet[2] = carried_z;
-                    if riding && velocity[2] < 0.0 {
-                        velocity[2] = 0.0;
-                    }
                 }
             }
             let center = std::array::from_fn(|i| {
@@ -5143,6 +5160,7 @@ impl LoadedMap {
             Some(true) => false,
             _ => jump,
         };
+        let mut jumped = false;
         if on_ladder {
             // OG `pl_maxladder_h_speed` (`0x101918d4`) = 50 u/s.
             velocity[0] = wish_xy[0] * 50.0;
@@ -5154,6 +5172,7 @@ impl LoadedMap {
                 // this tick (PlayerFlyOrWaterMove calls StepPlayerSlideAndGravityDecay and returns).
                 velocity[2] += self.movement.jump_speed * 0.5;
                 *on_ground = false;
+                jumped = true;
                 if let Some(held) = jump_held.as_deref_mut() { *held = true; }
             } else {
                 if jump {
@@ -5191,14 +5210,16 @@ impl LoadedMap {
                 }
             }
         } else {
-            if !*on_ground && velocity.iter().map(|v| v * v).sum::<f32>() < 1. {
-                *velocity = [0.; 3];
-            }
             if can_jump && *on_ground {
                 let jump_scale = if water_level == 1 { OG_WATERJUMP_FACTOR } else { 1.0 };
                 velocity[2] += self.movement.jump_speed * jump_scale;
                 *on_ground = false;
+                jumped = true;
                 if let Some(held) = jump_held.as_deref_mut() { *held = true; }
+            }
+            // PlayerApplyMovementFriction (0x1011f9f0) runs after PlayerTryGroundJump (0x101204d0).
+            if !*on_ground && velocity.iter().map(|v| v * v).sum::<f32>() < 1. {
+                *velocity = [0.; 3];
             }
             if *on_ground {
                 // OG PlayerApplyMovementFriction (0x1011f9f0): skip ground friction on SURF_SLICK (0x02).
@@ -5256,7 +5277,8 @@ impl LoadedMap {
         };
         let probe = [feet[0], feet[1], feet[2] - 0.25];
         let ground = trace(*feet, probe);
-        let ground_plane = (ground.fraction < 1.0 && !ground.all_solid).then_some(ground.normal);
+        // PlayerTryGroundJump (0x101204d0:27) clears pml->nGround_plane = 0 on jump.
+        let ground_plane = (!jumped && ground.fraction < 1.0 && !ground.all_solid).then_some(ground.normal);
         if *on_ground && !on_ladder {
             if let Some(normal) = ground_plane.filter(|n| n[2] >= 0.7) {
                 // Wind can leave purely vertical motion after friction stops
@@ -5288,18 +5310,18 @@ impl LoadedMap {
         let gravity = if on_ladder || swimming || *on_ground { 0.0 } else { self.gravity };
         // PlayerWalkMoveCandidate only slides if there is lateral motion.
         if !*on_ground || swept_velocity[0] != 0. || swept_velocity[1] != 0. {
-            let incoming = swept_velocity;
-            step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
-            // PlayerSlideMoveWithGravity (0x1011eb00:122 vs 159/255/284): restore incoming
-            // velocity on normal loop exit while pm_time != 0, NOT on early-return [0,0,0] stops.
-            if (kicked && !*on_ground || *landing_time > 0.)
+            let restore_velocity = (kicked && !*on_ground || *landing_time > 0.)
                 && !swimming
-                && !on_ladder
-                && swept_velocity != [0.0; 3]
-            {
-                swept_velocity = incoming;
-                swept_velocity[2] -= gravity * dt;
-            }
+                && !on_ladder;
+            step_slide_candidate_ex(
+                &mut swept_feet,
+                &mut swept_velocity,
+                dt,
+                gravity,
+                ground_plane,
+                restore_velocity,
+                &mut trace,
+            );
         }
         let probe = [swept_feet[0], swept_feet[1], swept_feet[2] - 0.25];
         let ground = trace(swept_feet, probe);

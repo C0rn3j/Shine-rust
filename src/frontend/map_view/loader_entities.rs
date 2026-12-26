@@ -133,6 +133,14 @@ pub(super) fn project_ground_velocity(velocity: &mut [f32; 3], normal: [f32; 3])
 pub(super) fn slide_move_candidate(
     position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
     ground_plane: Option<[f32; 3]>,
+    trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
+) -> bool {
+    slide_move_candidate_ex(position, velocity, dt, gravity, ground_plane, false, trace)
+}
+
+pub(super) fn slide_move_candidate_ex(
+    position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
+    ground_plane: Option<[f32; 3]>, restore_velocity: bool,
     mut trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
 ) -> bool {
     fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -142,6 +150,7 @@ pub(super) fn slide_move_candidate(
         let d = dot(v, n);
         if d < 0.0 { std::array::from_fn(|i| v[i] - d * 1.001 * n[i]) } else { v }
     }
+    let primal = [velocity[0], velocity[1], velocity[2] - gravity * dt];
     let mut end_velocity = *velocity;
     end_velocity[2] -= gravity * dt;
     velocity[2] = (velocity[2] + end_velocity[2]) * 0.5;
@@ -205,20 +214,35 @@ pub(super) fn slide_move_candidate(
         }
     }
     *velocity = end_velocity;
+    // PlayerSlideMoveWithGravity (0x1011eb00:122 vs 159/255/284): restore primal
+    // velocity on normal loop exit while pm_time != 0, NOT on early-return stops,
+    // and BEFORE PlayerStepSlideMove's final step-down ClipVelocityVector.
+    if restore_velocity {
+        *velocity = primal;
+    }
     blocked
 }
 
 // Candidate transcription of PlayerStepSlideMove (1011f300), including its
 // point-at-raised-position test and all-solid fallback. Trace validity and
 // collision callbacks remain the caller's responsibility.
+#[cfg(test)]
 pub(super) fn step_slide_candidate(
     position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
     ground_plane: Option<[f32; 3]>,
+    trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
+) {
+    step_slide_candidate_ex(position, velocity, dt, gravity, ground_plane, false, trace);
+}
+
+pub(super) fn step_slide_candidate_ex(
+    position: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, gravity: f32,
+    ground_plane: Option<[f32; 3]>, restore_velocity: bool,
     mut trace: impl FnMut([f32; 3], [f32; 3]) -> crate::renderer::formats::slv::BrushTrace,
 ) {
     let start = *position;
     let original_velocity = *velocity;
-    if !slide_move_candidate(position, velocity, dt, gravity, ground_plane, &mut trace) {
+    if !slide_move_candidate_ex(position, velocity, dt, gravity, ground_plane, restore_velocity, &mut trace) {
         return;
     }
     let down = [start[0], start[1], start[2] - 18.0];
@@ -231,7 +255,7 @@ pub(super) fn step_slide_candidate(
     let unstepped = *position;
     *position = raised;
     *velocity = original_velocity;
-    slide_move_candidate(position, velocity, dt, gravity, ground_plane, &mut trace);
+    slide_move_candidate_ex(position, velocity, dt, gravity, ground_plane, restore_velocity, &mut trace);
     let down = [position[0], position[1], position[2] - 18.0];
     let mut hit = trace(*position, down);
     if hit.all_solid {

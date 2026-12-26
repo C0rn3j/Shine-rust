@@ -328,7 +328,11 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
     for case in &cases {
         map.lifts.clone_from(&initial_lifts);
         map.rotators.clone_from(&initial_rotators);
-        let mut sim_time = 1.2f32;
+        // Match OG g_flServer_game_time accumulation from 0.0f32 until >= 1.2f32.
+        let mut sim_time = 0.0f32;
+        while sim_time < 1.2f32 {
+            sim_time += dt;
+        }
         map.set_sim_time(sim_time);
         for lift in &mut map.lifts {
             lift.door_time = sim_time;
@@ -366,11 +370,14 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
         for seg in &case.segments {
             let n_ticks = seg_ticks(seg.duration, dt_f64);
             for _ in 0..n_ticks {
+                let prev_sim_time = sim_time;
                 sim_time += dt;
+                // ExecutePlayerMoveStep (0x101225d0:76): flDt = cmd.command_time - ps.flCommand_time in f32.
+                let pm_dt = (sim_time - prev_sim_time).clamp(0.001, 0.2);
                 map.set_sim_time(sim_time);
 
                 let sounds = map.step_lifts_og_motion(&mut feet, &mut vel, dt);
-                map.step_rotators(&mut feet, dt);
+                map.step_rotators_og_motion(&mut feet, dt);
                 if sounds.crush_damage > 0 {
                     health = (health - sounds.crush_damage as f32).max(0.0);
                 }
@@ -423,7 +430,7 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
                     jump_btn,
                     false,
                     q_pitch,
-                    dt,
+                    pm_dt,
                     &[],
                     &mut knockback_time,
                     &mut landing_time,
@@ -495,6 +502,7 @@ pub fn trace_physics(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>
                 }
 
                 map.step_lifts_og_triggers(feet);
+                map.step_rotators_og_triggers(feet);
                 tick += 1;
                 write_actor_row(
                     &mut actor_out,

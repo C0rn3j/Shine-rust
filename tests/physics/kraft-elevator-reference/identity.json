@@ -1,0 +1,10 @@
+{
+  "map": "kraft",
+  "scenarios_sha256": "dc3a93bcc3610e46daf75fa8e18e24207cac9a6b175e76a53d5c8627d10e0295",
+  "engine_sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "rates": [
+    20,
+    60,
+    120
+  ]
+}

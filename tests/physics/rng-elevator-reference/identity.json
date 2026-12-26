@@ -1,0 +1,10 @@
+{
+  "map": "rng",
+  "scenarios_sha256": "4bde2b62b6fcfcf66e7b35cfa853840b84341efa5ca396253590b76d9a30c498",
+  "engine_sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "rates": [
+    20,
+    60,
+    120
+  ]
+}

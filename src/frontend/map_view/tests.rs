@@ -3658,6 +3658,70 @@ fn enter_lift_does_not_pass_through_player_holding_jump() {
 }
 
 #[test]
+fn holding_jump_on_fast_elevators_preserves_og_arc_and_jump_count() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let cases = [
+        ("Enter",  "*13", [1376.0,   928.0, -247.9875], 150usize, 5usize, -9.7371f32,   0.0f32),
+        ("towers", "*4",  [-256.0, -1360.0,   -1.9875], 180usize, 7usize, 732.0541f32, -2.0f32),
+        ("dem",    "*13", [-845.0,   -45.0, -615.9875], 150usize, 4usize, -183.6503f32, 0.0f32),
+    ];
+    let dt = (1.0 / 60.0f64) as f32;
+    for (map_name, model_name, start, ticks, expected_jumps, expected_peak_z, top_bias) in cases {
+        let mut map = load_slv_map(map_name, &data, Some(data.parent().unwrap()), |_| None).unwrap();
+        let sub_idx: usize = model_name[1..].parse().unwrap();
+        let lift_idx = map.lifts.iter().position(|l| l.submodel == sub_idx)
+            .unwrap_or_else(|| panic!("{map_name} missing lift {model_name}"));
+        let mut sim_time = 0.0f32;
+        while sim_time < 1.2f32 {
+            sim_time += dt;
+        }
+        map.set_sim_time(sim_time);
+        for lift in &mut map.lifts {
+            lift.door_time = sim_time;
+        }
+        let mut feet = start;
+        let mut vel = [0.0f32; 3];
+        let mut grounded = true;
+        let mut ducked = false;
+        let mut jump_held = false;
+        let mut knockback_time = 0.0f32;
+        let mut landing_time = 0.0f32;
+        let mut jumps = 0usize;
+        let mut peak_z = feet[2];
+        for frame in 0..ticks {
+            let prev_time = sim_time;
+            sim_time += dt;
+            let pm_dt = (sim_time - prev_time).clamp(0.001, 0.2);
+            map.set_sim_time(sim_time);
+            let prev_grounded = grounded;
+            map.step_lifts_og_motion(&mut feet, &mut vel, dt);
+            map.step_rotators_og_motion(&mut feet, dt);
+            // Match Shine.ini `Space = jump`: buttons=0x0002 with up_move=0 (clears PMF_JUMP_HELD).
+            map.step_player_with_actors_full(
+                &mut feet, &mut vel, &mut grounded,
+                [0.0, 0.0], true, false, 0.0, pm_dt, &[],
+                &mut knockback_time, &mut landing_time,
+                Some(0.0), false, Some(&mut ducked), Some(&mut jump_held), true,
+            );
+            map.step_lifts_og_triggers(feet);
+            map.step_rotators_og_triggers(feet);
+            if prev_grounded && !grounded {
+                jumps += 1;
+            }
+            peak_z = peak_z.max(feet[2]);
+            let lift = &map.lifts[lift_idx];
+            let top = lift.bounds_max[2] - 1.0 + top_bias + lift.offset;
+            assert!(feet[2] >= top - 2.0,
+                "{map_name} frame {frame}: feet {feet:?} fell below lift top {top}");
+        }
+        assert_eq!(jumps, expected_jumps, "{map_name}: jump count mismatch (got {jumps}, expected {expected_jumps})");
+        assert!((peak_z - expected_peak_z).abs() < 0.2,
+            "{map_name}: peak_z {peak_z:.4} != expected OG {expected_peak_z:.4}");
+    }
+}
+
+#[test]
 fn enter_teleporter_railing_intersects_whole_player_box() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }

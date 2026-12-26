@@ -1,0 +1,10 @@
+{
+  "map": "cross",
+  "scenarios_sha256": "277ef314255347b929f6597c6fabe61e5354002a88e6caf07dd0b5c29ada6833",
+  "engine_sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "rates": [
+    20,
+    60,
+    120
+  ]
+}
