@@ -630,17 +630,31 @@ impl LoadedMap {
             // `CHANGE_BY_POINT_AND_FLY` ledge-drop descriptors, advance only once airborne
             // (or already past halfway / at landing floor height).
             let is_drop_edge = !wp_on_lift && next_wp[2] < wp[2] - 96.0;
+            let is_jump_wp = bot.ai.nav_jump_point.is_some_and(|jp| {
+                (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0 && (wp[2] - jp[2]).abs() < 8.0
+            });
             let is_transit_edge = !wp_on_lift && !is_drop_edge && (edge_xy > 400.0 || edge_dz > 160.0);
             let next_d_xy = (next_wp[0] - bot.feet[0]).hypot(next_wp[1] - bot.feet[1]);
-            let reached_wp = if is_drop_edge {
+            let bot_center_z = bot.feet[2] + 30.0;
+            let reached_wp = if is_jump_wp {
+                // Hold the jump launch waypoint until airborne so the `<= 40u` jump trigger fires.
+                (!bot.on_ground && d_xy <= 48.0) || next_d_xy < edge_xy * 0.5
+            } else if is_drop_edge {
                 (!bot.on_ground && (d_xy <= 40.0 || bot.feet[2] < wp[2] - 48.0))
                     || next_d_xy < edge_xy * 0.5
                     || (bot.feet[2] - next_wp[2]).abs() < 64.0
             } else if is_transit_edge {
                 (d_xy <= 16.0 && (wp[2] - bot.feet[2]).abs() < 32.0)
                     || next_d_xy < edge_xy * 0.5
-            } else {
+            } else if self.player_on_ladder(wp) {
                 d_xy <= 48.0 && (wp[2] - bot.feet[2]).abs() < 64.0
+            } else {
+                // Graph waypoints sit at `floor_z + 30.0` (OG `HasBotReachedPathDescriptor`
+                // `0x100d6fd0:102`, `_DAT_10156410 = 30.0`): upward tolerance `+20u` so a
+                // +32u ledge is not prematurely marked reached, downward `-80u` so jump apex
+                // still advances past floor nodes.
+                let dz_to_center = wp[2] - bot_center_z;
+                d_xy <= 48.0 && (-94.0..=20.0).contains(&dz_to_center)
             };
             if (reached_wp || lift_exit_ready) && !hold_for_lift {
                 bot.nav_path_cursor += 1;
@@ -3889,21 +3903,30 @@ impl LoadedMap {
                     // highest-index same-floor node within 256u with clear LOS so meandering
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                     // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
-                    if !preserved_walk_path && bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                    if !preserved_walk_path
+                        && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                        && !self.player_on_ladder(bot.feet)
+                    {
                         let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
+                        let is_jump_pt = |p: [f32; 3]| {
+                            bot.ai.nav_jump_point.is_some_and(|jp| {
+                                (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0
+                                    && (p[2] - jp[2]).abs() < 8.0
+                            })
+                        };
+                        let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
                         let mut safe_limit = bot.nav_path_cursor;
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
-                            if bot.ai.nav_jump_point.is_some_and(|jp| {
-                                (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0
-                                    && (wp[2] - jp[2]).abs() < 8.0
-                            }) {
+                            let next_wp = bot.active_nav_path[safe_limit + 1];
+                            if is_jump_pt(wp)
+                                || is_jump_pt(next_wp)
+                                || self.player_on_ladder(wp)
+                                || self.player_on_ladder(next_wp)
+                            {
                                 break;
                             }
-                            let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if (wp[2] - bot.feet[2]).abs() < 64.0
-                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
-                            {
+                            if same_floor(wp) && same_floor(next_wp) {
                                 safe_limit += 1;
                             } else {
                                 break;
@@ -3912,7 +3935,7 @@ impl LoadedMap {
                         for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                             let wp = bot.active_nav_path[j];
                             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
+                            if d_xy <= 256.0 && same_floor(wp) {
                                 let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
                                 if d_xy <= 1.0
                                     || self
@@ -4225,21 +4248,29 @@ impl LoadedMap {
                     // highest-index same-floor node within 256u with clear LOS so meandering
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                     // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
-                    if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                    if bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                        && !self.player_on_ladder(bot.feet)
+                    {
                         let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
+                        let is_jump_pt = |p: [f32; 3]| {
+                            bot.ai.nav_jump_point.is_some_and(|jp| {
+                                (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0
+                                    && (p[2] - jp[2]).abs() < 8.0
+                            })
+                        };
+                        let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
                         let mut safe_limit = bot.nav_path_cursor;
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
-                            if bot.ai.nav_jump_point.is_some_and(|jp| {
-                                (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0
-                                    && (wp[2] - jp[2]).abs() < 8.0
-                            }) {
+                            let next_wp = bot.active_nav_path[safe_limit + 1];
+                            if is_jump_pt(wp)
+                                || is_jump_pt(next_wp)
+                                || self.player_on_ladder(wp)
+                                || self.player_on_ladder(next_wp)
+                            {
                                 break;
                             }
-                            let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if (wp[2] - bot.feet[2]).abs() < 64.0
-                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
-                            {
+                            if same_floor(wp) && same_floor(next_wp) {
                                 safe_limit += 1;
                             } else {
                                 break;
@@ -4248,7 +4279,7 @@ impl LoadedMap {
                         for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                             let wp = bot.active_nav_path[j];
                             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
+                            if d_xy <= 256.0 && same_floor(wp) {
                                 let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
                                 if d_xy <= 1.0
                                     || self
@@ -4669,21 +4700,29 @@ impl LoadedMap {
                 // highest-index same-floor node within 256u with clear LOS so meandering
                 // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                 // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
-                if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                if bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                    && !self.player_on_ladder(bot.feet)
+                {
                     let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+                    let is_jump_pt = |p: [f32; 3]| {
+                        bot.ai.nav_jump_point.is_some_and(|jp| {
+                            (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0
+                                && (p[2] - jp[2]).abs() < 8.0
+                        })
+                    };
+                    let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
                     let mut safe_limit = bot.nav_path_cursor;
                     while safe_limit + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[safe_limit];
-                        if bot.ai.nav_jump_point.is_some_and(|jp| {
-                            (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0
-                                && (wp[2] - jp[2]).abs() < 8.0
-                        }) {
+                        let next_wp = bot.active_nav_path[safe_limit + 1];
+                        if is_jump_pt(wp)
+                            || is_jump_pt(next_wp)
+                            || self.player_on_ladder(wp)
+                            || self.player_on_ladder(next_wp)
+                        {
                             break;
                         }
-                        let next_wp = bot.active_nav_path[safe_limit + 1];
-                        if (wp[2] - bot.feet[2]).abs() < 64.0
-                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
-                        {
+                        if same_floor(wp) && same_floor(next_wp) {
                             safe_limit += 1;
                         } else {
                             break;
@@ -4692,7 +4731,7 @@ impl LoadedMap {
                     for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                         let wp = bot.active_nav_path[j];
                         let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                        if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
+                        if d_xy <= 256.0 && same_floor(wp) {
                             let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
                             let dist = len3(d);
                             if dist <= 1.0
@@ -4974,7 +5013,7 @@ impl LoadedMap {
                 && let Some(jp) = bot.ai.nav_jump_point
                 && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
                 && (jp[0] - bot.feet[0]).hypot(jp[1] - bot.feet[1]) <= 40.0
-                && (jp[2] - bot.feet[2]).abs() <= 48.0
+                && ((jp[2] - 30.0) - bot.feet[2]).abs() <= 32.0
             {
                 bot_jump = true;
             }

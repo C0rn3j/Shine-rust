@@ -1085,6 +1085,9 @@ impl BotIdealProfile {
                 if let Some(v) = parse_f32(ent, b"&ENEMY_CRITICAL_WEAPON") { p.enemy_critical_weapon = v as usize; }
                 if let Some(v) = parse_f32(ent, b"&STOP_AND_JUMP_WEIGHT") { p.stop_jump_weight = v.max(0.0); }
                 if let Some(v) = parse_f32(ent, b"&BREAKWAY_FACTOR") { p.breakaway_factor = v.max(0.01); }
+                // Note: all 5 Data/Scripts/*.map files spell this key `&JUMP_TO_TRACE_FORWARD1_WEIGTH`,
+                // but `ShineEng.dll` (`0x17befc`) parses `WEIGHT` and falls back to `180.0`, so keeping
+                // `WEIGHT` here is exact OG parity.
                 for (slot, key) in p.trace_jump_weights.iter_mut().zip([
                     b"&JUMP_TO_TRACE_FORWARD_WEIGHT".as_slice(), b"&JUMP_TO_TRACE_BACKWARD_WEIGHT",
                     b"&JUMP_TO_TRACE_FORWARD1_WEIGHT", b"&JUMP_TO_TRACE_BACKWARD1_WEIGHT",

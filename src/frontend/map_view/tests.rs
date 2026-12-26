@@ -2027,6 +2027,8 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         gravity: 800.0,
         movement: MovementSettings::from_worldspawn(&entities),
         surfaces: Vec::new(),
+        fog_equal: Vec::new(),
+        fog_only: Vec::new(),
         sky: None,
         fog_texture: 0,
         owned_textures: Vec::new(),
@@ -7388,4 +7390,76 @@ fn ee_mode_activates_pairs_plays_and_restores_normal_gameplay() {
     assert_eq!(map.bots[1].ai.ee.role, crate::engine::ee_logic::EeRole::Inactive);
     assert_eq!(map.bots[0].ai.ee_hull_radius_override, None);
     assert!(!map.bots[0].ai.ee_no_knockback);
+}
+
+#[test]
+fn nav_cursor_respects_og_waypoint_center_z_and_tmm_dom_lr300_does_not_stall() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("tmm_dom", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Baster").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=LR300").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+
+    // 1. Direct cursor check: waypoint at floor_z + 30.0 = -50.0 (floor -80.0) must NOT
+    //    be marked reached from feet_z = -112.0 (bot_center_z = -82.0, dz = +32.0 > +20.0).
+    let saved_on_ground = map.bots[1].on_ground;
+    let mut bot = map.bots.remove(1);
+    bot.on_ground = true;
+    bot.feet = [-239.1, 1008.0, -111.8];
+    bot.active_nav_path = vec![[-264.3, 972.8, -50.0], [-207.0, 949.0, -50.0], [-200.0, 560.0, -64.0]];
+    bot.nav_path_cursor = 0;
+    bot.ai.nav_jump_point = Some([-207.0, 949.0, -50.0]);
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 0, "must not advance past +32u ledge node #344 from floor z=-112");
+
+    // Same-floor (+0u) and step-up (+18u) relative to bot_center_z should still advance.
+    bot.feet = [-239.1, 1008.0, -80.0];
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 1, "must advance when on same floor as node #344");
+
+    bot.nav_path_cursor = 0;
+    bot.feet = [-239.1, 1008.0, -98.0]; // bot_center_z = -68.0, dz = +18.0 <= +20.0
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 1, "must advance on +18u step-up relative to bot_center_z");
+
+    // nav_jump_point must be held while grounded (even at d_xy = 30u) and advance once airborne.
+    bot.feet = [-207.0, 979.0, -80.0]; // d_xy = 30u from jp (-207, 949, -50)
+    bot.on_ground = true;
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 1, "must hold nav_jump_point while grounded so jump trigger fires");
+    bot.on_ground = false;
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 2, "must advance past nav_jump_point once airborne");
+
+    // Restore LR300 at pinned OG spawn (-1024, 192, -208) for real map stepping check.
+    bot.on_ground = saved_on_ground;
+    bot.feet = [-1024.0, 192.0, -208.0];
+    bot.active_nav_path.clear();
+    bot.nav_path_cursor = 0;
+    bot.ai.nav_jump_point = None;
+    map.bots.push(bot);
+
+    // 2. Real tmm_dom stepping: LR300 must not stall against the ledge at (-207/-264, 1008, -112).
+    map.sv_game_type = "DOM".to_string();
+    let mut t = 0.0f32;
+    let mut max_ledge_stuck = 0.0f32;
+    for _ in 0..240 {
+        t += 0.05;
+        map.set_sim_time(t);
+        let _ = map.step_bots([9999.0, 9999.0, 9999.0], false, false, 0.05, None);
+        let lr = &map.bots[1];
+        if (lr.feet[0] - (-235.0)).abs() < 60.0
+            && (lr.feet[1] - 1008.0).abs() < 24.0
+            && (lr.feet[2] - (-112.0)).abs() < 12.0
+        {
+            max_ledge_stuck = max_ledge_stuck.max(lr.stuck_time);
+        }
+    }
+    assert!(
+        max_ledge_stuck < 0.5,
+        "LR300 stalled at tmm_dom ledge (-207/-264, 1008, -112), max stuck={max_ledge_stuck:.2}s"
+    );
 }
