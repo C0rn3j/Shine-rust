@@ -269,7 +269,11 @@ Flat and arched filtered patches match with zero and one bounce. The
 shallow patch differs in green and blue at atlas pixel (26, 4) in both runs.
 Tilted faces project onto the two world axes retained by BSP (`0045a310`).
 Three slopes with zero and one bounce matched all 96 decoded records.
-Per-pixel filtered patches and incompatible archived grids still trigger a tracing approximation;
+Per-pixel filtering fits texture coordinates to each volume facet with
+float row operations (`00459fb0`). Six flat, offset and curved patch
+builds and six planar builds with rotated or shifted UVs matched all
+decoded entries. Singular texture projections use the first texel.
+Incompatible archived grids still trigger a tracing approximation;
 arbitrary-map equivalence remains unverified.
 
 ### Versions and reconstruction

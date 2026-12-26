@@ -66,6 +66,10 @@ impl Mesh {
     pub(super) fn resample(&mut self, spacing: f64, facet_ids: bool) {
         let width = self.columns.len();
         self.smooth();
+        if facet_ids {
+            self.columns = (0..width).collect();
+            self.rows = (0..self.rows.len()).collect();
+        }
         let mut lines: Vec<Vec<Sample>> = self
             .points
             .chunks_exact(width)
@@ -76,9 +80,14 @@ impl Mesh {
         let mut cols = transpose(&lines);
         simplify(&mut cols, &mut self.rows);
         lines = transpose(&cols);
-        if facet_ids {
-            self.columns = (0..self.columns.len()).collect();
-            self.rows = (0..self.rows.len()).collect();
+        if !self.uv.is_empty() && facet_ids {
+            // VL_BuildMeshFacets projects from the simplified vertices,
+            // before the additional receiver samples are inserted.
+            let uv = std::mem::take(&mut self.uv);
+            for &y in &self.rows {
+                self.uv
+                    .extend(self.columns.iter().map(|&x| uv[y * width + x]));
+            }
         }
         expand(&mut lines, &mut self.columns, spacing);
         cols = transpose(&lines);

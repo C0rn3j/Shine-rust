@@ -43,10 +43,15 @@ impl Mesh {
         vertices: &[u8],
         legacy: bool,
         spacing: f64,
+        filtered: bool,
     ) -> Result<Self, String> {
-        let mut mesh = Self::build(s, vertices, 999., false, 128, legacy)?;
+        let mut mesh = Self::build(s, vertices, 999., filtered, 128, legacy)?;
         mesh.resample(spacing, true);
         Ok(mesh)
+    }
+
+    pub(super) fn take_facet_uv(&mut self) -> Vec<Point> {
+        std::mem::take(&mut self.uv)
     }
 
     pub fn shadow(s: &[u8], vertices: &[u8], filtered: bool) -> Result<Self, String> {

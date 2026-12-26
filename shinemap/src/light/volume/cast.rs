@@ -49,6 +49,40 @@ fn plane(n: Point, p: Point) -> Plane {
     }
 }
 
+// 00459fb0 fits normalized texture coordinates without an affine bias.
+// The reciprocal and every row operation are stored as floats. A single
+// ULP can select the opposite end of a repeating texture.
+fn texture_axes(xyz: [Point; 3], uv: [Point; 3]) -> [Point; 2] {
+    let mut rows: [[f64; 5]; 3] = from_fn(|i| {
+        let [x, y, z] = xyz[i];
+        [x, y, z, uv[i][0], uv[i][1]]
+    });
+    for i in 0..3 {
+        let mut pivot = i;
+        for j in i + 1..3 {
+            if rows[j][i].abs() > rows[pivot][i].abs() {
+                pivot = j;
+            }
+        }
+        rows.swap(i, pivot);
+        let inv = float(rows[i][i].recip());
+        if !inv.is_finite() {
+            return [BLACK; 2];
+        }
+        rows[i] = rows[i].map(|v| float(v * inv));
+        for j in i + 1..3 {
+            let factor = rows[j][i];
+            rows[j] = from_fn(|k| float(rows[j][k] - factor * rows[i][k]));
+        }
+    }
+    from_fn(|k| {
+        let z = rows[2][3 + k];
+        let y = float(rows[1][3 + k] - z * rows[1][2]);
+        let x = float(rows[0][3 + k] - z * rows[0][2] - y * rows[0][1]);
+        [x, y, z]
+    })
+}
+
 struct Face {
     two_sided: bool,
     patch: Option<[usize; 4]>,
@@ -56,11 +90,46 @@ struct Face {
     polygon: Vec<Point>,
     plane: Plane,
     filter: Option<usize>,
+    texture_uv: Option<Box<[Point; 2]>>,
     base: Point,
     axes: [Point; 2],
     steps: [Point; 2],
     width: usize,
     offset: [usize; 2],
+}
+
+impl Face {
+    // 0045ec40 clips the light-to-sample segment at the facet plane.
+    // Negative normalized coordinates clamp to zero before wrapping.
+    fn transmission(
+        &self,
+        scene: &Scene<'_>,
+        origin: Point,
+        sample: Point,
+        accurate: bool,
+    ) -> [f32; 3] {
+        let material = &scene.facets[self.filter.unwrap()]
+            .filter
+            .as_ref()
+            .unwrap()
+            .material;
+        let Some(axes) = &self.texture_uv else {
+            return material.factor([0.; 2]);
+        };
+        let a = float(self.plane.signed(origin));
+        let b = float(self.plane.signed(sample));
+        if (a < 0.) == (b < 0.) {
+            return [1.; 3];
+        }
+        let p = stored(add(origin, scale(sub(sample, origin), float(a / (a - b)))));
+        let size = from_fn(|k| material.dimension(k));
+        let uv = from_fn(|k| float(dot(axes[k], p)).max(0.).fract() * size[k]);
+        if accurate {
+            accurate_filter(uv, size, |p| material.factor(p))
+        } else {
+            material.factor(uv)
+        }
+    }
 }
 
 struct Opening {
@@ -143,6 +212,17 @@ impl Geometry {
         let mut cells: Vec<Cell> = scene.world.nodes.iter().map(|_| Cell::default()).collect();
         for (index, s) in surfaces.iter().enumerate() {
             let two_sided = no_cull || scene.two_sided[index];
+            let texture = filters[index]
+                .and_then(|id| scene.facets[id].filter.as_ref())
+                .filter(|f| f.material.per_pixel());
+            let indexed_uv = |points: &[[u8; 44]]| {
+                texture.map(|_| {
+                    Box::new(texture_axes(
+                        from_fn(|k| vector(&points[k], 0)),
+                        from_fn(|k| vector(&points[k], 12)),
+                    ))
+                })
+            };
             if word(s, 8) != 2 && word(s, 24) == 0 {
                 continue;
             }
@@ -166,6 +246,7 @@ impl Geometry {
                         polygon,
                         plane,
                         filter: filters[index],
+                        texture_uv: indexed_uv(points),
                         width: 0,
                         base: BLACK,
                         axes: [BLACK; 2],
@@ -177,25 +258,15 @@ impl Geometry {
                 continue;
             }
             if word(s, 8) == 2 && word(s, 44) != u32::MAX {
-                // Classic shadow facets and the resampled volume grid
-                // differ. Only constant filters can share their projection.
                 let filter = filters[index];
-                if filter.is_some_and(|id| {
-                    scene.facets[id]
-                        .filter
-                        .as_ref()
-                        .unwrap()
-                        .material
-                        .per_pixel()
-                }) {
-                    return Ok(None);
-                }
-                let mesh = patch::Mesh::volume_grid(
+                let mut mesh = patch::Mesh::volume_grid(
                     s,
                     &vertices[atlas::span(s, vertices)?],
                     legacy,
                     spacing[index],
+                    texture.is_some(),
                 )?;
+                let uv = mesh.take_facet_uv();
                 let width = mesh.columns.len();
                 if width != word(s, 56) as usize || mesh.rows.len() != word(s, 60) as usize {
                     return Ok(None);
@@ -210,11 +281,25 @@ impl Geometry {
                 let xs = breaks(&mesh.columns);
                 let ys = breaks(&mesh.rows);
                 let grid = mesh.samples(false);
-                for x in xs.windows(2) {
-                    for y in ys.windows(2) {
+                for (col, x) in xs.windows(2).enumerate() {
+                    for (row, y) in ys.windows(2).enumerate() {
                         let [a, b, c, d] = [(x[0], y[0]), (x[0], y[1]), (x[1], y[1]), (x[1], y[0])]
                             .map(|(i, j)| grid[j * width + i].0);
-                        let mut emit = |polygon: Vec<Point>, plane: Plane| -> Result<(), String> {
+                        let mut emit = |polygon: Vec<Point>,
+                                        plane: Plane,
+                                        second: bool|
+                         -> Result<(), String> {
+                            let patch_uv = texture.map(|_| {
+                                let i = row * xs.len() + col;
+                                let j = i + xs.len();
+                                let ids = if second {
+                                    [i, j + 1, i + 1]
+                                } else {
+                                    [i, j, j + 1]
+                                };
+                                let xyz = from_fn(|k| polygon[k]);
+                                Box::new(texture_axes(xyz, ids.map(|k| uv[k])))
+                            });
                             scene.world.visit_winding(None, polygon.clone(), |id, _| {
                                 cells[id].faces.push(faces.len());
                                 Ok(())
@@ -226,6 +311,7 @@ impl Geometry {
                                 polygon,
                                 plane,
                                 filter,
+                                texture_uv: patch_uv,
                                 width,
                                 base: BLACK,
                                 axes: [BLACK; 2],
@@ -237,14 +323,14 @@ impl Geometry {
                         let first = plane(cross(sub(c, a), sub(b, a)), a);
                         if first.normal != BLACK {
                             if first.signed(d).abs() <= 0.1 {
-                                emit(vec![a, b, c, d], first)?;
+                                emit(vec![a, b, c, d], first, false)?;
                                 continue;
                             }
-                            emit(vec![a, b, c], first)?;
+                            emit(vec![a, b, c], first, false)?;
                         }
                         let second = plane(cross(sub(d, a), sub(c, a)), a);
                         if second.normal != BLACK {
-                            emit(vec![a, c, d], second)?;
+                            emit(vec![a, c, d], second, true)?;
                         }
                     }
                 }
@@ -288,6 +374,7 @@ impl Geometry {
                     polygon,
                     plane,
                     filter,
+                    texture_uv: indexed_uv(points),
                     base: vector(s, 64),
                     axes,
                     steps,
@@ -789,12 +876,13 @@ impl Cast<'_> {
                     t.color = stored(add(t.color, scale(color, amount)));
                     if !volume.no_filter {
                         for &id in &hit.filters {
-                            let facet = &scene.facets[self.geometry.0[id].filter.unwrap()];
-                            let filter = facet.filter.as_ref().unwrap();
-                            let p = facet
-                                .intersection(t.position, self.origin)
-                                .map_or(t.position, |(_, p)| p);
-                            let factor = filter.transmission(p, volume.accurate_filter);
+                            let crossed = &self.geometry.0[id];
+                            let factor = crossed.transmission(
+                                scene,
+                                self.origin,
+                                t.position,
+                                volume.accurate_filter,
+                            );
                             t.color = stored(from_fn(|k| t.color[k] * f64::from(factor[k])));
                         }
                     }

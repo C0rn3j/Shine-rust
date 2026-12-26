@@ -519,6 +519,110 @@ fn color_filter_matches_wine_at_volume_boundaries() {
 }
 
 #[test]
+#[ignore = "requires installed a_city_1.stx"]
+fn per_pixel_volume_filters_match_wine() {
+    use std::fs;
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let effects = std::env::temp_dir().join(format!("shinemap-vl-pixel-{}", std::process::id()));
+    fs::create_dir(&effects).unwrap();
+    fs::write(
+        effects.join("probe.ses"),
+        ".StartScript
+.Effector 'Probered'
+(
+ ShineMap
+ (
+ LFType = Color
+ LFPerPixel
+ SurfColor ( 1 0.5 0.25 )
+ )
+ Layer '0'
+ (
+ Map = a_city_1/Vil1
+ AlphaGen 'Fixed' ( 0.5 )
+ )
+)
+.EndScript
+",
+    )
+    .unwrap();
+    let arch =
+        include_str!("../../../tests/fixtures/arch.inc").replace("a_city_1/Vil1", "Probered");
+    let flat = arch.replace("112", "48");
+    let offset = flat
+        .replace("48 -1 ", "48 -0.75 ")
+        .replace("48 0 ", "48 0.25 ")
+        .replace("48 1 ", "48 1.25 ");
+    let assets = crate::slv::AssetPaths {
+        textures: Some(&data.join("Textures")),
+        effectors: Some(&effects),
+        ..Default::default()
+    };
+    let pane = |uv: &str| {
+        block(
+            72,
+            80,
+            16,
+            144,
+            144,
+            &format!("Probered {uv} 134217729 16 0"),
+        )
+    };
+    for (brush, origin, hashes) in [
+        (flat, "60 80 120", [0xb366a41ec509b002, 0x305983aea016be12]),
+        (arch, "60 80 120", [0xfee496fadb41c105, 0x4676c609885d72a7]),
+        (
+            offset,
+            "60 80 120",
+            [0xaf581fdfc7635031, 0xcb167aa07058a8c5],
+        ),
+        (
+            pane("0 0 0 1 1"),
+            "40 80 80",
+            [0x203cc8a54a332fce, 0x853739ceed44e49e],
+        ),
+        (
+            pane("-20 -25 0 0.5 0.5"),
+            "40 80 80",
+            [0xf931f1464afc2daf, 0xce79a53a01616a0f],
+        ),
+        (
+            pane("10 8 45 1 1"),
+            "40 80 80",
+            [0x381ff757f8799207, 0x406e56e4536f3ac7],
+        ),
+    ] {
+        let input = include_str!("../../../tests/fixtures/room.map")
+            .replace("80 80 80", "32 80 80")
+            .replace("\n}\n}\n{", &format!("\n}}\n{brush}\n}}\n{{"))
+            + &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" }}"#);
+        let bsp = crate::slv::compile_with_assets(
+            &parse_map(input.as_bytes()).unwrap(),
+            assets,
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .unwrap();
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = crate::slv::relight_with_assets(&bsp, opts, assets).unwrap();
+            assert_eq!(lighting_hash(&result), expected, "{brush}, radiosity {n}");
+        }
+    }
+    fs::remove_dir_all(effects).unwrap();
+}
+
+#[test]
 fn direct_and_bounced_light_survive_relighting() {
     let bsp = room(Format::V51, RED, None);
     let bake = |o| lighting(&relight_with_options(&bsp, o, None).unwrap());
