@@ -163,7 +163,7 @@ fn original_scaled_supersampling_on_shipped_bsps() {
 
 #[test]
 #[cfg(not(debug_assertions))]
-#[ignore = "requires installed enter, trial and textures"]
+#[ignore = "requires shipped maps and installed texture archives"]
 fn recovered_draw_intersections_and_patch_textures() {
     use shinemap::slv::{Format, decompile_map};
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
@@ -199,6 +199,46 @@ fn recovered_draw_intersections_and_patch_textures() {
         )
         .unwrap();
         assert_eq!(decoded_hash(decoded(&bsp)), expected, "{name} {format:?}");
+    }
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires shipped rng, run_ctf and installed texture archives"]
+fn recovered_fog_intersections_use_stored_planes() {
+    use shinemap::slv::decompile_map;
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    for (name, expected) in [
+        ("rng.slv", 0xa09a6238323050ab),
+        ("run_ctf.slv", 0x8f7f36353c451836),
+    ] {
+        let map = decompile_map(&fs::read(data.join("Maps").join(name)).unwrap()).unwrap();
+        let bsp = compile_with_options(
+            &parse_map(&map.source).unwrap(),
+            Some(&data.join("Textures")),
+            Stages::default(),
+            BspOptions {
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let mut entries = decoded(&bsp);
+        let mut vertices = entries.remove(b"SVertexes".as_slice()).unwrap();
+        // The v50 compiler leaves scratch values in unlit lightmap UVs.
+        // Keep all XYZ, texture coordinates, normals and lit UVs.
+        for s in entries[b"SSurfaces".as_slice()].chunks_exact(136) {
+            let word = |i| u32::from_le_bytes(s[i..i + 4].try_into().unwrap());
+            if word(44) == u32::MAX {
+                let start = word(12) as usize * 44;
+                let end = start + word(16) as usize * 44;
+                for v in vertices[start..end].chunks_exact_mut(44) {
+                    v[20..28].fill(0);
+                }
+            }
+        }
+        entries.insert(b"SVertexes".to_vec(), vertices);
+        assert_eq!(decoded_hash(entries), expected, "{name}");
     }
 }
 

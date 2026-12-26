@@ -2630,6 +2630,17 @@ polar 128 have azimuth zero. This matches the signed truncation range
 
 ### Differential tests
 
+The v50 and v51 `+bsp -threads 1` references for reconstructed maps
+compare the two compilers on the same exported MAP. They cannot establish
+which source files or settings produced the shipped levels.
+`recovered_draw_intersections_and_patch_textures` covers collapsed corners
+(`Locust`, `dl`), rotated texture offsets (`tmm_ctf`, `tmm_dom`), patch
+normals (`ruiner`) and mixed-case patch texture reuse (`trial`).
+`recovered_fog_intersections_use_stored_planes` compares `rng` and
+`run_ctf` after clearing only the lightmap UVs of unlit surfaces. Using
+stored fog planes reduced the differing vertex bytes from 766 to 89
+per map, all in those unused fields.
+
 The [parity test](../shinemap/tests/parity.rs) compares sorted, decoded SPCK
 entries against checksums from the original executable identified above.
 Under Wine, all entries also matched byte-for-byte in direct comparisons:

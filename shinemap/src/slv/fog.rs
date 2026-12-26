@@ -2,7 +2,7 @@
 use super::collision::words;
 use super::patch::Piece;
 use crate::{
-    brush::{Brush, Point},
+    brush::{Brush, PlaneTable, Point},
     bsp::visible::RebuiltWorld,
     map::Face,
 };
@@ -195,7 +195,12 @@ fn cut_grid<'a>(
 }
 
 type Fragments = (Vec<Point>, Vec<Vec<Point>>);
-fn split(points: &[Point], plane: u16, volume: &Brush) -> Result<Option<Fragments>, String> {
+fn split(
+    points: &[Point],
+    plane: u16,
+    volume: &Brush,
+    planes: &PlaneTable,
+) -> Result<Option<Fragments>, String> {
     if (0..3).any(|k| {
         points.iter().all(|p| p[k] < volume.mins[k]) || points.iter().all(|p| p[k] > volume.maxs[k])
     }) {
@@ -211,7 +216,9 @@ fn split(points: &[Point], plane: u16, volume: &Brush) -> Result<Option<Fragment
         if boundary.plane_index == plane ^ 1 {
             continue;
         }
-        let p = boundary.plane;
+        // Fog cuts use the stored plane pair. A slanted boundary can
+        // leave its unsnapped intersection in the inside fragment.
+        let p = planes.stored_plane(boundary.plane_index as usize);
         if inside.iter().all(|&v| p.signed(v) >= -0.1) {
             return Ok(None);
         }
@@ -325,7 +332,7 @@ pub(super) fn partition<'a>(
             }
             let plane =
                 world.brushes[part.brush].sides[part.side].plane_index ^ u16::from(part.reverse);
-            if let Some((inside, outside)) = split(&part.points, plane, volume)? {
+            if let Some((inside, outside)) = split(&part.points, plane, volume, &world.planes)? {
                 for points in outside {
                     // CreateDrawSurfaceForSide initializes a new surface even
                     // when an earlier volume already marked the source face.
