@@ -154,6 +154,23 @@ ShineMap --ini ShineMap.ini --dry-run +bsp +vis +light room.map
 ShineMap --ini ShineMap.ini --textures ../Data/Textures --output room.slv +bsp +vis +light -point 1.5 -area 0.75 room.map
 ```
 
+With `--ini` and a bare map stem, `[Directories] MapsPath` locates
+`<stem>.map`, `SlvPath` locates `<stem>.slv`, `TempPath` locates
+`<stem>.spt`, and `TexturesPath` supplies the texture directory. Relative
+directories use the INI's parent; both slash styles work. Explicit file
+paths bypass stem resolution. Explicit `--textures`, `--from` and
+`--output` take priority. Outputs must be fresh. For example:
+
+```sh
+ShineMap --ini ShineMap.ini +bsp -tmpout room
+ShineMap --ini ShineMap.ini +vis -tmpin -delprt room
+```
+
+This writes the BSP to the system temporary directory and the portal
+file to `TempPath`, then reads both and writes the visible level to
+`SlvPath`. `-delprt` removes the input `.spt` only after successful
+standalone output. Combined builds with `-delprt` keep portals in memory.
+
 `--ini` reads up to 1 MiB. Sections and keys are case-insensitive, `;`
 starts a comment, and booleans accept yes/no, true/false, on/off or integers.
 The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:

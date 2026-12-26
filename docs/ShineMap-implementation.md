@@ -631,7 +631,8 @@ user CPU) with zero reused rows. All 18,912 directed rows and the full
 use the earlier common portal input, not a fresh original VIS reference.
 
 Growing the table to 16,384 slots after 100,000 visits reduced a cold
-eight-worker run to 164.24 s (551.22 s user CPU). The comparison again
+eight-worker run to 164.24 s (551.22 s user CPU). A second cold run
+took 120.36 s (505.26 s user CPU). Each comparison again
 matched all 18,912 directed rows and the entire archive. A repeat with
 the fixed 4,096 slots took 317.57 s (732.72 s user CPU). Growth is local
 to each active traversal and releases its storage on suspension.

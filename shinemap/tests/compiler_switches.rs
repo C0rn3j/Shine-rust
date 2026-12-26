@@ -1,6 +1,57 @@
 use std::{fs, process::Command};
 
 #[test]
+fn directory_mode_keeps_portals_until_successful_vis() {
+    let dir = std::env::temp_dir().join(format!("shine-paths-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for folder in ["Bin", "source", "out", "work", "scratch"] {
+        fs::create_dir(dir.join(folder)).unwrap();
+    }
+    fs::write(dir.join("Bin/compiler.ini"),
+        "[Directories]\nMapsPath=..\\source\nMapsPath=wrong\nSlvPath=../out\nTempPath=../work\n[Directories]\nTexturesPath=missing\n").unwrap();
+    fs::write(
+        dir.join("source/room.map"),
+        include_bytes!("fixtures/room.map"),
+    )
+    .unwrap();
+    let run = |args: &[&str], success| {
+        let out = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .env("TMPDIR", dir.join("scratch"))
+            .env("TMP", dir.join("scratch"))
+            .env("TEMP", dir.join("scratch"))
+            .args(["--ini", "Bin/compiler.ini"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.success(),
+            success,
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    run(&["+bsp", "-tmpout", "room"], true);
+    let portal = dir.join("work/room.spt");
+    assert_eq!(fs::read(&portal).unwrap(), b"PRT1\r\n1\r\n0\r\n");
+    assert!(dir.join("scratch/room.slv").is_file());
+    run(&["+vis", "-tmpin", "-tmpout", "-delprt", "room"], false);
+    assert!(portal.is_file());
+    run(&["+vis", "-tmpin", "-delprt", "room"], true);
+    assert!(!portal.exists());
+    run(
+        &["--output", "both.slv", "+bsp", "+vis", "-delprt", "room"],
+        true,
+    );
+    assert!(!portal.exists());
+    assert_eq!(
+        fs::read(dir.join("out/room.slv")).unwrap(),
+        fs::read(dir.join("both.slv")).unwrap()
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn v51_aliases_and_legacy_mode_preview_without_opening_input() {
     let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
         .args([

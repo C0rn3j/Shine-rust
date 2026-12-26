@@ -20,6 +20,9 @@ pub struct CompilePlan {
     pub verbose: bool,
     pub fake_map: bool,
     pub test_expand: bool,
+    pub tmp_in: bool,
+    pub tmp_out: bool,
+    pub delete_portals: bool,
 }
 
 pub fn is_light(token: &std::ffi::OsStr) -> bool {
@@ -44,6 +47,9 @@ impl CompilePlan {
         let mut verbose = false;
         let mut fake_map = false;
         let mut test_expand = false;
+        let mut tmp_in = false;
+        let mut tmp_out = false;
+        let mut delete_portals = false;
         // v51 004433f0 collects these independently of the engine selector.
         // 00435a60 decides which engine runs after parsing all arguments.
         let mut volume = VolumeOptions::default();
@@ -109,12 +115,9 @@ impl CompilePlan {
                         // The portable compiler only writes explicit output paths.
                         (Some(Pass::Bsp { .. }), "-testexpand") => test_expand = true,
                         (Some(Pass::Bsp { .. }), "-fakemap") => fake_map = true,
-                        (Some(Pass::Bsp { .. }), "-tmpout")
-                        | (Some(Pass::Vis(_)), "-tmpin" | "-tmpout" | "-delprt") => {
-                            eprintln!(
-                                "ShineMap: ignoring {s}; implicit file operations are disabled"
-                            );
-                        }
+                        (Some(Pass::Bsp { .. } | Pass::Vis(_)), "-tmpout") => tmp_out = true,
+                        (Some(Pass::Vis(_)), "-tmpin") => tmp_in = true,
+                        (Some(Pass::Vis(_)), "-delprt") => delete_portals = true,
                         (Some(Pass::Vis(o)), "-fast") => o.fast = true,
                         // v50 004370d0 and v51 0043cd40 parse TestLevel.
                         // Neither portal flow reads it, even for -level 4.
@@ -244,6 +247,9 @@ impl CompilePlan {
             verbose,
             fake_map,
             test_expand,
+            tmp_in,
+            tmp_out,
+            delete_portals,
         })
     }
 }
@@ -294,6 +300,7 @@ mod tests {
         );
         assert!(plan.verbose);
         assert!(plan.fake_map && plan.test_expand);
+        assert!(plan.tmp_in && plan.tmp_out && plan.delete_portals);
         assert_eq!(plan.passes, parse("+bsp +vis +light -dump room").passes);
     }
 

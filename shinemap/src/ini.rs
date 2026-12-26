@@ -2,7 +2,61 @@
 //! Paths and file creation stay under CLI control.
 use crate::plan::Pass;
 use shinemap::light::Sampling;
-use std::collections::HashSet;
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
+
+#[derive(Default)]
+pub struct Directories {
+    pub maps: Option<PathBuf>,
+    pub slv: Option<PathBuf>,
+    pub temp: Option<PathBuf>,
+    pub textures: Option<PathBuf>,
+}
+
+/// Relative paths in portable builds use the supplied INI's directory as
+/// the original Bin directory. Keep Windows separators usable on Unix.
+pub fn directories(bytes: &[u8], path: &Path) -> Result<Directories, String> {
+    let mut dirs = Directories::default();
+    let mut active = false;
+    let mut seen = HashSet::new();
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    for raw in bytes.split(|&b| b == b'\n') {
+        let text = raw.split(|&b| b == b';').next().unwrap().trim_ascii();
+        if let Some(header) = text.strip_prefix(b"[") {
+            if active {
+                break;
+            }
+            active = header
+                .split(|&b| b == b']')
+                .next()
+                .unwrap()
+                .trim_ascii()
+                .eq_ignore_ascii_case(b"directories");
+        } else if active && let Some(i) = text.iter().position(|&b| b == b'=') {
+            let key = text[..i].trim_ascii().to_ascii_lowercase();
+            let dst = match key.as_slice() {
+                b"mapspath" => &mut dirs.maps,
+                b"slvpath" => &mut dirs.slv,
+                b"temppath" => &mut dirs.temp,
+                b"texturespath" => &mut dirs.textures,
+                _ => continue,
+            };
+            let value = text[i + 1..].trim_ascii();
+            if !seen.insert(key) || value.is_empty() {
+                continue;
+            }
+            let value = std::str::from_utf8(value).map_err(|_| "invalid UTF-8 directory in INI")?;
+            *dst = Some(
+                path.parent()
+                    .unwrap_or(Path::new("."))
+                    .join(value.replace('\\', "/")),
+            );
+        }
+    }
+    Ok(dirs)
+}
 
 fn boolean(value: &[u8]) -> Option<bool> {
     match value.to_ascii_lowercase().as_slice() {

@@ -277,6 +277,7 @@ pub fn compile_collision_as(
             ..Default::default()
         },
         None,
+        None,
     )
 }
 
@@ -345,7 +346,32 @@ pub fn compile_with_vis_checkpoint(
     if checkpoint.is_some() && stages.vis.is_none() {
         return Err("VIS checkpoints require +vis".into());
     }
-    compile(entities, true, textures, stages, bsp, checkpoint)
+    compile(entities, true, textures, stages, bsp, checkpoint, None)
+}
+
+/// Capture the same portal text used by a combined build, including the
+/// selected brush filters and resolved material defaults.
+pub fn compile_with_portals(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    stages: Stages,
+    bsp: BspOptions,
+    checkpoint: Option<&Path>,
+) -> Result<(Vec<u8>, String), String> {
+    if checkpoint.is_some() && stages.vis.is_none() {
+        return Err("VIS checkpoints require +vis".into());
+    }
+    let mut text = String::new();
+    let output = compile(
+        entities,
+        true,
+        textures,
+        stages,
+        bsp,
+        checkpoint,
+        Some(&mut text),
+    )?;
+    Ok((output, text))
 }
 
 pub(super) fn terrain_group(entity: &Entity<'_>) -> bool {
@@ -741,6 +767,7 @@ fn compile(
     stages: Stages,
     bsp: BspOptions,
     checkpoint: Option<&Path>,
+    sidecar: Option<&mut String>,
 ) -> Result<Vec<u8>, String> {
     let Prepared {
         original,
@@ -815,14 +842,19 @@ fn compile(
         models,
         bsp.format,
     )?;
-    if let Some(options) = stages.vis {
+    if stages.vis.is_some() || sidecar.is_some() {
         let portals = match bsp.format {
             super::Format::V50 => level.portal_file()?,
             super::Format::V51 => level.sprt_file()?,
         };
-        let data =
-            crate::vis::compile_with_checkpoint(&portals, level.clusters, options, checkpoint)?;
-        entries.push(("SVisibility", data));
+        if let Some(options) = stages.vis {
+            let data =
+                crate::vis::compile_with_checkpoint(&portals, level.clusters, options, checkpoint)?;
+            entries.push(("SVisibility", data));
+        }
+        if let Some(text) = sidecar {
+            *text = portals;
+        }
     }
     if render {
         // v51 parses all stages before BSP reads the shared sample size.

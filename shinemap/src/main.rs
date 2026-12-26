@@ -57,8 +57,9 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -threads N                  Select 1–16 workers per stage (BSP serial, VIS/LIGHT auto up to 8)
   Compatibility only: BSP -noweld -nomerge -nosubdiv -nofill -verboseobjects
   -dump                       Print classic v51 LIGHT occlusion masks (1 = blocked)
-  Implicit files (-tmpin/-tmpout/-delprt) are skipped.
-  --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
+  -tmpin / -tmpout            Resolve implicit SLV paths under the system temp directory
+  -delprt                     Remove the standalone .spt after successful VIS output
+  --ini <ShineMap.ini>        Read stage defaults and resolve bare map names via [Directories]
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
@@ -221,15 +222,27 @@ fn build_bsp(
     textures: Option<&Path>,
     stages: slv::Stages,
     options: slv::BspOptions,
-    padding: Option<&Path>,
+    (padding, sidecar): (Option<&Path>, Option<&Path>),
     checkpoint: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities = build_input(path, &bytes, false)?;
-    let mut result =
-        slv::compile_with_vis_checkpoint(&entities, textures, stages, options, checkpoint)?;
+    let (mut result, portals) = if sidecar.is_some() {
+        slv::compile_with_portals(&entities, textures, stages, options, checkpoint)?
+    } else {
+        (
+            slv::compile_with_vis_checkpoint(&entities, textures, stages, options, checkpoint)?,
+            String::new(),
+        )
+    };
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
+    }
+    if let Some(path) = sidecar {
+        if path == output || output.try_exists().map_err(|e| e.to_string())? {
+            return Err("BSP and portal outputs require separate fresh paths".into());
+        }
+        write_new(path, portals.replace('\n', "\r\n").as_bytes())?;
     }
     println!(
         "v{} world BSP. Materials without STX dimensions use 64x64.",
@@ -595,7 +608,7 @@ fn main() -> ExitCode {
         }
     }
     let dry_run = args.next_if(|s| s == "--dry-run").is_some();
-    let output = if !dry_run && args.next_if(|s| s == "--output").is_some() {
+    let mut output = if !dry_run && args.next_if(|s| s == "--output").is_some() {
         let Some(path) = args.next() else {
             eprintln!("{HELP}");
             return ExitCode::from(2);
@@ -604,7 +617,7 @@ fn main() -> ExitCode {
     } else {
         None
     };
-    let paths = if !dry_run && args.next_if(|s| s == "--from").is_some() {
+    let mut paths = if !dry_run && args.next_if(|s| s == "--from").is_some() {
         let (Some(base), Some(_), Some(output)) =
             (args.next(), args.next_if(|s| s == "--output"), args.next())
         else {
@@ -622,6 +635,73 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    let ini = match ini
+        .as_deref()
+        .map(Path::new)
+        .map(|p| read_file(p, 1024 * 1024).map(|bytes| (p, bytes)))
+        .transpose()
+    {
+        Ok(v) => v,
+        Err(e) => return finish(Err(e)),
+    };
+    let bare = plan.map.file_name() == Some(plan.map.as_os_str()) && plan.map.extension().is_none();
+    let dirs = match &ini {
+        Some((path, bytes)) if bare => match ini::directories(bytes, path) {
+            Ok(d) => d,
+            Err(e) => return finish(Err(e)),
+        },
+        _ => ini::Directories::default(),
+    };
+    let standalone_vis = matches!(plan.passes.first(), Some(Pass::Vis(_)));
+    let dir = dir.or(if standalone_vis && plan.passes.len() == 1 {
+        None
+    } else {
+        dirs.textures.as_deref()
+    });
+    let mut sidecar = None;
+    if bare && (ini.is_some() || plan.tmp_in || plan.tmp_out) {
+        let stem = plan.map.clone();
+        let temporary = env::temp_dir();
+        let input = if plan.tmp_in {
+            Some(&temporary)
+        } else {
+            dirs.slv.as_ref()
+        };
+        let dest = if plan.tmp_out {
+            Some(&temporary)
+        } else {
+            dirs.slv.as_ref()
+        };
+        let slv = stem.with_extension("slv");
+        let portals = stem.with_extension("spt");
+        if !dry_run && paths.is_none() && output.is_none() && build {
+            output = dest.map(|p| p.join(&slv).into_os_string());
+        }
+        if !dry_run
+            && paths.is_none()
+            && standalone_vis
+            && let Some(base) = input
+        {
+            let target = output
+                .take()
+                .or_else(|| dest.map(|p| p.join(&slv).into_os_string()));
+            paths = target.map(|out| (base.join(&slv).into_os_string(), out));
+        }
+        if standalone_vis {
+            plan.map = dirs.temp.as_deref().unwrap_or(Path::new("")).join(portals);
+        } else if matches!(plan.passes.first(), Some(Pass::Light(_))) {
+            plan.map = input.map_or(slv.clone(), |p| p.join(&slv));
+        } else {
+            plan.map = dirs
+                .maps
+                .as_deref()
+                .unwrap_or(Path::new(""))
+                .join(stem.with_extension("map"));
+            if build && !plan.delete_portals {
+                sidecar = dirs.temp.map(|p| p.join(portals));
+            }
+        }
+    }
     // Existing archives determine which INI keys are meaningful. Preview
     // never opens a map, so show the full option set for standalone passes.
     let (base_path, output) = match (output.as_deref(), &paths) {
@@ -647,8 +727,7 @@ fn main() -> ExitCode {
         Ok(bytes) => bytes,
         Err(message) => return finish(Err(message)),
     };
-    if let Some(path) = ini {
-        let path = Path::new(&path);
+    if let Some((path, bytes)) = ini {
         let v51 = if let Some(bytes) = &base {
             match shinemap::spck::ResourceArchive::parse(bytes).and_then(|a| a.read(b"SHeader", 8))
             {
@@ -658,9 +737,7 @@ fn main() -> ExitCode {
         } else {
             !build || format == slv::Format::V51
         };
-        match read_file(path, 1024 * 1024)
-            .and_then(|bytes| ini::apply(&bytes, &mut plan.passes, v51))
-        {
+        match ini::apply(&bytes, &mut plan.passes, v51) {
             Ok(verbose) => plan.verbose |= verbose,
             Err(message) => {
                 eprintln!("ShineMap: {}: {message}", path.display());
@@ -746,7 +823,7 @@ fn main() -> ExitCode {
                 dir,
                 stages,
                 *options,
-                padding.as_deref().map(Path::new),
+                (padding.as_deref().map(Path::new), sidecar.as_deref()),
                 checkpoint,
             ))
         }
@@ -783,7 +860,15 @@ fn main() -> ExitCode {
                 [] => None,
                 _ => unreachable!(),
             };
-            finish(update_vis(
+            if plan.delete_portals
+                && !plan
+                    .map
+                    .extension()
+                    .is_some_and(|s| s.eq_ignore_ascii_case("spt"))
+            {
+                return finish(Err("-delprt requires an .spt input".into()));
+            }
+            let result = update_vis(
                 base,
                 out,
                 &plan.map,
@@ -791,7 +876,14 @@ fn main() -> ExitCode {
                 lighting,
                 dir,
                 checkpoint,
-            ))
+            );
+            finish(result.and_then(|()| {
+                if plan.delete_portals {
+                    std::fs::remove_file(&plan.map)
+                        .map_err(|e| format!("{}: {e}", plan.map.display()))?;
+                }
+                Ok(())
+            }))
         }
         _ => {
             eprintln!("ShineMap: invalid stage combination or missing --output/--from\n{HELP}");
