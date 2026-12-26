@@ -155,12 +155,24 @@ impl Graph {
 
 impl Separators {
     fn admits(&self, portal: &Portal, winding: &mut Vec<Point>, scratch: &mut Vec<Point>) -> bool {
+        let (&first, rest) = portal.winding.split_first().unwrap();
+        let mut first_survives = true;
         for &plane in &self.planes {
-            if plane.signed(portal.center) < EPS - portal.radius
-                || !portal.winding.iter().any(|&p| plane.signed(p) > EPS)
-            {
+            if plane.signed(portal.center) < EPS - portal.radius {
                 return false;
             }
+            if plane.signed(first) > EPS {
+                continue;
+            }
+            first_survives = false;
+            if !rest.iter().any(|&p| plane.signed(p) > EPS) {
+                return false;
+            }
+        }
+        // Every split retains a strictly front vertex, even when the
+        // winding limit forces the clipper to keep its original input.
+        if first_survives {
+            return true;
         }
         // The individual plane tests may pass on different vertices.
         // 0043a7f0 clips the same polygon against every separator.
@@ -173,4 +185,34 @@ impl Separators {
         }
         true
     }
+}
+
+#[test]
+fn passage_requires_a_common_surviving_region() {
+    use super::Plane;
+    let graph = Graph::parse("SPRT1 2 1 0\n4 0 1 0 (0 0 0)(0 8 0)(0 8 8)(0 0 8)", false).unwrap();
+    let portal = &graph.portals[0];
+    let mut winding = Vec::new();
+    let mut scratch = Vec::new();
+    let mut test = |lo: f64, hi: f64| {
+        let separators = Separators {
+            planes: vec![
+                Plane {
+                    normal: [0., 1., 0.],
+                    distance: lo,
+                },
+                Plane {
+                    normal: [0., -1., 0.],
+                    distance: -hi,
+                },
+            ],
+            ..Default::default()
+        };
+        separators.admits(portal, &mut winding, &mut scratch)
+    };
+    assert!(test(-1., 9.));
+    // Both planes have front vertices, but no single corner is in the strip.
+    assert!(test(3., 5.));
+    assert!(!test(5., 3.));
+    assert!(!test(-1., EPS));
 }

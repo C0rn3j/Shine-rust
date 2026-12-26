@@ -357,6 +357,10 @@ to the directory containing `source.map` and `Data/Textures` for
 Using the fresh v51 sidecar with 3,415 boundary faces, Rust matched
 Wine's complete `SVisibility` in default (123,355 bytes), `-merge`
 (127,915) and `-merge -nopassage` (128,705) modes.
+With `+vis -level 4 -threads 1` on the same per-version `ht_dm2` inputs,
+the original compiler logs under Wine reported 41 seconds v50 and 17
+seconds v51. Native Linux Rust wall times were 11.21 and 6.71 seconds.
+These are individual runs using different timers, excluding Wine startup.
 ShineNative loaded the traced v50 rebuild, and a full-source `-onlyobjs`
 update with unchanged inputs preserved its archive bytes.
 
@@ -369,6 +373,23 @@ per binary fell from 2.10 to 1.27 seconds for v50 `customs`, 107 to
 64 ms for v50 `ht_dm2` and 171 to 103 ms for v51 `ruscus58`. All twelve
 community fast VIS archives matched the prior Rust binary, including
 five v51 runs with `-merge`. These timings exclude the exact clipping pass.
+
+The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
+`SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS
+on that BSP's PRT1 differs from the distributed PVS in 3,957,087 bits
+across 2,602 rows. The earlier exact Rust build below differs in just
+41 PVS bits across four rows and four PHS bits in one row. This supports
+full visibility on the distributed map. Its build options and duration
+are unknown, and the earlier Rust BSP has different geometry records.
+
+In v51 passage construction, a portal whose first vertex is strictly
+in front of every separator cannot be clipped away. Keep all sphere
+tests and fall back to clipping when different vertices pass different
+planes. In two alternating runs per release binary with four workers,
+mean user CPU time through passage construction fell from 6.09 to 4.02
+seconds on `customs` and 406 to 280 ms on `ht_dm2`. The passage mask
+hashes matched in each pair. The benchmark stops before recursive flow;
+this shortcut does not apply to v50.
 
 Standalone exact VIS measurements on the same saved portal inputs,
 before and after parallelizing exact flow (release build, four workers):
