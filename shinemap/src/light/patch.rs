@@ -156,13 +156,19 @@ impl Mesh {
 }
 
 fn expand_samples(
-    samples: Vec<(Point, Point)>,
+    mut samples: Vec<(Point, Point)>,
     width: usize,
     height: usize,
     wide: bool,
 ) -> Vec<(Point, Point)> {
     if !wide {
         return samples;
+    }
+    // Both passes read BakeVertex records, including the first pass on
+    // normals computed in registers by the mesh builder.
+    for (p, n) in &mut samples {
+        *p = stored(*p);
+        *n = stored(*n);
     }
     let vertical = double_and_transpose(&samples, width);
     double_and_transpose(&vertical, height)
@@ -270,8 +276,8 @@ fn archived_even_patch_uses_span_endpoints() {
     assert!(archived_samples(&surface, &vertices, false).is_err());
 }
 
-// 0043b6d0: copy the endpoints, generate two samples per interval,
-// and normalize interpolated normals before processing the second axis.
+// 0043b6d0 / 0043f820: copy the endpoints, generate two samples per
+// interval and reload the weighted normal from floats before normalizing.
 fn double_and_transpose(samples: &[(Point, Point)], width: usize) -> Vec<(Point, Point)> {
     let mut result = Vec::with_capacity(samples.len() * 2);
     for x in 0..2 * width {
@@ -281,10 +287,8 @@ fn double_and_transpose(samples: &[(Point, Point)], width: usize) -> Vec<(Point,
                 result.push((p, n));
             } else {
                 let (q, m) = row[if x % 2 == 1 { x / 2 + 1 } else { x / 2 - 1 }];
-                result.push((
-                    add(scale(p, 0.75), scale(q, 0.25)),
-                    normalized(add(scale(n, 3.), m)),
-                ));
+                let blend = |a, b| stored(add(scale(a, 0.75), scale(b, 0.25)));
+                result.push((blend(p, q), stored(normalized(blend(n, m)))));
             }
         }
     }

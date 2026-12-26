@@ -352,6 +352,63 @@ fn original_spot_targets_and_linear_flags() {
 }
 
 #[test]
+fn original_extra_patch_sampling() {
+    use shinemap::slv::Format;
+    // Wine +light -threads 1 on a legacy BSP. Light the underside of an
+    // asymmetric patch so that both resampling passes affect the result.
+    let source = include_str!("fixtures/room.map").replace(
+        "}\n}\n{\n\"classname\" \"info_player_start\"",
+        r#"}
+{
+patchDef2
+{
+canopy
+( 3 3 0 0 0 )
+(
+( ( 32 48 64 0 0 ) ( 80 48 63 0.5 0 ) ( 128 48 64 1 0 ) )
+( ( 32 80 64 0 0.5 ) ( 80 80 98 0.5 0.5 ) ( 128 80 64 1 0.5 ) )
+( ( 32 112 67 0 1 ) ( 80 112 64 0.5 1 ) ( 128 112 64 1 1 ) )
+)
+}
+}
+}
+{
+"classname" "info_player_start""#,
+    ) + r#"
+{ classname light origin "46 67 30" light 18000 _color "1 .57 .3"
+  spawnflags 0 radius 36 target "" }
+{ classname info_null origin "110 96 24" targetname aim }
+{ classname info_null origin "46 67 30" targetname zero }
+"#;
+    let entities = parse_map(source.as_bytes()).unwrap();
+    for (format, extra, wide) in [
+        (Format::V50, 0xcd2b57443cb212b6, 0x1a0df985888d43b8),
+        (Format::V51, 0xe724443ccce5c726, 0x66f224ede138cedd),
+    ] {
+        let bsp = BspOptions {
+            format,
+            legacy_bugs: true,
+            ..Default::default()
+        };
+        let base = compile_with_options(&entities, None, Stages::default(), bsp).unwrap();
+        for (sampling, expected) in [(Sampling::Extra, extra), (Sampling::ExtraWide, wide)] {
+            let light = LightOptions {
+                sampling,
+                legacy_bugs: true,
+                x87: true,
+                ..Default::default()
+            };
+            let output = relight_with_options(&base, light, None).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&output)),
+                expected,
+                "{format:?} {sampling:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn original_close_light_and_switched_ambient() {
     use shinemap::slv::Format;
     // Original standalone +light -threads 1 on Rust BSPs. The center
