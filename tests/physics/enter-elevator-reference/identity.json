@@ -1,0 +1,10 @@
+{
+  "map": "enter",
+  "scenarios_sha256": "1d7a2e638f30e595425012459f0a2fe4796f41da4e5ebbb93257d751e994e41a",
+  "engine_sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "rates": [
+    20,
+    60,
+    120
+  ]
+}

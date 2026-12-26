@@ -34,6 +34,8 @@ use std::sync::Mutex;
 
 #[path = "projectile_trace.rs"]
 mod projectile_trace;
+#[path = "physics_trace.rs"]
+mod physics_trace;
 
 // Verified RVAs for Bin/ShineEng.dll (SHA-256 0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70).
 const IAT_RAND_RVA: usize = 0x1561dc;
@@ -160,11 +162,13 @@ unsafe extern "thiscall" fn advance_engine_frame_clock_hook(
                 ));
                 append_console_command(base, &cmds);
                 projectile_trace::add_bots(base);
+                physics_trace::add_bot(base);
             }
         }
     }
 
     projectile_trace::frame(base);
+    physics_trace::frame(base);
 
     // Check stop condition based on g_nServer_active and g_flServer_game_time.
     let stop_bits = STOP_AT_TIME_BITS.load(Ordering::Relaxed);
@@ -531,8 +535,9 @@ pub unsafe fn install_from_env(engine: Handle) {
         });
 
     let projectiles = projectile_trace::install(engine).unwrap_or_else(projectile_trace::fail);
+    let physics = physics_trace::install(engine).unwrap_or_else(physics_trace::fail);
     let need_clock_hook =
-        projectiles || fixed_dt.is_some() || stop_at.is_some() || max_frames.is_some() || startup_cmds.is_some();
+        projectiles || physics || fixed_dt.is_some() || stop_at.is_some() || max_frames.is_some() || startup_cmds.is_some();
 
     if need_clock_hook {
         if let Some(dt) = fixed_dt {
@@ -561,7 +566,7 @@ pub unsafe fn install_from_env(engine: Handle) {
             advance_engine_frame_clock_hook as *const (),
         ) {
             log(&format!("deterministic clock hook not installed: {err}"));
-            if projectiles {
+            if projectiles || physics {
                 std::process::exit(1);
             }
         } else {

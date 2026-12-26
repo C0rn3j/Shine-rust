@@ -1,0 +1,42 @@
+# Player locomotion parity suite on enter.SLV
+# Format:
+#   case <id> start <x> <y> <z> <vx> <vy> <vz> <yaw> <pitch> <grounded:0|1> [watch <spec,...>]
+#   seg <duration_sec> <fwd:-127..127> <side:-127..127> <up:-127..127> <yaw_deg> <pitch_deg> <buttons_hex>
+
+# Case 1: Straight run + friction stop to rest (DM spawn area near -160,64)
+case 1 start -160 64 0.1 0 0 0 270 0 1
+  seg 0.80  127   0   0 270 0 0x0
+  seg 0.80    0   0   0 270 0 0x0
+
+# Case 2: Diagonal run (127, 127) + 90-degree turn
+case 2 start -160 64 0.1 0 0 0 270 0 1
+  seg 0.50  127 127   0 270 0 0x0
+  seg 0.50  127   0   0   0 0 0x0
+  seg 0.40    0   0   0   0 0 0x0
+
+# Case 3: Standing jump + running jump + landing (PMF_TIME_LAND)
+case 3 start -160 64 0.1 0 0 0 270 0 1
+  seg 0.10    0   0 127 270 0 0x0002
+  seg 0.90    0   0   0 270 0 0x0
+  seg 0.30  127   0   0 270 0 0x0
+  seg 0.10  127   0 127 270 0 0x0002
+  seg 1.00  127   0   0 270 0 0x0
+
+# Case 4: Air strafing jump (forward impulse then airborne sideways strafe)
+case 4 start -160 64 0.1 0 0 0 270 0 1
+  seg 0.30  127   0   0 270 0 0x0
+  seg 0.10  127   0 127 270 0 0x0002
+  seg 0.70    0 127   0 270 0 0x0
+  seg 0.40    0   0   0 270 0 0x0
+
+# Case 5: Partial stick (fwd=64) + crouch walk (up=-127)
+case 5 start -160 64 0.1 0 0 0 270 0 1
+  seg 0.60   64   0   0 270 0 0x0
+  seg 0.60  127   0 -127 270 0 0x0
+  seg 0.40    0   0   0 270 0 0x0
+
+# Case 6: Wall slide / ramp area near enter (832, 704, -255)
+case 6 start 832 704 -255.9 0 0 0 0 0 1
+  seg 0.80  127   0   0   0 0 0x0
+  seg 0.60  127  64   0 330 0 0x0
+  seg 0.50    0   0   0 330 0 0x0

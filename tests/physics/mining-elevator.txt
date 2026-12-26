@@ -1,0 +1,8 @@
+# Targeted vertical func_door elevator parity suite on mining.slv
+# *5 is func_door "l4" (speed=150, lip=-158, angle=-1, triggered by *6)
+
+# Case 1: Ride l4 (*5) up, wait at top, walk off toward upper corridor (negative X)
+case 1 start 302 3144 93.1 0 0 0 180 0 1 watch *5
+  seg 1.60    0   0   0 180 0 0x0
+  seg 1.00  127   0   0 180 0 0x0
+  seg 2.50    0   0   0 180 0 0x0

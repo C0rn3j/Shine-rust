@@ -12,6 +12,8 @@ mod sim;
 mod launch;
 pub(crate) mod projectile;
 pub use projectile::trace_projectiles;
+mod physics_harness;
+pub use physics_harness::trace_physics;
 mod sonic;
 pub(crate) use sonic::{EntitySlots, SonicCloud, SonicStage};
 mod sim_bots;
