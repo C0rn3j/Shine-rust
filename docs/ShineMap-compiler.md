@@ -578,6 +578,10 @@ Each traversal reuses winding
 and bitset storage by depth. Outgoing portals share separator planes only
 when their source winding is unchanged. LIGHT distributes grid batches
 and surface sampling. Each worker has its own trace stack and excluded surface.
+For v51 volume radiosity, workers cast secondary beams concurrently.
+Completed casts wait for their turn in emitter order so each floating-point
+color update sees the same preceding contributions. Reduce LIGHT's worker
+count to limit the memory used by pending casts.
 The compiler writes results in input order, including switched light spans.
 
 `+bsp -notjunc` skips shared-edge repair for world geometry and inline
@@ -1549,6 +1553,12 @@ without radiosity and (255, 254, 254) with one bounce. Storing the edge
 vector before the facet cross product (`0045b46d`) also fixed 234
 coverage differences on four fan surfaces. All 548,104 world coverage
 samples then matched a zero-bounce Wine capture at `0045ea94`.
+The RGB buffer also matches for all 548,104 samples in both Rust paths.
+Standalone LIGHT reconstructs the outer portal box from the root `SNodes`
+bounds. At water patch 35, (11,4), retaining the x87 residual through the
+intersection gives Y = −2186.870849609375. On surface 1714, accumulating
+the projected edge slope reaches 36.999996 even though every vertex lies
+in row 37. The original scan skips row 36, excluding two spurious updates.
 The original facet matrix at `00463ea0` also confirmed that tied X
 magnitudes on the second and third vertices leave the first row in place.
 This selects filter texel (38, 39) on the beam from (−2696, 2800, −256)

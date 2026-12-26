@@ -36,7 +36,7 @@ pub(super) fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane,
                 if edge.normal[k].abs() == 1. {
                     edge.normal[k] * edge.distance
                 } else {
-                    float(a[k] + f * (b[k] - a[k]))
+                    extended::winding_coordinate(a[k], b[k], f)
                 }
             }));
         }
@@ -1253,21 +1253,30 @@ impl Hit {
                 filters: beam.filters,
             };
         }
+        let mut first_row = 128;
+        let mut last_row = 0;
         let coords: Vec<[f64; 2]> = poly
             .iter()
             .map(|&p| {
                 // 0045f64c stores the relative position before projection.
                 // Preserve fractions in the final column until the page ends.
                 let relative = stored(sub(p, face.projection_origin));
-                from_fn(|k| {
+                let uv = from_fn(|k| {
                     let v = float(dot(relative, face.axes[k]) + face.offset[k] as f64 + 0.5);
                     if v >= 128. { 127.5 } else { v.max(0.) }
-                })
+                });
+                first_row = first_row.min(uv[1] as usize);
+                last_row = last_row.max(uv[1] as usize);
+                uv
             })
             .collect();
         let mut rows = Vec::new();
         let mut mark = |x: usize, y: usize| {
-            if x < face.offset[0] || y < face.offset[1] || x >= 128 || y >= 128 {
+            // 0045f3d0 limits the scan to the vertex Y range. Repeated
+            // float slope additions can mark a row beyond either end
+            // (PONR surface 1714 reaches 36.999996 below row 37).
+            if x < face.offset[0] || y < face.offset[1] || x >= 128 || y < first_row || y > last_row
+            {
                 return;
             }
             let (x, y) = (x - face.offset[0], y - face.offset[1]);

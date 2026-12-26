@@ -1940,9 +1940,9 @@ fn recovered_ponr_relight_preserves_combined_portal_precision() {
     fs::remove_dir_all(models).unwrap();
     let combined = combined.unwrap();
     let expected = ATLAS.take().unwrap();
-    // Wine 0045ea94: world footprint count and coverage. Compare RGB
-    // between Rust paths before quantization hides portal differences.
-    assert_eq!((expected.0, expected.1), (548104, 0x607fc6228f5a9fde));
+    // Wine 0045ea94: world footprint count, coverage and RGB before
+    // quantization hides differences in portals and beam clipping.
+    assert_eq!(expected, (548104, 0x607fc6228f5a9fde, 0xfee2ee7c3755410b));
     ATLAS.set(Some((0, 0, 0)));
     let standalone = relight_with_options(&combined, opts, Some(&textures)).unwrap();
     assert_eq!(ATLAS.take(), Some(expected));

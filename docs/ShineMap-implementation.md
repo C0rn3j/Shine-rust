@@ -441,10 +441,19 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   At `PONR` surface 227, pixel (30,20), the third Wine contribution at
   `00460fd5` clips to Y = −1024. Using the full brush extents instead
   moved the edge to −1024.000122. The zero-bounce comparison at `0045ea94`
-  now matches all 548,104 coverage values and 548,100 RGB triples, up
-  from 547,222 triples. Both Rust paths retain two differing samples
-  each on surfaces 35 and 1714 before quantization (maximum channel
-  error 0.003693). Fractional root bounds can lose precision in `SNodes`.
+  improved from 547,222 to 548,100 matching RGB triples. Fractional
+  root bounds can still lose precision in `SNodes`.
+- [x] Match all 548,104 world coverage values and RGB triples on recovered
+  `PONR` before quantization in combined and standalone zero-bounce LIGHT.
+  The last four samples required x87 intersection rounding on the water
+  patch and limiting the scan to the projected vertices' row range.
+  `recovered_ponr_relight_preserves_combined_portal_precision` checks
+  the Wine buffers in surface order.
+- [x] Parallelize secondary beam casts and reuse polygon buffers. On a
+  shared machine a four-worker `ht_dm2` one-bounce relight took 46.48 s
+  before and 23.12 s after (33.30 / 23.91 s user CPU, 64,748 / 102,928
+  KiB peak RSS). Both produced the same 1,033,762-byte archive. The
+  room regression checks two bounces at one, two, four and eight workers.
 - [x] Rebuild all 31 installed levels with their stored versions, using
   `--keep-v50-contents` for v50 and recovered model inputs for `Cross`
   and `PONR`. All 36,348 surviving brush contents and 31 object entries
