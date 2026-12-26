@@ -94,11 +94,16 @@ def main():
             key = f"live{n}"
             meta = live_metadata(lines[n], size)
             px, py = meta["projection_xy"]
-            if abs(py / px - args.width / args.height) > .001 or abs(meta["camera"][5]) > .01:
+            submerged = report["start"].startswith("Submerged")
+            if abs(py / px - args.width / args.height) > (.12 if submerged else .001) or abs(meta["camera"][5]) > .01:
                 raise ValueError(f"Unsupported projection or roll: {meta}")
             live[key] = [*meta["camera"][:5], meta.get("scene_time", meta["time"]), meta["camera"][6]]
             if "material_time" in meta:
                 live[key].append(meta["material_time"])
+            if submerged:
+                if "material_time" not in meta:
+                    raise ValueError("Submerged replay requires renderer clocks")
+                live[key].append(py / px)
             if n not in frames:
                 continue
             report["frames"][key] = meta

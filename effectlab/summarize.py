@@ -38,11 +38,16 @@ def rows(root):
             x, y, z, yaw, pitch, roll, fov = meta["camera"]
             if "material_time" in meta:
                 pose = [x, y, z, yaw, pitch, meta["scene_time"], fov, meta["material_time"]]
+                if key.startswith("Submerged"):
+                    px, py = meta["projection_xy"]
+                    pose.append(py / px)
                 if report["poses"][frame] != pose:
                     raise ValueError(f"Native replay differs from captured pose or clocks: {path} {frame}")
-            if (abs(x - shot["pose"][0]) > 1 or abs(y - 40) > 1
+            if key.startswith("Submerged") and not (112 < y < 248 and 0 < z < 112):
+                raise ValueError(f"Camera outside water: {path} {frame}")
+            if (abs(x - shot["pose"][0]) > 1 or abs(y - shot.get("spawn_y", 40)) > 1
                     or max(abs(yaw), abs(pitch), abs(roll)) > .1
-                    or not math.isclose(fov, 73.74, abs_tol=.1)):
+                    or not math.isclose(fov, 73.74, abs_tol=3 if key.startswith("Submerged") else .1)):
                 raise ValueError(f"Unexpected spawn or projection: {path} {frame}")
             errors = [report["comparisons"][b][frame]["mean_absolute_error"]
                       for b in ("legacy", "modern")]

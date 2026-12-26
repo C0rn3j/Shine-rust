@@ -69,6 +69,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--submerged", action="store_true", help="Check combined water, fog and view tint")
     mode.add_argument("--liquids", action="store_true", help="Check all liquid surface crops and frame changes")
     mode.add_argument("--liquid-fog", action="store_true", help="Check the eight liquid fog volumes")
     mode.add_argument("--particles", action="store_true", help="Check the four additional spray bays only")
@@ -103,6 +104,12 @@ if __name__ == "__main__":
     if args.floors:
         cases = floors
     fog_box = (198, 120, 442, 270)
+    if args.submerged:
+        cases = {
+            "Submerged01": (lambda c: c[2] > c[1] > c[0] + 20, 18000, fog_box),
+            "Submerged02": (lambda c: c[1] > max(c[0], c[2]) + 25, 18000, fog_box),
+            "Submerged03": (lambda c: c[0] > c[1] > c[2] + 20, 18000, fog_box),
+        }
     if args.liquid_fog:
         red = lambda c: c[0] > c[1] + 50 and c[0] > 110
         green = lambda c: c[1] > max(c[0], c[2]) + 70
@@ -135,6 +142,8 @@ if __name__ == "__main__":
                 if not 0 <= error <= 8:
                     failed.append(f"{key} {frame} {backend}: fog MAE {error} outside [0, 8]")
         checked.add(key)
+        if args.submerged and max(row[11:13]) > 5:
+            failed.append(f"{key} {frame}: submerged full-frame MAE exceeds 5")
         predicate, minimum, bounds = cases[key]
         for backend in ("", "legacy", "modern"):
             path = root / key / "captures" / backend / f"{frame}.png"

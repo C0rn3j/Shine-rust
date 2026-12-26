@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT.parent / "NMG/HTT/Data"
 WALL, GOLD = "T05/FLOR03G0", "T22/GOLD01Y1"
 DETAIL, TRANS = 0x08000000, 0x10000000
+SUBMERGED = {"Water01Blue01": "FogWater01Blue01", "Water02Green01": "FogWater02Green01",
+             "Water03Yellow01": "FogWater03Yellow01"}
 
 
 def entries(data, pack):
@@ -61,6 +63,7 @@ def cases(data):
         "Acid": "Acid1 LavaRed02 LavaRed03".split(),
         "Pools": "Water01Blue04 Water01Blue05 Water01Blue07 Water02Green02 Water02Green03 Water02Green06 BloodRed01".split(),
         "LiquidFog": "FogLavaRed01 FogLavaRed02 FogLavaGreen01 FogLavaGreen02 FogWater01Blue01 FogWater02Green01 FogBloodRed01 FogWater03Yellow01".split(),
+        "Submerged": list(SUBMERGED),
     }
     for name in standard:
         for prefix, room in [
@@ -127,9 +130,10 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
             active = not only or key == only or (
                 room in ("Interactive", "Gameplay") and only.startswith(room)) or (
                 only == "Mirrors01" and n == "TlN07")
+            spawn_y = 146 if room == "Submerged" else 40
             if key == start:
                 for kind in ("info_player_start", "info_player_deathmatch", "info_player_intermission"):
-                    objects.append(entity(kind, origin=f"{cx} 40 32", angle=90))
+                    objects.append(entity(kind, origin=f"{cx} {spawn_y} 32", angle=90))
             shots[key] = dict(room=room, name=n, pose=[cx, 56, 100, 0, 0], times=[1, 1.15],
                               enabled=active and n not in missing, start=key == start)
             if n.startswith("T12/") or room == "Flags":
@@ -141,6 +145,9 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
             if room in ("Floors", "Heat", "Acid"):
                 shots[key]["pose"] = [cx, 64, 112, 0, 45]
                 shots[key]["times"] = [1, 1.4]
+            if room == "Submerged":
+                shots[key].update(pose=[cx, spawn_y, 56, 0, 0], spawn_y=spawn_y,
+                                  surface=[cx, 80, 174, 0, 40], fog=SUBMERGED[n])
             world.append(f"// {key}: {n}")
             sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
             world.extend([box(x, 0, -16, 176, 256, 16), box(x, -16, 0, 176, 16, 208),
@@ -203,6 +210,11 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 if sky_panel:
                     world.append(box(cx-72, 232, 24, 144, 8, 128, n, DETAIL, 4, 2))
                 continue
+            elif room == "Submerged":
+                world.append(box(cx-72, 112, 0, 144, 136, 112, n, TRANS | 32))
+                world.append(box(cx-72, 112, 0, 144, 136, 112, SUBMERGED[n], TRANS | 0x80, 0x400, 2))
+                world.append(box(cx-64, 234, 0, 128, 8, 108, WALL, DETAIL))
+                world.append(box(cx-32, 206, 0, 12, 12, 96, GOLD, DETAIL))
             elif n.startswith("Fog"):
                 world.append(box(cx-72, 144, 0, 144, 100, 144, n, TRANS | 0x80, 0x400, 2))
                 # Geometry inside the volume receives the fog pass.

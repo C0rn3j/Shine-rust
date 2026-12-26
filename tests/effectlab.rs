@@ -16,7 +16,7 @@ fn effectlab_fog_bindings() {
         .read(b"SFog", 72 * 256)
         .unwrap()
         .unwrap();
-    assert_eq!(raw.len(), 24 * 72);
+    assert_eq!(raw.len(), 27 * 72);
     let names: std::collections::BTreeSet<_> = raw
         .chunks_exact(72)
         .map(|r| std::str::from_utf8(r[..64].split(|&b| b == 0).next().unwrap()).unwrap())
@@ -45,6 +45,10 @@ fn effectlab_gameplay() {
     let team = map.select_player_respawn(true);
     let ladder = map.player_on_ladder([13552., 180., 1.]);
     let water = map.player_water_level([13904., 180., 1.]);
+    for x in [23408., 23584., 23760.] {
+        assert!(map.player_eyes_in_water([x, 146., 1.]));
+        assert!(!map.player_eyes_in_water([x, 40., 1.]));
+    }
     let jump = map.check_jumppad([14080., 180., 1.]).map(|t| t.velocity);
     let arrival = map
         .check_teleport([14608., 180., 1.])
