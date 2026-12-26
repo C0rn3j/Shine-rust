@@ -551,29 +551,42 @@ fn community_combined_bsp_light() {
     use shinemap::slv::Format;
     // Original BSP followed by standalone LIGHT, without VIS. Hash all
     // decoded entries to catch changes outside the three lighting buffers.
-    for (variable, path, format, expected) in [
+    for (variable, path, format, sampling, expected) in [
         (
             "SHINEMAP_HT_DM2",
             "source.map",
             Format::V50,
+            Sampling::Normal,
             0x049d3b0e99692fc2,
         ),
         (
             "SHINEMAP_HT_DM2",
             "source.map",
             Format::V51,
+            Sampling::Normal,
             0xc17bc983bfe36329,
+        ),
+        // Original +light -extra -notrace -nogrid -threads 1. This catches
+        // 29 lightmap bytes affected by patch interpolation precision.
+        (
+            "SHINEMAP_HT_DM2",
+            "source.map",
+            Format::V51,
+            Sampling::Extra,
+            0x86c2c42778ac6b7d,
         ),
         (
             "SHINEMAP_TERZON01",
             "Data/Maps/terzon01.map",
             Format::V50,
+            Sampling::Normal,
             0x47c7bfa3e1806d43,
         ),
         (
             "SHINEMAP_TERZON01",
             "Data/Maps/terzon01.map",
             Format::V51,
+            Sampling::Normal,
             0xb6d39e7637641f10,
         ),
     ] {
@@ -585,6 +598,9 @@ fn community_combined_bsp_light() {
             Stages {
                 vis: None,
                 light: Some(LightOptions {
+                    sampling,
+                    no_trace: sampling == Sampling::Extra,
+                    no_grid: sampling == Sampling::Extra,
                     legacy_bugs: true,
                     x87: true,
                     workers: shinemap::Workers::new(4).unwrap(),
@@ -601,7 +617,7 @@ fn community_combined_bsp_light() {
         assert_eq!(
             decoded_hash(decoded(&output)),
             expected,
-            "{variable} {format:?}"
+            "{variable} {format:?} {sampling:?}"
         );
     }
 }
