@@ -163,6 +163,34 @@ fn original_scaled_supersampling_on_shipped_bsps() {
 
 #[test]
 #[cfg(not(debug_assertions))]
+#[ignore = "requires installed enter, trial and textures"]
+fn recovered_v50_draw_intersections() {
+    use shinemap::slv::{Format, decompile_map};
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    // Original v50 +bsp -threads 1 on each exported MAP. The stock
+    // installation lacks e1u1.stx; trial uses the legacy fallback.
+    for (name, expected) in [
+        ("enter.SLV", 0x75becf411084ddd8),
+        ("trial.slv", 0xe56f1bc905f41e06),
+    ] {
+        let map = decompile_map(&fs::read(data.join("Maps").join(name)).unwrap()).unwrap();
+        let bsp = compile_with_options(
+            &parse_map(&map.source).unwrap(),
+            Some(&data.join("Textures")),
+            Stages::default(),
+            BspOptions {
+                format: Format::V50,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&bsp)), expected, "{name}");
+    }
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
 #[ignore = "requires installed halls, models and textures; expensive exact VIS and volume LIGHT"]
 fn recovered_halls_volume_seams_and_flare_order() {
     use shinemap::{
