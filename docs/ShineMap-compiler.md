@@ -263,6 +263,13 @@ Spotlights cast one octagonal beam (`00462ae0`) and apply a 32-unit
 radial fade at each sample center before coverage weighting (`0045f3d0`).
 Twelve builds covering narrow, wide, downward and angled cones in a room
 and through a doorway matched all decoded entries with zero and one bounce.
+Area lights use four triangular beams per emitting side. `00464970` visits
+both winding orientations and repeats the reverse orientation for `Cull = None`.
+Unsplit windings also emit a point light 24 units farther along the normal.
+Six planar builds, six emitting filtered patch builds and six sky/sun
+builds matched every decoded record. The sun-only room had the same
+lightmap as the point-lit control; directional sky portals in other
+layouts remain unverified.
 For constant color filters the caster restarts from the source leaf after
 each translucent facet, retaining up to 32 crossed facets (`004616b0`).
 Flat, shallow and arched filtered patches match with zero and one bounce.
@@ -843,6 +850,12 @@ from Rust by 126 PVS and 21 PHS bits; the eight-worker original differs
 by 231 and 258 respectively. All 14 other decoded records match.
 Worker-dependent variation alone has not been shown to explain the
 remaining differences.
+
+On v50 `customs` (2,620 clusters, 9,456 portals), the original eight-worker
+run took 1,585.71 s. Rust took 214.41 s with six workers on the same inputs.
+All 14 nonvisibility records matched. The reference differs by 637 PVS
+bits in 143 rows and 175 PHS bits in 95 rows. These runs used different
+worker counts and concurrent workloads, so the times are indicative.
 
 `--format 51 --export-portals` writes SPRT1 with Windows line endings.
 The rebuilt tree carries hints from surface flags `0x20` and `0x100`;

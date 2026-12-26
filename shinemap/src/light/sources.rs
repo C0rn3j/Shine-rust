@@ -37,6 +37,8 @@ enum Kind {
 // 00463ea0 records these additional object properties only for VL.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Attenuation {
+    pub(super) area_normal: Option<Point>,
+    secondary: bool,
     flags: i32,
     distance: f64,
     angle: f64,
@@ -44,6 +46,12 @@ pub(super) struct Attenuation {
 }
 
 impl Attenuation {
+    pub(super) fn area(normal: Point) -> Self {
+        Self {
+            area_normal: Some(normal),
+            ..Self::default()
+        }
+    }
     // 0045f3d0 tests the sample center before clipping the texel area.
     // Linear lights apply the cone factor before subtracting distance.
     pub(super) fn cone_factor(self, origin: Point, p: Point, delta: Point) -> f64 {
@@ -136,9 +144,51 @@ fn present(v: Point) -> bool {
     v.iter().any(|x| x.abs() > 0.001)
 }
 
+// 004423e0 and 004642f0 split on the first oversized axis. Stack order
+// visits the positive half first. Only unsplit windings add point lights.
+pub(super) fn split_emitter(
+    polygon: &[Point],
+    pending: &mut Vec<Vec<Point>>,
+) -> Result<bool, String> {
+    for axis in 0..3 {
+        let lo = polygon
+            .iter()
+            .map(|p| p[axis])
+            .fold(f64::INFINITY, f64::min);
+        let hi = polygon
+            .iter()
+            .map(|p| p[axis])
+            .fold(f64::NEG_INFINITY, f64::max);
+        if hi - lo <= 999. {
+            continue;
+        }
+        for sign in [-1., 1.] {
+            let mut part = polygon.to_vec();
+            let mut cut = Plane {
+                normal: BLACK,
+                distance: sign * f64::from(((lo + hi) * 0.5) as f32),
+            };
+            cut.normal[axis] = sign;
+            cut.clip_precision::<true>(&mut part, &mut Vec::new(), f64::from(0.1f32))?;
+            pending.push(part);
+        }
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 impl Sources {
     pub(super) fn sky_value(&self) -> Option<i32> {
         present(self.sky_color).then(|| length(self.sky_color) as i32)
+    }
+
+    pub(super) fn volume_sky(&self) -> Option<(Point, f64)> {
+        present(self.sky_color).then(|| {
+            (
+                stored(by_peak(self.sky_color)),
+                f64::from(length(self.sky_color) as f32),
+            )
+        })
     }
 
     // 0043818f: kind-4 flares use the same point scale as light entities.
@@ -246,6 +296,7 @@ impl Sources {
                         distance: number(e, b"atten_distscale"),
                         angle: number(e, b"atten_anglescale"),
                         cone,
+                        ..Default::default()
                     }
                 } else {
                     Attenuation::default()
@@ -402,34 +453,7 @@ impl Sources {
             if polygon.len() < 3 {
                 continue;
             }
-            let mut split = false;
-            for axis in 0..3 {
-                let lo = polygon
-                    .iter()
-                    .map(|p| p[axis])
-                    .fold(f64::INFINITY, f64::min);
-                let hi = polygon
-                    .iter()
-                    .map(|p| p[axis])
-                    .fold(f64::NEG_INFINITY, f64::max);
-                if hi - lo <= 999. {
-                    continue;
-                }
-                for sign in [-1., 1.] {
-                    let mut part = polygon.clone();
-                    let mut cut = Plane {
-                        normal: BLACK,
-                        distance: sign * f64::from(((lo + hi) * 0.5) as f32),
-                    };
-                    cut.normal[axis] = sign;
-                    // 004423e0 delegates to the BSP float winding splitter.
-                    cut.clip_precision::<true>(&mut part, &mut Vec::new(), f64::from(0.1f32))?;
-                    pending.push(part);
-                }
-                split = true;
-                break;
-            }
-            if split {
+            if split_emitter(&polygon, &mut pending)? {
                 subdivided = true;
                 continue;
             }
@@ -480,7 +504,10 @@ impl Sources {
                     color,
                     kind: Kind::Local {
                         intensity: f64::from(extra),
-                        attenuation: Attenuation::default(),
+                        attenuation: Attenuation {
+                            secondary: true,
+                            ..Default::default()
+                        },
                         linear: false,
                         cone: None,
                     },
@@ -506,7 +533,7 @@ fn grid_direction([x, y, z]: Point) -> Point {
 
 // 004387f0 / 0043ed00: store the normalized directions, cosine and
 // running angle sum as floats. Close the polygon with its first ray.
-fn form_factor(polygon: &[Point], p: Point, n: Point) -> f64 {
+pub(super) fn form_factor(polygon: &[Point], p: Point, n: Point) -> f64 {
     let ray = |vertex| stored(normalized(stored(sub(vertex, p))));
     let first = ray(polygon[0]);
     let mut a = first;
@@ -576,7 +603,7 @@ impl Light {
                 intensity,
                 attenuation,
                 ..
-            } => Some((intensity, self.color, attenuation)),
+            } if !attenuation.secondary => Some((intensity, self.color, attenuation)),
             _ => None,
         }
     }

@@ -211,7 +211,7 @@ impl Geometry {
         }
         let mut cells: Vec<Cell> = scene.world.nodes.iter().map(|_| Cell::default()).collect();
         for (index, s) in surfaces.iter().enumerate() {
-            let two_sided = no_cull || scene.two_sided[index];
+            let two_sided = no_cull || scene.volume_emissions[index].emit_back;
             let texture = filters[index]
                 .and_then(|id| scene.facets[id].filter.as_ref())
                 .filter(|f| f.material.per_pixel());
@@ -410,6 +410,92 @@ impl Geometry {
         Ok(Some(Self(faces, cells)))
     }
 
+    pub(super) fn paint_emitters(
+        &self,
+        maps: &mut [Vec<Texel>],
+        scene: &Scene<'_>,
+        volume: VolumeOptions,
+        area_scale: f32,
+    ) -> Result<(), String> {
+        for face in &self.0 {
+            let emission = scene.volume_emissions[face.index];
+            let (hue, value) = if emission.flags & 4 != 0 {
+                let Some(sky) = scene.sources.volume_sky() else {
+                    continue;
+                };
+                sky
+            } else if emission.flags & 1 != 0 && emission.value > 0 {
+                (emission.color, f64::from(emission.value))
+            } else {
+                continue;
+            };
+            let power = float(0.25 * f64::from(area_scale) * value);
+            let mut pending = vec![face.polygon.clone()];
+            let mut subdivided = false;
+            while let Some(mut winding) = pending.pop() {
+                if winding.len() < 3 {
+                    continue;
+                }
+                if sources::split_emitter(&winding, &mut pending)? {
+                    subdivided = true;
+                    continue;
+                }
+                let center = stored(scale(
+                    winding
+                        .iter()
+                        .copied()
+                        .fold(BLACK, |s, p| stored(add(s, p))),
+                    1. / winding.len() as f64,
+                ));
+                let mut area = 0.;
+                for pair in winding[1..].windows(2) {
+                    area = float(
+                        area + 0.5
+                            * length(stored(cross(
+                                stored(sub(pair[0], winding[0])),
+                                stored(sub(pair[1], winding[0])),
+                            ))),
+                    );
+                }
+                let flux = float(power * area);
+                if flux <= 0. || area > 20_000_000. {
+                    continue;
+                }
+                // 00464970 uses an inclusive loop: forward and reverse,
+                // with another reverse pass when Cull is None.
+                for side in 0..(2 + usize::from(emission.emit_back)) {
+                    let n = scale(face.plane.normal, if side == 0 { 1. } else { -1. });
+                    if side == 1 {
+                        winding.reverse();
+                    }
+                    let center = stored(add(center, n));
+                    let origin = stored(add(center, scale(n, float(0.1))));
+                    let mut cast =
+                        self.cast(scene.world, origin, flux, sources::Attenuation::area(n))?;
+                    cast.area = Some(&winding);
+                    cast.paint(
+                        maps,
+                        scene,
+                        volume,
+                        stored(scale(hue, 3. * power)),
+                        usize::MAX,
+                    );
+                    if subdivided {
+                        continue;
+                    }
+                    self.cast(
+                        scene.world,
+                        stored(add(center, scale(n, 24.))),
+                        float(flux * float(0.05)),
+                        Default::default(),
+                    )?
+                    .paint(maps, scene, volume, emission.color, usize::MAX);
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn cast(
         &self,
         world: &World,
@@ -418,20 +504,27 @@ impl Geometry {
         attenuation: sources::Attenuation,
     ) -> Result<Cast<'_>, String> {
         let mut result = Cast {
+            area: None,
             origin,
             power,
             attenuation,
             geometry: self,
             hits: Vec::new(),
         };
-        if attenuation.volume_strength(power, 1., 16.) <= 1. {
+        if attenuation.area_normal.is_none() && attenuation.volume_strength(power, 1., 16.) <= 1. {
             return Ok(result);
         }
         let Some(leaf) = Self::source_leaf(world, origin) else {
             return Ok(result);
         };
         let radius = float(attenuation.radius(power));
-        let count = if attenuation.cone.is_some() { 1 } else { 6 };
+        let count = if attenuation.area_normal.is_some() {
+            4
+        } else if attenuation.cone.is_some() {
+            1
+        } else {
+            6
+        };
         for side in 0..count {
             let beam = match attenuation.cone {
                 Some((axis, slope)) => {
@@ -443,6 +536,9 @@ impl Geometry {
                         return Ok(result);
                     }
                     Beam::spot(origin, axis, slope, radius)
+                }
+                None if let Some(n) = attenuation.area_normal => {
+                    Beam::area(origin, n, radius, side)
                 }
                 None => Beam::new(origin, side / 2, [-1., 1.][side % 2], radius),
             };
@@ -599,6 +695,30 @@ struct Beam {
 }
 
 impl Beam {
+    fn area(origin: Point, n: Point, radius: f64, side: usize) -> Self {
+        let major = atlas::projection_axes(n).0;
+        let depth = radius.max(4096.);
+        let tangent = |i, sign| {
+            let mut seed = BLACK;
+            seed[(major + i) % 3] = 1.;
+            stored(add(origin, stored(scale(cross(n, seed), sign * depth))))
+        };
+        let mut corners = [
+            tangent(1, [-1., 1.][side / 2]),
+            tangent(2, [-1., 1.][side % 2]),
+            stored(add(origin, scale(n, depth))),
+        ];
+        if dot(cross(sub(corners[0], origin), sub(corners[1], origin)), n) < 0. {
+            corners.swap(0, 1);
+        }
+        let [a, b, c] = corners;
+        let cap = plane(
+            cross(stored(sub(c, a)), stored(sub(b, a))),
+            stored(add(origin, scale(n, radius))),
+        );
+        Self::pyramid(origin, corners, cap)
+    }
+
     // 00462ae0: the spotlight uses one broad octagonal volume.
     // The narrower circular falloff is evaluated at each sample.
     fn spot(origin: Point, axis: Point, slope: f64, radius: f64) -> Self {
@@ -647,7 +767,13 @@ impl Beam {
             .enumerate()
             .map(|(i, &a)| {
                 let b = corners[(i + 1) % N];
-                (a, plane(cross(sub(a, origin), sub(b, origin)), origin))
+                (
+                    a,
+                    plane(
+                        cross(stored(sub(a, origin)), stored(sub(b, origin))),
+                        origin,
+                    ),
+                )
             })
             .collect();
         Self {
@@ -814,6 +940,7 @@ impl Hit {
 }
 
 pub(super) struct Cast<'a> {
+    area: Option<&'a [Point]>,
     geometry: &'a Geometry,
     origin: Point,
     power: f64,
@@ -852,12 +979,15 @@ impl Cast<'_> {
                     let cosine =
                         float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
                     let d = float(distance).max(16.);
-                    let strength = float(self.attenuation.volume_strength(
-                        self.power * factor,
-                        cosine,
-                        d,
-                    ));
-                    if strength <= 1. {
+                    let strength = if let Some(polygon) = self.area {
+                        float(sources::form_factor(polygon, t.position, t.normal))
+                    } else {
+                        float(
+                            self.attenuation
+                                .volume_strength(self.power * factor, cosine, d),
+                        )
+                    };
+                    if strength <= if self.area.is_some() { 0. } else { 1. } {
                         continue;
                     }
                     let amount = if mask & (1 << x) == 0 {

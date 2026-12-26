@@ -624,6 +624,193 @@ fn per_pixel_volume_filters_match_wine() {
 }
 
 #[test]
+#[ignore = "requires installed a_city_1.stx"]
+fn volume_surface_emitters_match_wine() {
+    use std::fs;
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let effects = std::env::temp_dir().join(format!("shinemap-vl-emit-{}", std::process::id()));
+    fs::create_dir(&effects).unwrap();
+    fs::write(
+        effects.join("probe.ses"),
+        ".StartScript
+.Effector 'Probered'
+(
+ ShineMap
+ (
+ LFType = Color
+ SurfColor ( 1 0.5 0.25 )
+ )
+ Layer '0'
+ (
+ Map = a_city_1/Vil1
+ AlphaGen 'Fixed' ( 0.5 )
+ )
+)
+.EndScript
+",
+    )
+    .unwrap();
+    let assets = crate::slv::AssetPaths {
+        textures: Some(&data.join("Textures")),
+        effectors: Some(&effects),
+        ..Default::default()
+    };
+    let patch = |height: &str| {
+        include_str!("../../../tests/fixtures/arch.inc")
+            .replace("a_city_1/Vil1", "Probered")
+            .replace("3 3 0 0 0", "3 3 134217729 16 0")
+            .replace("112", height)
+    };
+    let wall = |power| {
+        block(
+            72,
+            80,
+            16,
+            144,
+            144,
+            &format!("a_city_1/Vil1 0 0 0 1 1 1 1 {power}"),
+        )
+    };
+    for (brush, origin, hashes, vertex, grid) in [
+        (
+            patch("48"),
+            "60 80 120",
+            [0xd03e8408ad05e363, 0x6ae460a914c54943],
+            0x982ec1488c5f0bf5,
+            0x99d13e96341b9eeb,
+        ),
+        (
+            patch("80"),
+            "60 80 120",
+            [0xd73c8b2c136b15b1, 0xaf8d614ecbaf72f4],
+            0x7124196b4b39f6f4,
+            0x99d13e96341b9eeb,
+        ),
+        (
+            patch("112"),
+            "60 80 120",
+            [0xc8f5ef0cf49b9909, 0x2625d36a6fc7173f],
+            0x4632806fd54d666d,
+            0xa64720d12f015448,
+        ),
+        (
+            wall(16),
+            "40 80 80",
+            [0x2ef2d8d8c4a0c95b, 0xa03ecf2221d67008],
+            0xa86fc254577d5699,
+            0xf7acbc66b05b4005,
+        ),
+        (
+            wall(150),
+            "40 80 80",
+            [0xf864657d99fb645d, 0x6332ce5b7166b67],
+            0xe03788717ea05a79,
+            0xde5e4feb86791fd1,
+        ),
+        (
+            wall(1000),
+            "40 80 80",
+            [0x57b60e4b00b9f71e, 0x52f455a218b32978],
+            0x5e244992f1d53c49,
+            0x80362afdfad82410,
+        ),
+    ] {
+        let input = include_str!("../../../tests/fixtures/room.map")
+            .replace("80 80 80", "32 80 80")
+            .replace("\n}\n}\n{", &format!("\n}}\n{brush}\n}}\n{{"))
+            + &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" }}"#);
+        let bsp = crate::slv::compile_with_assets(
+            &parse_map(input.as_bytes()).unwrap(),
+            assets,
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .unwrap();
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = crate::slv::relight_with_assets(&bsp, opts, assets).unwrap();
+            let archive = ResourceArchive::parse(&result).unwrap();
+            for (name, expected) in [
+                ("SLighting", expected),
+                ("SVertexes", vertex),
+                ("SGridPoints", grid),
+            ] {
+                assert_eq!(
+                    hash(&archive.read(name.as_bytes(), 1 << 24).unwrap().unwrap()),
+                    expected,
+                    "{name} {brush} bounce {n}"
+                );
+            }
+        }
+    }
+    fs::remove_dir_all(effects).unwrap();
+}
+
+#[test]
+#[ignore = "requires installed a_city_1.stx for the secondary light color"]
+fn sky_volume_emission_matches_wine() {
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let textures = data.join("Textures");
+    let sky = r#""skycolor" "30 40 0""#;
+    let sun = r#""sunorg" "0 0 1"
+"suncolor" "100 50 0""#;
+    for (keys, wall, hashes) in [
+        (
+            sky.to_string(),
+            String::new(),
+            [0x92654bfbcff523ed, 0x68e3cec8eceb1402],
+        ),
+        (
+            sun.to_string(),
+            String::new(),
+            [0x27cc69a96bbda676, 0xf26ca8fdb67f05e6],
+        ),
+        (
+            format!("{sky}\n{sun}"),
+            block(72, 80, 16, 64, 144, "a_city_1/Vil1 0 0 0 1 1"),
+            [0xab863f10cdd1aebf, 0x842af17fff2ee937],
+        ),
+    ] {
+        let input = include_str!("../../../tests/fixtures/room.map")
+            .replace("\"worldspawn\"", &format!("\"worldspawn\"\n{keys}"))
+            .replace("SR1 0 0 0 0.5 0.5", "SR1 0 0 0 0.5 0.5 1 4 0")
+            .replace("80 80 80", "32 80 80")
+            .replace("\n}\n}\n{", &format!("\n}}{wall}\n}}\n{{"))
+            + r#"{ classname light origin "40 80 80" light 80 _color "1 1 1" }"#;
+        let bsp = compile_with_options(
+            &parse_map(input.as_bytes()).unwrap(),
+            Some(&textures),
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, Some(&textures)).unwrap();
+            assert_eq!(lighting_hash(&result), expected, "{keys}, bounce {n}");
+        }
+    }
+}
+
+#[test]
 fn direct_and_bounced_light_survive_relighting() {
     let bsp = room(Format::V51, RED, None);
     let bake = |o| lighting(&relight_with_options(&bsp, o, None).unwrap());

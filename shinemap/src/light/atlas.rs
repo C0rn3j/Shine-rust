@@ -257,6 +257,19 @@ impl Atlas {
                     // v51 0043e160 checks nNumIndexes before dispatching
                     // to BuildPatchLightingFacets. BSP patches have none.
                     if scene.format == Format::V51 && word(s, 24) == 0 {
+                        // 004429f0 falls back to one winding made from all
+                        // control vertices when no indexed facets exist.
+                        if !flare && flags & 1 != 0 && value != 0 {
+                            scene.sources.emitter(
+                                emission,
+                                vertices[range]
+                                    .as_chunks::<44>()
+                                    .0
+                                    .iter()
+                                    .map(|v| add(vector(v, 0), scene.origins[index])),
+                                vector(s, 100),
+                            )?;
+                        }
                         continue;
                     }
                     // +76/+88 are shared patch LOD bounds, not projection axes.

@@ -1,5 +1,5 @@
-//! v51 volume pass. Cast point-light pyramids against indexed planar facets.
-//! Other geometry and emitters use BSP and facet visibility rays.
+//! v51 volume pass. Cast point, spot, area and bounce beams through BSP
+//! portals. Directional sunlight and incompatible grids use visibility rays.
 use super::*;
 mod cast;
 
@@ -28,13 +28,6 @@ impl Scene<'_> {
                 .get(word(s, 0) as usize)
                 .ok_or("invalid volume texture")?;
             let (style, emit_back) = materials.emission_options(tex);
-            self.two_sided.push(emit_back);
-            if word(s, 8) != 2 || word(s, 24) != 0 {
-                continue;
-            }
-            let filter = materials.texture_filter(tex);
-            let mesh =
-                patch::Mesh::shadow(s, &vertices[atlas::span(s, vertices)?], filter.is_some())?;
             let emission = Emission {
                 style,
                 emit_back,
@@ -42,6 +35,13 @@ impl Scene<'_> {
                 value: word(tex, 36) as i32,
                 color: materials.emission(tex),
             };
+            self.volume_emissions.push(emission);
+            if word(s, 8) != 2 || word(s, 24) != 0 {
+                continue;
+            }
+            let filter = materials.texture_filter(tex);
+            let mesh =
+                patch::Mesh::shadow(s, &vertices[atlas::span(s, vertices)?], filter.is_some())?;
             self.patch_facets(index, mesh, emission, filter)?;
         }
         if self.facets.len() != before {
@@ -502,9 +502,7 @@ impl atlas::Atlas {
                             t.position,
                             Some(t.normal),
                             style,
-                            lights
-                                .iter()
-                                .filter(|l| geometry.is_none() || l.volume_point().is_none()),
+                            lights.iter().filter(|_| geometry.is_none()),
                             |_, color| {
                                 t.color = stored(add(t.color, color));
                             },
@@ -530,6 +528,7 @@ impl atlas::Atlas {
                     }
                 }
             }
+            geometry.paint_emitters(&mut maps, scene, volume, options.area_scale)?;
         }
 
         // 00463ce0 snapshots the accumulated light and doubles the

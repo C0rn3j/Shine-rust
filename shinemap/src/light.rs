@@ -141,7 +141,7 @@ fn trace_nodes_fit_two_per_64_bytes() {
 
 struct Scene<'a> {
     indices: &'a [u8],
-    two_sided: Vec<bool>,
+    volume_emissions: Vec<Emission>,
     format: Format,
     x87: bool,
     world: &'a World,
@@ -994,7 +994,7 @@ pub(crate) fn bake_with_materials(
         .map_or(&[][..], |e| e.1.as_slice());
     let mut scene = Scene {
         indices,
-        two_sided: Vec::new(),
+        volume_emissions: Vec::new(),
         format,
         x87: options.x87,
         world: &level.world,

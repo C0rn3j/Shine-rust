@@ -177,6 +177,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   hall, diagonal cuts, resampled patches, mesh self-shadows and backface
   culling. See [volume lighting coverage](ShineMap-compiler.md#volume-lighting-in-rust).
 - [x] Handle reversed emitters for `Cull = None` and v51 `SurfLStyle`.
+- [x] Compare v51 area beams, emitting filtered patches and diffuse sky
+  against Wine with zero and one bounce. Check secondary vertex and grid
+  lighting separately from the volume lightmaps.
   Ten combined LIGHT probes matched every decoded record.
 
 - [x] Build BSP and opaque detail shadows, with inline model origins.
