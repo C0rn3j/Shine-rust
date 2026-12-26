@@ -898,9 +898,11 @@ Each model groups its own materials before packing into a shared lightmap atlas.
 World patch surfaces retain the control grid, normalized UVs, smoothed normals
 and shared bounds for connected grids. Subdivision determines which open
 leaves reference them. Inline patches use model-local controls and a synthetic
-leaf. `--legacy-bugs` leaves patch controls in world coordinates, as seen
-on the original `patchpivot` and `arcpivot` builds (`00430050` translates
-brush planes).
+leaf. In v50, `--legacy-bugs` leaves patch controls in world coordinates,
+as seen on the original `patchpivot` and `arcpivot` builds (`00430050`
+translates brush planes). In v51, `00431c10` also subtracts the model
+origin from the controls. With origin `(80,80,80)`, the first `patchpivot`
+control moves from `(32,32,48)` to `(-48,-48,-32)`.
 
 ### Curved brushes
 

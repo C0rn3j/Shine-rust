@@ -3670,6 +3670,7 @@ fn original_filters() {
 fn original_v51_compiler() {
     for (name, expected) in [
         ("v51arch", 0x9eea6b2db06df427),
+        ("v51patchpivot", 0x4a1c71936ed850e6),
         ("v51joinedge", 0x8f597f48d0ae4e9e),
         ("v51joinpivot", 0xf4e545b3250e7ed1),
         ("v51skipjoin", 0xe10cae35d0a49d31),

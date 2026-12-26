@@ -258,9 +258,9 @@ pub(super) fn append(
             let mut local = entities[index].patches.clone();
             for grid in &mut local {
                 for p in &mut grid.points {
-                    // v50 translates brush planes at 00430050, leaving
-                    // patch controls in world coordinates (arcpivot).
-                    if !options.legacy_bugs {
+                    // v50 translates only brush planes (00430050).
+                    // v51 also subtracts the pivot from controls (00431c10).
+                    if !options.legacy_bugs || options.format == super::Format::V51 {
                         for k in 0..3 {
                             p[k] -= pivot[k];
                         }
