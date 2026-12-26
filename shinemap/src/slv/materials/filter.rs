@@ -120,6 +120,36 @@ pub(super) fn decode_pixels(
 }
 
 impl Filter {
+    // 0045ec40 truncates the five-by-five window at the image edges.
+    // Average raw RGBA first: normalization and opacity are nonlinear.
+    pub(crate) fn accurate_factor(&self, texels: [f64; 2]) -> [f32; 3] {
+        if !self.per_pixel() || !texels.iter().all(|v| v.is_finite()) {
+            return self.factor(texels);
+        }
+        let [width, height] = self.size;
+        let [x, y] = self.wrapped(texels);
+        let mut sum = [0f32; 4];
+        let mut count = 0;
+        for i in x.saturating_sub(2)..(x + 3).min(width) {
+            for j in y.saturating_sub(2)..(y + 3).min(height) {
+                let pixel = self.pixels[j * width + i];
+                for (total, byte) in sum.iter_mut().zip(pixel) {
+                    *total = (f64::from(*total) + f64::from(byte) / 255.) as f32;
+                }
+                count += 1;
+            }
+        }
+        let [r, g, b, a] = sum.map(|v| v / count as f32);
+        self.transmission(
+            [r, g, b],
+            a * (f32::from(self.settings.alpha.unwrap_or(255)) / 255.),
+        )
+    }
+
+    fn wrapped(&self, texels: [f64; 2]) -> [usize; 2] {
+        std::array::from_fn(|k| texels[k].rem_euclid(self.size[k] as f64) as usize % self.size[k])
+    }
+
     pub(crate) fn factor(&self, texels: [f64; 2]) -> [f32; 3] {
         let s = self.settings;
         if s.mode == 0 {
@@ -131,13 +161,16 @@ impl Filter {
             if !texels.iter().all(|v| v.is_finite()) {
                 return [0.; 3];
             }
-            let [x, y] = std::array::from_fn(|k| {
-                texels[k].rem_euclid(self.size[k] as f64) as usize % self.size[k]
-            });
+            let [x, y] = self.wrapped(texels);
             let [r, g, b, a] = self.pixels[y * self.size[0] + x];
             rgb = [r, g, b].map(|v| f32::from(v) / 255.);
             alpha *= f32::from(a) / 255.;
         }
+        self.transmission(rgb, alpha)
+    }
+
+    fn transmission(&self, mut rgb: [f32; 3], alpha: f32) -> [f32; 3] {
+        let s = self.settings;
         let peak = rgb.into_iter().fold(0., f32::max);
         if s.normalize && peak > 0. {
             rgb = rgb.map(|c| c / peak);
@@ -159,6 +192,26 @@ impl Filter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accurate_filter_truncates_at_edges_before_normalizing() {
+        let f = Filter {
+            settings: Settings {
+                mode: 1,
+                per_pixel: true,
+                normalize: true,
+                ..Default::default()
+            },
+            size: [8, 8],
+            pixels: (0..64).map(|i| [i % 8, i / 8, 6, 255]).collect(),
+            ..Default::default()
+        };
+        for (uv, expected) in [([1.25, 3.5], [0.25, 0.5, 1.]), ([7., 7.], [1.; 3])] {
+            for (actual, target) in f.accurate_factor(uv).into_iter().zip(expected) {
+                assert!((actual - target).abs() < 1e-6);
+            }
+        }
+    }
 
     #[test]
     fn wrapped_texels_scale_opacity_and_keep_bright_rgb() {

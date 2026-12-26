@@ -281,9 +281,7 @@ impl SurfaceFilter {
     fn transmission(&self, p: Point, accurate: bool) -> [f32; 3] {
         let uv = self.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
         if accurate {
-            volume::accurate_filter(uv, from_fn(|k| self.material.dimension(k)), |p| {
-                self.material.factor(p)
-            })
+            self.material.accurate_factor(uv)
         } else {
             self.material.factor(uv)
         }

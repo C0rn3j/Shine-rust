@@ -569,7 +569,8 @@ fn per_pixel_volume_filters_match_wine() {
             &format!("Probered {uv} 134217729 16 0"),
         )
     };
-    for (brush, origin, hashes) in [
+    let script = fs::read_to_string(effects.join("probe.ses")).unwrap();
+    for (index, (brush, origin, hashes)) in [
         (flat, "60 80 120", [0xb366a41ec509b002, 0x305983aea016be12]),
         (arch, "60 80 120", [0xfee496fadb41c105, 0x4676c609885d72a7]),
         (
@@ -592,7 +593,27 @@ fn per_pixel_volume_filters_match_wine() {
             "40 80 80",
             [0x381ff757f8799207, 0x406e56e4536f3ac7],
         ),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let accurate = [
+            [0x0ad0e6b256f97b23, 0x7850a08f649a90f3],
+            [0x91c7ae0af2484e95, 0x2081a3ffea7449a7],
+            [0xa61be0673fab9a5a, 0xec1165903dfc759a],
+            [0x50d2f3878dcdbded, 0x16bb9b6e07692c0d],
+            [0xeebd49057944ba8b, 0x0fb8264c0ce0d6fb],
+            [0x1b01a1e35df77171, 0x7412489a4338926d],
+        ][index];
+        let normalized = [
+            [0xf4caabad982b4f17, 0x1f3a7dc9fd8c70bf],
+            [0xd828c5eef08b44e2, 0x2cc0201d3b1c0728],
+            [0xab73a424d6326807, 0x70830906f47f8d73],
+            [0x3e5889e74b702931, 0xf5e23f32b8287dd5],
+            [0x60a6c26651c88e07, 0x4559efed9254adeb],
+            [0xd88ad83134c1795b, 0x490702610054f69f],
+        ][index];
+        fs::write(effects.join("probe.ses"), &script).unwrap();
         let input = include_str!("../../../tests/fixtures/room.map")
             .replace("80 80 80", "32 80 80")
             .replace("\n}\n}\n{", &format!("\n}}\n{brush}\n}}\n{{"))
@@ -610,14 +631,31 @@ fn per_pixel_volume_filters_match_wine() {
             None,
         )
         .unwrap();
-        for (n, expected) in hashes.into_iter().enumerate() {
-            let opts = LightOptions {
-                x87: true,
-                legacy_bugs: true,
-                ..volume(n as i32)
-            };
-            let result = crate::slv::relight_with_assets(&bsp, opts, assets).unwrap();
-            assert_eq!(lighting_hash(&result), expected, "{brush}, radiosity {n}");
+        for (mode, expected_pair) in [hashes, accurate, normalized].into_iter().enumerate() {
+            if mode == 2 {
+                fs::write(
+                    effects.join("probe.ses"),
+                    script.replace(
+                        "LFType = Color",
+                        "LFType = AlphaColor\n LFNormalizedColor\n LFScale = 1.25",
+                    ),
+                )
+                .unwrap();
+            }
+            for (n, expected) in expected_pair.into_iter().enumerate() {
+                let mut opts = LightOptions {
+                    x87: true,
+                    legacy_bugs: true,
+                    ..volume(n as i32)
+                };
+                opts.volume.as_mut().unwrap().accurate_filter = mode != 0;
+                let result = crate::slv::relight_with_assets(&bsp, opts, assets).unwrap();
+                assert_eq!(
+                    lighting_hash(&result),
+                    expected,
+                    "{brush}, mode {mode}, radiosity {n}"
+                );
+            }
         }
     }
     fs::remove_dir_all(effects).unwrap();
@@ -1069,14 +1107,4 @@ fn stitching_chops_solid_interiors_but_keeps_coplanar_faces() {
     };
     assert_eq!(visible_area(80.), 128.);
     assert_eq!(visible_area(wall.maxs[2]), 256.);
-}
-
-#[test]
-fn accurate_filter_truncates_five_by_five_window_at_edges() {
-    let sample = |[x, y]: [f64; 2]| [x as f32, y as f32, (x * y) as f32];
-    assert_eq!(
-        accurate_filter([1.25, 3.5], [8.; 2], sample),
-        [1.5, 3., 4.5]
-    );
-    assert_eq!(accurate_filter([7., 7.], [8.; 2], sample), [6., 6., 36.]);
 }

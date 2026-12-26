@@ -122,10 +122,9 @@ impl Face {
             return [1.; 3];
         }
         let p = stored(add(origin, scale(sub(sample, origin), float(a / (a - b)))));
-        let size = from_fn(|k| material.dimension(k));
-        let uv = from_fn(|k| float(dot(axes[k], p)).max(0.).fract() * size[k]);
+        let uv = from_fn(|k| float(dot(axes[k], p)).max(0.).fract() * material.dimension(k));
         if accurate {
-            accurate_filter(uv, size, |p| material.factor(p))
+            material.accurate_factor(uv)
         } else {
             material.factor(uv)
         }

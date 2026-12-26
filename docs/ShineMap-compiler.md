@@ -287,6 +287,10 @@ Per-pixel filtering fits texture coordinates to each volume facet with
 float row operations (`00459fb0`). Six flat, offset and curved patch
 builds and six planar builds with rotated or shifted UVs matched all
 decoded entries. Singular texture projections use the first texel.
+With `-accuratefilter`, `0045ec40` averages raw RGBA in a 5×5 window
+truncated at the image edges before normalizing RGB and scaling opacity.
+All 24 additional Wine comparisons matched, including `AlphaColor` with
+`LFNormalizedColor` and `LFScale = 1.25`.
 Incompatible archived grids still trigger a tracing approximation;
 arbitrary-map equivalence remains unverified.
 

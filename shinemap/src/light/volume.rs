@@ -53,36 +53,6 @@ impl Scene<'_> {
     }
 }
 
-// 0045ec40 averages a 5x5 window truncated at image edges. The shared
-// material API supplies transmission factors instead of raw RGBA.
-pub(super) fn accurate_filter(
-    uv: [f64; 2],
-    size: [f64; 2],
-    sample: impl Fn([f64; 2]) -> [f32; 3],
-) -> [f32; 3] {
-    if size.contains(&0.) {
-        return sample(uv);
-    }
-    let [x, y] = from_fn(|k| uv[k].rem_euclid(size[k]).floor());
-    let mut sum = [0.; 3];
-    let mut count = 0.;
-    for dx in -2..=2 {
-        for dy in -2..=2 {
-            let p = [x + f64::from(dx), y + f64::from(dy)];
-            if (0..2).all(|k| (0. ..size[k]).contains(&p[k])) {
-                let c = sample(p);
-                sum = from_fn(|k| sum[k] + c[k]);
-                count += 1.;
-            }
-        }
-    }
-    if count > 0. {
-        sum.map(|v| v / count)
-    } else {
-        sample(uv)
-    }
-}
-
 #[derive(Clone, Copy, Default)]
 struct Texel {
     order: usize,
