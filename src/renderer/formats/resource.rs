@@ -610,9 +610,26 @@ pub fn cutout_wall_script(tokens: &[String]) -> Option<WallScriptTexture> {
         || lm_blend.split_whitespace().collect::<Vec<_>>() != ["dst_color", "zero"] {
         return None;
     }
-    // Reuse the opaque parameter validator, including its rejection of
-    // unsupported sort and nested blocks.
-    let mut params = tokens[prefix.len()..start].to_vec();
+    // Geometry directives do not change the color/depth passes above.
+    // Keep wall_effect_spec's deformation, but validate the remaining
+    // material parameters with the same rules as static grates.
+    let mut params = Vec::new();
+    let mut i = prefix.len();
+    while i < start {
+        match t[i] {
+            "tesssize" if t.get(i + 1) == Some(&"=") => {
+                tokens.get(i + 2)?.parse::<u32>().ok()?;
+                i += 3;
+            }
+            "deformvertexes" if t.get(i + 1) == Some(&"wave") => {
+                i = parse_deform_vertexes(&tokens[..start], i)?.1;
+            }
+            _ => {
+                params.push(tokens[i].clone());
+                i += 1;
+            }
+        }
+    }
     params.extend(["layer", "(", "map", "=", "t00/x", ")"].into_iter().map(str::to_string));
     wall_script_texture(&params)?;
     Some(WallScriptTexture { name: normalize_archive_texture_name(name.as_bytes())?, use_lightmap: true })
@@ -3129,6 +3146,10 @@ mod tests {
         let portal = script.replace("LMRes = 16", "LMRes = 64").replace("t12/hole02n5", "t12/empty");
         assert_eq!(cutout_wall_script(&tokens(&portal)), Some(WallScriptTexture { name: b"t12/empty".to_vec(), use_lightmap: true }));
         assert!(cutout_wall_script(&tokens(&script.replace("LMRes = 16", "LMRes = 32"))).is_none());
+        let waving = script.replace("NoSpots", "NoSpots TessSize = 32 DeformVertexes 'Wave' ( Div = 150 DeformGen ( Type = Sin Amp = 1 ) )");
+        assert_eq!(cutout_wall_script(&tokens(&waving)), cutout_wall_script(&tokens(script)));
+        assert!(wall_effect_spec(&tokens(&waving)).unwrap().wave_deform.is_some());
+        assert!(cutout_wall_script(&tokens(&waving.replace("GE128", "LT128"))).is_none());
     }
 
     #[test]

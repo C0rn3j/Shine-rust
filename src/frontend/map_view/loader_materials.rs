@@ -17,6 +17,20 @@ use crate::renderer::formats::resource::{
 use super::gl::*;
 use super::types::*;
 
+#[test]
+fn shipped_waving_cutouts_keep_their_alpha_test() {
+    let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let scripts = EffectorScriptIndex::scan_directory(Path::new(&dir)).unwrap();
+    for color in ["Pink", "Purple", "Blue", "Green", "Yellow"] {
+        for suffix in ["", "Dirt", "DirtHole"] {
+            let name = format!("Flag{color}{suffix}");
+            let (_, blend) = classify_material(name.as_bytes(), 0, Some(&scripts)).unwrap();
+            let expected = if suffix == "DirtHole" { SurfaceBlend::Cutout } else { SurfaceBlend::Opaque };
+            assert_eq!(blend, expected, "{name}");
+        }
+    }
+}
+
 pub(super) fn fallback_script_texture(tokens: &[String]) -> Option<(Vec<u8>, SurfaceBlend)> {
     let (name, blend) = fallback_wall_script_texture(tokens)?;
     Some((name, match blend {
