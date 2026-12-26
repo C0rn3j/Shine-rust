@@ -5460,7 +5460,7 @@ unsafe extern "thiscall" fn rust_renderer_render_world_frame(
                                         width: 128,
                                         height: 128,
                                         payload_format: 0,
-                                        pixels: procedure.advance(0),
+                                        pixels: procedure.advance(0).to_vec(),
                                         indexed: None,
                                         compressed: None,
                                     };
