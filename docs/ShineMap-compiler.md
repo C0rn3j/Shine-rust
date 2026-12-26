@@ -1432,8 +1432,15 @@ each component clamps to 0–1. Black requests the texture color. In
 `SurfColor (.25 .5units 0)` the second scan succeeds and the third
 stops at `units`, yielding `(0.25, 0.5, 1)`. A quoted name without `=`
 parses as a vector; a quote after `=` gives white. Eleven numeric color
-cases per version matched every decoded Wine entry. Named palette colors
-are outside this comparison.
+cases per version matched every decoded Wine entry. Seven further v51
+volume bakes with one bounce matched for fractional powers and numeric colors.
+
+The [named color table](../shinemap/src/slv/materials/palette.rs) has the
+same 74 entries in both executables (`00444020` and `0044e000`).
+`SurfColor (BlueViolet * .5)` scales the named RGB components without
+the numeric clamp. `DarkOrchild` is the accepted spelling; `DarkOrchid`
+falls back to white. Nine named-color cases in each version matched
+every decoded Wine entry, including `Red*2`, black and both spellings.
 The audit flags `00443d0d` and `00443d8d` at offset 8 of `EffectorKeyword`.
 Both loops read the next record's token before advancing by eight bytes;
 the table ends with a zero token.

@@ -34,7 +34,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Map all 32 v51 `ShineMap` keyword entries at `004835f0` and the
   14 v50 entries at `004648a8`. Compare integer styles and resolutions,
   fractional emitter power, color clamping and partial vectors.
-- [ ] Resolve named palette colors and check malformed effector diagnostics.
+- [x] Resolve 74 named `SurfColor` entries and their multipliers in both versions.
+- [ ] Check malformed effector diagnostics.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
 - [x] Add VIS payloads to new and existing v50 and v51 archives.

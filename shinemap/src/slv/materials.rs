@@ -1,6 +1,7 @@
 //! Resolve SES and STX metadata for BSP and LIGHT.
 mod filter;
 mod links;
+mod palette;
 mod tree;
 use crate::{
     map::Entity,
@@ -435,10 +436,13 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             (b"shinemap", b"surfcolor") => {
                 // 004453e0 / 0044efc0 default unscanned channels to
                 // white, then clamp. Black requests the texture color.
-                let mut rgb = [1.; 3];
-                for (channel, v) in rgb.iter_mut().zip(effect_floats(args)) {
-                    *channel = f64::from(v.clamp(0., 1.));
-                }
+                let rgb = palette::named(args).unwrap_or_else(|| {
+                    let mut rgb = [1.; 3];
+                    for (channel, v) in rgb.iter_mut().zip(effect_floats(args)) {
+                        *channel = f64::from(v.clamp(0., 1.));
+                    }
+                    rgb
+                });
                 effect.color = (rgb != [0.; 3]).then_some(rgb);
             }
             (b"shinemap", b"mins" | b"maxs") if format == super::Format::V51 => {
@@ -1072,6 +1076,15 @@ fn numeric_surface_colors_and_partial_bounds() {
         ("(0 0 0)", None),
         ("= '.25 .5 1'", Some([1.; 3])),
         ("'.25 .5 1'", Some([0.25, 0.5, 1.])),
+        (
+            "(darkorchild)",
+            Some([0.6f32, 0.196078, 0.8].map(f64::from)),
+        ),
+        ("(darkorchid)", Some([1.; 3])),
+        ("(black)", None),
+        ("= red*2", Some([2., 0., 0.])),
+        ("(blue * .5)", Some([0., 0., 0.5])),
+        ("'blue * .5'", Some([0., 0., 0.5])),
     ] {
         let text = format!("shinemap ( surfcolor {input} mins (1 2 3) mins (-4 5px 6) )");
         let body = tokens(text.as_bytes());
