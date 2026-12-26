@@ -144,8 +144,26 @@ cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide
 `--dry-run` is a Rust-only preview of stage order and options. It accepts a
 single trailing map name or path, preserves its spelling and reads only
 an explicitly supplied INI file. Use `--help` for the supported subset. The compiler
-requires explicit stages, rejects duplicate stages and misplaced options
-(exit 2), and reports compilation errors with exit 1.
+requires explicit stages, rejects duplicate stages by default and rejects
+misplaced options (exit 2). Compilation errors return exit 1.
+
+With `--legacy-bugs`, repeated stage names resume the stage's previous
+options. Each stage runs once in BSP, VIS, LIGHT order. Both Wine versions
+reported point scaling of 45000 for `+light -point 2 +light -point 3`
+and `+light -point 6`, versus 22500 for `+light -point 3`. Legacy v50
+requires whole stage names (`+bsp`, `+vis`, `+light`, case insensitive);
+v51 also accepts `+vis` and `+rad` prefixes (`00433470`, `00435a60`).
+All 24 repeated-stage and control builds matched every decoded Wine
+entry. Reapplying the unchanged MAPs with `--legacy-bugs +bsp -onlyobjs`
+preserved all 24 original archives byte for byte. Object updates read
+the version from the input SLV; omit `--format`.
+
+The cached BSP, VIS and LIGHT option parsers reference 19, 7 and 10
+switch spellings in v50 (`00432880`, `004370d0`, `0043d2a0`) and 21,
+10 and 27 in v51 (`00434ce0`, `0043cd40`, `004433f0`). The CLI accepts
+each in its corresponding stage and version. This checks recognition;
+some switches affect only diagnostics, and combinations can have
+additional restrictions.
 
 ### Stage settings
 

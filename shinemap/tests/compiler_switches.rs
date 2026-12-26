@@ -5,6 +5,11 @@ fn legacy_switch_case_and_availability_match_wine_stage_parsers() {
     for version in ["50", "51"] {
         for (stage, accepted) in [
             ("+BSP", true),
+            ("+bsp +VIS -fast", true),
+            ("+bsp +visibility -fast", version == "51"),
+            ("+bsp +VISx -fast", version == "51"),
+            ("+bsp +rad", version == "51"),
+            ("+bsp +RADiosity", version == "51"),
             ("+bsp -nowater", true),
             ("+bsp -NoWater", false),
             ("+bsp -NoFog", false),
@@ -414,6 +419,21 @@ fn directory_mode_keeps_portals_until_successful_vis() {
     );
     assert_eq!(
         fs::read(dir.join("edited.slv")).unwrap(),
+        fs::read(dir.join("Data/Maps/default.slv")).unwrap()
+    );
+    run(
+        &[
+            "--legacy-bugs",
+            "--output",
+            "legacy-edited.slv",
+            "+bsp",
+            "-onlyobjs",
+            "default",
+        ],
+        true,
+    );
+    assert_eq!(
+        fs::read(dir.join("legacy-edited.slv")).unwrap(),
         fs::read(dir.join("Data/Maps/default.slv")).unwrap()
     );
     let room = include_str!("fixtures/room.map");

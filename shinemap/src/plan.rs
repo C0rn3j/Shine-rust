@@ -488,11 +488,22 @@ impl CompilePlan {
                     continue;
                 }
             };
-            if passes
+            // 00433470 matches whole stage names. Only 00435a60
+            // recognizes +vis* and +rad* prefixes.
+            if legacy && !matches!(token.to_str(), Some("+bsp" | "+vis" | "+light")) {
+                v50_option_error.get_or_insert_with(|| format!("{} requires v51", arg.display()));
+            }
+            if let Some(index) = passes
                 .iter()
-                .any(|p| std::mem::discriminant(p) == std::mem::discriminant(&pass))
+                .position(|p| std::mem::discriminant(p) == std::mem::discriminant(&pass))
             {
-                return Err(format!("duplicate stage: {}", arg.to_string_lossy()));
+                if !legacy {
+                    return Err(format!("duplicate stage: {}", arg.to_string_lossy()));
+                }
+                // A repeated selector resumes the existing options. The
+                // final sort below still schedules each stage only once.
+                passes[index..].rotate_left(1);
+                continue;
             }
             passes.push(pass);
         }
@@ -534,6 +545,35 @@ impl CompilePlan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_repeated_stages_resume_existing_options() {
+        let parse = |s: &str| {
+            CompilePlan::parse_with_legacy(s.split_whitespace().map(OsString::from), true).unwrap()
+        };
+        for (repeated, combined) in [
+            (
+                "+bsp -nowater +bsp -nofog room",
+                "+bsp -nowater -nofog room",
+            ),
+            (
+                "+bsp -nofog +light -extra +bsp -nowater +light -notrace room",
+                "+bsp -nofog -nowater +light -extra -notrace room",
+            ),
+            (
+                "+bsp +vis -fast +light +vis -v room",
+                "+bsp +vis -fast -v +light room",
+            ),
+            ("+bsp +light -extra +light room", "+bsp +light -extra room"),
+            (
+                "+bsp +light -point 2 +light -point 3 room",
+                "+bsp +light -point 6 room",
+            ),
+        ] {
+            assert_eq!(parse(repeated).passes, parse(combined).passes, "{repeated}");
+            assert!(CompilePlan::parse(repeated.split_whitespace().map(OsString::from)).is_err());
+        }
+    }
 
     #[test]
     fn volume_engine_selection_is_independent_of_stage_and_option_order() {

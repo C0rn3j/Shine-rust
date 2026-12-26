@@ -516,11 +516,13 @@ fn main() -> ExitCode {
                 .and_then(|bytes| write_new(Path::new(dst), &bytes)),
         );
     }
-    let build = rest.iter().any(|s| s.eq_ignore_ascii_case("+bsp"))
-        && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
+    let bsp_selected = rest.iter().any(|s| s.eq_ignore_ascii_case("+bsp"));
+    let build = bsp_selected && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
     if !build
         && (padding.is_some()
-            || (legacy_bugs && !rest.iter().any(|s| plan::is_light(s) || plan::is_vis(s)))
+            || (legacy_bugs
+                && !bsp_selected
+                && !rest.iter().any(|s| plan::is_light(s) || plan::is_vis(s)))
             || (format.is_some()
                 && !rest.iter().any(|s| {
                     s == "--export-collision" || s == "--export-portals" || s == "--check-leaks"
