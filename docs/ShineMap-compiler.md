@@ -1100,6 +1100,20 @@ three PVS bits. In the 39-cluster corridor, `-nopassage -nosort` differed
 from `-merge` by 11 PVS and seven PHS bits. These exact-flow comparisons
 exclude `-fast` and zero-portal inputs.
 
+For larger graphs, the release tests ending in `_v51_vis_modes` rebuild
+SPRT1 from community sources without textures and verify the input hash
+before comparing four-worker Rust against standalone single-worker Wine.
+Set `SHINEMAP_HT_DM1_MAP` to the source MAP and `SHINEMAP_HT_DM2` to a
+directory containing `source.map`. The 879-cluster `ht_dm1` test covers
+all seven nonempty combinations of `-merge`, `-nopassage` and `-nosort`.
+On the merged graph alone, selecting `-nopassage` changed 3,107 PVS bits
+and 11,302 PHS bits in Wine. The 827-cluster `ht_dm2` test covers
+`-nosort` alone and paired separately with `-merge` and `-nopassage`.
+All ten one-worker comparisons finished within the 95-second per-process
+limit. Across 8,634 row pairs both visibility and hearability matched.
+The only archive byte differences were the unused SPCK header word and
+padding after directory names.
+
 On v50 `terzon01` (1,665 clusters, 6,424 portals), original four- and
 eight-worker runs using identical PRT1 bytes differ by 107 PVS bits in
 49 rows and 237 PHS bits in 62 rows. The four-worker original differs

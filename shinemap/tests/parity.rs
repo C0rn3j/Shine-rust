@@ -1230,7 +1230,6 @@ fn v51_merged_corridor_visibility() {
 
 #[cfg(not(debug_assertions))]
 #[test]
-#[cfg(not(debug_assertions))]
 #[ignore = "requires SHINEMAP_HT_DM1_MAP; expensive exact VIS"]
 fn ht_dm1_original_standalone_visibility() {
     use shinemap::{
@@ -1258,6 +1257,81 @@ fn ht_dm1_original_standalone_visibility() {
         let vis = compile_with_options(&text, 879, options).unwrap();
         assert_eq!(lump_hash(&vis), expected, "{format:?}");
     }
+}
+
+#[cfg(not(debug_assertions))]
+fn check_community_vis_modes(
+    source: PathBuf,
+    clusters: usize,
+    portal_hash: u64,
+    modes: &[(&str, u64)],
+) {
+    use shinemap::vis::{VisOptions, compile_with_options};
+    let bytes = fs::read(&source).unwrap();
+    let entities = parse_map(&bytes).unwrap();
+    let world = shinemap::slv::build_portals(&entities, None, shinemap::slv::Format::V51).unwrap();
+    let text = world.sprt_file().unwrap();
+    // Older exports can have the same cluster count but different boundary
+    // faces. Validate the entire SPRT1 before spending time in exact flow.
+    assert_eq!(
+        lump_hash(text.as_bytes()),
+        portal_hash,
+        "{}",
+        source.display()
+    );
+    for &(flags, expected) in modes {
+        let mut options = VisOptions {
+            workers: shinemap::Workers::new(4).unwrap(),
+            ..Default::default()
+        };
+        for flag in flags.split_whitespace() {
+            match flag {
+                "-merge" => options.merge = true,
+                "-nopassage" => options.no_passage = true,
+                "-nosort" => options.no_sort = true,
+                _ => panic!("unknown reference flag {flag}"),
+            }
+        }
+        let data = compile_with_options(&text, clusters, options).unwrap();
+        assert_eq!(lump_hash(&data), expected, "{} {flags}", source.display());
+    }
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM1_MAP; expensive v51 exact VIS"]
+fn ht_dm1_v51_vis_modes() {
+    // Original standalone v51 +vis -threads 1, same BSP and SPRT1.
+    check_community_vis_modes(
+        env::var_os("SHINEMAP_HT_DM1_MAP").unwrap().into(),
+        879,
+        0x0144fe99800f6df5,
+        &[
+            ("-merge", 0x2822072154e529f7),
+            ("-nopassage", 0x159971c77ed148f8),
+            ("-nosort", 0x9e40bb958f5450fe),
+            ("-merge -nopassage", 0x3411ec740b6bb38e),
+            ("-merge -nosort", 0xef7e385b281dbdc0),
+            ("-nopassage -nosort", 0x24483618aa94a9c7),
+            ("-merge -nopassage -nosort", 0x349ec78c920cc25c),
+        ],
+    );
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2/source.map; expensive v51 exact VIS"]
+fn ht_dm2_v51_vis_modes() {
+    check_community_vis_modes(
+        PathBuf::from(env::var_os("SHINEMAP_HT_DM2").unwrap()).join("source.map"),
+        827,
+        0x1f55ddbbd0149d0a,
+        &[
+            ("-nosort", 0x013121d241559e3d),
+            ("-merge -nosort", 0xbfd277af1b7e19c5),
+            ("-nopassage -nosort", 0x2f887062d03a43d9),
+        ],
+    );
 }
 
 #[test]
