@@ -397,11 +397,6 @@ impl Sources {
                 BLACK
             } else if present(sky_color) {
                 sky_color
-            } else if format == Format::V50
-                && options.legacy_bugs
-                && let Some(color) = fallback_sky.legacy_diffuse
-            {
-                color
             } else {
                 fallback_sky.diffuse
             },

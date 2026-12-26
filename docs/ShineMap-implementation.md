@@ -15,7 +15,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
 - [ ] Complete per-stage switches, values, defaults and error diagnostics.
 - [x] Read explicit `--ini` BSP, VIS and LIGHT settings and compare 28 builds.
-- [ ] Resolve remaining settings, input paths, data directories, cache, logs and outputs.
+- [x] Resolve bare map stems, installed and overridden asset directories,
+  temporary paths, portal deletion, leak trails and fresh CRLF build logs.
+  See [compiler options](ShineMap-compiler.md) for portable path rules.
 - [x] Tokenize map source with line tracking, quoted strings, comments and lookahead.
 - [x] Support bounded file-relative `$include` expansion and report include chains.
 - [x] Read entities, ordered key/value pairs and classic brush faces with texture parameters.
@@ -29,7 +31,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Load loose STX dimensions and defaults, face overrides and selected SES flags.
 - [x] Resolve v50 STX frame links, including cycles and indirect frames.
 - [x] Check linked frames with SES overrides in seven additional Wine probes.
-- [ ] Resolve remaining effector directives.
+- [x] Map all 32 v51 `ShineMap` keyword entries at `004835f0` and the
+  14 v50 entries at `004648a8`. Compare integer styles and resolutions,
+  fractional emitter power, color clamping and partial vectors.
+- [ ] Resolve named palette colors and check malformed effector diagnostics.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
 - [x] Add VIS payloads to new and existing v50 and v51 archives.
@@ -110,6 +115,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   plane retention and object-only updates. Reproduce the planar terrain
   records observed in ten v51 group probes.
 - [x] Check alphamap dimensions and temporary terrain cell blending.
+- [x] Generate v51 procedural tree branches, share random streams across
+  effectors and compare leaf references for repeated and distinct trees.
+  [Tree tests](../shinemap/tests/terrain_tree.rs) include a root below the floor.
 - [x] Verify three sloped terrain brushes with a seventh clipping plane
   and explicit `MapTexture` against v51. All three archives match after
   restoring unused SPCK padding.
@@ -185,6 +193,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   hall, diagonal cuts, resampled patches, mesh self-shadows and backface
   culling. See [volume lighting coverage](ShineMap-compiler.md#volume-lighting-in-rust).
 - [x] Handle reversed emitters for `Cull = None` and v51 `SurfLStyle`.
+- [x] Cast directional sky beams through portal and filter boundaries.
+  Preserve vertex-lit patch occluders and embedded model skin filters.
+  Check alternate v51 patch row layouts in both directions and reject
+  individual control UV changes before switching layouts.
 - [x] Compare v51 area beams, emitting filtered patches and diffuse sky
   against Wine with zero and one bounce. Check secondary vertex and grid
   lighting separately from the volume lightmaps.

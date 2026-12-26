@@ -147,7 +147,10 @@ fn tokens(mut input: &[u8]) -> Vec<&[u8]> {
             };
             // ReadEffectorDirective strips a quoted name before '='.
             // After '=' the quote itself reaches the SurfLight scanner.
-            if matches!(out.as_slice(), [.., b"surflight" | b"surflstyle", b"="]) {
+            if matches!(
+                out.as_slice(),
+                [.., b"surflight" | b"surflstyle" | b"surfcolor", b"="]
+            ) {
                 out.push(&quoted[..i + 2]);
             } else {
                 out.push(&input[..i]);
@@ -172,7 +175,6 @@ pub(crate) struct Sky {
     pub direction: [f64; 3],
     pub sun: [f64; 3],
     pub diffuse: [f64; 3],
-    pub legacy_diffuse: Option<[f64; 3]>,
 }
 
 fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
@@ -224,10 +226,25 @@ fn effect_integer(text: &[u8]) -> i32 {
     }
 }
 
+// Consecutive %f conversions stop at the first unreadable character,
+// including a suffix in the middle of a token.
+fn effect_floats<'a>(args: &'a [&'a [u8]]) -> impl Iterator<Item = f32> + 'a {
+    let mut input = args.iter().copied();
+    let mut remaining = &[][..];
+    std::iter::from_fn(move || {
+        while remaining.trim_ascii().is_empty() {
+            remaining = input.next()?;
+        }
+        let (prefix, rest) = crate::map::real_prefix(remaining)?;
+        remaining = rest;
+        prefix.parse::<f32>().ok().filter(|v| v.is_finite())
+    })
+    .fuse()
+}
+
 fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
-    let mut quoted_color = false;
     let mut section = &[][..];
     let mut depth = 0;
     let mut explicit = false;
@@ -287,17 +304,14 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             continue;
         }
         let rest = &body[i + 1..];
-        let value = rest
-            .get(usize::from(rest.first() == Some(&b"=".as_slice())))
-            .copied()
-            .unwrap_or_default();
-        let scalar = if matches!(value, b"(" | b"{") {
-            rest.get(1 + usize::from(rest.first() == Some(&b"=".as_slice())))
-                .copied()
-                .unwrap_or_default()
+        let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
+        let value = args.first().copied().unwrap_or_default();
+        let args = if matches!(value, b"(" | b"{") {
+            &args[1..]
         } else {
-            value
+            args
         };
+        let scalar = args.first().copied().unwrap_or_default();
         let number = || {
             crate::map::real_prefix(scalar)?
                 .0
@@ -402,21 +416,7 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             (b"shinemap", b"sunparms") => {
                 // 00443444: missing trailing fields remain zero.
                 let mut fields = [0f32; 6];
-                let values = rest
-                    .strip_prefix(&[b"=".as_slice()])
-                    .unwrap_or(rest)
-                    .iter()
-                    .skip_while(|&&s| matches!(s, b"(" | b"{"))
-                    .flat_map(|s| s.split(u8::is_ascii_whitespace))
-                    .filter(|s| !s.is_empty());
-                for (field, token) in fields.iter_mut().zip(values) {
-                    let Some(v) = std::str::from_utf8(token)
-                        .ok()
-                        .and_then(|s| s.parse::<f32>().ok())
-                        .filter(|v| v.is_finite())
-                    else {
-                        break;
-                    };
+                for (field, v) in fields.iter_mut().zip(effect_floats(args)) {
                     *field = v;
                 }
                 let [r, g, b, intensity, az, el] = fields;
@@ -432,12 +432,28 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             }
             (b"shinemap", b"lmres") => effect.lm_res = effect_integer(scalar).max(0) as u32,
             (b"shinemap", b"transhole") => effect.flags |= 0x800000,
-            (b"shinemap", b"surfcolor" | b"mins" | b"maxs") | (b"flare", b"rgbstyle")
-                if key != b"rgbstyle" || value == b"fixed" =>
-            {
-                let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
-                let args = if key == b"rgbstyle" { &args[1..] } else { args };
-                let mut components = args
+            (b"shinemap", b"surfcolor") => {
+                // 004453e0 / 0044efc0 default unscanned channels to
+                // white, then clamp. Black requests the texture color.
+                let mut rgb = [1.; 3];
+                for (channel, v) in rgb.iter_mut().zip(effect_floats(args)) {
+                    *channel = f64::from(v.clamp(0., 1.));
+                }
+                effect.color = (rgb != [0.; 3]).then_some(rgb);
+            }
+            (b"shinemap", b"mins" | b"maxs") if format == super::Format::V51 => {
+                // 0044dfd0 writes only the successfully scanned components.
+                let coords = if key == b"mins" {
+                    &mut effect.mins
+                } else {
+                    &mut effect.maxs
+                };
+                for (coord, v) in coords.iter_mut().zip(effect_floats(args)) {
+                    *coord = v;
+                }
+            }
+            (b"flare", b"rgbstyle") if value == b"fixed" => {
+                let mut components = args[1..]
                     .iter()
                     .skip_while(|&&s| matches!(s, b"(" | b"{"))
                     .flat_map(|v| v.split(u8::is_ascii_whitespace))
@@ -455,29 +471,9 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                     *c = v;
                     true
                 }) {
-                    if matches!(key, b"mins" | b"maxs") {
-                        let coords = rgb.map(|x| x as f32);
-                        if format == super::Format::V51 && coords.iter().all(|v| v.is_finite()) {
-                            if key == b"mins" {
-                                effect.mins = coords;
-                            } else {
-                                effect.maxs = coords;
-                            }
-                        }
-                        continue;
-                    }
-                    if rgb == [0.; 3] {
-                        continue;
-                    }
-                    if key == b"rgbstyle" {
-                        let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
-                        if peak > 0. {
-                            effect.fixed = Some(rgb.map(|x| x / peak));
-                        }
-                    } else {
-                        effect.color = Some(rgb);
-                        quoted_color = rest.first() == Some(&b"=".as_slice())
-                            && value.iter().any(u8::is_ascii_whitespace);
+                    let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
+                    if peak > 0. {
+                        effect.fixed = Some(rgb.map(|x| x / peak));
                     }
                 }
             }
@@ -514,11 +510,6 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
         && rgb.iter().sum::<f64>() != 0.
     {
         effect.sky.diffuse = rgb.map(|c| f64::from(c as f32 * surf_light));
-        // v50 treats SurfColor = 'r g b' as an invalid color and falls
-        // back to white (004453e0). Parenthesized vectors parse normally.
-        if quoted_color {
-            effect.sky.legacy_diffuse = Some([f64::from(surf_light); 3]);
-        }
     }
     effect
 }
@@ -1070,6 +1061,33 @@ fn texture_name(record: &[u8]) -> Vec<u8> {
         .next()
         .unwrap()
         .to_ascii_lowercase()
+}
+
+#[test]
+fn numeric_surface_colors_and_partial_bounds() {
+    for (input, expected) in [
+        ("(.25)", Some([0.25, 1., 1.])),
+        ("(.25 .5units 0)", Some([0.25, 0.5, 1.])),
+        ("(2 .5 -1)", Some([1., 0.5, 0.])),
+        ("(0 0 0)", None),
+        ("= '.25 .5 1'", Some([1.; 3])),
+        ("'.25 .5 1'", Some([0.25, 0.5, 1.])),
+    ] {
+        let text = format!("shinemap ( surfcolor {input} mins (1 2 3) mins (-4 5px 6) )");
+        let body = tokens(text.as_bytes());
+        for version in [super::Format::V50, super::Format::V51] {
+            let effect = parse_effect(&body, version);
+            assert_eq!(effect.color, expected, "{input}");
+            assert_eq!(
+                effect.mins,
+                if version == super::Format::V51 {
+                    [-4., 5., 3.]
+                } else {
+                    [0.; 3]
+                }
+            );
+        }
+    }
 }
 
 #[test]

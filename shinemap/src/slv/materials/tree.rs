@@ -118,18 +118,9 @@ impl Definition {
             };
             // 0044d040 scans "%f %f" and uses a fixed value if the
             // second conversion fails, including after a unit suffix.
-            let mut input = args.iter().copied();
-            let mut remaining = input.next().unwrap_or_default();
-            let mut next = || {
-                if remaining.trim_ascii().is_empty() {
-                    remaining = input.next()?;
-                }
-                let (prefix, rest) = crate::map::real_prefix(remaining)?;
-                remaining = rest;
-                prefix.parse::<f32>().ok().filter(|v| v.is_finite())
-            };
-            let (lo, hi) = if let Some(lo) = next() {
-                (lo, next().unwrap_or(lo))
+            let mut values = super::effect_floats(args);
+            let (lo, hi) = if let Some(lo) = values.next() {
+                (lo, values.next().unwrap_or(lo))
             } else {
                 (0.5, 0.5)
             };

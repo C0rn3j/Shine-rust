@@ -1426,6 +1426,14 @@ fails. Rust uses a tiny deterministic power for that case to reproduce
 the observed grid directions without copying pointer bits. All decoded
 entries matched in 28 v50/v51 BSP + classic LIGHT comparisons, including
 negative fractions, quoted styles and parenthesized `LMRes`.
+
+`SurfColor` scans up to four floats. Missing channels default to 1;
+each component clamps to 0–1. Black requests the texture color. In
+`SurfColor (.25 .5units 0)` the second scan succeeds and the third
+stops at `units`, yielding `(0.25, 0.5, 1)`. A quoted name without `=`
+parses as a vector; a quote after `=` gives white. Eleven numeric color
+cases per version matched every decoded Wine entry. Named palette colors
+are outside this comparison.
 The audit flags `00443d0d` and `00443d8d` at offset 8 of `EffectorKeyword`.
 Both loops read the next record's token before advancing by eight bytes;
 the table ends with a zero token.
