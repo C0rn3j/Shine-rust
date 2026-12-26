@@ -14,17 +14,21 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--gallery", action="store_true", help="Include native gallery at Flags11")
+    parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
     parser.add_argument("bays", nargs="*", default=DEFAULT)
     args = parser.parse_args()
     args.out.mkdir(parents=True)
     failed = []
-    for key in args.bays:
+    skies = ("Atmosphere01", "Atmosphere02")
+    if args.sky_panels and (args.bays != DEFAULT or args.gallery):
+        parser.error("--sky-panels selects its own two bays without a gallery")
+    for key in skies if args.sky_panels else args.bays:
         if not key.isascii() or not key.isalnum():
             parser.error(f"Invalid bay {key}")
         lab = args.out / key
         try:
             # The engine supports one sky effector per map.
-            generate(lab, start=key, only=key if key in ("Atmosphere01", "Atmosphere02") else None)
+            generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)
             compile_map(lab)
             with (lab / "run.log").open("w") as log:
                 command = [sys.executable, Path(__file__).with_name("compare.py"), lab, lab / "captures"]

@@ -91,7 +91,15 @@ these measurements; there is no pass threshold.
 `--gallery` additionally samples enabled bays in a separate process at 1.00 and 1.15 seconds,
 plus rear, fog interior and elevated water views. `--native-only` skips Wine
 and runs that gallery alone. The extra views have no original reference.
-`suite.py` runs one original comparison per room plus additional portal and fog cases, or accepts bay
+For the separate sky occlusion regression, run these in a fresh directory.
+The interior sky panels must leave the solid rear wall visible in all three renderers.
+
+```sh
+python3 effectlab/suite.py target/sky-panels --sky-panels
+python3 effectlab/check_visibility.py target/sky-panels --sky-panels
+```
+
+`suite.py` runs one original comparison per room plus additional portal, sky and fog cases, or accepts bay
 IDs after its output directory. The suite's `--gallery` adds the extra
 native shots to Flags11 only. Each bay gets its own compile with a moved
 start; compare hashes within each run. Logs and captures stay under the bay ID.

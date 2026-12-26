@@ -33,7 +33,9 @@ def count(path, predicate, bounds):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--particles", action="store_true", help="Check the four additional spray bays only")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--particles", action="store_true", help="Check the four additional spray bays only")
+    mode.add_argument("--sky-panels", action="store_true", help="Expect the rear wall behind each sky panel")
     args = parser.parse_args()
     root = args.root
     center = (168, 87, 472, 280)
@@ -47,6 +49,9 @@ if __name__ == "__main__":
         "Mirrors01": (colorful, 5000, center),  # remote stained glass
         "Mirrors09": (colorful, 500, center),   # reflected gold
     }
+    if args.sky_panels:
+        cases = {key: (lambda c: max(c) < 12, 18000, horizon)
+                 for key in ("Atmosphere01", "Atmosphere02")}
     if args.particles:
         # Exclude the gold numbers and neighboring snow. Smoke rises
         # above the standard crop; the bare wall here has ~90 bright pixels.

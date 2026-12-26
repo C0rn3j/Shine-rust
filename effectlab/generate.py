@@ -107,7 +107,7 @@ def digits(x, number):
             yield box(x - 14 + i*16 + dx, 206, 166 + dz, w, 3, h, GOLD, DETAIL)
 
 
-def generate(out, data=DATA, only=None, start="Flags11"):
+def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
     rooms, missing = cases(data)
     world, objects, shots, actions = [], [], {}, {}
     x = -15048
@@ -133,7 +133,7 @@ def generate(out, data=DATA, only=None, start="Flags11"):
             world.append(f"// {key}: {n}")
             sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
             world.extend([box(x, 0, -16, 176, 256, 16), box(x, -16, 0, 176, 16, 208),
-                          box(x, 256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall else
+                          box(x, 256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall and not sky_panel else
                           box(x, 256, 0, 176, 16, 208),
                           box(x, 0, 208, 176, 256, 16)])
             if i == 1:
@@ -189,6 +189,8 @@ def generate(out, data=DATA, only=None, start="Flags11"):
             elif n in ("style", "colored"):
                 point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
             elif sky_wall:
+                if sky_panel:
+                    world.append(box(cx-72, 232, 24, 144, 8, 128, n, DETAIL, 4, 2))
                 continue
             elif n.startswith("Fog"):
                 world.append(box(cx-72, 144, 0, 144, 100, 144, n, TRANS | 0x80, 0x400, 2))
