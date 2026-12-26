@@ -1036,6 +1036,16 @@ archive matched byte for byte. Timings vary with shared-host load.
 The first 42 records showed little benefit for unmerged direct flow;
 that mode, passage flow and v50 retain the previous limits.
 
+Caching destination polygons clipped against the source plane showed
+no consistent gain. Recomputing those 42 records took 34.06 and 35.59
+user CPU seconds without the cache, 34.24 and 35.14 with it. All four
+archives and the recomputed checkpoint records matched. On v50 `konst`,
+the same experiment completed 406 and 414 additional rows respectively
+in a 45-second CPU budget after resuming at row 3,095. Raising the v50
+window limit separately to 65,536 slots increased peak RSS from 61,340
+to 147,212 KiB and completed 3,081 instead of 3,095 rows in 90 CPU
+seconds. Neither experiment changed the production configuration.
+
 The single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
 portals and 5,192 active portals. The Rust result for this eighth
