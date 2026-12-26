@@ -250,11 +250,12 @@ impl Geometry {
                 Node::Leaf(l) if l.cluster.is_some() => return Some(id),
                 Node::Leaf(_) => (),
                 Node::Split { plane, children } => {
-                    let distance = float(world.planes.planes()[*plane as usize].signed(origin));
-                    if distance <= 0.1 {
+                    // 0045ebd9 rounds only after the subtraction.
+                    let distance = float(world.planes.stored_plane(*plane as usize).signed(origin));
+                    if distance <= float(0.1) {
                         stack.push(children[1]);
                     }
-                    if distance >= -0.1 {
+                    if distance >= -float(0.1) {
                         stack.push(children[0]);
                     }
                 }
@@ -1031,10 +1032,7 @@ impl Beam {
         let mut scratch = Vec::new();
         // 00461970 rejects both behind and coplanar results.
         let mut clip = |poly: &mut Vec<Point>, p: Plane| {
-            if poly
-                .iter()
-                .any(|&v| float(float(dot(p.normal, v)) - p.distance) > 0.01)
-            {
+            if poly.iter().any(|&v| winding_distance(p, v) > 0.01) {
                 chop(poly, &mut scratch, p, 0.01);
             } else {
                 poly.clear();
@@ -1056,15 +1054,20 @@ impl Beam {
     }
 
     fn outside(&self, cut: Plane) -> bool {
-        self.edges.iter().any(|e| float(cut.signed(e.0)) < -0.1)
-            && self.edges.iter().all(|e| float(cut.signed(e.0)) <= 0.1)
+        self.edges
+            .iter()
+            .any(|e| winding_distance(cut, e.0) < -float(0.1))
+            && self
+                .edges
+                .iter()
+                .all(|e| winding_distance(cut, e.0) <= float(0.1))
     }
 
     // 00461050 stores a plane for the outgoing edge of every point.
     fn split(&mut self, cut: Plane) -> Option<Self> {
         let side = |p| {
-            let d = float(cut.signed(p));
-            if d.abs() <= 0.1 { 0. } else { d }
+            let d = winding_distance(cut, p);
+            if d.abs() <= float(0.1) { 0. } else { d }
         };
         if !self.edges.iter().any(|e| side(e.0) < 0.) || !self.edges.iter().any(|e| side(e.0) > 0.)
         {
@@ -1133,9 +1136,12 @@ impl Hit {
         let coords: Vec<[f64; 2]> = poly
             .iter()
             .map(|&p| {
+                // 0045f64c stores the relative position before projection.
+                // Preserve fractions in the final column until the page ends.
+                let relative = stored(sub(p, face.base));
                 from_fn(|k| {
-                    float(dot(sub(p, face.base), face.axes[k]) + face.offset[k] as f64 + 0.5)
-                        .clamp(0., 127.5)
+                    let v = float(dot(relative, face.axes[k]) + face.offset[k] as f64 + 0.5);
+                    if v >= 128. { 127.5 } else { v.max(0.) }
                 })
             })
             .collect();
