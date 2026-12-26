@@ -16,7 +16,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   `cargo build --release --lib` for `aarch64-apple-darwin` and
   `x86_64-pc-windows-msvc`. Native linking and execution on those hosts
   remain unverified. Linux and Windows GNU (Wine) release executables
-  passed all eight editor profiles and produced identical OBJ bytes for
+  passed all ten editor profiles and produced identical OBJ bytes for
   each of 114 installed SMDs.
 - [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
 - [x] Parse the recovered BSP, VIS and LIGHT switches, enforce stage order
@@ -552,6 +552,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   matched all 219 bot records excluding IDs. Both original clients ran
   to 40 seconds. Of 1,699 differing pixels in the 680×305 crop, three
   were among the 205,642 stable across both pairs of frames.
+- [x] Compare the corrected v50 `prayer` and v51 `dem` and `Summoning`
+  BSPs with Wine builds of the same reconstructed MAPs. All 657 dedicated
+  bot records matched byte for byte. All six full-bright OpenGL clients
+  reached 40 seconds. In 680×305 crops, pixels unchanged between the last
+  two captures of each run differed across builds at 0/206,990, 26/206,321
+  and 886/201,108 positions respectively. Captures used wall-clock
+  intervals and did not correspond to identical simulation frames.
 - [ ] Check reconstructed lighting and moving geometry on more levels.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections

@@ -2677,6 +2677,10 @@ v50 MAPs compiled under both versions produced 848 decoded entries:
 and two invalid v51 fog indices (`Refinery` and `esut`). All 58
 unchanged `-onlyobjs` updates reproduced the Rust archives byte for byte.
 These comparisons use the same reconstructed sources in both compilers.
+All 58 PRT1 and SPRT1 sidecars matched the original files byte for byte,
+including CRLF line endings. On `kraft` the padded minimum Y must be
+stored as a float before clipping. At X = −112 the resulting portal
+corner has Z = 62.466259, one float step above the other end at X = 0.
 
 The [parity test](../shinemap/tests/parity.rs) compares sorted, decoded SPCK
 entries against checksums from the original executable identified above.

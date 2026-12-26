@@ -41,7 +41,12 @@ fn boundary(bounds: Bounds) -> [Plane; 6] {
             normal[axis] = 1.;
             bounds.max[axis] + PORTAL_PADDING
         };
-        Plane { normal, distance }
+        // The exterior portal plane stores the padded extent as a float.
+        // Subsequent axial clips copy this distance directly into vertices.
+        Plane {
+            normal,
+            distance: f64::from(distance as f32),
+        }
     })
 }
 

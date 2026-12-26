@@ -216,6 +216,15 @@ fn recovered_draw_intersections_and_patch_textures() {
         )
         .unwrap();
         assert_eq!(decoded_hash(decoded(&bsp)), expected, "{name} {format:?}");
+        if name == "kraft.slv" {
+            let level = shinemap::slv::build_portals(
+                &parse_map(&map.source).unwrap(),
+                Some(&data.join("Textures")),
+                format,
+            )
+            .unwrap();
+            check_portals("kraft", format, &level);
+        }
     }
 }
 
@@ -1346,6 +1355,7 @@ fn check_portals(
         "customs" => [0xc668b8596c112413, 0x8f8dd32d1cb3f928],
         "ht_dm2" => [0x078b46c1083d8dc7, 0x1f55ddbbd0149d0a],
         "ruscus58" => [0x15601151ac6e298d, 0x4fc9cd2702020c7a],
+        "kraft" => [0xdb081ef22c672782, 0xa116bd7fc0dd8f00],
         _ => panic!("missing portal reference for {name}"),
     };
     let hash = text.bytes().fold(0xcbf29ce484222325u64, |h, b| {
