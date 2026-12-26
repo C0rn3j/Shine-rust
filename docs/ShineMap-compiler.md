@@ -574,8 +574,10 @@ the flood to continue through the exterior node, still requiring a usable
 seed. Use `--format 51 --check-leaks room.map room.lin` for a v51 trail.
 The CLI uses the same initial world, material and group preparation as BSP.
 `-nofill`, `-nomerge`, `-noweld`
-and `-nosubdiv` are accepted for compatibility: the cached v50 code only
-reports their settings. They do not disable subdivision or welding.
+and `-nosubdiv` are accepted for compatibility. Both cached compilers
+only report their settings. On an oblique room, each switch individually
+and all four together left all 14 decoded BSP entries unchanged in each
+version. Rust matched all 168 entries including the two baseline builds.
 `+bsp -micro V` accepts a finite volume for compatibility. Both originals
 only read it for logging (`00433470` / `00435a60`). Setting it to 1000000
 left every decoded entry of the TrenchBroom sample room unchanged.

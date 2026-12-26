@@ -612,6 +612,17 @@ mod tests {
     #[test]
     fn compatibility_switches_leave_payload_options_alone() {
         let parse = |s: &str| CompilePlan::parse(s.split_whitespace().map(OsString::from)).unwrap();
+        let baseline = parse("+bsp room");
+        for switches in [
+            "-noweld",
+            "-nofill",
+            "-nomerge",
+            "-nosubdiv",
+            "-noweld -nofill -nomerge -nosubdiv",
+        ] {
+            let plan = parse(&format!("+bsp {switches} room"));
+            assert_eq!(plan.passes, baseline.passes, "{switches}");
+        }
         let plan = parse(
             "+bsp -draw -glview -verboseobjects -tmpout -fakemap -testexpand +vis -tmpin -tmpout -delprt +light -v -notracetrees -dump room",
         );
