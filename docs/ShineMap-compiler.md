@@ -947,10 +947,11 @@ The 74 v50 curve and pivot references use `+bsp`, adding `+light -threads 1`
 for `arclight`. They cover all twelve bends, all three cylinder axes,
 both dome profiles in all six orientations, spheres, unequal dimensions,
 inversion, inline models, twelve vault orientations and eighteen cap cases.
-Fourteen additional v51 `+bsp -threads 1` probes cover curved doors with
-and without an explicit pivot, bend and pipe variants, inversions and
-alternate curve flags. All 196 decoded entries matched Wine. Unchanged
-`+bsp -onlyobjs` updates reproduced all fourteen Rust archives byte for byte.
+The 87 v51 `+bsp -threads 1` probes cover curved doors with and without
+an explicit pivot, bend and pipe variants, inversions, alternate flags,
+caps, vaults, domes and unequal dimensions. All 1,218 decoded entries
+matched Wine. Unchanged `+bsp -onlyobjs` updates reproduced all 87 Rust
+archives byte for byte.
 
 `func_group` contributes geometry to the world. v50 keeps its properties
 in `SObjects`; v51 removes the entity after moving its geometry. v51
