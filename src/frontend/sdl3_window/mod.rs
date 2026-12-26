@@ -2296,6 +2296,7 @@ pub struct RenderSnapshotShot {
 
 #[cfg(not(target_os = "emscripten"))]
 pub struct RenderSnapshotConfig {
+    pub replay_frames: bool,
     pub sonic_at: Option<[f32; 3]>,
     pub data_dir: PathBuf,
     pub custom_maps_dirs: Vec<PathBuf>,
@@ -2433,8 +2434,9 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 if shot.time_sec >= 0.1 && let Some(pos) = burst_pending.take() {
                     map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, pos, None, 0.1);
                 }
-                // Step procedural textures deterministically at 25 Hz up to shot.time_sec.
-                if shot.time_sec > cur_proc_time {
+                // Sparse gallery shots need warmup. A complete live trace already
+                // includes every presented frame, including the first after load.
+                if !cfg.replay_frames && shot.time_sec > cur_proc_time {
                     let mut t = cur_proc_time + 0.04;
                     while t < shot.time_sec - 1e-4 {
                         map.advance_procedural_textures(t);

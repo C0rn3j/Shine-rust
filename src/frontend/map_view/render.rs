@@ -1087,7 +1087,9 @@ impl LoadedMap {
                 if time_sec.is_finite() && time_sec >= 0.0 {
                     let frame = (time_sec as f64 * 25.0).floor() as u32;
                     if frame > *last_frame {
-                        let pixels = procedure.advance(frame);
+                        // Like other Sparks procedures, issue at most one update per
+                        // presented frame. A late first draw must not prewarm the fire.
+                        let pixels = procedure.step_ctf();
                         glBindTexture(GL_TEXTURE_2D, *id);
                         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
                             GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());

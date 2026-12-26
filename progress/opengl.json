@@ -14,6 +14,21 @@
       ],
       "notes": "Uses right-handed Rodrigues rotation around normalized axis in degrees. Matches RendOGL RotateVectorAroundAxis (0x20001a80) for unit axes without reproducing the SubtractScaledAxisComponent (0x20001cf0) |axis|^4 distortion on non-unit VarDir axes."
     },
+    "0x34a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::advance_procedural_textures",
+        "src/renderer/fire.rs::step_ctf"
+      ],
+      "evidence": [
+        "src/renderer/fire.rs::shipped_ctf_base_preview_when_available",
+        "src/renderer/fire.rs::purple_schedule_runs_at_most_one_step_after_a_delay",
+        "effectlab/check_visibility.py"
+      ],
+      "notes": "CTF fires update at most once per presented frame and reuse their RGBA buffer. Full trace replay avoids synthetic procedure warmup. Timing, random streams and heat propagation are still approximate."
+    },
     "0xf870": {
       "implementation": "candidate",
       "verification": "unverified",

@@ -30,7 +30,9 @@ struct BlazeParticle {
 // the high byte of its zero-extended first-pixel temporary and is zero.
 fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_heat: u8, rising: bool) {
     let saved_len = width * if rising { 2 } else { 1 };
-    let mut saved = vec![0u8; saved_len];
+    // Both fixed fire and parsed spark procedures cap the row width at 256.
+    let mut rows = [0u8; 512];
+    let saved = &mut rows[..saved_len];
     saved.copy_from_slice(&heat[..saved_len]);
     let decay = 90u32.saturating_add(149u32.saturating_sub(u32::from(base_heat)));
     fn row_slice<'a>(heat: &'a [u8], saved: &'a [u8], width: usize, height: usize, y: usize) -> &'a [u8] {
@@ -44,8 +46,8 @@ fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_h
     if rising {
         for y in 0..height {
             for x in 0..width {
-                let r1 = row_slice(heat, &saved, width, height, y + 1);
-                let r2 = row_slice(heat, &saved, width, height, y + 2);
+                let r1 = row_slice(heat, saved, width, height, y + 1);
+                let r2 = row_slice(heat, saved, width, height, y + 2);
                 let left = r1[(x + width - 1) & (width - 1)];
                 let center = r1[x];
                 let right = r1[(x + 1) & (width - 1)];
@@ -215,6 +217,7 @@ struct Spark {
 
 pub struct DeskFire {
     palette: [[u8; 4]; 256],
+    rgba: Vec<[u8; 4]>,
     pixels: Vec<u8>,
     emitters: Vec<Spark>,
     particles: Vec<Spark>,
@@ -286,7 +289,7 @@ impl DeskFire {
         if depth != 0 || emitters.is_empty() || emitters.len() > 1024 {
             return Err("invalid Fire3 emitters".into());
         }
-        Ok(Self { palette, pixels: vec![0; 128 * 128], emitters, particles: Vec::new(), random: 0x1234abcd, frame: 0, ctf })
+        Ok(Self { palette, rgba: vec![[0; 4]; 128 * 128], pixels: vec![0; 128 * 128], emitters, particles: Vec::new(), random: 0x1234abcd, frame: 0, ctf })
     }
 
     fn random(&mut self) -> u8 {
@@ -296,7 +299,12 @@ impl DeskFire {
         self.random as u8
     }
 
-    pub fn advance(&mut self, target: u32) -> Vec<[u8; 4]> {
+    pub fn step_ctf(&mut self) -> &[[u8; 4]] {
+        debug_assert!(self.ctf);
+        self.advance(self.frame.saturating_add(1))
+    }
+
+    pub fn advance(&mut self, target: u32) -> &[[u8; 4]] {
         // Limit catch-up after an inactive window.
         let count = target.saturating_sub(self.frame).min(100);
         for _ in 0..count {
@@ -352,7 +360,10 @@ impl DeskFire {
             }
         }
         self.frame = target;
-        self.pixels.iter().map(|&v| self.palette[v as usize]).collect()
+        for (dst, &index) in self.rgba.iter_mut().zip(&self.pixels) {
+            *dst = self.palette[index as usize];
+        }
+        &self.rgba
     }
 }
 
@@ -891,6 +902,13 @@ mod tests {
         let palette = std::array::from_fn(|i| [0, 0, i as u8, 255]);
         let mut fire = DeskFire::from_ctf_script(&script, palette).unwrap();
         assert!(!fire.emitters.is_empty());
+        let storage = fire.advance(0).as_ptr();
+        let mut reference = DeskFire::from_ctf_script(&script, palette).unwrap();
+        for frame in 1..=24 {
+            let actual = fire.step_ctf();
+            assert_eq!(actual.as_ptr(), storage);
+            assert_eq!(actual, reference.advance(frame));
+        }
         assert!(fire.advance(100).iter().any(|pixel| pixel[2] > 0));
     }
 
