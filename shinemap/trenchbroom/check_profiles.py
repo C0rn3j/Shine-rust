@@ -20,6 +20,7 @@ def check_effector_previews(executable, project):
 Version (1.00)
 .Effector 'Demo/Wall' ( Layer '0' ( Map = $lightmap ) Layer '1' ( Map = city/Tile.tga ) )
 .Effector 'Panel' ( ShineMap ( MapTexture = city/Panel ) Layer '0' ( Map = city/Tile ) )
+.Effector 'Trim' ( ShineMap ( MapTexture (city/Panel) ) Layer '0' ( Map = city/Tile ) )
 .Effector '../outside' ( Layer '0' ( Map = city/Tile ) )
 .Effector 'City/Tile' ( Layer '0' ( Map = city/Panel ) )
 .Effector 'Missing' ( Layer '0' ( Map = city/Absent ) )
@@ -34,9 +35,12 @@ Version (1.00)
         output = data / f"Previews{version}.zip"
         build(executable, data, version, output)
         with ZipFile(output) as archive:
-            assert archive.namelist() == ["Textures/demo/wall.png", "Textures/panel.png"]
+            assert archive.namelist() == [
+                "Textures/demo/wall.png", "Textures/panel.png", "Textures/trim.png"
+            ]
             assert archive.read("Textures/demo/wall.png") == b"wall"
             assert archive.read("Textures/panel.png") == b"panel"
+            assert archive.read("Textures/trim.png") == b"panel"
         try:
             build(executable, data, version, output)
         except FileExistsError:

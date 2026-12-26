@@ -278,6 +278,21 @@ fn parse_named_effect(
     let mut sequence = false;
     let mut next_directive = 0;
     let offset = |s: &[u8]| s.as_ptr().addr().checked_sub(script.as_ptr().addr());
+    // ReadEffectorDirective returns the entire block, including whitespace.
+    // Named colors and Cull compare that text; numeric scanners skip spaces.
+    let block = |open: &[u8], args: &[&[u8]]| {
+        let close = if open == b"(" { b")" } else { b"}" };
+        let mut nesting = 1;
+        let end = args.iter().find(|s| {
+            if **s == open {
+                nesting += 1;
+            } else if **s == close {
+                nesting -= 1;
+            }
+            nesting == 0
+        })?;
+        script.get(offset(open)? + 1..offset(end)?)
+    };
     let quoted = |s: &[u8]| {
         offset(s)
             .and_then(|pos| pos.checked_sub(1))
@@ -441,24 +456,7 @@ fn parse_named_effect(
                     next_directive = i + 3;
                     *arg
                 }
-                [open @ (b"(" | b"{"), args @ ..] => {
-                    // ReadEffectorDirective keeps whitespace inside blocks.
-                    // Cull compares the entire string, including that padding.
-                    let close = if *open == b"(" { b")" } else { b"}" };
-                    let mut nesting = 1;
-                    args.iter()
-                        .find(|s| {
-                            if *s == open {
-                                nesting += 1;
-                            } else if *s == close {
-                                nesting -= 1;
-                            }
-                            nesting == 0
-                        })
-                        .and_then(|end| script.get(offset(open)? + 1..offset(end)?))
-                        .or_else(|| args.first().copied().filter(|s| *s != close))
-                        .unwrap_or_default()
-                }
+                [open @ (b"(" | b"{"), args @ ..] => block(open, args).unwrap_or_default(),
                 // ReadEffectorDirective also consumes a single-quoted
                 // name. tokens() returns the slice inside those quotes.
                 [arg, ..] if quoted(arg) => {
@@ -596,23 +594,28 @@ fn parse_named_effect(
             }
             continue;
         }
-        let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
-        let value = args.first().copied().unwrap_or_default();
-        let args = if matches!(value, b"(" | b"{") {
-            &args[1..]
-        } else {
-            args
+        if section != b"shinemap" {
+            continue;
+        }
+        // 00443230 / 0044c9e0 prefer a quoted name, then a single
+        // assignment word or the full contents of a delimited block.
+        let argument = match rest {
+            [b"=", arg, ..] if !matches!(*arg, b")" | b"}") => Some(*arg),
+            [open @ (b"(" | b"{"), args @ ..] => block(open, args),
+            [arg, ..] if !matches!(*arg, b")" | b"}") => Some(*arg),
+            _ => None,
         };
-        let scalar = args.first().copied().unwrap_or_default();
+        let value = argument.unwrap_or_default();
+        let args = argument.as_slice();
         let number = || {
-            crate::map::real_prefix(scalar)?
+            crate::map::real_prefix(value)?
                 .0
                 .parse::<f32>()
                 .ok()
                 .filter(|x| x.is_finite())
         };
-        match (section, key) {
-            (b"shinemap", b"lftype") => {
+        match key {
+            b"lftype" => {
                 effect.filter.mode = match value {
                     b"color" => 1,
                     b"alpha" => 2,
@@ -629,19 +632,19 @@ fn parse_named_effect(
                 }
             }
             // Modulate is the sole function and also the default.
-            (b"shinemap", b"lffunc") if value != b"modulate" => {
+            b"lffunc" if value != b"modulate" => {
                 eprintln!(
                     "ShineMap: unknown LFFunc {:?} in effector {:?}",
                     String::from_utf8_lossy(value),
                     String::from_utf8_lossy(name)
                 );
             }
-            (b"shinemap", b"lfscale") => effect.filter.scale = number(),
-            (b"shinemap", b"surflstyle") if format == super::Format::V51 => {
-                let style = effect_integer(scalar);
+            b"lfscale" => effect.filter.scale = number(),
+            b"surflstyle" if format == super::Format::V51 => {
+                let style = effect_integer(value);
                 effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
             }
-            (b"shinemap", b"sunparms") => {
+            b"sunparms" => {
                 // 00443444: missing trailing fields remain zero.
                 let mut fields = [0f32; 6];
                 for (field, v) in fields.iter_mut().zip(effect_floats(args)) {
@@ -658,13 +661,16 @@ fn parse_named_effect(
                 let [(sa, ca), (se, ce)] = angles;
                 effect.sky.direction = [ca * ce, sa * ce, se].map(|x| f64::from(x as f32));
             }
-            (b"shinemap", b"lmres") => effect.lm_res = effect_integer(scalar).max(0) as u32,
-            (b"shinemap", b"surfcolor") => {
+            b"lmres" => effect.lm_res = effect_integer(value).max(0) as u32,
+            b"surfcolor" => {
                 // Black requests the texture color only for SurfColor.
-                let rgb = effect_rgb(args);
+                let rgb = match argument {
+                    None => [f64::from(0.988235f32); 3],
+                    Some(_) => effect_rgb(args),
+                };
                 effect.color = (rgb != [0.; 3]).then_some(rgb);
             }
-            (b"shinemap", b"mins" | b"maxs") if format == super::Format::V51 => {
+            b"mins" | b"maxs" if format == super::Format::V51 => {
                 // 0044dfd0 writes only the successfully scanned components.
                 let coords = if key == b"mins" {
                     &mut effect.mins
@@ -675,12 +681,12 @@ fn parse_named_effect(
                     *coord = v;
                 }
             }
-            (b"shinemap", b"surflight") => {
+            b"surflight" => {
                 // A failed scan of "= '55'" leaves pointer bits in the
                 // original float. Use a deterministic tiny power to retain
                 // its grid direction without adding visible energy.
                 surf_light = number().unwrap_or_else(|| {
-                    if scalar.starts_with(b"'") {
+                    if value.starts_with(b"'") || argument == Some(b"") {
                         f32::EPSILON
                     } else {
                         0.
@@ -688,7 +694,7 @@ fn parse_named_effect(
                 });
                 effect.value = surf_light;
             }
-            (b"shinemap", b"maptexture") => {
+            b"maptexture" => {
                 effect.image = value.to_vec();
                 explicit = true;
             }
@@ -1417,6 +1423,9 @@ fn numeric_surface_colors_and_partial_bounds() {
         ),
         ("(darkorchid)", Some([1.; 3])),
         ("(black)", None),
+        ("(red )", Some([1.; 3])),
+        ("( red)", Some([1.; 3])),
+        ("( .25 .5 .75 )", Some([0.25, 0.5, 0.75])),
         ("= red*2", Some([2., 0., 0.])),
         ("(blue * .5)", Some([0., 0., 0.5])),
         ("'blue * .5'", Some([0., 0., 0.5])),

@@ -2,8 +2,20 @@
 // original float constants, spelling and aliases, including DarkOrchild.
 pub(super) fn named(args: &[&[u8]]) -> Option<[f64; 3]> {
     let first = *args.first()?;
+    // 0044efc0 tests the very first character before palette lookup.
+    // Leading whitespace sends the whole argument to the numeric scanner.
+    if !first.first()?.is_ascii_alphabetic() {
+        return None;
+    }
     let mut parts = first.splitn(2, |&b| b == b'*');
-    let name = parts.next()?.trim_ascii();
+    let name = parts.next()?;
+    let factor = parts.next();
+    // Only the multiplier syntax terminates the name at a space.
+    let name = if factor.is_some() {
+        name.split(|&b| b == b' ').next()?
+    } else {
+        name
+    };
     let rgb: [f32; 3] = match name {
         b"aquamarine" => [0.439216, 0.858824, 0.576471],
         b"black" => [0.; 3],
@@ -77,7 +89,7 @@ pub(super) fn named(args: &[&[u8]]) -> Option<[f64; 3]> {
         _ => return None,
     };
     // 0044efc0 returns named colors before the numeric clamping pass.
-    let multiplier = match (parts.next(), args.get(1)) {
+    let multiplier = match (factor, args.get(1)) {
         (Some(b""), next) => next.copied(),
         (Some(s), _) => Some(s),
         (None, Some(&b"*")) => args.get(2).copied(),

@@ -3800,6 +3800,35 @@ fn original_layer_and_flare_directives() {
             );
         }
     };
+    // ReadEffectorDirective distinguishes a single assignment word,
+    // a verbatim block, an empty block and a missing argument.
+    for (directive, hashes) in [
+        (
+            "SurfColor ( Red )",
+            [0xd58986936753e7b6, 0xd9a5e6d5c2242b3e],
+        ),
+        (
+            "SurfColor = 0.3 0.6 0.2",
+            [0x643716b97949329b, 0x5f6662d05749bbf8],
+        ),
+        (
+            "SurfColor (Red)\n SurfColor",
+            [0x1e9d3f510e93e6f9, 0xa5fdbbc6238b4608],
+        ),
+        ("SurfLight ()", [0xbbd1c59608dc33d9, 0x7c0552b30dc0d0e2]),
+        (
+            "MapTexture (a_city_1/Vil1)",
+            [0x600a0d2b01fd61bd, 0x2e475747d8ff69ec],
+        ),
+    ] {
+        check(
+            &room,
+            &format!(
+                ".Effector 'a_city_1/SR1' (\n ShineMap (\n SurfLight = 80\n {directive}\n )\n Layer '1' ( Map = a_city_1/SR1 )\n)"
+            ),
+            hashes,
+        );
+    }
     // Point effects accept Flare even without ClientEffect. Only the two
     // uninitialized v50 texture shifts were zeroed in the Wine references.
     let point = format!("{room}\n{{ classname map_effect clefname Probe origin \"80 80 64\" }}\n");

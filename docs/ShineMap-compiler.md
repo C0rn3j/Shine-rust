@@ -2084,6 +2084,15 @@ parses as a vector; a quote after `=` gives white. Eleven numeric color
 cases per version matched every decoded Wine entry. Seven further v51
 volume bakes with one bounce matched for fractional powers and numeric colors.
 
+`ReadEffectorDirective` passes one word after `=`. For example,
+`SurfColor = 0.3 0.6 0.2` sets `(0.3, 1, 1)` and leaves the next word
+for the directive parser. Use `SurfColor (0.3 0.6 0.2)` for all three
+components. Blocks preserve whitespace: `SurfColor (Red)` uses the
+palette, while `SurfColor ( Red )` and `SurfColor (Red )` fall back
+to numeric white. An absent `SurfColor` argument resets RGB to the
+palette's white `(0.988235, 0.988235, 0.988235)`. `MapTexture` also
+accepts a block, e.g. `MapTexture (a_city_1/Vil1)`.
+
 The [named color table](../shinemap/src/slv/materials/palette.rs) has the
 same 74 entries in both executables (`00444020` and `0044e000`).
 `SurfColor (BlueViolet * .5)` scales the named RGB components without
