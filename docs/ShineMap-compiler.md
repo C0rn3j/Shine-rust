@@ -1416,6 +1416,16 @@ braces enclose a block. It returns -2 at end or 0 on an unknown keyword.
 The lighting parser stops on either result. `00443590` dispatches `ShineMap`
 (ID 11 in the table at `00464920`) to `00443230`. The latter prefers a
 quoted name over the value. Integer settings use `%i`, floats use `%f`.
+Both versions accept `SurfLight ( 55 )`, `SurfLight '55'` and
+`SurfLight = 5.5e1lux`. A nonzero fractional intensity such as `.75`
+sets the light flag even when the stored integer power truncates to zero.
+LIGHT then reads the material float again (`004423e0` in v51), retaining
+grid directions even where all six RGB bytes round to zero. With
+`SurfLight = '55'` the quote reaches the numeric scanner and conversion
+fails. Rust uses a tiny deterministic power for that case to reproduce
+the observed grid directions without copying pointer bits. All decoded
+entries matched in 28 v50/v51 BSP + classic LIGHT comparisons, including
+negative fractions, quoted styles and parenthesized `LMRes`.
 The audit flags `00443d0d` and `00443d8d` at offset 8 of `EffectorKeyword`.
 Both loops read the next record's token before advancing by eight bytes;
 the table ends with a zero token.

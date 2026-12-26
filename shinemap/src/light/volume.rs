@@ -27,12 +27,12 @@ impl Scene<'_> {
                 .0
                 .get(word(s, 0) as usize)
                 .ok_or("invalid volume texture")?;
-            let (style, emit_back) = materials.emission_options(tex);
+            let (style, emit_back, value) = materials.emission_options(tex);
             let emission = Emission {
                 style,
                 emit_back,
                 flags: word(tex, 32),
-                value: word(tex, 36) as i32,
+                value,
                 color: materials.emission(tex),
             };
             self.volume_emissions.push(emission);

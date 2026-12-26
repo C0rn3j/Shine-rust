@@ -236,8 +236,7 @@ impl Atlas {
                 materials.lightmap_step(tex, options.sample_size.or(options.lm_resolution));
             s[112..120].fill(0);
             let range = span(s, vertices)?;
-            let value = word(tex, 36) as i32;
-            let (style, emit_back) = materials.emission_options(tex);
+            let (style, emit_back, value) = materials.emission_options(tex);
             let emission = Emission {
                 style,
                 emit_back,
@@ -247,7 +246,7 @@ impl Atlas {
             };
             match word(s, 8) {
                 1 => {
-                    if !flare && word(s, 128) == 0 && (flags & 5 != 0 || value != 0) {
+                    if !flare && word(s, 128) == 0 && (flags & 5 != 0 || value != 0.) {
                         // 00437e20 / 004429f0 use the indexed trace facets
                         // as emitters even with surface tracing disabled.
                         let polygon = vertices[range].as_chunks::<44>().0;
@@ -284,7 +283,7 @@ impl Atlas {
                     if scene.format == Format::V51 && word(s, 24) == 0 {
                         // 004429f0 falls back to one winding made from all
                         // control vertices when no indexed facets exist.
-                        if !flare && flags & 1 != 0 && value != 0 {
+                        if !flare && flags & 1 != 0 && value != 0. {
                             scene.sources.emitter(
                                 emission,
                                 vertices[range]

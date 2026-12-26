@@ -30,6 +30,31 @@ pub fn legacy_decimal(value: &[u8]) -> i32 {
     }
 }
 
+/// Split a decimal float from its unconsumed suffix. A partial exponent
+/// leaves the `e` in the suffix. SES ranges stop at a failed conversion.
+pub fn real_prefix(value: &[u8]) -> Option<(&str, &[u8])> {
+    let value = value.trim_ascii_start();
+    let sign = |i| usize::from(matches!(value.get(i), Some(b'+' | b'-')));
+    let digits = |i| value[i..].iter().take_while(|b| b.is_ascii_digit()).count();
+    let start = sign(0);
+    let mut end = start + digits(start);
+    if value.get(end) == Some(&b'.') {
+        end += 1;
+        end += digits(end);
+    }
+    if !value[start..end].iter().any(u8::is_ascii_digit) {
+        return None;
+    }
+    if matches!(value.get(end), Some(b'e' | b'E')) {
+        let exponent = end + 1 + sign(end + 1);
+        let count = digits(exponent);
+        if count > 0 {
+            end = exponent + count;
+        }
+    }
+    Some((std::str::from_utf8(&value[..end]).ok()?, &value[end..]))
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Entity<'a> {
     pub properties: Vec<(&'a [u8], &'a [u8])>,

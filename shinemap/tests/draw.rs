@@ -438,6 +438,77 @@ fn bsp_cli_writes_once() {
 }
 
 #[test]
+fn fractional_ses_light_retains_grid_direction_after_bsp_truncation() {
+    use shinemap::slv::{
+        AssetPaths, BspOptions, Format, Stages, compile_with_assets, update_objects_with_assets,
+    };
+    let root = std::env::temp_dir().join(format!("shinemap-fraction-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let assets = AssetPaths {
+        effectors: Some(&root),
+        ..Default::default()
+    };
+    let mut entities = parse_map(ROOM).unwrap();
+    for face in entities[0].brushes.iter_mut().flatten() {
+        face.material = b"lamp";
+    }
+    for (syntax, flag, power) in [
+        ("= 0", 0, 0),
+        ("= .75", 1, 0),
+        ("= -.5", 1, 0),
+        ("= '55'", 1, 0),
+        ("'55'", 1, 55),
+        ("( 55 )", 1, 55),
+        ("= 5.5e1lux", 1, 55),
+    ] {
+        fs::write(
+            root.join("lamp.ses"),
+            format!(".Effector 'lamp' ( ShineMap ( SurfLight {syntax} ) )"),
+        )
+        .unwrap();
+        for format in [Format::V50, Format::V51] {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let bytes = compile_with_assets(
+                &entities,
+                assets,
+                Stages {
+                    light: Some(Default::default()),
+                    ..Default::default()
+                },
+                bsp,
+                None,
+                None,
+            )
+            .unwrap();
+            let texture = read(&bytes, "STexInfo");
+            assert_eq!(
+                (int(&texture, 32), int(&texture, 36)),
+                (flag, power),
+                "{syntax}"
+            );
+            assert_eq!(
+                read(&bytes, "SLighting").iter().any(|&v| v != 0),
+                power != 0,
+                "{syntax}"
+            );
+            let grid = read(&bytes, "SGridPoints");
+            assert_eq!(
+                grid.as_chunks::<8>().0.iter().any(|p| p[7] != 0),
+                flag != 0,
+                "{format:?} {syntax}"
+            );
+            let updated = update_objects_with_assets(&bytes, &entities, assets, bsp).unwrap();
+            assert!(updated.bytes == bytes);
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn ses_image_selection_and_surface_defaults() {
     let root = std::env::temp_dir().join(format!("shinemap-ses-{}", std::process::id()));
     let textures = root.join("Textures");

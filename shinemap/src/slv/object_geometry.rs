@@ -269,7 +269,12 @@ pub(super) fn check(
                     texture,
                     local[k].material,
                     Some(super::draw::projection(side.plane.normal, local[k].texture)),
-                    fields.map(|[_, flags, value]| super::draw::texture_fields(flags, value)),
+                    fields.map(|[_, flags, value]| {
+                        let source_flags = materials.map_or(flags, |m| {
+                            m.defaults_for(&original[index].brushes[source_index][k])[1]
+                        });
+                        super::draw::brush_fields(source_flags, flags, value)
+                    }),
                 ) {
                     return Err(format!(
                         "model *{id}, brush {number}, face {k}: material, projection, flags or value changed; rebuild geometry"

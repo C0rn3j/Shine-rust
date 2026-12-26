@@ -106,29 +106,10 @@ pub(crate) fn real(value: &[u8], legacy: bool) -> Option<f32> {
             .ok()
             .filter(|v| v.is_finite());
     }
-    let value = value.trim_ascii_start();
-    let sign = |i| usize::from(matches!(value.get(i), Some(b'+' | b'-')));
-    let digits = |i| value[i..].iter().take_while(|b| b.is_ascii_digit()).count();
-    let start = sign(0);
-    let mut end = start + digits(start);
-    if value.get(end) == Some(&b'.') {
-        end += 1;
-        end += digits(end);
-    }
-    if !value[start..end].iter().any(u8::is_ascii_digit) {
+    let Some((prefix, _)) = shinemap::map::real_prefix(value) else {
         return Some(0.);
-    }
-    if matches!(value.get(end), Some(b'e' | b'E')) {
-        let exponent = end + 1 + sign(end + 1);
-        let count = digits(exponent);
-        if count > 0 {
-            end = exponent + count;
-        }
-    }
-    let result = std::str::from_utf8(&value[..end])
-        .ok()?
-        .parse::<f64>()
-        .ok()? as f32;
+    };
+    let result = prefix.parse::<f64>().ok()? as f32;
     result.is_finite().then_some(result)
 }
 

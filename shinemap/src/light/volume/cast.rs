@@ -449,8 +449,8 @@ impl Geometry {
                     continue;
                 };
                 sky
-            } else if emission.flags & 1 != 0 && emission.value > 0 {
-                (emission.color, f64::from(emission.value))
+            } else if emission.flags & 1 != 0 && emission.value > 0. {
+                (emission.color, emission.value)
             } else {
                 continue;
             };

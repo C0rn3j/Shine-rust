@@ -97,6 +97,16 @@ pub(super) fn texture_fields(flags: i32, value: i32) -> [i32; 2] {
     ]
 }
 
+// 00430fe0 applies the 200 default only to an existing light flag.
+// A fractional SES SurfLight can set the flag and then truncate to zero.
+pub(super) fn brush_fields(source_flags: i32, flags: i32, value: i32) -> [i32; 2] {
+    if source_flags & 1 == 0 {
+        [flags, value]
+    } else {
+        texture_fields(flags, value)
+    }
+}
+
 impl Draw {
     // 0042f9b0 looks up the original flags before applying SES to the
     // stored record. An earlier NoLightmap side may therefore no longer
@@ -108,7 +118,10 @@ impl Draw {
         axes: [[f32; 4]; 2],
         fields: [i32; 3],
     ) -> Result<i32, String> {
-        let record = self.texture(face, axes)?;
+        let mut record = self.texture(face, axes)?;
+        let [_, flags, value] = face.overrides.unwrap_or_default();
+        let [_, power] = brush_fields(fields[1], flags, value);
+        record[36..40].copy_from_slice(&power.to_le_bytes());
         // The default power of 200 is applied *after* lookup. A second
         // zero-power light must miss even when the stored axes match.
         let mut lookup = texture_key(&record);

@@ -116,12 +116,23 @@ impl Definition {
                 b"depth" => Parameter::Depth,
                 _ => continue,
             };
-            let mut values = args
-                .iter()
-                .flat_map(|s| s.split(u8::is_ascii_whitespace))
-                .filter_map(|s| std::str::from_utf8(s).ok()?.parse::<f32>().ok());
-            let lo = values.next().unwrap_or(0.5);
-            let hi = values.next().unwrap_or(lo);
+            // 0044d040 scans "%f %f" and uses a fixed value if the
+            // second conversion fails, including after a unit suffix.
+            let mut input = args.iter().copied();
+            let mut remaining = input.next().unwrap_or_default();
+            let mut next = || {
+                if remaining.trim_ascii().is_empty() {
+                    remaining = input.next()?;
+                }
+                let (prefix, rest) = crate::map::real_prefix(remaining)?;
+                remaining = rest;
+                prefix.parse::<f32>().ok().filter(|v| v.is_finite())
+            };
+            let (lo, hi) = if let Some(lo) = next() {
+                (lo, next().unwrap_or(lo))
+            } else {
+                (0.5, 0.5)
+            };
             ranges.push((parameter, lo, hi));
         }
         Some(Self(ranges))
@@ -247,6 +258,16 @@ fn v51_tree_ranges_depth_and_branch_rings() {
     assert_eq!(points[6], [2., 0., 14.]);
     assert_eq!(points[120][2], -8.);
     assert!(tree.positions(&mut 9).is_err());
+}
+
+#[test]
+fn tree_ranges_stop_at_the_first_unconverted_character() {
+    let tokens = super::tokens(b"'tree' ( scale (2e1units 25) balance (bad .9) twist '30 40deg' )");
+    let parsed = Definition::parse(&tokens).unwrap();
+    assert_eq!(
+        parsed.0.iter().map(|&(_, a, b)| (a, b)).collect::<Vec<_>>(),
+        [(20., 20.), (0.5, 0.5), (30., 40.)]
+    );
 }
 
 #[test]

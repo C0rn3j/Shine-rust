@@ -43,7 +43,7 @@ struct Effect {
     tess_size: u32,
     color: Option<[f64; 3]>,
     flags: i32,
-    value: i32,
+    value: f32,
     flare: bool,
     fixed: Option<[f64; 3]>,
     texture_rgb: bool,
@@ -119,7 +119,7 @@ pub(super) fn alpha_map(
 // Keep names as byte slices, including legacy code pages. The original
 // accepts single-quoted arguments and both kinds of block delimiters.
 fn tokens(mut input: &[u8]) -> Vec<&[u8]> {
-    let mut out = Vec::new();
+    let mut out: Vec<&[u8]> = Vec::new();
     while let Some(&c) = input.first() {
         if c.is_ascii_whitespace() {
             input = &input[1..];
@@ -140,11 +140,18 @@ fn tokens(mut input: &[u8]) -> Vec<&[u8]> {
             continue;
         }
         if c == b'\'' {
+            let quoted = input;
             input = &input[1..];
             let Some(i) = input.iter().position(|&b| b == b'\'') else {
                 break;
             };
-            out.push(&input[..i]);
+            // ReadEffectorDirective strips a quoted name before '='.
+            // After '=' the quote itself reaches the SurfLight scanner.
+            if matches!(out.as_slice(), [.., b"surflight" | b"surflstyle", b"="]) {
+                out.push(&quoted[..i + 2]);
+            } else {
+                out.push(&input[..i]);
+            }
             input = &input[i + 1..];
             continue;
         }
@@ -284,9 +291,16 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             .get(usize::from(rest.first() == Some(&b"=".as_slice())))
             .copied()
             .unwrap_or_default();
+        let scalar = if matches!(value, b"(" | b"{") {
+            rest.get(1 + usize::from(rest.first() == Some(&b"=".as_slice())))
+                .copied()
+                .unwrap_or_default()
+        } else {
+            value
+        };
         let number = || {
-            std::str::from_utf8(value)
-                .ok()?
+            crate::map::real_prefix(scalar)?
+                .0
                 .parse::<f32>()
                 .ok()
                 .filter(|x| x.is_finite())
@@ -378,7 +392,7 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
             (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
             (b"shinemap", b"surflstyle") if format == super::Format::V51 => {
-                let style = effect_integer(value);
+                let style = effect_integer(scalar);
                 effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
             }
             (b"params", b"cull") => {
@@ -416,7 +430,7 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                 let [(sa, ca), (se, ce)] = angles;
                 effect.sky.direction = [ca * ce, sa * ce, se].map(|x| f64::from(x as f32));
             }
-            (b"shinemap", b"lmres") => effect.lm_res = effect_integer(value).max(0) as u32,
+            (b"shinemap", b"lmres") => effect.lm_res = effect_integer(scalar).max(0) as u32,
             (b"shinemap", b"transhole") => effect.flags |= 0x800000,
             (b"shinemap", b"surfcolor" | b"mins" | b"maxs") | (b"flare", b"rgbstyle")
                 if key != b"rgbstyle" || value == b"fixed" =>
@@ -468,8 +482,17 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                 }
             }
             (b"shinemap", b"surflight") => {
-                surf_light = number().unwrap_or_default();
-                effect.value = surf_light as i32;
+                // A failed scan of "= '55'" leaves pointer bits in the
+                // original float. Use a deterministic tiny power to retain
+                // its grid direction without adding visible energy.
+                surf_light = number().unwrap_or_else(|| {
+                    if scalar.starts_with(b"'") {
+                        f32::EPSILON
+                    } else {
+                        0.
+                    }
+                });
+                effect.value = surf_light;
             }
             (b"params", b"skybox") => effect.flags |= 4,
             (b"params", b"tesssize") => effect.tess_size = number().unwrap_or_default() as u32,
@@ -671,10 +694,20 @@ impl Materials {
         }
     }
 
-    pub(crate) fn emission_options(&self, texture: &[u8]) -> (i32, bool) {
-        self.effects
-            .get(&texture_name(texture))
-            .map_or((0, false), |e| (e.surface_style, e.emit_back))
+    pub(crate) fn emission_options(&self, texture: &[u8]) -> (i32, bool, f64) {
+        let effect = self.effects.get(&texture_name(texture));
+        // 004423e0 falls back to the untruncated material power.
+        let value = super::word(texture, 36) as i32;
+        let power = if value == 0 {
+            effect.map_or(0., |e| f64::from(e.value))
+        } else {
+            f64::from(value)
+        };
+        (
+            effect.map_or(0, |e| e.surface_style),
+            effect.is_some_and(|e| e.emit_back),
+            power,
+        )
     }
 
     pub fn emission(&self, texture: &[u8]) -> [f64; 3] {
@@ -736,10 +769,10 @@ impl Materials {
         Ok([
             0,
             e.flags,
-            if e.flare && e.value == 0 {
+            if e.flare && e.value == 0. {
                 200
             } else {
-                e.value
+                e.value as i32
             },
         ])
     }
@@ -999,14 +1032,14 @@ impl Materials {
                         if fields[2] == 0 {
                             fields[2] = 200;
                         }
-                    } else if effect.flare && (fields[2] != 0 || effect.value == 0) {
+                    } else if effect.flare && (fields[2] != 0 || effect.value == 0.) {
                         fields[1] |= 1;
                         if fields[2] == 0 {
                             fields[2] = 200;
                         }
                     } else {
-                        fields[2] = effect.value;
-                        if fields[2] != 0 {
+                        fields[2] = effect.value as i32;
+                        if effect.value != 0. {
                             fields[1] |= 1;
                         }
                     }

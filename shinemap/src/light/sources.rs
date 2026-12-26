@@ -446,8 +446,8 @@ impl Sources {
                 return Ok(());
             }
             (stored(by_peak(self.sky_color)), length(self.sky_color))
-        } else if value != 0 || flags & 1 != 0 {
-            (color, fallback(value as f64, 200.))
+        } else if value != 0. {
+            (color, value)
         } else {
             return Ok(());
         };

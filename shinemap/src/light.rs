@@ -22,7 +22,7 @@ struct Emission {
     style: i32,
     emit_back: bool,
     flags: u32,
-    value: i32,
+    value: f64,
     color: Point,
 }
 fn add(a: Point, b: Point) -> Point {
