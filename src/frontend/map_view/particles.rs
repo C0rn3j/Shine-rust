@@ -441,11 +441,8 @@ impl ParticleSprayInstance {
         done_emitting && self.particles.is_empty()
     }
 
-    pub(super) fn spawn_one(&mut self, rng: &mut MsvcrtRandom) {
-        let primary_count = self.particles.iter().filter(|p| !p.is_spark).count();
-        if primary_count >= self.config.total_particles {
-            return;
-        }
+    // The caller reserves a free slot before consuming any random numbers.
+    fn spawn_one(&mut self, rng: &mut MsvcrtRandom) {
         let offset = variation::<3>(rng);
         let local_origin: [f32; 3] = std::array::from_fn(|i| {
             self.config.start_pos[i] + offset[i] * self.config.var_start_pos[i]
@@ -512,11 +509,7 @@ impl ParticleSprayInstance {
         });
     }
 
-    fn spawn_spark(&mut self, hit_pos: [f32; 3], stage: &ParticleStageConfig, max_sparks: usize, rng: &mut MsvcrtRandom) {
-        let spark_count = self.particles.iter().filter(|p| p.is_spark).count();
-        if spark_count >= max_sparks {
-            return;
-        }
+    fn spawn_spark(&mut self, hit_pos: [f32; 3], stage: &ParticleStageConfig, rng: &mut MsvcrtRandom) {
         let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
         let yaw_deg = base_yaw + stage.yaw + signed(rng) * stage.var_yaw;
         let pitch_deg = -(stage.pitch + signed(rng) * stage.var_pitch);
@@ -567,6 +560,9 @@ impl ParticleSprayInstance {
 
     /// 2002dc90 advances the pool once per rendered frame, independent of dt.
     pub(super) fn step_with_time(&mut self, dt: f32, time_sec: f32, rng: &mut MsvcrtRandom) {
+        // Count occupied slots while advancing the pool, once per frame.
+        // Particles expiring during this step stay allocated until the next.
+        let mut spark_count = 0;
         let pending_sparks = {
             let mut pending_sparks: Vec<[f32; 3]> = Vec::new();
             let mut idx = 0;
@@ -576,6 +572,7 @@ impl ParticleSprayInstance {
                     self.particles.swap_remove(idx);
                     continue;
                 }
+                spark_count += usize::from(p.is_spark);
                 let (force, movement_stages, squeeze_scale) = if p.is_spark {
                     if let Some(ref c) = self.config.collide_plane {
                         (c.sparks.force, c.sparks.movement_stages.as_slice(), c.sparks.squeeze_scale)
@@ -630,7 +627,7 @@ impl ParticleSprayInstance {
                         };
                         p.position = hit_pos;
                         p.life_remaining = 0;
-                        for _ in 0..collide.num_sparks {
+                        if collide.num_sparks != 0 {
                             pending_sparks.push(hit_pos);
                         }
                     }
@@ -639,10 +636,17 @@ impl ParticleSprayInstance {
             }
             pending_sparks
         };
+        let primary_count = self.particles.len() - spark_count;
         if !pending_sparks.is_empty() && let Some(collide) = self.config.collide_plane.clone() {
-            let max_sparks = self.config.total_particles * collide.num_sparks.max(1);
+            let max_sparks = self.config.total_particles.saturating_mul(collide.num_sparks);
+            let mut available = max_sparks.saturating_sub(spark_count);
             for hit_pos in pending_sparks {
-                self.spawn_spark(hit_pos, &collide.sparks, max_sparks, rng);
+                let count = available.min(collide.num_sparks);
+                for _ in 0..count {
+                    self.spawn_spark(hit_pos, &collide.sparks, rng);
+                }
+                available -= count;
+                if available == 0 { break; }
             }
         }
         if let Some(rem) = &mut self.emit_remaining {
@@ -655,7 +659,6 @@ impl ParticleSprayInstance {
             emits = emits.min(max_total.saturating_sub(self.emitted_total));
             self.emitted_total += emits;
         }
-        let primary_count = self.particles.iter().filter(|p| !p.is_spark).count();
         let room = self.config.total_particles.saturating_sub(primary_count);
         for _ in 0..emits.min(room) {
             self.spawn_one(rng);
@@ -1020,6 +1023,34 @@ mod tests {
     use super::*;
     use crate::renderer::formats::effector::tokenize_effector_script;
     use crate::renderer::formats::resource::ShaderWaveKind;
+
+    #[test]
+    fn spray_capacity_counts_live_sparks_separately_and_preserves_rng() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' (
+            TotalParticles = 2 Emits = 5 VarEmits = 0 StartPos (0 0 1)
+            Particle ( Lines Pitch = -90 Speed = 2 Life = 10 )
+            Collide Plane ( PlaneAxis (0 0 1) PlaneOffs (0 0 0) NumSparks = 2
+                            Sparks ( Points Life = 20 ) )
+          )
+          Layer '0' ( Map = $whiteimage )
+        "#).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).unwrap();
+        let mut spray = ParticleSprayInstance::new([0.0; 3], 0.0, cfg);
+        let mut rng = MsvcrtRandom::seeded(1);
+        for (frame, sparks) in [0, 4, 4, 4].into_iter().enumerate() {
+            spray.step_with_time(0.05, frame as f32 * 0.05, &mut rng);
+            assert_eq!(spray.particles.iter().filter(|p| p.is_spark).count(), sparks);
+            assert_eq!(spray.particles.len(), 2 + sparks);
+        }
+        // One VarEmits draw per frame, 20 per primary and 17 per spark.
+        // Rejected bursts must not advance the random stream.
+        let mut expected = MsvcrtRandom::seeded(1);
+        for _ in 0..4 + 4 * 20 + 4 * 17 {
+            expected.next_value();
+        }
+        assert_eq!(rng, expected);
+    }
 
     #[test]
     fn polysegs_use_render_frames_and_oldest_stack_position() {
