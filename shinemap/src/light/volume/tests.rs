@@ -1188,6 +1188,15 @@ fn patch_facets_match_wine_with_and_without_bounces() {
                 expected,
                 "height {height}, origin {origin}, no_cull {no_cull}, radiosity {n}"
             );
+            if height == "112" {
+                opts.legacy_bugs = false;
+                let relit = relight_with_options(&bsp, opts, None).unwrap();
+                assert_eq!(
+                    lighting_hash(&relit),
+                    expected,
+                    "archived legacy patch, bounce {n}"
+                );
+            }
         }
     }
 }

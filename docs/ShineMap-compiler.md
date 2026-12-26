@@ -312,7 +312,11 @@ All 24 additional Wine comparisons matched, including `AlphaColor` with
 uses the simplified patch without adding receiver samples. Ten builds
 with opaque and filtered patches, including oblique sun and one bounce,
 matched every decoded Wine entry.
-Incompatible archived grids still trigger a tracing approximation;
+When the requested v51 row test gives different dimensions, standalone
+volume LIGHT tries the other row test and requires every archived control
+UV to match before using it for both beam facets and receiver positions.
+Six relights of legacy arches with the regular row setting reproduced
+the Wine lighting hashes. Grids matching neither layout still trigger a tracing approximation;
 arbitrary-map equivalence remains unverified.
 
 ### Versions and reconstruction

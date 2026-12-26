@@ -35,6 +35,31 @@ fn control_uv(
     ])
 }
 
+// Standalone LIGHT can receive a BSP packed with the other v51 row
+// test. Verify every stored control UV before switching grids.
+pub(super) fn alternate_patch_grid(
+    s: &[u8],
+    controls: &[u8],
+    legacy: bool,
+    spacing: f64,
+) -> Option<Mesh> {
+    let [x, y, w, h, width] = [48, 52, 56, 60, 128].map(|i| word(s, i) as usize);
+    let mesh = Mesh::lightmap(s, controls, Format::V51, !legacy, spacing).ok()?;
+    if (w, h) != (mesh.columns.len(), mesh.rows.len()) {
+        return None;
+    }
+    controls
+        .as_chunks::<44>()
+        .0
+        .iter()
+        .enumerate()
+        .all(|(i, v)| {
+            control_uv(&mesh.columns, &mesh.rows, [x, y], i % width, i / width)
+                == Some([word(v, 20), word(v, 24)])
+        })
+        .then_some(mesh)
+}
+
 // v51 00429140: the vertical test overwrites only X with the smoothed Z.
 // Y and Z retain the result of the last horizontal span on the last row.
 // On an alternate bend cap the entire middle row coincides, so this test
@@ -779,27 +804,11 @@ impl Tracer<'_> {
             let controls = &vertices[span(s, vertices)?];
             let mesh = Mesh::lightmap(s, controls, scene.format, options.legacy_bugs, spacing)?;
             let fits = |mesh: &Mesh| (w, h) == (mesh.columns.len(), mesh.rows.len());
-            // Standalone LIGHT can receive a BSP packed with the other
-            // v51 row test. Verify every stored UV before switching grids.
             let mesh = Some(mesh).filter(fits).or_else(|| {
                 if scene.format != Format::V51 {
                     return None;
                 }
-                let width = word(s, 128) as usize;
-                Mesh::lightmap(s, controls, scene.format, !options.legacy_bugs, spacing)
-                    .ok()
-                    .filter(fits)
-                    .filter(|mesh| {
-                        controls
-                            .as_chunks::<44>()
-                            .0
-                            .iter()
-                            .enumerate()
-                            .all(|(i, v)| {
-                                control_uv(&mesh.columns, &mesh.rows, [x, y], i % width, i / width)
-                                    == Some([word(v, 20), word(v, 24)])
-                            })
-                    })
+                alternate_patch_grid(s, controls, options.legacy_bugs, spacing)
             });
             let samples = if let Some(mesh) = mesh {
                 mesh.samples(extra)

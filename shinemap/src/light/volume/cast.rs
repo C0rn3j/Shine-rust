@@ -274,20 +274,25 @@ impl Geometry {
             if word(s, 8) == 2 {
                 let receiver = word(s, 44) != u32::MAX;
                 let filter = filters[index];
-                let mut mesh = patch::Mesh::volume_grid(
-                    s,
-                    &vertices[atlas::span(s, vertices)?],
-                    legacy,
-                    spacing[index],
-                    texture.is_some(),
-                )?;
+                let controls = &vertices[atlas::span(s, vertices)?];
+                let grid = |rows| {
+                    patch::Mesh::volume_grid(s, controls, rows, spacing[index], texture.is_some())
+                };
+                let mut mesh = grid(legacy)?;
+                let fits = |m: &patch::Mesh| {
+                    m.columns.len() == word(s, 56) as usize && m.rows.len() == word(s, 60) as usize
+                };
+                if receiver && !fits(&mesh) {
+                    if atlas::alternate_patch_grid(s, controls, legacy, spacing[index]).is_none() {
+                        return Ok(None);
+                    }
+                    mesh = grid(!legacy)?;
+                    if !fits(&mesh) {
+                        return Ok(None);
+                    }
+                }
                 let uv = mesh.take_facet_uv();
                 let width = mesh.columns.len();
-                if receiver
-                    && (width != word(s, 56) as usize || mesh.rows.len() != word(s, 60) as usize)
-                {
-                    return Ok(None);
-                }
                 // 0045c070 assigns each original mesh facet a rectangle
                 // in the expanded sample grid, excluding the far edges.
                 let breaks = |ids: &[usize]| {
