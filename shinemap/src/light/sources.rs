@@ -354,6 +354,13 @@ fn planar_grid_keeps_emitters_at_the_visibility_boundary() {
         assert!(light.reaches(lo, hi, [0., -1., 0.], format));
         assert!(!light.reaches(lo, hi, [0., 1., 0.], format));
         assert!(light.reaches(lo, hi, [1., 0., 0.], format));
+        // sqrt(7500) lies between 86 and 87. Only the near edge of
+        // this grid is close enough to receive the light.
+        let n = [0., -1., 0.];
+        let far = [4., 128., 2.];
+        assert!(light.reaches([-4., 86., 0.], far, n, format));
+        assert!(!light.reaches([-4., 87., 0.], far, n, format));
+        assert!(light.reaches([-4., 87., 0.], far, scale(n, 2.), format));
     }
     // At the furthest corner, the emitter plane distance is exactly -1.
     // The v51 receiver test also admits equality at the bottom of the grid.
@@ -381,7 +388,21 @@ impl Light {
             Kind::Area {
                 plane, two_sided, ..
             } => two_sided || plane.signed(support(plane.normal)) >= -1.,
-            Kind::Local { .. } => {
+            Kind::Local {
+                intensity,
+                linear,
+                cone,
+            } => {
+                // Inverse-square emitters are discarded at strength <= 1.
+                // The cone multiplier cannot exceed one. Allow extra room
+                // for the f32 direction components in the cosine.
+                if !linear || cone.is_some() {
+                    let delta =
+                        from_fn(|k| (lo[k] - self.origin[k]).max(self.origin[k] - hi[k]).max(0.));
+                    if dot(delta, delta) > intensity.abs() * length(n) * 1.00001 {
+                        return false;
+                    }
+                }
                 // With an axial normal the cosine sign is determined by
                 // one coordinate even after rounding the light direction.
                 for k in 0..3 {

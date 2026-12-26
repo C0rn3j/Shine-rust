@@ -612,8 +612,9 @@ impl Tracer<'_> {
                     if style == 0 || scene.format == Format::V50 {
                         color = scene.sources.ambient;
                     }
+                    // 0043aee0 / 0043efe0 store RGB after each emitter.
                     self.contributions(p, Some(n), style, candidates.iter().copied(), |_, c| {
-                        color = add(color, c)
+                        color = stored(add(color, c))
                     });
                 }
                 colors.push(color);

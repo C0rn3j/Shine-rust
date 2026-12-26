@@ -290,8 +290,8 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
 For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
-`--legacy-bugs +light -x87` differs from Wine in 15 of 196,608 `SLighting`
-bytes and 8 of 42,768 `SGridPoints` bytes in v50. v51 differs in 14
+`--legacy-bugs +light -x87` differs from Wine in 14 of 196,608 `SLighting`
+bytes and 8 of 42,768 `SGridPoints` bytes in v50. v51 differs in 12
 lighting bytes and 5 grid bytes. All other decoded entries match, including
 all 129,492 vertex bytes. These comparisons use the overlaid textures and
 effectors. The original combines some adjacent triangles into quads;
@@ -304,6 +304,15 @@ without this optimization. With four workers, median standalone release
 LIGHT user CPU time across three runs per binary dropped from 5.79 to
 4.90 seconds on v51 `customs` and 3.44 to 3.23 on v51 `ht_dm2`. These
 measurements isolate the grid optimization from the parity changes.
+
+LIGHT also rejects inverse-square lights whose maximum strength over the
+sample box falls below the cutoff, and stores RGB after each contribution.
+Compared with `19127cc`, including the additional structural shadow tests,
+median four-worker standalone v51 LIGHT user CPU time across three runs
+per binary went from 305 to 223 ms on MaxRoom and 3.14 to 2.23 seconds
+on `ht_dm2`. `customs` regressed from 4.58 to 6.43 seconds. Timings use
+fixed release binaries and identical input BSPs; the output lighting
+changes with the improved shadow coverage and rounding.
 
 For `ht_dm2`, v50 fast VIS on the fresh Wine portals reproduces the
 combined Rust result. It differs from the distributed 161,255-byte
