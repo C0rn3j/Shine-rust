@@ -60,14 +60,31 @@ pub(super) fn visit_volume(
     receiver: Option<Point>,
     mut visit: impl FnMut(usize, Vec<Point>) -> Result<(), String>,
 ) -> Result<(), String> {
-    let mut pending = vec![(0, polygon)];
+    volume_area(world, polygon, receiver, |id, part| {
+        visit(id, part)?;
+        Ok(0.)
+    })?;
+    Ok(())
+}
+
+pub(super) fn volume_area(
+    world: &World,
+    polygon: Vec<Point>,
+    receiver: Option<Point>,
+    mut visit: impl FnMut(usize, Vec<Point>) -> Result<f32, String>,
+) -> Result<f32, String> {
+    // 0045ce10 recurses into the back child with a fresh float sum,
+    // adds its result to the caller's sum, then loops down the front.
+    let mut pending = vec![(0, polygon, 0f32)];
+    let mut sum = 0f32;
     let mut scratch = Vec::new();
     let eps = float(0.1);
-    while let Some((id, points)) = pending.pop() {
+    while let Some((id, points, saved)) = pending.pop() {
+        sum += saved;
         match &world.nodes[id] {
             Node::Leaf(leaf) => {
                 if leaf.cluster.is_some() {
-                    visit(id, points)?;
+                    sum += visit(id, points)?;
                 }
             }
             Node::Split { plane, children } => {
@@ -83,25 +100,28 @@ pub(super) fn visit_volume(
                                 return Err("clipped face exceeds 128 points".into());
                             }
                             if part.len() >= 3 {
-                                pending.push((*child, part));
+                                pending.push((*child, part, std::mem::take(&mut sum)));
                             }
                         }
                     }
                     (false, false) => {
                         if let Some(normal) = receiver {
-                            pending
-                                .push((children[usize::from(dot(normal, p.normal) <= 0.)], points));
+                            pending.push((
+                                children[usize::from(dot(normal, p.normal) <= 0.)],
+                                points,
+                                0.,
+                            ));
                         } else {
-                            pending.push((children[0], points.clone()));
-                            pending.push((children[1], points));
+                            pending.push((children[0], points.clone(), 0.));
+                            pending.push((children[1], points, 0.));
                         }
                     }
-                    _ => pending.push((children[usize::from(back)], points)),
+                    _ => pending.push((children[usize::from(back)], points, 0.)),
                 }
             }
         }
     }
-    Ok(())
+    Ok(sum)
 }
 
 pub(super) fn reverse(p: Plane) -> Plane {

@@ -336,6 +336,14 @@ also checks the grid, vertices and visibility using four Rust workers.
 At the default spacing, the two-bounce Rust run finished in 782.66
 seconds; Wine exceeded 900 seconds, leaving that comparison open.
 
+At `LMResolution=64`, one bounce matched all 17 decoded entries. The
+combined build also matched all 41,398 world sample areas and RGB triples
+at `0045ea94`, after seam blending and before ambient. `0045ce10` sums
+each back subtree separately before continuing into the front child.
+Flattening that traversal changed seven stored areas without changing
+the one-bounce output bytes. With two bounces, 13 of 196,608 lighting
+bytes still differ (red 254 versus 255); the other 16 entries match.
+
 On `ht_dm2`, all 220,560 world samples match the single-worker Wine
 snapshot after `0045d750`, including float coverage and all three color
 channels before quantization. Keeping each side's stored plane normal
@@ -1168,8 +1176,11 @@ All 782 PVS/PHS pairs and all 15 decoded entries matched. Wine reported
 `-merge -nopassage -nosort`. Retrying `-merge -nosort` with a longer
 bound completed in 225.84 seconds under Wine. All 782 decoded PVS/PHS
 pairs and 15 entries matched Rust. Cached and uncached Rust produced
-identical 420,371-byte archives. Both unsorted direct modes exceeded
-the initial 95 seconds in Wine and 120 seconds in serial Rust.
+identical 420,371-byte archives. In a separate serial comparison the
+cache reduced user CPU time from 131.38 to 87.92 seconds. Both unsorted
+direct modes exceeded 1,800 seconds in Wine, leaving the input archives
+unchanged. For `-nopassage -nosort` the cached and uncached Rust outputs
+matched byte for byte (423,072 bytes).
 
 On v50 `terzon01` (1,665 clusters, 6,424 portals), original four- and
 eight-worker runs using identical PRT1 bytes differ by 107 PVS bits in

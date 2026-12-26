@@ -173,7 +173,7 @@ fn footprints(
         if volume.no_stitching {
             facet.include(&polygon);
         } else {
-            cast::visit_volume(scene.world, polygon, Some(normal), |id, part| {
+            let area = cast::volume_area(scene.world, polygon, Some(normal), |id, part| {
                 let Node::Leaf(leaf) = &scene.world.nodes[id] else {
                     unreachable!()
                 };
@@ -206,9 +206,10 @@ fn footprints(
                 for piece in pieces {
                     coverage.include(&piece);
                 }
-                facet.merge_coverage(&coverage);
-                Ok(())
+                facet.ray_start = add(facet.ray_start, coverage.ray_start);
+                Ok(coverage.area as f32)
             })?;
+            facet.area = f64::from(area);
         }
         texel.merge_coverage(&facet);
         Ok(())

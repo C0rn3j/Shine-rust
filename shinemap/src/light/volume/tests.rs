@@ -1678,6 +1678,38 @@ fn trace_override_uses_standard_lightmaps_and_v50_rejects_volume() {
 }
 
 #[test]
+fn nested_back_fragments_round_before_rejoining_front() {
+    let mut world = World::default();
+    // Visit x<0 first, then split 0..2 at 1 before reaching x>2.
+    for (distance, children) in [(0., [1, 3]), (2., [4, 2]), (1., [5, 6])] {
+        let (plane, _) = world
+            .planes
+            .intern(Plane {
+                normal: [1., 0., 0.],
+                distance,
+            })
+            .unwrap();
+        world.nodes.push(Node::Split { plane, children });
+    }
+    for cluster in 0..4 {
+        world.nodes.push(Node::Leaf(crate::bsp::Leaf {
+            cluster: Some(cluster),
+            ..Default::default()
+        }));
+    }
+    let polygon = vec![[-1., 0., 0.], [3., 0., 0.], [3., 1., 0.], [-1., 1., 0.]];
+    let area = cast::volume_area(&world, polygon, Some([0., 0., 1.]), |id, _| {
+        Ok(match id {
+            3 => 1.,
+            5 | 6 => f32::EPSILON / 2.,
+            _ => 0.,
+        })
+    })
+    .unwrap();
+    assert_eq!(area, 1. + f32::EPSILON);
+}
+
+#[test]
 fn coplanar_volume_links_both_leaves_but_measures_only_the_facing_side() {
     let mut world = World::default();
     let (plane, _) = world
@@ -1769,6 +1801,44 @@ pub(super) fn capture_atlas(maps: &[Vec<Texel>]) {
         colors.extend(t.color.into_iter().flat_map(|x| (x as f32).to_le_bytes()));
     }
     ATLAS.set(Some((areas.len() / 4, hash(&areas), hash(&colors))));
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets"]
+fn ht_dm2_coarse_radiosity_floats_match_wine() {
+    // At LMResolution=64 several footprints cross nested back branches.
+    // A flat leaf sum changes seven areas even though one-bounce bytes match.
+    let root = std::path::PathBuf::from(std::env::var_os("SHINEMAP_HT_DM2").unwrap());
+    let src = std::fs::read(root.join("source.map")).unwrap();
+    let opts = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        lm_resolution: Some(64),
+        ..volume(1)
+    };
+    ATLAS.set(Some((0, 0, 0)));
+    let combined = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&root.join("Data/Textures")),
+        Stages {
+            vis: None,
+            light: Some(opts),
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            lm_resolution: Some(64),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    // Original buffers at 0045ea94, after seam blending and before ambient.
+    assert_eq!(
+        ATLAS.take(),
+        Some((41398, 0xefa068bb9bbd52fe, 0xfbed9c3e5663f544))
+    );
+    assert_eq!(lighting_hash(&combined), 0x096cc4ea78e5bf42);
 }
 
 #[cfg(not(debug_assertions))]
