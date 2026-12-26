@@ -1,4 +1,7 @@
 {
+  "observed_differences": [
+    {"cases": ["Flags11"], "feature": "FlagPinkDirtHole alpha cutout", "status": "Original exposes gold through holes; neither native backend exposes it in the measured crop. Cause unverified."}
+  ],
   "unsupported_or_partial": [
     {"cases": ["Materials05", "Materials06"], "feature": "Flow vertex fade", "status": "Native preview only; verify layer compositing."},
     {"cases": ["Flags"], "feature": "TessSize", "status": "Script-controlled runtime tessellation not established. Check silhouette and wave density independently of alpha."},

@@ -48,6 +48,7 @@ cargo build --release --bin Shine --target i686-pc-windows-gnu
 cargo build --release --bin ShineNative
 python3 effectlab/compare.py target/effectlab target/flags-run --gallery
 python3 effectlab/suite.py target/room-runs --gallery
+python3 effectlab/summarize.py target/room-runs --sheet target/rooms.png > target/room-runs.csv
 ```
 
 `compare.py` reuses the demo comparison staging code and a private copy of
@@ -69,6 +70,16 @@ and runs that gallery alone. The extra views have no original reference.
 IDs after its output directory. The suite's `--gallery` adds the extra
 native shots to Flags11 only. Each bay gets its own compile with a moved
 start; compare hashes within each run. Logs and captures stay under the bay ID.
+`summarize.py` checks the completed reports against their SLVs, expected
+spawn coordinates and projection. Each CSV row gives the measured pose,
+timestamp and per-channel mean absolute error in 8-bit RGB levels. Check the
+suite exit status too: a run that failed before writing a report has no rows.
+
+For Flags11 the CSV also counts gold-colored pixels in the flag interior
+(`x=205..434`, `y=85..269` at 640×480). The threshold in `gold_pixels`
+is a proxy for visibility of the backing through holes. Use the actual PNGs
+when adjusting the lighting, pose or materials. The count alone cannot
+identify which renderer stage caused a difference.
 
 `gameplay.json` is a fresh manual recording sheet; null means no manual run.
 See [native gameplay results](gameplay-results.md) for automated measurements.
