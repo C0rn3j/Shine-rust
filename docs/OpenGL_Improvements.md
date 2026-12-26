@@ -127,6 +127,21 @@ vertex arrays were enabled. Two state changes are under test:
 skipped lock is logged. DLL tests with mock GL cannot determine if the
 driver was reusing stale data or if these changes resolve the flicker.
 
+The 21:27 run confirmed the lock skip and the user reported no change.
+The next candidate hooks the format store at `2003860a`. For world
+materials starting with a three-texture layer, it requests the normal
+stream read by `20075580` from `204ff55c`. For packed formats 5/7 with
+both generators optimized to 6 and a marked second lightmap pass, it
+selects 0x38/0x3a and restores generators 2 and 1. This lets `2004a040`
+populate slot zero from each separate source in turn. Wine tests cover
+the selection helper and actual generator with synthetic data. The
+`RendOGL bump format:` samples show whether these cases occur on hardware
+(second_texgen=255 means no single-texture second pass was inspected).
+
+`SHINE_FIX_BUMP_FORMAT=0` disables this candidate. `SHINE_BUMP_BASE_ONLY=1`
+omits lighting geometry calls at 20075dde, 20075e0b and 20075e6f while
+retaining state setup, cleanup and separate lightmap passes. Diagnostic only.
+
 ### DOT3 and EMBM
 
 DOT3 computes a three-component dot product between a sampled normal and

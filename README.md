@@ -45,6 +45,10 @@ The modified `Shine.exe`:
 * Skips compiled array locks for three-texture batches and disables the
   tangent coordinate array on client unit 1 after bump drawing. Set
   `SHINE_FIX_BUMP_STATE=0` to compare with the previous build.
+* Requests normals for world bump materials and separates packed base and
+  lightmap coordinates where both passes use the first UV slot. Disable with
+  `SHINE_FIX_BUMP_FORMAT=0`. For diagnosis, `SHINE_BUMP_BASE_ONLY=1` skips
+  DOT3 lighting draws while retaining the base and subsequent material passes.
 * Corrects the texture coordinate stride in the original OpenGL bump passes.
   `SHINE_FIX_BUMP_STRIDE=0` restores the DLL's original behavior for comparison.
   Check `shine-rust.log` for `RendOGL first bump UV draw` to confirm the pass ran.

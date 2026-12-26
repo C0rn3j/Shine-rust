@@ -669,6 +669,15 @@
       "evidence": ["src/frontend/sdl3_window/gl_textures.rs::square_texture_interpolates_short_axis_with_fixed_endpoints", "effectlab/check_flag.py"],
       "notes": "Square expansion of rectangular repeating uncompressed textures. Original GOLD01Y1 64x128 to 128x128 GL readback matched endpoint interpolation with integer truncation across all RGB samples."
     },
+    "0x371c0": {
+      "implementation": "guard_only",
+      "verification": "guard_tested",
+      "deployment": "in_function_guard",
+      "switch": "SHINE_FIX_BUMP_FORMAT",
+      "rust": ["src/win32_bridge/bump_format.rs::choose"],
+      "evidence": ["src/win32_bridge/bump_format.rs::test_format", "scripts/test-default-hooks.py"],
+      "notes": "World DOT3 normal and UV selection at 0x3860a. Synthetic helper and DLL UV generator tested; live format distribution and visuals pending."
+    },
     "0x3ced0": {
       "implementation": "candidate",
       "verification": "unverified",
