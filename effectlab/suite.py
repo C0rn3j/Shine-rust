@@ -12,6 +12,7 @@ DEFAULT = ["Materials12", "Flags11", "Animation08", "Water02", "Fire01", "Lighti
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
+    parser.add_argument("--gallery", action="store_true", help="Include native gallery at Flags11")
     parser.add_argument("bays", nargs="*", default=DEFAULT)
     args = parser.parse_args()
     args.out.mkdir(parents=True)
@@ -24,8 +25,10 @@ if __name__ == "__main__":
             generate(lab, start=key)
             compile_map(lab)
             with (lab / "run.log").open("w") as log:
-                subprocess.run([sys.executable, Path(__file__).with_name("compare.py"),
-                                lab, lab / "captures"], stdout=log, stderr=subprocess.STDOUT, check=True)
+                command = [sys.executable, Path(__file__).with_name("compare.py"), lab, lab / "captures"]
+                if key == "Flags11" and args.gallery:
+                    command.append("--gallery")
+                subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
         except subprocess.CalledProcessError:
             failed.append(key)
     if failed:

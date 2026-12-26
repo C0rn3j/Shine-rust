@@ -159,7 +159,7 @@ def generate(out, data=DATA, only=None, start="Flags11"):
             elif n == "door":
                 solid("func_door", 112, angle=0, targetname="labdoor", speed=100)
             elif n == "lift":
-                objects.append(entity("func_plat", box(cx-48, 132, 80, 96, 96, 12, GOLD),
+                objects.append(entity("func_plat", box(cx-48, 132, 0, 96, 96, 12, GOLD),
                                       height=80, speed=80))
             elif n == "breakable":
                 solid("func_breakable", 84, "TlN01", health=10, respawntime=5)
@@ -170,7 +170,7 @@ def generate(out, data=DATA, only=None, start="Flags11"):
             elif n == "playerclip":
                 world.append(box(cx-56, 180, 0, 112, 8, 128, "T00/CLIP", 0x10000, 128))
             elif n == "jump":
-                solid("trigger_push", 12, "JumpArowN01", mangle="-80 270 0", speed=400)
+                solid("trigger_push", 12, "JumpArowN01", mangle="80 270 0", speed=400)
             elif n.startswith(("item_", "weapon_")):
                 point(n)
             elif n == "teleport":
