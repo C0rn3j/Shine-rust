@@ -73,6 +73,66 @@ fn v50_recovery_preserves_trans_on_visible_inline_faces() {
 }
 
 #[test]
+fn v50_recovery_leaves_mixed_and_unsupported_contents_alone() {
+    let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+    entities.extend(parse_map(include_bytes!("fixtures/door.inc")).unwrap());
+    for (first, last) in [(1, 0x0800_0001), (0x0800_0020, 0x0800_0008), (0x20, 0x20)] {
+        let sides = &mut entities[2].brushes[0];
+        for side in &mut *sides {
+            side.overrides = Some([first, 0x10, 0]);
+        }
+        sides.last_mut().unwrap().overrides = Some([last, 0x10, 0]);
+        let compile = |keep_v50_contents| {
+            compile_with_options(
+                &entities,
+                None,
+                Default::default(),
+                BspOptions {
+                    keep_v50_contents,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        let normal = compile(false);
+        assert_ne!(brush_contents(&normal).last(), Some(&(first as u32)));
+        assert!(normal == compile(true));
+    }
+}
+
+#[test]
+fn cli_rejects_recovery_outside_v50_bsp() {
+    let preview = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .args([
+            "--keep-v50-contents",
+            "--dry-run",
+            "+bsp",
+            "-onlyobjs",
+            "room.map",
+        ])
+        .output()
+        .unwrap();
+    assert!(preview.status.success());
+    assert!(String::from_utf8_lossy(&preview.stdout).contains("keep_v50_contents: true"));
+    for args in [
+        &["+light", "room.slv"][..],
+        &["--format", "51", "+bsp", "room.map"],
+        &["+bsp", "-fulldetail", "room.map"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .args(["--keep-v50-contents", "--dry-run"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("--keep-v50-contents requires"),
+            "{args:?}"
+        );
+    }
+}
+
+#[test]
 fn recover_world_door_and_patch_in_both_formats() {
     let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
     entities.extend(parse_map(include_bytes!("fixtures/door.inc")).unwrap());

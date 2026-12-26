@@ -833,7 +833,8 @@ fn main() -> ExitCode {
         }
     }
     // Existing archives determine which INI keys are meaningful. Preview
-    // never opens a map, so show the full option set for standalone passes.
+    // never opens a map. Show the full standalone option set unless the
+    // recovery switch already establishes a v50 input for -onlyobjs.
     let (base_path, output) = match (output.as_deref(), &paths) {
         (None, None) if dry_run => (None, None),
         (Some(out), None) if build => (None, Some(Path::new(out))),
@@ -863,7 +864,7 @@ fn main() -> ExitCode {
             _ => return finish(Err("invalid SLV header".into())),
         }
     } else {
-        !build || format == slv::Format::V51
+        (!build && !keep_v50_contents) || format == slv::Format::V51
     };
     if legacy_bugs && let Err(message) = plan.validate_legacy_options(v51) {
         return finish(Err(message));
