@@ -346,7 +346,15 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   on planes and a bowed patch, plus `-stylesmin` on a dim light and flare.
 - [x] Check filtered mesh seams, singular volume projections, directional
   sky portals and models crossing a leaf boundary against Wine.
-- [ ] Check reflected light and flare intensity in game.
+- [x] Check reflected light and flare intensity in the original OpenGL
+  client under Wine. In a six-brush v51 room with a 600-power light at
+  `(66,74,105)`, one volume bounce changed 363 `SLighting` bytes and
+  raised the page byte sum from 319364 to 320151. A 315×150 wall crop
+  below the crosshair changed at 2,044 pixels by at most one per channel.
+  With the facing wall set to `Flare1`, the same SLV rendered with
+  `Coronas` off and on changed the RGB sum in a 40×40 crop around the
+  glow from 229467 to 630383. All four clients reached 40 seconds.
+  These are visual sensitivity checks, not reference pixel hashes.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
 - [x] Apply global `LMResolution` and material `LMRes` overrides. Validate
   archived rectangles and retain BSP layout during standalone LIGHT.
@@ -391,7 +399,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Edit a mixed Latin-1/UTF-8 message, rotate a linked wall 180° about Z
   and lower the center patch control by 16 in Linux TrenchBroom 2026.2.
   Both formats matched the FullVis exports after each geometry edit.
-- [ ] Add effector and model previews, launch profiles and Windows/macOS tests.
+- [x] Launch both FullVis builds from stock Linux TrenchBroom using the
+  [optional preview task](../shinemap/trenchbroom/README.md#play-after-compiling-optional).
+- [ ] Add effector and model previews and Windows/macOS editor tests.
 
 ## 7. Differential tests and regression maps
 

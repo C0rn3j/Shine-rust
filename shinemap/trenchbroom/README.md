@@ -93,6 +93,33 @@ Move the previous **output** before repeating a profile or switching
 between FastVis and FullVis. An existing output raises `File exists`
 in the compile window and remains intact.
 
+### Play after compiling (optional)
+
+Use a separate, trusted game installation with the repository's 32-bit
+Rust `Bin/Shine.exe`, original `Bin/ShineEng.dll` and `Bin/RendOGL.dll`,
+and a writable `Data/Maps/`. Install the map's assets in that copy too.
+The Rust launcher supplies the startup command hook. On Linux, configure
+Wine and its prefix before starting TrenchBroom.
+
+In **Run → Compile Map**, duplicate a FullVis profile, then append a
+**Run Tool** task after ShineMap. Set the tool path to Python 3.8 or
+newer. For v51 use these parameters with your own absolute paths:
+
+```text
+"/path/to/preview.py" --game "/path/to/test installation" "${MAP_BASE_NAME}-v51.slv"
+```
+
+For v50 change the suffix to `-v50.slv`. Leave the working directory at
+`${MAP_DIR_PATH}`. Keep **Stop on nonzero error code** enabled for ShineMap
+and disable it only for the final preview task: the launcher returns 1
+even after a normal quit. Check the compile console and `Bin/shine-rust.log`
+for launch failures. Add `--port 32803` if the default UDP port is busy.
+
+The [helper](preview.py) copies the compiled file to a unique `tb*.slv`
+in the test installation, starts Deathmatch and removes the copy when
+the game exits. Quit the game before closing the editor or stopping the
+task. A forced termination can leave the temporary copy behind.
+
 ### Compiling a saved map directly
 
 You can also pass a saved map directly to ShineMap. From the project
@@ -156,8 +183,10 @@ loaded all eight outputs. Each format produced identical files for this
 unchanged room. Repeating a build with an existing output reported exit
 code 1 and preserved the SLV. Both FullVis outputs rendered through 35
 simulated seconds with the original engine and renderer DLLs under Wine
-using the Rust launcher. Windows and macOS editor runs and automatic
-launch remain open.
+using the Rust launcher. Both FullVis profiles with the optional preview
+task launched `Rotate room.map` under Wine, reached 30 simulated seconds
+and removed their temporary copies. The v50 client also displayed a
+connection timeout warning. Windows and macOS editor runs remain open.
 
 The editor saved a linked duplicate of a wall translated 32 units along
 X, then moved the 3×3 patch 16 units along X. After each save, direct
