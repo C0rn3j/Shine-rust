@@ -109,7 +109,7 @@ impl Face {
             let dst = &mut maps[self.index]
                 [(a[1] as usize - self.offset[1]) * self.width + a[0] as usize - self.offset[0]];
             dst.color = if dst.area >= 0.01 {
-                stored(add(scale(dst.color, 0.3), scale(source, 0.7)))
+                from_fn(|k| extended::seam(dst.color[k], source[k]))
             } else {
                 source
             };

@@ -1,7 +1,5 @@
 use super::*;
 
-mod extended;
-
 // 0043ceca / 0043cf79 keep the first product on the FPU stack, then
 // reload the scale and store the remaining products as floats.
 fn grid_rgb(v: Point, extended: bool) -> [u8; 3] {

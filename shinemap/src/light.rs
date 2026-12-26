@@ -1,6 +1,7 @@
 //! SBSP world lighting. Positions and colors stay in floating point
 //! until the final RGB packing (including the style crop test).
 mod atlas;
+mod extended;
 mod grid;
 mod patch;
 mod sources;

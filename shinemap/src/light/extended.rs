@@ -1,3 +1,4 @@
+//! x87 arithmetic for grid lighting and v51 volume seams.
 //! Both versions keep the red accumulators in x87 registers (0043ce43 / 0043eb6a).
 //! A tiny error near a float midpoint can change the stored peak and
 //! therefore the result of the subsequent 255/peak normalization.
@@ -66,6 +67,23 @@ impl Wide {
     }
 }
 
+// 0045ddbf multiplies by two double constants in x87 registers.
+// Their sum is slightly below one, significant at f32 midpoints.
+pub(super) fn seam(local: f64, neighbor: f64) -> f64 {
+    Wide(local, 0.)
+        .mul(0.3)
+        .add(Wide(neighbor, 0.).mul(0.7))
+        .stored()
+}
+
+#[test]
+fn seam_rounding_preserves_the_blue_peak_before_red_normalization() {
+    // ht_dm2 surface 1965 at (3, 2), Wine 0045ea94.
+    let blue = seam(287.7324523925781, 287.726806640625);
+    assert_eq!(blue, 287.7284851074219);
+    assert_eq!(super::scaled_red(115.09140014648438, blue, true), 102);
+}
+
 pub(super) fn ambient_red(ambient: f64, sum: Point, lights: &[(Point, Point)], v51: bool) -> f64 {
     let [x, y, z] = sum;
     let squared = Wide(x * x, 0.).add(Wide(y * y, 0.)).add(Wide(z * z, 0.));
@@ -107,6 +125,6 @@ fn residual_selects_the_float_at_a_saturated_grid_midpoint() {
     let high = Wide::rounded(mid, step * 2.).stored();
     assert_eq!(low, 483.6683349609375);
     assert_eq!(high, 483.6683654785156);
-    assert_eq!(super::grid_rgb([low; 3], true)[0], 255);
-    assert_eq!(super::grid_rgb([high; 3], true)[0], 254);
+    assert_eq!(super::scaled_red(low, low, true), 255);
+    assert_eq!(super::scaled_red(high, high, true), 254);
 }
