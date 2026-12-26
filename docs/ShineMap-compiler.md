@@ -848,8 +848,10 @@ eight-worker runs using identical PRT1 bytes differ by 107 PVS bits in
 49 rows and 237 PHS bits in 62 rows. The four-worker original differs
 from Rust by 126 PVS and 21 PHS bits; the eight-worker original differs
 by 231 and 258 respectively. All 14 other decoded records match.
-Worker-dependent variation alone has not been shown to explain the
-remaining differences.
+The single-worker Wine reference finished in 1,696.82 s. Rust matched
+all 524,562 visibility bytes (zero PVS and PHS differences) and the entire
+548,388-byte archive after restoring unused SPCK bytes. Use this serial
+reference for `SHINEMAP_TERZON01_V50` in the release regression test.
 
 On v50 `customs` (2,620 clusters, 9,456 portals), the original eight-worker
 run took 1,585.71 s. Rust took 214.41 s with six workers on the same inputs.

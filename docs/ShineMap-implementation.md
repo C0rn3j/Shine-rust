@@ -159,6 +159,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   each exported SPRT1 produced the same archive as combined v51 BSP/VIS.
 - [x] Match 61 staged v50 PRT1 exports, including winding rotations and
   linked-list order on multi-block corridors.
+- [x] Compare v50 `terzon01` exact VIS against serial Wine: all 524,562
+  bytes match. Four- and eight-worker Wine runs produce distinct results
+  on the same input. Set `SHINEMAP_TERZON01_V50` to the serial build root
+  for the release test `terzon01_v50_exact_visibility`.
 - [x] Compare v51 `terzon01` exact VIS against Wine: all 515,550 bytes
   match. The eight-worker BSP/VIS rebuild took 52.75 seconds and matched
   the 559,916-byte Wine archive after restoring unused SPCK padding.

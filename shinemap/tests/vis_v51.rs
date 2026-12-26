@@ -19,10 +19,22 @@ fn narrow_leading_edge_retains_both_flow_planes() {
 #[test]
 #[ignore = "requires SHINEMAP_TERZON01_V51 with the 1651-cluster SPRT1 and Wine +vis -threads 1 output"]
 fn terzon01_exact_visibility() {
+    check_terzon01("SHINEMAP_TERZON01_V51", 1651, 515550, 1);
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_TERZON01_V50 with the 1665-cluster PRT1 and Wine +vis -threads 1 output"]
+fn terzon01_v50_exact_visibility() {
+    check_terzon01("SHINEMAP_TERZON01_V50", 1665, 524562, 4);
+}
+
+fn check_terzon01(variable: &str, clusters: usize, bytes: usize, workers: usize) {
     use shinemap::spck::ResourceArchive;
+    use shinemap::vis::{VisOptions, compile_with_options};
     use std::{env, fs, path::PathBuf};
 
-    let root = PathBuf::from(env::var_os("SHINEMAP_TERZON01_V51").unwrap());
+    let root = PathBuf::from(env::var_os(variable).unwrap());
     let text = fs::read_to_string(root.join("Bin/TempShineMap/terzon01.spt")).unwrap();
     let slv = fs::read(root.join("Data/Maps/terzon01.slv")).unwrap();
     let expected = ResourceArchive::parse(&slv)
@@ -30,8 +42,16 @@ fn terzon01_exact_visibility() {
         .read(b"SVisibility", 4 << 20)
         .unwrap()
         .unwrap();
-    assert_eq!(expected.len(), 515550);
-    let actual = compile(&text, 1651, false, false).unwrap();
+    assert_eq!(expected.len(), bytes);
+    let actual = compile_with_options(
+        &text,
+        clusters,
+        VisOptions {
+            workers: shinemap::Workers::new(workers).unwrap(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!(actual.len(), expected.len());
     assert_eq!(actual.iter().zip(&expected).position(|(a, b)| a != b), None);
 }
