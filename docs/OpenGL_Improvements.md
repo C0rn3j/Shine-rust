@@ -46,7 +46,7 @@ The capture does not establish which setting or preset supplied that value.
 The local `NMG/HTT/Bin/Shine.ini` has both `[Render] UseBumpmap` and
 `[OpenGL] NV_register_combiners` off; it differs from the captured run.
 
-`captures/ShineLog.txt` (RTX 4090, NVIDIA 620.85.02) repeats the same
+The Dec 24 `captures/ShineLog.txt` (RTX 4090, NVIDIA 620.85.02) repeated the same
 result across six renderer initializations (lines 1529, 3072, 4574, 6075,
 7575, 9074). All six accept the three extensions, report four active ARB
 texture units, use NV vertex programs, ignore NV texture shaders and select
@@ -54,6 +54,31 @@ GF2. There is no enabled bump pass in those startup reports. The AMD
 `captures/crash_requiem_ShineLog (1).txt` also reports both system HW
 effector failures with `Hardware Effectors not supported`, so these messages
 are poor evidence of a fault specific to the NVIDIA path.
+
+### Original bump pass reads the wrong UV stride
+
+`screenshots/Enter_Forced_Bumpmap.jpg` shows long dark wedges across the
+room with the floor grille and weapon still visible. The Dec 26 20:58
+`captures/ShineLog.txt` predates the 21:02 image and reports AMD Renoir
+with no NV register combiners in both initializations. It cannot confirm
+that the screenshot exercised the following bug.
+
+`2006fbc0` selects an interleaved layout from `200ab3f8`. The five
+(stride, UV offset) pairs in bytes are (24,16), (32,16), (40,16),
+(36,28), (32,24). Ordinary single-texture drawing at `2007286e` passes
+the batch stride to `glTexCoordPointer`. In contrast `20075f80` modes
+0–4 select client unit 0 and use the same UV base but push zero at
+`2007605f` for `glTexCoordPointer(2, GL_FLOAT, 0, base + uv_offset)`.
+OpenGL advances 8 bytes. For the 24-byte layout vertex 1 samples bytes
+24–31 (its X/Y position) instead of 40–47 (its UV). This can stretch
+texture samples even on a cold start. It does not change vertex positions.
+The tangent calculation at `20075580` also assumes UV offset 16; check
+the actual layout before attributing a second failure to that assumption.
+
+To isolate the stride issue, capture a draw at `20076068` with the active
+batch stride and compare the same view with only unit 0's stride corrected.
+Keep unit 1's 16-byte vector stride intact. If the draw is never reached,
+this bug cannot explain that frame.
 
 ### Live Apply versus a cold start
 
