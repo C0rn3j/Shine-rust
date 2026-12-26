@@ -323,17 +323,24 @@ Run from `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust`:
 
 ---
 
-## 8. 322-Callback Audit, `EE_*`, Preserved Bugfixes & `--legacy-og-bugs`
+## 8. 322-Callback Audit Complete & Milestone 10 Status
 
-All **322** AI callbacks in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) have been audited against `.cache/ghidra/ShineEng/<va>.c` and brought to parity (including all **43** `EE_*` routines in `src/engine/ee_logic.rs`; only the **9** trivial OG no-ops at `0x100041f0` remain no-ops):
+All **322** AI callbacks in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) have been audited against `.cache/ghidra/ShineEng/<va>.c` and brought to parity across two phases:
 
-### Audit Commits
+### Commits
 - `acbfbc7` — `WIP(ai): implement missing OG AI callbacks (Phase 1) and add handoff doc`
 - `73021f9` — `Fix OB_Walk sentence gating, BaseDefender arrival, and lookahead Z-band (Phase 1)`
 - `a43ab83` — `Fix OG AI combat, weapon selection, fire-check, and respawn parity bugs (Milestone 7)`
 - `d989162` — `Fix OG AI rules, FindItem, TakeItem, medipack, and walk parity bugs (Milestone 8)`
 - `04cc052` — `Fix OG AI CTF/DOM/Assault/Deviation and trigger_hurt pathing parity bugs (Milestone 9)`
-- `506de18` — `Implement all 43 OG EE_* callbacks and fix OB_Walk NOT_MAIN and S_Walk cadence parity`
+
+### Implemented Callbacks Note (Updated)
+- **All 43** ambient Easter Egg (`EE_*`, `0x1009fcf0..0x100a4760`) callbacks are **now implemented** in `src/engine/ee_logic.rs` and wired into `sim_bots.rs` (only the **9** trivial OG no-ops at `0x100041f0` remain no-ops).
+- **Latest `OB_Walk` `NOT_MAIN` + `S_Walk` cadence + `EE_*` verification (`--duration 12.0 --rng const:16383`):**
+  - 11/11 targeted AI & `EE_*` unit/integration tests passed.
+  - 8/8 release soak maps (`af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf`) passed with **0 issues**.
+  - Default benchmark: **overall `mean_dPos = 532.6u`** (down from `560.0u` / `714.5u`!).
+  - `--legacy-og-bugs` benchmark: **overall `mean_dPos = 517.5u`** (down from `526.0u` / `715.4u`!).
 
 ### Preserved Intentional OG Bugfixes
 - Elektra weapon ID `7` (not `6`), HB/Elektra slots in `evaluate_enemy_threat_power`.
@@ -345,8 +352,14 @@ All **322** AI callbacks in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e8
 - Clean match in `check_entity_needs_item_or_ammo`.
 - Native weapon-index checks in `OTHER_Deviation_Think`.
 - Real `item_dist` in `R_*_FightingPros`/`Duel`.
-- Immediate pickup availability (no OG `C_ItemState_Think` `0x100a55b0` `5.0 + jitter` stale empty-pad cache bug).
-- `NavPathMode::OgFastTrace` (`SHINE_AI_PATHING=og`, `ai_fasttrace = 1`, `ai_besttrace = 1`) default (`OgRecursive` behind `recursive`, `ReverseDijkstra` behind `dijkstra`).
+- `NavPathMode::OgFastTrace` (`SHINE_AI_PATHING=og`, `ai_fasttrace = 1`, `ai_besttrace = 1`) default.
+
+### Milestone 10 Verification (2026-12-26)
+- `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test -p shine-launcher --lib`: **748 passed, 1 failed** (pre-existing unrelated `airborne_acceleration_and_gravity_are_applied_to_player` in `step_player`), **11 ignored**.
+- `cargo test -p shine-launcher --test native_launch`: **3 passed, 0 failed**.
+- `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test -p shine-launcher --release --lib ctf_base_defender`: **3 passed, 0 failed** (plus 3/3 debug runs of `ctf_base_defender_on_af_does_not_oscillate_for_30s`).
+- `SHINE_SOAK_MAPS=af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf ... all_maps_bots_do_not_freeze_or_oscillate -- --ignored --nocapture`: **1 passed, 0 failed** (`12.38s`).
+- Release builds: Linux (`ShineNative`) and Windows (`x86_64-pc-windows-gnu`) both succeeded.
 
 ### Legacy OG-Bugs Parity Flag (`--legacy-og-bugs` / `SHINE_AI_LEGACY_OG_BUGS=1`)
 For strict OG parity testing against `ShineEng.dll`, normal gameplay keeps all intentional bugfixes enabled, while passing `--legacy-og-bugs` (or `SHINE_AI_LEGACY_OG_BUGS=1`) re-enables the 8 verified OG bugs (see [AI-BEHAVIOR-RE.md §13](AI-BEHAVIOR-RE.md)):
@@ -356,4 +369,30 @@ python3 scripts/compare-ai.py --legacy-og-bugs --map af --mode ctf
 python3 scripts/ai-benchmark.py --legacy-og-bugs
 ./scripts/verify-ai.sh --legacy-og-bugs
 ```
-Latest benchmark at `13c2dd2`: **overall `mean_dPos = 482.5u`** (`--legacy-og-bugs`) vs **`492.7u`** (default); full per-track breakdown is in Section 4 above.
+Verified on the 9-scenario cached benchmark (`--duration 12.0 --rng const:16383`): **overall `mean_dPos = 715.4u`** (vs `714.5u` default; `Orcstone_dm` `LR300`: `770.3u -> 671.1u`, `Cross_dm` `LR300`: `641.1u -> 636.7u`, `Requiem_tdm` `Baster`/`LR300`: `342.0u -> 366.3u` / `576.2u -> 623.3u`).
+
+### Latest Multi-Map Benchmark (`scripts/ai-benchmark.py --build`, `const:16383`, 9/9 0 errors, overall `mean_dPos = 714.5u` vs `705.0u` baseline)
+| Scenario | Bot | OG/Nat | mean_dPos | max_dPos | postDiv |
+|---|---|---:|---:|---:|---:|
+| `enter_dm` | Baster | 239/240 | 915.0u | 1667.3u | 4.6s |
+| `enter_dm` | LR300 | 239/240 | 317.9u | 1196.3u | 1.4s |
+| `Cross_dm` | Baster | 239/240 | 310.3u | 594.2u | 9.1s |
+| `Cross_dm` | LR300 | 239/240 | 641.1u | 1772.7u | 1.4s |
+| `Requiem_tdm` | Baster | 239/240 | 342.0u | 664.9u | 1.4s |
+| `Requiem_tdm` | LR300 | 239/240 | 576.2u | 1044.7u | 1.4s |
+| `Orcstone_dm` | Baster | 239/240 | 306.5u | 506.3u | 1.4s |
+| `Orcstone_dm` | LR300 | 239/240 | 770.3u | 1708.7u | 1.4s |
+| `af_ctf` | Baster | 239/240 | 303.4u | 714.4u | none |
+| `af_ctf` | LR300 | 239/240 | 764.4u | 1377.0u | none |
+| `dl_ctf_2v2` | KC | 477/480 | 1646.4u | 2943.0u | 1.6s |
+| `dl_ctf_2v2` | LR300 | 477/480 | 621.2u | 1203.8u | 1.4s |
+| `dl_ctf_2v2` | Ron | 477/480 | 1424.0u | 3083.5u | 1.6s |
+| `dl_ctf_2v2` | Paul | 477/480 | 1601.3u | 3042.1u | 1.4s |
+| `Guards_ctf_2v2` | KC | 477/480 | 722.0u | 997.5u | 1.6s |
+| `Guards_ctf_2v2` | LR300 | 477/480 | 662.4u | 1506.6u | 1.4s |
+| `Guards_ctf_2v2` | Ron | 477/480 | 314.3u | 839.7u | 1.6s |
+| `Guards_ctf_2v2` | Paul | 477/480 | 376.3u | 850.6u | 1.4s |
+| `dem_dom` | Baster | 239/240 | 458.4u | 834.5u | 1.6s |
+| `dem_dom` | LR300 | 239/240 | 177.5u | 463.7u | 6.8s |
+| `tmm_dom` | Baster | 239/240 | 862.2u | 1501.2u | 1.7s |
+| `tmm_dom` | LR300 | 239/240 | 1606.1u | 3330.4u | 1.4s |
