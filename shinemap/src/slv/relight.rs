@@ -51,6 +51,7 @@ fn tree(
     models: &[u8],
     surfaces: usize,
     brushes: usize,
+    stitch_volume: bool,
 ) -> Result<(), String> {
     let nodes = records::<36>(file, "SNodes", 0x20000)?;
     let leaves = records::<48>(file, "SLeafs", 256000)?;
@@ -86,6 +87,7 @@ fn tree(
             children: [child(word(r, 4) as i32)?, child(word(r, 8) as i32)?],
         });
     }
+    let mut brush_budget = 65536usize;
     for r in leaves.as_chunks::<48>().0 {
         span(r, 32, faces.len() / 4, "leaf face")?;
         let first = i16::from_le_bytes([r[40], r[41]]) as usize;
@@ -97,7 +99,20 @@ fn tree(
         if cluster < -1 {
             return Err("invalid BSP cluster".into());
         }
+        // 0045ce10 follows leaf brush references when measuring the
+        // visible part of a texel. Bound repeated spans on disk as well.
+        let brushes = if stitch_volume && cluster >= 0 {
+            brush_budget = brush_budget
+                .checked_sub(count)
+                .ok_or("too many volume leaf brush references")?;
+            (first..first + count)
+                .map(|i| word(&refs, i * 4) as usize)
+                .collect()
+        } else {
+            Vec::new()
+        };
         world.nodes.push(Node::Leaf(Leaf {
+            brushes,
             cluster: usize::try_from(cluster).ok(),
             opaque: cluster == -1,
             ..Leaf::default()
@@ -593,6 +608,9 @@ pub fn relight_with_options(
         &model,
         surface.len() / 136,
         brush.len() / 12,
+        options
+            .volume
+            .is_some_and(|v| !v.trace_light && !v.no_stitching),
     )?;
     brushes(
         &file,

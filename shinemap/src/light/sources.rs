@@ -25,12 +25,48 @@ enum Kind {
         intensity: f64,
         linear: bool,
         cone: Option<(Point, f64)>,
+        attenuation: Attenuation,
     },
     Area {
         plane: Plane,
         polygon: Vec<Point>,
         two_sided: bool,
     },
+}
+
+// 00463ea0 records these additional object properties only for VL.
+#[derive(Clone, Copy, Default)]
+struct Attenuation {
+    flags: i32,
+    distance: f64,
+    angle: f64,
+}
+
+impl Attenuation {
+    // 0045f3d0: flag 8 overrides 4, and 2 overrides linear falloff.
+    fn strength(self, intensity: f64, mut cosine: f64, d: f64, linear: bool) -> f64 {
+        cosine = cosine.min(1.);
+        if self.flags & 8 != 0 {
+            cosine = 1. - (1. - cosine).powi(3);
+        } else if self.flags & 4 != 0 {
+            cosine = 1. - (1. - cosine).powi(2);
+        }
+        if self.angle > 0. {
+            cosine = (cosine / self.angle).min(1.);
+        }
+        let distance = if self.distance > 0. {
+            self.distance
+        } else {
+            1.
+        };
+        if self.flags & 2 != 0 {
+            cosine
+        } else if linear {
+            intensity * f64::from(0.000125_f32) * cosine - distance * d
+        } else {
+            intensity / (distance * d * d) * cosine
+        }
+    }
 }
 
 fn get<'a>(e: &Entity<'a>, key: &[u8]) -> &'a [u8] {
@@ -90,6 +126,7 @@ impl Sources {
             color,
             kind: Kind::Local {
                 intensity: (fallback(value as f64, 200.) * self.point_scale) as i32 as f64,
+                attenuation: Attenuation::default(),
                 linear: false,
                 cone: None,
             },
@@ -167,9 +204,19 @@ impl Sources {
                 Format::V50 => 8,
                 Format::V51 => 1,
             };
+            let flags = number(e, b"spawnflags") as i32;
             let kind = Kind::Local {
                 intensity: (intensity * point_scale) as i32 as f64,
-                linear: number(e, b"spawnflags") as i32 & linear_flag != 0,
+                linear: flags & linear_flag != 0,
+                attenuation: if options.volume.is_some() {
+                    Attenuation {
+                        flags,
+                        distance: number(e, b"atten_distscale"),
+                        angle: number(e, b"atten_anglescale"),
+                    }
+                } else {
+                    Attenuation::default()
+                },
                 cone,
             };
             styles
@@ -351,6 +398,7 @@ impl Sources {
                     color,
                     kind: Kind::Local {
                         intensity: f64::from(extra),
+                        attenuation: Attenuation::default(),
                         linear: false,
                         cone: None,
                     },
@@ -407,6 +455,7 @@ fn planar_grid_keeps_emitters_at_the_visibility_boundary() {
         color: [1.; 3],
         kind: Kind::Local {
             intensity: 7500.,
+            attenuation: Attenuation::default(),
             linear: false,
             cone: None,
         },
@@ -453,6 +502,7 @@ impl Light {
                 intensity,
                 linear,
                 cone,
+                ..
             } => {
                 // Inverse-square emitters are discarded at strength <= 1.
                 // The cone multiplier cannot exceed one. Allow extra room
@@ -483,6 +533,7 @@ impl Light {
         p: Point,
         normal: Option<Point>,
         format: Format,
+        volume: bool,
         blocked: impl FnOnce() -> bool,
     ) -> Option<(Point, Point)> {
         // 0043efe0 rejects emitters behind the receiver before dispatch,
@@ -497,6 +548,7 @@ impl Light {
                 intensity,
                 linear,
                 cone,
+                attenuation,
             } => {
                 let (offset, squared) = stored_vector(delta);
                 let linear_scale = f64::from(0.000125_f32);
@@ -558,7 +610,14 @@ impl Light {
                     if margin <= 0. {
                         return None;
                     }
-                    intensity / (d * d) * c * (margin / 32.).min(1.)
+                    let strength = if volume {
+                        attenuation.strength(*intensity, c, d, *linear)
+                    } else {
+                        intensity / (d * d) * c
+                    };
+                    strength * (margin / 32.).min(1.)
+                } else if volume {
+                    attenuation.strength(*intensity, c, d, *linear)
                 } else if *linear {
                     intensity * linear_scale * c - d
                 } else {

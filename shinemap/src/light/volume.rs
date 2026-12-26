@@ -1,0 +1,509 @@
+//! v51 volume pass. Approximate portal-clipped illumination by tracing
+//! from the visible part of each texel through the existing BSP and facets.
+use super::*;
+use std::collections::VecDeque;
+
+impl Scene<'_> {
+    // 0045c400 accepts unindexed patches. Add them after grid, vertex
+    // and forced trace sampling, which use the ordinary LIGHT facet set.
+    pub(super) fn volume_patches(
+        &mut self,
+        surfaces: &[u8],
+        vertices: &[u8],
+        textures: &[u8],
+        materials: &Materials,
+        world_count: usize,
+    ) -> Result<(), String> {
+        let before = self.facets.len();
+        for (index, s) in surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .take(world_count)
+            .enumerate()
+        {
+            if word(s, 8) != 2 || word(s, 24) != 0 {
+                continue;
+            }
+            let tex = &textures.as_chunks::<TEX_SIZE>().0[word(s, 0) as usize];
+            let filter = materials.texture_filter(tex);
+            let mesh =
+                patch::Mesh::shadow(s, &vertices[atlas::span(s, vertices)?], filter.is_some())?;
+            let emission = Emission {
+                flags: word(tex, 32),
+                value: word(tex, 36) as i32,
+                color: materials.emission(tex),
+            };
+            self.patch_facets(index, mesh, emission, filter)?;
+        }
+        if self.facets.len() != before {
+            for links in &mut self.leaf_facets {
+                FacetLink::group(links, &self.facets);
+            }
+        }
+        Ok(())
+    }
+}
+
+// 0045ec40 averages a 5x5 window truncated at image edges. The shared
+// material API supplies transmission factors instead of raw RGBA.
+pub(super) fn accurate_filter(
+    uv: [f64; 2],
+    size: [f64; 2],
+    sample: impl Fn([f64; 2]) -> [f32; 3],
+) -> [f32; 3] {
+    if size.contains(&0.) {
+        return sample(uv);
+    }
+    let [x, y] = from_fn(|k| uv[k].rem_euclid(size[k]).floor());
+    let mut sum = [0.; 3];
+    let mut count = 0.;
+    for dx in -2..=2 {
+        for dy in -2..=2 {
+            let p = [x + f64::from(dx), y + f64::from(dy)];
+            if (0..2).all(|k| (0. ..size[k]).contains(&p[k])) {
+                let c = sample(p);
+                sum = from_fn(|k| sum[k] + c[k]);
+                count += 1.;
+            }
+        }
+    }
+    if count > 0. {
+        sum.map(|v| v / count)
+    } else {
+        sample(uv)
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct Texel {
+    position: Point,
+    normal: Point,
+    area: f64,
+    color: Point,
+}
+
+// 0045cf40 clips a planar footprint to the face and then (unless
+// -nostitching) to open leaves. Accumulate triangle moments so that a
+// partial footprint near a wall can still receive and emit light.
+impl Texel {
+    fn include(&mut self, polygon: &[Point]) {
+        if polygon.len() < 3 {
+            return;
+        }
+        let a = polygon[0];
+        for pair in polygon[1..].windows(2) {
+            let (b, c) = (pair[0], pair[1]);
+            let area = length(cross(sub(b, a), sub(c, a))) * 0.5;
+            self.area += area;
+            self.position = add(self.position, scale(add(add(a, b), c), area / 3.));
+        }
+    }
+
+    fn finish(&mut self, normal: Point) {
+        if self.area > 0. {
+            self.normal = normal;
+            self.position = stored(add(scale(self.position, self.area.recip()), normal));
+        }
+    }
+}
+
+// 0045ca60 / 0045cc10: retain the pieces outside each solid brush.
+// If the remainder is wholly outside or coplanar at any side, the
+// original winding did not intersect the interior of this brush.
+fn chop_brush(
+    polygon: Vec<Point>,
+    brush: &crate::brush::Brush,
+    out: &mut Vec<Vec<Point>>,
+) -> Result<(), String> {
+    let start = out.len();
+    let mut inside = polygon.clone();
+    let mut scratch = Vec::new();
+    for side in &brush.sides {
+        let p = side.plane;
+        if inside.iter().all(|&q| p.signed(q) >= -0.1) {
+            out.truncate(start);
+            out.push(polygon);
+            return Ok(());
+        }
+        if inside.iter().any(|&q| p.signed(q) > 0.1) {
+            let mut outside = inside.clone();
+            Plane {
+                normal: scale(p.normal, -1.),
+                distance: -p.distance,
+            }
+            .clip(&mut outside, &mut scratch, 0.1)?;
+            out.push(outside);
+            p.clip(&mut inside, &mut scratch, 0.1)?;
+        }
+    }
+    Ok(())
+}
+
+fn footprints(
+    scene: &Scene<'_>,
+    surface: &[u8],
+    vertices: &[u8],
+    spacing: f64,
+    legacy: bool,
+    volume: VolumeOptions,
+) -> Result<Vec<Texel>, String> {
+    let [w, h] = [56, 60].map(|i| word(surface, i) as usize);
+    let mut result = vec![Texel::default(); w * h];
+    let vertices = &vertices[atlas::span(surface, vertices)?];
+    let measure = |texel: &mut Texel, polygon: Vec<Point>, side| -> Result<(), String> {
+        if volume.no_stitching {
+            texel.include(&polygon);
+        } else {
+            scene.world.visit_winding(side, polygon, |id, part| {
+                let Node::Leaf(leaf) = &scene.world.nodes[id] else {
+                    unreachable!()
+                };
+                let mut pieces = vec![part];
+                for &index in &leaf.brushes {
+                    let Some(&contents) = scene.world.contents.get(index) else {
+                        continue;
+                    };
+                    if contents & 0x100380b9 != 1 {
+                        continue;
+                    }
+                    let mut next = Vec::new();
+                    for piece in pieces {
+                        chop_brush(piece, &scene.world.brushes[index], &mut next)?;
+                        if next.len() > 64 {
+                            return Err("too many volume texel fragments".into());
+                        }
+                    }
+                    pieces = next;
+                    if pieces.is_empty() {
+                        break;
+                    }
+                }
+                for piece in pieces {
+                    texel.include(&piece);
+                }
+                Ok(())
+            })?;
+        }
+        Ok(())
+    };
+    if word(surface, 8) == 2 {
+        let mesh = patch::Mesh::lightmap(surface, vertices, scene.format, legacy, spacing)?;
+        let points = if (mesh.columns.len(), mesh.rows.len()) == (w, h) {
+            mesh.samples(false)
+        } else {
+            patch::archived_samples(surface, vertices, false)?
+        };
+        // A patch texel covers a quad. The last row/column are margins.
+        for y in 0..h - 1 {
+            for x in 0..w - 1 {
+                let i = y * w + x;
+                let quad = [i, i + w, i + w + 1, i + 1].map(|j| points[j].0);
+                measure(&mut result[i], quad.to_vec(), None)?;
+                result[i].finish(points[i].1);
+            }
+        }
+    } else {
+        let [base, u, v, normal] = [64, 76, 88, 100].map(|i| vector(surface, i));
+        let count = vertices.len() / 44;
+        let corners = count - usize::from(word(surface, 24) as usize == 3 * (count - 1));
+        let polygon: Vec<_> = vertices
+            .as_chunks::<44>()
+            .0
+            .iter()
+            .take(corners)
+            .map(|p| vector(p, 0))
+            .collect();
+        let face = Facet::new(
+            Plane {
+                normal,
+                distance: dot(normal, base),
+            },
+            &polygon,
+            0,
+        );
+        let mut scratch = Vec::new();
+        for (i, texel) in result.iter_mut().enumerate() {
+            let corner = add(
+                base,
+                add(
+                    scale(u, (i % w) as f64 - 0.5),
+                    scale(v, (i / w) as f64 - 0.5),
+                ),
+            );
+            let mut cell = vec![
+                corner,
+                add(corner, u),
+                add(add(corner, u), v),
+                add(corner, v),
+            ];
+            for &edge in &face.edges {
+                edge.clip(&mut cell, &mut scratch, 0.0001)?;
+                if cell.is_empty() {
+                    break;
+                }
+            }
+            if !cell.is_empty() {
+                measure(texel, cell, Some(word(surface, 124) as u16))?;
+                texel.finish(normal);
+            }
+        }
+    }
+    Ok(result)
+}
+
+// 00463990 emits a peak-normalized point light for each covered pixel.
+// The offset and gain constants are unresolved in the cached C. Use the
+// same one-unit bias as direct samples and estimate gain at 0.1.
+struct Bounce {
+    origin: Point,
+    color: Point,
+    power: f64,
+}
+
+impl Bounce {
+    fn new(t: &Texel, scale_factor: f64) -> Option<Self> {
+        let max = peak(t.color);
+        if t.area <= 0. || max <= 0. {
+            return None;
+        }
+        let power = scale_factor * length(t.color) / t.area;
+        // Inverse-square attenuation clamps distance to at least 16
+        // and drops contributions <= 1 (0045f3d0).
+        (power > 256.).then(|| Self {
+            origin: t.position,
+            color: scale(t.color, max.recip()),
+            power,
+        })
+    }
+
+    fn illuminate(&self, receiver: &Texel, tracer: &mut Tracer<'_>) -> Point {
+        let delta = sub(self.origin, receiver.position);
+        let squared = dot(delta, delta);
+        if squared >= self.power || squared == 0. {
+            return BLACK;
+        }
+        let cosine = dot(delta, receiver.normal) / squared.sqrt();
+        let strength = self.power * cosine / squared.max(256.);
+        if strength <= 1.
+            || (!tracer.no_trace
+                && tracer
+                    .trace::<false, false>(receiver.position, self.origin)
+                    .is_some())
+        {
+            return BLACK;
+        }
+        from_fn(|k| {
+            self.color[k]
+                * strength
+                * if tracer.no_trace {
+                    1.
+                } else {
+                    f64::from(tracer.transmission[k])
+                }
+        })
+    }
+}
+
+// A receiver can only see a point light inside its sqrt(power) radius.
+// Bound groups of those spheres so distant surfaces do not require a
+// quadratic scan of the baked world on every pass.
+struct LightTree<'a> {
+    lo: Point,
+    hi: Point,
+    lights: &'a [Bounce],
+    children: Option<Box<[LightTree<'a>; 2]>>,
+}
+
+impl<'a> LightTree<'a> {
+    fn build(lights: &'a mut [Bounce]) -> Self {
+        let mut lo = [f64::INFINITY; 3];
+        let mut hi = [f64::NEG_INFINITY; 3];
+        for light in lights.iter() {
+            let radius = light.power.sqrt();
+            for k in 0..3 {
+                lo[k] = lo[k].min(light.origin[k] - radius);
+                hi[k] = hi[k].max(light.origin[k] + radius);
+            }
+        }
+        if lights.len() <= 16 {
+            return Self {
+                lo,
+                hi,
+                lights,
+                children: None,
+            };
+        }
+        let span = sub(hi, lo);
+        let axis = (0..3).max_by(|&a, &b| span[a].total_cmp(&span[b])).unwrap();
+        let mid = lights.len() / 2;
+        lights.select_nth_unstable_by(mid, |a, b| a.origin[axis].total_cmp(&b.origin[axis]));
+        let (left, right) = lights.split_at_mut(mid);
+        Self {
+            lo,
+            hi,
+            lights: &[],
+            children: Some(Box::new([Self::build(left), Self::build(right)])),
+        }
+    }
+
+    fn accumulate(&self, receiver: &Texel, tracer: &mut Tracer<'_>, mut rgb: Point) -> Point {
+        if (0..3).any(|k| receiver.position[k] < self.lo[k] || receiver.position[k] > self.hi[k]) {
+            return rgb;
+        }
+        if let Some(children) = &self.children {
+            for child in children.iter() {
+                rgb = child.accumulate(receiver, tracer, rgb);
+            }
+        } else {
+            for light in self.lights {
+                let c = light.illuminate(receiver, tracer);
+                if c != BLACK {
+                    rgb = stored(add(rgb, c));
+                }
+            }
+        }
+        rgb
+    }
+}
+
+// 0045dfa0 pads uncovered texels before adding ambient. Propagate the
+// nearest valid sample within each rectangle, including patch borders.
+fn fill_margins(texels: &mut [Texel], width: usize) {
+    let mut queue = VecDeque::new();
+    for (i, t) in texels.iter().enumerate() {
+        if t.area > 0. {
+            queue.push_back(i);
+        }
+    }
+    while let Some(i) = queue.pop_front() {
+        for j in [
+            (i % width != 0).then(|| i - 1),
+            (i % width + 1 < width).then_some(i + 1),
+            i.checked_sub(width),
+            (i + width < texels.len()).then_some(i + width),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if texels[j].area == 0. {
+                texels[j].color = texels[i].color;
+                texels[j].area = -1.;
+                queue.push_back(j);
+            }
+        }
+    }
+}
+
+impl atlas::Atlas {
+    pub(super) fn render_volume(
+        &mut self,
+        scene: &Scene<'_>,
+        surfaces: &[u8],
+        vertices: &[u8],
+        options: LightOptions,
+        volume: VolumeOptions,
+        world_count: usize,
+    ) -> Result<(), String> {
+        let surfaces = surfaces
+            .as_chunks::<136>()
+            .0
+            .get(..world_count)
+            .ok_or("invalid world surface count")?;
+        let mut remaining = self.pages.len() / 3;
+        for s in surfaces {
+            if word(s, 44) != u32::MAX {
+                remaining = remaining
+                    .checked_sub(word(s, 56) as usize * word(s, 60) as usize)
+                    .ok_or("volume lightmaps exceed atlas capacity")?;
+            }
+        }
+        let mut maps = Vec::with_capacity(world_count);
+        options.workers.ordered(
+            world_count,
+            1,
+            |i| {
+                let s = &surfaces[i];
+                if word(s, 44) == u32::MAX {
+                    return Ok(Vec::new());
+                }
+                let mut texels = footprints(
+                    scene,
+                    s,
+                    vertices,
+                    self.steps[i],
+                    options.legacy_bugs,
+                    volume,
+                )?;
+                let mut tracer = scene.tracer(Some(i));
+                tracer.volume = Some(volume);
+                for t in texels.iter_mut().filter(|t| t.area > 0.) {
+                    for (&style, lights) in &scene.sources.styles {
+                        tracer.contributions(
+                            t.position,
+                            Some(t.normal),
+                            style,
+                            lights.iter(),
+                            |_, color| {
+                                t.color = stored(add(t.color, color));
+                            },
+                        );
+                    }
+                }
+                Ok(texels)
+            },
+            |_, texels| {
+                maps.push(texels);
+                Ok(())
+            },
+        )?;
+
+        // 00463ce0 snapshots the accumulated light and doubles the
+        // denominator each pass. Finish all emitters before updating RGB.
+        let mut gain = 7500. * f64::from(options.point_scale) * 0.1;
+        for _ in 0..volume.radiosity {
+            let mut lights: Vec<_> = maps
+                .iter()
+                .flatten()
+                .filter_map(|t| Bounce::new(t, gain))
+                .collect();
+            if lights.is_empty() {
+                break;
+            }
+            let tree = LightTree::build(&mut lights);
+            let next = options.workers.table(world_count, |i| {
+                let mut tracer = scene.tracer(Some(i));
+                tracer.volume = Some(volume);
+                maps[i]
+                    .iter()
+                    .map(|t| {
+                        if t.area <= 0. {
+                            return BLACK;
+                        }
+                        tree.accumulate(t, &mut tracer, t.color)
+                    })
+                    .collect::<Vec<_>>()
+            })?;
+            for (t, color) in maps.iter_mut().flatten().zip(next.into_iter().flatten()) {
+                t.color = color;
+            }
+            gain *= 0.5;
+        }
+        for (s, mut texels) in surfaces.iter().zip(maps) {
+            if texels.is_empty() {
+                continue;
+            }
+            let [page, x, y, w] = [44, 48, 52, 56].map(|i| word(s, i) as usize);
+            fill_margins(&mut texels, w);
+            for (i, t) in texels.iter().enumerate() {
+                let dst = ((page * 128 + y + i / w) * 128 + x + i % w) * 3;
+                let rgb = atlas::lightmap_rgb(add(t.color, scene.sources.ambient), options.x87);
+                self.pages[dst..dst + 3].copy_from_slice(&rgb);
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -38,7 +38,7 @@ pub(super) struct Atlas {
     pub pages: Vec<u8>,
     pub styles: Vec<u8>,
     pub data: Vec<u8>,
-    steps: Vec<f64>,
+    pub(super) steps: Vec<f64>,
 }
 
 // BSP only needs rectangle coordinates. Allocate pixel buffers during LIGHT.
@@ -51,7 +51,7 @@ fn put(record: &mut [u8], offset: usize, value: u32) {
     record[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
 }
 
-fn span(s: &[u8], vertices: &[u8]) -> Result<std::ops::Range<usize>, String> {
+pub(super) fn span(s: &[u8], vertices: &[u8]) -> Result<std::ops::Range<usize>, String> {
     let first = word(s, 12) as usize;
     let count = word(s, 16) as usize;
     if count < 3 || first > vertices.len() / 44 || count > vertices.len() / 44 - first {
@@ -266,7 +266,9 @@ impl Atlas {
                 } else {
                     // 0043b5b0: planar vertex colors skip tracing.
                     for light in scene.sources.styles[&0].iter().rev() {
-                        if let Some((_, c)) = light.evaluate(p, Some(n), scene.format, || false) {
+                        if let Some((_, c)) =
+                            light.evaluate(p, Some(n), scene.format, false, || false)
+                        {
                             accumulate(c);
                         }
                     }
@@ -540,6 +542,7 @@ impl Atlas {
         surfaces: &mut [u8],
         vertices: &[u8],
         options: LightOptions,
+        first_surface: usize,
     ) -> Result<(), String> {
         // Workers only read surface records. Defer updating their style
         // spans so no worker needs to hold a lock or copy the surface table.
@@ -548,7 +551,7 @@ impl Atlas {
         let mut style_layout = Layout::new();
         let compute = |index: usize| {
             let s = &inputs[index];
-            if word(s, 44) == u32::MAX {
+            if index < first_surface || word(s, 44) == u32::MAX {
                 return Ok(Vec::new());
             }
             scene

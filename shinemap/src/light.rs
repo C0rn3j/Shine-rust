@@ -4,6 +4,7 @@ mod atlas;
 mod grid;
 mod patch;
 mod sources;
+mod volume;
 
 use crate::{
     brush::{Plane, Point, cross, dot, sub},
@@ -160,6 +161,7 @@ struct Tracer<'a> {
     transmitted: Vec<usize>,
     excluded: Option<usize>,
     transmission: [f32; 3],
+    volume: Option<VolumeOptions>,
 }
 
 impl<'a> std::ops::Deref for Tracer<'a> {
@@ -540,6 +542,7 @@ impl Scene<'_> {
             transmitted: Vec::new(),
             excluded,
             transmission: [1.; 3],
+            volume: None,
         }
     }
 }
@@ -645,6 +648,9 @@ impl Tracer<'_> {
                     let i = link.index as usize;
                     let facet = &self.scene.facets[i];
                     if self.excluded == Some(facet.surface)
+                        || self
+                            .volume
+                            .is_some_and(|v| !v.no_backface_culling && facet.plane.signed(end) < 0.)
                         || facet.edges.iter().any(|edge| edge.signed(p) > 0.1)
                     {
                         continue;
@@ -658,12 +664,23 @@ impl Tracer<'_> {
                         continue;
                     }
                     if let Some(filter) = &facet.filter {
+                        if self.volume.is_some_and(|v| v.no_filter) {
+                            continue;
+                        }
                         if self.transmitted.contains(&i) {
                             continue;
                         }
                         self.transmitted.push(i);
                         let uv = filter.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
-                        let factor = filter.material.factor(uv);
+                        let factor = if self.volume.is_some_and(|v| v.accurate_filter) {
+                            volume::accurate_filter(
+                                uv,
+                                from_fn(|k| filter.material.dimension(k)),
+                                |p| filter.material.factor(p),
+                            )
+                        } else {
+                            filter.material.factor(uv)
+                        };
                         self.transmission = from_fn(|k| self.transmission[k] * factor[k]);
                     } else if !SKY {
                         return Some(p);
@@ -701,10 +718,12 @@ impl Tracer<'_> {
     ) {
         let mut count = 0;
         for light in lights.rev() {
-            let Some((dir, color)) = light.evaluate(p, normal, self.format, || {
-                (normal.is_none() || !self.no_trace)
-                    && self.trace::<false, false>(p, light.origin).is_some()
-            }) else {
+            let Some((dir, color)) =
+                light.evaluate(p, normal, self.format, self.volume.is_some(), || {
+                    (normal.is_none() || !self.no_trace)
+                        && self.trace::<false, false>(p, light.origin).is_some()
+                })
+            else {
                 continue;
             };
             // 0043c700 tests blockage only. Surface lighting (0043aee0)
@@ -783,8 +802,19 @@ pub enum Sampling {
     ExtraWide,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct VolumeOptions {
+    pub radiosity: i32,
+    pub no_stitching: bool,
+    pub no_filter: bool,
+    pub accurate_filter: bool,
+    pub no_backface_culling: bool,
+    pub trace_light: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LightOptions {
+    pub volume: Option<VolumeOptions>,
     /// Emulate extended precision when packing saturated red samples.
     pub x87: bool,
     /// Skip lightmap styles without local sources, as in 0043b9c0.
@@ -812,6 +842,7 @@ pub struct LightOptions {
 impl Default for LightOptions {
     fn default() -> Self {
         Self {
+            volume: None,
             x87: false,
             legacy_bugs: false,
             workers: Default::default(),
@@ -900,6 +931,9 @@ pub(crate) fn bake_with_materials(
             .filter(|data| !data.is_empty() && data.len() % stride == 0)
             .ok_or_else(|| format!("missing or malformed {name} for lighting"))
     };
+    if options.volume.is_some() && format != Format::V51 {
+        return Err("volume lighting requires v51 LIGHT".into());
+    }
     if options.patch_shadows && format != Format::V51 {
         return Err("-patchshadows requires v51 LIGHT".into());
     }
@@ -994,7 +1028,14 @@ pub(crate) fn bake_with_materials(
         .find(|e| e.0 == "SGridPoints")
         .map(|e| e.1.as_slice());
     let grid = scene.grid(model, options, previous_grid)?;
-    atlas.render(&scene, &mut surfaces, &vertices, options)?;
+    if let Some(volume) = options.volume.filter(|v| !v.trace_light) {
+        let world_count = word(model, 44) as usize;
+        atlas.render(&scene, &mut surfaces, &vertices, options, world_count)?;
+        scene.volume_patches(&surfaces, &vertices, textures, materials, world_count)?;
+        atlas.render_volume(&scene, &surfaces, &vertices, options, volume, world_count)?;
+    } else {
+        atlas.render(&scene, &mut surfaces, &vertices, options, 0)?;
+    }
     // 00437ebd / 004429f0 store the truncated length of the diffuse
     // sky RGB vector in each referenced sky texture.
     if let Some(value) = scene.sources.sky_value() {
