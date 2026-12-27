@@ -2119,6 +2119,14 @@ Rust previously accepted 117. `--legacy-bugs` reproduces this line shadow.
 Portable mode discards the collapsed facet. Volume beam facets retain
 their separate plane construction.
 
+`0043a3d0` selects shadow surfaces through the leaves visited by the ray.
+An inline patch has its own model leaf even at origin `(0,0,0)`. Keep its
+lightmap and emitter processing, but exclude it from the world shadow
+list, as for inline planar faces. Before this correction, a flat v50
+`func_wall` patch at Z=48 below a light at `(64,64,112)` changed 399
+lightmap bytes and 72 grid bytes at zero pivot. The v51 compiler already
+skips unindexed patch facets in classic LIGHT.
+
 Rust uses the full ray for facets in each visited leaf. It checks planar
 surface spheres after a candidate hit, and tracks successful filter hits
 to avoid applying the same facet again in another leaf. Opaque facets in

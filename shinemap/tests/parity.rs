@@ -3900,6 +3900,60 @@ fn divided_curve(name: &str) -> String {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_inline_patch_receives_light_without_casting_world_shadows() {
+    use shinemap::slv::Format;
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let patch = include_str!("fixtures/arch.inc").replace("112", "48");
+    for (format, origin, sampling, expected) in [
+        (Format::V50, "0 0 0", Sampling::Normal, 0x1f4803abcf67c9f1),
+        (
+            Format::V50,
+            "0 0 16",
+            Sampling::ExtraWide,
+            0xdccc6b2a9b0e4ed1,
+        ),
+        (Format::V51, "0 0 0", Sampling::Normal, 0xf2b2316f81102602),
+        (
+            Format::V51,
+            "0 0 16",
+            Sampling::ExtraWide,
+            0xe798719a25e6be31,
+        ),
+    ] {
+        let source = inputs("room").0
+            + &format!(
+                "{{\n\"classname\" \"func_wall\"\n\"origin\" \"{origin}\"\n{patch}}}\n\
+             {{\n\"classname\" \"light\"\n\"origin\" \"64 64 112\"\n\"light\" \"100\"\n\"_color\" \"1 .3 .12\"\n}}\n"
+            );
+        let light = LightOptions {
+            legacy_bugs: true,
+            x87: true,
+            sampling,
+            ..Default::default()
+        };
+        let bytes = compile_with_options(
+            &parse_map(source.as_bytes()).unwrap(),
+            Some(&textures),
+            Stages {
+                light: Some(light),
+                vis: None,
+            },
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&bytes)), expected);
+        let relit = relight_with_options(&bytes, light, Some(&textures)).unwrap();
+        assert_eq!(decoded_hash(decoded(&relit)), expected);
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_fog_split_with_two_mixed_models() {
     use shinemap::slv::{Format, update_objects_with_options};
     let textures =

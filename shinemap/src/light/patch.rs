@@ -486,6 +486,12 @@ impl Scene<'_> {
     ) -> Result<(), String> {
         self.sources
             .emitter(emission, points.iter().copied(), plane.normal)?;
+        // 0043a3d0 tests only surfaces referenced by traversed world
+        // leaves. Inline patches belong to separate model leaves even
+        // when their origin is zero. They can still emit light.
+        if index >= self.world_count {
+            return Ok(());
+        }
         self.register_facet(index, plane, points, emission.flags, filter)
     }
 

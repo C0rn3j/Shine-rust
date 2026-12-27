@@ -152,6 +152,7 @@ struct Scene<'a> {
     format: Format,
     x87: bool,
     world: &'a World,
+    world_count: usize,
     portals: Option<&'a [crate::bsp::portals::Portal]>,
     trace_nodes: Vec<TraceNode>,
     sources: Sources,
@@ -602,11 +603,16 @@ impl Scene<'_> {
         surfaces: &[u8],
         vertices: &[u8],
         indices: &[u8],
-        count: usize,
     ) -> Result<(), String> {
         let textures = textures.as_chunks::<TEX_SIZE>().0;
         let vertices = vertices.as_chunks::<44>().0;
-        for (surface, s) in surfaces.as_chunks::<136>().0.iter().take(count).enumerate() {
+        for (surface, s) in surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .take(self.world_count)
+            .enumerate()
+        {
             if word(s, 8) != 1 || word(s, 24) == 0 {
                 continue;
             }
@@ -1127,6 +1133,7 @@ pub(crate) fn bake_with_materials(
         format,
         x87: options.x87,
         world: &level.world,
+        world_count: word(model, 44) as usize,
         portals: (level.clusters != 0).then_some(&level.portals),
         trace_nodes: TraceNode::build(&level.world),
         sources: Sources::new(
@@ -1149,14 +1156,7 @@ pub(crate) fn bake_with_materials(
     // vertex-lit occluders, even when classic surface tracing is disabled.
     let beams = options.volume.is_some_and(|v| !v.trace_light);
     if !options.no_surface_trace || beams {
-        scene.index_planar(
-            materials,
-            textures,
-            &surfaces,
-            &vertices,
-            indices,
-            word(model, 44) as usize,
-        )?;
+        scene.index_planar(materials, textures, &surfaces, &vertices, indices)?;
         if format == Format::V51 && !options.no_trace_trees && !options.no_surface_trace {
             scene.tree_facets(textures, &surfaces, materials)?;
         }
@@ -1190,7 +1190,7 @@ pub(crate) fn bake_with_materials(
         .map(|e| e.1.as_slice());
     let grid = scene.grid(model, options, previous_grid)?;
     if let Some(volume) = options.volume.filter(|v| !v.trace_light) {
-        let world_count = word(model, 44) as usize;
+        let world_count = scene.world_count;
         atlas.render(&scene, &mut surfaces, &vertices, options, world_count)?;
         scene.volume_patches(&surfaces, &vertices, textures, materials, world_count)?;
         atlas.render_volume(&scene, &surfaces, &vertices, options, volume, world_count)?;

@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `d79c4472`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `ae88d451`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -101,6 +101,11 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+At `ae88d451`, the 58 reconstructed builds passed, as did ARM64 macOS and
+Windows MSVC release checks and library builds. Linux and Windows GNU/Wine
+passed profile and `PONR` checks; all three packages passed checksums.
+The asset-enabled debug run at `d79c4472` passed 365 tests, none ignored.
 
 At `d79c4472`, Linux and Windows GNU/Wine passed the profile and `PONR`
 checks. All three ZIP checksums passed, as did the extracted Linux profile
@@ -1313,6 +1318,15 @@ before starting exact flow, then compare every output byte to Wine.
   archive bytes, adding a button target name changed only `SObjects`,
   and moving controls between models failed before output. Omit `-nofog`
   on `-onlyobjs`; the archive already determines fog presence.
+  ShineNative's `trace_convex_brush` agreed on 5,040 moving point and box
+  traces (3,024 hits) across the original, rebuilt and property-edited
+  inline brushes. This compares local convex hulls before game filtering.
+- [x] Keep inline patches out of classic world shadow traversal. Sixteen
+  flat `func_wall` probes (four origins × normal and extra-wide sampling
+  × both formats) and nine lit mixed door/button probes matched all Wine
+  entries in both combined builds and standalone relights. The latter
+  include three v51 one-bounce volume builds. These tests predate the
+  separate sloped fog fragment comparisons.
 - [x] Reject v51 `-onlyobjs` edits that move every patch control by the
   negative pivot. A nested mixed door with `-nodetail` accepts property
   edits and rejects the move for both origin sources in both compatibility
