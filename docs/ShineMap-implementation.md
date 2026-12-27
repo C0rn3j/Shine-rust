@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `2cda1bec`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `0e705b79`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -1304,6 +1304,8 @@ before starting exact flow, then compare every output byte to Wine.
   With tracing enabled, production v51 matched all 18 Wine entries
   (`0x92c124ef0283373c`), correcting four grid and 20 lightmap bytes.
   This build used 4,552 switched rectangles across 20 pages.
+  Traced v50 also matched all 18 entries (`0x1e8eb6bacadf1fe1`), with
+  6,596 rectangles across 36 pages.
   Linux and Windows GNU/Wine archives with tracing matched byte for byte
   for each version. ShineNative loaded both versions and rejected the
   original oversized v51 output with `Lightmap(TooManyAtlases)`.
