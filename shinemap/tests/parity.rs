@@ -4091,6 +4091,8 @@ fn original_caps_without_effector_image() {
     let all_sides = [
         ("02", 8192, 32768, [0xdb665601dfdb0763, 0xf2831b8e5f4add68]),
         ("14", 8192, 32768, [0x3576f0703d9b0f44, 0x969e623cd249e1e7]),
+        // The off-plane lateral control leaves deferred edge 19 in lightmap U.
+        ("25", 8192, 32768, [0x57caa19a7ae1142c, 0xb402d206468865cf]),
         ("012", 8192, 32768, [0x9f5f28e32efb80b6, 0x2e5636d54ad43339]),
         ("451", 8192, 32768, [0xad53bfd7b4350cce, 0x33596b030813d201]),
         (

@@ -298,6 +298,7 @@ pub(super) fn append(
             let mut total = 0;
             for piece in super::patch::prepared_with_ids(&local, &patch_ids, curve_ids.get(index))?
             {
+                edges.emitting_patch(draw.vertices.len());
                 super::patch::emit(&mut draw, &mut unique, &piece, None, &mut total)?;
                 edges.register_patch(&piece.patch)?;
             }
@@ -407,6 +408,7 @@ pub(super) fn append(
             }
         }
         edges.finish()?;
+        edges.write_patch_edges(&mut draw.vertices);
         for (mut side, tex, two_sided) in drawable {
             let mut points = edges.split(&side.winding)?;
             if points.is_empty() {

@@ -66,8 +66,13 @@ impl Line {
     }
 }
 
+enum Corner {
+    Face(usize),
+    Patch(usize, usize),
+}
+
 struct Segment {
-    corner: Option<usize>,
+    corner: Option<Corner>,
     a: Point,
     b: Point,
     dir: Point,
@@ -104,6 +109,9 @@ pub(super) struct Edges {
     deferred: Vec<Segment>,
     // Both world and inline emission consume faces in registration order.
     corners: VecDeque<Option<usize>>,
+    patch_count: usize,
+    patch_starts: Vec<usize>,
+    patch_edges: Vec<(usize, usize, usize)>,
     scratch_edges: Vec<f32>,
     disabled: bool,
     legacy_bugs: bool,
@@ -179,8 +187,10 @@ impl Edges {
             self.lines.push(Line::new(a, dir));
             id
         };
-        if let Some(i) = s.corner {
-            self.corners[i] = Some(id);
+        match s.corner {
+            Some(Corner::Face(i)) => self.corners[i] = Some(id),
+            Some(Corner::Patch(p, i)) => self.patch_edges.push((p, i, id)),
+            None => (),
         }
         self.lines[id].insert(a);
         self.lines[id].insert(b);
@@ -196,7 +206,7 @@ impl Edges {
         (delta, (raw[2] * z + y * y + x * x).sqrt())
     }
 
-    fn segment(&mut self, a: Point, b: Point, corner: Option<usize>) -> Result<(), String> {
+    fn segment(&mut self, a: Point, b: Point, corner: Option<Corner>) -> Result<(), String> {
         let (delta, magnitude) = Self::measure(a, b);
         let length = magnitude as f32;
         if length < 0.1 {
@@ -204,7 +214,7 @@ impl Edges {
         }
         let scale = magnitude.recip();
         let dir = delta.map(|v| stored(v * scale));
-        let segment = Segment {
+        let mut segment = Segment {
             a,
             b,
             dir,
@@ -212,6 +222,10 @@ impl Edges {
             corner,
         };
         if dir.iter().sum::<f64>().abs() == 1. {
+            // 0042d230 ignores the immediate return for patch borders.
+            if matches!(segment.corner, Some(Corner::Patch(..))) {
+                segment.corner = None;
+            }
             return self.add(segment);
         }
         if self.deferred.len() >= 65536 {
@@ -229,6 +243,21 @@ impl Edges {
         }
         Ok(())
     }
+    pub fn emitting_patch(&mut self, byte_offset: usize) {
+        if self.legacy_bugs && !self.disabled {
+            self.patch_starts.push(byte_offset);
+        }
+    }
+
+    // 0042d820 stores deferred line numbers at +20 even on patches.
+    // A later lightmap allocation replaces them on lit receivers.
+    pub fn write_patch_edges(&self, vertices: &mut [u8]) {
+        for &(patch, control, id) in &self.patch_edges {
+            let offset = self.patch_starts[patch] + control * 44 + 20;
+            vertices[offset..offset + 4].copy_from_slice(&(id as f32).to_le_bytes());
+        }
+    }
+
     // 0042d230 only registers straight quadratic spans on the four borders.
     // The middle control is a curvature test, never a split vertex.
     pub fn register_patch(&mut self, patch: &Patch<'_>) -> Result<(), String> {
@@ -236,6 +265,8 @@ impl Edges {
             return Ok(());
         }
         let (w, h) = (patch.width, patch.height);
+        let patch_index = self.patch_count;
+        self.patch_count += 1;
         for (opposite, stride, len) in [((h - 1) * w, 1, w), (w - 1, w, h)] {
             for i in (0..len - 2).step_by(2) {
                 for start in [0, opposite] {
@@ -251,7 +282,10 @@ impl Edges {
                         if a.into_iter().chain(c).any(|x| x.abs() > 32768.) {
                             return Err("patch edge outside map bounds".into());
                         }
-                        self.segment(a, c, None)?;
+                        let corner = self
+                            .legacy_bugs
+                            .then_some(Corner::Patch(patch_index, start + i * stride));
+                        self.segment(a, c, corner)?;
                     }
                 }
             }
@@ -266,7 +300,11 @@ impl Edges {
         for (i, &p) in polygon.iter().enumerate() {
             let corner = self.corners.len();
             self.corners.push_back(None);
-            self.segment(p, polygon[(i + 1) % polygon.len()], Some(corner))?;
+            self.segment(
+                p,
+                polygon[(i + 1) % polygon.len()],
+                Some(Corner::Face(corner)),
+            )?;
         }
         Ok(())
     }
@@ -457,6 +495,43 @@ fn diagonal_membership_checks_both_ends() {
     edges.finish().unwrap();
     assert!(edges.find([8., 8., 0.125], [16., 16., 0.125]).is_some());
     assert!(edges.find([8., 8., 0.125], [16., 16., 1.]).is_none());
+}
+
+#[test]
+fn deferred_patch_edges_only_write_legacy_lightmap_u() {
+    let patch = Patch {
+        projection: None,
+        width: 3,
+        height: 3,
+        material: b"grid",
+        parameters: [0.; 3],
+        points: (0..9)
+            .map(|i| {
+                let x = (i % 3) as f32;
+                [x, x, (i / 3) as f32, 0., 0.]
+            })
+            .collect(),
+    };
+    for (legacy_bugs, no_tjunctions) in [(true, false), (true, true), (false, false)] {
+        let mut edges = Edges::new(super::BspOptions {
+            legacy_bugs,
+            no_tjunctions,
+            ..Default::default()
+        });
+        edges.register_patch(&patch).unwrap();
+        edges.finish().unwrap();
+        edges.emitting_patch(44);
+        let mut vertices = [0; 440];
+        edges.write_patch_edges(&mut vertices);
+        let mut expected = [0; 440];
+        if legacy_bugs && !no_tjunctions {
+            // Both vertical lines register first. The two diagonal
+            // borders are then processed in reverse registration order.
+            expected[64..68].copy_from_slice(&3f32.to_le_bytes());
+            expected[328..332].copy_from_slice(&2f32.to_le_bytes());
+        }
+        assert_eq!(vertices, expected);
+    }
 }
 
 #[test]

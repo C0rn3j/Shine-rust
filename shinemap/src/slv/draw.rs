@@ -375,6 +375,7 @@ impl Draw {
                 }
                 Surface::Face(visible) => visible,
                 Surface::Patch(piece) => {
+                    edges.emitting_patch(draw.vertices.len());
                     super::patch::emit(
                         &mut draw,
                         &mut unique,
@@ -425,6 +426,7 @@ impl Draw {
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
+        edges.write_patch_edges(&mut draw.vertices);
         super::effect::append_flares(&mut draw, materials, 0, Some(level))?;
         if draw.surfaces.is_empty() {
             return Err("world has no drawable faces".into());

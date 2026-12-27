@@ -833,6 +833,12 @@ and interpolates UVs along the original edge (`0042d3d0`).
 zero-area center-fan triangles. Corrected builds discard these degeneracies.
 Patch borders contribute the endpoints of quadratic spans if their middle
 control is less than 0.1 units from the line (`0042d230`, `0042d0f0`).
+Patch registration ignores the immediate line ID. The deferred pass
+(`0042d820`) writes its ID as a float at byte 20 of the starting control,
+even for patches. `--legacy-bugs` retains that value in lightmap U until
+lightmap allocation overwrites it. In a v51 bend with sides 2 and 5
+marked, five serial runs gave 19 regardless of the world message;
+`-notjunc` gave zero.
 These endpoints keep their float coordinates. The original comparator at
 `0042d800` returns only -1 or 0, so deferred diagonal order depends on the
 specific CRT partition and short-sort behavior. Unmapped faces retain the
