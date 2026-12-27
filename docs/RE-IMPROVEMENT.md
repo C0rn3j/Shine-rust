@@ -20,12 +20,12 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,903 | 2,310 |
-| Structs (`/ghidra-mcp/` vtable structs) | 387 (52) | 282 (18) |
+| Structs (`/ghidra-mcp/` vtable structs) | 388 (53) | 282 (18) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 1,871 | 1,031 |
+| RE priority `review` | 1,831 | 982 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions (real / import thunks) | **0** / 28 | **0** / 35 |
@@ -34,7 +34,7 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | `pointer-stride` | **0** | **0** |
 | `untyped-this` | 319 | 22 |
 | `undefined-return` (non-EH remaining) | 1,173 (43) | 1,051 (458) |
-| `generic-parameter` | 468 | 319 |
+| `generic-parameter` | 414 | 256 |
 | Unnamed `FUN_*` / `thunk_FUN_*` | **0** | **0** |
 | `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
@@ -154,12 +154,13 @@ Do not spend turns trying to "fix" these:
 
 ### 1. Remaining Ghidra Type & Signature Coverage
 - [ ] Clear remaining `untyped-this` (`319` `ShineEng`, `22` `RendOGL`) and
-  `generic-parameter` (`468` `ShineEng`, `319` `RendOGL`) findings in batches.
+  `generic-parameter` (`414` `ShineEng`, `256` `RendOGL`) findings in batches.
 - [ ] Define structs for remaining `ShineClassHierarchyNode` classes that
   currently lack custom vtables or verified factory `operator new` sizes.
 - [ ] Remaining non-vtable raw `+0x0` placeholders (`EngineInlineModel`,
-  `UIElementGeometry`, cross-DLL `EngineSlvBspCollisionFields::pBsp_vtable`;
-  `ShineAiCallbackRegistration::ppVtable` resolved to `ShineDeletingDtorVtable *`).
+  `UIElementGeometry`; `ShineAiCallbackRegistration::ppVtable` resolved to
+  `ShineDeletingDtorVtable *` and `EngineSlvBspCollisionFields::pBsp_vtable`
+  resolved to cross-DLL mirror `EngineSlvBspVtable *`).
 
 ### 2. Subsystem-Wide Semantic Recovery
 - [ ] Entity hierarchy, virtual methods and overrides (remaining subclasses).
