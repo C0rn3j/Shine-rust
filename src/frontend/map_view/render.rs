@@ -4106,7 +4106,7 @@ impl LoadedMap {
                             }
                             spray.emitter_origin = origin;
                         }
-                        spray.step_with_time(flare_dt, time_sec, &mut self.spray_rng.borrow_mut());
+                        spray.step_with_time(flare_dt, material_time, &mut self.spray_rng.borrow_mut());
                     }
                     glEnable(GL_BLEND);
                     glDepthMask(0);
@@ -4130,12 +4130,20 @@ impl LoadedMap {
                                             size: f32,
                                             segm_offs: f32,
                                             segms_max: usize| {
+                            // A map client_effect has no beam endpoint. Its pool
+                            // still advances, but it cannot draw a free spray.
+                            if mode == ParticleSprayMode::Beam && spray.client_effect.is_some() { return; }
                             let mut active = spray.particles.iter().rev().filter(|p| !separate || p.is_spark == is_spark).peekable();
                             if active.peek().is_none() { return; }
                             if !simple(mode) {
-                                if spray.texture_id != 0 {
+                                let texture = spray.config.sequence.as_ref().and_then(|seq| {
+                                    let i = crate::renderer::formats::resource::wall_sequence_frame(
+                                        material_time, seq.frame_seconds, spray.sequence_ids.len())?;
+                                    spray.sequence_ids.get(i).copied()
+                                }).filter(|&id| id != 0).unwrap_or(spray.texture_id);
+                                if texture != 0 {
                                     glEnable(GL_TEXTURE_2D);
-                                    glBindTexture(GL_TEXTURE_2D, spray.texture_id);
+                                    glBindTexture(GL_TEXTURE_2D, texture);
                                 } else {
                                     glDisable(GL_TEXTURE_2D);
                                 }
@@ -4192,6 +4200,9 @@ impl LoadedMap {
                             }
                             glDisable(GL_TEXTURE_2D);
                             let is_lines = mode == ParticleSprayMode::Lines;
+                            let [x, y, z] = spray.emitter_origin;
+                            glPushMatrix();
+                            glTranslatef(x, y, z);
                             if is_lines {
                                 if smooth { glEnable(GL_LINE_SMOOTH); }
                                 glLineWidth(size.max(1.0));
@@ -4206,20 +4217,13 @@ impl LoadedMap {
                             for p in active {
                                 if is_lines {
                                     glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
-                                    glVertex3f(
-                                        spray.emitter_origin[0] + p.history[0][0],
-                                        spray.emitter_origin[1] + p.history[0][1],
-                                        spray.emitter_origin[2] + p.history[0][2],
-                                    );
+                                    glVertex3f(p.history[0][0], p.history[0][1], p.history[0][2]);
                                 }
                                 glColor4f(p.color[0], p.color[1], p.color[2], p.color[3]);
-                                glVertex3f(
-                                    spray.emitter_origin[0] + p.position[0],
-                                    spray.emitter_origin[1] + p.position[1],
-                                    spray.emitter_origin[2] + p.position[2],
-                                );
+                                glVertex3f(p.position[0], p.position[1], p.position[2]);
                             }
                             glEnd();
+                            glPopMatrix();
                             if is_lines {
                                 glLineWidth(1.0);
                                 if smooth { glDisable(GL_LINE_SMOOTH); }

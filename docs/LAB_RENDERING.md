@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**129 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 139 bays on both backends at both times.
+**135 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 146 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -81,10 +81,10 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These three additional bays matched on both backends for one saved frame.
+These five additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Animation02 and Interactive04.
+- [x] Frame 20: Animation02, Interactive04, Particles03 and Particles05.
 - [x] Frame 23: Materials45.
 
 Materials45 differs by one Legacy pixel on frame 20.
@@ -348,18 +348,18 @@ view with just the console glyphs excluded.
 
 ## Particles
 
-- [ ] Particles01 `SparkN01` — 64/78 · 64/78 · 78
-- [ ] Particles02 `SparkN02` — 56/70 · 56/70 · 70
-- [ ] Particles03 `SparkN03` — 3834/3339 · 3834/3338 · 42
-- [ ] Particles04 `RainN01` — 19290/18009 · 19290/18009 · 10898
-- [ ] Particles05 `SmokeN01` — 4409/4321 · 4409/4321 · 659
-- [ ] Particles06 `BubbleN01` — 27169/30282 · 27169/30282 · 11538
-- [ ] Particles07 `SnowN01` — 43175/49015 · 43175/49015 · 8484
-- [ ] Particles08 `SnowN02` — 37587/40037 · 37587/40037 · 12582
+- [x] Particles01 `SparkN01` — 0/0 · 0/0 · 0
+- [x] Particles02 `SparkN02` — 0/0 · 0/0 · 0
+- [ ] Particles03 `SparkN03` — 0/1 · 0/0 · 0
+- [x] Particles04 `RainN01` — 0/0 · 0/0 · 0
+- [ ] Particles05 `SmokeN01` — 0/1 · 0/1 · 1
+- [ ] Particles06 `BubbleN01` — 5/6 · 5/6 · 5
+- [ ] Particles07 `SnowN01` — 4/5 · 2/3 · 3
+- [ ] Particles08 `SnowN02` — 1/1 · 1/1 · 1
 
 ## Interactive
 
-- [ ] Interactive01 `button` — 5710/6794 · 5710/6794 · 4650
+- [x] Interactive01 `button` — 0/0 · 0/0 · 0
 - [x] Interactive02 `door` — 0/0 · 0/0 · 0
 - [x] Interactive03 `lift` — 0/0 · 0/0 · 0
 - [ ] Interactive04 `breakable` — 0/1 · 0/0 · 0
@@ -484,17 +484,17 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Sprays
 
-Sprays03 matches saved and fresh captures. The 24-frame Sprays and Blood
-captures record OG's cumulative CRT draw counts in `report.json`. Droplets01
-emits last and consumes 21 draws per frame before any drop hits the floor.
-Replay uses that starting state for each emission. Older reports without
-`rng_draws` need a fresh capture to reproduce the match. The renderer applies
-the layer's fixed RGBA bytes and transforms the quads from emitter space.
-LabImpact and LabBeam still use the fallback random stream. Their samples
-changed when Droplets01 stopped consuming that stream.
+Particles, Interactive, Sprays and Blood record `map_spray_draws` in
+`report.json` at the first map emitter's count roll each frame. Replay
+starts at SparkN01 and advances through all eleven map emitters. Older
+Sprays and Blood reports with only `rng_draws` can replay the last three
+emitters from LabImpact, accounting for 17 draws per collision spark.
+Recapture older particle reports to obtain the per-emitter trace.
+Snow crossing into Interactive01 uses the recorded material clock and
+mipmapped Lens/Shine6. The mipmap exception is specific to that texture.
 
-- [ ] Sprays01 `LabImpact` — 1330/1635 · 1330/1635 · 1560
-- [ ] Sprays02 `LabBeam` — 387/417 · 387/417 · 351
+- [x] Sprays01 `LabImpact` — 0/0 · 0/0 · 0
+- [x] Sprays02 `LabBeam` — 0/0 · 0/0 · 0
 - [x] Sprays03 `Droplets01` — 0/0 · 0/0 · 0
 
 ## Blood
@@ -546,10 +546,10 @@ cleared the last three pixels on frame 20 on both backends.
 - [ ] Projectiles02 `GrenadeFly` — 237731/238861 · 237731/238861 · 52855
 - [ ] Projectiles03 `BlasterFly` — 55609/57542 · 55609/57542 · 2871
 - [ ] Projectiles04 `SonicFly` — 274413/272830 · 274413/272830 · 57095
-- [ ] Projectiles05 `RocketExplode` — 101447/97198 · 101447/97198 · 57120
-- [ ] Projectiles06 `GrenadeExplode` — 102807/98426 · 102807/98426 · 57114
+- [ ] Projectiles05 `RocketExplode` — 101447/97026 · 101447/97026 · 57120
+- [ ] Projectiles06 `GrenadeExplode` — 102816/98588 · 102816/98588 · 57115
 - [ ] Projectiles07 `BlasterExplode` — 11351/8351 · 11351/8351 · 11351
-- [ ] Projectiles08 `SonicExplode` — 43550/165168 · 43550/165168 · 16301
+- [ ] Projectiles08 `SonicExplode` — 43478/165168 · 43478/165168 · 16301
 - [ ] Projectiles09 `PulserRibbon` — 12540/12590 · 12540/12590 · 2790
 - [ ] Projectiles10 `SonicProjectile` — 60250/60385 · 60250/60385 · 45328
 

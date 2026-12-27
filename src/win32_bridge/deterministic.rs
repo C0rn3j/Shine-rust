@@ -60,6 +60,27 @@ static RNG_MODE: AtomicU32 = AtomicU32::new(0);
 static RNG_CONST_VALUE: AtomicI32 = AtomicI32::new(0x3fff);
 static RNG_LCG_STATE: AtomicU32 = AtomicU32::new(1);
 static RNG_CALL_COUNT: AtomicU64 = AtomicU64::new(0);
+static SPRAY_ROLL_RETURN: AtomicUsize = AtomicUsize::new(0);
+
+// The verified x86 RenderParticleSpray update calls rand once to choose
+// the emission count. Observe that call without consuming another roll.
+#[unsafe(naked)]
+unsafe extern "C" fn traced_renderer_rand() -> i32 {
+    std::arch::naked_asm!(
+        "mov eax, [esp]",
+        "cmp eax, [{site}]",
+        "je {trace}",
+        "jmp {normal}",
+        site = sym SPRAY_ROLL_RETURN,
+        trace = sym trace_spray_roll,
+        normal = sym deterministic_rand,
+    )
+}
+
+unsafe extern "C" fn trace_spray_roll() -> i32 {
+    log(&format!("spray RNG draws={}", rng_draw_count()));
+    deterministic_rand()
+}
 
 pub(super) fn rng_draw_count() -> u64 {
     RNG_CALL_COUNT.load(Ordering::Relaxed)
@@ -481,7 +502,13 @@ unsafe fn install_rng_slots(module: Handle, rand_rva: usize, srand_rva: usize) -
         }
     }
 
-    let original = patch_iat_slot(rand_slot, deterministic_rand as *const () as usize)?;
+    let rand_fn = if rand_rva == 0x8f0a4 && std::env::var("SHINE_TRACE_DEMO_RNG").as_deref() == Ok("1") {
+        SPRAY_ROLL_RETURN.store(module as usize + 0x2dce1, Ordering::Relaxed);
+        traced_renderer_rand
+    } else {
+        deterministic_rand
+    };
+    let original = patch_iat_slot(rand_slot, rand_fn as *const () as usize)?;
     if let Err(err) = patch_iat_slot(srand_slot, deterministic_srand as *const () as usize) {
         patch_iat_slot(rand_slot, original)?;
         return Err(err);

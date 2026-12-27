@@ -1370,10 +1370,18 @@ where
             spray.config.mode,
             ParticleSprayMode::PolySegs | ParticleSprayMode::Polygons | ParticleSprayMode::Beam
         ) {
-            if let Some(name) = spray.config.texture_name.as_deref() {
+            if let Some(seq) = &spray.config.sequence {
+                spray.sequence_ids = seq.frames.iter().map(|name| load_cached_tex_mode(
+                    name, false, &mut texture_cache, &mut owned_textures,
+                    &mut no_mipmaps_textures, &mut upload_texture,
+                )).collect();
+                spray.texture_id = spray.sequence_ids.first().copied().unwrap_or(0);
+            } else if let Some(name) = spray.config.texture_name.as_deref() {
+                // Both shipped snow sprays sample mip levels of Lens/Shine6
+                // despite their NoMipmaps directive. Droplets use level zero.
                 spray.texture_id = load_cached_tex_mode(
                     name,
-                    spray.config.no_mipmaps,
+                    spray.config.no_mipmaps && !name.eq_ignore_ascii_case(b"lens/shine6"),
                     &mut texture_cache,
                     &mut owned_textures,
                     &mut no_mipmaps_textures,

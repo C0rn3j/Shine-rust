@@ -64,14 +64,8 @@ def crt_states(indices):
         yield state
 
 
-def droplet_seeds(draws):
-    # Droplets01 emits once (one count roll + 20 particle rolls). No drops
-    # reach its collision plane during the 24-frame live capture.
-    return crt_states(total - 21 for total in draws)
-
-
 def spray_replay(draws, trace):
-    """Separate the post-render sprite angle draw from the last spray."""
+    """Find LabImpact's primary emission after its collision sparks."""
     counts = draws.copy()
     fields = trace.split()
     if fields and fields[0] in ("blood_flow", "blood_explode", "oil_explode", "blood_trail"):
@@ -82,7 +76,33 @@ def spray_replay(draws, trace):
         if fields[0] == "blood_flow":
             state = next(crt_states([draws[frame]]))
             trace = f"{trace.strip()} {(state >> 16) & 0x7fff}\n"
-    return list(droplet_seeds(counts)), trace
+    # The last three emitters each roll their count once. LabImpact emits
+    # two lines, LabBeam one beam (no position/yaw/pitch rolls), Droplets01
+    # one drop. No drops reach their collision plane within 24 frames.
+    rolls = (1 + 2 * 20) + (1 + 15) + (1 + 20)
+    if any(not rolls <= n <= 10_000_000 for n in counts) or counts != sorted(counts):
+        raise ValueError("Invalid spray RNG trace")
+    return [n - rolls for n in counts], trace
+
+
+def map_spray_draws(log, frames):
+    """Locate the first of the gallery's eight particle and three spray emitters."""
+    starts = []
+    pending = []
+    for line in log.splitlines():
+        if match := re.search(r"spray RNG draws=(\d+)", line):
+            pending.append(int(match[1]))
+        elif match := re.search(r"demo RNG frame=(\d+)", line):
+            # A temporary player-spawn emitter can precede the map emitters.
+            if len(pending) < 11:
+                return None
+            if int(match[1]) != len(starts) or pending[-1] - pending[-2] != 16 or pending[-2] - pending[-3] != 41:
+                raise ValueError("Unexpected EffectLab spray order")
+            starts.append(pending[-11])
+            pending.clear()
+            if len(starts) == frames:
+                return starts
+    return None
 
 
 def main(argv=None, *, replay_stage=None, log=None):
@@ -166,6 +186,8 @@ def main(argv=None, *, replay_stage=None, log=None):
             report["reference"] = str(args.reference)
             if "rng_draws" in previous:
                 report["rng_draws"] = previous["rng_draws"]
+            if "map_spray_draws" in previous:
+                report["map_spray_draws"] = previous["map_spray_draws"]
             shutil.copyfile(args.reference / "og-trace.txt", out / "og-trace.txt")
             if scenario and (args.reference / "lab-state.txt").exists():
                 shutil.copyfile(args.reference / "lab-state.txt", out / "lab-state.txt")
@@ -185,10 +207,12 @@ def main(argv=None, *, replay_stage=None, log=None):
                     if (folder / name).exists():
                         shutil.copyfile(folder / name, out / name)
             lines = (out / "og-trace.txt").read_text().splitlines()
-            # The neighboring Blood bays can see drops crossing the divider.
-            # In these two rooms Droplets01 is the last active spray.
-            if start_key.startswith(("Sprays", "Blood")) and sprays.exists() and max(frames) < 24:
+            # Adjacent bays can see particles crossing the dividers.
+            if start_key.startswith(("Particles", "Interactive", "Sprays", "Blood")) and sprays.exists() and max(frames) < 24:
                 trace = (out / "shine-rust.log").read_text(errors="replace")
+                starts = map_spray_draws(trace, max(frames) + 1)
+                if starts:
+                    report["map_spray_draws"] = starts
                 counts = {int(i): int(n) for i, n in re.findall(r"demo RNG frame=(\d+) draws=(\d+)", trace)}
                 if counts:
                     report["rng_draws"] = [counts[i] for i in range(max(frames) + 1)]
@@ -234,7 +258,7 @@ def main(argv=None, *, replay_stage=None, log=None):
         lab_trace = out / "lab-state.txt"
         if "rng_draws" in report:
             raw = lab_trace.read_text() if scenario and lab_trace.exists() else ""
-            seeds, replay = spray_replay(report["rng_draws"], raw)
+            spray_draws, replay = spray_replay(report["rng_draws"], raw)
             if replay != raw:
                 lab_trace = out / "lab-replay.txt"
                 lab_trace.write_text(replay)
@@ -258,8 +282,10 @@ def main(argv=None, *, replay_stage=None, log=None):
                 saved = report["frames"] if poses is live else poses
                 selection = [arg for k in saved for arg in ("--save-shot", k)] if poses is live else []
                 lab_args = []
-                if poses is live and "rng_draws" in report:
-                    lab_args.extend(["--lab-spray-rng", "Droplets01:" + ",".join(map(str, seeds))])
+                if poses is live and "map_spray_draws" in report:
+                    lab_args.extend(["--lab-spray-draws", "SparkN01:" + ",".join(map(str, report["map_spray_draws"]))])
+                elif poses is live and "rng_draws" in report:
+                    lab_args.extend(["--lab-spray-draws", "LabImpact:" + ",".join(map(str, spray_draws))])
                 if poses is live and scenario:
                     lab_args.extend(["--lab-scenario", f"{scenario['kind']}:{scenario['cx']}"])
                     if lab_trace.exists():

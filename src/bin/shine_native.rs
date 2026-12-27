@@ -83,6 +83,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
         lab_scenario: None,
         lab_trace: None,
         lab_spray_rng: None,
+        lab_spray_draws: None,
         data_dir: PathBuf::from("../NMG/HTT/Data"),
         custom_maps_dirs: Vec::new(),
         map_name: String::from("enter"),
@@ -146,6 +147,14 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             }
             "--lab-scenario" => {
                 cfg.lab_scenario = Some(next(i)?.to_string());
+                i += 2;
+            }
+            "--lab-spray-draws" => {
+                let (name, values) = next(i)?.split_once(':').ok_or("expected spray:draws,draws,...")?;
+                let draws = values.split(',').map(str::parse).collect::<Result<Vec<u32>, _>>()
+                    .map_err(|_| "invalid spray draw count")?;
+                if draws.iter().any(|&n| n > 10_000_000) { return Err("invalid spray draw count".into()); }
+                cfg.lab_spray_draws = Some((name.to_owned(), draws));
                 i += 2;
             }
             "--lab-spray-rng" => {

@@ -1,24 +1,31 @@
 import unittest
 
-from compare import droplet_seeds, live_metadata, spray_replay
+from compare import live_metadata, map_spray_draws, spray_replay
 
 
 class SprayReplay(unittest.TestCase):
+    def test_map_sprays_follow_optional_spawn_burst(self):
+        def frame(i, draws):
+            return "".join(f"spray RNG draws={d}\n" for d in draws) + f"demo RNG frame={i}\n"
+        rolls = [2514, 2715, 2916, 3117, 4018, 5019, 5080, 5121, 5162, 5203, 5219]
+        log = frame(0, [1033] + rolls) + frame(1, [r + 3000 for r in rolls])
+        self.assertEqual(map_spray_draws(log, 2), [2514, 5514])
+        self.assertIsNone(map_spray_draws(frame(0, []), 1))
+
     def test_pool_angle_follows_last_spray(self):
         counts = [5240, 6928, 8176, 9204, 10612, 11340, 12488, 13036, 14304, 15933]
         trace = "blood_flow 9 1.4887695 27632 192 0\n"
-        seeds, replay = spray_replay(counts, trace)
+        draws, replay = spray_replay(counts, trace)
         self.assertEqual(replay, trace.rstrip() + " 19598\n")
-        self.assertEqual(seeds, list(droplet_seeds(counts[:-1] + [15932])))
+        self.assertEqual(draws[-1], 15932 - 78)
         self.assertEqual(counts[-1], 15933)
 
-    def test_seed_before_each_emission(self):
-        state = 1
-        for _ in range(21):
-            state = (214013 * state + 2531011) & 0xffffffff
-        self.assertEqual(list(droplet_seeds([21, 42])), [1, state])
+    def test_draw_count_before_each_line_pair(self):
+        self.assertEqual(spray_replay([78, 156], ""), ([0, 78], ""))
         with self.assertRaises(ValueError):
-            list(droplet_seeds([42, 21]))
+            spray_replay([156, 78], "")
+        with self.assertRaises(ValueError):
+            spray_replay([77], "")
 
 
 class LiveClocks(unittest.TestCase):

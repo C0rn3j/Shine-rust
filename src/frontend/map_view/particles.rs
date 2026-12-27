@@ -63,7 +63,14 @@ fn apply_movement_stages(
     for stage in stages {
         match stage.kind {
             ParticleMovementKind::Wave => {
-                let s = stage.waveform.eval(time_sec);
+                let wave = stage.waveform;
+                let s = if matches!(wave.kind, crate::renderer::formats::resource::ShaderWaveKind::Sin) {
+                    let phase = f64::from(time_sec) * f64::from(wave.freq) + f64::from(wave.phase);
+                    let index = (phase * 1024.).round_ties_even() as i64 & 1023;
+                    super::WAVE_SINE[index as usize].mul_add(wave.amp, wave.base)
+                } else {
+                    wave.eval(time_sec)
+                };
                 position[0] += s * movement_axis[0];
                 position[1] += s * movement_axis[1];
                 position[2] += s * movement_axis[2];
@@ -324,6 +331,7 @@ pub(super) struct ParticleSprayConfig {
     pub(super) collide_plane: Option<ParticleCollidePlane>,
     pub(super) emitter_life: Option<f32>,
     pub(super) texture_name: Option<Vec<u8>>,
+    pub(super) sequence: Option<crate::renderer::formats::effector::TextureSequence>,
     pub(super) blend_src: u32,
     pub(super) blend_dst: u32,
 }
@@ -334,6 +342,14 @@ use crate::engine::runtime::MsvcrtRandom;
 // right-to-left, even for components whose variation is zero.
 fn signed(rng: &mut MsvcrtRandom) -> f32 {
     (rng.next_value() as i32 - 0x3fff) as f32 * f32::from_bits(0x3880_0200)
+}
+
+// 0x2002dba0 and 0x2002dcea keep the scaled roll on the x87 stack
+// through integer truncation. A zero roll is just above -1, even though
+// the intermediate rounds to exactly -1 in single precision.
+fn signed_count(rng: &mut MsvcrtRandom, range: i32) -> i32 {
+    let roll = rng.next_value() as i32 - 0x3fff;
+    (f64::from(roll) * f64::from(f32::from_bits(0x3880_0200)) * f64::from(range)) as i32
 }
 
 fn variation<const N: usize>(rng: &mut MsvcrtRandom) -> [f32; N] {
@@ -401,6 +417,7 @@ impl SprayParticle {
 pub(super) struct ParticleSprayInstance {
     pub(super) client_effect: Option<Vec<u8>>,
     pub(super) replay_seed: Option<u32>,
+    pub(super) replay_draws: Option<u32>,
     pub(super) demo_object: Option<(u16, u8, u8)>,
     /// Player spawn remains visible with NoParticles enabled in the original.
     pub(super) player_spawn: bool,
@@ -408,6 +425,7 @@ pub(super) struct ParticleSprayInstance {
     pub(super) entity_yaw_deg: f32,
     pub(super) config: ParticleSprayConfig,
     pub(super) texture_id: u32,
+    pub(super) sequence_ids: Vec<u32>,
     pub(super) particles: Vec<SprayParticle>,
     /// Seconds of emission left for one-shot bursts (`None` = emit forever).
     pub(super) emit_remaining: Option<f32>,
@@ -476,12 +494,14 @@ impl ParticleSprayInstance {
         Self {
             client_effect: None,
             replay_seed: None,
+            replay_draws: None,
             demo_object: None,
             player_spawn: false,
             emitter_origin,
             entity_yaw_deg,
             config,
             texture_id: 0,
+            sequence_ids: Vec::new(),
             particles: Vec::with_capacity(cap),
             emit_remaining: None,
             max_total_emits,
@@ -504,7 +524,10 @@ impl ParticleSprayInstance {
 
     // The caller reserves a free slot before consuming any random numbers.
     fn spawn_one(&mut self, rng: &mut MsvcrtRandom) {
-        let offset = variation::<3>(rng);
+        // RendOGL 0x2002d52c: beams take their endpoints from the entity,
+        // skipping the three position and two direction rolls.
+        let beam = self.config.mode == ParticleSprayMode::Beam;
+        let offset = if beam { [0.; 3] } else { variation::<3>(rng) };
         let local_origin: [f32; 3] = std::array::from_fn(|i| {
             self.config.start_pos[i] + offset[i] * self.config.var_start_pos[i]
         });
@@ -522,8 +545,8 @@ impl ParticleSprayInstance {
             }
         };
         let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
-        let yaw_deg = base_yaw + self.config.yaw + signed(rng) * self.config.var_yaw;
-        let pitch_deg = -(self.config.pitch + signed(rng) * self.config.var_pitch);
+        let yaw_deg = base_yaw + self.config.yaw + if beam { 0. } else { signed(rng) * self.config.var_yaw };
+        let pitch_deg = -(self.config.pitch + if beam { 0. } else { signed(rng) * self.config.var_pitch });
         let axis = variation::<3>(rng);
         let (sp, cp) = pitch_deg.to_radians().sin_cos();
         let (sy, cy) = yaw_deg.to_radians().sin_cos();
@@ -535,7 +558,7 @@ impl ParticleSprayInstance {
         };
         let initial = variation::<4>(rng);
         let target = variation::<4>(rng);
-        let life = self.config.life.saturating_add((signed(rng) * self.config.var_life as f32) as i32).max(1);
+        let life = self.config.life.saturating_add(signed_count(rng, self.config.var_life)).max(1);
         let inv_life = 1.0 / life as f32;
         let start_color = std::array::from_fn(|i| {
             (self.config.start_color[i] + initial[i] * self.config.var_start_color[i])
@@ -553,6 +576,11 @@ impl ParticleSprayInstance {
             self.config.movement_axis_base[i]
                 + axis[i] * self.config.movement_axis_variation[i]
         });
+        let movement_axis = if self.basis.is_none() && self.entity_yaw_deg != 0. {
+            let (s, c) = self.entity_yaw_deg.to_radians().sin_cos();
+            let [x, y, z] = movement_axis;
+            [x*c - y*s, x*s + y*c, z]
+        } else { movement_axis };
         self.particles.push(SprayParticle {
             origin,
             position: origin,
@@ -585,7 +613,7 @@ impl ParticleSprayInstance {
         };
         let initial = variation::<4>(rng);
         let target = variation::<4>(rng);
-        let life = stage.life.saturating_add((signed(rng) * stage.var_life as f32) as i32).max(1);
+        let life = stage.life.saturating_add(signed_count(rng, stage.var_life)).max(1);
         let inv_life = 1.0 / life as f32;
         let start_color = std::array::from_fn(|i| {
             (stage.start_color[i] + initial[i] * stage.var_start_color[i])
@@ -702,6 +730,16 @@ impl ParticleSprayInstance {
             pending_sparks
         };
         let primary_count = self.particles.len() - spark_count;
+        // The trace locates the primary emission. Collision sparks are
+        // generated immediately before it, consuming 17 rolls apiece.
+        if let Some(draws) = self.replay_draws.take() {
+            let sparks = self.config.collide_plane.as_ref().map_or(0, |c| {
+                (pending_sparks.len() * c.num_sparks)
+                    .min((self.config.total_particles * c.num_sparks).saturating_sub(spark_count))
+            });
+            *rng = MsvcrtRandom::seeded(1);
+            for _ in 0..(draws as usize).saturating_sub(17 * sparks) { rng.next_value(); }
+        }
         if !pending_sparks.is_empty() && let Some(collide) = self.config.collide_plane.clone() {
             let max_sparks = self.config.total_particles.saturating_mul(collide.num_sparks);
             let mut available = max_sparks.saturating_sub(spark_count);
@@ -718,11 +756,9 @@ impl ParticleSprayInstance {
             *rem -= dt;
             if *rem <= 0.0 { return; }
         }
-        // A traced emission has its own recorded position in OG's stream.
-        // Leave the fallback generator for untraced emitters.
         let mut replay = self.replay_seed.take().map(MsvcrtRandom::seeded);
         let rng = replay.as_mut().unwrap_or(rng);
-        let extra = (signed(rng) * self.config.var_emits as f32) as i32;
+        let extra = signed_count(rng, self.config.var_emits);
         let mut emits = self.config.emits.saturating_add(extra).max(0) as usize;
         if let Some(max_total) = self.max_total_emits {
             emits = emits.min(max_total.saturating_sub(self.emitted_total));
@@ -794,6 +830,7 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
         collide_plane: None,
         emitter_life: None,
         texture_name: effector.texture_name.clone(),
+        sequence: effector.sequence.clone(),
         blend_src,
         blend_dst,
     };
@@ -830,6 +867,20 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
 
     pub(super) fn parse_stage_block(st: &[String], open_idx: usize) -> (ParticleStageConfig, bool, usize) {
         let mut stage = ParticleStageConfig::default();
+        if st[open_idx - 1].eq_ignore_ascii_case("particle") {
+            // RendOGL 0x2002c9c0 initializes the primary stage before parsing.
+            stage.var_yaw = 360.;
+            stage.pitch = 90.;
+            stage.var_pitch = 40.;
+            stage.speed = 0.05;
+            stage.var_speed = 0.01;
+            stage.var_life = 15;
+            stage.start_color = [0.6, 0.6, 0.8, 1.0];
+            stage.end_color = [0.0, 0.0, 0.8, 0.1];
+            stage.var_start_color = [0.1; 4];
+            stage.var_end_color = [0.1, 0.1, 0.2, 0.1];
+            stage.force[2] = -0.001;
+        }
         let mut has_mode = false;
         let mut j = open_idx + 1;
         let mut depth = 1usize;
@@ -1106,6 +1157,12 @@ mod tests {
     use crate::renderer::formats::resource::ShaderWaveKind;
 
     #[test]
+    fn zero_roll_keeps_extended_precision_until_lifetime_truncation() {
+        assert_eq!(MsvcrtRandom::seeded(20057).next_value(), 0);
+        assert_eq!(signed_count(&mut MsvcrtRandom::seeded(20057), 5), -4);
+    }
+
+    #[test]
     fn effectlab_lines_hit_the_pedestal_and_emit_three_points_each() {
         let script = include_str!("../../../effectlab/LabSprays.ses");
         let mut effects = script.split(".Effector").skip(1);
@@ -1114,8 +1171,14 @@ mod tests {
             let tokens = tokenize_effector_script(body.as_bytes()).unwrap();
             parse_particle_spray_config(&tokens).unwrap()
         };
-        let cfg = parse(effects.next().unwrap());
+        let mut cfg = parse(effects.next().unwrap());
         assert_eq!(cfg.mode, ParticleSprayMode::Lines);
+        assert_eq!((cfg.var_yaw, cfg.var_pitch, cfg.var_speed), (360., 40., 0.01));
+        // Isolate plane clipping with a pair of straight, constant-speed lines.
+        cfg.var_pitch = 0.;
+        cfg.var_speed = 0.;
+        cfg.var_life = 0;
+        cfg.force = [0.; 3];
         assert_eq!(cfg.collide_plane.as_ref().unwrap().sparks.mode, ParticleSprayMode::Points);
         let mut spray = ParticleSprayInstance::new([0., 0., 120.], 270., cfg);
         let mut rng = MsvcrtRandom::seeded(1);
@@ -1296,7 +1359,7 @@ mod tests {
         let tokens = tokenize_effector_script(br#"
           ClientEffect 'ParticleSpray' (
             TotalParticles = 8 Emits = 8 Life = -1 VarStartPos (8 8 8)
-            Particle ( Polygons Life = 18 StartColor (0 1 0 1) EndColor (0 1 0.5 1) )
+            Particle ( Polygons Life = 18 VarLife = 0 StartColor (0 1 0 1) VarStartColor (0 0 0 0) EndColor (0 1 0.5 1) )
           )
           Layer '0' ( Map = Lens/a03 Blend 'ONE ONE' RgbGen = FromClient )
         "#).unwrap();

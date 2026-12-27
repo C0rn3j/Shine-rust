@@ -31,6 +31,13 @@ fn zero_angle_mark_uses_first_perpendicular_axis_for_v() {
 }
 
 impl LoadedMap {
+    pub(crate) fn set_spray_replay_draws(&mut self, name: &[u8], draws: u32) {
+        for spray in self.particle_sprays.get_mut() {
+            if spray.client_effect.as_deref().is_some_and(|s| s.eq_ignore_ascii_case(name)) {
+                spray.replay_draws = Some(draws);
+            }
+        }
+    }
     pub(crate) fn set_spray_replay_seed(&mut self, name: &[u8], seed: u32) {
         for spray in self.particle_sprays.get_mut() {
             if spray.client_effect.as_deref().is_some_and(|s| s.eq_ignore_ascii_case(name)) {
