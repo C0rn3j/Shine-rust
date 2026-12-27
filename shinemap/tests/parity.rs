@@ -549,6 +549,112 @@ fn check_coarse_bsp(map: &[u8], textures: PathBuf, expected: u64) {
     assert_eq!(decoded_hash(decoded(&bsp)), expected);
 }
 
+#[cfg(not(debug_assertions))]
+fn check_coarse_two_bounces(
+    source: &[u8],
+    textures: &std::path::Path,
+    base_hash: u64,
+    lit_hash: u64,
+    check: impl Fn(&BTreeMap<Vec<u8>, Vec<u8>>),
+) {
+    use shinemap::{Workers, light::VolumeOptions, slv::Format, vis::VisOptions};
+    let map = parse_map(source).unwrap();
+    let workers = Workers::new(4).unwrap();
+    let lm_resolution = Some(64);
+    let options = LightOptions {
+        volume: Some(VolumeOptions {
+            radiosity: 2,
+            ..Default::default()
+        }),
+        lm_resolution,
+        workers,
+        legacy_bugs: true,
+        x87: true,
+        ..Default::default()
+    };
+    let build = |light| {
+        compile_with_options(
+            &map,
+            Some(textures),
+            Stages {
+                vis: Some(VisOptions {
+                    workers,
+                    ..Default::default()
+                }),
+                light,
+            },
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                lm_resolution,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+    };
+    let base = build(None);
+    assert_eq!(decoded_hash(decoded(&base)), base_hash);
+    let standalone = relight_with_options(&base, options, Some(textures)).unwrap();
+    for (mode, bytes) in [
+        ("standalone", standalone),
+        ("combined", build(Some(options))),
+    ] {
+        let lit = decoded(&bytes);
+        check(&lit);
+        assert_eq!(decoded_hash(lit), lit_hash, "{mode}");
+    }
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires installed halls, models and textures; exact VIS and volume LIGHT"]
+fn recovered_halls_coarse_two_bounces() {
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let stock = fs::read(data.join("Maps/halls.slv")).unwrap();
+    let map = shinemap::slv::decompile_map(&stock).unwrap();
+    // Both serial Wine paths produced 160 switched rectangles at 64 units.
+    check_coarse_two_bounces(
+        &map.source,
+        &data.join("Textures"),
+        0xd1e216076bdbb14c,
+        0x852ef13d79d644f3,
+        |lit| {
+            check_light_entries(
+                lit,
+                [0xb0468f294f0e05bc, 0xa66d3b3a4bacfd48, 0x13dfdc981da75eba],
+            );
+            assert_eq!(lump_hash(&lit[b"SLStyles".as_slice()]), 0xba30f47e5434b965);
+            assert_eq!(
+                lump_hash(&lit[b"SLStyleData".as_slice()]),
+                0x225e5f52f4902370
+            );
+        },
+    );
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES; exact VIS and volume LIGHT"]
+fn ruscus58_coarse_two_bounces() {
+    let map = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
+    let textures = PathBuf::from(env::var_os("SHINEMAP_RUSCUS58_TEXTURES").unwrap());
+    check_coarse_two_bounces(
+        &map,
+        &textures,
+        0x4c6076f4ffad249d,
+        0xa2397404cf206b71,
+        |lit| {
+            // Serial Wine changes 18,029 bytes on the second bounce.
+            // The first is red at page 0, (59, 0), up from 155.
+            assert_eq!(lit[b"SLighting".as_slice()][59 * 3], 156);
+            check_light_entries(
+                lit,
+                [0xa1719fd31b853c8d, 0x0b11740ba778ea39, 0x39b8e237a0decd01],
+            );
+        },
+    );
+}
+
 #[test]
 #[cfg(not(debug_assertions))]
 #[ignore = "requires installed halls, models and textures; expensive exact VIS and volume LIGHT"]

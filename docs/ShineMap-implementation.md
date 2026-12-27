@@ -36,10 +36,26 @@ completed checks and historical measurements.
   Use exact VIS and set `[LIGHT] LMResolution=64` before BSP for the
   coarse runs. The default standalone `halls` and `PONR` reference hashes
   are `b138067b3c66fe88` and `798c3c387db040ed`.
+  Default `ruscus58` standalone differs on the red channel of surface
+  1745 (`t28/floor1`), page 4, x=26–36, y=0. Wine writes 255, Rust
+  `f13b349d` writes 254. Check direct and bounce buffers before margin
+  filling and stitching. The other 16 entries match.
 - [x] Compare coarse `PONR` with two bounces. Combined BSP/VIS/LIGHT
   and standalone LIGHT matched all 17 entries each against serial Wine
   (`92fca18415e0032f`). Both paths produced 344,064 lightmap bytes,
   an 83 × 110 × 14 grid, 24,276 vertices and no switched light records.
+- [x] Compare coarse `halls` with two bounces. Both paths matched all
+  20 entries each against serial Wine (`852ef13d79d644f3`), including
+  196,608 lightmap bytes. Changing spacing raised the switched rectangle
+  count from 117 to 160 while reducing `SLStyleData` from 7,938 to 3,183
+  bytes. Both `halls` and `PONR` retained identical light grids and
+  vertex RGB across spacings. ShineNative loaded all eight coarse
+  archives from the two maps, including the original compiler outputs.
+- [x] Compare coarse `ruscus58` with two bounces. Combined and standalone
+  matched all 17 entries each against serial Wine (`a2397404cf206b71`).
+  Only `SLighting` changed from one bounce, by 18,029 of 393,216 bytes.
+  The first red change was 155 to 156 at page 0, (59, 0). ShineNative
+  loaded both Rust and both original Wine archives.
 - [x] Check the three coarse layouts before LIGHT. All 43 decoded BSP
   entries matched serial Wine. The `coarse_bsp` tests pin `halls` (25
   pages reduced to 4), `PONR` (51 to 7) and `ruscus58` (30 to 8).
