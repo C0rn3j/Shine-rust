@@ -15,6 +15,16 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT.parent / "NMG/HTT/Data"
 WALL, GOLD = "T05/FLOR03G0", "T22/GOLD01Y1"
 DETAIL, TRANS = 0x08000000, 0x10000000
+PICKUPS = {
+    "Weapons": """weapon_pistol weapon_machinegun weapon_shotgun weapon_grenadelauncher
+                  weapon_rifle weapon_rocketlauncher weapon_hyperblaster weapon_elektra
+                  weapon_supersonic weapon_railgun weapon_bfg""".split(),
+    "Ammo": """ammo_bullets ammo_shells ammo_grenades ammo_slugs ammo_rockets
+               ammo_cells ammo_elektra ammo_nails""".split(),
+    "Items": """item_health_small item_health item_health_large item_health_mega
+                item_medipack item_armor_shard item_armor_jacket item_armor_combat
+                item_armor_body item_fatality item_protector item_boomerang item_pack item_quad""".split(),
+}
 SUBMERGED = {"Water01Blue01": "FogWater01Blue01", "Water02Green01": "FogWater02Green01",
              "Water03Yellow01": "FogWater03Yellow01"}
 
@@ -100,7 +110,9 @@ def cases(data, definitions=None):
             if name.startswith(prefix):
                 rooms[room].append(name)
                 break
+    rooms.update(PICKUPS)
     missing = [n for room, names in rooms.items()
+               if room not in PICKUPS
                if room not in ("Interactive", "Physics", "Gameplay", "Blood", "Projectiles", "Players")
                for n in names if n not in ("colored", "style") and n.lower() not in scripts
                and not n.startswith("T00/")]
@@ -228,9 +240,15 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
     definitions = sources(data)
     rooms, missing = cases(data, definitions)
     world, objects, shots, actions = [], [], {}, {}
-    x = -15048
-    world.append(box(x-16, 0, 0, 16, 256, 208))
+    west = -15048
+    x = west
+    pickup_start = west - 176 * sum(map(len, PICKUPS.values()))
+    world.append(box(pickup_start-16, 0, 0, 16, 256, 208))
     for room, names in rooms.items():
+        # Append sign pages and shot IDs, but extend west to stay inside ±32768.
+        if room == "Weapons":
+            world.append(box(x, 0, 0, 16, 256, 208))
+            x = pickup_start
         for i, n in enumerate(names, 1):
             cx = x + 88
             key = f"{room}{i:02}"
@@ -246,7 +264,7 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                     objects.append(entity("info_player_deathmatch", origin=f"{cx} 180 1", angle=270))
                 objects.append(entity("info_player_deathmatch", origin=f"{cx} {spawn_y} 32", angle=90))
                 objects.append(entity("info_player_intermission", origin=f"{cx} {spawn_y} 32", angle=90))
-            is_map_object = room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
+            is_map_object = room in PICKUPS or room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
             is_scenario = room in ("Blood", "Projectiles", "Players") and n in SCENARIOS
             shots[key] = dict(room=room, name=n, pose=[cx, 56, 100, 0, 0], times=[1, 1.15],
                               enabled=active and n not in missing, start=key == start,
@@ -264,7 +282,7 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 shots[key]["pose"] = [cx, 48, 72, 0, 8]
             if room == "Projectiles" and n == "SonicProjectile":
                 shots[key]["times"] = [1, 1.15, 1.3]
-            if room in ("Gameplay", "Interactive", "Physics"):
+            if room in PICKUPS or room in ("Gameplay", "Interactive", "Physics"):
                 shots[key]["approach"] = [cx, 56, 64, 0, 14]
             if n.startswith("Morph"):
                 shots[key]["times"].append(1.65)
@@ -302,6 +320,10 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
             def solid(kind, height, texture=WALL, **kw):
                 objects.append(entity(kind, box(cx-40, 148, 0, 80, 64, height, texture), **kw))
 
+            if room in PICKUPS:
+                actions[key] = dict(name=n, original=None, native=None,
+                                    steps=["start fresh", "approach from south",
+                                           "collect; check inventory and respawn"])
             if room in ("Interactive", "Physics", "Gameplay"):
                 # Mark the footprints of invisible volumes without blocking entry.
                 if n in ("trigger", "teleport", "destination", "spawn", "playerclip", "jump"):
@@ -333,7 +355,7 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 world.append(box(cx-56, 180, 0, 112, 8, 128, "T00/CLIP", 0x10000, 128))
             elif n == "jump":
                 solid("trigger_push", 12, "JumpArowN01", mangle="80 270 0", speed=400)
-            elif n.startswith(("item_", "weapon_")):
+            elif n.startswith(("item_", "weapon_", "ammo_")):
                 point(n)
             elif n == "teleport":
                 solid("teleport", 88, "T00/TRIGGER", target="arrival")
@@ -395,7 +417,7 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                     world.append(box(cx-48, 0, 44, 32, 8, 96, GOLD, DETAIL))
                 world.append(box(cx-64, 208, 32, 128, 2, 128, n, DETAIL | TRANS,
                                  0x800 if mirror else 0, 2))
-    world.append(box(x, 0, 0, 16, 256, 208))
+    assert x == west
     if start not in shots or (only and only not in shots):
         raise ValueError((start, only))
     out.mkdir(parents=True, exist_ok=True)

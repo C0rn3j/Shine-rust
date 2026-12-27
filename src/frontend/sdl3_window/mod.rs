@@ -1156,7 +1156,11 @@ impl Sdl3Window {
                     .and_then(|p| std::fs::read(p).ok())
                     .map(|bytes| crate::frontend::map_view::parse_weapon_rules_from_script(&bytes, mod_game))
                     .unwrap_or_default();
-                loaded.apply_mode_pickup_rules(&weapon_rules);
+                let live_gallery = self.demo_player.is_none() && map_name.eq_ignore_ascii_case("EffectLab");
+                // The gallery shows Arcade health and the Tactical medipack together.
+                if !live_gallery {
+                    loaded.apply_mode_pickup_rules(&weapon_rules);
+                }
                 let info = format!(
                     "Loaded '{}' [{}] ({} surfaces, {} tris, {} approximate bots, skill {})",
                     mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill
@@ -1286,7 +1290,7 @@ impl Sdl3Window {
                     self.advanced_graphics.trilinear_filter,
                     self.advanced_graphics.anisotropic_filtering,
                 );
-                self.gallery = (self.demo_player.is_none() && map_name.eq_ignore_ascii_case("EffectLab"))
+                self.gallery = live_gallery
                     .then(|| lab_scenario::Gallery::load(&mut loaded, &layers, |name| {
                         let tex = upload_rgba_texture_from_dirs(&tex_dirs, name, true, world_tex_opts)?;
                         uploaded_textures.borrow_mut().push((tex.id, name.to_vec(), false));

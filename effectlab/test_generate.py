@@ -9,6 +9,23 @@ from generate import generate, cases, DATA
 
 
 class Gallery(unittest.TestCase):
+    def test_pickups_cover_native_classes(self):
+        source = (Path(__file__).resolve().parents[1] /
+                  "src/frontend/map_view/loader_materials.rs").read_text()
+        table = source.split("fn pickup_spec_for_classname(", 1)[1].split("\n}", 1)[0]
+        classes = set(re.findall(r'"((?:weapon|ammo|item)_\w+)"', table))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            text = (out / "EffectLab.map").read_text()
+            pickups = [s for s in shots.values() if s["room"] in ("Weapons", "Ammo", "Items")]
+            self.assertCountEqual([s["name"] for s in pickups], classes)
+            for shot in pickups:
+                self.assertTrue(shot["enabled"])
+                self.assertLess(shot["pose"][0], -15048)
+                self.assertIn(f'"classname" "{shot["name"]}"', text)
+
     def test_gallery_feature_bindings(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -66,7 +83,7 @@ class Gallery(unittest.TestCase):
 
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 25)
+        self.assertEqual(len(rooms), 28)
         self.assertEqual(len(rooms["Blood"]), 5)
         self.assertEqual(len(rooms["Projectiles"]), 10)
         self.assertEqual(len(rooms["Players"]), 6)
@@ -97,7 +114,7 @@ class Gallery(unittest.TestCase):
             generate(out)
             self.assertEqual(text, (out / "EffectLab.map").read_bytes())
             self.assertEqual(len({s["pose"][0] for s in shots.values()}), len(shots))
-            self.assertEqual(len(json.loads((out / "gameplay.json").read_text())), 14)
+            self.assertEqual(len(json.loads((out / "gameplay.json").read_text())), 47)
             generate(out, only="Flags11")
             focused = json.loads((out / "shots.json").read_text())
             self.assertEqual([k for k, s in focused.items() if s["enabled"]], ["Flags11"])

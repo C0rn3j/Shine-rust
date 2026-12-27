@@ -507,7 +507,7 @@ pub(crate) fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str
         "item_protector" => Some(("level/protector.smd", PickupKind::Powerup(PowerupKind::Protector))),
         "item_boomerang" => Some(("level/boomerang.smd", PickupKind::Powerup(PowerupKind::Boomer))),
         "item_pack" => Some(("level/ete_pack.smd", PickupKind::Powerup(PowerupKind::Pack))),
-        "item_medipack" => Some(("level/medipack.smd", PickupKind::Medipack)),
+        "item_medipack" => Some(("level/mediKit.smd", PickupKind::Medipack)),
         _ => None,
     }
 }

@@ -95,6 +95,14 @@ fn staged_gallery() {
     window.start_time = std::time::Instant::now() - std::time::Duration::from_secs(10);
     let gallery = window.gallery.as_mut().unwrap();
     let map = window.active_map.as_mut().unwrap();
+    // Two original Gameplay pickups and all 33 labeled pickup entities.
+    assert_eq!(map.pickups.len(), 35);
+    let positions: Vec<_> = map.pickups.iter().filter(|p| p.origin[0] < -15048.0)
+        .map(|p| [p.origin[0], p.origin[1], 1.0]).collect();
+    assert_eq!(positions.len(), 33);
+    for feet in positions {
+        assert_eq!(map.step_pickups(feet, 25, 0, 0.05).len(), 1, "{feet:?}");
+    }
     assert!(gallery.actors.iter().all(Option::is_some));
     let count = map.bots.len();
     for (spec, x) in gallery.bays.clone() {
