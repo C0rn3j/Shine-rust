@@ -830,9 +830,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20055e60,55e60,FUN_20055e60,66,unknown,False,True,,
 20055eb0,55eb0,FUN_20055eb0,66,unknown,False,True,,
 20055f00,55f00,FUN_20055f00,73,unknown,False,True,decompiler-warning,
-20055f50,55f50,FUN_20055f50,278,unknown,False,True,register-or-stack,unaff_FS_OFFSET
+20055f50,55f50,DrawMeshBump,278,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
 20056066,56066,Catch@20056066,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005607a,5607a,Catch@2005607a,33,unknown,False,True,decompiler-warning|undefined-return,
+200560a0,560a0,SetEmbmBumpState,1306,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ST0
 200565f0,565f0,FUN_200565f0,282,unknown,False,True,,
 2005670a,5670a,Catch@2005670a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005671e,5671e,Catch@2005671e,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -885,12 +886,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2005b45b,5b45b,Catch@2005b45b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005b46f,5b46f,Catch@2005b46f,33,unknown,False,True,decompiler-warning|undefined-return,
 2005b490,5b490,FUN_2005b490,8,unknown,False,True,,
-2005b4a0,5b4a0,FUN_2005b4a0,1742,unknown,False,True,,
+2005b4a0,5b4a0,InitD3D8Renderer,1742,unknown,False,True,undefined-return,
 2005bb6e,5bb6e,Catch@2005bb6e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005bb82,5bb82,Catch@2005bb82,33,unknown,False,True,decompiler-warning|undefined-return,
 2005bc40,5bc40,FUN_2005bc40,637,unknown,False,True,register-or-stack,unaff_ESI
 2005bec0,5bec0,FUN_2005bec0,1553,unknown,False,True,decompiler-warning|register-or-stack,unaff_EBP unaff_ESI
-2005c4e0,5c4e0,FUN_2005c4e0,4913,unknown,False,True,register-or-stack,unaff_FS_OFFSET
+2005c4e0,5c4e0,DetectD3D8CapsAndFormats,4913,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
 2005d811,5d811,Catch@2005d811,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005d825,5d825,Catch@2005d825,33,unknown,False,True,decompiler-warning|undefined-return,
 2005d846,5d846,Catch@2005d846,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -938,7 +939,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2005f7c0,5f7c0,FUN_2005f7c0,405,unknown,False,True,register-or-stack,unaff_FS_OFFSET
 2005f960,5f960,FUN_2005f960,326,unknown,False,True,,
 2005fab0,5fab0,FUN_2005fab0,787,unknown,False,True,register-or-stack,unaff_FS_OFFSET
-2005fdd0,5fdd0,FUN_2005fdd0,1162,unknown,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
+2005fdd0,5fdd0,UploadHeightmapWithMipmaps,1162,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_FS_OFFSET
 20060260,60260,FUN_20060260,1504,unknown,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 20060840,60840,FUN_20060840,608,unknown,False,True,register-or-stack,unaff_FS_OFFSET
 20060aa0,60aa0,FUN_20060aa0,1209,unknown,False,True,,
@@ -955,7 +956,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200637cd,637cd,Catch@200637cd,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200637e1,637e1,Catch@200637e1,33,unknown,False,True,decompiler-warning|undefined-return,
 20063810,63810,FUN_20063810,269,unknown,False,True,,
-20063920,63920,FUN_20063920,805,unknown,False,True,,
+20063920,63920,InitTextureFormatFillers,805,unknown,False,True,undefined-return,
 20063c50,63c50,FUN_20063c50,51,unknown,False,True,,
 20063c90,63c90,FUN_20063c90,145,unknown,False,True,no-references,
 20063d21,63d21,Catch@20063d21,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -992,12 +993,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200645a0,645a0,FUN_200645a0,185,unknown,False,True,no-references,
 20064646,64646,Catch@20064646,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2006465a,6465a,Catch@2006465a,33,unknown,False,True,decompiler-warning|undefined-return,
-20064690,64690,FUN_20064690,51,unknown,False,True,,
-200646d0,646d0,FUN_200646d0,1061,unknown,False,True,no-references,
+20064690,64690,EnsureBumpU8V8TextureObject,51,unknown,False,True,undefined-return,
+200646d0,646d0,FillBumpU8V8Surface,1061,unknown,False,True,no-references|undefined-return,
 20064ae2,64ae2,Catch@20064ae2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20064af6,64af6,Catch@20064af6,33,unknown,False,True,decompiler-warning|undefined-return,
-20064b30,64b30,FUN_20064b30,51,unknown,False,True,,
-20064b70,64b70,FUN_20064b70,341,unknown,False,True,no-references,
+20064b30,64b30,EnsureBumpU5V5L6TextureObject,51,unknown,False,True,undefined-return,
+20064b70,64b70,FillBumpU5V5L6Surface,341,unknown,False,True,no-references|undefined-return,
 20064cb2,64cb2,Catch@20064cb2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20064cc6,64cc6,Catch@20064cc6,33,unknown,False,True,decompiler-warning|undefined-return,
 20064d00,64d00,FUN_20064d00,1401,unknown,False,True,register-or-stack,unaff_FS_OFFSET

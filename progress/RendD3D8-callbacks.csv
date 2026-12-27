@@ -1935,10 +1935,10 @@ va,rva,source,label,table,offset,target,function,thunk
 200810e8,810e8,aligned-word,,,,20063ea0,FUN_20063ea0,False
 200810ec,810ec,pointer,PTR_FUN_200810ec,,,20063d60,FUN_20063d60,False
 200810f0,810f0,aligned-word,,,,20063da0,FUN_20063da0,False
-200810f4,810f4,pointer,PTR_FUN_200810f4,,,20064b30,FUN_20064b30,False
-200810f8,810f8,aligned-word,,,,20064b70,FUN_20064b70,False
-200810fc,810fc,pointer,PTR_FUN_200810fc,,,20064690,FUN_20064690,False
-20081100,81100,aligned-word,,,,200646d0,FUN_200646d0,False
+200810f4,810f4,pointer,PTR_EnsureBumpU5V5L6TextureObject_200810f4,,,20064b30,EnsureBumpU5V5L6TextureObject,False
+200810f8,810f8,aligned-word,,,,20064b70,FillBumpU5V5L6Surface,False
+200810fc,810fc,pointer,PTR_EnsureBumpU8V8TextureObject_200810fc,,,20064690,EnsureBumpU8V8TextureObject,False
+20081100,81100,aligned-word,,,,200646d0,FillBumpU8V8Surface,False
 20081104,81104,pointer,PTR_FUN_20081104,,,200642d0,FUN_200642d0,False
 20081108,81108,aligned-word,,,,20064310,FUN_20064310,False
 2008110c,8110c,pointer,PTR_FUN_2008110c,,,20064170,FUN_20064170,False
@@ -2057,7 +2057,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200816e4,816e4,pointer,,,,2006a7f0,,
 200816e8,816e8,pointer,,,,2006a820,,
 200816ec,816ec,pointer,,,,20066e50,FUN_20066e50,False
-200816f0,816f0,pointer,,,,2005b4a0,FUN_2005b4a0,False
+200816f0,816f0,pointer,,,,2005b4a0,InitD3D8Renderer,False
 200816f4,816f4,pointer,,,,2005b490,FUN_2005b490,False
 200816f8,816f8,pointer,,,,2005e980,FUN_2005e980,False
 200816fc,816fc,pointer,,,,2006a910,,
@@ -2133,7 +2133,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20081814,81814,pointer,,,,2004c0d0,,
 20081818,81818,pointer,,,,2004c490,,
 2008181c,8181c,pointer,,,,2004c4a0,,
-20081820,81820,pointer,,,,200560a0,,
+20081820,81820,pointer,,,,200560a0,SetEmbmBumpState,False
 20081868,81868,pointer,PTR_FUN_20081868,,,2006d860,FUN_2006d860,False
 2008186c,8186c,pointer,PTR_FUN_2008186c,,,2006fb40,FUN_2006fb40,False
 20081870,81870,pointer,PTR_FUN_20081870,,,2006fbb0,FUN_2006fbb0,False
