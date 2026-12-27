@@ -365,6 +365,11 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     });
     let team_game = matches!(mode.as_str(), "tdm" | "team" | "ctf" | "dom" | "domination");
 
+    let mut sim_time = start_time;
+    map.set_sim_time(sim_time);
+    map.set_rotator_time(sim_time);
+    map.set_lift_time(sim_time);
+
     if pin_spawns.is_none() {
         let use_team_spawns = matches!(mode.as_str(), "ctf" | "dom" | "domination");
         map.spawn_bots_og_rules_with_layers(&layers, &roster, team_game, use_team_spawns, |_| None);
@@ -398,13 +403,11 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     let mut dummy_vel = [0.0f32; 3];
     let rules = WeaponRulesOverrides::default();
     let ticks = (duration / dt).round() as usize;
-    let mut sim_time = start_time;
-    map.set_sim_time(sim_time);
-    map.set_lift_time(sim_time);
 
     for _ in 0..ticks {
         sim_time += dt;
         map.set_sim_time(sim_time);
+        map.set_rotator_time(sim_time);
         map.step_lifts_og_motion(&mut dummy_feet, &mut dummy_vel, dt);
         map.step_rotators_og_motion(&mut dummy_feet, dt);
         let _ = map.step_bots_with_rules_and_projectiles(
