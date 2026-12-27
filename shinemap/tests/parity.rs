@@ -4342,6 +4342,20 @@ fn original_layer_and_flare_directives() {
             la,
         ),
         ("Sequence ( Maps = a_city_1/Vil#1_2 )", vil),
+        ("Sequence ( Maps = a_city_1/Vil#1-2 )", vil),
+        ("Sequence ( Maps = a_city_1/La#1.1 )", la),
+        (
+            "Sequence ( Maps = a_city_1/Vil1 )\n Sequence ( Maps = a_city_1/La1\n Time )",
+            vil,
+        ),
+        (
+            "Sequence ( Maps = a_city_1/Vil1 )\n Sequence ( Maps = a_city_1/La#2_1 )",
+            vil,
+        ),
+        (
+            "Sequence ( Maps = a_city_1/Vil1 )\n Sequence ( Maps = a_city_1/La1 )",
+            la,
+        ),
         ("Sequence ( Time = 2 Loop Maps = a_city_1/La1 )", la),
         (
             "Sequence ( Maps = a_city_1/Vil1\n Maps = a_city_1/La1 )",

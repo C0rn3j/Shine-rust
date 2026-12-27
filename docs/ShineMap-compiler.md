@@ -2253,6 +2253,16 @@ skips the layer, while `TexGen = Lightmap` still uses the selected image.
 The first active layer supplies projection dimensions unless `MapTexture`
 overrides them. `$Whiteimage` selects `T00/white`.
 
+Both sequence loaders (`00443720` / `0044d650`) skip one byte between
+decimal frame numbers. `_`, `-`, `.`, `:`, `x`, `+` and `~` selected
+the same first frame in Wine. A second `Sequence` replaces the first
+only when it assigns a texture. Missing `Maps`, `Time` or `Random`
+arguments abort the current sequence; a descending range also leaves
+the previous selection intact. Across 134 v50/v51 probes, both compilers
+matched on all 108 archives with finite UVs. Four original runs produced
+no archive. The other 22 produced 16 nonfinite UV components each;
+Rust kept finite defaults in 18 and rejected four missing image references.
+
 `Flare` (`00440cf0`, `0044a490`) needs a named effector target. A bare
 texture name without an effector declaration does not create a linked
 flare. `NoBreakable` suppresses automatic style allocation. The v51-only

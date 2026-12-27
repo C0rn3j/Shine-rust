@@ -39,8 +39,8 @@ completed checks and historical measurements.
 - [ ] **BSP and object updates:** extend tests to mixed brush/patch models,
   origin brushes, nested groups, fog splits and filtered `-onlyobjs` edits.
   Check collision, surface ownership and sidecars after each change.
-- [ ] **SES and materials:** probe non-ASCII path ordering, multiple layers
-  with `Map`/`Sequence` overrides, linked frames, mixed alpha/color filters,
+- [ ] **SES and materials:** probe non-ASCII path ordering,
+  linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
@@ -1292,6 +1292,10 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Verify repeated SES `Sequence` blocks, frame separators and `Map`
+  overrides across layers. All 108 finite Wine builds matched after
+  correcting first-frame parsing and aborted overrides. Both versions
+  retained all 3,080 installed preview mappings byte for byte.
 - [x] Classify all 370 approximate projections in the 31 shipped levels.
   Each uses a coordinate omitted by the face's classic MAP basis. None
   matched a nonzero-area planar surface by plane and texture index.

@@ -187,8 +187,11 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
     if width > 9 {
         return None;
     }
-    let (first, rest) = range[width..].split_at(range[width..].iter().position(|&b| b == b'_')?);
-    let rest = &rest[1..];
+    // 00443720 / 0044d650 scan decimal digits, skip one separator
+    // byte and scan the end frame. The separator need not be '_'.
+    let digits = &range[width..];
+    let (first, rest) = digits.split_at(digits.iter().take_while(|c| c.is_ascii_digit()).count());
+    let (_, rest) = rest.split_first()?;
     let (last, suffix) = rest.split_at(rest.iter().take_while(|c| c.is_ascii_digit()).count());
     let number = |s: &[u8]| std::str::from_utf8(s).ok()?.parse::<u32>().ok();
     let n = number(first)?;
@@ -275,6 +278,7 @@ fn parse_named_effect(
     let mut active_layers = 0;
     let mut layer_map: Option<&[u8]> = None;
     let mut sequence_map = None;
+    let mut pending_maps: Option<&[u8]> = None;
     let mut sequence = false;
     let mut next_directive = 0;
     let offset = |s: &[u8]| s.as_ptr().addr().checked_sub(script.as_ptr().addr());
@@ -308,6 +312,18 @@ fn parse_named_effect(
             b")" | b"}" => {
                 depth -= 1;
                 if depth == 1 {
+                    // ParseEffectorSequence commits the image only after
+                    // reading the block. An aborted later sequence leaves
+                    // the earlier layer texture in place.
+                    if let Some(pattern) = pending_maps.take() {
+                        if pattern.contains(&b'#') {
+                            if let Some(frame) = first_frame(pattern) {
+                                sequence_map = Some(frame);
+                            }
+                        } else {
+                            sequence_map = pattern.contains(&b'/').then(|| pattern.to_vec());
+                        }
+                    }
                     sequence = false;
                     wave = false;
                 } else if depth == 0 {
@@ -500,16 +516,12 @@ fn parse_named_effect(
                         "ShineMap: missing {label} Sequence argument for layer {active_layers} in Effector '{}'",
                         String::from_utf8_lossy(name)
                     );
-                    sequence_map = None;
+                    pending_maps = None;
                     sequence = false;
                 } else if key == b"sequence" {
                     sequence = matches!(rest, [b"(" | b"{", ..] | [_, b"(" | b"{", ..]);
-                } else if key == b"maps" && argument.contains(&b'/') {
-                    sequence_map = if argument.contains(&b'#') {
-                        first_frame(argument)
-                    } else {
-                        Some(argument.to_vec())
-                    };
+                } else if key == b"maps" {
+                    pending_maps = Some(argument);
                 } else if key == b"map" && !argument.is_empty() {
                     layer_map = Some(argument);
                 } else if key == b"map" {
@@ -1447,6 +1459,25 @@ fn numeric_surface_colors_and_partial_bounds() {
                 } else {
                     [0.; 3]
                 }
+            );
+        }
+    }
+}
+
+#[test]
+fn sequence_frames_and_aborted_overrides() {
+    for version in [super::Format::V50, super::Format::V51] {
+        for separator in ["_", "-", "."] {
+            let script = format!("layer ( sequence ( maps = anim/f##03{separator}12w ) )");
+            assert_eq!(parse_effect(script.as_bytes(), version).image, b"anim/f03w");
+        }
+        for tail in ["time", "random", "maps"] {
+            let script = format!(
+                "layer ( sequence ( maps = anim/first ) sequence ( maps = anim/last {tail} ) )"
+            );
+            assert_eq!(
+                parse_effect(script.as_bytes(), version).image,
+                b"anim/first"
             );
         }
     }
