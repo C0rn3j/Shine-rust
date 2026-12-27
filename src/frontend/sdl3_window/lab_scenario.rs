@@ -146,6 +146,7 @@ pub(super) struct LabScenarioDriver {
     spawn_pos: [f32; 3],
     blood_sprite: crate::frontend::map_view::AirBloodSprite,
     pulsers_done: usize,
+    shock_wave_spawned: bool,
     trail_next_time: f32,
     bot_loaded: bool,
     bot_death_time: Option<f32>,
@@ -177,6 +178,7 @@ impl LabScenarioDriver {
             spawn_pos: [cx, 180.0, 108.0],
             blood_sprite: Default::default(),
             pulsers_done: 0,
+            shock_wave_spawned: false,
             trail_next_time: 0.0,
             bot_loaded: false,
             bot_death_time: None,
@@ -417,10 +419,20 @@ impl LabScenarioDriver {
                     if ready {
                         self.spawned = true;
                         let pos = trigger.map_or([cx, 240.0, 96.0], |(_, _, p)| p);
-                        let t0 = trigger.map_or(time_sec, |(_, t, _)| t);
+                        // Client arrival occurs on frame_idx > f; HBExp1 (0x1000a280, dwEffects=0x10000)
+                        // offsets its origin by +8.0 * normal while HBExpWave projects at the impact point.
+                        let t0 = if weapon_idx == 6 && replay_frames {
+                            time_sec
+                        } else {
+                            trigger.map_or(time_sec, |(_, t, _)| t)
+                        };
                         self.spawn_time = t0;
-                        self.impact_origin = Some(pos);
                         let normal = [0.0, -1.0, 0.0];
+                        self.impact_origin = Some(if weapon_idx == 6 {
+                            [pos[0] + normal[0] * 8.0, pos[1] + normal[1] * 8.0, pos[2] + normal[2] * 8.0]
+                        } else {
+                            pos
+                        });
                         match weapon_idx {
                             5 => {
                                 map.spawn_explosion_sprays(pos, normal, 5, t0);
@@ -436,14 +448,27 @@ impl LabScenarioDriver {
                             }
                             _ => {
                                 map.spawn_sonic_cloud(pos, 3.0);
-                                map.spawn_world_effect(WorldEffectKind::ShockWave, pos, None, t0);
                             }
                         }
                     }
                 }
+                // VolumeBuhh (0x10061ae0) spawns in SONIC_STAGE_DAMAGE, transitions to
+                // SONIC_STAGE_BURST after +0.1s, and emits SNAP_EVENT_SUPERSONIC_EXPLODE (0x49)
+                // which reaches the client ~1 frame later (explode_frame + 3).
+                if weapon_idx == 8 && !self.shock_wave_spawned && let Some(pos) = self.impact_origin {
+                    let ready = match trigger {
+                        Some((f, _, _)) => frame_idx >= f + 3 || (!replay_frames && time_sec >= self.spawn_time + 0.15),
+                        None => (replay_frames && frame_idx >= 20) || (!replay_frames && time_sec >= self.spawn_time + 0.15),
+                    };
+                    if ready {
+                        self.shock_wave_spawned = true;
+                        map.spawn_world_effect(WorldEffectKind::ShockWave, pos, None, time_sec);
+                    }
+                }
                 if self.spawned && weapon_idx != 8 && let Some(pos) = self.impact_origin {
+                    let max_ttl = if weapon_idx == 6 { 0.55 } else { 0.45 };
                     let age = (time_sec - self.spawn_time).max(0.0);
-                    let ttl = (0.45 - age).max(0.0);
+                    let ttl = (max_ttl - age).max(0.0);
                     if ttl > 0.0 {
                         impacts.push(ImpactEffect {
                             sprite: Default::default(),

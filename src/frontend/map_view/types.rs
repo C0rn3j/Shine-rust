@@ -618,7 +618,7 @@ pub(super) struct ImpactAnimSet {
     pub(super) beam_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) proj_blaster: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) proj_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
-    pub(super) hb_fly_trail: Option<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) hb_fly_trail: Option<(PolyBlendSpec, Vec<u32>, Vec<TexCoordMod>)>,
     pub(super) hb_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
     pub(super) hb_wave: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) rocket_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
@@ -698,7 +698,7 @@ impl PoolGrowth {
 
 /// Surface-oriented expanding ring spawned by HyperBlaster impact (`HBExpWave.ses`,
 /// `ClientSpawnSpriteEffectAndSound` `0x10017e20`: media `0x28`, flags `0x272`,
-/// `nSprite_kind = 2`, duration `0.25s`, start radius `1..5`, growth `7 u/frame` ≈ `420 u/s`).
+/// `nSprite_kind = 2`, duration `0.25s`, start radius `1..5`, growth nibble `7` = `+7 u/frame`).
 #[derive(Clone, Debug)]
 pub(super) struct ExpandingSurfaceWave {
     pub(super) origin: [f32; 3],
@@ -707,8 +707,9 @@ pub(super) struct ExpandingSurfaceWave {
     pub(super) tex_id: u32,
     pub(super) start_time: f32,
     pub(super) duration: f32,
-    pub(super) start_radius: f32,
-    pub(super) grow_per_sec: f32,
+    pub(super) radius: f32,
+    pub(super) grow_per_frame: f32,
+    pub(super) last_step_time: Option<f32>,
     pub(super) color: [f32; 4],
 }
 
@@ -776,6 +777,10 @@ pub(super) struct CurvedSpriteEffect {
     pub(super) radius: f32,
     pub(super) radius_rate: f32,
     pub(super) color: [f32; 4],
+    pub(super) alt_color: [f32; 4],
+    pub(super) u_start: f32,
+    pub(super) u_end: f32,
+    pub(super) last_step_time: Option<f32>,
     pub(super) frames: Vec<u32>,
     pub(super) blend_src: u32,
     pub(super) blend_dst: u32,
@@ -1103,12 +1108,17 @@ pub(super) unsafe fn draw_poly_blend_instance(
                 && inst.frames.len() > 1
                 && inst.spec.frame_seconds > 0.0
             {
-                let raw = ((time_sec - inst.start_time) / inst.spec.frame_seconds).floor()
-                    as isize
+                // UpdateTextureLayerAnimatedFrame (0x200407c0): ftol((global_time - start_time) / frame_time) + offset.
+                let mut raw = ((f64::from(time_sec) - f64::from(inst.start_time))
+                    / f64::from(inst.spec.frame_seconds))
+                    .trunc() as isize
                     + (orient_idx as isize * 2);
+                if raw < 0 {
+                    raw = 0;
+                }
                 if inst.spec.loop_anim {
-                    inst.frames[raw.rem_euclid(inst.frames.len() as isize) as usize]
-                } else if raw >= 0 && (raw as usize) < inst.frames.len() {
+                    inst.frames[(raw as usize) % inst.frames.len()]
+                } else if (raw as usize) < inst.frames.len() {
                     inst.frames[raw as usize]
                 } else {
                     continue;
@@ -1136,8 +1146,8 @@ pub(super) unsafe fn draw_poly_blend_instance(
                 (10.0, 10.0)
             };
             glBindTexture(GL_TEXTURE_2D, tex_id);
-            glBegin(GL_QUADS);
             if inst.spec.is_beam && let Some(end) = inst.end_origin {
+                glBegin(GL_QUADS);
                 let d = [end[0] - center[0], end[1] - center[1], end[2] - center[2]];
                 let d_len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
                 let dir = if d_len > 1e-6 { [d[0] / d_len, d[1] / d_len, d[2] / d_len] } else { [0.0; 3] };
@@ -1161,21 +1171,44 @@ pub(super) unsafe fn draw_poly_blend_instance(
                 glVertex3f(end[0] - perp[0] * h, end[1] - perp[1] * h, end[2] - perp[2] * h);
                 glTexCoord2f(1.0, 0.0);
                 glVertex3f(end[0] + perp[0] * h, end[1] + perp[1] * h, end[2] + perp[2] * h);
+                glEnd();
             } else {
-                let ax_r = if orient.billboard { right } else { orient.right };
+                // EmitSpriteQuadVertices (0x2002f950): billboard lateral_axis is left (-cam_right).
+                let ax_r = if orient.billboard {
+                    [-right[0], -right[1], -right[2]]
+                } else {
+                    orient.right
+                };
                 let ax_u = if orient.billboard { up } else { orient.up };
                 let rx = [ax_r[0] * w, ax_r[1] * w, ax_r[2] * w];
                 let uy = [ax_u[0] * h, ax_u[1] * h, ax_u[2] * h];
-                glTexCoord2f(0.0, 0.0);
-                glVertex3f(center[0] + rx[0] + uy[0], center[1] + rx[1] + uy[1], center[2] + rx[2] + uy[2]);
-                glTexCoord2f(1.0, 0.0);
-                glVertex3f(center[0] - rx[0] + uy[0], center[1] - rx[1] + uy[1], center[2] - rx[2] + uy[2]);
-                glTexCoord2f(1.0, 1.0);
-                glVertex3f(center[0] - rx[0] - uy[0], center[1] - rx[1] - uy[1], center[2] - rx[2] - uy[2]);
-                glTexCoord2f(0.0, 1.0);
-                glVertex3f(center[0] + rx[0] - uy[0], center[1] + rx[1] - uy[1], center[2] + rx[2] - uy[2]);
+                let corners = [
+                    (
+                        [center[0] + rx[0] + uy[0], center[1] + rx[1] + uy[1], center[2] + rx[2] + uy[2]],
+                        (0.0, 0.0),
+                    ),
+                    (
+                        [center[0] - rx[0] + uy[0], center[1] - rx[1] + uy[1], center[2] - rx[2] + uy[2]],
+                        (1.0, 0.0),
+                    ),
+                    (
+                        [center[0] - rx[0] - uy[0], center[1] - rx[1] - uy[1], center[2] - rx[2] - uy[2]],
+                        (1.0, 1.0),
+                    ),
+                    (
+                        [center[0] + rx[0] - uy[0], center[1] + rx[1] - uy[1], center[2] + rx[2] - uy[2]],
+                        (0.0, 1.0),
+                    ),
+                ];
+                // g_anPoly_blend_quad_indices (0x200a0530): [3, 0, 2, 2, 0, 1].
+                glBegin(GL_TRIANGLES);
+                for idx in [3, 0, 2, 2, 0, 1] {
+                    let (v, (u, vt)) = corners[idx];
+                    glTexCoord2f(u, vt);
+                    glVertex3f(v[0], v[1], v[2]);
+                }
+                glEnd();
             }
-            glEnd();
         }
 
         if inst.spec.no_depth_test && !inst.is_sky {

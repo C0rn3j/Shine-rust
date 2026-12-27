@@ -1173,61 +1173,94 @@ impl LoadedMap {
             } {
                 glEnable(GL_BLEND);
                 glDepthMask(0);
-                if proj.weapon_idx == 6
-                    && let Some((_, trail_frames)) = &self.impact_anims.hb_fly_trail
-                    && let Some(&trail_tex) = trail_frames.first()
-                    && trail_tex != 0
-                {
-                    // ClientDrawProjectileRadialEffect (0x10018940): 16-vertex triangle fan cone
-                    const RING: [[f32; 2]; 14] = [
-                        [0.0, 1.0],
-                        [0.4338837, 0.9009689],
-                        [0.7818315, 0.6234898],
-                        [0.9749279, 0.2225209],
-                        [0.9749279, -0.2225209],
-                        [0.7818315, -0.6234898],
-                        [0.4338837, -0.9009689],
-                        [0.0, -1.0],
-                        [-0.4338837, -0.9009689],
-                        [-0.7818315, -0.6234898],
-                        [-0.9749279, -0.2225209],
-                        [-0.9749279, 0.2225209],
-                        [-0.7818315, 0.6234898],
-                        [-0.4338837, 0.9009689],
-                    ];
-                    let vlen = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
-                    let fwd = if vlen > 1e-4 {
-                        [proj.vel[0] / vlen, proj.vel[1] / vlen, proj.vel[2] / vlen]
-                    } else {
-                        [1.0, 0.0, 0.0]
-                    };
-                    let (p_right_neg, p_up_neg) = build_perp_basis(fwd);
-                    let p_right = [-p_right_neg[0], -p_right_neg[1], -p_right_neg[2]];
-                    let p_up = [-p_up_neg[0], -p_up_neg[1], -p_up_neg[2]];
-                    let scale = ((time_sec - proj.spawn_time) * 40.0 - 2.0).clamp(0.1, 15.0);
-                    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                    glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, trail_tex);
-                    glBegin(GL_TRIANGLES);
-                    for i in 0..14 {
-                        let [cx0, cy0] = RING[i];
-                        let [cx1, cy1] = RING[(i + 1) % 14];
-                        glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 1.0);
-                        glTexCoord2f(0.5, 0.5);
-                        glVertex3f(proj.pos[0], proj.pos[1], proj.pos[2]);
-                        glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 0.0);
-                        for [cx, cy] in [[cx0, cy0], [cx1, cy1]] {
-                            let vx = (p_right[0] * cx + p_up[0] * cy - fwd[0] * 15.0) * scale + proj.pos[0];
-                            let vy = (p_right[1] * cx + p_up[1] * cy - fwd[1] * 15.0) * scale + proj.pos[1];
-                            let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
-                            glTexCoord2f(cx, cy);
-                            glVertex3f(vx, vy, vz);
+                if proj.weapon_idx == 6 {
+                    if let Some((_, trail_frames, trail_mods)) = &self.impact_anims.hb_fly_trail
+                        && let Some(&trail_tex) = trail_frames.first()
+                        && trail_tex != 0
+                    {
+                        // ClientDrawProjectileRadialEffect (0x10018940): 16-vertex triangle fan cone
+                        const RING: [[f32; 2]; 14] = [
+                            [0.0, 1.0],
+                            [0.4338837, 0.9009689],
+                            [0.7818315, 0.6234898],
+                            [0.9749279, 0.2225209],
+                            [0.9749279, -0.2225209],
+                            [0.7818315, -0.6234898],
+                            [0.4338837, -0.9009689],
+                            [0.0, -1.0],
+                            [-0.4338837, -0.9009689],
+                            [-0.7818315, -0.6234898],
+                            [-0.9749279, -0.2225209],
+                            [-0.9749279, 0.2225209],
+                            [-0.7818315, 0.6234898],
+                            [-0.4338837, 0.9009689],
+                        ];
+                        let vlen = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
+                        let fwd = if vlen > 1e-4 {
+                            [proj.vel[0] / vlen, proj.vel[1] / vlen, proj.vel[2] / vlen]
+                        } else {
+                            [1.0, 0.0, 0.0]
+                        };
+                        // AnglesToForwardRightUpVectors basis for proj.vel (for (1,0,0): right=(0,-1,0), up=(0,0,1)).
+                        let horiz = (fwd[0] * fwd[0] + fwd[1] * fwd[1]).sqrt();
+                        let (p_right, p_up) = if horiz > 1e-4 {
+                            let inv_h = 1.0 / horiz;
+                            let sy = fwd[1] * inv_h;
+                            let cy = fwd[0] * inv_h;
+                            let sp = -fwd[2];
+                            let cp = horiz;
+                            ([sy, -cy, 0.0], [sp * cy, sp * sy, cp])
+                        } else {
+                            ([0.0, -1.0, 0.0], [if fwd[2] > 0.0 { -1.0 } else { 1.0 }, 0.0, 0.0])
+                        };
+                        let scale = ((time_sec - proj.spawn_time) * 40.0 - 2.0).clamp(0.1, 15.0);
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, trail_tex);
+                        glBegin(GL_TRIANGLES);
+                        let _ = trail_mods;
+                        for i in 0..14 {
+                            let [cx0, cy0] = RING[i];
+                            let [cx1, cy1] = RING[(i + 1) % 14];
+                            glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 1.0);
+                            glTexCoord2f(0.5, 0.5);
+                            glVertex3f(proj.pos[0], proj.pos[1], proj.pos[2]);
+                            glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 0.0);
+                            for [cx, cy] in [[cx0, cy0], [cx1, cy1]] {
+                                let vx = (p_right[0] * cx + p_up[0] * cy - fwd[0] * 15.0) * scale + proj.pos[0];
+                                let vy = (p_right[1] * cx + p_up[1] * cy - fwd[1] * 15.0) * scale + proj.pos[1];
+                                let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
+                                glTexCoord2f(cx, cy);
+                                glVertex3f(vx, vy, vz);
+                            }
                         }
+                        glEnd();
                     }
-                    glEnd();
+                    // ClientUpdateWeaponProjectileObject (0x10017130): HBfly (media 0x2b) is a
+                    // flags=0x1010 sprite with radius=3.0 and growth nibble 1 (+1.0 before draw => 4.0).
+                    if let Some(&tex) = frames.first() && tex != 0 {
+                        let r = 4.0;
+                        // EmitSpriteQuadVertices (0x2002f950): billboard lateral axis is left (-cam_right).
+                        let bx = [-cam_right[0] * r, -cam_right[1] * r, -cam_right[2] * r];
+                        let by = [cam_up[0] * r, cam_up[1] * r, cam_up[2] * r];
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, tex);
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        glColor4f(251.0 / 255.0, 251.0 / 255.0, 251.0 / 255.0, 1.0);
+                        glBegin(GL_TRIANGLES);
+                        let uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+                        for idx in [3, 0, 2, 2, 0, 1] {
+                            let (u, v) = uvs[idx];
+                            let [x, y, z] = billboard_corner(proj.pos, bx, by, u, v);
+                            glTexCoord2f(u, v);
+                            glVertex3f(x, y, z);
+                        }
+                        glEnd();
+                    }
+                } else {
+                    let inst = PolyBlendInstance::simple(proj.pos, spec.clone(), frames.clone(), 0.0);
+                    draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                 }
-                let inst = PolyBlendInstance::simple(proj.pos, spec.clone(), frames.clone(), 0.0);
-                draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                 glDepthMask(1);
                 glDisable(GL_BLEND);
             } else {
@@ -1281,7 +1314,7 @@ impl LoadedMap {
                     // SNAP_EVENT_BULLET_MARK (0x18 -> 5 in 0x1011b060); do not let Rifle's
                     // cyan color [0.35, 0.85, 1.0] fall through into the plasma branch.
                     Some(0 | 1 | 2 | 4) => (&self.impact_anims.smoke, 0.35f32),
-                    Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.45f32),
+                    Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.55f32),
                     Some(5) if !self.impact_anims.rocket_exp.is_empty() => (&self.impact_anims.rocket_exp, 0.45f32),
                     Some(3) if !self.impact_anims.grenade_exp.is_empty() => (&self.impact_anims.grenade_exp, 0.45f32),
                     _ if imp.size >= 8.0 => (&self.impact_anims.explode, 0.45f32),
@@ -2567,10 +2600,11 @@ impl LoadedMap {
                     }
                 }
                 for proj in projectiles {
+                    // ClientInitializeWeaponMediaEntry (0x10016c80): HyperBlaster (6) has
+                    // flProjectile_light_radius = 0.0.
                     let dl = match proj.weapon_idx {
                         3 => Some((proj.pos, 300.0, [1.0, 0.498, 0.0])),
                         5 => Some((proj.pos, 200.0, [1.0, 0.75, 0.0])),
-                        6 => Some((proj.pos, 160.0, [0.3, 0.9, 1.0])),
                         8 => Some((proj.pos, 500.0, [0.0, 0.4, 1.0])),
                         _ => None,
                     };
@@ -4570,15 +4604,23 @@ impl LoadedMap {
                             glEnable(GL_POLYGON_OFFSET_FILL);
                             glPolygonOffset(-1.0, -1.0);
                             let mut last_tex = 0u32;
-                            for w in waves.iter() {
+                            for w in waves.iter_mut() {
+                                if w.last_step_time != Some(time_sec) {
+                                    w.radius += w.grow_per_frame;
+                                    w.last_step_time = Some(time_sec);
+                                }
                                 let age = (time_sec - w.start_time).max(0.0);
                                 let frac = (age / w.duration).clamp(0.0, 1.0);
-                                let r = w.start_radius + age * w.grow_per_sec;
-                                let alpha = w.color[3] * (1.0 - frac);
-                                if alpha <= 0.004 || w.tex_id == 0 {
+                                let r = w.radius;
+                                let c0 = (w.color[0].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
+                                let c1 = (w.color[1].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
+                                let c2 = (w.color[2].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
+                                let alpha = (w.color[3] * (1.0 - frac)).clamp(0.0, 1.0);
+                                let alpha_b = (alpha * 255.0).trunc() / 255.0;
+                                if alpha_b <= 0.0 || w.tex_id == 0 {
                                     continue;
                                 }
-                                let polys = self.clip_surface_mark_polys(w.origin, w.normal, r, w.rot_angle);
+                                let polys = self.clip_surface_mark_polys_exact(w.origin, w.normal, r, w.rot_angle);
                                 if polys.is_empty() {
                                     continue;
                                 }
@@ -4586,7 +4628,7 @@ impl LoadedMap {
                                     glBindTexture(GL_TEXTURE_2D, w.tex_id);
                                     last_tex = w.tex_id;
                                 }
-                                glColor4f(w.color[0], w.color[1], w.color[2], alpha);
+                                glColor4f(c0, c1, c2, alpha_b);
                                 for poly in &polys {
                                     if poly.verts.len() < 3 { continue; }
                                     let has_xform = poly.mover.is_some() || poly.rotator.is_some();
@@ -4792,31 +4834,45 @@ impl LoadedMap {
                     glDisable(GL_CULL_FACE);
                     glEnable(GL_BLEND);
                     glDepthMask(0);
-                    for (c_idx, c) in curved.iter().enumerate() {
-                        let age = (time_sec - c.start_time).clamp(0.0, c.duration);
-                        let frac = (age / c.duration).clamp(0.0, 1.0);
-                        // PulserRibbon passes NULL accel_a/accel_b (0x10017ef0); control points
-                        // move at constant velocity v1/v2 (no 0.5 * age^2 acceleration term).
-                        let disp = age;
-                        let c1 = [c.p1[0] + c.v1[0] * disp, c.p1[1] + c.v1[1] * disp, c.p1[2] + c.v1[2] * disp];
-                        let c2 = [c.p2[0] + c.v2[0] * disp, c.p2[1] + c.v2[1] * disp, c.p2[2] + c.v2[2] * disp];
-                        let half_w = (c.radius + c.radius_rate * age) * 0.5;
-                        let mut fade_mix = 1.0 - frac;
-                        if (c.flags & 0x2) != 0 {
-                            fade_mix = (fade_mix + fade_mix * 0.5 * (age * std::f32::consts::TAU).sin()).clamp(0.0, 1.0);
+                    for (c_idx, c) in curved.iter_mut().enumerate() {
+                        // ClientUpdateCurvedSpriteEffect (0x10013670): integrate control points
+                        // and radius once per client frame with disp = dt*dt*0.5 + dt.
+                        if c.last_step_time != Some(time_sec) {
+                            let dt = match c.last_step_time {
+                                Some(prev) => (f64::from(time_sec) - f64::from(prev)).clamp(0.0, 0.1),
+                                None => (f64::from(time_sec) - f64::from(c.start_time)).clamp(0.0, 0.1),
+                            };
+                            let disp = (dt * dt * 0.5 + dt) as f32;
+                            for k in 0..3 {
+                                c.p1[k] += disp * c.v1[k];
+                                c.p2[k] += disp * c.v2[k];
+                            }
+                            c.radius = (f64::from(c.radius) + dt * f64::from(c.radius_rate)).max(0.0) as f32;
+                            c.last_step_time = Some(time_sec);
                         }
+                        let age = (time_sec - c.start_time).max(0.0);
+                        let frac = (age / c.duration.max(1e-6)).clamp(0.0, 1.0);
+                        let w0 = (1.0 - frac) * c.u_start;
+                        let w1 = frac * c.u_end;
+                        let mut fade_mix = w0 + w1;
+                        if (c.flags & 0x2) != 0 {
+                            fade_mix += fade_mix * 0.5 * (f64::from(age) * std::f64::consts::TAU).sin() as f32;
+                        }
+                        fade_mix = fade_mix.clamp(0.0, 1.0);
                         if (c.flags & 0x4) != 0 {
                             let h = time_sec.to_bits().wrapping_mul(1_664_525).wrapping_add((c_idx as u32).wrapping_mul(1_013_904_223));
                             let r = ((h >> 16) & 0x7fff) as f32 / 32767.0;
                             fade_mix *= r;
                         }
-                        let (rgb_scale, alpha) = if (c.flags & 0x8) != 0 {
-                            // ClientUpdateCurvedSpriteEffect (0x10013670): flags & 0x8 skips fade_mix.
-                            (1.0, c.color[3])
-                        } else {
-                            (fade_mix, c.color[3] * fade_mix)
-                        };
-                        if alpha <= 0.001 || half_w <= 0.001 {
+                        let rgba: [u8; 4] = std::array::from_fn(|k| {
+                            let mut v = w0 * c.color[k] + w1 * c.alt_color[k];
+                            if (c.flags & 0x8) == 0 {
+                                v *= fade_mix;
+                            }
+                            (v.clamp(0.0, 1.0) * 255.0).trunc() as u8
+                        });
+                        let half_w = c.radius * 0.5;
+                        if rgba[3] == 0 || half_w <= 0.0 {
                             continue;
                         }
                         if let Some(&tex) = c.frames.first()
@@ -4828,7 +4884,16 @@ impl LoadedMap {
                             glDisable(GL_TEXTURE_2D);
                         }
                         glBlendFunc(c.blend_src, c.blend_dst);
-                        glColor4f(c.color[0] * rgb_scale, c.color[1] * rgb_scale, c.color[2] * rgb_scale, alpha);
+                        glColor4f(
+                            f32::from(rgba[0]) / 255.0,
+                            f32::from(rgba[1]) / 255.0,
+                            f32::from(rgba[2]) / 255.0,
+                            f32::from(rgba[3]) / 255.0,
+                        );
+                        let p0 = c.p0;
+                        let p1 = c.p1;
+                        let p2 = c.p2;
+                        let p3 = c.p3;
                         let eval = |t: f32| -> [f32; 3] {
                             let u = 1.0 - t;
                             let w0 = u * u * u;
@@ -4836,17 +4901,19 @@ impl LoadedMap {
                             let w2 = 3.0 * u * t * t;
                             let w3 = t * t * t;
                             [
-                                w0 * c.p0[0] + w1 * c1[0] + w2 * c2[0] + w3 * c.p3[0],
-                                w0 * c.p0[1] + w1 * c1[1] + w2 * c2[1] + w3 * c.p3[1],
-                                w0 * c.p0[2] + w1 * c1[2] + w2 * c2[2] + w3 * c.p3[2],
+                                w0 * p0[0] + w1 * p1[0] + w2 * p2[0] + w3 * p3[0],
+                                w0 * p0[1] + w1 * p1[1] + w2 * p2[1] + w3 * p3[1],
+                                w0 * p0[2] + w1 * p1[2] + w2 * p2[2] + w3 * p3[2],
                             ]
                         };
-                        let mut prev = c.p0;
+                        let mut prev = p0;
                         let mut prev_top = prev;
                         let mut prev_bot = prev;
                         let mut has_prev = false;
                         glBegin(GL_TRIANGLES);
-                        for step in 1..=16 {
+                        // ClientDrawCurvedSpriteSegments (0x10013ad0) iterates t = 0.0, 0.0625, ..., 1.0;
+                        // step 0 starts with curr = prev = p0, pinching the start endpoint to a point.
+                        for step in 0..=16 {
                             let t = step as f32 * 0.0625;
                             let curr = eval(t);
                             let view_to_b = [curr[0] - cam_pos[0], curr[1] - cam_pos[1], curr[2] - cam_pos[2]];
@@ -4855,10 +4922,10 @@ impl LoadedMap {
                             let sy = view_to_b[0] * seg[2] - view_to_b[2] * seg[0];
                             let sz = view_to_b[1] * seg[0] - view_to_b[0] * seg[1];
                             let slen = (sx * sx + sy * sy + sz * sz).sqrt();
-                            let side = if slen > 1e-4 {
+                            let side = if slen > 1e-6 {
                                 [sx / slen * half_w, sy / slen * half_w, sz / slen * half_w]
                             } else {
-                                [cam_right[0] * half_w, cam_right[1] * half_w, cam_right[2] * half_w]
+                                [0.0; 3]
                             };
                             if !has_prev {
                                 prev_bot = [prev[0] - side[0], prev[1] - side[1], prev[2] - side[2]];
@@ -4868,7 +4935,7 @@ impl LoadedMap {
                             let curr_top = [curr[0] + side[0], curr[1] + side[1], curr[2] + side[2]];
                             let curr_bot = [curr[0] - side[0], curr[1] - side[1], curr[2] - side[2]];
                             let (v0, v1) = if (c.flags & 0x1000) != 0 {
-                                ((step - 1) as f32 * 0.0625 * c.u_scale, t * c.u_scale)
+                                ((step - 1).max(0) as f32 * 0.0625 * c.u_scale, t * c.u_scale)
                             } else {
                                 (0.0, 1.0)
                             };

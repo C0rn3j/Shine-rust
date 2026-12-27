@@ -2276,7 +2276,10 @@ where
         impact_anims.screen_blood = load_sprite_anim("ScreenBlood0", 20.0);
         // These effectors have no `ClientEffect` block, only `Layer '0'`.
         impact_anims.proj_blaster = load_sprite_anim("HBFly", 6.0);
-        impact_anims.hb_fly_trail = load_sprite_anim("HBfly_trail", 10.0);
+        impact_anims.hb_fly_trail = load_sprite_anim("HBfly_trail", 10.0).map(|(spec, frames)| {
+            let mods = scripts.get("HBfly_trail").and_then(shock_wave_mods).unwrap_or_default();
+            (spec, frames, mods)
+        });
         impact_anims.water_bubble = load_sprite_anim("waterBubble0", 3.0);
         impact_anims.hb_wave = load_sprite_anim("HBExpWave", 8.0);
         // ClientEmitEntitySpriteEffect (0x1000f440): ClientCreateSpriteEffect(..., 0x4a, 0x1000, 0.1, 0.0, 10.0, [252/255, 252/255, 252/255, 1.0]).

@@ -119,11 +119,14 @@ impl ShockWave {
             glBindTexture(GL_TEXTURE_2D, material.texture);
             glBlendFunc(material.blend.0, material.blend.1);
             glBegin(GL_TRIANGLE_FAN);
-            for (index, pos) in self.fan().into_iter().enumerate() {
+            for (_index, pos) in self.fan().into_iter().enumerate() {
                 let uv = environment_texture_uv(pos, normal, eye, [1.0; 2]).unwrap_or([0.5; 2]);
                 let [u, v] = apply_texcoord_mods(uv, pos, time, &material.mods);
-                // Ring alpha is ambiguous in the DLL. Fade to a transparent rim.
-                glColor4f(1.0, 1.0, 1.0, if index == 0 { alpha } else { 0.0 });
+                // ClientDrawObjectRadialEffect (100184e0) leaves fan[1..15] alpha
+                // uninitialized (writes ring_alpha to fan[0] in the loop and restores
+                // center alpha after). Match the visible bright disc with center alpha
+                // until runtime/stack behavior is pinned.
+                glColor4f(1.0, 1.0, 1.0, alpha);
                 glTexCoord2f(u, v);
                 glVertex3f(pos[0], pos[1], pos[2]);
             }

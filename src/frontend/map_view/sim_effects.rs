@@ -819,27 +819,43 @@ impl LoadedMap {
             // P2 = start + dir * (len * 0.25) (_DAT_10156440).
             let p1 = [pos[0] + dir[0] * (len * 0.5), pos[1] + dir[1] * (len * 0.5), pos[2] + dir[2] * (len * 0.5)];
             let p2 = [pos[0] + dir[0] * (len * 0.25), pos[1] + dir[1] * (len * 0.25), pos[2] + dir[2] * (len * 0.25)];
-            let ref_up = if dir[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
-            let rx = dir[1] * ref_up[2] - dir[2] * ref_up[1];
-            let ry = dir[2] * ref_up[0] - dir[0] * ref_up[2];
-            let rz = dir[0] * ref_up[1] - dir[1] * ref_up[0];
-            let rlen = (rx * rx + ry * ry + rz * rz).sqrt().max(1e-4);
-            let right = [rx / rlen, ry / rlen, rz / rlen];
-            let up = [
-                right[1] * dir[2] - right[2] * dir[1],
-                right[2] * dir[0] - right[0] * dir[2],
-                right[0] * dir[1] - right[1] * dir[0],
-            ];
             let mut seed = self.break_seed.get();
-            let mut next_u01 = || lcg_unit_f32(&mut seed);
-            let a1 = (next_u01() * 2.0 - 1.0) * std::f32::consts::TAU;
-            let a2 = (next_u01() * 2.0 - 1.0) * std::f32::consts::TAU;
-            let (s1, c1) = a1.sin_cos();
-            let (s2, c2) = a2.sin_cos();
-            let n1 = [right[0] * c1 + up[0] * s1, right[1] * c1 + up[1] * s1, right[2] * c1 + up[2] * s1];
-            let n2 = [right[0] * c2 + up[0] * s2, right[1] * c2 + up[1] * s2, right[2] * c2 + up[2] * s2];
-            let v1 = std::array::from_fn(|i| n1[i] * (next_u01() * 140.0 + 12.0));
-            let v2 = std::array::from_fn(|i| n2[i] * (12.0 - next_u01() * 140.0));
+            let mut next_rand = || (lcg_next(&mut seed) >> 16) & 0x7fff;
+            let pitch_yaw = |v: [f32; 3]| -> (f32, f32) {
+                let horiz = (v[0] * v[0] + v[1] * v[1]).sqrt();
+                let pitch = if horiz < 1e-6 {
+                    if v[2] > 0.0 { -90.0 } else { 90.0 }
+                } else {
+                    (-v[2]).atan2(horiz).to_degrees()
+                };
+                let yaw = v[1].atan2(v[0]).to_degrees();
+                (pitch, yaw)
+            };
+            let angles_to_up = |pitch_deg: f32, yaw_deg: f32, roll_deg: f32| -> [f32; 3] {
+                let (sp, cp) = pitch_deg.to_radians().sin_cos();
+                let (sy, cy) = yaw_deg.to_radians().sin_cos();
+                let (sr, cr) = roll_deg.to_radians().sin_cos();
+                [
+                    cr * sp * cy - sr * (-sy),
+                    cr * sp * sy - sr * cy,
+                    cr * cp,
+                ]
+            };
+            let (base_pitch, base_yaw) = pitch_yaw(dir);
+            let roll1 = ((next_rand() as f32) * 3.051_851e-5 - 0.5) * 2.0 * 360.0;
+            let n1 = angles_to_up(base_pitch, base_yaw, roll1);
+            let roll2 = ((next_rand() as f32) * 3.051_851e-5 - 0.5) * 2.0 * 360.0;
+            let n2 = angles_to_up(base_pitch, base_yaw, roll2);
+            let v1 = [
+                ((next_rand() as f32) * 0.004_272_591_3 + 12.0) * n1[0],
+                ((next_rand() as f32) * 0.004_272_591_3 + 12.0) * n1[1],
+                ((next_rand() as f32) * 0.004_272_591_3 + 12.0) * n1[2],
+            ];
+            let v2 = [
+                (12.0 - (next_rand() as f32) * 0.004_272_591_3) * n2[0],
+                (12.0 - (next_rand() as f32) * 0.004_272_591_3) * n2[1],
+                (12.0 - (next_rand() as f32) * 0.004_272_591_3) * n2[2],
+            ];
             self.break_seed.set(seed);
             let mut curved = self.curved_effects.borrow_mut();
             push_capped(&mut curved, 128, CurvedSpriteEffect {
@@ -854,6 +870,10 @@ impl LoadedMap {
                 radius: 1.5,
                 radius_rate: 1.5,
                 color: [0.988_235, 0.988_235, 0.988_235, 1.0],
+                alt_color: [0.0, 0.0, 1.0, 1.0],
+                u_start: 1.0,
+                u_end: 1.0,
+                last_step_time: None,
                 frames: frames.clone(),
                 blend_src: spec.blend_src,
                 blend_dst: spec.blend_dst,
@@ -961,7 +981,7 @@ impl LoadedMap {
 
     /// Spawn an expanding surface-aligned `HBExpWave.ses` ring on HyperBlaster impact
     /// (`ClientSpawnSpriteEffectAndSound` `0x10017e20`: flags `0x272`, `nSprite_kind = 2`,
-    /// duration `0.25s`, start radius `1..5`, growth nibble `7` × `60fps` = `420 u/s`).
+    /// duration `0.25s`, start radius `1..5`, growth nibble `7` = `+7.0` per client frame).
     pub fn spawn_hb_exp_wave(&self, origin: [f32; 3], normal: [f32; 3], time_sec: f32) {
         let Some((_, frames)) = self.impact_anims.hb_wave.as_ref() else { return; };
         let Some(&tex_id) = frames.first().filter(|&&id| id != 0) else { return; };
@@ -974,14 +994,30 @@ impl LoadedMap {
         push_capped(&mut waves, 128, ExpandingSurfaceWave {
             origin,
             normal: n,
-            rot_angle: (r0 as f32 / 32767.0) * std::f32::consts::TAU,
+            rot_angle: pool_angle(r0),
             tex_id,
             start_time: time_sec,
             duration: 0.25,
-            start_radius: (r1 as f32 / 32767.0) * 4.0 + 1.0,
-            grow_per_sec: 420.0,
-            color: [0.988235, 0.988235, 0.988235, 1.0],
+            radius: (r1 as f32 * 3.051_851e-5) * 4.0 + 1.0,
+            grow_per_frame: 7.0,
+            last_step_time: None,
+            color: [0.988_235, 0.988_235, 0.988_235, 1.0],
         });
+    }
+
+    pub(super) fn clip_surface_mark_polys_exact(
+        &self,
+        origin: [f32; 3],
+        normal: [f32; 3],
+        radius: f32,
+        rot_angle: f32,
+    ) -> Vec<SurfaceMarkPoly> {
+        if radius <= 0.0 {
+            return Vec::new();
+        }
+        let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
+        let (u, v) = mark_axes(n, rot_angle);
+        self.clip_mark_in_basis(origin, n, radius, u, v)
     }
 
     /// Clip a rotated projection box around `(origin, normal, radius)` against opaque world BSP
