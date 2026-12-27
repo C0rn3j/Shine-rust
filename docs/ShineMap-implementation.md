@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `09b57d26` plus linked SES support.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `a531c202`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -80,16 +80,18 @@ completed checks and historical measurements.
   switched lights, fog and team starts on reconstructed and community maps.
   Use matched simulation frames and fixed cameras to investigate residual
   crop differences. Compare equal bounce counts for baked lighting.
-- [ ] **EffectLab:** compare the [generated gallery](../effectlab/README.md)
-  with both compilers. Extend [room coverage](ShineMap-audit.md#effectlabslv-test-map)
+- [ ] **EffectLab:** extend [room coverage](ShineMap-audit.md#effectlabslv-test-map)
   and compare matched camera and gameplay captures after compiler changes.
   Track missing assets separately in `missing_assets.json`.
-  Both stock parsers now accept the generated plane tokens. On the full
-  292-bay gallery both Wine compilers overflow their stacks after writing
-  portals, even with `-nofog -notjunc` (v50 `004536c7`, v51 `0046f577`).
-  Isolate the failing bays. The spacing change preserved both Rust
-  fast-VIS/LIGHT archives byte for byte; ShineNative loaded all four
-  before/after builds. All 11 generator tests passed.
+- [x] Isolate the full gallery stack overflow to one `TessSize = 32`
+  flag panel. Both stock compilers accept an outer X of ±10016 and
+  overflow at ±10017. Rust retains real bounds in both modes.
+- [x] Compare [three centered sections](../effectlab/README.md#original-compiler-comparisons)
+  covering all 292 bays (287 enabled). All six raw portal files and
+  194/198 decoded entries across 12 BSP and fast-VIS/LIGHT builds matched
+  Wine. Only 13 negative v51 fog side indices differed in four `SFog`
+  entries. ShineNative loaded all six lit Rust levels. These sections
+  use different coordinates from the single full-length Rust gallery.
 - [ ] **Native hosts:** run the [manual workflow](../.github/workflows/shinemap.yaml)
   on Windows MSVC and macOS ARM64. Link and run the executables, unpack the
   compiler and editor artifacts, and compare fixture archives with Linux.

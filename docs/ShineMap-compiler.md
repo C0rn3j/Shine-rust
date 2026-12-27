@@ -816,6 +816,17 @@ or 2048 triangles per face. Positive `[BSP] FogTess` sets the maximum grid
 spacing on fogged planar fragments. It adds a grid when the material has
 none and preserves a finer material grid. Zero leaves the material in control.
 
+The original tessellation bounds start at +9999 for minima and −9999
+for maxima (v50 `0042b070`, v51 `0042c670`). Beyond the next grid line
+the recursive splitter can pass an unchanged polygon back to itself.
+With a single `FlagPinkDirtHole` panel (`TessSize = 32`), both Wine
+compilers matched Rust at outer X magnitudes 10015 and 10016 on both
+sides of zero. Both overflowed the stack at 10017 and 10048 (v50
+`004536c7`, v51 `0046f577`). A plain wall also compiled at ±15048.
+Rust uses actual bounds even with `--legacy-bugs`. The centered
+[EffectLab sections](../effectlab/README.md#original-compiler-comparisons)
+avoid the original limit without changing any SES definitions.
+
 Explicit fog contents (`0x80`) set `NoLightmap` on the texture record
 after lookup. This can change an earlier solid side using the same image
 and axes. The next unflagged side gets another record. Even `-nodetail`

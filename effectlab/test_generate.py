@@ -9,6 +9,31 @@ from generate import box, generate, cases, DATA
 
 
 class Gallery(unittest.TestCase):
+    def test_original_compiler_sections_cover_gallery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            generate(root)
+            full = json.loads((root / "shots.json").read_text())
+            seen = set()
+            missing = set()
+            for section in (1, 2, 3):
+                out = root / str(section)
+                generate(out, section=section)
+                shots = json.loads((out / "shots.json").read_text())
+                missing.update(json.loads((out / "missing_assets.json").read_text()))
+                self.assertTrue(seen.isdisjoint(shots))
+                seen.update(shots)
+                self.assertEqual(sum(s["start"] for s in shots.values()), 1)
+                for key, shot in shots.items():
+                    for field in ("room", "name", "enabled", "label"):
+                        self.assertEqual(shot[field], full[key][field], key)
+                text = (out / "EffectLab.map").read_text()
+                xs = [int(x) for x in re.findall(r"\( (-?\d+) ", text)]
+                self.assertLessEqual(max(map(abs, xs)), 9999)
+                self.assertEqual(text.count(" labid/"), len(shots))
+            self.assertEqual(seen, set(full))
+            self.assertEqual(missing, set(json.loads((root / "missing_assets.json").read_text())))
+
     def test_original_shinemap_plane_tokens(self):
         faces = box(-20872, 0, 0, 16, 256, 208).splitlines()[1:-1]
         self.assertEqual(len(faces), 6)

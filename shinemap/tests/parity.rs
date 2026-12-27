@@ -295,6 +295,108 @@ fn recovered_v50_sources_both_compilers() {
 }
 
 #[test]
+#[ignore = "optional generated EffectLab sections with staged textures"]
+fn original_effectlab_sections() {
+    use shinemap::slv::{BspSidecar, Format, compile_with_assets};
+    use shinemap::vis::VisOptions;
+    let Some(root) = env::var_os("SHINEMAP_EFFECTLAB") else {
+        return;
+    };
+    // See effectlab/README.md. Single-worker Wine BSP, fast VIS + LIGHT,
+    // and raw CRLF portals. Pin Rust's valid side 2 in place of 13 negative
+    // SFog indices in v51 sections 2 and 3. No masking on actual output.
+    let mut entries = 0;
+    for (section, format, bsp, lit, portals) in [
+        (
+            1,
+            Format::V50,
+            0x91ba58f7b8871e18,
+            0x4777e4ec7646809d,
+            0xa2fea74716f2cf41,
+        ),
+        (
+            2,
+            Format::V50,
+            0xb27aa174c581383e,
+            0x48536d533b43a399,
+            0x68fd6781309b3283,
+        ),
+        (
+            3,
+            Format::V50,
+            0xeca8ff72f4204ea7,
+            0x4adc35488fdce0a9,
+            0xaaf9f8281cb15b61,
+        ),
+        (
+            1,
+            Format::V51,
+            0x9da65448051b2d25,
+            0x52ba94f295fbd9ed,
+            0x41df1836e371a5b2,
+        ),
+        (
+            2,
+            Format::V51,
+            0x998b82a60eab9e4c,
+            0x3df59d556c716814,
+            0x1349d49eccbbf435,
+        ),
+        (
+            3,
+            Format::V51,
+            0xdca72e9e88709c56,
+            0x79d224b575aaaf34,
+            0x5b30b116914940d7,
+        ),
+    ] {
+        let dir = PathBuf::from(&root).join(section.to_string());
+        let source = fs::read(dir.join("EffectLab.map")).unwrap();
+        let entities = parse_map(&source).unwrap();
+        let textures = dir.join("Textures");
+        let options = BspOptions {
+            format,
+            legacy_bugs: true,
+            ..Default::default()
+        };
+        let lighting = Stages {
+            vis: Some(VisOptions {
+                fast: true,
+                ..Default::default()
+            }),
+            light: Some(LightOptions {
+                x87: true,
+                ..Default::default()
+            }),
+        };
+        for (stage, expected) in [(Stages::default(), bsp), (lighting, lit)] {
+            let mut sidecar = BspSidecar::None;
+            let bytes = compile_with_assets(
+                &entities,
+                Some(textures.as_path()).into(),
+                stage,
+                options,
+                None,
+                Some(&mut sidecar),
+            )
+            .unwrap();
+            let BspSidecar::Portals(text) = sidecar else {
+                panic!("section {section} {format:?}: missing portals")
+            };
+            assert_eq!(lump_hash(text.replace('\n', "\r\n").as_bytes()), portals);
+            let lumps = decoded(&bytes);
+            entries += lumps.len();
+            assert_eq!(
+                decoded_hash(lumps),
+                expected,
+                "section {section} {format:?}"
+            );
+        }
+    }
+    assert_eq!(entries, 198);
+}
+
+#[test]
 #[cfg(not(debug_assertions))]
 #[ignore = "requires shipped maps and installed texture archives"]
 fn recovered_draw_intersections_and_patch_textures() {

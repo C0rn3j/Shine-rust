@@ -237,17 +237,32 @@ def pack_labels(out, shots):
         subprocess.run([ROOT / "target/release/stxtool", "pack", tmp, out / "labid.stx"], check=True)
 
 
-def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
+def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=None):
     definitions = sources(data)
     rooms, missing = cases(data, definitions)
     world, objects, shots, actions = [], [], {}, {}
     west = -15048
     x = west
     pickup_start = west - 176 * sum(map(len, PICKUPS.values()))
+    if section is not None:
+        # Stock ShineMap can recurse indefinitely on TessSize faces far
+        # from zero. Keep whole rooms (including portal pairs) together.
+        names = list(rooms)
+        cuts = [0, names.index("Water"), names.index("Displays"), len(names)]
+        if section not in (1, 2, 3):
+            raise ValueError(section)
+        rooms = {k: rooms[k] for k in names[cuts[section-1]:cuts[section]]}
+        count = sum(map(len, rooms.values()))
+        if count * 88 + 16 > 9999:
+            raise ValueError("EffectLab section exceeds original tessellation bounds")
+        x = pickup_start = -88 * count
+        missing = [n for n in missing if any(n in group for group in rooms.values())]
+    if start is None:
+        start = next(iter(rooms)) + "01" if section else "Flags11"
     world.append(box(pickup_start-16, 0, 0, 16, 256, 208))
     for room, names in rooms.items():
         # Append sign pages and shot IDs, but extend west to stay inside ±32768.
-        if room == "Weapons":
+        if section is None and room == "Weapons":
             world.append(box(x, 0, 0, 16, 256, 208))
             x = pickup_start
         for i, n in enumerate(names, 1):
@@ -418,7 +433,10 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                     world.append(box(cx-48, 0, 44, 32, 8, 96, GOLD, DETAIL))
                 world.append(box(cx-64, 208, 32, 128, 2, 128, n, DETAIL | TRANS,
                                  0x800 if mirror else 0, 2))
-    assert x == west
+    if section is None:
+        assert x == west
+    else:
+        world.append(box(x, 0, 0, 16, 256, 208))
     if start not in shots or (only and only not in shots):
         raise ValueError((start, only))
     out.mkdir(parents=True, exist_ok=True)
@@ -430,7 +448,8 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
         entity("worldspawn", "\n".join(world), message="EffectLab"), *objects, ""]))
     # Missing sky caps do not invalidate the horizon faces.
     sky = entries(data, "t99.stx")
-    missing.extend(f"T99/{n}" for n in ("SKY03_UP", "SKY01_UP") if n.lower().encode() not in sky)
+    if "Atmosphere" in rooms:
+        missing.extend(f"T99/{n}" for n in ("SKY03_UP", "SKY01_UP") if n.lower().encode() not in sky)
     for name, value in dict(shots=shots, missing_assets=missing, gameplay=actions).items():
         (out / f"{name}.json").write_text(json.dumps(value, indent=2) + "\n")
 
@@ -472,10 +491,12 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path)
     parser.add_argument("--only")
     parser.add_argument("--start")
+    parser.add_argument("--section", type=int, choices=(1, 2, 3),
+                        help="center one third of the gallery for the original compilers")
     parser.add_argument("--compile", action="store_true")
     args = parser.parse_args()
     if (args.out / "EffectLab.slv").exists():
         parser.error("Use a fresh output directory to avoid stale SLV/manifest pairs")
-    generate(args.out, only=args.only, start=args.start or args.only or "Flags11")
+    generate(args.out, only=args.only, start=args.start or args.only, section=args.section)
     if args.compile:
         compile_map(args.out)

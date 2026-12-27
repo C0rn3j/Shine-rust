@@ -4,6 +4,23 @@ Run `./scripts/build-effectlab.sh` from the repository root to build the
 gallery in `target/effectlab/`. Use `EffectLab.zip` for installation.
 Rebuilding replaces generated files and preserves existing capture directories.
 
+## Original compiler comparisons
+
+Run `python3 effectlab/check_compilers.py` from the repository root with
+the installed Gold assets, Pillow and symlink support. It generates three
+temporary galleries, packs their labels and checks Rust BSP, portals and
+fast VIS with classic lighting against recorded v50 and v51 Wine results.
+The test pins valid Rust fog side indices in place of 13 negative Wine
+values. It does not launch Wine.
+
+To keep a section for a separate compiler run, use for example
+`python3 effectlab/generate.py target/lab1 --section 1 --compile`.
+Sections 1–3 contain Materials through Animation, Water through Liquids,
+and Displays through Items respectively. Each section has its own
+`labid.stx`, spawn and `shots.json`; use its local camera coordinates.
+The default gallery retains its original layout. Both stock compilers
+overflow the stack on distant tessellated faces in that layout.
+
 ## Liquid damage and death
 
 Run `python3 effectlab/liquid_damage.py` for four original gallery DM matches

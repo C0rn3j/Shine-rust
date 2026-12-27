@@ -64,6 +64,9 @@ fn tessellate(vertices: &[u8], grid: u32) -> Result<(Vec<Vertex>, Vec<i32>), Str
         }
         // 0042b850 visits the low half first, restarting at X after each cut.
         let boundary = (0..3).find_map(|axis| {
+            // Stock ±9999 sentinels can select a cut outside the polygon,
+            // then recurse on the unchanged half. Use actual bounds even
+            // under --legacy-bugs (EffectLab's distant flag panels).
             let lo = poly.iter().map(|p| p[axis]).fold(f32::INFINITY, f32::min);
             let hi = poly
                 .iter()
@@ -139,6 +142,38 @@ pub(super) fn append(
     }
     super::collision::words(indices, local);
     Ok(spans)
+}
+
+#[test]
+fn distant_effectlab_flags_split_only_on_interior_grid_lines() {
+    // Both originals finish at ±10016 with TessSize 32 and overflow
+    // their stack one unit farther out. Check both sides of that edge.
+    for sign in [-1, 1] {
+        for end in [10015, 10016, 10017, 10048, 15048] {
+            let start = end - 128;
+            let mut vertices = Vec::new();
+            for (x, z) in [(start, 32), (end, 32), (end, 160), (start, 160)] {
+                vertices.extend(((sign * x) as f32).to_le_bytes());
+                vertices.extend(208f32.to_le_bytes());
+                vertices.extend((z as f32).to_le_bytes());
+                vertices.extend([0; 32]);
+            }
+            let (pool, indices) = tessellate(&vertices, 32).unwrap();
+            let expected: Vec<_> = (start..=end)
+                .filter(|&x| x == start || x == end || x % 32 == 0)
+                .collect();
+            assert_eq!(pool.len(), expected.len() * 5);
+            assert_eq!(indices.len(), (expected.len() - 1) * 4 * 6);
+            for x in expected {
+                for z in (32..=160).step_by(32) {
+                    assert!(
+                        pool.iter()
+                            .any(|p| p[..3] == [(sign * x) as f32, 208., z as f32])
+                    );
+                }
+            }
+        }
+    }
 }
 
 #[test]
