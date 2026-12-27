@@ -171,13 +171,26 @@ fn meshes(bytes: &[u8]) -> Vec<Mesh> {
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv"]
 fn recovered_ponr_model_rebuilds_every_placement() {
-    let (original, output) = rebuild_ponr(Default::default(), "mesh");
+    let (original, output) = rebuild_ponr(Default::default(), None, "mesh");
     // Original v51 +bsp -threads 1, using the same recovered MAP and SMD.
     assert_eq!(decoded_hash(&output), 0x2faed7f799069d26);
     check_ponr_placements(&original, &output);
 }
 
-fn rebuild_ponr(stages: shinemap::slv::Stages, tag: &str) -> (Vec<u8>, Vec<u8>) {
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv"]
+fn recovered_ponr_coarse_bsp() {
+    // Serial v51 Wine +bsp +vis with [LIGHT] LMResolution=64, excluding
+    // SVisibility. The level uses seven atlas pages instead of 51.
+    let (_, output) = rebuild_ponr(Default::default(), Some(64), "coarse");
+    assert_eq!(decoded_hash(&output), 0xfba8ab20cdadd911);
+}
+
+fn rebuild_ponr(
+    stages: shinemap::slv::Stages,
+    lm_resolution: Option<u32>,
+    tag: &str,
+) -> (Vec<u8>, Vec<u8>) {
     use shinemap::slv::{AssetPaths, BspOptions, Format, compile_with_assets, decompile_map};
     use std::process::Command;
     let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
@@ -204,6 +217,7 @@ fn rebuild_ponr(stages: shinemap::slv::Stages, tag: &str) -> (Vec<u8>, Vec<u8>) 
         BspOptions {
             format: Format::V51,
             legacy_bugs: true,
+            lm_resolution,
             ..Default::default()
         },
         None,
@@ -232,6 +246,7 @@ fn recovered_ponr_exact_vis_and_interior_beams() {
             }),
             light: None,
         },
+        None,
         "volume",
     );
     assert_eq!(decoded_hash(&base), 0xacf87ee4edbc7921);

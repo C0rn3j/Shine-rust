@@ -514,6 +514,42 @@ fn recovered_fog_intersections_use_stored_planes() {
 }
 
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with halls.slv"]
+fn recovered_halls_coarse_bsp() {
+    use shinemap::slv::decompile_map;
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let map = decompile_map(&fs::read(data.join("Maps/halls.slv")).unwrap()).unwrap();
+    // Serial v51 Wine +bsp +vis, excluding SVisibility. Applying the INI
+    // before BSP reduces the lightmap layout from 25 pages to four.
+    check_coarse_bsp(&map.source, data.join("Textures"), 0xe8100930c4f3bade);
+}
+
+#[test]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES"]
+fn ruscus58_coarse_bsp() {
+    let map = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
+    let textures = PathBuf::from(env::var_os("SHINEMAP_RUSCUS58_TEXTURES").unwrap());
+    // Serial v51 Wine +bsp with [LIGHT] LMResolution=64, eight pages.
+    check_coarse_bsp(&map, textures, 0x555a3f9a925971e0);
+}
+
+fn check_coarse_bsp(map: &[u8], textures: PathBuf, expected: u64) {
+    let bsp = compile_with_options(
+        &parse_map(map).unwrap(),
+        Some(&textures),
+        Stages::default(),
+        BspOptions {
+            format: shinemap::slv::Format::V51,
+            legacy_bugs: true,
+            lm_resolution: Some(64),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(decoded_hash(decoded(&bsp)), expected);
+}
+
+#[test]
 #[cfg(not(debug_assertions))]
 #[ignore = "requires installed halls, models and textures; expensive exact VIS and volume LIGHT"]
 fn recovered_halls_volume_seams_and_flare_order() {

@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, `87ab08eb` plus v51 emitter ordering.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `f13b349d`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -33,6 +33,14 @@ completed checks and historical measurements.
   two-bounce builds on `halls`, `PONR` and `ruscus58` at default and changed
   spacing. Check grid dimensions, style records, vertex RGB and complete
   lightmaps; isolate pre-quantization coverage and RGB if a byte differs.
+  Use exact VIS and set `[LIGHT] LMResolution=64` before BSP for the
+  coarse runs. The default standalone `halls` and `PONR` reference hashes
+  are `b138067b3c66fe88` and `798c3c387db040ed`.
+- [x] Check the three coarse layouts before LIGHT. All 43 decoded BSP
+  entries matched serial Wine. The `coarse_bsp` tests pin `halls` (25
+  pages reduced to 4), `PONR` (51 to 7) and `ruscus58` (30 to 8).
+  For `halls` and `PONR` the original exact visibility stayed identical;
+  only `SSurfaces` bytes 44–99 and vertex lightmap UVs changed.
 
 ### Close compiler discrepancies
 
