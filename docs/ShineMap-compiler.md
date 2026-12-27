@@ -1079,7 +1079,10 @@ piece interpolates normals at the seam. For each new outside fragment,
 copy and recomputes normals from the new controls. The v50 surface loop
 at `0042e83e` also visits appended fragments: if the overwrite leaves
 only seam and zero controls within the fog volume, that fragment receives
-the same fog ID. `original_sloped_fog_fragments_and_translated_pivots`
+the same fog ID. If the zero controls lie below the lower plane, the
+appended fragment can instead split a second time. Append that new piece
+after the other first-pass fragments in BSP and full-source validation.
+`original_sloped_fog_fragments_and_translated_pivots`
 checks both the normals and the fog IDs against serial Wine.
 Overlapping fog surfaces were compared separately below. In the original
 OpenGL client under Wine, a v51 `FogN01` brush covering X=0…80 with the

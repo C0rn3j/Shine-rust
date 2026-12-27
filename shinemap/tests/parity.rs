@@ -3988,12 +3988,21 @@ fn original_sloped_fog_fragments_and_translated_pivots() {
     let textures =
         PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
     let (source, stages, options) = inputs("mistx");
-    for (axis, height, hashes) in [
-        (1, "89.625", [0x1fc69dec2385e4d8, 0xaa7379b43170ca38]),
-        (0, "71.75", [0x08db985c25431dd3, 0xbbbff2668a2eb471]),
+    for (axis, height, band, hashes) in [
+        (1, "89.625", false, [0x1fc69dec2385e4d8, 0xaa7379b43170ca38]),
+        (0, "71.75", false, [0x08db985c25431dd3, 0xbbbff2668a2eb471]),
+        // The v50 upper fragment crosses the lower plane again. The v51
+        // hash substitutes valid side 5 for Wine's -379 at SFog+68.
+        (1, "89.625", true, [0xb9e14d08fbfd8652, 0x5f90542f92ba9e57]),
+        (0, "71.75", true, [0x52535b3bf57f7519, 0x3c1ba228e22ec3f8]),
     ] {
         let source = source.replace(" 72 )", &format!(" {height} )"));
         let mut entities = mixed_models(&source);
+        if band {
+            for point in &mut entities[0].brushes.last_mut().unwrap()[4].points {
+                point[2] = 51.25;
+            }
+        }
         for p in &mut entities[0].patches[0].points {
             p[2] = (f64::from(p[axis]) + (f64::from(p[1 - axis]) - 80.) * 0.065 + 0.125) as f32;
         }

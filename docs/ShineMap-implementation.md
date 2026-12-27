@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** extend the mixed model checks to
-  sloped patches crossing both top and bottom fog planes in one volume.
-  Compare moving collision traces and surface ownership after filtered edits.
+- [ ] **BSP and object updates:** check curved brush conversion alongside
+  explicit patches in the same inline model, with shared materials, pivot
+  translation, brush filters and full-source object edits.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1313,6 +1313,17 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Raise the sloped fixture's lower fog plane to 51.25. With a top
+  plane at 89.625 two v50 builds required a second split of an appended
+  patch. All 24 builds matched model ownership, vertex and collision
+  data, normalized portals and 5,280 model-local moving traces. Button
+  target edits changed only `SObjects`. All 12 v50 and eight v51 builds
+  matched every entry. Four v51 `-nowater` probes had `SFog+68` = −379
+  in Wine versus 5 in Rust. Adding `message "a"` changed only `SObjects`
+  and `SFog` in Wine, giving four complete matches with side 5.
+  Nine additional lit probes (six classic extra-wide and three v51
+  one-bounce volume) matched every decoded entry in combined builds and
+  standalone relights. ShineNative loaded all 18 outputs.
 - [x] All 24 single-cut sloped fog builds matched serial Wine after
   storing splitter distances and input normals as floats and rebuilding
   outside fragment normals. Two v50 cases required rechecking the

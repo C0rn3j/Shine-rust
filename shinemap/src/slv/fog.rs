@@ -109,18 +109,6 @@ fn clip_patch<'a>(
     // outside fragments. The retained piece keeps interpolated normals.
     for fragment in &mut outside {
         fragment.normals = super::patch::grid::normals(&fragment.patch);
-        // 0042e83e visits appended surfaces too. The v50 overwrite can
-        // leave only seam and zero controls, all inside the same volume.
-        if legacy_bugs
-            && overlaps_patch(volume, fragment)
-            && fragment.patch.points.iter().all(|&[x, y, z, ..]| {
-                volume.sides[4..6]
-                    .iter()
-                    .all(|side| side.plane.signed([x, y, z].map(f64::from)) <= 0.1)
-            })
-        {
-            fragment.fog = id;
-        }
     }
     inside.fog = id;
     *piece = inside;
@@ -384,6 +372,20 @@ pub(super) fn partition<'a>(
                 }
                 part.points = inside;
                 part.fog = id;
+            }
+        }
+        // 0042e83e checks the growing surface count. A v50 zeroed
+        // endpoint can put a new patch back across the opposite plane.
+        // Append any further cuts after all first-pass fragments.
+        if options.legacy_bugs && options.format == super::Format::V50 {
+            let mut next = 0;
+            while next < fragments.len() {
+                if let Surface::Patch(piece) = &mut fragments[next] {
+                    let extra =
+                        split_patch(piece, volume, id, options.format, true, &mut controls)?;
+                    fragments.extend(extra.into_iter().map(Surface::Patch));
+                }
+                next += 1;
             }
         }
         if parts.len() + fragments.len() > 0x20000 {

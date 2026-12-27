@@ -414,18 +414,20 @@ impl DrawRecords<'_> {
         let mut parts = super::patch::prepare(&patches)?;
         let mut count = parts.iter().map(|p| p.patch.points.len()).sum::<usize>();
         for (i, volume) in fog.iter().enumerate() {
-            let mut fragments = Vec::new();
-            for piece in &mut parts {
-                fragments.extend(super::fog::split_patch(
-                    piece,
+            let initial = parts.len();
+            let mut next = 0;
+            while next < initial || (legacy && self.format == Format::V50 && next < parts.len()) {
+                let extra = super::fog::split_patch(
+                    &mut parts[next],
                     volume,
                     i as i32,
                     self.format,
                     legacy,
                     &mut count,
-                )?);
+                )?;
+                parts.extend(extra);
+                next += 1;
             }
-            parts.extend(fragments);
         }
         if parts.len() != grids.len() {
             return Ok(false);
