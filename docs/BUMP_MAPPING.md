@@ -291,7 +291,13 @@ See [OpenGL_Improvements.md](OpenGL_Improvements.md) for the full diagnostic his
 | Enum | Size | Values |
 |---|---|---|
 | `D3DBumpEvalMode` | 4 | `BUMP_EVAL_NONE=0`, `BUMP_EVAL_SHINE=1`, `BUMP_EVAL_EYE=2`, `BUMP_EVAL_WAVE=3` |
+| `D3D8BumpType` | 4 | `BUMP_TYPE_EMBM=0`, `BUMP_TYPE_DOT3=1` |
+| `D3D8LayerRenderMode` | 4 | `LAYER_RENDER_STANDARD=0`, `LAYER_RENDER_SPECIAL=2`, `LAYER_RENDER_BUMP=3` |
 | `D3DTexColorOp` | 1 | `TEX_COLOR_OP_DISABLE=0`, `MODULATE=1`, `MODULATE2X=2`, `MODULATE4X=3`, `BLEND_DIFFUSE_ALPHA=4`, `MODULATE_5=5`, `ADD=6`, `ADDSIGNED=7`, `MODULATE_8=8`, `BUMPENVMAP=9`, `SELECTARG1=10` |
+| `D3DTextureOp` | 4 | `D3DTOP_DISABLE=1` .. `BLENDDIFFUSEALPHA=12`, `BUMPENVMAP=22`, `BUMPENVMAPLUMINANCE=23`, `DOTPRODUCT3=24` |
+| `D3DTextureStageStateType` | 4 | `D3DTSS_COLOROP=1` .. `BUMPENVMAT00..11=7..10`, `TEXCOORDINDEX=11`, `BUMPENVLSCALE=22`, `BUMPENVLOFFSET=23` |
+| `D3DTextureArg` | 4 | `D3DTA_DIFFUSE=0`, `CURRENT=1`, `TEXTURE=2`, `TFACTOR=3`, `SPECULAR=4` |
+| `D3DFORMAT` | 4 | `A8R8G8B8=0x15` .. `P8=0x29`, `V8U8=0x3c`, `L6V5U5=0x3d`, `DXT1/3/5` |
 | `D3DRenderFeatureFlags` | 4 | `FEAT_MULTITEXTURE=0x1`, `FEAT_BUMP_DOT3=0x2`, `FEAT_BUMP_EMBM=0x4`, `FEAT_PALETTED_TEX=0x8`, `FEAT_HW_GAMMA=0x10`, `FEAT_DXT=0x40`, `FEAT_ANISOTROPY=0x100`, `FEAT_DETAIL_TEX=0x1000`, `FEAT_HW_EFFECTORS_GF1=0x10000`, `FEAT_HW_EFFECTORS_GF2=0x20000`, `FEAT_NO_MIPMAPPING=0x2000000`, `FEAT_ZBUFFER_LOCK=0x4000000` |
 | `D3DTextureStageTag` | 4 | `TEX_STAGE_BASE=0x0`, `TEX_STAGE_BUMP=0xa0`, `TEX_STAGE_ENVIRONMENT=0xb0` |
 | `D3DBumpFormat` | 4 | `D3DFMT_V8U8=0x3c`, `D3DFMT_L6V5U5=0x3d` |
@@ -299,6 +305,8 @@ See [OpenGL_Improvements.md](OpenGL_Improvements.md) for the full diagnostic his
 ### Structs
 | Struct | Size | Purpose |
 |---|---|---|
+| `D3DRenderer` | `0x2f4ec` (193,772) | Partial `CRender3DD3D` layout: `feature_flags` (`+0x4300`), `d3d8`/`device` (`+0x2e800`/`+0x2e804`), caps (`+0x2e814..+0x2e8a0`), all 11 `D3DTextureFormatDesc` slots (`+0x2f09c..+0x2f2a4`, including `fmt_bump_u8v8` `+0x2f1a0` and `fmt_bump_u5v5l6` `+0x2f1d4`), `packed_render_state` (`+0x2f4e4`), `active_texture_stage` (`+0x2f4e8`). |
+| `D3DTextureFiller` | `0x08` (8) | Texture format filler wrapper (`vtable`, `D3DTextureFormatDesc *`). |
 | `D3DEffectorWaveform` | `0x18` (24) | `BumpEval Wave` parameters (`type`, `base`, `amplitude`, `phase`, `frequency`, `reserved`). |
 | `D3DTextureFormatDesc` | `0x34` (52) | Format descriptor linked list node in `CRender3DD3D` (`+0x2f09c..+0x2f2a4`; `BumpU8V8` at `+0x2f1a0`, `BumpU5V5L6` at `+0x2f1d4`). |
 | `D3DMipLevel` | `0x24` (36) | Heightmap/texture mipmap level record (`width`, `height`, `log2_width`, `log2_height`, `data`, `num`, `max`). |

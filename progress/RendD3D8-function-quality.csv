@@ -891,7 +891,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2005bb82,5bb82,Catch@2005bb82,33,unknown,False,True,decompiler-warning|undefined-return,
 2005bc40,5bc40,FUN_2005bc40,637,unknown,False,True,register-or-stack,unaff_ESI
 2005bec0,5bec0,FUN_2005bec0,1553,unknown,False,True,decompiler-warning|register-or-stack,unaff_EBP unaff_ESI
-2005c4e0,5c4e0,DetectD3D8CapsAndFormats,4913,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+2005c4e0,5c4e0,DetectD3D8CapsAndFormats,4913,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 2005d811,5d811,Catch@2005d811,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005d825,5d825,Catch@2005d825,33,unknown,False,True,decompiler-warning|undefined-return,
 2005d846,5d846,Catch@2005d846,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -956,7 +956,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200637cd,637cd,Catch@200637cd,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200637e1,637e1,Catch@200637e1,33,unknown,False,True,decompiler-warning|undefined-return,
 20063810,63810,FUN_20063810,269,unknown,False,True,,
-20063920,63920,InitTextureFormatFillers,805,unknown,False,True,undefined-return,
+20063920,63920,InitTextureFormatFillers,805,__fastcall,False,True,,
 20063c50,63c50,FUN_20063c50,51,unknown,False,True,,
 20063c90,63c90,FUN_20063c90,145,unknown,False,True,no-references,
 20063d21,63d21,Catch@20063d21,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -1001,7 +1001,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20064b70,64b70,FillBumpU5V5L6Surface,341,unknown,False,True,decompiler-warning|no-references,
 20064cb2,64cb2,Catch@20064cb2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20064cc6,64cc6,Catch@20064cc6,33,unknown,False,True,decompiler-warning|undefined-return,
-20064d00,64d00,SetTextureStageBinding,1401,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+20064d00,64d00,SetTextureStageBinding,1401,__thiscall,False,True,register-or-stack|untyped-this,unaff_FS_OFFSET
 20065279,65279,Catch@20065279,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2006528d,6528d,Catch@2006528d,33,unknown,False,True,decompiler-warning|undefined-return,
 200652b0,652b0,FUN_200652b0,11,unknown,False,True,,

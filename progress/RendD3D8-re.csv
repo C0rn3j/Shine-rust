@@ -891,7 +891,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2005bb82,Catch@2005bb82,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005bc40,FUN_2005bc40,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005bec0,FUN_2005bec0,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2005c4e0,DetectD3D8CapsAndFormats,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2005c4e0,DetectD3D8CapsAndFormats,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005d811,Catch@2005d811,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005d825,Catch@2005d825,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005d846,Catch@2005d846,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -956,7 +956,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200637cd,Catch@200637cd,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200637e1,Catch@200637e1,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20063810,FUN_20063810,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20063920,InitTextureFormatFillers,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20063920,InitTextureFormatFillers,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20063c50,FUN_20063c50,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20063c90,FUN_20063c90,unclassified,False,unknown,review,no-references,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20063d21,Catch@20063d21,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1001,7 +1001,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20064b70,FillBumpU5V5L6Surface,unclassified,False,unknown,review,decompiler-warning|no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20064cb2,Catch@20064cb2,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20064cc6,Catch@20064cc6,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20064d00,SetTextureStageBinding,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20064d00,SetTextureStageBinding,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20065279,Catch@20065279,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2006528d,Catch@2006528d,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200652b0,FUN_200652b0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
