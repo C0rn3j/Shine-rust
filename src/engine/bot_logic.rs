@@ -2592,6 +2592,51 @@ pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
     (s + 2.0) * (s + 2.0) * 0.5 + 8.0
 }
 
+/// Exact OG `CIdealWorld::HasBotReachedPathDescriptor` (`0x100d6fd0:26-30, 102-135`)
+/// proximity test for standard floor/envpoint navigation waypoints (`CHANGE_BY_ENVPOINT`).
+///
+/// Waypoints sit at `floor_z + 30.0` (`_DAT_10156410 = 30.0`):
+/// - Vertical window on `dz = (wp[2] - 30.0) - feet[2]`:
+///   - `z_up = 20.0` (OG uses `18.0` flat / `20.0` sloped when `maxz_off - minz_off > 1.0`).
+///   - `z_down = -20.0` when `on_ground`, `-64.0` when airborne.
+///   - When `in_water`, clamps negative `dz` to `0.0` (`0x100d6fd0:103-108`).
+/// - Horizontal radius `32.0u` (`0x42000000`) tested at current `feet` (`r = 32.0`),
+///   and back-projected `feet - vel * 0.067` / `feet - vel * 0.033` (`r = 32.0 * 0.99`).
+pub fn og_has_bot_reached_nav_point(
+    feet: [f32; 3],
+    vel: [f32; 3],
+    wp: [f32; 3],
+    on_ground: bool,
+    in_water: bool,
+) -> bool {
+    let mut dz = (wp[2] - 30.0) - feet[2];
+    if in_water && dz < 0.0 {
+        dz = 0.0;
+    }
+    let z_up = 20.0f32;
+    let z_down = if on_ground { -z_up } else { -64.0f32 };
+    if dz >= z_up || dz <= z_down {
+        return false;
+    }
+    let r = 32.0f32;
+    let r_sq = r * r;
+    let dx0 = feet[0] - wp[0];
+    let dy0 = feet[1] - wp[1];
+    if dx0.abs() <= r && dy0.abs() <= r && dx0 * dx0 + dy0 * dy0 <= r_sq {
+        return true;
+    }
+    let r_back = r * 0.99;
+    let r_back_sq = r_back * r_back;
+    for back_dt in [0.067f32, 0.033f32] {
+        let bx = (feet[0] - vel[0] * back_dt) - wp[0];
+        let by = (feet[1] - vel[1] * back_dt) - wp[1];
+        if bx.abs() <= r_back && by.abs() <= r_back && bx * bx + by * by <= r_back_sq {
+            return true;
+        }
+    }
+    false
+}
+
 /// Exact OG `CIdealWorld::TraceAndSlideBotStep` (`0x100e1b20`) downward ledge-support
 /// probe segment for a grounded bot (`(dwFlags & 0x400) == 0`, `t_probe = 0.15s`).
 ///
@@ -6670,6 +6715,26 @@ mod tests {
             }),
             -800.0
         );
+    }
+
+    #[test]
+    fn og_has_bot_reached_nav_point_matches_100d6fd0() {
+        let wp = [100.0, 200.0, 30.0]; // floor_z = 0.0
+        // Stationary within 32.0u XY and |dz| < 20.0 grounded -> true; at 35.0u -> false.
+        assert!(og_has_bot_reached_nav_point([130.0, 200.0, 0.0], [0.0; 3], wp, true, false));
+        assert!(!og_has_bot_reached_nav_point([135.0, 200.0, 0.0], [0.0; 3], wp, true, false));
+        // Velocity back-projection: 45u past wp moving away at 320 u/s (45 - 320*0.067 = 23.56 <= 31.68).
+        assert!(og_has_bot_reached_nav_point([145.0, 200.0, 0.0], [320.0, 0.0, 0.0], wp, true, false));
+        assert!(!og_has_bot_reached_nav_point([145.0, 200.0, 0.0], [0.0, 320.0, 0.0], wp, true, false));
+        // Grounded vertical rejection: dz = -25.0 or +20.0 -> false; dz = +18.0 -> true.
+        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, 25.0], [0.0; 3], wp, true, false));
+        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, -20.0], [0.0; 3], wp, true, false));
+        assert!(og_has_bot_reached_nav_point([100.0, 200.0, -18.0], [0.0; 3], wp, true, false));
+        // Airborne vertical window: dz = -48.0 -> true; dz = -87.2 (mid-fall) -> false.
+        assert!(og_has_bot_reached_nav_point([100.0, 200.0, 48.0], [0.0; 3], wp, false, false));
+        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, 87.2], [0.0; 3], wp, false, false));
+        // Water clamp: negative dz clamped to 0.0 while in water.
+        assert!(og_has_bot_reached_nav_point([100.0, 200.0, 40.0], [0.0; 3], wp, true, true));
     }
 
     #[test]

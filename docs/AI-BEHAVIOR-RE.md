@@ -96,6 +96,13 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
     - Computes `probe_speed = max(pl_maxspeed, len3(vel))`, `accel_step = min(128.0 * pl_Accelerate * 0.1, probe_speed)`, blends candidate move direction `9:1` with current velocity (`(dir * accel_step * 9.0 + vel) * 0.1`), and normalizes to `probe_speed`.
     - Projects `0.15s` ahead (`0.8s` when `dwFlags & 0x400`), lifts `probe_start.z` by `+18.0`, and sweeps hull `[-16,-16,0]..[16,16,64]` downward by `sv_gravity * 0.05 + 36.0` (`76.0u` at `sv_gravity = 800`), returning `BOT_STEP_UNSUPPORTED` (`0`) only when `!start_solid && !all_solid && fraction == 1.0`.
     - Gated by `local_75` (`0x100ce580:1345-1544`): grounded (`FL_ONGROUND`), `!BOT_AIRBORNE`, `!BOT_JUMP`, `nNav_stuck_flag == 0`, `!bDirect_path`, `nCount > 0`, not on ladder (`local_6d == 0`), and `changeType` not in `{CHANGE_BY_POINT_AND_FLY, CHANGE_BY_POINT_AND_JUMP, CHANGE_BY_POINT_AND_ROCKETJUMP}`.
+  - **Ladder lateral centering (`0x100ce580:1195-1208`)**:
+    - While climbing airborne on a ladder (`FL_ONLADDER`), blends the lateral offset perpendicular to `ladder_dir` (clamped to `[-0.6, 0.6]`) into the `ladder_dir` hug wish — including when horizontal wish is zero inside `d_xy <= 20.0` — so bots slide laterally past ceiling lips without detaching from the ladder face.
+- **`CIdealWorld::HasBotReachedPathDescriptor` (`0x100d6fd0:26-30, 102-135`)**:
+  - Computes vertical error relative to waypoint center Z: `dz = (wp[2] - 30.0) - feet[2]` (clamped `>= 0.0` when `in_water`).
+  - Vertical bounds: `z_up = 18.0` (flat) / `20.0` (sloped, `maxz_off - minz_off > 1.0`), `z_down = -z_up` when grounded or `-64.0` when airborne.
+  - XY reach test: `r = 32.0` (`0x42000000`) at `feet`, plus 2-point velocity back-projection at `r_back = 32.0 * 0.99` evaluated at `feet - vel * 0.067` and `feet - vel * 0.033` so fast-moving bots do not overshoot waypoints between think frames.
+  - **Mid-drop recovery (`AdvanceBotWaypointIndex`, `0x100de9f0:318-323`)**: when grounded on a lower floor (`|(next_wp[2] - 30.0) - feet[2]| <= 24.0`, `next_wp[2] < wp[2] - 24.0`) after dropping past a descending intermediate non-lift/non-ladder waypoint that sits `> 36.0u` overhead, the cursor advances directly to `next_wp`.
 
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 

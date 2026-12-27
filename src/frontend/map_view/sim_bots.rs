@@ -640,7 +640,6 @@ impl LoadedMap {
             });
             let is_transit_edge = !wp_on_lift && !is_drop_edge && (edge_xy > 400.0 || edge_dz > 160.0);
             let next_d_xy = (next_wp[0] - bot.feet[0]).hypot(next_wp[1] - bot.feet[1]);
-            let bot_center_z = bot.feet[2] + 30.0;
             let bot_on_ladder = self.player_on_ladder(bot.feet);
             let wp_on_ladder = self.player_on_ladder(wp);
             let reached_wp = if is_jump_wp {
@@ -660,14 +659,28 @@ impl LoadedMap {
                 // higher non-ladder waypoint reached while still climbing airborne on a ladder.
                 false
             } else {
-                // Graph waypoints sit at `floor_z + 30.0` (OG `HasBotReachedPathDescriptor`
-                // `0x100d6fd0:102`, `_DAT_10156410 = 30.0`): upward tolerance `+20u` so a
-                // +32u ledge is not prematurely marked reached, downward `-80u` so jump apex
-                // still advances past floor nodes.
-                let dz_to_center = wp[2] - bot_center_z;
-                d_xy <= 48.0 && (-94.0..=20.0).contains(&dz_to_center)
+                crate::engine::bot_logic::og_has_bot_reached_nav_point(
+                    bot.feet,
+                    bot.velocity,
+                    wp,
+                    bot.on_ground,
+                    bot.water_level > 0,
+                )
             };
-            if (reached_wp || lift_exit_ready) && !hold_for_lift {
+            // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0:318-323`): if the bot
+            // dropped past a descending intermediate waypoint and is already grounded
+            // on `next_wp`'s lower floor while `wp` sits unreachable overhead, advance
+            // directly to `next_wp`.
+            let dropped_past_wp = bot.on_ground
+                && !wp_on_lift
+                && !wp_on_ladder
+                && !bot_on_ladder
+                && !is_jump_wp
+                && !is_transit_edge
+                && (wp[2] - 30.0) - bot.feet[2] > 36.0
+                && next_wp[2] < wp[2] - 24.0
+                && ((next_wp[2] - 30.0) - bot.feet[2]).abs() <= 24.0;
+            if (reached_wp || dropped_past_wp || lift_exit_ready) && !hold_for_lift {
                 bot.nav_path_cursor += 1;
             } else {
                 break;
@@ -809,10 +822,12 @@ impl LoadedMap {
                         self.trace_world_box(
                             [sx, sy, sz],
                             [sx, sy, sz - trace_depth],
-                            [-16.0, -16.0, 0.0],
-                            [16.0, 16.0, 64.0],
+                            [-8.0, -8.0, 0.0],
+                            [8.0, 8.0, 2.0],
                         )
-                        .map_or(true, |h| h.start_solid || h.all_solid || h.fraction < 1.0)
+                        .map_or(true, |h| {
+                            !h.start_solid && !h.all_solid && h.fraction < 1.0 && h.normal[2] >= 0.7
+                        })
                     });
                 if floor_ok {
                     bot.nav_path_cursor = j;
@@ -4996,20 +5011,47 @@ impl LoadedMap {
                 let dz = wp[2] - bot.feet[2];
                 let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
                 if on_ladder_now {
+                    // Already standing on the ladder face directly under `next_ladder`: advance
+                    // past the pre-ladder floor node so climbing does not step back into mid-air.
+                    if ladder_node.is_none()
+                        && let Some(n) = next_ladder
+                        && (n.origin[0] - bot.feet[0]).hypot(n.origin[1] - bot.feet[1]) <= 32.0
+                        && n.origin[2] > bot.feet[2] + 16.0
+                    {
+                        bot.nav_path_cursor += 1;
+                    }
+                    let climb_dz = next_ladder.map_or(dz, |n| dz.max(n.origin[2] - bot.feet[2]));
+                    let ladder_hug_wish = |d: [f32; 2], cur_wish: [f32; 2]| -> [f32; 2] {
+                        let lat_src = if cur_wish == [0.0, 0.0] && d_xy > 2.0 {
+                            [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy]
+                        } else {
+                            cur_wish
+                        };
+                        let perp = [-d[1], d[0]];
+                        let lat = (lat_src[0] * perp[0] + lat_src[1] * perp[1]).clamp(-0.6, 0.6);
+                        let wx = d[0] + perp[0] * lat;
+                        let wy = d[1] + perp[1] * lat;
+                        let wl = wx.hypot(wy);
+                        if wl > 1e-4 { [wx / wl, wy / wl] } else { d }
+                    };
                     // OG `StepBotNavigationPath` (`0x100d2a20`): climb when target is above,
                     // descend (`0x400`) when target is below, and do not stall at a ladder
                     // waypoint whose Z is already reached — complete/advance the path instead.
-                    if dz > 16.0 {
+                    if climb_dz > 16.0 {
                         bot_jump = true;
                         bot_pitch = -45.0;
                         // OG `UpdateBotMovementAndAimControls` (`0x100ce580:1405-1445`, `local_76 = 0`):
                         // hug `ladder_dir` while climbing airborne below the upper floor so `wish`
                         // toward the exit node does not pull the bot horizontally off the ladder face.
-                        if !bot.on_ground && dz > 26.0 {
+                        if !bot.on_ground && climb_dz > 26.0 {
                             if let Some(d) = ldir_xy {
                                 let dot = wish[0] * d[0] + wish[1] * d[1];
-                                if dot < 0.25 || ladder_node.is_some() || prev_ladder.is_some() {
-                                    wish = d;
+                                if dot < 0.25
+                                    || ladder_node.is_some()
+                                    || prev_ladder.is_some()
+                                    || next_ladder.is_some()
+                                {
+                                    wish = ladder_hug_wish(d, wish);
                                 }
                             }
                         }
@@ -5031,7 +5073,7 @@ impl LoadedMap {
                     }
                     if wish == [0.0, 0.0] {
                         if let Some(d) = ldir_xy {
-                            wish = d;
+                            wish = ladder_hug_wish(d, wish);
                         } else if d_xy > 1e-2 {
                             wish = [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy];
                         }
@@ -5428,7 +5470,7 @@ impl LoadedMap {
             // so sliding sideways along a wall cannot oscillate `stuck_time` around `0.74 <-> 0.76`.
             // Treat vertical motion (riding an elevator/lift/jump pad) as progress so bots
             // never abort a ride halfway down or up.
-            let progress = if bot.stuck_time >= 0.75 || (trace_wp.is_some() && bot.combat_target.is_none()) {
+            let progress = if bot.stuck_time >= 0.75 || (trace_wp.is_some() && trace_branch != "Deviation") {
                 moved_toward_wp
             } else {
                 moved

@@ -768,9 +768,14 @@ fn ctf_base_defender_on_af_does_not_oscillate_for_30s() {
         crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
     ];
     map.spawn_bot_previews(data, &bots, true, |_| None);
+    let _rng = super::types::ScopedDeterministicRng::constant(16383);
     let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
     let mut samples: Vec<[f32; 3]> = Vec::new();
+    let mut sim_time = 1.0f32;
     for tick in 0..900 {
+        sim_time += 1.0 / 30.0;
+        map.set_sim_time(sim_time);
+        map.set_rotator_time(sim_time);
         map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
         map.step_pickups([5000.0, 5000.0, 500.0], 100, 0, 1.0 / 30.0);
         if tick % 15 == 0 {
@@ -8026,10 +8031,11 @@ fn nav_cursor_respects_og_waypoint_center_z_and_tmm_dom_lr300_does_not_stall() {
     map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
 
     // 1. Direct cursor check: waypoint at floor_z + 30.0 = -50.0 (floor -80.0) must NOT
-    //    be marked reached from feet_z = -112.0 (bot_center_z = -82.0, dz = +32.0 > +20.0).
+    //    be marked reached from feet_z = -112.0 (dz = +32.0 > +20.0).
     let saved_on_ground = map.bots[1].on_ground;
     let mut bot = map.bots.remove(1);
     bot.on_ground = true;
+    bot.velocity = [0.0; 3];
     bot.feet = [-239.1, 1008.0, -111.8];
     bot.active_nav_path = vec![[-264.3, 972.8, -50.0], [-207.0, 949.0, -50.0], [-200.0, 560.0, -64.0]];
     bot.nav_path_cursor = 0;
@@ -8037,15 +8043,27 @@ fn nav_cursor_respects_og_waypoint_center_z_and_tmm_dom_lr300_does_not_stall() {
     map.advance_nav_path_cursor(&mut bot);
     assert_eq!(bot.nav_path_cursor, 0, "must not advance past +32u ledge node #344 from floor z=-112");
 
-    // Same-floor (+0u) and step-up (+18u) relative to bot_center_z should still advance.
+    // Stationary d_xy = 43.3u on the same floor must NOT advance under OG's 32.0u reach radius.
     bot.feet = [-239.1, 1008.0, -80.0];
     map.advance_nav_path_cursor(&mut bot);
-    assert_eq!(bot.nav_path_cursor, 1, "must advance when on same floor as node #344");
+    assert_eq!(bot.nav_path_cursor, 0, "must not advance when stationary at d_xy=43.3u > 32.0u");
+
+    // Velocity back-projection advances at d_xy = 43.3u when moving past the waypoint.
+    bot.velocity = [200.0, 280.0, 0.0];
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 1, "must advance via 0.067s velocity back-projection");
+
+    // Same-floor (+0u) and step-up (+18u) within 32.0u XY (d_xy = 22.3u) must advance.
+    bot.velocity = [0.0; 3];
+    bot.nav_path_cursor = 0;
+    bot.feet = [-250.0, 990.0, -80.0];
+    map.advance_nav_path_cursor(&mut bot);
+    assert_eq!(bot.nav_path_cursor, 1, "must advance when on same floor within 32.0u of node #344");
 
     bot.nav_path_cursor = 0;
-    bot.feet = [-239.1, 1008.0, -98.0]; // bot_center_z = -68.0, dz = +18.0 <= +20.0
+    bot.feet = [-250.0, 990.0, -98.0]; // dz = +18.0 < +20.0
     map.advance_nav_path_cursor(&mut bot);
-    assert_eq!(bot.nav_path_cursor, 1, "must advance on +18u step-up relative to bot_center_z");
+    assert_eq!(bot.nav_path_cursor, 1, "must advance on +18u step-up within 32.0u");
 
     // nav_jump_point must be held while grounded (even at d_xy = 30u) and advance once airborne.
     bot.feet = [-207.0, 979.0, -80.0]; // d_xy = 30u from jp (-207, 949, -50)
