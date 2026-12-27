@@ -36,6 +36,10 @@ completed checks and historical measurements.
   Use exact VIS and set `[LIGHT] LMResolution=64` before BSP for the
   coarse runs. The default standalone `halls` and `PONR` reference hashes
   are `b138067b3c66fe88` and `798c3c387db040ed`.
+- [x] Compare coarse `PONR` with two bounces. Combined BSP/VIS/LIGHT
+  and standalone LIGHT matched all 17 entries each against serial Wine
+  (`92fca18415e0032f`). Both paths produced 344,064 lightmap bytes,
+  an 83 × 110 × 14 grid, 24,276 vertices and no switched light records.
 - [x] Check the three coarse layouts before LIGHT. All 43 decoded BSP
   entries matched serial Wine. The `coarse_bsp` tests pin `halls` (25
   pages reduced to 4), `PONR` (51 to 7) and `ruscus58` (30 to 8).

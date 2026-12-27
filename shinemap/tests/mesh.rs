@@ -229,6 +229,54 @@ fn rebuild_ponr(
 
 #[cfg(not(debug_assertions))]
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv; exact VIS and volume LIGHT"]
+fn recovered_ponr_coarse_two_bounces() {
+    use shinemap::{
+        Workers,
+        light::{LightOptions, VolumeOptions},
+        slv::{Stages, relight_with_options},
+        vis::VisOptions,
+    };
+    // Serial v51 Wine with [LIGHT] LMResolution=64 for both commands.
+    let workers = Workers::new(4).unwrap();
+    let lm_resolution = Some(64);
+    let stages = Stages {
+        vis: Some(VisOptions {
+            workers,
+            ..Default::default()
+        }),
+        light: None,
+    };
+    let (_, base) = rebuild_ponr(stages, lm_resolution, "coarse-vol");
+    assert_eq!(decoded_hash(&base), 0x4317b2ab321abb98);
+    let options = LightOptions {
+        lm_resolution,
+        volume: Some(VolumeOptions {
+            radiosity: 2,
+            ..Default::default()
+        }),
+        x87: true,
+        legacy_bugs: true,
+        workers,
+        ..Default::default()
+    };
+    let textures =
+        PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let lit = relight_with_options(&base, options, Some(&textures)).unwrap();
+    assert_eq!(decoded_hash(&lit), 0x92fca18415e0032f);
+    let (_, combined) = rebuild_ponr(
+        Stages {
+            light: Some(options),
+            ..stages
+        },
+        lm_resolution,
+        "coarse-combined",
+    );
+    assert_eq!(decoded_hash(&combined), 0x92fca18415e0032f);
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv; expensive VIS and volume LIGHT"]
 fn recovered_ponr_exact_vis_and_interior_beams() {
     use shinemap::{
