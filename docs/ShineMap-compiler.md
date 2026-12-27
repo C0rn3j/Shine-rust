@@ -967,6 +967,11 @@ assign signs by grid position. In the 04, 05 and 14 bends the −Y cap
 uses the X half-span for both coordinates. Vault U follows the corner
 pair and V follows the rounded side. Inversion moves UVs with their
 controls. Unequal side lengths distinguish these cases in both versions.
+On sheared brushes, compute the face center in the builder's corner
+order. Vault and alternate strip builders measure U from a rim midpoint
+to its neighbor and V from that midpoint to the center. The cylinder
+builder (`00405590`) measures four spans separately. Stored winding
+rounding can make opposite spans differ even on a parallelogram.
 With only `32768` sides marked, each becomes a separate planar grid.
 Alternate `262144` caps and slanted six-sided curve brushes are also
 supported. The slanted path reconstructs shared corners from the face

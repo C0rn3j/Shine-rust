@@ -36,8 +36,8 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** resolve slanted cap UVs (20 of 26
-  image-less probes). Check linked materials with `-nowater`
+- [ ] **BSP and object updates:** extend the single shear direction to
+  tapered and rotated curves. Check linked materials with `-nowater`
   and nonzero light power across groups and inline models.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
@@ -1357,6 +1357,11 @@ before starting exact flow, then compare every output byte to Wine.
   builds match all fields except texture U/V, with six complete matches.
   The 58 reconstructed BSP hashes stayed unchanged. At `865c1fe0`, the
   asset-enabled debug suite passed 373 tests.
+- [x] Measure the original cap spans on sheared brushes. The complete
+  image-less set (174 initial, 72 lateral/dome, 26 sheared) now matches
+  all 3,808 decoded Wine entries and 272 unchanged object updates.
+  `original_caps_without_effector_image` pins 78 builds, including the
+  off-plane 25 bend. The shear adds Y minus 48 to X on each face point.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

@@ -521,19 +521,24 @@ fn cap_grid<'a>(
     patch
 }
 
-fn cap_spans(brush: &Cage<'_>, index: usize, rim: &[Control]) -> [f32; 2] {
+fn bend_spans(brush: &Cage<'_>, index: usize) -> [f32; 2] {
     let z = index / 2;
-    let mut axes = [[1, 2], [0, 2], [0, 1]][z];
-    // Vault U follows the pair of corner sides, V the rounded side.
-    if rim.len() == 5 && rim[2][axes[1]] == 1 {
-        axes.swap(0, 1);
-    }
+    let axes = [[1, 2], [0, 2], [0, 1]][z];
     let mut center = [1; 3];
     center[z] = 2 * (index % 2);
-    let origin = brush.point(center);
+    // The 2A builders sum face corners in this order before measuring
+    // distances to two adjacent edge midpoints (e.g. 00411170).
+    let base = (index % 2) << z;
+    let order = [[0, 2, 4, 6], [0, 4, 1, 5], [2, 0, 3, 1]][z];
+    let origin = std::array::from_fn(|k| {
+        order
+            .into_iter()
+            .fold(0f32, |s, i| s + brush.corners[base + i][k])
+            * 0.25
+    });
     axes.map(|axis| {
         let mut edge = center;
-        edge[axis] = 2;
+        edge[axis] = if z == 2 { 2 } else { 0 };
         distance(origin, brush.point(edge)) as f32 / 64.
     })
 }
@@ -562,8 +567,9 @@ fn image_less_cap_uv(
         }
         return uv.map(|pair| pair.map(|v| v / 64.));
     }
-    let [a, b] = cap_spans(brush, index, rim);
     if rim.len() == 5 {
+        let a = distance(brush.point(grid[0]), brush.point(grid[1])) as f32 / 64.;
+        let b = distance(brush.point(grid[0]), brush.point(grid[4])) as f32 / 64.;
         return [
             [0., -b],
             [-a, -b],
@@ -577,23 +583,33 @@ fn image_less_cap_uv(
         ];
     }
     if rim.len() == 9 {
-        let axes = match index {
-            0 => [(y, -b), (x, -a)],
-            1 => [(y, -b), (x, a)],
-            3 => [(x, -a), (y, -b)],
-            _ => [(x, a), (y, -b)],
-        };
-        return grid.map(|control| {
-            axes.map(|(axis, extent)| match control[axis] {
-                0 => -extent,
-                2 => extent,
-                _ => 0.,
-            })
-        });
+        // 00405590 measures four independent spans. The two sides can
+        // differ even on a parallelogram after stored winding rounding.
+        let p = grid.map(|c| brush.point(c));
+        let span = |a: usize, b: usize| distance(p[a], p[b]) as f32 / 64.;
+        let (u, v, w, t) = (span(0, 4), span(1, 0), span(3, 0), span(5, 2));
+        let mut uv = [
+            [-u, 0.],
+            [-u, v],
+            [0., v],
+            [-u, -w],
+            [0., 0.],
+            [t, v],
+            [0., -w],
+            [t, -w],
+            [t, 0.],
+        ];
+        if matches!(index, 0 | 1 | 4) {
+            for pair in &mut uv {
+                pair.swap(0, 1);
+            }
+        }
+        return uv;
     }
     // The 2A builders choose signs by control slot, independently of
     // which way the rim runs. Three -Y builders reuse the X half-span.
     let bend_15 = z == 1 && rim[1][x] == 2 && rim[1][y] == 2;
+    let [a, b] = bend_spans(brush, index);
     let [u, v] = match index {
         1 | 3 => [b, a],
         2 if !bend_15 => [a; 2],
@@ -653,7 +669,11 @@ fn outer_caps<'a>(
         }
         let mut patch = projected_grid(brush, face, materials, index, grid);
         if materials.image_less_effector(face.material) {
-            let [u, v] = cap_spans(brush, index, rim);
+            let mut center = [1; 3];
+            center[z] = 2 * (index % 2);
+            let mid = brush.point(grid[2]);
+            let u = distance(mid, brush.point(grid[1])) as f32 / 64.;
+            let v = distance(mid, brush.point(center)) as f32 / 64.;
             for (i, point) in patch.points.iter_mut().enumerate() {
                 point[3] = [-u, -u, 0., u, u][i % 5];
                 point[4] = if i == 0 || i == 4 { v } else { -v };

@@ -4114,10 +4114,37 @@ fn original_caps_without_effector_image() {
             [0xedc8e3dea387a0b9, 0x3b9f83a9ffe8de8e],
         ),
     ];
-    for (lateral, (body, mark, cap, hashes)) in ends
+    let sheared = [
+        ("02", 8192, 32768, [0xa1652d83a0d8ebda, 0x387ed12b92b5fc1d]),
+        ("13", 8192, 32768, [0x37517a17312bd3d8, 0x521e7a1ec1f141d7]),
+        ("24", 8192, 32768, [0x1dc8c5011a88d33b, 0xc8ccea6270621a70]),
+        ("04", 8192, 32768, [0x11f9bcd11cf4803c, 0x195489c5c26c6b57]),
+        ("012", 8192, 32768, [0x0a4a479fc7c63367, 0x524eeb1c9152ca6c]),
+        (
+            "0123",
+            16384,
+            32768,
+            [0x6afcbfcac59ffbe8, 0x81696234f6ae529f],
+        ),
+        ("", 0, 32768, [0xad1937ee047f3004, 0x6b89cbbc8559edb7]),
+        (
+            "012",
+            8192,
+            262144,
+            [0x55de53e2ac5bf634, 0x46415b6dcf665a4f],
+        ),
+        (
+            "0123",
+            16384,
+            262144,
+            [0xc91f8b26d4d7f9e7, 0x63b0a2115418a054],
+        ),
+    ];
+    for (lateral, shear, (body, mark, cap, hashes)) in ends
         .into_iter()
-        .map(|case| (false, case))
-        .chain(all_sides.into_iter().map(|case| (true, case)))
+        .map(|case| (false, false, case))
+        .chain(all_sides.into_iter().map(|case| (true, false, case)))
+        .chain(sheared.into_iter().map(|case| (true, true, case)))
     {
         let mut entities = parse_map(room.as_bytes()).unwrap();
         let mut brush = parse_map(include_bytes!("fixtures/door.inc")).unwrap()[0]
@@ -4126,6 +4153,10 @@ fn original_caps_without_effector_image() {
         for (i, face) in brush.iter_mut().enumerate() {
             // Unequal spans expose swapped axes and repeated half-widths.
             for point in &mut face.points {
+                if shear {
+                    point[0] += point[1] - 48.;
+                    continue;
+                }
                 for (coordinate, extent) in point.iter_mut().zip([112., 128., 144.]) {
                     if *coordinate == 112. {
                         *coordinate = extent;
@@ -4156,7 +4187,7 @@ fn original_caps_without_effector_image() {
             assert_eq!(
                 decoded_hash(decoded(&bytes)),
                 expected,
-                "{format:?} {body} {cap}"
+                "{format:?} {body} {cap} lateral={lateral} shear={shear}"
             );
             assert_eq!(
                 update_objects_with_options(&bytes, &entities, Some(&textures), bsp)
