@@ -4837,7 +4837,7 @@ impl LoadedMap {
                     let bone_local = weapon_fog.is_none() && view.mesh.rigid_source_normals.is_some();
                     let posed = view.action.as_ref().and_then(|a| a.frame_time).and_then(|dt| {
                         let (frame, next, fraction) = weapon_switch
-                            .and_then(|(draw, elapsed)| switch_weapon_frame(active_weapon, draw, elapsed, dt))
+                            .and_then(|(draw, elapsed)| switch_pose_at(active_weapon, draw, elapsed, dt, time_sec))
                             .or_else(|| weapon_release_elapsed
                                 .filter(|_| matches!(active_weapon, 1 | 6 | 7))
                                 .and_then(|elapsed| release_weapon_frame(active_weapon, elapsed, dt)))
@@ -4865,6 +4865,17 @@ impl LoadedMap {
                             - weapon_mv[col + 2] * cam_forward[i]
                     });
                     let camera_basis = [cam_right, cam_up, cam_forward.map(|x| -x)];
+                    use crate::renderer::formats::skeleton::smd_pose;
+                    let offset = [v_gun_offset[0] - recoil_kick * 2.0, v_gun_offset[1],
+                        view_weapon_fov_drop(fov, aspect as f32) + v_gun_offset[2]];
+                    let origin = std::array::from_fn(|i| eff_cam_pos[i] +
+                        (offset[0] * cam_forward[i] + offset[1] * cam_right[i] + offset[2] * cam_up[i]));
+                    let entity = (bone_local && x_scale > 0.0 && eff_roll_deg == 0.0).then(|| {
+                        weapon_entity_matrix(origin, [
+                            eff_pitch_deg + bob_ang[0] - recoil_kick * 2.0,
+                            yaw_deg + 90.0 + bob_ang[1], bob_ang[2],
+                        ])
+                    }).flatten();
                     let (cam_right, cam_fwd, cam_up) = (axis(0), axis(4), axis(8));
                     let local_ldir = [
                         vm_ldir[0] * cam_right[0] + vm_ldir[1] * cam_right[1] + vm_ldir[2] * cam_right[2],
@@ -4874,8 +4885,12 @@ impl LoadedMap {
                     let use_smooth = normals.len() == vertices.len();
                     for group in &view.groups {
                         let bone = posed.as_ref().filter(|_| bone_local).and_then(|p| p.2.get(group.bone));
+                        let world_bone = entity.as_ref().zip(bone).map(|(e, m)| smd_pose::mul::<true>(e, m));
                         if let Some(m) = bone {
-                            let mv = weapon_bone_modelview(&weapon_mv, *m, x_scale, camera_basis, eff_cam_pos);
+                            let mv = match world_bone {
+                                Some(world) => weapon_world_to_eye(world, camera_basis, eff_cam_pos),
+                                None => weapon_bone_modelview(&weapon_mv, *m, x_scale, camera_basis, eff_cam_pos),
+                            };
                             glLoadIdentity();
                             glMultMatrixf(mv.as_ptr());
                         }
@@ -4970,7 +4985,12 @@ impl LoadedMap {
                             for &(vert_idx, _) in &group.corners {
                                 let vi = vert_idx as usize;
                                 let n = normals.get(vi).copied().unwrap_or([0.0, 0.0, 1.0]);
-                                let uv = view_weapon_sphere_map_env_uv(n, cam_right, cam_fwd, cam_up, x_scale);
+                                let uv = if let (Some(m), Some(src)) = (world_bone.as_ref(),
+                                    view.mesh.rigid_source_normals.as_ref().and_then(|v| v.get(vi))) {
+                                    weapon_chrome_uv(m, *src)
+                                } else {
+                                    view_weapon_sphere_map_env_uv(n, cam_right, cam_fwd, cam_up, x_scale)
+                                };
                                 let [x, y, z] = position(vi);
                                 glTexCoord2f(uv[0], uv[1]);
                                 glVertex3f(x, y, z);

@@ -92,6 +92,16 @@ impl SmdModelData {
     }
 
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        Self::parse_for_model(bytes, false)
+    }
+
+    pub(crate) fn parse_view_weapon(bytes: &[u8]) -> Result<Self, String> {
+        // FinalizeSmdModelCoordinates swizzles the stored normals without
+        // normalizing them. Sphere-map UV generation uses those exact values.
+        Self::parse_for_model(bytes, true)
+    }
+
+    fn parse_for_model(bytes: &[u8], view_weapon: bool) -> Result<Self, String> {
         let archive = ResourceArchive::parse(bytes).map_err(|e| format!("invalid SMD archive: {e:?}"))?;
         let info = archive
             .read(b"MModelInfo", 4096)
@@ -141,7 +151,7 @@ impl SmdModelData {
             let n = [-raw_nz, -raw_nx, raw_ny];
             let nlen = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
             normals.push(if nlen.is_finite() && nlen > 1e-8 {
-                [n[0] / nlen, n[1] / nlen, n[2] / nlen]
+                if view_weapon { n } else { n.map(|v| v / nlen) }
             } else {
                 [0.0, 0.0, 1.0]
             });
@@ -187,7 +197,7 @@ impl SmdModelData {
         }
 
         Ok(Self {
-            skeleton: super::skeleton::Skeleton::parse(bytes).ok(),
+            skeleton: super::skeleton::Skeleton::parse_for_model(bytes, view_weapon).ok(),
             rigid_player_preview: false,
             default_effector,
             scale,

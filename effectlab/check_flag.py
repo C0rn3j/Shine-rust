@@ -44,9 +44,7 @@ def check_flag(root):
             print(f"{backend} {frame}: {sum(hist[1:])} weapon pixels differ, "
                   f"{sum(hist[6:])} above 5, total absolute RGB error {error}")
             # Archived captures lack the independent landing spring.
-            if "weapon_spring" in frames[frame] and (
-                sum(hist[1:]) > 200 or error > 750 or sum(hist[6:]) > 3
-            ):
+            if "weapon_spring" in frames[frame] and (sum(hist[1:]) > 10 or sum(hist[2:])):
                 failures.append(f"{backend} {frame} weapon")
             mask = peak.point(lambda v: 255 if v else 0)
             amplified = delta.point(lambda v: min(255, v * 8))

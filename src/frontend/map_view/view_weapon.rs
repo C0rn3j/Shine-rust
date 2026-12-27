@@ -459,6 +459,36 @@ pub(super) fn view_weapon_posed_matrices(
     model.mesh.skeleton.as_ref()?.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()
 }
 
+/// UpdateAndQueueSmdModel (2001ac40): translate, then yaw, pitch and roll.
+/// The renderer and compiler use the same x87 matrix multiply and angle constants.
+pub(super) fn weapon_entity_matrix(origin: [f32; 3], angles: [f32; 3]) -> Option<[f32; 16]> {
+    use crate::renderer::formats::skeleton::smd_pose::{PoseBone, pose_matrices};
+    let root = PoseBone {
+        parent: None, flags: 8 | 6, base_translation: origin, base_rotation: angles,
+    };
+    pose_matrices::<true>(&[root], &[([0.; 3], [0.; 3])]).ok()?.pop()
+}
+
+pub(super) fn weapon_world_to_eye(
+    mut world: [f32; 16], basis: [[f32; 3]; 3], camera: [f32; 3],
+) -> [f32; 16] {
+    for col in world.chunks_exact_mut(4) {
+        let v: [f32; 3] = std::array::from_fn(|i| col[i] - camera[i] * col[3]);
+        for k in 0..3 {
+            col[k] = (0..3).map(|i| basis[k][i] * v[i]).sum();
+        }
+    }
+    world
+}
+
+/// 20043de0 uses the original bone-local normal and stores only the final UV.
+pub(super) fn weapon_chrome_uv(m: &[f32; 16], normal: [f32; 3]) -> [f32; 2] {
+    std::array::from_fn(|i| {
+        let value = (0..3).map(|k| f64::from(m[k * 4 + i]) * f64::from(normal[k])).sum::<f64>();
+        ((value + 1.0) * 0.5) as f32
+    })
+}
+
 /// RendOGL submits a separate entity for each bone. The entity origin
 /// passes through world-space f32 storage before GL applies the view.
 pub(super) fn weapon_bone_modelview(
@@ -595,6 +625,40 @@ pub fn weapon_switch_duration(weapon: usize, is_draw: bool, frame_time: f32) -> 
     } else {
         steps * ft
     }
+}
+
+/// The pistol draw spans 85 updates. Its published frame boundaries are
+/// successive f32 additions to the absolute start time (not elapsed / dt).
+pub(super) fn switch_pose_at(weapon: usize, draw: bool, elapsed: f32, dt: f32, now: f32)
+    -> Option<(u16, u16, f32)>
+{
+    use crate::renderer::formats::sma::{ForwardClock, pose_fraction};
+    let fallback = switch_weapon_frame(weapon, draw, elapsed, dt)?;
+    if weapon != 0 || !draw { return Some(fallback); }
+    let (_, _, first, last) = weapon_switch_frames(weapon);
+    let Ok(mut clock) = ForwardClock::new(first.into(), last.into(), now - elapsed, dt) else {
+        return Some(fallback);
+    };
+    if clock.advance(now, usize::from(last - first) + 1).is_err() { return Some(fallback); }
+    let (a, b, t, u, _) = clock.pose_state(now)?;
+    Some((a as u16, b as u16, pose_fraction(t, u, now)))
+}
+
+#[test]
+fn pistol_draw_uses_published_absolute_frame_boundaries() {
+    // Recorded action slot at 50 ms steps, starting at 1.0500488.
+    let now = 2.03833;
+    let sample = switch_pose_at(0, true, now - 1.0500488, 0.033, now).unwrap();
+    assert_eq!((sample.0, sample.1), (284, 285));
+    assert_eq!(sample.2, crate::renderer::formats::sma::pose_fraction(2.0070486, 2.0400486, now));
+}
+
+#[test]
+fn pistol_entity_uses_world_yaw_before_converting_to_radians() {
+    let [pitch, yaw, roll] = viewmodel_bob_angles(2.03833, 0., 0., 0);
+    let matrix = weapon_entity_matrix([-14960., 40., 55.345753], [pitch, 90. + yaw, roll]).unwrap();
+    assert_eq!(&matrix[..3], &[-0.0062320246, 0.99996114, -0.0062320596]);
+    assert_eq!(&matrix[12..], &[-14960., 40., 55.345753, 1.]);
 }
 
 pub(super) fn switch_weapon_frame(weapon: usize, is_draw: bool, elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
@@ -860,7 +924,7 @@ pub(super) fn viewmodel_bob_angles(time: f32, horizontal_speed: f32, stride: f32
         return [0.0; 3];
     }
     let speed = horizontal_speed;
-    let sway = time.sin() * (speed + 40.0) * 0.01;
+    let sway = (f64::from(time).sin() * (f64::from(speed) + 40.0) * f64::from(0.01f32)) as f32;
     let scale = if active_weapon == 5 { 0.25 } else { 1.0 };
     let fbob = speed * stride * scale;
     [

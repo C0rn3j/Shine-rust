@@ -2511,7 +2511,7 @@ where
             let mut view_model = None;
             if let Some(mut view) = d.find_relative_file_ci(&["models", basename, &filename])
                 .and_then(|path| std::fs::read(path).ok())
-                .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
+                .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse_view_weapon(&bytes).ok())
                 .filter(|model| model.skeleton.is_some())
             {
                 if view.prepare_rigid_player_preview() {

@@ -3,9 +3,36 @@
 use super::resource::ResourceArchive;
 
 #[path = "../../../shared/smd_pose.rs"]
-mod smd_pose;
+pub(crate) mod smd_pose;
 pub use smd_pose::PoseBone;
-use smd_pose::rigid_bind_components;
+
+fn rigid_bind_components(m: &[f32; 16], offset: [f32; 3], scale: f32) -> Option<([f32; 3], [f32; 3])> {
+    let (pos, _) = smd_pose::rigid_bind_components(m, offset, scale)?;
+    // DecomposeMatrixTransform (20001130) normalizes the first column
+    // and removes its projection from each remaining column independently.
+    let column = |j: usize| {
+        let dot = if j == 0 { 0.0 } else {
+            (0..3).map(|i| f64::from(m[i]) * f64::from(m[j + i])).sum::<f64>() as f32
+        };
+        let v: [f32; 3] = std::array::from_fn(|i|
+            (f64::from(m[j + i]) - f64::from(dot) * f64::from(m[i])) as f32);
+        let length = v.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>().sqrt() as f32;
+        v.map(|x| x / length)
+    };
+    let (a, b, c) = (column(0), column(4), column(8));
+    let sy = (-a[2]).clamp(-1., 1.);
+    let cy = (1. - f64::from(sy).powi(2)).sqrt() as f32;
+    let degrees = |y: f32, x: f32| {
+        let radians = f64::from(y).atan2(f64::from(x)) as f32;
+        (f64::from(radians) * 180. * std::f64::consts::FRAC_1_PI) as f32
+    };
+    let rot = if cy < 0.001 {
+        [-degrees(-c[1], b[1]), 90.0f32.copysign(sy), 0.]
+    } else {
+        [-degrees(b[2], c[2]), degrees(sy, cy), -degrees(a[1], a[0])]
+    };
+    Some((pos, rot))
+}
 
 pub fn pose_matrices(bones: &[PoseBone], animated: &[([f32; 3], [f32; 3])])
     -> Result<Vec<[f32; 16]>, &'static str>
@@ -285,7 +312,7 @@ impl Skeleton {
             root.1[0] = 0.;
             root.1[1] = 0.;
         }
-        pose_matrices(bones, &animated)
+        if world { pose_matrices(bones, &animated) } else { smd_pose::pose_matrices::<true>(bones, &animated) }
     }
 
     /// Evaluate smoothly crossfaded lower-body base and additive upper-body pose
@@ -592,6 +619,10 @@ impl Skeleton {
     }
 
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        Self::parse_for_model(bytes, false)
+    }
+
+    pub(crate) fn parse_for_model(bytes: &[u8], view_weapon: bool) -> Result<Self, String> {
         let archive = ResourceArchive::parse(bytes).map_err(|e| format!("{e:?}"))?;
         let section = |name: &[u8]| -> Result<Vec<u8>, String> {
             archive.read(name, 1024 * 1024).map_err(|e| format!("{e:?}"))?
@@ -655,7 +686,8 @@ impl Skeleton {
             for (i, v) in m.iter_mut().enumerate() { *v = f32_at(r, mat_off + i * 4); }
             if m.iter().any(|v| !v.is_finite()) { return Err("invalid bone matrix".into()); }
             let flags = u32_at(r, flag_off);
-            bind_components.push(rigid_bind_components(&m,
+            let decompose = if view_weapon { rigid_bind_components } else { smd_pose::rigid_bind_components };
+            bind_components.push(decompose(&m,
                 [f32_at(r, 0x40), f32_at(r, 0x44), f32_at(r, 0x48)], scale)
                 .map(|(base_translation, base_rotation)| PoseBone {
                     parent: None, flags, base_translation, base_rotation
