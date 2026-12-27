@@ -153,7 +153,10 @@ pub fn composite_lightmap_styles(
         // UpdateLightmapTextureStyles (2005fbe0), CPU path. The x87
         // 0x59800004 bias rounds to nearest-even before the overflow test
         // and again after normalizing the integer RGB triplet.
-        let [mut r, mut g, mut b] = [src[0], src[1], src[2]].map(|v| v.round_ties_even().max(0.0));
+        // 200603ab keeps 255/max in a register across all three products.
+        // Rounding the scale to f32 or dividing last changes half-way cases.
+        let [mut r, mut g, mut b] = [src[0], src[1], src[2]]
+            .map(|v| f64::from(v.round_ties_even().max(0.0)));
         let max_c = r.max(g).max(b);
         if max_c >= 256.0 {
             let scale = 255.0 / max_c;
@@ -415,6 +418,10 @@ mod tests {
 
         composite_lightmap_styles(&base, &mut out, &placements, &[0], std::slice::from_ref(&atlas), |_| [0.025, 0.25, 0.0625]);
         assert_eq!(&out[0..4], &[100, 58, 28, 255]);
+        // Lighting03: 154 * (255 / 420) falls just below 93.5 in f64.
+        base[4..8].copy_from_slice(&[220, 154, 154, 255]);
+        composite_lightmap_styles(&base, &mut out, &placements, &[0], std::slice::from_ref(&atlas), |_| [1.; 3]);
+        assert_eq!(&out[4..8], &[255, 93, 93, 255]);
         composite_lightmap_styles(&base, &mut out, &placements, &[0], &[atlas], |_| [0.0, 0.0, 0.0]);
         assert_eq!(&out[0..8], &base[0..8]);
     }

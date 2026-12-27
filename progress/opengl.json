@@ -745,7 +745,7 @@
         "src/renderer/formats/slv_geometry.rs::environment_uv_reflects_view_and_applies_scale",
         "scripts/test-gl-parity.py::check_catwalk_lighting"
       ],
-      "notes": "Scalar environment coordinates use the original inverse-square-root seed and one Newton step. The chrome detail pass reads these coordinates after scaling (20043f90)."
+      "notes": "Scalar environment coordinates use the original inverse-square-root seed and one Newton step. X and the Newton result stay wide while Y and Z round to floats. Materials52 frame 20 and Materials54 frame 23 match both backends. The chrome detail pass reads these coordinates after scaling (20043f90)."
     },
     "0x43de0": {
       "implementation": "candidate",
@@ -1070,9 +1070,10 @@
         "src/renderer/formats/lightmap.rs::composite_lightmap_styles"
       ],
       "evidence": [
-        "src/renderer/formats/lightmap.rs::composite_lightmap_styles_adds_and_normalizes_hue"
+        "src/renderer/formats/lightmap.rs::composite_lightmap_styles_adds_and_normalizes_hue",
+        "effectlab/check_full_frame.py"
       ],
-      "notes": "CPU path accumulates style RGB, rounds to integer before normalization and rounds scaled channels again. WGL pbuffer path unimplemented."
+      "notes": "CPU path rounds accumulated style RGB to integers, then multiplies by the f64 scale 255/max before rounding again (200603ab). Lighting02 and Lighting03 match both frames on both backends. WGL pbuffer path unimplemented."
     },
     "0x6ea10": {
       "implementation": "guard_only",

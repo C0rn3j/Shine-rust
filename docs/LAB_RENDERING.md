@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**57 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 82 bays on both backends at both times.
+**59 of 233 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 83 bays on both backends at both times.
 The glove uses the affine inverse from RendOGL's `0x20002230` and rounds
 joint and seam transforms once per output coordinate. Keeping the averaged
 seam Z coordinate in higher precision through the inverse transform cleared
@@ -9,18 +9,20 @@ the remaining glove differences in 31 more bays.
 
 Modern now clamps lightmap coordinates before a projected texture lookup.
 This cleared the last pixel in Materials08, 12, 17, 23, 24 and Physics01,
-including the background at `(188, 9)` between console glyphs. Compared with
-`d8e2fc34`, 41 bays improved, 191 tied and Liquids06 gained one differing
-pixel on Modern frame 23.
+including the background at `(188, 9)` between console glyphs.
+
+Keeping the lightmap normalization scale in double precision cleared the
+frame 20 differences in Lighting02 and Lighting03. Both also matched on a
+fresh capture. With the environment reflection rounding changes, seven bays
+improved over `fc7a47e7` and no sampled frame regressed.
 
 ### Single-frame matches
 
 These eight additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Animation02 and Animation12.
-- [x] Frame 23: Materials19, Materials45, Animation14, Gameplay01,
-  Lighting02 and Lighting03.
+- [x] Frame 20: Materials52, Animation02 and Animation12.
+- [x] Frame 23: Materials19, Materials45, Materials54, Animation14 and Gameplay01.
 
 Only one pixel differs on frame 20 in Materials19 (Modern) and Materials45
 (Legacy). The other backend matches both frames in each bay.
@@ -64,8 +66,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -158,9 +160,9 @@ view with just the console glyphs excluded.
 - [x] Materials49 `T12/HOLE06G7` — 0/0 · 0/0 · 0
 - [x] Materials50 `T12/HOLE06G8` — 0/0 · 0/0 · 0
 - [ ] Materials51 `T12/HOLE06Y3` — missing asset
-- [ ] Materials52 `EnvN01` — 1/2 · 1/2 · 0
-- [ ] Materials53 `EnvN02` — 4/6 · 4/6 · 5
-- [ ] Materials54 `EnvN03` — 2/1 · 2/1 · 0
+- [ ] Materials52 `EnvN01` — 0/2 · 0/2 · 0
+- [ ] Materials53 `EnvN02` — 3/5 · 3/5 · 5
+- [ ] Materials54 `EnvN03` — 1/0 · 1/0 · 0
 - [x] Materials55 `EnvN04` — 0/0 · 0/0 · 0
 - [x] Materials56 `EnvN05` — 0/0 · 0/0 · 0
 
@@ -201,7 +203,7 @@ view with just the console glyphs excluded.
 - [ ] Animation15 `JumpArowN04` — 43291/42430 · 43291/42430 · 23652
 - [ ] Animation16 `ScrollN01` — 35946/35929 · 35946/35929 · 9673
 - [ ] Animation17 `ScrollN02` — 87403/87463 · 87403/87463 · 55920
-- [ ] Animation18 `ScrollN03` — 97364/97278 · 97364/97278 · 49370
+- [ ] Animation18 `ScrollN03` — 97364/97277 · 97364/97277 · 49370
 - [ ] Animation19 `ScrollN04` — 67111/66591 · 67111/66591 · 35340
 - [ ] Animation20 `FA01N01` — 55646/53563 · 55646/53563 · 14965
 - [ ] Animation21 `FA01N02` — 57563/56820 · 57563/56820 · 42631
@@ -240,8 +242,8 @@ view with just the console glyphs excluded.
 ## Lighting
 
 - [ ] Lighting01 `LampFlareN01` — 1473/1489 · 1473/1488 · 1488
-- [ ] Lighting02 `colored` — 106/0 · 106/0 · 0
-- [ ] Lighting03 `style` — 103/0 · 103/0 · 23
+- [x] Lighting02 `colored` — 0/0 · 0/0 · 0
+- [x] Lighting03 `style` — 0/0 · 0/0 · 0
 
 ## Mirrors
 
@@ -350,7 +352,7 @@ view with just the console glyphs excluded.
 - [ ] Displays03 `LightingN18` — 60581/67942 · 60555/67936 · 25900
 - [ ] Displays04 `LightingN19` — 40162/48462 · 40162/48462 · 24688
 - [ ] Displays05 `LightingN20` — 45697/54130 · 45685/54066 · 24905
-- [ ] Displays06 `LightingN25` — 89783/92417 · 89734/92353 · 52705
+- [ ] Displays06 `LightingN25` — 89783/92416 · 89734/92352 · 52705
 - [ ] Displays07 `Mcrystal` — 60265/63853 · 60289/63882 · 36494
 
 ## Acid

@@ -36,17 +36,27 @@ pub fn environment_texture_uv(position: [f32; 3], normal: [f32; 3],
 {
     if position.iter().chain(normal.iter()).chain(eye.iter()).chain(scale.iter())
         .any(|v| !v.is_finite()) { return None; }
-    let view = [eye[0] - position[0], eye[1] - position[1], eye[2] - position[2]];
-    let squared = view[0] * view[0] + view[1] * view[1] + view[2] * view[2];
+    // RendOGL 20043bc0 keeps X and the Newton result in x87 registers.
+    // Y and Z are stored as floats before and after normalization.
+    let x = f64::from(eye[0]) - f64::from(position[0]);
+    let y = f64::from(eye[1] - position[1]);
+    let z = f64::from(eye[2]) - f64::from(position[2]);
+    let squared = (z * f64::from(z as f32) + y * y + x * x) as f32;
     if !squared.is_finite() { return None; }
     // The original uses this seed and exactly one Newton step. The difference
     // from sqrt is visible when detail textures reuse the scaled reflection.
-    let seed = f32::from_bits(0x5f37_59df - (squared.to_bits() >> 1));
-    let inv = (1.5 - squared * 0.5 * seed * seed) * seed;
-    let view = if inv != 0.0 { view.map(|v| v * inv) } else { view };
-    let dot = view[0] * normal[0] + view[1] * normal[1] + view[2] * normal[2];
-    let uv = [(2.0 * dot * normal[1] - view[1] + 1.0) * 0.5 * scale[0],
-        (1.0 - (2.0 * dot * normal[2] - view[2])) * 0.5 * scale[1]];
+    let seed = f64::from(f32::from_bits(0x5f37_59df - (squared.to_bits() >> 1)));
+    let inv = (1.5 - f64::from(squared) * 0.5 * seed * seed) * seed;
+    let inv = if inv == 0.0 { 1.0 } else { inv };
+    let x = x * inv;
+    let y = f64::from((y * inv) as f32);
+    let z = f64::from((f64::from(z as f32) * inv) as f32);
+    let [nx, ny, nz] = normal.map(f64::from);
+    let dot = z * nz + y * ny + x * nx;
+    let uv = [
+        ((2.0 * dot * ny - y + 1.0) * 0.5) as f32 * scale[0],
+        (0.5 - (2.0 * dot * nz - z) * 0.5) as f32 * scale[1],
+    ];
     if uv.iter().all(|v| v.is_finite()) { Some(uv) } else { None }
 }
 
