@@ -41,7 +41,7 @@ completed checks and historical measurements.
   clipping, center sums and power rounding across multiple facets.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
-  flare intensity and switched styles. Compare texture selection, shadow
+  flare intensity on clipped faces and switched styles. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
@@ -1402,6 +1402,11 @@ before starting exact flow, then compare every output byte to Wine.
   At `7f8d0c20` all 48 asset-enabled volume unit tests and five targeted
   lighting comparisons passed. Windows MSVC and ARM64 macOS passed
   cross-target checks and release library builds.
+- [x] Exercise flare `ColorScale`, fractional `SurfLight` and signed
+  offsets on horizontal and tilted ceilings with identity, red and
+  fractional RGBA colors. All 162 combined and 162 standalone v50/v51
+  builds matched 5,328 decoded entries from single-worker Wine, including
+  v51 volume lighting. ShineNative loaded all 162 relights.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

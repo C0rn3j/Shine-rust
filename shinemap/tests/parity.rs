@@ -5382,6 +5382,53 @@ fn original_layer_and_flare_directives() {
         .unwrap();
         assert_eq!(decoded_hash(decoded(&output)), expected, "{script}");
     }
+    // Serial Wine, with automatic styles disabled so the static atlas
+    // captures both fractional power and the offset along a tilted normal.
+    let tilted = room.replace(
+        "( 0 0 144 ) ( 1 0 144 ) ( 0 1 144 )",
+        "( 0 0 128.375 ) ( 128 0 144.8125 ) ( 0 128 134.1875 )",
+    );
+    for (source, power, offset, hashes) in [
+        (
+            &room,
+            "1.75",
+            "4",
+            [0x3ae4805f9e858801, 0x1f6346f124a05624, 0x5f289746633a38fc],
+        ),
+        (
+            &tilted,
+            "80",
+            "1.75",
+            [0x5c8fb5eadff5179c, 0xce4766c879fd801f, 0x8dd2b9ca0a72c2ea],
+        ),
+        (
+            &tilted,
+            "80",
+            "13.65",
+            [0x5df20b14efcd2c4c, 0x2b4a4012fc43a227, 0x71821a5d7ee7d538],
+        ),
+    ] {
+        let script = flare_script(
+            "Flare = glow",
+            "NoBreakable\n ColorScale = 0.7\n RgbStyle 'Fixed' (0.25 0.6 1 0.5)",
+        )
+        .replace("SurfLight = 80", &format!("SurfLight = {power}"))
+        .replace("Offset = 4", &format!("Offset = {offset}"));
+        check(source, &script, [hashes[0], hashes[1]]);
+        let bytes = compile_with_options(
+            &parse_map(source.as_bytes()).unwrap(),
+            Some(&textures),
+            volume,
+            BspOptions {
+                format: shinemap::slv::Format::V51,
+                ..bsp
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&bytes)), hashes[2]);
+        let relit = relight_with_options(&bytes, volume.light.unwrap(), Some(&textures)).unwrap();
+        assert_eq!(decoded_hash(decoded(&relit)), hashes[2]);
+    }
     // Missing T00 produced nonfinite coordinates in Wine. Keep the
     // deterministic 64-unit projection and do not select a later layer.
     fs::remove_file(textures.join("T00.stx")).unwrap();
