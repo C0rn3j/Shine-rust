@@ -549,9 +549,35 @@ cleared the last three pixels on frame 20 on both backends.
 
 ## Projectiles
 
-Saved-reference replay (`target/proj-m3`, console-masked with
+Saved-reference replay (`target/proj-m4b`, console-masked with
 `target/dynamic-mask/Materials44`):
 
+- **Milestone 4** emulated OG `GL_CLAMP` (`0x2900`, `CreateOrUpdateTextureFromPixels`
+  `0x2007d6a0`) on `Lens/dot_r` (`detail_mask`) across Legacy (`GL_CLAMP`) and
+  Modern (`GL_CLAMP_TO_BORDER` + `u_tex_clamp` UV clamp in `shaders.rs`, keeping
+  `GL_CLAMP_TO_EDGE` on WebGL). Because `Lens/dot_r` has non-zero edge midpoints
+  (`11–12/255`), `GL_CLAMP_TO_EDGE` smeared `+1` across out-of-range dlight UVs.
+  This cleared **`Projectiles04` to `0/0 · 0/0 · 0`** on both saved frames and
+  both backends, dropped `Projectiles01` from `50457/71656` to **`15/17`**
+  (`live20`: `>1 = 0, max = 1`; `live23`: `>1 = 12, max = 51`), and dropped
+  `Projectiles02` from `70837/70974` to **`176/14`** (`live23`: `>1 = 0, max = 1`;
+  `live20`: `>1 = 11, >3 = 4, max = 9`). It also switched `ShockWave`
+  (`Projectiles08`) to single-sweep-per-frame collision/bounce matching
+  `10018790`/`1000dbe0` with `AnglesToForwardRightUpVectors`,
+  `g_afRadial_trail_ring_points`, untruncated `radius` (`100184e0` `ftol` converts
+  `ring_alpha`, not `radius`), and zero-normal `ComputeEnvironmentMapTexcoords`
+  (`20028f60` strips normals), dropping `Projectiles08` `live20` `29542` →
+  `26157` (crop `14697` → `13072`) and `live23` `108995` → `108862`. On
+  `Projectiles08`, `100184e0` writes `ring_alpha` into `fan[0]` by typo and
+  `20028f60`+`2004a2d0` (`ALPHAGEN_FROM_CLIENT`) never populate
+  `g_batch_separate_color_array` (so OG reads stale `0xFF`/`0x00` alpha from prior
+  batches); we use `center_alpha` uniformly across the disc without imitating
+  stale-buffer UB. On `Projectiles03`, replaced `environment_texture_uv` with
+  raw `[0, 0]` / `[cx, cy]` + `trail_mods` (`6948/10279` → `6863/10268`, max
+  `219/232` → `180/150`). `c029cddd` had also dropped `HBFly`'s `-cam_right` /
+  `[3,0,2,2,0,1]` quad emit and previously omitted `trail_mods` (`6555/10056` in
+  `target/proj-m2`); `20028f60` likewise skips writing normals for `HBfly_trail`,
+  so OG reads stale normals in `ComputeEnvironmentMapTexcoords`.
 - **Milestone 3** attached `Rocket_Glow` to `rocket.smd`'s `Joint2` effector
   bone (`[-45.756, 0, 0]`, dropping `Projectiles01` crop `12687` → `5803`,
   `live20` `>3 = 0`, `max = 3`, `live23` `>3 = 12`), switched `GrenadeFly` to
@@ -580,22 +606,18 @@ Saved-reference replay (`target/proj-m3`, console-masked with
   (`0x200407c0`), and cleared `Projectiles10` on both saved frames and both
   backends.
 
-On `Projectiles04`, max pixel error remains `1` (`>1 = 0`) across both frames.
-On `Projectiles03`, `c029cddd` included `environment_texture_uv` on
-`HBfly_trail` after `target/proj-m2` was captured, moving `Projectiles03`
-from `6555/10056 · 2302` to `6948/10279 · 2515` (queued for Milestone 4). On
-`Projectiles07`, `HBExp1` matches pixel for pixel on both frames; only the
+On `Projectiles07`, `HBExp1` matches pixel for pixel on both frames; only the
 outer `HBExpWave` ring differs due to un-replayed RNG. Both backends match
 exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 
-- [ ] Projectiles01 `RocketFly` — 50457/71656 · 50457/71656 · 5803
-- [ ] Projectiles02 `GrenadeFly` — 70837/70974 · 70837/70974 · 2283
-- [ ] Projectiles03 `BlasterFly` — 6948/10279 · 6948/10279 · 2515
-- [ ] Projectiles04 `SonicFly` — 12801/11729 · 12801/11729 · 3070
+- [ ] Projectiles01 `RocketFly` — 15/17 · 15/17 · 17
+- [ ] Projectiles02 `GrenadeFly` — 176/14 · 176/14 · 134
+- [ ] Projectiles03 `BlasterFly` — 6863/10268 · 6863/10268 · 2513
+- [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
 - [ ] Projectiles05 `RocketExplode` — 12836/8017 · 12836/8017 · 12836
 - [ ] Projectiles06 `GrenadeExplode` — 33915/34445 · 33915/34445 · 33915
 - [ ] Projectiles07 `BlasterExplode` — 2049/7091 · 2049/7091 · 7091
-- [ ] Projectiles08 `SonicExplode` — 29542/108995 · 29542/108995 · 14697
+- [ ] Projectiles08 `SonicExplode` — 26157/108862 · 26157/108862 · 13072
 - [ ] Projectiles09 `PulserRibbon` — 2822/2905 · 2822/2905 · 2880
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
 

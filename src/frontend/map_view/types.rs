@@ -760,10 +760,15 @@ pub(super) struct ShockWaveMaterial {
 #[derive(Clone, Debug)]
 pub(super) struct ShockWave {
     pub(super) pos: [f32; 3],
+    pub(super) traj_base: [f32; 3],
+    pub(super) traj_start: f32,
+    pub(super) prev_origin: [f32; 3],
     pub(super) velocity: [f32; 3],
+    pub(super) orient_dir: [f32; 3],
     pub(super) start: f32,
     pub(super) age: f32,
     pub(super) bounces: u8,
+    pub(super) last_step_time: Option<f32>,
 }
 
 #[derive(Clone, Debug)]

@@ -305,8 +305,17 @@ fn upload_rgba_texture_to_id(
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         if detail_mask {
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            const GL_CLAMP: c_int = 0x2900;
+            const GL_CLAMP_TO_BORDER: c_int = 0x812d;
+            let wrap = if cfg!(target_os = "emscripten") {
+                GL_CLAMP_TO_EDGE
+            } else if crate::frontend::gl_backend::is_modern() {
+                GL_CLAMP_TO_BORDER
+            } else {
+                GL_CLAMP
+            };
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
         } else if repeat {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);

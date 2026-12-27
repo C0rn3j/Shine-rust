@@ -446,6 +446,7 @@ pub unsafe fn glTexParameteri(target: u32, pname: u32, param: c_int) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
             unsafe { s.execute_queue(false) };
+            s.note_bound_texture_param(target, pname, param);
         }
     });
     unsafe { raw::glTexParameteri(target, pname, param) };

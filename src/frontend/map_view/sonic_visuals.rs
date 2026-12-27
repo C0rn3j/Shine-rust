@@ -1,11 +1,27 @@
 //! Client events 0x52 (spray) and 0x49 (directional radial objects).
 
-use super::super::{LoadedMap, gl::*, render_surfaces::build_perp_basis, types::*};
-use crate::renderer::formats::{
-    resource::apply_texcoord_mods, slv::BrushTrace, slv_geometry::environment_texture_uv,
-};
+use super::super::{LoadedMap, gl::*, types::*};
+use crate::renderer::formats::{resource::apply_texcoord_mods, slv::BrushTrace};
 
 type Vec3 = [f32; 3];
+
+// g_afRadial_trail_ring_points (14 evenly spaced points, starting at (0, 1)).
+const RING: [[f32; 2]; 14] = [
+    [0.0, 1.0],
+    [0.4338837, 0.9009689],
+    [0.7818315, 0.6234898],
+    [0.9749279, 0.2225209],
+    [0.9749279, -0.2225209],
+    [0.7818315, -0.6234898],
+    [0.4338837, -0.9009689],
+    [0.0, -1.0],
+    [-0.4338837, -0.9009689],
+    [-0.7818315, -0.6234898],
+    [-0.9749279, -0.2225209],
+    [-0.9749279, 0.2225209],
+    [-0.7818315, 0.6234898],
+    [-0.4338837, 0.9009689],
+];
 
 impl LoadedMap {
     pub fn spawn_sonic_cloud(&self, pos: Vec3, life: f32) {
@@ -42,17 +58,24 @@ impl ShockWave {
         if len < 0.0001 {
             return None;
         }
+        let unit = dir.map(|x| x / len);
         Some(Self {
             pos,
-            velocity: dir.map(|x| x / len * 1250.0),
+            traj_base: pos,
+            traj_start: start,
+            prev_origin: pos,
+            velocity: unit.map(|x| x * 1250.0),
+            orient_dir: [1.0, 0.0, 0.0],
             start,
             age: 0.0,
             bounces: 0,
+            last_step_time: None,
         })
     }
 
-    // ClientUpdateBouncingRadialEffectObject (10018790). Spend the remaining
-    // frame time after contact so long frames can't skip a second wall.
+    // ClientUpdateBouncingRadialEffectObject (10018790). Perform one sweep per
+    // frame from render_origin to the evaluated trajectory position; on hit,
+    // reset the trajectory at hit_pos and stop for this frame.
     fn advance(
         &mut self,
         now: f32,
@@ -62,46 +85,76 @@ impl ShockWave {
         if age >= 1.0 {
             return false;
         }
-        while self.age < age {
-            let dt = age - self.age;
-            let end = std::array::from_fn(|i| self.pos[i] + self.velocity[i] * dt);
-            let Some(hit) = sweep(self.pos, end, age * 8.0) else {
-                return false;
-            };
-            if hit.all_solid {
-                return false;
-            }
-            if hit.fraction >= 1.0 {
-                self.pos = end;
-                self.age = age;
-                break;
-            }
-            self.bounces += 1;
-            if self.bounces >= 6 {
-                return false;
-            }
-            self.pos = std::array::from_fn(|i| self.pos[i] + (end[i] - self.pos[i]) * hit.fraction);
-            self.age += dt * hit.fraction;
-            let Some(velocity) = bounce(self.velocity, hit.normal) else {
-                return false;
-            };
-            self.velocity = velocity;
+        if self.last_step_time == Some(now) {
+            return true;
         }
+        self.last_step_time = Some(now);
+        self.age = age.max(0.0);
+        let half = (age * 8.0).clamp(0.0, 8.0);
+        let dt = now - self.traj_start;
+        let next_origin: Vec3 = std::array::from_fn(|i| self.traj_base[i] + self.velocity[i] * dt);
+        let Some(hit) = sweep(self.pos, next_origin, half) else {
+            return false;
+        };
+        if hit.fraction >= 1.0 {
+            let travel: Vec3 = std::array::from_fn(|i| next_origin[i] - self.prev_origin[i]);
+            self.pos = next_origin;
+            self.orient_dir = normalize3_or(travel, [1.0, 0.0, 0.0]);
+            return true;
+        }
+        if hit.all_solid {
+            return false;
+        }
+        let hit_pos: Vec3 =
+            std::array::from_fn(|i| self.pos[i] + (next_origin[i] - self.pos[i]) * hit.fraction);
+        let Some((new_velocity, head_on)) = bounce(self.velocity, hit.normal) else {
+            return false;
+        };
+        self.traj_start = now;
+        self.traj_base = hit_pos;
+        self.pos = hit_pos;
+        self.velocity = new_velocity;
+        if head_on {
+            self.prev_origin = hit_pos;
+        }
+        self.bounces += 1;
+        if self.bounces > 5 || now > self.start + 1.0 {
+            return false;
+        }
+        let travel: Vec3 = std::array::from_fn(|i| self.traj_base[i] - self.prev_origin[i]);
+        self.orient_dir = normalize3_or(travel, [1.0, 0.0, 0.0]);
         true
     }
 
     // ClientDrawObjectRadialEffect (100184e0). The center leads the ring.
     fn fan(&self) -> [Vec3; 16] {
         let t = self.age;
-        let radius = 1000.0 * (0.25 - (t * (t + 1.0) * 0.5 - 0.5).powi(2));
+        let radius = if t <= 1.0 {
+            1000.0 * (0.25 - (t * (t + 1.0) * 0.5 - 0.5).powi(2))
+        } else {
+            0.0
+        };
         let offset = radius * (0.05 * (self.bounces + 1) as f32).min(0.25);
-        let forward = normalize3_or(self.velocity, [0.0, 0.0, 1.0]);
-        let (right, up) = build_perp_basis(forward);
+        let forward = normalize3_or(self.orient_dir, [1.0, 0.0, 0.0]);
+        // AnglesToForwardRightUpVectors basis.
+        let horiz = (forward[0] * forward[0] + forward[1] * forward[1]).sqrt();
+        let (right, up) = if horiz > 1e-4 {
+            let inv_h = 1.0 / horiz;
+            let sy = forward[1] * inv_h;
+            let cy = forward[0] * inv_h;
+            let sp = -forward[2];
+            ([sy, -cy, 0.0], [sp * cy, sp * sy, horiz])
+        } else {
+            (
+                [0.0, -1.0, 0.0],
+                [if forward[2] > 0.0 { -1.0 } else { 1.0 }, 0.0, 0.0],
+            )
+        };
         let mut vertices = [[0.0; 3]; 16];
         vertices[0] = std::array::from_fn(|i| self.pos[i] + forward[i] * offset);
-        for (k, vertex) in vertices[1..15].iter_mut().enumerate() {
-            let (s, c) = (std::f32::consts::TAU * k as f32 / 14.0).sin_cos();
-            *vertex = std::array::from_fn(|i| self.pos[i] + radius * (right[i] * c + up[i] * s));
+        for (k, [rx, ry]) in RING.into_iter().enumerate() {
+            vertices[k + 1] =
+                std::array::from_fn(|i| self.pos[i] + radius * (right[i] * rx + up[i] * ry));
         }
         vertices[15] = vertices[1];
         vertices
@@ -111,8 +164,7 @@ impl ShockWave {
         if self.age <= 0.0 {
             return;
         }
-        let alpha = (128.0 * (1.0 - self.age)).trunc() / 255.0;
-        let normal = normalize3_or(self.velocity, [0.0, 0.0, 1.0]);
+        let center_alpha = (128.0 * (1.0 - self.age)).max(0.0).trunc() / 255.0;
         unsafe {
             glDisable(GL_CULL_FACE);
             glEnable(GL_TEXTURE_2D);
@@ -120,13 +172,18 @@ impl ShockWave {
             glBlendFunc(material.blend.0, material.blend.1);
             glBegin(GL_TRIANGLE_FAN);
             for (_index, pos) in self.fan().into_iter().enumerate() {
-                let uv = environment_texture_uv(pos, normal, eye, [1.0; 2]).unwrap_or([0.5; 2]);
+                // AppendQueued3DFanToRenderBatch (20028f60) strips normals before
+                // ComputeEnvironmentMapTexcoords (20043bc0).
+                let d = normalize3_or(
+                    [eye[0] - pos[0], eye[1] - pos[1], eye[2] - pos[2]],
+                    [0.0; 3],
+                );
+                let uv = [(1.0 - d[1]) * 0.5, (1.0 + d[2]) * 0.5];
                 let [u, v] = apply_texcoord_mods(uv, pos, time, &material.mods);
-                // ClientDrawObjectRadialEffect (100184e0) leaves fan[1..15] alpha
-                // uninitialized (writes ring_alpha to fan[0] in the loop and restores
-                // center alpha after). Match the visible bright disc with center alpha
-                // until runtime/stack behavior is pinned.
-                glColor4f(1.0, 1.0, 1.0, alpha);
+                // ClientDrawObjectRadialEffect (100184e0) writes ring_alpha to fan[0] by typo,
+                // and AppendQueued3DFanToRenderBatch (20028f60) + 2004a2d0 read stale
+                // g_batch_separate_color_array alpha. Use center_alpha uniformly across the disc.
+                glColor4f(1.0, 1.0, 1.0, center_alpha);
                 glTexCoord2f(u, v);
                 glVertex3f(pos[0], pos[1], pos[2]);
             }
@@ -137,7 +194,8 @@ impl ShockWave {
 }
 
 // ClientAdjustObjectTrajectoryForCollision (1000dbe0).
-fn bounce(velocity: Vec3, normal: Vec3) -> Option<Vec3> {
+// Returns (new_velocity, head_on).
+fn bounce(velocity: Vec3, normal: Vec3) -> Option<(Vec3, bool)> {
     let speed = len3(velocity);
     let unit = velocity.map(|v| v / speed);
     let cosine = dot3(unit, normal);
@@ -145,17 +203,19 @@ fn bounce(velocity: Vec3, normal: Vec3) -> Option<Vec3> {
         return None;
     }
     if cosine < -0.9 {
-        return Some(std::array::from_fn(|i| {
-            speed * (unit[i] - 2.0 * cosine * normal[i])
-        }));
+        return Some((
+            std::array::from_fn(|i| speed * (unit[i] - 2.0 * cosine * normal[i])),
+            true,
+        ));
     }
     let tangent = normalize3_or(
         std::array::from_fn(|i| unit[i] - cosine * normal[i]),
         [0.0; 3],
     );
-    Some(std::array::from_fn(|i| {
-        speed * (0.98 * tangent[i] + 0.2 * normal[i])
-    }))
+    Some((
+        std::array::from_fn(|i| speed * (0.98 * tangent[i] + 0.2 * normal[i])),
+        false,
+    ))
 }
 
 #[cfg(test)]
@@ -176,15 +236,25 @@ mod tests {
     fn sonic_wave_incidence_and_collision_limit() {
         let surface = |c: f32| [c, (1.0 - c * c).sqrt(), 0.0];
         assert!(bounce(X, surface(-0.75)).is_none());
-        assert!(bounce(X, surface(-0.9)).is_some());
-        assert!(bounce(X, surface(-0.6)).is_some());
-        assert_eq!(bounce(X, [0.0, 1.0, 0.0]), Some([0.98, 0.2, 0.0]));
+        assert!(bounce(X, surface(-0.9)).is_some_and(|(_, head_on)| !head_on));
+        assert!(bounce(X, surface(-0.6)).is_some_and(|(_, head_on)| !head_on));
+        assert!(bounce(X, [-1.0, 0.0, 0.0]).is_some_and(|(_, head_on)| head_on));
+        assert_eq!(bounce(X, [0.0, 1.0, 0.0]), Some(([0.98, 0.2, 0.0], false)));
         let mut wave = ShockWave::new([0.0; 3], X, 0.0).unwrap();
         assert!(!wave.advance(0.1, |_, _, _| Some(BrushTrace {
             all_solid: true,
-            ..trace(1.0, X)
+            ..trace(0.5, X)
         })));
-        assert!(!wave.advance(0.1, |from, to, _| {
+        let mut wave = ShockWave::new([0.0; 3], X, 0.0).unwrap();
+        for step in 1..=5 {
+            assert!(wave.advance(step as f32 * 0.1, |from, to, _| {
+                Some(trace(
+                    0.0,
+                    [if to[0] > from[0] { -1.0 } else { 1.0 }, 0.0, 0.0],
+                ))
+            }));
+        }
+        assert!(!wave.advance(0.6, |from, to, _| {
             Some(trace(
                 0.0,
                 [if to[0] > from[0] { -1.0 } else { 1.0 }, 0.0, 0.0],
@@ -196,18 +266,32 @@ mod tests {
     #[test]
     fn sonic_wave_reflects_and_closes_fan() {
         let mut wave = ShockWave::new([0.0; 3], X, 1.0).unwrap();
-        let mut hits = [trace(0.5, [-1.0, 0.0, 0.0]), trace(1.0, X)].into_iter();
+        // Single sweep per frame: stops at hit_pos (312.5) and reverses velocity.
         assert!(wave.advance(1.5, |_, _, half| {
             assert_eq!(half, 4.0);
-            hits.next()
+            Some(trace(0.5, [-1.0, 0.0, 0.0]))
         }));
-        assert_eq!(wave.pos, [0.0; 3]);
+        assert_eq!(wave.pos, [312.5, 0.0, 0.0]);
+        assert_eq!(wave.prev_origin, [312.5, 0.0, 0.0]);
         assert_eq!(wave.velocity[0], -1250.0);
+        // Duplicate advance at same timestamp does not re-sweep.
         assert!(wave.advance(1.5, |_, _, _| panic!("duplicate sweep")));
         let fan = wave.fan();
         assert_eq!(fan[1], fan[15]);
-        assert_eq!(fan[0], [-23.4375, 0.0, 0.0]);
-        assert!(fan[1..].iter().all(|&p| (len3(p) - 234.375).abs() < 0.001));
+        // At age 0.5: radius = 234.375, bounces = 1 => offset = 234.375 * 0.10.
+        assert_eq!(fan[0], [312.5 + 23.4375, 0.0, 0.0]);
+        assert!(fan[1..].iter().all(|&p| {
+            let d = [p[0] - 312.5, p[1], p[2]];
+            (len3(d) - 234.375).abs() < 0.001
+        }));
+        // Next frame sweeps backward from hit_pos.
+        assert!(wave.advance(1.6, |from, to, half| {
+            assert_eq!(from, [312.5, 0.0, 0.0]);
+            assert!((to[0] - 187.5).abs() < 0.001);
+            assert!((half - 4.8).abs() < 0.001);
+            Some(trace(1.0, X))
+        }));
+        assert!((wave.pos[0] - 187.5).abs() < 0.001);
         assert!(!wave.advance(2.0, |_, _, _| panic!("expired")));
     }
 

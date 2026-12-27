@@ -1306,10 +1306,11 @@ impl LoadedMap {
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, trail_tex);
                         glBegin(GL_TRIANGLES);
+                        // AppendQueued3DFanToRenderBatch (20028f60) skips writing normals to
+                        // g_pBatch_vertex_buffer_base, so ComputeEnvironmentMapTexcoords reads
+                        // stale normals in OG. Raw ring UVs keep the cone connected to HBFly.
                         let center_uv = crate::renderer::formats::resource::apply_texcoord_mods(
-                            crate::renderer::formats::slv_geometry::environment_texture_uv(
-                                proj.pos, fwd, cam_pos, [1.0; 2],
-                            ).unwrap_or([0.5; 2]),
+                            [0.0, 0.0],
                             proj.pos,
                             time_sec,
                             trail_mods,
@@ -1327,9 +1328,7 @@ impl LoadedMap {
                                 let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
                                 let pos = [vx, vy, vz];
                                 let uv = crate::renderer::formats::resource::apply_texcoord_mods(
-                                    crate::renderer::formats::slv_geometry::environment_texture_uv(
-                                        pos, fwd, cam_pos, [1.0; 2],
-                                    ).unwrap_or([cx, cy]),
+                                    [cx, cy],
                                     pos,
                                     time_sec,
                                     trail_mods,

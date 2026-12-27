@@ -59,6 +59,8 @@ const VERTEX_BYTES: usize = std::mem::size_of::<ShimVertex>();
 struct TextureMeta {
     widths: [c_int; 16],
     heights: [c_int; 16],
+    clamp_border_s: bool,
+    clamp_border_t: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -85,6 +87,7 @@ enum Cmd {
     SetClipPlane(u32),
     SetPointSize(f32),
     SetTexEnabled(i32),
+    SetTexClamp(i32),
     SetLmEnabled(i32),
     SetTexEnvMode(i32),
     SetAlpha(i32, i32, f32),
@@ -125,6 +128,7 @@ struct PipelineState {
     clip_plane_eye: [f32; 4],
     point_size: f32,
     tex_enabled: i32,
+    tex_clamp: i32,
     lm_enabled: i32,
     tex_env_mode: i32,
     alpha_test: i32,
@@ -343,6 +347,7 @@ impl ModernGlState {
             clip_plane_eye: [f32::NAN; 4],
             point_size: f32::NAN,
             tex_enabled: -1,
+            tex_clamp: -1,
             lm_enabled: -1,
             tex_env_mode: -1,
             alpha_test: -1,
@@ -602,6 +607,13 @@ impl ModernGlState {
         self.emit_gpu_pipeline_diff();
 
         let tex_enabled = i32::from(self.texture_2d_enabled && self.bound_tex_2d != 0);
+        let tex_clamp = i32::from(
+            tex_enabled != 0
+                && self
+                    .tex_meta
+                    .get(&self.bound_tex_2d)
+                    .is_some_and(|m| m.clamp_border_s && m.clamp_border_t),
+        );
         let lm_enabled = i32::from(self.bound_lm_tex != 0);
         let tex_env_mode = i32::from(self.tex_env_mode == GL_COMBINE && self.combine_rgb == GL_INTERPOLATE);
         let alpha_test = i32::from(self.alpha_test_enabled);
@@ -644,6 +656,10 @@ impl ModernGlState {
         if e.tex_enabled != tex_enabled {
             e.tex_enabled = tex_enabled;
             self.commands.push(Cmd::SetTexEnabled(tex_enabled));
+        }
+        if e.tex_clamp != tex_clamp {
+            e.tex_clamp = tex_clamp;
+            self.commands.push(Cmd::SetTexClamp(tex_clamp));
         }
         if e.lm_enabled != lm_enabled {
             e.lm_enabled = lm_enabled;
@@ -766,6 +782,7 @@ impl ModernGlState {
                     }
                     Cmd::SetPointSize(sz) => (p.uniform_1f)(u.point_size, sz),
                     Cmd::SetTexEnabled(en) => (p.uniform_1i)(u.tex_enabled, en),
+                    Cmd::SetTexClamp(c) => (p.uniform_1i)(u.tex_clamp, c),
                     Cmd::SetLmEnabled(en) => (p.uniform_1i)(u.lm_enabled, en),
                     Cmd::SetTexEnvMode(mode) => (p.uniform_1i)(u.tex_env_mode, mode),
                     Cmd::SetAlpha(en, func, ref_val) => {
@@ -885,6 +902,19 @@ impl ModernGlState {
     pub(crate) fn note_bound_texture_level(&mut self, target: u32, level: c_int, width: c_int, height: c_int) {
         if target == GL_TEXTURE_2D {
             self.note_texture_level(self.bound_tex_2d, level, width, height);
+        }
+    }
+
+    pub(crate) fn note_bound_texture_param(&mut self, target: u32, pname: u32, param: c_int) {
+        const GL_CLAMP_TO_BORDER: c_int = 0x812d;
+        if target == GL_TEXTURE_2D && self.bound_tex_2d != 0 {
+            if pname == GL_TEXTURE_WRAP_S {
+                self.tex_meta.entry(self.bound_tex_2d).or_default().clamp_border_s =
+                    param == GL_CLAMP_TO_BORDER;
+            } else if pname == GL_TEXTURE_WRAP_T {
+                self.tex_meta.entry(self.bound_tex_2d).or_default().clamp_border_t =
+                    param == GL_CLAMP_TO_BORDER;
+            }
         }
     }
 

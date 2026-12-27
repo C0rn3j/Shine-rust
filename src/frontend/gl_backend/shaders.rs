@@ -62,6 +62,7 @@ const FRAGMENT_BODY: &str = r#"
 uniform sampler2D u_tex;
 uniform sampler2D u_lightmap;
 uniform int u_tex_enabled;
+uniform int u_tex_clamp;
 uniform int u_lm_enabled;
 uniform int u_tex_env_mode;     // 0 = MODULATE, 1 = detail INTERPOLATE
 uniform int u_alpha_test;
@@ -109,10 +110,13 @@ void main() {
         color.rgb *= textureProj(u_lightmap, vec3(st, v_lm_uv.z)).rgb;
     }
     if (u_tex_enabled != 0) {
-        vec4 texel = textureProj(u_tex, v_uv);
+        vec4 texel = u_tex_clamp != 0
+            ? textureProj(u_tex, vec3(clamp(v_uv.xy, 0.0, v_uv.z), v_uv.z))
+            : textureProj(u_tex, v_uv);
         if (u_tex_env_mode == 1) {
             // RendOGL mode 5: Lens/dot_r on texture unit 1.
-            vec3 rgb = mix(v_color.rgb, texel.rgb, textureProj(u_lightmap, v_lm_uv).rgb);
+            vec2 lm_st = clamp(v_lm_uv.xy, 0.0, v_lm_uv.z);
+            vec3 rgb = mix(v_color.rgb, texel.rgb, textureProj(u_lightmap, vec3(lm_st, v_lm_uv.z)).rgb);
             color = vec4(rgb, texel.a * v_color.a);
         } else {
             // GL_MODULATE
@@ -142,6 +146,7 @@ pub(crate) struct ShimUniforms {
     pub tex: c_int,
     pub lightmap: c_int,
     pub tex_enabled: c_int,
+    pub tex_clamp: c_int,
     pub lm_enabled: c_int,
     pub tex_env_mode: c_int,
     pub alpha_test: c_int,
@@ -236,6 +241,7 @@ pub(crate) unsafe fn build_shim_program(procs: &ModernProcs) -> Result<ShimProgr
         tex: loc(c"u_tex"),
         lightmap: loc(c"u_lightmap"),
         tex_enabled: loc(c"u_tex_enabled"),
+        tex_clamp: loc(c"u_tex_clamp"),
         lm_enabled: loc(c"u_lm_enabled"),
         tex_env_mode: loc(c"u_tex_env_mode"),
         alpha_test: loc(c"u_alpha_test"),
