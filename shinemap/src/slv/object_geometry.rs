@@ -388,18 +388,24 @@ impl DrawRecords<'_> {
         let mut patches = Vec::new();
         let fallback = Materials::default();
         for e in sources {
-            patches.extend(e.patches.iter().cloned());
-            for faces in &e.brushes {
+            let mut curves = Vec::new();
+            for (i, faces) in e.brushes.iter().enumerate() {
                 if crate::bsp::contents(faces) & 0x100 != 0 {
-                    patches.extend(super::curve::convert(
+                    let generated = super::curve::convert(
                         &Brush::build(faces)?,
                         faces,
                         self.materials.unwrap_or(&fallback),
                         self.format,
                         legacy,
-                    )?);
+                    )?;
+                    curves.push((i, generated));
                 }
             }
+            patches.extend(super::curve::merge(
+                e.patches.clone(),
+                &e.patch_brush_counts,
+                curves,
+            ));
         }
         if patches.is_empty() {
             return Ok(grids.is_empty());

@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** check curved brush conversion alongside
-  explicit patches in the same inline model, with shared materials, pivot
-  translation, brush filters and full-source object edits.
+- [ ] **BSP and object updates:** extend mixed curved brush and patch
+  comparisons to world geometry and `func_group` entities with multiple
+  generated caps, distinct materials and filtered full-source edits.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -106,6 +106,8 @@ At `511a898c`, Linux and Windows GNU/Wine archives matched byte for byte
 for all 24 two-boundary fog builds and nine lit variants. ARM64 macOS and
 Windows MSVC passed release checks for all targets and library builds.
 Ten targeted release tests passed, including the 58 recovered BSPs.
+All three package checksums and the extracted preview tests passed.
+At `5cb1db55` the asset-enabled debug suite passed 368 tests.
 
 At `5cb1db55`, Linux and Windows GNU/Wine produced identical archives
 for 24 sloped fog and 25 lighting fixtures. Every decoded entry matched
@@ -1318,6 +1320,14 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Interleave a curved brush and an explicit patch in a `func_door`
+  with shared textures, explicit or brush pivots, optional world fog and
+  `-nodetail`. Both formats previously reversed the surfaces in eight of
+  16 cases each. All 32 rebuilt archives now match every decoded Wine
+  entry and normalized portal file. Unchanged updates preserve the
+  original bytes, target edits change only `SObjects`, and all 64 changes
+  to controls or curve flags fail before output. ShineNative agreed on
+  2,880 model-local traces (1,584 hits) across the three archive sets.
 - [x] Raise the sloped fixture's lower fog plane to 51.25. With a top
   plane at 89.625 two v50 builds required a second split of an appended
   patch. All 24 builds matched model ownership, vertex and collision

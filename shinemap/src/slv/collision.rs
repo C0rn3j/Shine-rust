@@ -653,6 +653,7 @@ fn parse_brushes<'a, 'map>(
                 .enumerate()
             {
                 let mut next_patch = 0;
+                let mut curves = Vec::new();
                 let mut ids = Vec::new();
                 let mut inline = Vec::new();
                 let first = prebuilt.len();
@@ -689,13 +690,14 @@ fn parse_brushes<'a, 'map>(
                     if !skip(faces) && !crate::brush::is_origin(faces) {
                         let brush = crate::brush::Brush::build_indexed(faces, &mut planes)?;
                         if curve(faces) {
-                            entity.patches.extend(super::curve::convert(
+                            let generated = super::curve::convert(
                                 &brush,
                                 faces,
                                 &materials,
                                 bsp.format,
                                 bsp.legacy_bugs,
-                            )?);
+                            )?;
+                            curves.push((i, generated));
                         } else if index == 0 || entity.world_geometry() {
                             prebuilt.push(brush);
                         } else if render {
@@ -710,6 +712,11 @@ fn parse_brushes<'a, 'map>(
                     &mut next_patch,
                     usize::MAX,
                 )?;
+                entity.patches = super::curve::merge(
+                    std::mem::take(&mut entity.patches),
+                    &entity.patch_brush_counts,
+                    curves,
+                );
                 let mut resolved_brushes = entity.brushes.iter();
                 raw.brushes
                     .retain(|_| !remove(resolved_brushes.next().unwrap()));

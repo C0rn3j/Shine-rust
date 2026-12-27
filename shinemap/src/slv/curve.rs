@@ -7,6 +7,30 @@ use crate::{
 
 type Control = [usize; 3];
 
+// Converted brushes enter the patch list at their MAP position. Keep
+// each brush's own cap/body order; patch::prepare reverses the whole list.
+pub(super) fn merge<'a>(
+    patches: Vec<Patch<'a>>,
+    preceding: &[usize],
+    curves: Vec<(usize, Vec<Patch<'a>>)>,
+) -> Vec<Patch<'a>> {
+    if curves.is_empty() {
+        return patches;
+    }
+    let mut explicit = patches.into_iter().enumerate().peekable();
+    let mut ordered = Vec::new();
+    for (brush, generated) in curves {
+        while let Some((_, patch)) =
+            explicit.next_if(|(i, _)| preceding.get(*i).is_some_and(|&n| n <= brush))
+        {
+            ordered.push(patch);
+        }
+        ordered.extend(generated);
+    }
+    ordered.extend(explicit.map(|(_, patch)| patch));
+    ordered
+}
+
 // 00426b60 / v51 00426db0 compact the non-bevel sides in brush order.
 // The eight corner pointers are indexed by triples (0/1, 2/3, 4/5).
 // A sloped side can occupy any slot, so these are logical axes only.

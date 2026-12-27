@@ -555,15 +555,22 @@ pub fn update_objects_with_assets(
         if options.no_water || options.no_detail {
             let mut replay_fog = false;
             for (entity, original) in source.to_mut().iter_mut().zip(raw.to_mut()) {
+                // Preserve the position of explicit patches relative to
+                // curve brushes when earlier brushes are filtered out.
+                let mut retained = vec![0];
                 let mut resolved = entity.brushes.iter();
                 original.brushes.retain(|faces| {
                     let skip = options.skips_brush(resolved.next().unwrap());
+                    retained.push(retained.last().unwrap() + usize::from(!skip));
                     if skip && let Some(m) = &materials {
                         replay_fog |= faces.iter().any(|f| m.defaults_for(f)[0] & 0x80 != 0);
                     }
                     !skip
                 });
                 entity.brushes.retain(|b| !options.skips_brush(b));
+                for n in &mut entity.patch_brush_counts {
+                    *n = retained.get(*n).copied().unwrap_or(entity.brushes.len());
+                }
             }
             if replay_fog {
                 filtered_fog = collision::filtered_fog_ids(entities, assets, options)?;

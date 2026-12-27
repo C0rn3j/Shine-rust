@@ -951,6 +951,13 @@ Alternate `262144` caps and slanted six-sided curve brushes are also
 supported. The slanted path reconstructs shared corners from the face
 windings. Its 0.01-unit corner tolerance is inferred.
 
+Generated patches enter the patch list at the curved brush's position in
+the MAP. Reverse the combined list once for emission. In `-onlyobjs`, count
+only retained brushes before each explicit patch after `-nodetail` or
+`-nowater`. Otherwise a discarded brush can change the order used to
+validate an unchanged model. `original_curve_and_explicit_patch_order`
+pins both source orders with and without a preceding detail brush.
+
 With `--legacy-bugs`, v50 reverses the alternate +Y cap of a bend marked
 on +X and −Z (`004159a0`). v51 keeps the usual orientation. For v51 caps
 with a coincident middle row, BSP and LIGHT share the vertical subdivision

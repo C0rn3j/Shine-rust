@@ -3952,6 +3952,64 @@ fn original_inline_patch_receives_light_without_casting_world_shadows() {
     }
 }
 
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_curve_and_explicit_patch_order() {
+    use shinemap::slv::{Format, update_objects_with_options};
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let room = inputs("room").0;
+    let door = include_str!("fixtures/door.inc");
+    let brush = &door[door.rfind("\n{\n(").unwrap() + 1..door.rfind('}').unwrap()];
+    let detail = brush.replace("1 1\n", "1 1 134217729 0 0\n");
+    let mut curve = brush.replace("1 1\n", "1 1 256 0 0\n");
+    for i in [2, 0] {
+        let at = curve.match_indices("256 0 0").nth(i).unwrap().0;
+        curve.replace_range(at..at + 7, "256 8192 0");
+    }
+    let patch = include_str!("fixtures/arch.inc");
+    for (curve_first, no_detail, hashes) in [
+        (false, false, [0xeb6dee9d85cd3bd4, 0x5ed9e3cf88ff3490]),
+        (true, false, [0xe738dc44dd9f1004, 0x7664cd3c2e147510]),
+        (false, true, [0x36ed261a97eddaa6, 0xdc6274ae169f643c]),
+        (true, true, [0x5d03a50d960d3fb6, 0xf9e96394c124dee4]),
+    ] {
+        let mut grids = [patch, curve.as_str()];
+        if curve_first {
+            grids.reverse();
+        }
+        let source = format!(
+            "{room}{{\n\"classname\" \"func_door\"\n\"origin\" \"77 78 79\"\n{detail}{}{}{brush}}}\n",
+            grids[0], grids[1]
+        );
+        let entities = parse_map(source.as_bytes()).unwrap();
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            let bsp = BspOptions {
+                format,
+                no_detail,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let bytes = compile_with_options(
+                &entities,
+                Some(&textures),
+                Stages {
+                    light: None,
+                    vis: None,
+                },
+                bsp,
+            )
+            .unwrap();
+            assert_eq!(decoded_hash(decoded(&bytes)), expected);
+            let update = |map: &[_]| update_objects_with_options(&bytes, map, Some(&textures), bsp);
+            assert_eq!(update(&entities).unwrap().bytes, bytes);
+            let mut swapped = entities.clone();
+            swapped.last_mut().unwrap().patch_brush_counts[0] = if curve_first { 1 } else { 2 };
+            assert!(update(&swapped).is_err());
+        }
+    }
+}
+
 fn mixed_models(source: &str) -> Vec<shinemap::map::Entity<'_>> {
     let mut entities = parse_map(source.as_bytes()).unwrap();
     let mut door = parse_map(include_bytes!("fixtures/door.inc"))
