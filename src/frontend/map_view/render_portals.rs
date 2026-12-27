@@ -642,10 +642,34 @@ impl LoadedMap {
                         }
                     }
                     if let Some(matrix) = weapon_matrix {
+                        if opts.enhanced_shadows && opts.third_person_player_death.is_none() {
+                            self.push_held_weapon_stencil_shadow(
+                                &mut mirror_shadow_volumes,
+                                pfeet,
+                                pyaw + 90.0,
+                                pweapon,
+                                matrix,
+                                &[],
+                                child_cam_pos,
+                                opts,
+                            );
+                        }
                         let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
                         self.draw_held_weapon(pweapon, matrix, show_flash, None);
                     }
                     glPopMatrix();
+                    if opts.enhanced_shadows && opts.third_person_player_death.is_none() {
+                        self.push_actor_stencil_shadow(
+                            &mut mirror_shadow_volumes,
+                            pfeet,
+                            pyaw + 90.0,
+                            vertices,
+                            &model.mesh.faces,
+                            &[],
+                            child_cam_pos,
+                            opts,
+                        );
+                    }
                 }
                 let fallback_corpse_model = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next());
                 for corpse in &self.player_corpses {
@@ -703,6 +727,18 @@ impl LoadedMap {
                         }
                     }
                     glPopMatrix();
+                    if opts.enhanced_shadows {
+                        self.push_actor_stencil_shadow(
+                            &mut mirror_shadow_volumes,
+                            corpse.feet,
+                            corpse.yaw,
+                            &vertices,
+                            &m.mesh.faces,
+                            &[],
+                            child_cam_pos,
+                            opts,
+                        );
+                    }
                 }
                 for (bot, model) in self.bots.iter().zip(&self.bot_models) {
                     if (bot.health <= 0 && bot.gibbed)
@@ -793,6 +829,16 @@ impl LoadedMap {
 
             // Stencil shadow volumes inside mirror reflection (using bit 0x80 with
             // GL_INVERT so the mirror's low recursion stencil bits 0x0f remain intact).
+            if opts.enhanced_shadows {
+                self.push_inline_brush_stencil_shadows(
+                    &mut mirror_shadow_volumes,
+                    time_sec,
+                    &[],
+                    child_cam_pos,
+                    child_pvs_pos,
+                    opts,
+                );
+            }
             if opts.enhanced_shadows && !mirror_shadow_volumes.is_empty() {
                 const GL_INVERT_STENCIL: u32 = 0x150A;
                 const GL_ZERO_STENCIL: u32 = 0x0000;

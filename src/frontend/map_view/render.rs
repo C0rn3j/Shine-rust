@@ -625,7 +625,7 @@ impl LoadedMap {
     /// Build and enqueue closed stencil shadow volumes for dynamic inline BSP
     /// brush models (lifts, doors, rotators, unbroken breakables), matching
     /// OG `CullAndQueueInlineBrushModel` (`0x2000c160`).
-    fn push_inline_brush_stencil_shadows(
+    pub(super) fn push_inline_brush_stencil_shadows(
         &self,
         out: &mut Vec<StencilShadowVolume>,
         time_sec: f32,
@@ -5056,6 +5056,7 @@ impl LoadedMap {
                 glDepthFunc(GL_LEQUAL);
                 glDepthMask(1);
                 glMatrixMode(GL_MODELVIEW);
+                let mut demo_shadow_volumes: Vec<StencilShadowVolume> = Vec::new();
                 for ent in &self.demo_entities {
                     let key = ent.model_name.to_ascii_lowercase();
                     let (amb, dir, ldir) = if opts.model_lighting {
@@ -5124,11 +5125,35 @@ impl LoadedMap {
                             && let Some(matrix) = weapon_bone.and_then(|i| matrices.get(i))
                             && ent.weapon < self.hand_models.len()
                         {
+                            if opts.enhanced_shadows {
+                                self.push_held_weapon_stencil_shadow(
+                                    &mut demo_shadow_volumes,
+                                    ent.origin,
+                                    ent.yaw,
+                                    ent.weapon,
+                                    matrix,
+                                    &dlights,
+                                    cam_pos,
+                                    &opts,
+                                );
+                            }
                             self.draw_held_weapon(
                                 ent.weapon,
                                 matrix,
                                 ent.muzzle_flash,
                                 opts.model_lighting.then_some((amb, dir, local_ldir)),
+                            );
+                        }
+                        if opts.enhanced_shadows {
+                            self.push_actor_stencil_shadow(
+                                &mut demo_shadow_volumes,
+                                ent.origin,
+                                ent.yaw,
+                                vertices,
+                                &model.mesh.faces,
+                                &dlights,
+                                cam_pos,
+                                &opts,
                             );
                         }
                     } else {
@@ -5163,6 +5188,57 @@ impl LoadedMap {
                         glEnd();
                     }
                     glPopMatrix();
+                }
+                if opts.enhanced_shadows && !demo_shadow_volumes.is_empty() {
+                    glColorMask(0, 0, 0, 0);
+                    glDepthMask(0);
+                    glDisable(GL_TEXTURE_2D);
+                    glEnable(GL_STENCIL_TEST);
+                    glClearStencil(0);
+                    glClear(GL_STENCIL_BUFFER_BIT);
+                    glStencilMask(0xff);
+                    glStencilFunc(GL_ALWAYS, 1, 0xff);
+                    glEnable(GL_CULL_FACE);
+                    for pass in 0..2 {
+                        if pass == 0 {
+                            glCullFace(GL_BACK);
+                            glStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
+                        } else {
+                            glCullFace(GL_FRONT);
+                            glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
+                        }
+                        draw_stencil_shadow_volume_geometry(&demo_shadow_volumes);
+                    }
+                    glDisable(GL_CULL_FACE);
+                    glColorMask(1, 1, 1, 1);
+                    glStencilFunc(GL_NOTEQUAL, 0, 0xff);
+                    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+                    glDisable(GL_DEPTH_TEST);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                    glMatrixMode(GL_PROJECTION);
+                    glPushMatrix();
+                    glLoadIdentity();
+                    glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+                    glMatrixMode(GL_MODELVIEW);
+                    glPushMatrix();
+                    glLoadIdentity();
+                    glColor4f(0.6, 0.6, 0.6, 1.0);
+                    glBegin(GL_QUADS);
+                    glVertex3f(0.0, 0.0, 0.0);
+                    glVertex3f(1.0, 0.0, 0.0);
+                    glVertex3f(1.0, 1.0, 0.0);
+                    glVertex3f(0.0, 1.0, 0.0);
+                    glEnd();
+                    glPopMatrix();
+                    glMatrixMode(GL_PROJECTION);
+                    glPopMatrix();
+                    glMatrixMode(GL_MODELVIEW);
+                    glDisable(GL_BLEND);
+                    glDisable(GL_STENCIL_TEST);
+                    glEnable(GL_DEPTH_TEST);
+                    glDepthMask(1);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
                 }
             }
 

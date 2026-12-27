@@ -21,8 +21,8 @@
   - [ ] Port de_dust2 for fun
 - [ ] The view camera in first person is slightly off compared to OG by some degrees/positioning
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
-- [ ] Shadows - they're hella fucky even on the OG version though
-  - [ ] Player shadows render weirdly, as if projected out of the player
+- [x] Shadows - they're hella fucky even on the OG version though
+  - [x] Player shadows render weirdly, as if projected out of the player (Closed watertight stencil shadow volumes matching OG light sampling at entity origin with dlights, no Z clamp, and fixed `512.0` extrusion across bots, third-person player, corpses, demo entities, pickups, held weapons, inline BSP brush models, and mirror reflections.)
   - [x] Item shadows aren't there at all (Active 3D `self.pickups` now cast closed stencil shadow volumes matching OG on `Gameplay01`/`Gameplay02`.)
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] A lot of ambient sounds are likely missing
