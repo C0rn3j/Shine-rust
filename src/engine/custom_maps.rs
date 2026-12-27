@@ -245,8 +245,9 @@ impl CustomMapPack {
             "CTF"
         } else if self.task_type.eq_ignore_ascii_case("Domination") {
             "DOM"
-        } else if self.task_type.eq_ignore_ascii_case("Team")
-            || self.task_type.eq_ignore_ascii_case("TeamDeathmatch")
+        } else if (self.task_type.len() >= 4
+            && self.task_type.as_bytes()[..4].eq_ignore_ascii_case(b"Team"))
+            || self.task_type.eq_ignore_ascii_case("TDM")
         {
             "TDM"
         } else if self.task_type.eq_ignore_ascii_case("Assault") {
@@ -690,6 +691,12 @@ mod tests {
 
         assert_eq!(packs[1].id, "beta_ctf");
         assert_eq!(packs[1].task_type, "CTF");
+        assert_eq!(packs[1].short_mode(), "CTF");
+        let mut tdm_pack = packs[0].clone();
+        for alias in ["Team", "TeamDeathmatch", "TeamDM", "TDM", "tdm"] {
+            tdm_pack.task_type = alias.to_string();
+            assert_eq!(tdm_pack.short_mode(), "TDM", "{alias}");
+        }
         assert!(!packs[1].has_botmap);
         assert_eq!(packs[1].overlay_roots.len(), 3);
 

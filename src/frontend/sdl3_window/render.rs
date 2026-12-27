@@ -190,11 +190,11 @@ impl Sdl3Window {
                 } else if sess.task_type.eq_ignore_ascii_case("Assault") {
                     Some(sess.ctf.as_ref().map_or([0, 0], |game| game.captures))
                 } else { None };
-                let limit_result = if sess.task_type.eq_ignore_ascii_case("Team") {
+                let limit_result = if is_tdm_task_type(&sess.task_type) {
                     let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                     let (blue, red) = preview_team_scores(sess.frags, &bots);
                     team_match_result(sess.score_limit, blue, red)
-                } else if sess.task_type.eq_ignore_ascii_case("Deathmatch") || sess.task_type.eq_ignore_ascii_case("DM") {
+                } else if is_dm_task_type(&sess.task_type) {
                     deathmatch_result(sess.score_limit, sess.frags, map.bots.iter().map(|bot| bot.frags))
                 } else if sess.task_type.eq_ignore_ascii_case("CTF") {
                     sess.ctf.as_ref().and_then(|ctf| team_match_result(sess.score_limit, ctf.captures[0], ctf.captures[1]))
@@ -205,7 +205,7 @@ impl Sdl3Window {
                 } else if let Some(res) = limit_result {
                     Some((res, "FragLimitHit", mission_index))
                 } else if timed_out {
-                    let res = if sess.task_type.eq_ignore_ascii_case("Team") {
+                    let res = if is_tdm_task_type(&sess.task_type) {
                         let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                         let (blue, red) = preview_team_scores(sess.frags, &bots);
                         match blue.cmp(&red) {
@@ -736,7 +736,7 @@ impl Sdl3Window {
                         let dom = domination;
                         let assault = sess.task_type.eq_ignore_ascii_case("Assault");
                         let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
-                        let tdm = sess.task_type.eq_ignore_ascii_case("Team");
+                        let tdm = is_tdm_task_type(&sess.task_type);
                         let flag_mode = ctf || assault;
                         let team_game = tdm || flag_mode || dom;
                         let (red, blue) = if flag_mode {
@@ -1148,10 +1148,7 @@ impl Sdl3Window {
                         if let Some(ptex) = portrait {
                             let px = (w * 0.5 - 220.0).max(240.0);
                             let py = h - 70.0;
-                            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                                || sess.task_type.eq_ignore_ascii_case("CTF")
-                                || sess.task_type.eq_ignore_ascii_case("Domination")
-                                || sess.task_type.eq_ignore_ascii_case("Assault");
+                            let team_game = is_team_game(&sess.task_type);
                             if team_game {
                                 draw_solid_rect(px - 2.0, py - 2.0, 68.0, 68.0, 0.15, 0.40, 1.0, 0.90);
                             }
@@ -1284,10 +1281,7 @@ impl Sdl3Window {
                             }
                         }
                         if let Some(sess) = &self.game_session {
-                            let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                                || sess.task_type.eq_ignore_ascii_case("CTF")
-                                || sess.task_type.eq_ignore_ascii_case("Domination")
-                                || sess.task_type.eq_ignore_ascii_case("Assault");
+                            let team_game = is_team_game(&sess.task_type);
                             let x = (w * 0.1).max(0.0);
                             let y = 64.0;
                             let width = w * 0.8;
@@ -1746,11 +1740,10 @@ impl Sdl3Window {
                                 map_line.extend_from_slice(b": ");
                                 map_line.extend_from_slice(&m.map);
 
-                                let gt_key = if m.task_type.eq_ignore_ascii_case(b"Deathmatch") {
+                                let task_str = String::from_utf8_lossy(&m.task_type);
+                                let gt_key = if is_dm_task_type(&task_str) {
                                     "GameType_Deathmatch"
-                                } else if m.task_type.eq_ignore_ascii_case(b"Team")
-                                    || m.task_type.eq_ignore_ascii_case(b"TeamDeathmatch")
-                                {
+                                } else if is_tdm_task_type(&task_str) {
                                     "GameType_TeamDeathmatch"
                                 } else if m.task_type.eq_ignore_ascii_case(b"CTF") {
                                     "GameType_CTF"

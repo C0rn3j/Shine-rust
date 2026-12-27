@@ -1254,8 +1254,20 @@ pub(super) fn normalize_player_model_name(raw: Option<&[u8]>) -> Vec<u8> {
     }
 }
 
+/// Matches OG `CRuleTask::RuleTaskParse` (`0x100501f0`) Deathmatch aliases.
+pub(super) fn is_dm_task_type(task_type: &str) -> bool {
+    task_type.eq_ignore_ascii_case("Deathmatch") || task_type.eq_ignore_ascii_case("DM")
+}
+
+/// Matches OG `CRuleTask::RuleTaskParse` (`0x100501f0`) Team Deathmatch aliases:
+/// `_strnicmp(s, "Team", 4) == 0 || _stricmp(s, "TDM") == 0`.
+pub(super) fn is_tdm_task_type(task_type: &str) -> bool {
+    (task_type.len() >= 4 && task_type.as_bytes()[..4].eq_ignore_ascii_case(b"Team"))
+        || task_type.eq_ignore_ascii_case("TDM")
+}
+
 pub(super) fn is_team_game(task_type: &str) -> bool {
-    task_type.eq_ignore_ascii_case("Team")
+    is_tdm_task_type(task_type)
         || task_type.eq_ignore_ascii_case("CTF")
         || task_type.eq_ignore_ascii_case("Domination")
         || task_type.eq_ignore_ascii_case("Assault")
@@ -1494,6 +1506,31 @@ fn original_liquid_damage_trace() {
     }
     assert!(rows.next().is_none());
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[cfg(test)]
+#[test]
+fn is_team_game_and_task_type_aliases_match_og() {
+    for dm in ["Deathmatch", "deathmatch", "DM", "dm"] {
+        assert!(is_dm_task_type(dm), "{dm}");
+        assert!(!is_tdm_task_type(dm), "{dm}");
+        assert!(!is_team_game(dm), "{dm}");
+    }
+    for tdm in ["Team", "team", "TeamDeathmatch", "TeamDM", "TDM", "tdm"] {
+        assert!(is_tdm_task_type(tdm), "{tdm}");
+        assert!(is_team_game(tdm), "{tdm}");
+        assert!(!is_dm_task_type(tdm), "{tdm}");
+    }
+    for mode in ["CTF", "ctf", "Domination", "domination", "Assault", "assault"] {
+        assert!(is_team_game(mode), "{mode}");
+        assert!(!is_dm_task_type(mode), "{mode}");
+        assert!(!is_tdm_task_type(mode), "{mode}");
+    }
+    for non_team in ["ProtectRules", "FragsFromPlace", "FragToFlag", "BotSniper", "ProtectFriend", ""] {
+        assert!(!is_team_game(non_team), "{non_team}");
+        assert!(!is_dm_task_type(non_team), "{non_team}");
+        assert!(!is_tdm_task_type(non_team), "{non_team}");
+    }
 }
 
 #[cfg(test)]

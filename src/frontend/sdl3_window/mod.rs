@@ -1094,7 +1094,7 @@ impl Sdl3Window {
                     "SingleRules.scr"
                 } else if task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Domination") {
                     "CTFRules.scr"
-                } else if task_type.eq_ignore_ascii_case("Team") || task_type.eq_ignore_ascii_case("TeamDeathmatch") {
+                } else if is_tdm_task_type(&task_type) {
                     "TeamRules.scr"
                 } else {
                     "DMRules.scr"
