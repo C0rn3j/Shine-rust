@@ -439,6 +439,7 @@ pub(super) fn tesla_script_spec(tokens: &[String]) -> Option<TeslaScriptSpec> {
     let variants: &[(Option<&str>, bool, &str, &str)] = &[
         (None, true, "none", ""),
         (None, false, "none", "NoLightmap"),
+        (None, false, "none", "NoLightmap LMRes = 2 LFType = Color LFPerPixel LFScale = 1"),
         (Some("t04/wall05c0"), false, "front", "NoLightmap"),
         (Some("T09/LITE03V8"), false, "front", "NoLightmap"),
         (Some("T03/ceil02m1"), false, "front", "NoLightmap"),

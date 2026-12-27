@@ -1,7 +1,12 @@
 # EffectLab rendering: OG vs ShineNative
 
-**111 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 128 bays on both backends at both times.
+**118 of 233 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 133 bays on both backends at both times.
+
+All 17 Fire bays match. The Tesla pass recognizes TeslaN01's extra lighting
+metadata and draws the electric layers and optional grid once. Fire11–17
+matched saved and fresh captures. Compared with `92b4fff9`, the other 226
+bays were unchanged.
 
 Animation17–25 match both saved and fresh captures. Fixed alpha truncates
 to a byte, horizontal scroll keeps double precision until wrapping, and
@@ -30,8 +35,7 @@ on Legacy and 19 on Modern, while frame 20 improved on both.
 Using the material clock for layer animation, sampling turbulence from the
 shared sine table and correcting Tesla layer order improved 52 bays compared
 with `4cccf668`. Across both frames and backends, Physics03 gained 1,764
-differing pixels, Physics02 gained 24 and Liquids01 gained eight. Fire17 now
-matches inside the exhibit crop but still differs outside it.
+differing pixels, Physics02 gained 24 and Liquids01 gained eight.
 
 Wall texture sequences use the recorded material clock and divide in double
 precision before selecting a frame. Animation01, Animation03, Animation12–14,
@@ -61,10 +65,10 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These five additional bays matched on both backends for one saved frame.
+These four additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Animation02 and Fire12.
+- [x] Frame 20: Animation02.
 - [x] Frame 23: Materials19, Materials45 and Gameplay01.
 
 Only one pixel differs on frame 20 in Materials19 (Modern) and Materials45
@@ -275,13 +279,13 @@ view with just the console glyphs excluded.
 - [x] Fire08 `FireN08` — 0/0 · 0/0 · 0
 - [x] Fire09 `FireN09` — 0/0 · 0/0 · 0
 - [x] Fire10 `FireBlue` — 0/0 · 0/0 · 0
-- [ ] Fire11 `HotMetalN01` — 17790/12289 · 17790/12425 · 0
-- [ ] Fire12 `TeslaN01` — 0/2698 · 0/2836 · 2720
-- [ ] Fire13 `Tesla1` — 19912/15883 · 19912/15883 · 1138
-- [ ] Fire14 `Tesla2` — 4336/2961 · 4336/2961 · 1055
-- [ ] Fire15 `Tesla3` — 21024/21236 · 21024/21236 · 5160
-- [ ] Fire16 `Tesla4` — 38384/16448 · 38384/16448 · 33981
-- [ ] Fire17 `LightingN01` — 16909/15368 · 16909/15368 · 0
+- [x] Fire11 `HotMetalN01` — 0/0 · 0/0 · 0
+- [x] Fire12 `TeslaN01` — 0/0 · 0/0 · 0
+- [x] Fire13 `Tesla1` — 0/0 · 0/0 · 0
+- [x] Fire14 `Tesla2` — 0/0 · 0/0 · 0
+- [x] Fire15 `Tesla3` — 0/0 · 0/0 · 0
+- [x] Fire16 `Tesla4` — 0/0 · 0/0 · 0
+- [x] Fire17 `LightingN01` — 0/0 · 0/0 · 0
 
 ## Lighting
 

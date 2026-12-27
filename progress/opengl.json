@@ -779,7 +779,7 @@
         "src/frontend/map_view/types.rs::tesla_material_phase_wraps_and_quantizes_color",
         "docs/LAB_RENDERING.md"
       ],
-      "notes": "Scroll consumes RendOGL +0x54287c. Wall UVs wrap U in double precision and V in single precision. Animation17–19 match both saved and fresh captures. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. Fire11–17 improved but retain full-frame differences. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
+      "notes": "Scroll consumes RendOGL +0x54287c. Wall UVs wrap U in double precision and V in single precision. Animation17–19 match both saved and fresh captures. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. With TeslaN01 recognized and duplicate generic layers removed, Fire11–17 match both saved and fresh captures. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
     },
     "0x44f90": {
       "implementation": "candidate",

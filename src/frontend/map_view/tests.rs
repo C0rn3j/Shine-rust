@@ -3169,7 +3169,7 @@ fn shipped_tesla_family_scripts_and_assets() {
     let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&data);
     let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
-    for name in ["tesla0", "tesla1", "tesla2", "tesla3", "tesla4", "tesla5", "tesla6", "tesla7"] {
+    for name in ["teslan01", "tesla0", "tesla1", "tesla2", "tesla3", "tesla4", "tesla5", "tesla6", "tesla7"] {
         let tokens = scripts.get(name).unwrap_or_else(|| panic!("missing {name}"));
         let spec = tesla_script_spec(tokens).unwrap_or_else(|| panic!("failed to match {name}"));
         for tex in spec.base_opaque.into_iter().chain(spec.electric).chain(spec.grid) {

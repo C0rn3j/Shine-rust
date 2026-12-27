@@ -1302,7 +1302,8 @@ where
         decal_textures.push(decal_id);
         additive_env_layers_list.push(env_layers);
         let mut extra_layers = Vec::new();
-        if let Some(ref w) = wall_eff {
+        // The Tesla pass already draws both electric layers and the optional grid.
+        if let Some(ref w) = wall_eff && tesla.is_none() {
             for layer in &w.extra_layers {
                 let layer_nomip = has_nomipmaps && layer.sequence.is_none();
                 let texture_id = load_cached_tex_mode(&layer.base_name, layer_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture);
