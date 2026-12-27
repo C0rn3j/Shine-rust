@@ -93,7 +93,8 @@ class QualityTests(unittest.TestCase):
                     patch.object(qa, "VIRTUAL_CALLS", empty_calls):
                 result = qa.compare("RendOGL", root, root, "test", [])
             self.assertCountEqual([(h["program"], h["key"], h["kind"]) for h in result["stale"]],
-                                  [("ShineEng", "2", "bookmark"), ("ShineMap_v50", "2", "bookmark"),
+                                  [("ShineEng", "2", "bookmark"), ("RendD3D8", "2", "bookmark"),
+                                   ("ShineMap_v50", "2", "bookmark"),
                                    ("ShineMap_v51", "2", "bookmark"), ("ShineRadiant", "2", "bookmark")])
 
     def test_initial_inventory_requires_no_existing_exports(self):
@@ -107,6 +108,11 @@ class QualityTests(unittest.TestCase):
         with patch.object(qa, "git", return_value="progress/ShineRadiant-globals.csv\n"):
             with self.assertRaisesRegex(ValueError, "Missing baseline"):
                 qa.baseline("ShineRadiant", "HEAD")
+        with patch.object(qa, "git", return_value="progress/d3d8.json\n"):
+            self.assertEqual(qa.baseline("RendD3D8", "HEAD")["functions"], [])
+        with patch.object(qa, "git", return_value="progress/RendD3D8-globals.csv\n"):
+            with self.assertRaisesRegex(ValueError, "Missing baseline"):
+                qa.baseline("RendD3D8", "HEAD")
 
     def test_new_warning_separate_from_backlog(self):
         old = dict(functions=[], globals=[], enums=[], structs=[], annotations=[

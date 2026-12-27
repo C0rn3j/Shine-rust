@@ -31,7 +31,7 @@ class ManifestFormatTests(unittest.TestCase):
                 json.loads(text, object_pairs_hook=reject_duplicate_keys)
 
     def test_manifests_have_unique_keys_and_sorted_rvas(self):
-        for name in ("shineeng.json", "opengl.json", "shinemap_v50.json", "shinemap_v51.json", "shineradiant.json"):
+        for name in ("shineeng.json", "opengl.json", "d3d8.json", "shinemap_v50.json", "shinemap_v51.json", "shineradiant.json"):
             with self.subTest(manifest=name):
                 manifest = json.loads((root / "progress" / name).read_text(encoding="utf-8"),
                                       object_pairs_hook=reject_duplicate_keys)
@@ -95,6 +95,9 @@ class ProgressTests(unittest.TestCase):
         renderer = report.load(root / "progress/opengl.json")
         self.inventory["program"]["sha256"] = renderer["sha256"]
         self.assertEqual(report.select_manifest(self.inventory).name, "opengl.json")
+        d3d8 = report.load(root / "progress/d3d8.json")
+        self.inventory["program"]["sha256"] = d3d8["sha256"]
+        self.assertEqual(report.select_manifest(self.inventory).name, "d3d8.json")
         compiler = report.load(root / "progress/shinemap_v50.json")
         self.inventory["program"]["sha256"] = compiler["sha256"]
         self.assertEqual(report.select_manifest(self.inventory).name, "shinemap_v50.json")

@@ -1,0 +1,2 @@
+table,name,offset,va,rva,target,function,signature,thunk
+20084b4c,type_info::vftable,0,20084b4c,84b4c,2007b3e8,,,

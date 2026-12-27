@@ -267,6 +267,7 @@ def main():
     results = suite_results(data)
     modules = {"ShineEng": inventory("ShineEng", "shineeng.json", args.progress_dir),
                "RendOGL": inventory("RendOGL", "opengl.json", args.progress_dir),
+               "RendD3D8": inventory("RendD3D8", "d3d8.json", args.progress_dir),
                "ShineMap_v50": inventory("ShineMap_v50", "shinemap_v50.json", args.progress_dir),
                "ShineMap_v51": inventory("ShineMap_v51", "shinemap_v51.json", args.progress_dir),
                "ShineRadiant": inventory("ShineRadiant", "shineradiant.json", args.progress_dir)}

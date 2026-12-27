@@ -40,14 +40,16 @@ startup trace and its conservative review ledger; see `../docs/STARTUP-RE.md` fo
 coverage limitations. This is separate from implementation status below.
 
 Ghidra remains authoritative for analysis, names, function comments and
-structure definitions. `shineeng.json`, `opengl.json`, `shinemap_v50.json`,
-`shinemap_v51.json` and `shineradiant.json` track Rust progress on the engine,
-OpenGL renderer, both map compilers and the map editor.
-The [v50 compiler inventory](ShineMap_v50.csv), [v50 review ledger](ShineMap_v50-re.csv),
+structure definitions. `shineeng.json`, `opengl.json`, `d3d8.json`,
+`shinemap_v50.json`, `shinemap_v51.json` and `shineradiant.json` track Rust
+progress on the engine, OpenGL renderer, Direct3D 8 renderer, both map
+compilers and the map editor.
+The [Direct3D 8 renderer inventory](RendD3D8.csv), [Direct3D 8 review ledger](RendD3D8-re.csv),
+[v50 compiler inventory](ShineMap_v50.csv), [v50 review ledger](ShineMap_v50-re.csv),
 [v51 compiler inventory](ShineMap_v51.csv), [v51 review ledger](ShineMap_v51-re.csv),
 [editor inventory](ShineRadiant.csv) and [editor review ledger](ShineRadiant-re.csv)
 record static analysis even when a Rust manifest is empty. The page shows
-all five programs; the SVG's DLL metric covers the engine and renderer.
+all six programs; the SVG's DLL metric covers the engine and renderers.
 The inventory uses Ghidra's `getFunctions(true)`. The first ShineMap export
 contains 826 functions; Ghidra's total of 934 includes 108 external entries.
 We do **not** overwrite Ghidra comments with statuses: the
@@ -56,7 +58,8 @@ Entries are keyed by executable SHA-256 and function RVA, not the current name.
 
 ## Export the open program
 
-Run `scripts/update_progress.sh` from any directory to export both DLLs,
+Run `scripts/update_progress.sh` from any directory to export the engine and
+renderer DLLs (`/ShineEng.dll`, `/RendOGL.dll`, `/RendD3D8.dll`),
 `/ShineMap_v50.exe` (baseline `../Shine-archive/tools/ShineTools_extracted/ShineMap.exe`),
 `/ShineMap_v51.exe` (baseline `../Bin/srad/ShineRadiant/ShineMap.exe`) and
 `/ShineRadiant.exe` (baseline `../Bin/srad/ShineRadiant/ShineRadiant.exe`) and
@@ -273,9 +276,9 @@ inventory hash must always match the manifest even without that argument.
 
 When adding or changing a replacement, update the matching manifest in the
 same commit: `shineeng.json` for `ShineEng.dll`, `opengl.json` for
-`RendOGL.dll`, `shinemap_v50.json` for `/ShineMap_v50.exe`,
-`shinemap_v51.json` for `/ShineMap_v51.exe` and `shineradiant.json` for
-`/ShineRadiant.exe`. The report selects the manifest automatically by inventory
+`RendOGL.dll`, `d3d8.json` for `RendD3D8.dll`, `shinemap_v50.json` for
+`/ShineMap_v50.exe`, `shinemap_v51.json` for `/ShineMap_v51.exe` and
+`shineradiant.json` for `/ShineRadiant.exe`. The report selects the manifest automatically by inventory
 SHA-256, or accepts an explicit `--manifest`. Unknown or ambiguous hashes
 fail rather than selecting by name. Export and report each program separately;
 the manifest is maintained manually and is not the generated inventory.

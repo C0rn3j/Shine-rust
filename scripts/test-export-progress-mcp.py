@@ -28,6 +28,9 @@ class ExportTests(unittest.TestCase):
         editor = exporter.Session("http://localhost", "/ShineRadiant.exe")
         self.assertEqual(editor.binary, (exporter.ROOT / "Bin/srad/ShineRadiant/ShineRadiant.exe").resolve())
         self.assertIn(editor.program, exporter.REPORT_BINARIES)
+        d3d8 = exporter.Session("http://localhost", "/RendD3D8.dll")
+        self.assertEqual(d3d8.binary, (exporter.ROOT / "NMG/HTT/Bin/RendD3D8.dll").resolve())
+        self.assertIn(d3d8.program, exporter.REPORT_BINARIES)
         with self.assertRaises(ValueError):
             exporter.Session("http://localhost", "/ShineMap.exe")
         with self.assertRaises(ValueError):
