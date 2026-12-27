@@ -160,6 +160,7 @@ pub(super) fn append(
     options: super::BspOptions,
     preloaded: &[Vec<Vec<i32>>],
     mut preloaded_patches: Vec<Vec<i32>>,
+    curve_ids: Vec<Vec<i32>>,
     mut inline: Vec<Vec<Brush>>,
 ) -> Result<(), String> {
     let mut source = Vec::new();
@@ -295,7 +296,8 @@ pub(super) fn append(
             // Share the world patch encoder; finish() links this entire span
             // to the synthetic model leaf instead of walking the world BSP.
             let mut total = 0;
-            for piece in super::patch::prepared_with_ids(&local, &patch_ids)? {
+            for piece in super::patch::prepared_with_ids(&local, &patch_ids, curve_ids.get(index))?
+            {
                 super::patch::emit(&mut draw, &mut unique, &piece, None, &mut total)?;
                 edges.register_patch(&piece.patch)?;
             }

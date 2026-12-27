@@ -659,6 +659,7 @@ fn parse_brushes<'a, 'map>(
                 .enumerate()
             {
                 let mut patch_ids = Vec::new();
+                let mut curve_ids = Vec::new();
                 let mut curves = Vec::new();
                 let mut ids = Vec::new();
                 let mut inline = Vec::new();
@@ -691,10 +692,9 @@ fn parse_brushes<'a, 'map>(
                                 filtered_fog.insert(id as u32);
                             }
                         }
-                    } else if !curve(faces) {
-                        ids.push(side_ids);
+                        continue;
                     }
-                    if !skip(faces) && !crate::brush::is_origin(faces) {
+                    if !crate::brush::is_origin(faces) {
                         let brush = crate::brush::Brush::build_indexed(faces, &mut planes)?;
                         if curve(faces) {
                             let generated = super::curve::convert(
@@ -704,12 +704,20 @@ fn parse_brushes<'a, 'map>(
                                 bsp.format,
                                 bsp.legacy_bugs,
                             )?;
-                            curves.push((i, generated));
+                            let mut patches = Vec::new();
+                            for (side, patch) in generated {
+                                curve_ids.push(side_ids[side]);
+                                patches.push(patch);
+                            }
+                            curves.push((i, patches));
                         } else if index == 0 || entity.world_geometry() {
                             prebuilt.push(brush);
                         } else if render {
                             inline.push(brush);
                         }
+                    }
+                    if !curve(faces) {
+                        ids.push(side_ids);
                     }
                 }
                 super::patch::register_through(
@@ -777,10 +785,12 @@ fn parse_brushes<'a, 'map>(
                     prebuilt[first..].reverse();
                     draw.source_ids[0].extend(ids.drain(..).rev());
                     draw.patch_ids[0].append(&mut patch_ids);
+                    draw.curve_ids[0].append(&mut curve_ids);
                 }
                 if index == 0 || bsp.format != super::Format::V51 || !entity.editor_group() {
                     draw.source_ids.push(ids);
                     draw.patch_ids.push(patch_ids);
+                    draw.curve_ids.push(curve_ids);
                     draw.inline_brushes.push(inline);
                 }
             }
@@ -1025,6 +1035,7 @@ fn compile(
         bsp,
         &draw.source_ids,
         draw.patch_ids,
+        draw.curve_ids,
         draw.inline_brushes,
     )?;
     let mut planes = level.world.planes.encode_planes();

@@ -398,7 +398,7 @@ impl DrawRecords<'_> {
                         self.format,
                         legacy,
                     )?;
-                    curves.push((i, generated));
+                    curves.push((i, generated.into_iter().map(|(_, patch)| patch).collect()));
                 }
             }
             patches.extend(super::curve::merge(

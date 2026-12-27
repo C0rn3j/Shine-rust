@@ -113,16 +113,18 @@ fn texture(draw: &draw::Draw, patch: &Patch<'_>) -> Result<Vec<u8>, String> {
 pub(super) fn prepared_with_ids<'a>(
     patches: &[Patch<'a>],
     ids: &[i32],
+    curves: Option<&Vec<i32>>,
 ) -> Result<Vec<Piece<'a>>, String> {
     let mut pieces = prepare(patches)?;
-    // Converted brushes already use their own projected texture records.
-    for (piece, &id) in pieces
-        .iter_mut()
-        .rev()
-        .filter(|p| p.patch.projection.is_none())
-        .zip(ids)
-    {
-        piece.texture_id = Some(id);
+    let mut explicit = ids.iter();
+    let mut converted = curves.into_iter().flatten();
+    for piece in pieces.iter_mut().rev() {
+        piece.texture_id = if piece.patch.projection.is_some() {
+            converted.next()
+        } else {
+            explicit.next()
+        }
+        .copied();
     }
     Ok(pieces)
 }

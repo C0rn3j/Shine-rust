@@ -3837,7 +3837,10 @@ fn original_linked_textures() {
     .unwrap();
     let room = src.replacen(a, "other/Vil2", 1);
     let door = include_str!("fixtures/door.inc").replace(a, "other/SR1");
-    for (count, hashes) in [(1, [0x87579da8a9248c7e, 0x6905d417c26a115a])] {
+    for (count, hashes) in [
+        (1, [0x87579da8a9248c7e, 0x6905d417c26a115a]),
+        (3, [0x4d814eeb240d8abc, 0x9168fbf941de631f]),
+    ] {
         let patches = include_str!("fixtures/arch.inc").repeat(count);
         let source = room.replacen("}\n}\n{", &format!("}}\n{patches}}}\n{{"), 1) + &door;
         let entities = parse_map(source.as_bytes()).unwrap();

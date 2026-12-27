@@ -24,6 +24,7 @@ pub(super) struct Draw {
     // Per entity, brush and original face, before sorting axial sides.
     pub source_ids: Vec<Vec<Vec<i32>>>,
     pub patch_ids: Vec<Vec<i32>>,
+    pub curve_ids: Vec<Vec<i32>>,
     // Non-origin inline brushes, in source order, aligned with source_ids.
     pub inline_brushes: Vec<Vec<crate::brush::Brush>>,
 }
@@ -351,7 +352,8 @@ impl Draw {
         }
         // 00432650 builds world patches before clipped brush surfaces.
         use super::fog::Surface;
-        let patches = super::patch::prepared_with_ids(&entity.patches, &patch_ids)?;
+        let patches =
+            super::patch::prepared_with_ids(&entity.patches, &patch_ids, draw.curve_ids.first())?;
         let mut references = draw.links.iter().map(Vec::len).sum::<usize>();
         let mut edges = super::junction::Edges::new(options);
         let parts = super::fog::partition(level, source, patches, &mut draw.fog, options)?;

@@ -1331,9 +1331,11 @@ before starting exact flow, then compare every output byte to Wine.
   in path case, backslashes, absent frames and a source already referenced
   by another chain. Keeping each explicit patch's pre-SES lookup index
   also resolved the three v50 patch cases. All 48 cross-archive probes
-  across both versions and 12 additional v51 repeated-patch probes
-  matched every decoded entry. Generated curve caps with an image-less
-  effector still need separate UV and texture-index checks.
+  across both versions and 24 additional repeated-patch probes matched
+  every decoded entry. Another 16 builds interleaved two groups with
+  a door and a `NoLightmap` effector. Retaining each curve side's
+  original texture index matched all `SSurfaces`; cap UVs still differ
+  when the effector has no image.
 - [x] Place a door between two `func_group` entities, each with a
   different capped curve and an explicit patch. All 16 BSP builds matched
   serial Wine and normalized portals. Unchanged updates preserved bytes,

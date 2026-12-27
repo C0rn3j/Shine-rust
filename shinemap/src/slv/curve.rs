@@ -112,7 +112,7 @@ pub(super) fn convert<'a>(
     materials: &Materials,
     format: super::Format,
     legacy: bool,
-) -> Result<Vec<Patch<'a>>, String> {
+) -> Result<Vec<(usize, Patch<'a>)>, String> {
     let cage = match Cage::new(brush, faces) {
         Ok(cage) => cage,
         Err(reason) if legacy => {
@@ -206,7 +206,10 @@ pub(super) fn convert<'a>(
         return Err("curved brush has no marked sides".into());
     }
     patches.sort_by_key(|(i, _)| *i);
-    Ok(patches.into_iter().map(|(_, patch)| patch).collect())
+    Ok(patches
+        .into_iter()
+        .map(|(i, patch)| (brush.sides[i].source.unwrap(), patch))
+        .collect())
 }
 
 // The cap builders test the ordinary cap bit first (e.g. 004159a0).
