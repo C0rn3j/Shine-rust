@@ -3006,7 +3006,7 @@ fn enter_lava_preview_uses_script_color_and_texture_alpha() {
         Some((b"liquids/lava01".to_vec(), SurfaceBlend::Alpha(1.0))));
     let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
     assert!(map.surfaces.iter().any(|surface|
-        surface.tint == [1.0, 0.66, 0.05, 1.0] && surface.blend == SurfaceBlend::Alpha(1.0)));
+        surface.tint == [1.0, 168.0 / 255.0, 12.0 / 255.0, 1.0] && surface.blend == SurfaceBlend::Alpha(1.0)));
     let mut changed = tokens.to_vec();
     let blend = changed.iter_mut().find(|t| t.as_str() == "src_alpha one_minus_src_alpha").unwrap();
     *blend = "one one".into();

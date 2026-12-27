@@ -1353,6 +1353,11 @@ where
         detail_textures.push(detail_id);
     }
 
+    // In OG, loading a lava procedure leaves its shared source indexed.
+    // Ordinary layers then draw only their tint. Resolve after all materials
+    // so a later procedure also affects earlier references (ScrollN02).
+    unbind_lava_sources(&mut materials, &texture_cache, &water_proc_cache);
+
     let corona_textures: Vec<u32> = corona_colors.iter().map(|spec| {
         let Some(spec) = spec else { return 0; };
         let key = spec.texture.to_ascii_lowercase();
@@ -3012,5 +3017,32 @@ fn fixed_wall_rgb_truncates_before_modulation() {
     let tint = [0.1, 0.5, 0.07, 0.75];
     assert_eq!(wall_tint(tint, ShaderColorMode::Fixed), [25.0 / 255.0, 127.0 / 255.0, 17.0 / 255.0, 0.75]);
     assert_eq!(wall_tint(tint, ShaderColorMode::Identity), tint);
+}
+
+fn unbind_lava_sources(
+    materials: &mut [Option<(u32, SurfaceBlend)>],
+    textures: &HashMap<Vec<u8>, u32>,
+    procedures: &HashMap<(Vec<u8>, &'static str), u32>,
+) {
+    for ((source, procedure), &id) in procedures {
+        if *procedure != "water::lava01" || id == 0 { continue; }
+        let Some(&ordinary) = textures.get(source) else { continue };
+        if ordinary == id { continue; }
+        for (texture, _) in materials.iter_mut().flatten() {
+            if *texture == ordinary { *texture = 0; }
+        }
+    }
+}
+
+#[test]
+fn shared_lava_source_keeps_procedure_and_blend() {
+    let mut materials = [Some((7, SurfaceBlend::Alpha(1.0))), None, Some((8, SurfaceBlend::Opaque))];
+    let textures = HashMap::from([(b"liquids/lava01".to_vec(), 7)]);
+    let mut procedures = HashMap::new();
+    unbind_lava_sources(&mut materials, &textures, &procedures);
+    assert_eq!(materials[0], Some((7, SurfaceBlend::Alpha(1.0))));
+    procedures.insert((b"liquids/lava01".to_vec(), "water::lava01"), 8);
+    unbind_lava_sources(&mut materials, &textures, &procedures);
+    assert_eq!(materials, [Some((0, SurfaceBlend::Alpha(1.0))), None, Some((8, SurfaceBlend::Opaque))]);
 }
 

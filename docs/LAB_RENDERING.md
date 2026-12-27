@@ -1,7 +1,13 @@
 # EffectLab rendering: OG vs ShineNative
 
-**101 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 119 bays on both backends at both times.
+**102 of 233 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 120 bays on both backends at both times.
+
+Animation16 now matches on saved and fresh captures. In an isolated OG
+capture, ScrollN02 samples `liquids/lava01`. Adding Floors02 (LavaRed01)
+makes ScrollN02 draw just its tint, RGB (255, 168, 12). Both renderers
+match the panel in both configurations. Compared with `d96d24b4`,
+Animation16–18 improved and all other sampled frames were unchanged.
 
 Scripted walls now use an explicit lightmap layer only when its color
 survives the diffuse pass. ScrollN01 replaces the lightmap color but keeps
@@ -233,9 +239,9 @@ view with just the console glyphs excluded.
 - [x] Animation13 `JumpArowN02` — 0/0 · 0/0 · 0
 - [x] Animation14 `JumpArowN03` — 0/0 · 0/0 · 0
 - [x] Animation15 `JumpArowN04` — 0/0 · 0/0 · 0
-- [ ] Animation16 `ScrollN01` — 26108/26108 · 26108/26108 · 0
-- [ ] Animation17 `ScrollN02` — 82570/82772 · 82570/82772 · 55920
-- [ ] Animation18 `ScrollN03` — 96408/95781 · 96408/95781 · 48243
+- [x] Animation16 `ScrollN01` — 0/0 · 0/0 · 0
+- [ ] Animation17 `ScrollN02` — 23034/23236 · 23034/23236 · 0
+- [ ] Animation18 `ScrollN03` — 70466/69885 · 70466/69885 · 48243
 - [ ] Animation19 `ScrollN04` — 58599/57487 · 58599/57487 · 27991
 - [ ] Animation20 `FA01N01` — 51682/51651 · 51682/51651 · 11812
 - [ ] Animation21 `FA01N02` — 55823/56215 · 55823/56215 · 42523
