@@ -23,6 +23,15 @@ pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     normalize3_or(d, [0.0, 0.0, 1.0])
 }
 
+type StencilShadowVolume = (
+    [f32; 3],
+    f32,
+    [f32; 3],
+    f32,
+    Vec<([f32; 3], [f32; 3])>,
+    Vec<([f32; 3], [f32; 3], [f32; 3])>,
+);
+
 pub(super) fn collect_stencil_shadow_volume(
     vertices: &[[f32; 3]],
     faces: &[([u16; 3], [u16; 3])],
@@ -381,6 +390,75 @@ impl LoadedMap {
             let ((vertices, matrices), bone) = pose_demo_player(ent, player)?;
             Some((vertices, bone.is_some_and(|i| i < matrices.len())))
         })
+    }
+
+    /// Build and enqueue a closed stencil shadow volume for an actor mesh when
+    /// the camera is outside the extruded bounding box.
+    #[allow(clippy::too_many_arguments)]
+    fn push_actor_stencil_shadow(
+        &self,
+        out: &mut Vec<StencilShadowVolume>,
+        feet: [f32; 3],
+        yaw_deg: f32,
+        vertices: &[[f32; 3]],
+        faces: &[([u16; 3], [u16; 3])],
+        cam_pos: [f32; 3],
+        opts: &RenderOptions,
+    ) {
+        let (sy, cy) = yaw_deg.to_radians().sin_cos();
+        // Use static light-grid direction (no transient muzzle-flash dlights)
+        // clamped downward so shadows stay grounded near the actor.
+        let (_, _, static_ldir) = if opts.model_lighting {
+            self.sample_light_grid_and_dlights_scaled(
+                [feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                &[],
+                opts.ambient_light_scale,
+                opts.direct_light_scale,
+            )
+        } else {
+            ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+        };
+        let shadow_world_ldir = clamp_shadow_light_dir(static_ldir);
+        let shadow_local_ldir = [
+            shadow_world_ldir[0] * cy + shadow_world_ldir[1] * sy,
+            -shadow_world_ldir[0] * sy + shadow_world_ldir[1] * cy,
+            shadow_world_ldir[2],
+        ];
+        let floor_dist = self
+            .trace_world_box(
+                [feet[0], feet[1], feet[2] + 2.0],
+                [feet[0], feet[1], feet[2] - 128.0],
+                [-15.0, -15.0, 0.0],
+                [15.0, 15.0, 2.0],
+            )
+            .ok()
+            .map_or(96.0, |h| h.fraction * 130.0);
+        let extrude_len = (floor_dist + 48.0).clamp(64.0, 160.0);
+        let ext_w = [
+            -shadow_world_ldir[0] * extrude_len,
+            -shadow_world_ldir[1] * extrude_len,
+            -shadow_world_ldir[2] * extrude_len,
+        ];
+        let pad = 16.0;
+        let vmin = [
+            (feet[0] - 24.0).min(feet[0] - 24.0 + ext_w[0]) - pad,
+            (feet[1] - 24.0).min(feet[1] - 24.0 + ext_w[1]) - pad,
+            feet[2].min(feet[2] + ext_w[2]) - pad,
+        ];
+        let vmax = [
+            (feet[0] + 24.0).max(feet[0] + 24.0 + ext_w[0]) + pad,
+            (feet[1] + 24.0).max(feet[1] + 24.0 + ext_w[1]) + pad,
+            (feet[2] + 72.0).max(feet[2] + 72.0 + ext_w[2]) + pad,
+        ];
+        let cam_in_volume = cam_pos[0] >= vmin[0] && cam_pos[0] <= vmax[0]
+            && cam_pos[1] >= vmin[1] && cam_pos[1] <= vmax[1]
+            && cam_pos[2] >= vmin[2] && cam_pos[2] <= vmax[2];
+        if !cam_in_volume {
+            let (edges, front_caps) = collect_stencil_shadow_volume(vertices, faces, shadow_local_ldir);
+            if !edges.is_empty() && !front_caps.is_empty() {
+                out.push((feet, yaw_deg, shadow_local_ldir, extrude_len, edges, front_caps));
+            }
+        }
     }
 
     /// Advance the local third-person / mirror player's stateful animation controller once per frame.
@@ -1357,7 +1435,7 @@ impl LoadedMap {
             } else {
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             }
-            let mut stencil_shadow_volumes: Vec<([f32; 3], f32, [f32; 3], f32, Vec<([f32; 3], [f32; 3])>, Vec<([f32; 3], [f32; 3], [f32; 3])>)> = Vec::new();
+            let mut stencil_shadow_volumes: Vec<StencilShadowVolume> = Vec::new();
             self.step_local_player_anim(time_sec, &opts);
 
             glMatrixMode(GL_PROJECTION);
@@ -2698,6 +2776,17 @@ impl LoadedMap {
                 } else if !opts.no_bind_textures {
                     self.draw_bot_blood_overlays(bot_model, vertices, tp_levels, opts.show_blood);
                 }
+                if opts.enhanced_shadows && opts.third_person_player_death.is_none() {
+                    self.push_actor_stencil_shadow(
+                        &mut stencil_shadow_volumes,
+                        pfeet,
+                        pyaw + 90.0,
+                        vertices,
+                        &model.mesh.faces,
+                        cam_pos,
+                        &opts,
+                    );
+                }
                 if let Some(matrix) = weapon_matrix {
                     let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
                     self.draw_held_weapon(
@@ -2953,59 +3042,15 @@ impl LoadedMap {
                     && bot.health > 0
                     && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
                 {
-                    // Use static light-grid direction (no transient muzzle-flash dlights)
-                    // clamped downward so shadows stay grounded near the bot.
-                    let (_, _, static_ldir) = if opts.model_lighting {
-                        self.sample_light_grid_and_dlights_scaled(
-                            [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
-                            &[],
-                            opts.ambient_light_scale,
-                            opts.direct_light_scale,
-                        )
-                    } else {
-                        ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
-                    };
-                    let shadow_world_ldir = clamp_shadow_light_dir(static_ldir);
-                    let shadow_local_ldir = [
-                        shadow_world_ldir[0] * cy + shadow_world_ldir[1] * sy,
-                        -shadow_world_ldir[0] * sy + shadow_world_ldir[1] * cy,
-                        shadow_world_ldir[2],
-                    ];
-                    let floor_dist = self
-                        .trace_world_box(
-                            [bot.feet[0], bot.feet[1], bot.feet[2] + 2.0],
-                            [bot.feet[0], bot.feet[1], bot.feet[2] - 128.0],
-                            [-15.0, -15.0, 0.0],
-                            [15.0, 15.0, 2.0],
-                        )
-                        .ok()
-                        .map_or(96.0, |h| h.fraction * 130.0);
-                    let extrude_len = (floor_dist + 48.0).clamp(64.0, 160.0);
-                    let ext_w = [
-                        -shadow_world_ldir[0] * extrude_len,
-                        -shadow_world_ldir[1] * extrude_len,
-                        -shadow_world_ldir[2] * extrude_len,
-                    ];
-                    let pad = 16.0;
-                    let vmin = [
-                        (bot.feet[0] - 24.0).min(bot.feet[0] - 24.0 + ext_w[0]) - pad,
-                        (bot.feet[1] - 24.0).min(bot.feet[1] - 24.0 + ext_w[1]) - pad,
-                        bot.feet[2].min(bot.feet[2] + ext_w[2]) - pad,
-                    ];
-                    let vmax = [
-                        (bot.feet[0] + 24.0).max(bot.feet[0] + 24.0 + ext_w[0]) + pad,
-                        (bot.feet[1] + 24.0).max(bot.feet[1] + 24.0 + ext_w[1]) + pad,
-                        (bot.feet[2] + 72.0).max(bot.feet[2] + 72.0 + ext_w[2]) + pad,
-                    ];
-                    let cam_in_volume = cam_pos[0] >= vmin[0] && cam_pos[0] <= vmax[0]
-                        && cam_pos[1] >= vmin[1] && cam_pos[1] <= vmax[1]
-                        && cam_pos[2] >= vmin[2] && cam_pos[2] <= vmax[2];
-                    if !cam_in_volume {
-                        let (edges, front_caps) = collect_stencil_shadow_volume(vertices, &model.mesh.faces, shadow_local_ldir);
-                        if !edges.is_empty() && !front_caps.is_empty() {
-                            stencil_shadow_volumes.push((bot.feet, bot.yaw, shadow_local_ldir, extrude_len, edges, front_caps));
-                        }
-                    }
+                    self.push_actor_stencil_shadow(
+                        &mut stencil_shadow_volumes,
+                        bot.feet,
+                        bot.yaw,
+                        vertices,
+                        &model.mesh.faces,
+                        cam_pos,
+                        &opts,
+                    );
                 }
                 if let Some(matrix) = weapon_matrix {
                     self.draw_held_weapon(

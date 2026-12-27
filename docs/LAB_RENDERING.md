@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
 **124 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 135 bays on both backends at both times.
+lack assets. The exhibit crop matched in 137 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -81,17 +81,18 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These three additional bays matched on both backends for one saved frame.
+These four additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
 - [x] Frame 20: Animation02 and Interactive04.
-- [x] Frame 23: Materials45.
+- [x] Frame 23: Materials45 and Blood03.
 
 Materials45 differs by one Legacy pixel on frame 20.
 Interactive04 differs by one Legacy pixel at `(69, 369)` on frame 23
 in both saved and fresh captures.
 Animation02 differs by one Legacy pixel on saved frame 23,
-though a fresh capture matched. The other backend matches both frames in each bay.
+though a fresh capture matched. Modern matches both frames in those three bays.
+Blood03 differs by three pixels on frame 20 on both backends.
 
 ## Reading the checklist
 
@@ -508,9 +509,16 @@ and `ClientUpdateAndQueueSpriteEffects` (`0x10014010`, `flags = 0x2012`).
 This reduced Blood05 from `3251/5003` to `753/1010` per backend; the
 remaining difference is the pool's rotation angle.
 
-- [ ] Blood01 `polyBloodExplode` — 13175/21622 · 13175/21622 · 21610
-- [ ] Blood02 `polyOilExplode` — 13103/21661 · 13103/21661 · 21650
-- [ ] Blood03 `BloodTrail0` — 9094/13231 · 9094/13231 · 13157
+Airborne blood and oil (`0x612`) grow from radius 20 by one unit per
+client frame. The first draw uses 21; replay frames 20 and 23 use 26 and
+29 after the frame 14 spawn. Motion and fade still use elapsed time.
+Replaying the recorded angle and matching the materials' byte colors
+cleared both Blood01 and Blood02 crops. The remaining differences in those
+two bays are above the crops. Fresh captures reproduced all three rows.
+
+- [ ] Blood01 `polyBloodExplode` — 10/12 · 10/12 · 0
+- [ ] Blood02 `polyOilExplode` — 6/11 · 6/11 · 0
+- [ ] Blood03 `BloodTrail0` — 3/0 · 3/0 · 3
 - [x] Blood04 `BloodMark0` — 0/0 · 0/0 · 0
 - [ ] Blood05 `markBloodFlow0` — 753/1010 · 753/1010 · 0
 
@@ -554,8 +562,8 @@ vertical streak under the gun in `Players04`, the diagonal shoulder blades in
 - [ ] Players05 `BasterDeath` — 10559/10200 · 10559/10200 · 2191 (OG still standing while Native is in death pose)
 - [ ] Players06 `LR300Idle` — 6987/7061 · 6987/7061 · 2151 (was 8521/8672 · 2569; diagonal arm/shoulder shadow blades removed)
 
-Note: `ShineNative` currently only builds stencil shadow volumes for `self.bots`
-(not `third_person_player`, held weapons, or pickups). OG (`0x200762a0`) still
+Note: `ShineNative` builds closed stencil shadow volumes for `self.bots` and
+alive `third_person_player` (not held weapons or pickups yet). OG (`0x200762a0`) still
 uses uncapped z-pass (`GL_INCR`/`GL_DECR`) without vertex welding and extrudes
 a fixed `512.0` units along `aLocal_shadow_light_dir` (including dynamic lights),
 while `ShineNative` welds at `0.5`, clamps `light_dir.z >= 0.55`, omits dlights,
