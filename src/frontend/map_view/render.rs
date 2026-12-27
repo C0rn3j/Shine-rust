@@ -1404,11 +1404,6 @@ impl LoadedMap {
             } else {
                 Vec::new()
             };
-            let mut batched_cutout: Vec<(u8, u32, u32, usize)> = if modern_single_pass_lm {
-                Vec::with_capacity(128)
-            } else {
-                Vec::new()
-            };
             // (cull_mode, env_tex_id, lightmap_id, surf_idx, layer_idx)
             let mut batched_env: Vec<(u8, u32, u32, usize, usize)> = if modern_single_pass_lm {
                 Vec::with_capacity(self.surfaces.len())
@@ -1446,7 +1441,10 @@ impl LoadedMap {
                 let has_decal = surf.decal_texture_id != 0;
                 let has_lightmap = lightmaps && surf.lightmap_id != 0;
                 let extra_batchable = !has_extra || !(opts.show_fog && surf.fog.is_some());
+                // Alpha-tested grates need the separate depth-equal lightmap
+                // pass. Inline modulation changes RGB rounding in shaded texels.
                 let use_inline_lm = modern_single_pass_lm
+                    && surf.blend == SurfaceBlend::Opaque
                     && has_lightmap
                     && !has_decal
                     && texture_id != 0
@@ -1457,11 +1455,7 @@ impl LoadedMap {
                     && surf.rotator.is_none()
                 {
                     let lm_id = surf.lightmap_id;
-                    if matches!(surf.blend, SurfaceBlend::Opaque) {
-                        batched_opaque.push((surf.cull_mode, texture_id, lm_id, surf_idx));
-                    } else {
-                        batched_cutout.push((surf.cull_mode, texture_id, lm_id, surf_idx));
-                    }
+                    batched_opaque.push((surf.cull_mode, texture_id, lm_id, surf_idx));
                     for (li, layer) in surf.additive_env_layers.iter().enumerate() {
                         if layer.texture_id != 0 {
                             batched_env.push((surf.cull_mode, layer.texture_id, lm_id, surf_idx, li));
@@ -1606,22 +1600,6 @@ impl LoadedMap {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, &opts);
                 }
-            }
-            if !batched_cutout.is_empty() {
-                batched_cutout.sort_by_key(|&(cull, tex, lm, _)| (cull, tex, lm));
-                glEnable(GL_ALPHA_TEST);
-                glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
-                glEnable(GL_TEXTURE_2D);
-                for &(cull, texture_id, lightmap_id, surf_idx) in &batched_cutout {
-                    let surf = &self.surfaces[surf_idx];
-                    apply_cull_mode(cull);
-                    glBindTexture(GL_TEXTURE_2D, texture_id);
-                    set_lightmap_texture(lightmap_id);
-                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
-                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, &opts);
-                }
-                glDisable(GL_ALPHA_TEST);
             }
             if !batched_env.is_empty() {
                 // Distributive additive env layers: (D + E) * L = D * L + E * L.

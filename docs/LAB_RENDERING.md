@@ -1,12 +1,14 @@
 # EffectLab rendering: OG vs ShineNative
 
 **0 of 233 tested bays matched across both frames.** Five more bays lack
-assets. The exhibit crop matched in 43 bays on both backends at both times.
+assets. The exhibit crop matched in 81 bays on both backends at both times.
 For example, Materials01 had a perfect central crop with just 1–7 changed
 pixels elsewhere in each view.
 
 ### Single-frame matches
 
+- [x] Materials44 `T12/HOLE06G1`, frame 20 — both backends matched. Legacy
+  also matched frame 23; Modern differed at one pistol pixel `(396, 318)`.
 - [x] Animation14 `JumpArowN03`, frame 23 — zero changed pixels on Legacy
   and Modern. Frame 20 differed by 53,762 and 53,761 pixels respectively,
   so the bay remains open below.
@@ -35,7 +37,7 @@ right and bottom excluded:
 
 ## Capture and reproduction
 
-Tested revision `47ddd70b` at 640×480, gamma 1, medium preset, software GL
+Baseline revision `47ddd70b` at 640×480, gamma 1, medium preset, software GL
 (Mesa llvmpipe). The staged Windows launcher ran the selected `Bin/ShineEng.dll`
 and `Bin/RendOGL.dll` under Wine with a 50 ms step and deterministic RNG.
 [compare.py](../effectlab/compare.py) replayed the OG camera, projection,
@@ -64,6 +66,23 @@ has the same glyph color. Count the remaining nonblack pixels in each
 `captures/{legacy,modern}/live{20,23}-diff.png`. Keep the background between
 letters in the comparison.
 
+### Static cutout regression
+
+The separate depth-equal lightmap pass fixes one-level RGB differences in
+the shaded bottom rows of T12 grates. Materials12–50 and Flags10–15 were
+replayed against the saved OG traces after this change. All 156 grate
+crop comparisons matched exactly. Other rows retain the baseline counts.
+Use a fresh directory to check the
+39 available panels (Materials51 lacks its texture):
+
+```sh
+python3 effectlab/suite.py target/grates Materials{12..50}
+python3 effectlab/check_cutouts.py target/grates
+```
+
+This test checks the exhibit crop only. The checklist still uses the full
+view with just the console glyphs excluded.
+
 ## Materials
 
 - [ ] Materials01 `RedCTFFlagN01` — 3/1 · 7/1 · 0
@@ -77,45 +96,45 @@ letters in the comparison.
 - [ ] Materials09 `T00/CLGAUGE` — 1/1 · 7/1 · 0
 - [ ] Materials10 `ArowN01` — missing asset
 - [ ] Materials11 `Nomark01` — missing asset
-- [ ] Materials12 `T12/HOLE01A2` — 1224/1177 · 1228/1178 · 1096
-- [ ] Materials13 `T12/HOLE01A3` — 890/833 · 896/833 · 243
-- [ ] Materials14 `T12/HOLE01A4` — 745/705 · 750/705 · 348
-- [ ] Materials15 `T12/HOLE01A5` — 789/781 · 794/781 · 577
-- [ ] Materials16 `T12/HOLE01A6` — 549/459 · 553/459 · 199
-- [ ] Materials17 `T12/HOLE01A7` — 493/413 · 499/414 · 168
-- [ ] Materials18 `T12/HOLE01A8` — 726/614 · 731/614 · 472
-- [ ] Materials19 `T12/HOLE01A9` — 881/753 · 887/753 · 311
-- [ ] Materials20 `T12/HOLE01AA` — 1254/1172 · 1258/1172 · 753
-- [ ] Materials21 `T12/HOLE01AB` — 1181/1113 · 1187/1113 · 779
-- [ ] Materials22 `T12/HOLE02N1` — 677/662 · 682/662 · 208
-- [ ] Materials23 `T12/HOLE02N2` — 492/496 · 497/497 · 229
-- [ ] Materials24 `T12/HOLE02N3` — 795/779 · 799/780 · 431
-- [ ] Materials25 `T12/HOLE02N4` — 898/910 · 904/910 · 493
-- [ ] Materials26 `T12/HOLE02N5` — 1106/1083 · 1111/1083 · 511
-- [ ] Materials27 `T12/HOLE02N6` — 900/898 · 905/898 · 625
-- [ ] Materials28 `T12/HOLE03Y0` — 613/592 · 617/592 · 253
-- [ ] Materials29 `T12/HOLE03Y1` — 396/389 · 402/389 · 174
-- [ ] Materials30 `T12/HOLE03Y2` — 453/462 · 458/462 · 263
-- [ ] Materials31 `T12/HOLE03Y3` — 357/332 · 362/332 · 188
-- [ ] Materials32 `T12/HOLE04G0` — 293/279 · 297/279 · 128
-- [ ] Materials33 `T12/HOLE04G1` — 245/225 · 251/225 · 145
-- [ ] Materials34 `T12/HOLE04G2` — 289/254 · 294/254 · 136
-- [ ] Materials35 `T12/HOLE04G3` — 357/311 · 362/311 · 172
-- [ ] Materials36 `T12/HOLE05Y0` — 478/521 · 482/521 · 256
-- [ ] Materials37 `T12/HOLE05Y1` — 604/697 · 610/697 · 357
-- [ ] Materials38 `T12/HOLE05Y2` — 705/756 · 710/756 · 395
-- [ ] Materials39 `T12/HOLE05Y3` — 722/782 · 727/782 · 383
-- [ ] Materials40 `T12/HOLE05Y4` — 843/846 · 847/846 · 430
-- [ ] Materials41 `T12/HOLE05Y5` — 812/819 · 818/819 · 523
-- [ ] Materials42 `T12/HOLE05Y6` — 424/421 · 429/421 · 179
-- [ ] Materials43 `T12/HOLE06G0` — 93/86 · 98/86 · 0
-- [ ] Materials44 `T12/HOLE06G1` — 42/34 · 42/35 · 29
-- [ ] Materials45 `T12/HOLE06G2` — 98/79 · 104/79 · 38
-- [ ] Materials46 `T12/HOLE06G4` — 171/152 · 176/152 · 107
-- [ ] Materials47 `T12/HOLE06G5` — 175/195 · 180/195 · 109
-- [ ] Materials48 `T12/HOLE06G6` — 203/182 · 207/182 · 109
-- [ ] Materials49 `T12/HOLE06G7` — 185/160 · 191/160 · 101
-- [ ] Materials50 `T12/HOLE06G8` — 115/97 · 120/97 · 53
+- [ ] Materials12 `T12/HOLE01A2` — 1/1 · 5/2 · 0
+- [ ] Materials13 `T12/HOLE01A3` — 5/2 · 11/2 · 0
+- [ ] Materials14 `T12/HOLE01A4` — 2/1 · 7/1 · 0
+- [ ] Materials15 `T12/HOLE01A5` — 2/1 · 7/1 · 0
+- [ ] Materials16 `T12/HOLE01A6` — 1/1 · 5/1 · 0
+- [ ] Materials17 `T12/HOLE01A7` — 5/2 · 11/3 · 0
+- [ ] Materials18 `T12/HOLE01A8` — 2/1 · 7/1 · 0
+- [ ] Materials19 `T12/HOLE01A9` — 2/1 · 8/1 · 0
+- [ ] Materials20 `T12/HOLE01AA` — 1/1 · 5/1 · 0
+- [ ] Materials21 `T12/HOLE01AB` — 5/2 · 11/2 · 0
+- [ ] Materials22 `T12/HOLE02N1` — 2/1 · 7/1 · 0
+- [ ] Materials23 `T12/HOLE02N2` — 2/1 · 7/2 · 0
+- [ ] Materials24 `T12/HOLE02N3` — 1/1 · 5/2 · 0
+- [ ] Materials25 `T12/HOLE02N4` — 5/2 · 11/2 · 0
+- [ ] Materials26 `T12/HOLE02N5` — 2/1 · 7/1 · 0
+- [ ] Materials27 `T12/HOLE02N6` — 2/1 · 7/1 · 0
+- [ ] Materials28 `T12/HOLE03Y0` — 1/1 · 5/1 · 0
+- [ ] Materials29 `T12/HOLE03Y1` — 5/2 · 11/2 · 0
+- [ ] Materials30 `T12/HOLE03Y2` — 2/1 · 7/1 · 0
+- [ ] Materials31 `T12/HOLE03Y3` — 2/1 · 7/1 · 0
+- [ ] Materials32 `T12/HOLE04G0` — 1/1 · 5/1 · 0
+- [ ] Materials33 `T12/HOLE04G1` — 5/2 · 11/2 · 0
+- [ ] Materials34 `T12/HOLE04G2` — 2/1 · 7/1 · 0
+- [ ] Materials35 `T12/HOLE04G3` — 2/1 · 7/1 · 0
+- [ ] Materials36 `T12/HOLE05Y0` — 1/1 · 5/1 · 0
+- [ ] Materials37 `T12/HOLE05Y1` — 5/2 · 11/2 · 0
+- [ ] Materials38 `T12/HOLE05Y2` — 2/1 · 7/1 · 0
+- [ ] Materials39 `T12/HOLE05Y3` — 2/1 · 7/1 · 0
+- [ ] Materials40 `T12/HOLE05Y4` — 1/4 · 5/4 · 0
+- [ ] Materials41 `T12/HOLE05Y5` — 5/3 · 11/3 · 0
+- [ ] Materials42 `T12/HOLE05Y6` — 2/3 · 7/3 · 0
+- [ ] Materials43 `T12/HOLE06G0` — 2/3 · 7/3 · 0
+- [ ] Materials44 `T12/HOLE06G1` — 0/0 · 0/1 · 0
+- [ ] Materials45 `T12/HOLE06G2` — 6/3 · 12/3 · 0
+- [ ] Materials46 `T12/HOLE06G4` — 2/3 · 7/3 · 0
+- [ ] Materials47 `T12/HOLE06G5` — 2/3 · 7/3 · 0
+- [ ] Materials48 `T12/HOLE06G6` — 1/4 · 5/4 · 0
+- [ ] Materials49 `T12/HOLE06G7` — 5/3 · 11/3 · 0
+- [ ] Materials50 `T12/HOLE06G8` — 2/3 · 7/3 · 0
 - [ ] Materials51 `T12/HOLE06Y3` — missing asset
 - [ ] Materials52 `EnvN01` — 2/6 · 6/6 · 0
 - [ ] Materials53 `EnvN02` — 9/9 · 15/9 · 5
@@ -134,12 +153,12 @@ letters in the comparison.
 - [ ] Flags07 `FlagPurpleDirt` — 30/38 · 35/41 · 26
 - [ ] Flags08 `FlagBlueDirt` — 21/24 · 25/28 · 5
 - [ ] Flags09 `FlagGreenDirt` — 26/17 · 33/20 · 22
-- [ ] Flags10 `FlagYellowDirt` — 294/276 · 300/280 · 0
-- [ ] Flags11 `FlagPinkDirtHole` — 905/901 · 911/906 · 545
-- [ ] Flags12 `FlagPurpleDirtHole` — 1346/1335 · 1355/1345 · 748
-- [ ] Flags13 `FlagBlueDirtHole` — 1434/1385 · 1443/1392 · 819
-- [ ] Flags14 `FlagGreenDirtHole` — 2464/2358 · 2471/2373 · 589
-- [ ] Flags15 `FlagYellowDirtHole` — 2860/2884 · 2873/2892 · 2513
+- [ ] Flags10 `FlagYellowDirt` — 18/19 · 24/23 · 0
+- [ ] Flags11 `FlagPinkDirtHole` — 43/50 · 49/55 · 21
+- [ ] Flags12 `FlagPurpleDirtHole` — 35/34 · 44/44 · 32
+- [ ] Flags13 `FlagBlueDirtHole` — 33/32 · 42/39 · 12
+- [ ] Flags14 `FlagGreenDirtHole` — 26/22 · 35/37 · 24
+- [ ] Flags15 `FlagYellowDirtHole` — 1/3 · 14/12 · 3
 
 ## Animation
 

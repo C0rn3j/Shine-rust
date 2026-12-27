@@ -427,12 +427,12 @@ impl LoadedMap {
                 let surf = &self.surfaces[s_idx];
                 let texture_id = surf.texture_at(time_sec);
                 let use_inline_lm = modern_single_pass_lm
+                    && surf.blend == SurfaceBlend::Opaque
                     && lightmaps
                     && surf.lightmap_id != 0
                     && texture_id != 0
                     && !opts.no_bind_textures;
                 if use_inline_lm
-                    && matches!(surf.blend, SurfaceBlend::Opaque)
                     && surf.mover.is_none()
                     && surf.rotator.is_none()
                 {

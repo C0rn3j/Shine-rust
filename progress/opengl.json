@@ -1047,9 +1047,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::upload_lightmap_rgba", "src/frontend/gl_backend/shaders.rs"],
-      "evidence": ["effectlab/check_flag.py"],
-      "notes": "Desktop RGB8 lightmaps use legacy GL_CLAMP or clamped UVs plus a black border on core GL. Modern shaders interpolate GL's default q component for both diffuse and lightmap coordinates before projective division. Materials01 checks exact RGB equality on two frames outside console and weapon regions. Legacy multipass rounding remains different; WebGL retains edge clamping."
+      "rust": ["src/frontend/map_view/loader.rs::upload_lightmap_rgba", "src/frontend/gl_backend/shaders.rs", "src/frontend/map_view/render.rs", "src/frontend/map_view/render_portals.rs"],
+      "evidence": ["effectlab/check_flag.py", "effectlab/check_cutouts.py", "docs/LAB_RENDERING.md"],
+      "notes": "Desktop RGB8 lightmaps use legacy GL_CLAMP or clamped UVs plus a black border on core GL. Modern shaders interpolate GL's default q component for both diffuse and lightmap coordinates before projective division. Materials01 checks exact RGB equality on two frames outside console and weapon regions. Alpha-tested surfaces use a separate depth-equal lightmap pass to match OG rounding on shaded grates. WebGL retains edge clamping."
     },
     "0x5fbe0": {
       "implementation": "candidate",
