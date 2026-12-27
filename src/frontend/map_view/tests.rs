@@ -2568,15 +2568,16 @@ fn blood_preview_is_bounded_and_expires() {
 
 #[test]
 fn airborne_gib_trails_expand_sink_and_fade_for_two_seconds() {
-    let trail = BloodTrail { origin: [2., 4., 80.], start: 5., seed: 35, oil: false };
+    let trail = BloodTrail { origin: [2., 4., 80.], start: 5., seed: 35, oil: false, sprite: Default::default() };
     let initial = trail.state(5.).unwrap();
     let mid = trail.state(6.).unwrap();
     let late = trail.state(6.9).unwrap();
-    assert_eq!(initial.radius, 20.);
-    assert_eq!(mid.radius, 80.);
+    assert_eq!(initial.radius, 21.);
+    assert_eq!(mid.radius, 22.);
+    assert_eq!(late.radius, 23.);
     assert_eq!(mid.origin, [2., 4., 55.]);
-    assert_eq!(mid.color[3], 0.5);
-    assert_eq!(late.angle_rad, initial.angle_rad);
+    assert_eq!(mid.color, [251. / 255., 251. / 255., 251. / 255., 127. / 255.]);
+    assert_eq!(late.angle_deg, initial.angle_deg);
     assert!(late.radius > mid.radius && late.origin[2] < mid.origin[2] && late.color[3] < 0.1);
     assert!(trail.state(7.).is_none());
 }
@@ -2584,25 +2585,40 @@ fn airborne_gib_trails_expand_sink_and_fade_for_two_seconds() {
 #[test]
 fn air_blood_sprite_animates_expands_fades_and_sinks() {
     let origin = [10.0, 20.0, 100.0];
-    let start = evaluate_air_blood_sprite(origin, 1.0, 1.0, 5, 42).expect("start state");
-    let mid = evaluate_air_blood_sprite(origin, 0.5, 1.0, 5, 42).expect("mid state");
-    let end = evaluate_air_blood_sprite(origin, 0.01, 1.0, 5, 42).expect("near-end state");
+    let sprite = AirBloodSprite::default();
+    let start = sprite.evaluate(0.0, origin, 1.0, 1.0, 5, 42).expect("start state");
+    let mid = sprite.evaluate(0.5, origin, 0.5, 1.0, 5, 42).expect("mid state");
+    assert_eq!(sprite.evaluate(0.5, origin, 0.5, 1.0, 5, 42), Some(mid));
+    let end = sprite.evaluate(0.99, origin, 0.01, 1.0, 5, 42).expect("near-end state");
     assert_eq!(start.variant_idx, 0);
     assert_eq!(mid.variant_idx, 2);
     assert_eq!(end.variant_idx, 4);
-    assert!((start.radius - 20.0).abs() < 1e-4);
-    assert!(mid.radius > start.radius && end.radius > mid.radius);
-    assert!((mid.radius - 50.0).abs() < 1e-4);
+    assert_eq!([start.radius, mid.radius, end.radius], [21., 22., 23.]);
     assert!((start.origin[2] - 100.0).abs() < 1e-4);
     assert!((mid.origin[2] - 75.0).abs() < 1e-4);
     assert!((end.origin[2] - 50.5).abs() < 1e-4);
     assert!((start.color[3] - 1.0).abs() < 1e-4);
-    assert!((mid.color[3] - 0.5).abs() < 1e-4);
-    assert!((end.color[3] - 0.01).abs() < 1e-4);
-    assert_eq!(start.angle_rad, mid.angle_rad);
-    assert_eq!(mid.angle_rad, end.angle_rad);
-    assert!(evaluate_air_blood_sprite(origin, 0.0, 1.0, 5, 42).is_none());
-    assert!(evaluate_air_blood_sprite(origin, 0.5, 1.0, 0, 42).is_none());
+    assert_eq!(mid.color, [1., 1., 1., 127. / 255.]);
+    assert_eq!(end.color[3], 2. / 255.);
+    assert_eq!(start.angle_deg, mid.angle_deg);
+    assert_eq!(mid.angle_deg, end.angle_deg);
+    assert!(sprite.evaluate(1.0, origin, 0.0, 1.0, 5, 42).is_none());
+    assert!(sprite.evaluate(1.0, origin, 0.5, 1.0, 0, 42).is_none());
+}
+
+#[test]
+fn air_blood_growth_counts_client_frames_at_different_rates() {
+    for hz in [20, 60, 120] {
+        let mut sprite = AirBloodSprite::default();
+        sprite.angle_deg = Some(-255.42894);
+        for frame in 1..=9 {
+            let now = frame as f32 / hz as f32;
+            let state = sprite.evaluate(now, [0.; 3], 1. - now, 1., 5, 42).unwrap();
+            assert_eq!(state.radius, 20. + frame as f32);
+            assert_eq!(state.angle_deg, -255.42894);
+            assert_eq!(sprite.step(now), state.radius);
+        }
+    }
 }
 
 #[test]

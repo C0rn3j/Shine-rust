@@ -526,6 +526,7 @@ impl Sdl3Window {
                     ] {
                         map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, pos, None, self.start_time.elapsed().as_secs_f32());
                         sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                            sprite: Default::default(),
                             pos,
                             beam_start: None,
                             color: [0.45, 0.85, 1.0],
@@ -1228,6 +1229,7 @@ impl Sdl3Window {
                                     map.splatter_blood_nearby(hit, pdir, oil);
                                 }
                                 sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                                    sprite: Default::default(),
                                     pos: hit,
                                     beam_start: None,
                                     color: wdef.color,
@@ -1343,6 +1345,7 @@ impl Sdl3Window {
                             map.spawn_pulser_ribbon_and_mark(start, hit, hit_n, self.start_time.elapsed().as_secs_f32());
                         }
                         sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                            sprite: Default::default(),
                             pos: hit,
                             beam_start: if widx == 7 { None } else { beam_start },
                             color: wdef.color,
@@ -1524,6 +1527,7 @@ impl Sdl3Window {
                 };
                 if let Some((hit, robotic)) = bot_hit {
                     sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                        sprite: Default::default(),
                         pos: hit,
                         beam_start: None,
                         color: if robotic { [0.08, 0.07, 0.05] } else { [0.55, 0.015, 0.01] },
@@ -1684,6 +1688,7 @@ impl Sdl3Window {
                     }
                 }
                 sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                    sprite: Default::default(),
                     pos: exp_pos,
                     beam_start: None,
                     color,

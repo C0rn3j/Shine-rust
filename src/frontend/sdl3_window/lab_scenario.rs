@@ -38,6 +38,7 @@ struct BotSample {
 #[derive(Default)]
 struct ParsedTrace {
     blood_spawn: Option<(usize, f32, [f32; 3])>,
+    blood_angle_deg: Option<f32>,
     blood_mark: Option<(usize, f32, [f32; 3], [f32; 3], f32)>,
     blood_flow: Option<(usize, f32, [f32; 3])>,
     explode: Option<(usize, f32, [f32; 3])>,
@@ -59,6 +60,7 @@ fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
             "blood_explode" | "oil_explode" | "blood_trail" => {
                 if let (Some(frame), Some(t), Some(x), Some(y), Some(z)) = (pu(1), pf(2), pf(3), pf(4), pf(5)) {
                     trace.blood_spawn = Some((frame, t, [x, y, z]));
+                    trace.blood_angle_deg = pf(6).filter(|v| v.is_finite());
                 }
             }
             "blood_mark" => {
@@ -140,6 +142,7 @@ pub(super) struct LabScenarioDriver {
     spawned: bool,
     spawn_time: f32,
     spawn_pos: [f32; 3],
+    blood_sprite: crate::frontend::map_view::AirBloodSprite,
     pulsers_done: usize,
     trail_next_time: f32,
     bot_loaded: bool,
@@ -170,6 +173,7 @@ impl LabScenarioDriver {
             spawned: false,
             spawn_time: 0.0,
             spawn_pos: [cx, 180.0, 108.0],
+            blood_sprite: Default::default(),
             pulsers_done: 0,
             trail_next_time: 0.0,
             bot_loaded: false,
@@ -236,13 +240,18 @@ impl LabScenarioDriver {
                         self.spawned = true;
                         self.spawn_time = trigger.map_or(time_sec, |(_, t, _)| t);
                         self.spawn_pos = trigger.map_or([cx, 180.0, 108.0], |(_, _, p)| p);
+                        self.blood_sprite.angle_deg = self.trace.as_ref().and_then(|t| t.blood_angle_deg);
                     }
                 }
                 if self.spawned {
                     let age = (time_sec - self.spawn_time).max(0.0);
                     let ttl = (1.0 - age).max(0.0);
                     if ttl > 0.0 {
+                        // Snapshot impacts are rebuilt every frame. Carry growth
+                        // across shots, including frames that aren't saved.
+                        self.blood_sprite.step(time_sec);
                         impacts.push(ImpactEffect {
+                            sprite: self.blood_sprite.clone(),
                             pos: self.spawn_pos,
                             beam_start: None,
                             color: [1.0, 0.0, 0.0],
@@ -266,7 +275,7 @@ impl LabScenarioDriver {
                         self.spawned = true;
                         let pos = trigger.map_or([cx, 180.0, 108.0], |(_, _, p)| p);
                         let t0 = trigger.map_or(time_sec, |(_, t, _)| t);
-                        map.spawn_world_effect(WorldEffectKind::BloodTrail, pos, None, t0);
+                        map.spawn_blood_trail(pos, t0, false, self.trace.as_ref().and_then(|t| t.blood_angle_deg));
                     }
                 }
             }
@@ -431,6 +440,7 @@ impl LabScenarioDriver {
                     let ttl = (0.45 - age).max(0.0);
                     if ttl > 0.0 {
                         impacts.push(ImpactEffect {
+                            sprite: Default::default(),
                             pos,
                             beam_start: None,
                             color: if weapon_idx == 6 { [0.3, 1.0, 0.5] } else { [1.0, 0.65, 0.2] },

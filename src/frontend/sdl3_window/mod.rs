@@ -1416,6 +1416,7 @@ impl Sdl3Window {
             let duration = if weapon.is_some() { 0.45 } else { 1.0 };
             if age >= duration || self.demo_impacts.len() >= 128 { continue; }
             self.demo_impacts.push(ImpactEffect {
+                sprite: Default::default(),
                 pos: hit.origin, beam_start: None, color: [0.988235; 3],
                 // update_demo ages the entire batch from the previous presentation.
                 ttl: duration + (time - self.demo_impact_time) as f32,

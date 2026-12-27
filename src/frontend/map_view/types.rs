@@ -726,8 +726,9 @@ pub(super) enum MovingWorldEffect {
     ShockWave(ShockWave),
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct BloodTrail {
+    pub(super) sprite: AirBloodSprite,
     pub(super) origin: [f32; 3],
     pub(super) start: f32,
     pub(super) oil: bool,
@@ -738,8 +739,11 @@ impl BloodTrail {
     pub(super) const LIFE: f32 = 2.0;
     pub(super) const INTERVAL: f32 = 0.15;
 
-    pub(super) fn state(self, now: f32) -> Option<AirBloodSpriteState> {
-        evaluate_air_blood_sprite(self.origin, Self::LIFE - (now - self.start), Self::LIFE, 1, self.seed)
+    pub(super) fn state(&self, now: f32) -> Option<AirBloodSpriteState> {
+        let mut state = self.sprite.evaluate(now, self.origin, Self::LIFE - (now - self.start), Self::LIFE, 1, self.seed)?;
+        // BloodTrail0/1 specify RgbGen FromClient, unlike the hit sprites.
+        state.color[..3].fill(f32::from((0.988_235 * 255.0) as u8) / 255.0);
+        Some(state)
     }
 }
 
@@ -2376,6 +2380,7 @@ pub(super) fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defau
 
 #[derive(Clone, Debug)]
 pub struct ImpactEffect {
+    pub(crate) sprite: AirBloodSprite,
     pub pos: [f32; 3],
     pub beam_start: Option<[f32; 3]>,
     pub color: [f32; 3],
@@ -2394,35 +2399,58 @@ pub(super) struct AirBloodSpriteState {
     pub(super) origin: [f32; 3],
     pub(super) radius: f32,
     pub(super) variant_idx: usize,
-    pub(super) angle_rad: f32,
+    pub(super) angle_deg: f32,
     pub(super) color: [f32; 4],
 }
 
-pub(super) fn evaluate_air_blood_sprite(
-    origin: [f32; 3],
-    ttl: f32,
-    duration: f32,
-    variant_count: usize,
-    seed: u32,
-) -> Option<AirBloodSpriteState> {
-    if !ttl.is_finite() || !duration.is_finite() || ttl <= 0.0 || duration <= 0.0 || variant_count == 0 {
-        return None;
+#[derive(Clone, Debug, Default)]
+pub(crate) struct AirBloodSprite {
+    last_frame: std::cell::Cell<Option<(f32, f32)>>,
+    pub(crate) angle_deg: Option<f32>,
+}
+
+impl AirBloodSprite {
+    // ClientUpdateAndQueueSpriteEffects (0x10014010): flags 0x612 add
+    // one unit before drawing, independent of the elapsed time.
+    pub(crate) fn step(&self, now: f32) -> f32 {
+        let previous = match self.last_frame.get() {
+            Some((time, radius)) if time == now => return radius,
+            Some((_, radius)) => radius,
+            None => 20.0,
+        };
+        let radius = previous + 1.0;
+        self.last_frame.set(Some((now, radius)));
+        radius
     }
-    let frac = ((duration - ttl) / duration).clamp(0.0, 1.0);
-    let age = frac * duration;
-    let variant_idx = ((frac * variant_count as f32).floor() as usize).min(variant_count - 1);
-    let mut seed = seed;
-    let seed_u = (lcg_next(&mut seed) >> 16) & 0x7fff;
-    let angle_deg = ((seed_u as f32 * 3.051_851e-5) - 0.5) * 2.0 * 360.0;
-    // OG flags&0x0010 adds +1.0 to flRadius per client frame (~60 u/s at 60 FPS).
-    let radius = 20.0 + age * 60.0;
-    Some(AirBloodSpriteState {
-        origin: [origin[0], origin[1], origin[2] - frac * 50.0],
-        radius,
-        variant_idx,
-        angle_rad: angle_deg.to_radians(),
-        color: [0.988_235, 0.988_235, 0.988_235, (1.0 - frac).clamp(0.0, 1.0)],
-    })
+
+    pub(super) fn evaluate(
+        &self,
+        now: f32,
+        origin: [f32; 3],
+        ttl: f32,
+        duration: f32,
+        variant_count: usize,
+        seed: u32,
+    ) -> Option<AirBloodSpriteState> {
+        if !ttl.is_finite() || !duration.is_finite() || ttl <= 0.0 || duration <= 0.0 || variant_count == 0 {
+            return None;
+        }
+        let frac = ((duration - ttl) / duration).clamp(0.0, 1.0);
+        let variant_idx = ((frac * variant_count as f32).floor() as usize).min(variant_count - 1);
+        let angle_deg = self.angle_deg.unwrap_or_else(|| {
+            let mut seed = seed;
+            let seed_u = (lcg_next(&mut seed) >> 16) & 0x7fff;
+            ((seed_u as f32 * 3.051_851e-5) - 0.5) * 2.0 * 360.0
+        });
+        let alpha = ((1.0 - frac) * 255.0) as u8;
+        Some(AirBloodSpriteState {
+            origin: [origin[0], origin[1], origin[2] - frac * 50.0],
+            radius: self.step(now),
+            variant_idx,
+            angle_deg,
+            color: [1.0, 1.0, 1.0, f32::from(alpha) / 255.0],
+        })
+    }
 }
 
 /// Approximate, deterministic hit particles; these are not original blood decals.

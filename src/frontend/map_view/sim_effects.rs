@@ -882,14 +882,20 @@ impl LoadedMap {
             WorldEffectKind::ShockWave | WorldEffectKind::PulserRibbon => unreachable!(),
             WorldEffectKind::BloodTrail | WorldEffectKind::OilTrail => {
                 let oil = kind == WorldEffectKind::OilTrail;
-                if self.impact_anims.blood_trail[usize::from(oil)].is_none() { return; }
-                let seed = self.break_seed.get();
-                let mut next = seed;
-                self.break_seed.set(lcg_next(&mut next));
-                push_capped(&mut self.world_effects.borrow_mut(), 256,
-                    MovingWorldEffect::BloodTrail(BloodTrail { origin: pos, start: time_sec, oil, seed }));
+                self.spawn_blood_trail(pos, time_sec, oil, None);
             }
         }
+    }
+
+    pub(crate) fn spawn_blood_trail(&self, origin: [f32; 3], start: f32, oil: bool, angle_deg: Option<f32>) {
+        if self.impact_anims.blood_trail[usize::from(oil)].is_none() { return; }
+        let seed = self.break_seed.get();
+        let mut next = seed;
+        self.break_seed.set(lcg_next(&mut next));
+        let mut sprite = AirBloodSprite::default();
+        sprite.angle_deg = angle_deg;
+        push_capped(&mut self.world_effects.borrow_mut(), 256,
+            MovingWorldEffect::BloodTrail(BloodTrail { origin, start, oil, seed, sprite }));
     }
 
     /// Trigger the `ScreenBlood0.ses` (`0x16`) fullscreen hit overlay.

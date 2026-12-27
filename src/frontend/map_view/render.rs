@@ -870,9 +870,9 @@ impl LoadedMap {
         // Both timed hit sprites and fragment trails use flags 0x612. Rotate once
         // around the view axis and keep that orientation throughout the fade.
         let draw_blood = |state: AirBloodSpriteState, texture: u32| {
-            let (s, c) = state.angle_rad.sin_cos();
-            let right: [f32; 3] = std::array::from_fn(|i| (cam_right[i] * c + cam_up[i] * s) * state.radius);
-            let up: [f32; 3] = std::array::from_fn(|i| (cam_up[i] * c - cam_right[i] * s) * state.radius);
+            let (s, c) = axis_sin_cos(-state.angle_deg);
+            let right: [f32; 3] = std::array::from_fn(|i| cam_right[i] * c + cam_up[i] * s);
+            let up: [f32; 3] = std::array::from_fn(|i| cam_up[i] * c - cam_right[i] * s);
             glEnable(GL_TEXTURE_2D);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             glBindTexture(GL_TEXTURE_2D, texture);
@@ -1009,7 +1009,7 @@ impl LoadedMap {
                 if imp.oil || imp.blood {
                     let variants = if imp.oil { &self.impact_anims.oil } else { &self.impact_anims.blood };
                     if opts.show_blood
-                        && let Some(state) = evaluate_air_blood_sprite(imp.pos, imp.ttl, 1.0, variants.len(), seed as u32)
+                        && let Some(state) = imp.sprite.evaluate(time_sec, imp.pos, imp.ttl, 1.0, variants.len(), seed as u32)
                     {
                         draw_blood(state, variants[state.variant_idx]);
                     }
