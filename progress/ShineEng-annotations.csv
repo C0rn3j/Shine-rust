@@ -1764,48 +1764,27 @@ generic-parameter,10006cb0,param_1
 generic-parameter,10006cb0,param_2
 generic-parameter,100089e0,param_1
 generic-parameter,100089e0,param_2
-generic-parameter,10009eb0,param_1
 generic-parameter,1000cf40,param_1
 generic-parameter,1000cf40,param_2
 generic-parameter,1000d6c0,param_1
 generic-parameter,1000d890,param_1
 generic-parameter,1000d890,param_2
-generic-parameter,1000ec40,param_1
-generic-parameter,1000fbd0,param_2
 generic-parameter,10014cf0,param_1
-generic-parameter,10017130,param_1
 generic-parameter,10019670,param_1
 generic-parameter,10019910,param_1
 generic-parameter,10019a50,param_1
 generic-parameter,10019ab0,param_1
 generic-parameter,10019ad0,param_1
 generic-parameter,10019be0,param_1
-generic-parameter,1001abb0,param_1
-generic-parameter,1001abb0,param_2
-generic-parameter,1001acd0,param_1
 generic-parameter,1001bc40,param_1
 generic-parameter,1001d310,param_1
 generic-parameter,1001d310,param_2
-generic-parameter,1001e7a0,param_1
-generic-parameter,1001e7a0,param_2
-generic-parameter,1001fab0,param_1
-generic-parameter,1001fb30,param_1
-generic-parameter,1001fc90,param_1
 generic-parameter,10020f20,param_1
 generic-parameter,10020f20,param_2
-generic-parameter,10020f50,param_1
-generic-parameter,10021610,param_1
-generic-parameter,10021860,param_1
-generic-parameter,100219d0,param_1
-generic-parameter,10021da0,param_1
-generic-parameter,10022140,param_1
-generic-parameter,10023b30,param_1
-generic-parameter,10024790,param_1
 generic-parameter,10024be0,param_1
 generic-parameter,10024d30,param_1
 generic-parameter,10024d60,param_1
 generic-parameter,10024fd0,param_1
-generic-parameter,10025b20,param_3
 generic-parameter,10026290,param_1
 generic-parameter,10026290,param_2
 generic-parameter,100262e0,param_1
@@ -1885,8 +1864,6 @@ generic-parameter,10040560,param_1
 generic-parameter,10040710,param_1
 generic-parameter,10040710,param_2
 generic-parameter,10040be0,param_1
-generic-parameter,10041350,param_1
-generic-parameter,10041570,param_1
 generic-parameter,10041ca0,param_1
 generic-parameter,100424a0,param_1
 generic-parameter,10042a70,param_1
@@ -1919,9 +1896,6 @@ generic-parameter,10045c00,param_1
 generic-parameter,10045c00,param_2
 generic-parameter,10045d40,param_1
 generic-parameter,10045d40,param_2
-generic-parameter,10045fb0,param_1
-generic-parameter,100466a0,param_1
-generic-parameter,100466a0,param_2
 generic-parameter,100475d0,param_1
 generic-parameter,10047660,param_1
 generic-parameter,10047710,param_1
@@ -1941,8 +1915,6 @@ generic-parameter,1004a5a0,param_1
 generic-parameter,1004c5e0,param_5
 generic-parameter,1004d550,param_1
 generic-parameter,1004d550,param_2
-generic-parameter,1004d5e0,param_1
-generic-parameter,1004d5e0,param_2
 generic-parameter,1004e7e0,param_1
 generic-parameter,1004e7e0,param_2
 generic-parameter,1004e7e0,param_3
@@ -1953,31 +1925,9 @@ generic-parameter,10051140,param_1
 generic-parameter,10053490,param_1
 generic-parameter,10053750,param_1
 generic-parameter,10053750,param_2
-generic-parameter,10054620,param_1
-generic-parameter,10054720,param_1
-generic-parameter,10054720,param_2
-generic-parameter,10054720,param_3
-generic-parameter,100554e0,param_1
 generic-parameter,10056f40,param_1
 generic-parameter,10058c20,param_1
 generic-parameter,10058c20,param_2
-generic-parameter,1005c530,param_1
-generic-parameter,1005c530,param_2
-generic-parameter,1005c8d0,param_1
-generic-parameter,1005cc00,param_1
-generic-parameter,1005ccc0,param_1
-generic-parameter,1005d170,param_1
-generic-parameter,1005d170,param_2
-generic-parameter,1005d930,param_1
-generic-parameter,1005d930,param_2
-generic-parameter,1005d960,param_1
-generic-parameter,1005d960,param_2
-generic-parameter,1005da60,param_1
-generic-parameter,1005da60,param_2
-generic-parameter,1005db30,param_1
-generic-parameter,1005dc70,param_1
-generic-parameter,1005df10,param_1
-generic-parameter,1005df10,param_2
 generic-parameter,10063830,param_1
 generic-parameter,10068570,param_1
 generic-parameter,10068570,param_2
@@ -1985,7 +1935,6 @@ generic-parameter,10068570,param_5
 generic-parameter,10068880,param_1
 generic-parameter,10068880,param_5
 generic-parameter,10068880,param_7
-generic-parameter,10068b20,param_1
 generic-parameter,100698d0,param_1
 generic-parameter,10069dd0,param_1
 generic-parameter,1006a340,param_1
@@ -2020,18 +1969,6 @@ generic-parameter,1012ca90,param_1
 generic-parameter,1012cc60,param_1
 generic-parameter,1012cc60,param_2
 generic-parameter,1012cc60,param_3
-generic-parameter,1012d260,param_1
-generic-parameter,1012d990,param_1
-generic-parameter,1012da80,param_1
-generic-parameter,1012db30,param_1
-generic-parameter,1012dc40,param_1
-generic-parameter,1012dc80,param_1
-generic-parameter,1012dc80,param_2
-generic-parameter,1012df30,param_1
-generic-parameter,1012df30,param_2
-generic-parameter,1012df70,param_1
-generic-parameter,1012df90,param_1
-generic-parameter,1012df90,param_2
 generic-parameter,1012f7f0,param_1
 generic-parameter,1012f7f0,param_2
 generic-parameter,1012fd10,param_1
@@ -2074,7 +2011,6 @@ generic-parameter,1013cc30,param_1
 generic-parameter,1013cc30,param_2
 generic-parameter,1013df70,param_1
 generic-parameter,1013df70,param_2
-generic-parameter,1013f3d0,param_1
 generic-parameter,10140540,param_1
 generic-parameter,10147520,param_1
 generic-parameter,10147520,param_2
@@ -4611,25 +4547,25 @@ untyped-this,10004460,"int __thiscall DatagramSendGameMessage(void * this, int p
 untyped-this,10005cf0,"int __thiscall DatagramResolveAndSendConnectRequest(void * this, undefined4 param_1)"
 untyped-this,100089e0,"void __thiscall CopyVector4ToObjectAndOutput(void * this, undefined4 * param_1, undefined4 * param_2)"
 untyped-this,1000a5a0,void __thiscall FreeArrayAtObject4(void * this)
-untyped-this,1000ec40,"void __thiscall ClientUpdateAndQueueSnapshotObject(void * this, int param_1)"
+untyped-this,1000ec40,"void __thiscall ClientUpdateAndQueueSnapshotObject(void * this, int nEntityIndex)"
 untyped-this,1000f440,"void __thiscall ClientEmitEntitySpriteEffect(void * this, int nEffectId)"
-untyped-this,10017130,"void __thiscall ClientUpdateWeaponProjectileObject(void * this, int param_1)"
+untyped-this,10017130,"void __thiscall ClientUpdateWeaponProjectileObject(void * this, int nEntityIndex)"
 untyped-this,1001a240,void __thiscall ClientFreeGameAndStopAviRecording(void * this)
-untyped-this,1001abb0,"void __thiscall ClientDisconnectAndReset(void * this, char * param_1, int param_2)"
-untyped-this,1001acd0,"void __thiscall ClientDisconnectAndScheduleNetworkRequest(void * this, uint param_1)"
+untyped-this,1001abb0,"void __thiscall ClientDisconnectAndReset(void * this, char * pszReason, int bNotify)"
+untyped-this,1001acd0,"void __thiscall ClientDisconnectAndScheduleNetworkRequest(void * this, uint dwRequestFlags)"
 untyped-this,1001bbb0,void * __thiscall ConstructRenderLightOrEffectParams(void * this)
 untyped-this,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, uint flags)"
 untyped-this,1001bc50,"void __thiscall StepViewWeaponBobOrSpring(void * this, float fDeltaTime)"
 untyped-this,1001bd50,void __thiscall InitializeVectorRecordDefaults_1001bd50(void * this)
 untyped-this,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, float dt)"
-untyped-this,1001e7a0,"int __thiscall ClientGetSnapshotBySequence(void * this, undefined4 * param_1, undefined4 * param_2)"
+untyped-this,1001e7a0,"int __thiscall ClientGetSnapshotBySequence(void * this, uint * pSequence, void * pOutSnapshot)"
 untyped-this,1001fa20,void __thiscall ClientInitializeHudResources(void * this)
-untyped-this,1001fb30,"void __thiscall ClientHudSetField08(void * this, uint param_1)"
-untyped-this,10021da0,"void __thiscall ClientDrawCrosshair(void * this, int param_1)"
+untyped-this,1001fb30,"void __thiscall ClientHudSetField08(void * this, uint dwValue)"
+untyped-this,10021da0,"void __thiscall ClientDrawCrosshair(void * this, int nScreenMode)"
 untyped-this,10022ff0,"void __thiscall ClientDrawHudAtlasIcon(void * this, int x, int y)"
 untyped-this,10023b70,void __thiscall ClientDrawAndHandleChatInput(void * this)
 untyped-this,10025980,void __thiscall ClientDrawAndHandleTauntMenu(void * this)
-untyped-this,10025b20,"void __thiscall ClientRenderMapPreviewScene(void * this, undefined4 * viewport, int flags, undefined4 param_3, float fov, float * angles)"
+untyped-this,10025b20,"void __thiscall ClientRenderMapPreviewScene(void * this, int * pViewport, int nFlags, int nUnused, float flFov, float * pAngles)"
 untyped-this,10038a80,void __thiscall UIInitializeMenuSystem(void * this)
 untyped-this,10038da0,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,10038e20,"void __thiscall UiShowMissionResult(void * this, int param_1)"
@@ -4767,9 +4703,9 @@ untyped-this,10044cd0,"void __thiscall StopUIScrollbarDraggingWrapper(void * thi
 untyped-this,10045970,"void __thiscall Copy40ByteRecord(void * this, undefined4 * param_1)"
 untyped-this,100459c0,"void __thiscall Copy48ByteRecord(void * this, undefined4 * param_1)"
 untyped-this,10045a10,"void __thiscall Array48ByteElementsGrowCount(void * this, int param_1)"
-untyped-this,10045fb0,"int __thiscall ClientBeginRenderFrame(void * this, undefined4 param_1)"
+untyped-this,10045fb0,"int __thiscall ClientBeginRenderFrame(void * this, int nFlags)"
 untyped-this,10046010,void __thiscall ClientEndRenderFrame(void * this)
-untyped-this,100466a0,"void __thiscall ClientRenderFrameLayers(void * this, float param_1, undefined4 param_2)"
+untyped-this,100466a0,"void __thiscall ClientRenderFrameLayers(void * this, float flDeltaTime, uint dwLayerMask)"
 untyped-this,10046c10,"void __thiscall ClientSetAndDrawLoadingText(void * this, int p1, int p2, int p3, int p4, int p5)"
 untyped-this,100470d0,void __thiscall SoundRegisterConsoleVariablesOnce(void * this)
 untyped-this,10047200,void __thiscall SoundInitializeConfiguredBackend(void * this)
@@ -4790,11 +4726,11 @@ untyped-this,10057120,void __thiscall ClearObjectPointerTable_10057120(void * th
 untyped-this,1005a0d0,void __thiscall InitializeSevenListSentinels(void * this)
 untyped-this,1005a920,"void __thiscall RecordPlayerItemPickupEvent(void * this, int nEventType, int nItemId)"
 untyped-this,1005c2f0,"float __thiscall GetClampedPlayerStatSum(void * this, CPlayerState * player_state)"
-untyped-this,1005c530,"void __thiscall ServerObjectWriteSaveRecord(void * this, FILE * param_1, undefined4 param_2)"
+untyped-this,1005c530,"void __thiscall ServerObjectWriteSaveRecord(void * this, FILE * pFile, int nSaveFlags)"
 untyped-this,1005c8a0,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)"
 untyped-this,1005c950,"void __thiscall InputRegisterKeyBinding(void * this, int key_code, int modifiers, char * cmd_name, int flags, char * desc)"
 untyped-this,1005ccb0,void __thiscall ClearObjectFields4And8(void * this)
-untyped-this,1005da60,"void __thiscall InputDispatchMouseMotionAxes(void * this, int param_1, int param_2)"
+untyped-this,1005da60,"void __thiscall InputDispatchMouseMotionAxes(void * this, int nDeltaX, int nDeltaY)"
 untyped-this,1005db10,"void * __thiscall DestroyEntityBase1005db10(void * this, byte flags)"
 untyped-this,1005db50,"void * __thiscall DeletingDestructInputObject(void * this, uint flags)"
 untyped-this,1005dcd0,void __thiscall ConstructSystemServiceBase(void * this)
@@ -4827,7 +4763,6 @@ untyped-this,1012c3a0,void __thiscall MciPausePlayback(void * this)
 untyped-this,1012c400,void __thiscall MciResumePlayback(void * this)
 untyped-this,1012d080,void __thiscall MciShutdownCdAudio(void * this)
 untyped-this,1012d2c0,void __thiscall WinsockDrainListenSocket(void * this)
-untyped-this,1012db30,"int __thiscall WinsockEnableBroadcast(void * this, undefined4 param_1)"
 untyped-this,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority, int channel_flags)"
 untyped-this,1012ed00,void __thiscall UpdateSoftwareSoundDmaSamplePosition(void * this)
 untyped-this,1012ed70,void * __thiscall ConstructSoftwareSoundMixer(void * this)

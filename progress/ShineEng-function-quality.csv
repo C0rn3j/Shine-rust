@@ -146,7 +146,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10008dd0,8dd0,ClientDispatchChangedSnapshotEvent,110,__fastcall,False,True,,
 10008e40,8e40,CClientGame::ClientDispatchSnapshotEvent,3930,__thiscall,False,True,decompiler-warning,
 10009e90,9e90,ClientClearWeaponMediaCache,31,__cdecl,False,True,structure-access,
-10009eb0,9eb0,ClientFindWeaponByCachedMedia,80,__stdcall,False,True,generic-parameter|structure-access,
+10009eb0,9eb0,ClientFindWeaponByCachedMedia,80,__stdcall,False,True,structure-access,
 10009f00,9f00,CClientGame::ClientSelectWeaponAndNotify,310,__thiscall,False,True,,
 1000a040,a040,ClientResolveWeaponMedia,114,__stdcall,False,True,,
 1000a0c0,a0c0,ClientQueueWeaponMediaObject,140,__fastcall,False,True,,
@@ -234,7 +234,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1000e9ac,e9ac,Catch@1000e9ac,33,unknown,False,True,decompiler-warning|undefined-return,
 1000e9e0,e9e0,ClientInterpolateSnapshotObjectTransform,295,__fastcall,False,True,,
 1000eb10,eb10,ClientEvaluateObjectRenderTransform,294,__fastcall,False,True,decompiler-warning,
-1000ec40,ec40,ClientUpdateAndQueueSnapshotObject,564,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
+1000ec40,ec40,ClientUpdateAndQueueSnapshotObject,564,__thiscall,False,True,decompiler-warning|untyped-this,
 1000eea0,eea0,ClientQueueModifiedConsoleVariables,205,__cdecl,False,True,,
 1000ef70,ef70,ClientQueueConsoleVariableSnapshot,103,__cdecl,False,True,,
 1000efe0,efe0,ClientEmitPlayerFlagTrailEffects,480,__fastcall,False,True,decompiler-warning,
@@ -246,7 +246,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1000f5d0,f5d0,CCObject::ClientProjectObjectShadowMark,613,__thiscall,False,True,decompiler-warning,
 1000f840,f840,ClientEmitPlayerMuzzleOrWaterEffect,571,__fastcall,False,True,decompiler-warning,
 1000fa80,fa80,ClientUpdatePlayerObjectEffects,329,__fastcall,False,True,decompiler-warning,
-1000fbd0,fbd0,ClientInitializeObjectAnimationState,92,__stdcall,False,True,generic-parameter,
+1000fbd0,fbd0,ClientInitializeObjectAnimationState,92,__stdcall,False,True,,
 1000fc30,fc30,ClientResetLocalPlayerSnapshotObject,36,__fastcall,False,True,,
 1000fc60,fc60,ClientResetObjectAnimationAndEffects,159,__cdecl,False,True,,
 1000fd00,fd00,ClientResetTorsoAndWaistBoneOverrides,190,__cdecl,False,True,,
@@ -352,7 +352,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10016c80,16c80,ClientInitializeWeaponMediaEntry,895,__stdcall,False,True,decompiler-warning,
 10017030,17030,ClientClearWeaponMediaInitializedFlags,24,__cdecl,False,True,,
 10017050,17050,ClientPrecacheWeaponMedia,220,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
-10017130,17130,ClientUpdateWeaponProjectileObject,374,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
+10017130,17130,ClientUpdateWeaponProjectileObject,374,__thiscall,False,True,decompiler-warning|untyped-this,
 100172b0,172b0,CClientGame::ClientProjectObjectCollisionMark,273,__thiscall,False,True,decompiler-warning,
 100173d0,173d0,CClientGame::ClientPlayObjectCollisionSound,163,__thiscall,False,True,,
 10017480,17480,ClientUpdateBouncingModelObject,558,__fastcall,False,True,decompiler-warning,
@@ -417,8 +417,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1001a4c0,1a4c0,CClientEngineState::ClientShouldSendMoveCommands,141,__thiscall,False,True,decompiler-warning,
 1001a550,1a550,ClientBuildAndSendMoveCommands,844,__cdecl,False,True,register-or-stack|shared-stack-slot|structure-access,unaff_retaddr
 1001a8a0,1a8a0,ClientRunFrameAndPollServer,782,__fastcall,False,True,decompiler-warning|register-or-stack,extraout_var
-1001abb0,1abb0,ClientDisconnectAndReset,273,__thiscall,False,True,generic-parameter|untyped-this,
-1001acd0,1acd0,ClientDisconnectAndScheduleNetworkRequest,116,__thiscall,False,True,generic-parameter|untyped-this,
+1001abb0,1abb0,ClientDisconnectAndReset,273,__thiscall,False,True,untyped-this,
+1001acd0,1acd0,ClientDisconnectAndScheduleNetworkRequest,116,__thiscall,False,True,untyped-this,
 1001ad50,1ad50,ClientQueueNextDemoPlayback,147,__cdecl,False,True,,
 1001adf0,1adf0,ClientPollAndParseServerMessages,82,__fastcall,False,True,,
 1001ae50,1ae50,CClientEngineState::ClientSendSignonStageCommands,294,__thiscall,False,True,register-or-stack,extraout_ECX
@@ -454,7 +454,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1001e1e0,1e1e0,ClientParsePositionalSoundMessage,410,__cdecl,False,True,,
 1001e380,1e380,ClientParseSnapshotAreas,138,__stdcall,False,True,,
 1001e410,1e410,CClientSnapshotState::ClientParseSnapshotObjects,897,__thiscall,False,True,,
-1001e7a0,1e7a0,ClientGetSnapshotBySequence,339,__thiscall,False,True,generic-parameter|untyped-this,
+1001e7a0,1e7a0,ClientGetSnapshotBySequence,339,__thiscall,False,True,untyped-this,
 1001e900,1e900,ClientParseSnapshotMessage,672,__fastcall,False,True,decompiler-warning,
 1001eba0,1eba0,Catch@1001eba0,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1001ebb4,1ebb4,Catch@1001ebb4,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -468,22 +468,22 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1001f9d0,1f9d0,ResetClientHudWeaponStateThunk,5,__cdecl,True,True,decompiler-warning,
 1001f9e0,1f9e0,ResetClientHudWeaponState,63,__cdecl,False,True,decompiler-warning,
 1001fa20,1fa20,ClientInitializeHudResources,130,__thiscall,False,True,untyped-this,
-1001fab0,1fab0,ClientInitializeHud,22,__fastcall,False,True,generic-parameter,
+1001fab0,1fab0,ClientInitializeHud,22,__fastcall,False,True,,
 1001fad0,1fad0,ClientDrawCenterStatusString,83,__cdecl,False,True,,
-1001fb30,1fb30,ClientHudSetField08,10,__thiscall,False,True,generic-parameter|untyped-this,
+1001fb30,1fb30,ClientHudSetField08,10,__thiscall,False,True,untyped-this,
 1001fb40,1fb40,ClientDrawScoreboardColumnBars,327,__cdecl,False,True,register-or-stack,unaff_retaddr
-1001fc90,1fc90,ClientDrawScoreboardAndRequestScores,4739,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_FS_OFFSET
+1001fc90,1fc90,ClientDrawScoreboardAndRequestScores,4739,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 10020f20,20f20,CompareScoreboardEntries,47,__cdecl,False,True,generic-parameter,
-10020f50,20f50,ClientDrawHudAndHandleMenus,238,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+10020f50,20f50,ClientDrawHudAndHandleMenus,238,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 1002103e,2103e,Catch@1002103e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10021052,21052,Catch@10021052,33,unknown,False,True,decompiler-warning|undefined-return,
 10021080,21080,ClientDrawDemoAndConnectionStatus,509,__cdecl,False,True,decompiler-warning,
 10021280,21280,DrawDebugTelemetryGraph,899,__stdcall,False,True,decompiler-warning|register-or-stack,in_stack_00002ffc in_stack_00003000 in_stack_00003004 in_stack_0000300c in_stack_00003014 in_stack_00003050 in_stack_00003060 unaff_retaddr
-10021610,21610,ClientDrawVelocityGraphs,585,__stdcall,False,True,generic-parameter,
-10021860,21860,ClientDrawFrameTimeGraph,364,__stdcall,False,True,decompiler-warning|generic-parameter,
-100219d0,219d0,ServerDrawClientMessageGraphs,971,__stdcall,False,True,decompiler-warning|generic-parameter,
-10021da0,21da0,ClientDrawCrosshair,886,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
-10022140,22140,ClientDrawTargetPlayerNames,746,__stdcall,False,True,decompiler-warning|generic-parameter,
+10021610,21610,ClientDrawVelocityGraphs,585,__stdcall,False,True,,
+10021860,21860,ClientDrawFrameTimeGraph,364,__stdcall,False,True,decompiler-warning,
+100219d0,219d0,ServerDrawClientMessageGraphs,971,__stdcall,False,True,decompiler-warning,
+10021da0,21da0,ClientDrawCrosshair,886,__thiscall,False,True,decompiler-warning|untyped-this,
+10022140,22140,ClientDrawTargetPlayerNames,746,__stdcall,False,True,decompiler-warning,
 10022430,22430,CommandMenuInput::ClientDrawStatusHud,2979,__thiscall,False,True,decompiler-warning,
 10022ff0,22ff0,ClientDrawHudAtlasIcon,1413,__thiscall,False,True,untyped-this,
 10023580,23580,ClientDrawFormattedLargeHudNumber,508,__cdecl,False,True,register-or-stack,in_stack_00000010 in_stack_00000014 in_stack_00000018 unaff_FS_OFFSET
@@ -494,10 +494,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1002399c,2399c,Catch@1002399c,33,unknown,False,True,decompiler-warning|undefined-return,
 100239d0,239d0,ClientLoadWeaponHudIcons,153,__cdecl,False,True,,
 10023a70,23a70,ClientDrawCurrentWeaponHudIcon,182,__cdecl,False,True,decompiler-warning,
-10023b30,23b30,ClientTranslateChatInputKey,51,__cdecl,False,True,generic-parameter,
+10023b30,23b30,ClientTranslateChatInputKey,51,__cdecl,False,True,,
 10023b70,23b70,ClientDrawAndHandleChatInput,679,__thiscall,False,True,untyped-this,
 10023e20,23e20,CommandMenuInput::ClientDrawTimedHudAndTeamIndicators,2415,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ST0
-10024790,24790,ClientDrawAndHandleTeamJoinMenu,951,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+10024790,24790,ClientDrawAndHandleTeamJoinMenu,951,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 10024b50,24b50,CommandMenuInput::CommandMenuClearKeyState,36,__thiscall,False,True,,
 10024b80,24b80,CommandMenuInput::CommandMenuQueueKeyDown,40,__thiscall,False,True,,
 10024bb0,24bb0,CommandMenuInput::CommandMenuQueueKeyUp,46,__thiscall,False,True,,
@@ -514,7 +514,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10024fd0,24fd0,NameTableGetEntryIfInRange,31,__stdcall,False,True,generic-parameter,
 10024ff0,24ff0,CommandMenuInput::CommandMenuDrawAndHandleSelection,2440,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 10025980,25980,ClientDrawAndHandleTauntMenu,416,__thiscall,False,True,untyped-this,
-10025b20,25b20,ClientRenderMapPreviewScene,709,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|untyped-this,extraout_ST0 extraout_ST1 in_stack_00000018
+10025b20,25b20,ClientRenderMapPreviewScene,709,__thiscall,False,True,decompiler-warning|register-or-stack|untyped-this,extraout_ST0 extraout_ST1 in_stack_00000018
 10025df0,25df0,InitStatic_MaterialRegistryInitialize_10025df0,10,__cdecl,False,True,,
 10025e00,25e00,MaterialRegistryInitialize,18,__cdecl,False,True,,
 10025e20,25e20,RegisterExitCallback_10025e30,12,__cdecl,False,True,,
@@ -974,8 +974,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100411d0,411d0,UIKeyBindingControl::UIKeyBindingControlLoadBindings,148,__thiscall,False,True,,
 10041270,41270,UIKeyBindingControl::SetUIKeyBindingActiveAndRefreshText,33,__thiscall,False,True,,
 100412a0,412a0,UIKeyBindingControl::UIKeyBindingControlAddKey,175,__thiscall,False,True,,
-10041350,41350,InputKeyCodeToConfigName,372,__cdecl,False,True,generic-parameter,
-10041570,41570,InputKeyCodeToDisplayName,378,__cdecl,False,True,generic-parameter,
+10041350,41350,InputKeyCodeToConfigName,372,__cdecl,False,True,,
+10041570,41570,InputKeyCodeToDisplayName,378,__cdecl,False,True,,
 100417a0,417a0,UIKeyBindingControl::UIKeyBindingControlUpdateDisplayText,525,__thiscall,False,True,,
 100419b0,419b0,UIKeyBindingControl::UIKeyBindingControlWriteConfig,362,__thiscall,False,True,,
 10041b20,41b20,UIKeyBindingControl::UIKeyBindingControlRegisterKey,69,__thiscall,False,True,,
@@ -1084,13 +1084,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10045f20,45f20,DrawPauseOverlayIfActive,74,__cdecl,False,True,,
 10045f70,45f70,IncreaseViewSizeCommand,30,__cdecl,False,True,decompiler-warning,
 10045f90,45f90,DecreaseViewSizeCommand,30,__cdecl,False,True,decompiler-warning,
-10045fb0,45fb0,ClientBeginRenderFrame,91,__thiscall,False,True,generic-parameter|untyped-this,
+10045fb0,45fb0,ClientBeginRenderFrame,91,__thiscall,False,True,untyped-this,
 10046010,46010,ClientEndRenderFrame,33,__thiscall,False,True,untyped-this,
 10046040,46040,UpdateUiStateAfterMovie,82,__cdecl,False,True,,
 100460a0,460a0,RenderGameFrame,1476,__stdcall,False,True,decompiler-warning,
 10046664,46664,Catch@10046664,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10046678,46678,Catch@10046678,40,unknown,False,True,decompiler-warning|undefined-return,
-100466a0,466a0,ClientRenderFrameLayers,1334,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|untyped-this,unaff_FS_OFFSET
+100466a0,466a0,ClientRenderFrameLayers,1334,__thiscall,False,True,decompiler-warning|register-or-stack|untyped-this,unaff_FS_OFFSET
 10046bd6,46bd6,Catch@10046bd6,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10046bea,46bea,Catch@10046bea,33,unknown,False,True,decompiler-warning|undefined-return,
 10046c10,46c10,ClientSetAndDrawLoadingText,962,__thiscall,False,True,decompiler-warning|register-or-stack|untyped-this,in_stack_ffffff38
@@ -1309,7 +1309,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004d4f0,4d4f0,EntityRunRotatingMovement,91,__stdcall,False,True,register-or-stack,extraout_var
 1004d550,4d550,EntityApplyScaledGravityToPhysicsVelocity,35,__stdcall,False,True,generic-parameter,
 1004d580,4d580,ServerUpdateClientButtonState,83,__stdcall,False,True,,
-1004d5e0,4d5e0,ServerProcessRecentPlayerEvents,390,__stdcall,False,True,decompiler-warning|generic-parameter,
+1004d5e0,4d5e0,ServerProcessRecentPlayerEvents,390,__stdcall,False,True,decompiler-warning,
 1004d770,4d770,ServerDispatchUniqueMovementTouches,194,__stdcall,False,True,,
 1004d840,4d840,ServerCheckClientInactivity,236,__stdcall,False,True,decompiler-warning,
 1004d930,4d930,QueryServerMovePointContents,16,__cdecl,False,True,,
@@ -1422,10 +1422,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10054430,54430,ServerRunFrame,431,__fastcall,False,True,decompiler-warning,
 100545df,545df,Catch@100545df,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100545f3,545f3,Catch@100545f3,40,unknown,False,True,decompiler-warning|undefined-return,
-10054620,54620,ServerUpdateClientAverageLatency,148,__stdcall,False,True,decompiler-warning|generic-parameter,
+10054620,54620,ServerUpdateClientAverageLatency,148,__stdcall,False,True,decompiler-warning,
 100546c0,546c0,CServer::ServerUpdateClientLatencies,77,__thiscall,False,True,,
 10054710,54710,CServer::ServerResetFrameDatagram,14,__thiscall,False,True,,
-10054720,54720,ServerCollectVisibleSnapshotObjects,969,__stdcall,False,True,generic-parameter|register-or-stack|shared-stack-slot,extraout_ECX extraout_var extraout_var_00 extraout_var_01 extraout_var_02 in_stack_0000fa10 in_stack_0000fa14 unaff_EBP unaff_retaddr
+10054720,54720,ServerCollectVisibleSnapshotObjects,969,__stdcall,False,True,register-or-stack|shared-stack-slot,extraout_ECX extraout_var extraout_var_00 extraout_var_01 extraout_var_02 in_stack_0000fa10 in_stack_0000fa14 unaff_EBP unaff_retaddr
 10054af0,54af0,CServer::ServerWriteSnapshotObjectDeltas,313,__thiscall,False,True,,
 10054c30,54c30,ServerBuildClientSnapshot,1314,__stdcall,False,True,decompiler-warning|register-or-stack,extraout_ECX unaff_FS_OFFSET
 10055152,55152,Catch@10055152,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -1436,7 +1436,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100553db,553db,Catch@100553db,33,unknown,False,True,decompiler-warning|undefined-return,
 10055400,55400,CServer::ServerDistributeReliableDatagram,97,__thiscall,False,True,,
 10055470,55470,ServerQueueClientKeepAlive,109,__stdcall,False,True,,
-100554e0,554e0,ServerSendClientMessages,587,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,extraout_EAX unaff_FS_OFFSET
+100554e0,554e0,ServerSendClientMessages,587,__fastcall,False,True,decompiler-warning|register-or-stack,extraout_EAX unaff_FS_OFFSET
 1005572b,5572b,Catch@1005572b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005573f,5573f,Catch@1005573f,33,unknown,False,True,decompiler-warning|undefined-return,
 10055760,55760,CServer::ServerQueueClientObjectBaselines,352,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
@@ -1560,7 +1560,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005c4f0,5c4f0,GetEntityClassSize468,6,__cdecl,False,True,,
 1005c500,5c500,HashDwordByteSum,25,__fastcall,False,True,,
 1005c520,5c520,ReturnZeroEntitySlot1005c520,5,__stdcall,False,True,,
-1005c530,5c530,ServerObjectWriteSaveRecord,71,__thiscall,False,True,generic-parameter|untyped-this,
+1005c530,5c530,ServerObjectWriteSaveRecord,71,__thiscall,False,True,untyped-this,
 1005c580,5c580,ReturnOneEntitySlot1005c580,5,__stdcall,False,True,,
 1005c590,5c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,83,__thiscall,False,True,,
 1005c5f0,5c5f0,CEntity::ServerObjectReadBaseFields,31,__thiscall,False,True,,
@@ -1586,31 +1586,31 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005c850,5c850,ConstructEngineObjectTable,69,__fastcall,False,True,,
 1005c8a0,5c8a0,DeletingDestructEngineObjectBase,30,__thiscall,False,True,untyped-this,
 1005c8c0,5c8c0,DestructEngineObjectBase,7,__fastcall,False,True,,
-1005c8d0,5c8d0,InputLookupKeyName,115,__stdcall,False,True,generic-parameter,
+1005c8d0,5c8d0,InputLookupKeyName,115,__stdcall,False,True,,
 1005c950,5c950,InputRegisterKeyBinding,628,__thiscall,False,True,untyped-this,
 1005cbc4,5cbc4,Catch@1005cbc4,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005cbd8,5cbd8,Catch@1005cbd8,33,unknown,False,True,decompiler-warning|undefined-return,
-1005cc00,5cc00,InputClearKeyBindingChain,123,__stdcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+1005cc00,5cc00,InputClearKeyBindingChain,123,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 1005cc68,5cc68,Catch@1005cc68,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005cc7c,5cc7c,Catch@1005cc7c,33,unknown,False,True,decompiler-warning|undefined-return,
 1005ccb0,5ccb0,ClearObjectFields4And8,9,__thiscall,False,True,untyped-this,
-1005ccc0,5ccc0,InputDispatchQueuedEvents,1031,__fastcall,False,True,generic-parameter,
+1005ccc0,5ccc0,InputDispatchQueuedEvents,1031,__fastcall,False,True,,
 1005d0c7,5d0c7,Catch@1005d0c7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005d0db,5d0db,Catch@1005d0db,33,unknown,False,True,decompiler-warning|undefined-return,
 1005d140,5d140,InputUpdateButtonTransitionFlags,41,__stdcall,False,True,,
-1005d170,5d170,InputDispatchBindingAction,1027,__stdcall,False,True,generic-parameter,
+1005d170,5d170,InputDispatchBindingAction,1027,__stdcall,False,True,,
 1005d630,5d630,InputDispatchAlternateBindingAction,634,__stdcall,False,True,,
-1005d930,5d930,InputAccumulateAxisValue,34,__stdcall,False,True,decompiler-warning|generic-parameter,
-1005d960,5d960,InputDispatchBindingAxis,206,__stdcall,False,True,generic-parameter,
-1005da60,5da60,InputDispatchMouseMotionAxes,164,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
+1005d930,5d930,InputAccumulateAxisValue,34,__stdcall,False,True,decompiler-warning,
+1005d960,5d960,InputDispatchBindingAxis,206,__stdcall,False,True,,
+1005da60,5da60,InputDispatchMouseMotionAxes,164,__thiscall,False,True,decompiler-warning|untyped-this,
 1005db10,5db10,DestroyEntityBase1005db10,32,__thiscall,False,True,untyped-this,
-1005db30,5db30,InputObjectConstruct,18,__fastcall,False,True,generic-parameter,
+1005db30,5db30,InputObjectConstruct,18,__fastcall,False,True,,
 1005db50,5db50,DeletingDestructInputObject,30,__thiscall,False,True,untyped-this,
 1005db70,5db70,DestructInputObject,11,__fastcall,False,True,,
 1005db80,5db80,ReturnTrueStub_1005db80,6,__cdecl,False,True,,
 1005db90,5db90,InputClearBindingState,58,__cdecl,False,True,,
 1005dbd0,5dbd0,InputQueueKeyDownEvent,150,__stdcall,False,True,decompiler-warning,
-1005dc70,5dc70,InputQueueKeyUpEvent,85,__stdcall,False,True,generic-parameter,
+1005dc70,5dc70,InputQueueKeyUpEvent,85,__stdcall,False,True,,
 1005dcd0,5dcd0,ConstructSystemServiceBase,9,__thiscall,False,True,untyped-this,
 1005dce0,5dce0,DeletingDestructSystemServiceBase,30,__thiscall,False,True,untyped-this,
 1005dd00,5dd00,DestructSystemServiceBase,11,__thiscall,False,True,untyped-this,
@@ -1618,7 +1618,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005ddb0,5ddb0,InputQueueEventType8,150,__stdcall,False,True,decompiler-warning,
 1005de50,5de50,InputQueueEventType9,94,__stdcall,False,True,,
 1005deb0,5deb0,InputQueueEventType5,94,__stdcall,False,True,,
-1005df10,5df10,InputQueueEventType3,75,__stdcall,False,True,generic-parameter,
+1005df10,5df10,InputQueueEventType3,75,__stdcall,False,True,,
 1005df60,5df60,ConstructWin32JoystickBase,9,__fastcall,False,True,,
 1005df70,5df70,DeletingDestructWin32JoystickBase,30,__thiscall,False,True,untyped-this,
 1005df90,5df90,DestructWin32JoystickBase,11,__thiscall,False,True,untyped-this,
@@ -2170,7 +2170,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100680b0,680b0,CSMovedObject::ServerPhysicsIntegrateVelocityAndDamping,1165,__thiscall,False,True,decompiler-warning,
 10068570,68570,ComputeRotatedEntityVectorsAndAngles,784,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
 10068880,68880,ComputeRotatedBasisAndWrapAngles,665,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
-10068b20,68b20,ServerObjectBakeRotationIntoBaseAngles,446,__fastcall,False,True,decompiler-warning|generic-parameter,
+10068b20,68b20,ServerObjectBakeRotationIntoBaseAngles,446,__fastcall,False,True,decompiler-warning,
 10068ce0,68ce0,CSMovedObject::ServerObjectUpdateAnglesFromAxisRotation,414,__thiscall,False,True,decompiler-warning,
 10068e80,68e80,CSMovedObject::ClearEntityPhysicsVector4CC,17,__thiscall,False,True,,
 10068ea0,68ea0,CreateRegisteredAcarLanding,155,__cdecl,False,True,,
@@ -5367,7 +5367,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012d0e0,12d0e0,ThunkInitStaticGlobal_1012d0f0,5,__cdecl,True,True,decompiler-warning,
 1012d0f0,12d0f0,InitStaticGlobal_1012d0f0,31,__cdecl,False,True,decompiler-warning,
 1012d110,12d110,WinsockPrintLastError,246,__cdecl,False,True,,
-1012d260,12d260,WinsockDiscardOnePendingDatagram,94,__cdecl,False,True,generic-parameter,
+1012d260,12d260,WinsockDiscardOnePendingDatagram,94,__cdecl,False,True,,
 1012d2c0,12d2c0,WinsockDrainListenSocket,46,__thiscall,False,True,untyped-this,
 1012d2f0,12d2f0,WinsockLoadFunctions,482,__cdecl,False,True,decompiler-warning,
 1012d4e0,12d4e0,ThunkInitStatic_1012d4e0,5,__cdecl,True,True,register-or-stack,extraout_var
@@ -5377,22 +5377,22 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012d780,12d780,ShineWinsockLanDriver::WinsockSendMasterStatus,294,__thiscall,False,True,,
 1012d8b0,12d8b0,ShineWinsockLanDriver::WinsockSendMasterShutdownCandidate,138,__thiscall,False,True,,
 1012d940,12d940,ShineWinsockLanDriver::WinsockSetListen,68,__thiscall,False,True,,
-1012d990,12d990,WinsockOpenBoundUdpSocket,137,__stdcall,False,True,generic-parameter,
+1012d990,12d990,WinsockOpenBoundUdpSocket,137,__stdcall,False,True,,
 1012da20,12da20,ShineWinsockLanDriver::WinsockOpenClientPortRange,45,__thiscall,False,True,,
 1012da50,12da50,ShineWinsockLanDriver::WinsockCloseSocket,34,__thiscall,False,True,,
-1012da80,12da80,WinsockPollListenSocket,68,__fastcall,False,True,generic-parameter,
+1012da80,12da80,WinsockPollListenSocket,68,__cdecl,False,True,,
 1012dad0,12dad0,WinsockReceiveDatagram,84,__stdcall,False,True,,
-1012db30,12db30,WinsockEnableBroadcast,65,__thiscall,False,True,generic-parameter|untyped-this,
+1012db30,12db30,ShineWinsockLanDriver::WinsockEnableBroadcast,65,__thiscall,False,True,,
 1012db80,12db80,ShineWinsockLanDriver::WinsockBroadcastDatagram,113,__thiscall,False,True,,
 1012dc00,12dc00,WinsockSendDatagram,63,__stdcall,False,True,,
-1012dc40,12dc40,WinsockFormatIpv4Address,61,__stdcall,False,True,generic-parameter,
-1012dc80,12dc80,WinsockParseNumericIpv4Address,122,__stdcall,False,True,generic-parameter,
+1012dc40,12dc40,WinsockFormatIpv4Address,61,__stdcall,False,True,,
+1012dc80,12dc80,WinsockParseNumericIpv4Address,122,__stdcall,False,True,,
 1012dd00,12dd00,ShineWinsockLanDriver::WinsockGetLocalSocketAddress,112,__thiscall,False,True,,
 1012dd70,12dd70,ShineWinsockLanDriver::WinsockReverseResolveAddress,114,__thiscall,False,True,register-or-stack,unaff_ESI
 1012ddf0,12ddf0,ShineWinsockLanDriver::WinsockResolveAddressAndPort,305,__thiscall,False,True,register-or-stack,unaff_retaddr
-1012df30,12df30,WinsockCompareIpv4Address,58,__stdcall,False,True,generic-parameter,
-1012df70,12df70,WinsockGetAddressPort,23,__stdcall,False,True,generic-parameter,
-1012df90,12df90,WinsockSetAddressPort,24,__stdcall,False,True,generic-parameter|register-or-stack,unaff_retaddr
+1012df30,12df30,WinsockCompareIpv4Address,58,__stdcall,False,True,,
+1012df70,12df70,WinsockGetAddressPort,23,__stdcall,False,True,,
+1012df90,12df90,WinsockSetAddressPort,24,__stdcall,False,True,register-or-stack,unaff_retaddr
 1012dfb0,12dfb0,WindowSetPositionWithHorizontalOffset,47,__cdecl,False,True,,
 1012dfe0,12dfe0,HandleDedicatedConsoleWindowMessage,229,__stdcall,False,True,,
 1012e0d0,12e0d0,lpfn_1012e0d0,66,__stdcall,False,True,,
@@ -5740,7 +5740,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1013f160,13f160,HandleDisconnectCommand,95,__cdecl,False,True,,
 1013f1c0,13f1c0,NetworkPlayerNameCommand,451,__cdecl,False,True,,
 1013f390,13f390,HandleVersionCommand,50,__cdecl,False,True,,
-1013f3d0,13f3d0,ServerHandleChatCommand,1021,__cdecl,False,True,generic-parameter|register-or-stack,unaff_EDI
+1013f3d0,13f3d0,ServerHandleChatCommand,1021,__cdecl,False,True,register-or-stack,unaff_EDI
 1013f7d0,13f7d0,HandleSayCommand,9,__cdecl,False,True,,
 1013f7e0,13f7e0,HandleMessageCommand,21,__cdecl,False,True,,
 1013f800,13f800,HandleTeamMessageCommand,16,__cdecl,False,True,,

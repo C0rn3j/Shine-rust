@@ -21,28 +21,28 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 |---|---:|---:|
 | Functions | 6,903 | 2,310 |
 | Structs (`/ghidra-mcp/` vtable structs) | 388 (53) | 282 (18) |
-| Enums | 74 | 56 |
+| Enums | 84 | 60 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 1,831 | 982 |
+| RE priority `review` | 1,780 | 524 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions (real / import thunks) | **0** / 28 | **0** / 35 |
 | `structure-access` | 112 | 47 |
 | `placeholder-field` | **0** | **0** |
 | `pointer-stride` | **0** | **0** |
-| `untyped-this` | 319 | 22 |
-| `undefined-return` (non-EH remaining) | 1,173 (43) | 1,051 (458) |
-| `generic-parameter` | 414 | 256 |
+| `untyped-this` | 318 | 22 |
+| `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
+| `generic-parameter` | 350 | 200 |
 | Unnamed `FUN_*` / `thunk_FUN_*` | **0** | **0** |
 | `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
 | `shadowed-global` / `global-prefix` | **0** / **0** | **0** / **0** |
 | `fallthrough` / `comment-*` errors | **0** | **0** |
 
-> Outside `generic-parameter`, `untyped-this`, `undefined-return` (incl.
-> `LogGl*` wrappers and helper stubs), all `validate` checks are **0 / 0** in
+> Outside `generic-parameter`, `untyped-this`, and EH/stub `undefined-return`
+> (`0` non-EH remaining in both DLLs), all `validate` checks are **0 / 0** in
 > both DLLs.
 
 ## Current Tooling & Database State
@@ -153,14 +153,18 @@ Do not spend turns trying to "fix" these:
 ## Open Backlog
 
 ### 1. Remaining Ghidra Type & Signature Coverage
-- [ ] Clear remaining `untyped-this` (`319` `ShineEng`, `22` `RendOGL`) and
-  `generic-parameter` (`414` `ShineEng`, `256` `RendOGL`) findings in batches.
+- [ ] Clear remaining `untyped-this` (`318` `ShineEng`, `22` `RendOGL`) and
+  `generic-parameter` (`350` `ShineEng`, `200` `RendOGL`) findings in batches.
 - [ ] Define structs for remaining `ShineClassHierarchyNode` classes that
   currently lack custom vtables or verified factory `operator new` sizes.
-- [ ] Remaining non-vtable raw `+0x0` placeholders (`EngineInlineModel`,
-  `UIElementGeometry`; `ShineAiCallbackRegistration::ppVtable` resolved to
-  `ShineDeletingDtorVtable *` and `EngineSlvBspCollisionFields::pBsp_vtable`
-  resolved to cross-DLL mirror `EngineSlvBspVtable *`).
+- [ ] Remaining non-vtable raw `+0x0` placeholders (`EngineInlineModel` has `0`
+  xrefs in `ShineEng`; `UIElementGeometry::vtable` is the start of a 30-slot
+  child-object array inside `UIWindow` stepped by `0xc` in `1003b220`).
+- [x] All non-EH `undefined-return` findings are **0 / 0** in both DLLs
+  (`ShineEng`: 43 handlers/comparators/helpers cleared; `RendOGL`: 458
+  `LogGl*`/`LogWgl*` wrappers typed against Khronos headers with `RET 0xN`
+  verification, incl. 4 documented HTT wrapper-signature quirks and 43
+  sub-DWORD/`double` x86 stack-slot fixes).
 
 ### 2. Subsystem-Wide Semantic Recovery
 - [ ] Entity hierarchy, virtual methods and overrides (remaining subclasses).

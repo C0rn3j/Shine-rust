@@ -3254,21 +3254,21 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bcc8,g_winsockLanDriverVtable,0,1015bcc8,15bcc8,1012d500,ShineWinsockLanDriver::WinsockLanInitialize,int __thiscall WinsockLanInitialize(ShineWinsockLanDriver * this),False
 1015bcc8,g_winsockLanDriverVtable,4,1015bccc,15bccc,1012d760,ShineWinsockLanDriver::WinsockLanShutdown,void __thiscall WinsockLanShutdown(ShineWinsockLanDriver * this),False
 1015bcc8,g_winsockLanDriverVtable,8,1015bcd0,15bcd0,1012d940,ShineWinsockLanDriver::WinsockSetListen,"void __thiscall WinsockSetListen(ShineWinsockLanDriver * this, int bEnable)",False
-1015bcc8,g_winsockLanDriverVtable,12,1015bcd4,15bcd4,1012d990,WinsockOpenBoundUdpSocket,int __stdcall WinsockOpenBoundUdpSocket(int param_1),False
+1015bcc8,g_winsockLanDriverVtable,12,1015bcd4,15bcd4,1012d990,WinsockOpenBoundUdpSocket,int __stdcall WinsockOpenBoundUdpSocket(int nPort),False
 1015bcc8,g_winsockLanDriverVtable,16,1015bcd8,15bcd8,1012da50,ShineWinsockLanDriver::WinsockCloseSocket,"void __thiscall WinsockCloseSocket(ShineWinsockLanDriver * this, int nSocket)",False
 1015bcc8,g_winsockLanDriverVtable,20,1015bcdc,15bcdc,10003b00,ShineWinsockLanDriver::ReturnZeroStub_10003b00,"int __thiscall ReturnZeroStub_10003b00(ShineWinsockLanDriver * this, int arg1, int arg2)",False
-1015bcc8,g_winsockLanDriverVtable,24,1015bce0,15bce0,1012da80,WinsockPollListenSocket,int __fastcall WinsockPollListenSocket(int param_1),False
+1015bcc8,g_winsockLanDriverVtable,24,1015bce0,15bce0,1012da80,WinsockPollListenSocket,int __cdecl WinsockPollListenSocket(int nSocket),False
 1015bcc8,g_winsockLanDriverVtable,28,1015bce4,15bce4,1012dad0,WinsockReceiveDatagram,"int __stdcall WinsockReceiveDatagram(uint dwSocket, uint dwBuffer, uint dwLength, uint dwOut_addr)",False
 1015bcc8,g_winsockLanDriverVtable,32,1015bce8,15bce8,1012dc00,WinsockSendDatagram,"int __stdcall WinsockSendDatagram(uint dwSocket, uint dwBuffer, uint dwLength, uint dwDest_addr)",False
 1015bcc8,g_winsockLanDriverVtable,36,1015bcec,15bcec,1012db80,ShineWinsockLanDriver::WinsockBroadcastDatagram,"int __thiscall WinsockBroadcastDatagram(ShineWinsockLanDriver * this, int nSocket, undefined4 pBuf, undefined4 nLen)",False
-1015bcc8,g_winsockLanDriverVtable,40,1015bcf0,15bcf0,1012dc40,WinsockFormatIpv4Address,void * __stdcall WinsockFormatIpv4Address(int param_1),False
-1015bcc8,g_winsockLanDriverVtable,44,1015bcf4,15bcf4,1012dc80,WinsockParseNumericIpv4Address,"int __stdcall WinsockParseNumericIpv4Address(char * param_1, undefined2 * param_2)",False
+1015bcc8,g_winsockLanDriverVtable,40,1015bcf0,15bcf0,1012dc40,WinsockFormatIpv4Address,char * __stdcall WinsockFormatIpv4Address(void * pSockAddr),False
+1015bcc8,g_winsockLanDriverVtable,44,1015bcf4,15bcf4,1012dc80,WinsockParseNumericIpv4Address,"int __stdcall WinsockParseNumericIpv4Address(char * pszAddress, void * pSockAddrOut)",False
 1015bcc8,g_winsockLanDriverVtable,48,1015bcf8,15bcf8,1012dd00,ShineWinsockLanDriver::WinsockGetLocalSocketAddress,"int __thiscall WinsockGetLocalSocketAddress(ShineWinsockLanDriver * this, undefined4 nSocket, undefined4 * pAddrOut)",False
 1015bcc8,g_winsockLanDriverVtable,52,1015bcfc,15bcfc,1012dd70,ShineWinsockLanDriver::WinsockReverseResolveAddress,"int __thiscall WinsockReverseResolveAddress(ShineWinsockLanDriver * this, int pAddr, int pNameOut)",False
 1015bcc8,g_winsockLanDriverVtable,56,1015bd00,15bd00,1012ddf0,ShineWinsockLanDriver::WinsockResolveAddressAndPort,"int __thiscall WinsockResolveAddressAndPort(ShineWinsockLanDriver * this, int pszHost, int pAddrOut)",False
-1015bcc8,g_winsockLanDriverVtable,60,1015bd04,15bd04,1012df30,WinsockCompareIpv4Address,"uint __stdcall WinsockCompareIpv4Address(short * param_1, short * param_2)",False
-1015bcc8,g_winsockLanDriverVtable,64,1015bd08,15bd08,1012df70,WinsockGetAddressPort,ushort __stdcall WinsockGetAddressPort(int param_1),False
-1015bcc8,g_winsockLanDriverVtable,68,1015bd0c,15bd0c,1012df90,WinsockSetAddressPort,"int __stdcall WinsockSetAddressPort(int param_1, int param_2)",False
+1015bcc8,g_winsockLanDriverVtable,60,1015bd04,15bd04,1012df30,WinsockCompareIpv4Address,"uint __stdcall WinsockCompareIpv4Address(void * pAddrA, void * pAddrB)",False
+1015bcc8,g_winsockLanDriverVtable,64,1015bd08,15bd08,1012df70,WinsockGetAddressPort,ushort __stdcall WinsockGetAddressPort(void * pSockAddr),False
+1015bcc8,g_winsockLanDriverVtable,68,1015bd0c,15bd0c,1012df90,WinsockSetAddressPort,"int __stdcall WinsockSetAddressPort(void * pSockAddr, int nPort)",False
 1015bcc8,g_winsockLanDriverVtable,72,1015bd10,15bd10,1012da20,ShineWinsockLanDriver::WinsockOpenClientPortRange,int __thiscall WinsockOpenClientPortRange(ShineWinsockLanDriver * this),False
 1015bcc8,g_winsockLanDriverVtable,76,1015bd14,15bd14,1012d780,ShineWinsockLanDriver::WinsockSendMasterStatus,bool __thiscall WinsockSendMasterStatus(ShineWinsockLanDriver * this),False
 1015bcc8,g_winsockLanDriverVtable,80,1015bd18,15bd18,1012d8b0,ShineWinsockLanDriver::WinsockSendMasterShutdownCandidate,bool __thiscall WinsockSendMasterShutdownCandidate(ShineWinsockLanDriver * this),False
