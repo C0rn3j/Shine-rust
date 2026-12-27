@@ -708,9 +708,12 @@ pub(super) fn build_perp_basis(n: [f32; 3]) -> ([f32; 3], [f32; 3]) {
 }
 
 pub(super) fn portal_angles_to_basis(angles: [f32; 3]) -> ([f32; 3], [f32; 3], [f32; 3]) {
-    let (sp, cp) = angles[0].to_radians().sin_cos();
-    let (sy, cy) = angles[1].to_radians().sin_cos();
-    let (sr, cr) = angles[2].to_radians().sin_cos();
+    // Rounding radians to f32 before taking the cosine leaves a residual
+    // at 90 degrees that shifts texel sampling at distant portal targets.
+    let [(sp, cp), (sy, cy), (sr, cr)] = angles.map(|angle| {
+        let (s, c) = f64::from(angle).to_radians().sin_cos();
+        (s as f32, c as f32)
+    });
     let forward = [cp * cy, cp * sy, -sp];
     let right = [
         -sr * sp * cy + cr * sy,
@@ -723,6 +726,13 @@ pub(super) fn portal_angles_to_basis(angles: [f32; 3]) -> ([f32; 3], [f32; 3], [
         cr * cp,
     ];
     (forward, right, up)
+}
+
+#[test]
+fn portal_quarter_turn_preserves_target_axis() {
+    let (forward, right, up) = portal_angles_to_basis([0.0, 90.0, 0.0]);
+    assert!(forward[0].abs() < 1e-12 && right[1].abs() < 1e-12);
+    assert_eq!([forward[1], right[0], up[2]], [1.0; 3]);
 }
 
 /// Returns `Some(true)` when `center` is inside the frustum and not occluded by >= 24 units.

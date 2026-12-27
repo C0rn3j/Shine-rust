@@ -1,7 +1,12 @@
 # EffectLab rendering: OG vs ShineNative
 
-**119 of 233 tested bays matched across both saved frames.** Five more bays
+**120 of 233 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 133 bays on both backends at both times.
+
+Mirrors02 matches both saved and fresh captures. Computing portal camera
+angles in double precision before storing the basis cleared three pixels on
+frame 20 and two on frame 23 on each backend. All five were on the sign
+visible through PortalN01. The other 232 bays were unchanged.
 
 Modern modulates the primary color by the lightmap before sampling the
 diffuse texture. This cleared Materials19's last pixel at `(585, 356)`
@@ -119,8 +124,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -301,7 +306,7 @@ view with just the console glyphs excluded.
 ## Mirrors
 
 - [x] Mirrors01 `PortalN01` — 0/0 · 0/0 · 0
-- [ ] Mirrors02 `TlN01` — 3/2 · 3/2 · 0
+- [x] Mirrors02 `TlN01` — 0/0 · 0/0 · 0
 - [x] Mirrors03 `TlN02` — 0/0 · 0/0 · 0
 - [x] Mirrors04 `TlN03` — 0/0 · 0/0 · 0
 - [x] Mirrors05 `TlN04` — 0/0 · 0/0 · 0
