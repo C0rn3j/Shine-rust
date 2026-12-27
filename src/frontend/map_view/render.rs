@@ -2032,7 +2032,7 @@ impl LoadedMap {
                                 self.fog_texture,
                                 opts.two_part_fog,
                                 opts.fog_quality_high,
-                                time_sec,
+                                material_time,
                             );
                             glEnable(GL_TEXTURE_2D);
                         }
@@ -2638,7 +2638,7 @@ impl LoadedMap {
                         self.fog_texture,
                         opts.two_part_fog,
                         opts.fog_quality_high,
-                        time_sec,
+                        material_time,
                     );
                 }
                 // Standalone FogOnly brush faces (e.g. FogOrange in halls.slv pit):
@@ -2660,7 +2660,7 @@ impl LoadedMap {
                         self.fog_texture,
                         opts.two_part_fog,
                         opts.fog_quality_high,
-                        time_sec,
+                        material_time,
                     );
                 }
                 glEnable(GL_TEXTURE_2D);
@@ -3853,7 +3853,7 @@ impl LoadedMap {
                         self.fog_texture,
                         opts.two_part_fog,
                         opts.fog_quality_high,
-                        time_sec,
+                        material_time,
                     );
                     glEnable(GL_TEXTURE_2D);
                 }
@@ -5477,7 +5477,7 @@ impl LoadedMap {
                 }).flatten();
                 let fog_weapon = |positions: &mut dyn Iterator<Item = [f32; 3]>| {
                     let Some(fog) = weapon_fog else { return };
-                    let fog_view = fog.prepare(cam_pos, time_sec);
+                    let fog_view = fog.prepare(cam_pos, material_time);
                     let mut mv = [0.0; 16];
                     glGetFloatv(GL_MODELVIEW_MATRIX, mv.as_mut_ptr());
                     let textured = !opts.fog_quality_high && self.fog_texture != 0;

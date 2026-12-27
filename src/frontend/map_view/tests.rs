@@ -3245,6 +3245,7 @@ fn enter_and_refinery_fog_volumes_and_rays() {
         max: [100.0; 3],
         color: [1.0, 1.0, 1.0],
         density: 300.0,
+        texture_depth_scale: 1.0,
         axis: -1,
         fog_gen: None,
     };

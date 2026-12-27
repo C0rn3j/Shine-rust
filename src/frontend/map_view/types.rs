@@ -128,7 +128,11 @@ impl FogWave {
     pub(super) fn eval(self, time_sec: f32) -> f32 {
         let t = (time_sec * self.freq + self.phase).rem_euclid(1.0);
         let s = match self.kind {
-            FogWaveKind::Sin => (t * std::f32::consts::TAU).sin(),
+            FogWaveKind::Sin => {
+                let cycles = f64::from(time_sec) * f64::from(self.freq) + f64::from(self.phase);
+                let index = (cycles * 1024.0).round_ties_even() as i64 & 1023;
+                super::WAVE_SINE[index as usize]
+            }
             FogWaveKind::Square => if t < 0.5 { 1.0 } else { -1.0 },
             FogWaveKind::Triangle => {
                 if t < 0.25 { t * 4.0 }
@@ -148,6 +152,7 @@ pub(super) struct BspFogVolume {
     pub(super) max: [f32; 3],
     pub(super) color: [f32; 3],
     pub(super) density: f32,
+    pub(super) texture_depth_scale: f32,
     pub(super) axis: i32,
     pub(super) fog_gen: Option<FogWave>,
 }
@@ -170,6 +175,7 @@ impl BspFogVolume {
         let density = self.fog_gen.map_or(self.density, |w| w.eval(time_sec)).max(1.0);
         FogView {
             eye, normal, dist, density,
+            texture_depth_scale: self.texture_depth_scale,
             eye_distance: dot3(eye, normal) - dist,
             density_factor: 2.0 / (density * density),
         }
@@ -186,6 +192,7 @@ pub(super) struct FogView {
     normal: [f32; 3],
     dist: f32,
     density: f32,
+    texture_depth_scale: f32,
     eye_distance: f32,
     density_factor: f32,
 }
@@ -201,7 +208,7 @@ impl FogView {
         let t = if e < 0.0 {
             if v < 1.0 { 0.03125 } else { 0.03125 + 0.96875 * v / (v - e) }
         } else if v >= 0.0 { 0.96875 } else { 0.03125 };
-        [depth / (16.0 * self.density) + 1.0 / 512.0, t]
+        [depth * self.texture_depth_scale / (16.0 * self.density) + 1.0 / 512.0, t]
     }
 
     // Matches RendOGL ComputeBatchVertexFogFactors (0x20044410, r_FogNoTess == 0)
@@ -366,10 +373,21 @@ pub(super) fn parse_bsp_fog_volumes(
     let Ok(archive) = crate::renderer::formats::resource::ResourceArchive::parse(bytes) else { return vec![] };
     let Ok(Some(raw)) = archive.read(b"SFog", 32 * 1024 * 1024) else { return vec![] };
     if raw.len() % 72 != 0 { return vec![]; }
+    fn fog_name(record: &[u8]) -> Option<&str> {
+        std::str::from_utf8(&record[..record[..64].iter().position(|&b| b == 0)?]).ok()
+    }
+    let mut uses = std::collections::HashMap::new();
+    for name in raw.chunks_exact(72).filter_map(fog_name) {
+        *uses.entry(name.to_ascii_lowercase()).or_insert(0i32) += 1;
+    }
     raw.chunks_exact(72).map(|record| {
-        let name = std::str::from_utf8(&record[..record[..64].iter().position(|&b| b == 0)?]).ok()?;
+        let name = fog_name(record)?;
         let tokens = scripts?.get(name)?;
         let (color, density, axis, fog_gen) = parse_fog_effector_parms(tokens)?;
+        // FogNoTess doubles the distance per load of a shared effector.
+        // The UV denominator already includes the first doubling. Keep
+        // this adjustment out of the high-quality vertex fog calculation.
+        let texture_depth_scale = 0.5f32.powi(uses[&name.to_ascii_lowercase()] - 1);
         let index = i32::from_le_bytes(record[64..68].try_into().ok()?);
         let brush = collision.brushes.get(usize::try_from(index).ok()?)?;
         let start = usize::try_from(brush[0]).ok()?;
@@ -386,7 +404,10 @@ pub(super) fn parse_bsp_fog_volumes(
             max[axis_idx] = hi.distance;
             if !min[axis_idx].is_finite() || !max[axis_idx].is_finite() || min[axis_idx] >= max[axis_idx] { return None; }
         }
-        Some(BspFogVolume { min, max, color, density, axis, fog_gen })
+        // BSP fog stores byte RGB. Truncate before interpolation so a
+        // script channel of 0.5 reaches the blend stage as 127/255.
+        let color = color.map(|c| (c * 255.0).trunc() / 255.0);
+        Some(BspFogVolume { min, max, color, density, texture_depth_scale, axis, fog_gen })
     }).collect()
 }
 
@@ -401,6 +422,7 @@ mod fog_only_tests {
             max: [1200.0, -1168.0, -384.0],
             color: [0.8, 0.2, 0.0],
             density: 280.0,
+            texture_depth_scale: 1.0,
             axis: 1,
             fog_gen: None,
         };

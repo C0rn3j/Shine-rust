@@ -214,13 +214,19 @@ pub(super) fn surface_lod_indices<'a>(
 fn fog_uv_uses_forward_depth_and_clips_at_the_volume_plane() {
     let fog = BspFogVolume {
         min: [0.0; 3], max: [144.0; 3], color: [1.0; 3],
-        density: 300.0, axis: 1, fog_gen: None,
+        density: 300.0, texture_depth_scale: 1.0, axis: 1, fog_gen: None,
     };
     let uv = |eye_z, x, z| fog.prepare([0.0, 0.0, eye_z], 0.0).uv([0.0, 1.0, 0.0], [x, 150.0, z]);
     assert_eq!(uv(55.0, 0.0, 0.0), [150.0 / 4800.0 + 1.0 / 512.0, 0.96875]);
     assert_eq!(uv(55.0, 0.0, 0.0), uv(55.0, 72.0, 144.0));
     assert_eq!(uv(200.0, 0.0, 144.0)[1], 0.03125);
     assert_eq!(uv(200.0, 0.0, 88.0)[1], 0.03125 + 0.96875 / 2.0);
+    let shared = BspFogVolume { texture_depth_scale: 0.5, ..fog };
+    let eye = [0.0, 0.0, 55.0];
+    let point = [0.0, 150.0, 72.0];
+    let view = shared.prepare(eye, 0.0);
+    assert_eq!(view.uv([0.0, 1.0, 0.0], point)[0], 150.0 / 9600.0 + 1.0 / 512.0);
+    assert_eq!(view.alpha(point, true), fog.prepare(eye, 0.0).alpha(point, true));
 }
 
 pub(super) unsafe fn draw_surface_fog_pass(

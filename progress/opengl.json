@@ -39,7 +39,7 @@
       "evidence": [
         "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
       ],
-      "notes": "Parses 72-byte OGLBspDiskFog (SFog) records into 0-indexed BspFogVolume entries (OG stores at 1-based index with slot 0 unused)."
+      "notes": "Parses 72-byte OGLBspDiskFog (SFog) records into 0-indexed BspFogVolume entries (OG stores at 1-based index with slot 0 unused). Truncates RGB to bytes. LiquidFog05/06/08 share water effectors with Submerged; their observed texture depth scale is halved for the second use. Further repetitions are extrapolated."
     },
     "0xfca0": {
       "implementation": "candidate",
@@ -780,6 +780,20 @@
         "docs/LAB_RENDERING.md"
       ],
       "notes": "Scroll consumes RendOGL +0x54287c. Wall UVs wrap U in double precision and V in single precision. Animation17–19 match both saved and fresh captures. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. With TeslaN01 recognized and duplicate generic layers removed, Fire11–17 match both saved and fresh captures. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
+    },
+    "0x44670": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/types.rs::FogView::uv",
+        "src/frontend/map_view/types.rs::FogWave::eval"
+      ],
+      "evidence": [
+        "src/frontend/map_view/render_surfaces.rs::fog_uv_uses_forward_depth_and_clips_at_the_volume_plane",
+        "effectlab/check_full_frame.py"
+      ],
+      "notes": "Uses forward depth and a clip plane for textured fog. Animated fog samples the material clock and sine table in replay. Interactive clock origin and non-sinusoidal fog remain unverified."
     },
     "0x44f90": {
       "implementation": "candidate",
