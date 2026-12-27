@@ -1875,6 +1875,19 @@ fn ui_title_bar_hit_test_matches_og_inclusive_20px_strip() {
 }
 
 #[test]
+fn welcome_checkbox_gets_clicks_over_console_at_640x480() {
+    let loc = super::settings::LocalizationTable::default();
+    let mut layout = super::settings::load_menu_layout_for_language(480, "English", &loc);
+    let x = layout.welcome.cb_x + 6.0;
+    let y = layout.welcome.cb_y + 8.0;
+    assert!(layout.console_button_hit(x, y, false));
+    assert!(!layout.console_button_hit(x, y, true));
+    assert!(layout.console_button_hit(40.0, y, true));
+    layout.move_welcome_to(150.0, 100.0);
+    assert!(layout.console_button_hit(x, y, true));
+}
+
+#[test]
 fn menu_layout_drag_moves_windows_and_child_widgets_by_delta() {
     let loc = super::settings::LocalizationTable::default();
     let mut layout = super::settings::load_menu_layout_for_language(768, "English", &loc);

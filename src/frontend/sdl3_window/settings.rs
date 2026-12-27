@@ -190,6 +190,13 @@ pub(super) struct MenuLayout {
 }
 
 impl MenuLayout {
+    pub(super) fn console_button_hit(&self, x: f32, y: f32, welcome_open: bool) -> bool {
+        let cb = &self.console_button;
+        let wel = &self.welcome;
+        point_in_rect_inclusive(x, y, cb.x, cb.y, cb.w, cb.h)
+            && !(welcome_open && point_in_rect_inclusive(x, y, wel.x, wel.y, wel.w, wel.h))
+    }
+
     pub(super) fn sub_window_size(
         &self,
         idx: usize,

@@ -1,5 +1,22 @@
-// Emscripten JS library for ShineWeb browser-side WebM video playback.
+// Emscripten JS library for ShineWeb.
 mergeInto(LibraryManager.library, {
+  // The virtual Shine.toml disappears when the page reloads.
+  shine_web_get_welcome: function(defaultShow) {
+    try {
+      var value = localStorage.getItem('ShineNative.player.welcome_win');
+      if (value === '0' || value === '1') return Number(value);
+    } catch (e) {
+      console.warn('ShineWeb: cannot read welcome preference', e);
+    }
+    return defaultShow;
+  },
+  shine_web_set_welcome: function(show) {
+    try {
+      localStorage.setItem('ShineNative.player.welcome_win', String(show));
+    } catch (e) {
+      console.warn('ShineWeb: cannot save welcome preference', e);
+    }
+  },
   shine_web_video_open__deps: ['$FS'],
   shine_web_video_open: function(pathPtr) {
     var path = UTF8ToString(pathPtr);

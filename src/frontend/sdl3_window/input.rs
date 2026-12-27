@@ -582,8 +582,7 @@ impl Sdl3Window {
                     self.last_mouse_y = raw.button.y;
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
                     let (vx, vy) = self.window_to_game(raw.button.x, raw.button.y);
-                    let cb = &self.layout.console_button;
-                    if vx >= cb.x && vx <= cb.x + cb.w && vy >= cb.y && vy <= cb.y + cb.h {
+                    if self.layout.console_button_hit(vx, vy, self.welcome_open) {
                         self.binding_wait = None;
                         self.ui_drag = None;
                         self.sub_menu.status_line.clear();
@@ -604,6 +603,11 @@ impl Sdl3Window {
                         let wel = &self.layout.welcome;
                         if vx >= wel.cb_x && vx <= wel.cb_x + wel.cb_w && vy >= wel.cb_y && vy <= wel.cb_y + wel.cb_h {
                             self.welcome_show_next = !self.welcome_show_next;
+                            #[cfg(target_os = "emscripten")]
+                            {
+                                unsafe extern "C" { fn shine_web_set_welcome(show: i32); }
+                                unsafe { shine_web_set_welcome(i32::from(self.welcome_show_next)); }
+                            }
                             if let Err(err) = self.persist_config() {
                                 crate::frontend::log_line(&format!(
                                     "ShineNative: failed to save Shine.toml: {err}"

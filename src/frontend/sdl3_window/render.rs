@@ -1541,6 +1541,15 @@ impl Sdl3Window {
                 self.draw_sub_window_ui(idx, menu_time);
             }
 
+            // The desktop button overlaps the welcome checkbox at 640x480.
+            // Draw it underneath the dialogs, in the same order as hit testing.
+            {
+                let cb = &self.layout.console_button;
+                let hovered = self.layout.console_button_hit(self.mouse_vx, self.mouse_vy, self.welcome_open);
+                let pulse = self.menu_pulses.sample(Control::Console, hovered && !self.console_open && !self.welcome_open && !self.quit_confirm_open, menu_time);
+                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open, pulse, self.font.as_ref());
+            }
+
             if self.welcome_open {
                 let wel = &self.layout.welcome;
                 draw_og_window(wel.x, wel.y, wel.w, wel.h, &wel.title, self.font.as_ref(), self.window_background.as_ref());
@@ -1567,16 +1576,6 @@ impl Sdl3Window {
 
             if self.quit_confirm_open {
                 self.draw_quit_confirm_dialog(w, h, menu_time);
-            }
-            // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=h-51, W=100, H=21)
-            {
-                let cb = &self.layout.console_button;
-                let hovered = self.mouse_vx >= cb.x
-                    && self.mouse_vx <= cb.x + cb.w
-                    && self.mouse_vy >= cb.y
-                    && self.mouse_vy <= cb.y + cb.h;
-                let pulse = self.menu_pulses.sample(Control::Console, hovered && !self.console_open && !self.welcome_open && !self.quit_confirm_open, menu_time);
-                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open, pulse, self.font.as_ref());
             }
 
             // Bottom-right keyboard/language indicator & clock (UIBuildMainMenu: w-100, w-60, h-20)
