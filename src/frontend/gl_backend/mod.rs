@@ -267,6 +267,7 @@ pub fn set_lightmap_texture(texture: u32) {
             } else {
                 raw::glEnable(GL_TEXTURE_2D);
                 raw::glBindTexture(GL_TEXTURE_2D, texture);
+                #[cfg(not(target_os = "emscripten"))]
                 raw::glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
             }
             (multi.active)(0x84c0);
