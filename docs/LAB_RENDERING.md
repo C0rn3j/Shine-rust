@@ -3,6 +3,14 @@
 **172 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 178 bays on both backends at both times.
 
+The combined replay in `target/combined-526e` covers all 254 numeric rows.
+It uses the original gallery for static views, per-emitter RNG captures for
+Particles, Sprays, Blood and Interactive01, and separate player and projectile
+traces. The player runs include the clipped shadow change below. All 15 flags,
+Materials44 and the previously checked bays still match. The SonicExplode
+camera moves after spawn, so the report checks its initial pose before
+allowing knockback on the sampled frames.
+
 Physics02 matches saved and fresh captures. Live replay includes two startup
 water updates and truncates the fourth component of `RgbGen Fixed` to a byte.
 In Physics03 the original Pacific02 simulation and frame 20 RGBA texture
@@ -433,24 +441,24 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Floors
 
-- [ ] Floors01 `Hell05_purple` — 47823/52257 · 47823/52257 · 17741
-- [ ] Floors02 `LavaRed01` — 23887/25078 · 23887/25078 · 7344
-- [ ] Floors03 `FireCtfBlueN01` — 43940/47515 · 43940/47515 · 13044
+- [ ] Floors01 `Hell05_purple` — 46049/50322 · 46049/50322 · 17741
+- [ ] Floors02 `LavaRed01` — 7403/5181 · 7403/5181 · 986
+- [ ] Floors03 `FireCtfBlueN01` — 42009/45637 · 42009/45637 · 13044
 - [ ] Floors04 `FireCtfRedN01` — 39195/44595 · 39195/44595 · 13923
 
 ## Heat
 
-- [ ] Heat01 `Hell11` — 64941/65437 · 64941/65437 · 20950
-- [ ] Heat02 `Hell13` — 10129/10674 · 10129/10674 · 105
-- [ ] Heat03 `Hell03` — 14358/15348 · 14358/15348 · 6943
-- [ ] Heat04 `Hell10` — 11485/11445 · 11485/11445 · 171
-- [ ] Heat05 `HellBlue01` — 72464/72703 · 72464/72703 · 20937
-- [ ] Heat06 `HellGreen01` — 73546/74822 · 73546/74822 · 20701
-- [ ] Heat07 `HellOrange01` — 72769/74654 · 72769/74654 · 20237
-- [ ] Heat08 `HellRed01` — 75158/75507 · 75158/75507 · 20868
-- [ ] Heat09 `LavaGreen01` — 72280/72834 · 72280/72834 · 20619
-- [ ] Heat10 `LavaRed04` — 34346/48280 · 34346/48280 · 13627
-- [ ] Heat11 `Green_Slime01` — 23401/31054 · 23401/31054 · 10703
+- [ ] Heat01 `Hell11` — 64921/65405 · 64921/65405 · 20945
+- [ ] Heat02 `Hell13` — 10133/10675 · 10133/10675 · 105
+- [ ] Heat03 `Hell03` — 14402/15417 · 14402/15417 · 6943
+- [ ] Heat04 `Hell10` — 11608/11535 · 11608/11535 · 226
+- [ ] Heat05 `HellBlue01` — 72441/72670 · 72441/72670 · 20927
+- [ ] Heat06 `HellGreen01` — 73553/74815 · 73553/74815 · 20701
+- [ ] Heat07 `HellOrange01` — 72763/74663 · 72763/74663 · 20237
+- [ ] Heat08 `HellRed01` — 75137/75554 · 75137/75554 · 20851
+- [ ] Heat09 `LavaGreen01` — 72418/73174 · 72418/73174 · 20636
+- [ ] Heat10 `LavaRed04` — 36621/48649 · 36621/48649 · 13968
+- [ ] Heat11 `Green_Slime01` — 7193/11164 · 7193/11164 · 3226
 
 ## Liquids
 
@@ -464,19 +472,19 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 79659/79850 · 79659/79850 · 52883
-- [ ] Displays02 `LightingN11` — 73633/75697 · 73633/75697 · 42966
-- [ ] Displays03 `LightingN18` — 60480/67967 · 60480/67967 · 25900
-- [ ] Displays04 `LightingN19` — 40162/48462 · 40162/48462 · 24688
-- [ ] Displays05 `LightingN20` — 45494/53844 · 45494/53844 · 24905
-- [ ] Displays06 `LightingN25` — 89597/92151 · 89597/92151 · 52520
-- [ ] Displays07 `Mcrystal` — 60223/63907 · 60223/63907 · 36494
+- [ ] Displays01 `MonitorN01` — 79521/79643 · 79521/79643 · 52883
+- [ ] Displays02 `LightingN11` — 71136/71977 · 71136/71977 · 41972
+- [ ] Displays03 `LightingN18` — 52947/58909 · 52947/58909 · 20257
+- [ ] Displays04 `LightingN19` — 32895/39170 · 32895/39170 · 19266
+- [ ] Displays05 `LightingN20` — 40380/46971 · 40380/46971 · 20241
+- [ ] Displays06 `LightingN25` — 84691/87028 · 84691/87028 · 51902
+- [ ] Displays07 `Mcrystal` — 57711/60803 · 57711/60803 · 33651
 
 ## Acid
 
-- [ ] Acid01 `Acid1` — 51421/51048 · 45813/45674 · 14991
-- [ ] Acid02 `LavaRed02` — 40078/46166 · 39637/45719 · 11493
-- [ ] Acid03 `LavaRed03` — 32615/38220 · 32615/38220 · 9787
+- [ ] Acid01 `Acid1` — 14873/16878 · 14873/16878 · 5006
+- [ ] Acid02 `LavaRed02` — 39887/44505 · 39887/44505 · 12981
+- [ ] Acid03 `LavaRed03` — 39234/42598 · 39234/42598 · 11047
 
 ## Pools
 
@@ -515,10 +523,10 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [ ] Sparks06 `Hell06` — 60533/66489 · 60533/66489 · 36958
 - [ ] Sparks07 `Hell07` — 74123/74096 · 74123/74096 · 36243
 - [ ] Sparks08 `Hell08` — 78256/76437 · 78256/76437 · 46959
-- [ ] Sparks09 `Hell09` — 49792/51828 · 49792/51828 · 21908
-- [ ] Sparks10 `Hell10` — 48978/52739 · 48978/52739 · 15393
-- [ ] Sparks11 `Hell11` — 66993/68461 · 66993/68461 · 55843
-- [ ] Sparks12 `Hell12` — 32903/34390 · 32903/34390 · 6303
+- [ ] Sparks09 `Hell09` — 49944/51963 · 49944/51963 · 21908
+- [ ] Sparks10 `Hell10` — 49258/52855 · 49258/52855 · 15505
+- [ ] Sparks11 `Hell11` — 67066/68459 · 67066/68459 · 55828
+- [ ] Sparks12 `Hell12` — 32906/34384 · 32906/34384 · 6303
 - [ ] Sparks13 `Hell13` — 24674/28191 · 24674/28191 · 3775
 - [ ] Sparks14 `HellRed02` — 42902/47471 · 42902/47471 · 42733
 
@@ -665,12 +673,18 @@ exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 
 ## Players
 
-- [ ] Players01 `BasterIdle` — 11248/11213 · 11248/11213 · 2033
-- [ ] Players02 `BasterRun` — 15009/10684 · 15009/10684 · 3134
-- [ ] Players03 `BasterJump` — 13552/14521 · 13552/14521 · 7895
-- [ ] Players04 `BasterFire` — 154644/103382 · 154644/103382 · 50260
+Bot shadows now project onto clipped world geometry from the trace endpoint.
+This reduced Players01 from 11248/11213 to 4867/4864 and Players06 from
+11116/11180 to 4951/5031. The idle models still differ. The current
+Players04 replay has a much larger mismatch than the earlier baseline:
+Native emits muzzle light while the original frame 20 shows no flash.
+
+- [ ] Players01 `BasterIdle` — 4867/4864 · 4867/4864 · 2033
+- [ ] Players02 `BasterRun` — 14547/10687 · 14547/10687 · 3134
+- [ ] Players03 `BasterJump` — 9045/8552 · 9045/8552 · 7895
+- [ ] Players04 `BasterFire` — 205422/153584 · 205422/153584 · 57095
 - [ ] Players05 `BasterDeath` — 13624/13417 · 13624/13417 · 2165
-- [ ] Players06 `LR300Idle` — 11116/11180 · 11116/11180 · 2157
+- [ ] Players06 `LR300Idle` — 4951/5031 · 4951/5031 · 2157
 
 ### Players (enhanced stencil shadows)
 

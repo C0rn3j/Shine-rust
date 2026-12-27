@@ -49,8 +49,18 @@ def rows(root):
                     raise ValueError(f"Native replay differs from captured pose or clocks: {path} {frame}")
             if key.startswith("Submerged") and not (112 < y < 248 and 0 < z < 112):
                 raise ValueError(f"Camera outside water: {path} {frame}")
-            if (abs(x - shot["pose"][0]) > 1 or abs(y - shot.get("spawn_y", 40)) > 1
-                    or max(abs(yaw), abs(pitch), abs(roll)) > .1
+            # Sonic knockback displaces and pitches the view after spawn.
+            # Verify the spawn on the initial trace and bound the later motion.
+            sonic = (shot.get("scenario") == report.get("scenario")
+                     and (shot.get("scenario") or {}).get("kind") == "sonic_explode")
+            spawn_y = shot.get("spawn_y", 40)
+            if sonic:
+                sx, sy, _, syaw, spitch = report["poses"]["live0"][:5]
+                if (abs(sx - shot["pose"][0]) > 1 or abs(sy - spawn_y) > 1
+                        or max(abs(syaw), abs(spitch)) > .1):
+                    raise ValueError(f"Unexpected initial spawn: {path}")
+            if (abs(x - shot["pose"][0]) > 1 or abs(y - spawn_y) > (32 if sonic else 1)
+                    or max(abs(yaw), abs(roll)) > .1 or abs(pitch) > (2 if sonic else .1)
                     or not math.isclose(fov, 73.74, abs_tol=3 if key.startswith("Submerged") else .1)):
                 raise ValueError(f"Unexpected spawn or projection: {path} {frame}")
             errors = [report["comparisons"][b][frame]["mean_absolute_error"]

@@ -1577,6 +1577,34 @@ impl LoadedMap {
         }
     }
 
+    unsafe fn draw_mark_polygons(&self, polygons: &[SurfaceMarkPoly], time_sec: f32) { unsafe {
+        for poly in polygons {
+            if poly.verts.len() < 3 { continue; }
+            let has_xform = poly.mover.is_some() || poly.rotator.is_some();
+            if has_xform {
+                glPushMatrix();
+                if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
+                    let t = lift.translation();
+                    glTranslatef(t[0], t[1], t[2]);
+                }
+                if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
+                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                    glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
+                }
+            }
+            glBegin(GL_TRIANGLES);
+            for tri in poly.verts[1..].windows(2) {
+                for (p, uv) in [poly.verts[0], tri[0], tri[1]] {
+                    glTexCoord2f(uv[0], uv[1]);
+                    glVertex3f(p[0], p[1], p[2]);
+                }
+            }
+            glEnd();
+            if has_xform { glPopMatrix(); }
+        }
+    }}
+
     pub(crate) fn prime_live_water(&self, first_time: f32) {
         // The two level-start renders precede the first presented live frame.
         // The original Pacific01/02 simulation counter is 3 at that point
@@ -4469,36 +4497,7 @@ impl LoadedMap {
                                 last_tex = mark.tex_id;
                             }
                             glColor4f(c[0], c[1], c[2], c[3]);
-                            for poly in &mark.polygons {
-                                if poly.verts.len() < 3 { continue; }
-                                let has_xform = poly.mover.is_some() || poly.rotator.is_some();
-                                if has_xform {
-                                    glPushMatrix();
-                                    if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
-                                        let t = lift.translation();
-                                        glTranslatef(t[0], t[1], t[2]);
-                                    }
-                                    if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
-                                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                                        glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
-                                    }
-                                }
-                                glBegin(GL_TRIANGLES);
-                                let (p0, uv0) = poly.verts[0];
-                                for tri in poly.verts[1..].windows(2) {
-                                    glTexCoord2f(uv0[0], uv0[1]);
-                                    glVertex3f(p0[0], p0[1], p0[2]);
-                                    glTexCoord2f(tri[0].1[0], tri[0].1[1]);
-                                    glVertex3f(tri[0].0[0], tri[0].0[1], tri[0].0[2]);
-                                    glTexCoord2f(tri[1].1[0], tri[1].1[1]);
-                                    glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
-                                }
-                                glEnd();
-                                if has_xform {
-                                    glPopMatrix();
-                                }
-                            }
+                            self.draw_mark_polygons(&mark.polygons, time_sec);
                         }
                         if !last_alpha_blend {
                             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -4848,22 +4847,31 @@ impl LoadedMap {
                                 draw_shadow(sx, sy, z, f, yaw);
                             }
                         }
+                        glEnable(GL_POLYGON_OFFSET_FILL);
+                        glPolygonOffset(-1.0, -1.0);
                         for bot in &self.bots {
                             if bot.health <= 0
                                 || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
                             {
                                 continue;
                             }
-                            let start = [bot.feet[0], bot.feet[1], bot.feet[2] + 2.0];
+                            let start = bot.feet;
                             let end = [bot.feet[0], bot.feet[1], bot.feet[2] - 128.0];
                             if let Ok(hit) = self.trace_world_box(start, end, [-15.0, -15.0, 0.0], [15.0, 15.0, 2.0])
                                 && hit.fraction < 1.0
                             {
-                                let z = start[2] + (end[2] - start[2]) * hit.fraction + 1.0;
-                                let f = (1.0 - hit.fraction).clamp(0.0, 1.0);
-                                draw_shadow(bot.feet[0], bot.feet[1], z, f, bot.yaw);
+                                // ClientProjectObjectShadowMark adds one to out_ground_z
+                                // only. The actual decal projects from the trace endpoint.
+                                let pos = [start[0], start[1], start[2] - 128.0 * hit.fraction];
+                                let f = f32::from(((1.0 - hit.fraction) * 255.0) as u8) / 255.0;
+                                glColor4f(f, f, f, 1.0);
+                                let polys = self.clip_surface_mark_polys_exact(
+                                    pos, hit.normal, 34.0, bot.yaw.to_radians(),
+                                );
+                                self.draw_mark_polygons(&polys, time_sec);
                             }
                         }
+                        glDisable(GL_POLYGON_OFFSET_FILL);
                     }
                     if has_wake && opts.water_splashes {
                         use crate::frontend::gl_backend::{
