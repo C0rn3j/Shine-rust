@@ -2677,6 +2677,33 @@ fn pickup_drop_uses_box_extent_and_keeps_start_solid_or_missing_floor() {
 }
 
 #[test]
+fn pickup_drop_centers_asymmetric_health_bounds() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() {
+        return;
+    }
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
+    // Drop onto an isolated horizontal floor using Gameplay01's medikit bounds.
+    use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
+    map.collision = CollisionData {
+        planes: vec![Plane { normal: [0., 0., 1.], distance: 0., source_type: 2, sign_bits: 0 }],
+        brush_sides: vec![BrushSide { plane: 0, texture_info: -1, surface_flags: 0 }],
+        brushes: vec![[0, 1, 1]],
+        leaf_brushes: vec![0],
+        leaves: vec![Leaf { cluster: 0, area: 0, bounds_min: [-2000; 3], bounds_max: [2000; 3],
+            first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 0 }],
+        nodes: vec![],
+    };
+    map.first_node = !0;
+    map.patch_collision.clear();
+    map.lifts.clear();
+    map.rotators.clear();
+    let dropped = map.drop_pickup_to_world_and_objects([0., 0., 48.],
+        [-28.358154, -16.912994, 0.001125], [23.611237, 17.458014, 26.031246]);
+    assert_eq!(dropped, [0., 0., 0.011372894]);
+}
+
+#[test]
 fn enter_slv_pickups_use_their_model_bind_orientation() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
     if !data.is_dir() {

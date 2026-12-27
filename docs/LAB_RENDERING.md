@@ -1,6 +1,6 @@
 # EffectLab rendering: OG vs ShineNative
 
-**120 of 233 tested bays matched across both saved frames.** Five more bays
+**121 of 233 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 133 bays on both backends at both times.
 
 Mirrors02 matches both saved and fresh captures. Computing portal camera
@@ -75,11 +75,11 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These three additional bays matched on both backends for one saved frame.
+These two additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
 - [x] Frame 20: Animation02.
-- [x] Frame 23: Materials45 and Gameplay01.
+- [x] Frame 23: Materials45.
 
 Materials45 differs by one Legacy pixel on frame 20.
 Animation02 differs by one Legacy pixel on saved frame 23,
@@ -124,8 +124,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -369,9 +369,11 @@ view with just the console glyphs excluded.
 The shotgun turns once every 2,048 ms of scene time. Honoring its scripted
 back-face culling and rotation reduced Gameplay01–03 from 12,305 differing
 pixels to 13 per backend across both frames. Fresh captures reproduced the
-same counts. The two remaining Gameplay01 pixels are on the health pickup.
+same counts. Centering the pickup box before tracing to the floor then
+cleared the last two Gameplay01 pixels on the medikit. Both saved and
+fresh captures match on both backends. The other 232 bays were unchanged.
 
-- [ ] Gameplay01 `item_health` — 2/0 · 2/0 · 0
+- [x] Gameplay01 `item_health` — 0/0 · 0/0 · 0
 - [ ] Gameplay02 `weapon_shotgun` — 2/5 · 2/5 · 4
 - [ ] Gameplay03 `teleport` — 2/2 · 2/2 · 0
 - [x] Gameplay04 `destination` — 0/0 · 0/0 · 0
