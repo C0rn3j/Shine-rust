@@ -1,7 +1,12 @@
 # EffectLab rendering: OG vs ShineNative
 
-**118 of 233 tested bays matched across both saved frames.** Five more bays
+**119 of 233 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 133 bays on both backends at both times.
+
+Modern modulates the primary color by the lightmap before sampling the
+diffuse texture. This cleared Materials19's last pixel at `(585, 356)`
+on frame 20. Both frames also matched on a fresh capture. Compared with
+`6a763b81`, Atmosphere14 improved by one pixel and no frame regressed.
 
 All 17 Fire bays match. The Tesla pass recognizes TeslaN01's extra lighting
 metadata and draws the electric layers and optional grid once. Fire11–17
@@ -65,14 +70,14 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These four additional bays matched on both backends for one saved frame.
+These three additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
 - [x] Frame 20: Animation02.
-- [x] Frame 23: Materials19, Materials45 and Gameplay01.
+- [x] Frame 23: Materials45 and Gameplay01.
 
-Only one pixel differs on frame 20 in Materials19 (Modern) and Materials45
-(Legacy). Animation02 differs by one Legacy pixel on saved frame 23,
+Materials45 differs by one Legacy pixel on frame 20.
+Animation02 differs by one Legacy pixel on saved frame 23,
 though a fresh capture matched. The other backend matches both frames in each bay.
 
 ## Reading the checklist
@@ -114,8 +119,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -175,7 +180,7 @@ view with just the console glyphs excluded.
 - [x] Materials16 `T12/HOLE01A6` — 0/0 · 0/0 · 0
 - [x] Materials17 `T12/HOLE01A7` — 0/0 · 0/0 · 0
 - [x] Materials18 `T12/HOLE01A8` — 0/0 · 0/0 · 0
-- [ ] Materials19 `T12/HOLE01A9` — 0/0 · 1/0 · 0
+- [x] Materials19 `T12/HOLE01A9` — 0/0 · 0/0 · 0
 - [x] Materials20 `T12/HOLE01AA` — 0/0 · 0/0 · 0
 - [x] Materials21 `T12/HOLE01AB` — 0/0 · 0/0 · 0
 - [x] Materials22 `T12/HOLE02N1` — 0/0 · 0/0 · 0
@@ -322,7 +327,7 @@ view with just the console glyphs excluded.
 - [ ] Atmosphere11 `FogN09` — 179971/179834 · 179971/179834 · 57120
 - [ ] Atmosphere12 `FogN10` — 50382/50356 · 49444/49585 · 1
 - [ ] Atmosphere13 `FogN11` — 18018/18113 · 16576/17035 · 3891
-- [ ] Atmosphere14 `FogN12` — 35167/34955 · 34756/31933 · 267
+- [ ] Atmosphere14 `FogN12` — 35167/34955 · 34755/31933 · 267
 - [ ] Atmosphere15 `FogN13` — 205337/205118 · 205337/205111 · 57120
 - [ ] Atmosphere16 `FogN50` — 218148/213556 · 217469/213460 · 57111
 - [ ] Atmosphere17 `FogN51` — 176567/176146 · 28803/28156 · 57120

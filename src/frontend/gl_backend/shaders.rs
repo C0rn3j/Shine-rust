@@ -101,6 +101,13 @@ void main() {
     }
 
     vec4 color = v_color;
+    if (u_lm_enabled != 0 && u_tex_env_mode == 0) {
+        // Modulate the primary color by the lightmap before the diffuse
+        // sample. Reversing the products changes rounding in Materials19.
+        // Clamp before projection to retain GL_CLAMP's half-border filter.
+        vec2 st = clamp(v_lm_uv.xy, 0.0, v_lm_uv.z);
+        color.rgb *= textureProj(u_lightmap, vec3(st, v_lm_uv.z)).rgb;
+    }
     if (u_tex_enabled != 0) {
         vec4 texel = textureProj(u_tex, v_uv);
         if (u_tex_env_mode == 1) {
@@ -109,20 +116,12 @@ void main() {
             color = vec4(rgb, texel.a * v_color.a);
         } else {
             // GL_MODULATE
-            color = texel * v_color;
+            color *= texel;
         }
     }
 
     if (u_alpha_test != 0 && !alpha_passes(color.a, u_alpha_func, u_alpha_ref)) {
         discard;
-    }
-
-    if (u_lm_enabled != 0 && u_tex_env_mode == 0) {
-        // Match fixed-function texture unit 1. An explicit divide can
-        // round differently at texel boundaries. Clamp before projection
-        // to retain GL_CLAMP's half-border filtering on desktop core GL.
-        vec2 st = clamp(v_lm_uv.xy, 0.0, v_lm_uv.z);
-        color.rgb *= textureProj(u_lightmap, vec3(st, v_lm_uv.z)).rgb;
     }
 
     if (abs(u_inv_gamma - 1.0) > 1e-4) {
