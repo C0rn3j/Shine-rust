@@ -970,8 +970,14 @@ controls. Unequal side lengths distinguish these cases in both versions.
 On sheared brushes, compute the face center in the builder's corner
 order. Vault and alternate strip builders measure U from a rim midpoint
 to its neighbor and V from that midpoint to the center. The cylinder
-builder (`00405590`) measures four spans separately. Stored winding
+builder (`00405590`) measures the last pair of V coordinates separately
+on the lower Z cap, as do `00402cd0` on both X caps and `00404180` on
+the lower Y cap. On a tapered Y sweep this gave 0.4686818123 for
+controls 7 and 8 versus 0.3124194145 for control 5. Stored winding
 rounding can make opposite spans differ even on a parallelogram.
+`00402be0` also supplies the corners to `00402840` in builder-specific
+order. Preserve each float addition, including at the repeated seam:
+a one-bit difference in the center can change adjacent patch normals.
 With only `32768` sides marked, each becomes a separate planar grid.
 Alternate `262144` caps and slanted six-sided curve brushes are also
 supported. The slanted path reconstructs shared corners from the face

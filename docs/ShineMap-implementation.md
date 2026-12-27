@@ -36,8 +36,7 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** extend the single shear direction to
-  tapered and rotated curves. Check linked materials with `-nowater`
+- [ ] **BSP and object updates:** check linked materials with `-nowater`
   and nonzero light power across groups and inline models.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
@@ -1362,6 +1361,12 @@ before starting exact flow, then compare every output byte to Wine.
   all 3,808 decoded Wine entries and 272 unchanged object updates.
   `original_caps_without_effector_image` pins 78 builds, including the
   off-plane 25 bend. The shear adds Y minus 48 to X on each face point.
+- [x] Compare 144 tapered, rotated and combined curve builds. The base
+  measures 60×50, the tapered top 40×40, height 64, and the rotation has
+  cosine 4/5 and sine 3/5. Matching the original corner addition order
+  and independent cylinder spans raised complete matches from 130 to
+  144 (2,016 decoded entries) and unchanged updates from 140 to 144.
+  The earlier 272 still match. The regression now pins 92 builds.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

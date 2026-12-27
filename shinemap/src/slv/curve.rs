@@ -89,6 +89,10 @@ impl<'a> Cage<'a> {
         Ok(Self { sides, corners })
     }
 
+    fn average(&self, order: [usize; 4]) -> [f32; 3] {
+        std::array::from_fn(|k| order.into_iter().fold(0f32, |s, i| s + self.corners[i][k]) * 0.25)
+    }
+
     // Level 1 averages both ends of an edge, or all four corners of a face.
     fn point(&self, control: Control) -> [f32; 3] {
         // AverageFourPoints (00402840) stores each addition as a float.
@@ -323,7 +327,7 @@ fn sweep<'a>(
     for row in 0..if dome { 2 } else { 3 } {
         let mut u = 0.;
         let mut prev: Option<[f32; 3]> = None;
-        for &[mut a, mut b] in profile {
+        for (column, &[mut a, mut b]) in profile.iter().enumerate() {
             if vault {
                 let positive = rounds[0] % 2 == 1;
                 if (x > y) ^ positive ^ (z == 0 && !reverse) {
@@ -362,6 +366,48 @@ fn sweep<'a>(
             };
             control[z] = if reverse { 2 - step } else { step };
             let mut xyz = brush.point(control);
+            // WriteCurveQuadCenterArcUV (00402be0) preserves the builder's
+            // addition order, even at the repeated seam of the middle row.
+            if row == 1 && rounds.len() == 4 && column.is_multiple_of(2) {
+                let order = match z {
+                    0 => [
+                        [2, 3, 6, 7],
+                        [2, 0, 3, 1],
+                        [0, 1, 4, 5],
+                        [4, 5, 6, 7],
+                        [6, 7, 2, 3],
+                    ],
+                    1 => [
+                        [2, 0, 6, 4],
+                        [2, 0, 3, 1],
+                        [1, 3, 5, 7],
+                        [5, 7, 4, 6],
+                        [2, 6, 0, 4],
+                    ],
+                    _ => [
+                        [2, 0, 6, 4],
+                        [0, 4, 1, 5],
+                        [1, 5, 3, 7],
+                        [3, 7, 2, 6],
+                        [2, 0, 6, 4],
+                    ],
+                };
+                xyz = brush.average(order[column / 2]);
+            }
+            if vault && row == 1 && column == 2 {
+                let order = match (corners[0], rounds[0]) {
+                    (0, 2) => [1, 5, 0, 4],
+                    (0, 3) | (4, 3) => [2, 6, 3, 7],
+                    (_, 4) => [2, 0, 3, 1],
+                    (_, 5) => [6, 4, 7, 5],
+                    (2, 0) => [6, 4, 2, 0],
+                    (_, 1) => [3, 7, 1, 5],
+                    (4, 0) => [0, 4, 2, 6],
+                    (4, 2) => [0, 4, 1, 5],
+                    _ => unreachable!(),
+                };
+                xyz = brush.average(order);
+            }
             // 00406a10 passes corner +0xec twice to the fourth
             // quad average, pulling control 13 toward the open end.
             if legacy && corners == [0, 1, 2, 3, 4] && points.len() == 13 {
@@ -496,6 +542,25 @@ fn project_cap<'a>(
     cap_grid(brush, face, materials, index, grid, rim)
 }
 
+// AverageFourPoints calls in the three 4B and twelve 2A1B builders.
+fn cap_center(brush: &Cage<'_>, index: usize, rim: &[Control], outer: bool) -> [f32; 3] {
+    let order = match index {
+        0 if rim.len() == 5 && rim[2][2] == 1 => [0, 4, 2, 6],
+        0 => [2, 6, 0, 4],
+        1 => [3, 7, 1, 5],
+        2 => [0, 4, 1, 5],
+        3 if rim.len() == 5 && rim[2][0] == 0 && rim[2][2] == 1 => [3, 7, 2, 6],
+        3 => [2, 6, 3, 7],
+        4 if rim.len() == 5 && rim[2][1] == 1 => [2, 0, 1, 3],
+        4 if rim.len() == 9 && !outer => [2, 0, 3, 1],
+        4 => [0, 1, 2, 3],
+        5 if rim.len() == 5 && rim[2][1] == 1 => [7, 6, 5, 4],
+        5 => [6, 4, 7, 5],
+        _ => unreachable!(),
+    };
+    brush.average(order)
+}
+
 fn cap_grid<'a>(
     brush: &Cage<'_>,
     face: &Face<'a>,
@@ -504,7 +569,8 @@ fn cap_grid<'a>(
     grid: [Control; 9],
     rim: &[Control],
 ) -> Patch<'a> {
-    let mut patch = projected_grid(brush, face, materials, index, grid);
+    let center = (rim.len() >= 5).then(|| cap_center(brush, index, rim, false));
+    let mut patch = projected_grid(brush, face, materials, index, grid, center);
     // 00427bb0 returns before projection without a map texture. Keep
     // the builder's UVs, normalized by the fallback size in 00427d70.
     if materials.image_less_effector(face.material) {
@@ -530,12 +596,7 @@ fn bend_spans(brush: &Cage<'_>, index: usize) -> [f32; 2] {
     // distances to two adjacent edge midpoints (e.g. 00411170).
     let base = (index % 2) << z;
     let order = [[0, 2, 4, 6], [0, 4, 1, 5], [2, 0, 3, 1]][z];
-    let origin = std::array::from_fn(|k| {
-        order
-            .into_iter()
-            .fold(0f32, |s, i| s + brush.corners[base + i][k])
-            * 0.25
-    });
+    let origin = brush.average(order.map(|i| base + i));
     axes.map(|axis| {
         let mut edge = center;
         edge[axis] = if z == 2 { 2 } else { 0 };
@@ -569,7 +630,7 @@ fn image_less_cap_uv(
     }
     if rim.len() == 5 {
         let a = distance(brush.point(grid[0]), brush.point(grid[1])) as f32 / 64.;
-        let b = distance(brush.point(grid[0]), brush.point(grid[4])) as f32 / 64.;
+        let b = distance(brush.point(grid[0]), cap_center(brush, index, rim, false)) as f32 / 64.;
         return [
             [0., -b],
             [-a, -b],
@@ -583,9 +644,10 @@ fn image_less_cap_uv(
         ];
     }
     if rim.len() == 9 {
-        // 00405590 measures four independent spans. The two sides can
-        // differ even on a parallelogram after stored winding rounding.
-        let p = grid.map(|c| brush.point(c));
+        // Opposite spans can differ even on a parallelogram after
+        // stored winding rounding.
+        let mut p = grid.map(|c| brush.point(c));
+        p[4] = cap_center(brush, index, rim, false);
         let span = |a: usize, b: usize| distance(p[a], p[b]) as f32 / 64.;
         let (u, v, w, t) = (span(0, 4), span(1, 0), span(3, 0), span(5, 2));
         let mut uv = [
@@ -603,6 +665,9 @@ fn image_less_cap_uv(
             for pair in &mut uv {
                 pair.swap(0, 1);
             }
+            // These builders measure V again for the last two controls.
+            uv[7][1] = span(7, 6);
+            uv[8][1] = uv[7][1];
         }
         return uv;
     }
@@ -667,13 +732,11 @@ fn outer_caps<'a>(
             }
             p[z] = 2 * (index % 2);
         }
-        let mut patch = projected_grid(brush, face, materials, index, grid);
+        let mut patch = projected_grid(brush, face, materials, index, grid, None);
         if materials.image_less_effector(face.material) {
-            let mut center = [1; 3];
-            center[z] = 2 * (index % 2);
             let mid = brush.point(grid[2]);
             let u = distance(mid, brush.point(grid[1])) as f32 / 64.;
-            let v = distance(mid, brush.point(center)) as f32 / 64.;
+            let v = distance(mid, cap_center(brush, index, rim, true)) as f32 / 64.;
             for (i, point) in patch.points.iter_mut().enumerate() {
                 point[3] = [-u, -u, 0., u, u][i % 5];
                 point[4] = if i == 0 || i == 4 { v } else { -v };
@@ -696,12 +759,16 @@ fn projected_grid<'a, const N: usize>(
     materials: &Materials,
     index: usize,
     grid: [Control; N],
+    center: Option<[f32; 3]>,
 ) -> Patch<'a> {
     let [_, flags, value] = face.overrides.unwrap_or_default();
     let axes = draw::projection(brush.sides[index].plane.normal, face.texture);
     let size = materials.size(face.material);
-    let mut points = grid.map(|control| {
-        let [x, y, z] = brush.point(control);
+    let mut positions = grid.map(|control| brush.point(control));
+    if let Some(center) = center {
+        positions[4] = center;
+    }
+    let mut points = positions.map(|[x, y, z]| {
         let uv = |k: usize| {
             let [a, b, c, d] = axes[k].map(f64::from);
             (a * f64::from(x) + b * f64::from(y) + c * f64::from(z) + d) as f32 / size[k] as f32

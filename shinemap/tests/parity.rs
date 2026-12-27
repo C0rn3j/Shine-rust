@@ -4140,27 +4140,127 @@ fn original_caps_without_effector_image() {
             [0xc91f8b26d4d7f9e7, 0x63b0a2115418a054],
         ),
     ];
-    for (lateral, shear, (body, mark, cap, hashes)) in ends
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum Shape {
+        Box,
+        Shear,
+        Taper,
+        Rotate,
+        Both,
+    }
+    use Shape::{Both, Rotate, Taper};
+    let transformed = [
+        (
+            Taper,
+            ("450", 8192, 32768, [0xe3854bd23f662fd4, 0x22b9dd96fba20faf]),
+        ),
+        (
+            Taper,
+            (
+                "0145",
+                16384,
+                32768,
+                [0x361731703a330dc9, 0x43e55cbd99314eea],
+            ),
+        ),
+        (
+            Taper,
+            (
+                "2345",
+                16384,
+                32768,
+                [0xd8ed11ff7affeda5, 0x24ec5b8a0edd8602],
+            ),
+        ),
+        (
+            Taper,
+            (
+                "2345",
+                16384,
+                262144,
+                [0xd9be2f0b70c579f9, 0x8f0e7fcef682974a],
+            ),
+        ),
+        (
+            Rotate,
+            (
+                "0123",
+                16384,
+                32768,
+                [0x1679ea848092fcaf, 0xa9ff330d8c2bba8c],
+            ),
+        ),
+        (
+            Both,
+            (
+                "0123",
+                16384,
+                32768,
+                [0x710277669a91265e, 0x4d2009e6c966631a],
+            ),
+        ),
+        (
+            Both,
+            (
+                "0145",
+                16384,
+                32768,
+                [0x4a1ac92a4e18bd05, 0xb1374a6557a5ca09],
+            ),
+        ),
+    ];
+    for (lateral, shape, (body, mark, cap, hashes)) in ends
         .into_iter()
-        .map(|case| (false, false, case))
-        .chain(all_sides.into_iter().map(|case| (true, false, case)))
-        .chain(sheared.into_iter().map(|case| (true, true, case)))
+        .map(|case| (false, Shape::Box, case))
+        .chain(all_sides.into_iter().map(|case| (true, Shape::Box, case)))
+        .chain(sheared.into_iter().map(|case| (true, Shape::Shear, case)))
+        .chain(
+            transformed
+                .into_iter()
+                .map(|(shape, case)| (true, shape, case)),
+        )
     {
         let mut entities = parse_map(room.as_bytes()).unwrap();
         let mut brush = parse_map(include_bytes!("fixtures/door.inc")).unwrap()[0]
             .brushes
             .remove(0);
         for (i, face) in brush.iter_mut().enumerate() {
-            // Unequal spans expose swapped axes and repeated half-widths.
-            for point in &mut face.points {
-                if shear {
-                    point[0] += point[1] - 48.;
-                    continue;
-                }
-                for (coordinate, extent) in point.iter_mut().zip([112., 128., 144.]) {
-                    if *coordinate == 112. {
-                        *coordinate = extent;
+            match shape {
+                Shape::Box => {
+                    for point in &mut face.points {
+                        for (coordinate, extent) in point.iter_mut().zip([112., 128., 144.]) {
+                            if *coordinate == 112. {
+                                *coordinate = extent;
+                            }
+                        }
                     }
+                }
+                Shape::Shear => {
+                    for point in &mut face.points {
+                        point[0] += point[1] - 48.;
+                    }
+                }
+                Taper | Rotate | Both => {
+                    let ids = [
+                        [0, 2, 4],
+                        [1, 5, 3],
+                        [0, 4, 1],
+                        [2, 3, 6],
+                        [0, 1, 2],
+                        [4, 6, 5],
+                    ];
+                    face.points = ids[i].map(|id| {
+                        let h = (id >> 2) as f32;
+                        let taper = if shape == Rotate { 0. } else { h };
+                        let x = (if id & 1 == 0 { -1. } else { 1. }) * (30. - 10. * taper);
+                        let y = (if id & 2 == 0 { -1. } else { 1. }) * (25. - 5. * taper);
+                        let (x, y) = if shape == Taper {
+                            (x, y)
+                        } else {
+                            ((4. * x - 3. * y) / 5., (3. * x + 4. * y) / 5.)
+                        };
+                        [80. + x, 80. + y, 48. + 64. * h]
+                    });
                 }
             }
             let side = b'0' + i as u8;
@@ -4187,7 +4287,7 @@ fn original_caps_without_effector_image() {
             assert_eq!(
                 decoded_hash(decoded(&bytes)),
                 expected,
-                "{format:?} {body} {cap} lateral={lateral} shear={shear}"
+                "{format:?} {body} {cap} lateral={lateral} {shape:?}"
             );
             assert_eq!(
                 update_objects_with_options(&bytes, &entities, Some(&textures), bsp)
