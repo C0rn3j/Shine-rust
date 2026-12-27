@@ -806,7 +806,7 @@
         "src/frontend/map_view/render_surfaces.rs::fog_uv_uses_forward_depth_and_clips_at_the_volume_plane",
         "effectlab/check_full_frame.py"
       ],
-      "notes": "Uses forward depth and a clip plane for textured fog. Animated fog samples the material clock and sine table in replay. Interactive clock origin and non-sinusoidal fog remain unverified."
+      "notes": "Uses forward depth and a clip plane for textured fog, sampling row 30 at its center for interior rays. Animated fog samples the material clock and sine table in replay. Both backends match saved Atmosphere04–18 and LiquidFog01–08 frames 20/23 with desktop border filtering. Atmosphere03 still differs at the neighboring sky. Interactive clock origin and non-sinusoidal fog remain unverified."
     },
     "0x44f90": {
       "implementation": "candidate",

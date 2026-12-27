@@ -207,7 +207,11 @@ impl FogView {
         let v = dot3(p, self.normal) - self.dist;
         let t = if e < 0.0 {
             if v < 1.0 { 0.03125 } else { 0.03125 + 0.96875 * v / (v - e) }
-        } else if v >= 0.0 { 0.96875 } else { 0.03125 };
+        } else if v >= 0.0 {
+            // Sample row 30 at its center. Blending with row 31 adds
+            // one alpha level to the LiquidFog02 front face (161 vs 160).
+            30.5 / 32.0
+        } else { 0.03125 };
         [depth * self.texture_depth_scale / (16.0 * self.density) + 1.0 / 512.0, t]
     }
 
@@ -373,21 +377,11 @@ pub(super) fn parse_bsp_fog_volumes(
     let Ok(archive) = crate::renderer::formats::resource::ResourceArchive::parse(bytes) else { return vec![] };
     let Ok(Some(raw)) = archive.read(b"SFog", 32 * 1024 * 1024) else { return vec![] };
     if raw.len() % 72 != 0 { return vec![]; }
-    fn fog_name(record: &[u8]) -> Option<&str> {
-        std::str::from_utf8(&record[..record[..64].iter().position(|&b| b == 0)?]).ok()
-    }
-    let mut uses = std::collections::HashMap::new();
-    for name in raw.chunks_exact(72).filter_map(fog_name) {
-        *uses.entry(name.to_ascii_lowercase()).or_insert(0i32) += 1;
-    }
+    let mut depth_scales = std::collections::HashMap::new();
     raw.chunks_exact(72).map(|record| {
-        let name = fog_name(record)?;
+        let name = std::str::from_utf8(&record[..record[..64].iter().position(|&b| b == 0)?]).ok()?;
         let tokens = scripts?.get(name)?;
         let (color, density, axis, fog_gen) = parse_fog_effector_parms(tokens)?;
-        // FogNoTess doubles the distance per load of a shared effector.
-        // The UV denominator already includes the first doubling. Keep
-        // this adjustment out of the high-quality vertex fog calculation.
-        let texture_depth_scale = 0.5f32.powi(uses[&name.to_ascii_lowercase()] - 1);
         let index = i32::from_le_bytes(record[64..68].try_into().ok()?);
         let brush = collision.brushes.get(usize::try_from(index).ok()?)?;
         let start = usize::try_from(brush[0]).ok()?;
@@ -407,6 +401,11 @@ pub(super) fn parse_bsp_fog_volumes(
         // BSP fog stores byte RGB. Truncate before interpolation so a
         // script channel of 0.5 reaches the blend stage as 127/255.
         let color = color.map(|c| (c * 255.0).trunc() / 255.0);
+        // SFog records retain the distance at load time. The UV denominator
+        // includes the first FogNoTess doubling; each subsequent use of the
+        // same effector halves texture depth without changing earlier volumes.
+        let texture_depth_scale = *depth_scales.entry(name.to_ascii_lowercase())
+            .and_modify(|scale| *scale *= 0.5).or_insert(1.0);
         Some(BspFogVolume { min, max, color, density, texture_depth_scale, axis, fog_gen })
     }).collect()
 }

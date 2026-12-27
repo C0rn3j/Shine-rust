@@ -638,11 +638,13 @@ fn upload_clamped_rgba(rgba: &[u8], width: c_int, height: c_int, lightmap: bool)
         // CLightOGL::mfUploadBlock (2005f9a0) uses GL_CLAMP, which
         // includes border texels in linear filtering. Core GL removed it;
         // clamp UVs in the shader and use its default black border instead.
-        // WebGL has no border sampler and requires matching RGBA formats.
+        // Use the same wrap mode for T00_fog: on llvmpipe the edge
+        // sampler rounds linear interpolation differently even inside
+        // the texture. WebGL has no border sampler and requires RGBA.
         const GL_CLAMP: c_int = 0x2900;
         const GL_CLAMP_TO_BORDER: c_int = 0x812d;
         let desktop_lightmap = lightmap && !cfg!(target_os = "emscripten");
-        let wrap = if !desktop_lightmap {
+        let wrap = if cfg!(target_os = "emscripten") {
             GL_CLAMP_TO_EDGE
         } else if is_modern() {
             GL_CLAMP_TO_BORDER
