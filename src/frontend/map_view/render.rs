@@ -2541,7 +2541,8 @@ impl LoadedMap {
                 } else {
                     ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
                 };
-                let (sy, cy) = spin.to_radians().sin_cos();
+                let rotation = pickup_yaw_matrix(spin);
+                let (cy, sy) = (rotation[0], rotation[1]);
                 let local_ldir = [
                     ldir[0] * cy + ldir[1] * sy,
                     -ldir[0] * sy + ldir[1] * cy,
@@ -2550,7 +2551,7 @@ impl LoadedMap {
                 glPushMatrix();
                 apply_cull_mode(model.cull_mode);
                 glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
-                glRotatef(spin, 0.0, 0.0, 1.0);
+                glMultMatrixf(rotation.as_ptr());
                 if opts.model_lighting && model.lighting_diffuse {
                     draw_smd_triangles_lit(
                         &model.mesh.vertices,

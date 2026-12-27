@@ -373,8 +373,12 @@ same counts. Centering the pickup box before tracing to the floor then
 cleared the last two Gameplay01 pixels on the medikit. Both saved and
 fresh captures match on both backends. The other 232 bays were unchanged.
 
+Computing pickup yaw in double precision before storing the rotation axes
+cleared another Gameplay02 pixel on frame 20. Both saved and fresh captures
+still differ by one pixel on frame 20 and five on frame 23 per backend.
+
 - [x] Gameplay01 `item_health` — 0/0 · 0/0 · 0
-- [ ] Gameplay02 `weapon_shotgun` — 2/5 · 2/5 · 4
+- [ ] Gameplay02 `weapon_shotgun` — 1/5 · 1/5 · 4
 - [ ] Gameplay03 `teleport` — 2/2 · 2/2 · 0
 - [x] Gameplay04 `destination` — 0/0 · 0/0 · 0
 - [x] Gameplay05 `spawn` — 0/0 · 0/0 · 0

@@ -572,7 +572,8 @@ impl LoadedMap {
                     glPushMatrix();
                     apply_cull_mode(model.cull_mode);
                     glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
-                    glRotatef(pickup_visual_yaw(p.kind, p.yaw, time_sec), 0.0, 0.0, 1.0);
+                    let spin = pickup_visual_yaw(p.kind, p.yaw, time_sec);
+                    glMultMatrixf(pickup_yaw_matrix(spin).as_ptr());
                     draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                     glPopMatrix();
                     glDisable(GL_CULL_FACE);

@@ -707,13 +707,25 @@ pub(super) fn build_perp_basis(n: [f32; 3]) -> ([f32; 3], [f32; 3]) {
     (u, v)
 }
 
+pub(super) fn axis_sin_cos(angle: f32) -> (f32, f32) {
+    // RendOGL AnglesToDirectionVectors (0x20002850) keeps radians wide.
+    // Rounding before cosine shifts texel sampling even at quarter turns.
+    let (s, c) = f64::from(angle).to_radians().sin_cos();
+    (s as f32, c as f32)
+}
+
+pub(super) fn pickup_yaw_matrix(angle: f32) -> [f32; 16] {
+    let (s, c) = axis_sin_cos(angle);
+    [
+        c, s, 0.0, 0.0,
+        -s, c, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    ]
+}
+
 pub(super) fn portal_angles_to_basis(angles: [f32; 3]) -> ([f32; 3], [f32; 3], [f32; 3]) {
-    // Rounding radians to f32 before taking the cosine leaves a residual
-    // at 90 degrees that shifts texel sampling at distant portal targets.
-    let [(sp, cp), (sy, cy), (sr, cr)] = angles.map(|angle| {
-        let (s, c) = f64::from(angle).to_radians().sin_cos();
-        (s as f32, c as f32)
-    });
+    let [(sp, cp), (sy, cy), (sr, cr)] = angles.map(axis_sin_cos);
     let forward = [cp * cy, cp * sy, -sp];
     let right = [
         -sr * sp * cy + cr * sy,
@@ -733,6 +745,9 @@ fn portal_quarter_turn_preserves_target_axis() {
     let (forward, right, up) = portal_angles_to_basis([0.0, 90.0, 0.0]);
     assert!(forward[0].abs() < 1e-12 && right[1].abs() < 1e-12);
     assert_eq!([forward[1], right[0], up[2]], [1.0; 3]);
+    let yaw = pickup_yaw_matrix(90.0);
+    assert_eq!(&yaw[..3], &forward);
+    assert_eq!(&yaw[4..7], &right.map(|v| -v));
 }
 
 /// Returns `Some(true)` when `center` is inside the frustum and not occluded by >= 24 units.
