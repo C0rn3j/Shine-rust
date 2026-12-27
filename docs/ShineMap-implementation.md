@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `c2adca15` plus cap UV fixes.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `865c1fe0`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** verify relighting after filtered edits
-  with shared animated materials across groups and inline models. Extend
-  image-less cap checks to slanted brushes, domes and lateral caps.
+- [ ] **BSP and object updates:** extend image-less cap checks to slanted
+  brushes, domes and lateral caps. Check linked materials with `-nowater`
+  and nonzero light power across groups and inline models.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1343,6 +1343,14 @@ before starting exact flow, then compare every output byte to Wine.
   across both versions. All 174 unchanged `-onlyobjs` updates preserved
   the Wine archive byte for byte. `original_caps_without_effector_image`
   pins 44 of these BSPs and their updates using a 64×80×96 brush.
+  At `865c1fe0` all 174 Linux and Windows GNU/Wine archives matched
+  byte for byte. ARM64 macOS and Windows MSVC release checks and library
+  builds passed. Native execution on those platforms is still open.
+- [x] Relight the grouped linked-material probes with and without
+  `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
+  builds matched all 384 serial Wine entries. Message edits changed only
+  `SObjects`; standalone relighting preserved every edited entry.
+  ShineNative loaded all 72 combined, edited and relit archives.
 - [x] Place a door between two `func_group` entities, each with a
   different capped curve and an explicit patch. All 16 BSP builds matched
   serial Wine and normalized portals. Unchanged updates preserved bytes,
