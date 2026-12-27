@@ -1032,6 +1032,14 @@ fn compile(
             };
         }
     })?;
+    // 00466100 loads SPRT1 even with -tracelight or -nostitching.
+    // The legacy first-tree fallback never produces this file.
+    if !sealed
+        && bsp.format == super::Format::V51
+        && stages.light.is_some_and(|o| o.volume.is_some())
+    {
+        return Err("LoadPortals: couldn't read .spt: BSP flood failed; volume lighting requires a sealed world with an open entity origin".into());
+    }
     let entities = &resolved[..];
     let world = &entities[0];
     let mut out = Collision::default();

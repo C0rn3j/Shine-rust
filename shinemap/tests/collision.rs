@@ -164,6 +164,48 @@ fn legacy_leak_fallback_requires_no_vis_or_leaktest() {
 }
 
 #[test]
+fn legacy_volume_requires_portals_even_for_trace_lighting() {
+    use shinemap::{
+        light::{LightOptions, VolumeOptions},
+        slv::{BspOptions, Format, Stages, compile_with_options},
+    };
+    let mut leak = parse_map(ROOM).unwrap();
+    leak[0].brushes.pop();
+    let mut no_seed = parse_map(ROOM).unwrap();
+    no_seed.truncate(1);
+    for source in [leak, no_seed] {
+        let compile = |volume| {
+            compile_with_options(
+                &source,
+                None,
+                Stages {
+                    vis: None,
+                    light: Some(LightOptions {
+                        volume,
+                        ..Default::default()
+                    }),
+                },
+                BspOptions {
+                    format: Format::V51,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+        };
+        compile(None).unwrap();
+        for (trace_light, no_stitching) in [(false, false), (true, false), (false, true)] {
+            let err = compile(Some(VolumeOptions {
+                trace_light,
+                no_stitching,
+                ..Default::default()
+            }))
+            .unwrap_err();
+            assert!(err.contains("LoadPortals: couldn't read"), "{err}");
+        }
+    }
+}
+
+#[test]
 fn cli_creates_only_fresh_collision_files() {
     let dir = std::env::temp_dir().join(format!("shinemap-collision-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

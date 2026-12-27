@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `18bfadcb` plus inline lighting fixes.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `7684e9b3` plus volume flood checks.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **Volume failure handling:** check missing portal diagnostics for
-  combined v51 builds with a leak or no open flood seed, including
-  `-tracelight` and `-nostitching`.
+- [ ] **Large area emitters:** compare forward and reverse subdivision
+  for windings over 999 units, including two-sided materials and translated
+  curved caps. Check the order of clipping, center sums and power rounding.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1386,6 +1386,13 @@ before starting exact flow, then compare every output byte to Wine.
   contributes all 372 summed lightmap bytes. Four additional v51 volume
   runs with water kept the flood seed out of open space; Wine wrote
   BSP-only archives and failed to read the absent SPRT1.
+- [x] Reproduce the missing SPRT1 error with an open ceiling and a
+  blocked player start, each with `-vol`, `-vol -tracelight` and
+  `-vol -nostitching`. All ten failures including the water cases now
+  report `LoadPortals` and leave no partial output. Separate BSP builds
+  and two successful classic controls matched all 172 decoded entries.
+  The four v50 two-curve standalone relights also matched all 64 entries
+  and loaded in ShineNative.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

@@ -615,6 +615,11 @@ can restore it, and retained clip brushes still enter the detail pass.
 `-leaktest` requests the default strict leak check. In either version's `--legacy-bugs`
 mode without VIS, a failed flood otherwise warns and keeps the initial
 BSP, as in `openhole` and `fulldetail`. This can produce an unsealed level.
+Combined v51 volume lighting requires the portal file even with
+`-tracelight` or `-nostitching` (`00466100`). A failed flood produces
+no SPRT1, so `+bsp +light -vol` reports `LoadPortals`. Wine leaves
+the intermediate BSP on disk. Rust avoids publishing partial output;
+run `--legacy-bugs +bsp` separately to inspect the first tree.
 
 An isolated open leaf can lose all its portals when tiny windings are
 discarded. If it has a cluster, no brushes or faces and no area portal,
