@@ -71,9 +71,9 @@ fn apply_movement_stages(
                 } else {
                     wave.eval(time_sec)
                 };
-                position[0] += s * movement_axis[0];
-                position[1] += s * movement_axis[1];
-                position[2] += s * movement_axis[2];
+                for i in 0..3 {
+                    position[i] = s.mul_add(movement_axis[i], position[i]);
+                }
             }
             ParticleMovementKind::Whirl => {
                 let angle_deg = stage.waveform.eval(time_sec);
@@ -340,16 +340,19 @@ use crate::engine::runtime::MsvcrtRandom;
 
 // RendOGL 2002d4a0, scale at 2009028c. Vector arguments are drawn
 // right-to-left, even for components whose variation is zero.
+fn signed_wide(rng: &mut MsvcrtRandom) -> f64 {
+    f64::from(rng.next_value() as i32 - 0x3fff) * f64::from(f32::from_bits(0x3880_0200))
+}
+
 fn signed(rng: &mut MsvcrtRandom) -> f32 {
-    (rng.next_value() as i32 - 0x3fff) as f32 * f32::from_bits(0x3880_0200)
+    signed_wide(rng) as f32
 }
 
 // 0x2002dba0 and 0x2002dcea keep the scaled roll on the x87 stack
 // through integer truncation. A zero roll is just above -1, even though
 // the intermediate rounds to exactly -1 in single precision.
 fn signed_count(rng: &mut MsvcrtRandom, range: i32) -> i32 {
-    let roll = rng.next_value() as i32 - 0x3fff;
-    (f64::from(roll) * f64::from(f32::from_bits(0x3880_0200)) * f64::from(range)) as i32
+    (signed_wide(rng) * f64::from(range)) as i32
 }
 
 fn variation<const N: usize>(rng: &mut MsvcrtRandom) -> [f32; N] {
@@ -527,16 +530,19 @@ impl ParticleSprayInstance {
         // RendOGL 0x2002d52c: beams take their endpoints from the entity,
         // skipping the three position and two direction rolls.
         let beam = self.config.mode == ParticleSprayMode::Beam;
-        let offset = if beam { [0.; 3] } else { variation::<3>(rng) };
-        let local_origin: [f32; 3] = std::array::from_fn(|i| {
-            self.config.start_pos[i] + offset[i] * self.config.var_start_pos[i]
-        });
+        let mut local_origin = self.config.start_pos;
+        if !beam {
+            // RendOGL 0x2002d58f rounds after multiplying by VarStartPos.
+            for i in (0..3).rev() {
+                local_origin[i] += (signed_wide(rng) * f64::from(self.config.var_start_pos[i])) as f32;
+            }
+        }
         let origin = match self.basis {
             Some([f, r, u]) => std::array::from_fn(|i| {
                 f[i] * local_origin[0] + r[i] * local_origin[1] + u[i] * local_origin[2]
             }),
             None => {
-                let (sy, cy) = self.entity_yaw_deg.to_radians().sin_cos();
+                let (sy, cy) = super::render_surfaces::axis_sin_cos(self.entity_yaw_deg);
                 [
                     local_origin[0] * cy - local_origin[1] * sy,
                     local_origin[0] * sy + local_origin[1] * cy,
@@ -550,8 +556,9 @@ impl ParticleSprayInstance {
         let axis = variation::<3>(rng);
         let (sp, cp) = pitch_deg.to_radians().sin_cos();
         let (sy, cy) = yaw_deg.to_radians().sin_cos();
-        let speed = self.config.speed + signed(rng) * self.config.var_speed;
-        let local = [cp * cy * speed, cp * sy * speed, -sp * speed];
+        // 0x2002d965 keeps speed on the x87 stack for all three products.
+        let speed = f64::from(self.config.speed) + signed_wide(rng) * f64::from(self.config.var_speed);
+        let local = [cp * cy, cp * sy, -sp].map(|v| (f64::from(v) * speed) as f32);
         let velocity = match self.basis {
             Some([f, r, u]) => std::array::from_fn(|i| f[i] * local[0] + r[i] * local[1] + u[i] * local[2]),
             None => local,
@@ -577,7 +584,7 @@ impl ParticleSprayInstance {
                 + axis[i] * self.config.movement_axis_variation[i]
         });
         let movement_axis = if self.basis.is_none() && self.entity_yaw_deg != 0. {
-            let (s, c) = self.entity_yaw_deg.to_radians().sin_cos();
+            let (s, c) = super::render_surfaces::axis_sin_cos(self.entity_yaw_deg);
             let [x, y, z] = movement_axis;
             [x*c - y*s, x*s + y*c, z]
         } else { movement_axis };

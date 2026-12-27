@@ -4159,7 +4159,7 @@ impl LoadedMap {
                                 let [x, y, z] = spray.emitter_origin;
                                 glPushMatrix();
                                 glTranslatef(x, y, z);
-                                glBegin(GL_QUADS);
+                                glBegin(GL_TRIANGLES);
                                 for p in active {
                                     let [r, g, b, a] = spray.config.fixed_rgba.unwrap_or_else(||
                                         p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0));
@@ -4181,7 +4181,11 @@ impl LoadedMap {
                                     let mut seg_pos = start;
                                     for _ in 0..num_segs {
                                         let uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
-                                        for ((u, v), offset) in uv.into_iter().zip(&offsets) {
+                                        // Start at the upper left and follow the left edge.
+                                        // Winding affects interpolated texel rounding.
+                                        for i in [0, 3, 2, 0, 2, 1] {
+                                            let (u, v) = uv[i];
+                                            let offset = offsets[i];
                                             glTexCoord2f(u, v);
                                             glVertex3f(
                                                 seg_pos[0] + offset[0],

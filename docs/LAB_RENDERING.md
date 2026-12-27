@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**135 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 146 bays on both backends at both times.
+**137 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 150 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -81,11 +81,11 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These five additional bays matched on both backends for one saved frame.
+These six additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Animation02, Interactive04, Particles03 and Particles05.
-- [x] Frame 23: Materials45.
+- [x] Frame 20: Animation02, Interactive04, Particles03 and Particles08.
+- [x] Frame 23: Materials45 and Particles06.
 
 Materials45 differs by one Legacy pixel on frame 20.
 Interactive04 differs by one Legacy pixel at `(69, 369)` on frame 23
@@ -352,10 +352,15 @@ view with just the console glyphs excluded.
 - [x] Particles02 `SparkN02` — 0/0 · 0/0 · 0
 - [ ] Particles03 `SparkN03` — 0/1 · 0/0 · 0
 - [x] Particles04 `RainN01` — 0/0 · 0/0 · 0
-- [ ] Particles05 `SmokeN01` — 0/1 · 0/1 · 1
-- [ ] Particles06 `BubbleN01` — 5/6 · 5/6 · 5
-- [ ] Particles07 `SnowN01` — 4/5 · 2/3 · 3
-- [ ] Particles08 `SnowN02` — 1/1 · 1/1 · 1
+- [x] Particles05 `SmokeN01` — 0/0 · 0/0 · 0
+- [ ] Particles06 `BubbleN01` — 1/0 · 1/0 · 0
+- [x] Particles07 `SnowN01` — 0/0 · 0/0 · 0
+- [ ] Particles08 `SnowN02` — 0/2 · 0/2 · 0
+
+Explicit billboard triangles and higher precision for initial offsets and
+velocity cleared all eight saved exhibit crops. A fresh capture also matched
+Particles05 and Particles08, but differed by one pixel per backend on
+Particles07 frame 20. The rows above use the saved reference pair.
 
 ## Interactive
 
