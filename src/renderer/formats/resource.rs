@@ -1514,6 +1514,14 @@ pub(crate) fn turbulent_uv(uv: [f32; 2], pos: [f32; 3], amp: f32, phase: f32) ->
     [wave(x + z).mul_add(amp, uv[0]), wave(y).mul_add(amp, uv[1])]
 }
 
+// ScrollVertexTexcoords (20043fe0) stores V as a float, but keeps U
+// in double precision until after subtracting the whole turns.
+pub(crate) fn scroll_offset([su, sv]: [f32; 2], time: f32) -> [f32; 2] {
+    let u = f64::from(su) * f64::from(time);
+    let v = sv * time;
+    [(u - u.ceil()) as f32, v - v.ceil()]
+}
+
 pub(crate) fn eval_effector_wave(form: u8, base: f32, amp: f32, phase: f32, freq: f32, time: f32) -> f32 {
     let t = (time * freq + phase).rem_euclid(1.0);
     let sample = match form {
@@ -1549,11 +1557,10 @@ pub fn apply_texcoord_mods(
                 uv[0] *= su;
                 uv[1] *= sv;
             }
-            TexCoordMod::Scroll([su, sv]) => {
-                let du = su * time;
-                let dv = sv * time;
-                uv[0] += du - du.ceil();
-                uv[1] += dv - dv.ceil();
+            TexCoordMod::Scroll(speed) => {
+                let [du, dv] = scroll_offset(speed, time);
+                uv[0] += du;
+                uv[1] += dv;
             }
             TexCoordMod::ConstScroll([du, dv]) => {
                 uv[0] += du;
@@ -1954,6 +1961,7 @@ pub struct WallEffectSpec {
     pub base_name: Vec<u8>,
     pub sequence: Option<(Vec<Vec<u8>>, f32)>,
     pub use_lightmap: bool,
+    pub lightmap_first: bool,
     pub blend: WallEffectBlend,
     pub tint: [f32; 4],
     pub tc_mods: Vec<TexCoordMod>,
@@ -2027,6 +2035,7 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     let mut i = 0;
     let mut no_lightmap = false;
     let mut has_lightmap_layer = false;
+    let mut lightmap_first = false;
     let mut layers: Vec<WallEffectLayer> = Vec::new();
     let mut wave_deform: Option<WaveDeformSpec> = None;
 
@@ -2069,6 +2078,7 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                     .any(|w| w[0] == "map" && w[1] == "=" && w[2] == "$lightmap")
                 {
                     has_lightmap_layer = true;
+                    lightmap_first = layers.is_empty();
                     i = end + 1;
                     continue;
                 }
@@ -2364,6 +2374,7 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
         base_name: first.base_name,
         sequence: first.sequence,
         use_lightmap,
+        lightmap_first,
         blend,
         tint: first.tint,
         tc_mods: first.tc_mods,
@@ -3536,6 +3547,9 @@ mod tests {
         assert_eq!(n03.tc_mods, vec![TexCoordMod::Scroll([0.0, 4.0])]);
 
         let hm = wall_effect_spec(scripts.get("HotMetalN01").unwrap()).unwrap();
+        assert!(!hm.lightmap_first);
+        let overlay = wall_effect_spec(scripts.get("FA01N01").unwrap()).unwrap();
+        assert!(overlay.lightmap_first && overlay.use_lightmap);
         assert_eq!(hm.tc_mods.len(), 2);
         assert!(!hm.use_lightmap, "opaque HotMetal has no lightmap layer");
 

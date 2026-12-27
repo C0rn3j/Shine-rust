@@ -1,7 +1,13 @@
 # EffectLab rendering: OG vs ShineNative
 
-**102 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 120 bays on both backends at both times.
+**111 of 233 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 128 bays on both backends at both times.
+
+Animation17–25 match both saved and fresh captures. Fixed alpha truncates
+to a byte, horizontal scroll keeps double precision until wrapping, and
+alpha overlays blend after a leading lightmap modulates the diffuse base.
+Compared with `963318fd`, these nine bays and Mirrors09–11 improved with
+no sampled regressions. The three mirrors still lack the reflected player.
 
 Animation16 now matches on saved and fresh captures. In an isolated OG
 capture, ScrollN02 samples `liquids/lava01`. Adding Floors02 (LavaRed01)
@@ -240,15 +246,15 @@ view with just the console glyphs excluded.
 - [x] Animation14 `JumpArowN03` — 0/0 · 0/0 · 0
 - [x] Animation15 `JumpArowN04` — 0/0 · 0/0 · 0
 - [x] Animation16 `ScrollN01` — 0/0 · 0/0 · 0
-- [ ] Animation17 `ScrollN02` — 23034/23236 · 23034/23236 · 0
-- [ ] Animation18 `ScrollN03` — 70466/69885 · 70466/69885 · 48243
-- [ ] Animation19 `ScrollN04` — 58599/57487 · 58599/57487 · 27991
-- [ ] Animation20 `FA01N01` — 51682/51651 · 51682/51651 · 11812
-- [ ] Animation21 `FA01N02` — 55823/56215 · 55823/56215 · 42523
-- [ ] Animation22 `FA01N03` — 36101/35730 · 36101/35730 · 12023
-- [ ] Animation23 `FA01N04` — 23125/23020 · 23125/23020 · 12066
-- [ ] Animation24 `FA01N05` — 25873/25778 · 25873/25778 · 12849
-- [ ] Animation25 `FA01N06` — 25788/25629 · 25788/25629 · 19394
+- [x] Animation17 `ScrollN02` — 0/0 · 0/0 · 0
+- [x] Animation18 `ScrollN03` — 0/0 · 0/0 · 0
+- [x] Animation19 `ScrollN04` — 0/0 · 0/0 · 0
+- [x] Animation20 `FA01N01` — 0/0 · 0/0 · 0
+- [x] Animation21 `FA01N02` — 0/0 · 0/0 · 0
+- [x] Animation22 `FA01N03` — 0/0 · 0/0 · 0
+- [x] Animation23 `FA01N04` — 0/0 · 0/0 · 0
+- [x] Animation24 `FA01N05` — 0/0 · 0/0 · 0
+- [x] Animation25 `FA01N06` — 0/0 · 0/0 · 0
 
 ## Water
 
@@ -293,9 +299,9 @@ view with just the console glyphs excluded.
 - [x] Mirrors06 `TlN05` — 0/0 · 0/0 · 0
 - [x] Mirrors07 `TlN07` — 0/0 · 0/0 · 0
 - [x] Mirrors08 `TlN08` — 0/0 · 0/0 · 0
-- [ ] Mirrors09 `MirrorN01` — 23435/23375 · 23435/23375 · 683
-- [ ] Mirrors10 `MirrorN02` — 52074/52202 · 52074/52202 · 48885
-- [ ] Mirrors11 `MirrorN03` — 23342/23328 · 23342/23328 · 683
+- [ ] Mirrors09 `MirrorN01` — 681/683 · 681/683 · 683
+- [ ] Mirrors10 `MirrorN02` — 681/683 · 681/683 · 683
+- [ ] Mirrors11 `MirrorN03` — 681/683 · 681/683 · 683
 
 ## Atmosphere
 

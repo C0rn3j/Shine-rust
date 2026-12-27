@@ -697,7 +697,7 @@
         "src/frontend/map_view/render_surfaces.rs::prepared_layer_uv_matches_ordered_modifiers",
         "effectlab/check_visibility.py"
       ],
-      "notes": "Partial wall-layer parser. Acid1 accepts DST_COLOR SRC_ALPHA on an extra environment layer. Liquid UV preparation shares turbulence phase and stretch across vertices. EffectLab --liquids checks two frames per surface; it does not verify general layer compilation or bump mapping."
+      "notes": "Partial wall-layer parser. Fixed RGB and alpha truncate independently to bytes. With a leading lightmap, alpha-only overlays blend after diffuse modulation (Animation20–25). Acid1 accepts DST_COLOR SRC_ALPHA on an extra environment layer. Liquid UV preparation shares turbulence phase and stretch across vertices. EffectLab --liquids checks two frames per surface; it does not verify general layer compilation or bump mapping."
     },
     "0x42c70": {
       "implementation": "candidate",
@@ -779,7 +779,7 @@
         "src/frontend/map_view/types.rs::tesla_material_phase_wraps_and_quantizes_color",
         "docs/LAB_RENDERING.md"
       ],
-      "notes": "Scroll consumes RendOGL +0x54287c. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. Fire11–17 improved but retain full-frame differences. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
+      "notes": "Scroll consumes RendOGL +0x54287c. Wall UVs wrap U in double precision and V in single precision. Animation17–19 match both saved and fresh captures. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. Fire11–17 improved but retain full-frame differences. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
     },
     "0x44f90": {
       "implementation": "candidate",

@@ -1442,6 +1442,11 @@ impl LoadedMap {
                 let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
                 let has_decal = surf.decal_texture_id != 0;
                 let has_lightmap = lightmaps && surf.lightmap_id != 0;
+                // A leading $lightmap modulates the diffuse base. Subsequent
+                // alpha overlays blend into that result with their own colors.
+                let late_alpha = has_lightmap && !surf.extra_wall_layers.is_empty()
+                    && surf.extra_wall_layers.iter().all(|l| l.after_lightmap && matches!(
+                        l.blend, crate::renderer::formats::resource::WallEffectBlend::Alpha(_)));
                 let extra_batchable = !has_extra || !(opts.show_fog && surf.fog.is_some());
                 // Alpha-tested grates need the separate depth-equal lightmap
                 // pass. Inline modulation changes RGB rounding in shaded texels.
@@ -1474,7 +1479,8 @@ impl LoadedMap {
                                 WallEffectBlend::Opaque => 3,
                                 WallEffectBlend::DstColorSrcAlpha => 4,
                             };
-                            batched_add_wall.push((surf.cull_mode, bk, tex_id, lm_id, surf_idx, li));
+                            let layer_lm = if late_alpha { 0 } else { lm_id };
+                            batched_add_wall.push((surf.cull_mode, bk, tex_id, layer_lm, surf_idx, li));
                         }
                     }
                     continue;
@@ -1518,10 +1524,10 @@ impl LoadedMap {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     glDepthFunc(GL_EQUAL);
-                    if has_extra {
-                        if !surf.additive_env_layers.is_empty() {
-                            self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec, material_time);
-                        }
+                    if !surf.additive_env_layers.is_empty() {
+                        self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec, material_time);
+                    }
+                    let draw_layers_and_fog = || {
                         if !surf.extra_wall_layers.is_empty() {
                             draw_extra_wall_layers(
                                 surf,
@@ -1551,7 +1557,8 @@ impl LoadedMap {
                             );
                             glEnable(GL_TEXTURE_2D);
                         }
-                    }
+                    };
+                    if has_extra && !late_alpha { draw_layers_and_fog(); }
                     if has_decal {
                         // Alpha-blended regular-UV decal overlay drawn over opaque base
                         // + additive environment layers before lightmap modulation.
@@ -1576,6 +1583,7 @@ impl LoadedMap {
                         }
                         glEnd();
                     }
+                    if late_alpha { draw_layers_and_fog(); }
                     glDepthFunc(GL_LEQUAL);
                     glDepthMask(1);
                     glDisable(GL_BLEND);

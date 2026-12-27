@@ -1086,7 +1086,7 @@ where
         tints.push(
             n11.as_ref().map(|(_, tint, _, _)| *tint)
                 .or_else(|| lava.as_ref().map(|(_, tint)| *tint))
-                .or_else(|| wall_eff.as_ref().map(|w| wall_tint(w.tint, w.rgb_mode)))
+                .or_else(|| wall_eff.as_ref().map(|w| wall_tint(w.tint, w.rgb_mode, w.alpha_mode)))
                 .unwrap_or([1.0; 4]),
         );
         use_lightmaps.push(!is_purple && !is_blue && !is_red && spark_proc.is_none() && scripts.as_ref().and_then(|index| {
@@ -1323,10 +1323,11 @@ where
                 });
                 if texture_id != 0 || animation.is_some() {
                     extra_layers.push(WallExtraLayer {
+                        after_lightmap: w.lightmap_first,
                         texture_id,
                         animation,
                         blend: layer.blend,
-                        tint: wall_tint(layer.tint, layer.rgb_mode),
+                        tint: wall_tint(layer.tint, layer.rgb_mode, layer.alpha_mode),
                         tc_mods: layer.tc_mods.clone(),
                         tex_gen: layer.tex_gen,
                         rgb_mode: layer.rgb_mode,
@@ -3003,7 +3004,10 @@ impl LoadedMap {
 
 // Fixed RGB generators supply byte colors to the vertex batch. Alpha has
 // its own generator and may be replaced per vertex (e.g. VertDecay).
-fn wall_tint(mut tint: [f32; 4], mode: ShaderColorMode) -> [f32; 4] {
+fn wall_tint(mut tint: [f32; 4], mode: ShaderColorMode, alpha: ShaderColorMode) -> [f32; 4] {
+    if matches!(alpha, ShaderColorMode::Fixed) {
+        tint[3] = f32::from((tint[3] * 255.0) as u8) / 255.0;
+    }
     if matches!(mode, ShaderColorMode::Fixed) {
         for channel in &mut tint[..3] {
             *channel = f32::from((*channel * 255.0) as u8) / 255.0;
@@ -3015,8 +3019,10 @@ fn wall_tint(mut tint: [f32; 4], mode: ShaderColorMode) -> [f32; 4] {
 #[test]
 fn fixed_wall_rgb_truncates_before_modulation() {
     let tint = [0.1, 0.5, 0.07, 0.75];
-    assert_eq!(wall_tint(tint, ShaderColorMode::Fixed), [25.0 / 255.0, 127.0 / 255.0, 17.0 / 255.0, 0.75]);
-    assert_eq!(wall_tint(tint, ShaderColorMode::Identity), tint);
+    use ShaderColorMode::{Fixed, Identity};
+    assert_eq!(wall_tint(tint, Fixed, Identity), [25.0 / 255.0, 127.0 / 255.0, 17.0 / 255.0, 0.75]);
+    assert_eq!(wall_tint(tint, Identity, Identity), tint);
+    assert_eq!(wall_tint(tint, Identity, Fixed), [0.1, 0.5, 0.07, 191.0 / 255.0]);
 }
 
 fn unbind_lava_sources(

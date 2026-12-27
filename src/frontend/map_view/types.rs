@@ -36,6 +36,7 @@ pub(super) fn additive_blend_factors(blend: SurfaceBlend) -> Option<(u32, u32)> 
 
 #[derive(Clone, Debug)]
 pub(super) struct WallExtraLayer {
+    pub(super) after_lightmap: bool,
     pub(super) texture_id: u32,
     pub(super) animation: Option<(Vec<u32>, f32)>,
     pub(super) blend: crate::renderer::formats::resource::WallEffectBlend,

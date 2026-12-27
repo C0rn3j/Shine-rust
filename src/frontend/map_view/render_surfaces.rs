@@ -354,10 +354,8 @@ impl<'a> LayerUv<'a> {
                 };
                 Self::Turbulence { amp: *amp, phase: time.mul_add(*freq, *phase), stretch }
             }
-            [TexCoordMod::Scroll(speed)] if time.is_finite() => Self::Offset(speed.map(|s| {
-                let d = s * time;
-                d - d.ceil()
-            })),
+            [TexCoordMod::Scroll(speed)] if time.is_finite() =>
+                Self::Offset(crate::renderer::formats::resource::scroll_offset(*speed, time)),
             [TexCoordMod::Rotate(rate)] if time.is_finite() => {
                 let (s, c) = (-rate * time).to_radians().sin_cos();
                 Self::Rotation(s, c)
@@ -387,6 +385,11 @@ impl<'a> LayerUv<'a> {
 #[test]
 fn prepared_layer_uv_matches_ordered_modifiers() {
     use TexCoordMod::{Rotate, Scroll};
+    let panel = [Scroll([0.6, 0.6])];
+    let offset = LayerUv::prepare(&panel, 2048.0).apply([0.0; 2], [0.0; 3]);
+    assert_eq!(offset, [-0.19995117; 2]);
+    let offset = LayerUv::prepare(&panel, 2040.0).apply([0.0; 2], [0.0; 3]);
+    assert_eq!(offset, [-0.99995136, 0.0]);
     let scroll = Scroll([-0.25, 4.0]);
     let rotation = Rotate(45.0);
     let turb = TexCoordMod::Turbulence { amp: 0.2, phase: 0.1, freq: 0.02 };
