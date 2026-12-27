@@ -1,21 +1,25 @@
 # EffectLab rendering: OG vs ShineNative
 
-**20 of 233 tested bays matched across both saved frames.** Five more bays
+**51 of 233 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 81 bays on both backends at both times.
 The glove uses the affine inverse from RendOGL's `0x20002230` and rounds
-joint and seam transforms once per output coordinate. Compared with `e3af0bb9`,
-171 bays improved, 49 tied and 13 gained one differing pixel per backend
-on frame 23, counting both frames together.
+joint and seam transforms once per output coordinate. Keeping the averaged
+seam Z coordinate in higher precision through the inverse transform cleared
+the remaining glove differences in 31 more bays. Compared with `5801a84b`,
+144 bays improved and 89 tied. No sampled frame regressed.
 
 ### Single-frame matches
 
-These 42 additional bays matched on both backends for one saved frame.
+These 14 additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Materials06, 08–09, 12–13, 16–17, 20–21, 23–25, 28–29,
-  32–33, 36–37, 40–43, 46–50 and 55–56.
-- [x] Frame 20: Animation02, Animation12, Mirrors01 and Mirrors03–08.
-- [x] Frame 23: Materials19, Animation14, Physics01 and Gameplay01.
+- [x] Frame 20: Materials08, 12, 17, 23, 24, Animation02 and Animation12.
+- [x] Frame 23: Materials19, Materials45, Animation14, Physics01, Gameplay01,
+  Lighting02 and Lighting03.
+
+Materials08, 12, 17, 19, 23, 24 and Physics01 each have one differing
+Modern pixel and exact Legacy frames. In Materials08, 12 and 24 this is
+background at `(188, 9)` between console glyphs.
 
 ## Reading the checklist
 
@@ -56,16 +60,15 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials44
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials44
+python3 effectlab/suite.py target/lab-check Materials01 Materials09 Materials44 Mirrors05
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials09 Materials44 Mirrors05
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
 camera and clock traces. A fresh OG run reproduced the Materials01 match.
 For Materials44, live20 scene time shifted from 2.038208 to 2.038330 seconds
-and live23 from 2.1883545 to 2.1884766. Both backends then matched frame 20
-and differed by one pixel on frame 23. The check intentionally fails
-on that difference. To compare builds at identical times, keep the first
+and live23 from 2.1883545 to 2.1884766. Both backends now match both
+frames on that alternate trace as well. To compare builds at identical times, keep the first
 suite directory and replay it with
 `python3 effectlab/suite.py target/lab-replay Materials01 Materials44 --reference target/lab-check`.
 
@@ -101,70 +104,70 @@ view with just the console glyphs excluded.
 ## Materials
 
 - [x] Materials01 `RedCTFFlagN01` — 0/0 · 0/0 · 0
-- [ ] Materials02 `BlueCTFFlagN01` — 7598/7589 · 7598/7589 · 0
-- [ ] Materials03 `RedBaseN01` — 23502/23418 · 23502/23418 · 16881
-- [ ] Materials04 `BlueBaseN01` — 21779/21698 · 21779/21698 · 13487
-- [ ] Materials05 `FlowN01` — 6016/5996 · 6016/5996 · 0
-- [ ] Materials06 `FlowN02` — 0/1 · 0/1 · 0
+- [ ] Materials02 `BlueCTFFlagN01` — 7598/7588 · 7598/7588 · 0
+- [ ] Materials03 `RedBaseN01` — 23502/23417 · 23502/23417 · 16881
+- [ ] Materials04 `BlueBaseN01` — 21779/21697 · 21779/21697 · 13487
+- [ ] Materials05 `FlowN01` — 6016/5995 · 6016/5995 · 0
+- [x] Materials06 `FlowN02` — 0/0 · 0/0 · 0
 - [x] Materials07 `T00/CLIP` — 0/0 · 0/0 · 0
-- [ ] Materials08 `T00/PORTAL` — 0/1 · 0/2 · 0
-- [ ] Materials09 `T00/CLGAUGE` — 0/1 · 0/1 · 0
+- [ ] Materials08 `T00/PORTAL` — 0/0 · 0/1 · 0
+- [x] Materials09 `T00/CLGAUGE` — 0/0 · 0/0 · 0
 - [ ] Materials10 `ArowN01` — missing asset
 - [ ] Materials11 `Nomark01` — missing asset
-- [ ] Materials12 `T12/HOLE01A2` — 0/1 · 0/2 · 0
-- [ ] Materials13 `T12/HOLE01A3` — 0/1 · 0/1 · 0
+- [ ] Materials12 `T12/HOLE01A2` — 0/0 · 0/1 · 0
+- [x] Materials13 `T12/HOLE01A3` — 0/0 · 0/0 · 0
 - [x] Materials14 `T12/HOLE01A4` — 0/0 · 0/0 · 0
 - [x] Materials15 `T12/HOLE01A5` — 0/0 · 0/0 · 0
-- [ ] Materials16 `T12/HOLE01A6` — 0/1 · 0/1 · 0
-- [ ] Materials17 `T12/HOLE01A7` — 0/1 · 0/2 · 0
+- [x] Materials16 `T12/HOLE01A6` — 0/0 · 0/0 · 0
+- [ ] Materials17 `T12/HOLE01A7` — 0/0 · 0/1 · 0
 - [x] Materials18 `T12/HOLE01A8` — 0/0 · 0/0 · 0
 - [ ] Materials19 `T12/HOLE01A9` — 0/0 · 1/0 · 0
-- [ ] Materials20 `T12/HOLE01AA` — 0/1 · 0/1 · 0
-- [ ] Materials21 `T12/HOLE01AB` — 0/1 · 0/1 · 0
+- [x] Materials20 `T12/HOLE01AA` — 0/0 · 0/0 · 0
+- [x] Materials21 `T12/HOLE01AB` — 0/0 · 0/0 · 0
 - [x] Materials22 `T12/HOLE02N1` — 0/0 · 0/0 · 0
 - [ ] Materials23 `T12/HOLE02N2` — 0/0 · 0/1 · 0
-- [ ] Materials24 `T12/HOLE02N3` — 0/1 · 0/2 · 0
-- [ ] Materials25 `T12/HOLE02N4` — 0/1 · 0/1 · 0
+- [ ] Materials24 `T12/HOLE02N3` — 0/0 · 0/1 · 0
+- [x] Materials25 `T12/HOLE02N4` — 0/0 · 0/0 · 0
 - [x] Materials26 `T12/HOLE02N5` — 0/0 · 0/0 · 0
 - [x] Materials27 `T12/HOLE02N6` — 0/0 · 0/0 · 0
-- [ ] Materials28 `T12/HOLE03Y0` — 0/1 · 0/1 · 0
-- [ ] Materials29 `T12/HOLE03Y1` — 0/1 · 0/1 · 0
+- [x] Materials28 `T12/HOLE03Y0` — 0/0 · 0/0 · 0
+- [x] Materials29 `T12/HOLE03Y1` — 0/0 · 0/0 · 0
 - [x] Materials30 `T12/HOLE03Y2` — 0/0 · 0/0 · 0
 - [x] Materials31 `T12/HOLE03Y3` — 0/0 · 0/0 · 0
-- [ ] Materials32 `T12/HOLE04G0` — 0/1 · 0/1 · 0
-- [ ] Materials33 `T12/HOLE04G1` — 0/1 · 0/1 · 0
+- [x] Materials32 `T12/HOLE04G0` — 0/0 · 0/0 · 0
+- [x] Materials33 `T12/HOLE04G1` — 0/0 · 0/0 · 0
 - [x] Materials34 `T12/HOLE04G2` — 0/0 · 0/0 · 0
 - [x] Materials35 `T12/HOLE04G3` — 0/0 · 0/0 · 0
-- [ ] Materials36 `T12/HOLE05Y0` — 0/1 · 0/1 · 0
-- [ ] Materials37 `T12/HOLE05Y1` — 0/1 · 0/1 · 0
+- [x] Materials36 `T12/HOLE05Y0` — 0/0 · 0/0 · 0
+- [x] Materials37 `T12/HOLE05Y1` — 0/0 · 0/0 · 0
 - [x] Materials38 `T12/HOLE05Y2` — 0/0 · 0/0 · 0
 - [x] Materials39 `T12/HOLE05Y3` — 0/0 · 0/0 · 0
-- [ ] Materials40 `T12/HOLE05Y4` — 0/1 · 0/1 · 0
-- [ ] Materials41 `T12/HOLE05Y5` — 0/1 · 0/1 · 0
-- [ ] Materials42 `T12/HOLE05Y6` — 0/1 · 0/1 · 0
-- [ ] Materials43 `T12/HOLE06G0` — 0/1 · 0/1 · 0
+- [x] Materials40 `T12/HOLE05Y4` — 0/0 · 0/0 · 0
+- [x] Materials41 `T12/HOLE05Y5` — 0/0 · 0/0 · 0
+- [x] Materials42 `T12/HOLE05Y6` — 0/0 · 0/0 · 0
+- [x] Materials43 `T12/HOLE06G0` — 0/0 · 0/0 · 0
 - [x] Materials44 `T12/HOLE06G1` — 0/0 · 0/0 · 0
-- [ ] Materials45 `T12/HOLE06G2` — 1/1 · 1/1 · 0
-- [ ] Materials46 `T12/HOLE06G4` — 0/1 · 0/1 · 0
-- [ ] Materials47 `T12/HOLE06G5` — 0/1 · 0/1 · 0
-- [ ] Materials48 `T12/HOLE06G6` — 0/1 · 0/1 · 0
-- [ ] Materials49 `T12/HOLE06G7` — 0/1 · 0/1 · 0
-- [ ] Materials50 `T12/HOLE06G8` — 0/1 · 0/1 · 0
+- [ ] Materials45 `T12/HOLE06G2` — 1/0 · 1/0 · 0
+- [x] Materials46 `T12/HOLE06G4` — 0/0 · 0/0 · 0
+- [x] Materials47 `T12/HOLE06G5` — 0/0 · 0/0 · 0
+- [x] Materials48 `T12/HOLE06G6` — 0/0 · 0/0 · 0
+- [x] Materials49 `T12/HOLE06G7` — 0/0 · 0/0 · 0
+- [x] Materials50 `T12/HOLE06G8` — 0/0 · 0/0 · 0
 - [ ] Materials51 `T12/HOLE06Y3` — missing asset
-- [ ] Materials52 `EnvN01` — 1/3 · 1/3 · 0
-- [ ] Materials53 `EnvN02` — 4/7 · 4/7 · 5
-- [ ] Materials54 `EnvN03` — 2/2 · 2/2 · 0
-- [ ] Materials55 `EnvN04` — 0/1 · 0/1 · 0
-- [ ] Materials56 `EnvN05` — 0/1 · 0/1 · 0
+- [ ] Materials52 `EnvN01` — 1/2 · 1/2 · 0
+- [ ] Materials53 `EnvN02` — 4/6 · 4/6 · 5
+- [ ] Materials54 `EnvN03` — 2/1 · 2/1 · 0
+- [x] Materials55 `EnvN04` — 0/0 · 0/0 · 0
+- [x] Materials56 `EnvN05` — 0/0 · 0/0 · 0
 
 ## Flags
 
-- [ ] Flags01 `FlagPink` — 19/23 · 19/23 · 12
-- [ ] Flags02 `FlagPurple` — 15/14 · 15/14 · 8
-- [ ] Flags03 `FlagBlue` — 24/25 · 24/25 · 17
-- [ ] Flags04 `FlagGreen` — 6/6 · 6/6 · 6
-- [ ] Flags05 `FlagYellow` — 19/30 · 19/30 · 11
-- [ ] Flags06 `FlagPinkDirt` — 39/49 · 39/49 · 18
+- [ ] Flags01 `FlagPink` — 19/22 · 19/22 · 12
+- [ ] Flags02 `FlagPurple` — 15/13 · 15/13 · 8
+- [ ] Flags03 `FlagBlue` — 24/24 · 24/24 · 17
+- [ ] Flags04 `FlagGreen` — 6/5 · 6/5 · 6
+- [ ] Flags05 `FlagYellow` — 19/29 · 19/29 · 11
+- [ ] Flags06 `FlagPinkDirt` — 39/48 · 39/48 · 18
 - [ ] Flags07 `FlagPurpleDirt` — 29/35 · 29/35 · 26
 - [ ] Flags08 `FlagBlueDirt` — 21/22 · 21/23 · 5
 - [ ] Flags09 `FlagGreenDirt` — 22/15 · 23/15 · 22
@@ -191,7 +194,7 @@ view with just the console glyphs excluded.
 - [ ] Animation12 `JumpArowN01` — 0/34158 · 0/34158 · 21963
 - [ ] Animation13 `JumpArowN02` — 51727/50488 · 51727/50489 · 23463
 - [ ] Animation14 `JumpArowN03` — 53760/0 · 53760/0 · 28564
-- [ ] Animation15 `JumpArowN04` — 43291/42431 · 43291/42431 · 23652
+- [ ] Animation15 `JumpArowN04` — 43291/42430 · 43291/42430 · 23652
 - [ ] Animation16 `ScrollN01` — 35946/35929 · 35946/35929 · 9673
 - [ ] Animation17 `ScrollN02` — 87403/87463 · 87403/87463 · 55920
 - [ ] Animation18 `ScrollN03` — 97364/97278 · 97364/97278 · 49370
@@ -221,157 +224,157 @@ view with just the console glyphs excluded.
 - [ ] Fire07 `FireN07` — 96724/43298 · 96724/43298 · 52221
 - [ ] Fire08 `FireN08` — 97800/96162 · 97800/96163 · 49687
 - [ ] Fire09 `FireN09` — 83236/83693 · 83236/83693 · 31888
-- [ ] Fire10 `FireBlue` — 60650/64228 · 60650/64228 · 48535
-- [ ] Fire11 `HotMetalN01` — 66821/66467 · 66821/66468 · 16482
-- [ ] Fire12 `TeslaN01` — 83049/84883 · 83049/84883 · 55920
-- [ ] Fire13 `Tesla1` — 71992/59403 · 71992/59403 · 28911
-- [ ] Fire14 `Tesla2` — 62858/46661 · 62858/46661 · 30054
-- [ ] Fire15 `Tesla3` — 73374/88401 · 73374/88401 · 41222
-- [ ] Fire16 `Tesla4` — 92168/77271 · 92168/77271 · 40789
-- [ ] Fire17 `LightingN01` — 69782/68646 · 69782/68646 · 48240
+- [ ] Fire10 `FireBlue` — 60650/64227 · 60650/64227 · 48535
+- [ ] Fire11 `HotMetalN01` — 66821/66466 · 66821/66467 · 16482
+- [ ] Fire12 `TeslaN01` — 83049/84882 · 83049/84882 · 55920
+- [ ] Fire13 `Tesla1` — 71992/59402 · 71992/59402 · 28911
+- [ ] Fire14 `Tesla2` — 62858/46660 · 62858/46660 · 30054
+- [ ] Fire15 `Tesla3` — 73374/88400 · 73374/88400 · 41222
+- [ ] Fire16 `Tesla4` — 92168/77270 · 92168/77270 · 40789
+- [ ] Fire17 `LightingN01` — 69782/68645 · 69782/68645 · 48240
 
 ## Lighting
 
-- [ ] Lighting01 `LampFlareN01` — 1473/1490 · 1474/1489 · 1488
-- [ ] Lighting02 `colored` — 106/1 · 106/1 · 0
-- [ ] Lighting03 `style` — 103/1 · 103/1 · 23
+- [ ] Lighting01 `LampFlareN01` — 1473/1489 · 1474/1488 · 1488
+- [ ] Lighting02 `colored` — 106/0 · 106/0 · 0
+- [ ] Lighting03 `style` — 103/0 · 103/0 · 23
 
 ## Mirrors
 
-- [ ] Mirrors01 `PortalN01` — 0/1 · 0/1 · 0
-- [ ] Mirrors02 `TlN01` — 3/3 · 3/3 · 0
-- [ ] Mirrors03 `TlN02` — 0/1 · 0/1 · 0
-- [ ] Mirrors04 `TlN03` — 0/1 · 0/1 · 0
-- [ ] Mirrors05 `TlN04` — 0/1 · 0/1 · 0
-- [ ] Mirrors06 `TlN05` — 0/1 · 0/1 · 0
-- [ ] Mirrors07 `TlN07` — 0/1 · 0/1 · 0
-- [ ] Mirrors08 `TlN08` — 0/1 · 0/1 · 0
-- [ ] Mirrors09 `MirrorN01` — 23435/23376 · 23435/23376 · 683
-- [ ] Mirrors10 `MirrorN02` — 52074/52203 · 52074/52204 · 48885
-- [ ] Mirrors11 `MirrorN03` — 23342/23329 · 23342/23329 · 683
+- [x] Mirrors01 `PortalN01` — 0/0 · 0/0 · 0
+- [ ] Mirrors02 `TlN01` — 3/2 · 3/2 · 0
+- [x] Mirrors03 `TlN02` — 0/0 · 0/0 · 0
+- [x] Mirrors04 `TlN03` — 0/0 · 0/0 · 0
+- [x] Mirrors05 `TlN04` — 0/0 · 0/0 · 0
+- [x] Mirrors06 `TlN05` — 0/0 · 0/0 · 0
+- [x] Mirrors07 `TlN07` — 0/0 · 0/0 · 0
+- [x] Mirrors08 `TlN08` — 0/0 · 0/0 · 0
+- [ ] Mirrors09 `MirrorN01` — 23435/23375 · 23435/23375 · 683
+- [ ] Mirrors10 `MirrorN02` — 52074/52202 · 52074/52203 · 48885
+- [ ] Mirrors11 `MirrorN03` — 23342/23328 · 23342/23328 · 683
 
 ## Atmosphere
 
-- [ ] Atmosphere01 `NightBlueLi` — 66877/67200 · 66877/67201 · 53046
-- [ ] Atmosphere02 `DayBlue` — 73384/73726 · 73384/73725 · 55962
+- [ ] Atmosphere01 `NightBlueLi` — 66877/67199 · 66877/67200 · 53046
+- [ ] Atmosphere02 `DayBlue` — 73384/73725 · 73384/73724 · 55962
 - [ ] Atmosphere03 `FogN01` — 92847/92922 · 92847/92924 · 1
 - [ ] Atmosphere04 `FogN02` — 175466/175353 · 175466/175354 · 57120
-- [ ] Atmosphere05 `FogN03` — 39135/40004 · 42447/42294 · 0
-- [ ] Atmosphere06 `FogN04` — 43870/43644 · 28968/24700 · 6428
+- [ ] Atmosphere05 `FogN03` — 39135/40003 · 42447/42293 · 0
+- [ ] Atmosphere06 `FogN04` — 43870/43643 · 28968/24699 · 6428
 - [ ] Atmosphere07 `FogN05` — 178839/178732 · 4885/4608 · 57120
 - [ ] Atmosphere08 `FogN06` — 33388/33448 · 10748/10849 · 0
-- [ ] Atmosphere09 `FogN07` — 22972/22968 · 22972/22968 · 216
-- [ ] Atmosphere10 `FogN08` — 154872/154906 · 154871/154906 · 22432
+- [ ] Atmosphere09 `FogN07` — 22972/22967 · 22972/22967 · 216
+- [ ] Atmosphere10 `FogN08` — 154872/154905 · 154871/154905 · 22432
 - [ ] Atmosphere11 `FogN09` — 179971/179834 · 179971/179835 · 57120
 - [ ] Atmosphere12 `FogN10` — 50382/50356 · 49445/49585 · 1
-- [ ] Atmosphere13 `FogN11` — 18018/18114 · 16576/17037 · 3891
-- [ ] Atmosphere14 `FogN12` — 35167/34956 · 34758/31934 · 267
+- [ ] Atmosphere13 `FogN11` — 18018/18113 · 16576/17036 · 3891
+- [ ] Atmosphere14 `FogN12` — 35167/34955 · 34758/31933 · 267
 - [ ] Atmosphere15 `FogN13` — 205337/205118 · 205337/205111 · 57120
 - [ ] Atmosphere16 `FogN50` — 218148/213556 · 217470/213460 · 57111
 - [ ] Atmosphere17 `FogN51` — 176567/176146 · 28803/28156 · 57120
-- [ ] Atmosphere18 `FogN52` — 34115/33929 · 33070/33051 · 0
+- [ ] Atmosphere18 `FogN52` — 34115/33928 · 33070/33050 · 0
 
 ## Particles
 
 - [ ] Particles01 `SparkN01` — 64/78 · 64/78 · 78
 - [ ] Particles02 `SparkN02` — 56/70 · 56/70 · 70
-- [ ] Particles03 `SparkN03` — 3834/3340 · 3834/3340 · 42
-- [ ] Particles04 `RainN01` — 19290/18010 · 19290/18010 · 10898
+- [ ] Particles03 `SparkN03` — 3834/3339 · 3834/3339 · 42
+- [ ] Particles04 `RainN01` — 19290/18009 · 19290/18009 · 10898
 - [ ] Particles05 `SmokeN01` — 4409/4321 · 4409/4321 · 659
 - [ ] Particles06 `BubbleN01` — 27169/30282 · 27169/30282 · 11538
-- [ ] Particles07 `SnowN01` — 43176/49017 · 43176/49017 · 8484
-- [ ] Particles08 `SnowN02` — 37589/40038 · 37589/40038 · 12581
+- [ ] Particles07 `SnowN01` — 43176/49016 · 43176/49016 · 8484
+- [ ] Particles08 `SnowN02` — 37589/40037 · 37589/40037 · 12581
 
 ## Interactive
 
 - [ ] Interactive01 `button` — 5710/6794 · 5710/6794 · 4650
 - [ ] Interactive02 `door` — 4326/4347 · 4326/4347 · 0
-- [ ] Interactive03 `lift` — 26266/26471 · 26266/26471 · 0
-- [ ] Interactive04 `breakable` — 4326/4349 · 4326/4349 · 0
+- [ ] Interactive03 `lift` — 26266/26470 · 26266/26470 · 0
+- [ ] Interactive04 `breakable` — 4326/4348 · 4326/4348 · 0
 - [x] Interactive05 `trigger` — 0/0 · 0/0 · 0
 
 ## Physics
 
 - [ ] Physics01 `ladder` — 0/0 · 1/0 · 0
-- [ ] Physics02 `playerclip` — 37922/38011 · 37364/37516 · 0
-- [ ] Physics03 `swim` — 249137/249551 · 248688/249217 · 55309
+- [ ] Physics02 `playerclip` — 37922/38010 · 37364/37515 · 0
+- [ ] Physics03 `swim` — 249137/249550 · 248688/249216 · 55309
 - [ ] Physics04 `jump` — 37873/36677 · 37556/36117 · 0
 
 ## Gameplay
 
 - [ ] Gameplay01 `item_health` — 282/0 · 282/0 · 0
-- [ ] Gameplay02 `weapon_shotgun` — 5082/5228 · 5082/5228 · 2610
-- [ ] Gameplay03 `teleport` — 388/1327 · 388/1328 · 0
+- [ ] Gameplay02 `weapon_shotgun` — 5082/5227 · 5082/5227 · 2610
+- [ ] Gameplay03 `teleport` — 388/1326 · 388/1327 · 0
 - [x] Gameplay04 `destination` — 0/0 · 0/0 · 0
 - [x] Gameplay05 `spawn` — 0/0 · 0/0 · 0
 
 ## Floors
 
-- [ ] Floors01 `Hell05_purple` — 50364/54461 · 50364/54461 · 17741
-- [ ] Floors02 `LavaRed01` — 45359/43288 · 45219/43270 · 13114
+- [ ] Floors01 `Hell05_purple` — 50364/54460 · 50364/54460 · 17741
+- [ ] Floors02 `LavaRed01` — 45359/43287 · 45219/43269 · 13114
 - [ ] Floors03 `FireCtfBlueN01` — 46284/49465 · 46285/49465 · 13044
 - [ ] Floors04 `FireCtfRedN01` — 39195/44595 · 39195/44595 · 13923
 
 ## Heat
 
-- [ ] Heat01 `Hell11` — 64941/65438 · 64941/65439 · 20950
-- [ ] Heat02 `Hell13` — 10129/10675 · 10129/10675 · 105
+- [ ] Heat01 `Hell11` — 64941/65437 · 64941/65438 · 20950
+- [ ] Heat02 `Hell13` — 10129/10674 · 10129/10674 · 105
 - [ ] Heat03 `Hell03` — 14358/15348 · 14358/15348 · 6943
 - [ ] Heat04 `Hell10` — 11485/11445 · 11485/11445 · 171
-- [ ] Heat05 `HellBlue01` — 72464/72705 · 72464/72706 · 20937
-- [ ] Heat06 `HellGreen01` — 73546/74824 · 73546/74824 · 20701
-- [ ] Heat07 `HellOrange01` — 72769/74656 · 72770/74656 · 20237
-- [ ] Heat08 `HellRed01` — 75192/75539 · 75195/75543 · 20868
-- [ ] Heat09 `LavaGreen01` — 74273/74410 · 74207/74441 · 20700
-- [ ] Heat10 `LavaRed04` — 65029/67648 · 64644/67283 · 18888
-- [ ] Heat11 `Green_Slime01` — 59206/59787 · 59353/60111 · 18321
+- [ ] Heat05 `HellBlue01` — 72464/72703 · 72464/72704 · 20937
+- [ ] Heat06 `HellGreen01` — 73546/74822 · 73546/74822 · 20701
+- [ ] Heat07 `HellOrange01` — 72769/74654 · 72770/74654 · 20237
+- [ ] Heat08 `HellRed01` — 75192/75537 · 75195/75541 · 20868
+- [ ] Heat09 `LavaGreen01` — 74273/74408 · 74207/74439 · 20700
+- [ ] Heat10 `LavaRed04` — 65029/67646 · 64644/67281 · 18888
+- [ ] Heat11 `Green_Slime01` — 59206/59785 · 59353/60109 · 18321
 
 ## Liquids
 
-- [ ] Liquids01 `Water01Blue02` — 121169/120963 · 121164/120978 · 3385
-- [ ] Liquids02 `Water01Blue03` — 80826/125630 · 80812/125633 · 3377
-- [ ] Liquids03 `Water01Blue06` — 117643/116530 · 117628/116515 · 3272
-- [ ] Liquids04 `Water02Green04` — 125620/125258 · 125615/125255 · 3368
-- [ ] Liquids05 `Water02Green05` — 102125/125308 · 101904/125294 · 3396
-- [ ] Liquids06 `Water03Yellow01` — 105001/106594 · 104591/106529 · 3345
-- [ ] Liquids07 `CapsulaWaterGreen01` — 92886/83085 · 92795/83030 · 2514
+- [ ] Liquids01 `Water01Blue02` — 121169/120961 · 121164/120976 · 3385
+- [ ] Liquids02 `Water01Blue03` — 80826/125628 · 80812/125631 · 3377
+- [ ] Liquids03 `Water01Blue06` — 117643/116528 · 117628/116513 · 3272
+- [ ] Liquids04 `Water02Green04` — 125620/125256 · 125615/125253 · 3368
+- [ ] Liquids05 `Water02Green05` — 102125/125306 · 101904/125292 · 3396
+- [ ] Liquids06 `Water03Yellow01` — 105001/106592 · 104591/106527 · 3345
+- [ ] Liquids07 `CapsulaWaterGreen01` — 92886/83083 · 92795/83028 · 2514
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 79892/80897 · 79849/80893 · 52883
-- [ ] Displays02 `LightingN11` — 78857/80685 · 78845/80601 · 47824
-- [ ] Displays03 `LightingN18` — 60581/67944 · 60555/67938 · 25900
-- [ ] Displays04 `LightingN19` — 40162/48464 · 40162/48464 · 24688
-- [ ] Displays05 `LightingN20` — 45697/54132 · 45685/54068 · 24905
-- [ ] Displays06 `LightingN25` — 89783/92419 · 89734/92355 · 52705
-- [ ] Displays07 `Mcrystal` — 60265/63855 · 60289/63884 · 36494
+- [ ] Displays01 `MonitorN01` — 79892/80895 · 79849/80891 · 52883
+- [ ] Displays02 `LightingN11` — 78857/80683 · 78845/80599 · 47824
+- [ ] Displays03 `LightingN18` — 60581/67942 · 60555/67936 · 25900
+- [ ] Displays04 `LightingN19` — 40162/48462 · 40162/48462 · 24688
+- [ ] Displays05 `LightingN20` — 45697/54130 · 45685/54066 · 24905
+- [ ] Displays06 `LightingN25` — 89783/92417 · 89734/92353 · 52705
+- [ ] Displays07 `Mcrystal` — 60265/63853 · 60289/63882 · 36494
 
 ## Acid
 
-- [ ] Acid01 `Acid1` — 54207/53900 · 49528/49391 · 15603
-- [ ] Acid02 `LavaRed02` — 58731/60252 · 58168/59886 · 16345
-- [ ] Acid03 `LavaRed03` — 53076/53014 · 53089/53019 · 14952
+- [ ] Acid01 `Acid1` — 54207/53898 · 49528/49389 · 15603
+- [ ] Acid02 `LavaRed02` — 58731/60250 · 58168/59884 · 16345
+- [ ] Acid03 `LavaRed03` — 53076/53012 · 53089/53017 · 14952
 
 ## Pools
 
-- [ ] Pools01 `Water01Blue04` — 107193/107107 · 107182/107098 · 3175
-- [ ] Pools02 `Water01Blue05` — 116168/124022 · 116125/124015 · 3380
-- [ ] Pools03 `Water01Blue07` — 80114/98724 · 80082/98703 · 3256
-- [ ] Pools04 `Water02Green02` — 114120/114451 · 114120/114437 · 3271
-- [ ] Pools05 `Water02Green03` — 125425/125288 · 125345/125192 · 3397
-- [ ] Pools06 `Water02Green06` — 112790/112985 · 112462/112767 · 3108
-- [ ] Pools07 `BloodRed01` — 102850/96939 · 102679/96806 · 3268
+- [ ] Pools01 `Water01Blue04` — 107193/107105 · 107182/107096 · 3175
+- [ ] Pools02 `Water01Blue05` — 116168/124020 · 116125/124013 · 3380
+- [ ] Pools03 `Water01Blue07` — 80114/98722 · 80082/98701 · 3256
+- [ ] Pools04 `Water02Green02` — 114120/114449 · 114120/114435 · 3271
+- [ ] Pools05 `Water02Green03` — 125425/125286 · 125345/125190 · 3397
+- [ ] Pools06 `Water02Green06` — 112790/112983 · 112462/112765 · 3108
+- [ ] Pools07 `BloodRed01` — 102850/96937 · 102679/96804 · 3268
 
 ## LiquidFog
 
-- [ ] LiquidFog01 `FogLavaRed01` — 202242/201954 · 200969/200661 · 57117
-- [ ] LiquidFog02 `FogLavaRed02` — 206683/206370 · 192596/191183 · 46288
-- [ ] LiquidFog03 `FogLavaGreen01` — 109722/109608 · 105814/103063 · 20787
-- [ ] LiquidFog04 `FogLavaGreen02` — 229440/228897 · 229440/228789 · 57120
-- [ ] LiquidFog05 `FogWater01Blue01` — 230128/229727 · 230128/228988 · 57120
-- [ ] LiquidFog06 `FogWater02Green01` — 214087/213812 · 213123/214566 · 57120
-- [ ] LiquidFog07 `FogBloodRed01` — 230147/229761 · 230147/229761 · 57120
-- [ ] LiquidFog08 `FogWater03Yellow01` — 178131/177960 · 180274/179411 · 57120
+- [ ] LiquidFog01 `FogLavaRed01` — 202242/201952 · 200969/200659 · 57117
+- [ ] LiquidFog02 `FogLavaRed02` — 206683/206368 · 192596/191181 · 46288
+- [ ] LiquidFog03 `FogLavaGreen01` — 109722/109606 · 105814/103061 · 20787
+- [ ] LiquidFog04 `FogLavaGreen02` — 229440/228895 · 229440/228787 · 57120
+- [ ] LiquidFog05 `FogWater01Blue01` — 230128/229725 · 230128/228986 · 57120
+- [ ] LiquidFog06 `FogWater02Green01` — 214087/213810 · 213123/214564 · 57120
+- [ ] LiquidFog07 `FogBloodRed01` — 230147/229759 · 230147/229759 · 57120
+- [ ] LiquidFog08 `FogWater03Yellow01` — 178131/177958 · 180274/179409 · 57120
 
 ## Submerged
 
@@ -381,23 +384,23 @@ view with just the console glyphs excluded.
 
 ## Sparks
 
-- [ ] Sparks01 `Hell01` — 35346/39652 · 35347/39652 · 30909
-- [ ] Sparks02 `Hell02` — 31511/34698 · 31512/34698 · 13035
-- [ ] Sparks03 `Hell03` — 23684/26270 · 23684/26270 · 11072
-- [ ] Sparks04 `Hell04` — 29954/32797 · 29954/32797 · 10965
-- [ ] Sparks05 `Hell05` — 46908/52233 · 46908/52233 · 28991
-- [ ] Sparks06 `Hell06` — 60533/66491 · 60533/66491 · 36958
-- [ ] Sparks07 `Hell07` — 74123/74098 · 74123/74099 · 36243
-- [ ] Sparks08 `Hell08` — 78256/76439 · 78256/76439 · 46959
-- [ ] Sparks09 `Hell09` — 49792/51830 · 49792/51830 · 21908
-- [ ] Sparks10 `Hell10` — 48978/52741 · 48978/52741 · 15393
-- [ ] Sparks11 `Hell11` — 66993/68463 · 66994/68463 · 55843
-- [ ] Sparks12 `Hell12` — 32903/34392 · 32903/34392 · 6303
-- [ ] Sparks13 `Hell13` — 24674/28193 · 24674/28193 · 3775
-- [ ] Sparks14 `HellRed02` — 42902/47472 · 42902/47472 · 42733
+- [ ] Sparks01 `Hell01` — 35346/39650 · 35347/39650 · 30909
+- [ ] Sparks02 `Hell02` — 31511/34696 · 31512/34696 · 13035
+- [ ] Sparks03 `Hell03` — 23684/26268 · 23684/26268 · 11072
+- [ ] Sparks04 `Hell04` — 29954/32795 · 29954/32795 · 10965
+- [ ] Sparks05 `Hell05` — 46908/52231 · 46908/52231 · 28991
+- [ ] Sparks06 `Hell06` — 60533/66489 · 60533/66489 · 36958
+- [ ] Sparks07 `Hell07` — 74123/74096 · 74123/74097 · 36243
+- [ ] Sparks08 `Hell08` — 78256/76437 · 78256/76437 · 46959
+- [ ] Sparks09 `Hell09` — 49792/51828 · 49792/51828 · 21908
+- [ ] Sparks10 `Hell10` — 48978/52739 · 48978/52739 · 15393
+- [ ] Sparks11 `Hell11` — 66993/68461 · 66994/68461 · 55843
+- [ ] Sparks12 `Hell12` — 32903/34390 · 32903/34390 · 6303
+- [ ] Sparks13 `Hell13` — 24674/28191 · 24674/28191 · 3775
+- [ ] Sparks14 `HellRed02` — 42902/47471 · 42902/47471 · 42733
 
 ## Sprays
 
-- [ ] Sprays01 `LabImpact` — 1352/1620 · 1352/1620 · 1532
-- [ ] Sprays02 `LabBeam` — 368/410 · 368/410 · 352
-- [ ] Sprays03 `Droplets01` — 52/106 · 52/106 · 37
+- [ ] Sprays01 `LabImpact` — 1352/1618 · 1352/1618 · 1532
+- [ ] Sprays02 `LabBeam` — 368/409 · 368/409 · 352
+- [ ] Sprays03 `Droplets01` — 52/104 · 52/104 · 37

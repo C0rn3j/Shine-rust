@@ -223,7 +223,7 @@
         "src/renderer/formats/skeleton.rs::shipped_fatman_skinning_applies_joints_and_depends",
         "effectlab/check_full_frame.py"
       ],
-      "notes": "Implements joint-weight blending and dependent seam averaging. View weapons use the affine branch of 0x20002230 with selected float spills and accumulate joint and seam transforms in f64 before storing f32 coordinates. Bot skinning retains its original precision."
+      "notes": "Implements joint-weight blending and dependent seam averaging. View weapons use the affine branch of 0x20002230 with selected float spills. At 0x2001999c the seam sum stays in registers, X uses the wide reciprocal, Y and Z reload its float copy, and averaged Z stays wide through the inverse transform. Materials09 and Mirrors05 exercise this in both renderers. Bot skinning retains its original precision."
     },
     "0x1ac40": {
       "implementation": "candidate",

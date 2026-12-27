@@ -531,14 +531,14 @@ impl Skeleton {
             inv[15] = 1.0;
             inv
         };
-        // View weapons submit bone-local vertices. Round each intermediate
-        // joint transform once, before blending and returning to local space.
-        let joint_point = |m: &[f32; 16], p: [f32; 3]| -> [f32; 3] {
-            if !bone_local { return xform(m, p); }
+        fn weapon_point(m: &[f32; 16], p: [f64; 3]) -> [f32; 3] {
             std::array::from_fn(|r| {
-                let dot = (0..3).map(|k| f64::from(m[k * 4 + r]) * f64::from(p[k])).sum::<f64>();
+                let dot = (0..3).map(|k| f64::from(m[k * 4 + r]) * p[k]).sum::<f64>();
                 (dot + f64::from(m[12 + r])) as f32
             })
+        }
+        let joint_point = |m: &[f32; 16], p: [f32; 3]| -> [f32; 3] {
+            if bone_local { weapon_point(m, p.map(f64::from)) } else { xform(m, p) }
         };
         fn xform(m: &[f32; 16], p: [f32; 3]) -> [f32; 3] {
             [
@@ -622,21 +622,33 @@ impl Skeleton {
             if let Some(groups) = self.bone_depend_groups.get(bone_idx) {
                 for group in groups {
                     let Some(p_local) = local_verts.get(group.self_local_vertex).copied() else { continue; };
-                    let mut sum = joint_point(m_self, p_local);
+                    let mut sum = joint_point(m_self, p_local).map(f64::from);
                     let mut total = 1usize;
                     for &(other_bone, other_local) in &group.others {
                         let Some(&(other_first, other_count)) = self.vertex_ranges.get(other_bone) else { continue; };
                         if other_local >= other_count { continue; }
                         let Some(&other_src) = vertices.get(other_first + other_local) else { continue; };
                         let p_other = joint_point(&matrices[other_bone], other_src);
-                        sum[0] += p_other[0];
-                        sum[1] += p_other[1];
-                        sum[2] += p_other[2];
+                        for k in 0..3 {
+                            sum[k] += f64::from(p_other[k]);
+                            if !bone_local { sum[k] = f64::from(sum[k] as f32); }
+                        }
                         total += 1;
                     }
-                    let inv_n = 1.0 / total as f32;
-                    let avg = [sum[0] * inv_n, sum[1] * inv_n, sum[2] * inv_n];
-                    local_verts[group.self_local_vertex] = joint_point(m_self_inv, avg);
+                    let inv_n = 1.0 / total as f64;
+                    let rounded = f64::from(inv_n as f32);
+                    local_verts[group.self_local_vertex] = if bone_local {
+                        // 2001999c: X uses the register reciprocal, Y and Z reload
+                        // its float copy. Only Z stays in x87 through the inverse.
+                        let avg = [
+                            f64::from((sum[0] * inv_n) as f32),
+                            f64::from((sum[1] * rounded) as f32),
+                            sum[2] * rounded,
+                        ];
+                        weapon_point(m_self_inv, avg)
+                    } else {
+                        xform(m_self_inv, sum.map(|v| (v * rounded) as f32))
+                    };
                 }
             }
 
