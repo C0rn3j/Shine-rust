@@ -675,6 +675,153 @@ impl LoadedMap {
         }
     }
 
+    fn select_bot_nav_8way_wish(
+        &self,
+        bot: &BotActor,
+        desired: [f32; 2],
+        goal: [f32; 3],
+    ) -> [f32; 2] {
+        let on_ladder = self.player_on_ladder(bot.feet);
+        let on_lift = self.waypoint_on_lift(bot.feet);
+        let next_is_drop = bot
+            .active_nav_path
+            .get(bot.nav_path_cursor)
+            .zip(bot.active_nav_path.get(bot.nav_path_cursor + 1))
+            .is_some_and(|(&wp, &next_wp)| next_wp[2] < wp[2] - 96.0);
+        let enable_step_probe = bot.on_ground
+            && bot.stuck_time < 0.75
+            && !on_ladder
+            && !on_lift
+            && !bot.active_nav_path.is_empty()
+            && bot.ai.nav_jump_point.is_none()
+            && !next_is_drop
+            && goal[2] >= bot.feet[2] - 48.0;
+        if !enable_step_probe {
+            return crate::engine::bot_logic::og_select_8way_move_wish(
+                bot.yaw,
+                desired,
+                bot.velocity,
+                !bot.on_ground,
+                false,
+                self.movement.acceleration,
+            );
+        }
+        crate::engine::bot_logic::og_select_8way_move_wish_with_step_probe(
+            bot.yaw,
+            desired,
+            bot.velocity,
+            !bot.on_ground,
+            false,
+            self.movement.acceleration,
+            |cand| {
+                let (probe_start, down_end) =
+                    crate::engine::bot_logic::og_trace_and_slide_step_segment(
+                        bot.feet,
+                        bot.velocity,
+                        cand,
+                        self.movement.acceleration,
+                        self.movement.max_speed,
+                        self.gravity,
+                    );
+                self.trace_world_box(
+                    probe_start,
+                    down_end,
+                    [-16.0, -16.0, 0.0],
+                    [16.0, 16.0, 64.0],
+                )
+                .map_or(true, |hit| {
+                    hit.start_solid || hit.all_solid || hit.fraction < 1.0
+                })
+            },
+        )
+    }
+
+    /// OG `AdvanceBotWaypointIndex` (`0x100de9f0`): jump forward to the highest-index
+    /// same-floor node within 256u with clear LOS and continuous floor support along the
+    /// shortcut chord so wall-only LOS sweeps cannot skip corner landings over chasms.
+    fn advance_nav_los_lookahead(&self, bot: &mut BotActor, use_box_sweep: bool) {
+        if bot.nav_path_cursor + 1 >= bot.active_nav_path.len()
+            || !bot.on_ground
+            || self.player_on_ladder(bot.feet)
+        {
+            return;
+        }
+        let is_jump_pt = |p: [f32; 3]| {
+            bot.ai.nav_jump_point.is_some_and(|jp| {
+                (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0 && (p[2] - jp[2]).abs() < 8.0
+            })
+        };
+        let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
+        let mut safe_limit = bot.nav_path_cursor;
+        while safe_limit + 1 < bot.active_nav_path.len() {
+            let wp = bot.active_nav_path[safe_limit];
+            let next_wp = bot.active_nav_path[safe_limit + 1];
+            if is_jump_pt(wp)
+                || is_jump_pt(next_wp)
+                || self.player_on_ladder(wp)
+                || self.player_on_ladder(next_wp)
+            {
+                break;
+            }
+            if same_floor(wp) && same_floor(next_wp) {
+                safe_limit += 1;
+            } else {
+                break;
+            }
+        }
+        let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
+        let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+        let trace_depth = self.gravity * 0.05 + 36.0;
+        for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
+            let wp = bot.active_nav_path[j];
+            let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
+            if d_xy <= 256.0 && same_floor(wp) {
+                let wall_clear = if use_box_sweep {
+                    let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
+                    d_xy <= 1.0
+                        || self
+                            .trace_world_box(
+                                sweep_start,
+                                sweep_end,
+                                [-16.0, -16.0, 0.0],
+                                [16.0, 16.0, 46.0],
+                            )
+                            .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                } else {
+                    let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
+                    let dist = len3(d);
+                    dist <= 1.0
+                        || self
+                            .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                            .is_none()
+                };
+                if !wall_clear {
+                    continue;
+                }
+                let target_floor_z = wp[2] - 30.0;
+                let steps = ((d_xy / 48.0).ceil() as usize).clamp(2, 6);
+                let floor_ok = d_xy <= 32.0
+                    || (1..steps).all(|k| {
+                        let t = k as f32 / steps as f32;
+                        let sx = bot.feet[0] + (wp[0] - bot.feet[0]) * t;
+                        let sy = bot.feet[1] + (wp[1] - bot.feet[1]) * t;
+                        let sz = bot.feet[2] + (target_floor_z - bot.feet[2]) * t + 18.0;
+                        self.trace_world_box(
+                            [sx, sy, sz],
+                            [sx, sy, sz - trace_depth],
+                            [-16.0, -16.0, 0.0],
+                            [16.0, 16.0, 64.0],
+                        )
+                        .map_or(true, |h| h.start_solid || h.all_solid || h.fraction < 1.0)
+                    });
+                if floor_ok {
+                    bot.nav_path_cursor = j;
+                    break;
+                }
+            }
+        }
+    }
+
     pub(super) fn compute_bot_nav_path(
         &self,
         bot_idx: usize,
@@ -3920,62 +4067,8 @@ impl LoadedMap {
                             }
                         }
                     }
-                    // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
-                    // highest-index same-floor node within 256u with clear LOS so meandering
-                    // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
-                    // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
-                    if !preserved_walk_path
-                        && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
-                        && bot.on_ground
-                        && !self.player_on_ladder(bot.feet)
-                    {
-                        let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
-                        let is_jump_pt = |p: [f32; 3]| {
-                            bot.ai.nav_jump_point.is_some_and(|jp| {
-                                (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0
-                                    && (p[2] - jp[2]).abs() < 8.0
-                            })
-                        };
-                        let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
-                        let mut safe_limit = bot.nav_path_cursor;
-                        while safe_limit + 1 < bot.active_nav_path.len() {
-                            let wp = bot.active_nav_path[safe_limit];
-                            let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if is_jump_pt(wp)
-                                || is_jump_pt(next_wp)
-                                || self.player_on_ladder(wp)
-                                || self.player_on_ladder(next_wp)
-                            {
-                                break;
-                            }
-                            if same_floor(wp) && same_floor(next_wp) {
-                                safe_limit += 1;
-                            } else {
-                                break;
-                            }
-                        }
-                        for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
-                            let wp = bot.active_nav_path[j];
-                            let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && same_floor(wp) {
-                                let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
-                                if d_xy <= 1.0
-                                    || self
-                                        .trace_world_box(
-                                            sweep_start,
-                                            sweep_end,
-                                            [-16.0, -16.0, 0.0],
-                                            [16.0, 16.0, 46.0],
-                                        )
-                                        .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
-                                {
-                                    bot.nav_path_cursor = j;
-                                    break;
-                                }
-                            }
-                        }
-                    }
                     if !preserved_walk_path {
+                        self.advance_nav_los_lookahead(bot, true);
                         self.advance_nav_path_cursor(bot);
                     }
                     let wp = if preserved_walk_path {
@@ -4041,14 +4134,7 @@ impl LoadedMap {
                     };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     let desired = [delta[0] / distance, delta[1] / distance];
-                    wish = crate::engine::bot_logic::og_select_8way_move_wish(
-                        bot.yaw,
-                        desired,
-                        bot.velocity,
-                        !bot.on_ground,
-                        false,
-                        self.movement.acceleration,
-                    );
+                    wish = self.select_bot_nav_8way_wish(bot, desired, goal);
                     if bot.stuck_time >= 0.75 {
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };
                         let perp = [-desired[1] * side, desired[0] * side];
@@ -4276,60 +4362,7 @@ impl LoadedMap {
                             );
                         }
                     }
-                    // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
-                    // highest-index same-floor node within 256u with clear LOS so meandering
-                    // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
-                    // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
-                    if bot.nav_path_cursor + 1 < bot.active_nav_path.len()
-                        && bot.on_ground
-                        && !self.player_on_ladder(bot.feet)
-                    {
-                        let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
-                        let is_jump_pt = |p: [f32; 3]| {
-                            bot.ai.nav_jump_point.is_some_and(|jp| {
-                                (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0
-                                    && (p[2] - jp[2]).abs() < 8.0
-                            })
-                        };
-                        let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
-                        let mut safe_limit = bot.nav_path_cursor;
-                        while safe_limit + 1 < bot.active_nav_path.len() {
-                            let wp = bot.active_nav_path[safe_limit];
-                            let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if is_jump_pt(wp)
-                                || is_jump_pt(next_wp)
-                                || self.player_on_ladder(wp)
-                                || self.player_on_ladder(next_wp)
-                            {
-                                break;
-                            }
-                            if same_floor(wp) && same_floor(next_wp) {
-                                safe_limit += 1;
-                            } else {
-                                break;
-                            }
-                        }
-                        for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
-                            let wp = bot.active_nav_path[j];
-                            let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && same_floor(wp) {
-                                let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
-                                if d_xy <= 1.0
-                                    || self
-                                        .trace_world_box(
-                                            sweep_start,
-                                            sweep_end,
-                                            [-16.0, -16.0, 0.0],
-                                            [16.0, 16.0, 46.0],
-                                        )
-                                        .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
-                                {
-                                    bot.nav_path_cursor = j;
-                                    break;
-                                }
-                            }
-                        }
-                    }
+                    self.advance_nav_los_lookahead(bot, true);
                     self.advance_nav_path_cursor(bot);
                     let wp = bot
                         .active_nav_path
@@ -4400,14 +4433,7 @@ impl LoadedMap {
                     };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     let desired = [delta[0] / distance, delta[1] / distance];
-                    wish = crate::engine::bot_logic::og_select_8way_move_wish(
-                        bot.yaw,
-                        desired,
-                        bot.velocity,
-                        !bot.on_ground,
-                        false,
-                        self.movement.acceleration,
-                    );
+                    wish = self.select_bot_nav_8way_wish(bot, desired, goal);
                     if bot.stuck_time >= 0.75 {
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };
                         let perp = [-desired[1] * side, desired[0] * side];
@@ -4746,56 +4772,7 @@ impl LoadedMap {
                         }
                     }
                 }
-                // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
-                // highest-index same-floor node within 256u with clear LOS so meandering
-                // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
-                // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
-                if bot.nav_path_cursor + 1 < bot.active_nav_path.len()
-                    && bot.on_ground
-                    && !self.player_on_ladder(bot.feet)
-                {
-                    let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
-                    let is_jump_pt = |p: [f32; 3]| {
-                        bot.ai.nav_jump_point.is_some_and(|jp| {
-                            (p[0] - jp[0]).hypot(p[1] - jp[1]) < 8.0
-                                && (p[2] - jp[2]).abs() < 8.0
-                        })
-                    };
-                    let same_floor = |p: [f32; 3]| (p[2] - bot.feet[2]).abs() < 64.0;
-                    let mut safe_limit = bot.nav_path_cursor;
-                    while safe_limit + 1 < bot.active_nav_path.len() {
-                        let wp = bot.active_nav_path[safe_limit];
-                        let next_wp = bot.active_nav_path[safe_limit + 1];
-                        if is_jump_pt(wp)
-                            || is_jump_pt(next_wp)
-                            || self.player_on_ladder(wp)
-                            || self.player_on_ladder(next_wp)
-                        {
-                            break;
-                        }
-                        if same_floor(wp) && same_floor(next_wp) {
-                            safe_limit += 1;
-                        } else {
-                            break;
-                        }
-                    }
-                    for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
-                        let wp = bot.active_nav_path[j];
-                        let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                        if d_xy <= 256.0 && same_floor(wp) {
-                            let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
-                            let dist = len3(d);
-                            if dist <= 1.0
-                                || self
-                                    .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
-                                    .is_none()
-                            {
-                                bot.nav_path_cursor = j;
-                                break;
-                            }
-                        }
-                    }
-                }
+                self.advance_nav_los_lookahead(bot, false);
                 self.advance_nav_path_cursor(bot);
                 let goal = bot
                     .active_nav_path
@@ -4818,14 +4795,7 @@ impl LoadedMap {
                     };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     let desired = [delta[0] / distance, delta[1] / distance];
-                    wish = crate::engine::bot_logic::og_select_8way_move_wish(
-                        bot.yaw,
-                        desired,
-                        bot.velocity,
-                        !bot.on_ground,
-                        false,
-                        self.movement.acceleration,
-                    );
+                    wish = self.select_bot_nav_8way_wish(bot, desired, goal);
                     if bot.stuck_time >= 0.75 {
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };
                         let perp = [-desired[1] * side, desired[0] * side];

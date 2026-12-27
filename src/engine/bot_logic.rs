@@ -2592,8 +2592,54 @@ pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
     (s + 2.0) * (s + 2.0) * 0.5 + 8.0
 }
 
+/// Exact OG `CIdealWorld::TraceAndSlideBotStep` (`0x100e1b20`) downward ledge-support
+/// probe segment for a grounded bot (`(dwFlags & 0x400) == 0`, `t_probe = 0.15s`).
+///
+/// Returns `(probe_start, down_end)` to sweep with hull `[-16, -16, 0]..[16, 16, 64]`.
+/// A step is `BOT_STEP_UNSUPPORTED` only when `!start_solid && !all_solid && fraction >= 1.0`.
+pub fn og_trace_and_slide_step_segment(
+    feet: [f32; 3],
+    vel: [f32; 3],
+    move_dir_xy: [f32; 2],
+    pl_accelerate: f32,
+    pl_maxspeed: f32,
+    sv_gravity: f32,
+) -> ([f32; 3], [f32; 3]) {
+    let dir_len = move_dir_xy[0].hypot(move_dir_xy[1]);
+    let dir = if dir_len > 1e-4 {
+        [move_dir_xy[0] / dir_len, move_dir_xy[1] / dir_len]
+    } else {
+        [0.0, 0.0]
+    };
+    let vel_mag3 = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt();
+    let probe_speed = pl_maxspeed.max(vel_mag3);
+    let accel_step = (128.0 * pl_accelerate * 0.1).min(probe_speed);
+    let bx = dir[0] * accel_step * 9.0 + vel[0];
+    let by = dir[1] * accel_step * 9.0 + vel[1];
+    let bz = vel[2];
+    let b_len = (bx * bx + by * by + bz * bz).sqrt();
+    let probe_vel = if b_len > 1e-4 {
+        [
+            bx / b_len * probe_speed,
+            by / b_len * probe_speed,
+            bz / b_len * probe_speed,
+        ]
+    } else {
+        [0.0; 3]
+    };
+    let probe_start = [
+        feet[0] + probe_vel[0] * 0.15,
+        feet[1] + probe_vel[1] * 0.15,
+        feet[2] + probe_vel[2] * 0.15 + 18.0,
+    ];
+    let trace_depth = sv_gravity * 0.05 + 36.0;
+    let down_end = [probe_start[0], probe_start[1], probe_start[2] - trace_depth];
+    (probe_start, down_end)
+}
+
 /// Exact OG `CIdealWorld::UpdateBotMovementAndAimControls` (`0x100ce580:1118-1635`)
-/// 8-way yaw-relative steering and corner-braking controller.
+/// 8-way yaw-relative steering and corner-braking controller with optional
+/// `TraceAndSlideBotStep` (`0x100e1b20`) downward ledge-support probing (`step_supported`).
 ///
 /// Maps a world-space desired horizontal direction into one of the 8 compass directions
 /// relative to `yaw_deg` (`fwd_left`, `fwd`, `fwd_right`, `right`, and their negatives).
@@ -2603,14 +2649,18 @@ pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
 /// (`vu <= local_ac && vu <= du`), scoring by `vu` when `|local_ac| > 0.25 || slow_mode`
 /// and `1.0 - (local_ac - du)` otherwise (`0x1015ab50 = 0.995`, `0x10156490 = 0.25`,
 /// `0x10156634 = 16.0`, `0x10156644 = 128.0`).
-pub fn og_select_8way_move_wish(
+pub fn og_select_8way_move_wish_with_step_probe<F>(
     yaw_deg: f32,
     desired_xy: [f32; 2],
     vel: [f32; 3],
     airborne: bool,
     slow_mode: bool,
     pl_accelerate: f32,
-) -> [f32; 2] {
+    mut step_supported: F,
+) -> [f32; 2]
+where
+    F: FnMut([f32; 2]) -> bool,
+{
     let d_len = desired_xy[0].hypot(desired_xy[1]);
     if d_len <= 1e-4 {
         return [0.0, 0.0];
@@ -2646,16 +2696,34 @@ pub fn og_select_8way_move_wish(
         base_thresh
     };
     if local_ac >= 0.995 || airborne || vel_mag <= accel_thresh {
-        let mut best = -1.0f32;
-        let mut best_dir = desired;
+        let mut best_score = -1.0f32;
+        let mut best_dir: Option<[f32; 2]> = None;
+        let mut fb_score = -1.0f32;
+        let mut fb_dir: Option<[f32; 2]> = None;
+        let mut unprobed_best = -1.0f32;
+        let mut unprobed_dir = desired;
         for u in axes {
             let du = dot2(desired, u);
-            if du.abs() > best {
-                best = du.abs();
-                best_dir = if du >= 0.0 { u } else { [-u[0], -u[1]] };
+            let mag = du.abs();
+            let primary = if du >= 0.0 { u } else { [-u[0], -u[1]] };
+            if mag > unprobed_best {
+                unprobed_best = mag;
+                unprobed_dir = primary;
+            }
+            if mag > best_score {
+                if airborne || step_supported(primary) {
+                    best_score = mag;
+                    best_dir = Some(primary);
+                } else if best_dir.is_none() && mag > fb_score {
+                    let opp = [-primary[0], -primary[1]];
+                    if step_supported(opp) {
+                        fb_score = mag;
+                        fb_dir = Some(opp);
+                    }
+                }
             }
         }
-        return best_dir;
+        return best_dir.or(fb_dir).unwrap_or(unprobed_dir);
     }
 
     let mut best_score = -1.0f32;
@@ -2672,18 +2740,44 @@ pub fn og_select_8way_move_wish(
                 } else {
                     1.0 - (local_ac - c_du)
                 };
-                if score > best_score {
+                if score > best_score && step_supported(cand) {
                     best_score = score;
                     best_dir = Some(cand);
                 }
             }
         }
         if best_dir.is_none() && du.abs() > fb_score {
-            fb_score = du.abs();
-            fb_dir = Some(if du >= 0.0 { u } else { [-u[0], -u[1]] });
+            let primary = if du >= 0.0 { u } else { [-u[0], -u[1]] };
+            if step_supported(primary) {
+                fb_score = du.abs();
+                fb_dir = Some(primary);
+            }
         }
     }
-    best_dir.or(fb_dir).unwrap_or(desired)
+    best_dir.or(fb_dir).unwrap_or_else(|| {
+        og_select_8way_move_wish(yaw_deg, desired_xy, vel, airborne, slow_mode, pl_accelerate)
+    })
+}
+
+/// Exact OG `CIdealWorld::UpdateBotMovementAndAimControls` (`0x100ce580:1118-1635`)
+/// 8-way yaw-relative steering and corner-braking controller without step probing.
+pub fn og_select_8way_move_wish(
+    yaw_deg: f32,
+    desired_xy: [f32; 2],
+    vel: [f32; 3],
+    airborne: bool,
+    slow_mode: bool,
+    pl_accelerate: f32,
+) -> [f32; 2] {
+    og_select_8way_move_wish_with_step_probe(
+        yaw_deg,
+        desired_xy,
+        vel,
+        airborne,
+        slow_mode,
+        pl_accelerate,
+        |_| true,
+    )
 }
 
 /// Exact OG `CheckDistanceWithinSkillThreshold` (`0x100c55f0`) aim-ray cone check
@@ -6820,6 +6914,70 @@ mod tests {
         assert!((w_air[0] - s2).abs() < 1e-4 && (w_air[1] - s2).abs() < 1e-4);
         let w_slow = og_select_8way_move_wish(0.0, [10.0f32.to_radians().cos(), 10.0f32.to_radians().sin()], [30.0, 0.0, 0.0], false, false, 10.0);
         assert!((w_slow[0] - 1.0).abs() < 1e-4 && w_slow[1].abs() < 1e-4);
+        // `TraceAndSlideBotStep` (`0x100e1b20`) segment + 8-way step probe checks.
+        let (ps_rest, de_rest) = og_trace_and_slide_step_segment(
+            [100.0, 200.0, 50.0],
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0],
+            10.0,
+            320.0,
+            800.0,
+        );
+        assert!((ps_rest[0] - 148.0).abs() < 1e-3 && (ps_rest[1] - 200.0).abs() < 1e-3 && (ps_rest[2] - 68.0).abs() < 1e-3);
+        assert!((de_rest[0] - 148.0).abs() < 1e-3 && (de_rest[1] - 200.0).abs() < 1e-3 && (de_rest[2] - (-8.0)).abs() < 1e-3);
+        let (ps_perp, _) = og_trace_and_slide_step_segment(
+            [100.0, 200.0, 50.0],
+            [0.0, 320.0, 0.0],
+            [1.0, 0.0],
+            10.0,
+            320.0,
+            800.0,
+        );
+        assert!(ps_perp[0] > 144.0 && ps_perp[1] > 210.0);
+        // Aligned branch rejects unsupported forward direction and picks diagonal.
+        let w_diag = og_select_8way_move_wish_with_step_probe(
+            0.0,
+            [1.0, 0.0],
+            [320.0, 0.0, 0.0],
+            false,
+            false,
+            10.0,
+            |cand| cand[0] <= 0.9,
+        );
+        assert!((w_diag[0] - s2).abs() < 1e-4 && (w_diag[1].abs() - s2).abs() < 1e-4);
+        // Opposite-direction fallback when all forward directions are unsupported.
+        let w_opp = og_select_8way_move_wish_with_step_probe(
+            0.0,
+            [1.0, 0.0],
+            [320.0, 0.0, 0.0],
+            false,
+            false,
+            10.0,
+            |cand| cand[0] < -0.1,
+        );
+        assert!(w_opp[0] < 0.0);
+        // Drift-cancellation branch avoids unsupported [0, 1] and selects [-s2, s2].
+        let w_drift = og_select_8way_move_wish_with_step_probe(
+            0.0,
+            [0.0, 1.0],
+            [320.0, 0.0, 0.0],
+            false,
+            false,
+            10.0,
+            |cand| !(cand[0].abs() < 0.1 && cand[1] > 0.9),
+        );
+        assert!((w_drift[0] - (-s2)).abs() < 1e-4 && (w_drift[1] - s2).abs() < 1e-4);
+        // All-unsupported fallback returns non-zero unprobed wish (never [0.0, 0.0]).
+        let w_all_bad = og_select_8way_move_wish_with_step_probe(
+            0.0,
+            [1.0, 0.0],
+            [320.0, 0.0, 0.0],
+            false,
+            false,
+            10.0,
+            |_| false,
+        );
+        assert!(w_all_bad[0].hypot(w_all_bad[1]) > 0.9);
         // `R_*_BaseOrgCtrl` airborne suppression (`0x1007a100`/`0x10080620`/`0x1008c500`).
         assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Baster, true) - (-20_000.0)).abs() < 1e-3);
         assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Lr300, true) - (-20_000.0)).abs() < 1e-3);

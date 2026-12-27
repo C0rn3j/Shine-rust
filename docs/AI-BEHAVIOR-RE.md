@@ -92,6 +92,10 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
     - Proportional gain error (biased toward undershooting): `delta[i] *= 1.0 + (rand01 - 0.7) * f * (0.2 * f + 1.0) * 0.008`
     - Additive wobble: `delta[i] += (rand01 - 0.5) * f * (0.1 * f + 1.0) * 0.5` (`±10.0°` at skill 0, `±3.75°` at skill 5, `±0.55°` at skill 9).
   - Pitch and yaw deltas are clamped symmetrically to the turn limit (`32.0°` per tick in the common combat branch) and converted into virtual mouse inputs (`delta * 1600.0`).
+  - **Downward ledge-avoidance probing (`CIdealWorld::TraceAndSlideBotStep`, `0x100e1b20`)**:
+    - Computes `probe_speed = max(pl_maxspeed, len3(vel))`, `accel_step = min(128.0 * pl_Accelerate * 0.1, probe_speed)`, blends candidate move direction `9:1` with current velocity (`(dir * accel_step * 9.0 + vel) * 0.1`), and normalizes to `probe_speed`.
+    - Projects `0.15s` ahead (`0.8s` when `dwFlags & 0x400`), lifts `probe_start.z` by `+18.0`, and sweeps hull `[-16,-16,0]..[16,16,64]` downward by `sv_gravity * 0.05 + 36.0` (`76.0u` at `sv_gravity = 800`), returning `BOT_STEP_UNSUPPORTED` (`0`) only when `!start_solid && !all_solid && fraction == 1.0`.
+    - Gated by `local_75` (`0x100ce580:1345-1544`): grounded (`FL_ONGROUND`), `!BOT_AIRBORNE`, `!BOT_JUMP`, `nNav_stuck_flag == 0`, `!bDirect_path`, `nCount > 0`, not on ladder (`local_6d == 0`), and `changeType` not in `{CHANGE_BY_POINT_AND_FLY, CHANGE_BY_POINT_AND_JUMP, CHANGE_BY_POINT_AND_ROCKETJUMP}`.
 
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 

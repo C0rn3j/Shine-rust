@@ -8446,3 +8446,50 @@ fn guards_ctf_base_defender_does_not_stall_idle_after_return() {
         "Guards_ctf_2v2 Ron avg_speed too low: {avg_speed:.1} u/s (max_idle_ticks={max_idle_ticks})"
     );
 }
+
+#[test]
+fn af_staircase_step_probe_prevents_corner_falloff() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    map.sv_game_type = "ctf".to_string();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, true, true, |_| None);
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    // Place Blue BaseDefender (KC) at the base of the #69 -> #53 -> #24 staircase.
+    map.bots[0].feet = [-1612.1, -291.2, 128.2];
+    map.bots[0].yaw = 120.0;
+    map.bots[0].velocity = [0.0; 3];
+    map.bots[0].on_ground = true;
+    map.bots[0].ai.ctf_base_defender_active = true;
+    map.bots[0].ctf_defend_returning = true;
+    map.bots[0].active_pickup_target = None;
+    map.bots[0].patrol_target = None;
+    map.bots[0].find_item_think_timer = 4.0;
+    map.bots[1].feet = [1000.0, 0.0, 50.0];
+
+    let mut min_z = map.bots[0].feet[2];
+    let mut max_z = map.bots[0].feet[2];
+    let dt = 1.0 / 30.0;
+    let dummy_player = [9000.0, 9000.0, 500.0];
+    for _ in 0..180 {
+        map.step_bots(dummy_player, true, false, dt, Some(&ctf));
+        let z = map.bots[0].feet[2];
+        min_z = min_z.min(z);
+        max_z = max_z.max(z);
+    }
+    assert!(
+        max_z >= 240.0,
+        "KC should climb the #69 -> #53 -> #24 staircase to the Blue flag deck (max_z={max_z:.1}, min_z={min_z:.1}, end={:?})",
+        map.bots[0].feet
+    );
+    assert!(
+        min_z >= 100.0,
+        "KC fell off the staircase corner (min_z={min_z:.1}, max_z={max_z:.1}, end={:?})",
+        map.bots[0].feet
+    );
+}
