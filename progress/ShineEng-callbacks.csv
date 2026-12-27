@@ -3142,7 +3142,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156b20,156b20,aligned-word,,10156b10,16,1003c130,ReturnVoidStub_1003c130,False
 10156b24,156b24,aligned-word,,10156b10,20,100041f0,SPI_jnmInit,False
 10156b28,156b28,aligned-word,,10156b10,24,100041f0,SPI_jnmInit,False
-10156b2c,156b2c,aligned-word,,10156b10,28,1003c0c0,UIControlNoopWithArg,False
+10156b2c,156b2c,aligned-word,,10156b10,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10156b30,156b30,aligned-word,,10156b10,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 10156b34,156b34,aligned-word,,10156b10,36,1003c150,UIControl::UIElementSetPosition,False
 10156b38,156b38,aligned-word,,10156b10,40,1003c170,UIControl::UIElementSetSize,False
@@ -3187,7 +3187,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156be0,156be0,aligned-word,,10156bd0,16,1003c130,ReturnVoidStub_1003c130,False
 10156be4,156be4,aligned-word,,10156bd0,20,100041f0,SPI_jnmInit,False
 10156be8,156be8,aligned-word,,10156bd0,24,100041f0,SPI_jnmInit,False
-10156bec,156bec,aligned-word,,10156bd0,28,1003c0c0,UIControlNoopWithArg,False
+10156bec,156bec,aligned-word,,10156bd0,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10156bf0,156bf0,aligned-word,,10156bd0,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 10156bf4,156bf4,aligned-word,,10156bd0,36,1003c150,UIControl::UIElementSetPosition,False
 10156bf8,156bf8,aligned-word,,10156bd0,40,1003cf20,SetUILabelSizeAndRebuildLayout,False
@@ -3225,7 +3225,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156c78,156c78,aligned-word,,10156c68,16,1003c130,ReturnVoidStub_1003c130,False
 10156c7c,156c7c,aligned-word,,10156c68,20,100041f0,SPI_jnmInit,False
 10156c80,156c80,aligned-word,,10156c68,24,100041f0,SPI_jnmInit,False
-10156c84,156c84,aligned-word,,10156c68,28,1003c0c0,UIControlNoopWithArg,False
+10156c84,156c84,aligned-word,,10156c68,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10156c88,156c88,aligned-word,,10156c68,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 10156c8c,156c8c,aligned-word,,10156c68,36,1003c150,UIControl::UIElementSetPosition,False
 10156c90,156c90,aligned-word,,10156c68,40,1003c170,UIControl::UIElementSetSize,False
@@ -3244,7 +3244,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156cc4,156cc4,aligned-word,,10156cb4,16,1003dc90,UIScrollbarStopDragging,False
 10156cc8,156cc8,aligned-word,,10156cb4,20,100041f0,SPI_jnmInit,False
 10156ccc,156ccc,aligned-word,,10156cb4,24,1003dca0,ClearUIControlHoverAndDragFlags,False
-10156cd0,156cd0,aligned-word,,10156cb4,28,1003c0c0,UIControlNoopWithArg,False
+10156cd0,156cd0,aligned-word,,10156cb4,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10156cd4,156cd4,aligned-word,,10156cb4,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 10156cd8,156cd8,aligned-word,,10156cb4,36,1003c150,UIControl::UIElementSetPosition,False
 10156cdc,156cdc,aligned-word,,10156cb4,40,1003d890,UIScrollbarSetSize,False
@@ -3265,7 +3265,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156d18,156d18,aligned-word,,10156d08,16,1003c130,ReturnVoidStub_1003c130,False
 10156d1c,156d1c,aligned-word,,10156d08,20,100041f0,SPI_jnmInit,False
 10156d20,156d20,aligned-word,,10156d08,24,100041f0,SPI_jnmInit,False
-10156d24,156d24,aligned-word,,10156d08,28,1003c0c0,UIControlNoopWithArg,False
+10156d24,156d24,aligned-word,,10156d08,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10156d28,156d28,aligned-word,,10156d08,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 10156d2c,156d2c,aligned-word,,10156d08,36,1003c150,UIControl::UIElementSetPosition,False
 10156d30,156d30,aligned-word,,10156d08,40,1003c170,UIControl::UIElementSetSize,False
@@ -3424,7 +3424,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156f94,156f94,aligned-word,,10156f84,16,1003dc90,UIScrollbarStopDragging,False
 10156f98,156f98,aligned-word,,10156f84,20,100041f0,SPI_jnmInit,False
 10156f9c,156f9c,aligned-word,,10156f84,24,1003dca0,ClearUIControlHoverAndDragFlags,False
-10156fa0,156fa0,aligned-word,,10156f84,28,1003c0c0,UIControlNoopWithArg,False
+10156fa0,156fa0,aligned-word,,10156f84,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10156fa4,156fa4,aligned-word,,10156f84,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 10156fa8,156fa8,aligned-word,,10156f84,36,1003c150,UIControl::UIElementSetPosition,False
 10156fac,156fac,aligned-word,,10156f84,40,1003d890,UIScrollbarSetSize,False
@@ -3447,7 +3447,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156ff0,156ff0,aligned-word,,10156fe0,16,1003c130,ReturnVoidStub_1003c130,False
 10156ff4,156ff4,aligned-word,,10156fe0,20,10040fb0,SetUIKeyBindingCaptureFlag,False
 10156ff8,156ff8,aligned-word,,10156fe0,24,10040fc0,ClearUIKeyBindingCaptureFlag,False
-10156ffc,156ffc,aligned-word,,10156fe0,28,1003c0c0,UIControlNoopWithArg,False
+10156ffc,156ffc,aligned-word,,10156fe0,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10157000,157000,aligned-word,,10156fe0,32,10040f80,UIKeyBindingControl::UIKeyBindingControlCaptureKey,False
 10157004,157004,aligned-word,,10156fe0,36,1003c150,UIControl::UIElementSetPosition,False
 10157008,157008,aligned-word,,10156fe0,40,1003f220,UITextEditSetSize,False
@@ -3466,7 +3466,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015703c,15703c,aligned-word,,1015702c,16,1003c130,ReturnVoidStub_1003c130,False
 10157040,157040,aligned-word,,1015702c,20,10040fb0,SetUIKeyBindingCaptureFlag,False
 10157044,157044,aligned-word,,1015702c,24,10041fa0,ResetUIKeyBindingCaptureState,False
-10157048,157048,aligned-word,,1015702c,28,1003c0c0,UIControlNoopWithArg,False
+10157048,157048,aligned-word,,1015702c,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015704c,15704c,aligned-word,,1015702c,32,10041f90,ReturnVoidStub_10041f90,False
 10157050,157050,aligned-word,,1015702c,36,1003c150,UIControl::UIElementSetPosition,False
 10157054,157054,aligned-word,,1015702c,40,1003f220,UITextEditSetSize,False
@@ -3485,7 +3485,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157088,157088,aligned-word,,10157078,16,10044cd0,StopUIScrollbarDraggingWrapper,False
 1015708c,15708c,aligned-word,,10157078,20,100041f0,SPI_jnmInit,False
 10157090,157090,aligned-word,,10157078,24,1003dca0,ClearUIControlHoverAndDragFlags,False
-10157094,157094,aligned-word,,10157078,28,1003c0c0,UIControlNoopWithArg,False
+10157094,157094,aligned-word,,10157078,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10157098,157098,aligned-word,,10157078,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 1015709c,15709c,aligned-word,,10157078,36,1003c150,UIControl::UIElementSetPosition,False
 101570a0,1570a0,aligned-word,,10157078,40,10042a70,UIVerticalScrollbarSetSize,False
@@ -3506,7 +3506,7 @@ va,rva,source,label,table,offset,target,function,thunk
 101570dc,1570dc,aligned-word,,101570cc,16,10044cd0,StopUIScrollbarDraggingWrapper,False
 101570e0,1570e0,aligned-word,,101570cc,20,100041f0,SPI_jnmInit,False
 101570e4,1570e4,aligned-word,,101570cc,24,1003dca0,ClearUIControlHoverAndDragFlags,False
-101570e8,1570e8,aligned-word,,101570cc,28,1003c0c0,UIControlNoopWithArg,False
+101570e8,1570e8,aligned-word,,101570cc,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 101570ec,1570ec,aligned-word,,101570cc,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 101570f0,1570f0,aligned-word,,101570cc,36,1003c150,UIControl::UIElementSetPosition,False
 101570f4,1570f4,aligned-word,,101570cc,40,10042a70,UIVerticalScrollbarSetSize,False
@@ -3570,7 +3570,7 @@ va,rva,source,label,table,offset,target,function,thunk
 101571dc,1571dc,aligned-word,,101571cc,16,10044cd0,StopUIScrollbarDraggingWrapper,False
 101571e0,1571e0,aligned-word,,101571cc,20,100041f0,SPI_jnmInit,False
 101571e4,1571e4,aligned-word,,101571cc,24,1003dca0,ClearUIControlHoverAndDragFlags,False
-101571e8,1571e8,aligned-word,,101571cc,28,1003c0c0,UIControlNoopWithArg,False
+101571e8,1571e8,aligned-word,,101571cc,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 101571ec,1571ec,aligned-word,,101571cc,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 101571f0,1571f0,aligned-word,,101571cc,36,1003c150,UIControl::UIElementSetPosition,False
 101571f4,1571f4,aligned-word,,101571cc,40,10042a70,UIVerticalScrollbarSetSize,False
@@ -3591,7 +3591,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157230,157230,aligned-word,,10157220,16,1003c130,ReturnVoidStub_1003c130,False
 10157234,157234,aligned-word,,10157220,20,100041f0,SPI_jnmInit,False
 10157238,157238,aligned-word,,10157220,24,100041f0,SPI_jnmInit,False
-1015723c,15723c,aligned-word,,10157220,28,1003c0c0,UIControlNoopWithArg,False
+1015723c,15723c,aligned-word,,10157220,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 10157240,157240,aligned-word,,10157220,32,1003c0d0,UIControl::UIControlInvokeCallback128,False
 10157244,157244,aligned-word,,10157220,36,1003c150,UIControl::UIElementSetPosition,False
 10157248,157248,aligned-word,,10157220,40,10044cf0,UITextListControl::UIWrappedTextListSetSizeAndScrollbarLayout,False
@@ -3604,7 +3604,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157264,157264,aligned-word,,10157220,68,10039f90,UIWindowCanAcceptFocusStub,False
 10157268,157268,aligned-word,,10157220,72,10039fa0,UIControl::UIElementSetFlag11b,False
 1015726c,15726c,aligned-word,,10157220,76,100456b0,UIWrappedTextList::UIWrappedTextListAppendText,False
-10157688,157688,aligned-word,g_sCServerVtable,10157688,0,1003c0c0,UIControlNoopWithArg,False
+10157688,157688,aligned-word,g_sCServerVtable,10157688,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015768c,15768c,aligned-word,,10157688,4,100f5580,GetIdealBucket4Capacity,False
 10157690,157690,aligned-word,,10157688,8,10150920,NoOpCallback_10150920,False
 10157694,157694,aligned-word,,10157688,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -3684,12 +3684,12 @@ va,rva,source,label,table,offset,target,function,thunk
 10157848,157848,aligned-word,g_sWin32JoystickBaseVtable,10157848,0,1005df70,DeletingDestructWin32JoystickBase,False
 1015784c,15784c,aligned-word,,10157848,4,1005db80,ReturnTrueStub_1005db80,False
 10157850,157850,aligned-word,,10157848,8,100041f0,SPI_jnmInit,False
-10157854,157854,aligned-word,,10157848,12,1003c0c0,UIControlNoopWithArg,False
+10157854,157854,aligned-word,,10157848,12,1003c0c0,UIControl::UIControlNoopWithArg,False
 10157858,157858,aligned-word,,10157848,16,10006a70,SharedNoOpReturn_10006a70,False
 1015785c,15785c,aligned-word,g_sWin32TrackerBaseVtable,1015785c,0,1005dfb0,DeletingDestructWin32TrackerBase,False
 10157860,157860,aligned-word,,1015785c,4,1005db80,ReturnTrueStub_1005db80,False
 10157864,157864,aligned-word,,1015785c,8,100041f0,SPI_jnmInit,False
-10157868,157868,aligned-word,,1015785c,12,1003c0c0,UIControlNoopWithArg,False
+10157868,157868,aligned-word,,1015785c,12,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015786c,15786c,aligned-word,,1015785c,16,10006a70,SharedNoOpReturn_10006a70,False
 10157870,157870,aligned-word,g_sCSBaseSellObjectVtable,10157870,0,1005c750,CEntity::ServerPrintObjectFieldDescriptors,False
 10157874,157874,aligned-word,,10157870,4,100f5580,GetIdealBucket4Capacity,False
@@ -5630,7 +5630,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10159754,159754,aligned-word,,10159688,204,10073300,CSMovedObject::UpdateMoverTargetAndVelocity,False
 10159758,159758,aligned-word,,10159688,208,10073120,UpdateMoverDecelerationPhase,False
 1015975c,15975c,aligned-word,,10159688,212,10073030,UpdateMoverAccelerationPhase,False
-1015a434,15a434,aligned-word,g_sCIdealExtendedDataVtable,1015a434,0,1003c0c0,UIControlNoopWithArg,False
+1015a434,15a434,aligned-word,g_sCIdealExtendedDataVtable,1015a434,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015a438,15a438,aligned-word,,1015a434,4,100f5580,GetIdealBucket4Capacity,False
 1015a43c,15a43c,aligned-word,,1015a434,8,10150920,NoOpCallback_10150920,False
 1015a440,15a440,aligned-word,,1015a434,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5657,7 +5657,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a494,15a494,aligned-word,,1015a434,96,10150920,NoOpCallback_10150920,False
 1015a498,15a498,aligned-word,,1015a434,100,10150920,NoOpCallback_10150920,False
 1015a49c,15a49c,aligned-word,,1015a434,104,100c63c0,CIdealExtendedData::ResetIdealXDataActiveFlagAndReturnNegOne,False
-1015a4a0,15a4a0,aligned-word,g_sCIdealXDataASSTeamInfoVtable,1015a4a0,0,1003c0c0,UIControlNoopWithArg,False
+1015a4a0,15a4a0,aligned-word,g_sCIdealXDataASSTeamInfoVtable,1015a4a0,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015a4a4,15a4a4,aligned-word,,1015a4a0,4,100f5580,GetIdealBucket4Capacity,False
 1015a4a8,15a4a8,aligned-word,,1015a4a0,8,100c6c70,CIdealXData_ASS_TeamInfo::DumpIdealXDataAssTeamInfoToFile,False
 1015a4ac,15a4ac,aligned-word,,1015a4a0,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5684,7 +5684,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a500,15a500,aligned-word,,1015a4a0,96,100c6ee0,CIdealXData_ASS_TeamInfo::LoadIdealXDataAssTeamInfoFromFile,False
 1015a504,15a504,aligned-word,,1015a4a0,100,100c6e00,CIdealXData_ASS_TeamInfo::SaveIdealXDataAssTeamInfoToFile,False
 1015a508,15a508,aligned-word,,1015a4a0,104,100c65a0,CIdealXData_ASS_TeamInfo::DispatchIdealXDataAssTeamInfoCommand,False
-1015a50c,15a50c,aligned-word,g_sCIdealXDataBotSayVtable,1015a50c,0,1003c0c0,UIControlNoopWithArg,False
+1015a50c,15a50c,aligned-word,g_sCIdealXDataBotSayVtable,1015a50c,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015a510,15a510,aligned-word,,1015a50c,4,100f5580,GetIdealBucket4Capacity,False
 1015a514,15a514,aligned-word,,1015a50c,8,10150920,NoOpCallback_10150920,False
 1015a518,15a518,aligned-word,,1015a50c,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5711,7 +5711,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a56c,15a56c,aligned-word,,1015a50c,96,100c7a90,CIdealXData_BotSay::LoadIdealXDataBotSayFromFile,False
 1015a570,15a570,aligned-word,,1015a50c,100,100c7960,CIdealXData_BotSay::SaveIdealXDataBotSayTable,False
 1015a574,15a574,aligned-word,,1015a50c,104,100c75c0,CIdealXData_BotSay::DispatchIdealXDataBotSayCommand,False
-1015a578,15a578,aligned-word,g_sCIdealXDataCTFTeamInfoVtable,1015a578,0,1003c0c0,UIControlNoopWithArg,False
+1015a578,15a578,aligned-word,g_sCIdealXDataCTFTeamInfoVtable,1015a578,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015a57c,15a57c,aligned-word,,1015a578,4,100f5580,GetIdealBucket4Capacity,False
 1015a580,15a580,aligned-word,,1015a578,8,100c84c0,CIdealXData_CTF_TeamInfo::DumpIdealXDataCtfTeamInfoToFile,False
 1015a584,15a584,aligned-word,,1015a578,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5738,7 +5738,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a5d8,15a5d8,aligned-word,,1015a578,96,10150920,NoOpCallback_10150920,False
 1015a5dc,15a5dc,aligned-word,,1015a578,100,100c8640,CIdealXData_CTF_TeamInfo::SaveIdealXDataCtfTeamInfoToFile,False
 1015a5e0,15a5e0,aligned-word,,1015a578,104,100c7e50,CIdealXData_CTF_TeamInfo::DispatchIdealXDataCtfTeamInfoCommand,False
-1015a5e4,15a5e4,aligned-word,g_sCIdealXDataDOMTeamInfoVtable,1015a5e4,0,1003c0c0,UIControlNoopWithArg,False
+1015a5e4,15a5e4,aligned-word,g_sCIdealXDataDOMTeamInfoVtable,1015a5e4,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015a5e8,15a5e8,aligned-word,,1015a5e4,4,100f5580,GetIdealBucket4Capacity,False
 1015a5ec,15a5ec,aligned-word,,1015a5e4,8,10150920,NoOpCallback_10150920,False
 1015a5f0,15a5f0,aligned-word,,1015a5e4,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5765,7 +5765,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a644,15a644,aligned-word,,1015a5e4,96,10150920,NoOpCallback_10150920,False
 1015a648,15a648,aligned-word,,1015a5e4,100,100c9390,CIdealXData_DOM_TeamInfo::SaveIdealXDataDomTeamInfoToFile,False
 1015a64c,15a64c,aligned-word,,1015a5e4,104,100c8910,CIdealXData_DOM_TeamInfo::DispatchIdealXDataDomTeamInfoCommand,False
-1015a67c,15a67c,aligned-word,g_sCIdealXDataEnemyPredictVtable,1015a67c,0,1003c0c0,UIControlNoopWithArg,False
+1015a67c,15a67c,aligned-word,g_sCIdealXDataEnemyPredictVtable,1015a67c,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015a680,15a680,aligned-word,,1015a67c,4,100f5580,GetIdealBucket4Capacity,False
 1015a684,15a684,aligned-word,,1015a67c,8,100c98e0,CIdealXData_EnemyPredict::DumpIdealXDataEnemyPredictDebug,False
 1015a688,15a688,aligned-word,,1015a67c,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5800,7 +5800,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a6fc,15a6fc,aligned-word,,1015a6e8,20,100f5df0,GetIdealBucket8Capacity,False
 1015a700,15a700,aligned-word,,1015a6e8,24,101298b0,CWorldCollision::GetObjectSoundEnvironmentStub,False
 1015a704,15a704,aligned-word,,1015a6e8,28,100c9c80,CIdealXData_EnemyPredict::DeletingDestructIdealXDataEnemyPredict,False
-1015aab8,15aab8,aligned-word,g_sIdealWorldVtable,1015aab8,0,1003c0c0,UIControlNoopWithArg,False
+1015aab8,15aab8,aligned-word,g_sIdealWorldVtable,1015aab8,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015aabc,15aabc,aligned-word,,1015aab8,4,100f5580,GetIdealBucket4Capacity,False
 1015aac0,15aac0,aligned-word,,1015aab8,8,10150920,NoOpCallback_10150920,False
 1015aac4,15aac4,aligned-word,,1015aab8,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5824,7 +5824,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015ab0c,15ab0c,aligned-word,,1015aab8,84,100ca350,GetIdealXDataNode10346e88,False
 1015ab10,15ab10,aligned-word,,1015aab8,88,100ca360,CIdealWorld::PrintIdealXDataHierarchyTree100ca360,False
 1015ab14,15ab14,aligned-word,,1015aab8,92,100ce580,CIdealWorld::UpdateBotMovementAndAimControls,False
-1015ac44,15ac44,aligned-word,g_sCIdealCircumstanceObjectVtable,1015ac44,0,1003c0c0,UIControlNoopWithArg,False
+1015ac44,15ac44,aligned-word,g_sCIdealCircumstanceObjectVtable,1015ac44,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015ac48,15ac48,aligned-word,,1015ac44,4,100f5580,GetIdealBucket4Capacity,False
 1015ac4c,15ac4c,aligned-word,,1015ac44,8,100e82a0,CIdealCircumstance::DumpIdealObjectPointsDebugInfo,False
 1015ac50,15ac50,aligned-word,,1015ac44,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5858,7 +5858,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015acc0,15acc0,aligned-word,,1015ac44,124,100e7f40,DestroyOwnedIdealObjectAndUnlink,False
 1015acc4,15acc4,aligned-word,,1015ac44,128,100e85f0,FindIdealObjectMatchingPointIndex,False
 1015acc8,15acc8,aligned-word,g_sIdealWorldBucketsVtable,1015acc8,0,100e87f0,CIdealWorldBuckets::DeletingDestructIdealWorldBuckets,False
-1015acfc,15acfc,aligned-word,g_sCIdealInstructionObjectVtable,1015acfc,0,1003c0c0,UIControlNoopWithArg,False
+1015acfc,15acfc,aligned-word,g_sCIdealInstructionObjectVtable,1015acfc,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015ad00,15ad00,aligned-word,,1015acfc,4,100f5580,GetIdealBucket4Capacity,False
 1015ad04,15ad04,aligned-word,,1015acfc,8,100e91a0,CIdealEvent::DumpIdealObjectEventsToFile,False
 1015ad08,15ad08,aligned-word,,1015acfc,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5892,7 +5892,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015ad78,15ad78,aligned-word,,1015acfc,124,100e8d10,UnlinkIdealEventHandlerSubscriptions,False
 1015ad7c,15ad7c,aligned-word,,1015acfc,128,100e93b0,GetIdealObjectSerializedSizeWithSlots,False
 1015ad80,15ad80,aligned-word,,1015acfc,132,100e8bb0,CIdealInstructionObject::ExecuteIdealEventHandlerCallbacks,False
-1015ae30,15ae30,aligned-word,g_sCIdealObjectiveObjectVtable,1015ae30,0,1003c0c0,UIControlNoopWithArg,False
+1015ae30,15ae30,aligned-word,g_sCIdealObjectiveObjectVtable,1015ae30,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015ae34,15ae34,aligned-word,,1015ae30,4,100f5580,GetIdealBucket4Capacity,False
 1015ae38,15ae38,aligned-word,,1015ae30,8,100ea540,CIdealObjective::DumpIdealObjectDebugInfoToFile100ea540,False
 1015ae3c,15ae3c,aligned-word,,1015ae30,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5925,7 +5925,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015aea8,15aea8,aligned-word,,1015ae30,120,100ea0f0,InitializeIdealObjectAIProcedure100ea0f0,False
 1015aeac,15aeac,aligned-word,,1015ae30,124,100e9d80,DestroyIdealObjectType3,False
 1015aeb0,15aeb0,aligned-word,,1015ae30,128,100eb250,GetIdealObjectType3Size,False
-1015aee4,15aee4,aligned-word,g_sCIdealProcedureObjectVtable,1015aee4,0,1003c0c0,UIControlNoopWithArg,False
+1015aee4,15aee4,aligned-word,g_sCIdealProcedureObjectVtable,1015aee4,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015aee8,15aee8,aligned-word,,1015aee4,4,100f5580,GetIdealBucket4Capacity,False
 1015aeec,15aeec,aligned-word,,1015aee4,8,100eb6e0,CIdealProcedure::DumpIdealObjectProcedureDebugInfo,False
 1015aef0,15aef0,aligned-word,,1015aee4,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5958,7 +5958,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015af5c,15af5c,aligned-word,,1015aee4,120,100eb850,InitializeIdealObjectAIProcedure100eb850,False
 1015af60,15af60,aligned-word,,1015aee4,124,100eb760,ReleaseIdealObjectType4Ref,False
 1015af64,15af64,aligned-word,,1015aee4,128,100ef7b0,CIdealObject::CalculateIdealObjectSerializedSize,False
-1015afc0,15afc0,aligned-word,g_sCIdealRuleObjectVtable,1015afc0,0,1003c0c0,UIControlNoopWithArg,False
+1015afc0,15afc0,aligned-word,g_sCIdealRuleObjectVtable,1015afc0,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015afc4,15afc4,aligned-word,,1015afc0,4,100f5580,GetIdealBucket4Capacity,False
 1015afc8,15afc8,aligned-word,,1015afc0,8,100ec080,CIdealRule::DumpIdealObjectDebugInfoToFile100ec080,False
 1015afcc,15afcc,aligned-word,,1015afc0,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -5991,7 +5991,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b038,15b038,aligned-word,,1015afc0,120,100ebec0,InitIdealType6EventArrays,False
 1015b03c,15b03c,aligned-word,,1015afc0,124,100ebdd0,DestroyIdealObjectType6,False
 1015b040,15b040,aligned-word,,1015afc0,128,100ef7b0,CIdealObject::CalculateIdealObjectSerializedSize,False
-1015b0e8,15b0e8,aligned-word,g_sCIdealSentenceObjectVtable,1015b0e8,0,1003c0c0,UIControlNoopWithArg,False
+1015b0e8,15b0e8,aligned-word,g_sCIdealSentenceObjectVtable,1015b0e8,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015b0ec,15b0ec,aligned-word,,1015b0e8,4,100f5580,GetIdealBucket4Capacity,False
 1015b0f0,15b0f0,aligned-word,,1015b0e8,8,100ecc70,CIdealSentence::DumpIdealObjectSentFlagsToFile,False
 1015b0f4,15b0f4,aligned-word,,1015b0e8,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6025,7 +6025,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b164,15b164,aligned-word,,1015b0e8,124,100ec4f0,DestroyIdealType6Object,False
 1015b168,15b168,aligned-word,,1015b0e8,128,100ef7b0,CIdealObject::CalculateIdealObjectSerializedSize,False
 1015b16c,15b16c,aligned-word,g_sIdealBucketTableVtable,1015b16c,0,100ecdf0,CIdealBucketTable::IdealBucketTableScalarDeletingDestructor,False
-1015b17c,15b17c,aligned-word,g_sCIdealWorldSpawnObjectVtable,1015b17c,0,1003c0c0,UIControlNoopWithArg,False
+1015b17c,15b17c,aligned-word,g_sCIdealWorldSpawnObjectVtable,1015b17c,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015b180,15b180,aligned-word,,1015b17c,4,100f5580,GetIdealBucket4Capacity,False
 1015b184,15b184,aligned-word,,1015b17c,8,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,False
 1015b188,15b188,aligned-word,,1015b17c,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6058,7 +6058,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b1f4,15b1f4,aligned-word,,1015b17c,120,100ed090,ClientInitPlayerAppearanceAndTeamSkin,False
 1015b1f8,15b1f8,aligned-word,,1015b17c,124,100ed5e0,CIdealObjectUnlinkAndDestroyWhenUnprotected,False
 1015b1fc,15b1fc,aligned-word,,1015b17c,128,100ef7b0,CIdealObject::CalculateIdealObjectSerializedSize,False
-1015b274,15b274,aligned-word,g_sCIdealObjectVtable,1015b274,0,1003c0c0,UIControlNoopWithArg,False
+1015b274,15b274,aligned-word,g_sCIdealObjectVtable,1015b274,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015b278,15b278,aligned-word,,1015b274,4,100f5580,GetIdealBucket4Capacity,False
 1015b27c,15b27c,aligned-word,,1015b274,8,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,False
 1015b280,15b280,aligned-word,,1015b274,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6198,7 +6198,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b498,15b498,aligned-word,,1015b3d8,192,100f67e0,CSVPIdealBotObject::ProcessBotClientMoveCommand,False
 1015b49c,15b49c,aligned-word,g_sCNavPathStateVtable,1015b49c,0,100f6c90,CNavPathState::DeletingDestructTargetDescriptorList,False
 1015b4a0,15b4a0,aligned-word,g_sCBotInputControllerVtable,1015b4a0,0,100f77c0,CBotInputController::DeletingDestructBotInputController,False
-1015b4c8,15b4c8,aligned-word,g_sCWorldEventVtable,1015b4c8,0,1003c0c0,UIControlNoopWithArg,False
+1015b4c8,15b4c8,aligned-word,g_sCWorldEventVtable,1015b4c8,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015b4cc,15b4cc,aligned-word,,1015b4c8,4,100f5580,GetIdealBucket4Capacity,False
 1015b4d0,15b4d0,aligned-word,,1015b4c8,8,10150920,NoOpCallback_10150920,False
 1015b4d4,15b4d4,aligned-word,,1015b4c8,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6221,7 +6221,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b518,15b518,aligned-word,,1015b4c8,80,100f82a0,CWorldEvent::DeletingDestructIdealActionContext,False
 1015b51c,15b51c,aligned-word,,1015b4c8,84,100faab0,GetIdealEventNode103483b0,False
 1015b520,15b520,aligned-word,,1015b4c8,88,100faac0,CWorldEvent::PrintIdealEventHierarchyTree100faac0,False
-1015b544,15b544,aligned-word,g_sCWorldEventHeapVtable,1015b544,0,1003c0c0,UIControlNoopWithArg,False
+1015b544,15b544,aligned-word,g_sCWorldEventHeapVtable,1015b544,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015b548,15b548,aligned-word,,1015b544,4,100f5580,GetIdealBucket4Capacity,False
 1015b54c,15b54c,aligned-word,,1015b544,8,100faf80,CWorldEventHeap::DumpIdealEventQueueToFile,False
 1015b550,15b550,aligned-word,,1015b544,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6245,7 +6245,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b598,15b598,aligned-word,,1015b544,84,100fb4a0,GetIdealNode103483e0,False
 1015b59c,15b59c,aligned-word,,1015b544,88,100fb4b0,CWorldEventHeap::PrintIdealHierarchyTree100fb4b0,False
 1015b86c,15b86c,aligned-word,g_sCReferenceMapVtable,1015b86c,0,100fb520,CReferenceMap::DeletingDestructWaypointGraph,False
-1015b8f0,15b8f0,aligned-word,g_sCReferenceMapPointVtable,1015b8f0,0,1003c0c0,UIControlNoopWithArg,False
+1015b8f0,15b8f0,aligned-word,g_sCReferenceMapPointVtable,1015b8f0,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015b8f4,15b8f4,aligned-word,,1015b8f0,4,100f5580,GetIdealBucket4Capacity,False
 1015b8f8,15b8f8,aligned-word,,1015b8f0,8,10150920,NoOpCallback_10150920,False
 1015b8fc,15b8fc,aligned-word,,1015b8f0,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6268,7 +6268,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b940,15b940,aligned-word,,1015b8f0,80,101074e0,CWaypointNode::DeletingDestructWaypointNode,False
 1015b944,15b944,aligned-word,,1015b8f0,84,1010f7e0,GetWaypointNode10348850,False
 1015b948,15b948,aligned-word,,1015b8f0,88,1010f7f0,PrintWaypointHierarchyTree1010f7f0,False
-1015b9b8,15b9b8,aligned-word,g_sCReferenceMapPointClusterVtable,1015b9b8,0,1003c0c0,UIControlNoopWithArg,False
+1015b9b8,15b9b8,aligned-word,g_sCReferenceMapPointClusterVtable,1015b9b8,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015b9bc,15b9bc,aligned-word,,1015b9b8,4,100f5580,GetIdealBucket4Capacity,False
 1015b9c0,15b9c0,aligned-word,,1015b9b8,8,10150920,NoOpCallback_10150920,False
 1015b9c4,15b9c4,aligned-word,,1015b9b8,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6373,7 +6373,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bb50,15bb50,aligned-word,,1015bab8,152,1005b170,CEntity::EntityLinkToWorld,False
 1015bb54,15bb54,aligned-word,g_sNamedCallbackNodeVtable,1015bb54,0,10112280,ShineNamedCallbackNode::DeletingDestructNamedCallbackNode,False
 1015bb98,15bb98,aligned-word,g_sCSObjectParserVtable,1015bb98,0,1011e570,CSObjectParser::DeletingDestructCSObjectParser,False
-1015bc3c,15bc3c,aligned-word,g_sCShineObjectVtable,1015bc3c,0,1003c0c0,UIControlNoopWithArg,False
+1015bc3c,15bc3c,aligned-word,g_sCShineObjectVtable,1015bc3c,0,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015bc40,15bc40,aligned-word,,1015bc3c,4,100f5580,GetIdealBucket4Capacity,False
 1015bc44,15bc44,aligned-word,,1015bc3c,8,10150920,NoOpCallback_10150920,False
 1015bc48,15bc48,aligned-word,,1015bc3c,12,10118bd0,ReturnZeroStub_10118bd0,False
@@ -6424,7 +6424,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bd2c,15bd2c,aligned-word,,1015bd1c,16,1012ebe0,CSoftwareSoundMixer::SoftwareSoundMixerUpdate,False
 1015bd30,15bd30,aligned-word,,1015bd1c,20,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,False
 1015bd34,15bd34,aligned-word,,1015bd1c,24,1012f370,CWaveOutSoundBackend::UnlockAndResetWaveOutDevice,False
-1015bd38,15bd38,aligned-word,,1015bd1c,28,1003c0c0,UIControlNoopWithArg,False
+1015bd38,15bd38,aligned-word,,1015bd1c,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015bd3c,15bd3c,aligned-word,,1015bd1c,32,1012f230,GetWaveOutMaskedSampleOffset,False
 1015bd40,15bd40,aligned-word,,1015bd1c,36,1012ee50,ResetWaveOutSamplePosition,False
 1015bd44,15bd44,aligned-word,,1015bd1c,40,1012f250,UpdateAndMixSoftwareSoundBuffers,False
@@ -6435,8 +6435,8 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bd58,15bd58,aligned-word,,1015bd4c,12,10150ba4,MSVCRT.DLL::_purecall,True
 1015bd5c,15bd5c,aligned-word,,1015bd4c,16,10150ba4,MSVCRT.DLL::_purecall,True
 1015bd60,15bd60,aligned-word,,1015bd4c,20,10150ba4,MSVCRT.DLL::_purecall,True
-1015bd64,15bd64,aligned-word,,1015bd4c,24,1003c0c0,UIControlNoopWithArg,False
-1015bd68,15bd68,aligned-word,,1015bd4c,28,1003c0c0,UIControlNoopWithArg,False
+1015bd64,15bd64,aligned-word,,1015bd4c,24,1003c0c0,UIControl::UIControlNoopWithArg,False
+1015bd68,15bd68,aligned-word,,1015bd4c,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015bd94,15bd94,aligned-word,g_memory_pool_vtable,1015bd94,0,1012f7f0,CMemoryPool::MemoryPoolAllocate,False
 1015bd98,15bd98,aligned-word,,1015bd94,4,1012fd10,CMemoryPool::MemoryPoolReallocate,False
 1015bd9c,15bd9c,aligned-word,,1015bd94,8,1012ff50,CMemoryPool::MemoryPoolFree,False
@@ -6487,7 +6487,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bf40,15bf40,aligned-word,g_sWin32TrackerDriverVtable,1015bf40,0,10132a90,CWin32TrackerDriver::DeletingDestructWin32TrackerDriver,False
 1015bf44,15bf44,aligned-word,,1015bf40,4,10132db0,CWin32TrackerDriver::InitializeWin32TrackerDriver,False
 1015bf48,15bf48,aligned-word,,1015bf40,8,10132e60,CWin32TrackerDriver::ShutdownWin32TrackerDriver,False
-1015bf4c,15bf4c,aligned-word,,1015bf40,12,1003c0c0,UIControlNoopWithArg,False
+1015bf4c,15bf4c,aligned-word,,1015bf40,12,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015bf50,15bf50,aligned-word,,1015bf40,16,10132ed0,CWin32TrackerDriver::PollWin32TrackerOrientation,False
 1015bf54,15bf54,aligned-word,,1015bf40,20,10006a70,SharedNoOpReturn_10006a70,False
 1015bf58,15bf58,aligned-word,,1015bf40,24,10006a70,SharedNoOpReturn_10006a70,False
@@ -6528,7 +6528,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bfe4,15bfe4,aligned-word,,1015bfd4,16,1012ebe0,CSoftwareSoundMixer::SoftwareSoundMixerUpdate,False
 1015bfe8,15bfe8,aligned-word,,1015bfd4,20,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,False
 1015bfec,15bfec,aligned-word,,1015bfd4,24,10134470,CDirectSoundBackend::ReinitializeDirectSoundDeviceIfReset,False
-1015bff0,15bff0,aligned-word,,1015bfd4,28,1003c0c0,UIControlNoopWithArg,False
+1015bff0,15bff0,aligned-word,,1015bfd4,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015bff4,15bff4,aligned-word,,1015bfd4,32,10134b60,DirectSoundBackendGetDmaPosition,False
 1015bff8,15bff8,aligned-word,,1015bfd4,36,10134a40,CDirectSoundBackend::DirectSoundBackendClearBuffer,False
 1015bffc,15bffc,aligned-word,,1015bfd4,40,10134bb0,CDirectSoundBackend::DirectSoundBackendUpdate,False
@@ -6540,8 +6540,8 @@ va,rva,source,label,table,offset,target,function,thunk
 1015c698,15c698,aligned-word,,1015c68c,12,101361a0,CDirectSound3DBackend::DirectSound3DBackendStop,False
 1015c69c,15c69c,aligned-word,,1015c68c,16,10135bf0,CDirectSound3DBackend::DirectSound3DBackendUpdate,False
 1015c6a0,15c6a0,aligned-word,,1015c68c,20,10135bb0,CDirectSound3DBackend::DirectSound3DBackendSetListener,False
-1015c6a4,15c6a4,aligned-word,,1015c68c,24,1003c0c0,UIControlNoopWithArg,False
-1015c6a8,15c6a8,aligned-word,,1015c68c,28,1003c0c0,UIControlNoopWithArg,False
+1015c6a4,15c6a4,aligned-word,,1015c68c,24,1003c0c0,UIControl::UIControlNoopWithArg,False
+1015c6a8,15c6a8,aligned-word,,1015c68c,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015c6bc,15c6bc,aligned-word,g_sDirectSoundBufferVtable,1015c6bc,0,10136ab0,CDirectSoundBuffer::DeletingDestructDirectSoundBuffer,False
 1015c6c0,15c6c0,aligned-word,g_sDirectSound3DBufferVtable,1015c6c0,0,10136e10,CDirectSound3DBuffer::DeletingDestructDirectSound3DBuffer,False
 1015c6c4,15c6c4,aligned-word,g_sDirectSound3DListenerVtable,1015c6c4,0,101370f0,CDirectSound3DListener::DeletingDestructDirectSound3DListener,False
@@ -6551,8 +6551,8 @@ va,rva,source,label,table,offset,target,function,thunk
 1015c784,15c784,aligned-word,,1015c778,12,10139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,False
 1015c788,15c788,aligned-word,,1015c778,16,10139850,UpdateA3DSoundListenerAndCvars,False
 1015c78c,15c78c,aligned-word,,1015c778,20,10139810,CA3DSoundBackend::UpdateA3DListenerTransformWrapper,False
-1015c790,15c790,aligned-word,,1015c778,24,1003c0c0,UIControlNoopWithArg,False
-1015c794,15c794,aligned-word,,1015c778,28,1003c0c0,UIControlNoopWithArg,False
+1015c790,15c790,aligned-word,,1015c778,24,1003c0c0,UIControl::UIControlNoopWithArg,False
+1015c794,15c794,aligned-word,,1015c778,28,1003c0c0,UIControl::UIControlNoopWithArg,False
 1015c7a4,15c7a4,aligned-word,,,,1013b5ee,,
 1015c7a8,15c7a8,aligned-word,,,,1013b5f4,,
 1015c7b4,15c7b4,aligned-word,,,,1013b660,,

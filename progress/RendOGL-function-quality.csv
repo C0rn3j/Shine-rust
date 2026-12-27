@@ -117,7 +117,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200071e0,71e0,DestructSparksProcedure,105,__fastcall,False,True,,
 20007250,7250,OGLTextureProcedure::DeleteSparksProcedure,30,__thiscall,False,True,,
 20007270,7270,ConstructSparksProcedure,209,__fastcall,False,True,,
-20007350,7350,ParseAndAppendSparkDefinition,1128,__stdcall,False,True,generic-parameter,
+20007350,7350,ParseAndAppendSparkDefinition,1128,__stdcall,False,True,,
 200077b8,77b8,Catch@200077b8,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200077cc,77cc,Catch@200077cc,33,unknown,False,True,decompiler-warning|undefined-return,
 200078a0,78a0,OGLSparksProcedure::ParseSparksProcedureSettings,958,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
@@ -192,7 +192,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000e9c0,e9c0,FindOrCreateModelByName,1342,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 unaff_FS_OFFSET
 2000eefe,eefe,Catch@2000eefe,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000ef12,ef12,Catch@2000ef12,33,unknown,False,True,decompiler-warning|undefined-return,
-2000ef40,ef40,FindAndLoadModelByName,109,__cdecl,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+2000ef40,ef40,FindAndLoadModelByName,109,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 2000efad,efad,Catch@2000efad,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000efc1,efc1,Catch@2000efc1,33,unknown,False,True,decompiler-warning|undefined-return,
 2000eff0,eff0,DestroyModelRegistry,139,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
@@ -290,7 +290,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20017760,17760,ReleaseSmdBoneRenderData,177,__fastcall,False,True,,
 20017820,17820,OGLSmdModel::BuildSmdBoneJointInfluences,1244,__thiscall,False,True,,
 20017d00,17d00,PrepareSmdBoneGeometry,2517,__fastcall,False,True,,
-200186e0,186e0,OGLSmdModel::UpdateSmdBoneHierarchyTransforms,1845,__thiscall,False,True,decompiler-warning|generic-parameter,
+200186e0,186e0,OGLSmdModel::UpdateSmdBoneHierarchyTransforms,1845,__thiscall,False,True,decompiler-warning,
 20018e30,18e30,OGLSmdModel::CullSmdBonesAndAssignFog,1182,__thiscall,False,True,decompiler-warning,
 200192d0,192d0,DrawModelStatusOverlay,329,__cdecl,False,True,,
 20019420,19420,BuildSmdSurfaceShadowBatch,186,__fastcall,False,True,structure-access,
@@ -358,8 +358,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2001cc30,1cc30,CleanupAnimationResourceRegistryAtExit,74,__cdecl,False,True,,
 2001cc80,1cc80,DestroySmdAnimationActions,285,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 2001cda0,1cda0,ParseSmdActionParameters,608,__stdcall,False,True,,
-2001d000,1d000,OGLSmdAnimationResource::ParseSmdBoneKeyFrame,1000,__thiscall,False,True,decompiler-warning|generic-parameter,
-2001d420,1d420,OGLSmdAnimationResource::ParseSmdActionBoneTrack,529,__thiscall,False,True,generic-parameter,
+2001d000,1d000,OGLSmdAnimationResource::ParseSmdBoneKeyFrame,1000,__thiscall,False,True,decompiler-warning,
+2001d420,1d420,OGLSmdAnimationResource::ParseSmdActionBoneTrack,529,__thiscall,False,True,,
 2001d640,1d640,OGLSmdAnimationResource::ParseSmdBoneAliases,439,__thiscall,False,True,,
 2001d800,1d800,OGLSmdAnimationResource::ParseSmdBoneAliasGroup,803,__thiscall,False,True,,
 2001db40,1db40,OGLSmdAnimationResource::ParseSmdAnimationText,470,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
@@ -385,7 +385,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2001fee0,1fee0,DestructSmdAnimationBoneTrack,117,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 2001ff60,1ff60,LoadSmaActionParameter,338,__stdcall,False,True,,
 200200c0,200c0,OGLSmdAnimationResource::LoadSmaBoneKeyFrame,405,__thiscall,False,True,decompiler-warning,
-20020260,20260,OGLSmdAnimationResource::LoadSmaActionBoneTrack,496,__thiscall,False,True,decompiler-warning|generic-parameter,
+20020260,20260,OGLSmdAnimationResource::LoadSmaActionBoneTrack,496,__thiscall,False,True,decompiler-warning,
 20020450,20450,OGLSmdAnimationResource::LoadSmaAnimationAction,256,__thiscall,False,True,,
 20020550,20550,OGLSmdAnimationResource::LoadSmaBoneAliasGroup,573,__thiscall,False,True,,
 20020790,20790,OGLSmdAnimationResource::LoadSmaAnimationSections,1127,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
@@ -442,7 +442,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200233a0,233a0,OGLProceduralBranch::ParseProceduralBranchParameters,1065,__thiscall,False,True,decompiler-warning|register-or-stack|structure-access,in_stack_ffffff64 unaff_EBX unaff_EDI unaff_ESI
 200237c9,237c9,Catch@200237c9,29,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200237e6,237e6,Catch@200237e6,33,unknown,False,True,decompiler-warning|undefined-return,
-20023840,23840,AcquireProceduralTrigTables,220,__fastcall,False,True,decompiler-warning|generic-parameter,
+20023840,23840,AcquireProceduralTrigTables,220,__fastcall,False,True,decompiler-warning,
 20023920,23920,InterpolateProceduralSinCos,131,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000008
 200239b0,239b0,LookupProceduralSinCosQuadrant,285,__cdecl,False,True,,
 20023ae0,23ae0,DestructTerrainObject,595,__fastcall,False,True,,
@@ -521,30 +521,30 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20028df0,28df0,OGLTArrayHeader::ClearTArrayAndReserveByStride,102,__thiscall,False,True,,
 20028e56,28e56,Catch@20028e56,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20028e6a,28e6a,Catch@20028e6a,33,unknown,False,True,decompiler-warning|undefined-return,
-20028e90,28e90,OGLTArrayHeader::RemoveByteArrayRange,55,__thiscall,False,True,generic-parameter,
+20028e90,28e90,OGLTArrayHeader::RemoveByteArrayRange,55,__thiscall,False,True,,
 20028ed0,28ed0,ReallocateTArrayStride24,38,__fastcall,False,True,,
 20028f00,28f00,InitializeQueued3DFanArray,42,__cdecl,False,True,,
 20028f30,28f30,DestroyQueued3DFanArrayAtExit,46,__cdecl,False,True,,
-20028f60,28f60,AppendQueued3DFanToRenderBatch,923,__fastcall,False,True,generic-parameter,
+20028f60,28f60,AppendQueued3DFanToRenderBatch,923,__fastcall,False,True,,
 20029330,29330,CountAndTestBoundsOutsideFrustum,40,__stdcall,False,True,,
 20029360,29360,DrawClientPolygonStatusOverlay,274,__cdecl,False,True,,
-20029480,29480,ConstructQueued3DFan,35,__fastcall,False,True,generic-parameter,
+20029480,29480,ConstructQueued3DFan,35,__fastcall,False,True,,
 200294b0,294b0,CloneRenderElementType7,173,__fastcall,False,True,,
 20029560,29560,InitializeQueued2DFanArray,42,__cdecl,False,True,,
 20029590,29590,DestroyQueued2DFanArrayAtExit,46,__cdecl,False,True,,
-200295c0,295c0,AppendQueued2DFanToRenderBatch,841,__fastcall,False,True,generic-parameter,
-20029940,29940,ConstructQueued2DFan,35,__fastcall,False,True,generic-parameter,
+200295c0,295c0,AppendQueued2DFanToRenderBatch,841,__fastcall,False,True,,
+20029940,29940,ConstructQueued2DFan,35,__fastcall,False,True,,
 20029970,29970,CloneRenderElementType8,173,__fastcall,False,True,,
 20029a20,29a20,DestructCurveRenderElement,181,__fastcall,False,True,,
 20029ae0,29ae0,OGLCurveRenderElement::TracePatchCollisionWrapper,42,__thiscall,False,True,,
 20029b10,29b10,OGLCurveRenderElement::TestBoxAgainstPatchWrapper,37,__thiscall,False,True,,
 20029b40,29b40,TestCurveBoundsVisibility,157,__fastcall,False,True,,
 20029be0,29be0,OGLCurveRenderElement::QueueCurveRenderElementWithDlights,275,__thiscall,False,True,,
-20029d00,29d00,OGLCurveRenderElement::QueueCurveRenderElement,226,__thiscall,False,True,generic-parameter,
+20029d00,29d00,OGLCurveRenderElement::QueueCurveRenderElement,226,__thiscall,False,True,,
 20029df0,29df0,OGLCurveRenderElement::AccumulateCurveRenderElementLightMask,13,__thiscall,False,True,,
 20029e00,29e00,OGLCurveRenderElement::AccumulateCurveIntersectingLightMask,184,__thiscall,False,True,,
-20029ec0,29ec0,OGLCurveRenderElement::EmitIndexedCurveGridVertices,5131,__thiscall,False,True,generic-parameter,
-2002b380,2b380,RenderCurvePatchElement,865,__fastcall,False,True,decompiler-warning|generic-parameter,
+20029ec0,29ec0,OGLCurveRenderElement::EmitIndexedCurveGridVertices,5131,__thiscall,False,True,,
+2002b380,2b380,RenderCurvePatchElement,865,__fastcall,False,True,decompiler-warning,
 2002b6f0,2b6f0,DrawCurveStatusOverlay,604,__cdecl,False,True,,
 2002b950,2b950,CloneCurveRenderElementShallow,258,__fastcall,False,True,,
 2002ba60,2ba60,OGLCurveRenderElement::DeleteCurveRenderElement,30,__thiscall,False,True,,
@@ -616,7 +616,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20030d20,30d20,OGLPolyBlendRenderElement::ParseSpriteEffectorParameters,601,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 20030f79,30f79,Catch@20030f79,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20030f8d,30f8d,Catch@20030f8d,33,unknown,False,True,decompiler-warning|undefined-return,
-20030fd0,30fd0,OGLFaceRenderElement::ComputeFaceRenderElementCenter,104,__thiscall,False,True,decompiler-warning|generic-parameter,
+20030fd0,30fd0,OGLFaceRenderElement::ComputeFaceRenderElementCenter,104,__thiscall,False,True,decompiler-warning,
 20031040,31040,OGLFaceRenderElement::AccumulatePlaneIntersectingLightMask,143,__thiscall,False,True,,
 200310d0,310d0,OGLFaceRenderElement::QueueFaceRenderElement,393,__thiscall,False,True,decompiler-warning,
 20031260,31260,OGLFaceRenderElement::QueueFaceRenderElementWithDlights,439,__thiscall,False,True,decompiler-warning,
@@ -624,30 +624,30 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20031430,31430,OGLFaceRenderElement::TransformElementMatrixRows,190,__thiscall,False,True,,
 200314f0,314f0,EmitFaceRenderElementBatch,2927,__fastcall,False,True,,
 20032110,32110,DrawPolygonDetailStatusOverlay,384,__cdecl,False,True,,
-20032290,32290,OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement,33,__thiscall,False,True,generic-parameter,
+20032290,32290,OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement,33,__thiscall,False,True,,
 200322c0,322c0,ReturnTrueStub,8,__thiscall,False,True,generic-parameter|untyped-this,
-200322d0,322d0,OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement,116,__thiscall,False,True,generic-parameter,
+200322d0,322d0,OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement,116,__thiscall,False,True,,
 20032350,32350,OGLWorldModelRenderElement::EmitWorldModelRenderElementBatch,1674,__thiscall,False,True,,
 20032a40,32a40,DrawTriangleMeshStatusOverlay,274,__cdecl,False,True,,
 20032b60,32b60,TransposePatchCollisionGrid,429,__stdcall,False,True,,
 20032d10,32d10,SubdividePatchCollisionGridRows,642,__stdcall,False,True,decompiler-warning,
 20032fa0,32fa0,RemoveCoincidentPatchGridRows,483,__stdcall,False,True,decompiler-warning,
-20033190,33190,BuildPatchCollisionFacets,1445,__stdcall,False,True,generic-parameter|register-or-stack|shared-stack-slot,in_stack_0000002c in_stack_00000030 in_stack_00020840 in_stack_00020844 unaff_retaddr
+20033190,33190,BuildPatchCollisionFacets,1445,__stdcall,False,True,register-or-stack|shared-stack-slot,in_stack_0000002c in_stack_00000030 in_stack_00020840 in_stack_00020844 unaff_retaddr
 20033740,33740,CCurvWorld::SetPatchFacetBorderOrientation,707,__thiscall,False,True,decompiler-warning,
 20033a10,33a10,ComparePatchPlanesWithFlip,253,__stdcall,False,True,decompiler-warning,
 20033b10,33b10,CCurvWorld::AddPatchFacetBevelPlanes,2372,__thiscall,False,True,decompiler-warning,
 20034460,34460,CCurvWorld::ValidatePatchFacetWinding,399,__thiscall,False,True,decompiler-warning,
 200345f0,345f0,FindOrAddPatchPlaneFromTriangle,647,__stdcall,False,True,decompiler-warning,
-20034880,34880,FindPatchGridEdgePlane,902,__stdcall,False,True,decompiler-warning|generic-parameter,
+20034880,34880,FindPatchGridEdgePlane,902,__stdcall,False,True,decompiler-warning,
 20034c20,34c20,BuildPatchCollisionMesh,845,__stdcall,False,True,decompiler-warning|register-or-stack,extraout_ECX
 20034f6d,34f6d,Catch@20034f6d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20034f81,34f81,Catch@20034f81,33,unknown,False,True,decompiler-warning|undefined-return,
-20034fb0,34fb0,TracePatchFacetsCached,679,__stdcall,False,True,decompiler-warning|generic-parameter|register-or-stack,in_stack_00004010 in_stack_00004014 in_stack_00004018 in_stack_0000401c in_stack_00004020 unaff_retaddr
+20034fb0,34fb0,TracePatchFacetsCached,679,__stdcall,False,True,decompiler-warning|register-or-stack,in_stack_00004010 in_stack_00004014 in_stack_00004018 in_stack_0000401c in_stack_00004020 unaff_retaddr
 20035260,35260,OGLPatchCollisionMesh::TracePatchCollisionFacets,693,__thiscall,False,True,decompiler-warning,
 20035520,35520,TestBoxAgainstPatchCollision,814,__stdcall,False,True,decompiler-warning|register-or-stack,in_stack_00002010 in_stack_00002014 in_stack_00002018 in_stack_0000201c in_stack_00002020 unaff_retaddr
 20035850,35850,CCurvWorld::CreateBaseWindingForPlane,741,__thiscall,False,True,decompiler-warning,
 20035b40,35b40,ComputeWindingBounds,136,__stdcall,False,True,,
-20035bd0,35bd0,OGLWinding::ClipWindingAgainstPlane,916,__thiscall,False,True,generic-parameter,
+20035bd0,35bd0,OGLWinding::ClipWindingAgainstPlane,916,__thiscall,False,True,,
 20035f70,35f70,ResizeFourChannelImageWithIPL,150,__cdecl,False,True,,
 20036010,36010,InitEffectorRegistryAndAtExit,29,__cdecl,False,True,,
 20036030,36030,FreeEffectorRegistryAtExit,44,__cdecl,False,True,,
@@ -658,7 +658,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20036640,36640,ClearEffectorRegistry,243,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 20036733,36733,Catch@20036733,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20036747,36747,Catch@20036747,33,unknown,False,True,decompiler-warning|undefined-return,
-20036770,36770,CloneEffectorPreservingRegistryIndex,46,__stdcall,False,True,generic-parameter,
+20036770,36770,CloneEffectorPreservingRegistryIndex,46,__stdcall,False,True,,
 200367a0,367a0,OGLEffectorManagerHeader::EffectorsInitialize,445,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 20036960,36960,ConstructSixteenStride120Entries,30,__thiscall,False,True,untyped-this,
 20036980,36980,DestructSixteenStride120Entries,19,__fastcall,False,True,,
@@ -666,7 +666,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200369c0,369c0,OGLStride120Entry::DestructStride120Entry,392,__thiscall,False,True,,
 20036b50,36b50,EffectorsInitializeDefaultsAndSystemScripts,1646,__cdecl,False,True,decompiler-warning,
 200371c0,371c0,FinalizeEffectorRenderLayers,5376,__stdcall,False,True,decompiler-warning|register-or-stack|structure-access,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 unaff_FS_OFFSET
-20038750,38750,RendererAllocTaggedIfNonzero,28,__cdecl,False,True,generic-parameter,
+20038750,38750,RendererAllocTaggedIfNonzero,28,__cdecl,False,True,,
 20038770,38770,InitializeThreeWordHeader,13,__fastcall,False,True,,
 20038780,38780,OGLEffectorManagerHeader::EffectorIndexScriptDeclarations,519,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 20038987,38987,Catch@20038987,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -681,11 +681,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20039700,39700,OGLEffectorManagerHeader::EffectorFindScriptText,404,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 200398a0,398a0,EffectorLoadAndCompileByName,354,__stdcall,False,True,,
 20039a10,39a10,ParseEffectorWaveform,444,__stdcall,False,True,,
-20039bf0,39bf0,OGLEffectorManagerHeader::ParseEffectorVertexDeform,456,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_ESI
+20039bf0,39bf0,OGLEffectorManagerHeader::ParseEffectorVertexDeform,456,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_ESI
 20039dc0,39dc0,OGLEffectorManagerHeader::EffectorCompileLightStyle,179,__thiscall,False,True,,
 20039e73,39e73,Catch@20039e73,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20039e87,39e87,Catch@20039e87,33,unknown,False,True,decompiler-warning|undefined-return,
-20039eb0,39eb0,ParseEffectorSideMaterial,463,__stdcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+20039eb0,39eb0,ParseEffectorSideMaterial,463,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 2003a06c,3a06c,Catch@2003a06c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003a080,3a080,Catch@2003a080,33,unknown,False,True,decompiler-warning|undefined-return,
 2003a0d0,3a0d0,OGLEffectorManagerHeader::EffectorCompileDeclaredLightMaterial,651,__thiscall,False,True,,
@@ -694,7 +694,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2003a3a0,3a3a0,OGLEffectorManagerHeader::EffectorCompileMaterial,1069,__thiscall,False,True,decompiler-warning,
 2003a7cd,3a7cd,Catch@2003a7cd,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003a7e1,3a7e1,Catch@2003a7e1,33,unknown,False,True,decompiler-warning|undefined-return,
-2003a820,3a820,ParseSkyLightningSettings,672,__stdcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+2003a820,3a820,ParseSkyLightningSettings,672,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 2003aac0,3aac0,Catch@2003aac0,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003aad4,3aad4,Catch@2003aad4,33,unknown,False,True,decompiler-warning|undefined-return,
 2003ab10,3ab10,EffectorCompileParams,4295,__thiscall,False,True,untyped-this,
@@ -731,10 +731,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2003ebe0,3ebe0,EffectorCompileOrient,476,__stdcall,False,True,decompiler-warning,
 2003edbc,3edbc,Catch@2003edbc,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003edd0,3edd0,Catch@2003edd0,33,unknown,False,True,decompiler-warning|undefined-return,
-2003ee00,3ee00,ParseEffectorSurfaceAndLightSettings,876,__stdcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+2003ee00,3ee00,ParseEffectorSurfaceAndLightSettings,876,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 2003f159,3f159,Catch@2003f159,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003f16d,3f16d,Catch@2003f16d,33,unknown,False,True,decompiler-warning|undefined-return,
-2003f230,3f230,OGLEffectorManagerHeader::EffectorCompileScript,1432,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_FS_OFFSET
+2003f230,3f230,OGLEffectorManagerHeader::EffectorCompileScript,1432,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 2003f7c8,3f7c8,Catch@2003f7c8,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003f7dc,3f7dc,Catch@2003f7dc,33,unknown,False,True,decompiler-warning|undefined-return,
 2003f840,3f840,LoadNumberedTextureSequence,669,__stdcall,False,True,,
@@ -743,7 +743,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2003fb20,3fb20,LoadWildcardTextureSequence,795,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 2003fe3b,3fe3b,Catch@2003fe3b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003fe4f,3fe4f,Catch@2003fe4f,33,unknown,False,True,decompiler-warning|undefined-return,
-2003fe70,3fe70,CreateClientEffectRenderElement,932,__stdcall,False,True,generic-parameter|register-or-stack,extraout_EAX unaff_FS_OFFSET
+2003fe70,3fe70,CreateClientEffectRenderElement,932,__stdcall,False,True,register-or-stack,extraout_EAX unaff_FS_OFFSET
 20040214,40214,Catch@20040214,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20040228,40228,Catch@20040228,33,unknown,False,True,decompiler-warning|undefined-return,
 20040250,40250,InitSystemFlareListAndAtExit,29,__cdecl,False,True,,
@@ -765,7 +765,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20040dc0,40dc0,DestructEffectorLayerGroup,303,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 20040ef0,40ef0,OGLTArrayHeader::InitializeArrayStride60Sized,53,__thiscall,False,True,,
 20040f30,40f30,OGLEffectorHardwarePassEntry::CopyEffectorLayerGroupEntry,175,__thiscall,False,True,,
-20040fe0,40fe0,ReallocateTArrayStride56,44,__fastcall,False,True,generic-parameter,
+20040fe0,40fe0,ReallocateTArrayStride56,44,__fastcall,False,True,,
 20041010,41010,InitializeWordKeyHashMap,89,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 20041069,41069,Catch@20041069,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2004107d,4107d,Catch@2004107d,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -781,7 +781,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200412f0,412f0,RebuildWordKeyHashBuckets,317,__fastcall,False,True,register-or-stack,extraout_EAX unaff_FS_OFFSET
 2004142d,4142d,Catch@2004142d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20041441,41441,Catch@20041441,33,unknown,False,True,decompiler-warning|undefined-return,
-20041470,41470,RendererAllocTaggedWithExceptionFrame,96,__cdecl,False,True,generic-parameter,
+20041470,41470,RendererAllocTaggedWithExceptionFrame,96,__cdecl,False,True,,
 200414d0,414d0,Catch@200414d0,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200414e4,414e4,Catch@200414e4,33,unknown,False,True,decompiler-warning|undefined-return,
 20041510,41510,CloneBlendedPolygonRenderElement,225,__fastcall,False,True,,
@@ -793,21 +793,21 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200418f1,418f1,Catch@200418f1,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20041905,41905,Catch@20041905,33,unknown,False,True,decompiler-warning|undefined-return,
 20041930,41930,CloneAnimatedBlendedPolygonRenderElement,231,__fastcall,False,True,,
-20041a20,41a20,OGLTArrayHeader::RemoveArrayStride12Range,73,__thiscall,False,True,generic-parameter,
-20041a70,41a70,AppendArrayStride12AndGetPointer,77,__cdecl,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+20041a20,41a20,OGLTArrayHeader::RemoveArrayStride12Range,73,__thiscall,False,True,,
+20041a70,41a70,AppendArrayStride12AndGetPointer,77,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 20041abd,41abd,Catch@20041abd,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20041ad1,41ad1,Catch@20041ad1,33,unknown,False,True,decompiler-warning|undefined-return,
 20041b00,41b00,OGLTArrayHeader::AppendArrayStride12Count,70,__thiscall,False,True,,
 20041b46,41b46,Catch@20041b46,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20041b5a,41b5a,Catch@20041b5a,33,unknown,False,True,decompiler-warning|undefined-return,
-20041b80,41b80,OGLTArrayHeader::AppendUninitializedArrayByStride,250,__thiscall,False,True,generic-parameter,
+20041b80,41b80,OGLTArrayHeader::AppendUninitializedArrayByStride,250,__thiscall,False,True,,
 20041c7a,41c7a,Catch@20041c7a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20041c8e,41c8e,Catch@20041c8e,33,unknown,False,True,decompiler-warning|undefined-return,
 20041cb0,41cb0,FindLastForwardSlashBasename,29,__cdecl,False,True,,
 20041cd0,41cd0,CopyPathWithForwardSlashes,45,__cdecl,False,True,,
 20041d00,41d00,FormatIntoSharedStringBuffer,30,__cdecl,False,True,generic-parameter,
 20041d20,41d20,CopyPathWithBackslashes,45,__cdecl,False,True,,
-20041d50,41d50,CopyPathBeforeExtensionLikeDot,61,__cdecl,False,True,generic-parameter,
+20041d50,41d50,CopyPathBeforeExtensionLikeDot,61,__cdecl,False,True,,
 20041d90,41d90,AppendExtensionIfMissing,96,__cdecl,False,True,,
 20041df0,41df0,GetFileLengthPreservePosition,53,__cdecl,False,True,,
 20041e30,41e30,EvaluateEffectorWaveformAtGlobalTime,497,__cdecl,False,True,decompiler-warning,
@@ -826,17 +826,17 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200431e0,431e0,ApplyRgbGenWaveformToBatchColors,150,__cdecl,False,True,decompiler-warning,
 20043280,43280,ApplyAlphaGenWaveformToBatchColors,97,__cdecl,False,True,,
 200432f0,432f0,DeformVerticesAlongNormalsWave,1292,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0
-20043800,43800,ApplyVertexWaveDeformPosition,205,__cdecl,False,True,generic-parameter,
+20043800,43800,ApplyVertexWaveDeformPosition,205,__cdecl,False,True,,
 200438d0,438d0,DeformVerticesAlongNormalsWaveWithTexcoords,407,__cdecl,False,True,decompiler-warning,
-20043a70,43a70,DeformVerticesFromCenter,324,__cdecl,False,True,decompiler-warning|generic-parameter,
-20043bc0,43bc0,ComputeEnvironmentMapTexcoords,307,__cdecl,False,True,decompiler-warning|generic-parameter,
+20043a70,43a70,DeformVerticesFromCenter,324,__cdecl,False,True,decompiler-warning,
+20043bc0,43bc0,ComputeEnvironmentMapTexcoords,307,__cdecl,False,True,decompiler-warning,
 20043d00,43d00,ComputeSphereMapModelviewTexcoords,212,__cdecl,False,True,decompiler-warning,
 20043de0,43de0,ComputeSphereMapEntityAxisTexcoords,219,__cdecl,False,True,decompiler-warning,
 20043ec0,43ec0,ApplyPositionWaveToTexcoords,205,__cdecl,False,True,decompiler-warning,
 20043f90,43f90,ScaleVertexTexcoords,74,__cdecl,False,True,,
 20043fe0,43fe0,ScrollVertexTexcoords,165,__cdecl,False,True,,
 20044090,44090,OffsetVertexTexcoords,90,__cdecl,False,True,,
-200440f0,440f0,RotateVertexTexcoords,213,__cdecl,False,True,decompiler-warning|generic-parameter,
+200440f0,440f0,RotateVertexTexcoords,213,__cdecl,False,True,decompiler-warning,
 200441d0,441d0,StretchVertexTexcoords,118,__cdecl,False,True,decompiler-warning,
 20044250,44250,TransformVertexTexcoords,16,__cdecl,False,True,,
 200442b0,442b0,ApplyTwoPartFogAdditiveRgb,145,__cdecl,False,True,,
@@ -844,11 +844,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200443b0,443b0,ApplySinglePassFogVertexColors,83,__cdecl,False,True,,
 20044410,44410,ComputeBatchVertexFogFactors,601,__cdecl,False,True,decompiler-warning,
 20044670,44670,GenerateFogVertexTexcoords,652,__cdecl,False,True,decompiler-warning,
-20044900,44900,LookupFogFactor,146,__cdecl,False,True,decompiler-warning|generic-parameter,
+20044900,44900,LookupFogFactor,146,__cdecl,False,True,decompiler-warning,
 200449a0,449a0,AttenuateVertexRgbByFog,523,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_fffffff8
 20044bb0,44bb0,AttenuateVertexAlphaByFog,388,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_fffffff8
 20044d40,44d40,AttenuateVertexRgbaByFog,587,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_fffffff8
-20044f90,44f90,LoadRendererFontsAndGlyphMetrics,698,__fastcall,False,True,decompiler-warning|generic-parameter,
+20044f90,44f90,LoadRendererFontsAndGlyphMetrics,698,__fastcall,False,True,decompiler-warning,
 20045250,45250,OGLRenderer::WrapFontTextFromCurrentCursor,755,__thiscall,False,True,,
 20045550,45550,OGLRenderer::MeasureAndWrapFontText,812,__thiscall,False,True,,
 20045880,45880,OGLRenderer::DrawScaledFontGlyph,264,__thiscall,False,True,decompiler-warning,
@@ -876,7 +876,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200479f0,479f0,ResetWorldTransformAndViewState,390,__cdecl,False,True,,
 20047b80,47b80,CopyDynamicLightsToWorldSpace,84,__cdecl,False,True,,
 20047be0,47be0,TransformDynamicLightsToObjectSpace,190,__cdecl,False,True,,
-20047ca0,47ca0,OccludeAndQueueSceneObjects,1062,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_FS_OFFSET
+20047ca0,47ca0,OccludeAndQueueSceneObjects,1062,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 200480c6,480c6,Catch@200480c6,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200480da,480da,Catch@200480da,33,unknown,False,True,decompiler-warning|undefined-return,
 20048100,48100,SubmitBspLeafSurfacesWithLightMask,124,__stdcall,False,True,,
@@ -885,25 +885,25 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20048570,48570,TraverseVisibleBspAlternatePass,423,__stdcall,False,True,register-or-stack,extraout_var extraout_var_00 extraout_var_01 extraout_var_02
 20048720,48720,OGLRenderer::UpdateBspPotentialVisibility,712,__thiscall,False,True,,
 200489f0,489f0,OGLRenderer::OccludeBspWorld,580,__thiscall,False,True,,
-20048c40,48c40,CollectVisibleWorldAndSceneItems,399,__fastcall,False,True,generic-parameter|register-or-stack,extraout_var
+20048c40,48c40,CollectVisibleWorldAndSceneItems,399,__fastcall,False,True,register-or-stack,extraout_var
 20048dd0,48dd0,BuildViewFrustumSidePlanes,294,__cdecl,False,True,decompiler-warning,
 20048f00,48f00,IsBoundsOutsideViewFrustum,67,__cdecl,False,True,register-or-stack,extraout_var
 20048f50,48f50,ClassifySphereAgainstViewFrustum,117,__cdecl,False,True,,
 20048fd0,48fd0,ClassifyTransformedBoundsAgainstFrustum,357,__cdecl,False,True,,
 20049140,49140,TransformPointToClipCoordinates,120,__cdecl,False,True,,
-200491c0,491c0,ProjectClipPointToViewport,202,__cdecl,False,True,generic-parameter,
+200491c0,491c0,ProjectClipPointToViewport,202,__cdecl,False,True,,
 20049290,49290,ClearQueuedPolygonCounts,13,__cdecl,False,True,,
 200492a0,492a0,QueueIndexedEffectorTriangleFan,189,__stdcall,False,True,,
 20049360,49360,QueueTriangleFanFromVertices,182,__stdcall,False,True,,
 20049420,49420,OGLRenderer::SampleWorldAndDynamicLightingAtPoint,2060,__thiscall,False,True,decompiler-warning,
 20049c30,49c30,DrawFrameViewportBorderRegions,329,__fastcall,False,True,,
 20049d80,49d80,GetWindowsGLInitializedFlag,7,__fastcall,False,True,,
-20049d90,49d90,LoadModelByNameWithInvertedFlag,85,__stdcall,False,True,generic-parameter,
+20049d90,49d90,LoadModelByNameWithInvertedFlag,85,__stdcall,False,True,,
 20049de5,49de5,Catch@20049de5,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20049df9,49df9,Catch@20049df9,33,unknown,False,True,decompiler-warning|undefined-return,
 20049e20,49e20,LoadWildcardTextureSequenceVirtual,33,__stdcall,False,True,,
 20049e50,49e50,OGLRenderer::FindOrCreateEffectorVirtual,33,__thiscall,False,True,,
-20049e80,49e80,CloneEffectorVirtual,18,__stdcall,False,True,generic-parameter,
+20049e80,49e80,CloneEffectorVirtual,18,__stdcall,False,True,,
 20049ea0,49ea0,UnregisterAndDeleteEffectorVirtual,14,__stdcall,False,True,,
 20049eb0,49eb0,OGLRenderer::ResetSceneRenderQueues,227,__thiscall,False,True,,
 20049fa0,49fa0,ApplyEffectorVertexDeformations,142,__cdecl,False,True,,
@@ -916,8 +916,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2004aa00,4aa00,OGLRenderer::BuildPortalOrMirrorCoordinateFrames,1217,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_EBX
 2004aed0,4aed0,OGLRenderer::BuildPortalViewState,890,__thiscall,False,True,register-or-stack,extraout_ECX in_stack_0000001c in_stack_00000020 in_stack_0000807c in_stack_00008080 in_stack_00008084 in_stack_00008088 unaff_retaddr
 2004b250,4b250,TransformPointBetweenFrames,157,__stdcall,False,True,decompiler-warning,
-2004b2f0,4b2f0,GroupRenderSurfacesByKeyAndEntity,161,__stdcall,False,True,generic-parameter,
-2004b3a0,4b3a0,ProcessLeadingPortalSurfaces,608,__stdcall,False,True,generic-parameter|register-or-stack,extraout_ECX
+2004b2f0,4b2f0,GroupRenderSurfacesByKeyAndEntity,161,__stdcall,False,True,,
+2004b3a0,4b3a0,ProcessLeadingPortalSurfaces,608,__stdcall,False,True,register-or-stack,extraout_ECX
 2004b5cb,4b5cb,Catch@2004b5cb,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2004b5df,4b5df,Catch@2004b5df,33,unknown,False,True,decompiler-warning|undefined-return,
 2004b640,4b640,ResetAndFlushEffectorRenderQueue,18,__fastcall,False,True,decompiler-warning,
@@ -937,7 +937,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2004c2a0,4c2a0,OGLRenderer::GetStringSlotByIndex400,15,__thiscall,False,True,,
 2004c2b0,4c2b0,ParseNamedEffectorScriptFromRegistry,205,__stdcall,False,True,,
 2004c380,4c380,GetRendererSkyParameterPtr,142,__stdcall,False,True,,
-2004c450,4c450,FinalizeEffectorRenderLayersVirtual,18,__stdcall,False,True,generic-parameter,
+2004c450,4c450,FinalizeEffectorRenderLayersVirtual,18,__stdcall,False,True,,
 2004c470,4c470,GetGlobalPtrAt2049cbe8,6,__cdecl,False,True,,
 2004c480,4c480,GetActiveSunFlareSlotPtr,6,__cdecl,False,True,,
 2004c490,4c490,OGLRenderer::AdvanceAndBindAnimatedTextureLayer,94,__thiscall,False,True,decompiler-warning,
@@ -971,7 +971,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20052030,52030,TextureShaderLexerLoadBufferState,45,__cdecl,False,True,,
 20052060,52060,TextureShaderLexerCreateBuffer,223,__cdecl,False,True,decompiler-warning,
 20052140,52140,TextureShaderLexerFlushBuffer,88,__cdecl,False,True,,
-200521a0,521a0,SetTextureShaderLexerInput,10,__cdecl,False,True,generic-parameter,
+200521a0,521a0,SetTextureShaderLexerInput,10,__cdecl,False,True,,
 200521b0,521b0,ParseNvTextureShaderScript,3721,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09 extraout_EAX_10 extraout_EAX_11 extraout_EAX_12 extraout_EAX_13 extraout_EAX_14 extraout_EAX_15 extraout_EAX_16 extraout_EAX_17 extraout_EAX_18 extraout_EAX_19 extraout_EAX_20 extraout_EAX_21 extraout_EAX_22 extraout_EAX_23 extraout_EAX_24 extraout_EAX_25 extraout_EAX_26 extraout_EAX_27 extraout_EAX_28 extraout_EAX_29 extraout_EAX_30 extraout_EAX_31 extraout_EAX_32 extraout_EAX_33 extraout_EAX_34 extraout_EAX_35 extraout_EAX_36 unaff_EDI unaff_FS_OFFSET
 200530f0,530f0,InitCombinerErrorListAndAtExit,22,__cdecl,False,True,,
 20053110,53110,FreeNvCombinerTempTableAtExit,10,__cdecl,False,True,,
@@ -994,27 +994,27 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20053d30,53d30,OGLCombinerErrorList::ClearCombinerErrorList,81,__thiscall,False,True,,
 20053d90,53d90,OGLCombinerErrorList::ClearCombinerErrorList,73,__thiscall,False,True,,
 20053de0,53de0,OGLCombinerErrorList::AppendCombinerError,42,__thiscall,False,True,,
-20053e10,53e10,OGLCombinerErrorList::AppendCombinerLineError,80,__thiscall,False,True,generic-parameter,
-20053e60,53e60,GetCombinerErrorListStorage,3,__fastcall,False,True,generic-parameter,
+20053e10,53e10,OGLCombinerErrorList::AppendCombinerLineError,80,__thiscall,False,True,,
+20053e60,53e60,GetCombinerErrorListStorage,3,__fastcall,False,True,,
 20053e70,53e70,OGLCombinerProgram::ValidateCombinerProgram,82,__thiscall,False,True,,
 20053ed0,53ed0,OGLCombinerProgram::ApplyNvCombinerProgram,78,__thiscall,False,True,,
 20053f20,53f20,InitializeFourCombinerInputs,34,__fastcall,False,True,,
 20053f50,53f50,OGLCombinerInput::InitializeCombinerInput,14,__thiscall,False,True,,
 20053f60,53f60,InitializeTwoCombinerInputs,25,__fastcall,False,True,,
 20053f80,53f80,OGLFinalCombiner::ValidateAndNormalizeFinalCombiner,809,__thiscall,False,True,,
-200542b0,542b0,OpenGLApplyFinalCombinerInputs,432,__fastcall,False,True,generic-parameter,
-20054460,54460,OGLGeneralCombinerProgram::ValidateGeneralCombinerProgram,577,__thiscall,False,True,generic-parameter|register-or-stack,unaff_EBX unaff_retaddr
+200542b0,542b0,OpenGLApplyFinalCombinerInputs,432,__fastcall,False,True,,
+20054460,54460,OGLGeneralCombinerProgram::ValidateGeneralCombinerProgram,577,__thiscall,False,True,register-or-stack,unaff_EBX unaff_retaddr
 200546b0,546b0,OGLGeneralCombinerProgram::ApplyNvGeneralCombinerStages,233,__thiscall,False,True,,
-200547a0,547a0,OGLGeneralCombinerStage::ValidateGeneralCombinerStage,205,__thiscall,False,True,generic-parameter,
+200547a0,547a0,OGLGeneralCombinerStage::ValidateGeneralCombinerStage,205,__thiscall,False,True,,
 20054870,54870,OGLGeneralCombinerPortionBody::InitializeGeneralCombinerPortion,91,__thiscall,False,True,,
-200548d0,548d0,OGLGeneralCombinerPortionBody::ValidateGeneralCombinerPortion,266,__thiscall,False,True,generic-parameter,
-200549e0,549e0,OGLGeneralCombinerPortionBody::OpenGLApplyGeneralCombinerStage,355,__thiscall,False,True,generic-parameter,
-20054b50,54b50,OGLGeneralCombinerOp::ValidateGeneralCombinerOperation,285,__thiscall,False,True,generic-parameter,
+200548d0,548d0,OGLGeneralCombinerPortionBody::ValidateGeneralCombinerPortion,266,__thiscall,False,True,,
+200549e0,549e0,OGLGeneralCombinerPortionBody::OpenGLApplyGeneralCombinerStage,355,__thiscall,False,True,,
+20054b50,54b50,OGLGeneralCombinerOp::ValidateGeneralCombinerOperation,285,__thiscall,False,True,,
 20054c70,54c70,OGLTextureShaderInstruction::InitializeTextureShaderInstruction,69,__thiscall,False,True,,
 20054cc0,54cc0,OGLTextureShaderInstruction::InitializeTextureShaderInstructionWithMappedOperand,70,__thiscall,False,True,,
 20054d10,54d10,ApplyNvTextureShaderInstruction,1131,__fastcall,False,True,,
-200551d0,551d0,InitializeTextureShaderInstructionArray,37,__fastcall,False,True,generic-parameter,
-20055200,55200,FreeTextureShaderInstructionArray,11,__fastcall,False,True,generic-parameter,
+200551d0,551d0,InitializeTextureShaderInstructionArray,37,__fastcall,False,True,,
+20055200,55200,FreeTextureShaderInstructionArray,11,__fastcall,False,True,,
 20055210,55210,OGLTextureShaderInstructionArray::AppendTextureShaderInstruction,79,__thiscall,False,True,,
 20055260,55260,OGLTextureShaderInstructionArray::ApplyTextureShaderInstructions,66,__thiscall,False,True,,
 200552b0,552b0,ValidateAndPadTextureShaderInstructions,417,__fastcall,False,True,register-or-stack,extraout_EAX
@@ -1044,7 +1044,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20056880,56880,OGLRenderer::BeginSceneAndResetRenderQueues,159,__thiscall,False,True,,
 2005691f,5691f,Catch@2005691f,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20056933,56933,Catch@20056933,33,unknown,False,True,decompiler-warning|undefined-return,
-20056960,56960,AccumulateOverdrawAndFinishScene,196,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+20056960,56960,AccumulateOverdrawAndFinishScene,196,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 20056a24,56a24,Catch@20056a24,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20056a38,56a38,Catch@20056a38,33,unknown,False,True,decompiler-warning|undefined-return,
 20056a60,56a60,ApplyRendererFogState,304,__fastcall,False,True,decompiler-warning,
@@ -1059,7 +1059,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20057200,57200,OGLRenderer::BeginOpenGLFrame,1731,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 200578c3,578c3,Catch@200578c3,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200578d7,578d7,Catch@200578d7,33,unknown,False,True,decompiler-warning|undefined-return,
-20057900,57900,EndOpenGLFrameAndSwapBuffers,279,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+20057900,57900,EndOpenGLFrameAndSwapBuffers,279,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 20057a17,57a17,Catch@20057a17,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20057a2b,57a2b,Catch@20057a2b,33,unknown,False,True,decompiler-warning|undefined-return,
 20057a50,57a50,OGLRenderer::ReadFramebufferRgbaFlipped,332,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
@@ -1076,7 +1076,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20058020,58020,Catch@20058020,33,unknown,False,True,decompiler-warning|undefined-return,
 20058050,58050,OGLRenderer::DrawTextureSubrectByRegistryIndex,40,__thiscall,False,True,,
 20058080,58080,OGLRenderer::DrawTextureQuadByRegistryIndex,45,__thiscall,False,True,,
-200580b0,580b0,LoadTextureAndGetRegistryIndex,39,__stdcall,False,True,generic-parameter,
+200580b0,580b0,LoadTextureAndGetRegistryIndex,39,__stdcall,False,True,,
 200580e0,580e0,OGLRenderer::DrawImmediatePoints3D,83,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_retaddr
 20058140,58140,OGLRenderer::DrawImmediateLineStrip3D,83,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_EDI unaff_retaddr
 200581a0,581a0,OGLRenderer::ReadTextureImageAndMetadata,263,__thiscall,False,True,,
@@ -1087,13 +1087,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20058370,58370,OGLRenderer::RenderWorldFrame,595,__thiscall,False,True,,
 200585c3,585c3,Catch@200585c3,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200585d7,585d7,Catch@200585d7,33,unknown,False,True,decompiler-warning|undefined-return,
-20058600,58600,GetEffectorDrawRoutineByMode,69,__stdcall,False,True,generic-parameter,
+20058600,58600,GetEffectorDrawRoutineByMode,69,__stdcall,False,True,,
 20058670,58670,OGLRenderer::ConfigureWorldFogAndResetLightmaps,252,__thiscall,False,True,,
 20058770,58770,OGLRenderer::CreateVideoSurfaceTexture,366,__thiscall,False,True,register-or-stack,in_stack_00004c94 unaff_EBX unaff_retaddr
 200588e0,588e0,OGLRenderer::DeleteVideoSurfaceTexture,65,__thiscall,False,True,,
 20058930,58930,OGLRenderer::UploadVideoSurfacePixels,662,__thiscall,False,True,,
 20058bd0,58bd0,OGLRenderer::SelectRendererFontIndex,24,__thiscall,False,True,,
-20058bf0,58bf0,GetRendererFontIndex,7,__fastcall,False,True,generic-parameter,
+20058bf0,58bf0,GetRendererFontIndex,7,__fastcall,False,True,,
 20058c00,58c00,OGLRenderer::GetSelectedRendererFontSlot,24,__thiscall,False,True,,
 20058c20,58c20,OGLRenderer::GetFontGlyphSizeByCharacterCode,73,__thiscall,False,True,,
 20058c70,58c70,OGLRenderer::GetFontGlyphWidthByCharacterCode,33,__thiscall,False,True,,
@@ -1102,10 +1102,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20058d90,58d90,GetFactoryInitializedValue,6,__cdecl,False,True,,
 20058da0,58da0,GetStencilShadowStateForElement,18,__fastcall,False,True,,
 20058dc0,58dc0,OGLRenderer::DeleteRendererCoreBase,30,__thiscall,False,True,,
-20058de0,58de0,ParseHardwareEffectorLayer,357,__stdcall,False,True,decompiler-warning|generic-parameter,
+20058de0,58de0,ParseHardwareEffectorLayer,357,__stdcall,False,True,decompiler-warning,
 20058f45,58f45,Catch@20058f45,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20058f59,58f59,Catch@20058f59,33,unknown,False,True,decompiler-warning|undefined-return,
-20058f80,58f80,ParseHardwareEffectorSection,780,__stdcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+20058f80,58f80,ParseHardwareEffectorSection,780,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 2005928c,5928c,Catch@2005928c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200592a0,592a0,Catch@200592a0,33,unknown,False,True,decompiler-warning|undefined-return,
 200592e0,592e0,OGLTextureLayer::DeleteTextureLayer,30,__thiscall,False,True,,
@@ -1114,8 +1114,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20059a10,59a10,DecodeCompressedTextureViaDdsMemory,653,__cdecl,False,True,,
 20059ca0,59ca0,GetOpenGLErrorString,113,__stdcall,False,True,,
 20059d20,59d20,GenerateNormalizationCubeMap,642,__cdecl,False,True,decompiler-warning,
-20059fc0,59fc0,UnloadOpenGLLibrariesAndClearFunctions,3276,__fastcall,False,True,generic-parameter,
-2005ac90,5ac90,LoadOpenGLDriverLibraries,399,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+20059fc0,59fc0,UnloadOpenGLLibrariesAndClearFunctions,3276,__fastcall,False,True,,
+2005ac90,5ac90,LoadOpenGLDriverLibraries,399,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 2005ae1f,5ae1f,Catch@2005ae1f,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005ae33,5ae33,Catch@2005ae33,33,unknown,False,True,decompiler-warning|undefined-return,
 2005ae60,5ae60,GetRendererSelectionPtr,6,__cdecl,False,True,,
@@ -1132,7 +1132,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2005b640,5b640,OGLRenderer::OpenGLResolveCoreAndExtensionFunctions,14750,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 2005efde,5efde,Catch@2005efde,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005eff2,5eff2,Catch@2005eff2,33,unknown,False,True,decompiler-warning|undefined-return,
-2005f020,5f020,OpenGLDetectExtensionsAndHardwareEffectorModes,2420,__fastcall,False,True,generic-parameter,
+2005f020,5f020,OpenGLDetectExtensionsAndHardwareEffectorModes,2420,__fastcall,False,True,,
 2005f9a0,5f9a0,CLightOGL::CLightOGL_mfUploadBlock,271,__thiscall,False,True,,
 2005fab0,5fab0,InitializePbufferAndSecondTextureUnit,260,__stdcall,False,True,register-or-stack,extraout_EAX
 2005fbc0,5fbc0,DisableSecondTextureUnit,18,__cdecl,False,True,,
@@ -1147,7 +1147,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20060c20,60c20,LogGlBegin,128,__stdcall,False,True,,
 20060cd0,60cd0,LogGlBindTexture,49,__stdcall,False,True,,
 20060d10,60d10,LogGlBitmap,68,__stdcall,False,True,,
-20060d60,60d60,GlLogCb_20060d60,333,__stdcall,False,True,generic-parameter,
+20060d60,60d60,GlLogCb_20060d60,333,__stdcall,False,True,,
 20060ee0,60ee0,LogGlCallList,41,__stdcall,False,True,,
 20060f10,60f10,LogGlCallLists,48,__stdcall,False,True,,
 20060f40,60f40,LogGlClear,41,__stdcall,False,True,,
@@ -1314,7 +1314,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20063700,63700,LogGlMatrixMode,82,__stdcall,False,True,,
 20063760,63760,LogGlMultMatrixd,38,__stdcall,False,True,,
 20063790,63790,LogGlMultMatrixf,38,__stdcall,False,True,,
-200637c0,637c0,GlLogCb_200637c0,80,__stdcall,False,True,generic-parameter,
+200637c0,637c0,GlLogCb_200637c0,80,__stdcall,False,True,,
 20063810,63810,LogGlNormal3b,48,__stdcall,False,True,,
 20063840,63840,LogGlNormal3bv,38,__stdcall,False,True,,
 200638d0,638d0,LogGlNormal3dv,38,__stdcall,False,True,,
@@ -1323,7 +1323,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200639b0,639b0,LogGlNormal3iv,38,__stdcall,False,True,,
 200639e0,639e0,LogGlNormal3s,48,__stdcall,False,True,,
 20063a10,63a10,LogGlNormal3sv,38,__stdcall,False,True,,
-20063a40,63a40,GlLogCb_20063a40,133,__stdcall,False,True,generic-parameter,
+20063a40,63a40,GlLogCb_20063a40,133,__stdcall,False,True,,
 20063b00,63b00,LogGlOrtho,93,__stdcall,False,True,,
 20063b60,63b60,LogGlPassThrough,38,__stdcall,False,True,,
 20063b90,63b90,LogGlPixelMapfv,48,__stdcall,False,True,,
@@ -1526,7 +1526,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20066880,66880,LogGlTestFenceNV,38,__stdcall,False,True,,
 200668b0,668b0,LogGlGetFenceivNV,48,__stdcall,False,True,,
 200668e0,668e0,LogGlFinishFenceNV,41,__stdcall,False,True,,
-20066910,66910,GlLogCb_20066910,67,__stdcall,False,True,generic-parameter,
+20066910,66910,GlLogCb_20066910,67,__stdcall,False,True,,
 20066960,66960,LogGlSecondaryColor3bEXT,48,__stdcall,False,True,,
 20066990,66990,LogGlSecondaryColor3bvEXT,38,__stdcall,False,True,,
 200669c0,669c0,LogGlSecondaryColor3dEXT,63,__stdcall,False,True,,
@@ -1632,20 +1632,20 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20067eb0,67eb0,LogWglDestroyPbufferARB,38,__stdcall,False,True,,
 20067ee0,67ee0,LogWglQueryPbufferARB,48,__stdcall,False,True,,
 20067f10,67f10,SetOpenGLCallLoggingEnabled,16369,__stdcall,False,True,,
-2006bf10,6bf10,GenerateOpaqueRgbaTexturePixels,396,__cdecl,False,True,decompiler-warning|generic-parameter,
+2006bf10,6bf10,GenerateOpaqueRgbaTexturePixels,396,__cdecl,False,True,decompiler-warning,
 2006c0a0,6c0a0,DownsampleRgbaTextureAndFreeSource,967,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0
-2006c470,6c470,UploadGeneratedRgbaTextureWithMipmaps,440,__cdecl,False,True,generic-parameter|register-or-stack,in_stack_0000001c in_stack_00000020 unaff_EDI unaff_retaddr
+2006c470,6c470,UploadGeneratedRgbaTextureWithMipmaps,440,__cdecl,False,True,register-or-stack,in_stack_0000001c in_stack_00000020 unaff_EDI unaff_retaddr
 2006c630,6c630,UploadNormalMapMipLevels,1859,__cdecl,False,True,decompiler-warning,
 2006cd80,6cd80,BuildHeightmapNormalVectorMipChain,2393,__cdecl,False,True,decompiler-warning,
 2006d6e0,6d6e0,OGLStride12Grid::ConstructDefaultStride12Grid,10,__thiscall,False,True,,
 2006d6f0,6d6f0,BuildAndUploadHeightmapNormalTexture,1456,__cdecl,False,True,decompiler-warning|structure-access,
-2006dca0,6dca0,OGLVec3::CopyThreeDwords,30,__thiscall,False,True,generic-parameter,
+2006dca0,6dca0,OGLVec3::CopyThreeDwords,30,__thiscall,False,True,,
 2006dcc0,6dcc0,OGLStride12Grid::ConstructStride12Grid,124,__thiscall,False,True,,
 2006dd40,6dd40,OGLStride12Grid::DestructStride12Grid,11,__thiscall,False,True,,
 2006dd50,6dd50,OGLStride12Grid::ResizeStride12Grid,105,__thiscall,False,True,,
 2006ddc0,6ddc0,OGLStride12Grid::FillStride12Grid,56,__thiscall,False,True,,
 2006de00,6de00,OGLWindowsPbuffer::ConstructWindowsPbuffer,36,__thiscall,False,True,,
-2006de30,6de30,DestroyWindowsPbufferResources,45,__fastcall,False,True,generic-parameter,
+2006de30,6de30,DestroyWindowsPbufferResources,45,__fastcall,False,True,,
 2006de60,6de60,OGLWindowsPbuffer::RecreateLostWindowsPbuffer,92,__thiscall,False,True,,
 2006dec0,6dec0,OGLWindowsPbuffer::CreateWindowsPbufferResources,695,__thiscall,False,True,,
 2006e180,6e180,MakeWindowsPbufferCurrent,47,__fastcall,False,True,,
@@ -1657,8 +1657,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2006e460,6e460,OGLPixelShader::ParsePixelShaderScripts,423,__thiscall,False,True,,
 2006e607,6e607,Catch@2006e607,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2006e61b,6e61b,Catch@2006e61b,33,unknown,False,True,decompiler-warning|undefined-return,
-2006e650,6e650,CompileAndUploadPixelShader,456,__fastcall,False,True,generic-parameter|register-or-stack,extraout_EAX extraout_EAX_00 unaff_FS_OFFSET
-2006e820,6e820,OGLPixelShader::BindOrDisablePixelShader,276,__thiscall,False,True,generic-parameter|register-or-stack,extraout_EAX extraout_EAX_00
+2006e650,6e650,CompileAndUploadPixelShader,456,__fastcall,False,True,register-or-stack,extraout_EAX extraout_EAX_00 unaff_FS_OFFSET
+2006e820,6e820,OGLPixelShader::BindOrDisablePixelShader,276,__thiscall,False,True,register-or-stack,extraout_EAX extraout_EAX_00
 2006e940,6e940,InitializePixelShaderBaseVtable,7,__fastcall,False,True,,
 2006e950,6e950,SharedReturnZeroPop8,5,__thiscall,False,True,untyped-this,
 2006e960,6e960,ReturnZeroRendererStub,3,__cdecl,False,True,,
@@ -1666,13 +1666,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2006e980,6e980,OGLPixelShader::DeletePixelShaderInterfaceBase,32,__thiscall,False,True,,
 2006e9a0,6e9a0,ResetMultitextureStateToBaseLayer,97,__stdcall,False,True,,
 2006ea10,6ea10,OGLRenderer::OpenGLConfigureBumpCombinerPass,2044,__thiscall,False,True,,
-2006f230,6f230,AllocateNvidiaRenderBuffers,863,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,in_stack_000042fc
+2006f230,6f230,AllocateNvidiaRenderBuffers,863,__fastcall,False,True,decompiler-warning|register-or-stack,in_stack_000042fc
 2006f590,6f590,FreeNvidiaRenderBuffers,96,__cdecl,False,True,,
 2006f5f0,6f5f0,InitializeRenderBuffersAndLookupTables,905,__fastcall,False,True,decompiler-warning,
 2006f980,6f980,BeginEffectorRenderBuffers,562,__cdecl,False,True,decompiler-warning,
 2006fbc0,6fbc0,BeginEffectorRenderBuffersWithLightmap,1296,__cdecl,False,True,decompiler-warning,
 200700d0,700d0,BuildSkyboxFaceVertex,379,__stdcall,False,True,decompiler-warning,
-20070250,70250,DrawSkyAndCloudLayers,6806,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot,extraout_ST0 extraout_ST0_00 extraout_ST1 extraout_ST1_00
+20070250,70250,DrawSkyAndCloudLayers,6806,__fastcall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,extraout_ST0 extraout_ST0_00 extraout_ST1 extraout_ST1_00
 20071cf0,71cf0,TransformSkyLocalPointToWorld,77,__cdecl,False,True,decompiler-warning,
 20071d40,71d40,RenderGlobalSunFlareElements,1548,__stdcall,False,True,decompiler-warning|register-or-stack,unaff_EBP unaff_EBX
 20072350,72350,OGLVec3::SubtractVector3ToOutput,35,__thiscall,False,True,,
@@ -1682,16 +1682,16 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20072600,72600,DrawEffectorLayerIndexedStrips,227,__cdecl,False,True,decompiler-warning,
 200726f0,726f0,DrawEffectorLayerIndexedTriangles,244,__cdecl,False,True,decompiler-warning,
 20072800,72800,EffectorDrawCb_20072800,287,__cdecl,False,True,decompiler-warning,
-20072930,72930,EffectorDrawCb_20072930,592,__cdecl,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_EDI
-20072ba0,72ba0,EffectorDrawCb_20072ba0,122,__stdcall,False,True,generic-parameter,
+20072930,72930,EffectorDrawCb_20072930,592,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
+20072ba0,72ba0,EffectorDrawCb_20072ba0,122,__stdcall,False,True,,
 20072c20,72c20,EmitTriangleIndicesAsStrips,196,__cdecl,False,True,register-or-stack,unaff_EDI
 20072cf0,72cf0,OGLRenderer::DrawEffectorStripsDualTexture,404,__thiscall,False,True,decompiler-warning,
 20072e90,72e90,OGLRenderer::DrawEffectorTrianglesDualTexture,399,__thiscall,False,True,decompiler-warning,
 20073030,73030,OGLRenderer::SelectOpenGLTextureUnitCached,83,__thiscall,False,True,,
 20073090,73090,DrawEffectorFogPass,345,__fastcall,False,True,decompiler-warning,
 20073200,73200,OGLRenderer::RenderDynamicLightPassesForCurrentMesh,2276,__thiscall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,extraout_ECX in_stack_fffffff8
-20073b10,73b10,EffectorDrawCb_20073b10,442,__cdecl,False,True,decompiler-warning|generic-parameter,
-20073ce0,73ce0,EndEffectorRenderBuffersWithHardwarePasses,1350,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_FS_OFFSET
+20073b10,73b10,EffectorDrawCb_20073b10,442,__cdecl,False,True,decompiler-warning,
+20073ce0,73ce0,EndEffectorRenderBuffersWithHardwarePasses,1350,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 20074226,74226,Catch@20074226,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007423a,7423a,Catch@2007423a,33,unknown,False,True,decompiler-warning|undefined-return,
 20074260,74260,EndEffectorRenderBuffers,1307,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
@@ -1710,9 +1710,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20075580,75580,OGLRenderer::OpenGLRenderBumpMappedSurface,2420,__thiscall,False,True,decompiler-warning,
 20075f00,75f00,TransformPointHomogeneous,124,__cdecl,False,True,,
 20075f80,75f80,OpenGLDrawBumpPassGeometry,277,__cdecl,False,True,,
-200760b0,760b0,FastInverseSquareRoot,48,__cdecl,False,True,decompiler-warning|generic-parameter,
+200760b0,760b0,FastInverseSquareRoot,48,__cdecl,False,True,decompiler-warning,
 200760e0,760e0,DrawStencilShadowSilhouetteQuads,433,__cdecl,False,True,decompiler-warning,
-200762a0,762a0,BuildAndRenderStencilShadowVolume,965,__fastcall,False,True,decompiler-warning|generic-parameter,
+200762a0,762a0,BuildAndRenderStencilShadowVolume,965,__fastcall,False,True,decompiler-warning,
 20076670,76670,DrawStencilShadowFullscreenOverlay,320,__fastcall,False,True,decompiler-warning,
 200767b0,767b0,DestructProceduralCircularMesh,261,__fastcall,False,True,,
 200768c0,768c0,CompileStripMeshDisplayList,260,__fastcall,False,True,decompiler-warning,
@@ -1722,17 +1722,17 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20076d10,76d10,OGLProceduralBranchDetailMesh::DrawQuadMeshWithLayer,247,__thiscall,False,True,,
 20076e10,76e10,OGLLightFlareInstance::ComputeDepthOccludedSpriteColor,307,__thiscall,False,True,decompiler-warning,
 20076f50,76f50,OGLRenderer::RenderParticlePointsOrLines,424,__thiscall,False,True,decompiler-warning,
-20077100,77100,DrawTerrainChunkFullDetailDisplayList,478,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_EBP unaff_ESI
-200772e0,772e0,DrawTerrainChunkLodWithStitchedEdges,3119,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot,unaff_EDI unaff_ESI
+20077100,77100,DrawTerrainChunkFullDetailDisplayList,478,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_EBP unaff_ESI
+200772e0,772e0,DrawTerrainChunkLodWithStitchedEdges,3119,__fastcall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,unaff_EDI unaff_ESI
 20077f10,77f10,OGLTerrainSector::DrawTerrainChunkGridWithHeightAlpha,866,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_ESI unaff_retaddr
 20078280,78280,DeleteTerrainSectorDisplayLists,51,__fastcall,False,True,,
-200782c0,782c0,DrawTerrainChunkLodHeightAlphaStitched,5518,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot,unaff_EBP unaff_EBX unaff_ESI
+200782c0,782c0,DrawTerrainChunkLodHeightAlphaStitched,5518,__fastcall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,unaff_EBP unaff_EBX unaff_ESI
 20079850,79850,RenderVisibleTerrainChunks,703,__fastcall,False,True,decompiler-warning,
 20079b10,79b10,DeleteReservedTextureHandles,63,__cdecl,False,True,,
 20079b50,79b50,OGLRenderer::CaptureAndValidateDeviceGammaRamp,371,__thiscall,False,True,,
 20079cd0,79cd0,OGLRenderer::SetDeviceGammaRampFromByteTables,208,__thiscall,False,True,,
 20079da0,79da0,OGLRenderer::UpdateRendererGammaTables,493,__thiscall,False,True,decompiler-warning,
-20079f90,79f90,DestroyWindowsRendererWindowAndContext,257,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+20079f90,79f90,DestroyWindowsRendererWindowAndContext,257,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 2007a091,7a091,Catch@2007a091,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007a0a5,7a0a5,Catch@2007a0a5,33,unknown,False,True,decompiler-warning|undefined-return,
 2007a0d0,7a0d0,OGLRenderer::MakeWindowsRendererContextCurrent,27,__thiscall,False,True,,
@@ -1745,14 +1745,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2007a720,7a720,SetWindowsDisplayModeAndCreateWindow,1656,__stdcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 2007ad98,7ad98,Catch@2007ad98,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007adac,7adac,Catch@2007adac,33,unknown,False,True,decompiler-warning|undefined-return,
-2007ae10,7ae10,SetConfiguredVideoModeWithFallback,522,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
+2007ae10,7ae10,SetConfiguredVideoModeWithFallback,522,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
 2007b01a,7b01a,Catch@2007b01a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007b02e,7b02e,Catch@2007b02e,33,unknown,False,True,decompiler-warning|undefined-return,
 2007b050,7b050,OGLRenderer::HandleFullscreenActivationChange,119,__thiscall,False,True,,
 2007b0d0,7b0d0,OGLRenderer::InitializeRendererWithDriverFallback,1284,__thiscall,False,True,decompiler-warning,
 2007b5d4,7b5d4,Catch@2007b5d4,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007b5e8,7b5e8,Catch@2007b5e8,33,unknown,False,True,decompiler-warning|undefined-return,
-2007b610,7b610,InitializeWindowsOpenGLRenderer,2300,__stdcall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot,extraout_var unaff_FS_OFFSET
+2007b610,7b610,InitializeWindowsOpenGLRenderer,2300,__stdcall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,extraout_var unaff_FS_OFFSET
 2007bf0c,7bf0c,Catch@2007bf0c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007bf20,7bf20,Catch@2007bf20,33,unknown,False,True,decompiler-warning|undefined-return,
 2007bf50,7bf50,OGLRenderer::ShutdownWindowsOpenGLRenderer,404,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
@@ -1793,7 +1793,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20080ad0,80ad0,OGLRenderer::InitializeDefaultAndFogTextures,315,__thiscall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,extraout_ECX unaff_retaddr
 20080c10,80c10,OGLRenderer::BindActiveRegistryTexturesSequentially,101,__thiscall,False,True,,
 20080c80,80c80,OGLRenderer::SetTextureEnvironmentModeCached,502,__thiscall,False,True,,
-20080ea0,80ea0,OGLTextureLayer::DisableTextureLayerTexgen,163,__thiscall,False,True,generic-parameter,
+20080ea0,80ea0,OGLTextureLayer::DisableTextureLayerTexgen,163,__thiscall,False,True,,
 20080f50,80f50,OGLTextureLayer::BindTextureLayerAndApplyTexgen,605,__thiscall,False,True,shared-stack-slot,
 200811b0,811b0,OGLTextureLayer::OpenGLBindTextureForLayer,131,__thiscall,False,True,,
 20081240,81240,OGLRenderer::CreateTextureFromPixelsVirtual,47,__thiscall,False,True,,
@@ -1807,29 +1807,29 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20081680,81680,FindOrCreateVertexProgram,332,__cdecl,False,True,,
 200817d0,817d0,OGLVertexProgram::DeleteVertexProgram,30,__thiscall,False,True,,
 200817f0,817f0,DestructVertexProgram,475,__fastcall,False,True,,
-200819d0,819d0,DestructVertexProgramBase,91,__fastcall,False,True,generic-parameter,
+200819d0,819d0,DestructVertexProgramBase,91,__fastcall,False,True,,
 20081a30,81a30,OGLVertexProgram::DeleteVertexProgramBase,30,__thiscall,False,True,,
 20081a50,81a50,ClearVertexProgramRegistry,86,__cdecl,False,True,,
-20081ab0,81ab0,ParseVertexProgramParameterComponent,217,__stdcall,False,True,generic-parameter,
+20081ab0,81ab0,ParseVertexProgramParameterComponent,217,__stdcall,False,True,,
 20081b90,81b90,GetWaveformCurrentValue,4,__fastcall,False,True,,
 20081ba0,81ba0,EvaluateWaveformWrapperAtGlobalTime,11,__fastcall,False,True,,
-20081bb0,81bb0,OGLVertexProgram::ParseVertexProgramParameterVector,452,__thiscall,False,True,generic-parameter,
+20081bb0,81bb0,OGLVertexProgram::ParseVertexProgramParameterVector,452,__thiscall,False,True,,
 20081d74,81d74,Catch@20081d74,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20081d88,81d88,Catch@20081d88,33,unknown,False,True,decompiler-warning|undefined-return,
 20081db0,81db0,OGLVertexProgram::ParseVertexProgramScript,939,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 2008215b,8215b,Catch@2008215b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2008216f,8216f,Catch@2008216f,33,unknown,False,True,decompiler-warning|undefined-return,
-200821a0,821a0,CompileAndUploadVertexProgram,279,__fastcall,False,True,generic-parameter,
-200822c0,822c0,OGLVertexProgram::UploadNvVertexProgram,188,__thiscall,False,True,generic-parameter,
+200821a0,821a0,CompileAndUploadVertexProgram,279,__fastcall,False,True,,
+200822c0,822c0,OGLVertexProgram::UploadNvVertexProgram,188,__thiscall,False,True,,
 20082380,82380,OGLVertexProgram::BindOrDisableVertexProgram,222,__thiscall,False,True,,
-20082460,82460,InitializeVertexProgramBaseVtable,7,__fastcall,False,True,generic-parameter,
+20082460,82460,InitializeVertexProgramBaseVtable,7,__fastcall,False,True,,
 20082470,82470,OGLVertexProgram::DeleteVertexProgramInterfaceBase,32,__thiscall,False,True,,
-20082490,82490,ReadDdsFromSharedMemory,19,__cdecl,False,True,generic-parameter,
+20082490,82490,ReadDdsFromSharedMemory,19,__cdecl,False,True,,
 200824b0,824b0,DecodeDdsFromSharedMemory,200,__cdecl,False,True,,
 20082580,82580,InitGlobalFlagAndNoOpAtExit,25,__cdecl,False,True,,
 200825a0,825a0,RegisterNoOpExitCallback,12,__cdecl,False,True,,
 200825b0,825b0,AllocateDdsDecodedImage,66,__cdecl,False,True,,
-20082600,82600,DecodeDdsMipLevels,1884,__cdecl,False,True,decompiler-warning|generic-parameter|register-or-stack,extraout_EAX extraout_EAX_00
+20082600,82600,DecodeDdsMipLevels,1884,__fastcall,False,True,decompiler-warning|register-or-stack,extraout_EAX extraout_EAX_00 in_stack_00000004
 20082da0,82da0,ComputeDxtBlockDataSize,81,__cdecl,False,True,,
 20082e00,82e00,ComputeDxtSurfaceDataSize,48,__cdecl,False,True,,
 20082e30,82e30,ComputeDecodedSurfaceRgbaSize,15,__cdecl,False,True,,
@@ -1839,11 +1839,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20083610,83610,SIPL.DLL::iplDeallocateHeader,6,unknown,True,True,decompiler-warning,
 20083616,83616,SIPL.DLL::iplResize,6,unknown,True,True,decompiler-warning,
 2008361c,8361c,SIPL.DLL::iplCreateImageHeader,6,unknown,True,True,decompiler-warning,
-20083630,83630,SkipScriptComments,275,__cdecl,False,True,generic-parameter,
+20083630,83630,SkipScriptComments,275,__fastcall,False,True,register-or-stack,in_stack_00000004
 20083750,83750,ParseScriptNamedToken,411,__cdecl,False,True,register-or-stack|structure-access,extraout_EAX
 200838f0,838f0,SkipScriptWhitespaceAndDelimiters,64,__cdecl,False,True,,
 20083930,83930,ExtractScriptDelimitedText,102,__cdecl,False,True,,
-200839a0,839a0,ExtractScriptAssignmentValue,102,__cdecl,False,True,generic-parameter,
+200839a0,839a0,ExtractScriptAssignmentValue,102,__fastcall,False,True,register-or-stack,in_stack_00000004
 20083a10,83a10,IsTrueScriptString,158,__cdecl,False,True,,
 20083ab0,83ab0,ParseScriptFloat,29,__cdecl,False,True,,
 20083ad0,83ad0,ParseScriptInteger,29,__cdecl,False,True,,
@@ -1864,7 +1864,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20085180,85180,OGLResourceFileHandle::GetResourceFileError,13,__thiscall,False,True,,
 20085190,85190,OGLResourceFileHandle::GetResourceFileCacheEntry,18,__thiscall,False,True,,
 200851b0,851b0,OGLResourceFileHandle::OpenResourceFile,856,__thiscall,False,True,,
-20085510,85510,CloseResourceFileCacheEntry,160,__fastcall,False,True,generic-parameter,
+20085510,85510,CloseResourceFileCacheEntry,160,__fastcall,False,True,,
 200855b0,855b0,OGLResourceFileHandle::FindResourceEntryOrSetError,125,__thiscall,False,True,,
 20085630,85630,OGLResourceFileHandle::FindResourceEntry,98,__thiscall,False,True,,
 200856a0,856a0,OGLResourceFileHandle::LoadResourceEntryToCache,612,__thiscall,False,True,register-or-stack,unaff_retaddr
@@ -1878,7 +1878,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20085d70,85d70,OGLResourceFileHandle::GetResourceEntryLength,89,__thiscall,False,True,,
 20085dd0,85dd0,OGLResourceFileHandle::GetResourceEntryLengthByName,25,__thiscall,False,True,,
 20085df0,85df0,DecompressResourceLzssSharedState,372,__cdecl,False,True,,
-20085f70,85f70,DecompressResourceLzss,44,__stdcall,False,True,generic-parameter,
+20085f70,85f70,DecompressResourceLzss,44,__cdecl,False,True,,
 20085fa0,85fa0,InitInternedNameIndexArrayAndAtExit,10,__cdecl,False,True,,
 20085fb0,85fb0,InitializeInternedNameIndexArray,18,__cdecl,False,True,,
 20085fd0,85fd0,RegisterInternedNameIndexCleanup,12,__cdecl,False,True,,
@@ -1888,7 +1888,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200860c0,860c0,AllocateInternedNameEntry,108,__cdecl,False,True,,
 20086130,86130,OGLInternedNameHandle::FindOrInternName,629,__thiscall,False,True,,
 200863b0,863b0,InitializeInternedNameTable,58,__cdecl,False,True,,
-200863f0,863f0,RegisterInternedNameEntry,262,__stdcall,False,True,decompiler-warning|generic-parameter,
+200863f0,863f0,RegisterInternedNameEntry,262,__stdcall,False,True,decompiler-warning,
 20086500,86500,ConstructImageBase,47,__fastcall,False,True,,
 20086530,86530,OGLImage::DeleteImageBase,30,__thiscall,False,True,,
 20086550,86550,OGLImage::DestructImageBase,66,__thiscall,False,True,,
@@ -1900,10 +1900,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20086790,86790,LoadImageFromMemoryByFormatProbe,595,__cdecl,False,True,,
 200869f0,869f0,InitializeColorQuantizationHistogram,53,__cdecl,False,True,,
 20086a30,86a30,FreeColorQuantizationBuffers,69,__cdecl,False,True,,
-20086a80,86a80,AccumulateRgb565ColorHistogram,213,__cdecl,False,True,generic-parameter,
+20086a80,86a80,AccumulateRgb565ColorHistogram,213,__cdecl,False,True,,
 20086b60,86b60,BuildPaletteByHistogramBoxSplitting,3292,__cdecl,False,True,register-or-stack,extraout_EAX extraout_var extraout_var_00 extraout_var_01 extraout_var_02 extraout_var_03 extraout_var_04 extraout_var_05 extraout_var_06 unaff_FS_OFFSET
-20087840,87840,ComputeQuantizationBoxWeightedExtent,101,__fastcall,False,True,generic-parameter,
-200878b0,878b0,CountQuantizationBoxHistogram,187,__fastcall,False,True,generic-parameter,
+20087840,87840,ComputeQuantizationBoxWeightedExtent,101,__fastcall,False,True,,
+200878b0,878b0,CountQuantizationBoxHistogram,187,__fastcall,False,True,,
 20087970,87970,OGLQuantizationBox::TrimQuantizationBoxRedMinimum,206,__thiscall,False,True,,
 20087a40,87a40,OGLQuantizationBox::TrimQuantizationBoxRedMaximum,211,__thiscall,False,True,,
 20087b20,87b20,OGLQuantizationBox::TrimQuantizationBoxGreenMinimum,211,__thiscall,False,True,,
@@ -1939,18 +1939,18 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20089b00,89b00,DestructBmpImage,11,__fastcall,False,True,,
 20089b10,89b10,OGLImage::ConstructDdsImageFromMemory,443,__thiscall,False,True,,
 20089cd0,89cd0,OGLImage::DeleteDdsImage,30,__thiscall,False,True,,
-20089cf0,89cf0,DestructDdsImage,11,__fastcall,False,True,generic-parameter,
+20089cf0,89cf0,DestructDdsImage,11,__fastcall,False,True,,
 20089d00,89d00,OGLImage::ConstructGifImageFromMemory,2676,__thiscall,False,True,decompiler-warning,
 2008a8a0,8a8a0,OGLImage::DestroyGifImage,30,__thiscall,False,True,,
-2008a8c0,8a8c0,DestructGifImage,11,__fastcall,False,True,generic-parameter,
-2008a8d0,8a8d0,OGLPngImage::ConstructPngImageFromMemory,790,__thiscall,False,True,generic-parameter,
-2008abf0,8abf0,OGLPngImage::DeletePngImage,30,__thiscall,False,True,generic-parameter,
-2008ac10,8ac10,DestructPngImage,11,__fastcall,False,True,generic-parameter,
+2008a8c0,8a8c0,DestructGifImage,11,__fastcall,False,True,,
+2008a8d0,8a8d0,OGLPngImage::ConstructPngImageFromMemory,790,__thiscall,False,True,,
+2008abf0,8abf0,OGLPngImage::DeletePngImage,30,__thiscall,False,True,,
+2008ac10,8ac10,DestructPngImage,11,__fastcall,False,True,,
 2008ac70,8ac70,BuildPaletteNearestColorLookup,784,__cdecl,False,True,,
 2008af80,8af80,UpdateNearestPaletteLookupRedAxis,449,__cdecl,False,True,,
-2008b150,8b150,UpdateNearestPaletteLookupGreenAxis,706,__cdecl,False,True,generic-parameter,
-2008b420,8b420,UpdateNearestPaletteLookupBlueAxis,440,__cdecl,False,True,generic-parameter,
-2008b5e0,8b5e0,InitializePaletteDistanceGrid,30,__cdecl,False,True,generic-parameter,
+2008b150,8b150,UpdateNearestPaletteLookupGreenAxis,706,__fastcall,False,True,register-or-stack,in_stack_00000004
+2008b420,8b420,UpdateNearestPaletteLookupBlueAxis,440,__fastcall,False,True,register-or-stack,in_stack_00000004
+2008b5e0,8b5e0,InitializePaletteDistanceGrid,30,__cdecl,False,True,,
 2008b600,8b600,type_info::DeleteMsvcTypeInfo,28,__thiscall,False,True,,
 2008b61c,8b61c,MSVCRT.DLL::__CxxFrameHandler,6,unknown,True,True,decompiler-warning,
 2008b630,8b630,MSVCRT.DLL::_CxxThrowException,6,__stdcall,True,True,decompiler-warning,
