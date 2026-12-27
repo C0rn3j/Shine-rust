@@ -2758,19 +2758,17 @@ impl LoadedMap {
                 apply_cull_mode(model.cull_mode);
                 glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                 glMultMatrixf(rotation.as_ptr());
-                let mut vertices = &model.mesh.vertices;
-                if let (Some(sk), Some(src)) = (&model.mesh.skeleton, &model.mesh.rigid_source_vertices) {
-                    let mats = sk.static_preview_matrices().unwrap();
-                    if let Some(bone) = mats.first() {
-                        glMultMatrixf(bone.as_ptr());
-                        vertices = src;
-                    }
+                let mut mesh = model.mesh.clone();
+                for (verts, uvs) in &mut mesh.faces {
+                    let shift = std::env::var("SHIFT").unwrap().parse::<usize>().unwrap();
+                    verts.rotate_left(shift);
+                    uvs.rotate_left(shift);
                 }
                 if opts.model_lighting && model.lighting_diffuse {
                     draw_smd_triangles_lit(
-                        vertices,
+                        &model.mesh.vertices,
                         &model.mesh.normals,
-                        &model.mesh,
+                        &mesh,
                         amb,
                         dir_col,
                         local_ldir,
@@ -2779,7 +2777,7 @@ impl LoadedMap {
                     );
                 } else {
                     glColor4f(base_tint[0], base_tint[1], base_tint[2], 1.0);
-                    draw_smd_triangles(vertices, &model.mesh);
+                    draw_smd_triangles(&model.mesh.vertices, &mesh);
                 }
                 glPopMatrix();
                 glDisable(GL_CULL_FACE);
