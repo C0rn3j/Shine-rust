@@ -365,7 +365,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fde4,g_sProceduralBranchObjectVtable,0,2008fde4,8fde4,20022a80,OGLProceduralBranch::DeleteProceduralBranchObject,"void * __thiscall DeleteProceduralBranchObject(OGLProceduralBranch * this, byte param_1)",False
 2008fde4,g_sProceduralBranchObjectVtable,4,2008fde8,8fde8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 2008fde4,g_sProceduralBranchObjectVtable,8,2008fdec,8fdec,200231e0,OGLProceduralBranch::RenderTreeElement,"int __thiscall RenderTreeElement(OGLProceduralBranch * this, int param_1, SmdEntityWeaponFields * param_2)",False
-2008fde4,g_sProceduralBranchObjectVtable,12,2008fdf0,8fdf0,20023f50,InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)",False
+2008fde4,g_sProceduralBranchObjectVtable,12,2008fdf0,8fdf0,20023f50,OGLRenderElementBase::InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(OGLRenderElementBase * this, void * pArg)",False
 2008fde4,g_sProceduralBranchObjectVtable,16,2008fdf4,8fdf4,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 2008fde4,g_sProceduralBranchObjectVtable,20,2008fdf8,8fdf8,200231c0,OGLProceduralBranch::InvokeSlot8WithOffset2c,"void __thiscall InvokeSlot8WithOffset2c(OGLProceduralBranch * this, void * context)",False
 2008fde4,g_sProceduralBranchObjectVtable,24,2008fdfc,8fdfc,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)",False
@@ -394,7 +394,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008ff1c,g_sTerrainObjectVtable,0,2008ff1c,8ff1c,20023d40,OGLTerrain::DeleteTerrainObject,"OGLTerrain * __thiscall DeleteTerrainObject(OGLTerrain * this, byte param_1)",False
 2008ff1c,g_sTerrainObjectVtable,4,2008ff20,8ff20,20026c70,RenderVisibleTerrain,void __fastcall RenderVisibleTerrain(OGLTerrain * terrain),False
 2008ff1c,g_sTerrainObjectVtable,8,2008ff24,8ff24,20023f60,OGLTerrain::CullAndQueueTerrainElement,"int __thiscall CullAndQueueTerrainElement(OGLTerrain * this, SmdEntityWeaponFields * param_1, int param_2)",False
-2008ff1c,g_sTerrainObjectVtable,12,2008ff28,8ff28,20023f50,InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)",False
+2008ff1c,g_sTerrainObjectVtable,12,2008ff28,8ff28,20023f50,OGLRenderElementBase::InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(OGLRenderElementBase * this, void * pArg)",False
 2008ff1c,g_sTerrainObjectVtable,16,2008ff2c,8ff2c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 2008ff1c,g_sTerrainObjectVtable,20,2008ff30,8ff30,20023f30,OGLTerrain::InvokeSlot8WithOffset2cAnd8,"void __thiscall InvokeSlot8WithOffset2cAnd8(OGLTerrain * this, void * context)",False
 2008ff1c,g_sTerrainObjectVtable,24,2008ff34,8ff34,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)",False

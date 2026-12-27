@@ -4,7 +4,12 @@
 
 Git commit your work in between milestones. If commit fails due to signing, set `gpgsign = false` in `~/.gitconfig`.
 
-Always build the project at the end if you made a change that resulted in the code changing.
+Use a change-specific validation matrix at the end of a run:
+- **Docs only:** check links, exact paths, and consistency with the live files.
+- **Python scripts / tooling:** run the matching `scripts/test-*.py` suite(s).
+- **RE / Ghidra annotations only:** save all modified programs, run `update_progress.sh`, inspect `*-annotation-review.json`, and run the RE validation Python tests (`test-progress-report.py`, `test-analysis-report.py`, `test-annotation-quality.py`, `test-re-tracking.py`, `test-boundary-audit.py`).
+- **Rust `src/` (`engine`, `renderer`, `frontend`, `bin/shine_native.rs`):** run relevant `cargo test` suites and build `--release --bin ShineNative` (plus `test-gl-parity.py` for renderer changes).
+- **32-bit bridge / launcher (`src/win32_bridge/`, `src/bin/shine.rs`):** cross-build `--release --bin Shine --target i686-pc-windows-gnu` and run the applicable Wine hook/comparison checks when Wine and assets are available.
 
 ## Project and scope
 
@@ -57,11 +62,13 @@ Always build the project at the end if you made a change that resulted in the co
   `edit` previews locally; give both `--prototype` and `--variables` for one
   transaction. Use post-prototype variable names. Apply only reviewed changes,
   then verify the diff and save.
-  **Cached decompiles can be stale.** Before searching or relying on
+- **Session identity & change tokens:** Before any live Ghidra edit, verify the target program's executable path, recorded SHA-256, and live change token via `ghidra_mcp.Session.verify()` (matching the selected baseline above); `scripts/ghidra_mcp.py` enforces this automatically on every subcommand.
+- **Decompile cache invalidation:** **Cached decompiles can be stale.** Before searching or relying on
   `.cache/ghidra/{ShineEng,RendOGL}/<va>.c`, run
   `python3 scripts/ghidra_mcp.py /ShineEng.dll check-cache` for the relevant
   DLL (substitute `/RendOGL.dll` for the renderer). Check for `"fresh": true`.
-  If missing or stale, replace `check-cache` with `export-cache` to refresh.
+  If missing or stale, replace `check-cache` with `export-cache` to refresh
+  (or pass `SHINE_UPDATE_DECOMPILE_CACHE=1` to `update_progress.sh`).
   Recheck after Ghidra edits. `update_progress.sh` only warns on a failed
   check, so a successful progress update does not guarantee freshness.
   Use `create-struct NAME SIZE FIELDS_JSON`
@@ -136,7 +143,7 @@ Always build the project at the end if you made a change that resulted in the co
   - `set_global` expects `type_name`, `plate_comment`, and `array_length` (not `data_type` or `comment`). Never delete and recreate a referenced enum via `delete_data_type` + `create_enum` (no in-place enum edit tool exists, and deletion risks `-BAD-` references).
   - `run_script_inline` can fail with `ClassNotFoundException` if `~/ghidra_scripts/` contains an unrelated script with compile errors; prefer direct HTTP MCP endpoints (after `ghidra_mcp.Session.verify()`) or `scripts/ghidra_mcp.py`.
   - When `set_global` / `apply_data_type` reports `type_would_evict`, run `audit_global` on the inner offset before clearing: clear `source: "DEFAULT"` `PTR_*` units with `clear_data`, but preserve `USER_DEFINED` inner globals unless intentionally subsuming them.
-  - Because parallel sessions may edit `src/` and `progress/shineeng.json` in the same working tree, never run `git add -A`; stage only the specific files you modified.
+  - Because parallel sessions may edit `src/`, `progress/`, and `progress/shineeng.json` in the same working tree, never run `git add -A`; stage only the specific files you modified. When only a subset of Ghidra edits belongs to your run, use `python3 scripts/scoped_export_diff.py --dll <ShineEng|RendOGL> --fresh-dir <dir> --address/--struct/--enum ... --preview|--apply` to merge only selected rows and their transitive dependents while preserving unrelated edits and flagging concurrent changes against `--base HEAD`.
 - MCP can run Ghidra scripts only when the server permits script execution
   (`GHIDRA_MCP_ALLOW_SCRIPTS=1`). If disabled, do not claim scripts ran or
   silently change the server configuration; use supported direct tools where

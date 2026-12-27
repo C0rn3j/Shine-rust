@@ -19,30 +19,31 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
-| Functions | 6,845 | 1,834 |
-| Structs (`/ghidra-mcp/` vtable structs) | 380 (52) | 282 (18) |
+| Functions | 6,903 | 2,310 |
+| Structs (`/ghidra-mcp/` vtable structs) | 387 (52) | 282 (18) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 1,978 | 574 |
+| RE priority `review` | 1,871 | 1,031 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions (real / import thunks) | **0** / 28 | **0** / 35 |
-| `structure-access` | 104 | 47 |
+| `structure-access` | 112 | 47 |
 | `placeholder-field` | **0** | **0** |
 | `pointer-stride` | **0** | **0** |
-| `untyped-this` | 473 | 23 |
-| `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
-| `generic-parameter` | 562 | 319 |
+| `untyped-this` | 319 | 22 |
+| `undefined-return` (non-EH remaining) | 1,173 (43) | 1,051 (458) |
+| `generic-parameter` | 468 | 319 |
 | Unnamed `FUN_*` / `thunk_FUN_*` | **0** | **0** |
 | `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
 | `shadowed-global` / `global-prefix` | **0** / **0** | **0** / **0** |
 | `fallthrough` / `comment-*` errors | **0** | **0** |
 
-> Outside `generic-parameter`, `untyped-this`, and MSVC EH `Catch@`/`Unwind@`
-> `undefined-return` stubs, all `validate` checks are **0 / 0** in both DLLs.
+> Outside `generic-parameter`, `untyped-this`, `undefined-return` (incl.
+> `LogGl*` wrappers and helper stubs), all `validate` checks are **0 / 0** in
+> both DLLs.
 
 ## Current Tooling & Database State
 
@@ -124,14 +125,16 @@ Do not spend turns trying to "fix" these:
     `delete[]` cookie at `ptr - 4`), and table/sort sweeps
     (`OGLScriptKeyword` `2`, `OGLSmdActionFrameEvent` `1`,
     `OGLRenderKeyPointerPair` `1`, `OGLNamedColor` `1`).
-  - `ShineEng` (`104`): `ClientInputButton` (`26`, `CClientInput::aButtons[16]`),
+  - `ShineEng` (`112`): `ClientInputButton` (`26`, `CClientInput::aButtons[16]`),
     `ShineCollisionPlane` (`16`, 12 synthetic box planes),
     `CPushedEntityState` (`14`, rollback stack cursor `pCVar5[-1]`),
     `CSmdActionSlot` (`10`, `aSlots[8]`), `CWaypointTargetDescriptor` (`7`,
-    negative-offset links), table-end sentinel/stride sweeps
+    negative-offset links), `ShineIntrusiveLink` (`4`, dual-bucket cursor
+    `aNameBuckets[i] - 0x800 == aIdBuckets[i]` in `10149c30`/`10149c60`),
+    table-end sentinel/stride sweeps
     (`BuiltInAIProcedureEntry` `6`, `CItemDef` `5`, `ClientMediaVariant` `4`,
     `CClientEngineState` `2`, `EntityFieldDescriptor` `1`), and derived
-    `CEntity` (`12`)/`CIdealObject` (`1`) accesses where high P-code reuses or
+    `CEntity` (`16`, incl. `4` `nEntity_type == 0x29` -> `CSBotObject::nBot_slot_index` `+0x4f0` in `0x100c6620`/`0x100c7ed0`)/`CIdealObject` (`1`) accesses where high P-code reuses or
     propagates base return types.
 - **Required MCP rules:**
   1. Verify baselines with `ghidra_mcp.Session.verify()` before editing.
@@ -150,13 +153,13 @@ Do not spend turns trying to "fix" these:
 ## Open Backlog
 
 ### 1. Remaining Ghidra Type & Signature Coverage
-- [ ] Clear remaining `untyped-this` (`473` `ShineEng`, `23` `RendOGL`) and
-  `generic-parameter` (`562` `ShineEng`, `319` `RendOGL`) findings in batches.
+- [ ] Clear remaining `untyped-this` (`319` `ShineEng`, `22` `RendOGL`) and
+  `generic-parameter` (`468` `ShineEng`, `319` `RendOGL`) findings in batches.
 - [ ] Define structs for remaining `ShineClassHierarchyNode` classes that
   currently lack custom vtables or verified factory `operator new` sizes.
 - [ ] Remaining non-vtable raw `+0x0` placeholders (`EngineInlineModel`,
-  `UIElementGeometry`, cross-DLL `EngineSlvBspCollisionFields::pBsp_vtable`, and
-  unreferenced `ShineAiCallbackRegistration`).
+  `UIElementGeometry`, cross-DLL `EngineSlvBspCollisionFields::pBsp_vtable`;
+  `ShineAiCallbackRegistration::ppVtable` resolved to `ShineDeletingDtorVtable *`).
 
 ### 2. Subsystem-Wide Semantic Recovery
 - [ ] Entity hierarchy, virtual methods and overrides (remaining subclasses).
@@ -171,20 +174,27 @@ Do not spend turns trying to "fix" these:
 
 ### 3. Runtime Parity, Tooling & `AGENTS.md`
 - [ ] Extend the staged original-versus-native runner (beyond
-  [compare-ai.py](../scripts/compare-ai.py) and
-  [test-gl-parity.py](../scripts/test-gl-parity.py)) to weapons, physics and
-  client effects, recording DLL/asset identity, map, rules, inputs, seed, frame
-  delta, clock and tolerance.
+  [compare-ai.py](../scripts/compare-ai.py),
+  [compare-projectiles.py](../scripts/compare-projectiles.py),
+  [compare-physics.py](../scripts/compare-physics.py), and
+  [test-gl-parity.py](../scripts/test-gl-parity.py)) to client effects and
+  remaining weapons, recording DLL/asset identity, map, rules, inputs, seed,
+  frame delta, clock and tolerance.
 - [ ] Capture Sonic runtime fixtures (spawn/think times, stage transitions, 26
   probes, effective radius/damage, velocities, client wave bounces) across open
   space, enclosed rooms, sky, occlusion, direct hits, grounded/airborne targets,
-  cloud center/edge, multiple frame deltas and both DM rules profiles.
+  cloud center/edge, multiple frame deltas and both DM rules profiles. (Static
+  reference rechecks currently pass `sonic.txt` 9/9 and `churn.txt` 21/21;
+  `bot-sonic.txt` matches projectile flight with bot-target movement diverging
+  at tick 9/21/40.)
 - [ ] Verify static Sonic predictions: integer preparation delay, rounded
   horizontal amplitude and gamma, quake from effective damage, and cloud damage
   increasing with distance inside the radius.
-- [ ] Add a scoped export-diff helper that selects addresses, types and enums by
-  stable key, previews dependent rows, preserves unrelated work and detects
-  concurrent changes before staging.
-- [ ] Document session identity checks, cache invalidation, scoped commits,
+- [x] Add a scoped export-diff helper ([scoped_export_diff.py](../scripts/scoped_export_diff.py),
+  [test-scoped-export-diff.py](../scripts/test-scoped-export-diff.py)) that
+  selects addresses, types and enums by stable key, previews dependent rows,
+  preserves unrelated work and detects concurrent changes before staging.
+- [x] Document session identity checks, cache invalidation, scoped commits,
   rename checks and static-vs-runtime evidence in [AGENTS.md](../AGENTS.md), and
-  review the **always build** rule for a change-specific validation matrix.
+  replace the blanket **always build** rule with a change-specific validation
+  matrix.

@@ -2020,8 +2020,6 @@ generic-parameter,100603b0,param_1
 generic-parameter,100637b0,param_1
 generic-parameter,10063820,param_1
 generic-parameter,10063830,param_1
-generic-parameter,100638e0,param_1
-generic-parameter,100638e0,param_2
 generic-parameter,10063dd0,param_1
 generic-parameter,10063e40,param_1
 generic-parameter,10064650,param_1
@@ -2031,12 +2029,6 @@ generic-parameter,10065c00,param_1
 generic-parameter,10065c90,param_1
 generic-parameter,10066ae0,param_1
 generic-parameter,10066b50,param_1
-generic-parameter,10066d00,param_1
-generic-parameter,10066d30,param_1
-generic-parameter,10066d30,param_2
-generic-parameter,10066d90,param_1
-generic-parameter,10067780,param_1
-generic-parameter,10067a80,param_1
 generic-parameter,100680b0,param_1
 generic-parameter,10068570,param_1
 generic-parameter,10068570,param_2
@@ -2060,78 +2052,8 @@ generic-parameter,1006daa0,param_1
 generic-parameter,1006ddb0,param_1
 generic-parameter,1006e980,param_1
 generic-parameter,10071de0,param_1
-generic-parameter,100742e0,param_1
-generic-parameter,100c9690,param_1
-generic-parameter,100ec4e0,param_1
-generic-parameter,100ecdb0,param_1
-generic-parameter,100ece10,param_1
-generic-parameter,100ece20,param_1
-generic-parameter,100ece20,param_2
-generic-parameter,100ece70,param_1
-generic-parameter,100ed090,param_1
-generic-parameter,100ed5e0,param_1
-generic-parameter,100eeba0,param_1
-generic-parameter,100eed80,param_1
-generic-parameter,100eeeb0,param_1
-generic-parameter,100eeeb0,param_2
-generic-parameter,100ef3d0,param_1
-generic-parameter,100ef3d0,param_2
-generic-parameter,100f7b10,param_3
-generic-parameter,100fabe0,param_1
-generic-parameter,100fae80,param_1
-generic-parameter,101122a0,param_1
-generic-parameter,10112490,param_1
-generic-parameter,10118e50,param_1
-generic-parameter,10119120,param_1
-generic-parameter,10119120,param_2
-generic-parameter,10119220,param_1
-generic-parameter,10119220,param_2
-generic-parameter,10119530,param_1
-generic-parameter,10119560,param_1
-generic-parameter,10119590,param_1
-generic-parameter,10119ec0,param_1
-generic-parameter,10119ec0,param_2
-generic-parameter,1011a4a0,param_1
-generic-parameter,1011a540,param_1
-generic-parameter,1011a800,param_1
-generic-parameter,1011aa80,param_1
-generic-parameter,1011aa80,param_2
-generic-parameter,1011e0d0,param_1
-generic-parameter,1011e100,param_1
-generic-parameter,1011e3d0,param_1
-generic-parameter,10123a90,param_1
-generic-parameter,10123a90,param_2
-generic-parameter,10123bd0,param_1
-generic-parameter,10124320,param_1
-generic-parameter,10124330,param_1
-generic-parameter,101244e0,param_1
-generic-parameter,10124530,param_1
 generic-parameter,101245a0,param_1
 generic-parameter,101245a0,param_2
-generic-parameter,10124920,param_1
-generic-parameter,10124a20,param_1
-generic-parameter,10124a70,param_1
-generic-parameter,10124a70,param_2
-generic-parameter,10124aa0,param_1
-generic-parameter,10124aa0,param_2
-generic-parameter,10124ad0,param_1
-generic-parameter,10124ad0,param_2
-generic-parameter,10124d70,param_1
-generic-parameter,10124d70,param_2
-generic-parameter,10124e30,param_1
-generic-parameter,10124e30,param_2
-generic-parameter,10124ec0,param_1
-generic-parameter,10124ec0,param_2
-generic-parameter,10124f00,param_1
-generic-parameter,10124f00,param_2
-generic-parameter,10124fa0,param_1
-generic-parameter,10124fe0,param_1
-generic-parameter,10124fe0,param_2
-generic-parameter,101250b0,param_1
-generic-parameter,101250b0,param_2
-generic-parameter,10125350,param_1
-generic-parameter,10125720,param_1
-generic-parameter,10125b90,param_1
 generic-parameter,10126570,param_1
 generic-parameter,10126790,param_1
 generic-parameter,10126980,param_1
@@ -2208,8 +2130,6 @@ generic-parameter,1013df70,param_1
 generic-parameter,1013df70,param_2
 generic-parameter,1013f3d0,param_1
 generic-parameter,10140540,param_1
-generic-parameter,101459e0,param_5
-generic-parameter,101459e0,param_6
 generic-parameter,10147520,param_1
 generic-parameter,10147520,param_2
 generic-parameter,101478a0,param_1
@@ -2244,20 +2164,6 @@ generic-parameter,10149540,param_1
 generic-parameter,10149860,param_1
 generic-parameter,10149860,param_2
 generic-parameter,10149860,param_3
-generic-parameter,10149a10,param_1
-generic-parameter,10149a20,param_1
-generic-parameter,10149a20,param_2
-generic-parameter,10149a20,param_3
-generic-parameter,10149ab0,param_1
-generic-parameter,10149c60,param_1
-generic-parameter,10149d00,param_1
-generic-parameter,10149d10,param_1
-generic-parameter,10149d10,param_2
-generic-parameter,10149d10,param_3
-generic-parameter,10149e10,param_1
-generic-parameter,10149f30,param_1
-generic-parameter,10149f30,param_2
-generic-parameter,10149f30,param_3
 generic-parameter,1014b450,param_1
 generic-parameter,1014b910,param_1
 generic-parameter,1014b910,param_2
@@ -2440,7 +2346,7 @@ register-or-stack,100483b0,unaff_FS_OFFSET
 register-or-stack,1004840d,unaff_EBP
 register-or-stack,100484b4,unaff_EBP
 register-or-stack,100484f0,unaff_FS_OFFSET
-register-or-stack,1004a5a0,extraout_EAX unaff_FS_OFFSET
+register-or-stack,1004a5a0,unaff_FS_OFFSET
 register-or-stack,1004ac90,extraout_var
 register-or-stack,1004b630,extraout_var
 register-or-stack,1004b720,extraout_var
@@ -2500,7 +2406,6 @@ register-or-stack,10056d80,unaff_FS_OFFSET
 register-or-stack,10056efc,unaff_EBP
 register-or-stack,10056f40,unaff_FS_OFFSET
 register-or-stack,10057005,unaff_EBP
-register-or-stack,10058c20,extraout_EAX
 register-or-stack,100593d0,unaff_FS_OFFSET
 register-or-stack,1005948e,unaff_EBP
 register-or-stack,10059840,in_stack_00000014 in_stack_00000018 in_stack_00000044 in_stack_00000048 in_stack_000010c8 unaff_retaddr
@@ -2719,7 +2624,7 @@ register-or-stack,100c971b,unaff_EBP
 register-or-stack,100c9cd0,unaff_EBX
 register-or-stack,100ca9d6,unaff_EBP
 register-or-stack,100cac2c,unaff_EBP
-register-or-stack,100cac70,extraout_EAX extraout_EAX_00 unaff_FS_OFFSET
+register-or-stack,100cac70,extraout_EAX unaff_FS_OFFSET
 register-or-stack,100cb2a0,unaff_FS_OFFSET
 register-or-stack,100cb45b,unaff_EBP
 register-or-stack,100cb570,extraout_ST0
@@ -2747,7 +2652,6 @@ register-or-stack,100e2ac6,unaff_EBP
 register-or-stack,100e3019,unaff_EBP
 register-or-stack,100e4ee8,unaff_EBP
 register-or-stack,100e6190,unaff_EDI
-register-or-stack,100e6ec0,extraout_EAX
 register-or-stack,100e7fb0,unaff_EBP
 register-or-stack,100e8260,extraout_EAX
 register-or-stack,100e8280,extraout_EAX
@@ -2789,7 +2693,6 @@ register-or-stack,100f0350,extraout_EAX
 register-or-stack,100f6920,extraout_EAX
 register-or-stack,100f8020,unaff_ESI
 register-or-stack,100facd0,unaff_EBP
-register-or-stack,100fb330,extraout_EAX
 register-or-stack,100fb5c0,unaff_FS_OFFSET
 register-or-stack,100fb71f,unaff_EBP
 register-or-stack,100fb760,unaff_FS_OFFSET
@@ -2805,7 +2708,7 @@ register-or-stack,100fedbb,unaff_EBP
 register-or-stack,100fee20,unaff_FS_OFFSET
 register-or-stack,100ff031,unaff_EBP
 register-or-stack,1010000c,unaff_EBP
-register-or-stack,10100050,extraout_EAX unaff_FS_OFFSET
+register-or-stack,10100050,unaff_FS_OFFSET
 register-or-stack,1010039b,unaff_EBP
 register-or-stack,101003f0,unaff_FS_OFFSET
 register-or-stack,101004b8,unaff_EBP
@@ -2937,7 +2840,6 @@ register-or-stack,10142f50,unaff_EDI
 register-or-stack,10145530,in_stack_fffffbfc
 register-or-stack,101459e0,unaff_EBP unaff_retaddr
 register-or-stack,10146340,unaff_EBP unaff_ESI
-register-or-stack,101469b0,unaff_EBX
 register-or-stack,10148050,in_stack_fffff800
 register-or-stack,101480b0,unaff_SI
 register-or-stack,10148180,in_stack_00002804 in_stack_00002808
@@ -3492,7 +3394,7 @@ shared-stack-slot,10059840,stack[0] local puVar7:/undefined4 *@1005990b; local u
 shared-stack-slot,1005a230,stack[0] local puVar8:/undefined4 *@1005a2e7; local unaff_retaddr:/undefined1@1005a22f
 shared-stack-slot,1006e160,stack[0] local iVar16:/int@1006e183; local unaff_retaddr:/undefined1@1006e15f
 shared-stack-slot,1006e510,stack[0] local iVar16:/int@1006e533; local unaff_retaddr:/undefined1@1006e50f
-shared-stack-slot,100c7a90,stack[0] local this_00:/void *@100c7ab9; local unaff_retaddr:/undefined1@100c7a8f
+shared-stack-slot,100c7a90,stack[0] local this_00:/ghidra-mcp/CIdealXData_BotSay *@100c7ab9; local unaff_retaddr:/undefined1@100c7a8f
 shared-stack-slot,100cded0,stack[-8] local iVar10:/int@100cdfe6; local in_stack_fffffff8:/undefined1@100cdecf
 shared-stack-slot,101013e0,stack[-2980] local ppCVar15:/ghidra-mcp/CEntity * *@10101dc5; local ppCVar16:/ghidra-mcp/CEntity * *@10101eb6
 shared-stack-slot,101131e0,stack[0] local fVar17:/float@10113926; local pfVar16:/float *@10113535
@@ -3539,6 +3441,10 @@ structure-access,1006e510,1006e5d2 /ghidra-mcp/CEntity offset=1260 width=2 size=
 structure-access,1006e510,1006e5d2 /ghidra-mcp/CEntity offset=1262 width=1 size=1128
 structure-access,1006e510,1006e5d2 /ghidra-mcp/CEntity offset=1263 width=1 size=1128
 structure-access,100c0710,100c087c /ghidra-mcp/CWaypointTargetDescriptor offset=20 width=4 size=20
+structure-access,100c6620,100c666a /ghidra-mcp/CEntity offset=1264 width=4 size=1128
+structure-access,100c6620,100c6683 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
+structure-access,100c7ed0,100c7f1a /ghidra-mcp/CEntity offset=1264 width=4 size=1128
+structure-access,100c7ed0,100c7f33 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
 structure-access,100ce580,100cfa5c /ghidra-mcp/ClientInputButton offset=12 width=4 size=8
 structure-access,100ce580,100cfa6a /ghidra-mcp/ClientInputButton offset=20 width=4 size=8
 structure-access,100ce580,100cfa98 /ghidra-mcp/ClientInputButton offset=52 width=4 size=8
@@ -3603,6 +3509,10 @@ structure-access,101285c0,10128622 /ghidra-mcp/ShineCollisionPlane offset=172 wi
 structure-access,101285c0,10128631 /ghidra-mcp/ShineCollisionPlane offset=192 width=4 size=20
 structure-access,101285c0,1012863d /ghidra-mcp/ShineCollisionPlane offset=212 width=4 size=20
 structure-access,101285c0,1012864c /ghidra-mcp/ShineCollisionPlane offset=232 width=4 size=20
+structure-access,10149c30,10149c46 /ghidra-mcp/ShineIntrusiveLink offset=-2044 width=4 size=8
+structure-access,10149c30,10149c50 /ghidra-mcp/ShineIntrusiveLink offset=-2048 width=4 size=8
+structure-access,10149c60,10149cad /ghidra-mcp/ShineIntrusiveLink offset=-2044 width=4 size=8
+structure-access,10149c60,10149cb7 /ghidra-mcp/ShineIntrusiveLink offset=-2048 width=4 size=8
 undefined-return,10001c7c,undefined Catch@10001c7c()
 undefined-return,10001c90,undefined Catch@10001c90()
 undefined-return,10007b71,undefined Catch@10007b71()
@@ -4991,145 +4901,18 @@ untyped-this,1005df70,"void * __thiscall DeletingDestructWin32JoystickBase(void 
 untyped-this,1005df90,void __thiscall DestructWin32JoystickBase(void * this)
 untyped-this,1005dfb0,"void * __thiscall DeletingDestructWin32TrackerBase(void * this, uint flags)"
 untyped-this,1005dfd0,void __thiscall DestructWin32TrackerBase(void * this)
-untyped-this,10063030,"bool __thiscall PickupOrActivateItemEntityWrapper(void * this, CEntity * activator)"
-untyped-this,100638e0,"bool __thiscall ItemInvokePickupCallback(void * this, int param_1, int param_2)"
 untyped-this,10064b10,"void * __thiscall FlagItemObjectDeletingDestructor(void * this, byte bDeleteFlags)"
-untyped-this,10065110,"bool __thiscall CheckItemEntityPickupAllowed(void * this, CEntity * picker)"
-untyped-this,10067d40,void * __thiscall ConstructBotObjectBase10158554(void * this)
-untyped-this,10067db0,void __thiscall DestructBotObjectBase10158554(void * this)
 untyped-this,10068570,"void __thiscall ComputeRotatedEntityVectorsAndAngles(void * this, int param_1, int param_2, float * pfPos, float * pfAngles, undefined4 param_5, float fAngle)"
 untyped-this,10068880,"void __thiscall ComputeRotatedBasisAndWrapAngles(void * this, int param_1, float * pfPos, float * pfAngles, float * pfOutVec, undefined4 param_5, float fAngle, int param_7)"
-untyped-this,10068e80,void __thiscall ClearEntityPhysicsVector4CC(void * this)
 untyped-this,100698e0,void * __thiscall SpawnDonorLinkedEntityType2E(void * this)
 untyped-this,1006a250,"int __thiscall ParsePathCornerTargetAndRadiusFields(void * this, int pKey, int pValue)"
 untyped-this,1006a2b0,"void __thiscall PrintAimTargetAndRadiusDescriptors(void * this, FILE * file)"
 untyped-this,1006a4c0,"int __thiscall ParsePathCornerRadiusField(void * this, int pKey, int pValue)"
 untyped-this,1006a500,"void __thiscall PrintRadiusObjectFieldDescriptors(void * this, FILE * file)"
-untyped-this,1006a600,"void * __thiscall DeletingDestructCSCranPathCornerObject(void * this, uint flags)"
-untyped-this,1006b830,CEntity * __thiscall CSTeleporterDestObjectConstruct(void * this)
-untyped-this,1006da80,void __thiscall ResetKranStateFlags(void * this)
-untyped-this,10071290,void __thiscall SetMoverStateClosing(void * this)
-untyped-this,100712b0,void __thiscall SetMoverStateOpening(void * this)
-untyped-this,100725a0,void __thiscall StartTrainMoveToTargetCorner(void * this)
-untyped-this,10072630,void __thiscall AdvanceTrainToNextPathCorner(void * this)
-untyped-this,100727d0,void __thiscall FinishTrainMoveToPathCorner(void * this)
-untyped-this,100728c0,void __thiscall FindTrainInitialPathCorner(void * this)
-untyped-this,100742e0,"void __thiscall TriggerSoundAndForwardTouch(void * this, int param_1)"
-untyped-this,10074420,void __thiscall DispatchMoverPendingState(void * this)
-untyped-this,10074440,void __thiscall ResolveMovedGeomModelTargets(void * this)
-untyped-this,10074ff0,void __thiscall PrecacheMovedGeomModelSounds(void * this)
-untyped-this,100c6340,void * __thiscall ConstructIdealXDataBase(void * this)
-untyped-this,100c63b0,void __thiscall DestructIdealXDataBase(void * this)
-untyped-this,100c6bb0,"void __thiscall ValidateIdealXDataEntitySlot(void * this, int nSlotIndex)"
-untyped-this,100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)"
-untyped-this,100c7600,"int * __thiscall AddIdealStringTableEntry(void * this, char * pszKey, char * pszValue, char * pszComment)"
-untyped-this,100c9c50,void __thiscall ResetIdealNamedFloatEntry(void * this)
-untyped-this,100c9c70,void __thiscall ConstructIdealBucketTableBase(void * this)
-untyped-this,100c9ca0,void __thiscall DestructIdealBucketTableBase(void * this)
-untyped-this,100c9cb0,void __thiscall InitIdealObjectSubstruct100c9cb0(void * this)
-untyped-this,100c9cd0,"void __thiscall ResizeIdealTArray24(void * this, int nCount, int nElementSize)"
-untyped-this,100c9da0,void __thiscall RelinkIdealTArrayListNodes(void * this)
-untyped-this,100caac0,"void __thiscall LoadBotIdealScriptFile(void * this, char * pszFileName)"
-untyped-this,100cac70,"void __thiscall ParseIdealScriptBlock(void * this, int pText, char bFlag)"
-untyped-this,100ccd10,"float __thiscall EvaluateIdealPerceptionScore(void * this, int pEntry)"
-untyped-this,100cd220,void * __thiscall AllocateIdealOperationSlot(void * this)
-untyped-this,100cd6b0,void __thiscall ResetIdealOperationPool(void * this)
-untyped-this,100d2730,"CIdealObject * __thiscall FindOrCreateNamedAIProcedure(void * this, byte * name, CIdealObject * parent)"
-untyped-this,100dd350,void __thiscall WriteBotIdealDebugLogHeader(void * this)
-untyped-this,100de0d0,"void __thiscall FindReachableWaypointsForTargetList(void * this, CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath, int unused6)"
-untyped-this,100de8a0,"void __thiscall LogIdealBotDebugMessage(void * this, int pszMsg)"
-untyped-this,100de940,"void __thiscall WriteIdealTraceLogTimestamp(void * this, void * file)"
-untyped-this,100e02c0,"bool __thiscall ValidateIdealXDataPointers(void * this, int * pXData)"
-untyped-this,100e21a0,"int __thiscall AllocateIdealEventSlot(void * this, float fExpireTime)"
-untyped-this,100e26e0,"int __thiscall FindIdealOperationByNameAndType(void * this, char * name, int type, uint flags)"
-untyped-this,100e3110,"void __thiscall InitializeIdealDebugLogDirectory(void * this, int reset_flag)"
-untyped-this,100e3300,"int __thiscall AllocateIdealStringPage(void * this, int nRequiredBytes)"
-untyped-this,100e3580,undefined4 * __thiscall AllocateIdealScratchEntry(void * this)
-untyped-this,100e35d0,"int __thiscall FindIdealInternedString(void * this, char * str)"
-untyped-this,100e3740,"void __thiscall ForwardToFunc100f8020(void * this, int param1, int param2)"
-untyped-this,100e5e20,"int __thiscall RegisterIdealStringPagePointer(void * this, int pPage)"
-untyped-this,100e5e60,"int __thiscall InternIdealString(void * this, byte * pszText)"
-untyped-this,100e6450,"void __thiscall SaveIdealObjectsMapFile(void * this, char * mapDir)"
-untyped-this,100e69c0,"void __thiscall LoadIdealObjectsMapFile(void * this, char * mapDir)"
-untyped-this,100e6ec0,"int __thiscall SpawnIdealObjectFromKeyValues(void * this, int param2, int param3)"
-untyped-this,100e7180,"int __thiscall FindIdealObjectByUniqueId(void * this, int nUniqueId)"
-untyped-this,100e7210,"void * __thiscall ResolveIdealObjectClassOrTemplate(void * this, char * name)"
-untyped-this,100e78b0,void * __thiscall ConstructIdealObjectType5(void * this)
-untyped-this,100e7a30,float __thiscall UpdateIdealObjectCachedScore(void * this)
-untyped-this,100e84b0,void __thiscall AllocateIdealBitmaskTable(void * this)
-untyped-this,100e87f0,"void * __thiscall DeletingDestructIdealWorldBuckets(void * this, uint flags)"
-untyped-this,100e8810,void __thiscall DestructIdealWorldBuckets(void * this)
-untyped-this,100e8820,"int __thiscall FindIdealEventBucketEntry(void * this, int bucketIdx, int targetId)"
-untyped-this,100e8870,"int __thiscall RegisterIdealEventSubscription(void * this, int pSub)"
-untyped-this,100e8a50,void * __thiscall ConstructIdealObjectType1(void * this)
-untyped-this,100e8c90,void __thiscall PrepareIdealEventSubscriptions(void * this)
-untyped-this,100e9630,void * __thiscall ConstructIdealObjectType3(void * this)
-untyped-this,100ea320,"void __thiscall RunIdealObjectActionStep(void * this, int param2, int param3)"
-untyped-this,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg, int extraArg)"
-untyped-this,100eb630,"void __thiscall InvokeIdealObjectProtectedCallback(void * this, int nEventType, int nEventArg)"
-untyped-this,100ebb00,void * __thiscall ConstructIdealObjectType6(void * this)
-untyped-this,100ebc50,"void __thiscall InvokeIdealObjectCallbackWithCounter(void * this, int pTarget)"
-untyped-this,100ec020,void __thiscall ResizeIdealType6EventArrays(void * this)
-untyped-this,100ec780,"void __thiscall DispatchIdealType6Event(void * this, int eventArg, int param3, int param4)"
-untyped-this,100ecdf0,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte bDeleteFlags)"
-untyped-this,100ece20,"int __thiscall IdealBucketFindEntryByTypeAndKey(void * this, int param_1, int param_2)"
-untyped-this,100ece70,"int __thiscall IdealBucketInsertSortedEntries(void * this, int param_1)"
-untyped-this,100ecfe0,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)"
-untyped-this,100ed030,"void * __thiscall DeletingDestructIdealObjectType9(void * this, uint flags)"
-untyped-this,100ed800,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)"
-untyped-this,100ed980,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)"
-untyped-this,100eead0,"void __thiscall LinkIdealObjectType5ToHashBucket(void * this, void * obj)"
-untyped-this,100ef2d0,"bool __thiscall DetachAndDestroyOwnedIdealObject(void * this, void * * ppObj)"
-untyped-this,100ef7b0,int __thiscall CalculateIdealObjectSerializedSize(void * this)
-untyped-this,100f2c50,"uint __thiscall GetIdealBucket24Packed5BitField(void * this, int index)"
-untyped-this,100f3410,void * __thiscall ConstructIdealBucket32Table(void * this)
-untyped-this,100f3920,"void __thiscall SetIdealPacked5BitField(void * this, undefined1 bSlotIndex, byte bValue)"
-untyped-this,100f4390,"uint __thiscall GetIdealBucket32Packed5BitField(void * this, int index)"
 untyped-this,100f4a20,"void __thiscall UnlinkPackedBucketEntry(void * this, uint nSlotIndex, uint nBucketIndex)"
-untyped-this,100f8020,"void __thiscall SendBotDebugPrintToClients(void * this, char * message, int flags)"
-untyped-this,100f82c0,void __thiscall DestructIdealActionContext(void * this)
-untyped-this,100f82f0,void __thiscall InitializeRecord5cFields(void * this)
-untyped-this,100f8340,void __thiscall ValidateIdealXDataTargetAndSource(void * this)
-untyped-this,100f83c0,"void __thiscall FormatIdealEventTypeName(void * this, char * outBuffer)"
-untyped-this,100f9ff0,"void __thiscall SetIdealObjectTargetAndIds(void * this, CEntity * pTarget)"
-untyped-this,100fa070,"void __thiscall WriteIdealMapHeaderFile(void * this, void * file)"
 untyped-this,100fa550,"int __thiscall ApplyEntityKeyValueFromDescriptor(void * this, char * key, char * value, EntityFieldDescriptor * field_table)"
-untyped-this,100fad20,"void __thiscall UnlinkAndReleaseEventHeapNode(void * this, int node)"
-untyped-this,100fad90,void __thiscall ResetRecord5cPool(void * this)
-untyped-this,100fae00,"void __thiscall LinkEventHeapNodeToFreeList(void * this, int index)"
-untyped-this,100fae40,void * __thiscall AllocateEventHeapRecord(void * this)
-untyped-this,100fae80,"void __thiscall InitializeRecord5cPool(void * this, int param_1)"
-untyped-this,100faf30,uint __thiscall AllocateEventHeapChannelBit(void * this)
-untyped-this,100faf60,"void __thiscall ReleaseEventHeapChannelBit(void * this, uint mask)"
-untyped-this,100fb070,"void __thiscall SaveEventHeapFile(void * this, int pszBasePath)"
-untyped-this,100fb140,"void __thiscall LoadEventHeapSaveFile(void * this, char * mapName)"
-untyped-this,100fb260,"void __thiscall SaveEventHeapMapFile(void * this, char * mapName)"
-untyped-this,100fb330,"void __thiscall ParseEventHeapEntitiesFromBuffer(void * this, char * buffer)"
-untyped-this,100fb440,void __thiscall RebuildEventHeapActiveCounts(void * this)
-untyped-this,10110ff0,void __thiscall OrientDecorTorchToWall(void * this)
-untyped-this,101113c0,"void __thiscall PrintFogTypeObjectFieldDescriptors(void * this, FILE * file)"
-untyped-this,10112250,"void __thiscall RegisterNamedCallbackNode(void * this, void * pCallback, char * pszName)"
-untyped-this,10112280,"void * __thiscall DeletingDestructNamedCallbackNode(void * this, uint flags)"
-untyped-this,1011e550,void __thiscall ConstructCSObjectParser(void * this)
-untyped-this,1011e570,"void * __thiscall DeletingDestructCSObjectParser(void * this, uint flags)"
-untyped-this,1011e590,void __thiscall DestructCSObjectParser(void * this)
-untyped-this,1011e5a0,"int __thiscall ParseCSObjectKeyValueBlock(void * this, int nParseCursor)"
-untyped-this,1011e720,void __thiscall ResetCSObjectParser(void * this)
 untyped-this,1011e730,void __thiscall RegisterVariablesOnce_1011e730(void * this)
-untyped-this,1011f940,"void __thiscall AddPlayerMoveTouchedEntity(void * this, int pEntity)"
-untyped-this,10121710,void __thiscall ApplyPlayerGroundFriction(void * this)
-untyped-this,10121820,void __thiscall UpdatePlayerWalkMove(void * this)
-untyped-this,101220a0,void __thiscall CheckPlayerWaterLevel(void * this)
-untyped-this,10122380,void __thiscall UpdatePlayerSpeedAndBobCycle(void * this)
-untyped-this,10122450,void __thiscall UpdatePlayerCrouchAndStandEvents(void * this)
-untyped-this,101224e0,void __thiscall UpdatePlayerMoveTimerFlags(void * this)
-untyped-this,10122960,"void __thiscall StepPlayerMovementSimulation(void * this, int * pMoveParams)"
-untyped-this,10122a50,void __thiscall UpdatePlayerWishMovementVectors(void * this)
-untyped-this,10123080,"uint __thiscall TryStepUpPlayerMove(void * this, char bCheckStep)"
-untyped-this,10123a30,bool __thiscall CheckBotCanStandAtPos(void * this)
-untyped-this,10123a90,"void __thiscall PlayerAccelerateAirVelocity(void * this, float * param_1, float param_2)"
 untyped-this,101245a0,"void __thiscall CommandExecuteText(void * this, byte * param_1, undefined4 param_2)"
-untyped-this,10125b50,void __thiscall ConsoleVariableUnlinkFromLists(void * this)
 untyped-this,10126720,void * __thiscall BaseListNodeConstructNoOp(void * this)
 untyped-this,10126950,void __thiscall ConstructRootObjectBase(void * this)
 untyped-this,101277c0,"void __thiscall PrintTypedFieldDescriptors(void * this, FILE * file, ShineTypedFieldDescriptor * fields)"
@@ -5208,36 +4991,9 @@ untyped-this,1013c4e0,void * __thiscall ConstructEngineRoot(void * this)
 untyped-this,1013ca20,void __thiscall InitializeGameCommandsAndServerSlots(void * this)
 untyped-this,1013d430,"int __thiscall AdvanceEngineFrameClock(void * this, double deltaSec)"
 untyped-this,1013e4a0,void __thiscall HandleNoTargetCommand(void * this)
-untyped-this,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, int start_idx, int count, int selected_idx, int * out_width, int param_5, int param_6)"
-untyped-this,10145d90,"void __thiscall RenderConsoleWrappedLine(void * this, int x, int y, int lineIdx, int maxChars, int arg5, int arg6, int arg7, int arg8)"
-untyped-this,10146340,"void __thiscall RenderConsoleOutputLines(void * this, int consoleHeight)"
-untyped-this,101464a0,"void __thiscall RenderConsoleInputPrompt(void * this, int consoleHeight)"
-untyped-this,101469b0,"int __thiscall HandleConsoleKeyInput(void * this, int keyCode)"
-untyped-this,10146e70,void __thiscall ConsoleAutocompleteInput(void * this)
-untyped-this,10147170,void __thiscall TrimConsoleInputBackspaceMarker(void * this)
-untyped-this,101471c0,void __thiscall ConsoleParseInputPrefix(void * this)
-untyped-this,10147290,void __thiscall UpdateConsoleActiveVisibility(void * this)
-untyped-this,101472e0,void __thiscall UpdateConsolePopupVisibility(void * this)
 untyped-this,101478f0,ShineSystemDriver * __thiscall SystemInterfaceConstruct(void * this)
 untyped-this,10147940,void __thiscall DestructSystemInterface(void * this)
 untyped-this,10147fa0,"void __thiscall DispatchCommandLineArguments(void * this, int param_1, uint param_2)"
-untyped-this,101499c0,void * __thiscall ConstructHashBucket256(void * this)
-untyped-this,101499f0,"void * __thiscall DeletingDestructHashBucket256(void * this, uint flags)"
-untyped-this,10149a20,"int __thiscall RegistryFindNameAndShortTag(void * this, int param_1, byte * param_2, short param_3)"
-untyped-this,10149ab0,"void __thiscall RegistryInsertNameAndShortTag(void * this, int param_1)"
-untyped-this,10149b80,void __thiscall RegistryInitializeNameBuckets(void * this)
-untyped-this,10149ba0,"void * __thiscall RegistryConstructNamedTaggedEntry(void * this, uint key_id, int register_in_table, uint value, ushort tag_a, ushort tag_b)"
-untyped-this,10149bf0,"void * __thiscall DeletingDestructBucketEntry10149bf0(void * this, uint flags)"
-untyped-this,10149c10,void __thiscall DestructAndUnlinkBucketEntry(void * this)
-untyped-this,10149c30,void __thiscall RegistryInitializeDualBuckets(void * this)
-untyped-this,10149ce0,"void * __thiscall DeletingDestructRegistryDualIndex(void * this, uint flags)"
-untyped-this,10149d10,"int __thiscall RegistryCreateByName(void * this, byte * param_1, undefined4 * param_2, undefined4 * param_3)"
-untyped-this,10149db0,"int __thiscall RegistryCreateByNumericPair(void * this, int nObjectType, int nProcedureType)"
-untyped-this,10149e10,"void __thiscall RegistryInsertDualIndexedFactory(void * this, int param_1)"
-untyped-this,10149f30,"int __thiscall RegistryCreateByNameAndNumericPair(void * this, byte * param_1, int param_2, int param_3)"
-untyped-this,10149fc0,"int __thiscall RegistryFindNameString(void * this, byte * pszName)"
-untyped-this,1014a0a0,"void * __thiscall DeletingDestructTwoListLinks1014a0a0(void * this, uint flags)"
-untyped-this,1014a0c0,void __thiscall DestructTwoListLinks_1014a0c0(void * this)
 untyped-this,1014c9f0,"int * __thiscall NameTableFindOrAdd(void * this, char * text, int mode)"
 untyped-this,1014cf50,void __thiscall FreeArrayAtObject40c(void * this)
 untyped-this,1014dda0,"void __thiscall FreeVariantBufferNode(void * this, void * node)"

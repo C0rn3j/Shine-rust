@@ -2816,7 +2816,6 @@ untyped-this,20013eb0,"int __thiscall FindBoneMaterialIndexByName(void * this, c
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
 untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)"
 untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)"
-untyped-this,20023f50,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)"
 untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int param_1, int param_2)"
 untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
 untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"

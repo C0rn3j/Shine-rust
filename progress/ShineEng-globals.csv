@@ -1431,7 +1431,7 @@ address,rva,name,type,size,xref_count,comment
 1033ccd8,33ccd8,g_nServer_frame_line,/int,4,11,Source line marker updated throughout ServerRunFrame (0x10054430) for crash diagnostics.
 1033cce0,33cce0,g_nObject_frame_line,/int,4,6,Source line marker updated throughout ServerRunObjectFrame (0x10056d80) for crash diagnostics.
 1033cce4,33cce4,g_pServerDumpFile,/mbstring.h/FILE *,4,103,Global FILE* handle opened with fopen in ServerWriteDiagnosticDumps (0x100575fb).
-1033ccf8,33ccf8,g_pServer_object_factory_registry,/void *,4,107,"Global dual-indexed server object factory registry passed to RegistryConstructDualIndexedFactory for weapons, projectiles, and VolumeBuhh entities."
+1033ccf8,33ccf8,g_sServer_object_factory_registry,/ghidra-mcp/ShineDualIndexRegistry,4100,107,Global dual-indexed server object factory registry (0x1004 bytes) passed to RegistryInsertDualIndexedFactory.
 1033dd00,33dd00,g_sCSObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,39,Class hierarchy node for CSObject.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x1005a8df
 1033dd2c,33dd2c,g_nInputBindingStateA,/int,4,42,Input binding state field cleared alongside g_nInputBindingStateB (0x1033dd30) in InputClearBindingState (0x1005db90) and read in InputQueueEventType3.
 1033dd30,33dd30,g_nInputBindingStateB,/int,4,1,Input binding state field cleared alongside g_nInputBindingStateA (0x1033dd2c) in InputClearBindingState (0x1005db90).
@@ -1626,6 +1626,7 @@ address,rva,name,type,size,xref_count,comment
 10343a14,343a14,g_pDomTeamInfoDumpFile,/mbstring.h/_iobuf *32,4,8,100c9390 writes 24 DOM slots then flushes and closes this stream.
 10343a20,343a20,g_sEnemyPredictFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'EnemyPredict' (ideal_xdata registry 0x10342878).\nCreator: 0x100c94d0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c956a
 10343a48,343a48,g_sCIdealXDataEnemyPredictHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_EnemyPredict.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c95af
+10346680,346680,g_sAiCallbackRegistry,/ghidra-mcp/ShineAiCallbackRegistry,2052,174,Global 256-bucket AI callback registry (0x804 bytes) used by RegistryConstructNamedTaggedEntry and RegistryFindNameAndShortTag.
 10346e88,346e88,g_sCIdealAIWorldHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_AI_World.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100c9edf
 10346eac,346eac,g_pBotSessionLog,/mbstring.h/FILE *,4,6,
 10346eb8,346eb8,g_nBotThinkDebugLine,/int,4,27,

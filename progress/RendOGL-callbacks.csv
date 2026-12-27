@@ -1998,7 +1998,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008fde4,8fde4,aligned-word,g_sProceduralBranchObjectVtable,2008fde4,0,20022a80,OGLProceduralBranch::DeleteProceduralBranchObject,False
 2008fde8,8fde8,aligned-word,,2008fde4,4,2001cb10,RenderElementNoOp,False
 2008fdec,8fdec,aligned-word,,2008fde4,8,200231e0,OGLProceduralBranch::RenderTreeElement,False
-2008fdf0,8fdf0,aligned-word,,2008fde4,12,20023f50,InvokeSlot8WithZeroFlag,False
+2008fdf0,8fdf0,aligned-word,,2008fde4,12,20023f50,OGLRenderElementBase::InvokeSlot8WithZeroFlag,False
 2008fdf4,8fdf4,aligned-word,,2008fde4,16,2000c5d0,SharedNoOpPop4,False
 2008fdf8,8fdf8,aligned-word,,2008fde4,20,200231c0,OGLProceduralBranch::InvokeSlot8WithOffset2c,False
 2008fdfc,8fdfc,aligned-word,,2008fde4,24,20022a70,VirtualForwardSlot14,False
@@ -2027,7 +2027,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008ff1c,8ff1c,aligned-word,g_sTerrainObjectVtable,2008ff1c,0,20023d40,OGLTerrain::DeleteTerrainObject,False
 2008ff20,8ff20,aligned-word,,2008ff1c,4,20026c70,RenderVisibleTerrain,False
 2008ff24,8ff24,aligned-word,,2008ff1c,8,20023f60,OGLTerrain::CullAndQueueTerrainElement,False
-2008ff28,8ff28,aligned-word,,2008ff1c,12,20023f50,InvokeSlot8WithZeroFlag,False
+2008ff28,8ff28,aligned-word,,2008ff1c,12,20023f50,OGLRenderElementBase::InvokeSlot8WithZeroFlag,False
 2008ff2c,8ff2c,aligned-word,,2008ff1c,16,2000c5d0,SharedNoOpPop4,False
 2008ff30,8ff30,aligned-word,,2008ff1c,20,20023f30,OGLTerrain::InvokeSlot8WithOffset2cAnd8,False
 2008ff34,8ff34,aligned-word,,2008ff1c,24,20022a70,VirtualForwardSlot14,False

@@ -45,3 +45,10 @@ ShineMap_v50,0043ad90,SampleSunThroughSky,behavior_understood,0043adac uses 8192
 ShineMap_v50,00443230,ParseEffectorLightingSettings,behavior_understood,004648a8 keyword table and 00443444 six-float SunParms scan; docs/ShineMap-compiler.md Effector scripts
 ShineMap_v50,00443fb0,ParseEffectorFloat,return_verified,00443fb0 scans %f into the argument slot and loads the float into ST0
 ShineMap_v50,00443fd0,ParseEffectorInteger,return_verified,00443fd0 scans %i into the argument slot and returns it in EAX
+ShineEng,10149a20,ShineAiCallbackRegistry::RegistryFindNameAndShortTag,behavior_understood,Decompile 10149a20: sums (byte & 0xdf) mod 256 into aBuckets[256] and matches _stricmp(name) plus signed short tag (-1 wildcard) returning entry at link-0x10
+ShineEng,10149ba0,ShineAiCallbackRegistration::RegistryConstructNamedTaggedEntry,behavior_understood,Decompile 10149ba0: initializes 0x18-byte entry with vtable 1015c9f0 pfnCallback pszName nObjectType nProcedureType and links into ShineAiCallbackRegistry when non-null
+ShineEng,10149e10,ShineDualIndexRegistry::RegistryInsertDualIndexedFactory,behavior_understood,Decompile 10149e10: inserts ShineEntityFactory into both name-hash bucket (+0x804) and numeric-pair hash bucket (+0x4) rejecting duplicate name+type+param registrations
+ShineEng,10067780,BotChooseRandomUnusedName,behavior_understood,Decompile 10067780: picks random name from PTR_s_Gregor_10177d18 using (rand() & 0x7fff)/32767*(count-0.15) avoiding active bots in g_pBotListFirst up to 4 retries
+ShineEng,10067a80,BotUpdatePartialGroundFlag,behavior_understood,Decompile 10067a80: once per server time traces center and 4 AABB corners down to detect dropoffs over 18+24*normal.z and updates FL_PARTIALGROUND (0x400)
+ShineEng,10123a30,CPlayerMoveLocals::CheckBotCanStandAtPos,behavior_understood,Decompile 10123a30: calls pPm->pfnTrace at origin with zero displacement using player mins/maxs and returns trace.start_solid != 0 (offset +4)
+ShineEng,10070010,TouchDoorProximityTrigger,behavior_understood,Decompile 10070010: triggers owner pfnOnUse with 1.0s debounce for living monsters clients or bots (nEntity_type == 0x29)
