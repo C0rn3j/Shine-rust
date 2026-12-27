@@ -163,6 +163,83 @@ fn original_scaled_supersampling_on_shipped_bsps() {
 
 #[test]
 #[cfg(not(debug_assertions))]
+#[ignore = "requires all 29 shipped v50 maps, textures, effectors and models"]
+fn recovered_v50_sources_both_compilers() {
+    use shinemap::slv::{
+        AssetPaths, BspSidecar, Format, compile_with_assets, decompile_map, recover_model,
+        update_objects_with_assets,
+    };
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let textures = data.join("Textures");
+    let models = env::temp_dir().join(format!("shinemap-recovered-cross-{}", std::process::id()));
+    let mut entries = 0;
+    let mut builds = 0;
+    // Wine +bsp -threads 1: filename, v50 BSP/PRT1 and v51 BSP/SPRT1.
+    // The BSP hashes pin deterministic replacements for the unused fields
+    // listed in ShineMap-implementation.md. Never mask the actual output.
+    for row in include_str!("fixtures/recovered-bsp.txt").lines() {
+        let fields: Vec<_> = row.split_ascii_whitespace().collect();
+        assert_eq!(fields.len(), 5);
+        let name = fields[0];
+        let original = fs::read(data.join("Maps").join(name)).unwrap();
+        let map = decompile_map(&original).unwrap();
+        let entities = parse_map(&map.source).unwrap();
+        let mut assets = AssetPaths::from(Some(textures.as_path()));
+        if name == "Cross.slv" {
+            fs::create_dir(&models).unwrap();
+            fs::create_dir(models.join("decor")).unwrap();
+            let mesh = recover_model(&original, b"decor/viz01.smd").unwrap();
+            fs::write(models.join("decor/viz01.smd"), mesh).unwrap();
+            assets.models = Some(&models);
+        }
+        for (format, hashes) in [Format::V50, Format::V51]
+            .into_iter()
+            .zip(fields[1..].as_chunks::<2>().0)
+        {
+            let options = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let mut sidecar = BspSidecar::None;
+            let bsp = compile_with_assets(
+                &entities,
+                assets,
+                Stages::default(),
+                options,
+                None,
+                Some(&mut sidecar),
+            )
+            .unwrap_or_else(|e| panic!("{name} {format:?}: {e}"));
+            let BspSidecar::Portals(text) = sidecar else {
+                panic!("{name} {format:?}: missing portals")
+            };
+            let lumps = decoded(&bsp);
+            entries += lumps.len();
+            assert_eq!(
+                format!("{:016x}", decoded_hash(lumps)),
+                hashes[0],
+                "{name} {format:?} BSP"
+            );
+            let portals = text.replace('\n', "\r\n");
+            assert_eq!(
+                format!("{:016x}", lump_hash(portals.as_bytes())),
+                hashes[1],
+                "{name} {format:?} portals"
+            );
+            let update = update_objects_with_assets(&bsp, &entities, assets, options).unwrap();
+            assert!(update.bytes == bsp, "{name} {format:?} -onlyobjs");
+            builds += 1;
+        }
+        if assets.models.is_some() {
+            fs::remove_dir_all(&models).unwrap();
+        }
+    }
+    assert_eq!((builds, entries), (58, 848));
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
 #[ignore = "requires shipped maps and installed texture archives"]
 fn recovered_draw_intersections_and_patch_textures() {
     use shinemap::slv::{Format, decompile_map};

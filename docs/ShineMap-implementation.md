@@ -36,11 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** automate the 58-build comparison from
-  29 reconstructed sources. Fail on any new difference outside the exact
-  fields listed in [Compiler fixtures](#compiler-fixtures). Extend tests to
-  mixed brush/patch models, origin brushes, nested groups, fog splits and filtered `-onlyobjs`
-  edits. Check collision, surface ownership and sidecars after each change.
+- [ ] **BSP and object updates:** extend tests to mixed brush/patch models,
+  origin brushes, nested groups, fog splits and filtered `-onlyobjs` edits.
+  Check collision, surface ownership and sidecars after each change.
 - [ ] **SES and materials:** probe non-ASCII path ordering, multiple layers
   with `Map`/`Sequence` overrides, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1361,6 +1359,14 @@ before starting exact flow, then compare every output byte to Wine.
   lightmap UV bytes, 59 v50 effect texture bytes and two invalid v51 fog
   indices (`Refinery`, `esut`). All 58 portal files matched including CRLF,
   and all 58 unchanged full-source `-onlyobjs` updates preserved their SLVs.
+- [x] Automate all 58 builds in `recovered_v50_sources_both_compilers`.
+  The [fixture](../shinemap/tests/fixtures/recovered-bsp.txt) lists the
+  shipped filename, then the decoded BSP and CRLF portal FNV-1a hashes
+  for v50 followed by v51. The BSP references use Wine output with
+  deterministic Rust values substituted only for the exceptions below.
+  The test hashes every output byte in the decoded entries, verifies the
+  portal text and requires byte-identical object updates. Run with
+  `SHINE_TEST_DATA_DIRECTORY="$PWD/../NMG/HTT/Data" cargo test --release -p shinemap --test parity -- --ignored --exact recovered_v50_sources_both_compilers`.
 
 | Field | v50 exceptions | v51 exceptions |
 |---|---|---|
