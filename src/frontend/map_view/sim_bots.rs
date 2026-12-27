@@ -970,6 +970,7 @@ impl LoadedMap {
         let mut player_damage_hits = Vec::new();
         let mut shots = Vec::new();
         let mut shot_yaws = Vec::new();
+        let mut tick_fire_events: Vec<(usize, [f32; 3], [f32; 3])> = Vec::new();
         let mut spawns = Vec::new();
         let mut projectiles = Vec::new();
         let mut surface_sounds = Vec::new();
@@ -2570,6 +2571,9 @@ impl LoadedMap {
                     }
                     shots.push((start, weapon_idx));
                     shot_yaws.push(bot.yaw);
+                    let (sy, cy) = bot.yaw.to_radians().sin_cos();
+                    let (sp, cp) = bot.aim_pitch.to_radians().sin_cos();
+                    tick_fire_events.push((index, start, [cp * cy, cp * sy, -sp]));
                     // OG `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`) + `CheckBotWeaponFireConditions` (`0x100af3b0`):
                     // bots obey both the weapon's own fire interval and the skill-scaled cooldown / burst-pause cycle.
                     bot.fire_cooldown = bot_weapon_fire_cooldown(
@@ -2676,6 +2680,7 @@ impl LoadedMap {
                         }
                         shots.push((start, widx));
                         shot_yaws.push(bot.yaw);
+                        tick_fire_events.push((index, start, dir));
                         bot.fire_cooldown = bot_weapon_fire_cooldown(
                             widx, skill, wdef.fire_interval, rules.rifle_delay, fire_variant, false,
                             &mut bot.fire_burst_elapsed, &mut bot.fire_pause_remaining,
@@ -4844,23 +4849,34 @@ impl LoadedMap {
             let on_ladder_now = self.player_on_ladder(bot.feet);
             let mut bot_jump = false;
             if !on_ladder_now && bot.water_level < 2 {
+                let now_sec = self.last_time.get();
+                bot.deviation.prune_expired_attackers(now_sec);
                 let danger = visible_enemies.iter().map(|&(id, _, dist)| {
                     let (targeting, weapon) = match id {
-                        Some(j) => (snapshot_combat[j].1 == Some(Some(index)), Some(snapshot_weapons[j].0)),
+                        // OG `OTHER_Deviation_Think` (`0x100ac8a0:210`) reads `C_EnemyState` slot 8,
+                        // written only by `AICallback_S_CheckAttack` (`0x100c56c0`) on weapon-fire
+                        // event `0x16` (`Fire/*`) and cleared after `5.0s` (`0x100a50e0`).
+                        Some(j) => (bot.deviation.is_attacked_by(j, now_sec), Some(snapshot_weapons[j].0)),
                         None if player_health > 0.0 => player_aim.map_or((false, None),
                             |(weapon, target)| (target == Some(index), Some(weapon))),
                         None => return 0.0,
                     };
                     bot.ideal_profile.deviation_danger(dist, targeting, weapon)
                 }).sum();
-                    // `GL/RL/OTHER_Deviation_EventEntry` (`0x100a8f20`/`0x100abfd0`/`0x100add90`):
-                    // wake deviation think promptly when a projectile threat or enemy aim event exists.
-                    if danger > 0.0 || active_projectiles.iter().any(|p| p.owner_bot != Some(index) && matches!(p.weapon_idx, 3 | 5)) {
-                        bot.deviation.notify_threat_event();
-                    }
-                    if let Some((dir, jump)) = self.bot_deviation(bot, index, wish, danger, dt,
-                        || threats.get_or_init(|| self.predict_threats(active_projectiles, self.last_time.get())))
-                {
+                // `GL/RL_Deviation_EventEntry` (`0x100a8f20`/`0x100abfd0`): wake deviation think on
+                // fresh rocket/grenade spawn events; weapon-fire wake-ups (`0x100add90`) fire below.
+                if active_projectiles.iter().any(|p| {
+                    p.owner_bot != Some(index)
+                        && matches!(p.weapon_idx, 3 | 5)
+                        && (now_sec - p.spawn_time).abs() <= dt + 1e-4
+                }) {
+                    bot.deviation.notify_threat_event();
+                }
+                let mut fr = self.fast_rand_idx;
+                let dev_out = self.bot_deviation(bot, index, wish, danger, dt, &mut fr,
+                    || threats.get_or_init(|| self.predict_threats(active_projectiles, self.last_time.get())));
+                self.fast_rand_idx = fr;
+                if let Some((dir, jump)) = dev_out {
                     wish = dir;
                     bot_jump = jump;
                     trace_branch = "Deviation";
@@ -5517,6 +5533,47 @@ impl LoadedMap {
                     let name = String::from_utf8_lossy(a.roster.option(b"n").unwrap_or(&a.roster.logic)).into_owned();
                     bot_chat.push((name, line));
                 }
+            }
+        }
+        // Dispatch weapon-fire event `0x16` mirroring `AICallback_S_CheckAttack` (`0x100c56c0`)
+        // and `AICallback_OTHER_Deviation_EventEntry` (`0x100add90`).
+        let now_fire = self.last_time.get();
+        for (attacker, fire_origin, fire_fwd) in tick_fire_events {
+            let attacker_team = snapshot[attacker].2.as_deref();
+            for (victim_idx, victim) in bots.iter_mut().enumerate() {
+                if victim_idx == attacker || victim.health <= 0 {
+                    continue;
+                }
+                if team_game && attacker_team.is_some() && victim.roster.option(b"t") == attacker_team {
+                    continue;
+                }
+                let delta = [
+                    victim.feet[0] - fire_origin[0],
+                    victim.feet[1] - fire_origin[1],
+                    victim.feet[2] - fire_origin[2],
+                ];
+                let dist = len3(delta);
+                if dist <= 1024.0 {
+                    victim.deviation.notify_threat_event();
+                    let aim_dot = if dist > 1e-4 {
+                        (fire_fwd[0] * delta[0] + fire_fwd[1] * delta[1] + fire_fwd[2] * delta[2]) / dist
+                    } else {
+                        1.0
+                    };
+                    if crate::engine::bot_logic::og_check_attack_aim_hit(dist, aim_dot) {
+                        victim.deviation.record_attacked_by(attacker, now_fire);
+                    }
+                }
+            }
+        }
+        // Clear dead/respawning attackers from all bots' `C_EnemyState` slot-8 records (`0x100c4990`).
+        let dead_attackers: Vec<usize> = (0..bots.len())
+            .filter(|&i| !snapshot[i].1 || bots[i].health <= 0)
+            .collect();
+        for dead_idx in dead_attackers {
+            bots[dead_idx].deviation.clear_all_attackers();
+            for victim in &mut bots {
+                victim.deviation.clear_attacker(dead_idx);
             }
         }
         self.bots = bots;

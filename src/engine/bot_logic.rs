@@ -2678,6 +2678,26 @@ pub fn og_select_8way_move_wish(
     best_dir.or(fb_dir).unwrap_or(desired)
 }
 
+/// Exact OG `CheckDistanceWithinSkillThreshold` (`0x100c55f0`) aim-ray cone check
+/// called by `AICallback_S_CheckAttack` (`0x100c56c0`) on weapon fire event `0x16`.
+///
+/// Constants verified against `Bin/ShineEng.dll`:
+/// - `0x10156368 = 64.0f`
+/// - `0x10156644 = 128.0f`
+/// - `0x1015a430 = 4_000_000.0f`
+/// - `0x10159918 = 16_384.0f`
+/// - `0x1015a428 = 2e-7`
+pub fn og_check_attack_aim_hit(dist: f32, aim_dot: f32) -> bool {
+    if dist < 64.0 {
+        return true;
+    }
+    if dist < 128.0 && aim_dot > 0.0 {
+        return true;
+    }
+    let dist_sq = (dist * dist).min(4_000_000.0);
+    ((dist_sq - 16_384.0) * 2e-7_f32) < aim_dot
+}
+
 /// Exact OG `EvaluateEnemyThreatPower` (`0x100c11e0`) distance- and elevation-weighted
 /// enemy threat power score (base `100.0`).
 ///
@@ -7279,5 +7299,22 @@ mod tests {
         assert_eq!(rev.hops.get(&2), Some(&0));
         assert_eq!(rev.hops.get(&1), None, "top node must not enter func_door via state!=1 frame");
         assert_eq!(rev.hops.get(&0), None, "top node must not reach bottom node backward");
+    }
+
+    #[test]
+    fn og_check_attack_aim_hit_matches_100c55f0() {
+        assert!(og_check_attack_aim_hit(0.0, -1.0));
+        assert!(og_check_attack_aim_hit(63.9, -1.0));
+
+        assert!(og_check_attack_aim_hit(100.0, 0.01));
+        assert!(!og_check_attack_aim_hit(100.0, -0.01));
+
+        // dist = 1000: (1_000_000 - 16_384) * 2e-7 = 0.1967232
+        assert!(!og_check_attack_aim_hit(1000.0, 0.19));
+        assert!(og_check_attack_aim_hit(1000.0, 0.20));
+
+        // dist = 2500 (clamped to 2000): (4_000_000 - 16_384) * 2e-7 = 0.7967232
+        assert!(!og_check_attack_aim_hit(2500.0, 0.79));
+        assert!(og_check_attack_aim_hit(2500.0, 0.80));
     }
 }

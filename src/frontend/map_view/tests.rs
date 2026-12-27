@@ -8109,3 +8109,86 @@ fn dem_dom_bots_climb_ladders_without_detaching() {
         "dem_dom LR300 failed to reach upper CP (0,-712,-224), min_dist={lr300_min_dist_upper_cp:.1}"
     );
 }
+
+#[test]
+fn af_ctf_baster_does_not_backpedal_via_deviation() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Baster").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=LR300").unwrap(),
+    ];
+    let mut ctf = map
+        .ctf_bases
+        .map(|[b, r]| crate::engine::ctf::CtfMatch::new(b, r))
+        .expect("af has CTF bases");
+    map.sv_game_type = "ctf".to_string();
+    map.spawn_bot_previews(data, &roster, true, |_| None);
+
+    let _rng = super::types::ScopedDeterministicRng::constant(16383);
+    let pins = [
+        ([-1776.0f32, -320.0, 0.0], 82.0f32),
+        ([2128.0f32, 8.0, 256.0], 180.0f32),
+    ];
+    for (bot, (pos, yaw)) in map.bots.iter_mut().zip(pins) {
+        bot.feet = pos;
+        bot.yaw = yaw;
+        bot.velocity = [0.0; 3];
+        bot.on_ground = false;
+    }
+
+    let mut dummy_feet = [99999.0f32, 99999.0, 99999.0];
+    let mut dummy_vel = [0.0f32; 3];
+    let rules = WeaponRulesOverrides::default();
+    let dt = 0.05f32;
+    let mut sim_time = 1.1f32;
+    map.set_sim_time(sim_time);
+    map.set_lift_time(sim_time);
+
+    for _ in 0..240 {
+        sim_time += dt;
+        map.set_sim_time(sim_time);
+        map.step_lifts_og_motion(&mut dummy_feet, &mut dummy_vel, dt);
+        map.step_rotators_og_motion(&mut dummy_feet, dt);
+        let _ = map.step_bots_with_rules_and_projectiles(
+            dummy_feet,
+            0.0,
+            true,
+            false,
+            dt,
+            Some(&ctf),
+            &rules,
+            &[],
+        );
+        map.step_lifts_og_triggers(dummy_feet);
+        map.step_rotators_og_triggers(dummy_feet);
+        map.step_pickups(dummy_feet, 0, 0, dt);
+        let actors: Vec<crate::engine::ctf::Actor> = map
+            .bots
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| {
+                let team = match b.roster.option(b"t") {
+                    Some(b"1") => crate::engine::ctf::Team::Blue,
+                    Some(b"2") => crate::engine::ctf::Team::Red,
+                    _ => return None,
+                };
+                Some(crate::engine::ctf::Actor {
+                    id: i + 1,
+                    team,
+                    position: b.feet,
+                    alive: b.health > 0,
+                    deaths: b.deaths,
+                })
+            })
+            .collect();
+        let _ = ctf.step(&actors, dt);
+    }
+
+    assert!(
+        map.bots[0].feet[0] > 100.0,
+        "af_ctf Baster backpedaled instead of crossing bridge: feet={:?}",
+        map.bots[0].feet
+    );
+}

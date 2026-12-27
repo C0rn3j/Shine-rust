@@ -17,12 +17,41 @@ pub(super) struct DeviationState {
     rng: u32,
     pub(super) held: Option<Dir>,
     prefer_left: bool,
+    /// Per-attacker timestamps mirroring `C_EnemyState` slots `8` (target) and `0xd` (last attack time).
+    attacked_by: Vec<(usize, f32)>,
 }
 
 impl DeviationState {
     /// Reactive wake-up mirroring `GL/RL/OTHER_Deviation_EventEntry` (`0x100a8f20`/`0x100abfd0`/`0x100add90`).
     pub(super) fn notify_threat_event(&mut self) {
         self.remaining = self.remaining.min(0.05);
+    }
+
+    pub(super) fn record_attacked_by(&mut self, attacker: usize, now_sec: f32) {
+        if let Some((_, ts)) = self.attacked_by.iter_mut().find(|(id, _)| *id == attacker) {
+            *ts = now_sec;
+        } else {
+            self.attacked_by.push((attacker, now_sec));
+        }
+    }
+
+    pub(super) fn is_attacked_by(&self, attacker: usize, now_sec: f32) -> bool {
+        self.attacked_by
+            .iter()
+            .any(|&(id, t)| id == attacker && now_sec >= t && now_sec - t <= 5.0)
+    }
+
+    pub(super) fn clear_attacker(&mut self, attacker: usize) {
+        self.attacked_by.retain(|&(id, _)| id != attacker);
+    }
+
+    pub(super) fn clear_all_attackers(&mut self) {
+        self.attacked_by.clear();
+    }
+
+    pub(super) fn prune_expired_attackers(&mut self, now_sec: f32) {
+        self.attacked_by
+            .retain(|&(_, t)| now_sec >= t && now_sec - t <= 5.0);
     }
 }
 
@@ -209,6 +238,7 @@ impl LoadedMap {
         wish: Dir,
         danger: f32,
         dt: f32,
+        fast_rand_idx: &mut u8,
         threats: impl FnOnce() -> &'a [Threat],
     ) -> Option<(Dir, bool)> {
         bot.deviation.elapsed += dt;
@@ -348,7 +378,9 @@ impl LoadedMap {
                 *w *= factor * 0.2;
             }
         }
-        let choice = weighted_choice(weights, lcg_unit_f32(&mut state.rng));
+        let sample = super::sim::OG_FAST_RAND_TABLE_256[*fast_rand_idx as usize];
+        *fast_rand_idx = fast_rand_idx.wrapping_add(1);
+        let choice = weighted_choice(weights, sample);
         state.last_choice = choice;
         state.elapsed = 0.0;
         if choice == 0 {
@@ -754,10 +786,14 @@ mod tests {
         p.jump_right_weight = 0.0;
         p.jump_backward_weight = 0.0;
         p.jump_forward_weight = 1.0;
-        let (jump_dir, jump) = map.bot_deviation(&mut bot, 0, dir, 5.0, 0.1, || &[]).unwrap();
+        let mut fast_rand_idx = 0u8;
+        let (jump_dir, jump) = map
+            .bot_deviation(&mut bot, 0, dir, 5.0, 0.1, &mut fast_rand_idx, || &[])
+            .unwrap();
+        assert_eq!(fast_rand_idx, 1, "weighted choice must advance g_byFastRandIndex");
         assert!(jump);
         assert_eq!(
-            map.bot_deviation(&mut bot, 0, dir, 5.0, 0.05, || &[]),
+            map.bot_deviation(&mut bot, 0, dir, 5.0, 0.05, &mut fast_rand_idx, || &[]),
             Some((jump_dir, false))
         );
         map.hurts.push(HurtTrigger {
@@ -769,6 +805,34 @@ mod tests {
             toggleable: false,
             targetname: None,
         });
-        assert!(map.bot_deviation(&mut bot, 0, dir, 5.0, 0.3, || &[]).is_none());
+        assert!(
+            map.bot_deviation(&mut bot, 0, dir, 5.0, 0.3, &mut fast_rand_idx, || &[])
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn deviation_attacked_by_tracks_5s_expiry_and_clear() {
+        let mut st = DeviationState::default();
+        assert!(!st.is_attacked_by(1, 10.0));
+
+        st.record_attacked_by(1, 10.0);
+        st.record_attacked_by(2, 12.0);
+        assert!(st.is_attacked_by(1, 10.0));
+        assert!(st.is_attacked_by(1, 15.0));
+        assert!(!st.is_attacked_by(1, 15.01));
+
+        // Refreshing updates timestamp in place.
+        st.record_attacked_by(1, 14.0);
+        assert!(st.is_attacked_by(1, 18.5));
+        st.prune_expired_attackers(18.5);
+        assert!(st.is_attacked_by(1, 18.5));
+        assert!(!st.is_attacked_by(2, 18.5));
+
+        st.clear_attacker(1);
+        assert!(!st.is_attacked_by(1, 18.5));
+        st.record_attacked_by(3, 18.5);
+        st.clear_all_attackers();
+        assert!(!st.is_attacked_by(3, 18.5));
     }
 }
