@@ -62,6 +62,9 @@ def main():
         ini.write_bytes(re.sub(rb"(?im)^DrawInterface *= *1", b"DrawInterface = 0", ini.read_bytes()))
         level = stage / "Data/Maps/EffectLab.slv"
         shutil.copyfile(slv, level)
+        labels = args.lab / "labid.stx"
+        if any("panel" in shot for shot in shots.values()):
+            shutil.copyfile(labels, stage / "Data/Textures/labid.stx")
         digest = hashlib.sha256(level.read_bytes()).hexdigest()
         cmd = "sv_GameType DM; lev EffectLab Deathmatch"
         frames = [] if args.native_only else [20, 23]
@@ -71,8 +74,12 @@ def main():
                       original_graphics=dict(demo.settings("medium")[1], DrawInterface=0),
                       native_graphics=dict(graphics, portals_recursive=0, show_weapon=1),
                       frames={}, comparisons={})
+        if labels.exists():
+            report["labels_sha256"] = hashlib.sha256(labels.read_bytes()).hexdigest()
         if args.reference:
             previous = json.loads((args.reference / "report.json").read_text())
+            if previous.get("labels_sha256") != report.get("labels_sha256"):
+                raise ValueError("Reference label pack mismatch")
             for field in ("sha256", "start", "size", "original_graphics", "commands", "fixed_dt", "gamma", "inputs"):
                 if previous[field] != json.loads(json.dumps(report[field])):
                     raise ValueError(f"Original reference mismatch: {field}")

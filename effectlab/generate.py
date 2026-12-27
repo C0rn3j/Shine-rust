@@ -4,7 +4,10 @@ import json
 import re
 import struct
 import subprocess
+import tempfile
 from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT.parent / "NMG/HTT/Data"
@@ -26,12 +29,21 @@ def entries(data, pack):
                 for _ in range(count)}
 
 
-def cases(data):
+def sources(data):
     scripts = {}
     for path in sorted((data / "Effectors").rglob("*")):
         if path.suffix.lower() == ".ses":
-            for name in re.findall(r"(?im)^\s*\.effector\s+'([^']+)'", path.read_text("latin1")):
-                scripts[name.lower()] = name
+            parts = re.split(r"(?im)^\s*\.effector\s+'([^']+)'", path.read_text("latin1"))
+            for name, body in zip(parts[1::2], parts[2::2]):
+                body = re.sub(r"//.*", "", body)
+                maps = re.findall(r"(?im)^\s*map\s*=\s*['\"]?([\w.-]+/[\w.-]+)", body)
+                scripts.setdefault(name.lower(), []).append(dict(
+                    name=name, file=path.relative_to(data).as_posix(), maps=list(dict.fromkeys(maps))))
+    return scripts
+
+
+def cases(data, definitions=None):
+    scripts = {k: v[-1]["name"] for k, v in (definitions or sources(data)).items()}
     table = (ROOT / "docs/ShineMap.md").read_text().split("### Standard effects")[1]
     standard = []
     for row in re.findall(r"^\| ([^|]+) \|", table, re.M)[2:]:
@@ -82,7 +94,7 @@ def cases(data):
     return rooms, missing
 
 
-def box(x, y, z, w, d, h, tex=WALL, contents=0, flags=0, face=None):
+def box(x, y, z, w, d, h, tex=WALL, contents=0, flags=0, face=None, row=0):
     lines = ["{"]
     for axis, length in enumerate((w, d, h)):
         for side in range(2):
@@ -96,6 +108,8 @@ def box(x, y, z, w, d, h, tex=WALL, contents=0, flags=0, face=None):
             c = contents if contents < 2**31 else contents - 2**32
             # North-facing gallery views: S = X, T = -Z. Fit a single 64x128 flag.
             uv = f"{(-x//2)%64} {(z+h)%128} 0 2 1" if tex.startswith("Flag") else "0 0 0 1 1"
+            if visible and tex.startswith("labid/"):
+                uv = f"{round(-x/0.625)%256} {((z+h)/0.625+row*32)%256} 0 0.625 0.625"
             # SFog takes the first fog side's material, including nodraw sides.
             material = tex if visible or contents & 0x80 else WALL
             lines.append(f"{points} {material} {uv} {c} {flags if visible else 128} 0")
@@ -118,8 +132,54 @@ def digits(x, number):
             yield box(x - 14 + i*16 + dx, 206, 166 + dz, w, 3, h, GOLD, DETAIL)
 
 
+CLASSES = dict(button="func_button", door="func_door", lift="func_plat",
+               breakable="func_breakable", trigger="trigger_multiple", ladder="CONTENTS_LADDER",
+               playerclip="T00/CLIP", swim="Water01Blue01", jump="trigger_push",
+               destination="teleport_destination", spawn="info_player_team1",
+               colored="light / _color", style="light / style 1")
+
+
+def label(key, shot):
+    name = shot["name"]
+    files = sorted({Path(d["file"]).name for d in shot["definitions"]}, key=str.lower)
+    if shot["missing"]:
+        source = "MISSING " + (name.split("/")[0] + ".stx" if "/" in name else "effect")
+    elif files:
+        source = " + ".join(files)
+    elif "/" in name:
+        source = name.split("/")[0] + ".stx"
+    else:
+        source = "EffectLab.map"
+    return [key, CLASSES.get(name, name), source]
+
+
+def pack_labels(out, shots):
+    with tempfile.TemporaryDirectory() as tmp:
+        # Square pages avoid the engine's power-of-two expansion and mip blur.
+        pages = {}
+        for shot in shots.values():
+            page = shot["panel"]
+            if page not in pages:
+                pages[page] = Image.new("RGB", (256, 256), "#0b1725")
+            image = pages[page]
+            draw = ImageDraw.Draw(image)
+            key, name, source = shot["label"]
+            for text, y, size, color in [(name, 9, 18, "white"),
+                                         (f"{key}  /  {source}", 25, 14, "#ffce57")]:
+                while True:
+                    font = ImageFont.load_default(size=size)
+                    if font.getlength(text) <= 248:
+                        break
+                    size -= 1
+                draw.text((128, shot["row"] * 32 + y), text, font=font, fill=color, anchor="mm", stroke_width=0.3)
+        for page, image in pages.items():
+            image.save(Path(tmp) / (page.split("/")[1] + ".tga"))
+        subprocess.run([ROOT / "target/release/stxtool", "pack", tmp, out / "labid.stx"], check=True)
+
+
 def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
-    rooms, missing = cases(data)
+    definitions = sources(data)
+    rooms, missing = cases(data, definitions)
     world, objects, shots, actions = [], [], {}, {}
     x = -15048
     world.append(box(x-16, 0, 0, 16, 256, 208))
@@ -134,8 +194,12 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
             if key == start:
                 for kind in ("info_player_start", "info_player_deathmatch", "info_player_intermission"):
                     objects.append(entity(kind, origin=f"{cx} {spawn_y} 32", angle=90))
+            is_map_object = room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
             shots[key] = dict(room=room, name=n, pose=[cx, 56, 100, 0, 0], times=[1, 1.15],
-                              enabled=active and n not in missing, start=key == start)
+                              enabled=active and n not in missing, start=key == start,
+                              definitions=[] if is_map_object else definitions.get(n.lower(), []), missing=n in missing,
+                              panel=f"labid/b{len(shots)//8:03}", row=len(shots)%8)
+            shots[key]["label"] = label(key, shots[key])
             if n.startswith("T12/") or room == "Flags":
                 shots[key]["back"] = [cx, 234, 98, 180, 0]
             if n.startswith("Fog"):
@@ -156,7 +220,8 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                           box(x, 0, 208, 176, 256, 16)])
             if i == 1:
                 world.append(box(x, 128, 0, 16, 128, 208))
-            world.extend(digits(cx, i))
+            world.append(box(cx-80, 244, 187, 160, 2, 20, shots[key]["panel"], DETAIL, face=2,
+                             row=shots[key]["row"]))
             objects.append(entity("light", origin=f"{cx} 120 148", light=540))
             x += 176
             if n in missing or not active:
@@ -263,8 +328,23 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
 
 
 def compile_map(out):
+    if not (out / "shots.json").exists():
+        return compile_with_textures(out, DATA / "Textures")
+    pack_labels(out, json.loads((out / "shots.json").read_text()))
+    with tempfile.TemporaryDirectory() as tmp:
+        textures = Path(tmp) / "Textures"
+        textures.mkdir()
+        for folder in ("Effectors", "models"):
+            (Path(tmp) / folder).symlink_to(DATA / folder)
+        for path in (DATA / "Textures").iterdir():
+            (textures / path.name).symlink_to(path)
+        (textures / "labid.stx").symlink_to((out / "labid.stx").resolve())
+        compile_with_textures(out, textures)
+
+
+def compile_with_textures(out, textures):
     subprocess.run([ROOT / "target/release/ShineMap", "--format", "51", "--textures",
-                    DATA / "Textures", "--output", out / "EffectLab.slv",
+                    textures, "--output", out / "EffectLab.slv",
                     "+bsp", "+vis", "-fast", "+light", "-threads", "4",
                     out / "EffectLab.map"], check=True)
 

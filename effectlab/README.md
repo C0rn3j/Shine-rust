@@ -55,7 +55,7 @@ From `shine-rust/`, use the installed `../NMG/HTT/Data` (loose SES and
 optimized STX packs) and a fresh output directory:
 
 ```sh
-cargo build --release --bin ShineMap
+cargo build --release --bin ShineMap --bin stxtool
 python3 effectlab/test_generate.py
 python3 effectlab/generate.py target/effectlab --compile
 cargo test --release --test effectlab -- --ignored --nocapture
@@ -63,8 +63,14 @@ cargo test --release --test effectlab -- --ignored --nocapture
 
 `EffectLab.map` is classic brush source. `EffectLab.slv` is a v51 BSP with
 fast VIS and baked LIGHT. Walk east along the clear southern aisle, looking
-north. Digit panels count from 01 in each room. `shots.json` and source
-comments give the names. The room order is Materials, Flags, Animation,
+north. Each sign shows the item, bay ID and defining filename. Look up
+`Flags11` in `shots.json`, for example, to find `FlagPinkDirtHole` in
+`Effectors/Vicont/Flag.ses` and its `T13/FLAG01VA` texture. Multiple files
+mean multiple definitions. Map entities show their class or contents.
+Signs require Pillow 10.1+ and `stxtool` at build time. For manual play copy
+`EffectLab.slv` to `Data/Maps/` and `labid.stx` to `Data/Textures/` in the
+same staged game. `compare.py` stages both and checks both hashes on replay.
+The room order is Materials, Flags, Animation,
 Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
 Gameplay, Floors, Heat, Liquids, Displays, Acid, Pools, LiquidFog and Submerged. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
 gold. The team 1 start is in Gameplay.

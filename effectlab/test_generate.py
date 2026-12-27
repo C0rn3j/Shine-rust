@@ -9,6 +9,19 @@ from generate import generate, cases, DATA
 
 
 class Gallery(unittest.TestCase):
+    def test_signs_identify_sources_and_missing_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            self.assertEqual(len({(s["panel"], s["row"]) for s in shots.values()}), len(shots))
+            self.assertEqual(shots["Flags11"]["label"], ["Flags11", "FlagPinkDirtHole", "Flag.ses"])
+            self.assertIn("T13/FLAG01VA", shots["Flags11"]["definitions"][0]["maps"])
+            self.assertEqual(shots["Interactive03"]["label"][1:], ["func_plat", "EffectLab.map"])
+            self.assertEqual(shots["Materials07"]["label"][2], "Technical.ses")
+            self.assertTrue(shots["Animation10"]["label"][2].startswith("MISSING"))
+            self.assertEqual((out / "EffectLab.map").read_text().count(" labid/"), len(shots))
+
     def test_liquid_suite_covers_shipped_basic_script_and_acid(self):
         rooms, missing = cases(DATA)
         names = {f"{room}{i:02}": name for room, values in rooms.items()

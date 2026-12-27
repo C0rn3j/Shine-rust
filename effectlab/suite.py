@@ -46,6 +46,9 @@ if __name__ == "__main__":
                 lab.mkdir()
                 for name in ("shots.json", "EffectLab.slv"):
                     shutil.copyfile(args.reference / key / name, lab / name)
+                labels = args.reference / key / "labid.stx"
+                if labels.exists():
+                    shutil.copyfile(labels, lab / labels.name)
             else:
                 generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)
                 compile_map(lab)
