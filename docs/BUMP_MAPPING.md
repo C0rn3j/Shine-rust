@@ -201,3 +201,47 @@ When `d3d8_MipBump != 0`, generates 8-bit heightmap mipmaps using either:
 - **Known OG bug:** `OpenGLDrawBumpPassGeometry` (`0x20075f80`) binds bump UVs with
   the wrong stride (fixed in `src/win32_bridge/bump_stride.rs`).
 - See [OpenGL_Improvements.md](OpenGL_Improvements.md) for the full OpenGL analysis.
+
+---
+
+## Ghidra Types in `/RendD3D8.dll` (`/ghidra-mcp/`)
+
+### Enums
+| Enum | Size | Values |
+|---|---|---|
+| `D3DBumpEvalMode` | 4 | `BUMP_EVAL_NONE=0`, `BUMP_EVAL_SHINE=1`, `BUMP_EVAL_EYE=2`, `BUMP_EVAL_WAVE=3` |
+| `D3DTexColorOp` | 1 | `TEX_COLOR_OP_DISABLE=0`, `MODULATE=1`, `MODULATE2X=2`, `MODULATE4X=3`, `BLEND_DIFFUSE_ALPHA=4`, `MODULATE_5=5`, `ADD=6`, `ADDSIGNED=7`, `MODULATE_8=8`, `BUMPENVMAP=9`, `SELECTARG1=10` |
+| `D3DRenderFeatureFlags` | 4 | `FEAT_MULTITEXTURE=0x1`, `FEAT_BUMP_DOT3=0x2`, `FEAT_BUMP_EMBM=0x4`, `FEAT_PALETTED_TEX=0x8`, `FEAT_HW_GAMMA=0x10`, `FEAT_DXT=0x40`, `FEAT_ANISOTROPY=0x100`, `FEAT_DETAIL_TEX=0x1000`, `FEAT_HW_EFFECTORS_GF1=0x10000`, `FEAT_HW_EFFECTORS_GF2=0x20000`, `FEAT_NO_MIPMAPPING=0x2000000`, `FEAT_ZBUFFER_LOCK=0x4000000` |
+| `D3DTextureStageTag` | 4 | `TEX_STAGE_BASE=0x0`, `TEX_STAGE_BUMP=0xa0`, `TEX_STAGE_ENVIRONMENT=0xb0` |
+| `D3DBumpFormat` | 4 | `D3DFMT_V8U8=0x3c`, `D3DFMT_L6V5U5=0x3d` |
+
+### Structs
+| Struct | Size | Purpose |
+|---|---|---|
+| `D3DEffectorWaveform` | `0x18` (24) | `BumpEval Wave` parameters (`type`, `base`, `amplitude`, `phase`, `frequency`, `reserved`). |
+| `D3DTextureFormatDesc` | `0x34` (52) | Format descriptor linked list node in `CRender3DD3D` (`+0x2f09c..+0x2f2a4`; `BumpU8V8` at `+0x2f1a0`, `BumpU5V5L6` at `+0x2f1d4`). |
+| `D3DMipLevel` | `0x24` (36) | Heightmap/texture mipmap level record (`width`, `height`, `log2_width`, `log2_height`, `data`, `num`, `max`). |
+| `D3DEffectorLayerOps` | `0x10` (16) | Layer blend op (`tex_color_op` at `+0x0c`, `bump_mode_flag` at `+0x0e`). |
+| `D3DEffectorLayerHeader` | `0x10` (16) | Layer texture stage pointers and `layer_ops` at `+0x08`. |
+| `D3DRenderPass` | `0x28` (40) | Render pass node (`layer_ptr`, `render_mode` where `3` = bump, `state_flags` at `+0x24`). |
+| `D3DEffector` | `0xe0` (224) | Partial effector view covering `flags` (`+0x08`), `sort_order`, `name`, `draw_routine`, `layers`, `bump_eval_mode` (`+0xbc`), `bump_eval_wave` (`+0xc0`), `bump_scale` (`+0xd8`), `bump_offset` (`+0xdc`). |
+| `D3DTextureInfo` | `0x128` (296) | Texture record (`flags` `+0x48`, `width_alt`/`height_alt` `+0x6c/+0x70`, `raw_pixels` `+0x80`, `width`/`height` `+0x90/+0x94`, `stage_handles` `+0xe4`, `dirty_stage_mask` `+0xf4`, `mip_*` `+0x100`, `bump_mip_*` `+0x10c`, `d3d_texture` `+0x124`). |
+
+### Typed Functions
+| VA | Function | Role |
+|---|---|---|
+| `0x20055f50` | `DrawMeshBump` | `CRender3DD3D::mfMTDrawMeshBump` |
+| `0x200560a0` | `SetEmbmBumpState` | Vtable `+0x15c` EMBM matrix & TSS setup (newly created) |
+| `0x2005b0b0` | `InitializeTextureFormatDesc` | Populates `0x34`-byte `D3DTextureFormatDesc` nodes |
+| `0x2005b4a0` | `InitD3D8Renderer` | Logs `"No"`, `"Yes (DOT3)"`, `"Yes (EMBM)"` |
+| `0x2005c4e0` | `DetectD3D8CapsAndFormats` | Caps & format detection (contains inverted DOT3 check bug) |
+| `0x2005fdd0` | `UploadHeightmapWithMipmaps` | 8-bit heightmap mip generator (`d3d8_MipBump`) |
+| `0x200636a0` | `CreateD3DTexture` | `D3DXCreateTexture` wrapper |
+| `0x20063920` | `InitTextureFormatFillers` | Prefers `BumpU8V8` over `BumpU5V5L6` |
+| `0x20064690` | `EnsureBumpU8V8TextureObject` | Allocates `D3DFMT_V8U8` texture object |
+| `0x200646d0` | `FillBumpU8V8Surface` | Signed `(du, dv)` filler with border wrap |
+| `0x20064b30` | `EnsureBumpU5V5L6TextureObject` | Allocates `D3DFMT_L6V5U5` texture object |
+| `0x20064b70` | `FillBumpU5V5L6Surface` | Signed `(du, dv)` filler (**bug**: writes raw 8-bit bytes, no wrap) |
+| `0x20064d00` | `SetTextureStageBinding` | Binds/uploads textures for stages `0`, `0xa0`, `0xb0` |
+| `0x20065570` | `SetBumpTextureStage` | Stage 1 (`0xa0`) dynamic/static bump texture bind |
+
