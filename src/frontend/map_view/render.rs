@@ -4181,9 +4181,10 @@ impl LoadedMap {
                                     let mut seg_pos = start;
                                     for _ in 0..num_segs {
                                         let uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
-                                        // Start at the upper left and follow the left edge.
-                                        // Winding affects interpolated texel rounding.
-                                        for i in [0, 3, 2, 0, 2, 1] {
+                                        // Keep the upper-left to lower-right diagonal and
+                                        // submit each triangle's lower corner first. Even a
+                                        // cyclic shift changes texel rounding on clipped snow.
+                                        for i in [2, 0, 1, 3, 0, 2] {
                                             let (u, v) = uv[i];
                                             let offset = offsets[i];
                                             glTexCoord2f(u, v);

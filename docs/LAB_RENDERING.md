@@ -1,6 +1,6 @@
 # EffectLab rendering: OG vs ShineNative
 
-**137 of 254 tested bays matched across both saved frames.** Five more bays
+**138 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 150 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
@@ -81,10 +81,10 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These six additional bays matched on both backends for one saved frame.
+These five additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Animation02, Interactive04, Particles03 and Particles08.
+- [x] Frame 20: Animation02, Interactive04 and Particles03.
 - [x] Frame 23: Materials45 and Particles06.
 
 Materials45 differs by one Legacy pixel on frame 20.
@@ -355,12 +355,13 @@ view with just the console glyphs excluded.
 - [x] Particles05 `SmokeN01` — 0/0 · 0/0 · 0
 - [ ] Particles06 `BubbleN01` — 1/0 · 1/0 · 0
 - [x] Particles07 `SnowN01` — 0/0 · 0/0 · 0
-- [ ] Particles08 `SnowN02` — 0/2 · 0/2 · 0
+- [x] Particles08 `SnowN02` — 0/0 · 0/0 · 0
 
 Explicit billboard triangles and higher precision for initial offsets and
-velocity cleared all eight saved exhibit crops. A fresh capture also matched
-Particles05 and Particles08, but differed by one pixel per backend on
-Particles07 frame 20. The rows above use the saved reference pair.
+velocity cleared all eight saved exhibit crops. Starting the triangles at
+the lower corners cleared both remaining SnowN02 pixels. A fresh capture
+matched Particles05–08. The saved Particles06 frame 20 still differs at
+`(409, 16)` on both backends, outside the exhibit crop and console glyphs.
 
 ## Interactive
 
