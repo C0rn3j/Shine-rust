@@ -966,6 +966,22 @@
       ],
       "notes": "Experimental slot +0x94 resolves the effector index from RUST_EFFECTOR_TABLE and forwards to +0x98 with zero UV scales."
     },
+    "0x4c490": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/resource.rs::wall_sequence_frame",
+        "src/frontend/map_view/types.rs::animated_wall_texture",
+        "src/frontend/map_view/render.rs::render"
+      ],
+      "evidence": [
+        "src/renderer/formats/resource.rs::wall_sequence_clock_loops_and_rejects_bad_inputs",
+        "effectlab/check_full_frame.py",
+        "docs/LAB_RENDERING.md"
+      ],
+      "notes": "AdvanceAndBindAnimatedTextureLayer divides the material clock at 0x2054287c by the layer duration before truncation and modulo. Snapshot replay uses this clock for base and extra wall sequences, including portals. Without a recorded clock, Native falls back to scene time. Animation01, Animation03, Animation12–14 and Fire05–06 match both saved frames."
+    },
     "0x56660": {
       "implementation": "candidate",
       "verification": "unverified",

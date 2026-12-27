@@ -1432,7 +1432,7 @@ impl LoadedMap {
                 {
                     continue;
                 }
-                let texture_id = surf.texture_at(time_sec);
+                let texture_id = surf.texture_at(opts.material_time.unwrap_or(time_sec));
                 self.advance_surface_procedural_texture(surf, texture_id, pvs_src, time_sec, &opts);
                 if hidden(surf) {
                     continue;
@@ -1462,14 +1462,7 @@ impl LoadedMap {
                         }
                     }
                     for (li, layer) in surf.extra_wall_layers.iter().enumerate() {
-                        let tex_id = if let Some((ref frames, sec)) = layer.animation
-                            && !frames.is_empty()
-                            && sec > 0.0
-                        {
-                            frames[((time_sec.max(0.0) / sec) as usize) % frames.len()]
-                        } else {
-                            layer.texture_id
-                        };
+                        let tex_id = layer.texture_at(opts.material_time.unwrap_or(time_sec));
                         if tex_id != 0 {
                             use crate::renderer::formats::resource::WallEffectBlend;
                             let bk = match layer.blend {
@@ -3160,20 +3153,21 @@ impl LoadedMap {
                 // Keep procedural updates in depth order. Legacy liquid layers
                 // depend on fixed-function state from the preceding draws.
                 let skip_draw = hidden_layer(surf);
-                if skip_draw && !self.is_procedural_texture(surf.texture_at(time_sec)) {
+                let texture_id = surf.texture_at(opts.material_time.unwrap_or(time_sec));
+                if skip_draw && !self.is_procedural_texture(texture_id) {
                     continue;
                 }
                 let depth = surface_eye_depth(surf.center,
                     surf.rotator.and_then(|i| self.rotators.get(i)),
                     surf.mover.and_then(|i| self.lifts.get(i)), time_sec, &view);
-                translucent.push((depth, (surf, skip_draw && modern_single_pass_lm)));
+                translucent.push((depth, (surf, texture_id, skip_draw && modern_single_pass_lm)));
             }
             sort_back_to_front(&mut translucent);
             glEnable(GL_BLEND);
             glDepthMask(0);
-            for (_, (surf, skip_draw)) in translucent {
+            for (_, (surf, texture_id, skip_draw)) in translucent {
                 if skip_draw {
-                    self.advance_surface_procedural_texture(surf, surf.texture_at(time_sec), pvs_src, time_sec, &opts);
+                    self.advance_surface_procedural_texture(surf, texture_id, pvs_src, time_sec, &opts);
                     continue;
                 }
                 let alpha = match surf.blend {
@@ -3193,7 +3187,6 @@ impl LoadedMap {
                     }
                 };
                 apply_cull_mode(surf.cull_mode);
-                let texture_id = surf.texture_at(time_sec);
                 if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
                     glEnable(GL_ALPHA_TEST);
                     glAlphaFunc(GL_GEQUAL, 0.5);

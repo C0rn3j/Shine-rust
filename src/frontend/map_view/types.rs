@@ -527,6 +527,14 @@ pub(super) struct WallAnimation {
     pub(super) frame_seconds: f32,
 }
 
+impl WallExtraLayer {
+    pub(super) fn texture_at(&self, time: f32) -> u32 {
+        let Some((frames, seconds)) = &self.animation else { return self.texture_id };
+        wall_sequence_frame(time, *seconds, frames.len())
+            .map_or(self.texture_id, |i| frames[i])
+    }
+}
+
 impl LoadedSurface {
     pub(super) fn texture_at(&self, time: f32) -> u32 {
         animated_wall_texture(self.texture_id, self.animation.as_deref(), time)

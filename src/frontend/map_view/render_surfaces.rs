@@ -542,15 +542,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
     unsafe {
         let mut mv = [0.0f32; 16];
         for layer in &surf.extra_wall_layers {
-            let tex_id = if let Some((ref frames, sec)) = layer.animation
-                && !frames.is_empty()
-                && sec > 0.0
-            {
-                let idx = ((time.max(0.0) / sec) as usize) % frames.len();
-                frames[idx]
-            } else {
-                layer.texture_id
-            };
+            let tex_id = layer.texture_at(opts.material_time.unwrap_or(time));
             if tex_id == 0 {
                 continue;
             }

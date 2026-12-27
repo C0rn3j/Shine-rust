@@ -425,7 +425,7 @@ impl LoadedMap {
             };
             for &s_idx in &opaque_visible {
                 let surf = &self.surfaces[s_idx];
-                let texture_id = surf.texture_at(time_sec);
+                let texture_id = surf.texture_at(opts.material_time.unwrap_or(time_sec));
                 let use_inline_lm = modern_single_pass_lm
                     && surf.blend == SurfaceBlend::Opaque
                     && lightmaps
@@ -764,7 +764,7 @@ impl LoadedMap {
                     SurfaceBlend::Alpha(_) => glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA),
                     _ => {}
                 }
-                let texture_id = surf.texture_at(time_sec);
+                let texture_id = surf.texture_at(opts.material_time.unwrap_or(time_sec));
                 if texture_id != 0 && !opts.no_bind_textures {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, texture_id);

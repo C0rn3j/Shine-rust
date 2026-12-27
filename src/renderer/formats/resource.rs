@@ -212,8 +212,8 @@ pub fn additive_wall_sequence(tokens: &[String]) -> Option<(Vec<Vec<u8>>, f32)> 
     Some((frames, seconds))
 }
 
-/// Preview timing is scene-clock based; the DLL's exact time origin and
-/// advancement behavior are not yet established.
+/// RendOGL 2004c490 divides the material clock by the frame duration
+/// before truncating to an integer. Keep the quotient wide at frame boundaries.
 pub fn wall_sequence_frame(time: f32, frame_seconds: f32, count: usize) -> Option<usize> {
     if !time.is_finite() || time < 0.0 || !frame_seconds.is_finite()
         || frame_seconds <= 0.0 || count == 0 { return None; }
@@ -3002,6 +3002,9 @@ mod tests {
         assert_eq!(wall_sequence_frame(0.0, 0.25, 3), Some(0));
         assert_eq!(wall_sequence_frame(0.25, 0.25, 3), Some(1));
         assert_eq!(wall_sequence_frame(0.75, 0.25, 3), Some(0));
+        // Animation02: f32 division would round the first quotient up to 39143.
+        assert_eq!(wall_sequence_frame(1957.15, 0.05, 3), Some(1));
+        assert_eq!(wall_sequence_frame(1957.30, 0.05, 3), Some(2));
         for (time, duration, count) in [(-1.0, 1.0, 3), (f32::NAN, 1.0, 3),
             (0.0, 0.0, 3), (0.0, f32::INFINITY, 3), (0.0, 1.0, 0)] {
             assert_eq!(wall_sequence_frame(time, duration, count), None);
