@@ -579,6 +579,101 @@ impl LoadedMap {
         }
     }
 
+    /// Build and enqueue closed stencil shadow volumes for dynamic inline BSP
+    /// brush models (lifts, doors, rotators, unbroken breakables), matching
+    /// OG `CullAndQueueInlineBrushModel` (`0x2000c160`).
+    fn push_inline_brush_stencil_shadows(
+        &self,
+        out: &mut Vec<StencilShadowVolume>,
+        time_sec: f32,
+        dlights: &[([f32; 3], f32, [f32; 3])],
+        cam_pos: [f32; 3],
+        pvs_cam_pos: [f32; 3],
+        opts: &RenderOptions,
+    ) {
+        type GroupKey = (Option<usize>, Option<usize>, Option<usize>);
+        let mut groups: HashMap<GroupKey, (Vec<[f32; 3]>, Vec<([u16; 3], [u16; 3])>)> = HashMap::new();
+        for surf in &self.surfaces {
+            if surf.mover.is_none() && surf.rotator.is_none() && surf.breakable.is_none() {
+                continue;
+            }
+            if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+                continue;
+            }
+            if surf.blend != SurfaceBlend::Opaque
+                || !surf.depth_write
+                || surf.is_portal_surface()
+                || surf.portal_camera.is_some()
+                || surf.vertices.is_empty()
+                || surf.indices.len() < 3
+            {
+                continue;
+            }
+            let key = (surf.mover, surf.rotator, surf.breakable);
+            let entry = groups.entry(key).or_default();
+            let base = entry.0.len();
+            if base + surf.vertices.len() > u16::MAX as usize {
+                continue;
+            }
+            let lift_t = surf.mover.and_then(|i| self.lifts.get(i)).map_or([0.0; 3], |l| l.translation());
+            let surf_rot = surf.rotator.and_then(|i| self.rotators.get(i));
+            let rot_sc = surf_rot.map(|rot| {
+                let rad = rot.angle(time_sec).to_radians();
+                let (s, c) = rad.sin_cos();
+                let ax = normalize3_or(rot.axis, [0.0, 0.0, 1.0]);
+                (rot.origin, ax, s, c)
+            });
+            for v in &surf.vertices {
+                let mut p = v.position;
+                if let Some((origin, ax, s, c)) = rot_sc {
+                    let rx = p[0];
+                    let ry = p[1];
+                    let rz = p[2];
+                    let dot = ax[0] * rx + ax[1] * ry + ax[2] * rz;
+                    let cx = ax[1] * rz - ax[2] * ry;
+                    let cy = ax[2] * rx - ax[0] * rz;
+                    let cz = ax[0] * ry - ax[1] * rx;
+                    p = [
+                        origin[0] + rx * c + cx * s + ax[0] * dot * (1.0 - c),
+                        origin[1] + ry * c + cy * s + ax[1] * dot * (1.0 - c),
+                        origin[2] + rz * c + cz * s + ax[2] * dot * (1.0 - c),
+                    ];
+                }
+                entry.0.push([p[0] + lift_t[0], p[1] + lift_t[1], p[2] + lift_t[2]]);
+            }
+            for tri in surf.indices.chunks_exact(3) {
+                let a = (base + tri[0] as usize) as u16;
+                let b = (base + tri[1] as usize) as u16;
+                let c = (base + tri[2] as usize) as u16;
+                entry.1.push(([a, b, c], [0, 0, 0]));
+            }
+        }
+        for (_, (mut verts, faces)) in groups {
+            if verts.is_empty() || faces.is_empty() {
+                continue;
+            }
+            let mut center = [0.0f32; 3];
+            for p in &verts {
+                center[0] += p[0];
+                center[1] += p[1];
+                center[2] += p[2];
+            }
+            let inv_n = (verts.len() as f32).recip();
+            center[0] *= inv_n;
+            center[1] *= inv_n;
+            center[2] *= inv_n;
+            if !opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, center, opts.portals) {
+                continue;
+            }
+            for p in &mut verts {
+                p[0] -= center[0];
+                p[1] -= center[1];
+                p[2] -= center[2];
+            }
+            self.push_actor_stencil_shadow(out, center, 0.0, &verts, &faces, dlights, cam_pos, opts);
+        }
+    }
+
     /// Advance the local third-person / mirror player's stateful animation controller once per frame.
     pub(super) fn step_local_player_anim(&self, time_sec: f32, opts: &RenderOptions) {
         let Some((pfeet, pyaw, pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player) else {
@@ -4847,6 +4942,16 @@ impl LoadedMap {
             };
 
             if !submerged { draw_environment(); }
+            if opts.enhanced_shadows {
+                self.push_inline_brush_stencil_shadows(
+                    &mut stencil_shadow_volumes,
+                    time_sec,
+                    &dlights,
+                    cam_pos,
+                    pvs_cam_pos,
+                    &opts,
+                );
+            }
             // Stencil shadow volumes + fullscreen darkening overlay
             // (BuildAndRenderStencilShadowVolume 0x200762a0 + DrawStencilShadowFullscreenOverlay 0x20076670)
             if opts.enhanced_shadows && !stencil_shadow_volumes.is_empty() {

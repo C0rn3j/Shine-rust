@@ -570,7 +570,8 @@ Note: `ShineNative` builds closed stencil shadow volumes for `self.bots`,
 alive `third_person_player`, active 3D `self.pickups` (`Gameplay01` medkit
 and `Gameplay02` shotgun shadows match OG on the floor: `Gameplay01`
 `2199/1824` → `2047/2174`, `Gameplay02` `2451/2406` → `2250/1989` including
-console glyphs; 0 px diff on `Gameplay02`'s floor shadow), and held-weapon
-attachments (`weld_eps = 0.05`, `cap_bias = 0.1`). Remaining OG-only paths:
-inline BSP brush models (`CullAndQueueInlineBrushModel` `0x2000c160`) and
-flipped cull order inside mirrors (`VIEW_FLAG_PORTAL_CLIP_PLANE`).
+console glyphs; 0 px diff on `Gameplay02`'s floor shadow), held-weapon
+attachments (`weld_eps = 0.05`, `cap_bias = 0.1`), `self.player_corpses`, and
+dynamic inline BSP brush models (`CullAndQueueInlineBrushModel` `0x2000c160`:
+lifts, doors, rotators, unbroken breakables). Remaining OG-only path:
+flipped stencil cull order inside mirrors (`VIEW_FLAG_PORTAL_CLIP_PLANE`).
