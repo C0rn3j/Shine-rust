@@ -2271,9 +2271,10 @@
         "src/frontend/map_view/sim.rs::step_player"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::ground_slope_projection_preserves_speed_through_slide"
+        "src/frontend/map_view/tests.rs::ground_slope_projection_preserves_speed_through_slide",
+        "src/frontend/map_view/tests.rs::enter_released_strafe_tap_does_not_accelerate_on_landing"
       ],
-      "notes": "Native ground movement projects velocity into walkable ground and restores its speed before sweeping. Ground-relative wish directions, friction, state transitions and runtime equivalence remain incomplete."
+      "notes": "Native projects velocity into walkable ground and restores speed before sweeping. Intentional exception: discard downward speed while coasting below stop speed on flat ground. In tests/physics/enter-landing-tap.txt OG boosts a released 50 ms strafe from 32 to 300.8 units/s at 60 Hz. Ground-relative wish directions and state transitions remain incomplete."
     },
     "0x1221a0": {
       "implementation": "candidate",
