@@ -37,6 +37,7 @@ fn billboard_corner_preserves_only_x_between_additions() {
         [16_777_216.0, 16_777_215.0, 16_777_215.0]);
 }
 
+#[cfg(test)]
 pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     let mut d = if ldir.iter().all(|v| v.is_finite()) { ldir } else { [0.0, 0.0, 1.0] };
     // Keep shadow projection angled downward so silhouettes land near the actor
@@ -432,47 +433,47 @@ impl LoadedMap {
         out: &mut Vec<StencilShadowVolume>,
         feet: [f32; 3],
         yaw_deg: f32,
-        light_z_off: f32,
         weld_eps: f32,
         cap_bias: f32,
         vertices: &[[f32; 3]],
         faces: &[([u16; 3], [u16; 3])],
+        dlights: &[([f32; 3], f32, [f32; 3])],
         cam_pos: [f32; 3],
         opts: &RenderOptions,
     ) {
         let (sy, cy) = yaw_deg.to_radians().sin_cos();
-        // Use static light-grid direction (no transient muzzle-flash dlights)
-        // clamped downward so shadows stay grounded near the actor.
-        let (_, _, static_ldir) = if opts.model_lighting {
+        // Match OG SampleWorldAndDynamicLightingAtPoint (0x20049420): sample at
+        // entity origin (feet) with active dynamic lights, no Z clamp, and skip
+        // only when the resulting direction vector is zero.
+        let (_, _, raw_ldir) = if opts.model_lighting {
             self.sample_light_grid_and_dlights_scaled(
-                [feet[0], feet[1], feet[2] + light_z_off],
-                &[],
+                feet,
+                dlights,
                 opts.ambient_light_scale,
                 opts.direct_light_scale,
             )
         } else {
             ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
         };
-        let shadow_world_ldir = clamp_shadow_light_dir(static_ldir);
+        let len_sq = raw_ldir[0] * raw_ldir[0] + raw_ldir[1] * raw_ldir[1] + raw_ldir[2] * raw_ldir[2];
+        if !len_sq.is_finite() || len_sq <= 1e-12 {
+            return;
+        }
+        let inv_len = len_sq.sqrt().recip();
+        let shadow_world_ldir = [raw_ldir[0] * inv_len, raw_ldir[1] * inv_len, raw_ldir[2] * inv_len];
         let shadow_local_ldir = [
             shadow_world_ldir[0] * cy + shadow_world_ldir[1] * sy,
             -shadow_world_ldir[0] * sy + shadow_world_ldir[1] * cy,
             shadow_world_ldir[2],
         ];
-        let floor_dist = self
-            .trace_world_box(
-                [feet[0], feet[1], feet[2] + 2.0],
-                [feet[0], feet[1], feet[2] - 128.0],
-                [-15.0, -15.0, 0.0],
-                [15.0, 15.0, 2.0],
-            )
-            .ok()
-            .map_or(96.0, |h| h.fraction * 130.0);
-        let extrude_len = (floor_dist + 48.0).clamp(64.0, 160.0);
+        // Match OG BuildAndRenderStencilShadowVolume (0x200762a0): fixed 512.0 extrusion
+        // (`_DAT_2008f6a4` in Bin/RendOGL.dll).
+        let extrude_len = 512.0f32;
+        let check_len = 160.0f32;
         let ext_w = [
-            -shadow_world_ldir[0] * extrude_len,
-            -shadow_world_ldir[1] * extrude_len,
-            -shadow_world_ldir[2] * extrude_len,
+            -shadow_world_ldir[0] * check_len,
+            -shadow_world_ldir[1] * check_len,
+            -shadow_world_ldir[2] * check_len,
         ];
         let pad = 16.0;
         let vmin = [
@@ -503,14 +504,14 @@ impl LoadedMap {
         out: &mut Vec<StencilShadowVolume>,
         feet: [f32; 3],
         yaw_deg: f32,
-        light_z_off: f32,
         vertices: &[[f32; 3]],
         faces: &[([u16; 3], [u16; 3])],
+        dlights: &[([f32; 3], f32, [f32; 3])],
         cam_pos: [f32; 3],
         opts: &RenderOptions,
     ) {
         self.push_actor_stencil_shadow_with_params(
-            out, feet, yaw_deg, light_z_off, 0.5, 0.5, vertices, faces, cam_pos, opts,
+            out, feet, yaw_deg, 0.5, 0.5, vertices, faces, dlights, cam_pos, opts,
         );
     }
 
@@ -525,6 +526,7 @@ impl LoadedMap {
         yaw_deg: f32,
         weapon_idx: usize,
         weapon_matrix: &[f32; 16],
+        dlights: &[([f32; 3], f32, [f32; 3])],
         cam_pos: [f32; 3],
         opts: &RenderOptions,
     ) {
@@ -566,11 +568,11 @@ impl LoadedMap {
                 out,
                 feet,
                 yaw_deg,
-                PLAYER_EYE_HEIGHT * 0.5,
                 0.05,
                 0.1,
                 &transformed,
                 &solid_faces,
+                dlights,
                 cam_pos,
                 opts,
             );
@@ -2777,7 +2779,7 @@ impl LoadedMap {
                     );
                 } else {
                     glColor4f(base_tint[0], base_tint[1], base_tint[2], 1.0);
-                    draw_smd_triangles(&model.mesh.vertices, &mesh);
+                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                 }
                 glPopMatrix();
                 glDisable(GL_CULL_FACE);
@@ -2788,9 +2790,9 @@ impl LoadedMap {
                         &mut stencil_shadow_volumes,
                         p.origin,
                         spin,
-                        0.0,
                         &model.mesh.vertices,
                         &model.mesh.faces,
+                        &dlights,
                         cam_pos,
                         &opts,
                     );
@@ -2913,9 +2915,9 @@ impl LoadedMap {
                         &mut stencil_shadow_volumes,
                         pfeet,
                         pyaw + 90.0,
-                        PLAYER_EYE_HEIGHT * 0.5,
                         vertices,
                         &model.mesh.faces,
+                        &dlights,
                         cam_pos,
                         &opts,
                     );
@@ -2928,6 +2930,7 @@ impl LoadedMap {
                             pyaw + 90.0,
                             pweapon,
                             matrix,
+                            &dlights,
                             cam_pos,
                             &opts,
                         );
@@ -3190,9 +3193,9 @@ impl LoadedMap {
                         &mut stencil_shadow_volumes,
                         bot.feet,
                         bot.yaw,
-                        PLAYER_EYE_HEIGHT * 0.5,
                         vertices,
                         &model.mesh.faces,
+                        &dlights,
                         cam_pos,
                         &opts,
                     );
@@ -3208,6 +3211,7 @@ impl LoadedMap {
                             bot.yaw,
                             bot.active_weapon,
                             matrix,
+                            &dlights,
                             cam_pos,
                             &opts,
                         );

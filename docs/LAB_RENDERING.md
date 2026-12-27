@@ -553,27 +553,24 @@ cleared the last three pixels on frame 20 on both backends.
 Captured with `effectlab/compare.py target/dynamic-runs/Players0N <out> --enhanced-shadows`
 (OG `Shadows = 1`, Native `--enhanced-shadows 1`). Counts include the OG console glyphs.
 
-Switching `ShineNative` to closed, algebraically balanced shadow volumes
-(`collect_stencil_shadow_volume` with signed welded-edge multiplicity plus
-front/back caps biased `0.5` units away from the light) eliminated the leaking
-vertical streak under the gun in `Players04`, the diagonal shoulder blades in
-`Players06`, and the phantom upright wall silhouette in `Players03`.
+Matching OG's exact shadow light sampling (`SampleWorldAndDynamicLightingAtPoint`
+`0x20049420`: sampled at entity origin `feet` with active dlights and no Z clamp)
+and fixed `512.0` extrusion length (`_DAT_2008f6a4` in `BuildAndRenderStencilShadowVolume`
+`0x200762a0`) reduced the `Players01` floor-shadow diff to a few isolated pixels
+and the `Players06` floor-shadow diff to 0 px.
 
-- [ ] Players01 `BasterIdle` — 7208/7242 · 7208/7242 · 2022 (was 7261/7301 · 2022; OG still shows hollow ring/torso cutout on floor)
-- [ ] Players02 `BasterRun` — 9617/8073 · 9617/8073 · 3154 (was 9821/8064 · 3151; also differs in run leg phase)
-- [ ] Players03 `BasterJump` — 8745/10661 · 8745/10661 · 8142 (was 10043/11851 · 9145; phantom wall silhouette removed, still differs in jump height)
-- [ ] Players04 `BasterFire` — 156065/104816 · 156065/104816 · 50257 (was 156057/104813 · 50257; vertical MachineGun streak removed)
+- [ ] Players01 `BasterIdle` — 6244/6275 · 6244/6275 · 2022 (was 7261/7301; floor shadow now matches OG except ~8 specks)
+- [ ] Players02 `BasterRun` — 9406/8067 · 9406/8067 · 3154 (was 9821/8064; also differs in run leg phase)
+- [ ] Players03 `BasterJump` — 8465/10570 · 8465/10570 · 8142 (was 10043/11851; also differs in jump height)
+- [ ] Players04 `BasterFire` — 156068/104814 · 156068/104814 · 50257 (was 156057/104813; vertical MachineGun streak removed)
 - [ ] Players05 `BasterDeath` — 10559/10200 · 10559/10200 · 2191 (OG still standing while Native is in death pose)
-- [ ] Players06 `LR300Idle` — 6972/7046 · 6972/7046 · 2151 (was 8521/8672 · 2569; diagonal arm/shoulder shadow blades removed)
+- [ ] Players06 `LR300Idle` — 6435/6500 · 6435/6500 · 2151 (was 8521/8672; floor shadow matches OG with 0 px diff)
 
 Note: `ShineNative` builds closed stencil shadow volumes for `self.bots`,
 alive `third_person_player`, active 3D `self.pickups` (`Gameplay01` medkit
-and `Gameplay02` shotgun shadows now match OG on the floor: `Gameplay01`
+and `Gameplay02` shotgun shadows match OG on the floor: `Gameplay01`
 `2199/1824` → `2047/2174`, `Gameplay02` `2451/2406` → `2250/1989` including
-console glyphs; the remaining `Gameplay02` floor-shadow diff is 0 px), and
-held-weapon attachments (tighter `weld_eps = 0.05`, `cap_bias = 0.1` so thin
-barrels/hands do not self-weld or leak). OG (`0x200762a0`) still
-uses uncapped z-pass (`GL_INCR`/`GL_DECR`) without vertex welding and extrudes
-a fixed `512.0` units along `aLocal_shadow_light_dir` (including dynamic lights),
-while `ShineNative` welds at `0.5`, clamps `light_dir.z >= 0.55`, omits dlights,
-and extrudes `(floor_dist + 48.0).clamp(64.0, 160.0)`.
+console glyphs; 0 px diff on `Gameplay02`'s floor shadow), and held-weapon
+attachments (`weld_eps = 0.05`, `cap_bias = 0.1`). Remaining OG-only paths:
+inline BSP brush models (`CullAndQueueInlineBrushModel` `0x2000c160`) and
+flipped cull order inside mirrors (`VIEW_FLAG_PORTAL_CLIP_PLANE`).
