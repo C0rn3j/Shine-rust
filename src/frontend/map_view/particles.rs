@@ -295,6 +295,7 @@ pub(super) struct ParticleCollidePlane {
 #[derive(Clone, Debug)]
 pub(super) struct ParticleSprayConfig {
     pub(super) mode: ParticleSprayMode,
+    pub(super) sort_order: i32,
     pub(super) smooth: bool,
     pub(super) no_mipmaps: bool,
     pub(super) fixed_rgba: Option<[f32; 4]>,
@@ -802,6 +803,7 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
     let mut cfg = ParticleSprayConfig {
         fixed_rgba,
         mode: ParticleSprayMode::Points,
+        sort_order: effector.sort_order,
         smooth: false,
         no_mipmaps: effector.no_mipmaps,
         start_pos: [0.0; 3],

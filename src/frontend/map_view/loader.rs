@@ -2603,7 +2603,12 @@ where
         && let Some(skel) = rocket.mesh.skeleton.as_ref()
         && let Ok(mats) = skel.static_preview_matrices()
     {
-        if let Some(idx) = skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"_joint1"))
+        let glow_bone = skel
+            .bone_materials
+            .iter()
+            .position(|m| m.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(b"Rocket_Glow")))
+            .or_else(|| skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Joint2")));
+        if let Some(idx) = glow_bone
             && let Some(m) = mats.get(idx)
         {
             impact_anims.rocket_glow_offset = [m[12], m[13], m[14]];
@@ -2678,27 +2683,17 @@ where
         owned_textures.push(fog_texture);
         no_mipmaps_textures.push(fog_texture);
     }
-    // RendOGL 20080ad0: startup texture slot 1 (Lens/dot_r, flags 0x104000) is used for
-    // both detail masks and dynamic light spot projection (20073200).
-    let dlight_spot_texture = {
-        let id = upload_texture(b"Lens/dot_r").unwrap_or(0);
+    // RendOGL 20080ad0: startup texture slot 1 (Lens/dot_r, flags 0x104000) is shared
+    // between detail masks and dynamic light spot projection (20073200), keeping mipmaps.
+    let dlight_spot_texture = if detail_mask != 0 {
+        detail_mask
+    } else {
+        let id = upload_dlight_spot_texture();
         if id != 0 {
-            unsafe {
-                glBindTexture(GL_TEXTURE_2D, id);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            }
-            no_mipmaps_textures.push(id);
-            id
-        } else {
-            upload_dlight_spot_texture()
+            owned_textures.push(id);
         }
+        id
     };
-    if dlight_spot_texture != 0 {
-        owned_textures.push(dlight_spot_texture);
-    }
 
     let mut area_portals = AreaPortalGraph::from_leaves(&collision.leaves);
     for (_, lift) in &mut parsed_lifts {

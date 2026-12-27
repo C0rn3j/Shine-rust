@@ -24,6 +24,7 @@ impl Projectile {
             spawn_time,
             next_trail_time: spawn_time + 0.05,
             owner_bot,
+            launch_angles: None,
         }
     }
 
@@ -50,7 +51,15 @@ impl Projectile {
                 std::array::from_fn(|i| dir[i] * speed + up[i] * loft),
             )
         };
-        Self::from_motion(weapon_idx, pos, vel, now, owner)
+        let mut proj = Self::from_motion(weapon_idx, pos, vel, now, owner);
+        if weapon_idx == 3 {
+            // VectorToPitchYawAngles runs on input dir before adding the +100 upward loft.
+            let horiz = (dir[0] * dir[0] + dir[1] * dir[1]).sqrt();
+            let pitch = (-dir[2]).atan2(horiz.max(1e-4)).to_degrees().round();
+            let yaw = dir[1].atan2(dir[0]).to_degrees().round();
+            proj.launch_angles = Some([pitch, yaw]);
+        }
+        proj
     }
 
     pub(crate) fn fire_player(

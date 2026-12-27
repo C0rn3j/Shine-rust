@@ -2320,6 +2320,8 @@ pub struct Projectile {
     pub spawn_time: f32,
     pub next_trail_time: f32,
     pub owner_bot: Option<usize>,
+    /// Rounded `[pitch_deg, yaw_deg]` captured from spawn velocity (`InitializeGrenadeProjectile` 0x1005e9e0).
+    pub launch_angles: Option<[f32; 2]>,
 }
 
 /// Default-view HyperBlaster spawn: six units right and eight below the eye.
@@ -2407,7 +2409,7 @@ pub(super) fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defau
     assert_eq!(Projectile::initial_lifetime(3), 2.2);
     assert_eq!(Projectile::initial_lifetime(5), 60.0);
     let mut projectile = Projectile { clock: Default::default(), weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
-        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0, owner_bot: None };
+        gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0, owner_bot: None, launch_angles: None };
     assert_eq!(projectile.blaster_step_time(59.5), (59.5, false));
     assert_eq!(projectile.blaster_step_time(1.0), (0.5, true));
     assert_eq!(projectile.blaster_step_time(1.0), (0.0, true));

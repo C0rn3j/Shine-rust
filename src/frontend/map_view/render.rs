@@ -1179,12 +1179,24 @@ impl LoadedMap {
                 } else {
                     glDisable(GL_TEXTURE_2D);
                 }
-                let yaw_deg = proj.vel[1].atan2(proj.vel[0]).to_degrees();
-                let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
-                let pitch_deg = (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees();
-                // ClientUpdateWeaponProjectileObject (0x10017130): TRAJ_LINEAR rockets use
-                // roll = 0.0; gravity grenades spin around their forward axis at 250 deg/s.
-                let roll_deg = if proj.weapon_idx == 3 { time_sec * 250.0 } else { 0.0 };
+                let (yaw_deg, pitch_deg, roll_deg) = if proj.weapon_idx == 3 {
+                    // InitializeGrenadeProjectile (0x1005e9e0) fixes pitch/yaw to rounded launch
+                    // velocity angles and spins roll at 300 deg/s from spawn time (UpdateAndQueueSmdModel 0x2001ac40).
+                    let (pitch, yaw) = if let Some([p, y]) = proj.launch_angles {
+                        (p, y)
+                    } else {
+                        let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
+                        ((-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(), proj.vel[1].atan2(proj.vel[0]).to_degrees())
+                    };
+                    (yaw, pitch, (time_sec - proj.spawn_time).max(0.0) * 300.0)
+                } else {
+                    let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
+                    (
+                        proj.vel[1].atan2(proj.vel[0]).to_degrees(),
+                        (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(),
+                        0.0,
+                    )
+                };
                 let (sy, cy) = yaw_deg.to_radians().sin_cos();
                 let (sp, cp) = pitch_deg.to_radians().sin_cos();
                 let (sr, cr) = roll_deg.to_radians().sin_cos();
@@ -2689,7 +2701,7 @@ impl LoadedMap {
                     // ClientInitializeWeaponMediaEntry (0x10016c80): HyperBlaster (6) has
                     // flProjectile_light_radius = 0.0.
                     let dl = match proj.weapon_idx {
-                        3 => Some((proj.pos, 300.0, [1.0, 0.498, 0.0])),
+                        3 => Some((proj.pos, 300.0, [1.0, 0.498_039, 0.0])),
                         5 => Some((proj.pos, 200.0, [1.0, 0.75, 0.0])),
                         8 => Some((proj.pos, 500.0, [0.0, 0.4, 1.0])),
                         _ => None,
@@ -3587,10 +3599,10 @@ impl LoadedMap {
                                     continue;
                                 }
                                 for ((v, uv), a) in vs.into_iter().zip(uvs).zip(z_attens) {
-                                    // RenderDynamicLightPassesForCurrentMesh (0x20073200): round color bytes to nearest integer.
-                                    let r = (lcol[0] * 255.0 * a).round().clamp(0.0, 255.0) / 255.0;
-                                    let g = (lcol[1] * 255.0 * a).round().clamp(0.0, 255.0) / 255.0;
-                                    let b = (lcol[2] * 255.0 * a).round().clamp(0.0, 255.0) / 255.0;
+                                    // RenderDynamicLightPassesForCurrentMesh (0x20073200): IEEE round-to-nearest-even (+ 4.5036e15).
+                                    let r = (lcol[0] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) / 255.0;
+                                    let g = (lcol[1] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) / 255.0;
+                                    let b = (lcol[2] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) / 255.0;
                                     glColor4f(r, g, b, 1.0);
                                     glTexCoord2f(uv[0], uv[1]);
                                     glVertex3f(v.position[0], v.position[1], v.position[2]);
@@ -4210,170 +4222,9 @@ impl LoadedMap {
                 }
             }
 
-            // Scripted sprays. Spawn bursts also appear in Low (NoParticles=1).
-            {
-                let mut sprays = self.particle_sprays.borrow_mut();
-                sprays.retain(|s| !s.finished());
-                if !sprays.is_empty() && (opts.particles || sprays.iter().any(|s| s.player_spawn)) {
-                    for spray in sprays.iter_mut() {
-                        if !spray.enabled || (!opts.particles && !spray.player_spawn) {
-                            continue;
-                        }
-                        if spray.attached_lift.is_some() || spray.attached_rotator.is_some() {
-                            let mut origin = spray.base_origin;
-                            if let Some(lift) = spray.attached_lift.and_then(|i| self.lifts.get(i)) {
-                                for k in 0..3 {
-                                    origin[k] += lift.displacement()[k];
-                                }
-                            }
-                            if let Some(rot) = spray.attached_rotator.and_then(|i| self.rotators.get(i)) {
-                                origin = rot.transform_point(origin, time_sec);
-                            }
-                            spray.emitter_origin = origin;
-                        }
-                        spray.step_with_time(flare_dt, material_time, &mut self.spray_rng.borrow_mut());
-                    }
-                    glEnable(GL_BLEND);
-                    glDepthMask(0);
-                    for spray in sprays.iter() {
-                        if !spray.enabled || (!opts.particles && !spray.player_spawn) || spray.particles.is_empty() { continue; }
-                        let simple = |mode| matches!(mode, ParticleSprayMode::Lines | ParticleSprayMode::Points);
-                        let secondary = spray.config.collide_plane.as_ref().map(|c| &c.sparks);
-                        // Line and point widths are screen-space; the world bounds
-                        // only enclose their centerlines, so keep them at wall edges.
-                        let use_wall = !simple(spray.config.mode) && !secondary.is_some_and(|s| simple(s.mode));
-                        if !opts.no_cull && spray.outside_view(|lo, hi| {
-                            aabb_outside_frustum(&frustum_planes, lo, hi)
-                                || aabb_behind_clip_plane(far_plane, lo, hi)
-                                || (use_wall && walls.as_ref().is_some_and(|w| w.hides(lo, hi)))
-                        }) { continue; }
-                        glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
-                        let separate = !simple(spray.config.mode) && secondary.is_some_and(|s| simple(s.mode));
-                        let render_stage = |is_spark: bool,
-                                            mode: ParticleSprayMode,
-                                            smooth: bool,
-                                            size: f32,
-                                            segm_offs: f32,
-                                            segms_max: usize| {
-                            // A map client_effect has no beam endpoint. Its pool
-                            // still advances, but it cannot draw a free spray.
-                            if mode == ParticleSprayMode::Beam && spray.client_effect.is_some() { return; }
-                            let mut active = spray.particles.iter().rev().filter(|p| !separate || p.is_spark == is_spark).peekable();
-                            if active.peek().is_none() { return; }
-                            if !simple(mode) {
-                                let texture = spray.config.sequence.as_ref().and_then(|seq| {
-                                    let i = crate::renderer::formats::resource::wall_sequence_frame(
-                                        material_time, seq.frame_seconds, spray.sequence_ids.len())?;
-                                    spray.sequence_ids.get(i).copied()
-                                }).filter(|&id| id != 0).unwrap_or(spray.texture_id);
-                                if texture != 0 {
-                                    glEnable(GL_TEXTURE_2D);
-                                    glBindTexture(GL_TEXTURE_2D, texture);
-                                } else {
-                                    glDisable(GL_TEXTURE_2D);
-                                }
-                                // RendOGL 2002dd70 combines the camera axes once,
-                                // then scales the four corners only when size changes.
-                                let top_left: [f32; 3] = std::array::from_fn(|i| up[i] - right[i]);
-                                let top_right: [f32; 3] = std::array::from_fn(|i| up[i] + right[i]);
-                                let corners = [top_left, top_right, top_left.map(|v| -v), top_right.map(|v| -v)];
-                                let mut previous_size = -1.0;
-                                let mut offsets = [[0.0; 3]; 4];
-                                // Keep small segment offsets in emitter space until
-                                // the modelview transform, even far from world zero.
-                                let [x, y, z] = spray.emitter_origin;
-                                glPushMatrix();
-                                glTranslatef(x, y, z);
-                                glBegin(GL_TRIANGLES);
-                                for p in active {
-                                    let [r, g, b, a] = spray.config.fixed_rgba.unwrap_or_else(||
-                                        p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0));
-                                    glColor4f(r, g, b, a);
-                                    if previous_size != p.size {
-                                        offsets = corners.map(|corner| corner.map(|v| v * (p.size * 0.5)));
-                                        previous_size = p.size;
-                                    }
-                                    let (mode, stack, spacing, limit) = if p.is_spark && let Some(s) = secondary {
-                                        (s.mode, s.stack_size, s.segm_offs, s.segms_max)
-                                    } else {
-                                        (mode, spray.config.stack_size, segm_offs, segms_max)
-                                    };
-                                    let (start, step, num_segs) = if mode == ParticleSprayMode::Polygons {
-                                        (p.position, [0.0; 3], 1)
-                                    } else {
-                                        p.segments(stack, spacing, limit)
-                                    };
-                                    let mut seg_pos = start;
-                                    for _ in 0..num_segs {
-                                        let uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
-                                        // Keep the upper-left to lower-right diagonal and
-                                        // submit each triangle's lower corner first. Even a
-                                        // cyclic shift changes texel rounding on clipped snow.
-                                        for i in [2, 0, 1, 3, 0, 2] {
-                                            let (u, v) = uv[i];
-                                            let offset = offsets[i];
-                                            glTexCoord2f(u, v);
-                                            glVertex3f(
-                                                seg_pos[0] + offset[0],
-                                                seg_pos[1] + offset[1],
-                                                seg_pos[2] + offset[2],
-                                            );
-                                        }
-                                        seg_pos[0] += step[0];
-                                        seg_pos[1] += step[1];
-                                        seg_pos[2] += step[2];
-                                    }
-                                }
-                                glEnd();
-                                glPopMatrix();
-                                return;
-                            }
-                            glDisable(GL_TEXTURE_2D);
-                            let is_lines = mode == ParticleSprayMode::Lines;
-                            let [x, y, z] = spray.emitter_origin;
-                            glPushMatrix();
-                            glTranslatef(x, y, z);
-                            if is_lines {
-                                if smooth { glEnable(GL_LINE_SMOOTH); }
-                                glLineWidth(size.max(1.0));
-                                glBegin(GL_LINES);
-                            } else {
-                                if smooth { glEnable(GL_POINT_SMOOTH); }
-                                glPointSize(size.max(1.0));
-                                glBegin(GL_POINTS);
-                            }
-                            // 20076f50 draws the complete active list once for
-                            // point/line sprays, including collision sparks.
-                            for p in active {
-                                if is_lines {
-                                    glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
-                                    glVertex3f(p.history[0][0], p.history[0][1], p.history[0][2]);
-                                }
-                                glColor4f(p.color[0], p.color[1], p.color[2], p.color[3]);
-                                glVertex3f(p.position[0], p.position[1], p.position[2]);
-                            }
-                            glEnd();
-                            glPopMatrix();
-                            if is_lines {
-                                glLineWidth(1.0);
-                                if smooth { glDisable(GL_LINE_SMOOTH); }
-                            } else {
-                                glPointSize(1.0);
-                                if smooth { glDisable(GL_POINT_SMOOTH); }
-                            }
-                        };
-                        let cfg = &spray.config;
-                        render_stage(false, cfg.mode, cfg.smooth, cfg.size, cfg.segm_offs, cfg.segms_max);
-                        if separate && let Some(s) = secondary {
-                            render_stage(true, s.mode, s.smooth, s.size, s.segm_offs, s.segms_max);
-                        }
-                    }
-                    glDepthMask(1);
-                    glDisable(GL_BLEND);
-                }
-            }
-
             // Breakable debris fragments (GrenadeDebris.smd, ClientSpawnType6ModelFragment 0x100176b0).
+            // Drawn opaque before surface marks and translucent particle sprays so burn marks and
+            // additive/nearest fireballs are not overwritten or darkened.
             {
                 let mut frags = self.debris_fragments.borrow_mut();
                 if !frags.is_empty() {
@@ -4543,6 +4394,330 @@ impl LoadedMap {
                             glPopMatrix();
                         }
                     }
+                    glDisable(GL_BLEND);
+                    glDepthMask(1);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                }
+            }
+
+            // Projected surface marks (ClientRenderAndExpireMarks 0x1000b200) and HBExpWave rings.
+            // Drawn before particle sprays so multiplicative burn marks do not darken explosion sparks/fire.
+            {
+                let mut marks = self.surface_marks.borrow_mut();
+                marks.retain(|m| time_sec <= m.spawn_time + m.lifetime);
+                let mut waves = self.hb_waves.borrow_mut();
+                waves.retain(|w| time_sec < w.start_time + w.duration);
+                if (opts.bullet_marks && !marks.is_empty()) || !waves.is_empty() {
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    glDepthMask(0);
+                    glEnable(GL_TEXTURE_2D);
+                    if opts.bullet_marks && !marks.is_empty() {
+                        glEnable(GL_POLYGON_OFFSET_FILL);
+                        glPolygonOffset(-1.0, -1.0);
+                        let mut last_tex = 0u32;
+                        let mut last_alpha_blend = true;
+                        for mark in marks.iter_mut() {
+                            if mark.fade_alpha_only && !opts.show_blood { continue; }
+                            if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, mark.origin, opts.portals)) {
+                                continue;
+                            }
+                            self.update_pool_geometry(mark, time_sec);
+                            if mark.fade_alpha_only != last_alpha_blend {
+                                if mark.fade_alpha_only {
+                                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                                } else {
+                                    // Effectors/MARK.ses & weapon_actions.ses: S/bullet_mrk, S/burn_med_mrk, HB_mark.
+                                    glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
+                                }
+                                last_alpha_blend = mark.fade_alpha_only;
+                            }
+                            let remaining = (mark.spawn_time + mark.lifetime) - time_sec;
+                            let fade = if remaining < 4.0 { (remaining / 4.0).clamp(0.0, 1.0) } else { 1.0 };
+                            let mut c = mark.color;
+                            if mark.fade_alpha_only {
+                                c[3] *= fade;
+                            } else {
+                                c[0] *= fade;
+                                c[1] *= fade;
+                                c[2] *= fade;
+                            }
+                            if mark.tex_id != last_tex {
+                                glBindTexture(GL_TEXTURE_2D, mark.tex_id);
+                                last_tex = mark.tex_id;
+                            }
+                            glColor4f(c[0], c[1], c[2], c[3]);
+                            for poly in &mark.polygons {
+                                if poly.verts.len() < 3 { continue; }
+                                let has_xform = poly.mover.is_some() || poly.rotator.is_some();
+                                if has_xform {
+                                    glPushMatrix();
+                                    if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
+                                        let t = lift.translation();
+                                        glTranslatef(t[0], t[1], t[2]);
+                                    }
+                                    if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
+                                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                                        glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
+                                    }
+                                }
+                                glBegin(GL_TRIANGLES);
+                                let (p0, uv0) = poly.verts[0];
+                                for tri in poly.verts[1..].windows(2) {
+                                    glTexCoord2f(uv0[0], uv0[1]);
+                                    glVertex3f(p0[0], p0[1], p0[2]);
+                                    glTexCoord2f(tri[0].1[0], tri[0].1[1]);
+                                    glVertex3f(tri[0].0[0], tri[0].0[1], tri[0].0[2]);
+                                    glTexCoord2f(tri[1].1[0], tri[1].1[1]);
+                                    glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
+                                }
+                                glEnd();
+                                if has_xform {
+                                    glPopMatrix();
+                                }
+                            }
+                        }
+                        if !last_alpha_blend {
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        }
+                        glDisable(GL_POLYGON_OFFSET_FILL);
+                    }
+                    if !waves.is_empty() {
+                        // ClientSpawnSpriteEffectAndSound (0x10017e20) sets nSprite_kind = 2,
+                        // so ClientUpdateAndQueueSpriteEffects (0x10014010) projects HBExpWave
+                        // via ClientProjectSurfaceMark rather than drawing an unclipped quad.
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        glEnable(GL_POLYGON_OFFSET_FILL);
+                        glPolygonOffset(-1.0, -1.0);
+                        let mut last_tex = 0u32;
+                        for w in waves.iter_mut() {
+                            if w.last_step_time != Some(time_sec) {
+                                w.radius += w.grow_per_frame;
+                                w.last_step_time = Some(time_sec);
+                            }
+                            let age = (time_sec - w.start_time).max(0.0);
+                            let frac = (age / w.duration).clamp(0.0, 1.0);
+                            let r = w.radius;
+                            let c0 = (w.color[0].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
+                            let c1 = (w.color[1].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
+                            let c2 = (w.color[2].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
+                            let alpha = (w.color[3] * (1.0 - frac)).clamp(0.0, 1.0);
+                            let alpha_b = (alpha * 255.0).trunc() / 255.0;
+                            if alpha_b <= 0.0 || w.tex_id == 0 {
+                                continue;
+                            }
+                            let polys = self.clip_surface_mark_polys_exact(w.origin, w.normal, r, w.rot_angle);
+                            if polys.is_empty() {
+                                continue;
+                            }
+                            if w.tex_id != last_tex {
+                                glBindTexture(GL_TEXTURE_2D, w.tex_id);
+                                last_tex = w.tex_id;
+                            }
+                            glColor4f(c0, c1, c2, alpha_b);
+                            for poly in &polys {
+                                if poly.verts.len() < 3 { continue; }
+                                let has_xform = poly.mover.is_some() || poly.rotator.is_some();
+                                if has_xform {
+                                    glPushMatrix();
+                                    if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
+                                        let t = lift.translation();
+                                        glTranslatef(t[0], t[1], t[2]);
+                                    }
+                                    if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
+                                        glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
+                                        glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
+                                        glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
+                                    }
+                                }
+                                glBegin(GL_TRIANGLES);
+                                let (p0, uv0) = poly.verts[0];
+                                for tri in poly.verts[1..].windows(2) {
+                                    glTexCoord2f(uv0[0], uv0[1]);
+                                    glVertex3f(p0[0], p0[1], p0[2]);
+                                    glTexCoord2f(tri[0].1[0], tri[0].1[1]);
+                                    glVertex3f(tri[0].0[0], tri[0].0[1], tri[0].0[2]);
+                                    glTexCoord2f(tri[1].1[0], tri[1].1[1]);
+                                    glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
+                                }
+                                glEnd();
+                                if has_xform {
+                                    glPopMatrix();
+                                }
+                            }
+                        }
+                        glDisable(GL_POLYGON_OFFSET_FILL);
+                    }
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                }
+            }
+
+            // Scripted sprays. Spawn bursts also appear in Low (NoParticles=1).
+            {
+                let mut sprays = self.particle_sprays.borrow_mut();
+                sprays.retain(|s| !s.finished());
+                if !sprays.is_empty() && (opts.particles || sprays.iter().any(|s| s.player_spawn)) {
+                    for spray in sprays.iter_mut() {
+                        if !spray.enabled || (!opts.particles && !spray.player_spawn) {
+                            continue;
+                        }
+                        if spray.attached_lift.is_some() || spray.attached_rotator.is_some() {
+                            let mut origin = spray.base_origin;
+                            if let Some(lift) = spray.attached_lift.and_then(|i| self.lifts.get(i)) {
+                                for k in 0..3 {
+                                    origin[k] += lift.displacement()[k];
+                                }
+                            }
+                            if let Some(rot) = spray.attached_rotator.and_then(|i| self.rotators.get(i)) {
+                                origin = rot.transform_point(origin, time_sec);
+                            }
+                            spray.emitter_origin = origin;
+                        }
+                        spray.step_with_time(flare_dt, material_time, &mut self.spray_rng.borrow_mut());
+                    }
+                    let mut order: Vec<usize> = (0..sprays.len()).collect();
+                    order.sort_by_key(|&i| sprays[i].config.sort_order);
+                    glEnable(GL_BLEND);
+                    glDepthMask(0);
+                    for idx in order {
+                        let spray = &sprays[idx];
+                        if !spray.enabled || (!opts.particles && !spray.player_spawn) || spray.particles.is_empty() { continue; }
+                        let simple = |mode| matches!(mode, ParticleSprayMode::Lines | ParticleSprayMode::Points);
+                        let secondary = spray.config.collide_plane.as_ref().map(|c| &c.sparks);
+                        // Line and point widths are screen-space; the world bounds
+                        // only enclose their centerlines, so keep them at wall edges.
+                        let use_wall = !simple(spray.config.mode) && !secondary.is_some_and(|s| simple(s.mode));
+                        if !opts.no_cull && spray.outside_view(|lo, hi| {
+                            aabb_outside_frustum(&frustum_planes, lo, hi)
+                                || aabb_behind_clip_plane(far_plane, lo, hi)
+                                || (use_wall && walls.as_ref().is_some_and(|w| w.hides(lo, hi)))
+                        }) { continue; }
+                        glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
+                        let separate = !simple(spray.config.mode) && secondary.is_some_and(|s| simple(s.mode));
+                        let render_stage = |is_spark: bool,
+                                            mode: ParticleSprayMode,
+                                            smooth: bool,
+                                            size: f32,
+                                            segm_offs: f32,
+                                            segms_max: usize| {
+                            // A map client_effect has no beam endpoint. Its pool
+                            // still advances, but it cannot draw a free spray.
+                            if mode == ParticleSprayMode::Beam && spray.client_effect.is_some() { return; }
+                            let mut active = spray.particles.iter().rev().filter(|p| !separate || p.is_spark == is_spark).peekable();
+                            if active.peek().is_none() { return; }
+                            if !simple(mode) {
+                                let texture = spray.config.sequence.as_ref().and_then(|seq| {
+                                    let i = crate::renderer::formats::resource::wall_sequence_frame(
+                                        material_time, seq.frame_seconds, spray.sequence_ids.len())?;
+                                    spray.sequence_ids.get(i).copied()
+                                }).filter(|&id| id != 0).unwrap_or(spray.texture_id);
+                                if texture != 0 {
+                                    glEnable(GL_TEXTURE_2D);
+                                    glBindTexture(GL_TEXTURE_2D, texture);
+                                } else {
+                                    glDisable(GL_TEXTURE_2D);
+                                }
+                                // RendOGL 2002dd70 combines the camera axes once,
+                                // then scales the four corners only when size changes.
+                                let top_left: [f32; 3] = std::array::from_fn(|i| up[i] - right[i]);
+                                let top_right: [f32; 3] = std::array::from_fn(|i| up[i] + right[i]);
+                                let corners = [top_left, top_right, top_left.map(|v| -v), top_right.map(|v| -v)];
+                                let mut previous_size = -1.0;
+                                let mut offsets = [[0.0; 3]; 4];
+                                // Keep small segment offsets in emitter space until
+                                // the modelview transform, even far from world zero.
+                                let [x, y, z] = spray.emitter_origin;
+                                glPushMatrix();
+                                glTranslatef(x, y, z);
+                                glBegin(GL_TRIANGLES);
+                                for p in active {
+                                    let [r, g, b, a] = spray.config.fixed_rgba.unwrap_or_else(||
+                                        p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0));
+                                    glColor4f(r, g, b, a);
+                                    if previous_size != p.size {
+                                        offsets = corners.map(|corner| corner.map(|v| v * (p.size * 0.5)));
+                                        previous_size = p.size;
+                                    }
+                                    let (mode, stack, spacing, limit) = if p.is_spark && let Some(s) = secondary {
+                                        (s.mode, s.stack_size, s.segm_offs, s.segms_max)
+                                    } else {
+                                        (mode, spray.config.stack_size, segm_offs, segms_max)
+                                    };
+                                    let (start, step, num_segs) = if mode == ParticleSprayMode::Polygons {
+                                        (p.position, [0.0; 3], 1)
+                                    } else {
+                                        p.segments(stack, spacing, limit)
+                                    };
+                                    let mut seg_pos = start;
+                                    for _ in 0..num_segs {
+                                        let uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+                                        // Keep the upper-left to lower-right diagonal and
+                                        // submit each triangle's lower corner first. Even a
+                                        // cyclic shift changes texel rounding on clipped snow.
+                                        for i in [2, 0, 1, 3, 0, 2] {
+                                            let (u, v) = uv[i];
+                                            let offset = offsets[i];
+                                            glTexCoord2f(u, v);
+                                            glVertex3f(
+                                                seg_pos[0] + offset[0],
+                                                seg_pos[1] + offset[1],
+                                                seg_pos[2] + offset[2],
+                                            );
+                                        }
+                                        seg_pos[0] += step[0];
+                                        seg_pos[1] += step[1];
+                                        seg_pos[2] += step[2];
+                                    }
+                                }
+                                glEnd();
+                                glPopMatrix();
+                                return;
+                            }
+                            glDisable(GL_TEXTURE_2D);
+                            let is_lines = mode == ParticleSprayMode::Lines;
+                            let [x, y, z] = spray.emitter_origin;
+                            glPushMatrix();
+                            glTranslatef(x, y, z);
+                            if is_lines {
+                                if smooth { glEnable(GL_LINE_SMOOTH); }
+                                glLineWidth(size.max(1.0));
+                                glBegin(GL_LINES);
+                            } else {
+                                if smooth { glEnable(GL_POINT_SMOOTH); }
+                                glPointSize(size.max(1.0));
+                                glBegin(GL_POINTS);
+                            }
+                            // 20076f50 draws the complete active list once for
+                            // point/line sprays, including collision sparks.
+                            for p in active {
+                                if is_lines {
+                                    glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
+                                    glVertex3f(p.history[0][0], p.history[0][1], p.history[0][2]);
+                                }
+                                glColor4f(p.color[0], p.color[1], p.color[2], p.color[3]);
+                                glVertex3f(p.position[0], p.position[1], p.position[2]);
+                            }
+                            glEnd();
+                            glPopMatrix();
+                            if is_lines {
+                                glLineWidth(1.0);
+                                if smooth { glDisable(GL_LINE_SMOOTH); }
+                            } else {
+                                glPointSize(1.0);
+                                if smooth { glDisable(GL_POINT_SMOOTH); }
+                            }
+                        };
+                        let cfg = &spray.config;
+                        render_stage(false, cfg.mode, cfg.smooth, cfg.size, cfg.segm_offs, cfg.segms_max);
+                        if separate && let Some(s) = secondary {
+                            render_stage(true, s.mode, s.smooth, s.size, s.segm_offs, s.segms_max);
+                        }
+                    }
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
                 }
             }
 
@@ -4600,160 +4775,16 @@ impl LoadedMap {
                 }
             }
 
-            // Projected surface marks (ClientRenderAndExpireMarks 0x1000b200) +
             // ShadowMark (0x40, ClientProjectObjectShadowMark 0x1000f5d0) +
             // WakeMark (0x3f, ClientEmitPlayerMuzzleOrWaterEffect 0x1000f840)
             {
-                let mut marks = self.surface_marks.borrow_mut();
-                marks.retain(|m| time_sec <= m.spawn_time + m.lifetime);
                 let has_shadow = self.impact_anims.mark_shadow != 0;
                 let has_wake = self.impact_anims.mark_wake != 0;
-                if (opts.bullet_marks && !marks.is_empty()) || has_shadow || has_wake {
+                if has_shadow || has_wake {
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                     glDepthMask(0);
                     glEnable(GL_TEXTURE_2D);
-                    if opts.bullet_marks {
-                        glEnable(GL_POLYGON_OFFSET_FILL);
-                        glPolygonOffset(-1.0, -1.0);
-                        let mut last_tex = 0u32;
-                        let mut last_alpha_blend = true;
-                        for mark in marks.iter_mut() {
-                        if mark.fade_alpha_only && !opts.show_blood { continue; }
-                        if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, mark.origin, opts.portals)) {
-                            continue;
-                        }
-                        self.update_pool_geometry(mark, time_sec);
-                        if mark.fade_alpha_only != last_alpha_blend {
-                            if mark.fade_alpha_only {
-                                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                            } else {
-                                // Effectors/MARK.ses & weapon_actions.ses: S/bullet_mrk, S/burn_med_mrk, HB_mark.
-                                glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
-                            }
-                            last_alpha_blend = mark.fade_alpha_only;
-                        }
-                        let remaining = (mark.spawn_time + mark.lifetime) - time_sec;
-                        let fade = if remaining < 4.0 { (remaining / 4.0).clamp(0.0, 1.0) } else { 1.0 };
-                        let mut c = mark.color;
-                        if mark.fade_alpha_only {
-                            c[3] *= fade;
-                        } else {
-                            c[0] *= fade;
-                            c[1] *= fade;
-                            c[2] *= fade;
-                        }
-                        if mark.tex_id != last_tex {
-                            glBindTexture(GL_TEXTURE_2D, mark.tex_id);
-                            last_tex = mark.tex_id;
-                        }
-                        glColor4f(c[0], c[1], c[2], c[3]);
-                        for poly in &mark.polygons {
-                            if poly.verts.len() < 3 { continue; }
-                            let has_xform = poly.mover.is_some() || poly.rotator.is_some();
-                            if has_xform {
-                                glPushMatrix();
-                                if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
-                                    let t = lift.translation();
-                                    glTranslatef(t[0], t[1], t[2]);
-                                }
-                                if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
-                                    glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                                    glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                                    glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
-                                }
-                            }
-                            glBegin(GL_TRIANGLES);
-                            let (p0, uv0) = poly.verts[0];
-                            for tri in poly.verts[1..].windows(2) {
-                                glTexCoord2f(uv0[0], uv0[1]);
-                                glVertex3f(p0[0], p0[1], p0[2]);
-                                glTexCoord2f(tri[0].1[0], tri[0].1[1]);
-                                glVertex3f(tri[0].0[0], tri[0].0[1], tri[0].0[2]);
-                                glTexCoord2f(tri[1].1[0], tri[1].1[1]);
-                                glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
-                            }
-                            glEnd();
-                            if has_xform {
-                                glPopMatrix();
-                            }
-                        }
-                        }
-                        if !last_alpha_blend {
-                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        }
-                        glDisable(GL_POLYGON_OFFSET_FILL);
-                    }
-                    {
-                        let mut waves = self.hb_waves.borrow_mut();
-                        waves.retain(|w| time_sec < w.start_time + w.duration);
-                        if !waves.is_empty() {
-                            // ClientSpawnSpriteEffectAndSound (0x10017e20) sets nSprite_kind = 2,
-                            // so ClientUpdateAndQueueSpriteEffects (0x10014010) projects HBExpWave
-                            // via ClientProjectSurfaceMark rather than drawing an unclipped quad.
-                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                            glEnable(GL_POLYGON_OFFSET_FILL);
-                            glPolygonOffset(-1.0, -1.0);
-                            let mut last_tex = 0u32;
-                            for w in waves.iter_mut() {
-                                if w.last_step_time != Some(time_sec) {
-                                    w.radius += w.grow_per_frame;
-                                    w.last_step_time = Some(time_sec);
-                                }
-                                let age = (time_sec - w.start_time).max(0.0);
-                                let frac = (age / w.duration).clamp(0.0, 1.0);
-                                let r = w.radius;
-                                let c0 = (w.color[0].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
-                                let c1 = (w.color[1].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
-                                let c2 = (w.color[2].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
-                                let alpha = (w.color[3] * (1.0 - frac)).clamp(0.0, 1.0);
-                                let alpha_b = (alpha * 255.0).trunc() / 255.0;
-                                if alpha_b <= 0.0 || w.tex_id == 0 {
-                                    continue;
-                                }
-                                let polys = self.clip_surface_mark_polys_exact(w.origin, w.normal, r, w.rot_angle);
-                                if polys.is_empty() {
-                                    continue;
-                                }
-                                if w.tex_id != last_tex {
-                                    glBindTexture(GL_TEXTURE_2D, w.tex_id);
-                                    last_tex = w.tex_id;
-                                }
-                                glColor4f(c0, c1, c2, alpha_b);
-                                for poly in &polys {
-                                    if poly.verts.len() < 3 { continue; }
-                                    let has_xform = poly.mover.is_some() || poly.rotator.is_some();
-                                    if has_xform {
-                                        glPushMatrix();
-                                        if let Some(lift) = poly.mover.and_then(|i| self.lifts.get(i)) {
-                                            let t = lift.translation();
-                                            glTranslatef(t[0], t[1], t[2]);
-                                        }
-                                        if let Some(rot) = poly.rotator.and_then(|i| self.rotators.get(i)) {
-                                            glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
-                                            glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
-                                            glTranslatef(-rot.origin[0], -rot.origin[1], -rot.origin[2]);
-                                        }
-                                    }
-                                    glBegin(GL_TRIANGLES);
-                                    let (p0, uv0) = poly.verts[0];
-                                    for tri in poly.verts[1..].windows(2) {
-                                        glTexCoord2f(uv0[0], uv0[1]);
-                                        glVertex3f(p0[0], p0[1], p0[2]);
-                                        glTexCoord2f(tri[0].1[0], tri[0].1[1]);
-                                        glVertex3f(tri[0].0[0], tri[0].0[1], tri[0].0[2]);
-                                        glTexCoord2f(tri[1].1[0], tri[1].1[1]);
-                                        glVertex3f(tri[1].0[0], tri[1].0[1], tri[1].0[2]);
-                                    }
-                                    glEnd();
-                                    if has_xform {
-                                        glPopMatrix();
-                                    }
-                                }
-                            }
-                            glDisable(GL_POLYGON_OFFSET_FILL);
-                        }
-                    }
                     if has_shadow && opts.show_shadows && !opts.enhanced_shadows {
                         // Effectors/MARK.ses: ShadowMark uses Blend 'ZERO ONE_MINUS_SRC_COLOR'.
                         // OG ClientProjectObjectShadowMark (0x1000f5d0) disables ShadowMark when

@@ -549,35 +549,51 @@ cleared the last three pixels on frame 20 on both backends.
 
 ## Projectiles
 
-Loading OG's clamped non-mipmapped `Lens/dot_r` texture (`0x20080ad0`) for
-dynamic-light spot projection with rounded vertex colors (`0x20073200`),
-evaluating replayed projectile trajectories at client time relative to the
-50 ms server spawn tick, gating smoke puffs off during OG replay
-(`Shine.ini` `smoketrail = 0`), lighting rocket/grenade meshes with the
-lightgrid and dlights, removing rocket roll spin (`0x10017130`), attaching
-`Rocket_Glow` to `_joint1`, fixing rocket/grenade explosions (removing bogus
-explosion dlights, one-shot `max_total_emits` bursts, `ExpN01` TTL `0.65s`,
-`partExplRocketSpark0` / `partExplGren*` only, `GrenadeDebris.smd` fragments,
-client-arrival timing) substantially reduced `Projectiles01`–`06`.
+Saved-reference replay (`target/proj-m3`, console-masked with
+`target/dynamic-mask/Materials44`):
 
-Matching `EmitSpriteQuadVertices` (`0x2002f950`, billboard horizontal axis
-`-cam_right` and triangle indices `[3, 0, 2, 2, 0, 1]`) and
-`UpdateTextureLayerAnimatedFrame` (`0x200407c0`, double-precision truncating
-frame index) cleared `Projectiles10` on both saved frames and both backends.
-On `Projectiles04`, max pixel error is now `1` (`>1 = 0`). On `Projectiles01`
-and `Projectiles02`, floor pixels match exactly; `Rocket_Glow` still sits at
-`[0, 0, 0]` instead of `[-45.7, 0, 0]` and grenade pitch still tracks gravity
-velocity instead of spawn velocity. On `Projectiles06`, `partExplGrenSmoke0`
-matches within 1 RGB level while `partExplGrenFire0` is missing/dim. On
+- **Milestone 3** attached `Rocket_Glow` to `rocket.smd`'s `Joint2` effector
+  bone (`[-45.756, 0, 0]`, dropping `Projectiles01` crop `12687` → `5803`,
+  `live20` `>3 = 0`, `max = 3`, `live23` `>3 = 12`), switched `GrenadeFly` to
+  fixed rounded launch pitch/yaw + `300 deg/s` roll from spawn time
+  (`InitializeGrenadeProjectile` `0x1005e9e0`, leaving only 4 `>3` edge pixels
+  on `live20` and 0 on `live23` outside the `y < 60` console area), updated
+  Grenade dlight green to `0.498_039`, switched dlight vertex rounding to
+  `.round_ties_even()` (`0x20073200`), reused the mipmapped `Lens/dot_r`
+  `detail_mask` for `dlight_spot_texture` (`0x20080ad0`), offset rocket
+  explosion events by `+8.0 * normal` (`0x1005f4d0`, matching `Projectiles05`
+  `live23` center `(238, 238, 220)` and dropping `live23` `21160` → `8017`),
+  moved opaque `debris_fragments` and multiplicative `surface_marks` /
+  `hb_waves` ahead of `particle_sprays`, and sorted sprays by effector
+  `sort_order` so `partExplGrenFire0` (`Sort = Nearest`) draws over
+  `partExplGrenSmoke0` (restoring bright orange fireball pixels on
+  `Projectiles06`: `live20` `296` → `3648` vs OG `2164`, `live23` `1100` →
+  `4311` vs OG `4700`).
+- **Milestones 1–2** loaded `Lens/dot_r`, evaluated replayed trajectories at
+  client time relative to the 50 ms server spawn tick, gated smoke puffs off
+  during OG replay (`Shine.ini` `smoketrail = 0`), lit rocket/grenade meshes
+  with the lightgrid and dlights, removed rocket roll spin (`0x10017130`),
+  cleaned up rocket/grenade explosions (no bogus dlights, one-shot
+  `max_total_emits`, `ExpN01` TTL `0.65s`, `partExplRocketSpark0` /
+  `partExplGren*`, `GrenadeDebris.smd`, client-arrival timing), matched
+  `EmitSpriteQuadVertices` (`0x2002f950`) and `UpdateTextureLayerAnimatedFrame`
+  (`0x200407c0`), and cleared `Projectiles10` on both saved frames and both
+  backends.
+
+On `Projectiles04`, max pixel error remains `1` (`>1 = 0`) across both frames.
+On `Projectiles03`, `c029cddd` included `environment_texture_uv` on
+`HBfly_trail` after `target/proj-m2` was captured, moving `Projectiles03`
+from `6555/10056 · 2302` to `6948/10279 · 2515` (queued for Milestone 4). On
 `Projectiles07`, `HBExp1` matches pixel for pixel on both frames; only the
-outer `HBExpWave` ring differs due to un-replayed RNG.
+outer `HBExpWave` ring differs due to un-replayed RNG. Both backends match
+exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 
-- [ ] Projectiles01 `RocketFly` — 57222/78540 · 57222/78540 · 12687
-- [ ] Projectiles02 `GrenadeFly` — 71362/71598 · 71362/71598 · 2907
-- [ ] Projectiles03 `BlasterFly` — 6555/10056 · 6555/10056 · 2302
+- [ ] Projectiles01 `RocketFly` — 50457/71656 · 50457/71656 · 5803
+- [ ] Projectiles02 `GrenadeFly` — 70837/70974 · 70837/70974 · 2283
+- [ ] Projectiles03 `BlasterFly` — 6948/10279 · 6948/10279 · 2515
 - [ ] Projectiles04 `SonicFly` — 12801/11729 · 12801/11729 · 3070
-- [ ] Projectiles05 `RocketExplode` — 13891/21160 · 13891/21160 · 19668
-- [ ] Projectiles06 `GrenadeExplode` — 33926/34444 · 33926/34444 · 33926
+- [ ] Projectiles05 `RocketExplode` — 12836/8017 · 12836/8017 · 12836
+- [ ] Projectiles06 `GrenadeExplode` — 33915/34445 · 33915/34445 · 33915
 - [ ] Projectiles07 `BlasterExplode` — 2049/7091 · 2049/7091 · 7091
 - [ ] Projectiles08 `SonicExplode` — 29542/108995 · 29542/108995 · 14697
 - [ ] Projectiles09 `PulserRibbon` — 2822/2905 · 2822/2905 · 2880

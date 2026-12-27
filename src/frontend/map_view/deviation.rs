@@ -743,6 +743,7 @@ mod tests {
             spawn_time: 0.0,
             next_trail_time: 0.0,
             owner_bot: None,
+            launch_angles: None,
         };
         let predict = |p: &Projectile| map.predict_threats(std::slice::from_ref(p), 0.0);
         let rocket = predict(&shot);

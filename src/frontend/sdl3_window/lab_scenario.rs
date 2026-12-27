@@ -377,6 +377,13 @@ impl LabScenarioDriver {
                             );
                             self.trail_next_time = time_sec + 0.06;
                         }
+                        let launch_angles = (weapon_idx == 3).then(|| {
+                            let v = self.proj_spawn_vel;
+                            let horiz = (v[0] * v[0] + v[1] * v[1]).sqrt();
+                            let pitch = (-v[2]).atan2(horiz.max(1e-4)).to_degrees().round();
+                            let yaw = v[1].atan2(v[0]).to_degrees().round();
+                            [pitch, yaw]
+                        });
                         projectiles.push(Projectile {
                             clock: Default::default(),
                             weapon_idx,
@@ -394,6 +401,7 @@ impl LabScenarioDriver {
                             spawn_time: self.spawn_time,
                             next_trail_time: self.trail_next_time,
                             owner_bot: None,
+                            launch_angles,
                         });
                     }
                 } else if !replay_frames || self.trace.is_none() {
@@ -403,10 +411,16 @@ impl LabScenarioDriver {
                         let p = self.proj.get_or_insert_with(|| {
                             self.spawn_time = time_sec;
                             self.trail_next_time = time_sec;
-                            let (pos, vel, gravity, bounce) = match weapon_idx {
+                            let (pos, vel, gravity, bounce): ([f32; 3], [f32; 3], f32, bool) = match weapon_idx {
                                 3 => ([cx - 56.0, 180.0, 112.0], [180.0, 0.0, 120.0], 800.0, true),
                                 _ => ([cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0], 0.0, false),
                             };
+                            let launch_angles = (weapon_idx == 3).then(|| {
+                                let horiz = (vel[0] * vel[0] + vel[1] * vel[1]).sqrt();
+                                let pitch = (-vel[2]).atan2(horiz.max(1e-4)).to_degrees().round();
+                                let yaw = vel[1].atan2(vel[0]).to_degrees().round();
+                                [pitch, yaw]
+                            });
                             Projectile {
                                 clock: Default::default(),
                                 weapon_idx,
@@ -424,6 +438,7 @@ impl LabScenarioDriver {
                                 spawn_time: time_sec,
                                 next_trail_time: time_sec,
                                 owner_bot: None,
+                                launch_angles,
                             }
                         });
                         p.vel[2] -= p.gravity * dt;
@@ -464,16 +479,20 @@ impl LabScenarioDriver {
                         };
                         self.spawn_time = t0;
                         let normal = [0.0, -1.0, 0.0];
-                        self.impact_origin = Some(if weapon_idx == 6 {
-                            [pos[0] + normal[0] * 8.0, pos[1] + normal[1] * 8.0, pos[2] + normal[2] * 8.0]
+                        // ExplodeProjectileWithRadiusDamage (0x1005f4d0) offsets rocket explosion
+                        // event origin by +8.0 * normal; HBExp1 (0x1000a280, dwEffects=0x10000)
+                        // also offsets by +8.0 * normal while HBExpWave/HB_Mark stay at impact pos.
+                        let event_pos = [pos[0] + normal[0] * 8.0, pos[1] + normal[1] * 8.0, pos[2] + normal[2] * 8.0];
+                        self.impact_origin = Some(if matches!(weapon_idx, 5 | 6) {
+                            event_pos
                         } else {
                             pos
                         });
                         match weapon_idx {
                             5 => {
-                                map.spawn_explosion_sprays(pos, normal, 5, t0);
-                                map.spawn_explosion_debris(pos, normal, 5);
-                                map.project_surface_mark(pos, normal, 50.0, SurfaceMarkKind::Burn, [1.0; 4]);
+                                map.spawn_explosion_sprays(event_pos, normal, 5, t0);
+                                map.spawn_explosion_debris(event_pos, normal, 5);
+                                map.project_surface_mark(event_pos, normal, 50.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
                             3 => {
                                 map.spawn_explosion_sprays(pos, normal, 3, t0);

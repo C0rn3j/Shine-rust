@@ -397,6 +397,19 @@ pub(super) fn rocket_smd_aligns_along_x_after_rigid_pose() {
     let sy = mesh.bounds_max[1] - mesh.bounds_min[1];
     let sz = mesh.bounds_max[2] - mesh.bounds_min[2];
     assert!(sx > sy && sx > sz, "expected rocket nose along X, got extents ({sx}, {sy}, {sz})");
+    let skel = mesh.skeleton.as_ref().expect("rocket skeleton");
+    let mats = skel.static_preview_matrices().expect("rocket static preview matrices");
+    let glow_idx = skel
+        .bone_materials
+        .iter()
+        .position(|m| m.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(b"Rocket_Glow")))
+        .or_else(|| skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Joint2")))
+        .expect("Rocket_Glow/Joint2 bone");
+    let off = [mats[glow_idx][12], mats[glow_idx][13], mats[glow_idx][14]];
+    assert!(
+        off[0] < -45.0 && off[0] > -46.5 && off[1].abs() < 1e-3 && off[2].abs() < 1e-3,
+        "unexpected Rocket_Glow bone offset: {off:?}"
+    );
 }
 
 #[cfg(test)]
