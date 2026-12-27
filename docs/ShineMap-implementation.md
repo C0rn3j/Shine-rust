@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `511a898c`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `5de05177`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -101,6 +101,11 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+At `5de05177`, all 32 mixed inline curve builds matched byte for byte
+between Linux and Windows GNU/Wine. ARM64 macOS and Windows MSVC passed
+release checks for all targets and library builds. The 58 recovered BSP
+comparisons, exact curve VIS tests and filtered object checks passed.
 
 At `511a898c`, Linux and Windows GNU/Wine archives matched byte for byte
 for all 24 two-boundary fog builds and nine lit variants. ARM64 macOS and
