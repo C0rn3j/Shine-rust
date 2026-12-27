@@ -241,6 +241,7 @@ fn recovered_ponr_exact_vis_and_interior_beams() {
     for (radiosity, rgb, expected) in [
         (0, [171, 169, 169], 0x5d255e9be689e9fc),
         (1, [255, 254, 254], 0x7c03ff02494ac958),
+        (2, [255, 255, 255], 0x798c3c387db040ed),
     ] {
         let options = LightOptions {
             volume: Some(VolumeOptions {
@@ -259,6 +260,11 @@ fn recovered_ponr_exact_vis_and_interior_beams() {
         // entire rectangle but lights pixels inside the projected beam.
         let offset = (48 * 16384 + 2 * 128 + 10) * 3;
         assert_eq!(data[offset..offset + 3], rgb);
+        if radiosity == 2 {
+            // Before the clipping fixes this red channel rounded to 254.
+            let red = (30 * 16384 + 23 * 128 + 109) * 3;
+            assert_eq!(data[red], 255);
+        }
         if radiosity == 0 {
             // Surfaces 1612 and 1631 sit directly behind linked flares.
             for (x, y) in [(123, 33), (124, 23)] {

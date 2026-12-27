@@ -29,13 +29,6 @@ completed checks and historical measurements.
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
   `ruscus58`. Require repeatable gains, bounded memory and unchanged exact
   output with one and multiple workers. Keep fast VIS opt-in.
-- [ ] **v51 `PONR`: confirm two volume bounces.** Collect the eight-hour
-  serial Wine retry after the 7,200 s timeout. Compare all 17 entries,
-  including 2,506,752 `SLighting` bytes and surface 4494's interior sample.
-  Check Wine's red byte at `SLighting[1483719]` against the packaged
-  compiler's 255. Add the original hash to
-  `recovered_ponr_exact_vis_and_interior_beams` only after confirmation.
-  `halls` already matches Wine at zero, one and two bounces.
 - [ ] **Extend radiosity coverage.** Compare combined and standalone
   two-bounce builds on `halls`, `PONR` and `ruscus58` at default and changed
   spacing. Check grid dimensions, style records, vertex RGB and complete
@@ -716,7 +709,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   entire 1,760,929-byte Rust archive (decoded hash `798c3c387db040ed`).
   The earlier binary predating the clipping fixes (`7a0ab084867a79c6`
   decoded) differed only at page 30, x=109, y=23: red 254 instead of 255.
-  This verifies Rust reproducibility; the serial Wine comparison is open.
+- [x] Confirm the standalone `PONR` two-bounce bake against v51 Wine.
+  The single-worker retry finished in 10,612.77 s after an initial 7,200 s
+  timeout. All 17 decoded entries matched the packaged compiler, including
+  all 2,506,752 `SLighting` bytes. Wine confirmed red 255 at offset 1,483,719
+  and `[255,255,255]` on surface 4494. Only 698 unused name bytes and four
+  header bytes differed. `recovered_ponr_exact_vis_and_interior_beams`
+  now checks the Wine hashes at zero, one and two bounces.
 - [x] Run the reconstructed `halls` and `PONR` two-bounce Rust bakes
   in the original game alongside the original compiler's one-bounce
   references. Only `SLighting` changed (351,993 and 753,672 bytes).
