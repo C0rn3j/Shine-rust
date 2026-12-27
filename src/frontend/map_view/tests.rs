@@ -2415,9 +2415,8 @@ fn shipped_sky_materials_and_archaic_future_surfaces_are_detected() {
     assert_eq!(base, b"t99/sky01");
     assert_eq!(cloud, b"t99/cloud_up");
     assert_eq!(gradient.colors, [[0.98, 0.54, 0.20], [0.50, 0.32, 0.15], [0.15, 0.10, 0.08], [0.0; 3]]);
-    assert_eq!(sky_gradient_color(gradient, 3500.0, 2000.0), gradient.colors[0]);
-    assert_eq!(sky_gradient_color(gradient, 7500.0, 2000.0), gradient.colors[1]);
-    assert_eq!(sky_gradient_color(gradient, 9500.0, 2000.0), gradient.colors[2]);
+    assert_eq!(gradient.point, [3500., 2000.]);
+    assert_eq!(gradient.zones, [4000., 6000.]);
     assert_eq!(speed, 0.25);
     assert_eq!((depth, size), (2048.0, 4.0));
     for suffix in ["_ft", "_bk", "_lf", "_rt", "_dn"] {

@@ -2386,6 +2386,7 @@ pub struct RenderSnapshotConfig {
     pub sky_texture: bool,
     pub lightmaps: bool,
     pub mip_mapping: bool,
+    pub sky_quality_high: bool,
     pub bump_mapping: bool,
     pub enhanced_shadows: bool,
     pub show_weapon: bool,
@@ -2473,7 +2474,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 compressed: false,
             };
             let sky_opts = TextureUploadOptions {
-                half_resolution: false,
+                half_resolution: !cfg.sky_quality_high,
                 generate_mipmaps: false,
                 simple_mipmaps: false,
                 compressed: false,

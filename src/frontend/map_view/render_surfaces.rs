@@ -11,7 +11,7 @@ use crate::renderer::formats::slv_geometry::Vertex;
 use super::gl::*;
 use super::types::*;
 
-unsafe fn draw_sky_faces(sky: &SkyPreview, sky_rend_type: bool) {
+unsafe fn draw_sky_faces(sky: &SkyPreview, sky_rend_type: bool, origin: [f32; 3]) {
     // BuildSkyboxFaceVertex (0x200700d0): signed axes at 0x200ab434,
     // remapped by 0x200ab47c into the loader's ft, bk, lf, rt, dn, up order.
     let d = 1024.0;
@@ -42,53 +42,72 @@ unsafe fn draw_sky_faces(sky: &SkyPreview, sky_rend_type: bool) {
             if *texture == 0 { continue; }
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, *texture);
-            glColor4f(1.0, 1.0, 1.0, 1.0);
+            // Live RendOGL sky border RGB (0x2049de9c) for the stock skies.
+            glColor4f(0.988235, 0.988235, 0.988235, 1.0);
             glBegin(GL_QUADS);
             for (p, uv) in vertices.iter().zip([[0.0125,0.9875], [0.9875,0.9875], [0.9875,0.0125], [0.0125,0.0125]]) {
                 glTexCoord2f(uv[0], uv[1]);
-                glVertex3f(p[0], p[1], p[2]);
+                glVertex3f(origin[0]+p[0], origin[1]+p[1], origin[2]+p[2]);
             }
             glEnd();
         }
     }
 }
 
-const CLOUD_TILE: usize = 4;
-const _: () = assert!(CLOUD_CELLS % CLOUD_TILE == 0);
-
-// Reject blocks before submitting any immediate-mode vertices.
-// The cloud plane follows the base camera, while the frustum includes bob.
-fn cloud_tiles(origin: [f32; 3], depth: f32, planes: Option<&[[f32; 4]; 4]>)
-    -> impl Iterator<Item = (usize, usize)> {
-    const STEP: f32 = 2048.0 * CLOUD_TILE as f32 / CLOUD_CELLS as f32;
-    (0..CLOUD_CELLS).step_by(CLOUD_TILE).flat_map(move |y| {
-        (0..CLOUD_CELLS).step_by(CLOUD_TILE).filter_map(move |x| {
-            if let Some(planes) = planes {
-                let left = origin[0] - 1024.0 + (x / CLOUD_TILE) as f32 * STEP;
-                let bottom = origin[1] - 1024.0 + (y / CLOUD_TILE) as f32 * STEP;
-                let z = origin[2] + depth / 16.0;
-                if super::render::aabb_outside_frustum(planes,
-                    [left - 1.0, bottom - 1.0, z - 1.0],
-                    [left + STEP + 1.0, bottom + STEP + 1.0, z + 1.0]) {
-                    return None;
-                }
-            }
-            Some((x, y))
-        })
-    })
+// DrawSkyAndCloudLayers (0x20070250) uses nested rectangles, split into
+// six fans per band, plus one center fan (table at 0x200ab498).
+fn cloud_fans(gradient: SkyGradient, mut submit: impl FnMut(&[([f32; 2], usize)])) {
+    let rect = |radius: f32| {
+        let [x, y] = gradient.point;
+        let norm = |v: f32| (v / 32768.).clamp(-1., 1.);
+        [norm(x-radius), norm(x+radius), norm(y-radius), norm(y+radius)]
+    };
+    let mut outer = [-1., 1., -1., 1.];
+    for level in [2, 1] {
+        let inner = rect(gradient.zones[level-1]);
+        for side in 0..2 {
+            let a = ([inner[side], inner[2]], level);
+            let b = ([inner[side], inner[3]], level);
+            let c = ([outer[side], outer[2]], level+1);
+            let d = ([outer[side], outer[3]], level+1);
+            submit(&[a, ([inner[side], outer[2]], level+1), c, b]);
+            submit(&[b, c, d, ([inner[side], outer[3]], level+1)]);
+        }
+        for corner in [2, 3] {
+            submit(&[([inner[0],outer[corner]],level+1),
+                ([inner[0],inner[corner]],level),
+                ([inner[1],inner[corner]],level),
+                ([inner[1],outer[corner]],level+1)]);
+        }
+        outer = inner;
+    }
+    let [l,r,b,t] = outer;
+    submit(&[(gradient.point.map(|v| v/32768.),0),([l,b],1),([l,t],1),([r,t],1),([r,b],1),([l,b],1)]);
 }
 
 #[test]
-fn sky_cloud_tiles_cull_only_outside_the_view() {
-    let eye = [8000.0, 40.0, 55.0];
-    let planes = |pitch| super::render::frustum_planes_world(eye, 0.0, pitch, 0.0, 73.74, 4.0 / 3.0);
-    assert_eq!(cloud_tiles(eye, 2048.0, None).count(), 64);
-    assert_eq!(cloud_tiles(eye, 2048.0, Some(&planes(90.0))).count(), 0);
-    let forward = planes(0.0);
-    let tiles: Vec<_> = cloud_tiles(eye, 2048.0, Some(&forward)).collect();
-    assert!(tiles.len() <= 32);
-    assert!(tiles.contains(&(16, 20)));
-    assert!(tiles.contains(&(12, 28)));
+fn sky_cloud_fans_cover_plane_once_with_scripted_color_zones() {
+    let gradient = SkyGradient {
+        point: [3500., 2000.], zones: [4000., 6000.], colors: [[1.; 3]; 4],
+    };
+    let mut total = 0.;
+    let mut counts = [0; 4];
+    cloud_fans(gradient, |fan| {
+        for &(_, level) in fan { counts[level] += 1; }
+        if fan.len() == 6 {
+            assert_eq!(fan[0], ([3500./32768., 2000./32768.], 0));
+            assert_eq!(fan[1], ([-500./32768., -2000./32768.], 1));
+            assert_eq!(fan[1], fan[5]);
+        }
+        let [x, y] = fan[0].0;
+        for pair in fan[1..].windows(2) {
+            let [a, b] = pair[0].0;
+            let [c, d] = pair[1].0;
+            total += ((a-x)*(d-y) - (b-y)*(c-x)).abs() / 2.;
+        }
+    });
+    assert_eq!(counts, [1, 15, 24, 14]);
+    assert!((total - 4.).abs() < 1e-5);
 }
 
 pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type: bool,
@@ -100,44 +119,57 @@ pub(super) unsafe fn draw_sky_preview(sky: &SkyPreview, time: f32, sky_rend_type
     let cloud_boost = if active_lightning.is_some() { 1.5 } else { 1.0 };
     unsafe {
         glDisable(GL_CULL_FACE);
-        if sky.cloud != 0 {
+        for (index, layer) in sky.layers.iter().enumerate() {
             glDisable(GL_ALPHA_TEST);
-            glDisable(GL_BLEND);
-            glEnable(GL_TEXTURE_2D);
-            glBindTexture(GL_TEXTURE_2D, sky.cloud);
-            let quad = cloud_preview_quad(sky.depth, sky.size, sky.speed, time);
-            let n = CLOUD_CELLS;
-            glBegin(GL_QUADS);
-            for (tx, ty) in cloud_tiles(origin, sky.depth, planes) {
-                for (x, y) in (ty..ty + CLOUD_TILE).flat_map(|y| (tx..tx + CLOUD_TILE).map(move |x| (x, y))) {
-                    for (dx, dy) in [(0, 0), (0, 1), (1, 1), (1, 0)] {
-                        let u = (x + dx) as f32 / n as f32;
-                        let v = (y + dy) as f32 / n as f32;
-                        let px = -1024.0 + u * 2048.0;
-                        let py = -1024.0 + v * 2048.0;
-                        let color = sky.cloud_colors[(y + dy) * (n + 1) + x + dx];
-                        glColor4f(
-                            (color[0] * cloud_boost).min(1.0),
-                            (color[1] * cloud_boost).min(1.0),
-                            (color[2] * cloud_boost).min(1.0),
-                            1.0,
-                        );
-                        glTexCoord2f(quad[0].1[0] + u * sky.size * 2.0,
-                            quad[0].1[1] + v * sky.size * 2.0);
-                        glVertex3f(px, py, sky.depth / 16.0);
-                    }
-                }
+            if index == 0 { glDisable(GL_BLEND); } else {
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_ONE, GL_ONE);
             }
-            glEnd();
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, layer.cloud);
+            let quad = cloud_preview_quad(layer.depth, layer.size, layer.speed, time);
+            if !layer.smooth {
+                glColor4f(1.,1.,1.,1.);
+                glBegin(GL_QUADS);
+                for ([x,y,z],[u,v]) in quad {
+                    glTexCoord2f(u,v);
+                    glVertex3f(origin[0]+x,origin[1]+y,origin[2]+z);
+                }
+                glEnd();
+                continue;
+            }
+            cloud_fans(layer.gradient, |fan| {
+                let z = layer.depth / 16.;
+                if let Some(planes) = planes {
+                    let mut lo = [origin[0]+1024., origin[1]+1024., origin[2]+z];
+                    let mut hi = [origin[0]-1024., origin[1]-1024., origin[2]+z];
+                    for (pos, _) in fan {
+                        for k in 0..2 {
+                            let p = origin[k] + pos[k]*1024.;
+                            lo[k] = lo[k].min(p);
+                            hi[k] = hi[k].max(p);
+                        }
+                    }
+                    if super::render::aabb_outside_frustum(planes, lo, hi) { return; }
+                }
+                glBegin(GL_TRIANGLE_FAN);
+                for &([x,y], level) in fan {
+                    let [r,g,b] = layer.gradient.colors[level].map(|c| (c * cloud_boost).min(1.));
+                    glColor4f(r,g,b,1.);
+                    glTexCoord2f((1.+x)*layer.size + quad[0].1[0], (1.+y)*layer.size + quad[0].1[1]);
+                    glVertex3f(origin[0]+x*1024.,origin[1]+y*1024.,origin[2]+z);
+                }
+                glEnd();
+            });
         }
-        draw_sky_faces(sky, sky_rend_type);
+        draw_sky_faces(sky, sky_rend_type, origin);
         glDisable(GL_ALPHA_TEST);
         if let Some((bolt_tex, bolt_depth, _bolt_size, dir, dist)) = active_lightning {
             if bolt_tex != 0 {
                 let r = (dist / 16.0).clamp(200.0, 850.0);
-                let cx = dir[0] * r;
-                let cy = dir[1] * r;
-                let cz = dir[2] * r;
+                let cx = origin[0] + dir[0] * r;
+                let cy = origin[1] + dir[1] * r;
+                let cz = origin[2] + dir[2] * r;
                 let horiz = dir[0].hypot(dir[1]).max(1e-4);
                 let right = [-dir[1] / horiz, dir[0] / horiz, 0.0];
                 let half_w = (bolt_depth / 16.0).clamp(64.0, 256.0);

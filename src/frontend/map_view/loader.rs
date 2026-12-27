@@ -958,9 +958,10 @@ where
         }).unwrap_or(false);
         fog_only_materials.push(is_fog_only);
         sky_materials.push(sky_definition.is_some());
-        if sky.is_none() {
+        // Each compiled SkyBox replaces the active sky, including on maps
+        // where several effectors reference different faces.
+        {
             if let Some((base, cloud, gradient, speed, depth, size)) = sky_definition {
-                let sky_nomips = effector_has_nomipmaps(&info.name, scripts.as_ref());
                 let mut faces = [0; 6];
                 for (id, suffix) in faces.iter_mut().zip(["_ft", "_bk", "_lf", "_rt", "_dn", "_up"]) {
                     let mut name = base.clone();
@@ -978,16 +979,11 @@ where
                     }
                 }
                 let cloud = if cloud.is_empty() { 0 } else {
-                    match upload_sky_texture.as_mut() {
-                        Some(sky_up) => sky_up(&cloud).unwrap_or(0),
-                        None => upload_texture(&cloud).unwrap_or(0),
-                    }
+                    // SkyQuality applies to cube faces. The cloud is a regular layer.
+                    upload_texture(&cloud).unwrap_or(0)
                 };
                 if cloud != 0 {
                     owned_textures.push(cloud);
-                    if sky_nomips && !no_mipmaps_textures.contains(&cloud) {
-                        no_mipmaps_textures.push(cloud);
-                    }
                 }
                 let lightning = scripts.as_ref().and_then(|index| {
                     let name = std::str::from_utf8(&info.name).ok()?;
@@ -1013,8 +1009,26 @@ where
                         spec,
                     )))
                 });
-                let cloud_colors = if cloud != 0 { cloud_colors(gradient) } else { Box::default() };
-                sky = Some(SkyPreview { faces, cloud, cloud_colors, speed, depth, size, lightning });
+                let mut layers = Vec::new();
+                if cloud != 0 && let Some(tokens) = scripts.as_ref()
+                    .and_then(|index| index.get(std::str::from_utf8(&info.name).ok()?))
+                {
+                    let mask = tokens.windows(3).find(|w| w[0] == "skysmoothlayersmask")
+                        .and_then(|w| w[2].parse::<u32>().ok()).unwrap_or(0);
+                    layers.push(CloudLayer { cloud, gradient, speed, depth, size, smooth: mask & 1 != 0 });
+                    if let Some(at) = tokens.windows(3).position(|w| w == ["layer", "1", "("])
+                        && tokens[at..].windows(2).any(|w| w == ["blend", "one one"])
+                        && let Some((name, gradient, speed, depth, size)) = cloud_script(tokens, at)
+                        && let Some(cloud) = upload_texture(&name).filter(|id| *id != 0)
+                    {
+                        owned_textures.push(cloud);
+                        if effector_has_nomipmaps(&info.name, scripts.as_ref()) {
+                            no_mipmaps_textures.push(cloud);
+                        }
+                        layers.push(CloudLayer { cloud, gradient, speed, depth, size, smooth: mask & 2 != 0 });
+                    }
+                }
+                sky = Some(SkyPreview { faces, layers, lightning });
             }
         }
         let cull_mode = scripts.as_ref().and_then(|index| {

@@ -89,12 +89,18 @@ impl SkyLightningRuntime {
 #[derive(Debug)]
 pub(super) struct SkyPreview {
     pub(super) faces: [u32; 6],
+    pub(super) layers: Vec<CloudLayer>,
+    pub(super) lightning: Option<std::cell::RefCell<SkyLightningRuntime>>,
+}
+
+#[derive(Debug)]
+pub(super) struct CloudLayer {
     pub(super) cloud: u32,
     pub(super) speed: f32,
     pub(super) depth: f32,
     pub(super) size: f32,
-    pub(super) cloud_colors: Box<[[f32; 3]]>,
-    pub(super) lightning: Option<std::cell::RefCell<SkyLightningRuntime>>,
+    pub(super) gradient: SkyGradient,
+    pub(super) smooth: bool,
 }
 
 pub(super) fn parse_two_floats_after(tokens: &[String], name: &str) -> Option<[f32; 2]> {
@@ -167,14 +173,18 @@ pub(super) fn sky_vector(tokens: &[String], name: &str) -> Option<[f32; 3]> {
     values.iter().all(|v| v.is_finite()).then_some(values)
 }
 
-// Script-driven preview, not the original sky tessellation or lighting model.
 pub(super) fn sky_script(tokens: &[String]) -> Option<(Vec<u8>, Vec<u8>, SkyGradient, f32, f32, f32)> {
     let sky = tokens.windows(3).find(|w| w[0] == "skybox" && w[1] == "=")?;
     let sky = normalize_archive_texture_name(sky[2].as_bytes())?;
     let Some(layer) = tokens.windows(3).position(|w| w == ["layer", "0", "("]) else {
         return Some((sky, Vec::new(), SkyGradient { point: [0.0; 2], zones: [4000.0, 8000.0], colors: [[1.0; 3]; 4] }, 0.0, 2048.0, 4.0));
     };
-    let rest = &tokens[layer + 3..];
+    cloud_script(tokens, layer).map(|(tex, gradient, speed, depth, size)| (sky, tex, gradient, speed, depth, size))
+}
+
+pub(super) fn cloud_script(tokens: &[String], layer: usize) -> Option<(Vec<u8>, SkyGradient, f32, f32, f32)> {
+    let tail = &tokens[layer + 3..];
+    let rest = &tail[..tail.iter().position(|v| v == "layer").unwrap_or(tail.len())];
     let map = rest.windows(3).find(|w| w[0] == "map" && w[1] == "=")?;
     let cloud = normalize_archive_texture_name(map[2].as_bytes())?;
     let color = sky_vector(rest, "skypointcolor")?;
@@ -195,42 +205,7 @@ pub(super) fn sky_script(tokens: &[String]) -> Option<(Vec<u8>, Vec<u8>, SkyGrad
         .and_then(|w| w[2].parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or(0.0);
     let number = |name: &str| rest.windows(3).find(|w| w[0] == name && w[1] == "=")
         .and_then(|w| w[2].parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0);
-    Some((sky, cloud, gradient, speed, number("cloudsdepth")?, number("cloudssize")?))
-}
-
-pub(super) const CLOUD_CELLS: usize = 32;
-
-pub(super) fn cloud_colors(gradient: SkyGradient) -> Box<[[f32; 3]]> {
-    let coord = |i| -16384.0 + i as f32 * (32768.0 / CLOUD_CELLS as f32);
-    (0..=CLOUD_CELLS).flat_map(|y| {
-        (0..=CLOUD_CELLS).map(move |x| sky_gradient_color(gradient, coord(x), coord(y)))
-    }).collect()
-}
-
-#[test]
-fn sky_cloud_grid_matches_direct_gradient_at_every_corner() {
-    let gradient = SkyGradient {
-        point: [3500.0, 2000.0], zones: [4000.0, 8000.0],
-        colors: [[0.1; 3], [0.2; 3], [0.6; 3], [1.0; 3]],
-    };
-    let colors = cloud_colors(gradient);
-    assert_eq!(colors.len(), 33 * 33);
-    for y in 0..=32 {
-        for x in 0..=32 {
-            let coord = |i| (-1024.0 + i as f32 / 32.0 * 2048.0) * 16.0;
-            assert_eq!(colors[y * 33 + x], sky_gradient_color(gradient, coord(x), coord(y)));
-        }
-    }
-}
-
-// Approximate the script's tessellated color zones with radial interpolation.
-pub(super) fn sky_gradient_color(gradient: SkyGradient, x: f32, y: f32) -> [f32; 3] {
-    let distance = (x - gradient.point[0]).hypot(y - gradient.point[1]);
-    let [a, b] = gradient.zones;
-    let (i, t) = if distance <= a { (0, distance / a) }
-        else if distance <= b { (1, (distance - a) / (b - a)) }
-        else { (2, ((distance - b) / (16384.0 - b).max(1.0)).clamp(0.0, 1.0)) };
-    std::array::from_fn(|c| gradient.colors[i][c] * (1.0 - t) + gradient.colors[i + 1][c] * t)
+    Some((cloud, gradient, speed, number("cloudsdepth")?, number("cloudssize")?))
 }
 
 // DrawSkyAndCloudLayers uses +/-16384 local XY and the scripted depth;

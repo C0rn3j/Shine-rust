@@ -806,7 +806,7 @@
         "src/frontend/map_view/render_surfaces.rs::fog_uv_uses_forward_depth_and_clips_at_the_volume_plane",
         "effectlab/check_full_frame.py"
       ],
-      "notes": "Uses forward depth and a clip plane for textured fog, sampling row 30 at its center for interior rays. Animated fog samples the material clock and sine table in replay. Both backends match saved Atmosphere04–18 and LiquidFog01–08 frames 20/23 with desktop border filtering. Atmosphere03 still differs at the neighboring sky. Interactive clock origin and non-sinusoidal fog remain unverified."
+      "notes": "Uses forward depth and a clip plane for textured fog, sampling row 30 at its center for interior rays. Animated fog samples the material clock and sine table in replay. Both backends match saved Atmosphere03–18 and LiquidFog01–08 frames 20/23 with desktop border filtering. Interactive clock origin and non-sinusoidal fog remain unverified."
     },
     "0x44f90": {
       "implementation": "candidate",
@@ -1156,11 +1156,11 @@
       ],
       "evidence": [
         "src/frontend/map_view/tests.rs::cloud_plane_uses_original_extent_and_script_parameters",
-        "src/frontend/map_view/sky.rs::sky_cloud_grid_matches_direct_gradient_at_every_corner",
-        "src/frontend/map_view/render_surfaces.rs::sky_cloud_tiles_cull_only_outside_the_view",
+        "src/frontend/sdl3_window/gl_textures.rs::sky_resize_filters_directly_to_target_with_six_intermediate_fraction_bits",
+        "src/frontend/map_view/render_surfaces.rs::sky_cloud_fans_cover_plane_once_with_scripted_color_zones",
         "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
       ],
-      "notes": "Draws camera-centered faces over a scrolling cloud plane with cached radial colors and frustum-culled tiles. Sky leaves world depth untouched. Isolated NightBlueLi and DayBlue boundary walls show matching horizon orientation; interior panels allow the rear wall to draw. Cloud layers, stars, filtering, lightning and visibility remain approximate."
+      "notes": "Draws world-space faces over 13 cloud fans per smooth layer, including additive stars. NightBlueLi, DayBlue and the adjacent FogN01 view match both saved and fresh frames 20/23 on Legacy and Modern. The captures precede the first lightning flash. Other blend modes and custom sky border colors remain unverified."
     },
     "0x73200": {
       "implementation": "candidate",

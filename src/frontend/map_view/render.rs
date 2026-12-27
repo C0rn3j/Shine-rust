@@ -1855,11 +1855,8 @@ impl LoadedMap {
                 opts.sky_always || self.surfaces.iter().any(|s| s.blend == SurfaceBlend::Sky)) {
                 glDisable(GL_DEPTH_TEST);
                 glDepthMask(0);
-                glPushMatrix();
-                glTranslatef(cam_pos[0], cam_pos[1], cam_pos[2]);
                 draw_sky_preview(sky, time_sec, opts.sky_rend_type, cam_pos,
                     (!opts.no_cull).then_some(&frustum_planes));
-                glPopMatrix();
                 if !self.sky_planets.is_empty() {
                     glEnable(GL_BLEND);
                     for planet in &self.sky_planets {

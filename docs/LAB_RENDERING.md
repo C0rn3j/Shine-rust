@@ -1,7 +1,21 @@
 # EffectLab rendering: OG vs ShineNative
 
-**144 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 153 bays on both backends at both times.
+**171 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 178 bays on both backends at both times.
+
+All 18 Atmosphere and eight LiquidFog views match both saved frames on
+Legacy and Modern. Fresh Atmosphere01–04 and LiquidFog01 also matched.
+The same replay kept all 15 flags exact. All three Submerged exhibit crops
+now match; the full views still differ.
+
+The original medium preset uploads 256×128 sky faces directly at 128×128.
+The horizontal interpolation retains six fractional bits for the vertical
+pass. The sky uses world-space vertices, a 252/255 border tint and 13
+triangle fans per smooth cloud layer. The base cloud uses mipmaps and the
+stars blend additively. The captures precede NightBlueLi's first flash.
+Fog uses forward depth, clips at the volume plane and samples the original
+texture border. The last sky selected in the gallery also matters for the
+left edge of Atmosphere03.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -332,24 +346,24 @@ Materials44 and Flags11 remained exact on the saved traces.
 
 ## Atmosphere
 
-- [ ] Atmosphere01 `NightBlueLi` — 66874/67196 · 66874/67196 · 53043
-- [ ] Atmosphere02 `DayBlue` — 73383/73723 · 73383/73723 · 55963
-- [ ] Atmosphere03 `FogN01` — 92847/92922 · 92847/92922 · 0
-- [ ] Atmosphere04 `FogN02` — 175466/175353 · 175466/175353 · 57120
-- [ ] Atmosphere05 `FogN03` — 39135/40003 · 42447/42292 · 0
-- [ ] Atmosphere06 `FogN04` — 43870/43643 · 28968/24699 · 6428
-- [ ] Atmosphere07 `FogN05` — 178839/178732 · 4885/4608 · 57120
-- [ ] Atmosphere08 `FogN06` — 33388/33448 · 10748/10849 · 0
-- [ ] Atmosphere09 `FogN07` — 22972/22967 · 22972/22967 · 216
-- [ ] Atmosphere10 `FogN08` — 154871/154905 · 154871/154905 · 22432
-- [ ] Atmosphere11 `FogN09` — 179971/179834 · 179971/179834 · 57120
-- [ ] Atmosphere12 `FogN10` — 50381/50356 · 49444/49585 · 0
-- [ ] Atmosphere13 `FogN11` — 18018/18113 · 16576/17035 · 3891
-- [ ] Atmosphere14 `FogN12` — 35167/34955 · 34755/31933 · 267
-- [ ] Atmosphere15 `FogN13` — 205337/205117 · 205337/205111 · 57120
-- [ ] Atmosphere16 `FogN50` — 218148/213556 · 217469/213460 · 57111
-- [ ] Atmosphere17 `FogN51` — 176567/176146 · 28803/28156 · 57120
-- [ ] Atmosphere18 `FogN52` — 34115/33928 · 33070/33050 · 0
+- [x] Atmosphere01 `NightBlueLi` — 0/0 · 0/0 · 0
+- [x] Atmosphere02 `DayBlue` — 0/0 · 0/0 · 0
+- [x] Atmosphere03 `FogN01` — 0/0 · 0/0 · 0
+- [x] Atmosphere04 `FogN02` — 0/0 · 0/0 · 0
+- [x] Atmosphere05 `FogN03` — 0/0 · 0/0 · 0
+- [x] Atmosphere06 `FogN04` — 0/0 · 0/0 · 0
+- [x] Atmosphere07 `FogN05` — 0/0 · 0/0 · 0
+- [x] Atmosphere08 `FogN06` — 0/0 · 0/0 · 0
+- [x] Atmosphere09 `FogN07` — 0/0 · 0/0 · 0
+- [x] Atmosphere10 `FogN08` — 0/0 · 0/0 · 0
+- [x] Atmosphere11 `FogN09` — 0/0 · 0/0 · 0
+- [x] Atmosphere12 `FogN10` — 0/0 · 0/0 · 0
+- [x] Atmosphere13 `FogN11` — 0/0 · 0/0 · 0
+- [x] Atmosphere14 `FogN12` — 0/0 · 0/0 · 0
+- [x] Atmosphere15 `FogN13` — 0/0 · 0/0 · 0
+- [x] Atmosphere16 `FogN50` — 0/0 · 0/0 · 0
+- [x] Atmosphere17 `FogN51` — 0/0 · 0/0 · 0
+- [x] Atmosphere18 `FogN52` — 0/0 · 0/0 · 0
 
 ## Particles
 
@@ -379,9 +393,9 @@ matched Particles05–08. The saved Particles06 frame 20 still differs at
 ## Physics
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
-- [ ] Physics02 `playerclip` — 36269/36536 · 36269/36536 · 0
-- [ ] Physics03 `swim` — 244674/245300 · 244674/245300 · 55044
-- [ ] Physics04 `jump` — 36583/34414 · 36583/34414 · 0
+- [ ] Physics02 `playerclip` — 36079/36363 · 36079/36363 · 0
+- [ ] Physics03 `swim` — 244190/244692 · 244190/244692 · 55002
+- [ ] Physics04 `jump` — 36403/33904 · 36403/33904 · 0
 
 ## Gameplay
 
@@ -461,20 +475,20 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## LiquidFog
 
-- [ ] LiquidFog01 `FogLavaRed01` — 202242/201952 · 200969/200659 · 57117
-- [ ] LiquidFog02 `FogLavaRed02` — 206683/206368 · 192596/191181 · 46288
-- [ ] LiquidFog03 `FogLavaGreen01` — 109722/109606 · 105814/103060 · 20787
-- [ ] LiquidFog04 `FogLavaGreen02` — 229440/228895 · 229440/228787 · 57120
-- [ ] LiquidFog05 `FogWater01Blue01` — 230128/229725 · 230128/228986 · 57120
-- [ ] LiquidFog06 `FogWater02Green01` — 214087/213810 · 213123/214564 · 57120
-- [ ] LiquidFog07 `FogBloodRed01` — 230147/229759 · 230147/229759 · 57120
-- [ ] LiquidFog08 `FogWater03Yellow01` — 178131/177958 · 180274/179409 · 57120
+- [x] LiquidFog01 `FogLavaRed01` — 0/0 · 0/0 · 0
+- [x] LiquidFog02 `FogLavaRed02` — 0/0 · 0/0 · 0
+- [x] LiquidFog03 `FogLavaGreen01` — 0/0 · 0/0 · 0
+- [x] LiquidFog04 `FogLavaGreen02` — 0/0 · 0/0 · 0
+- [x] LiquidFog05 `FogWater01Blue01` — 0/0 · 0/0 · 0
+- [x] LiquidFog06 `FogWater02Green01` — 0/0 · 0/0 · 0
+- [x] LiquidFog07 `FogBloodRed01` — 0/0 · 0/0 · 0
+- [x] LiquidFog08 `FogWater03Yellow01` — 0/0 · 0/0 · 0
 
 ## Submerged
 
-- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 185338/186498 · 183213/182046 · 45641
-- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 168776/226335 · 167600/225154 · 48357
-- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 41908/45556 · 44469/46686 · 6734
+- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 41464/42477 · 41464/42477 · 0
+- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 29537/81722 · 29537/81722 · 0
+- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 24477/29468 · 24477/29468 · 0
 
 ## Sparks
 

@@ -165,6 +165,7 @@ def main(argv=None, *, replay_stage=None, log=None):
         if args.enhanced_shadows:
             graphics["enhanced-shadows"] = 1
         orig_gfx = dict(demo.settings("medium")[1], DrawInterface=0)
+        graphics["sky-quality"] = orig_gfx["SkyQuality"]
         if args.enhanced_shadows:
             orig_gfx["Shadows"] = 1
         report = dict(sha256=digest, commands=cmd, inputs=[], size=size, gamma=1, fixed_dt=.05,

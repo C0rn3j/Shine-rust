@@ -223,30 +223,44 @@ pub(super) fn upload_png_file_texture(path: &Path) -> Option<GlTexture> {
 // endpoint texels. IPL truncates the fractional weight to 14 bits before
 // interpolating channels. Keep the logical dimensions for UVs.
 fn square_texture(src: &[[u8; 4]], w: usize, h: usize) -> Vec<[u8; 4]> {
+    resize_square(src, w, h, w.max(h))
+}
+
+fn resize_square(src: &[[u8; 4]], w: usize, h: usize, side: usize) -> Vec<[u8; 4]> {
     const ONE: usize = 1 << 14;
-    let side = w.max(h);
-    let span = side - 1;
+    let span = (side - 1).max(1);
+    let axis = |pos: usize, size: usize| {
+        let u = pos * (size - 1);
+        (u / span, u % span * ONE / span)
+    };
     let mut dst = Vec::with_capacity(side * side);
     for y in 0..side {
+        let (v, fy) = axis(y, h);
         for x in 0..side {
-            let (base, step, frac) = if w < h {
-                let u = x * (w - 1);
-                (y * w + u / span, 1, u % span)
-            } else {
-                let v = y * (h - 1);
-                (v / span * w + x, w, v % span)
+            let (u, fx) = axis(x, w);
+            let base = v * w + u;
+            let row = |i: usize, c: usize| {
+                let next = i + usize::from(fx != 0);
+                // IPL keeps six fractional bits between horizontal and vertical filtering.
+                (src[i][c] as u32 * (ONE - fx) as u32 + src[next][c] as u32 * fx as u32) >> 8
             };
-            let a = src[base];
-            dst.push(if frac == 0 { a } else {
-                let b = src[base + step];
-                let weight = frac * ONE / span;
-                std::array::from_fn(|c| {
-                    ((a[c] as usize * (ONE - weight) + b[c] as usize * weight) / ONE) as u8
-                })
-            });
+            dst.push(std::array::from_fn(|c| {
+                let top = row(base, c) * (ONE - fy) as u32;
+                let bottom = if fy == 0 { 0 } else { row(base + w, c) * fy as u32 };
+                ((top + bottom) >> 20) as u8
+            }));
         }
     }
     dst
+}
+
+#[test]
+fn sky_resize_filters_directly_to_target_with_six_intermediate_fraction_bits() {
+    let row = [[2; 4], [5; 4], [0; 4], [9; 4]];
+    let face = resize_square(&row.repeat(2), 4, 2, 2);
+    assert_eq!(face, [[2; 4], [9; 4], [2; 4], [9; 4]]);
+    let square = resize_square(&[[2; 4], [5; 4], [0; 4], [0; 4]], 2, 2, 4);
+    assert_eq!(square[5], [1; 4]);
 }
 
 #[test]
@@ -277,7 +291,13 @@ fn upload_rgba_texture_to_id(
     let tex = load_named_texture_source_from_dirs(textures_dirs, name, ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
     // RendOGL startup mask: TEX_FLAG_CLAMP | TEX_FLAG_NO_DOWNSCALE_OR_FALLBACK.
     let detail_mask = name.eq_ignore_ascii_case(b"Lens/dot_r");
-    let (mut pixels, mut w, mut h) = if !detail_mask && opts.half_resolution && (tex.width > 1 || tex.height > 1) {
+    let (mut pixels, mut w, mut h) = if !detail_mask && opts.half_resolution && repeat
+        && tex.compressed.is_none() && tex.width.max(tex.height) <= 4096 {
+        // RendOGL chooses the final square dimensions before resampling.
+        // Halving both axes first would discard half of a 256x128 sky face's rows.
+        let side = (tex.width.max(tex.height) / 2).max(1);
+        (resize_square(&tex.pixels, tex.width as usize, tex.height as usize, side as usize), side, side)
+    } else if !detail_mask && opts.half_resolution && (tex.width > 1 || tex.height > 1) {
         downsample_rgba_2x2(&tex.pixels, tex.width, tex.height)
     } else {
         (tex.pixels, tex.width, tex.height)
