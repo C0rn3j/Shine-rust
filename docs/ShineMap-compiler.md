@@ -429,8 +429,24 @@ Spotlights cast one octagonal beam (`00462ae0`) and apply a 32-unit
 radial fade at each sample center before coverage weighting (`0045f3d0`).
 Twelve builds covering narrow, wide, downward and angled cones in a room
 and through a doorway matched all decoded entries with zero and one bounce.
+<a id="volume-emitter-order"></a>
+
 Area lights use four triangular beams per emitting side. `00464970` visits
 both winding orientations and repeats the reverse orientation for `Cull = None`.
+It finishes every facet of a surface for each orientation before starting
+the next. Reverse the original winding before `004642f0` splits spans
+above 999 units. This affects the traversal of crossing edges, the first
+vertex of each triangle fan and the order of stored float additions.
+Each child gets its own center and area.
+
+Two oblique world patches in `original_translated_door_light_sources`
+isolate these effects in both combined and standalone LIGHT. Reversing
+after clipping changed the flat patch's `SLighting` RGB at offset 10548
+from 41 to 40. Alternating sides per facet changed the twisted patch's
+RGB at 11931 from 61 to 62. With `SurfLight = 320` and `-point 8`,
+one bounce changed 11,471 lighting bytes on the flat patch. Both settings
+matched serial Wine.
+
 Unsplit windings also emit a point light 24 units farther along the normal.
 Six planar builds, six emitting filtered patch builds and six sky/sun
 builds matched every decoded record. Volume sunlight travels along

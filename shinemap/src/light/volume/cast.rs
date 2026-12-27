@@ -728,17 +728,26 @@ impl Geometry {
         // 0045c400 builds facets only for the world. 00464970 still
         // visits inline emitters, reading one winding of stored vertices
         // per surface, including every control in a patch.
+        // 00464970 finishes every facet of a surface before starting its
+        // back side. Cull None adds another complete reverse pass.
+        let sides = |i: usize| 0..2 + usize::from(scene.volume_emissions[i].emit_back);
         let world = self
             .0
-            .iter()
-            .map(|f| (f.index, f.plane.normal, Some(&f.polygon)));
+            .chunk_by(|a, b| a.index == b.index)
+            .flat_map(|faces| {
+                sides(faces[0].index).flat_map(move |side| {
+                    faces
+                        .iter()
+                        .map(move |f| (f.index, f.plane.normal, Some(&f.polygon), side))
+                })
+            });
         let inline = surfaces
             .iter()
             .enumerate()
             .skip(scene.world_count)
             .filter(|(_, s)| matches!(word(&s[..], 8), 1 | 2))
-            .map(|(i, s)| (i, vector(s, 100), None));
-        for (index, normal, polygon) in world.chain(inline) {
+            .flat_map(|(i, s)| sides(i).map(move |side| (i, vector(s, 100), None, side)));
+        for (index, normal, polygon, side) in world.chain(inline) {
             paint_through(index, maps)?;
             let emission = scene.volume_emissions[index];
             let (hue, value) = if emission.flags & 4 != 0 {
@@ -752,7 +761,7 @@ impl Geometry {
                 continue;
             };
             let power = float(0.25 * f64::from(area_scale) * value);
-            let winding = match polygon {
+            let mut winding = match polygon {
                 Some(points) => points.clone(),
                 None => vertices[atlas::span(&surfaces[index], vertices)?]
                     .as_chunks::<44>()
@@ -761,9 +770,19 @@ impl Geometry {
                     .map(|p| vector(p, 0))
                     .collect(),
             };
+            // Reverse the source before splitting. Reversing the children
+            // instead changes their first vertex and interpolation order.
+            let n = if side == 0 {
+                normal
+            } else {
+                scale(normal, -1.)
+            };
+            if side != 0 {
+                winding.reverse();
+            }
             let mut pending = vec![winding];
             let mut subdivided = false;
-            while let Some(mut winding) = pending.pop() {
+            while let Some(winding) = pending.pop() {
                 if winding.len() < 3 {
                     continue;
                 }
@@ -778,44 +797,36 @@ impl Geometry {
                         .fold(BLACK, |s, p| stored(add(s, p))),
                     1. / winding.len() as f64,
                 ));
-                // 00464970 uses an inclusive loop: forward and reverse,
-                // with another reverse pass when Cull is None.
-                for side in 0..(2 + usize::from(emission.emit_back)) {
-                    let n = scale(normal, if side == 0 { 1. } else { -1. });
-                    if side == 1 {
-                        winding.reverse();
-                    }
-                    // 004642f0 measures each winding after reversal. On
-                    // inline control grids the new fan can have nonzero
-                    // area even when the forward fan collapses entirely.
-                    let area = winding_area(&winding);
-                    let flux = float(power * area);
-                    if area <= 0. || area > 20_000_000. || flux < 0. {
-                        continue;
-                    }
-                    let center = stored(add(center, n));
-                    let origin = stored(add(center, scale(n, float(0.1))));
-                    let mut cast =
-                        self.cast(scene.world, origin, flux, sources::Attenuation::area(n))?;
-                    cast.area = Some(&winding);
-                    cast.paint(
-                        maps,
-                        scene,
-                        volume,
-                        stored(scale(hue, 3. * power)),
-                        usize::MAX,
-                    );
-                    if subdivided {
-                        continue;
-                    }
-                    self.cast(
-                        scene.world,
-                        stored(add(center, scale(n, 24.))),
-                        float(flux * float(0.05)),
-                        Default::default(),
-                    )?
-                    .paint(maps, scene, volume, emission.color, usize::MAX);
+                // 004642f0 measures each winding after reversal. On
+                // inline control grids the new fan can have nonzero
+                // area even when the forward fan collapses entirely.
+                let area = winding_area(&winding);
+                let flux = float(power * area);
+                if area <= 0. || area > 20_000_000. || flux < 0. {
+                    continue;
                 }
+                let center = stored(add(center, n));
+                let origin = stored(add(center, scale(n, float(0.1))));
+                let mut cast =
+                    self.cast(scene.world, origin, flux, sources::Attenuation::area(n))?;
+                cast.area = Some(&winding);
+                cast.paint(
+                    maps,
+                    scene,
+                    volume,
+                    stored(scale(hue, 3. * power)),
+                    usize::MAX,
+                );
+                if subdivided {
+                    continue;
+                }
+                self.cast(
+                    scene.world,
+                    stored(add(center, scale(n, 24.))),
+                    float(flux * float(0.05)),
+                    Default::default(),
+                )?
+                .paint(maps, scene, volume, emission.color, usize::MAX);
             }
         }
         paint_through(usize::MAX, maps)

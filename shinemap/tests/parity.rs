@@ -4179,8 +4179,9 @@ fn original_translated_door_light_sources() {
     {
         curve.push_str(&format!("{side} 256 {flags} 0\n"));
     }
-    let check_volume = |source: String, radiosity, expected| {
+    let check_volume = |source: String, point_scale, radiosity, expected| {
         let light = LightOptions {
+            point_scale,
             sampling: Sampling::Normal,
             volume: Some(shinemap::light::VolumeOptions {
                 radiosity,
@@ -4207,7 +4208,7 @@ fn original_translated_door_light_sources() {
         assert_eq!(decoded_hash(decoded(&relit)), expected);
     };
     let source = room.clone() + door.trim_end().strip_suffix('}').unwrap() + &curve + "}\n}\n";
-    check_volume(source, 1, 0xa0e7a5f700784703);
+    check_volume(source, 1., 1, 0xa0e7a5f700784703);
 
     // At 1000 units 004642f0 splits the winding and suppresses the
     // extra point light. These inline controls have a zero surface normal.
@@ -4227,8 +4228,43 @@ fn original_translated_door_light_sources() {
         )).unwrap();
         for (end, expected) in [1047, 1048].into_iter().zip(hashes) {
             let body = curve.replace("( 112 ", &format!("( {end} "));
-            check_volume(wide.clone() + &body + "}\n}\n", 0, expected);
+            check_volume(wide.clone() + &body + "}\n}\n", 1., 0, expected);
         }
+    }
+    // Serial Wine, world patches with fractional, oblique facets. The
+    // flat patch discriminates reversing before vs after subdivision
+    // (SLighting+10548: 41 vs 40). The twisted patch distinguishes a
+    // full pass per side from alternating sides per facet (+11931: 61 vs 62).
+    let gallery = room
+        .replace("( 144 ", "( 2200 ")
+        .replace("( 160 ", "( 2216 ");
+    let flat = "\
+( ( 48.25 32.125 51.375 -1 0 ) ( 56.8125 74.375 57.9375 -1 1 ) ( 65.375 116.625 64.5 -1 2 ) )
+( ( 1068.9375 37.3125 63.6875 0 0 ) ( 1077.5 79.5625 70.25 0 1 ) ( 1086.0625 121.8125 76.8125 0 2 ) )
+( ( 2089.625 42.5 76.0 1 0 ) ( 2098.1875 84.75 82.5625 1 1 ) ( 2106.75 127.0 89.125 1 2 ) )";
+    let twisted = "\
+( ( 48.250000 32.981812 54.412788 -1 0 ) ( 57.139216 75.231812 65.100288 -1 1 ) ( 66.028432 117.481812 67.537788 -1 2 ) )
+( ( 1107.883500 38.169312 66.725288 0 0 ) ( 1116.772716 80.419312 83.975288 0 1 ) ( 1125.661932 122.669312 92.975288 0 2 ) )
+( ( 2167.517000 43.356812 79.037788 1 0 ) ( 2176.406216 85.606812 102.850288 1 1 ) ( 2185.295432 127.856812 118.412788 1 2 ) )";
+    for (controls, power, point, bounces, expected) in [
+        (flat, 55, 1., 0, 0x7bffe1f34ad91927),
+        (twisted, 67, 1., 0, 0x26fab42ec78e4e31),
+        // Stronger emission makes the bounce change 11,471 lighting bytes.
+        (flat, 320, 8., 0, 0x22a39578685b46c4),
+        (flat, 320, 8., 1, 0x87656121c12b3776),
+    ] {
+        fs::write(effects.join("links.ses"), format!(
+            ".StartScript\n.Effector '{on}' (\n Params (\n Cull = None\n )\n ShineMap (\n SurfLight = {power}\n )\n)\n.EndScript\n"
+        )).unwrap();
+        let patch = format!(
+            "\n}}\n{{\npatchDef2\n{{\n{on}\n( 3 3 0 0 0 )\n(\n{controls}\n)\n}}\n}}\n}}\n{{"
+        );
+        check_volume(
+            gallery.replace("\n}\n}\n{", &patch),
+            point,
+            bounces,
+            expected,
+        );
     }
     fs::remove_dir_all(dir).unwrap();
 }

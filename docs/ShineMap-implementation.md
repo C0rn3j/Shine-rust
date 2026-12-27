@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `a531c202`.** ShineMap builds playable v50
+**Status — 2026-12-28, `87ab08eb` plus v51 emitter ordering.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -36,9 +36,13 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **Large area emitters:** check fractional, off-axis windings over
-  999 units that remain lit after subdivision. Compare the order of
-  clipping, center sums and power rounding across multiple facets.
+- [x] **Large area emitters:** match serial v51 Wine on 120 fractional
+  and off-axis cases at zero bounces, 11 one-bounce repeats and five
+  stronger sources at both settings. Six zero-bounce cases exposed
+  [two ordering errors](ShineMap-compiler.md#volume-emitter-order).
+  Combined and standalone LIGHT matched all 4,512 decoded entries;
+  ShineNative loaded all 282 archives. Windows GNU under Wine with four
+  workers reproduced all 131 initial Linux serial combined archives.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   mixed flare and switched styles on moving models. Compare texture selection, shadow
