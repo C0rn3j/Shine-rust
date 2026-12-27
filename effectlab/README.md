@@ -1,5 +1,9 @@
 # EffectLab
 
+Run `./scripts/build-effectlab.sh` from the repository root to build the
+gallery in `target/effectlab/`. Use `EffectLab.zip` for installation.
+Rebuilding replaces generated files and preserves existing capture directories.
+
 ## Liquid damage and death
 
 Run `python3 effectlab/liquid_damage.py` for four serial original DM matches
@@ -52,12 +56,12 @@ the first shot with ammo available, not sustained rates or empty weapons.
 ## Map comparisons
 
 From `shine-rust/`, use the installed `../NMG/HTT/Data` (loose SES and
-optimized STX packs) and a fresh output directory:
+optimized STX packs). The build backs up a changed `gameplay.json` before
+replacing it:
 
 ```sh
-cargo build --release --bin ShineMap --bin stxtool
+./scripts/build-effectlab.sh
 python3 effectlab/test_generate.py
-python3 effectlab/generate.py target/effectlab --compile
 cargo test --release --test effectlab -- --ignored --nocapture
 ```
 
