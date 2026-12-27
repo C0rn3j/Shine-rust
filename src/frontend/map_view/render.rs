@@ -1575,6 +1575,16 @@ impl LoadedMap {
         }
     }
 
+    pub(crate) fn prime_live_water(&self, first_time: f32) {
+        // The two level-start renders precede the first presented live frame.
+        // The original Pacific01/02 simulation counter is 3 at that point
+        // for a single source. Other procedures have their own startup rules.
+        for (_, water) in &mut *self.water_procedures.borrow_mut() {
+            water.advance(first_time - 0.10);
+            water.advance(first_time - 0.05);
+        }
+    }
+
     /// Advances all procedural fire/spark/water/lava textures to `time_sec` and uploads
     /// updated texels to their bound OpenGL textures.
     pub fn advance_procedural_textures(&self, time_sec: f32) {
@@ -3675,6 +3685,20 @@ impl LoadedMap {
                     surf.rotator.and_then(|i| self.rotators.get(i)),
                     surf.mover.and_then(|i| self.lifts.get(i)), time_sec, &view);
                 translucent.push((depth, (surf, texture_id, skip_draw && modern_single_pass_lm)));
+            }
+            // SORT_WATER faces share an effector key regardless of depth.
+            // Preserve submission order within a material as an approximation
+            // until the full BSP and entity queue can reproduce equal-key ties.
+            {
+                let water = self.water_procedures.borrow();
+                if !water.is_empty() {
+                    let mut groups = std::collections::HashMap::new();
+                    for (depth, (_, id, _)) in &mut translucent {
+                        if water.iter().any(|(tex, _)| tex == id) {
+                            *depth = *groups.entry(*id).or_insert(*depth);
+                        }
+                    }
+                }
             }
             sort_back_to_front(&mut translucent);
             glEnable(GL_BLEND);

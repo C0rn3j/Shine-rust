@@ -2546,6 +2546,9 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                         t += 0.04;
                     }
                 }
+                if cfg.replay_frames && shot_idx == 0 && cfg.spawn_draw {
+                    map.prime_live_water(shot.time_sec);
+                }
                 map.advance_procedural_textures(shot.time_sec);
                 cur_proc_time = cur_proc_time.max(shot.time_sec);
 

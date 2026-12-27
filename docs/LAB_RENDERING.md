@@ -1,7 +1,22 @@
 # EffectLab rendering: OG vs ShineNative
 
-**171 of 254 tested bays matched across both saved frames.** Five more bays
+**172 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 178 bays on both backends at both times.
+
+Physics02 matches saved and fresh captures. Live replay includes two startup
+water updates and truncates the fourth component of `RgbGen Fixed` to a byte.
+In Physics03 the original Pacific02 simulation and frame 20 RGBA texture
+matched byte for byte. Physics03 and Physics04 match frame 20 only.
+The original sorts the entire scene by render key (`2004c860`); equal-key
+water faces changed order on frame 23 when the trailing sprite disappeared.
+Native keeps submission order within a water texture as an approximation.
+Water04, Liquids01, Liquids05, Liquids07, Pools03 and Submerged03 have higher combined
+counts than the previous checklist. Shared procedures bound to multiple
+sources also advance differently from the single-source swim fixture.
+
+`python3 effectlab/refresh_counts.py target/wgroup docs/LAB_RENDERING.md`
+refreshes numeric rows from a suite containing Materials44. Review the
+diff and recount headline totals separately.
 
 All 18 Atmosphere and eight LiquidFog views match both saved frames on
 Legacy and Modern. Fresh Atmosphere01–04 and LiquidFog01 also matched.
@@ -291,10 +306,10 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 119134/119072 · 119134/119072 · 3369
-- [ ] Water02 `Water01Blue08` — 68751/74867 · 68751/74867 · 2270
-- [ ] Water03 `Water02Green01` — 67864/68214 · 67864/68214 · 3154
-- [ ] Water04 `PoolN01` — 1855/2432 · 1855/2432 · 86
+- [ ] Water01 `Water01Blue01` — 115383/115220 · 115383/115220 · 3364
+- [ ] Water02 `Water01Blue08` — 45559/44903 · 45559/44903 · 1951
+- [ ] Water03 `Water02Green01` — 45654/30071 · 45654/30071 · 564
+- [ ] Water04 `PoolN01` — 2113/3012 · 2113/3012 · 86
 
 ## Fire
 
@@ -393,9 +408,9 @@ matched Particles05–08. The saved Particles06 frame 20 still differs at
 ## Physics
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
-- [ ] Physics02 `playerclip` — 36079/36363 · 36079/36363 · 0
-- [ ] Physics03 `swim` — 244190/244692 · 244190/244692 · 55002
-- [ ] Physics04 `jump` — 36403/33904 · 36403/33904 · 0
+- [x] Physics02 `playerclip` — 0/0 · 0/0 · 0
+- [ ] Physics03 `swim` — 0/146166 · 0/146166 · 50890
+- [ ] Physics04 `jump` — 0/31583 · 0/31583 · 0
 
 ## Gameplay
 
@@ -439,13 +454,13 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Liquids
 
-- [ ] Liquids01 `Water01Blue02` — 121178/120954 · 121178/120954 · 3383
-- [ ] Liquids02 `Water01Blue03` — 67107/125491 · 67107/125491 · 3370
-- [ ] Liquids03 `Water01Blue06` — 115159/112588 · 115159/112588 · 3223
-- [ ] Liquids04 `Water02Green04` — 125450/125020 · 125450/125020 · 3369
-- [ ] Liquids05 `Water02Green05` — 83169/123513 · 83169/123513 · 3396
-- [ ] Liquids06 `Water03Yellow01` — 56142/70873 · 56142/70873 · 3192
-- [ ] Liquids07 `CapsulaWaterGreen01` — 75239/77332 · 75239/77332 · 2144
+- [ ] Liquids01 `Water01Blue02` — 121175/120976 · 121175/120976 · 3380
+- [ ] Liquids02 `Water01Blue03` — 59620/124340 · 59620/124340 · 3372
+- [ ] Liquids03 `Water01Blue06` — 57580/63043 · 57580/63043 · 3352
+- [ ] Liquids04 `Water02Green04` — 118347/118661 · 118347/118661 · 3367
+- [ ] Liquids05 `Water02Green05` — 89513/124554 · 89513/124554 · 3397
+- [ ] Liquids06 `Water03Yellow01` — 46754/47158 · 46754/47158 · 2522
+- [ ] Liquids07 `CapsulaWaterGreen01` — 83713/84672 · 83713/84672 · 3256
 
 ## Displays
 
@@ -465,13 +480,13 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Pools
 
-- [ ] Pools01 `Water01Blue04` — 102429/103674 · 102429/103674 · 3104
-- [ ] Pools02 `Water01Blue05` — 114570/123710 · 114570/123710 · 3374
-- [ ] Pools03 `Water01Blue07` — 73791/90908 · 73791/90908 · 3262
-- [ ] Pools04 `Water02Green02` — 113792/114069 · 113792/114069 · 3263
-- [ ] Pools05 `Water02Green03` — 125114/125002 · 125114/125002 · 3398
-- [ ] Pools06 `Water02Green06` — 111617/110432 · 111617/110432 · 3096
-- [ ] Pools07 `BloodRed01` — 86377/78278 · 86377/78278 · 3257
+- [ ] Pools01 `Water01Blue04` — 45263/40805 · 45263/40805 · 2456
+- [ ] Pools02 `Water01Blue05` — 88273/119627 · 88273/119627 · 3371
+- [ ] Pools03 `Water01Blue07` — 86448/93342 · 86448/93342 · 3061
+- [ ] Pools04 `Water02Green02` — 113607/113364 · 113607/113364 · 3194
+- [ ] Pools05 `Water02Green03` — 124851/124860 · 124851/124860 · 3394
+- [ ] Pools06 `Water02Green06` — 87082/83595 · 87082/83595 · 3148
+- [ ] Pools07 `BloodRed01` — 75052/71301 · 75052/71301 · 2522
 
 ## LiquidFog
 
@@ -486,9 +501,9 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Submerged
 
-- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 41464/42477 · 41464/42477 · 0
-- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 29537/81722 · 29537/81722 · 0
-- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 24477/29468 · 24477/29468 · 0
+- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 25597/29633 · 25597/29633 · 0
+- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 28618/81833 · 28618/81833 · 0
+- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 24700/29580 · 24700/29580 · 0
 
 ## Sparks
 

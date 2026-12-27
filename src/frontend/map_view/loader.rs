@@ -3052,7 +3052,10 @@ impl LoadedMap {
 // Fixed RGB generators supply byte colors to the vertex batch. Alpha has
 // its own generator and may be replaced per vertex (e.g. VertDecay).
 fn wall_tint(mut tint: [f32; 4], mode: ShaderColorMode, alpha: ShaderColorMode) -> [f32; 4] {
-    if matches!(alpha, ShaderColorMode::Fixed) {
+    // RgbGen Fixed can supply the fourth component without AlphaGen.
+    if matches!(alpha, ShaderColorMode::Fixed)
+        || matches!((mode, alpha), (ShaderColorMode::Fixed, ShaderColorMode::Identity))
+    {
         tint[3] = f32::from((tint[3] * 255.0) as u8) / 255.0;
     }
     if matches!(mode, ShaderColorMode::Fixed) {
@@ -3067,7 +3070,7 @@ fn wall_tint(mut tint: [f32; 4], mode: ShaderColorMode, alpha: ShaderColorMode) 
 fn fixed_wall_rgb_truncates_before_modulation() {
     let tint = [0.1, 0.5, 0.07, 0.75];
     use ShaderColorMode::{Fixed, Identity};
-    assert_eq!(wall_tint(tint, Fixed, Identity), [25.0 / 255.0, 127.0 / 255.0, 17.0 / 255.0, 0.75]);
+    assert_eq!(wall_tint(tint, Fixed, Identity), [25.0 / 255.0, 127.0 / 255.0, 17.0 / 255.0, 191.0 / 255.0]);
     assert_eq!(wall_tint(tint, Identity, Identity), tint);
     assert_eq!(wall_tint(tint, Identity, Fixed), [0.1, 0.5, 0.07, 191.0 / 255.0]);
 }
