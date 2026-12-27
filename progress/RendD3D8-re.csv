@@ -771,7 +771,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2004ecd0,FUN_2004ecd0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004ecf0,FUN_2004ecf0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004ed50,FUN_2004ed50,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004ee50,FUN_2004ee50,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004ee50,ParseD3DPixelShaderParams,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004f00e,Catch@2004f00e,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004f022,Catch@2004f022,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004f050,CompileD3DPixelShader,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -837,16 +837,16 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200565f0,FUN_200565f0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005670a,Catch@2005670a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005671e,Catch@2005671e,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20056740,FUN_20056740,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20056740,BuildTreeBranchGeometry,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20056bc7,Catch@20056bc7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20056bdb,Catch@20056bdb,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20056c00,DrawTreeBranches,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20056d0d,Catch@20056d0d,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20056d21,Catch@20056d21,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20056d50,DrawTreeLeaves,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20056d50,DestructTreeLeaves,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20056e5e,Catch@20056e5e,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20056e72,Catch@20056e72,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20057280,FUN_20057280,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20057280,DrawTreeLeaves,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20057387,Catch@20057387,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2005739b,Catch@2005739b,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200573c0,FUN_200573c0,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1030,7 +1030,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2006641f,Catch@2006641f,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20066433,Catch@20066433,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20066480,FUN_20066480,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20066560,FUN_20066560,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20066560,ParseD3DVertexProgramParams,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2006671e,Catch@2006671e,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20066732,Catch@20066732,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20066760,CompileD3DVertexProgram,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

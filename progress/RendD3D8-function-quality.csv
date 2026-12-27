@@ -771,7 +771,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2004ecd0,4ecd0,FUN_2004ecd0,30,unknown,False,True,,
 2004ecf0,4ecf0,FUN_2004ecf0,86,unknown,False,True,,
 2004ed50,4ed50,FUN_2004ed50,217,unknown,False,True,,
-2004ee50,4ee50,FUN_2004ee50,446,unknown,False,True,register-or-stack,unaff_FS_OFFSET
+2004ee50,4ee50,ParseD3DPixelShaderParams,446,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
 2004f00e,4f00e,Catch@2004f00e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2004f022,4f022,Catch@2004f022,33,unknown,False,True,decompiler-warning|undefined-return,
 2004f050,4f050,CompileD3DPixelShader,273,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
@@ -837,16 +837,16 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200565f0,565f0,FUN_200565f0,282,unknown,False,True,,
 2005670a,5670a,Catch@2005670a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005671e,5671e,Catch@2005671e,33,unknown,False,True,decompiler-warning|undefined-return,
-20056740,56740,FUN_20056740,1159,unknown,False,True,register-or-stack,unaff_FS_OFFSET
+20056740,56740,BuildTreeBranchGeometry,1159,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
 20056bc7,56bc7,Catch@20056bc7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20056bdb,56bdb,Catch@20056bdb,33,unknown,False,True,decompiler-warning|undefined-return,
 20056c00,56c00,DrawTreeBranches,269,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
 20056d0d,56d0d,Catch@20056d0d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20056d21,56d21,Catch@20056d21,33,unknown,False,True,decompiler-warning|undefined-return,
-20056d50,56d50,DrawTreeLeaves,270,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+20056d50,56d50,DestructTreeLeaves,270,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
 20056e5e,56e5e,Catch@20056e5e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20056e72,56e72,Catch@20056e72,33,unknown,False,True,decompiler-warning|undefined-return,
-20057280,57280,FUN_20057280,263,unknown,False,True,,
+20057280,57280,DrawTreeLeaves,263,unknown,False,True,undefined-return,
 20057387,57387,Catch@20057387,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2005739b,5739b,Catch@2005739b,33,unknown,False,True,decompiler-warning|undefined-return,
 200573c0,573c0,FUN_200573c0,960,unknown,False,True,decompiler-warning|register-or-stack,unaff_EBP unaff_EDI unaff_ESI
@@ -1030,7 +1030,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2006641f,6641f,Catch@2006641f,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20066433,66433,Catch@20066433,33,unknown,False,True,decompiler-warning|undefined-return,
 20066480,66480,FUN_20066480,217,unknown,False,True,,
-20066560,66560,FUN_20066560,446,unknown,False,True,,
+20066560,66560,ParseD3DVertexProgramParams,446,unknown,False,True,undefined-return,
 2006671e,6671e,Catch@2006671e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20066732,66732,Catch@20066732,33,unknown,False,True,decompiler-warning|undefined-return,
 20066760,66760,CompileD3DVertexProgram,351,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET

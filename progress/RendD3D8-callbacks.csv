@@ -1690,7 +1690,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007fd0c,7fd0c,pointer,,,,2000e2e0,,
 2007fd10,7fd10,pointer,,,,2000e2f0,,
 2007fd14,7fd14,pointer,,,,20056c00,DrawTreeBranches,False
-2007fd18,7fd18,pointer,,,,20056740,FUN_20056740,False
+2007fd18,7fd18,pointer,,,,20056740,BuildTreeBranchGeometry,False
 2007fd1c,7fd1c,pointer,,,,2000e300,,
 2007fd20,7fd20,pointer,PTR_FUN_2007fd20,,,200221f0,FUN_200221f0,False
 2007fd24,7fd24,pointer,,,,20022670,,
@@ -1705,7 +1705,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007fd48,7fd48,pointer,,,,2000e2c0,,
 2007fd4c,7fd4c,pointer,,,,2000e2e0,,
 2007fd50,7fd50,pointer,,,,2000e2f0,,
-2007fd54,7fd54,pointer,,,,20057280,FUN_20057280,False
+2007fd54,7fd54,pointer,,,,20057280,DrawTreeLeaves,False
 2007fd58,7fd58,pointer,,,,20056ea0,,
 2007fd5c,7fd5c,pointer,,,,2000e300,,
 2007fd84,7fd84,pointer,PTR_FUN_2007fd84,,,20022a20,FUN_20022a20,False
