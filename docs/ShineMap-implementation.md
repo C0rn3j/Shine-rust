@@ -1326,6 +1326,11 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Resolve v50 cross-archive link cycles before applying SES source
+  flags. All 20 brush-only probes matched serial Wine, including changes
+  in path case, backslashes, absent frames and a source already referenced
+  by another chain. Three additional builds with explicit patches still
+  differed in texture lookup after `NoLightmap`.
 - [x] Place a door between two `func_group` entities, each with a
   different capped curve and an explicit patch. All 16 BSP builds matched
   serial Wine and normalized portals. Unchanged updates preserved bytes,

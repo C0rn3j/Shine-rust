@@ -778,6 +778,11 @@ single links, self-links, loops, short names and chains including a
 frame absent from the source map. Seven additional Wine probes cover SES
 overrides on the source, target or both. Linked frames inherit the raw
 side fields before SES applies `NoLightmap` or `SurfLight` to the source.
+Publish the source with its raw fields before following links. A cycle
+can close on that record, and a previous chain may have created it.
+Apply the final source fields to that same index after traversal. In a
+two-archive `NoLightmap` probe, publishing the final flags prematurely
+created four extra v50 records (3,344 bytes instead of 3,040).
 `MapTexture` selects the projected image independently of the STX used
 for the link. A v50 effector without an image uses 64×64 projection in
 these probes. v51 has no link field.

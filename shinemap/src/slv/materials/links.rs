@@ -88,6 +88,12 @@ impl Materials {
         let mut remap = Vec::new();
         for (original, &source) in table.as_chunks::<76>().0.iter().enumerate() {
             let mut frame = source;
+            // Publish the unmodified side first: a cycle can point back
+            // to it, or a previous chain may already have created it.
+            if let Some(fields) = raw.get(&original) {
+                frame[32..40].copy_from_slice(fields);
+            }
+            let lookup = frame;
             let mut previous: Option<usize> = None;
             loop {
                 let index = frames.len();
@@ -115,14 +121,16 @@ impl Materials {
                 let Some(next) = self.links.get(&name.to_ascii_lowercase()) else {
                     break;
                 };
-                // 004348f0 recursively copies the raw side, changing only
-                // the name. The caller applies SES to the source afterwards.
-                if let Some(fields) = raw.get(&original) {
-                    frame[32..40].copy_from_slice(fields);
-                }
                 frame[40..72].fill(0);
                 frame[40..40 + next.len()].copy_from_slice(next);
                 previous = Some(id);
+            }
+            if lookup != source {
+                let id = remap[original] as usize;
+                frames[id][32..40].copy_from_slice(&source[32..40]);
+                ids.remove(&lookup);
+                ids.entry(source).or_insert(id);
+                sources.remove(&lookup);
             }
         }
         *table = frames.into_flattened();
@@ -149,6 +157,34 @@ impl Materials {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cycle_closes_before_source_flags_change() {
+        let mut materials = Materials::default();
+        materials.links.insert(b"a".to_vec(), b"B".to_vec());
+        materials.links.insert(b"b".to_vec(), b"A".to_vec());
+        // The source may already be a frame of an earlier chain.
+        for earlier in [false, true] {
+            let mut table = Vec::new();
+            let mut frame = [0; 76];
+            frame[72..].fill(255);
+            if earlier {
+                frame[40] = b'B';
+                table.extend(frame);
+            }
+            frame[40] = b'A';
+            frame[32..36].copy_from_slice(&0x200000u32.to_le_bytes());
+            table.extend(frame);
+            let mut entries = [("STexInfo", table)];
+            let raw = HashMap::from([(usize::from(earlier), [0; 8])]);
+            materials.link_textures(&mut entries, &raw).unwrap();
+            let table = &entries[0].1;
+            assert_eq!(table.len(), 2 * 76);
+            assert_eq!(word(table, 72), 1);
+            assert_eq!(word(table, 76 + 72), 0);
+            assert_eq!(word(table, usize::from(earlier) * 76 + 32), 0x200000);
+        }
+    }
 
     #[test]
     fn cycle_reuses_source_and_preserves_duplicate_side_records() {
