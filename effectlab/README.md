@@ -6,8 +6,13 @@ Rebuilding replaces generated files and preserves existing capture directories.
 
 ## Liquid damage and death
 
-Run `python3 effectlab/liquid_damage.py` for four serial original DM matches
-and a native replay, or add `--replay` to reuse the saved SLV and trace.
+Run `python3 effectlab/liquid_damage.py` for four original gallery DM matches
+and one on the shipped `tmm_dom` map, each checked against native damage.
+Add `--replay` to reuse the saved traces or `--tmm` for The Mother-Machine alone.
+The pool at `(-600, 560, -600)` combines ordinary water and a `trigger_hurt`
+volume. Its 5-point hit costs 2 HP and 2 armor with 100 Arcade armor.
+`target/effectlab/tmm-damage/damage.txt` includes both starting armor levels
+through death, including combined drowning and trigger hits.
 The generated gallery and `damage.csv` live in `target/effectlab/liquid-damage/`.
 `liquid-damage-baseline.csv` records the original health changes after
 successful comparison. Seconds count from the last dry sample at 50 ms

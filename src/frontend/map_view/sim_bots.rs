@@ -475,7 +475,7 @@ pub(super) fn bot_apply_og_aim_and_spread(
 
 impl LoadedMap {
     /// Apply the same approximate trigger rules used by the local player.
-    pub(super) fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32) -> Vec<(&'static str, [f32; 3])> {
+    pub(super) fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32, tactical: bool) -> Vec<(&'static str, [f32; 3])> {
         let mut sounds = Vec::new();
         bot.teleport_cooldown = (bot.teleport_cooldown - dt).max(0.0);
         bot.jumppad_cooldown = (bot.jumppad_cooldown - dt).max(0.0);
@@ -513,7 +513,12 @@ impl LoadedMap {
             }
         }
         if bot.hurt_cooldown <= 0.0 {
-            if let Some((damage, interval)) = self.check_hurt(bot.feet) {
+            let hit = self.touch_hurt(bot.feet, self.hurt_clock, &mut bot.armor, tactical)
+                .map(|damage| (damage, 0.0)).or_else(|| {
+                    let damage = self.liquid_hazard_at(bot.feet, self.player_water_level(bot.feet));
+                    (damage > 0).then_some((damage, 0.7))
+                });
+            if let Some((damage, interval)) = hit {
                 let previous = bot.health;
                 if damage < 0 {
                     // ApplyEntityDamageAndKnockback (0x101131e0): negative dmg heals up to 2 * max_health.
@@ -1009,7 +1014,7 @@ impl LoadedMap {
         active_projectiles: &[Projectile],
     ) -> BotStepResult {
         self.step_bots_with_player_aim(player_feet, player_health, team_game, impossible, dt,
-            ctf, rules, active_projectiles, None, false)
+            ctf, rules, active_projectiles, None, false, self.hurt_clock + dt)
     }
 
     pub(crate) fn step_bots_with_player_aim(
@@ -1024,8 +1029,10 @@ impl LoadedMap {
         active_projectiles: &[Projectile],
         player_aim: Option<(usize, Option<usize>)>,
         player_notarget: bool,
+        now: f32,
     ) -> BotStepResult {
         if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
+        self.hurt_clock = now;
         let mut bots = std::mem::take(&mut self.bots);
         let ladder_nodes: Vec<usize> = self
             .bot_patrol_graph
@@ -5351,7 +5358,7 @@ impl LoadedMap {
                 }
             }
             if bot.health > 0 {
-                surface_sounds.extend(self.step_bot_triggers(bot, dt));
+                surface_sounds.extend(self.step_bot_triggers(bot, dt, rules.tactical_mode));
             }
             let new_wl = self.player_water_level(bot.feet);
             let old_wl = bot.water_level;

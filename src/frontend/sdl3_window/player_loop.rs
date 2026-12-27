@@ -605,6 +605,7 @@ impl Sdl3Window {
                 &sess.projectiles,
                 (sess.health > 0).then_some((sess.active_weapon, aimed_bot)),
                 sess.notarget,
+                sess.match_elapsed + dt,
             );
             sess.projectiles.extend(bot_attacks.projectiles);
             for ((source, weapon_idx), shot_yaw) in bot_attacks.shots.into_iter().zip(bot_attacks.shot_yaws) {
@@ -807,41 +808,24 @@ impl Sdl3Window {
                     }
                 }
             }
-            if sess.health > 0 && sess.hurt_cooldown <= 0.0 {
-                if let Some((dmg, interval)) = map.trigger_hurt_at(sess.feet_pos) {
-                    if dmg < 0 {
-                        // ApplyEntityDamageAndKnockback (0x101131e0): negative dmg heals up to 2 * max_health
-                        // and skips pain/hit events (e.g. Guards.slv stand-in healing beams).
-                        sess.health = (sess.health - dmg).min(200);
-                        sess.hurt_cooldown = interval;
-                    } else if !sess.god {
-                        if self.game_options.show_blood {
-                            map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
-                        }
-                        if sess.weapon_rules.tactical_mode && dmg > 0 {
-                            let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                            sess.tactical_organ_damage[2] =
-                                (f32::from(sess.tactical_organ_damage[2]) + dmg as f32).min(max_dmg) as i16;
-                        }
-                        if dmg > 0 {
-                            crate::frontend::map_view::apply_body_group_damage(
-                                &mut sess.body_group_damage,
-                                &mut sess.body_group_levels,
-                                dmg as f32,
-                                None,
-                            );
-                        }
-                        sess.health -= dmg;
-                        sess.hurt_cooldown = interval;
-                        if sess.health <= 0 {
-                            sess.frags = sess.frags.saturating_sub(1);
-                            sess.hurt_cooldown = 0.5;
-                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
-                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Died in hazard.").to_vec());
-                        } else {
-                            play_player_pain_sound(&mut self.sfx, sess);
-                        }
-                    }
+            if let Some(dmg) = sess.apply_hurt_trigger(map, sess.match_elapsed + dt) {
+                if self.game_options.show_blood {
+                    map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
+                }
+                if sess.weapon_rules.tactical_mode {
+                    let cap = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                    sess.tactical_organ_damage[2] =
+                        (f32::from(sess.tactical_organ_damage[2]) + dmg as f32).min(cap) as i16;
+                }
+                crate::frontend::map_view::apply_body_group_damage(
+                    &mut sess.body_group_damage, &mut sess.body_group_levels, dmg as f32, None);
+                if sess.health <= 0 {
+                    sess.frags = sess.frags.saturating_sub(1);
+                    sess.hurt_cooldown = 0.5;
+                    begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                    death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Died in hazard.").to_vec());
+                } else {
+                    play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
             if let Some((dmg, drowned)) = sess.apply_liquid_damage(map, sess.match_elapsed + dt) {

@@ -2818,6 +2818,7 @@ where
         surface_flags,
         powerup_respawned: false,
         hurts,
+        hurt_clock: 0.0,
         gravity_triggers,
         gravity_controls,
         lifts: parsed_lifts.into_iter().map(|(_, lift)| lift).collect(),

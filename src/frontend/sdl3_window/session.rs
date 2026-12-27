@@ -1062,6 +1062,20 @@ pub(super) fn single_shot_time(weapon: usize, ft: f32) -> Option<f32> {
 }
 
 impl ActiveGameSession {
+    pub(super) fn apply_hurt_trigger(&mut self, map: &crate::frontend::map_view::LoadedMap, now: f32) -> Option<i32> {
+        if self.health <= 0 || self.hurt_cooldown > 0.0 || self.noclip { return None; }
+        let mut armor = self.armor;
+        let dmg = map.touch_hurt(self.feet_pos, now, &mut armor, self.weapon_rules.tactical_mode)?;
+        if dmg < 0 {
+            self.health = (self.health - dmg).min(200);
+            return None;
+        }
+        if self.god || dmg == 0 { return None; }
+        self.armor = armor;
+        self.health -= dmg;
+        Some(dmg)
+    }
+
     // UpdatePlayerWaterAndHazardDamage (10117f90) uses absolute f32
     // deadlines. Drowning advances the previous deadline, not the hit time.
     pub(super) fn apply_liquid_damage(&mut self, map: &crate::frontend::map_view::LoadedMap,
@@ -1444,6 +1458,78 @@ fn test_player_session() -> ActiveGameSession {
         death_gibbed: false,
         death_raw_health: 0,
     }
+}
+
+#[cfg(test)]
+#[test]
+fn mother_machine_pool_damage() {
+    let data = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data"));
+    if !data.join("Maps/tmm_dom.slv").is_file() { return; }
+    let map = crate::frontend::map_view::load_slv_map("tmm_dom", &data.join("Maps"), Some(&data), |_| Some(1)).unwrap();
+    let feet = [-600.0, 560.0, -600.0];
+    assert_eq!(map.player_water_level([-600.0, 560.0, -556.0]), 2);
+    assert_eq!(map.liquid_hazard_at(feet, 3), 0);
+    // Recorded OG server clocks, 50 ms steps. The armored player survives
+    // long enough for a trigger hit and drowning to coincide on tick 421.
+    for (armor, mut now, death, expected) in [
+        (0, 3.049998_f32, 388, (0, 0)),
+        (100, 27.049873_f32, 501, (-2, 52)),
+    ] {
+        let mut s = test_player_session();
+        s.reset_death_loadout();
+        s.armor = armor;
+        s.air_deadline = now + 20.0;
+        s.feet_pos = feet;
+        s.water_level = map.player_water_level(feet);
+        for tick in 1..=death {
+            now += 0.05;
+            s.apply_hurt_trigger(&map, now);
+            s.apply_liquid_damage(&map, now);
+            if tick == 1 {
+                assert_eq!((s.health, s.armor), if armor == 0 { (95, 0) } else { (98, 98) });
+                assert_eq!(map.touch_hurt(feet, now, &mut 0, false), None);
+            }
+            if tick == 421 { assert_eq!((s.health, s.armor), (48, 58)); }
+            assert_eq!(s.health <= 0, tick == death, "armor {armor}, tick {tick}");
+        }
+        assert_eq!((s.health, s.armor), expected);
+    }
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "run python3 effectlab/liquid_damage.py --tmm"]
+fn original_tmm_damage_trace() {
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let map = crate::frontend::map_view::load_slv_map("tmm_dom", &data.join("Maps"), Some(&data), |_| Some(1)).unwrap();
+    let trace = std::fs::read_to_string("target/effectlab/tmm-damage/damage.txt").unwrap();
+    let mut rows = trace.lines();
+    for (trial, armor) in [(58, 0), (59, 100)] {
+        let mut s = test_player_session();
+        s.reset_death_loadout();
+        s.armor = armor;
+        let mut now = 0.0;
+        for tick in 0.. {
+            let r: Vec<f32> = rows.next().expect("missing death").split_whitespace()
+                .map(|v| v.parse().unwrap()).collect();
+            assert_eq!((r[0], r[1]), (trial as f32, tick as f32));
+            if tick == 0 { now = r[2]; } else { now += 0.05; }
+            assert_eq!(now, r[2]);
+            s.feet_pos = [r[3], r[4], r[5]];
+            s.water_level = map.player_water_level(s.feet_pos);
+            assert_eq!(s.water_level as f32, r[6]);
+            assert_eq!(r[7], if tick == 0 { 0.0 } else { 32.0 });
+            s.apply_hurt_trigger(&map, now);
+            s.apply_liquid_damage(&map, now);
+            assert_eq!((s.health as f32, s.armor as f32), (r[8], r[12]), "trial {trial} tick {tick}");
+            if s.health <= 0 {
+                println!("tmm_dom armor {armor}: death tick {tick}, HP {}, armor {}", s.health, s.armor);
+                break;
+            }
+        }
+    }
+    assert!(rows.next().is_none());
 }
 
 #[cfg(test)]

@@ -1704,6 +1704,8 @@ pub struct TeleportTrigger {
 
 #[derive(Clone, Debug)]
 pub struct HurtTrigger {
+    pub bypass_armor: bool,
+    pub next_touch: std::cell::Cell<f32>,
     pub bounds_min: [f32; 3],
     pub bounds_max: [f32; 3],
     pub damage: i32,

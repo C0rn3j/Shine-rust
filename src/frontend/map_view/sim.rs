@@ -3268,7 +3268,8 @@ impl LoadedMap {
         if !self.point_in_liquid([feet[0], feet[1], feet[2] + 1.0]) {
             return 0;
         }
-        if !self.point_in_liquid([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5]) {
+        // CheckPlayerWaterLevel (101220a0) samples half the view height.
+        if !self.point_in_liquid([feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT * 0.5]) {
             return 1;
         }
         if !self.point_in_liquid([feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT]) {
@@ -5770,6 +5771,18 @@ impl LoadedMap {
         self.jumppads
             .iter()
             .find(|jp| self.player_overlaps(feet, jp.bounds_min, jp.bounds_max))
+    }
+
+    // TouchTriggerHurtEntity (1011a630): the absolute deadline belongs to the
+    // brush, shared by all occupants. AI queries must never consume a touch.
+    pub(crate) fn touch_hurt(&self, feet: [f32; 3], now: f32, armor: &mut i32, tactical: bool) -> Option<i32> {
+        let h = self.hurts.iter().find(|h| h.active && now >= h.next_touch.get()
+            && self.player_overlaps(feet, h.bounds_min, h.bounds_max))?;
+        h.next_touch.set(now + h.interval);
+        let saved = if h.bypass_armor || h.damage <= 0 { 0 } else {
+            apply_armor_absorption(h.damage, armor, tactical, 0)
+        };
+        Some(h.damage - saved)
     }
 
     pub(crate) fn trigger_hurt_at(&self, feet: [f32; 3]) -> Option<(i32, f32)> {

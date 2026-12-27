@@ -798,6 +798,8 @@ mod tests {
             Some((jump_dir, false))
         );
         map.hurts.push(HurtTrigger {
+            bypass_armor: false,
+            next_touch: Default::default(),
             bounds_min: feet.map(|v| v - 500.0),
             bounds_max: feet.map(|v| v + 500.0),
             active: true,

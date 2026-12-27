@@ -1072,6 +1072,8 @@ pub(super) fn parse_map_triggers(
                 .unwrap_or(0);
             let interval = if (spawnflags & 0x10) != 0 { 1.0 } else { 0.1 };
             hurts.push(HurtTrigger {
+                bypass_armor: spawnflags & 8 != 0,
+                next_touch: Default::default(),
                 bounds_min,
                 bounds_max,
                 damage,

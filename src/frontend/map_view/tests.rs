@@ -1287,24 +1287,26 @@ fn bot_triggers_apply_cooldowns_and_respawn_damage() {
     map.jumppads.clear();
     map.hurts.clear();
     bot.velocity = [100.0, 0.0, 0.0];
-    map.step_bot_triggers(&mut bot, 0.01);
+    map.step_bot_triggers(&mut bot, 0.01, false);
     assert!((bot.velocity[1] - 50.0).abs() < 0.001);
     assert_eq!(bot.yaw, 90.0);
     bot.velocity = [10.0, 0.0, 0.0];
-    map.step_bot_triggers(&mut bot, 0.01);
+    map.step_bot_triggers(&mut bot, 0.01, false);
     assert_eq!(bot.velocity, [10.0, 0.0, 0.0], "teleport cooldown");
     map.teleports.clear();
     map.jumppads = vec![JumpPadTrigger { bounds_min, bounds_max,
         velocity: [0.0, 0.0, 500.0], continuous_push: false }];
-    map.hurts = vec![HurtTrigger { bounds_min, bounds_max, damage: 60, interval: 0.5, active: true, targetname: None, toggleable: false }];
-    map.step_bot_triggers(&mut bot, 0.01);
+    map.hurts = vec![HurtTrigger { bounds_min, bounds_max, damage: 60, interval: 0.5, active: true, targetname: None, toggleable: false,
+        bypass_armor: false, next_touch: Default::default() }];
+    map.step_bot_triggers(&mut bot, 0.01, false);
     assert_eq!(bot.velocity, [0.0, 0.0, 500.0]);
     assert_eq!(bot.health, 40);
     assert_eq!(bot.take_voice(), Some(BotVoice::Pain(40)));
-    map.step_bot_triggers(&mut bot, 0.01);
+    map.step_bot_triggers(&mut bot, 0.01, false);
     assert_eq!(bot.health, 40, "hazard cooldown");
     assert_eq!(bot.take_voice(), None);
-    map.step_bot_triggers(&mut bot, 0.5);
+    map.hurt_clock += 0.5;
+    map.step_bot_triggers(&mut bot, 0.5, false);
     assert_eq!(bot.health, 0);
     assert_eq!(bot.take_voice(), Some(BotVoice::Death));
     assert_eq!(bot.respawn_timer, BOT_RESPAWN_DELAY);
@@ -2165,6 +2167,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
     assert_eq!(breakables.len(), 1);
 
     let mut map = LoadedMap {
+        hurt_clock: 0.0,
         name: "test".into(),
         gravity: 800.0,
         movement: MovementSettings::from_worldspawn(&entities),

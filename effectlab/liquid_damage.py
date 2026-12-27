@@ -69,16 +69,24 @@ def summarize(out):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--replay", action="store_true", help="Reuse the captured map and trace")
+    parser.add_argument("--tmm", action="store_true", help="Only run the shipped Mother-Machine pool")
     args = parser.parse_args()
-    out = ROOT / "target/effectlab/liquid-damage"
+    if not args.tmm:
+        run_damage(False, args.replay)
+    run_damage(True, args.replay)
+
+
+def run_damage(tmm, replay):
+    out = ROOT / "target/effectlab" / ("tmm-damage" if tmm else "liquid-damage")
     out.mkdir(parents=True, exist_ok=True)
-    slv = out / "EffectLab.slv"
+    slv = DATA / "Maps/tmm_dom.slv" if tmm else out / "EffectLab.slv"
     digest = out / "reference.sha256"
-    if not args.replay:
+    if not replay:
         digest.unlink(missing_ok=True)
         for binary, extra in [("ShineMap", []), ("Shine", ["--target", "i686-pc-windows-gnu"])]:
             subprocess.run(["cargo", "build", "--release", "--bin", binary, *extra], cwd=ROOT, check=True)
-        fixture(out)
+        if not tmm:
+            fixture(out)
         with tempfile.TemporaryDirectory(dir=out) as tmp:
             stage = Path(tmp)
             empty = stage / "empty"
@@ -86,35 +94,38 @@ def main():
             demo.stage_files(stage, empty, 320, 240, ROOT / "target/i686-pc-windows-gnu/release/Shine.exe",
                              preset="medium")
             folder = stage / "Bin"
-            level = stage / "Data/Maps/EffectLab.slv"
-            shutil.copyfile(slv, level)
+            level = stage / "Data/Maps" / slv.name
+            if not tmm:
+                shutil.copyfile(slv, level)
             try:
                 # Split before the default ten-minute DM time limit.
-                for part in ("first", "second", "armored-first", "armored-second"):
+                for part in (("tmm",) if tmm else ("first", "second", "armored-first", "armored-second")):
                     demo.run(stage, SimpleNamespace(width=320, height=240, timeout=540),
                              ["wine", "Shine.exe"], folder,
-                             SHINE_STARTUP_CMDS="sv_GameType DM; lev EffectLab Deathmatch",
+                             SHINE_STARTUP_CMDS=f"sv_GameType DM; lev {slv.stem} Deathmatch",
                              SHINE_FIXED_DT="0.05", SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
                              SHINE_CAPTURE_LIVE="1", SHINE_CAPTURE_DEMO_FRAMES="30000",
-                             SHINE_TEST_LIQUID_DAMAGE=part, SHINE_MAX_FRAMES="50000")
+                             SHINE_TEST_LIQUID_DAMAGE=part, SHINE_MAX_FRAMES="200000")
             finally:
                 for name in ("shine-rust.log", "damage.txt"):
                     if (folder / name).exists():
                         shutil.copyfile(folder / name, out / name)
-            if not (folder / "damage.txt").read_text().splitlines()[-1].startswith("57 "):
+            if not (folder / "damage.txt").read_text().splitlines()[-1].startswith("59 " if tmm else "57 "):
                 raise RuntimeError("Incomplete original damage trace")
             digest.write_text(hashlib.sha256(level.read_bytes()).hexdigest())
     if hashlib.sha256(slv.read_bytes()).hexdigest() != digest.read_text():
         raise ValueError("Reference SLV mismatch")
     result = subprocess.run(["cargo", "test", "-p", "shine-launcher", "--lib",
-                    "original_liquid_damage_trace", "--", "--ignored", "--nocapture"],
+                    "original_tmm_damage_trace" if tmm else "original_liquid_damage_trace",
+                    "--", "--ignored", "--nocapture"],
                    cwd=ROOT, env=dict(os.environ, SHINE_TEST_DATA_DIRECTORY=str(DATA)),
                    stdout=subprocess.PIPE, text=True)
     print(result.stdout, end="")
     result.check_returncode()
     if "1 passed;" not in result.stdout:
         raise RuntimeError("The liquid damage test did not run")
-    summarize(out)
+    if not tmm:
+        summarize(out)
 
 
 if __name__ == "__main__":

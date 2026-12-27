@@ -65,6 +65,7 @@ pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
                     Ok("second") => Some((15, 28)),
                     Ok("armored-first") => Some((29, 43)),
                     Ok("armored-second") => Some((44, 57)),
+                    Ok("tmm") => Some((58, 59)),
                     _ => None,
                 },
                 fire_test: std::env::var("SHINE_TEST_WEAPON_SWITCH").as_deref() == Ok("fire"),
@@ -237,7 +238,7 @@ unsafe fn trace_liquid_damage(base: usize, n: u32, first: u32, last: u32) -> std
             return Ok(false);
         }
         if n < start { return Ok(false); }
-        if n == start && trial >= 29 {
+        if n == start && trial >= 29 && trial != 58 {
             *((ps + 0x16c) as *mut i16) = 100;
         }
         let armor = *((ps + 0x16c) as *const i16);
@@ -247,7 +248,8 @@ unsafe fn trace_liquid_damage(base: usize, n: u32, first: u32, last: u32) -> std
             *((player+0x84) as *const u8), word(player+0xf0) & 56,
             f(ps+0x44c), f(ps+8), f(player+0x18))?;
         if n == start {
-            let origin = [(88 + 176 * (trial % 29)) as f32, 160.0, 1.0];
+            let origin = if trial >= 58 { [-600.0, 560.0, -600.0] }
+                else { [(88 + 176 * (trial % 29)) as f32, 160.0, 1.0] };
             for p in [player+0x1c, ps+0xa4] { *(p as *mut [f32; 3]) = origin; }
             for p in [player+0x28, ps+0xbc] { *(p as *mut [f32; 3]) = [0.0; 3]; }
             let link: unsafe extern "thiscall" fn(usize) = std::mem::transmute(word(word(player)+0x98));

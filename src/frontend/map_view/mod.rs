@@ -133,6 +133,7 @@ pub struct LoadedMap {
     // Shared by scripted sprays and the recorded demo startup sequence.
     spray_rng: std::cell::RefCell<crate::engine::runtime::MsvcrtRandom>,
     pub hurts: Vec<HurtTrigger>,
+    hurt_clock: f32,
     gravity_triggers: Vec<GravityTrigger>,
     gravity_controls: Vec<RotatorTrigger>,
     lifts: Vec<Lift>,
