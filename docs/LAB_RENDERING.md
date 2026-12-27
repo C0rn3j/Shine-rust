@@ -493,6 +493,10 @@ Recapture older particle reports to obtain the per-emitter trace.
 Snow crossing into Interactive01 uses the recorded material clock and
 mipmapped Lens/Shine6. The mipmap exception is specific to that texture.
 
+Sprays01 matches the saved pair and a fresh pair at frame-23 scene time
+`2.1884766`. A second capture at `2.1883545` still differs at `(434, 468)`
+on both backends. The checklist counts the saved pair only.
+
 - [x] Sprays01 `LabImpact` — 0/0 · 0/0 · 0
 - [x] Sprays02 `LabBeam` — 0/0 · 0/0 · 0
 - [x] Sprays03 `Droplets01` — 0/0 · 0/0 · 0
