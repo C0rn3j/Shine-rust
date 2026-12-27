@@ -4324,11 +4324,20 @@ impl LoadedMap {
                 }
             }
             if let Some(target) = &lift.target {
+                // Exact OG CSMGMDoorObject endpoint trigger bits:
+                // 0x4000 = start opening (10070500), 0x1000 = finish opening / TOP (100706e0),
+                // 0x8000 = start closing (10070330), 0x2000 = finish closing / BOTTOM (10070850).
+                // Keep `(sf & 0xf000 == 0)` on open start for func_button / default triggers.
                 let sf = lift.spawnflags;
-                let fire_open_start = started_now && lift.phase == LiftPhase::Up && ((sf & 0x8000 != 0) || (sf & 0xf000 == 0));
-                let fire_close_start = started_now && lift.phase == LiftPhase::Down && (sf & 0x4000 != 0);
-                let fire_open_end = stopped_now && matches!(lift.phase, LiftPhase::Waiting(_)) && (sf & 0x2000 != 0);
-                let fire_close_end = stopped_now && lift.phase == LiftPhase::Bottom && (sf & 0x1000 != 0);
+                let open_started = (previous_phase == LiftPhase::Bottom && lift.phase == LiftPhase::Up)
+                    || (_pre_triggered && previous_phase == LiftPhase::Up && old == 0.0 && moved);
+                let close_started = waiting && lift.phase == LiftPhase::Down;
+                let open_ended = previous_phase == LiftPhase::Up && matches!(lift.phase, LiftPhase::Waiting(_));
+                let close_ended = previous_phase == LiftPhase::Down && lift.phase == LiftPhase::Bottom;
+                let fire_open_start = open_started && ((sf & 0x4000 != 0) || (sf & 0xf000 == 0));
+                let fire_close_start = close_started && (sf & 0x8000 != 0);
+                let fire_open_end = open_ended && (sf & 0x1000 != 0);
+                let fire_close_end = close_ended && (sf & 0x2000 != 0);
                 if fire_open_start || fire_close_start || fire_open_end || fire_close_end {
                     triggered_targets.push(target.clone());
                 }
@@ -5830,6 +5839,68 @@ impl LoadedMap {
                 }
             }
         })
+    }
+
+    /// Drive a single EffectLab preview bot's pose, weapon, death state, and animation controller.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_lab_bot(
+        &mut self,
+        index: usize,
+        feet: [f32; 3],
+        yaw_deg: f32,
+        velocity: [f32; 3],
+        weapon: usize,
+        on_ground: bool,
+        crouching: bool,
+        fired: bool,
+        health: i32,
+        death_variant: usize,
+        death_age: f32,
+        dt: f32,
+    ) {
+        let Some(bot) = self.bots.get_mut(index) else { return; };
+        bot.feet = feet;
+        bot.yaw = yaw_deg;
+        bot.velocity = velocity;
+        bot.active_weapon = weapon.min(8);
+        bot.on_ground = on_ground;
+        bot.crouching = crouching;
+        bot.health = health;
+        bot.death_variant = death_variant;
+        bot.gibbed = false;
+        if health <= 0 {
+            bot.respawn_timer = (BOT_RESPAWN_DELAY - death_age.max(0.0)).max(0.0);
+            bot.fire_animation_remaining = 0.0;
+            bot.aiming = false;
+        } else {
+            bot.respawn_timer = 0.0;
+            if fired {
+                bot.fire_animation_remaining = 0.132;
+                bot.aiming = true;
+            } else {
+                bot.fire_animation_remaining = (bot.fire_animation_remaining - dt.max(0.0)).max(0.0);
+                bot.aiming = bot.fire_animation_remaining > 0.0;
+            }
+            if dt > 0.0 {
+                bot.anim.step(
+                    PlayerAnimInput {
+                        velocity,
+                        yaw_deg,
+                        aim_pitch_deg: 0.0,
+                        active_weapon: bot.active_weapon,
+                        aiming: bot.aiming,
+                        fired,
+                        switching: false,
+                        switch_progress: None,
+                        on_ground,
+                        jumped: !on_ground && velocity[2] > 140.0,
+                        crouching,
+                        water_level: 0,
+                    },
+                    dt,
+                );
+            }
+        }
     }
 
 }

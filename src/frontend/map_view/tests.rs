@@ -8517,3 +8517,76 @@ fn af_staircase_step_probe_prevents_corner_falloff() {
         map.bots[0].feet
     );
 }
+
+#[test]
+fn door_target_trigger_spawnflags_match_og_endpoints() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+
+    for (sf, expected_phase_label) in [
+        (0x4000u32, "open_start"),
+        (0x1000u32, "open_end"),
+        (0x8000u32, "close_start"),
+        (0x2000u32, "close_end"),
+        (0x0000u32, "open_start"),
+    ] {
+        let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+        let door = &mut map.lifts[0];
+        door.automatic = true;
+        door.spawnflags = sf;
+        door.wait = 0.2;
+        door.speed = 200.0;
+        door.distance = 100.0;
+        door.offset = 0.0;
+        door.phase = LiftPhase::Bottom;
+        door.target = Some("og_probe_target".to_string());
+        door.trigger_min = [-50.0, -50.0, -50.0];
+        door.trigger_max = [50.0, 50.0, 50.0];
+        door.extra_triggers.clear();
+
+        // Use lift[1] as a toggle/latch observer triggered by "og_probe_target".
+        let probe = &mut map.lifts[1];
+        probe.automatic = false;
+        probe.targetname = Some("og_probe_target".to_string());
+        probe.target = None;
+        probe.phase = LiftPhase::Bottom;
+        probe.offset = 0.0;
+        probe.distance = 100.0;
+        probe.speed = 1.0;
+        probe.wait = 999.0;
+
+        let mut fired_at = Vec::new();
+        let mut vel = [0.0f32; 3];
+        let mut check_probe = |label: &'static str, m: &mut LoadedMap| {
+            if m.lifts[1].phase != LiftPhase::Bottom {
+                fired_at.push(label);
+                m.lifts[1].phase = LiftPhase::Bottom;
+                m.lifts[1].offset = 0.0;
+            }
+        };
+
+        // 1) Bottom -> Up (open_start)
+        let mut feet = [0.0f32, 0.0, 0.0];
+        map.step_lifts(&mut feet, &mut vel, 0.1);
+        assert_eq!(map.lifts[0].phase, LiftPhase::Up, "sf=0x{sf:x}");
+        check_probe("open_start", &mut map);
+
+        // Move player clear, advance Up -> Waiting (open_end)
+        feet = [9000.0, 9000.0, 9000.0];
+        map.step_lifts(&mut feet, &mut vel, 0.6);
+        assert!(matches!(map.lifts[0].phase, LiftPhase::Waiting(_)), "sf=0x{sf:x}");
+        check_probe("open_end", &mut map);
+
+        // Advance Waiting -> Down (close_start)
+        map.step_lifts(&mut feet, &mut vel, 0.25);
+        assert_eq!(map.lifts[0].phase, LiftPhase::Down, "sf=0x{sf:x}");
+        check_probe("close_start", &mut map);
+
+        // Advance Down -> Bottom (close_end)
+        map.step_lifts(&mut feet, &mut vel, 0.6);
+        assert_eq!(map.lifts[0].phase, LiftPhase::Bottom, "sf=0x{sf:x}");
+        check_probe("close_end", &mut map);
+
+        assert_eq!(fired_at, vec![expected_phase_label], "sf=0x{sf:x}");
+    }
+}
