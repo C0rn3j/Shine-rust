@@ -24,7 +24,6 @@
 - [ ] Shadows - they're hella fucky even on the OG version though
   - [ ] Player shadows render weirdly, as if projected out of the player
   - [ ] Item shadows aren't there at all
-- [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] A lot of ambient sounds are likely missing
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
@@ -57,6 +56,7 @@
 - [x] Ladder in The Metal Guards water closer to spawn is invisible from one side - this bug is present in the OG version too, probably a mapping mistake
 - [x] Chamber of Black Cross room with +100hp medkit can close the door behind player staying in for too long, locking them there, it won't open again - bug present in OG too
 - [x] Some maps are poorly made, like Deus Ex Machina top(far up) left wall in the big room, and have overlapping textures causing them to mildly flicker
+- [x] Jumping and moving a tiny bit right before landing makes character "run" to the side for a small bit sometimes - This is OG behavior
 
 # Shine.exe
 - [ ] Fix missing [Input] crash - DMP is there
