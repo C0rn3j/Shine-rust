@@ -1191,6 +1191,24 @@ fn sound_settings_controls_fit_inside_window_without_overlap() {
 }
 
 #[test]
+fn auto_resolution_preserves_drawable_aspect_and_menu_access() {
+    assert_eq!(super::auto_game_dimensions(3840, 2160), (3840, 2160));
+    assert_eq!(super::auto_game_dimensions(320, 240), (640, 480));
+    assert_eq!(super::auto_game_dimensions(360, 720), (640, 1280));
+    assert_eq!(super::auto_game_dimensions(800, 400), (960, 480));
+}
+
+#[test]
+fn auto_resolution_survives_config_round_trip() {
+    use super::config_toml::ShineConfig;
+    for (w, h) in [(0, 0), (1280, 720)] {
+        let config = ShineConfig::parse(&format!("[display]\nwidth = {w}\nheight = {h}\n"));
+        let loaded = ShineConfig::parse(&config.serialize());
+        assert_eq!((loaded.width, loaded.height), (w, h));
+    }
+}
+
+#[test]
 fn resolution_dropdown_fits_in_panel_and_hits_scrolled_items() {
     let px = 62.0;
     let py = 32.0;

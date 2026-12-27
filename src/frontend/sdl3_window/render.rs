@@ -1997,7 +1997,8 @@ impl Sdl3Window {
                                         }
 
                                         let res_label = format!(
-                                            "{}x{} ({})",
+                                            "{}{}x{} ({})",
+                                            if self.auto_resolution { "Auto: " } else { "" },
                                             self.width,
                                             self.height,
                                             format_aspect_ratio(self.width, self.height),
@@ -2176,15 +2177,18 @@ impl Sdl3Window {
                                                 let idx = scroll + row;
                                                 let Some(&(rw, rh)) = self.available_resolutions.get(idx) else { break };
                                                 let iy = dy + row as f32 * RES_DROPDOWN_ITEM_H;
-                                                let selected = (rw, rh) == (self.width, self.height);
+                                                let selected = (rw, rh) == self.resolution_preference();
                                                 let hovered = hovered_idx == Some(idx);
                                                 if selected {
                                                     draw_solid_rect(dx + 1.0, iy + 1.0, item_w, RES_DROPDOWN_ITEM_H - 1.0, 0.32, 0.48, 0.72, 0.98);
                                                 } else if hovered {
                                                     draw_solid_rect(dx + 1.0, iy + 1.0, item_w, RES_DROPDOWN_ITEM_H - 1.0, 0.74, 0.80, 0.90, 0.98);
                                                 }
-                                                let label = format!("{rw}x{rh}");
-                                                let ratio_label = format!("({})", format_aspect_ratio(rw, rh));
+                                                let (label, ratio_label) = if (rw, rh) == (0, 0) {
+                                                    ("Auto".to_string(), String::new())
+                                                } else {
+                                                    (format!("{rw}x{rh}"), format!("({})", format_aspect_ratio(rw, rh)))
+                                                };
                                                 let alpha = pulse(Control::ResolutionList, hovered && !selected).unwrap_or(1.);
                                                 let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { [0.05, 0.05, 0.06, alpha] };
                                                 let rc = if selected { [0.85, 0.90, 0.98, 1.0] } else { [0.34, 0.37, 0.42, alpha] };

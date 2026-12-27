@@ -88,6 +88,7 @@ pub struct Sdl3Window {
     width: i32,
     height: i32,
     available_resolutions: Vec<(i32, i32)>,
+    auto_resolution: bool,
     sky: Option<GlTexture>,
     clouds: Option<GlTexture>,
     backdrop: Option<GlTexture>,
@@ -234,7 +235,26 @@ pub struct Sdl3Window {
     config_path: Option<PathBuf>,
 }
 
+fn auto_size(window: *mut c_void, fallback: (i32, i32)) -> (i32, i32) {
+    let (mut w, mut h) = (0, 0);
+    if unsafe { SDL_GetWindowSizeInPixels(window, &mut w, &mut h) } && w > 0 && h > 0 {
+        auto_game_dimensions(w, h)
+    } else {
+        fallback
+    }
+}
+
+fn auto_game_dimensions(w: i32, h: i32) -> (i32, i32) {
+    // Keep the fixed-size menu reachable even on small browser viewports.
+    let scale = (640.0 / w as f64).max(480.0 / h as f64).max(1.0);
+    ((w as f64 * scale).round() as i32, (h as f64 * scale).round() as i32)
+}
+
 impl Sdl3Window {
+    fn resolution_preference(&self) -> (i32, i32) {
+        if self.auto_resolution { (0, 0) } else { (self.width, self.height) }
+    }
+
     pub(super) unsafe fn game_viewport_pixels(&self) -> (i32, i32, i32, i32) {
         let (mut w, mut h, mut pw, mut ph) = (0, 0, 0, 0);
         if unsafe { SDL_GetWindowSize(self.window, &mut w, &mut h) }
@@ -276,11 +296,11 @@ impl Sdl3Window {
             if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) && !SDL_Init(SDL_INIT_VIDEO) {
                 return Err(format!("SDL_Init failed: {}", sdl_error_string()));
             }
-            let available_resolutions = query_available_resolutions(std::ptr::null_mut());
-            let (width, height) = if width <= 0 || height <= 0 {
-                query_desktop_resolution(std::ptr::null_mut())
-                    .or_else(|| available_resolutions.last().copied())
-                    .unwrap_or((640, 480))
+            let desktop = query_desktop_resolution(std::ptr::null_mut());
+            let auto_resolution = width <= 0 || height <= 0
+                || (!fullscreen && desktop.is_some_and(|(w,h)| width > w || height > h));
+            let (width, height) = if auto_resolution {
+                desktop.unwrap_or((640, 480))
             } else {
                 (width.max(512), height.max(384))
             };
@@ -315,6 +335,12 @@ impl Sdl3Window {
                 }
             }
             let mut flags = SDL_WINDOW_OPENGL;
+            if auto_resolution {
+                flags |= SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+                if !fullscreen && !cfg!(target_os = "emscripten") {
+                    flags |= SDL_WINDOW_MAXIMIZED;
+                }
+            }
             if fullscreen {
                 flags |= SDL_WINDOW_FULLSCREEN;
             }
@@ -324,9 +350,12 @@ impl Sdl3Window {
                 SDL_Quit();
                 return Err(format!("SDL_CreateWindow failed: {err}"));
             }
-            if fullscreen {
+            if fullscreen && !auto_resolution {
                 apply_fullscreen_display_mode(window, width, height);
             }
+            let (width, height) = if auto_resolution {
+                auto_size(window, (width, height))
+            } else { (width, height) };
             let available_resolutions = query_available_resolutions(window);
             let gl_context = SDL_GL_CreateContext(window);
             if gl_context.is_null() {
@@ -492,6 +521,7 @@ impl Sdl3Window {
                 width,
                 height,
                 available_resolutions,
+                auto_resolution,
                 sky,
                 clouds,
                 backdrop,
@@ -669,8 +699,8 @@ impl Sdl3Window {
             render_floats.insert("CoronaFade".to_string(), self.corona_fade);
         }
         ShineConfig {
-            width: self.width,
-            height: self.height,
+            width: self.resolution_preference().0,
+            height: self.resolution_preference().1,
             fullscreen: self.sub_menu.fullscreen,
             display: self.display_settings,
             advanced_graphics: self.advanced_graphics,
@@ -2244,6 +2274,9 @@ pub fn run_browser_window() -> Result<(), String> {
                 }
             }
             if state.movie.is_none() && state.next_movie == 2 {
+                // Intro playback consumes SDL resize events before normal polling starts.
+                let size = auto_size(state.window.window, (state.window.width, state.window.height));
+                state.window.update_dimensions(size, &mut state.engine);
                 state.window.start_menu_music();
             }
             state.last = Instant::now();
@@ -2268,7 +2301,8 @@ pub fn run_browser_window() -> Result<(), String> {
             }
         }
     }
-    let mut window = Sdl3Window::open("Shine 2", 640, 480, false, 24, 8)?;
+    let mut window = Sdl3Window::open("Shine 2", 0, 0, false, 24, 8)?;
+    let (width, height) = (window.width, window.height);
     window.clear_and_swap();
     let state = Box::new(BrowserState {
         window,
@@ -2276,7 +2310,7 @@ pub fn run_browser_window() -> Result<(), String> {
             timer: FrameTimer::new(),
             input_queue: InputEventQueue::default(),
             command_buffer: Vec::new(),
-            display_mode: VideoDisplayModeState { width: 640, height: 480, ..Default::default() },
+            display_mode: VideoDisplayModeState { width, height, ..Default::default() },
             net_callbacks: Vec::new(),
             server: ServerFrameState::default(),
             client: ClientFrameState::default(),

@@ -28,9 +28,9 @@ enum TomlValue {
 /// All `ShineNative` user settings unified in `Shine.toml`.
 #[derive(Clone, Debug)]
 pub(super) struct ShineConfig {
-    /// `0` means auto-detect highest available desktop resolution on first run.
+    /// `0` keeps Auto enabled across launches and display changes.
     pub(super) width: i32,
-    /// `0` means auto-detect highest available desktop resolution on first run.
+    /// `0` keeps Auto enabled across launches and display changes.
     pub(super) height: i32,
     pub(super) fullscreen: bool,
     pub(super) display: DisplaySettings,

@@ -23,6 +23,13 @@ pub(super) const SDL_GL_CONTEXT_PROFILE_COMPATIBILITY: c_int = 0x0002;
 pub(super) const SDL_GL_CONTEXT_PROFILE_ES: c_int = 0x0004;
 
 pub(super) const SDL_EVENT_QUIT: u32 = 0x100;
+pub(super) const SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED: u32 = 0x155;
+pub(super) const SDL_EVENT_WINDOW_RESIZED: u32 = 0x206;
+pub(super) const SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: u32 = 0x207;
+pub(super) const SDL_EVENT_WINDOW_DISPLAY_CHANGED: u32 = 0x214;
+pub(super) const SDL_WINDOW_RESIZABLE: u64 = 0x20;
+pub(super) const SDL_WINDOW_MAXIMIZED: u64 = 0x80;
+pub(super) const SDL_WINDOW_HIGH_PIXEL_DENSITY: u64 = 0x2000;
 pub(super) const SDL_EVENT_WINDOW_MINIMIZED: u32 = 0x20a;
 pub(super) const SDL_EVENT_WINDOW_RESTORED: u32 = 0x20c;
 pub(super) const SDL_EVENT_WINDOW_FOCUS_GAINED: u32 = 0x20f;
@@ -187,6 +194,11 @@ unsafe extern "C" {
     pub(super) fn SDL_SyncWindow(window: *mut c_void) -> bool;
     pub(super) fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
     pub(super) fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool;
+    pub(super) fn SDL_SetWindowResizable(window: *mut c_void, resizable: bool) -> bool;
+    #[cfg(not(target_os = "emscripten"))]
+    pub(super) fn SDL_MaximizeWindow(window: *mut c_void) -> bool;
+    #[cfg(not(target_os = "emscripten"))]
+    pub(super) fn SDL_RestoreWindow(window: *mut c_void) -> bool;
     pub(super) fn SDL_GetWindowSize(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool;
     pub(super) fn SDL_GetWindowSizeInPixels(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool;
     pub(super) fn SDL_SetWindowRelativeMouseMode(window: *mut c_void, enabled: bool) -> bool;
@@ -327,7 +339,9 @@ pub(super) unsafe fn query_available_resolutions(window: *mut c_void) -> Vec<(i3
                 collected.push(((*desktop).w, (*desktop).h));
             }
         }
-        merge_with_standard_resolutions(collected)
+        let mut choices = merge_with_standard_resolutions(collected);
+        choices.insert(0, (0, 0)); // Auto is a preference, never an SDL display mode.
+        choices
     }
 }
 
@@ -430,6 +444,9 @@ pub(super) mod win_sdl3 {
         pub sync_window: unsafe extern "C" fn(*mut c_void) -> bool,
         pub set_window_fullscreen: unsafe extern "C" fn(*mut c_void, bool) -> bool,
         pub set_window_size: unsafe extern "C" fn(*mut c_void, c_int, c_int) -> bool,
+        pub set_window_resizable: unsafe extern "C" fn(*mut c_void, bool) -> bool,
+        pub maximize_window: unsafe extern "C" fn(*mut c_void) -> bool,
+        pub restore_window: unsafe extern "C" fn(*mut c_void) -> bool,
         pub get_window_size: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
         pub get_window_size_in_pixels: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
         pub set_window_relative_mouse_mode: unsafe extern "C" fn(*mut c_void, bool) -> bool,
@@ -494,6 +511,9 @@ pub(super) mod win_sdl3 {
                     sync_window: sym(dll, b"SDL_SyncWindow\0")?,
                     set_window_fullscreen: sym(dll, b"SDL_SetWindowFullscreen\0")?,
                     set_window_size: sym(dll, b"SDL_SetWindowSize\0")?,
+                    set_window_resizable: sym(dll, b"SDL_SetWindowResizable\0")?,
+                    maximize_window: sym(dll, b"SDL_MaximizeWindow\0")?,
+                    restore_window: sym(dll, b"SDL_RestoreWindow\0")?,
                     get_window_size: sym(dll, b"SDL_GetWindowSize\0")?,
                     get_window_size_in_pixels: sym(dll, b"SDL_GetWindowSizeInPixels\0")?,
                     set_window_relative_mouse_mode: sym(dll, b"SDL_SetWindowRelativeMouseMode\0")?,
@@ -609,6 +629,21 @@ pub(super) unsafe fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bo
 #[allow(non_snake_case)]
 pub(super) unsafe fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool {
     win_sdl3::api().map(|a| (a.set_window_size)(window, w, h)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetWindowResizable(window: *mut c_void, enabled: bool) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_resizable)(window, enabled)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_MaximizeWindow(window: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.maximize_window)(window)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_RestoreWindow(window: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.restore_window)(window)).unwrap_or(false)
 }
 #[cfg(target_os = "windows")]
 #[allow(non_snake_case)]

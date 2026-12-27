@@ -49,6 +49,16 @@ impl Sdl3Window {
         let mut raw = RawSdlEvent { padding: [0; 128] };
         unsafe {
             while SDL_PollEvent(&mut raw) {
+                let display_changed = matches!(raw.r#type,
+                    SDL_EVENT_WINDOW_DISPLAY_CHANGED | SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED);
+                if display_changed {
+                    self.available_resolutions = query_available_resolutions(self.window);
+                    self.resolution_dropdown_scroll = 0;
+                }
+                if self.auto_resolution && (display_changed || matches!(raw.r#type,
+                    SDL_EVENT_WINDOW_RESIZED | SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)) {
+                    self.update_dimensions(auto_size(self.window, (self.width, self.height)), engine_state);
+                }
                 if self.demo_player.is_some() && !self.console_open
                     && !(raw.r#type == SDL_EVENT_KEY_DOWN && matches!(raw.key.key, SDLK_GRAVE | SDLK_F1))
                     && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL) {
@@ -750,25 +760,54 @@ impl Sdl3Window {
         }
     }
 
+    pub(super) fn update_dimensions(&mut self, (width, height): (i32, i32), engine_state: &mut EngineFrameState) {
+        self.width = width;
+        self.height = height;
+        engine_state.display_mode.width = width;
+        engine_state.display_mode.height = height;
+        self.layout.console_button.y = (height - 51).max(0) as f32;
+    }
+
     pub(super) fn apply_resolution(&mut self, width: i32, height: i32, engine_state: &mut EngineFrameState) {
-        if self.sub_menu.fullscreen {
-            unsafe { apply_fullscreen_display_mode(self.window, width, height) };
-            self.width = width;
-            self.height = height;
-            engine_state.display_mode.width = width;
-            engine_state.display_mode.height = height;
-            self.layout.console_button.y = (height - 51).max(0) as f32;
-            let _ = self.persist_config();
-        } else if unsafe { SDL_SetWindowSize(self.window, width, height) } {
-            self.width = width;
-            self.height = height;
-            engine_state.display_mode.width = width;
-            engine_state.display_mode.height = height;
-            self.layout.console_button.y = (height - 51).max(0) as f32;
-            let _ = self.persist_config();
-        } else {
+        let auto = (width, height) == (0, 0);
+        let ok = unsafe {
+            if self.sub_menu.fullscreen {
+                if auto {
+                    SDL_SetWindowFullscreenMode(self.window, std::ptr::null())
+                } else {
+                    apply_fullscreen_display_mode(self.window, width, height);
+                    true
+                }
+            } else if auto {
+                SDL_SetWindowResizable(self.window, true);
+                #[cfg(not(target_os = "emscripten"))]
+                {
+                    SDL_MaximizeWindow(self.window)
+                }
+                #[cfg(target_os = "emscripten")]
+                {
+                    unsafe extern "C" { fn shine_web_resize(); }
+                    shine_web_resize();
+                    true
+                }
+            } else {
+                #[cfg(not(target_os = "emscripten"))]
+                if self.auto_resolution {
+                    SDL_RestoreWindow(self.window);
+                    SDL_SyncWindow(self.window);
+                }
+                SDL_SetWindowSize(self.window, width, height)
+            }
+        };
+        if !ok {
             self.sub_menu.status_line = "Could not change resolution".into();
+            return;
         }
+        unsafe { SDL_SetWindowResizable(self.window, auto); }
+        self.auto_resolution = auto;
+        let size = if auto { auto_size(self.window, (self.width, self.height)) } else { (width, height) };
+        self.update_dimensions(size, engine_state);
+        let _ = self.persist_config();
     }
 
     pub(super) fn update_display_slider_from_x(&mut self, slider: ActiveSlider, mouse_x: f32) {
@@ -1286,16 +1325,19 @@ impl Sdl3Window {
                         match row {
                             0 => {
                                 let fullscreen = !self.sub_menu.fullscreen;
-                                if fullscreen {
+                                if fullscreen && !self.auto_resolution {
                                     unsafe { apply_fullscreen_display_mode(self.window, self.width, self.height) };
                                 }
                                 if unsafe { SDL_SetWindowFullscreen(self.window, fullscreen) } {
                                     unsafe { let _ = SDL_SyncWindow(self.window); }
-                                    if !fullscreen {
+                                    if !fullscreen && !self.auto_resolution {
                                         unsafe { let _ = SDL_SetWindowSize(self.window, self.width, self.height); }
                                     }
                                     self.sub_menu.fullscreen = fullscreen;
                                     engine_state.display_mode.fullscreen = fullscreen;
+                                    if self.auto_resolution {
+                                        self.apply_resolution(0, 0, engine_state);
+                                    }
                                     let _ = self.persist_config();
                                 } else {
                                     self.sub_menu.status_line = "Could not change fullscreen".into();
@@ -1307,7 +1349,7 @@ impl Sdl3Window {
                                     let total = self.available_resolutions.len();
                                     let visible = total.min(RES_DROPDOWN_MAX_VISIBLE);
                                     let max_scroll = total.saturating_sub(visible);
-                                    let cur = self.available_resolutions.iter().position(|&m| m == (self.width, self.height)).unwrap_or(0);
+                                    let cur = self.available_resolutions.iter().position(|&m| m == self.resolution_preference()).unwrap_or(0);
                                     self.resolution_dropdown_scroll = cur.saturating_sub(visible / 2).min(max_scroll);
                                 }
                             }

@@ -3,7 +3,9 @@
 `ShineWeb` runs the experimental `ShineNative` frontend using Emscripten,
 SDL3 and `LEGACY_GL_EMULATION`. It is not the Windows DLL-backed launcher or a
 complete game. The prototype bypasses the x86-specific startup scaffold, uses
-an animation-frame main loop and starts windowed at 640×480. Intro movies and
+an animation-frame main loop and starts in Auto resolution. The canvas fills
+the browser viewport, and SDL scales its backing buffer by device pixel ratio.
+Resizing the browser updates the game without requesting fullscreen. Intro movies and
 music are decoded during browser frames without WASM threads.
 
 ## Build

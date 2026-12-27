@@ -1,5 +1,8 @@
 // Emscripten JS library for ShineWeb.
 mergeInto(LibraryManager.library, {
+  shine_web_resize: function() {
+    window.dispatchEvent(new Event('resize'));
+  },
   // The virtual Shine.toml disappears when the page reloads.
   shine_web_get_welcome: function(defaultShow) {
     try {
