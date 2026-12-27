@@ -959,9 +959,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/render.rs::render", "src/frontend/gl_backend/modern.rs"],
-      "evidence": ["effectlab/check_flag.py"],
-      "notes": "EffectLab preserves the original projection ratio. Modern GL combines projection and modelview before transforming positions; world coordinates use an exact Z-up basis. Materials01 frames 20 and 23 match outside the console and weapon regions with projective texture sampling."
+      "rust": ["src/frontend/map_view/render.rs::render", "src/frontend/gl_backend/modern.rs", "src/frontend/gl_backend/shaders.rs"],
+      "evidence": ["effectlab/check_flag.py", "effectlab/check_full_frame.py"],
+      "notes": "EffectLab preserves the original projection ratio. Modern GL combines projection and modelview before transforming positions; world coordinates use an exact Z-up basis. On desktop GL with ARB_gpu_shader5, explicit fused multiply-adds match llvmpipe fixed-function position rounding. Materials44 frames 20 and 23 match both backends including the pistol, excluding console glyphs. Other GPUs and the GLSL ES fallback are unverified."
     },
     "0x56b90": {
       "implementation": "candidate",

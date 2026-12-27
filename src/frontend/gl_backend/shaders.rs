@@ -12,7 +12,7 @@ const GL_LINK_STATUS: u32 = 0x8B82;
 #[cfg(target_os = "emscripten")]
 const SHADER_HEADER: &str = "#version 300 es\nprecision highp float;\nprecision highp int;\n";
 #[cfg(not(target_os = "emscripten"))]
-const SHADER_HEADER: &str = "#version 330 core\n";
+const SHADER_HEADER: &str = "#version 330 core\n#ifdef GL_ARB_gpu_shader5\n#extension GL_ARB_gpu_shader5 : enable\n#endif\n";
 
 const VERTEX_BODY: &str = r#"
 layout(location = 0) in vec3 a_pos;
@@ -34,7 +34,17 @@ out float v_clip_dist;
 
 void main() {
     vec4 eye_pos = u_modelview * vec4(a_pos, 1.0);
+#if defined(GL_ARB_gpu_shader5) && !defined(GL_ES)
+    // Match Mesa's fixed-function vertex transform: accumulate the MVP
+    // columns in order, rounding once per multiply-add. Separate products
+    // can move a pistol texel across a bilinear sampling boundary.
+    vec4 clip = u_mvp[0] * a_pos.x;
+    clip = fma(u_mvp[1], a_pos.yyyy, clip);
+    clip = fma(u_mvp[2], a_pos.zzzz, clip);
+    gl_Position = clip + u_mvp[3];
+#else
     gl_Position = u_mvp * vec4(a_pos, 1.0);
+#endif
     gl_PointSize = u_point_size;
 
     // Fixed-function GL interpolates (s,t,q) before dividing by q.
