@@ -9,12 +9,12 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20001970,ExtractMatrixTransformComponents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20001a20,FindBestNormalTableIndex,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20001a80,RotateVectorAroundAxis,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20001cf0,SubtractScaledAxisComponent,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20001d80,BuildPerpendicularVectorCandidate,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20001cf0,SubtractScaledAxisComponent,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20001d80,BuildPerpendicularVectorCandidate,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20001e50,MultiplyMatrix3x3,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20001f40,ClassifyBoundsAgainstPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20001f40,ClassifyBoundsAgainstPlane,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20002170,FindPositiveUnitNormalAxis,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200021c0,SetPlaneNormalSignBits,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200021c0,SetPlaneNormalSignBits,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20002200,RoundUpPowerOfTwoPositive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20002230,InvertMatrix4x4,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20002780,MultiplyMatrix4x4,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -46,8 +46,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200032f0,OGLTextureProcedure::UpdateAndApplyTextureProcedure,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200033c7,Catch@200033c7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200033db,Catch@200033db,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20003400,OGLTextureProcedure::InitTextureProcedureDimensions,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20003400,OGLTextureProcedure::InitTextureProcedureDimensions,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20003545,Catch@20003545,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20003559,Catch@20003559,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20003580,OGLTextureProcedure::StepTextureProcedureOnSchedule,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -158,7 +158,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2000c5f0,SharedReturnZeroPop12,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c600,ReturnZeroEffectorSlotB,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c610,ReturnOneEffectorSlot,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000c620,ReturnOneFloatEffectorSlot,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000c620,ReturnOneFloatEffectorSlot,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c630,ReturnNegOneEffectorSlotA,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c640,ReturnNegOneEffectorSlotB,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c650,OGLEffector::DestroyEffectorBase,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -204,7 +204,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2000f81f,Catch@2000f81f,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000f870,LoadBspFogVolumes,unclassified,False,unknown,review,decompiler-warning|register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Fog: derives volume bounds from the first six sides of the brush at SFog +64""}"
 2000fca0,OGLBspModel::LoadBspLightGrid,unclassified,False,unknown,none,,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Light grid: checks SGridPoints size against eight bytes per sample on a 64 by 64 by 128 lattice""}"
-2000ffb0,LoadBspPlanes,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000ffb0,LoadBspPlanes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20010150,LoadBspTextureInfo,unclassified,False,unknown,review,register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Geometry: expands 76-byte STexInfo to 104 bytes before conversion""}"
 200103c0,OGLBspModel::UploadBspStaticLightmaps,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001045a,Catch@2001045a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -212,7 +212,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20010490,OGLBspModel::LoadAndConvertBspStaticLightmaps,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20010890,OGLBspModel::LoadBspLightStyles,unclassified,False,unknown,review,register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Lightmaps: reads 24-byte SLStyles records and allocates source atlas rectangles""}"
 20010c90,AllocateLightmapAtlasRectangle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20010d30,LoadBspSurfaces,unclassified,False,unknown,review,decompiler-warning,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Surfaces: dispatches four surface kinds and selects alternate face geometry using +40""}"
+20010d30,LoadBspSurfaces,unclassified,False,unknown,none,,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Surfaces: dispatches four surface kinds and selects alternate face geometry using +40""}"
 200119f0,LoadBspLeafFaces,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20011af0,LoadBspVisibility,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20011ba0,LoadBspLeaves,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -220,7 +220,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20011ed0,LoadBspNodes,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012130,LoadBspBrushes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012250,LoadBspBrushSides,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200123b0,LoadBspSubmodels,unclassified,False,unknown,review,decompiler-warning,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Models: expands SModels bounds by one unit per side""}"
+200123b0,LoadBspSubmodels,unclassified,False,unknown,none,,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Models: expands SModels bounds by one unit per side""}"
 20012600,OGLBspModel::ResolveBspSurfaceMaterials,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012be6,Catch@20012be6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012bfa,Catch@20012bfa,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -231,7 +231,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20012d40,LoadSlvBspModel,unclassified,False,unknown,review,decompiler-warning|register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md: checks eight-byte SBSP header and selects texture layout by version""}"
 20012ff5,Catch@20012ff5,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20013009,Catch@20013009,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20013030,OGLBspModel::FindBspLeafContainingPoint,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20013030,OGLBspModel::FindBspLeafContainingPoint,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200130a0,OGLBspModel::DecompressBspVisibilitySet,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20013120,OGLBspModel::GetBspClusterPvs,unclassified,False,unknown,review,structure-access,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Visibility: uses first offset of each cluster pair or fills PVS with ones""}"
 20013190,OGLBspModel::GetBspClusterPhs,unclassified,False,unknown,review,structure-access,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Visibility: uses second offset of each cluster pair or fills PHS with ones""}"
@@ -281,7 +281,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20016a50,MultiplyMatrix4x4RotateY_Smd,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20016ac0,MultiplyMatrix4x4RotateZ_Smd,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20016b30,ExtractMatrix4x4AffineColumnsSmd,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20016b80,BuildSmdModelFromSections,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20016b80,BuildSmdModelFromSections,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20017093,Catch@20017093,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200170a7,Catch@200170a7,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200170e0,LoadSmdSkeletalModel,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -322,7 +322,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2001b9c0,OGLSmdModel::GetSmdBoneWorldPosition,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001bcf0,OGLSmdModel::TraceAgainstAnimatedSmdBoneBounds,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001c320,OGLSmdModel::ReturnOneSmdModelSlot,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2001c330,OGLSmdModel::GetSmdBoneGroupDamageFactor,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2001c330,OGLSmdModel::GetSmdBoneGroupDamageFactor,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001c380,OGLSmdModel::GetSmdBoneGroupIndex,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001c3b0,OGLSmdModel::AddSmdBoneGroupValue,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001c470,OGLSmdModel::AddAllSmdBoneGroupValues,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -365,13 +365,13 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2001db40,OGLSmdAnimationResource::ParseSmdAnimationText,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001dd16,Catch@2001dd16,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001dd2a,Catch@2001dd2a,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2001dd60,OGLSmdAnimationResource::InterpolateSmdRootTranslation,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2001dd60,OGLSmdAnimationResource::InterpolateSmdRootTranslation,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001ddf0,OGLSmdAnimationResource::BlendSmdBoneKeyFrames,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001e860,OGLSmdAnimationResource::DispatchSmdActionFrameEvents,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001eb20,OGLSmdAnimationResource::AdvanceSmdActionForward,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001ef10,OGLSmdAnimationResource::AdvanceSmdActionReverse,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001f2f0,OGLSmdAnimationResource::UpdateSmdAnimationActionSlots,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2001f4d0,OGLSmdAnimationResource::OpenSmdAnimationAction,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2001f4d0,OGLSmdAnimationResource::OpenSmdAnimationAction,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001f940,OGLSmdAnimationResource::ClearSmdAnimationActionSlots,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001f980,OGLSmdAnimationResource::SetSmdActionParameterByName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001fa00,OGLSmdAnimationResource::InitializeSmdActionFrameRange,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -395,7 +395,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20021a70,DestroyProceduralMeshBranch,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20021ac0,Vector3LengthProcedural,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20021af0,OGLMatrix4x4::SetMatrix4x4Words,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20021b70,MultiplyMatrix4x4Procedural,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20021b70,MultiplyMatrix4x4Procedural,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20021bf0,OGLStripMesh::InitializeProceduralCircularMesh,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20021cf0,OGLStripMesh::DeleteProceduralCircularMesh,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20021d10,OGLStripMesh::AppendProceduralMeshVertex,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -425,7 +425,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20022a70,VirtualForwardSlot14,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20022a80,OGLProceduralBranch::DeleteProceduralBranchObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20022aa0,OGLProceduralBranch::UpdateProceduralChildObjects,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20022ad0,RebuildProceduralBranchGeometry,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20022ad0,RebuildProceduralBranchGeometry,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20022fc0,DestructProceduralBranchObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20023040,OGLProceduralBranch::SetProceduralDetailSubdivisions,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20023060,OGLProceduralBranch::SetProceduralDetailLevel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -453,7 +453,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20023f50,OGLRenderElementBase::InvokeSlot8WithZeroFlag,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20023f60,OGLTerrain::CullAndQueueTerrainElement,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20024070,LoadTerrainHeightField,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20024280,LoadTerrainMaterialIndexMap,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20024280,LoadTerrainMaterialIndexMap,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200244f0,LoadAndSmoothTerrainMaps,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20024681,Catch@20024681,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20024695,Catch@20024695,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -465,17 +465,17 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20024a50,FreeDynamicArray20214658AtExit,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20024a80,BuildTerrainSectorTextureTile,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20024ff0,RebuildAllTerrainSectorTextures,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20025100,LinkTerrainSectorToSpatialNode,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20025100,LinkTerrainSectorToSpatialNode,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200251a0,OGLTerrainSector::InitializeTerrainSectorFromHeightMap,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200256d0,BuildTerrainSectors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200258e2,Catch@200258e2,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200258f6,Catch@200258f6,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20025920,OGLTerrain::BuildTerrainSpatialNodesRecursive,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20025920,OGLTerrain::BuildTerrainSpatialNodesRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20025ac0,OGLTArrayHeader::DestroyByteArrayWithRangeClear,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20025b80,FreeTArrayStorageAndReset,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20025bd3,Catch@20025bd3,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20025be7,Catch@20025be7,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20025c10,BuildTerrainSpatialTree,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20025c10,BuildTerrainSpatialTree,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20025d6c,Catch@20025d6c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20025d80,Catch@20025d80,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20025dc0,LoadAndBuildTerrain,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -498,12 +498,12 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20026ce0,DrawTerrainStatusOverlay,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20026e10,ClipLineAgainstSixTerrainPlanes,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20026f80,BuildTerrainSectorCollisionPlanes,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20027530,FindOrAddTerrainPlaneFromTriangle,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20027530,FindOrAddTerrainPlaneFromTriangle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027630,FindOrAddTerrainCollisionPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027800,BuildTerrainCollisionEdgePlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027920,OGLTerrain::TraceTerrainSectorPlanesCached,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local piVar9:/int *@20027a55; local unaff_retaddr:/undefined1@2002791f""]",{}
 20027be0,ClipTraceIntervalAgainstPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20027d30,OGLTerrain::TraceTerrainSectorCollision,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20027d30,OGLTerrain::TraceTerrainSectorCollision,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027fb0,OGLTerrain::TraceLineAgainstTerrain,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20028550,BuildRoundedCenterAndNeighborPoints,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20028680,OGLTerrain::TestAgainstTerrainSectors,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -544,14 +544,14 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20029df0,OGLCurveRenderElement::AccumulateCurveRenderElementLightMask,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20029e00,OGLCurveRenderElement::AccumulateCurveIntersectingLightMask,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20029ec0,OGLCurveRenderElement::EmitIndexedCurveGridVertices,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2002b380,RenderCurvePatchElement,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2002b380,RenderCurvePatchElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002b6f0,DrawCurveStatusOverlay,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002b950,CloneCurveRenderElementShallow,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002ba60,OGLCurveRenderElement::DeleteCurveRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002ba80,OGLRenderElementBase::EmitLightFlareInstance,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SLV.md Lamp coronas: 2002bab7 copies compiled position RGB normal and light style from kind 4""}"
 2002bc20,OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SLV.md Lamp coronas: clipped centers skip submission and a frame gap resets visibility""}"
 2002c160,OGLLightFlareInstance::QueueLightFlareSpriteFromContext,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2002c180,OGLLightFlareElement::ParseLightFlareParameters,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2002c180,OGLLightFlareElement::ParseLightFlareParameters,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002c4ec,Catch@2002c4ec,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002c500,Catch@2002c500,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002c540,OGLParticleSprayRenderElement::DestructParticleSpray,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -566,7 +566,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2002d380,ApplyParticleMovementStages,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002d490,NoOpStaticInitializer_2002d490,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002d4a0,OGLParticleSpray::SpawnParticleFromPool,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2002dc90,OGLParticleSpray::UpdateParticleSprayOncePerFrame,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2002dc90,OGLParticleSpray::UpdateParticleSprayOncePerFrame,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002dd70,RenderParticleSpray,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002e710,DrawParticleStatusOverlay,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002e860,ParseParticleWaveMovement,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -595,7 +595,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2002f430,OGLColorRGBA::InitializeColorRGBA,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002f450,OGLColorRGBA::AddFourFloatComponents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002f480,OGLColorRGBA::SubtractFourFloatComponents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2002f4b0,OGLColorRGBA::DivideFourFloatComponents,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2002f4b0,OGLColorRGBA::DivideFourFloatComponents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002f4f0,OGLColorRGBA::CopyColorRGBA,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002f530,OGLColorRGBA::AddAndCopyFourFloatComponents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002f580,OGLColorRGBA::ClampFourFloatComponentsInPlace,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -606,8 +606,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2002f950,OGLPolyBlendRenderElement::EmitSpriteQuadVertices,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20030380,PrepareBlendedPolygonRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20030540,OGLRenderElementBase::CheckElementSphereOutsideFrustum,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20030580,OGLPolyBlendRenderElement::CheckElementDistanceCutoff,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200305c0,OGLRenderElementBase::ValidateEffectorTextureSequenceLinks,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20030580,OGLPolyBlendRenderElement::CheckElementDistanceCutoff,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200305c0,OGLRenderElementBase::ValidateEffectorTextureSequenceLinks,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20030670,PrepareAnimatedBlendedPolygonRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200309f0,DrawBlendedPolygonStatusOverlay,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20030b70,ParseEffectorOrientIndices,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -616,7 +616,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20030d20,OGLPolyBlendRenderElement::ParseSpriteEffectorParameters,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20030f79,Catch@20030f79,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20030f8d,Catch@20030f8d,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20030fd0,OGLFaceRenderElement::ComputeFaceRenderElementCenter,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20030fd0,OGLFaceRenderElement::ComputeFaceRenderElementCenter,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20031040,OGLFaceRenderElement::AccumulatePlaneIntersectingLightMask,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200310d0,OGLFaceRenderElement::QueueFaceRenderElement,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20031260,OGLFaceRenderElement::QueueFaceRenderElementWithDlights,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -643,7 +643,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20034f6d,Catch@20034f6d,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20034f81,Catch@20034f81,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20034fb0,TracePatchFacetsCached,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20035260,OGLPatchCollisionMesh::TracePatchCollisionFacets,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20035260,OGLPatchCollisionMesh::TracePatchCollisionFacets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20035520,TestBoxAgainstPatchCollision,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20035850,CCurvWorld::CreateBaseWindingForPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20035b40,ComputeWindingBounds,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -681,7 +681,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20039700,OGLEffectorManagerHeader::EffectorFindScriptText,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200398a0,EffectorLoadAndCompileByName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039a10,ParseEffectorWaveform,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20039bf0,OGLEffectorManagerHeader::ParseEffectorVertexDeform,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20039bf0,OGLEffectorManagerHeader::ParseEffectorVertexDeform,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039dc0,OGLEffectorManagerHeader::EffectorCompileLightStyle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039e73,Catch@20039e73,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039e87,Catch@20039e87,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -691,7 +691,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2003a0d0,OGLEffectorManagerHeader::EffectorCompileDeclaredLightMaterial,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003a35b,Catch@2003a35b,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003a36f,Catch@2003a36f,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2003a3a0,OGLEffectorManagerHeader::EffectorCompileMaterial,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2003a3a0,OGLEffectorManagerHeader::EffectorCompileMaterial,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003a7cd,Catch@2003a7cd,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003a7e1,Catch@2003a7e1,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003a820,ParseSkyLightningSettings,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -728,7 +728,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2003e7c6,Catch@2003e7c6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003e7dd,Catch@2003e7dd,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003e870,ParseEffectorBlendFactors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2003ebe0,EffectorCompileOrient,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2003ebe0,EffectorCompileOrient,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003edbc,Catch@2003edbc,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003edd0,Catch@2003edd0,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003ee00,ParseEffectorSurfaceAndLightSettings,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -754,8 +754,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200404c0,ParseAndRegisterSystemFlare,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20040670,Catch@20040670,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20040684,Catch@20040684,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200406b0,OGLEffector::SunFlaresUpdateStageFrames,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200407c0,OGLTextureLayer::UpdateTextureLayerAnimatedFrame,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200406b0,OGLEffector::SunFlaresUpdateStageFrames,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200407c0,OGLTextureLayer::UpdateTextureLayerAnimatedFrame,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20040860,DestructTextureLayer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200409a0,OGLTextureLayer::CopyTextureLayerDeep,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20040b40,OGLEffectorTextureSequence::AssignTextureLayerAnimationData,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -814,29 +814,29 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20042050,EvaluateEffectorWaveformAtInput,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042460,ComputeVertexSpecularAlpha,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042610,ComputeVertexSpecularAlphaWithPointLights,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20042840,AccumulatePointLightSpecularAlpha,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20042840,AccumulatePointLightSpecularAlpha,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042aa0,ComputeVertexSpecularRgb,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20042c70,ComputeDirectionalVertexColor,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20042df0,ComputeDirectionalVertexColorVariant,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20042c70,ComputeDirectionalVertexColor,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20042df0,ComputeDirectionalVertexColorVariant,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042f70,BatchColorFillFromEntityRgba,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042fe0,BatchColorFillFromEntityRgbaZeroFlag,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043050,BatchAlphaFillFromEntityAlpha,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043090,BatchAlphaFillFromEntityOneMinusAlpha,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200430e0,GenerateVertDecayAlpha,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200431e0,ApplyRgbGenWaveformToBatchColors,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200430e0,GenerateVertDecayAlpha,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200431e0,ApplyRgbGenWaveformToBatchColors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043280,ApplyAlphaGenWaveformToBatchColors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200432f0,DeformVerticesAlongNormalsWave,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043800,ApplyVertexWaveDeformPosition,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200438d0,DeformVerticesAlongNormalsWaveWithTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20043a70,DeformVerticesFromCenter,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20043bc0,ComputeEnvironmentMapTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20043d00,ComputeSphereMapModelviewTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20043de0,ComputeSphereMapEntityAxisTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20043ec0,ApplyPositionWaveToTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200438d0,DeformVerticesAlongNormalsWaveWithTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20043a70,DeformVerticesFromCenter,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20043bc0,ComputeEnvironmentMapTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20043d00,ComputeSphereMapModelviewTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20043de0,ComputeSphereMapEntityAxisTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20043ec0,ApplyPositionWaveToTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043f90,ScaleVertexTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043fe0,ScrollVertexTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20044090,OffsetVertexTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200440f0,RotateVertexTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200440f0,RotateVertexTexcoords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200441d0,StretchVertexTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20044250,TransformVertexTexcoords,unclassified,False,unknown,none,,named,verified,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""boundary_verified"":""False split 20044260 merged into 20044250 after deleting 20044260 and repairing flow""}"
 200442b0,ApplyTwoPartFogAdditiveRgb,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -851,7 +851,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20044f90,LoadRendererFontsAndGlyphMetrics,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20045250,OGLRenderer::WrapFontTextFromCurrentCursor,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20045550,OGLRenderer::MeasureAndWrapFontText,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20045880,OGLRenderer::DrawScaledFontGlyph,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20045880,OGLRenderer::DrawScaledFontGlyph,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20045990,OGLRenderer::DrawFormattedFontText,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20045ed0,OGLRenderer::FindOrCreateLightTextureImage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200460b0,QueueLightmapIfStylesChanged,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -871,7 +871,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20046870,VisitRendererVariablesWithLocalCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200468b0,VisitRendererVariablesWithEngineCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200468f0,VisitRendererConsoleVariables,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20046ca0,RenderQueuedBillboardsAndBeamQuads,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20046ca0,RenderQueuedBillboardsAndBeamQuads,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20047770,SetObjectTransformAndLocalView,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200479f0,ResetWorldTransformAndViewState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20047b80,CopyDynamicLightsToWorldSpace,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -886,7 +886,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20048720,OGLRenderer::UpdateBspPotentialVisibility,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200489f0,OGLRenderer::OccludeBspWorld,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048c40,CollectVisibleWorldAndSceneItems,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20048dd0,BuildViewFrustumSidePlanes,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20048dd0,BuildViewFrustumSidePlanes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048f00,IsBoundsOutsideViewFrustum,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048f50,ClassifySphereAgainstViewFrustum,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048fd0,ClassifyTransformedBoundsAgainstFrustum,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -912,10 +912,10 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2004a280,DestructTempEffectorLayersAtExit,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004a2a0,ConstructEmptyTArrayHeader,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004a2b0,DispatchConditionalDefaultEffectorCallback,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004a2d0,OGLRenderer::GenerateShaderStageVertexColors,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004a2d0,OGLRenderer::GenerateShaderStageVertexColors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004aa00,OGLRenderer::BuildPortalOrMirrorCoordinateFrames,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004aed0,OGLRenderer::BuildPortalViewState,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004b250,TransformPointBetweenFrames,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004b250,TransformPointBetweenFrames,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b2f0,GroupRenderSurfacesByKeyAndEntity,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b3a0,ProcessLeadingPortalSurfaces,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b5cb,Catch@2004b5cb,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -924,7 +924,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2004b660,OGLRenderer::QueueEffectQuad,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b6bb,Catch@2004b6bb,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b6cf,Catch@2004b6cf,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004b7f0,QueuePartialEffectQuad,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004b7f0,QueuePartialEffectQuad,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b84a,Catch@2004b84a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b85e,Catch@2004b85e,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004bb30,OGLRenderer::SortAndRenderQueuedEffectors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -940,7 +940,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2004c450,FinalizeEffectorRenderLayersVirtual,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004c470,GetGlobalPtrAt2049cbe8,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004c480,GetActiveSunFlareSlotPtr,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004c490,OGLRenderer::AdvanceAndBindAnimatedTextureLayer,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004c490,OGLRenderer::AdvanceAndBindAnimatedTextureLayer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004c4f0,FindOrCreateNamedTextureProcedureVirtual,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004c510,OGLRenderer::CreateRenderElementByType,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004c840,GetGlobalValue2012ec88,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -949,10 +949,10 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2004ca00,InitializeRenderElementBase,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004ca30,WriteRendererLogIfEnabled,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004ca60,InitBspSurfaceLoaderGlobal,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004ca70,AverageCurveVertexComponents,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004ca70,AverageCurveVertexComponents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004cb20,TransposeCurveGrid65Stride,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004cc80,ComputeCurveGridVertexNormals,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004d0d0,CreateCurveRenderElementFromGrid,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004d0d0,CreateCurveRenderElementFromGrid,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004d2f4,Catch@2004d2f4,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004d308,Catch@2004d308,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004d330,SubdivideCurvePatchToRenderElement,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1691,10 +1691,10 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20073090,DrawEffectorFogPass,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20073200,OGLRenderer::RenderDynamicLightPassesForCurrentMesh,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-8] local count:/int@2007378a; local in_stack_fffffff8:/undefined1@200731ff""]",{}
 20073b10,EffectorDrawCb_20073b10,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20073ce0,EndEffectorRenderBuffersWithHardwarePasses,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20073ce0,EndEffectorRenderBuffersWithHardwarePasses,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20074226,Catch@20074226,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007423a,Catch@2007423a,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20074260,EndEffectorRenderBuffers,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20074260,EndEffectorRenderBuffers,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007477b,Catch@2007477b,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007478f,Catch@2007478f,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200747d0,OGLRenderer::RenderSortedSurfaceRange,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1703,14 +1703,14 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200751e6,Catch@200751e6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200752ea,Catch@200752ea,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200752fe,Catch@200752fe,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20075320,NormalizeVector3ReturnLength,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20075320,NormalizeVector3ReturnLength,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20075380,OGLRenderer::RenderPortalViewAndSurfaces,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20075534,Catch@20075534,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20075548,Catch@20075548,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20075580,OGLRenderer::OpenGLRenderBumpMappedSurface,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20075f00,TransformPointHomogeneous,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20075f80,OpenGLDrawBumpPassGeometry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200760b0,FastInverseSquareRoot,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200760b0,FastInverseSquareRoot,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200760e0,DrawStencilShadowSilhouetteQuads,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200762a0,BuildAndRenderStencilShadowVolume,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20076670,DrawStencilShadowFullscreenOverlay,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1755,7 +1755,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2007b610,InitializeWindowsOpenGLRenderer,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-32] local iVar15:/int@2007b7b6; local piVar16:/int *@2007b810""]",{}
 2007bf0c,Catch@2007bf0c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007bf20,Catch@2007bf20,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2007bf50,OGLRenderer::ShutdownWindowsOpenGLRenderer,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2007bf50,OGLRenderer::ShutdownWindowsOpenGLRenderer,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007c0e4,Catch@2007c0e4,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007c0f8,Catch@2007c0f8,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007c120,ReloadRegisteredTexturesAndEffectors,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1851,7 +1851,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20083b20,InitializeNamedColorTable,thunk,True,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20083b30,InitializeNamedColorTable,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20084ac0,OGLNamedColor::InitializeNamedColorEntry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20084af0,ParseNamedOrNumericColor,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20084af0,ParseNamedOrNumericColor,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20084e10,ResourceFileFallbackOpenStub,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20084e20,InitResourceCacheEntriesAndAtExit,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20084e30,InitializeResourceCacheEntryArray,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

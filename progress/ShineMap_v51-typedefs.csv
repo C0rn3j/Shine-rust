@@ -29,7 +29,7 @@ path,target,size,pointee,component_offset,uses
 /crtdefs.h/size_t,/uint,4,,,
 /ehdata.h/__ehstate_t,/int,4,,,
 /mbstring.h/FILE,/mbstring.h/_iobuf,32,,,
-/winbase.h/LPCRITICAL_SECTION,/winnt.h/PRTL_CRITICAL_SECTION,4,/winnt.h/_RTL_CRITICAL_SECTION,,
+/winbase.h/LPCRITICAL_SECTION,/winnt.h/PRTL_CRITICAL_SECTION,4,/winnt.h/_RTL_CRITICAL_SECTION,,"[{""kind"":""parameter"",""name"":""arg1"",""rva"":""66560"",""storage"":""Stack[0x4]:4"",""va"":""00466560""},{""kind"":""parameter"",""name"":""arg1"",""rva"":""66570"",""storage"":""Stack[0x4]:4"",""va"":""00466570""}]"
 /winbase.h/LPOVERLAPPED,/winbase.h/_OVERLAPPED *,4,/winbase.h/_OVERLAPPED,,
 /winbase.h/LPSECURITY_ATTRIBUTES,/winbase.h/_SECURITY_ATTRIBUTES *,4,/winbase.h/_SECURITY_ATTRIBUTES,,
 /winbase.h/LPSTARTUPINFOA,/winbase.h/_STARTUPINFOA *,4,/winbase.h/_STARTUPINFOA,,

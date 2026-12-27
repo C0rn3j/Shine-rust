@@ -436,6 +436,7 @@ decompiler-warning,20055e25,Subroutine does not return
 decompiler-warning,20055f00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20056066,Subroutine does not return
 decompiler-warning,2005607a,Subroutine does not return
+decompiler-warning,200560a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2005670a,Subroutine does not return
 decompiler-warning,2005671e,Subroutine does not return
 decompiler-warning,20056bc7,Subroutine does not return
@@ -499,6 +500,7 @@ decompiler-warning,2005f232,Subroutine does not return
 decompiler-warning,2005f2b0,Subroutine does not return
 decompiler-warning,2005f2c4,Subroutine does not return
 decompiler-warning,2005fdd0,Restarted to delay deadcode elimination for space: stack
+decompiler-warning,2005fdd0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20060260,Restarted to delay deadcode elimination for space: stack
 decompiler-warning,200619a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200622a0,Globals starting with '_' overlap smaller symbols at the same address
@@ -523,8 +525,12 @@ decompiler-warning,20064514,Subroutine does not return
 decompiler-warning,20064528,Subroutine does not return
 decompiler-warning,20064646,Subroutine does not return
 decompiler-warning,2006465a,Subroutine does not return
+decompiler-warning,20064690,Unknown calling convention -- yet parameter storage is locked
+decompiler-warning,200646d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20064ae2,Subroutine does not return
 decompiler-warning,20064af6,Subroutine does not return
+decompiler-warning,20064b30,Unknown calling convention -- yet parameter storage is locked
+decompiler-warning,20064b70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20064cb2,Subroutine does not return
 decompiler-warning,20064cc6,Subroutine does not return
 decompiler-warning,20065279,Subroutine does not return
@@ -1263,7 +1269,6 @@ missing-callback,20081810,PTR_LAB_20081810 -> 2004c0c0
 missing-callback,20081814,PTR_LAB_20081814 -> 2004c0d0
 missing-callback,20081818,PTR_LAB_20081818 -> 2004c490
 missing-callback,2008181c,PTR_LAB_2008181c -> 2004c4a0
-missing-callback,20081820,PTR_LAB_20081820 -> 200560a0
 missing-callback,20081884,PTR_LAB_20081884 -> 20071bd0
 missing-callback,20082d2c,PTR_LAB_20082d2c -> 200797b6
 missing-callback,20082d34,PTR_LAB_20082d34 -> 200797c3
@@ -1317,6 +1322,11 @@ missing-callback,20095d28,PTR_LAB_20095d28 -> 20043170
 missing-callback,20095d2c,PTR_LAB_20095d2c -> 20043160
 missing-callback,20095d38,PTR_LAB_20095d38 -> 20043790
 missing-callback,20095d3c,PTR_LAB_20095d3c -> 20043a00
+placeholder-field,/ghidra-mcp/D3DRenderer+190400:aPad_2e7c0,"28 sites; examples [2005cbc4, 2005cc0b, 2005cc56, 2005cc97, 2005ccd2]"
+placeholder-field,/ghidra-mcp/D3DRenderer+190628:aPad_2e8a4,"14 sites; examples [2005dc82, 2005dd08, 2005dd0e, 2005dd16, 2005dd1e]"
+placeholder-field,/ghidra-mcp/D3DRenderer+190880:aPad_2e9a0,"16 sites; examples [2005c529, 2005c539, 2005cf9d, 2005d1a0, 2005d1cb]"
+placeholder-field,/ghidra-mcp/D3DTextureFormatDesc+24:nField_18,"12 sites; examples [2005b0da, 2005cabd, 2005cacf, 2005cae7, 2005caff]"
+placeholder-field,/ghidra-mcp/D3DTextureFormatDesc+28:nField_1c,"12 sites; examples [2005b0d7, 2005caba, 2005cac9, 2005cae1, 2005caf9]"
 register-or-stack,20001061,unaff_EBP
 register-or-stack,200010ec,unaff_EBP
 register-or-stack,200029b0,unaff_FS_OFFSET
@@ -1570,6 +1580,7 @@ register-or-stack,20055c60,unaff_FS_OFFSET
 register-or-stack,20055e11,unaff_EBP
 register-or-stack,20055f50,unaff_FS_OFFSET
 register-or-stack,20056066,unaff_EBP
+register-or-stack,200560a0,extraout_ST0
 register-or-stack,2005670a,unaff_EBP
 register-or-stack,20056740,unaff_FS_OFFSET
 register-or-stack,20056bc7,unaff_EBP
@@ -1790,6 +1801,7 @@ register-or-stack,205649e0,unaff_EBP
 register-or-stack,20564ac3,unaff_EBP
 shared-stack-slot,20032ff0,stack[0] local iVar8:/int@2003300f; local piVar9:/int *@200330bb
 shared-stack-slot,2005dc20,stack[-284] local lpString2:/winnt.h/LPCSTR@2005ded5; local lpString2_00:/char *@2005df20
+structure-access,20052d70,20052da6 /ghidra-mcp/D3DRenderPass offset=52 width=4 size=40
 undefined-global,2000be8b,Catch@2000be8b
 undefined-return,20001061,undefined Catch@20001061()
 undefined-return,20001075,undefined Catch@20001075()
@@ -1821,6 +1833,7 @@ undefined-return,20005818,undefined Catch@20005818()
 undefined-return,2000582c,undefined Catch@2000582c()
 undefined-return,20005905,undefined Catch@20005905()
 undefined-return,20005919,undefined Catch@20005919()
+undefined-return,20005c70,undefined ParseWaterPhongProcedureSettings()
 undefined-return,20006190,undefined Catch@20006190()
 undefined-return,200061a4,undefined Catch@200061a4()
 undefined-return,200063e8,undefined Catch@200063e8()
@@ -1927,6 +1940,7 @@ undefined-return,20038887,undefined Catch@20038887()
 undefined-return,2003889b,undefined Catch@2003889b()
 undefined-return,200395b5,undefined Catch@200395b5()
 undefined-return,200395c9,undefined Catch@200395c9()
+undefined-return,200397a0,undefined LoadAndCompileEffectorByName()
 undefined-return,20039d73,undefined Catch@20039d73()
 undefined-return,20039d87,undefined Catch@20039d87()
 undefined-return,20039f6c,undefined Catch@20039f6c()
@@ -1937,6 +1951,7 @@ undefined-return,2003a6cd,undefined Catch@2003a6cd()
 undefined-return,2003a6e1,undefined Catch@2003a6e1()
 undefined-return,2003a9c0,undefined Catch@2003a9c0()
 undefined-return,2003a9d4,undefined Catch@2003a9d4()
+undefined-return,2003aa10,undefined ParseEffectorParams()
 undefined-return,2003bad7,undefined Catch@2003bad7()
 undefined-return,2003baeb,undefined Catch@2003baeb()
 undefined-return,2003bcb8,undefined Catch@2003bcb8()
@@ -1955,6 +1970,7 @@ undefined-return,2003c8ef,undefined Catch@2003c8ef()
 undefined-return,2003c903,undefined Catch@2003c903()
 undefined-return,2003cd8b,undefined Catch@2003cd8b()
 undefined-return,2003cd9f,undefined Catch@2003cd9f()
+undefined-return,2003cdd0,undefined ParseEffectorLayer()
 undefined-return,2003e6c6,undefined Catch@2003e6c6()
 undefined-return,2003e6dd,undefined Catch@2003e6dd()
 undefined-return,2003ecbc,undefined Catch@2003ecbc()
@@ -1997,6 +2013,7 @@ undefined-return,20046449,undefined Catch@20046449()
 undefined-return,2004645d,undefined Catch@2004645d()
 undefined-return,20046535,undefined Catch@20046535()
 undefined-return,20046549,undefined Catch@20046549()
+undefined-return,200465c0,undefined RegisterRenderCvars()
 undefined-return,20047d96,undefined Catch@20047d96()
 undefined-return,20047daa,undefined Catch@20047daa()
 undefined-return,20049ab5,undefined Catch@20049ab5()
@@ -2017,22 +2034,28 @@ undefined-return,2004da7c,undefined Catch@2004da7c()
 undefined-return,2004da90,undefined Catch@2004da90()
 undefined-return,2004e6d0,undefined Catch@2004e6d0()
 undefined-return,2004e6e7,undefined Catch@2004e6e7()
+undefined-return,2004ee50,undefined ParseD3DPixelShaderParams()
 undefined-return,2004f00e,undefined Catch@2004f00e()
 undefined-return,2004f022,undefined Catch@2004f022()
+undefined-return,2004f050,undefined CompileD3DPixelShader()
 undefined-return,2004f161,undefined Catch@2004f161()
 undefined-return,2004f175,undefined Catch@2004f175()
 undefined-return,20052afb,undefined Catch@20052afb()
 undefined-return,20052b12,undefined Catch@20052b12()
 undefined-return,20052c0e,undefined Catch@20052c0e()
 undefined-return,20052c22,undefined Catch@20052c22()
+undefined-return,20052c50,undefined RenderScreenEffector()
 undefined-return,20052d3a,undefined Catch@20052d3a()
 undefined-return,20052d4e,undefined Catch@20052d4e()
+undefined-return,20052d70,undefined RenderEffector()
 undefined-return,20052f61,undefined Catch@20052f61()
 undefined-return,20052f75,undefined Catch@20052f75()
 undefined-return,200531be,undefined Catch@200531be()
 undefined-return,200531d2,undefined Catch@200531d2()
+undefined-return,200532f0,undefined DrawMeshMultitexture()
 undefined-return,2005342f,undefined Catch@2005342f()
 undefined-return,20053443,undefined Catch@20053443()
+undefined-return,20053470,undefined SetStageColorOp()
 undefined-return,20054874,undefined Catch@20054874()
 undefined-return,20054888,undefined Catch@20054888()
 undefined-return,200550bd,undefined Catch@200550bd()
@@ -2047,12 +2070,16 @@ undefined-return,20056066,undefined Catch@20056066()
 undefined-return,2005607a,undefined Catch@2005607a()
 undefined-return,2005670a,undefined Catch@2005670a()
 undefined-return,2005671e,undefined Catch@2005671e()
+undefined-return,20056740,undefined BuildTreeBranchGeometry()
 undefined-return,20056bc7,undefined Catch@20056bc7()
 undefined-return,20056bdb,undefined Catch@20056bdb()
+undefined-return,20056c00,undefined DrawTreeBranches()
 undefined-return,20056d0d,undefined Catch@20056d0d()
 undefined-return,20056d21,undefined Catch@20056d21()
+undefined-return,20056d50,undefined DestructTreeLeaves()
 undefined-return,20056e5e,undefined Catch@20056e5e()
 undefined-return,20056e72,undefined Catch@20056e72()
+undefined-return,20057280,undefined DrawTreeLeaves()
 undefined-return,20057387,undefined Catch@20057387()
 undefined-return,2005739b,undefined Catch@2005739b()
 undefined-return,2005afd4,undefined Catch@2005afd4()
@@ -2065,6 +2092,7 @@ undefined-return,2005b386,undefined Catch@2005b386()
 undefined-return,2005b39a,undefined Catch@2005b39a()
 undefined-return,2005b45b,undefined Catch@2005b45b()
 undefined-return,2005b46f,undefined Catch@2005b46f()
+undefined-return,2005b4a0,undefined InitD3D8Renderer()
 undefined-return,2005bb6e,undefined Catch@2005bb6e()
 undefined-return,2005bb82,undefined Catch@2005bb82()
 undefined-return,2005d811,undefined Catch@2005d811()
@@ -2096,6 +2124,13 @@ undefined-return,2005f21e,undefined Catch@2005f21e()
 undefined-return,2005f232,undefined Catch@2005f232()
 undefined-return,2005f2b0,undefined Catch@2005f2b0()
 undefined-return,2005f2c4,undefined Catch@2005f2c4()
+undefined-return,2005f410,undefined UploadTextureNoMipmaps()
+undefined-return,2005f7c0,undefined UploadDxtTextureNoMipmaps()
+undefined-return,20060260,undefined UploadTextureWithMipmaps()
+undefined-return,20060840,undefined UploadDxtTextureWithMipmaps()
+undefined-return,20060f60,undefined CreateOrUpdateTextureFromPixels()
+undefined-return,20061630,undefined UpdateTextureMipLevels()
+undefined-return,200636a0,undefined CreateD3DTexture()
 undefined-return,200637cd,undefined Catch@200637cd()
 undefined-return,200637e1,undefined Catch@200637e1()
 undefined-return,20063d21,undefined Catch@20063d21()
@@ -2122,6 +2157,7 @@ undefined-return,20064cb2,undefined Catch@20064cb2()
 undefined-return,20064cc6,undefined Catch@20064cc6()
 undefined-return,20065279,undefined Catch@20065279()
 undefined-return,2006528d,undefined Catch@2006528d()
+undefined-return,200654e0,undefined BindTextureLayer()
 undefined-return,2006580d,undefined Catch@2006580d()
 undefined-return,20065821,undefined Catch@20065821()
 undefined-return,20065896,undefined Catch@20065896()
@@ -2130,12 +2166,17 @@ undefined-return,20065927,undefined Catch@20065927()
 undefined-return,2006593b,undefined Catch@2006593b()
 undefined-return,200659a6,undefined Catch@200659a6()
 undefined-return,200659ba,undefined Catch@200659ba()
+undefined-return,20065cd0,undefined CompileD3DVertexProgramDeclarations()
 undefined-return,2006641f,undefined Catch@2006641f()
 undefined-return,20066433,undefined Catch@20066433()
+undefined-return,20066560,undefined ParseD3DVertexProgramParams()
 undefined-return,2006671e,undefined Catch@2006671e()
 undefined-return,20066732,undefined Catch@20066732()
+undefined-return,20066760,undefined CompileD3DVertexProgram()
 undefined-return,200668bf,undefined Catch@200668bf()
 undefined-return,200668d3,undefined Catch@200668d3()
+undefined-return,20066f50,undefined ApplyPackedRenderState()
+undefined-return,200673d0,undefined RegisterD3D8Cvars()
 undefined-return,20067588,undefined Catch@20067588()
 undefined-return,2006759c,undefined Catch@2006759c()
 undefined-return,2006761d,undefined Catch@2006761d()
@@ -2456,3 +2497,8 @@ undefined-return,2007d567,undefined Unwind@2007d567()
 undefined-return,2007d57c,undefined Unwind@2007d57c()
 undefined-return,2007d586,undefined Unwind@2007d586()
 undefined-return,2007d590,undefined Unwind@2007d590()
+untyped-this,20055f50,"void __thiscall DrawMeshBump(void * this, D3DRenderPass * pass)"
+untyped-this,200560a0,"int __thiscall SetEmbmBumpState(void * this, int mode, D3DRenderPass * pass, D3DEffector * effector)"
+untyped-this,2005b0b0,"void __thiscall InitializeTextureFormatDesc(void * this, D3DTextureFormatDesc * desc, uint d3d_format, int bpp, char * name)"
+untyped-this,20064d00,"void __thiscall SetTextureStageBinding(void * this, int texture_id, D3DTextureStageTag stage)"
+untyped-this,20065570,"int __thiscall SetBumpTextureStage(void * this, D3DRenderPass * pass, int dynamic_upload)"

@@ -290,7 +290,33 @@ address,rva,name,type,size,xref_count,comment
 1014858c,14858c,switchD_101483ff::switchdataD_1014858c,/byte,1,1,
 10148a60,148a60,switchD_10148678::switchdataD_10148a60,/pointer,4,1,
 10149790,149790,switchD_101495ca::switchdataD_10149790,/pointer,4,1,
+10156390,156390,g_dConst_0_5,/double,8,280,Shared .rdata double constant 0.5.
 101563a0,1563a0,g_sDatagramDriverVtable,/ghidra-mcp/CDatagramDriverVtable,60,1,"CDatagramDriver vtable (15 slots, 0x3c bytes)."
+101563e8,1563e8,g_dConst_1000_0,/double,8,13,Shared .rdata double constant 1000.0 (ShockWave max radius factor in 100184e0).
+101563fc,1563fc,g_flConst_0_0,/float,4,1741,Shared .rdata float constant 0.0f.
+10156400,156400,g_flConst_1_0,/float,4,688,Shared .rdata float constant 1.0f.
+10156418,156418,g_dConst_0_1,/double,8,265,Shared .rdata double constant 0.1.
+10156420,156420,g_dConst_1_0,/double,8,181,Shared .rdata double constant 1.0.
+10156440,156440,g_flConst_0_25,/float,4,9,Shared .rdata float constant 0.25f.
+1015644c,15644c,g_flInv_255,/float,4,18,Float constant 1.0f / 255.0f (0.003921569f) for byte-to-float color conversion.
+10156458,156458,g_dConst_0_2,/double,8,99,Shared .rdata double constant 0.2 (ShockWave glancing bounce normal weight in 1000dbe0).
+10156470,156470,g_flConst_200_0,/float,4,206,Shared .rdata float constant 200.0f (decaying dynamic light base radius in 1000ec40).
+10156488,156488,g_flConst_8_0,/float,4,67,Shared .rdata float constant 8.0f (ShockWave sweep half-size max / growth rate in 10018790).
+10156490,156490,g_dConst_0_25,/double,8,43,Shared .rdata double constant 0.25 (ShockWave radius parabolic peak / forward offset cap in 100184e0).
+10156590,156590,g_dConst_0_8,/double,8,31,Shared .rdata double constant 0.8 (ShockWave ring alpha slope in 100184e0).
+101565d8,1565d8,g_flConst_40_0,/float,4,133,Shared .rdata float constant 40.0f (HBfly_trail cone growth rate in 10018940).
+101565dc,1565dc,g_flConst_neg_2_0,/float,4,32,Shared .rdata float constant -2.0f (head-on reflection factor in 1000dbe0).
+101565e0,1565e0,g_dConst_0_98,/double,8,2,Double constant 0.98 (ShockWave glancing bounce tangent weight in 1000dbe0).
+101565e8,1565e8,g_dConst_neg_0_6,/double,8,1,Double constant -0.6 (ShockWave death band upper dot-product bound in 1000dbe0).
+101565f0,1565f0,g_dConst_neg_0_9,/double,8,3,Double constant -0.9 (ShockWave reflect vs death band dot-product threshold in 1000dbe0).
+10156638,156638,g_flConst_15_0,/float,4,100,Shared .rdata float constant 15.0f (HBfly_trail max scale and ring offset in 10018940).
+10156644,156644,g_flConst_128_0,/float,4,12,Shared .rdata float constant 128.0f (ShockWave peak center alpha in 100184e0).
+10156690,156690,g_flConst_2_0,/float,4,91,Shared .rdata float constant 2.0f (HBfly_trail scale offset in 10018940).
+10156694,156694,g_flConst_0_1,/float,4,71,Shared .rdata float constant 0.1f (HBfly_trail min scale in 10018940).
+10156828,156828,g_flShockwave_speed,/float,4,7,Float constant 1250.0f (ShockWave linear travel speed in 100182d0).
+10156830,156830,g_dConst_0_0001,/double,8,7,Double constant 0.0001 (ShockWave direction table sentinel threshold in 100182d0).
+10156838,156838,g_dConst_0_05,/double,8,51,Double constant 0.05 (ShockWave per-bounce forward offset factor in 100184e0).
+10156840,156840,g_dConst_64_0,/double,8,34,Double constant 64.0 (ShockWave ring alpha offset in 100184e0).
 10156860,156860,g_sAviRecorderVtable,/ghidra-mcp/CAviRecorderVtable,4,2,Single-slot deleting-destructor vtable for AVI recorder.
 10156874,156874,g_sRenderLightOrEffectParamsVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for render light or effect params.
 10156a60,156a60,g_sUiCompositeVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for UI composite container.

@@ -240,7 +240,6 @@ decompiler-warning,0045b1e0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0045b360,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0045b790,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0045c400,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0045cc10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0045ce10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0045cf40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0045d4d0,Globals starting with '_' overlap smaller symbols at the same address
@@ -365,8 +364,11 @@ decompiler-warning,0047b730,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0047bed0,Could not recover jumptable at 0x0047bed0. Too many branches
 decompiler-warning,0047bed0,Treating indirect jump as call
 placeholder-field,/ghidra-mcp/BakeEffector+8560:aReserved2170_v51,"59 sites; examples [00427e7a, 004280e8, 0042df9c, 0043d4b7, 0043e212]"
-placeholder-field,/ghidra-mcp/BspBuildNode+84:aReserved54_v51,"89 sites; examples [0042dce3, 0042dcfa, 0042dd05, 0042dd15, 0042dd25]"
+placeholder-field,/ghidra-mcp/BspBuildNode+84:aReserved54_v51,"83 sites; examples [0042dce3, 0042dcfa, 0042dd05, 0042dd15, 0042dd25]"
 placeholder-field,/ghidra-mcp/BspSplitFace+20:nField14_v51,"10 sites; examples [0042d305, 0042d407, 0042d428, 0042d44b, 0042d476]"
+placeholder-field,/ghidra-mcp/ProcTree+40:nField28,"9 sites; examples [00446bbf, 00446e21, 00447114, 00447133, 00447136]"
+placeholder-field,/ghidra-mcp/ProcTree+4:aReserved04,"75 sites; examples [00445ddf, 00445de2, 00445de5, 00445fef, 0044639b]"
+placeholder-field,/ghidra-mcp/SmaModel+396:aReserved18c,"11 sites; examples [004553a6, 004553c6, 004553e1, 0045542f, 00455493]"
 register-or-stack,004014c0,unaff_EBP unaff_EDI
 register-or-stack,004015c0,extraout_ST0 unaff_EDI unaff_ESI
 register-or-stack,00402330,unaff_EBP unaff_EBX
@@ -377,6 +379,7 @@ register-or-stack,0042a0c0,in_stack_000b0040 in_stack_000b0048 in_stack_000b004c
 register-or-stack,0042b980,in_stack_00003c30 unaff_EDI unaff_ESI unaff_retaddr
 register-or-stack,0042ce10,in_stack_0000001c
 register-or-stack,0042d8d0,in_stack_0000141c in_stack_00001420 in_stack_00001424
+register-or-stack,0042ddf0,extraout_EAX
 register-or-stack,0042e5f0,unaff_EDI
 register-or-stack,0042e790,in_stack_00003820
 register-or-stack,0042ebb0,unaff_EBP unaff_EDI
@@ -394,32 +397,40 @@ register-or-stack,00432550,unaff_EDI unaff_ESI
 register-or-stack,004328a0,unaff_EDI unaff_ESI
 register-or-stack,00432a50,unaff_EDI unaff_ESI
 register-or-stack,00432b10,extraout_EAX
-register-or-stack,00435a60,unaff_EDI
+register-or-stack,00435a60,extraout_EAX extraout_EAX_00 unaff_EDI
 register-or-stack,00436510,unaff_EDI
 register-or-stack,00436670,unaff_EDI
-register-or-stack,00437310,in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_0000005c in_stack_00000060
 register-or-stack,00437cc0,unaff_EDI unaff_ESI
 register-or-stack,00438340,unaff_EDI unaff_ESI
 register-or-stack,004395a0,unaff_EBP unaff_EDI unaff_ESI
-register-or-stack,00439970,in_stack_00000028 in_stack_0000002c in_stack_00000030 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
-register-or-stack,0043a270,in_stack_00000020 in_stack_00000028 in_stack_0000002c in_stack_00000030 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
-register-or-stack,0043b350,in_stack_00010a10
+register-or-stack,00439970,in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,0043a270,in_stack_00000020 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,0043b350,extraout_EAX in_stack_00010a10
 register-or-stack,0043efe0,in_stack_00000018
 register-or-stack,0043fb10,in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0015049c
 register-or-stack,00441b80,in_stack_00010018 in_stack_0001001c in_stack_00010020 in_stack_00010024 in_stack_00010028
 register-or-stack,004423e0,in_stack_0000001c
 register-or-stack,00444d50,in_stack_0000002c in_stack_00000030 in_stack_00000034 in_stack_00004e68
+register-or-stack,00445f50,unaff_EDI
+register-or-stack,00447e20,extraout_EAX
+register-or-stack,00448f30,in_stack_00000008
 register-or-stack,00448fc0,extraout_EDX
 register-or-stack,0044f310,extraout_ST0 extraout_ST0_00 extraout_ST0_01
-register-or-stack,004504c0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
-register-or-stack,00450c10,extraout_EAX
+register-or-stack,004504c0,extraout_EAX extraout_EAX_00 extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
+register-or-stack,00450c10,extraout_EAX extraout_EAX_00
 register-or-stack,00451940,in_stack_ffffffbc in_stack_ffffffc0
-register-or-stack,0045cc10,in_stack_00012220 in_stack_00012224 in_stack_00012228
-register-or-stack,0045f3d0,in_stack_00000068 in_stack_0000006c in_stack_0000007c in_stack_00000080 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_00000098 in_stack_0000009c in_stack_000000a0 in_stack_000000a4 in_stack_000000a8 in_stack_000000ac in_stack_000000b0 in_stack_000000b4 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000c8 in_stack_000000d8 in_stack_000000dc in_stack_000000e0 in_stack_000000e4 in_stack_000000e8 in_stack_000000ec in_stack_000000f0 in_stack_000000f4 in_stack_000000f8 in_stack_000000fc in_stack_00000720 in_stack_00000724
-register-or-stack,00461050,in_stack_00000018 in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000228 in_stack_000064a4 in_stack_000064a8 in_stack_000064ac in_stack_000064b0
-register-or-stack,00461810,in_stack_00003044
-register-or-stack,00462700,in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00000058 in_stack_0000005c in_stack_00000060
-register-or-stack,00462ae0,in_stack_000002c8 in_stack_000002cc in_stack_000002d0 in_stack_000002ec in_stack_000002f0 in_stack_00000304 in_stack_00000308 in_stack_00003300
+register-or-stack,004554f0,extraout_EAX extraout_EAX_00
+register-or-stack,00456d60,extraout_var extraout_var_00
+register-or-stack,0045cc10,extraout_EAX in_stack_0000000c in_stack_00000014 in_stack_00000018 in_stack_00012220 in_stack_00012224 in_stack_00012228
+register-or-stack,0045ce10,extraout_ST0
+register-or-stack,0045f3d0,in_stack_00000010 in_stack_00000068 in_stack_0000006c in_stack_0000007c in_stack_00000080 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_000000a0 in_stack_000000a4 in_stack_000000a8 in_stack_000000ac in_stack_000000b0 in_stack_000000b4 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000c8 in_stack_000000d8 in_stack_000000dc in_stack_000000e0 in_stack_000000e4 in_stack_000000e8 in_stack_000000ec in_stack_000000f0 in_stack_000000f4 in_stack_000000f8 in_stack_000000fc in_stack_00000720 in_stack_00000724
+register-or-stack,00461050,in_stack_00000020 in_stack_00000024 in_stack_00000228 in_stack_000064a4 in_stack_000064a8 in_stack_000064ac in_stack_000064b0
+register-or-stack,004616b0,unaff_EDI unaff_ESI
+register-or-stack,00461810,in_stack_00003040 in_stack_00003044 in_stack_0000304c in_stack_00003050
+register-or-stack,00462700,in_stack_00000058 in_stack_0000005c in_stack_00000060
+register-or-stack,00462ae0,in_stack_00000034 in_stack_000002c8 in_stack_000002cc in_stack_000002d0 in_stack_000002ec in_stack_000002f0 in_stack_00000304 in_stack_00000308 in_stack_00003300
+register-or-stack,00463820,in_stack_00000008 in_stack_0000000c unaff_retaddr
+register-or-stack,00463990,unaff_EBP unaff_EBX unaff_EDI unaff_ESI
 register-or-stack,00465010,unaff_EDI unaff_ESI
 register-or-stack,00466f00,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12
 register-or-stack,00467980,unaff_ESI
@@ -474,6 +485,7 @@ register-or-stack,0047c388,unaff_EBP
 register-or-stack,0047c3a0,unaff_EBP
 register-or-stack,0047c3ab,unaff_EBP
 register-or-stack,0047c3b6,unaff_EBP
+register-or-stack,0047c3c1,unaff_EBP
 register-or-stack,0047c400,unaff_EBP
 register-or-stack,0047c420,unaff_EBP
 register-or-stack,0047c440,unaff_EBP
@@ -508,15 +520,23 @@ register-or-stack,0047c760,unaff_EBP
 register-or-stack,0047c780,unaff_EBP
 register-or-stack,0047c78e,unaff_EBP
 register-or-stack,0047c7b0,unaff_EBP
-shared-stack-slot,00429970,stack[0] local iVar17:/int@00429dc6; local puVar16:/undefined4 *@00429a19
+shared-stack-slot,00429970,stack[0] local iVar18:/int@00429dc6; local puVar17:/undefined4 *@00429a19
 shared-stack-slot,0042e790,stack[0] local iVar20:/int@0042e7b8; local piVar21:/int *@0042ea80
-shared-stack-slot,0042edd0,stack[0] local iVar21:/int@0042edf3; local iVar22:/int@0042ef20
-shared-stack-slot,00434210,stack[-84] local puVar10:/undefined *@0043430d; local uVar9:/undefined4@004342e5
+shared-stack-slot,0042edd0,stack[0] local iVar20:/int@0042edf3; local iVar21:/int@0042ef20
+shared-stack-slot,00434210,stack[-84] local fmt:/char *@0043430d; local uVar9:/undefined4@004342e5
+shared-stack-slot,0043fb10,stack[0] local fVar21:/float@0043fc08; local iVar22:/int@0043fedf
 shared-stack-slot,0045f3d0,stack[0] local fVar28:/float@00460304; local puVar27:/uint *@0045fc83
 shared-stack-slot,0046acc0,stack[-36] local CVar6:/wincon.h/COORD@0046ad6b; local dwBufferSize:/wincon.h/COORD@0046ad30
 structure-access,0042d1f0,0042d202 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
 structure-access,0042d5c0,0042d5f2 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
 structure-access,0042d5c0,0042d6d6 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
+structure-access,0042fc80,0042fd0a /mbstring.h/_iobuf offset=84 width=4 size=32
+structure-access,0042fc80,0042fd11 /mbstring.h/_iobuf offset=100 width=4 size=32
+structure-access,0042fc80,0042fd28 /mbstring.h/_iobuf offset=84 width=4 size=32
+structure-access,0042fc80,0042fd39 /mbstring.h/_iobuf offset=84 width=4 size=32
+structure-access,0042fc80,0042fd53 /mbstring.h/_iobuf offset=44 width=4 size=32
+structure-access,0042fc80,0042fd8d /mbstring.h/_iobuf offset=84 width=4 size=32
+structure-access,0042fc80,0042fda3 /mbstring.h/_iobuf offset=88 width=4 size=32
 structure-access,004328a0,004328c3 /ghidra-mcp/BspBuildTree offset=-8 width=4 size=116
 structure-access,0043b7c0,0043bc8e /ghidra-mcp/VisPortal offset=76 width=4 size=76
 structure-access,0043b7c0,0043bc94 /ghidra-mcp/VisPortal offset=80 width=4 size=76
@@ -560,342 +580,3 @@ structure-access,00449950,00449ad9 /ghidra-mcp/BakeTextureSlot offset=-308 width
 structure-access,0044dbc0,0044dc4d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
 structure-access,0044dbc0,0044dccd /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
 structure-access,00474dbc,00474dd3 /WinDef.h/HINSTANCE__ offset=60 width=4 size=4
-undefined-return,00401000,undefined AllocateMapBrush()
-undefined-return,00401110,undefined CopyMapBrush()
-undefined-return,004011c0,undefined AllocateProcTreeNode()
-undefined-return,004011f0,undefined DeleteCompilerObject()
-undefined-return,00402330,undefined WriteDebugMapFile()
-undefined-return,00429140,undefined SubdivideBakeMesh()
-undefined-return,00429970,undefined CreateMeshFromPatch()
-undefined-return,00429f10,undefined CheckMeshGridAxis()
-undefined-return,0042a0c0,undefined SubdivideMeshQuads()
-undefined-return,0042ae00,undefined FilterMeshIntoLeaves()
-undefined-return,0042b100,undefined SplitWindingToLeaves()
-undefined-return,0042b1e0,undefined FilterPatchWindingIntoLeaves()
-undefined-return,0042b2b0,undefined FilterPatchIntoLeaves()
-undefined-return,0042d730,undefined CollectStructuralDrawFaces()
-undefined-return,0042d8b0,undefined AllocInlineSurfaceNode()
-undefined-return,0042dcd0,undefined NumberBspClustersRecursive()
-undefined-return,0042dd80,undefined MakeVisClusters()
-undefined-return,0042ddf0,undefined AddWorldEffects()
-undefined-return,0042edd0,undefined SplitPatchByPlane()
-undefined-return,00430580,undefined ResolveBrushContentsFromSides()
-undefined-return,004306b0,undefined AddBrushBevels()
-undefined-return,00431480,undefined ParseBrushSides()
-undefined-return,004317f0,undefined RemoveDuplicateBrushPlanes()
-undefined-return,00431c10,undefined TranslateInlineModelToOrigin()
-undefined-return,00431ea0,undefined ParseMapObject()
-undefined-return,00432280,undefined LoadMapFile()
-undefined-return,00432550,undefined ExpandBrushesForDebug()
-undefined-return,00433290,undefined MakeTreePortals()
-undefined-return,004338d0,undefined AllocatePatchLightmap()
-undefined-return,00434530,undefined WritePortalFile_Recursive()
-undefined-return,00435950,undefined LookupIniInteger()
-undefined-return,00435a60,undefined RunShineMapCompiler()
-undefined-return,00436de0,undefined LoadAlphaMap()
-undefined-return,00436ed0,undefined CalcTerrainSize()
-undefined-return,00437070,undefined EmitTerrainDrawSurface()
-undefined-return,00437310,undefined AppendTerrainBrushSide()
-undefined-return,00437af0,undefined ClipTerrainBrushSide()
-undefined-return,00437bc0,undefined FindOrCreateTerrainCell()
-undefined-return,00437cc0,undefined SetTerrainTextures()
-undefined-return,00438270,undefined FindOrAddTexture()
-undefined-return,00438340,undefined RegisterDefaultSlvTextureInfo()
-undefined-return,004395a0,undefined ClipPortalBySeparators()
-undefined-return,00439970,undefined RecursePortalFlow()
-undefined-return,00439f70,undefined FloodPortalCandidates()
-undefined-return,0043a270,undefined RecursiveLeafFlow()
-undefined-return,0043a7f0,undefined ClipVisWindingInPlace()
-undefined-return,0043aa40,undefined FindPortalSeparators()
-undefined-return,0043b090,undefined ReportPassageMemory()
-undefined-return,0043b260,undefined CountClusterVisibilityBits()
-undefined-return,0043b350,undefined BuildClusterVisibility()
-undefined-return,0043b680,undefined FreeVisWinding()
-undefined-return,0043b7c0,undefined LoadPortalFile()
-undefined-return,0043bfd0,undefined CanMergeVisLeaves()
-undefined-return,0043c070,undefined TryMergeVisLeaves()
-undefined-return,0043c330,undefined MergeVisLeaves()
-undefined-return,0043c4a0,undefined TryMergeVisPortals()
-undefined-return,0043c9a0,undefined MergeVisPortals()
-undefined-return,0043cd40,undefined ParseVisibilityOptions()
-undefined-return,0043cf30,undefined CompileVisibility()
-undefined-return,0043ddf0,undefined BuildPatchLightingFacets()
-undefined-return,0043e070,undefined ProcTree_FacetHelper()
-undefined-return,0043e390,undefined ComputeLightGridBounds()
-undefined-return,0043f690,undefined SampleVertexLighting()
-undefined-return,0043fb10,undefined TraceSurfaceLightmap()
-undefined-return,004408b0,undefined EvaluateSkyLighting()
-undefined-return,00441f60,undefined WriteLightmapPixelRgb()
-undefined-return,00442000,undefined FindObjectByTargetName()
-undefined-return,00442060,undefined CreateObjectLights()
-undefined-return,004431d0,undefined BakeWorldLighting_Secondary()
-undefined-return,004432a0,undefined BakeWorldLighting()
-undefined-return,004433f0,undefined ParseLightingOptions()
-undefined-return,004437f0,undefined CompileLighting()
-undefined-return,004448b0,undefined CImageGif_Destroy()
-undefined-return,004449e0,undefined CImageFile_AllocatePixels()
-undefined-return,00444ac0,undefined LoadImageFileFromDisk()
-undefined-return,00444b50,undefined DecodeImageBuffer()
-undefined-return,00444d50,undefined CImageJpeg_DecodeBuffer()
-undefined-return,00445da0,undefined ProcTree_BuildRootBranch()
-undefined-return,00445f50,undefined ProcTree_BuildBranchRecursive()
-undefined-return,00446b40,undefined ProcTree_BranchHelperA()
-undefined-return,00446b70,undefined ProcTree_BranchHelperB()
-undefined-return,00446bf0,undefined ProcTree_BranchHelperC()
-undefined-return,00446c70,undefined ProcTree_BranchHelperD()
-undefined-return,00446d90,undefined ProcTree_FreeBranchList()
-undefined-return,00446de0,undefined ProcTree_InitLeafTable()
-undefined-return,00446f30,undefined ProcTree_AllocLeafState()
-undefined-return,00446fd0,undefined ProcTree_DeleteBranchNoise()
-undefined-return,00446ff0,undefined BuildProcTreeBranches()
-undefined-return,00447150,undefined ProcTree_AppendBranchEntry()
-undefined-return,004471b0,undefined ProcTree_FreeBranchNoise()
-undefined-return,004472c0,undefined ProcTree_SeedRandom()
-undefined-return,004472e0,undefined ProcTree_FreeSubtree()
-undefined-return,00447320,undefined ProcTree_SpawnChildBranchA()
-undefined-return,004473c0,undefined ProcTree_SpawnChildBranchB()
-undefined-return,00447460,undefined ProcTree_ResetState()
-undefined-return,004474d0,undefined ProcTree_DeleteBranchData()
-undefined-return,004474f0,undefined ProcTree_EmitBranchGeometry()
-undefined-return,00447950,undefined ProcTree_GeomHelperA()
-undefined-return,00447980,undefined ProcTree_GeomHelperB()
-undefined-return,004479a0,undefined ProcTree_GeomHelperC()
-undefined-return,004479c0,undefined ProcTree_GeomHelperD()
-undefined-return,00447a20,undefined ProcTree_FreeBranchMesh()
-undefined-return,00447b00,undefined ProcTree_NoopCallback()
-undefined-return,00447b20,undefined ProcTree_AppendMeshArrayA()
-undefined-return,00447b80,undefined ProcTree_AppendMeshArrayB()
-undefined-return,00447be0,undefined ProcTree_AppendMeshArrayC()
-undefined-return,00447c30,undefined ProcTree_AppendMeshArrayD()
-undefined-return,00447c80,undefined ProcTree_AppendMeshArrayE()
-undefined-return,00447cd0,undefined ProcTree_SetParamA()
-undefined-return,00447cf0,undefined ProcTree_SetParamB()
-undefined-return,00447d10,undefined ProcTree_GenerateRandom()
-undefined-return,00447e00,undefined ProcTree_Delete()
-undefined-return,00447e20,undefined ProcTree_Generate()
-undefined-return,00448310,undefined ProcTree_Destroy()
-undefined-return,00448390,undefined ProcTree_SetParamC()
-undefined-return,004483b0,undefined ProcTree_SetParamD()
-undefined-return,004483f0,undefined ProcTree_SetParamE()
-undefined-return,00448410,undefined ProcTree_SetParamF()
-undefined-return,00448440,undefined ProcTree_SetParamG()
-undefined-return,00448460,undefined ProcTree_SetParamH()
-undefined-return,00448480,undefined ProcTree_SetParamI()
-undefined-return,004484a0,undefined ProcTree_SetParamJ()
-undefined-return,004484c0,undefined ProcTree_SetParamK()
-undefined-return,004484e0,undefined ProcTree_SetParamL()
-undefined-return,00448500,undefined ProcTree_BuildLightingFacets()
-undefined-return,00448cc0,undefined ProcTree_BranchVtableHelper()
-undefined-return,00448de0,undefined ProcTree_RandomRange()
-undefined-return,00448e20,undefined ProcTree_StaticInitHelper()
-undefined-return,00448f30,undefined ProcTree_SampleBranchNoise()
-undefined-return,00448fc0,undefined ProcTree_PerlinNoise()
-undefined-return,00449110,undefined Effector_StaticInitA()
-undefined-return,00449160,undefined Effector_StaticInitB()
-undefined-return,0044d040,undefined ParseTreeClientEffect()
-undefined-return,0044d590,undefined ParseClientEffect()
-undefined-return,0044d860,undefined Effector_StaticInitC()
-undefined-return,0044def0,undefined Sma_ParseBoneFlag()
-undefined-return,0044dff0,undefined RegisterNamedEffectorColors_Init()
-undefined-return,0044e000,undefined RegisterNamedEffectorColors()
-undefined-return,004503c0,undefined SmdModel_InitDefaults()
-undefined-return,00450400,undefined SmdModel_Delete()
-undefined-return,00450420,undefined SmdModel_Destroy()
-undefined-return,004504c0,undefined mfLoad()
-undefined-return,00450c10,undefined LoadSmdModelForMap()
-undefined-return,00450ec0,undefined AddWorldModels()
-undefined-return,00451790,undefined Sma_ParseEffectorFlag()
-undefined-return,00451870,undefined Sma_FindBoneIndexByName()
-undefined-return,004537a0,undefined Sma_LoadModelAnimation()
-undefined-return,00454e20,undefined Sma_TransformMeshVertices()
-undefined-return,00455340,undefined Sma_NormalizeNormal()
-undefined-return,004553a0,undefined Sma_UpdateAnimation()
-undefined-return,004554f0,undefined Sma_EmitModelSurfaces()
-undefined-return,00455f60,undefined Sma_EvaluateBoneHierarchy()
-undefined-return,00456900,undefined Sma_StaticInit()
-undefined-return,00456970,undefined Sma_FreeAnimData()
-undefined-return,00456a70,undefined Sma_DeleteActionList()
-undefined-return,00456a90,undefined Sma_FreeActionArrays()
-undefined-return,00456b00,undefined Sma_ParseActionParams()
-undefined-return,00456d60,undefined Sma_ParseBoneKeyFrames()
-undefined-return,00457170,undefined Sma_ParseActionBones()
-undefined-return,00457380,undefined Sma_ParseAliasGroup()
-undefined-return,00457530,undefined Sma_ParseAliasParams()
-undefined-return,00457830,undefined Sma_ParseAnimScript()
-undefined-return,00457a40,undefined Sma_InterpolateKeyFrames()
-undefined-return,004584b0,undefined Sma_OpenAction()
-undefined-return,00458910,undefined Sma_GetActionPosition()
-undefined-return,00458a00,undefined Sma_PlayAction()
-undefined-return,00458a80,undefined Sma_EvalKeyFrameHelperA()
-undefined-return,00458af0,undefined Sma_EvalKeyFrameHelperB()
-undefined-return,00458c10,undefined Sma_AnimStateHelper()
-undefined-return,00458ce0,undefined Sma_UpdateEvalA()
-undefined-return,00458d40,undefined Sma_UpdateEvalB()
-undefined-return,00458dd0,undefined Sma_LoadActionParams()
-undefined-return,00458f10,undefined Sma_LoadBoneKeyFrames()
-undefined-return,004590a0,undefined Sma_LoadActionBones()
-undefined-return,00459290,undefined Sma_LoadActions()
-undefined-return,004593a0,undefined Sma_LoadAliasGroups()
-undefined-return,004595d0,undefined Sma_LoadArchive()
-undefined-return,00459a20,undefined SplitVolumeWinding()
-undefined-return,00459db0,undefined VL_AddFacetToLeaf()
-undefined-return,00459ec0,undefined VL_FilterFacetIntoTree()
-undefined-return,00459fb0,undefined VL_ComputeFacetTexelBounds()
-undefined-return,0045a310,undefined VL_BuildLightmapMatrix()
-undefined-return,0045b120,undefined VL_CheckQuadCoplanar()
-undefined-return,0045b1e0,undefined VL_ComputePlaneFromPoints()
-undefined-return,0045b360,undefined VL_BuildTriangleFacet()
-undefined-return,0045b790,undefined VL_BuildQuadFacet()
-undefined-return,0045bea0,undefined VL_BuildPlanarFacets()
-undefined-return,0045c070,undefined VL_BuildMeshFacets()
-undefined-return,0045c400,undefined LinkVolumeLightSurfaces()
-undefined-return,0045c790,undefined ChopVolumeWinding()
-undefined-return,0045ca60,undefined ChopVolumeWindingWithBrush()
-undefined-return,0045cc10,undefined VL_ChopLightmapPixelByLeafBrushes()
-undefined-return,0045ce10,undefined VL_FilterLightmapPixelIntoTree()
-undefined-return,0045cf40,undefined CalcVisibleLightmapPixelArea()
-undefined-return,0045d4d0,undefined VL_WriteLightmapTexel()
-undefined-return,0045d750,undefined VL_NormalizeAndStoreLightmap()
-undefined-return,0045dfa0,undefined VL_FillLightmapMargins()
-undefined-return,0045ea80,undefined StoreVolumeLightmaps()
-undefined-return,0045eb90,undefined VL_PointInSolidLeaf()
-undefined-return,0045ec40,undefined FilterVolumeLightmapSample()
-undefined-return,0045f3d0,undefined LightSurfaceWithVolume()
-undefined-return,00461050,undefined SplitLightVolume()
-undefined-return,004616b0,undefined VL_TransmitLightVolumeThroughFacet()
-undefined-return,00461810,undefined VL_SplitAndCastLightVolume()
-undefined-return,00461970,undefined VL_CastLightVolumeThroughPortals()
-undefined-return,00462560,undefined VL_FilterLightVolumePos()
-undefined-return,00462630,undefined VL_FilterLightVolumeNeg()
-undefined-return,00462700,undefined VL_TraceLightVolumeInLeaf()
-undefined-return,004629f0,undefined VL_FilterLightVolumeIntoTree()
-undefined-return,00462ae0,undefined VL_FloodLight()
-undefined-return,00463820,undefined VL_FloodLightCallback()
-undefined-return,00463840,undefined ReportLightsInSolid()
-undefined-return,00463900,undefined DoForcedTraceLight()
-undefined-return,00463990,undefined VL_SurfaceRadiosityCallback()
-undefined-return,00463ce0,undefined RunVolumeLightingPasses()
-undefined-return,00463ea0,undefined CreateVolumeObjectLights()
-undefined-return,004642f0,undefined VL_SubdivideAreaLightWinding()
-undefined-return,00464970,undefined CreateVolumeSurfaceLights()
-undefined-return,00465010,undefined VL_CreateSkyPortalWinding()
-undefined-return,00465150,undefined CreateVolumeSkyLights()
-undefined-return,004659b0,undefined VL_ComputePortalPlane()
-undefined-return,00465ad0,undefined VL_AllocPortalWinding()
-undefined-return,00465c00,undefined LoadVolumeLightPortals()
-undefined-return,00466100,undefined CompileVolumeLighting()
-undefined-return,00466560,undefined VL_LockCriticalSection()
-undefined-return,00466570,undefined VL_UnlockCriticalSection()
-undefined-return,00466580,undefined VL_InitCriticalSection()
-undefined-return,00467530,undefined ReadSlvArchive_v50_v51()
-undefined-return,004681c0,undefined UpdateConsoleBspStats()
-undefined-return,00468b90,undefined OpenCompilerIniFile()
-undefined-return,00469640,undefined ResolveCompilerDirectories()
-undefined-return,00469d10,undefined LoadBinaryFileForMd3()
-undefined-return,00469e00,undefined ReadFileBuffer_Helper()
-undefined-return,00469fd0,undefined AbortCompilerFormatted()
-undefined-return,0046af90,undefined VL_ClipLightVolumeHelper()
-undefined-return,0046b200,undefined VL_ClipLightVolumeSubA()
-undefined-return,0046b290,undefined VL_ClipLightVolumeSubB()
-undefined-return,0046b5d0,undefined Sma_MatrixMathHelper()
-undefined-return,0046e790,undefined PrintConsoleStatusMessage()
-undefined-return,0046eaf0,undefined PrintVerboseMessage()
-undefined-return,0046ed20,undefined UpdateConsoleProgressBar()
-undefined-return,0046f3e8,undefined crt_exit()
-undefined-return,0046f438,undefined crt_fclose()
-undefined-return,0046f4b5,undefined crt_fprintf()
-undefined-return,0046f4f1,undefined crt_fsopen()
-undefined-return,0046f522,undefined crt_fopen()
-undefined-return,0046f660,undefined crt_memmove()
-undefined-return,0047c120,undefined Unwind@0047c120()
-undefined-return,0047c140,undefined Unwind@0047c140()
-undefined-return,0047c160,undefined Unwind@0047c160()
-undefined-return,0047c16b,undefined Unwind@0047c16b()
-undefined-return,0047c176,undefined Unwind@0047c176()
-undefined-return,0047c181,undefined Unwind@0047c181()
-undefined-return,0047c18c,undefined Unwind@0047c18c()
-undefined-return,0047c1b0,undefined Unwind@0047c1b0()
-undefined-return,0047c1d0,undefined Unwind@0047c1d0()
-undefined-return,0047c1f0,undefined Unwind@0047c1f0()
-undefined-return,0047c210,undefined Unwind@0047c210()
-undefined-return,0047c230,undefined Unwind@0047c230()
-undefined-return,0047c23e,undefined Unwind@0047c23e()
-undefined-return,0047c260,undefined Unwind@0047c260()
-undefined-return,0047c268,undefined Unwind@0047c268()
-undefined-return,0047c273,undefined Unwind@0047c273()
-undefined-return,0047c27e,undefined Unwind@0047c27e()
-undefined-return,0047c289,undefined Unwind@0047c289()
-undefined-return,0047c294,undefined Unwind@0047c294()
-undefined-return,0047c2b0,undefined Unwind@0047c2b0()
-undefined-return,0047c2b8,undefined Unwind@0047c2b8()
-undefined-return,0047c2c3,undefined Unwind@0047c2c3()
-undefined-return,0047c2ce,undefined Unwind@0047c2ce()
-undefined-return,0047c2d9,undefined Unwind@0047c2d9()
-undefined-return,0047c2e4,undefined Unwind@0047c2e4()
-undefined-return,0047c300,undefined Unwind@0047c300()
-undefined-return,0047c320,undefined Unwind@0047c320()
-undefined-return,0047c340,undefined Unwind@0047c340()
-undefined-return,0047c348,undefined Unwind@0047c348()
-undefined-return,0047c353,undefined Unwind@0047c353()
-undefined-return,0047c35e,undefined Unwind@0047c35e()
-undefined-return,0047c369,undefined Unwind@0047c369()
-undefined-return,0047c380,undefined Unwind@0047c380()
-undefined-return,0047c388,undefined Unwind@0047c388()
-undefined-return,0047c3a0,undefined Unwind@0047c3a0()
-undefined-return,0047c3ab,undefined Unwind@0047c3ab()
-undefined-return,0047c3b6,undefined Unwind@0047c3b6()
-undefined-return,0047c3c1,undefined Unwind@0047c3c1()
-undefined-return,0047c3e0,undefined Unwind@0047c3e0()
-undefined-return,0047c400,undefined Unwind@0047c400()
-undefined-return,0047c420,undefined Unwind@0047c420()
-undefined-return,0047c440,undefined Unwind@0047c440()
-undefined-return,0047c460,undefined Unwind@0047c460()
-undefined-return,0047c480,undefined Unwind@0047c480()
-undefined-return,0047c48e,undefined Unwind@0047c48e()
-undefined-return,0047c49c,undefined Unwind@0047c49c()
-undefined-return,0047c4c0,undefined Unwind@0047c4c0()
-undefined-return,0047c630,undefined Unwind@0047c630()
-undefined-return,0047c650,undefined Unwind@0047c650()
-undefined-return,0047c6b0,undefined Unwind@0047c6b0()
-undefined-return,0047c6b8,undefined Unwind@0047c6b8()
-undefined-return,0047c6c3,undefined Unwind@0047c6c3()
-undefined-return,0047c6e0,undefined Unwind@0047c6e0()
-untyped-this,0042c2d0,"Color4f * __thiscall CopyRect4(void * this, Color4f * outCopy, Color4f * src)"
-untyped-this,00443c50,"CImageFile * __thiscall CImageGif_DecodeBuffer(void * this, char * data, uint size)"
-untyped-this,00444850,"CImageFile * __thiscall CImageGif_Delete(void * this, byte deleteFlags)"
-untyped-this,00445020,"CImageFile * __thiscall CImagePcx_Delete(void * this, byte deleteFlags)"
-untyped-this,00445040,"CImageFile * __thiscall CImagePcx_DecodeBuffer(void * this, char * data, int size)"
-untyped-this,004452c0,"CImagePng * __thiscall CImagePng_DecodeBuffer(void * this, byte * data, uint size)"
-untyped-this,00445590,"CImagePng * __thiscall CImagePng_Delete(void * this, byte deleteFlags)"
-untyped-this,00445620,"CImageFile * __thiscall CImageTga_Delete(void * this, byte deleteFlags)"
-untyped-this,00445640,"CImageFile * __thiscall CImageTga_DecodeBuffer(void * this, byte * data, uint size)"
-untyped-this,00448d90,"void __thiscall AppendSmdArrayEntryE(void * this, int count)"
-untyped-this,00449190,void __thiscall InitializeEffectorTable(void * this)
-untyped-this,004492b0,void __thiscall BuildDefaultEffectors(void * this)
-untyped-this,004495d0,"int __thiscall ScanEffectorDirectory(void * this, char * directory, int count)"
-untyped-this,00449950,"BakeEffector * __thiscall ResolveBakeEffector(void * this, char * name, int lightmapIndex, int kind, uint options)"
-untyped-this,00449ce0,"char * __thiscall FindEffectorScript(void * this, char * name)"
-untyped-this,0044a100,"void __thiscall ParseEffectorDeformVertexes(void * this, char * name, char * deformType, char * cursor)"
-untyped-this,0044a820,"int __thiscall ParseEffectorParams(void * this, BakeEffector * material, char * body)"
-untyped-this,0044cea0,"BakeEffector * __thiscall ParseEffectorBody(void * this, BakeEffector * material, char * name, char * body)"
-untyped-this,0044ef90,"EffectorColorEntry * __thiscall SetEffectorKeywordEntry(void * this, char * name, float * color)"
-untyped-this,004511c0,"CSmdModel * __thiscall DeleteSmdModelObject(void * this, byte deleteFlags)"
-untyped-this,004566b0,"void __thiscall AppendSmdVertex(void * this, float x, float y, float z, float nx, float ny, float nz, float u, float v)"
-untyped-this,00456750,"void __thiscall AppendSmdTexCoord(void * this, float u, float v)"
-untyped-this,00468b40,"CIniFile * __thiscall CIniFile_Delete(void * this, byte deleteFlags)"
-untyped-this,00468b60,"CCollection * __thiscall CIniCollection_Delete(void * this, byte deleteFlags)"
-untyped-this,00468cf0,"int __thiscall CIniFile_ParseStream(void * this, void * stream, int flags)"
-untyped-this,00469390,"int __thiscall LookupIniString(void * this, char * key, void * outBuf, int maxLen)"
-untyped-this,0046add0,"CCollection * __thiscall CCollection_Initialize(void * this, int capacity, int growBy)"
-untyped-this,0046ae10,"CCollection * __thiscall CCollection_Delete(void * this, byte deleteFlags)"
-untyped-this,0046af30,"void __thiscall CCollection_EnsureCapacity(void * this, int newCount)"
-untyped-this,0046cdc0,"CResFile * __thiscall CResFile_Initialize(void * this, char * path)"
-untyped-this,0046cef0,"int __thiscall CResFile_OpenArchive(void * this, uint mode)"
-untyped-this,0046d720,"int __thiscall CResFile_ReadEntryById(void * this, int entryId)"
-untyped-this,0046dac0,"int __thiscall CResFile_ReadEntryByName(void * this, char * name)"
-untyped-this,0046db30,"int __thiscall CResFile_ReadRawEntryById(void * this, int entryId, char * outPath)"
-untyped-this,0046dd00,"int __thiscall CResFile_ReadRawEntryByName(void * this, char * name, char * outPath)"
-untyped-this,0046dd70,"uint * __thiscall CResFile_ReadPartialEntryById(void * this, int entryId, uint size)"
-untyped-this,0046dec0,"int __thiscall CResFile_ReadPartialEntryByName(void * this, char * name, uint size)"
-untyped-this,0046df30,"void * __thiscall CResFile_GetEntryBuffer(void * this, char * name)"
-untyped-this,0046dfd0,"int __thiscall CResFile_AddEntry(void * this, char * name)"

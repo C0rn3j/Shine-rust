@@ -423,12 +423,13 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/sim_effects.rs::update_pool_geometry",
-        "src/frontend/map_view/types.rs::evaluate_air_blood_sprite"
+        "src/frontend/map_view/types.rs::AirBloodSprite::evaluate"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::corpse_flow_growth_stops_after_one_and_a_half_seconds"
+        "src/frontend/map_view/tests.rs::corpse_flow_growth_steps_one_unit_per_frame",
+        "src/frontend/map_view/tests.rs::air_blood_growth_counts_client_frames_at_different_rates"
       ],
-      "notes": "Blood and oil subset. Growth uses a fixed 60 Hz reference for the original per-frame increment; pools retain the final projection."
+      "notes": "Blood and oil subset. Growth steps +1 unit per client frame like the original increment; pools retain the final projection."
     },
     "0x14590": {
       "implementation": "candidate",

@@ -235,6 +235,10 @@ address,rva,name,type,size,xref_count,comment
 2008a780,8a780,switchD_20089f52::switchdataD_2008a780,/byte,1,0,
 2008a880,8a880,switchD_2008a35b::switchdataD_2008a880,/pointer,4,1,
 2008a890,8a890,switchD_2008a594::switchdataD_2008a890,/pointer,4,1,
+2008f228,8f228,g_dConst_0_5,/double,8,59,Shared .rdata double constant 0.5.
+2008f248,8f248,g_flConst_0_0,/float,4,275,Shared .rdata float constant 0.0f.
+2008f24c,8f24c,g_flConst_1_0,/float,4,224,Shared .rdata float constant 1.0f.
+2008f290,8f290,g_flConst_0_5,/float,4,44,Shared .rdata float constant 0.5f.
 2008f4f8,8f4f8,g_sOGLTextureProcedureVtable,/ghidra-mcp/OGLTextureProcedureVtable,52,9,"Vtable (13 slots, 0x34 bytes). Slot 0: OGLTextureProcedure::StepTextureProcedureOnSchedule (0x20003580)."
 2008f52c,8f52c,g_sOGLGlassProcedureVtable,/ghidra-mcp/OGLTextureProcedureExtVtable,60,2,"Vtable (15 slots, 0x3c bytes). Slot 0: OGLGlassProcedure::AdvanceGlassProcedureBySchedule (0x2000b000)."
 2008f568,8f568,g_sOGLTextureProcedureVtable,/ghidra-mcp/OGLTextureProcedure14Vtable,56,4,"Vtable (14 slots, 0x38 bytes). Slot 0: OGLTextureProcedure::StepTextureProcedureOnSchedule (0x20003580)."
@@ -263,14 +267,20 @@ address,rva,name,type,size,xref_count,comment
 2009004c,9004c,g_sRenderElementBaseVtable_2009004c,/ghidra-mcp/OGLRenderElementVtable,64,2,"Vtable (16 slots, 0x40 bytes). Slot 0: DeleteRenderElementBase (0x200412d0)."
 2009008c,9008c,g_sOGLCurveRenderElementVtable,/ghidra-mcp/OGLCurveRenderElementVtable,72,3,"Vtable (18 slots, 0x48 bytes). Slot 0: OGLCurveRenderElement::DeleteCurveRenderElement (0x2002ba60)."
 200900ec,900ec,g_sRenderElementBaseVtable_200900ec,/ghidra-mcp/OGLRenderElementVtable,64,1,"Vtable (16 slots, 0x40 bytes). Slot 0: DeleteRenderElementBase (0x200412d0)."
+2009012c,9012c,g_flConst_1_5,/float,4,10,Float constant 1.5f used in Quake-style fast inverse square root Newton-Raphson step (ComputeEnvironmentMapTexcoords 20043bc0).
 20090248,90248,g_sOGLParticleSprayRenderElementVtable,/ghidra-mcp/OGLRenderElementBase15Vtable,60,4,"OGLParticleSprayRenderElement vtable (16 slots, 0x40 bytes)."
+20090290,90290,g_flFloat_to_int_bias,/float,4,94,IEEE-754 float-to-int rounding bias 4503601774854144.0f (0x59800004) used by ApplyPositionWaveToTexcoords (20043ec0) to extract table indices via SUB84.
 20090658,90658,g_sEffectorBaseVtable,/ghidra-mcp/OGLEffectorBaseVtable,4,2,Single-slot base vtable written by EffectorAllocate (20039030) and DestructEffector (20036090). Slot 0 is EffectorUpdateStageFrames (200406b0).
 20090668,90668,g_sRenderElementBaseVtable_20090668,/ghidra-mcp/OGLRenderElementBase15Vtable,60,5,"OGLLightFlare render element vtable (16 slots, 0x40 bytes)."
 200906a8,906a8,g_sOGLSkyZoneRenderElementVtable,/ghidra-mcp/OGLRenderElementBase15Vtable,60,3,"OGLSkyZoneRenderElement vtable (16 slots, 0x40 bytes)."
 200906e8,906e8,g_sRenderElementBaseVtable_200906e8,/ghidra-mcp/OGLRenderElementBase15Vtable,60,3,"Sprite effector render element vtable (16 slots, 0x40 bytes)."
 20090728,90728,g_sCREPolyBlend_vtable,/ghidra-mcp/OGLRenderElementBase15Vtable,60,4,"CREPolyBlend / OGLPolyBlendRenderElement vtable (16 slots, 0x40 bytes; element type 5)."
+2009080c,9080c,g_flWave_table_size,/float,4,4,Wave sine lookup table size 1024.0f (matches g_aWave_sin_table[1024]).
+20090810,90810,g_flWave_pos_scale,/float,4,3,Position scale factor 0.0009765625f (1.0 / 1024.0) used in ApplyPositionWaveToTexcoords (20043ec0).
+20090838,90838,g_dFog_tex_v_step,/double,8,9,Vertical texel step 0.03125 (1.0 / 32.0) for 256x32 T00/fog texture generation in InitializeDefaultAndFogTextures (20080ad0).
 20094f74,94f74,g_sOGLRendererBaseVtable,/ghidra-mcp/OGLRendererVtable,348,2,"Abstract CRenderer / OGLRenderer base vtable with _purecall entries (87 slots, 0x15c bytes)."
 200950d0,950d0,g_sOGLRendererVtable,/ghidra-mcp/OGLRendererVtable,348,2,"Concrete OGLRenderer vtable (87 slots, 0x15c bytes)."
+20095270,95270,g_dblStencil_shadow_probe_timeout,/double,8,1,0.4s max frame delta for hardware stencil shadow probe in 0x20057200.
 200953a4,953a4,g_sPixelShaderVtable,/ghidra-mcp/OGLPixelShaderVtable,16,2,"Vtable (4 slots, 0x10 bytes). Slot 0: DeletePixelShader (0x2006e350)."
 200953b4,953b4,g_sPixelShaderInterfaceBaseVtable,/ghidra-mcp/OGLPixelShaderVtable,16,3,"Vtable (4 slots, 0x10 bytes). Slot 0: DeletePixelShaderInterfaceBase (0x2006e980)."
 20095650,95650,g_sCLightOGL_mfUploadBlockVtable,/ghidra-mcp/OGLLightBlockVtable,16,1,"Vtable (4 slots, 0x10 bytes). Slot 0: CLightOGL_mfUploadBlock (0x2005f9a0)."
@@ -435,6 +445,10 @@ address,rva,name,type,size,xref_count,comment
 202144c0,2144c0,g_sAnimation_resource_registry,/ghidra-mcp/OGLTArrayHeader,12,14,"Global OGLTArrayHeader registry of loaded OGLSmdAnimationResource pointers, initialized by InitializeAnimationResourceRegistryStatic (0x2001cc10) and cleaned up by CleanupAnimationResourceRegistryAtExit (0x2001cc30) and DestroyAnimationResourceRegistry (0x200139f0)."
 202144cc,2144cc,g_nSmd_bone_pose_generation,/int,4,4,Monotonically incremented generation counter stamped on OGLSmdBone+0x1dc by ApplySmdActionTracksAndClearUnanimatedBones so bones untouched by slot 0 have their animated translation/rotation cleared.
 20214698,214698,g_nReserved_texture_handle_count,/int,4,5,"Count of reserved OpenGL texture handles allocated starting at GL ID 0x1180, deleted and reset by DeleteReservedTextureHandles (0x20079b10)."
+202146a0,2146a0,g_nNum_occluded_client_polys,/int,4,4,"Per-frame count of occluded queued 3D fan polys (logged as ""Num Occluded Client Polys: %i"" in 20029360, incremented in 20029330, reset in 20049eb0)."
+202146a4,2146a4,g_nNum_render_client_polys,/int,4,4,"Per-frame count of submitted queued 3D fan polys (logged as ""Num Render Client Polys: %i"" in 20029360, incremented in AppendQueued3DFanToRenderBatch 20028f60, reset in 20049eb0)."
+202146a8,2146a8,g_nNum_client_poly_verts,/int,4,4,"Per-frame vertex count added by queued 3D fan polys (logged as ""Num Verts: %i"" in 20029360, updated in AppendQueued3DFanToRenderBatch 20028f60, reset in 20049eb0)."
+202146ac,2146ac,g_nNum_client_poly_indices,/int,4,4,"Per-frame index count added by queued 3D fan polys (logged as ""Num Indices: %i"" in 20029360, updated in AppendQueued3DFanToRenderBatch 20028f60, reset in 20049eb0)."
 202146b8,2146b8,g_aQueued_3d_fans,/ghidra-mcp/OGLQueuedFan3D[2048],942080,6,Queue of up to 2048 OGLQueuedFan3D records (0x1cc stride) submitted by QueueIndexedEffectorTriangleFan (IRender3D+0x108).
 202fa6b8,2fa6b8,g_nQueued_3d_fan_count,/int,4,6,Number of active entries in g_aQueued_3d_fans (max 2048).
 202fa6d8,2fa6d8,g_aQueued_2d_fans,/ghidra-mcp/OGLQueuedFan2D[2048],811008,5,Queue of up to 2048 OGLQueuedFan2D records (0x18c stride) submitted by QueueTriangleFanFromVertices.
@@ -503,6 +517,9 @@ address,rva,name,type,size,xref_count,comment
 204bded0,4bded0,g_pVideo_surface_pixels,/void *,4,5,Shared RGBA staging buffer allocated by CreateVideoSurfaceTexture (0x20058770) and freed by DeleteVideoSurfaceTexture (0x200588e0).
 204bded4,4bded4,g_pCvar_vid_gamma,/ghidra-mcp/ShineConsoleVariable *,4,2,Cached ShineConsoleVariable pointer for vid_gamma looked up in BeginOpenGLFrame (0x20057200).
 204bded8,4bded8,g_nLast_stencil_shadow_frame,/int,4,2,
+204bdedc,4bdedc,g_flStencil_shadow_probe_start_time,/float,4,2,RDTSC timestamp (seconds) captured when >4 silhouette quads render while probe is armed.
+204bdee0,4bdee0,g_nStencil_shadow_probe_count,/int,4,4,Frame counter for stencil shadow hardware probe state machine in 0x20057200.
+204bdee4,4bdee4,g_dwStencil_shadow_probe_flags,/ghidra-mcp/OGLStencilShadowProbeFlags,4,16,Bitmask controlling automatic hardware stencil shadow probe and disable state.
 204bdef0,4bdef0,g_pActive_renderer,/ghidra-mcp/OGLRenderer *,4,49,
 204bdf08,4bdf08,g_OGLObjectTransformState,/ghidra-mcp/OGLObjectTransformState,160,28,
 204bdfa8,4bdfa8,g_OGLSavedViewState,/ghidra-mcp/OGLViewState,420,4,Saved primary OGLViewState copy preserved when rendering secondary views.
@@ -616,14 +633,17 @@ address,rva,name,type,size,xref_count,comment
 204ff550,4ff550,g_bStage_vertex_alpha_zero,/int,4,10,Nonzero when GenerateShaderStageVertexColors produced all-zero alpha for the current effector layer.
 204ff554,4ff554,g_nCurrent_batch_fog_volume_index,/int,4,17,1-based BSP fog volume index for current effector batch (0 = none).
 204ff558,4ff558,g_pCurrent_batch_fog_volume,/ghidra-mcp/OGLBspFogVolume *,4,10,Active OGLBspFogVolume pointer for current effector batch.
-204ff55c,4ff55c,g_pBatch_vertex_buffer_base,/void *,4,83,
+204ff55c,4ff55c,g_pBatch_vertex_buffer_base,/void *,4,83,"Per-vertex normal array (float[4] stride 0x10) parallel to g_pBatch_vertex_buffer. NOTE: AppendQueued3DFanToRenderBatch (20028f60) masks off VF_NORMALS and never populates this buffer, so ComputeEnvironmentMapTexcoords (20043bc0) reads stale normals for 3D fans (ShockWave, HBfly_trail)."
 204ff560,4ff560,g_apBump_tangent_light_vecs,/void *[4],16,4,Array of 4 pointers to per-vertex tangent-space light direction vectors (float[4] stride 0x10) written by OpenGLRenderBumpMappedSurface (0x20075580) and bound on TMU1 by OpenGLDrawBumpPassGeometry (0x20075f80).
 204ff570,4ff570,g_apBump_tangent_half_vecs,/void *[4],16,5,Array of 4 pointers to per-vertex tangent-space half-vectors H = normalize(L + V) (float[4] stride 0x10) written by OpenGLRenderBumpMappedSurface (0x20075580) and bound on TMU1 by OpenGLDrawBumpPassGeometry (0x20075f80).
 204ff580,4ff580,g_batch_separate_uv_array,/float *,4,61,
 204ff584,4ff584,g_batch_separate_lightmap_uv_array,/float *,4,15,
 204ff588,4ff588,g_pBatch_vertex_fog_factors,/float *,4,14,Per-vertex fog factor array [0..1] allocated in InitializeRenderBuffersAndLookupTables.
-204ff58c,4ff58c,g_batch_separate_color_array,/uint *,4,36,Pointer to separate per-vertex RGBA color array for batched geometry submission.
-204ff590,4ff590,g_batch_vertex_format_flags,/uint,4,18,
+204ff58c,4ff58c,g_batch_separate_color_array,/uint *,4,36,"Separate per-vertex client RGBA color array (uint per vertex). NOTE: AppendQueued3DFanToRenderBatch (20028f60) only populates this in cases 1 (VF_INLINE_UV_SEP_COLOR) and 8 (VF_SEPARATE_UV_AND_COLOR). Cases 0/2/3/10 leave it untouched, causing ALPHAGEN_FROM_CLIENT in 2004a2d0 to read stale alpha on ShockWave."
+204ff590,4ff590,g_batch_vertex_format_flags,/OGLBatchVertexFormatFlags,4,18,Active batch vertex format flags (OGLBatchVertexFormatFlags). Set from effector->vertex_format_flags in 2006f980/2006fbc0 (+0x20 VF_NORMALS if r_ShowNormals). AppendQueued3DFanToRenderBatch (20028f60) masks off VF_NORMALS (& ~0x20) and never writes normals to g_pBatch_vertex_buffer_base.
+204ff594,4ff594,g_anShadow_face_lit_flags,/int[2048],8192,6,Per-triangle light-facing flag buffer (up to 2048 triangles = 0x1800/3 indices) for BuildAndRenderStencilShadowVolume.
+20501594,501594,g_anShadow_vertex_adj_counts,/int[1024],4096,19,Per-vertex adjacency entry count buffer (up to 1024 vertices = 0x400) for BuildAndRenderStencilShadowVolume.
+20502594,502594,g_aShadow_vertex_adj,/ghidra-mcp/OGLShadowVertexEdge[32768],262144,7,Per-vertex adjacency table (1024 vertices * 32 entries) for BuildAndRenderStencilShadowVolume.
 20542598,542598,g_nActive_dlight_count,/int,4,6,Number of active transformed dynamic lights in the current frame/entity pass (written by CopyDynamicLightsToWorldSpace and TransformDynamicLightsToObjectSpace).
 2054259c,54259c,g_render_buffer_vertex_limit,/int,4,27,
 205425a0,5425a0,g_render_buffer_triangle_limit,/int,4,22,
