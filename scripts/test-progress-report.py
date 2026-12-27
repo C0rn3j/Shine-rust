@@ -165,6 +165,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "432f0", "address": "200432f0", "name": "DeformVerticesAlongNormalsWave"},
                           {"rva": "1a80", "address": "20001a80", "name": "RotateVectorAroundAxis"},
                           {"rva": "34a0", "address": "200034a0", "name": "UpdateTextureProcedureTime"},
+                          {"rva": "7fb0", "address": "20007fb0", "name": "OGLSparksProcedure::DrawRandomizedSparkLine"},
                           {"rva": "f870", "address": "2000f870", "name": "LoadBspFogVolumes"},
                           {"rva": "fca0", "address": "2000fca0", "name": "OGLBspModel::LoadBspLightGrid"},
                           {"rva": "10150", "address": "20010150", "name": "LoadBspTextureInfo"},

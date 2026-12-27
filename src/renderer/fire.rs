@@ -558,25 +558,44 @@ impl GenericSparkFire {
         })
     }
 
-    fn draw_lightning_line(&mut self, x0: u8, y0: u8, dx: i32, dy: i32, start_heat: u8, end_heat: u8) {
-        let steps = dx.abs().max(dy.abs()).max(1);
-        let w_mask = (self.width - 1) as i32;
-        let h_mask = (self.height - 1) as i32;
-        let mut x = x0 as f32;
-        let mut y = y0 as f32;
-        let step_x = dx as f32 / steps as f32;
-        let step_y = dy as f32 / steps as f32;
-        let s_heat = f32::from(start_heat);
-        let e_heat = f32::from(end_heat);
-        for step in 0..=steps {
-            let jitter = ((self.random.next_byte() as i32 & 3) - 1) as f32 * 0.5;
-            let px = (x + if dy.abs() > dx.abs() { jitter } else { 0.0 }).round() as i32 & w_mask;
-            let py = (y + if dx.abs() >= dy.abs() { jitter } else { 0.0 }).round() as i32 & h_mask;
-            let t = step as f32 / steps as f32;
-            let h = (s_heat + (e_heat - s_heat) * t).round().clamp(0.0, 255.0) as u8;
-            self.heat[py as usize * self.width + px as usize] = h;
-            x += step_x;
-            y += step_y;
+    // RendOGL 20007fb0: bit zero selects direction and also counts toward length.
+    fn draw_lightning_line(&mut self, mut bolt: GenericSpark, mut end_heat: u8) {
+        let signed = |n: u8| if n & 1 == 0 { i32::from(n) } else { -i32::from(n) };
+        let direction = if u16::from(bolt.a) > 2 * u16::from(bolt.b) { bolt.a } else { bolt.b };
+        if direction & 1 != 0 {
+            bolt.x = bolt.x.wrapping_add(signed(bolt.a) as u8);
+            bolt.y = bolt.y.wrapping_add(signed(bolt.b) as u8);
+            bolt.a ^= 1;
+            bolt.b ^= 1;
+            std::mem::swap(&mut bolt.heat, &mut end_heat);
+        }
+        let vertical = bolt.a < bolt.b;
+        let (major, minor, mut along, across) = if vertical {
+            (bolt.b, bolt.a, bolt.y, bolt.x)
+        } else {
+            (bolt.a, bolt.b, bolt.x, bolt.y)
+        };
+        // Center the random walk on the requested displacement in 1/64 texels.
+        // Even lengths consume one extra sample when computing the mean.
+        let count = i32::from(major | 1);
+        let mut noise = [0u8; 255];
+        let mut sum = 0;
+        for sample in &mut noise[..count as usize] {
+            *sample = self.random.next_byte();
+            sum += i32::from(*sample);
+        }
+        let drift = (signed(minor) * 64 - sum) / count;
+        let mut offset = i32::from(across) * 64;
+        let mut heat = i32::from(bolt.heat) << 23;
+        let heat_step = ((i32::from(end_heat) << 23) - heat) / count;
+        for &sample in &noise[..major as usize] {
+            offset += i32::from(sample) + drift;
+            heat += heat_step;
+            let across = (offset >> 6) as u8;
+            let (x, y) = if vertical { (across, along) } else { (along, across) };
+            let index = (y as usize & (self.height - 1)) * self.width + (x as usize & (self.width - 1));
+            self.heat[index] = (heat >> 23) as u8;
+            along = along.wrapping_add_signed(signed(major).signum() as i8);
         }
     }
 
@@ -602,25 +621,26 @@ impl GenericSparkFire {
                             }
                         } else {
                             self.emitters[idx].c = e.c - 1;
-                            let dx = if (e.a & 1) != 0 { -(e.a as i32) } else { e.a as i32 };
-                            let dy = if (e.b & 1) != 0 { -(e.b as i32) } else { e.b as i32 };
                             let end_heat = if matches!(e.kind, GenericSparkKind::RampLightning) {
                                 e.heat >> 3
                             } else {
                                 e.heat
                             };
-                            self.draw_lightning_line(e.x, e.y, dx, dy, e.heat, end_heat);
+                            self.draw_lightning_line(e, end_heat);
                         }
                     }
                 }
                 GenericSparkKind::SphereLightning => {
                     let r = self.random.next_byte();
                     if r >= e.d {
-                        let ang = (self.random.next_byte() as f32 / 256.0) * std::f32::consts::TAU;
-                        let radius = e.c as f32 * 0.5;
-                        let dx = (ang.sin() * radius).round() as i32;
-                        let dy = (ang.cos() * radius).round() as i32;
-                        self.draw_lightning_line(e.x, e.y, dx, dy, e.heat, e.heat >> 2);
+                        let angle = self.random.next_byte();
+                        let axis = |phase: u8| {
+                            let scaled = u16::from(self.sin_table[phase as usize]) * u16::from(e.c);
+                            let delta = (scaled >> 8) as i16 - i16::from(e.c >> 1);
+                            if delta < 0 { (-delta as u8) | 1 } else { delta as u8 & !1 }
+                        };
+                        let bolt = GenericSpark { a: axis(angle), b: axis(angle.wrapping_add(64)), ..e };
+                        self.draw_lightning_line(bolt, e.heat >> 2);
                     }
                 }
                 GenericSparkKind::Blaze => {
@@ -879,9 +899,11 @@ impl GenericSparkFire {
         match self.last_time.replace(time) {
             None => {}
             Some(last) => {
-                self.accumulated += (time - last).max(0.0);
+                if time <= last { return None; }
+                self.accumulated += time - last;
                 if self.accumulated < self.frame_dt { return None; }
-                self.accumulated %= self.frame_dt;
+                // StepTextureProcedureOnSchedule retains one pending frame after a stall.
+                self.accumulated = (self.accumulated - self.frame_dt).min(self.frame_dt);
                 self.step();
             }
         }
@@ -955,13 +977,28 @@ mod tests {
     }
 
     #[test]
+    fn spark_schedule_keeps_one_pending_frame_for_the_next_clock_tick() {
+        let script = b"TexProcedure 'Sparks::Test' ( FrameRate=25 Spark 'Sparkle' ( X=0 Y=0 Heat=255 A=1 B=1 C=0 D=0 ) )";
+        let mut fire = GenericSparkFire::from_named_script(script, "sparks::test", [[0; 4]; 256]).unwrap();
+        fire.advance(0.0).unwrap();
+        fire.advance(1.0).unwrap();
+        assert!(fire.advance(1.0).is_none());
+        assert!(fire.advance(1.001).is_some());
+        assert!(fire.advance(1.002).is_none());
+    }
+
+    #[test]
     fn ramp_lightning_spark_decays_along_line() {
         let script = b"TexProcedure 'Sparks::TestRamp' ( USize=128 VSize=128 FrameRate=25 Heat=149 LimitSparks=1024 Spark 'RampLightning' ( X=64 Y=64 Heat=240 A=32 B=0 C=3 D=0 ) )";
         let palette = std::array::from_fn(|i| [i as u8, i as u8, i as u8, 255]);
         let mut proc = GenericSparkFire::from_named_script(script, "sparks::testramp", palette).unwrap();
-        let _ = proc.advance(0.0);
-        let rgba = proc.advance(0.05).unwrap();
-        assert!(rgba.chunks_exact(4).any(|px| px[0] > 0));
+        proc.draw_lightning_line(proc.emitters[0], 30);
+        assert_eq!(proc.random.index, 33);
+        let column_max = |x: usize| proc.heat.chunks_exact(128).map(|row| row[x]).max().unwrap();
+        assert_eq!(column_max(64), 233);
+        assert_eq!(column_max(95), 36);
+        assert_eq!(column_max(96), 0);
+        assert!(proc.heat.chunks_exact(128).filter(|row| row.iter().any(|&v| v != 0)).count() > 2);
     }
 
     #[test]

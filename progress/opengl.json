@@ -25,9 +25,22 @@
       "evidence": [
         "src/renderer/fire.rs::shipped_ctf_base_preview_when_available",
         "src/renderer/fire.rs::purple_schedule_runs_at_most_one_step_after_a_delay",
+        "src/renderer/fire.rs::spark_schedule_keeps_one_pending_frame_for_the_next_clock_tick",
         "effectlab/check_visibility.py"
       ],
       "notes": "CTF fires update at most once per presented frame and reuse their RGBA buffer. Full trace replay avoids synthetic procedure warmup. Timing, random streams and heat propagation are still approximate."
+    },
+    "0x7fb0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/fire.rs::draw_lightning_line"
+      ],
+      "evidence": [
+        "src/renderer/fire.rs::ramp_lightning_spark_decays_along_line"
+      ],
+      "notes": "Line, ramp and sphere lightning use packed direction bits, centered random walks and fixed-point heat interpolation. Native procedures still use private random streams."
     },
     "0xf870": {
       "implementation": "candidate",
