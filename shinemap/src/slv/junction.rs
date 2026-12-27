@@ -112,7 +112,9 @@ pub(super) struct Edges {
     patch_count: usize,
     patch_starts: Vec<usize>,
     patch_edges: Vec<(usize, usize, usize)>,
-    scratch_edges: Vec<f32>,
+    // 0042d3d0 / 0042e790 reuse the same stack buffer across models.
+    // Preserve only IDs written by earlier corners in this build.
+    pub scratch_edges: Vec<f32>,
     disabled: bool,
     legacy_bugs: bool,
     rotate_after_split: bool,

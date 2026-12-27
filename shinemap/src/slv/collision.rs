@@ -1092,6 +1092,7 @@ fn compile(
         draw.patch_ids,
         draw.curve_ids,
         draw.inline_brushes,
+        draw.scratch_edges,
     )?;
     let mut planes = level.world.planes.encode_planes();
     // ComputePlaneBasisVectors (0042c5c0 / 0042dc10) clears tiny normal

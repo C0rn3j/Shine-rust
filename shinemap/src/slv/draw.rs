@@ -27,6 +27,7 @@ pub(super) struct Draw {
     pub curve_ids: Vec<Vec<i32>>,
     // Non-origin inline brushes, in source order, aligned with source_ids.
     pub inline_brushes: Vec<Vec<crate::brush::Brush>>,
+    pub scratch_edges: Vec<f32>,
 }
 
 // Axis table at 00463874: strict greatest dot product, ties Z, X, Y.
@@ -470,6 +471,7 @@ impl Draw {
         if draw.surfaces.is_empty() {
             return Err("world has no drawable faces".into());
         }
+        draw.scratch_edges = edges.scratch_edges;
         Ok(draw)
     }
 

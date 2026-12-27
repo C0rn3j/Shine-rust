@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `b7fcfa32` plus flare position fixes.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `fa608140` plus T-junction scratch reuse.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -41,7 +41,7 @@ completed checks and historical measurements.
   clipping, center sums and power rounding across multiple facets.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
-  flare intensity on moving models and switched styles. Compare texture selection, shadow
+  mixed flare and switched styles on moving models. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
@@ -860,7 +860,8 @@ to a directory with `Data/Maps/maxroom.map`, `Data/Textures` and
 with `SHINEMAP_TERZON01` and `terzon01.map` for `community_terzon01_bsp`.
 These comparisons include the edge IDs
 left in reused T-junction scratch slots on unlightmapped split faces.
-Legacy mode initializes those slots to zero per model. The original
+Legacy mode initializes those slots to zero once per build and carries
+written values across models. The original
 v50 `terzon01` also emits 13 faces without leaf references. Corrected
 mode skips these faces. `customs` now registers inline brush planes before
 the world BSP's 1024-unit splits. Set `SHINEMAP_CUSTOMS` to the overlay root for
@@ -1413,6 +1414,10 @@ before starting exact flow, then compare every output byte to Wine.
   lighting. The previous build missed 18 of 54 boundary cases.
   Linux and Windows GNU/Wine produced identical combined archives.
   ShineNative loaded all 648 combined and relit levels.
+- [x] Apply flares to a `func_door` at three pivots with and without
+  `NoBreakable`. All 54 combined builds and 54 relights matched 1,764
+  decoded Wine entries. ShineNative loaded all 108 levels. Changing the
+  door speed affected only `SObjects` in all 54 full-source updates.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only
@@ -1590,10 +1595,15 @@ before starting exact flow, then compare every output byte to Wine.
   matched solid flags and travel distance within 0.01 units, including
   the grazing `konst` rays in both versions.
 - [x] Compare all 848 decoded BSP entries from those 58 builds. Every entry
-  matched on 19/29 v50 and 23/29 v51 maps. The residuals total 620 unused
+  matched on 20/29 v50 and 24/29 v51 maps. The residuals total 512 unused
   lightmap UV bytes, 59 v50 effect texture bytes and two invalid v51 fog
   indices (`Refinery`, `esut`). All 58 portal files matched including CRLF,
   and all 58 unchanged full-source `-onlyobjs` updates preserved their SLVs.
+- [x] Carry initialized T-junction scratch slots across inline models.
+  `Requiem` now matches every Wine entry in both versions, eliminating
+  54 differing bytes each. Fourteen smaller room builds with one to
+  three recovered models matched Wine, including all ten that previously
+  differed. The other 56 reconstructed BSP hashes stayed unchanged.
 - [x] Automate all 58 builds in `recovered_v50_sources_both_compilers`.
   The [fixture](../shinemap/tests/fixtures/recovered-bsp.txt) lists the
   shipped filename, then the decoded BSP and CRLF portal FNV-1a hashes
@@ -1605,6 +1615,6 @@ before starting exact flow, then compare every output byte to Wine.
 
 | Field | v50 exceptions | v51 exceptions |
 |---|---|---|
-| `SVertexes` lightmap UVs on unlit faces | `Requiem` 54 bytes, `Summoning` 74, `rng` and `run_ctf` 89 each | `Requiem` 54 bytes, `Summoning` 72, `rng` and `run_ctf` 94 each |
+| `SVertexes` lightmap UVs on unlit faces | `Summoning` 74 bytes, `rng` and `run_ctf` 89 each | `Summoning` 72 bytes, `rng` and `run_ctf` 94 each |
 | `STexInfo` effect fields | `Cross`, `Guards`, `Orcstone`, `af`, `prayer`, `towers`, `Summoning` | None |
 | `SFog` side index | None | `Refinery` and `esut`, four bytes each |

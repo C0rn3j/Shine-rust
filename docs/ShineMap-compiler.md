@@ -840,6 +840,14 @@ of two perpendicular planes through the line (`0042cde0`). Projected
 distances less than 0.25 units apart share the first registered position
 (`0042cd10`). The split pass excludes points near the ends at 0.1 units
 and interpolates UVs along the original edge (`0042d3d0`).
+The split pass copies full corner records into a temporary array but
+leaves the lightmap fields of inserted vertices untouched. In legacy
+mode, reuse previously written line IDs in those slots across the world
+and inline models, resetting the line table itself at each model.
+This accounts for all 108 differing bytes on `Requiem` across v50 and
+v51. Slots never written by a corner remain zero. In the v50 `rng`
+and `run_ctf` Wine references, 36 bytes in unlit UVs differ even though
+every entry except `SObjects` and `SVertexes` is identical.
 `--legacy-bugs` retains repeated snapped corners, collapsed polygons and
 zero-area center-fan triangles. Corrected builds discard these degeneracies.
 Patch borders contribute the endpoints of quadratic spans if their middle
@@ -2878,8 +2886,8 @@ On `Summoning`, two `NoDraw` planes keep their small X components
 through portal construction. Snapping them as if they were drawn
 changed five leaf bounds in each version. The corrected 29 reconstructed
 v50 MAPs compiled under both versions produced 848 decoded entries:
-42 of 58 archives matched all entries. The remaining differences were
-620 bytes of unused unlit UVs, 59 bytes in v50 effect texture records
+44 of 58 archives matched all entries. The remaining differences were
+512 bytes of unused unlit UVs, 59 bytes in v50 effect texture records
 and two invalid v51 fog indices (`Refinery` and `esut`). All 58
 unchanged `-onlyobjs` updates reproduced the Rust archives byte for byte.
 These comparisons use the same reconstructed sources in both compilers.

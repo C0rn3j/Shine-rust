@@ -162,6 +162,7 @@ pub(super) fn append(
     mut preloaded_patches: Vec<Vec<i32>>,
     curve_ids: Vec<Vec<i32>>,
     mut inline: Vec<Vec<Brush>>,
+    mut scratch_edges: Vec<f32>,
 ) -> Result<(), String> {
     let mut source = Vec::new();
     let mut models = Vec::new();
@@ -281,6 +282,9 @@ pub(super) fn append(
         let mut bounds = Bounds::empty();
         let mut flags = 0;
         let mut edges = super::junction::Edges::new(options);
+        // The line table resets for each model, but inserted vertices
+        // can still inherit a previous model's unlit lightmap U.
+        edges.scratch_edges = scratch_edges;
         if !entities[index].patches.is_empty() {
             let mut local = entities[index].patches.clone();
             for grid in &mut local {
@@ -422,6 +426,7 @@ pub(super) fn append(
                 draw.emit(&side, tex, &points, materials, 0)?;
             }
         }
+        scratch_edges = edges.scratch_edges;
         super::effect::append_flares(&mut draw, materials, start as usize, None)?;
         let end = (lump(entries, "SBrushes").len() / 12) as i32;
         finish(
