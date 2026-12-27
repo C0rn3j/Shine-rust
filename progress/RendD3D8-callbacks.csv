@@ -1689,7 +1689,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007fd08,7fd08,pointer,,,,2000e2c0,,
 2007fd0c,7fd0c,pointer,,,,2000e2e0,,
 2007fd10,7fd10,pointer,,,,2000e2f0,,
-2007fd14,7fd14,pointer,,,,20056c00,FUN_20056c00,False
+2007fd14,7fd14,pointer,,,,20056c00,DrawTreeBranches,False
 2007fd18,7fd18,pointer,,,,20056740,FUN_20056740,False
 2007fd1c,7fd1c,pointer,,,,2000e300,,
 2007fd20,7fd20,pointer,PTR_FUN_2007fd20,,,200221f0,FUN_200221f0,False
@@ -1904,7 +1904,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20080700,80700,pointer,,,,2000e210,,
 20080704,80704,pointer,PTR_FUN_20080704,,,20030b80,FUN_20030b80,False
 20080990,80990,pointer,PTR_FUN_20080990,,,2004ecd0,FUN_2004ecd0,False
-20080994,80994,pointer,,,,2004f050,FUN_2004f050,False
+20080994,80994,pointer,,,,2004f050,CompileD3DPixelShader,False
 20080998,80998,pointer,,,,2004f330,,
 2008099c,8099c,pointer,,,,2004f470,,
 200809a0,809a0,pointer,PTR_LAB_200809a0,,,2004ee30,,
@@ -1950,7 +1950,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20081124,81124,pointer,PTR_FUN_20081124,,,20064060,FUN_20064060,False
 20081128,81128,aligned-word,,,,200640a0,FUN_200640a0,False
 2008134c,8134c,pointer,PTR_FUN_2008134c,,,20065c50,FUN_20065c50,False
-20081350,81350,pointer,,,,20066760,FUN_20066760,False
+20081350,81350,pointer,,,,20066760,CompileD3DVertexProgram,False
 20081354,81354,pointer,,,,20066ac0,,
 20081358,81358,pointer,,,,20066c10,,
 2008135c,8135c,pointer,PTR_LAB_2008135c,,,2004ee30,,
