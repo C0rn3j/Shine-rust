@@ -79,6 +79,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
     let mut cfg = RenderSnapshotConfig {
         replay_frames: false,
         spawn_draw: false,
+        mirror_player: None,
         sonic_at: None,
         lab_scenario: None,
         lab_trace: None,
@@ -215,6 +216,11 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             "--sky" => { cfg.sky_texture = parse_bool(next(i)?, flag)?; i += 2; }
             "--replay-frames" => { cfg.replay_frames = parse_bool(next(i)?, flag)?; i += 2; }
             "--spawn-draw" => { cfg.spawn_draw = parse_bool(next(i)?, flag)?; i += 2; }
+            "--mirror-player" => {
+                let (model, color) = next(i)?.split_once(':').ok_or("expected MODEL:COLOR")?;
+                cfg.mirror_player = Some((model.to_owned(), color.parse().map_err(|_| "invalid player color")?));
+                i += 2;
+            }
             "--lightmaps" => { cfg.lightmaps = parse_bool(next(i)?, flag)?; i += 2; }
             "--mipmaps" => { cfg.mip_mapping = parse_bool(next(i)?, flag)?; i += 2; }
             "--bump" => { cfg.bump_mapping = parse_bool(next(i)?, flag)?; i += 2; }
@@ -232,7 +238,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                      \x20 [--sonic-at x,y,z] (cloud at 0s, burst at 0.1s; chronological shots)\n\
                      \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\
                      \x20 [--portals 1] [--portals-recursive 1] [--detail 1] [--fog 1]\n\
-                     \x20 [--coronas 1] [--sky 1] [--lightmaps 1] [--mipmaps 1] [--bump 0] [--enhanced-shadows 0] [--show-weapon 1] [--replay-frames 0] [--spawn-draw 0]"
+                     \x20 [--coronas 1] [--sky 1] [--lightmaps 1] [--mipmaps 1] [--bump 0] [--enhanced-shadows 0] [--show-weapon 1] [--replay-frames 0] [--spawn-draw 0] [--mirror-player MODEL:COLOR]"
                 );
                 return Ok(());
             }

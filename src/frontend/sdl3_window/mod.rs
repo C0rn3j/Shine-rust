@@ -2364,6 +2364,7 @@ pub struct RenderSnapshotConfig {
     pub save_shots: std::collections::HashSet<String>,
     pub replay_frames: bool,
     pub spawn_draw: bool,
+    pub mirror_player: Option<(String, i32)>,
     pub sonic_at: Option<[f32; 3]>,
     pub lab_scenario: Option<String>,
     pub lab_trace: Option<PathBuf>,
@@ -2487,6 +2488,15 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 0,
                 DEFAULT_LIGHTMAP_SHIFT,
             )?;
+            if let Some((model, color)) = &cfg.mirror_player {
+                let skins = player_skin_texture_candidates(model.as_bytes(), *color, None);
+                if !map.load_local_player_model_with_layers(&layers, model.as_bytes(), false, None, |name| {
+                    skins.iter().map(|s| s.as_bytes()).chain([name]).find_map(|tex|
+                        upload_rgba_texture_from_dirs(&tex_dirs, tex, true, upload_opts).map(|t| t.id))
+                }) {
+                    return Err(format!("Could not load mirror player {model}"));
+                }
+            }
             map.set_texture_filter_options(true, cfg.mip_mapping, false, false);
 
             // Drain any benign startup query errors before rendering shots.
@@ -2553,6 +2563,19 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 let gamma_fbo_active = use_gamma && gamma_post.begin_scene(vp);
 
                 let opts = crate::frontend::map_view::RenderOptions {
+                    local_player_aim_pitch: shot.pitch_deg,
+                    mirror_player: cfg.mirror_player.as_ref().map(|_| {
+                        // Live shots record the bobbing eye, not the standing origin.
+                        // Estimate the latter from the floor for stationary DM starts.
+                        let mut feet = shot.pos;
+                        let mut end = feet;
+                        end[2] -= 96.0;
+                        let distance = map.trace_world_box(feet, end, [0.; 3], [0.; 3])
+                            .ok().filter(|hit| !hit.start_solid && hit.fraction < 1.)
+                            .map_or(crate::frontend::map_view::PLAYER_EYE_HEIGHT, |hit| 96. * hit.fraction);
+                        feet[2] -= distance;
+                        (feet, shot.yaw_deg, [0.; 3], 0)
+                    }),
                     material_time: shot.material_time,
                     projection_aspect: shot.projection_aspect,
                     lightmaps: cfg.lightmaps,

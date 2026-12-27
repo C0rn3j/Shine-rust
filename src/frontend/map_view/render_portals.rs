@@ -633,7 +633,20 @@ impl LoadedMap {
                         glEnd();
                         self.draw_robot_damage_layers(bot_model, vertices, tp_levels, None, [1.0, 1.0, 1.0]);
                     } else {
-                        draw_smd_triangles(vertices, &model.mesh);
+                        if opts.model_lighting && model.texture_id != 0 && !opts.no_bind_textures {
+                            let normals = pose.as_ref().and_then(|(_, matrices)| {
+                                model.mesh.skeleton.as_ref().zip(model.mesh.rigid_source_normals.as_deref())
+                                    .and_then(|(sk, src)| sk.rigid_normals_from_matrices(src, matrices).ok())
+                            });
+                            let (amb, color, dir) = self.sample_light_grid_and_dlights_scaled(
+                                pfeet, &[], opts.ambient_light_scale, opts.direct_light_scale);
+                            let (s, c) = axis_sin_cos(pyaw + 90.);
+                            let local = [dir[0] * c + dir[1] * s, -dir[0] * s + dir[1] * c, dir[2]];
+                            super::render::draw_smd_triangles_lit(vertices, normals.as_deref().unwrap_or(&model.mesh.normals),
+                                &model.mesh, amb, color, local, [1.; 3], false);
+                        } else {
+                            draw_smd_triangles(vertices, &model.mesh);
+                        }
                         if !opts.no_bind_textures {
                             self.draw_bot_blood_overlays(bot_model, vertices, tp_levels, opts.show_blood);
                         }

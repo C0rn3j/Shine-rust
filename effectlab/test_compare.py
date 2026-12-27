@@ -1,6 +1,14 @@
 import unittest
 
-from compare import live_metadata, map_spray_draws, spray_replay
+from compare import live_metadata, map_spray_draws, mirror_player, spray_replay
+
+
+class MirrorReplay(unittest.TestCase):
+    def test_player_model_and_color(self):
+        self.assertEqual(mirror_player("color = 3\nmodel = players/fatman\n"), "fatman:3")
+        self.assertEqual(mirror_player("Model=Players\\RD_600M\nColor=0"), "RD_600M:0")
+        self.assertIsNone(mirror_player("model=players/fatman\nColorDepth=32"))
+        self.assertIsNone(mirror_player("model=players/../bad\ncolor=1"))
 
 
 class SprayReplay(unittest.TestCase):

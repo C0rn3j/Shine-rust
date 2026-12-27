@@ -318,9 +318,17 @@ view with just the console glyphs excluded.
 - [x] Mirrors06 `TlN05` — 0/0 · 0/0 · 0
 - [x] Mirrors07 `TlN07` — 0/0 · 0/0 · 0
 - [x] Mirrors08 `TlN08` — 0/0 · 0/0 · 0
-- [ ] Mirrors09 `MirrorN01` — 681/683 · 681/683 · 683
-- [ ] Mirrors10 `MirrorN02` — 681/683 · 681/683 · 683
-- [ ] Mirrors11 `MirrorN03` — 681/683 · 681/683 · 683
+- [ ] Mirrors09 `MirrorN01` — 732/718 · 732/718 · 732
+- [ ] Mirrors10 `MirrorN02` — 730/713 · 730/713 · 730
+- [ ] Mirrors11 `MirrorN03` — 733/718 · 733/718 · 733
+
+Live snapshot replay now loads `players/fatman`, color 3, from the staged
+INI and lights the reflected player. The earlier 681/683 differences were
+the entire missing figure. The green player is now visible, but the pose
+and shading differ and more pixels change. The replay estimates standing
+feet from the floor below the camera. Fresh counts were 732/717, 730/713
+and 733/718 respectively on both backends. Mirrors01–08, Materials01,
+Materials44 and Flags11 remained exact on the saved traces.
 
 ## Atmosphere
 

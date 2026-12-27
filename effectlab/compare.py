@@ -18,6 +18,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 demo = importlib.import_module("compare-demo")
 
 
+def mirror_player(ini):
+    model = re.search(r"(?im)^model[ \t]*=[ \t]*players[/\\](\w+)[ \t]*$", ini)
+    color = re.search(r"(?im)^color[ \t]*=[ \t]*(\d+)[ \t]*$", ini)
+    return f"{model[1]}:{color[1]}" if model and color else None
+
+
 def live_metadata(line, size):
     fields = line.split()
     if len(fields) == 17:
@@ -168,12 +174,16 @@ def main(argv=None, *, replay_stage=None, log=None):
                       frames={}, comparisons={})
         if scenario:
             report["scenario"] = scenario
+        if appearance := mirror_player((folder / "Shine.ini").read_text("latin1")):
+            report["mirror_player"] = appearance
         if labels.exists():
             report["labels_sha256"] = hashlib.sha256(labels.read_bytes()).hexdigest()
         if sprays.exists():
             report["sprays_sha256"] = hashlib.sha256(sprays.read_bytes()).hexdigest()
         if args.reference:
             previous = json.loads((args.reference / "report.json").read_text())
+            if "mirror_player" in previous and previous["mirror_player"] != report.get("mirror_player"):
+                raise ValueError("Reference player appearance mismatch")
             if previous.get("labels_sha256") != report.get("labels_sha256"):
                 raise ValueError("Reference label pack mismatch")
             if previous.get("sprays_sha256") != report.get("sprays_sha256"):
@@ -282,6 +292,8 @@ def main(argv=None, *, replay_stage=None, log=None):
                 saved = report["frames"] if poses is live else poses
                 selection = [arg for k in saved for arg in ("--save-shot", k)] if poses is live else []
                 lab_args = []
+                if poses is live and "mirror_player" in report:
+                    lab_args.extend(["--mirror-player", report["mirror_player"]])
                 if poses is live and "map_spray_draws" in report:
                     lab_args.extend(["--lab-spray-draws", "SparkN01:" + ",".join(map(str, report["map_spray_draws"]))])
                 elif poses is live and "rng_draws" in report:

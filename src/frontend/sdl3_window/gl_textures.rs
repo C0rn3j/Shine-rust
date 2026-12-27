@@ -1292,7 +1292,7 @@ pub(super) struct PlayerPreview3D {
 
 /// Resolves the actual 3D UV skin texture in `Player.stx` for a `(model, color)` pair,
 /// translating `Menus.ses` 2D `Interface/*` effector names when needed.
-fn player_skin_texture_candidates(model: &[u8], color: i32, effector_tex: Option<&[u8]>) -> Vec<String> {
+pub(super) fn player_skin_texture_candidates(model: &[u8], color: i32, effector_tex: Option<&[u8]>) -> Vec<String> {
     let mut cands = Vec::new();
     let lower_model = String::from_utf8_lossy(model).to_ascii_lowercase();
     let mapped = match (lower_model.as_str(), color) {
