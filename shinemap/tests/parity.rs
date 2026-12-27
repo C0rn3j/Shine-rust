@@ -4077,33 +4077,57 @@ fn original_translated_door_light_sources() {
     {
         curve.push_str(&format!("{side} 256 {flags} 0\n"));
     }
-    let source = room + door.trim_end().strip_suffix('}').unwrap() + &curve + "}\n}\n";
-    let light = LightOptions {
-        sampling: Sampling::Normal,
-        volume: Some(shinemap::light::VolumeOptions {
-            radiosity: 1,
-            ..Default::default()
-        }),
-        ..light
+    let check_volume = |source: String, radiosity, expected| {
+        let light = LightOptions {
+            sampling: Sampling::Normal,
+            volume: Some(shinemap::light::VolumeOptions {
+                radiosity,
+                ..Default::default()
+            }),
+            ..light
+        };
+        let bytes = compile_with_options(
+            &parse_map(source.as_bytes()).unwrap(),
+            Some(&textures),
+            Stages {
+                light: Some(light),
+                vis: None,
+            },
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&bytes)), expected);
+        let relit = relight_with_options(&bytes, light, Some(&textures)).unwrap();
+        assert_eq!(decoded_hash(decoded(&relit)), expected);
     };
-    let bytes = compile_with_options(
-        &parse_map(source.as_bytes()).unwrap(),
-        Some(&textures),
-        Stages {
-            light: Some(light),
-            vis: None,
-        },
-        BspOptions {
-            format: Format::V51,
-            legacy_bugs: true,
-            ..Default::default()
-        },
-    )
-    .unwrap();
-    let expected = 0xa0e7a5f700784703;
-    assert_eq!(decoded_hash(decoded(&bytes)), expected);
-    let relit = relight_with_options(&bytes, light, Some(&textures)).unwrap();
-    assert_eq!(decoded_hash(decoded(&relit)), expected);
+    let source = room.clone() + door.trim_end().strip_suffix('}').unwrap() + &curve + "}\n}\n";
+    check_volume(source, 1, 0xa0e7a5f700784703);
+
+    // At 1000 units 004642f0 splits the winding and suppresses the
+    // extra point light. These inline controls have a zero surface normal.
+    let wide = room
+        .replace("( 144 ", "( 1250 ")
+        .replace("( 160 ", "( 1266 ")
+        + "{\n\"classname\" \"func_wall\"\n\"origin\" \"16 16 16\"\n";
+    for (params, hashes) in [
+        ("", [0x2c7889803a6850a6, 0xc3181c83b20ce5fd]),
+        (
+            "Params (\n Cull = None\n )\n",
+            [0xd10e80a4353718d2, 0x70139bf98b169f43],
+        ),
+    ] {
+        fs::write(effects.join("links.ses"), format!(
+            ".StartScript\n.Effector '{on}' (\n {params} ShineMap (\n SurfLight = 55\n NoLightmap\n )\n)\n.EndScript\n"
+        )).unwrap();
+        for (end, expected) in [1047, 1048].into_iter().zip(hashes) {
+            let body = curve.replace("( 112 ", &format!("( {end} "));
+            check_volume(wide.clone() + &body + "}\n}\n", 0, expected);
+        }
+    }
     fs::remove_dir_all(dir).unwrap();
 }
 

@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `7684e9b3` plus volume flood checks.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `7f8d0c20`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **Large area emitters:** compare forward and reverse subdivision
-  for windings over 999 units, including two-sided materials and translated
-  curved caps. Check the order of clipping, center sums and power rounding.
+- [ ] **Large area emitters:** check fractional, off-axis windings over
+  999 units that remain lit after subdivision. Compare the order of
+  clipping, center sums and power rounding across multiple facets.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1393,6 +1393,15 @@ before starting exact flow, then compare every output byte to Wine.
   and two successful classic controls matched all 172 decoded entries.
   The four v50 two-curve standalone relights also matched all 64 entries
   and loaded in ShineNative.
+- [x] Compare v51 area lights spanning 998, 999, 1000 and 1137 units
+  with default culling and `Cull = None`. Translated explicit patches,
+  capped bends and world ceilings matched all 24 Wine builds and 24
+  standalone relights (768 decoded entries); ShineNative loaded all 24
+  relights. The inline controls have zero surface normals and lose their
+  extra point light above 999 units. The ceilings still illuminate the room.
+  At `7f8d0c20` all 48 asset-enabled volume unit tests and five targeted
+  lighting comparisons passed. Windows MSVC and ARM64 macOS passed
+  cross-target checks and release library builds.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only
