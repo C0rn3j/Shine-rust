@@ -1073,6 +1073,14 @@ The [regression test](../shinemap/tests/patch.rs) checks both directions.
 `mistx`. The v51 splitter (`0042edd0`) copies the seam to column `cut+2`,
 preserving the first endpoint. Both BSP and full-source object validation
 use that corrected layout in both v51 modes.
+The splitter stores distances and source normals as floats. The retained
+piece interpolates normals at the seam. For each new outside fragment,
+`0042e000` / `0042f360` call `CreatePatchDrawSurface`, which smooths a
+copy and recomputes normals from the new controls. The v50 surface loop
+at `0042e83e` also visits appended fragments: if the overwrite leaves
+only seam and zero controls within the fog volume, that fragment receives
+the same fog ID. `original_sloped_fog_fragments_and_translated_pivots`
+checks both the normals and the fog IDs against serial Wine.
 Overlapping fog surfaces were compared separately below. In the original
 OpenGL client under Wine, a v51 `FogN01` brush covering X=0…80 with the
 viewer at `(48,80,80)` raised mean RGB in a 380×380 wall crop from

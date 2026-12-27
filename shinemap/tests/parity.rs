@@ -3952,13 +3952,7 @@ fn original_inline_patch_receives_light_without_casting_world_shadows() {
     }
 }
 
-#[test]
-#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
-fn original_fog_split_with_two_mixed_models() {
-    use shinemap::slv::{Format, update_objects_with_options};
-    let textures =
-        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
-    let (source, stages, options) = inputs("mistx");
+fn mixed_models(source: &str) -> Vec<shinemap::map::Entity<'_>> {
     let mut entities = parse_map(source.as_bytes()).unwrap();
     let mut door = parse_map(include_bytes!("fixtures/door.inc"))
         .unwrap()
@@ -3984,6 +3978,61 @@ fn original_fog_split_with_two_mixed_models() {
     }
     door.patch_brush_counts.push(1);
     entities.extend([door, button]);
+    entities
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_sloped_fog_fragments_and_translated_pivots() {
+    use shinemap::slv::{Format, update_objects_with_options};
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let (source, stages, options) = inputs("mistx");
+    for (axis, height, hashes) in [
+        (1, "89.625", [0x1fc69dec2385e4d8, 0xaa7379b43170ca38]),
+        (0, "71.75", [0x08db985c25431dd3, 0xbbbff2668a2eb471]),
+    ] {
+        let source = source.replace(" 72 )", &format!(" {height} )"));
+        let mut entities = mixed_models(&source);
+        for p in &mut entities[0].patches[0].points {
+            p[2] = (f64::from(p[axis]) + (f64::from(p[1 - axis]) - 80.) * 0.065 + 0.125) as f32;
+        }
+        for (key, value) in &mut entities[2].properties {
+            if *key == b"origin" {
+                *value = b"77 78 79";
+            }
+        }
+        for face in &mut entities[3].brushes[0] {
+            for p in &mut face.points {
+                for (x, shift) in p.iter_mut().zip([7., -9., 5.]) {
+                    *x += shift;
+                }
+            }
+        }
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            let bsp = BspOptions {
+                format,
+                no_water: axis == 1,
+                no_tjunctions: axis == 0,
+                ..options
+            };
+            let bytes = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+            assert_eq!(decoded_hash(decoded(&bytes)), expected, "{format:?} {axis}");
+            let update =
+                update_objects_with_options(&bytes, &entities, Some(&textures), bsp).unwrap();
+            assert_eq!(update.bytes, bytes);
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_fog_split_with_two_mixed_models() {
+    use shinemap::slv::{Format, update_objects_with_options};
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let (source, stages, options) = inputs("mistx");
+    let entities = mixed_models(&source);
     // Serial Wine +bsp: v50 overwrites the world patch endpoint; v51 pads the seam.
     for (format, no_detail, no_water, expected) in [
         (Format::V50, false, false, 0x248f4dde3b7250f8),

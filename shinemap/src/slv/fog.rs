@@ -61,6 +61,14 @@ pub(super) fn split_patch<'a>(
     Ok(extra)
 }
 
+fn overlaps_patch(volume: &Brush, piece: &Piece<'_>) -> bool {
+    let points = &piece.patch.points;
+    (0..3).all(|k| {
+        points.iter().any(|p| f64::from(p[k]) >= volume.mins[k])
+            && points.iter().any(|p| f64::from(p[k]) <= volume.maxs[k])
+    })
+}
+
 // 0042e000 tests the volume bounds first, then clips patches against
 // just the two axial Z sides. Discard a tentative split if the second
 // plane rejects the remainder or the grid cannot be cut consistently.
@@ -70,11 +78,7 @@ fn clip_patch<'a>(
     id: i32,
     legacy_bugs: bool,
 ) -> Vec<Piece<'a>> {
-    let points = &piece.patch.points;
-    if (0..3).any(|k| {
-        points.iter().all(|p| f64::from(p[k]) < volume.mins[k])
-            || points.iter().all(|p| f64::from(p[k]) > volume.maxs[k])
-    }) {
+    if !overlaps_patch(volume, piece) {
         return Vec::new();
     }
     let mut inside = piece.clone();
@@ -85,7 +89,9 @@ fn clip_patch<'a>(
             .patch
             .points
             .iter()
-            .map(|&[x, y, z, ..]| plane.signed([x, y, z].map(f64::from)))
+            // Each distance is stored in the splitter's float grid
+            // before computing the interpolation fraction.
+            .map(|&[x, y, z, ..]| f64::from(plane.signed([x, y, z].map(f64::from)) as f32))
             .collect();
         if distances.iter().all(|&d| d <= 0.1) {
             continue;
@@ -98,6 +104,23 @@ fn clip_patch<'a>(
         };
         inside = back;
         outside.push(front);
+    }
+    // 0042e000 / 0042f360 call CreatePatchDrawSurface only for new
+    // outside fragments. The retained piece keeps interpolated normals.
+    for fragment in &mut outside {
+        fragment.normals = super::patch::grid::normals(&fragment.patch);
+        // 0042e83e visits appended surfaces too. The v50 overwrite can
+        // leave only seam and zero controls, all inside the same volume.
+        if legacy_bugs
+            && overlaps_patch(volume, fragment)
+            && fragment.patch.points.iter().all(|&[x, y, z, ..]| {
+                volume.sides[4..6]
+                    .iter()
+                    .all(|side| side.plane.signed([x, y, z].map(f64::from)) <= 0.1)
+            })
+        {
+            fragment.fog = id;
+        }
     }
     inside.fog = id;
     *piece = inside;
@@ -158,9 +181,8 @@ fn cut_grid<'a>(
             let point = std::array::from_fn(|k| {
                 mix(patch.points[a][k].into(), patch.points[b][k].into()) as f32
             });
-            let normal = std::array::from_fn(|k| {
-                f64::from(mix(piece.normals[a][k], piece.normals[b][k]) as f32)
-            });
+            let [na, nb] = [a, b].map(|i| piece.normals[i].map(|v| f64::from(v as f32)));
+            let normal = std::array::from_fn(|k| f64::from(mix(na[k], nb[k]) as f32));
             for x in 0..=cut {
                 let i = index(x, y);
                 left.patch.points.push(patch.points[i]);

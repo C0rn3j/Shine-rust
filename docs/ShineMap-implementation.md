@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** test mixed brush/patch models with
-  non-axial cuts and translated origin brushes. Compare moving collision
-  traces and surface ownership after filtered edits.
+- [ ] **BSP and object updates:** extend the mixed model checks to
+  sloped patches crossing both top and bottom fog planes in one volume.
+  Compare moving collision traces and surface ownership after filtered edits.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1307,6 +1307,13 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] All 24 single-cut sloped fog builds matched serial Wine after
+  storing splitter distances and input normals as floats and rebuilding
+  outside fragment normals. Two v50 cases required rechecking the
+  zero-filled fragment against the same fog volume. The door origin was
+  `(77,78,79)` and the button marker moved by `(7,−9,5)`. All unchanged
+  object updates preserved archive bytes. ShineNative agreed on 5,280
+  model-local convex brush traces, including 2,880 hits.
 - [x] Compare a door and button, each with a brush and patch, against
   serial Wine in both versions. Three world patch cases (Z=X, Z=Y and
   Z=X with overlapping fog) × default, `-nodetail`, `-nowater` and
