@@ -586,6 +586,11 @@ cleared the last three pixels on frame 20 on both backends.
 
 ## Projectiles
 
+Rocket and grenade meshes now use `Cull = Back` from `EQU.ses`. This
+cleared the 12-pixel vertical strip at x=352 on RocketFly frame 23.
+Saved and fresh comparisons both give 15/5 on each backend. GrenadeFly
+remains at 176/14 and SonicFly remains exact.
+
 Saved-reference replay (`target/proj-m4b`, console-masked with
 `target/dynamic-mask/Materials44`):
 
@@ -647,7 +652,7 @@ On `Projectiles07`, `HBExp1` matches pixel for pixel on both frames; only the
 outer `HBExpWave` ring differs due to un-replayed RNG. Both backends match
 exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 
-- [ ] Projectiles01 `RocketFly` — 15/17 · 15/17 · 17
+- [ ] Projectiles01 `RocketFly` — 15/5 · 15/5 · 15
 - [ ] Projectiles02 `GrenadeFly` — 176/14 · 176/14 · 134
 - [ ] Projectiles03 `BlasterFly` — 6863/10268 · 6863/10268 · 2513
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0

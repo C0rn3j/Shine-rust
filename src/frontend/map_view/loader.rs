@@ -2592,7 +2592,11 @@ where
             })
             .unwrap_or(0);
         let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
-        Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse, cull_mode: 2 })
+        let cull_mode = scripts.as_ref()
+            .and_then(|index| index.get(std::str::from_utf8(&mesh.default_effector).ok()?))
+            .and_then(|tokens| effector_cull_mode(tokens))
+            .unwrap_or(2);
+        Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse, cull_mode })
     };
     let debris_model = load_simple_smd(&["models", "grenadeDebris.smd"]);
     // g_aClient_gib_media_ids (0x1016da98):

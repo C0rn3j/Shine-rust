@@ -1173,6 +1173,7 @@ impl LoadedMap {
                 _ => None,
             };
             if let Some(model) = model_opt {
+                apply_cull_mode(model.cull_mode);
                 if model.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -1238,6 +1239,7 @@ impl LoadedMap {
                     draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                 }
                 glPopMatrix();
+                glDisable(GL_CULL_FACE);
                 if proj.weapon_idx == 5
                     && let Some((spec, frames)) = self.impact_anims.rocket_glow.as_ref()
                 {
