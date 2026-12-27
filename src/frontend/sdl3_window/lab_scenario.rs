@@ -153,6 +153,8 @@ pub(super) struct LabScenarioDriver {
     bot_flow_emitted: bool,
     last_time: Option<f32>,
     proj: Option<Projectile>,
+    proj_spawn_pos: [f32; 3],
+    proj_spawn_vel: [f32; 3],
     impact_origin: Option<[f32; 3]>,
 }
 
@@ -185,6 +187,8 @@ impl LabScenarioDriver {
             bot_flow_emitted: false,
             last_time: None,
             proj: None,
+            proj_spawn_pos: [0.0; 3],
+            proj_spawn_vel: [0.0; 3],
             impact_origin: None,
         })
     }
@@ -329,12 +333,44 @@ impl LabScenarioDriver {
                     if sample.alive {
                         if !self.spawned {
                             self.spawned = true;
-                            self.spawn_time = sample.time;
-                            self.trail_next_time = sample.time;
+                            // Server snaps projectile ticks at 50 ms intervals; client evaluates
+                            // trajectory at g_flClient_game_time relative to the server spawn tick.
+                            let server_t0 = ((sample.time as f64 / 0.05).round() * 0.05) as f32;
+                            self.spawn_time = server_t0;
+                            self.proj_spawn_pos = sample.pos;
+                            self.proj_spawn_vel = sample.vel;
+                            self.trail_next_time = server_t0;
                         }
-                        if (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
+                        let elapsed = (time_sec - self.spawn_time).max(0.0);
+                        let (pos, vel) = if weapon_idx == 3 {
+                            // Grenade (TRAJ_GRAVITY): lab-state.txt vel[2] reflects a sign artifact,
+                            // while pos[2] follows z0 + vz0*t - 0.5*800*t^2.
+                            (
+                                [
+                                    self.proj_spawn_pos[0] + self.proj_spawn_vel[0] * elapsed,
+                                    self.proj_spawn_pos[1] + self.proj_spawn_vel[1] * elapsed,
+                                    self.proj_spawn_pos[2] + self.proj_spawn_vel[2] * elapsed - 0.5 * 800.0 * elapsed * elapsed,
+                                ],
+                                [
+                                    self.proj_spawn_vel[0],
+                                    self.proj_spawn_vel[1],
+                                    self.proj_spawn_vel[2] - 800.0 * elapsed,
+                                ],
+                            )
+                        } else {
+                            (
+                                [
+                                    self.proj_spawn_pos[0] + self.proj_spawn_vel[0] * elapsed,
+                                    self.proj_spawn_pos[1] + self.proj_spawn_vel[1] * elapsed,
+                                    self.proj_spawn_pos[2] + self.proj_spawn_vel[2] * elapsed,
+                                ],
+                                self.proj_spawn_vel,
+                            )
+                        };
+                        // NMG/HTT/Bin/Shine.ini sets smoketrail = 0.000000, so OG replays have no smoke puffs.
+                        if !replay_frames && (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
                             map.spawn_smoke_puff(
-                                sample.pos,
+                                pos,
                                 if weapon_idx == 5 { 30.0 } else { 18.0 },
                                 time_sec,
                                 0.4,
@@ -344,8 +380,8 @@ impl LabScenarioDriver {
                         projectiles.push(Projectile {
                             clock: Default::default(),
                             weapon_idx,
-                            pos: sample.pos,
-                            vel: sample.vel,
+                            pos,
+                            vel,
                             gravity: if weapon_idx == 3 { 800.0 } else { 0.0 },
                             bounce: weapon_idx == 3,
                             color: match weapon_idx {
@@ -421,7 +457,7 @@ impl LabScenarioDriver {
                         let pos = trigger.map_or([cx, 240.0, 96.0], |(_, _, p)| p);
                         // Client arrival occurs on frame_idx > f; HBExp1 (0x1000a280, dwEffects=0x10000)
                         // offsets its origin by +8.0 * normal while HBExpWave projects at the impact point.
-                        let t0 = if weapon_idx == 6 && replay_frames {
+                        let t0 = if matches!(weapon_idx, 3 | 5 | 6) && replay_frames {
                             time_sec
                         } else {
                             trigger.map_or(time_sec, |(_, t, _)| t)
@@ -436,10 +472,12 @@ impl LabScenarioDriver {
                         match weapon_idx {
                             5 => {
                                 map.spawn_explosion_sprays(pos, normal, 5, t0);
+                                map.spawn_explosion_debris(pos, normal, 5);
                                 map.project_surface_mark(pos, normal, 50.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
                             3 => {
                                 map.spawn_explosion_sprays(pos, normal, 3, t0);
+                                map.spawn_explosion_debris(pos, normal, 3);
                                 map.project_surface_mark(pos, normal, 30.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
                             6 => {
@@ -465,8 +503,8 @@ impl LabScenarioDriver {
                         map.spawn_world_effect(WorldEffectKind::ShockWave, pos, None, time_sec);
                     }
                 }
-                if self.spawned && weapon_idx != 8 && let Some(pos) = self.impact_origin {
-                    let max_ttl = if weapon_idx == 6 { 0.55 } else { 0.45 };
+                if self.spawned && matches!(weapon_idx, 5 | 6) && let Some(pos) = self.impact_origin {
+                    let max_ttl = if weapon_idx == 5 { 0.65 } else { 0.55 };
                     let age = (time_sec - self.spawn_time).max(0.0);
                     let ttl = (max_ttl - age).max(0.0);
                     if ttl > 0.0 {

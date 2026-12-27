@@ -2239,14 +2239,15 @@ where
         impact_anims.beam_mgun = load_anim("polyBeamMgun0");
         impact_anims.beam_sonic = load_anim("polyBeamSonic0");
         impact_anims.proj_sonic = load_anim("SonicProjectile");
+        impact_anims.rocket_glow = load_anim("Rocket_Glow");
         for name in ["HBExp1", "HBExp2"] {
             if let Some(v) = load_anim(name) { impact_anims.hb_exp.push(v); }
         }
-        for name in ["ExpN01", "partExplRocket0", "partExplRocketSpark0"] {
-            if let Some(v) = load_anim(name) { impact_anims.rocket_exp.push(v); }
-        }
-        for name in ["partExplGrenFire0", "partExplGrenSmoke0", "partExplGrenSpark0"] {
-            if let Some(v) = load_anim(name) { impact_anims.grenade_exp.push(v); }
+        // ClientDispatchSnapshotEvent (0x10008e40): SNAP_EVENT_ROCKET_MARK spawns only
+        // ExpN01 (AnimPolyBlend) + partExplRocketSpark0 (spray) + 8 debris + burn mark;
+        // SNAP_EVENT_GRENADE_MARK spawns only the 3 sprays + 5 debris + burn mark.
+        if let Some(v) = load_anim("ExpN01") {
+            impact_anims.rocket_exp.push(v);
         }
         impact_anims.sonic_preshot = load_anim("SonicPreShot");
         impact_anims.pulser_ribbon = load_anim("PulserRibbon");
@@ -2332,8 +2333,8 @@ where
         impact_anims.player_spawn = load_spray("player_spawn");
         impact_anims.sonic_cloud = load_spray("SonicCloud");
         impact_anims.tele_out = load_spray("tele_out");
-        for name in ["partExplRocket0", "partExplRocketSpark0"] {
-            if let Some(s) = load_spray(name) { impact_anims.rocket_sprays.push(s); }
+        if let Some(s) = load_spray("partExplRocketSpark0") {
+            impact_anims.rocket_sprays.push(s);
         }
         for name in ["partExplGrenFire0", "partExplGrenSmoke0", "partExplGrenSpark0"] {
             if let Some(s) = load_spray(name) { impact_anims.grenade_sprays.push(s); }
@@ -2598,6 +2599,18 @@ where
     let cartridge_model = load_simple_smd(&["models", "cartridge.smd"]);
     let grenade_model = load_simple_smd(&["models", "level", "grenade.smd"]);
     let rocket_model = load_simple_smd(&["models", "level", "rocket.smd"]);
+    if let Some(rocket) = rocket_model.as_ref()
+        && let Some(skel) = rocket.mesh.skeleton.as_ref()
+        && let Ok(mats) = skel.static_preview_matrices()
+    {
+        if let Some(idx) = skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"_joint1"))
+            && let Some(m) = mats.get(idx)
+        {
+            impact_anims.rocket_glow_offset = [m[12], m[13], m[14]];
+        } else if let Some(m) = mats.first() {
+            impact_anims.rocket_glow_offset = [m[12], m[13], m[14]];
+        }
+    }
 
     let mut load_ctf_flag = |filename: &str, default_color: [f32; 4]| -> Option<LoadedFlagModel> {
         let d = layers?;
@@ -2665,7 +2678,24 @@ where
         owned_textures.push(fog_texture);
         no_mipmaps_textures.push(fog_texture);
     }
-    let dlight_spot_texture = upload_dlight_spot_texture();
+    // RendOGL 20080ad0: startup texture slot 1 (Lens/dot_r, flags 0x104000) is used for
+    // both detail masks and dynamic light spot projection (20073200).
+    let dlight_spot_texture = {
+        let id = upload_texture(b"Lens/dot_r").unwrap_or(0);
+        if id != 0 {
+            unsafe {
+                glBindTexture(GL_TEXTURE_2D, id);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            }
+            no_mipmaps_textures.push(id);
+            id
+        } else {
+            upload_dlight_spot_texture()
+        }
+    };
     if dlight_spot_texture != 0 {
         owned_textures.push(dlight_spot_texture);
     }

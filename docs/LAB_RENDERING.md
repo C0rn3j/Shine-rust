@@ -549,25 +549,35 @@ cleared the last three pixels on frame 20 on both backends.
 
 ## Projectiles
 
+Loading OG's clamped non-mipmapped `Lens/dot_r` texture (`0x20080ad0`) for
+dynamic-light spot projection with rounded vertex colors (`0x20073200`),
+evaluating replayed projectile trajectories at client time relative to the
+50 ms server spawn tick, gating smoke puffs off during OG replay
+(`Shine.ini` `smoketrail = 0`), lighting rocket/grenade meshes with the
+lightgrid and dlights, removing rocket roll spin (`0x10017130`), attaching
+`Rocket_Glow` to `_joint1`, fixing rocket/grenade explosions (removing bogus
+explosion dlights, one-shot `max_total_emits` bursts, `ExpN01` TTL `0.65s`,
+`partExplRocketSpark0` / `partExplGren*` only, `GrenadeDebris.smd` fragments,
+client-arrival timing) substantially reduced `Projectiles01`–`06`.
+
 Matching `EmitSpriteQuadVertices` (`0x2002f950`, billboard horizontal axis
 `-cam_right` and triangle indices `[3, 0, 2, 2, 0, 1]`) and
 `UpdateTextureLayerAnimatedFrame` (`0x200407c0`, double-precision truncating
 frame index) cleared `Projectiles10` on both saved frames and both backends.
-Removing HyperBlaster's bogus dlight (`0x10016c80`), drawing `HBfly` at radius
-4.0 (`0x10017130`), stepping `HBExpWave` `+7.0` per frame (`0x10017e20` /
-`0x10014010`), offsetting `HBExp1` by `+8.0 * normal` (`0x1000a280`) with
-client-arrival timing, updating `PulserRibbon` velocity/color lerp/per-frame
-step/start pinch (`0x10017ef0` / `0x10013670` / `0x10013ad0`), and delaying
-`ShockWave` to `SONIC_STAGE_BURST` (`0x10061ae0`) improved `Projectiles03`,
-`07`, `08`, and `09`. On `Projectiles07`, `HBExp1` now matches pixel for pixel
-on both frames; only the outer `HBExpWave` ring differs due to un-replayed RNG.
+On `Projectiles04`, max pixel error is now `1` (`>1 = 0`). On `Projectiles01`
+and `Projectiles02`, floor pixels match exactly; `Rocket_Glow` still sits at
+`[0, 0, 0]` instead of `[-45.7, 0, 0]` and grenade pitch still tracks gravity
+velocity instead of spawn velocity. On `Projectiles06`, `partExplGrenSmoke0`
+matches within 1 RGB level while `partExplGrenFire0` is missing/dim. On
+`Projectiles07`, `HBExp1` matches pixel for pixel on both frames; only the
+outer `HBExpWave` ring differs due to un-replayed RNG.
 
-- [ ] Projectiles01 `RocketFly` — 206779/200179 · 206779/200179 · 56976
-- [ ] Projectiles02 `GrenadeFly` — 237731/238861 · 237731/238861 · 52855
-- [ ] Projectiles03 `BlasterFly` — 7126/10629 · 7126/10629 · 2730
-- [ ] Projectiles04 `SonicFly` — 274380/272800 · 274380/272800 · 57103
-- [ ] Projectiles05 `RocketExplode` — 101446/97023 · 101446/97023 · 57119
-- [ ] Projectiles06 `GrenadeExplode` — 102816/98588 · 102816/98588 · 57115
+- [ ] Projectiles01 `RocketFly` — 57222/78540 · 57222/78540 · 12687
+- [ ] Projectiles02 `GrenadeFly` — 71362/71598 · 71362/71598 · 2907
+- [ ] Projectiles03 `BlasterFly` — 6555/10056 · 6555/10056 · 2302
+- [ ] Projectiles04 `SonicFly` — 12801/11729 · 12801/11729 · 3070
+- [ ] Projectiles05 `RocketExplode` — 13891/21160 · 13891/21160 · 19668
+- [ ] Projectiles06 `GrenadeExplode` — 33926/34444 · 33926/34444 · 33926
 - [ ] Projectiles07 `BlasterExplode` — 2049/7091 · 2049/7091 · 7091
 - [ ] Projectiles08 `SonicExplode` — 29542/108995 · 29542/108995 · 14697
 - [ ] Projectiles09 `PulserRibbon` — 2822/2905 · 2822/2905 · 2880

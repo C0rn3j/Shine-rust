@@ -105,8 +105,10 @@ impl LoadedMap {
         self.spawn_world_effect(WorldEffectKind::PlayerSpawn, feet, None, self.last_flare_time.get());
     }
 
-    /// Spawn `ParticleSpray` detonation bursts (`partExplRocket*` / `partExplGren*`).
-    pub fn spawn_explosion_sprays(&self, pos: [f32; 3], normal: [f32; 3], weapon_idx: usize, time_sec: f32) {
+    /// Spawn `ParticleSpray` detonation bursts (`partExplRocketSpark0` / `partExplGren*`).
+    /// Neither `SNAP_EVENT_ROCKET_MARK` nor `SNAP_EVENT_GRENADE_MARK` sets `dwEffects = 0x100`
+    /// (`0x10008e40`), and all four sprays are one-shot bursts (`Life = -1`, `TotalParticles = Emits`).
+    pub fn spawn_explosion_sprays(&self, pos: [f32; 3], normal: [f32; 3], weapon_idx: usize, _time_sec: f32) {
         let list = match weapon_idx {
             5 => &self.impact_anims.rocket_sprays,
             3 => &self.impact_anims.grenade_sprays,
@@ -117,11 +119,10 @@ impl LoadedMap {
         }
         let mut sprays = self.particle_sprays.borrow_mut();
         let yaw = normal[1].atan2(normal[0]).to_degrees();
-        for (i, (cfg, tex_id)) in list.iter().enumerate() {
+        for (cfg, tex_id) in list {
             let mut inst = ParticleSprayInstance::new(pos, yaw, cfg.clone());
             inst.texture_id = *tex_id;
-            inst.emit_remaining = Some(0.15);
-            inst.dlight_start_time = (i == 0).then_some(time_sec);
+            inst.max_total_emits = Some(cfg.total_particles);
             sprays.push(inst);
         }
     }

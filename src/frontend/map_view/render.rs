@@ -1123,6 +1123,30 @@ impl LoadedMap {
         time_sec: f32,
         opts: &RenderOptions,
     ) { unsafe {
+        self.draw_projectiles_and_effects_lit(
+            projectiles,
+            impacts,
+            cam_pos,
+            cam_right,
+            cam_up,
+            time_sec,
+            opts,
+            &[],
+        );
+    }}
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) unsafe fn draw_projectiles_and_effects_lit(
+        &self,
+        projectiles: &[Projectile],
+        impacts: &[ImpactEffect],
+        cam_pos: [f32; 3],
+        cam_right: [f32; 3],
+        cam_up: [f32; 3],
+        time_sec: f32,
+        opts: &RenderOptions,
+        dlights: &[([f32; 3], f32, [f32; 3])],
+    ) { unsafe {
         // Both timed hit sprites and fragment trails use flags 0x612. Rotate once
         // around the view axis and keep that orientation throughout the fade.
         let draw_blood = |state: AirBloodSpriteState, texture: u32| {
@@ -1155,17 +1179,69 @@ impl LoadedMap {
                 } else {
                     glDisable(GL_TEXTURE_2D);
                 }
-                glColor4f(1.0, 1.0, 1.0, 1.0);
                 let yaw_deg = proj.vel[1].atan2(proj.vel[0]).to_degrees();
                 let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
                 let pitch_deg = (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees();
+                // ClientUpdateWeaponProjectileObject (0x10017130): TRAJ_LINEAR rockets use
+                // roll = 0.0; gravity grenades spin around their forward axis at 250 deg/s.
+                let roll_deg = if proj.weapon_idx == 3 { time_sec * 250.0 } else { 0.0 };
+                let (sy, cy) = yaw_deg.to_radians().sin_cos();
+                let (sp, cp) = pitch_deg.to_radians().sin_cos();
+                let (sr, cr) = roll_deg.to_radians().sin_cos();
+                // Basis columns matching glRotatef(yaw, Z) * glRotatef(pitch, Y) * glRotatef(roll, X).
+                let bx = [cy * cp, sy * cp, -sp];
+                let by = [cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr];
+                let bz = [cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr];
                 glPushMatrix();
                 glTranslatef(proj.pos[0], proj.pos[1], proj.pos[2]);
                 glRotatef(yaw_deg, 0.0, 0.0, 1.0);
                 glRotatef(pitch_deg, 0.0, 1.0, 0.0);
-                glRotatef(time_sec * 250.0, 1.0, 0.0, 0.0);
-                draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                if roll_deg != 0.0 {
+                    glRotatef(roll_deg, 1.0, 0.0, 0.0);
+                }
+                if opts.model_lighting && model.lighting_diffuse {
+                    let (amb, dir, ldir) = self.sample_light_grid_and_dlights_scaled(
+                        proj.pos,
+                        dlights,
+                        opts.ambient_light_scale,
+                        opts.direct_light_scale,
+                    );
+                    let local_ldir = [
+                        ldir[0] * bx[0] + ldir[1] * bx[1] + ldir[2] * bx[2],
+                        ldir[0] * by[0] + ldir[1] * by[1] + ldir[2] * by[2],
+                        ldir[0] * bz[0] + ldir[1] * bz[1] + ldir[2] * bz[2],
+                    ];
+                    draw_smd_triangles_lit(
+                        &model.mesh.vertices,
+                        &model.mesh.normals,
+                        &model.mesh,
+                        amb,
+                        dir,
+                        local_ldir,
+                        [1.0, 1.0, 1.0],
+                        opts.hw_lights,
+                    );
+                } else {
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                }
                 glPopMatrix();
+                if proj.weapon_idx == 5
+                    && let Some((spec, frames)) = self.impact_anims.rocket_glow.as_ref()
+                {
+                    let off = self.impact_anims.rocket_glow_offset;
+                    let glow_pos = [
+                        proj.pos[0] + bx[0] * off[0] + by[0] * off[1] + bz[0] * off[2],
+                        proj.pos[1] + bx[1] * off[0] + by[1] * off[1] + bz[1] * off[2],
+                        proj.pos[2] + bx[2] * off[0] + by[2] * off[1] + bz[2] * off[2],
+                    ];
+                    let inst = PolyBlendInstance::simple(glow_pos, spec.clone(), frames.clone(), 0.0);
+                    glEnable(GL_BLEND);
+                    glDepthMask(0);
+                    draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
             } else if let Some((spec, frames)) = match proj.weapon_idx {
                 6 => self.impact_anims.proj_blaster.as_ref(),
                 8 => self.impact_anims.proj_sonic.as_ref(),
@@ -1218,19 +1294,35 @@ impl LoadedMap {
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, trail_tex);
                         glBegin(GL_TRIANGLES);
-                        let _ = trail_mods;
+                        let center_uv = crate::renderer::formats::resource::apply_texcoord_mods(
+                            crate::renderer::formats::slv_geometry::environment_texture_uv(
+                                proj.pos, fwd, cam_pos, [1.0; 2],
+                            ).unwrap_or([0.5; 2]),
+                            proj.pos,
+                            time_sec,
+                            trail_mods,
+                        );
                         for i in 0..14 {
                             let [cx0, cy0] = RING[i];
                             let [cx1, cy1] = RING[(i + 1) % 14];
                             glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 1.0);
-                            glTexCoord2f(0.5, 0.5);
+                            glTexCoord2f(center_uv[0], center_uv[1]);
                             glVertex3f(proj.pos[0], proj.pos[1], proj.pos[2]);
                             glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 0.0);
                             for [cx, cy] in [[cx0, cy0], [cx1, cy1]] {
                                 let vx = (p_right[0] * cx + p_up[0] * cy - fwd[0] * 15.0) * scale + proj.pos[0];
                                 let vy = (p_right[1] * cx + p_up[1] * cy - fwd[1] * 15.0) * scale + proj.pos[1];
                                 let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
-                                glTexCoord2f(cx, cy);
+                                let pos = [vx, vy, vz];
+                                let uv = crate::renderer::formats::resource::apply_texcoord_mods(
+                                    crate::renderer::formats::slv_geometry::environment_texture_uv(
+                                        pos, fwd, cam_pos, [1.0; 2],
+                                    ).unwrap_or([cx, cy]),
+                                    pos,
+                                    time_sec,
+                                    trail_mods,
+                                );
+                                glTexCoord2f(uv[0], uv[1]);
                                 glVertex3f(vx, vy, vz);
                             }
                         }
@@ -1240,17 +1332,14 @@ impl LoadedMap {
                     // flags=0x1010 sprite with radius=3.0 and growth nibble 1 (+1.0 before draw => 4.0).
                     if let Some(&tex) = frames.first() && tex != 0 {
                         let r = 4.0;
-                        // EmitSpriteQuadVertices (0x2002f950): billboard lateral axis is left (-cam_right).
-                        let bx = [-cam_right[0] * r, -cam_right[1] * r, -cam_right[2] * r];
+                        let bx = [cam_right[0] * r, cam_right[1] * r, cam_right[2] * r];
                         let by = [cam_up[0] * r, cam_up[1] * r, cam_up[2] * r];
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, tex);
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         glColor4f(251.0 / 255.0, 251.0 / 255.0, 251.0 / 255.0, 1.0);
-                        glBegin(GL_TRIANGLES);
-                        let uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
-                        for idx in [3, 0, 2, 2, 0, 1] {
-                            let (u, v) = uvs[idx];
+                        glBegin(GL_QUADS);
+                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
                             let [x, y, z] = billboard_corner(proj.pos, bx, by, u, v);
                             glTexCoord2f(u, v);
                             glVertex3f(x, y, z);
@@ -1315,7 +1404,7 @@ impl LoadedMap {
                     // cyan color [0.35, 0.85, 1.0] fall through into the plasma branch.
                     Some(0 | 1 | 2 | 4) => (&self.impact_anims.smoke, 0.35f32),
                     Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.55f32),
-                    Some(5) if !self.impact_anims.rocket_exp.is_empty() => (&self.impact_anims.rocket_exp, 0.45f32),
+                    Some(5) if !self.impact_anims.rocket_exp.is_empty() => (&self.impact_anims.rocket_exp, 0.65f32),
                     Some(3) if !self.impact_anims.grenade_exp.is_empty() => (&self.impact_anims.grenade_exp, 0.45f32),
                     _ if imp.size >= 8.0 => (&self.impact_anims.explode, 0.45f32),
                     _ if imp.color[2] > imp.color[0] => (&self.impact_anims.plasma, 0.45f32),
@@ -3498,7 +3587,11 @@ impl LoadedMap {
                                     continue;
                                 }
                                 for ((v, uv), a) in vs.into_iter().zip(uvs).zip(z_attens) {
-                                    glColor4f(lcol[0] * a, lcol[1] * a, lcol[2] * a, 1.0);
+                                    // RenderDynamicLightPassesForCurrentMesh (0x20073200): round color bytes to nearest integer.
+                                    let r = (lcol[0] * 255.0 * a).round().clamp(0.0, 255.0) / 255.0;
+                                    let g = (lcol[1] * 255.0 * a).round().clamp(0.0, 255.0) / 255.0;
+                                    let b = (lcol[2] * 255.0 * a).round().clamp(0.0, 255.0) / 255.0;
+                                    glColor4f(r, g, b, 1.0);
                                     glTexCoord2f(uv[0], uv[1]);
                                     glVertex3f(v.position[0], v.position[1], v.position[2]);
                                 }
@@ -4809,7 +4902,7 @@ impl LoadedMap {
             // Pass 5: Projectiles and impact sparks
             let cam_right = [view[0], view[4], view[8]];
             let cam_up = [view[1], view[5], view[9]];
-            self.draw_projectiles_and_effects(
+            self.draw_projectiles_and_effects_lit(
                 projectiles,
                 impacts,
                 cam_pos,
@@ -4817,6 +4910,7 @@ impl LoadedMap {
                 cam_up,
                 time_sec,
                 &opts,
+                &dlights,
             );
 
             if opts.particles {
@@ -5672,4 +5766,3 @@ impl LoadedMap {
         }
     }
 }
-

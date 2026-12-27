@@ -618,6 +618,8 @@ pub(super) struct ImpactAnimSet {
     pub(super) beam_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) proj_blaster: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) proj_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) rocket_glow: Option<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) rocket_glow_offset: [f32; 3],
     pub(super) hb_fly_trail: Option<(PolyBlendSpec, Vec<u32>, Vec<TexCoordMod>)>,
     pub(super) hb_exp: Vec<(PolyBlendSpec, Vec<u32>)>,
     pub(super) hb_wave: Option<(PolyBlendSpec, Vec<u32>)>,
