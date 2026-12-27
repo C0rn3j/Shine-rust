@@ -61,8 +61,8 @@ fn shared_trig_tables() -> &'static SharedTrigTables {
         let mut cos = [0u8; 256];
         for i in 0..256 {
             let angle = (i as f64) * (1.0 / 256.0) * std::f64::consts::TAU;
-            sin[i] = (angle.sin() * 128.0 + 127.4) as i32 as u8;
-            cos[i] = (angle.cos() * 128.0 + 127.4) as i32 as u8;
+            sin[i] = (angle.sin() * 127.5 + 127.45) as u8;
+            cos[i] = (angle.cos() * 127.5 + 127.45) as u8;
         }
         SharedTrigTables { sin, cos }
     })
@@ -511,11 +511,8 @@ impl WaterProcedure {
         let mask_y = sh - 1;
         let trig = shared_trig_tables();
 
-        let (curr, prev) = if self.parity {
-            (&mut self.plane_b, &mut self.plane_a)
-        } else {
-            (&mut self.plane_a, &mut self.plane_b)
-        };
+        // Drops always address the first and second halves of each packed row.
+        let (curr, prev) = (&mut self.plane_a, &mut self.plane_b);
 
         for drop in &mut self.drops {
             let x = usize::from(drop.x_half) & mask_x;
@@ -698,32 +695,37 @@ impl WaterProcedure {
             }
         }
 
-        // Exact RendOGL wave update: next = clamp((sum4 - 2*curr) / 2, 0, 255)
+        // The odd kernel writes B from the four corners of A starting at
+        // (x,y); the even kernel reverses the half-cell shift (2008e3b4/2008e000).
+        self.parity = !self.parity;
+        let (src, dst, delta) = if self.parity {
+            (curr, prev, 1)
+        } else {
+            (prev, curr, -1)
+        };
         for sy in 0..sh {
-            let up = ((sy.wrapping_sub(1)) & mask_y) * sw;
             let mid = sy * sw;
-            let dn = ((sy + 1) & mask_y) * sw;
+            let other = (sy.wrapping_add_signed(delta) & mask_y) * sw;
             for sx in 0..sw {
-                let lf = (sx.wrapping_sub(1)) & mask_x;
-                let rt = (sx + 1) & mask_x;
-                let sum4 = i32::from(prev[mid + lf])
-                    + i32::from(prev[mid + rt])
-                    + i32::from(prev[up + sx])
-                    + i32::from(prev[dn + sx]);
-                let raw = sum4 - 2 * i32::from(curr[mid + sx]);
-                curr[mid + sx] = (raw / 2).clamp(0, 255) as u8;
+                let nx = sx.wrapping_add_signed(delta) & mask_x;
+                let sum4 = i32::from(src[mid + sx]) + i32::from(src[mid + nx])
+                    + i32::from(src[other + sx]) + i32::from(src[other + nx]);
+                let raw = sum4 - 2 * i32::from(dst[mid + sx]);
+                dst[mid + sx] = (raw >> 1).clamp(0, 255) as u8;
             }
         }
-        self.parity = !self.parity;
     }
 
     fn warp_output(&mut self) {
         let w = self.width;
         let sw = self.sim_w;
-        let curr = if self.parity { &self.plane_b } else { &self.plane_a };
+        let (curr, x_offset, y_offset) = if self.parity {
+            (&self.plane_a, 1, self.height - 1)
+        } else {
+            (&self.plane_b, 2, 0)
+        };
         let phong = matches!(self.mode, WaterMode::Phong { warp_enabled: false, .. });
-        // Each simulation cell supplies a 2x2 output block. Keep the two
-        // arithmetic shifts separate: rounding once changes negative slopes.
+        // Average vertically first. Horizontal sums index the table directly.
         for sy in 0..self.sim_h {
             let top = sy * sw;
             let bottom = ((sy + 1) & (self.sim_h - 1)) * sw;
@@ -736,14 +738,14 @@ impl WaterProcedure {
             for sx in 0..sw {
                 let right = gradients(sx + 1);
                 let [a, b] = left;
-                let c = (a + right[0]) >> 1;
-                let d = (b + right[1]) >> 1;
+                let c = (a + b) >> 1;
+                let d = (right[0] + right[1]) >> 1;
                 left = right;
-                for (dy, slopes) in [[a, c], [(a + b) >> 1, (c + d) >> 1]].into_iter().enumerate() {
-                    let row = (sy * 2 + dy) * w;
+                for (dy, slopes) in [[2 * a, a + right[0]], [2 * c, c + d]].into_iter().enumerate() {
+                    let row = ((sy * 2 + dy + y_offset) & (self.height - 1)) * w;
                     for (dx, slope) in slopes.into_iter().enumerate() {
-                        let x = sx * 2 + dx;
-                        let value = self.wave_lookup[(512 + slope * 2) as usize];
+                        let x = (sx * 2 + dx + x_offset) & (w - 1);
+                        let value = self.wave_lookup[(512 + slope) as usize];
                         self.output[row + x] = if phong {
                             let [r, g, b, alpha] = self.source[row + x];
                             [r.saturating_add(value), g.saturating_add(value), b.saturating_add(value), alpha]
@@ -766,7 +768,7 @@ impl WaterProcedure {
         let mask_x = sw - 1;
         let mask_y = sh - 1;
         let w_mask = w - 1;
-        let curr = if self.parity { &self.plane_b } else { &self.plane_a };
+        let curr = if self.parity { &self.plane_a } else { &self.plane_b };
         let is_phong_add = matches!(
             self.mode,
             WaterMode::Phong {
@@ -776,12 +778,14 @@ impl WaterProcedure {
         );
 
         for y in 0..h {
-            let sy = (y >> 1) & mask_y;
+            let v = y + usize::from(self.parity);
+            let sy = (v >> 1) & mask_y;
             let sy1 = (sy + 1) & mask_y;
-            let fy = (y & 1) as i32;
+            let fy = (v & 1) as i32;
             let row_off = y * w;
             for x in 0..w {
-                let sx = (x >> 1) & mask_x;
+                let u = x + w - 2 + usize::from(self.parity);
+                let sx = (u >> 1) & mask_x;
                 let sx_prev = sx.wrapping_sub(1) & mask_x;
                 let sx_next = (sx + 1) & mask_x;
                 let sx_next2 = (sx + 2) & mask_x;
@@ -789,12 +793,9 @@ impl WaterProcedure {
                 let d10 = i32::from(curr[sy * sw + sx_next2]) - i32::from(curr[sy * sw + sx]);
                 let d01 = i32::from(curr[sy1 * sw + sx_next]) - i32::from(curr[sy1 * sw + sx_prev]);
                 let d11 = i32::from(curr[sy1 * sw + sx_next2]) - i32::from(curr[sy1 * sw + sx]);
-                let fx = (x & 1) as i32;
-                let top = d00 + (((d10 - d00) * fx) >> 1);
-                let bot = d01 + (((d11 - d01) * fx) >> 1);
-                let slope = top + (((bot - top) * fy) >> 1);
-                // Kernel indexes lookup at +0x200 + 2*slope (e.g. 2*dX or dX_prev + dX_curr)
-                let lookup_idx = (512 + slope * 2).clamp(0, 1023) as usize;
+                let left = d00 + (((d01 - d00) * fy) >> 1);
+                let right = d10 + (((d11 - d10) * fy) >> 1);
+                let lookup_idx = (512 + left + if u & 1 == 0 { left } else { right }) as usize;
                 let val = self.wave_lookup[lookup_idx];
                 if is_phong_add {
                     let src = self.source[row_off + x];
@@ -856,6 +857,28 @@ mod tests {
             let stored = [96, 100, 104].map(|i| u32::from_le_bytes(raw[i..i+4].try_into().unwrap()));
             assert_eq!(p.source_mean.map(u32::from), stored, "{name}");
         }
+    }
+
+    #[test]
+    fn water_impulse_wraps_across_staggered_planes() {
+        let script = b"TexProcedure 'Water::Test' ( USize = 8 VSize = 8 )";
+        let mut p = WaterProcedure::from_named_script(script, "water::test", 8, 8,
+            &[[0; 4]; 64]).unwrap();
+        p.plane_a[0] = 192;
+        p.step_simulation();
+        assert_eq!(p.plane_b, [
+            160, 128, 128, 160,
+            128, 128, 128, 128,
+            128, 128, 128, 128,
+            160, 128, 128, 160,
+        ]);
+        p.step_simulation();
+        assert_eq!(p.plane_a, [
+            128, 160, 128, 160,
+            160, 144, 128, 144,
+            128, 128, 128, 128,
+            160, 144, 128, 144,
+        ]);
     }
 
     #[test]
