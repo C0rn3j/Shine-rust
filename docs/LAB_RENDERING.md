@@ -1,7 +1,13 @@
 # EffectLab rendering: OG vs ShineNative
 
 **86 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 109 bays on both backends at both times.
+lack assets. The exhibit crop matched in 110 bays on both backends at both times.
+
+Using the material clock for layer animation, sampling turbulence from the
+shared sine table and correcting Tesla layer order improved 52 bays compared
+with `4cccf668`. Across both frames and backends, Physics03 gained 1,764
+differing pixels, Physics02 gained 24 and Liquids01 gained eight. Fire17 now
+matches inside the exhibit crop but still differs outside it.
 
 Wall texture sequences use the recorded material clock and divide in double
 precision before selecting a frame. Animation01, Animation03, Animation12–14,
@@ -218,20 +224,20 @@ view with just the console glyphs excluded.
 - [ ] Animation16 `ScrollN01` — 35946/35929 · 35946/35929 · 9673
 - [ ] Animation17 `ScrollN02` — 87403/87463 · 87403/87463 · 55920
 - [ ] Animation18 `ScrollN03` — 97364/97277 · 97364/97277 · 49370
-- [ ] Animation19 `ScrollN04` — 67111/66591 · 67111/66591 · 35340
-- [ ] Animation20 `FA01N01` — 55646/53563 · 55646/53563 · 14965
-- [ ] Animation21 `FA01N02` — 57563/56820 · 57563/56820 · 42631
-- [ ] Animation22 `FA01N03` — 36687/37323 · 36687/37323 · 12542
-- [ ] Animation23 `FA01N04` — 25206/23803 · 25206/23803 · 12834
-- [ ] Animation24 `FA01N05` — 27589/26551 · 27589/26551 · 13800
-- [ ] Animation25 `FA01N06` — 26567/27788 · 26567/27788 · 20419
+- [ ] Animation19 `ScrollN04` — 67032/65934 · 67032/65934 · 35340
+- [ ] Animation20 `FA01N01` — 51871/51766 · 51871/51766 · 11812
+- [ ] Animation21 `FA01N02` — 55823/56215 · 55823/56215 · 42523
+- [ ] Animation22 `FA01N03` — 36101/35730 · 36101/35730 · 12023
+- [ ] Animation23 `FA01N04` — 23125/23020 · 23125/23020 · 12066
+- [ ] Animation24 `FA01N05` — 25873/25778 · 25873/25778 · 12849
+- [ ] Animation25 `FA01N06` — 25788/25629 · 25788/25629 · 19394
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 119470/119383 · 119440/119360 · 3366
-- [ ] Water02 `Water01Blue08` — 91213/88420 · 91187/88408 · 2538
-- [ ] Water03 `Water02Green01` — 89858/87574 · 89707/87552 · 3203
-- [ ] Water04 `PoolN01` — 3020/3346 · 2944/3305 · 86
+- [ ] Water01 `Water01Blue01` — 119183/119149 · 119153/119121 · 3372
+- [ ] Water02 `Water01Blue08` — 70780/76600 · 70650/76526 · 2279
+- [ ] Water03 `Water02Green01` — 82808/82542 · 82603/82516 · 3202
+- [ ] Water04 `PoolN01` — 2801/3150 · 2668/3057 · 86
 
 ## Fire
 
@@ -244,14 +250,14 @@ view with just the console glyphs excluded.
 - [ ] Fire07 `FireN07` — 1705/1625 · 1705/1625 · 0
 - [ ] Fire08 `FireN08` — 29064/28006 · 29064/28006 · 20489
 - [ ] Fire09 `FireN09` — 35839/37230 · 35839/37230 · 8752
-- [ ] Fire10 `FireBlue` — 30654/30888 · 30654/30888 · 21043
-- [ ] Fire11 `HotMetalN01` — 54438/52326 · 54438/52326 · 16482
-- [ ] Fire12 `TeslaN01` — 83049/84882 · 83049/84882 · 55920
-- [ ] Fire13 `Tesla1` — 71992/59402 · 71992/59402 · 28911
-- [ ] Fire14 `Tesla2` — 62858/46660 · 62858/46660 · 30054
-- [ ] Fire15 `Tesla3` — 73374/88400 · 73374/88400 · 41222
-- [ ] Fire16 `Tesla4` — 92168/77270 · 92168/77270 · 40789
-- [ ] Fire17 `LightingN01` — 69782/68645 · 69782/68645 · 48240
+- [ ] Fire10 `FireBlue` — 28150/27893 · 28150/27893 · 21043
+- [ ] Fire11 `HotMetalN01` — 43724/37332 · 43724/37468 · 14354
+- [ ] Fire12 `TeslaN01` — 6425/9096 · 6425/9234 · 2720
+- [ ] Fire13 `Tesla1` — 19912/15883 · 19912/15883 · 1138
+- [ ] Fire14 `Tesla2` — 4336/2961 · 4336/2961 · 1055
+- [ ] Fire15 `Tesla3` — 21024/21236 · 21024/21236 · 5160
+- [ ] Fire16 `Tesla4` — 38384/16448 · 38384/16448 · 33981
+- [ ] Fire17 `LightingN01` — 16909/15368 · 16909/15368 · 0
 
 ## Lighting
 
@@ -316,9 +322,9 @@ view with just the console glyphs excluded.
 ## Physics
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
-- [ ] Physics02 `playerclip` — 37922/38010 · 37364/37515 · 0
-- [ ] Physics03 `swim` — 249137/249550 · 248688/249216 · 55309
-- [ ] Physics04 `jump` — 37873/36677 · 37556/36117 · 0
+- [ ] Physics02 `playerclip` — 38105/38084 · 37210/37436 · 0
+- [ ] Physics03 `swim` — 249699/249840 · 249180/249636 · 55338
+- [ ] Physics04 `jump` — 37998/36807 · 37311/35465 · 0
 
 ## Gameplay
 
@@ -330,9 +336,9 @@ view with just the console glyphs excluded.
 
 ## Floors
 
-- [ ] Floors01 `Hell05_purple` — 50364/54460 · 50364/54460 · 17741
-- [ ] Floors02 `LavaRed01` — 45359/43287 · 45219/43269 · 13114
-- [ ] Floors03 `FireCtfBlueN01` — 46284/49465 · 46284/49465 · 13044
+- [ ] Floors01 `Hell05_purple` — 48437/52761 · 48437/52761 · 17741
+- [ ] Floors02 `LavaRed01` — 30907/31845 · 30658/31816 · 9688
+- [ ] Floors03 `FireCtfBlueN01` — 44418/47948 · 44418/47948 · 13044
 - [ ] Floors04 `FireCtfRedN01` — 39195/44595 · 39195/44595 · 13923
 
 ## Heat
@@ -344,46 +350,46 @@ view with just the console glyphs excluded.
 - [ ] Heat05 `HellBlue01` — 72464/72703 · 72464/72703 · 20937
 - [ ] Heat06 `HellGreen01` — 73546/74822 · 73546/74822 · 20701
 - [ ] Heat07 `HellOrange01` — 72769/74654 · 72769/74654 · 20237
-- [ ] Heat08 `HellRed01` — 75192/75537 · 75195/75541 · 20868
-- [ ] Heat09 `LavaGreen01` — 74273/74408 · 74207/74439 · 20700
-- [ ] Heat10 `LavaRed04` — 65029/67646 · 64644/67281 · 18888
-- [ ] Heat11 `Green_Slime01` — 59206/59785 · 59353/60109 · 18321
+- [ ] Heat08 `HellRed01` — 75174/75521 · 75179/75524 · 20868
+- [ ] Heat09 `LavaGreen01` — 73374/73723 · 73201/73743 · 20689
+- [ ] Heat10 `LavaRed04` — 47729/57200 · 46436/56196 · 16044
+- [ ] Heat11 `Green_Slime01` — 29596/36120 · 29881/36924 · 12909
 
 ## Liquids
 
-- [ ] Liquids01 `Water01Blue02` — 121169/120961 · 121164/120975 · 3385
-- [ ] Liquids02 `Water01Blue03` — 80826/125628 · 80812/125631 · 3377
-- [ ] Liquids03 `Water01Blue06` — 117643/116528 · 117628/116513 · 3272
-- [ ] Liquids04 `Water02Green04` — 125620/125256 · 125615/125253 · 3368
-- [ ] Liquids05 `Water02Green05` — 102125/125306 · 101904/125292 · 3396
-- [ ] Liquids06 `Water03Yellow01` — 105001/106592 · 104591/106528 · 3345
-- [ ] Liquids07 `CapsulaWaterGreen01` — 92886/83083 · 92795/83028 · 2514
+- [ ] Liquids01 `Water01Blue02` — 121213/120920 · 121209/120935 · 3383
+- [ ] Liquids02 `Water01Blue03` — 68681/125532 · 68653/125538 · 3370
+- [ ] Liquids03 `Water01Blue06` — 117360/115175 · 117353/115163 · 3275
+- [ ] Liquids04 `Water02Green04` — 125574/125130 · 125568/125122 · 3370
+- [ ] Liquids05 `Water02Green05` — 100212/125024 · 99726/124796 · 3397
+- [ ] Liquids06 `Water03Yellow01` — 93408/99702 · 92596/99503 · 3317
+- [ ] Liquids07 `CapsulaWaterGreen01` — 79079/80813 · 78967/80735 · 2314
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 79892/80895 · 79849/80891 · 52883
-- [ ] Displays02 `LightingN11` — 78857/80683 · 78845/80599 · 47824
-- [ ] Displays03 `LightingN18` — 60581/67942 · 60555/67936 · 25900
+- [ ] Displays01 `MonitorN01` — 79698/79873 · 79659/79850 · 52883
+- [ ] Displays02 `LightingN11` — 73651/75801 · 73633/75697 · 43055
+- [ ] Displays03 `LightingN18` — 60487/67978 · 60480/67967 · 25900
 - [ ] Displays04 `LightingN19` — 40162/48462 · 40162/48462 · 24688
-- [ ] Displays05 `LightingN20` — 45697/54130 · 45656/54066 · 24905
-- [ ] Displays06 `LightingN25` — 89783/92416 · 89763/92352 · 52705
-- [ ] Displays07 `Mcrystal` — 60265/63853 · 60289/63882 · 36494
+- [ ] Displays05 `LightingN20` — 45533/53918 · 45494/53844 · 24905
+- [ ] Displays06 `LightingN25` — 89619/92219 · 89597/92151 · 52541
+- [ ] Displays07 `Mcrystal` — 60202/63880 · 60223/63907 · 36494
 
 ## Acid
 
-- [ ] Acid01 `Acid1` — 54207/53898 · 49527/49389 · 15603
-- [ ] Acid02 `LavaRed02` — 58731/60250 · 58168/59884 · 16345
-- [ ] Acid03 `LavaRed03` — 53076/53012 · 53089/53017 · 14952
+- [ ] Acid01 `Acid1` — 51697/51306 · 46133/45875 · 14991
+- [ ] Acid02 `LavaRed02` — 41929/47576 · 41408/47384 · 11950
+- [ ] Acid03 `LavaRed03` — 33217/38566 · 33284/38565 · 9881
 
 ## Pools
 
-- [ ] Pools01 `Water01Blue04` — 107193/107105 · 107182/107096 · 3175
-- [ ] Pools02 `Water01Blue05` — 116168/124020 · 116125/124013 · 3380
-- [ ] Pools03 `Water01Blue07` — 80114/98722 · 80082/98701 · 3256
-- [ ] Pools04 `Water02Green02` — 114120/114449 · 114120/114435 · 3271
-- [ ] Pools05 `Water02Green03` — 125425/125286 · 125345/125190 · 3397
-- [ ] Pools06 `Water02Green06` — 112790/112983 · 112462/112765 · 3108
-- [ ] Pools07 `BloodRed01` — 102850/96937 · 102679/96804 · 3268
+- [ ] Pools01 `Water01Blue04` — 103736/104826 · 103724/104812 · 3132
+- [ ] Pools02 `Water01Blue05` — 116217/123799 · 116131/123786 · 3377
+- [ ] Pools03 `Water01Blue07` — 73947/90971 · 73907/90955 · 3262
+- [ ] Pools04 `Water02Green02` — 114032/114471 · 114035/114463 · 3269
+- [ ] Pools05 `Water02Green03` — 125286/125227 · 125193/125082 · 3399
+- [ ] Pools06 `Water02Green06` — 112773/112411 · 112450/112064 · 3101
+- [ ] Pools07 `BloodRed01` — 99073/93600 · 98881/93455 · 3267
 
 ## LiquidFog
 
@@ -398,9 +404,9 @@ view with just the console glyphs excluded.
 
 ## Submerged
 
-- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 188987/189784 · 185868/184286 · 45641
-- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 182197/226669 · 180714/225450 · 48357
-- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 69765/68546 · 72076/69390 · 6734
+- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 189147/190149 · 185316/183916 · 45641
+- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 181232/226649 · 179587/225425 · 48357
+- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 63363/64701 · 65163/65236 · 6734
 
 ## Sparks
 

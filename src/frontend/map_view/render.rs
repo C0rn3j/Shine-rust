@@ -572,7 +572,7 @@ impl LoadedMap {
         glDisable(GL_BLEND);
     }}
 
-    pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, lod_indices: &[u32], cam_pos: [f32; 3], time_sec: f32) { unsafe {
+    pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, lod_indices: &[u32], cam_pos: [f32; 3], time_sec: f32, material_time: f32) { unsafe {
         let mut eye = cam_pos;
         if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
             let t = lift.translation();
@@ -584,8 +584,8 @@ impl LoadedMap {
         glEnable(GL_TEXTURE_2D);
         glBlendFunc(GL_ONE, GL_ONE);
         for layer in &surf.additive_env_layers {
-            let su = layer.scroll[0] * time_sec;
-            let sv = layer.scroll[1] * time_sec;
+            let su = layer.scroll[0] * material_time;
+            let sv = layer.scroll[1] * material_time;
             let du = su - su.ceil();
             let dv = sv - sv.ceil();
             glBindTexture(GL_TEXTURE_2D, layer.texture_id);
@@ -601,7 +601,7 @@ impl LoadedMap {
                     let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
                         v.position, v.normal, eye, layer.scale)?;
                     let uv = crate::renderer::formats::slv_geometry::rotate_uv(
-                        uv, layer.rotate_deg_per_sec, time_sec);
+                        uv, layer.rotate_deg_per_sec, material_time);
                     Some([uv[0] + du, uv[1] + dv])
                 });
                 if let [Some(a), Some(b), Some(c)] = coords {
@@ -1196,6 +1196,8 @@ impl LoadedMap {
             cam_pos
         };
         let pvs_src = if opts.no_vis { None } else { self.pvs_source_leaf(pvs_cam_pos) };
+        // RendOGL 2054287c drives material layers independently of scene motion.
+        let material_time = opts.material_time.unwrap_or(time_sec);
         let lightmaps = opts.lightmaps && !opts.full_bright;
         // ClientUpdateAnimatedColorTable (0x1000a890) advances lightstyles at 10.0 Hz.
         let lightstyle_tick = (time_sec * 10.0).trunc() as i64;
@@ -1432,7 +1434,7 @@ impl LoadedMap {
                 {
                     continue;
                 }
-                let texture_id = surf.texture_at(opts.material_time.unwrap_or(time_sec));
+                let texture_id = surf.texture_at(material_time);
                 self.advance_surface_procedural_texture(surf, texture_id, pvs_src, time_sec, &opts);
                 if hidden(surf) {
                     continue;
@@ -1462,7 +1464,7 @@ impl LoadedMap {
                         }
                     }
                     for (li, layer) in surf.extra_wall_layers.iter().enumerate() {
-                        let tex_id = layer.texture_at(opts.material_time.unwrap_or(time_sec));
+                        let tex_id = layer.texture_at(material_time);
                         if tex_id != 0 {
                             use crate::renderer::formats::resource::WallEffectBlend;
                             let bk = match layer.blend {
@@ -1518,7 +1520,7 @@ impl LoadedMap {
                     glDepthFunc(GL_EQUAL);
                     if has_extra {
                         if !surf.additive_env_layers.is_empty() {
-                            self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec);
+                            self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec, material_time);
                         }
                         if !surf.extra_wall_layers.is_empty() {
                             draw_extra_wall_layers(
@@ -1611,8 +1613,8 @@ impl LoadedMap {
                     apply_cull_mode(cull);
                     glBindTexture(GL_TEXTURE_2D, env_tex);
                     set_lightmap_texture(lm_id);
-                    let su = layer.scroll[0] * time_sec;
-                    let sv = layer.scroll[1] * time_sec;
+                    let su = layer.scroll[0] * material_time;
+                    let sv = layer.scroll[1] * material_time;
                     let du = su - su.ceil();
                     let dv = sv - sv.ceil();
                     glColor4f(layer.alpha, layer.alpha, layer.alpha, 1.0);
@@ -1628,7 +1630,7 @@ impl LoadedMap {
                             let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
                                 v.position, v.normal, cam_pos, layer.scale)?;
                             let uv = crate::renderer::formats::slv_geometry::rotate_uv(
-                                uv, layer.rotate_deg_per_sec, time_sec);
+                                uv, layer.rotate_deg_per_sec, material_time);
                             Some([uv[0] + du, uv[1] + dv])
                         });
                         if let [Some(a), Some(b), Some(c)] = coords {
@@ -1683,7 +1685,7 @@ impl LoadedMap {
                     set_lightmap_texture(lm_id);
                     let base_rgb = match layer.rgb_mode {
                         ShaderColorMode::Wave(w) => {
-                            let c = w.eval(time_sec).clamp(0.0, 1.0);
+                            let c = w.eval(material_time).clamp(0.0, 1.0);
                             [c, c, c]
                         }
                         ShaderColorMode::Fixed | ShaderColorMode::Entity => {
@@ -1695,7 +1697,7 @@ impl LoadedMap {
                         _ => [1.0, 1.0, 1.0],
                     };
                     let base_alpha = match layer.alpha_mode {
-                        ShaderColorMode::Wave(w) => w.eval(time_sec).clamp(0.0, 1.0),
+                        ShaderColorMode::Wave(w) => w.eval(material_time).clamp(0.0, 1.0),
                         ShaderColorMode::Fixed | ShaderColorMode::Entity => layer.tint[3],
                         ShaderColorMode::OneMinusEntity => 1.0 - layer.tint[3],
                         _ => layer.tint[3],
@@ -1714,7 +1716,7 @@ impl LoadedMap {
                         0.0
                     };
                     glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
-                    let tc = LayerUv::prepare(&layer.tc_mods, opts.material_time.unwrap_or(time_sec));
+                    let tc = LayerUv::prepare(&layer.tc_mods, material_time);
                     glBegin(GL_TRIANGLES);
                     for &idx in lod_indices.iter() {
                         let v = &surf.vertices[idx as usize];
@@ -3153,7 +3155,7 @@ impl LoadedMap {
                 // Keep procedural updates in depth order. Legacy liquid layers
                 // depend on fixed-function state from the preceding draws.
                 let skip_draw = hidden_layer(surf);
-                let texture_id = surf.texture_at(opts.material_time.unwrap_or(time_sec));
+                let texture_id = surf.texture_at(material_time);
                 if skip_draw && !self.is_procedural_texture(texture_id) {
                     continue;
                 }
@@ -3264,12 +3266,12 @@ impl LoadedMap {
                     for (layer, texture) in layers.electric.into_iter().enumerate() {
                         if texture == 0 { continue; }
                         glBindTexture(GL_TEXTURE_2D, texture);
-                        let brightness = tesla_brightness(layer, time_sec);
+                        let brightness = tesla_brightness(layer, material_time);
                         glColor4f(brightness, brightness, brightness, 1.0);
                         glBegin(GL_TRIANGLES);
                         for &idx in &surf.indices {
                             let v = &surf.vertices[idx as usize];
-                            let uv = tesla_uv(v.texture_uv, v.position, layer, time_sec);
+                            let uv = tesla_uv(v.texture_uv, v.position, layer, material_time);
                             glTexCoord2f(uv[0], uv[1]);
                             glVertex3f(v.position[0], v.position[1], v.position[2]);
                         }
@@ -3288,7 +3290,7 @@ impl LoadedMap {
                         glEnd();
                     }
                 } else if let SurfaceBlend::VertDecay(decay) = surf.blend {
-                    let tc = LayerUv::prepare(&surf.tc_mods, opts.material_time.unwrap_or(time_sec));
+                    let tc = LayerUv::prepare(&surf.tc_mods, material_time);
                     glBegin(GL_TRIANGLES);
                     for &idx in &surf.indices {
                         let v = &surf.vertices[idx as usize];
@@ -3301,7 +3303,7 @@ impl LoadedMap {
                     glEnd();
                 } else if !surf.additive_env_layers.is_empty() {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec);
+                    self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec, material_time);
                 } else {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, &opts);
@@ -4337,7 +4339,7 @@ impl LoadedMap {
                                     }
                                     let bright = layer
                                         .rgb_wave
-                                        .map(|w| w.eval(time_sec).clamp(0.0, 1.0))
+                                        .map(|w| w.eval(material_time).clamp(0.0, 1.0))
                                         .unwrap_or(1.0);
                                     glColor4f(bright, bright, bright, 1.0);
                                     glBegin(GL_QUADS);
@@ -4349,7 +4351,7 @@ impl LoadedMap {
                                             (32.0, -32.0, 1.0, 0.0),
                                         ] {
                                             let pos = [center[0] + dx, center[1] + dy, center[2]];
-                                            let uv = apply_texcoord_mods([u, v], pos, time_sec, &layer.tc_mods);
+                                            let uv = apply_texcoord_mods([u, v], pos, material_time, &layer.tc_mods);
                                             glTexCoord2f(uv[0], uv[1]);
                                             glVertex3f(pos[0], pos[1], pos[2]);
                                         }

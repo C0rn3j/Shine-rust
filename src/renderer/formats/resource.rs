@@ -1500,6 +1500,20 @@ pub enum TexCoordMod {
     Transform { row0: [f32; 3], row1: [f32; 3] },
 }
 
+// RendOGL shares this endpoint-inclusive table between waves and grid lighting.
+pub(crate) static WAVE_SINE: std::sync::LazyLock<[f32; 1024]> = std::sync::LazyLock::new(|| {
+    std::array::from_fn(|i| (i as f64 * (std::f64::consts::TAU / 1023.0)).sin() as f32)
+});
+
+// ApplyPositionWaveToTexcoords (20043ec0) stores phase as float before
+// adding the spatial offset and rounding to the nearest table slot.
+pub(crate) fn turbulent_uv(uv: [f32; 2], pos: [f32; 3], amp: f32, phase: f32) -> [f32; 2] {
+    let phase = f64::from(phase) * 1024.0;
+    let wave = |p: f64| WAVE_SINE[((phase + p).round_ties_even() as i64 & 1023) as usize];
+    let [x, y, z] = pos.map(f64::from);
+    [wave(x + z).mul_add(amp, uv[0]), wave(y).mul_add(amp, uv[1])]
+}
+
 pub(crate) fn eval_effector_wave(form: u8, base: f32, amp: f32, phase: f32, freq: f32, time: f32) -> f32 {
     let t = (time * freq + phase).rem_euclid(1.0);
     let sample = match form {
@@ -1554,9 +1568,7 @@ pub fn apply_texcoord_mods(
                 uv[1] = u * s + v * c + 0.5;
             }
             TexCoordMod::Turbulence { amp, phase, freq } => {
-                let t = time * freq + phase;
-                uv[0] += amp * (((pos[0] + pos[2]) / 1024.0 + t) * std::f32::consts::TAU).sin();
-                uv[1] += amp * ((pos[1] / 1024.0 + t) * std::f32::consts::TAU).sin();
+                uv = turbulent_uv(uv, pos, amp, time.mul_add(freq, phase));
             }
             TexCoordMod::Stretch { form, base, amp, phase, freq } => {
                 let val = eval_effector_wave(form, base, amp, phase, freq, time);

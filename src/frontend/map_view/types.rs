@@ -493,22 +493,42 @@ pub(super) fn tesla_script_spec(tokens: &[String]) -> Option<TeslaScriptSpec> {
 // Scroll, turbulence, and rotating second layer matching RendOGL.dll
 // (ApplyPositionWaveToTexcoords, RotateVertexTexcoords, ScrollVertexTexcoords).
 pub(super) fn tesla_uv(uv: [f32; 2], position: [f32; 3], layer: usize, time: f32) -> [f32; 2] {
-    let phase = time * std::f32::consts::TAU;
-    let u = uv[0] + (((position[0] + position[2]) / 1024.0) * std::f32::consts::TAU + phase).sin() * 0.1;
-    let v = uv[1] + ((position[1] / 1024.0) * std::f32::consts::TAU + phase).sin() * 0.1;
-    if layer == 0 { [u + time, v * 0.5 + time] }
-    else {
-        let a = -time * std::f32::consts::PI;
-        let (s, c) = a.sin_cos();
-        let [u, v] = [u * 0.5 - 0.5, v * 0.5 - 0.5];
-        [u * c - v * s + 0.5 - time, u * s + v * c + 0.5 - time]
-    }
+    // Scale precedes turbulence in both electric layers.
+    let scaled = [if layer == 0 { uv[0] } else { uv[0] * 0.5 }, uv[1] * 0.5];
+    let [u, v] = crate::renderer::formats::resource::turbulent_uv(scaled, position, 0.1, time);
+    let scroll = if layer == 0 { time } else { -time };
+    let offset = scroll - scroll.ceil();
+    if layer == 0 { return [u + offset, v + offset]; }
+    // RotateVertexTexcoords truncates -180 degrees/sec in 1024 slots per turn.
+    let index = ((-f64::from(time) * 512.0) as i64 & 1023) as usize;
+    let s = f64::from(super::WAVE_SINE[index]);
+    let c = f64::from(super::WAVE_SINE[(index + 256) & 1023]);
+    let du = (0.5 - c * 0.5 + s * 0.5) as f32;
+    let dv = (0.5 - s * 0.5 - c * 0.5) as f32;
+    let (u, v) = (f64::from(u), f64::from(v));
+    [
+        (u * c - v * s + f64::from(du)) as f32 + offset,
+        (v * c + u * s + f64::from(dv)) as f32 + offset,
+    ]
 }
 
 pub(super) fn tesla_brightness(layer: usize, time: f32) -> f32 {
     if !time.is_finite() { return 0.0; }
-    if layer == 0 { (time * 5.0).rem_euclid(1.0) }
-    else { (time * std::f32::consts::TAU).sin().mul_add(0.5, 0.0).clamp(0.0, 1.0) }
+    let freq = if layer == 0 { 5.0 } else { 1.0 };
+    let index = ((f64::from(time) * freq * 1024.0).round_ties_even() as i64 & 1023) as usize;
+    let value = if layer == 0 { index as f32 / 1024.0 }
+        else { (super::WAVE_SINE[index] * 0.5).max(0.0) };
+    // ApplyRgbGenWaveformToBatchColors writes unsigned bytes.
+    (value * 255.0).trunc() / 255.0
+}
+
+#[test]
+fn tesla_material_phase_wraps_and_quantizes_color() {
+    assert_eq!(tesla_brightness(0, 0.5), 127.0 / 255.0);
+    assert_eq!(tesla_brightness(1, 0.75), 0.0);
+    let sample = |t| tesla_uv([0.25, 0.75], [0.0, 256.0, 0.0], 0, t);
+    assert_eq!(sample(0.0), [0.25, super::WAVE_SINE[256].mul_add(0.1, 0.375)]);
+    assert_eq!(sample(0.0), sample(2048.0));
 }
 
 #[derive(Clone, Copy)]

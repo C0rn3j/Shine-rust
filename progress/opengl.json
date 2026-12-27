@@ -772,9 +772,11 @@
       ],
       "evidence": [
         "src/frontend/map_view/render_surfaces.rs::prepared_layer_uv_matches_ordered_modifiers",
-        "effectlab/check_visibility.py"
+        "effectlab/check_visibility.py",
+        "src/frontend/map_view/types.rs::tesla_material_phase_wraps_and_quantizes_color",
+        "docs/LAB_RENDERING.md"
       ],
-      "notes": "Scroll consumes RendOGL +0x54287c. Live FireN01 captures show an advancing clock distinct from scene time. Snapshot replay accepts it separately for wall UVs. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
+      "notes": "Scroll consumes RendOGL +0x54287c. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. Fire11–17 improved but retain full-frame differences. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
     },
     "0x44f90": {
       "implementation": "candidate",

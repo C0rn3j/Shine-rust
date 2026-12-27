@@ -352,7 +352,7 @@ impl<'a> LayerUv<'a> {
                     }
                     _ => None,
                 };
-                Self::Turbulence { amp: *amp, phase: time * freq + phase, stretch }
+                Self::Turbulence { amp: *amp, phase: time.mul_add(*freq, *phase), stretch }
             }
             [TexCoordMod::Scroll(speed)] if time.is_finite() => Self::Offset(speed.map(|s| {
                 let d = s * time;
@@ -370,9 +370,7 @@ impl<'a> LayerUv<'a> {
         if !uv[0].is_finite() || !uv[1].is_finite() { return uv; }
         match *self {
             Self::Turbulence { amp, phase, stretch } => {
-                let mut out = uv;
-                out[0] += amp * (((pos[0] + pos[2]) / 1024.0 + phase) * std::f32::consts::TAU).sin();
-                out[1] += amp * ((pos[1] / 1024.0 + phase) * std::f32::consts::TAU).sin();
+                let mut out = crate::renderer::formats::resource::turbulent_uv(uv, pos, amp, phase);
                 if let Some(inv) = stretch { out = out.map(|v| (v - 0.5) * inv + 0.5); }
                 out
             }
@@ -438,9 +436,10 @@ pub(super) unsafe fn draw_surface_animated_base(
             surf.alpha_mode,
             ShaderColorMode::Vertex | ShaderColorMode::OneMinusVertex
         );
+        let material_time = opts.material_time.unwrap_or(time);
         let base_rgb = match surf.rgb_mode {
             ShaderColorMode::Wave(w) => {
-                let c = w.eval(time).clamp(0.0, 1.0);
+                let c = w.eval(material_time).clamp(0.0, 1.0);
                 [c, c, c]
             }
             ShaderColorMode::Fixed | ShaderColorMode::Entity => [surf.tint[0], surf.tint[1], surf.tint[2]],
@@ -448,7 +447,7 @@ pub(super) unsafe fn draw_surface_animated_base(
             _ => [1.0, 1.0, 1.0],
         };
         let base_alpha = match surf.alpha_mode {
-            ShaderColorMode::Wave(w) => w.eval(time).clamp(0.0, 1.0),
+            ShaderColorMode::Wave(w) => w.eval(material_time).clamp(0.0, 1.0),
             ShaderColorMode::Fixed | ShaderColorMode::Entity => surf.tint[3],
             ShaderColorMode::OneMinusEntity => 1.0 - surf.tint[3],
             _ => surf.tint[3],
@@ -456,7 +455,7 @@ pub(super) unsafe fn draw_surface_animated_base(
         if !per_vertex_color {
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
         }
-        let tc = LayerUv::prepare(&surf.tc_mods, opts.material_time.unwrap_or(time));
+        let tc = LayerUv::prepare(&surf.tc_mods, material_time);
         glBegin(GL_TRIANGLES);
         for &idx in indices {
             let v = &surf.vertices[idx as usize];
@@ -511,7 +510,7 @@ pub(super) unsafe fn draw_surface_animated_base(
                 let r = crate::renderer::formats::slv_geometry::rotate_uv(
                     uv,
                     rotate_deg_per_sec,
-                    time,
+                    material_time,
                 );
                 uv = [
                     (r[0] - 0.5) * scale[0] + 0.5,
@@ -572,9 +571,10 @@ pub(super) unsafe fn draw_extra_wall_layers(
             if layer.tex_gen == TexGenMode::SphereMap {
                 glGetFloatv(GL_MODELVIEW_MATRIX, mv.as_mut_ptr());
             }
+            let material_time = opts.material_time.unwrap_or(time);
             let base_rgb = match layer.rgb_mode {
                 ShaderColorMode::Wave(w) => {
-                    let c = w.eval(time).clamp(0.0, 1.0);
+                    let c = w.eval(material_time).clamp(0.0, 1.0);
                     [c, c, c]
                 }
                 ShaderColorMode::Fixed | ShaderColorMode::Entity => {
@@ -586,7 +586,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
                 _ => [1.0, 1.0, 1.0],
             };
             let base_alpha = match layer.alpha_mode {
-                ShaderColorMode::Wave(w) => w.eval(time).clamp(0.0, 1.0),
+                ShaderColorMode::Wave(w) => w.eval(material_time).clamp(0.0, 1.0),
                 ShaderColorMode::Fixed | ShaderColorMode::Entity => layer.tint[3],
                 ShaderColorMode::OneMinusEntity => 1.0 - layer.tint[3],
                 _ => layer.tint[3],
@@ -604,7 +604,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
                 0.0
             };
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
-            let tc = LayerUv::prepare(&layer.tc_mods, opts.material_time.unwrap_or(time));
+            let tc = LayerUv::prepare(&layer.tc_mods, material_time);
             glBegin(GL_TRIANGLES);
             for &idx in lod_indices {
                 let v = &surf.vertices[idx as usize];
