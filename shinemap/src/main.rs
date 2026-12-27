@@ -636,6 +636,12 @@ fn main() -> ExitCode {
                         "Reconstructed {} brushes and {} patches; {} fallback materials, {} approximate projections.",
                         map.brushes, map.patches, map.fallbacks, map.approximations
                     );
+                    if map.off_axis_projections != 0 {
+                        eprintln!(
+                            "Projections using a coordinate omitted by classic MAP for the face normal: {}.",
+                            map.off_axis_projections
+                        );
+                    }
                     eprintln!("Original groups and face order are lost; embedded models and effects need their assets.");
                     write_new(Path::new(&output), &map.source)
                 }),

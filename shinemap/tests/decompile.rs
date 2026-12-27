@@ -310,6 +310,7 @@ fn recovered_spawn_maps_keep_objects_brush_bounds_and_patch_controls() {
 fn shipped_collision_brushes_and_patch_grids() {
     let root = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap();
     let mut counts = (0, 0, 0);
+    let mut off_axis = 0;
     for entry in fs::read_dir(Path::new(&root).join("Maps")).unwrap() {
         let path = entry.unwrap().path();
         if !path
@@ -335,8 +336,16 @@ fn shipped_collision_brushes_and_patch_grids() {
         counts.0 += 1;
         counts.1 += map.brushes;
         counts.2 += map.collapsed.len();
+        assert_eq!(
+            map.approximations,
+            map.off_axis_projections,
+            "{}",
+            path.display()
+        );
+        off_axis += map.off_axis_projections;
     }
     assert_eq!(counts, (31, 36348, 5));
+    assert_eq!(off_axis, 370);
 }
 
 #[cfg(not(debug_assertions))]

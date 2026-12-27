@@ -57,8 +57,7 @@ completed checks and historical measurements.
 
 ### Recover missing inputs and explain shipped-level differences
 
-- [ ] **Geometry:** investigate the 370 texture-axis mismatches where the
-  selected coordinate pair has zero determinant, five omitted zero-thickness
+- [ ] **Geometry:** check collision near the five omitted zero-thickness
   brushes (`Orcstone`, `Summoning`) and four
   `konst` point traces at Z=432. Verify UV offsets, brush contents and leaf
   links after re-export. Both compilers already agree on recovered `konst`.
@@ -1292,6 +1291,12 @@ comparisons with `cargo test --release --locked -p shinemap --test vis_v51
 before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
+
+- [x] Classify all 370 approximate projections in the 31 shipped levels.
+  Each uses a coordinate omitted by the face's classic MAP basis. None
+  matched a nonzero-area planar surface by plane and texture index.
+  `shipped_collision_brushes_and_patch_grids` checks the counts; the
+  exporter still produces identical MAP bytes on all 31 inputs.
 
 - [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.

@@ -18,6 +18,8 @@ pub struct MapExport {
     pub nonzero_patch_headers: usize,
     pub fallbacks: usize,
     pub approximations: usize,
+    /// Approximate faces whose stored axes use a coordinate omitted by classic MAP.
+    pub off_axis_projections: usize,
     /// Invisible v50 solids whose Trans flags would turn them into windows.
     pub restored_solids: Vec<usize>,
     /// Brush IDs with zero thickness in at least one axial span.
@@ -71,6 +73,15 @@ fn projection(
     ];
     if !result.iter().all(|v| v.is_finite()) {
         result[2..].copy_from_slice(&[0., 1., 1.]);
+    }
+    // A collision bevel can inherit another side's texture. No change of
+    // rotation or scale can restore the third component: draw::projection
+    // always leaves it zero. Keep the existing inverse and warning tolerance.
+    let omitted = 3 - a - b;
+    if u[omitted].abs().max(v[omitted].abs()) > 1e-5 {
+        stats.approximations += 1;
+        stats.off_axis_projections += 1;
+        return Ok(result);
     }
     // Pivot shifts are undone by inline::local_face. Compare the axes
     // independently so an offset cannot hide an exact rotation.
@@ -135,6 +146,21 @@ fn projection(
         stats.approximations += 1;
     }
     Ok(result)
+}
+
+#[test]
+fn inherited_axes_cannot_be_rotated_into_the_face_basis() {
+    // Shipped konst, brush 359: the +Z side shares texture 798 with -X.
+    let record: Vec<_> = [0f32, 0., 1., -502., 0., -1., 0., 1120.]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect();
+    let mut stats = MapExport::default();
+    let recovered = projection(&record, [0., 0., 1.], [0.; 3], &mut stats).unwrap();
+    assert_eq!(recovered, [-502., 1120., 0., 1., 1.]);
+    assert_eq!((stats.approximations, stats.off_axis_projections), (1, 1));
+    projection(&record, [-1., 0., 0.], [0.; 3], &mut stats).unwrap();
+    assert_eq!((stats.approximations, stats.off_axis_projections), (1, 1));
 }
 
 #[test]

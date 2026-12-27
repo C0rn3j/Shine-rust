@@ -1491,6 +1491,22 @@ face-axis mismatches from 6,488 to 370 before MAP serialization. In all
 370 remaining cases the two rows restricted to the selected coordinate
 pair have zero determinant. This check excludes offsets and treats signed
 zeros as equal.
+
+All 370 use a nonzero component along the axis that classic MAP omits
+for the face normal. Every one shares a texture index with another side
+of the same brush. For example, `konst` brush 359 uses record 798 on
+both −X and +Z. Its first texture axis points along Z, which a +Z face
+cannot encode at any rotation or scale. The exporter reports these
+cases separately and skips the rotation search. All 31 MAP exports
+remained byte-identical.
+
+Matching the stored plane and texture indices against `SSurfaces`
+found no planar match for 352 of the 370 sides. The other 18 matched
+22 planar surfaces within their inline models: 14 in `Orcstone` and
+eight in `scf`. Each surface's stored vertices vary along only one
+coordinate, giving zero area. This check concerns the shipped geometry;
+editing a brush can expose a previously hidden face.
+
 Computing the inverse rotation and scale in double precision before
 storing MAP floats removed platform-dependent choices between equivalent
 projections. Linux x86-64 and Windows GNU x86-64 under Wine exported
