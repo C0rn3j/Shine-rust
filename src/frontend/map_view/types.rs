@@ -71,6 +71,7 @@ pub(super) struct LoadedSurface {
     pub(super) lightmap_id: u32,
     pub(super) detail_texture_id: u32,
     pub(super) blend: SurfaceBlend,
+    pub(super) depth_write: bool,
     pub(super) vertices: Vec<Vertex>,
     pub(super) indices: Vec<u32>,
     pub(super) mover: Option<usize>,
@@ -606,6 +607,7 @@ pub(super) struct ImpactAnimSet {
     pub(super) mark_hb: u32,
     pub(super) mark_shadow: u32,
     pub(super) mark_wake: u32,
+    pub(super) mark_wake_layers: Vec<crate::renderer::formats::resource::WallEffectLayer>,
     /// OG `Player.ses` Layer `1` damage overlay textures: `[Blood/bloodlevel1, Blood/bloodlevel2]`.
     pub(super) blood_overlay: [u32; 2],
     /// OG `Player.ses` robot (`lr300`) damage overlay procedures:

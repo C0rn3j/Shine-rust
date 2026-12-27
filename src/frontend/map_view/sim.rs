@@ -119,7 +119,11 @@ impl LoadedMap {
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, effective_min);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
                 if supports_aniso {
-                    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, aniso);
+                    glTexParameterf(
+                        GL_TEXTURE_2D,
+                        GL_TEXTURE_MAX_ANISOTROPY_EXT,
+                        if is_procedural { 1.0 } else { aniso },
+                    );
                 }
             }
         }
@@ -500,6 +504,29 @@ impl LoadedMap {
     }
 }
 
+fn player_effective_nomipmaps(
+    default_effector: &[u8],
+    team_game: bool,
+    team: Option<&[u8]>,
+    scripts: Option<&EffectorScriptIndex>,
+) -> bool {
+    let color = match (team_game, team) {
+        (true, Some(b"1")) => Some("blue"),
+        (true, Some(b"2")) => Some("red"),
+        _ => None,
+    };
+    if let Some(color) = color
+        && let Ok(default) = std::str::from_utf8(default_effector)
+        && let Some((model, _)) = default.rsplit_once('_')
+    {
+        let candidate = format!("{model}_{color}0");
+        if scripts.and_then(|s| s.get(&candidate)).is_some() {
+            return effector_has_nomipmaps(candidate.as_bytes(), scripts);
+        }
+    }
+    effector_has_nomipmaps(default_effector, scripts)
+}
+
 pub(super) fn load_player_model_for_team_layered<F>(
     layers: &crate::engine::custom_maps::DataLayers,
     model: &[u8],
@@ -633,6 +660,11 @@ impl LoadedMap {
         };
         if texture_id != 0 {
             self.owned_textures.push(texture_id);
+            if player_effective_nomipmaps(&loaded_model.model.mesh.default_effector, team_game, team, scripts.as_ref())
+                && !self.no_mipmaps_textures.contains(&texture_id)
+            {
+                self.no_mipmaps_textures.push(texture_id);
+            }
         }
         self.local_player_model = Some(loaded_model);
         true
@@ -1063,6 +1095,17 @@ impl LoadedMap {
                 continue;
             };
             if texture_id != 0 && !self.owned_textures.contains(&texture_id) { self.owned_textures.push(texture_id); }
+            if texture_id != 0
+                && player_effective_nomipmaps(
+                    &loaded_model.model.mesh.default_effector,
+                    team_game,
+                    entry.option(b"t"),
+                    scripts.as_ref(),
+                )
+                && !self.no_mipmaps_textures.contains(&texture_id)
+            {
+                self.no_mipmaps_textures.push(texture_id);
+            }
             self.bot_models.push(Some(loaded_model));
             let (logic, ideal_profile, say_bank) = (*script_data).clone();
             let spawn_time = self.rotator_time;

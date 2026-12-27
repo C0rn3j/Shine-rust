@@ -1,7 +1,7 @@
 //! Static inventory. Parser acceptance is not evidence that a draw uses that parser.
 use shine_launcher::renderer::formats::{
     effector::{EffectorScriptIndex, parse_ui_effector_body},
-    resource::{cutout_wall_script, surface_detail_texture, wall_effect_spec},
+    resource::{cutout_wall_script, surface_detail_texture, wall_effect_spec, WallAlphaFunc},
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -48,6 +48,7 @@ fn main() -> Result<(), String> {
     let mut uses: BTreeMap<_, [BTreeSet<&str>; 2]> = BTreeMap::new();
     let mut rows = Vec::new();
     let mut cutouts = 0;
+    let mut wall_cutouts = 0;
     let mut discrepancies = 0;
     for (&name, &tokens) in &defs {
         let flags: Vec<_> = FLAGS
@@ -57,7 +58,8 @@ fn main() -> Result<(), String> {
             .collect();
         let nomip = flags.contains(&"nomipmaps");
         let ui = parse_ui_effector_body(tokens);
-        let wall = wall_effect_spec(tokens).is_some();
+        let wall_spec = wall_effect_spec(tokens);
+        let wall = wall_spec.is_some();
         if ui.as_ref().is_ok_and(|parsed| parsed.no_mipmaps != nomip) {
             eprintln!("{name}: UI mipmap flag differs from script");
             discrepancies += 1;
@@ -68,6 +70,14 @@ fn main() -> Result<(), String> {
         }
         if flags.contains(&"alphafunc") && cutout_wall_script(tokens).is_some() {
             cutouts += 1;
+        }
+        if flags.contains(&"alphafunc")
+            && (cutout_wall_script(tokens).is_some()
+                || wall_spec
+                    .as_ref()
+                    .is_some_and(|w| w.alpha_func == Some(WallAlphaFunc::Ge128)))
+        {
+            wall_cutouts += 1;
         }
         for &flag in &flags {
             let n = counts.entry(flag).or_insert([0usize; 3]);
@@ -126,6 +136,7 @@ fn main() -> Result<(), String> {
         eprintln!("{flag}: {n:?}");
     }
     eprintln!("AlphaFunc recognized by specialized cutout parser: {cutouts}");
+    eprintln!("AlphaFunc recognized by cutout or wall_effect_spec: {wall_cutouts}");
     eprintln!("UI mipmap / detail selection discrepancies: {discrepancies}");
     let mixed: BTreeSet<_> = uses
         .iter()

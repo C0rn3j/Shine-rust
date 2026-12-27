@@ -1905,6 +1905,20 @@ pub enum ShaderColorMode {
     Wave(ShaderWave),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WallAlphaFunc {
+    Gt0,
+    Lt128,
+    Ge128,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum WallDepthFunc {
+    #[default]
+    Lequal,
+    Equal,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct WallEffectLayer {
     pub base_name: Vec<u8>,
@@ -1917,6 +1931,10 @@ pub struct WallEffectLayer {
     pub alpha_wave: Option<ShaderWave>,
     pub rgb_mode: ShaderColorMode,
     pub alpha_mode: ShaderColorMode,
+    pub alpha_func: Option<WallAlphaFunc>,
+    pub depth_mask: Option<bool>,
+    pub depth_func: WallDepthFunc,
+    pub clamp_tex_coords: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1932,6 +1950,10 @@ pub struct WallEffectSpec {
     pub alpha_wave: Option<ShaderWave>,
     pub rgb_mode: ShaderColorMode,
     pub alpha_mode: ShaderColorMode,
+    pub alpha_func: Option<WallAlphaFunc>,
+    pub depth_mask: Option<bool>,
+    pub depth_func: WallDepthFunc,
+    pub clamp_tex_coords: bool,
     pub extra_layers: Vec<WallEffectLayer>,
     pub wave_deform: Option<WaveDeformSpec>,
 }
@@ -2038,9 +2060,13 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                     i = end + 1;
                     continue;
                 }
+                // RendOGL.dll EffectorCompileLayer (0x2003ced0.c:834-846) rejects both
+                // TexType=Bump (arg4==1) and TexType=Environment (arg4==2) without
+                // NV_register_combiners bump support; all shipped TexType=Environment
+                // layers belong to these bump-environment pairs.
                 if body
                     .windows(3)
-                    .any(|w| w[0] == "textype" && w[1] == "=" && w[2] == "bump")
+                    .any(|w| w[0] == "textype" && w[1] == "=" && (w[2] == "bump" || w[2] == "environment"))
                 {
                     i = end + 1;
                     continue;
@@ -2055,6 +2081,10 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                 let mut alpha_wave = None;
                 let mut rgb_mode = ShaderColorMode::Identity;
                 let mut alpha_mode = ShaderColorMode::Identity;
+                let mut alpha_func = None;
+                let mut depth_mask = None;
+                let mut depth_func = WallDepthFunc::Lequal;
+                let mut clamp_tex_coords = false;
                 let mut j = 0;
                 while j < body.len() {
                     match body[j].as_str() {
@@ -2123,8 +2153,8 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             if body.get(j + 1).map(String::as_str) == Some("=") {
                                 match body.get(j + 2).map(String::as_str) {
                                     Some("identity") => rgb_mode = ShaderColorMode::Identity,
-                                    Some("vertex") | Some("exactvertex") => rgb_mode = ShaderColorMode::Vertex,
-                                    Some("oneminusvertex") => rgb_mode = ShaderColorMode::OneMinusVertex,
+                                    Some("vertex") | Some("exactvertex") | Some("fromclient") => rgb_mode = ShaderColorMode::Vertex,
+                                    Some("oneminusvertex") | Some("oneminusfromclient") => rgb_mode = ShaderColorMode::OneMinusVertex,
                                     Some("entity") => rgb_mode = ShaderColorMode::Entity,
                                     Some("oneminusentity") => rgb_mode = ShaderColorMode::OneMinusEntity,
                                     Some("lightingdiffuse") => rgb_mode = ShaderColorMode::LightingDiffuse,
@@ -2162,8 +2192,8 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             if body.get(j + 1).map(String::as_str) == Some("=") {
                                 match body.get(j + 2).map(String::as_str) {
                                     Some("identity") => alpha_mode = ShaderColorMode::Identity,
-                                    Some("vertex") => alpha_mode = ShaderColorMode::Vertex,
-                                    Some("oneminusvertex") => alpha_mode = ShaderColorMode::OneMinusVertex,
+                                    Some("vertex") | Some("fromclient") => alpha_mode = ShaderColorMode::Vertex,
+                                    Some("oneminusvertex") | Some("oneminusfromclient") => alpha_mode = ShaderColorMode::OneMinusVertex,
                                     Some("entity") => alpha_mode = ShaderColorMode::Entity,
                                     Some("oneminusentity") => alpha_mode = ShaderColorMode::OneMinusEntity,
                                     _ => return None,
@@ -2229,9 +2259,7 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             j += 3;
                         }
                         "textype" if body.get(j + 1).map(String::as_str) == Some("=") => {
-                            if body.get(j + 2).map(String::as_str) == Some("environment") {
-                                tex_gen = TexGenMode::Environment;
-                            }
+                            let _ = body.get(j + 2)?;
                             j += 3;
                         }
                         "bumpdetect" | "texcolorop" if body.get(j + 1).map(String::as_str) == Some("=") => {
@@ -2248,15 +2276,37 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             // bare `DepthMask` or truthy arg sets state flag 0x100 (glDepthMask(TRUE));
                             // falsy arg clears 0x100 (glDepthMask(FALSE)).
                             if body.get(j + 1).map(String::as_str) == Some("=") {
-                                let _ = body.get(j + 2)?;
+                                depth_mask = match body.get(j + 2).map(String::as_str) {
+                                    Some("true" | "1") => Some(true),
+                                    Some("false" | "0") => Some(false),
+                                    _ => return None,
+                                };
                                 j += 3;
                             } else {
+                                depth_mask = Some(true);
                                 j += 1;
                             }
                         }
-                        "alphafunc" | "depthfunc" if body.get(j + 1).map(String::as_str) == Some("=") => {
-                            let _ = body.get(j + 2)?;
+                        "alphafunc" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            alpha_func = Some(match body.get(j + 2).map(String::as_str) {
+                                Some("gt0") => WallAlphaFunc::Gt0,
+                                Some("lt128") => WallAlphaFunc::Lt128,
+                                Some("ge128") => WallAlphaFunc::Ge128,
+                                _ => return None,
+                            });
                             j += 3;
+                        }
+                        "depthfunc" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            depth_func = match body.get(j + 2).map(String::as_str) {
+                                Some("lequal") => WallDepthFunc::Lequal,
+                                Some("equal") => WallDepthFunc::Equal,
+                                _ => return None,
+                            };
+                            j += 3;
+                        }
+                        "clamptexcoords" => {
+                            clamp_tex_coords = true;
+                            j += 1;
                         }
                         _ => return None,
                     }
@@ -2273,6 +2323,10 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                     alpha_wave,
                     rgb_mode,
                     alpha_mode,
+                    alpha_func,
+                    depth_mask,
+                    depth_func,
+                    clamp_tex_coords,
                 });
                 i = end + 1;
             }
@@ -2303,6 +2357,10 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
         alpha_wave: first.alpha_wave,
         rgb_mode: first.rgb_mode,
         alpha_mode: first.alpha_mode,
+        alpha_func: first.alpha_func,
+        depth_mask: first.depth_mask,
+        depth_func: first.depth_func,
+        clamp_tex_coords: first.clamp_tex_coords,
         extra_layers,
         wave_deform,
     })
@@ -3666,6 +3724,24 @@ mod tests {
                 "expected wave_deform for shipped effector {name}"
             );
         }
+
+        let flag_bump = wall_effect_spec(scripts.get("FlagPinkDirtHole_bump").unwrap()).unwrap();
+        assert_eq!(flag_bump.alpha_func, Some(WallAlphaFunc::Ge128));
+        assert_eq!(flag_bump.depth_mask, Some(true));
+        assert!(flag_bump.extra_layers.is_empty(), "TexType=Environment layer must be skipped");
+
+        let overflare = wall_effect_spec(scripts.get("OverFlareN01").unwrap()).unwrap();
+        assert_eq!(overflare.blend, WallEffectBlend::Additive);
+        assert_eq!(overflare.depth_mask, Some(true));
+
+        let wake = wall_effect_spec(scripts.get("WakeMark").unwrap()).unwrap();
+        assert!(wake.clamp_tex_coords);
+        assert!(!wake.tc_mods.is_empty());
+        assert!(wake.rgb_wave.is_some());
+        assert_eq!(wake.extra_layers.len(), 1);
+        assert!(wake.extra_layers[0].clamp_tex_coords);
+        assert!(!wake.extra_layers[0].tc_mods.is_empty());
+        assert!(wake.extra_layers[0].rgb_wave.is_some());
     }
 
     #[test]

@@ -786,7 +786,13 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
+                if surf.depth_write {
+                    glDepthMask(1);
+                }
                 draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts);
+                if surf.depth_write {
+                    glDepthMask(0);
+                }
                 glPopMatrix();
             }
             glDisable(GL_BLEND);

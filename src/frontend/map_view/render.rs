@@ -3237,6 +3237,9 @@ impl LoadedMap {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
+                if surf.depth_write && surf.tesla_layers.is_none() {
+                    glDepthMask(1);
+                }
                 if let Some(layers) = surf.tesla_layers {
                     glEnable(GL_TEXTURE_2D);
                     if let Some(base_tex) = layers.base_opaque {
@@ -3329,6 +3332,9 @@ impl LoadedMap {
                 } else {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, &opts);
+                }
+                if surf.depth_write && surf.tesla_layers.is_none() {
+                    glDepthMask(0);
                 }
                 if !surf.extra_wall_layers.is_empty() {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
@@ -4303,37 +4309,84 @@ impl LoadedMap {
                         }
                     }
                     if has_wake && opts.water_splashes {
-                        // Effectors/MARK.ses: WakeMark uses blend 'ONE ONE'.
+                        use crate::frontend::gl_backend::{
+                            GL_CLAMP_TO_EDGE, GL_REPEAT, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T,
+                        };
+                        use crate::renderer::formats::resource::apply_texcoord_mods;
+                        // Effectors/MARK.ses: WakeMark uses blend 'ONE ONE', ClampTexCoords,
+                        // two counter-rotating/stretching layers, and wave brightness.
                         glBlendFunc(GL_ONE, GL_ONE);
                         glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_wake);
-                        glColor4f(1.0, 1.0, 1.0, 1.0);
                         let player_feet = [cam_pos[0], cam_pos[1], cam_pos[2] - 50.0];
-                        let actor_positions = std::iter::once(player_feet)
-                            .chain(self.bots.iter().filter(|b| b.health > 0).map(|b| b.feet));
-                        for feet in actor_positions {
-                            if (self.point_contents([feet[0], feet[1], feet[2] + 4.0]) & 0x38) != 0
-                                && (self.point_contents([feet[0], feet[1], feet[2] + 55.0]) & 0x38) == 0
-                                && let Ok(hit) = self.collision.trace_world_brushes(
-                                    [feet[0], feet[1], feet[2] + 55.0],
-                                    [feet[0], feet[1], feet[2] + 4.0],
-                                    [0.0; 3],
-                                    [0.0; 3],
-                                    self.first_node,
-                                    0x38,
-                                )
-                                && hit.fraction < 1.0
-                            {
-                                let z = (feet[2] + 55.0) - 51.0 * hit.fraction + 0.5;
+                        let wake_positions: Vec<[f32; 3]> = std::iter::once(player_feet)
+                            .chain(self.bots.iter().filter(|b| b.health > 0).map(|b| b.feet))
+                            .filter_map(|feet| {
+                                ((self.point_contents([feet[0], feet[1], feet[2] + 4.0]) & 0x38) != 0
+                                    && (self.point_contents([feet[0], feet[1], feet[2] + 55.0]) & 0x38) == 0)
+                                    .then(|| {
+                                        self.collision
+                                            .trace_world_brushes(
+                                                [feet[0], feet[1], feet[2] + 55.0],
+                                                [feet[0], feet[1], feet[2] + 4.0],
+                                                [0.0; 3],
+                                                [0.0; 3],
+                                                self.first_node,
+                                                0x38,
+                                            )
+                                            .ok()
+                                            .filter(|hit| hit.fraction < 1.0)
+                                            .map(|hit| [feet[0], feet[1], (feet[2] + 55.0) - 51.0 * hit.fraction + 0.5])
+                                    })
+                                    .flatten()
+                            })
+                            .collect();
+                        if !wake_positions.is_empty() {
+                            if self.impact_anims.mark_wake_layers.is_empty() {
+                                glColor4f(1.0, 1.0, 1.0, 1.0);
                                 glBegin(GL_QUADS);
-                                glTexCoord2f(0.0, 0.0);
-                                glVertex3f(feet[0] - 32.0, feet[1] - 32.0, z);
-                                glTexCoord2f(0.0, 1.0);
-                                glVertex3f(feet[0] - 32.0, feet[1] + 32.0, z);
-                                glTexCoord2f(1.0, 1.0);
-                                glVertex3f(feet[0] + 32.0, feet[1] + 32.0, z);
-                                glTexCoord2f(1.0, 0.0);
-                                glVertex3f(feet[0] + 32.0, feet[1] - 32.0, z);
+                                for center in &wake_positions {
+                                    for (dx, dy, u, v) in [
+                                        (-32.0, -32.0, 0.0, 0.0),
+                                        (-32.0, 32.0, 0.0, 1.0),
+                                        (32.0, 32.0, 1.0, 1.0),
+                                        (32.0, -32.0, 1.0, 0.0),
+                                    ] {
+                                        glTexCoord2f(u, v);
+                                        glVertex3f(center[0] + dx, center[1] + dy, center[2]);
+                                    }
+                                }
                                 glEnd();
+                            } else {
+                                for layer in &self.impact_anims.mark_wake_layers {
+                                    if layer.clamp_tex_coords {
+                                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                                    }
+                                    let bright = layer
+                                        .rgb_wave
+                                        .map(|w| w.eval(time_sec).clamp(0.0, 1.0))
+                                        .unwrap_or(1.0);
+                                    glColor4f(bright, bright, bright, 1.0);
+                                    glBegin(GL_QUADS);
+                                    for center in &wake_positions {
+                                        for (dx, dy, u, v) in [
+                                            (-32.0, -32.0, 0.0, 0.0),
+                                            (-32.0, 32.0, 0.0, 1.0),
+                                            (32.0, 32.0, 1.0, 1.0),
+                                            (32.0, -32.0, 1.0, 0.0),
+                                        ] {
+                                            let pos = [center[0] + dx, center[1] + dy, center[2]];
+                                            let uv = apply_texcoord_mods([u, v], pos, time_sec, &layer.tc_mods);
+                                            glTexCoord2f(uv[0], uv[1]);
+                                            glVertex3f(pos[0], pos[1], pos[2]);
+                                        }
+                                    }
+                                    glEnd();
+                                    if layer.clamp_tex_coords {
+                                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+                                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+                                    }
+                                }
                             }
                         }
                     }

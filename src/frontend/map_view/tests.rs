@@ -7052,6 +7052,32 @@ fn bump_normal_map_builder_and_effector_resolution_match_og() {
 }
 
 #[test]
+fn all_shipped_alphafunc_materials_classify_as_cutout() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let mut checked = 0usize;
+    for (name, tokens) in scripts.definitions() {
+        if !tokens.iter().any(|t| t == "alphafunc") {
+            continue;
+        }
+        let classified = classify_material(name.as_bytes(), 0, Some(&scripts));
+        if name.eq_ignore_ascii_case("t00/portal") {
+            // Editor utility texture is intentionally omitted from world rendering.
+            assert_eq!(classified, None);
+        } else {
+            assert_eq!(
+                classified.map(|(_, b)| b),
+                Some(SurfaceBlend::Cutout),
+                "AlphaFunc material '{name}' should classify as SurfaceBlend::Cutout"
+            );
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 84, "expected all 84 shipped AlphaFunc definitions");
+}
+
+#[test]
 fn bot_progressive_body_blood_thresholds_and_reset() {
     let mut bot = BotActor {
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Test m=baster s=3").unwrap(),

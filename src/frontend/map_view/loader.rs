@@ -828,7 +828,32 @@ where
     let mut owned_textures = Vec::new();
     let mut no_mipmaps_textures = Vec::new();
     let mut texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
+    let load_cached_tex_mode = |name: &[u8],
+                                    no_mipmaps: bool,
+                                    cache: &mut HashMap<Vec<u8>, u32>,
+                                    owned: &mut Vec<u32>,
+                                    nomips: &mut Vec<u32>,
+                                    upload: &mut F|
+     -> u32 {
+        let mut key = name.to_ascii_lowercase();
+        if no_mipmaps {
+            key.extend_from_slice(b":nomips");
+        }
+        if let Some(&id) = cache.get(&key) {
+            return id;
+        }
+        let id = upload(name).unwrap_or(0);
+        if id != 0 {
+            owned.push(id);
+            if no_mipmaps && !nomips.contains(&id) {
+                nomips.push(id);
+            }
+        }
+        cache.insert(key, id);
+        id
+    };
     let mut materials: Vec<Option<(u32, SurfaceBlend)>> = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut depth_writes: Vec<bool> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut corona_colors = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut animations = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut wave_deforms = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -895,26 +920,21 @@ where
         surface_materials.push(surf_mat);
         surface_material_sounds.push(surf_sounds);
         surface_flags.push(info.flags);
-        let mut load_cached_tex = |name: &[u8]| -> u32 {
-            let key = name.to_ascii_lowercase();
-            if let Some(&id) = texture_cache.get(&key) { id } else {
-                let id = upload_texture(name).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            }
-        };
         let tesla_spec = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             tesla_script_spec(index.get(name)?)
         }).filter(|_| info.flags & SURF_NODRAW == 0);
         let tesla = tesla_spec.and_then(|spec| {
-            let base_id = spec.base_opaque.map(|b| load_cached_tex(b.as_bytes())).unwrap_or(0);
+            let base_id = spec.base_opaque.map(|b| {
+                load_cached_tex_mode(b.as_bytes(), false, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
+            }).unwrap_or(0);
             let electric = [
-                load_cached_tex(spec.electric[0].as_bytes()),
-                load_cached_tex(spec.electric[1].as_bytes()),
+                load_cached_tex_mode(spec.electric[0].as_bytes(), false, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture),
+                load_cached_tex_mode(spec.electric[1].as_bytes(), false, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture),
             ];
-            let grid_id = spec.grid.map(|g| load_cached_tex(g.as_bytes())).unwrap_or(0);
+            let grid_id = spec.grid.map(|g| {
+                load_cached_tex_mode(g.as_bytes(), false, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
+            }).unwrap_or(0);
             (base_id != 0 || electric.iter().any(|&id| id != 0) || grid_id != 0).then_some(
                 TeslaSurfaceLayers {
                     base_opaque: (base_id != 0).then_some(base_id),
@@ -938,6 +958,7 @@ where
         sky_materials.push(sky_definition.is_some());
         if sky.is_none() {
             if let Some((base, cloud, gradient, speed, depth, size)) = sky_definition {
+                let sky_nomips = effector_has_nomipmaps(&info.name, scripts.as_ref());
                 let mut faces = [0; 6];
                 for (id, suffix) in faces.iter_mut().zip(["_ft", "_bk", "_lf", "_rt", "_dn", "_up"]) {
                     let mut name = base.clone();
@@ -946,7 +967,13 @@ where
                         Some(sky_up) => sky_up(&name).unwrap_or(0),
                         None => upload_texture(&name).unwrap_or(0),
                     };
-                    if *id != 0 { owned_textures.push(*id); }
+                    if *id != 0 {
+                        owned_textures.push(*id);
+                        // OG EffectorCompileParams (0x2003ab10) loads SkyBox faces with flags 0x8000b (no mipmaps).
+                        if !no_mipmaps_textures.contains(id) {
+                            no_mipmaps_textures.push(*id);
+                        }
+                    }
                 }
                 let cloud = if cloud.is_empty() { 0 } else {
                     match upload_sky_texture.as_mut() {
@@ -954,12 +981,18 @@ where
                         None => upload_texture(&cloud).unwrap_or(0),
                     }
                 };
-                if cloud != 0 { owned_textures.push(cloud); }
+                if cloud != 0 {
+                    owned_textures.push(cloud);
+                    if sky_nomips && !no_mipmaps_textures.contains(&cloud) {
+                        no_mipmaps_textures.push(cloud);
+                    }
+                }
                 let lightning = scripts.as_ref().and_then(|index| {
                     let name = std::str::from_utf8(&info.name).ok()?;
                     let spec = sky_lightning_script(index.get(name)?)?;
                     let (bolt_tex_name, bolt_depth, bolt_size) =
                         sky_lightning_bolt_layer(index.get(&spec.effector_name)?)?;
+                    let bolt_nomips = effector_has_nomipmaps(spec.effector_name.as_bytes(), scripts.as_ref());
                     let bolt_tex = match upload_sky_texture.as_mut() {
                         Some(sky_up) => sky_up(&bolt_tex_name).unwrap_or(0),
                         None => upload_texture(&bolt_tex_name).unwrap_or(0),
@@ -968,6 +1001,9 @@ where
                         return None;
                     }
                     owned_textures.push(bolt_tex);
+                    if bolt_nomips && !no_mipmaps_textures.contains(&bolt_tex) {
+                        no_mipmaps_textures.push(bolt_tex);
+                    }
                     Some(std::cell::RefCell::new(SkyLightningRuntime::new(
                         bolt_tex,
                         bolt_depth,
@@ -1065,6 +1101,7 @@ where
         let classified = if tesla.is_some() { Some((Vec::new(), SurfaceBlend::Additive)) }
             else if *sky_materials.last().unwrap() { None }
             else { classify_material(&info.name, info.flags, scripts.as_ref()) };
+        let has_nomipmaps = effector_has_nomipmaps(&info.name, scripts.as_ref());
         let resolved = classified.map(|(tex_name, blend)| {
             if let Some(layers) = tesla { return (layers.base_opaque.unwrap_or(layers.electric[0]), blend); }
             if lava.is_some() {
@@ -1144,28 +1181,31 @@ where
                     if id != 0 { return (id, blend); }
                 }
             }
-            let key = tex_name.to_ascii_lowercase();
-            let tex_id = if let Some(&cached) = texture_cache.get(&key) {
-                cached
-            } else {
-                let id = upload_texture(&tex_name).unwrap_or(0);
-                if id != 0 {
-                    owned_textures.push(id);
-                }
-                texture_cache.insert(key, id);
-                id
-            };
-            if tex_id != 0 {
-                let has_nomipmaps = scripts.as_ref().is_some_and(|index| {
-                    std::str::from_utf8(&info.name).ok().and_then(|n| index.get(n))
-                        .is_some_and(|tokens| tokens.iter().any(|t| t.eq_ignore_ascii_case("nomipmaps")))
-                });
-                if has_nomipmaps && !no_mipmaps_textures.contains(&tex_id) {
-                    no_mipmaps_textures.push(tex_id);
-                }
-            }
+            // OG LoadNumberedTextureSequence (0x2003f840 @ 0x2003fa7a) hardcodes flags=0.
+            let has_sequence = scripts.as_ref().is_some_and(|index| {
+                std::str::from_utf8(&info.name)
+                    .ok()
+                    .and_then(|n| index.get(n))
+                    .is_some_and(|tokens| tokens.iter().any(|t| t == "sequence"))
+            });
+            let base_nomip = has_nomipmaps && !has_sequence;
+            let tex_id = load_cached_tex_mode(
+                &tex_name,
+                base_nomip,
+                &mut texture_cache,
+                &mut owned_textures,
+                &mut no_mipmaps_textures,
+                &mut upload_texture,
+            );
             (tex_id, blend)
         });
+        let depth_write = wall_eff
+            .as_ref()
+            .and_then(|w| w.depth_mask)
+            .unwrap_or_else(|| {
+                resolved.is_some_and(|(_, b)| matches!(b, SurfaceBlend::Opaque | SurfaceBlend::Cutout))
+            });
+        depth_writes.push(depth_write);
         materials.push(resolved);
         let animation = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
@@ -1174,26 +1214,16 @@ where
                 .or_else(|| wall_texture_sequence(tokens))
                 .or_else(|| wall_effect_spec(tokens).and_then(|w| w.sequence))
         }).and_then(|(frames, frame_seconds)| {
+            // OG LoadNumberedTextureSequence (0x2003f840 @ 0x2003fa7a) passes flags=0.
             let ids: Vec<_> = frames.iter().map(|name| {
-                let key = name.to_ascii_lowercase();
-                if let Some(&id) = texture_cache.get(&key) { return id; }
-                let id = upload_texture(name).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
+                load_cached_tex_mode(name, false, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
             }).collect();
             ids.iter().any(|&id| id != 0)
                 .then(|| std::sync::Arc::new(WallAnimation { frames: ids, frame_seconds }))
         });
         animations.push(animation);
         let overlay = n11.as_ref().and_then(|(_, _, _, layer)| {
-            let key = layer.name.to_ascii_lowercase();
-            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
-                let id = upload_texture(&layer.name).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            };
+            let texture_id = load_cached_tex_mode(&layer.name, has_nomipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture);
             (texture_id != 0).then_some(SurfaceOverlay {
                 texture_id,
                 alpha: layer.alpha,
@@ -1209,13 +1239,7 @@ where
             environment_wall_script(tokens)
                 .or_else(|| first_frame_environment_wall_sequence(tokens))
         }).and_then(|(_, overlay)| {
-            let key = overlay.name.to_ascii_lowercase();
-            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
-                let id = upload_texture(&overlay.name).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            };
+            let texture_id = load_cached_tex_mode(&overlay.name, has_nomipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture);
             (texture_id != 0).then_some(SurfaceOverlay {
                 texture_id, alpha: overlay.alpha, scale: overlay.scale,
                 additive: overlay.additive, turbulence: overlay.lighting_n04_turbulence,
@@ -1229,22 +1253,21 @@ where
         // LightingN11 also matches the generic parser. Keep its ordered
         // turbulence and scale chain, avoiding a second additive pass.
         let overlay = overlay.filter(|o| !o.additive || !wall_eff.as_ref().is_some_and(|w|
-            w.extra_layers.iter().any(|layer|
+            w.extra_layers.iter().any(|layer| {
+                let mut key = layer.base_name.to_ascii_lowercase();
+                if has_nomipmaps {
+                    key.extend_from_slice(b":nomips");
+                }
                 layer.tex_gen == TexGenMode::Environment && layer.sequence.is_none()
                     && layer.blend == WallEffectBlend::Additive
-                    && texture_cache.get(&layer.base_name.to_ascii_lowercase()) == Some(&o.texture_id))));
+                    && texture_cache.get(&key) == Some(&o.texture_id)
+            })));
         overlays.push(overlay.map(|mut o| {
             o.alpha = f32::from((f64::from(o.alpha) * 255.0) as u8) / 255.0;
             o
         }));
         let mut env_layers: Vec<SurfaceOverlay> = n10.unwrap_or_default().into_iter().filter_map(|layer| {
-            let key = layer.name.to_ascii_lowercase();
-            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
-                let id = upload_texture(&layer.name).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            };
+            let texture_id = load_cached_tex_mode(&layer.name, has_nomipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture);
             (texture_id != 0).then_some(SurfaceOverlay {
                 texture_id,
                 alpha: layer.alpha,
@@ -1260,13 +1283,7 @@ where
             layered_wreck_wall_script(index.get(name)?)
         });
         if let Some(ref w) = wreck {
-            let key = w.env_name.to_ascii_lowercase();
-            let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
-                let id = upload_texture(&w.env_name).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            };
+            let texture_id = load_cached_tex_mode(&w.env_name, has_nomipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture);
             if texture_id != 0 {
                 env_layers.push(SurfaceOverlay {
                     texture_id,
@@ -1280,33 +1297,15 @@ where
             }
         }
         let decal_id = wreck.as_ref().map(|w| {
-            let key = w.decal_name.to_ascii_lowercase();
-            if let Some(&id) = texture_cache.get(&key) { id } else {
-                let id = upload_texture(&w.decal_name).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            }
+            load_cached_tex_mode(&w.decal_name, has_nomipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
         }).unwrap_or(0);
         decal_textures.push(decal_id);
         additive_env_layers_list.push(env_layers);
         let mut extra_layers = Vec::new();
         if let Some(ref w) = wall_eff {
             for layer in &w.extra_layers {
-                let mut load_tex = |name: &[u8]| -> u32 {
-                    let key = name.to_ascii_lowercase();
-                    if let Some(&cached) = texture_cache.get(&key) {
-                        cached
-                    } else {
-                        let id = upload_texture(name).unwrap_or(0);
-                        if id != 0 {
-                            owned_textures.push(id);
-                        }
-                        texture_cache.insert(key, id);
-                        id
-                    }
-                };
-                let texture_id = load_tex(&layer.base_name);
+                let layer_nomip = has_nomipmaps && layer.sequence.is_none();
+                let texture_id = load_cached_tex_mode(&layer.base_name, layer_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture);
                 // EnvN03 and Env10 also match the generic layer parser. Draw
                 // their chrome once, after the lightmap, via SurfaceOverlay.
                 if layer.tex_gen == TexGenMode::Environment && layer.sequence.is_none()
@@ -1316,7 +1315,10 @@ where
                     continue;
                 }
                 let animation = layer.sequence.as_ref().and_then(|(frames, sec)| {
-                    let ids: Vec<u32> = frames.iter().map(|f| load_tex(f)).collect();
+                    // OG LoadNumberedTextureSequence (0x2003f840 @ 0x2003fa7a) passes flags=0.
+                    let ids: Vec<u32> = frames.iter().map(|f| {
+                        load_cached_tex_mode(f, false, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
+                    }).collect();
                     ids.iter().any(|&id| id != 0).then_some((ids, *sec))
                 });
                 if texture_id != 0 || animation.is_some() {
@@ -1373,16 +1375,14 @@ where
             ParticleSprayMode::PolySegs | ParticleSprayMode::Polygons | ParticleSprayMode::Beam
         ) {
             if let Some(name) = spray.config.texture_name.as_deref() {
-                if let Some(&cached) = texture_cache.get(name) {
-                    spray.texture_id = cached;
-                } else {
-                    let id = upload_texture(name).unwrap_or(0);
-                    if id != 0 {
-                        owned_textures.push(id);
-                        texture_cache.insert(name.to_vec(), id);
-                    }
-                    spray.texture_id = id;
-                }
+                spray.texture_id = load_cached_tex_mode(
+                    name,
+                    spray.config.no_mipmaps,
+                    &mut texture_cache,
+                    &mut owned_textures,
+                    &mut no_mipmaps_textures,
+                    &mut upload_texture,
+                );
             }
         }
     }
@@ -1442,21 +1442,12 @@ where
                     }
                 }
             }
+            let poly_nomip = !spec.is_anim && tokens.iter().any(|t| t.eq_ignore_ascii_case("nomipmaps"));
             let frames: Vec<u32> = spec
                 .frames
                 .iter()
                 .map(|name| {
-                    let key = name.to_ascii_lowercase();
-                    if let Some(&cached) = texture_cache.get(&key) {
-                        cached
-                    } else {
-                        let id = upload_texture(name).unwrap_or(0);
-                        if id != 0 {
-                            owned_textures.push(id);
-                        }
-                        texture_cache.insert(key, id);
-                        id
-                    }
+                    load_cached_tex_mode(name, poly_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                 })
                 .collect();
             if frames.iter().all(|&id| id == 0) {
@@ -1579,13 +1570,7 @@ where
         .and_then(parse_particle_spray_config)
         .map(|cfg| {
             let tex = cfg.texture_name.as_deref().map_or(0, |name| {
-                if let Some(&cached) = texture_cache.get(name) { return cached; }
-                let id = upload_texture(name).unwrap_or(0);
-                if id != 0 {
-                    owned_textures.push(id);
-                    texture_cache.insert(name.to_vec(), id);
-                }
-                id
+                load_cached_tex_mode(name, cfg.no_mipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
             });
             (cfg, tex)
         });
@@ -1849,6 +1834,9 @@ where
             lightmap_id,
             detail_texture_id: detail_textures.get(mesh.texture_info).copied().unwrap_or(0),
             blend,
+            depth_write: depth_writes.get(mesh.texture_info).copied().unwrap_or_else(|| {
+                matches!(blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+            }),
             flare,
             decay_material,
             decay_max_z: -99999.0,
@@ -2022,31 +2010,16 @@ where
                 let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
                     continue;
                 };
+                let pickup_nomip = effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref());
                 let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
                     .map(|tex_name| {
-                        let key = tex_name.to_ascii_lowercase();
-                        if let Some(&cached) = texture_cache.get(&key) {
-                            cached
-                        } else {
-                            let id = upload_texture(&tex_name).unwrap_or(0);
-                            if id != 0 {
-                                owned_textures.push(id);
-                            }
-                            texture_cache.insert(key, id);
-                            id
-                        }
+                        load_cached_tex_mode(&tex_name, pickup_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                     })
                     .unwrap_or(0);
                 let idx = pickup_models.len();
                 // Level SMD vertices are bone-local: health25 and shotgun use
                 // different Joint1 bases. Pose once before the world-Z spin.
                 mesh.prepare_rigid_player_preview();
-                if tex_id != 0
-                    && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
-                    && !no_mipmaps_textures.contains(&tex_id)
-                {
-                    no_mipmaps_textures.push(tex_id);
-                }
                 let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
                 pickup_models.push(LoadedPickupModel {
                     mesh,
@@ -2161,26 +2134,13 @@ where
                 && let Ok(smd_bytes) = std::fs::read(&smd_path)
                 && let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes)
             {
+                let torch_nomip = effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref());
                 let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
                     .map(|tex_name| {
-                        let key = tex_name.to_ascii_lowercase();
-                        if let Some(&cached) = texture_cache.get(&key) {
-                            cached
-                        } else {
-                            let id = upload_texture(&tex_name).unwrap_or(0);
-                            if id != 0 { owned_textures.push(id); }
-                            texture_cache.insert(key, id);
-                            id
-                        }
+                        load_cached_tex_mode(&tex_name, torch_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                     })
                     .unwrap_or(0);
                 mesh.prepare_rigid_player_preview();
-                if tex_id != 0
-                    && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
-                    && !no_mipmaps_textures.contains(&tex_id)
-                {
-                    no_mipmaps_textures.push(tex_id);
-                }
                 let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
                 torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id, lighting_diffuse });
             }
@@ -2246,21 +2206,14 @@ where
         let mut load_anim = |name: &str| -> Option<(PolyBlendSpec, Vec<u32>)> {
             let tokens = scripts.get(name)?;
             let spec = parse_poly_blend_spec(tokens, &orient_table)?;
+            // OG LoadNumberedTextureSequence (0x2003f840 @ 0x2003fa7a) passes flags=0,
+            // so animated sequences (e.g. ExpN01) do not get TEX_FLAG_NOMIPMAPS.
+            let no_mips = !spec.is_anim && tokens.iter().any(|t| t.eq_ignore_ascii_case("nomipmaps"));
             let frames: Vec<u32> = spec
                 .frames
                 .iter()
                 .map(|f| {
-                    let key = f.to_ascii_lowercase();
-                    if let Some(&cached) = texture_cache.get(&key) {
-                        cached
-                    } else {
-                        let id = upload_texture(f).unwrap_or(0);
-                        if id != 0 {
-                            owned_textures.push(id);
-                        }
-                        texture_cache.insert(key, id);
-                        id
-                    }
+                    load_cached_tex_mode(f, no_mips, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                 })
                 .collect();
             frames.iter().any(|&id| id != 0).then_some((spec, frames))
@@ -2296,21 +2249,12 @@ where
             spec.width = default_size;
             spec.height = default_size;
             spec.loop_anim = false;
+            let no_mips = !spec.is_anim && tokens.iter().any(|t| t.eq_ignore_ascii_case("nomipmaps"));
             let frames: Vec<u32> = spec
                 .frames
                 .iter()
                 .map(|f| {
-                    let key = f.to_ascii_lowercase();
-                    if let Some(&cached) = texture_cache.get(&key) {
-                        cached
-                    } else {
-                        let id = upload_texture(f).unwrap_or(0);
-                        if id != 0 {
-                            owned_textures.push(id);
-                        }
-                        texture_cache.insert(key, id);
-                        id
-                    }
+                    load_cached_tex_mode(f, no_mips, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                 })
                 .collect();
             frames.iter().any(|&id| id != 0).then_some((spec, frames))
@@ -2368,15 +2312,7 @@ where
             let tokens = scripts.get(name)?;
             let cfg = parse_particle_spray_config(tokens)?;
             let tex_id = if let Some(tex_name) = &cfg.texture_name {
-                let key = tex_name.to_ascii_lowercase();
-                if let Some(&cached) = texture_cache.get(&key) {
-                    cached
-                } else {
-                    let id = upload_texture(tex_name).unwrap_or(0);
-                    if id != 0 { owned_textures.push(id); }
-                    texture_cache.insert(key, id);
-                    id
-                }
+                load_cached_tex_mode(tex_name, cfg.no_mipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
             } else {
                 0
             };
@@ -2399,15 +2335,8 @@ where
             let Some(tokens) = scripts.get(name) else { return 0; };
             let Some(spec) = crate::renderer::formats::resource::parse_effector_sprite_spec(tokens, &orient_table) else { return 0; };
             let Some(first) = spec.frames.first() else { return 0; };
-            let key = first.to_ascii_lowercase();
-            if let Some(&cached) = texture_cache.get(&key) {
-                cached
-            } else {
-                let id = upload_texture(first).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            }
+            let no_mips = !spec.is_anim && tokens.iter().any(|t| t.eq_ignore_ascii_case("nomipmaps"));
+            load_cached_tex_mode(first, no_mips, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
         };
         impact_anims.mark_bullet = load_mark("S/bullet_mrk");
         impact_anims.mark_burn = load_mark("S/burn_med_mrk");
@@ -2424,6 +2353,31 @@ where
         impact_anims.mark_hb = load_mark("HB_Mark");
         impact_anims.mark_shadow = load_mark("ShadowMark");
         impact_anims.mark_wake = load_mark("WakeMark");
+        impact_anims.mark_wake_layers = scripts
+            .get("WakeMark")
+            .and_then(wall_effect_spec)
+            .map(|spec| {
+                let mut layers = Vec::with_capacity(1 + spec.extra_layers.len());
+                layers.push(crate::renderer::formats::resource::WallEffectLayer {
+                    base_name: spec.base_name,
+                    sequence: spec.sequence,
+                    blend: spec.blend,
+                    tint: spec.tint,
+                    tc_mods: spec.tc_mods,
+                    tex_gen: spec.tex_gen,
+                    rgb_wave: spec.rgb_wave,
+                    alpha_wave: spec.alpha_wave,
+                    rgb_mode: spec.rgb_mode,
+                    alpha_mode: spec.alpha_mode,
+                    alpha_func: spec.alpha_func,
+                    depth_mask: spec.depth_mask,
+                    depth_func: spec.depth_func,
+                    clamp_tex_coords: spec.clamp_tex_coords,
+                });
+                layers.extend(spec.extra_layers);
+                layers
+            })
+            .unwrap_or_default();
         // Blood.ses omits markOilFlow0 in the shipped data, but blood.stx has the pool.
         if impact_anims.mark_oil_flow == 0 {
             let key = b"blood/blood_7oil";
@@ -2433,18 +2387,17 @@ where
                 id
             });
         }
-        // OG Player.ses Layer 1 progressive body-damage overlays (Blood/bloodlevel1, Blood/bloodlevel2).
+        // OG Player.ses Layer 1 progressive body-damage overlays (Blood/bloodlevel1, Blood/bloodlevel2);
+        // all referencing Player.ses effectors request NoMipmaps.
         for (slot, tex_name) in ["Blood/bloodlevel1", "Blood/bloodlevel2"].into_iter().enumerate() {
-            let key = tex_name.as_bytes().to_ascii_lowercase();
-            let id = if let Some(&cached) = texture_cache.get(&key) {
-                cached
-            } else {
-                let id = upload_texture(tex_name.as_bytes()).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                texture_cache.insert(key, id);
-                id
-            };
-            impact_anims.blood_overlay[slot] = id;
+            impact_anims.blood_overlay[slot] = load_cached_tex_mode(
+                tex_name.as_bytes(),
+                true,
+                &mut texture_cache,
+                &mut owned_textures,
+                &mut no_mipmaps_textures,
+                &mut upload_texture,
+            );
         }
         // OG Player.ses robot (lr300) progressive damage overlays (Sparks::LightningBlue256_01/02).
         if let Some(d) = layers {
@@ -2482,27 +2435,12 @@ where
             let Some((triangles, flash_triangles)) = held_weapon_triangles(&mesh, wdef.hand_smd) else {
                 continue;
             };
+            let held_nomip = effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref());
             let tex_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
                 .map(|tex_name| {
-                    let key = tex_name.to_ascii_lowercase();
-                    if let Some(&cached) = texture_cache.get(&key) {
-                        cached
-                    } else {
-                        let id = upload_texture(&tex_name).unwrap_or(0);
-                        if id != 0 {
-                            owned_textures.push(id);
-                        }
-                        texture_cache.insert(key, id);
-                        id
-                    }
+                    load_cached_tex_mode(&tex_name, held_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                 })
                 .unwrap_or(0);
-            if tex_id != 0
-                && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
-                && !no_mipmaps_textures.contains(&tex_id)
-            {
-                no_mipmaps_textures.push(tex_id);
-            }
             let held_lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
             // The hands/ meshes are player attachments. The camera has a
             // separate, articulated model under models/<weapon>/<weapon>.smd.
@@ -2521,20 +2459,10 @@ where
                         if range.1 == 0 { continue; }
                         let material = skeleton.bone_materials.get(bone).and_then(Option::as_deref)
                             .unwrap_or(&view.default_effector);
+                        let mat_nomip = effector_has_nomipmaps(material, scripts.as_ref());
                         let texture = resolve_smd_texture_name(material, scripts.as_ref()).map(|name| {
-                            let key = name.to_ascii_lowercase();
-                            if let Some(&id) = texture_cache.get(&key) { return id; }
-                            let id = upload_texture(&name).unwrap_or(0);
-                            if id != 0 { owned_textures.push(id); }
-                            texture_cache.insert(key, id);
-                            id
+                            load_cached_tex_mode(&name, mat_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                         }).unwrap_or(0);
-                        if texture != 0
-                            && effector_has_nomipmaps(material, scripts.as_ref())
-                            && !no_mipmaps_textures.contains(&texture)
-                        {
-                            no_mipmaps_textures.push(texture);
-                        }
                         let lighting_diffuse = effector_uses_lighting_diffuse(material, scripts.as_ref());
                         let chrome_texture = std::str::from_utf8(material).ok()
                             .and_then(|name| scripts.as_ref()?.get(name))
@@ -2542,15 +2470,7 @@ where
                             .map(|_| {
                                 // Nomipmaps applies to every layer. Keep a separate
                                 // texture object so world chrome retains its filter.
-                                let chrome = b"env/chrome";
-                                let no_mips = effector_has_nomipmaps(material, scripts.as_ref());
-                                let key = if no_mips { b"env/chrome:nomips".to_vec() } else { chrome.to_vec() };
-                                if let Some(&id) = texture_cache.get(&key) { return id; }
-                                let id = upload_texture(chrome).unwrap_or(0);
-                                if id != 0 && no_mips { no_mipmaps_textures.push(id); }
-                                if id != 0 { owned_textures.push(id); }
-                                texture_cache.insert(key, id);
-                                id
+                                load_cached_tex_mode(b"env/chrome", mat_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                             }).unwrap_or(0);
                         let mut vertices = Vec::new();
                         for &(face, uvs) in &view.faces {
@@ -2599,19 +2519,10 @@ where
                 let bidx = skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(flash_bone_name))?;
                 skel.bone_materials.get(bidx).and_then(Option::as_deref)
             }).unwrap_or(&mesh.default_effector);
+            let flash_nomip = effector_has_nomipmaps(flash_material, scripts.as_ref());
             let flash_texture_id = resolve_smd_texture_name(flash_material, scripts.as_ref())
                 .map(|tex_name| {
-                    let key = tex_name.to_ascii_lowercase();
-                    if let Some(&cached) = texture_cache.get(&key) {
-                        cached
-                    } else {
-                        let id = upload_texture(&tex_name).unwrap_or(0);
-                        if id != 0 {
-                            owned_textures.push(id);
-                        }
-                        texture_cache.insert(key, id);
-                        id
-                    }
+                    load_cached_tex_mode(&tex_name, flash_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
                 })
                 .unwrap_or(0);
             let flash_blend = std::str::from_utf8(flash_material)
@@ -2646,27 +2557,12 @@ where
         let smd_bytes = std::fs::read(&smd_path).ok()?;
         let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
         mesh.prepare_rigid_player_preview();
+        let smd_nomip = effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref());
         let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts.as_ref())
             .map(|tex_name| {
-                let key = tex_name.to_ascii_lowercase();
-                if let Some(&cached) = texture_cache.get(&key) {
-                    cached
-                } else {
-                    let id = upload_texture(&tex_name).unwrap_or(0);
-                    if id != 0 {
-                        owned_textures.push(id);
-                    }
-                    texture_cache.insert(key, id);
-                    id
-                }
+                load_cached_tex_mode(&tex_name, smd_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
             })
             .unwrap_or(0);
-        if texture_id != 0
-            && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
-            && !no_mipmaps_textures.contains(&texture_id)
-        {
-            no_mipmaps_textures.push(texture_id);
-        }
         let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
         Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse })
     };
@@ -2738,19 +2634,10 @@ where
         load_ctf_flag("redmark.smd", [1.0, 16.0 / 255.0, 16.0 / 255.0, 1.0]),
     ];
 
+    let smoke_trail_nomip = effector_has_nomipmaps(b"smtrail1_sp", scripts.as_ref());
     let smoke_trail_texture = resolve_smd_texture_name(b"smtrail1_sp", scripts.as_ref())
         .map(|tex_name| {
-            let key = tex_name.to_ascii_lowercase();
-            if let Some(&cached) = texture_cache.get(&key) {
-                cached
-            } else {
-                let id = upload_texture(&tex_name).unwrap_or(0);
-                if id != 0 {
-                    owned_textures.push(id);
-                }
-                texture_cache.insert(key, id);
-                id
-            }
+            load_cached_tex_mode(&tex_name, smoke_trail_nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
         })
         .unwrap_or(0);
 

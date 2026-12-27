@@ -11,7 +11,7 @@ use crate::renderer::formats::resource::{
     flare_wall_script_base, invisible_clip_wall_script, lava_wall_preview,
     layered_wreck_wall_script, lightflow_wall_preview, lighting_n10_layers,
     lighting_n11_script, normalize_archive_texture_name, translucent_glass_wall_script,
-    wall_effect_spec, wall_script_texture, FallbackWallBlend, WallEffectBlend,
+    wall_effect_spec, wall_script_texture, FallbackWallBlend, WallAlphaFunc, WallEffectBlend,
 };
 
 use super::gl::*;
@@ -769,6 +769,7 @@ pub(super) fn classify_material(
         }
         if let Some(spec) = wall_effect_spec(tokens) {
             let blend = match spec.blend {
+                WallEffectBlend::Opaque if spec.alpha_func == Some(WallAlphaFunc::Ge128) => SurfaceBlend::Cutout,
                 WallEffectBlend::Opaque => SurfaceBlend::Opaque,
                 WallEffectBlend::DstColorSrcAlpha => return None, // extra layers only
                 WallEffectBlend::Alpha(a) => SurfaceBlend::Alpha(a),

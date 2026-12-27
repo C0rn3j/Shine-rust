@@ -289,6 +289,7 @@ pub(super) struct ParticleCollidePlane {
 pub(super) struct ParticleSprayConfig {
     pub(super) mode: ParticleSprayMode,
     pub(super) smooth: bool,
+    pub(super) no_mipmaps: bool,
     pub(super) start_pos: [f32; 3],
     pub(super) var_start_pos: [f32; 3],
     pub(super) total_particles: usize,
@@ -741,6 +742,7 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
     let mut cfg = ParticleSprayConfig {
         mode: ParticleSprayMode::Points,
         smooth: false,
+        no_mipmaps: effector.no_mipmaps,
         start_pos: [0.0; 3],
         var_start_pos: [0.0; 3],
         total_particles: 30,

@@ -28,6 +28,7 @@ pub fn apply_cursor_state(gl: &mut impl CursorGl) {
 pub trait CursorDrawGl: CursorGl + crate::rendogl_abi::quad::QuadGl {
     fn texture_2d(&mut self, enabled: bool);
     fn bind_texture_2d(&mut self, texture: u32);
+    fn clamp_tex_coords(&mut self, _clamped: bool) {}
     fn color_rgba(&mut self, rgba: [u8; 4]);
 }
 
@@ -345,6 +346,7 @@ pub struct ParsedUiLayer {
     pub blend_src: u32,
     pub blend_dst: u32,
     pub no_depth_test: bool,
+    pub clamp_tex_coords: bool,
     pub rgb_from_client: bool,
     pub alpha_from_client: bool,
     pub fixed_rgb: Option<[u8; 3]>,
@@ -368,6 +370,7 @@ impl Default for ParsedUiLayer {
             blend_src: 0x0302,
             blend_dst: 0x0303,
             no_depth_test: false,
+            clamp_tex_coords: false,
             rgb_from_client: false,
             alpha_from_client: false,
             fixed_rgb: None,
@@ -391,6 +394,7 @@ pub struct ParsedUiEffector {
     pub blend_src: u32,
     pub blend_dst: u32,
     pub no_depth_test: bool,
+    pub clamp_tex_coords: bool,
     pub rgb_from_client: bool,
     pub alpha_from_client: bool,
     pub fixed_rgb: Option<[u8; 3]>,
@@ -422,6 +426,7 @@ impl Default for ParsedUiEffector {
             blend_src: 0x0302,
             blend_dst: 0x0303,
             no_depth_test: false,
+            clamp_tex_coords: false,
             rgb_from_client: false,
             alpha_from_client: false,
             fixed_rgb: None,
@@ -590,6 +595,7 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                     parsed.blend_src = layer.blend_src;
                     parsed.blend_dst = layer.blend_dst;
                     parsed.no_depth_test = layer.no_depth_test;
+                    parsed.clamp_tex_coords = layer.clamp_tex_coords;
                     parsed.rgb_from_client = layer.rgb_from_client;
                     parsed.alpha_from_client = layer.alpha_from_client;
                     parsed.fixed_rgb = layer.fixed_rgb;
@@ -711,6 +717,7 @@ pub trait UiQuadGl {
     fn cull_face(&mut self, enabled: bool);
     fn texture_2d(&mut self, enabled: bool);
     fn bind_texture_2d(&mut self, texture: u32);
+    fn clamp_tex_coords(&mut self, _clamped: bool) {}
     fn color_rgba(&mut self, rgba: [u8; 4]);
     fn begin(&mut self, mode: u32);
     fn tex_coord_f32(&mut self, s: f32, t: f32);
@@ -845,7 +852,11 @@ fn parse_ui_layer_block(block: &[String]) -> Result<ParsedUiLayer, &'static str>
                 layer.no_depth_test = true;
                 j += 1;
             }
-            "depthwrite" | "nodepthwrite" | "clamp" | "noclamp" | "clamptexcoords" | "forceopaque" => {
+            "clamptexcoords" => {
+                layer.clamp_tex_coords = true;
+                j += 1;
+            }
+            "depthwrite" | "nodepthwrite" | "clamp" | "noclamp" | "forceopaque" => {
                 j += 1;
             }
             "tcmod" | "texcoordmod" => {
@@ -906,6 +917,7 @@ pub fn draw_ui_quad(
         blend_src: state.blend_src,
         blend_dst: state.blend_dst,
         no_depth_test: state.no_depth_test,
+        clamp_tex_coords: state.clamp_tex_coords,
         rgb_from_client: state.rgb_from_client,
         alpha_from_client: state.alpha_from_client,
         fixed_rgb: state.fixed_rgb,
@@ -944,6 +956,7 @@ fn draw_ui_layer(
     gl.cull_face(cull_mode != 2);
     gl.texture_2d(true);
     gl.bind_texture_2d(tex_id);
+    gl.clamp_tex_coords(layer.clamp_tex_coords);
     let rgb = if layer.rgb_from_client {
         [quad.rgba[0], quad.rgba[1], quad.rgba[2]]
     } else {
@@ -1177,6 +1190,49 @@ mod tests {
         assert_eq!(font.texture_name.as_deref(), Some(&b"interface/font_menu"[..]));
         let console_bg = parse_ui_effector_body(index.get("ConsoleBackground").unwrap()).unwrap();
         assert_eq!(console_bg.texture_name.as_deref(), Some(&b"t99/sky50_dn"[..]));
+    }
+
+    #[test]
+    fn ui_effector_retains_and_applies_clamp_tex_coords() {
+        let script = b".Effector 'WakeMark' ( Params ( ) Layer '0' ( map = S/splash ClampTexCoords blend 'ONE ONE' ) Layer '1' ( map = S/splash ClampTexCoords blend 'ONE ONE' ) )";
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(script).unwrap();
+        let parsed = parse_ui_effector_body(index.get("WakeMark").unwrap()).unwrap();
+        assert!(parsed.clamp_tex_coords);
+        assert_eq!(parsed.extra_layers.len(), 1);
+        assert!(parsed.extra_layers[0].clamp_tex_coords);
+
+        #[derive(Default)]
+        struct ClampRecorder {
+            clamped_calls: Vec<bool>,
+        }
+        impl UiQuadGl for ClampRecorder {
+            fn blend(&mut self, _: bool) {}
+            fn blend_func(&mut self, _: u32, _: u32) {}
+            fn depth_test(&mut self, _: bool) {}
+            fn cull_face(&mut self, _: bool) {}
+            fn texture_2d(&mut self, _: bool) {}
+            fn bind_texture_2d(&mut self, _: u32) {}
+            fn clamp_tex_coords(&mut self, clamped: bool) {
+                self.clamped_calls.push(clamped);
+            }
+            fn color_rgba(&mut self, _: [u8; 4]) {}
+            fn begin(&mut self, _: u32) {}
+            fn tex_coord_f32(&mut self, _: f32, _: f32) {}
+            fn vertex_i32(&mut self, _: i32, _: i32) {}
+            fn end(&mut self) {}
+        }
+
+        let mut gl = ClampRecorder::default();
+        let quad = QueuedUiQuad {
+            effector_index: 0,
+            render_sort_key: 0,
+            dst_rect: [0, 0, 16, 16],
+            uv_rect: [0.0, 0.0, 1.0, 1.0],
+            rgba: [255, 255, 255, 255],
+        };
+        draw_ui_quad(&mut gl, (1, 16, 16), &[(2, 16, 16)], (16, 16), true, &parsed, &quad, 0.0).unwrap();
+        assert_eq!(gl.clamped_calls, vec![true, true]);
     }
 }
     #[test]

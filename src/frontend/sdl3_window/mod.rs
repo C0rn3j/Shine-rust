@@ -960,7 +960,7 @@ impl Sdl3Window {
         };
         let sky_tex_opts = TextureUploadOptions {
             half_resolution: !self.advanced_graphics.sky_quality_high,
-            generate_mipmaps: true,
+            generate_mipmaps: false,
             simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
             compressed: self.advanced_graphics.compressed_textures,
         };
@@ -1292,7 +1292,7 @@ impl Sdl3Window {
         };
         let sky_tex_opts = TextureUploadOptions {
             half_resolution: !self.advanced_graphics.sky_quality_high,
-            generate_mipmaps: true,
+            generate_mipmaps: false,
             simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
             compressed: self.advanced_graphics.compressed_textures,
         };
