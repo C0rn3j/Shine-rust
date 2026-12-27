@@ -1936,6 +1936,35 @@ fn enter_live_swept_movement_walks_and_stays_grounded() {
 }
 
 #[test]
+fn enter_released_strafe_tap_does_not_accelerate_on_landing() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("Enter", &data, data.parent(), |_| None).unwrap();
+    for hz in [20, 60, 120] {
+        for side in [-1., 1.] {
+            let mut feet = [-160., 64., 4.0125];
+            let mut velocity = [0.0_f32; 3];
+            let mut grounded = true;
+            let (mut knock, mut land) = (0., 0.);
+            for tick in 0..hz {
+                let tapping = (13 * hz / 20..14 * hz / 20).contains(&tick);
+                let before = velocity[0].hypot(velocity[1]);
+                let wish = if tapping { [side, 0.] } else { [0.; 2] };
+                map.step_player_timed(&mut feet, &mut velocity, &mut grounded, wish,
+                    tick == 0, false, 0., 1. / hz as f32, &mut knock, &mut land);
+                if tapping {
+                    assert!(!grounded && velocity[2] < 0. && velocity[0] * side > 0.);
+                } else if tick >= 14 * hz / 20 {
+                    assert!(velocity[0].hypot(velocity[1]) <= before + 0.001,
+                        "{hz} Hz tick {tick}: speed {before} became {velocity:?}");
+                }
+            }
+            assert!(grounded && velocity[0] == 0. && velocity[1] == 0.);
+        }
+    }
+}
+
+#[test]
 fn enter_held_jump_repeats_after_landing_and_stops_on_release() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }
