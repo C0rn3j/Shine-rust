@@ -562,8 +562,12 @@ vertical streak under the gun in `Players04`, the diagonal shoulder blades in
 - [ ] Players05 `BasterDeath` — 10559/10200 · 10559/10200 · 2191 (OG still standing while Native is in death pose)
 - [ ] Players06 `LR300Idle` — 6987/7061 · 6987/7061 · 2151 (was 8521/8672 · 2569; diagonal arm/shoulder shadow blades removed)
 
-Note: `ShineNative` builds closed stencil shadow volumes for `self.bots` and
-alive `third_person_player` (not held weapons or pickups yet). OG (`0x200762a0`) still
+Note: `ShineNative` builds closed stencil shadow volumes for `self.bots`,
+alive `third_person_player`, and active 3D `self.pickups` (`Gameplay01` medkit
+and `Gameplay02` shotgun shadows now match OG on the floor: `Gameplay01`
+`2199/1824` → `2047/2174`, `Gameplay02` `2451/2406` → `2250/1989` including
+console glyphs; the remaining `Gameplay02` floor-shadow diff is 0 px). Held
+weapons on players/bots are not yet included. OG (`0x200762a0`) still
 uses uncapped z-pass (`GL_INCR`/`GL_DECR`) without vertex welding and extrudes
 a fixed `512.0` units along `aLocal_shadow_light_dir` (including dynamic lights),
 while `ShineNative` welds at `0.5`, clamps `light_dir.z >= 0.55`, omits dlights,

@@ -23,7 +23,7 @@
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
   - [ ] Player shadows render weirdly, as if projected out of the player
-  - [ ] Item shadows aren't there at all
+  - [x] Item shadows aren't there at all (Active 3D `self.pickups` now cast closed stencil shadow volumes matching OG on `Gameplay01`/`Gameplay02`.)
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] A lot of ambient sounds are likely missing
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can

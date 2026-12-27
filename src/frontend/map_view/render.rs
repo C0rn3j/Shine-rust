@@ -15,6 +15,28 @@ use super::render_surfaces::*;
 mod wall_occlusion;
 pub(super) use wall_occlusion::WallOccluders;
 
+fn billboard_corner(origin: [f32; 3], right: [f32; 3], up: [f32; 3], u: f32, v: f32) -> [f32; 3] {
+    // RendOGL 0x20046e18..0x20047028 keeps origin.x ± right.x on the
+    // x87 stack, but stores Y and Z as floats before adding the up offset.
+    std::array::from_fn(|i| {
+        let r = right[i] * (1.0 - 2.0 * u);
+        let t = up[i] * (1.0 - 2.0 * v);
+        if i == 0 {
+            (f64::from(origin[i]) + f64::from(r) + f64::from(t)) as f32
+        } else {
+            origin[i] + r + t
+        }
+    })
+}
+
+#[test]
+fn billboard_corner_preserves_only_x_between_additions() {
+    // At 2^24, adding one rounds back to the original f32 value.
+    let origin = [16_777_216.0; 3];
+    assert_eq!(billboard_corner(origin, [1.0; 3], [1.0; 3], 0.0, 1.0),
+        [16_777_216.0, 16_777_215.0, 16_777_215.0]);
+}
+
 pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     let mut d = if ldir.iter().all(|v| v.is_finite()) { ldir } else { [0.0, 0.0, 1.0] };
     // Keep shadow projection angled downward so silhouettes land near the actor
@@ -400,6 +422,7 @@ impl LoadedMap {
         out: &mut Vec<StencilShadowVolume>,
         feet: [f32; 3],
         yaw_deg: f32,
+        light_z_off: f32,
         vertices: &[[f32; 3]],
         faces: &[([u16; 3], [u16; 3])],
         cam_pos: [f32; 3],
@@ -410,7 +433,7 @@ impl LoadedMap {
         // clamped downward so shadows stay grounded near the actor.
         let (_, _, static_ldir) = if opts.model_lighting {
             self.sample_light_grid_and_dlights_scaled(
-                [feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                [feet[0], feet[1], feet[2] + light_z_off],
                 &[],
                 opts.ambient_light_scale,
                 opts.direct_light_scale,
@@ -880,11 +903,7 @@ impl LoadedMap {
             glColor4f(r, g, b, a);
             glBegin(GL_QUADS);
             for (u, v) in [(0., 0.), (1., 0.), (1., 1.), (0., 1.)] {
-                let [x, y, z] = std::array::from_fn(|i| {
-                    // Round once when placing the scaled corner in world space.
-                    let corner = right[i] * (1. - 2. * u) + up[i] * (1. - 2. * v);
-                    corner.mul_add(state.radius, state.origin[i])
-                });
+                let [x, y, z] = billboard_corner(state.origin, right, up, u, v);
                 glTexCoord2f(u, v);
                 glVertex3f(x, y, z);
             }
@@ -2663,6 +2682,20 @@ impl LoadedMap {
                 }
                 glPopMatrix();
                 glDisable(GL_CULL_FACE);
+                if opts.enhanced_shadows
+                    && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, p.origin, opts.portals))
+                {
+                    self.push_actor_stencil_shadow(
+                        &mut stencil_shadow_volumes,
+                        p.origin,
+                        spin,
+                        0.0,
+                        &model.mesh.vertices,
+                        &model.mesh.faces,
+                        cam_pos,
+                        &opts,
+                    );
+                }
             }
             if let Some((pfeet, pyaw, _pvel, pweapon)) = opts.third_person_player
                 && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
@@ -2781,6 +2814,7 @@ impl LoadedMap {
                         &mut stencil_shadow_volumes,
                         pfeet,
                         pyaw + 90.0,
+                        PLAYER_EYE_HEIGHT * 0.5,
                         vertices,
                         &model.mesh.faces,
                         cam_pos,
@@ -3046,6 +3080,7 @@ impl LoadedMap {
                         &mut stencil_shadow_volumes,
                         bot.feet,
                         bot.yaw,
+                        PLAYER_EYE_HEIGHT * 0.5,
                         vertices,
                         &model.mesh.faces,
                         cam_pos,
