@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `5de05177`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `c2adca15` plus cap UV fixes.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** compare filtered edits with shared
-  animated materials across groups and inline models. Check linked
-  texture indices, surface ownership and relighting after property edits.
+- [ ] **BSP and object updates:** verify relighting after filtered edits
+  with shared animated materials across groups and inline models. Extend
+  image-less cap checks to slanted brushes, domes and lateral caps.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1334,8 +1334,15 @@ before starting exact flow, then compare every output byte to Wine.
   across both versions and 24 additional repeated-patch probes matched
   every decoded entry. Another 16 builds interleaved two groups with
   a door and a `NoLightmap` effector. Retaining each curve side's
-  original texture index matched all `SSurfaces`; cap UVs still differ
-  when the effector has no image.
+  original texture index matched all `SSurfaces`. After the cap fix,
+  all 16 matched every entry and normalized portal file. Message edits
+  changed only `SObjects`; 32 changed controls or curve flags were rejected.
+- [x] Preserve generated UVs when an SES effector lacks a map image.
+  The 16 grouped builds above plus 24 basic, 24 inverted, 56 unequal-axis
+  and 54 vault/alternate cylinder builds matched all 2,436 decoded entries
+  across both versions. All 174 unchanged `-onlyobjs` updates preserved
+  the Wine archive byte for byte. `original_caps_without_effector_image`
+  pins 44 of these BSPs and their updates using a 64×80×96 brush.
 - [x] Place a door between two `func_group` entities, each with a
   different capped curve and an explicit patch. All 16 BSP builds matched
   serial Wine and normalized portals. Unchanged updates preserved bytes,

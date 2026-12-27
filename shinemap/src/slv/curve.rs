@@ -495,12 +495,117 @@ fn project_cap<'a>(
         }
         p[z] = 2 * (index % 2);
     }
-    if (index == 4 && rim.len() == 9) ^ (flags & 0x100000 != 0) {
+    if index == 4 && rim.len() == 9 {
         for i in 0..3 {
             grid.swap(i, 6 + i);
         }
     }
-    projected_grid(brush, face, materials, index, grid)
+    let mut patch = projected_grid(brush, face, materials, index, grid);
+    // 00427bb0 returns before projection without a map texture. Keep
+    // the builder's UVs, normalized by the fallback size in 00427d70.
+    if materials.image_less_effector(face.material) {
+        let uv = image_less_cap_uv(brush, &grid, index, rim, alternate_cap(face));
+        for (point, pair) in patch.points.iter_mut().zip(uv) {
+            point[3..].copy_from_slice(&pair);
+        }
+    }
+    if flags & 0x100000 != 0 {
+        for i in 0..3 {
+            patch.points.swap(i, 6 + i);
+        }
+    }
+    patch
+}
+
+fn cap_spans(brush: &Cage<'_>, index: usize, rim: &[Control]) -> [f32; 2] {
+    let z = index / 2;
+    let mut axes = [[1, 2], [0, 2], [0, 1]][z];
+    // Vault U follows the pair of corner sides, V the rounded side.
+    if rim.len() == 5 && rim[2][axes[1]] == 1 {
+        axes.swap(0, 1);
+    }
+    let mut center = [1; 3];
+    center[z] = 2 * (index % 2);
+    let origin = brush.point(center);
+    axes.map(|axis| {
+        let mut edge = center;
+        edge[axis] = 2;
+        distance(origin, brush.point(edge)) as f32 / 64.
+    })
+}
+
+fn image_less_cap_uv(
+    brush: &Cage<'_>,
+    grid: &[Control; 9],
+    index: usize,
+    rim: &[Control],
+    alternate: bool,
+) -> [[f32; 2]; 9] {
+    let z = index / 2;
+    let [x, y] = [[1, 2], [0, 2], [0, 1]][z];
+    if rim.is_empty() {
+        let first = brush.point(grid[0]);
+        return std::array::from_fn(|i| {
+            [
+                distance(first, brush.point(grid[i % 3])) as f32 / 64.,
+                distance(first, brush.point(grid[i / 3 * 3])) as f32 / 64.,
+            ]
+        });
+    }
+    let [a, b] = cap_spans(brush, index, rim);
+    if rim.len() == 5 {
+        return [
+            [0., -b],
+            [-a, -b],
+            [-a, b],
+            [0., -b],
+            [0., 0.],
+            [0., b],
+            [0., -b],
+            [a, -b],
+            [a, b],
+        ];
+    }
+    if rim.len() == 9 {
+        let axes = match index {
+            0 => [(y, -b), (x, -a)],
+            1 => [(y, -b), (x, a)],
+            3 => [(x, -a), (y, -b)],
+            _ => [(x, a), (y, -b)],
+        };
+        return grid.map(|control| {
+            axes.map(|(axis, extent)| match control[axis] {
+                0 => -extent,
+                2 => extent,
+                _ => 0.,
+            })
+        });
+    }
+    // The 2A builders choose signs by control slot, independently of
+    // which way the rim runs. Three -Y builders reuse the X half-span.
+    let bend_15 = z == 1 && rim[1][x] == 2 && rim[1][y] == 2;
+    let [u, v] = match index {
+        1 | 3 => [b, a],
+        2 if !bend_15 => [a; 2],
+        _ => [a, b],
+    };
+    let flip = index.is_multiple_of(2) ^ (z == 2 && rim[1][y] == 2);
+    std::array::from_fn(|i| {
+        let (neg_u, neg_v) = if alternate {
+            let swap = z == 0 || bend_15;
+            if swap {
+                (i == 6, i != 0)
+            } else {
+                (i != 0, i == 6)
+            }
+        } else {
+            (
+                i == 5 || i == if flip { 8 } else { 2 },
+                i == 5 || i == if flip { 2 } else { 8 },
+            )
+        };
+        [if neg_u { -u } else { u }, if neg_v { -v } else { v }]
+    })
 }
 
 // 00405590 emits two strips for a cylinder. Patch preparation reverses
@@ -536,12 +641,20 @@ fn outer_caps<'a>(
             }
             p[z] = 2 * (index % 2);
         }
-        if half == 0 && face.overrides.unwrap_or_default()[1] & 0x100000 != 0 {
-            for i in 0..5 {
-                grid.swap(i, 10 + i);
+        let mut patch = projected_grid(brush, face, materials, index, grid);
+        if materials.image_less_effector(face.material) {
+            let [u, v] = cap_spans(brush, index, rim);
+            for (i, point) in patch.points.iter_mut().enumerate() {
+                point[3] = [-u, -u, 0., u, u][i % 5];
+                point[4] = if i == 0 || i == 4 { v } else { -v };
             }
         }
-        result.push(projected_grid(brush, face, materials, index, grid));
+        if half == 0 && face.overrides.unwrap_or_default()[1] & 0x100000 != 0 {
+            for i in 0..5 {
+                patch.points.swap(i, 10 + i);
+            }
+        }
+        result.push(patch);
     }
     result
 }

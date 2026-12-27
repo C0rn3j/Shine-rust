@@ -862,6 +862,12 @@ impl Materials {
             (a, b) => a.min(b),
         }
     }
+    pub(super) fn image_less_effector(&self, name: &[u8]) -> bool {
+        self.effects
+            .get(&name.to_ascii_lowercase())
+            .is_some_and(|e| e.image.is_empty())
+    }
+
     pub fn size(&self, name: &[u8]) -> [f64; 2] {
         self.sizes
             .get(&name.to_ascii_lowercase())

@@ -955,6 +955,12 @@ position on inversion and uses four distinct corners for the average.
 Use `32768` on either or both end faces of a bend, cylinder or vault for
 3×3 caps. The compiler projects each cap using its own face texture axes,
 then subtracts the floor of the minimum UV along each axis (`00427bb0`).
+If the SES effector has no map image, `00427bb0` returns early. The
+generated UVs survive with the 1/64 scale from `00427d70`. Bend builders
+assign signs by grid position. In the 04, 05 and 14 bends the −Y cap
+uses the X half-span for both coordinates. Vault U follows the corner
+pair and V follows the rounded side. Inversion moves UVs with their
+controls. Unequal side lengths distinguish these cases in both versions.
 With only `32768` sides marked, each becomes a separate planar grid.
 Alternate `262144` caps and slanted six-sided curve brushes are also
 supported. The slanted path reconstructs shared corners from the face

@@ -449,6 +449,52 @@ fn connected_grids_share_lod_bounds_but_only_link_their_own_clusters() {
 }
 
 #[test]
+fn repeated_patches_keep_separate_pre_override_texture_indices() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, update_objects_with_options};
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("shinemap-patch-ids-{}", std::process::id()));
+    let dir = root.join("Textures");
+    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir(root.join("Effectors")).unwrap();
+    write_stone(&dir, 128, 0);
+    fs::write(
+        root.join("Effectors/demo.ses"),
+        b".Effector 'stone/arch' ( ShineMap ( NoLightmap ) )\n",
+    )
+    .unwrap();
+    let mut entities = parse_map(ROOM).unwrap();
+    let world = &mut entities[0];
+    for face in world.brushes.iter_mut().flatten() {
+        face.material = b"stone";
+    }
+    let mut grid = patch();
+    grid.material = b"stone/arch";
+    grid.parameters = [0., 33., 0.];
+    world.patches = vec![grid; 3];
+    world.patch_brush_counts = vec![world.brushes.len(); 3];
+    for format in [Format::V50, Format::V51] {
+        let bsp = BspOptions {
+            format,
+            ..Default::default()
+        };
+        let bytes = compile_with_options(&entities, Some(&dir), Default::default(), bsp).unwrap();
+        let surfaces = lump(&bytes, "SSurfaces");
+        let ids: Vec<_> = surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .filter(|&s| int(s, 8) == 2)
+            .map(|s| int(s, 0))
+            .collect();
+        assert_eq!(ids.len(), 3);
+        assert_eq!(ids, [ids[2] + 2, ids[2] + 1, ids[2]]);
+        let updated = update_objects_with_options(&bytes, &entities, Some(&dir), bsp).unwrap();
+        assert_eq!(updated.bytes, bytes);
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn patch_defaults_use_stx_flags_without_rescaling_uvs() {
     let mut entities = parse_map(ROOM).unwrap();
     for face in entities[0].brushes.iter_mut().flatten() {

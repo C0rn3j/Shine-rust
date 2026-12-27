@@ -4003,6 +4003,143 @@ fn original_inline_patch_receives_light_without_casting_world_shadows() {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_caps_without_effector_image() {
+    use shinemap::slv::{Format, update_objects_with_options};
+    let dir = env::temp_dir().join(format!("shinemap-cap-uv-{}", std::process::id()));
+    let textures = dir.join("Textures");
+    let effects = dir.join("Effectors");
+    fs::create_dir_all(&textures).unwrap();
+    fs::create_dir(&effects).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let city = fs::read_dir(data.join("Textures"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().eq_ignore_ascii_case("a_city_1.stx"))
+        .unwrap();
+    fs::copy(city.path(), textures.join("a_city_1.stx")).unwrap();
+    fs::write(
+        effects.join("caps.ses"),
+        ".StartScript\n.Effector 'a_city_1/Vil1' (\n ShineMap (\n NoLightmap\n )\n)\n.EndScript\n",
+    )
+    .unwrap();
+    let room = inputs("room").0;
+    for (body, mark, cap, hashes) in [
+        ("02", 8192, 32768, [0xb6d20c6f5d9f05d3, 0x80572d41a6284364]),
+        ("03", 8192, 32768, [0xc7777897e19dd390, 0x39e9967f01af620f]),
+        ("04", 8192, 32768, [0xd25945b55767d35a, 0x520b0fb0bb1059e1]),
+        ("12", 8192, 32768, [0x57c724790a4dc90e, 0x2f863fda2b61209d]),
+        ("15", 8192, 32768, [0xf59d56f2406a2930, 0x1346eb268c56cc77]),
+        ("34", 8192, 32768, [0x59b3e7d664df7b2d, 0xd83080a1c6829a4e]),
+        ("02", 8192, 262144, [0x523348a3f892a963, 0x50e3660ecfef347c]),
+        ("14", 8192, 262144, [0xbedfc777ae6817e7, 0xab28e12925d84938]),
+        ("15", 8192, 262144, [0xc10037043b2a7770, 0x5bd55b1cebfdc6cf]),
+        ("25", 8192, 262144, [0xb432271f1753e488, 0x0de5ed147d7be7a7]),
+        (
+            "0123",
+            16384,
+            32768,
+            [0x98fc76d1ace5c5d2, 0x2006df1d504eec25],
+        ),
+        (
+            "0145",
+            16384,
+            32768,
+            [0x6e8c4b869d4b23a6, 0x5e8b7332d02888e1],
+        ),
+        (
+            "2345",
+            16384,
+            32768,
+            [0x5748884da5e97ec5, 0x09f222e54812377a],
+        ),
+        ("", 0, 32768, [0xfa6b01d6f857f664, 0x642254d57a486aab]),
+        // A vault uses two corners followed by one rounded side.
+        ("012", 8192, 32768, [0x689047013542857b, 0x6bc0de8d6c91b078]),
+        ("234", 8192, 32768, [0x12fe91693f238274, 0xc8568833b685d0cf]),
+        ("451", 8192, 32768, [0x3ada1b8a5b6a0b02, 0x33e3797a0f25b435]),
+        (
+            "012",
+            8192,
+            262144,
+            [0x2e2cc44d2a59bb3f, 0x5cadf683ee75fd1c],
+        ),
+        (
+            "450",
+            8192,
+            262144,
+            [0x52353252cee86923, 0x8ff98040cbf58e68],
+        ),
+        (
+            "2345",
+            16384,
+            262144,
+            [0xfcb43329e0cc80ee, 0x2d8a62fa15d38fe5],
+        ),
+        (
+            "0145",
+            16384,
+            262144,
+            [0x8d5ba80b362627ba, 0xd536ca3eefe790e1],
+        ),
+        (
+            "0123",
+            16384,
+            262144,
+            [0xa7ab278ccd70492a, 0x800aa0e733084d29],
+        ),
+    ] {
+        let mut entities = parse_map(room.as_bytes()).unwrap();
+        let mut brush = parse_map(include_bytes!("fixtures/door.inc")).unwrap()[0]
+            .brushes
+            .remove(0);
+        for (i, face) in brush.iter_mut().enumerate() {
+            // Unequal spans expose swapped axes and repeated half-widths.
+            for point in &mut face.points {
+                for (coordinate, extent) in point.iter_mut().zip([112., 128., 144.]) {
+                    if *coordinate == 112. {
+                        *coordinate = extent;
+                    }
+                }
+            }
+            let side = b'0' + i as u8;
+            let flag = if body.len() == 3 && body.as_bytes()[2] == side {
+                16384
+            } else if body.as_bytes().contains(&side) {
+                mark
+            } else if body.bytes().any(|b| (b - b'0') / 2 == i as u8 / 2) {
+                0
+            } else {
+                cap
+            };
+            face.overrides = Some([256, flag, 0]);
+        }
+        entities[0].brushes.push(brush);
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let bytes =
+                compile_with_options(&entities, Some(&textures), Stages::default(), bsp).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&bytes)),
+                expected,
+                "{format:?} {body} {cap}"
+            );
+            assert_eq!(
+                update_objects_with_options(&bytes, &entities, Some(&textures), bsp)
+                    .unwrap()
+                    .bytes,
+                bytes
+            );
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_curve_and_explicit_patch_order() {
     use shinemap::slv::{Format, update_objects_with_options};
     let textures =
