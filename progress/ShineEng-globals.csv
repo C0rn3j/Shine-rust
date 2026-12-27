@@ -786,7 +786,7 @@ address,rva,name,type,size,xref_count,comment
 1017d1c8,17d1c8,g_cvar_ai_write_bot_output,/ghidra-mcp/ShineConsoleVariable,40,1,
 1017d1f0,17d1f0,g_cvar_ai_write_bot_errors,/ghidra-mcp/ShineConsoleVariable,40,1,
 1017d218,17d218,g_cvar_ai_ophistory,/ghidra-mcp/ShineConsoleVariable,40,1,
-1017d240,17d240,g_cvar_ai_fasttrace,/ghidra-mcp/ShineConsoleVariable,40,1,
+1017d240,17d240,g_cvar_ai_fasttrace,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ""ai_fasttrace"". Default string_value (+0x04) is ""1"" (integer_value +0x10 is 0 statically only before ConsoleVariableRegister parses ""1"" -> 1 at startup). Verified at runtime on af CTF (Wine Shine.exe -dedicated): ai_fasttrace=default matches ai_fasttrace=1, selecting FindReachableWaypointsForTargetList (0x100de0d0) -> SearchReachableWaypointGraph (0x1010d5e0) + ReconstructReachableWaypointPath (0x1010e1a0). Setting ai_fasttrace 0 switches to SearchWaypointPathRecursive (0x100d1f10)."
 1017d280,17d280,g_aBuiltInAIProcedureTable,/ghidra-mcp/BuiltInAIProcedureEntry[153],1836,29,Null-terminated table of 152 built-in AI procedure callbacks (12B entries) scanned by FindOrCreateNamedAIProcedure (0x100d2730).
 1017ec90,17ec90,_Format_1017ec90,/char *,4,1,_Format parameter of fprintf\n
 1017ecc8,17ecc8,_SubStr_1017ecc8,/char[5],5,5,_SubStr parameter of strstr\n
@@ -1403,9 +1403,9 @@ address,rva,name,type,size,xref_count,comment
 102a7b38,2a7b38,g_sCServerHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CServer.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100530af
 102a7b5c,2a7b5c,g_flMaster_status_last_time,/float,4,3,"Last g_flServer_sim_time timestamp when NetworkPublishMasterStatus was called from ServerRunFrame (0x10054430), throttled to every 300.0 seconds."
 102a7b88,2a7b88,g_Server_instance,/int,4,326,"Base of global CServer singleton (0x9514c bytes, 0x102a7b88..0x1033ccd4). +0x0 is CServer::nState. Left as 4-byte field to preserve 25 named inner globals (g_nServer_max_clients, g_pServer_clients, etc.)."
-102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
+102a7b90,2a7b90,g_nServer_max_clients,/int,4,80,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
-102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
+102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,37,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
 102a7bb0,2a7bb0,g_aServer_entity_hash_buckets,/ghidra-mcp/ShineIntrusiveLink[256],2048,13,"256-bucket doubly-linked sentinel hash table of live CEntity pointers (hashed by HashDwordByteSum & 0xff). Checked before dereferencing projectile pOwner pointers in DetonateProjectileType28/22, VolumeBuhh*, and AI target validation."
 102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,145,
 102a83dc,2a83dc,g_pServerDominationRules,/ghidra-mcp/CServerRules *,4,2,
@@ -1687,7 +1687,7 @@ address,rva,name,type,size,xref_count,comment
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
 10348ce4,348ce4,g_pCurrentPlayerMove,/ghidra-mcp/CPlayerMove *,4,1,
 10348d7c,348d7c,g_nPlayer_move_step_counter,/int,4,8,Debug step counter printed by PlayerMove trace diagnostics (e.g. '%i allsolid').
-10348d98,348d98,g_nNetworkMode,/int,4,436,"Global network/client-server state enum (1 = active client/demo-recordable state; read/written across NetworkSubsystemInitialize, NetworkStatisticsCommand, ClientStopDemoRecording, ServerSpawnClientCommand)."
+10348d98,348d98,g_nNetworkMode,/int,4,439,"Global network/client-server state enum (1 = active client/demo-recordable state; read/written across NetworkSubsystemInitialize, NetworkStatisticsCommand, ClientStopDemoRecording, ServerSpawnClientCommand)."
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
 1034d318,34d318,g_pfnLittle_float,/void *,4,3,"Little-endian float swap callback, forwarded to render DLL via OGLFactoryInterface +0x44."

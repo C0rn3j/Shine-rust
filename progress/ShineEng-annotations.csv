@@ -1547,11 +1547,16 @@ decompiler-warning,1013d530,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1013d710,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013dc03,Subroutine does not return
 decompiler-warning,1013dc17,Subroutine does not return
+decompiler-warning,1013ead0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,1013ec50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013efb0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,1013fcf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013fe40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014027e,Subroutine does not return
 decompiler-warning,10140292,Subroutine does not return
 decompiler-warning,10140540,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,10140d10,Could not recover jumptable at 0x10140d18. Too many branches
+decompiler-warning,10140d10,Treating indirect jump as call
 decompiler-warning,10140d30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10141690,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101416e0,Globals starting with '_' overlap smaller symbols at the same address
@@ -2903,7 +2908,12 @@ register-or-stack,1013c6d0,unaff_FS_OFFSET
 register-or-stack,1013c894,unaff_EBP
 register-or-stack,1013d32c,unaff_EBP
 register-or-stack,1013dc03,unaff_EBP
+register-or-stack,1013e520,unaff_retaddr
+register-or-stack,1013e5c0,unaff_retaddr
+register-or-stack,1013e630,unaff_DI
 register-or-stack,1013f3d0,unaff_EDI
+register-or-stack,1013f850,unaff_EDI
+register-or-stack,1013fcf0,unaff_retaddr
 register-or-stack,1014027e,unaff_EBP
 register-or-stack,10140d30,extraout_EAX extraout_EAX_00 in_stack_00000180 in_stack_000103a0
 register-or-stack,10141b40,unaff_FS_OFFSET
@@ -3987,10 +3997,31 @@ undefined-return,1013d32c,undefined Catch@1013d32c()
 undefined-return,1013d340,undefined Catch@1013d340()
 undefined-return,1013dc03,undefined Catch@1013dc03()
 undefined-return,1013dc17,undefined Catch@1013dc17()
+undefined-return,1013e520,undefined HandleGodCommand()
+undefined-return,1013e5c0,undefined HandleFlyCommand()
+undefined-return,1013e630,undefined HandlePingCommand()
+undefined-return,1013e930,undefined HandleNextMapCommand()
+undefined-return,1013ead0,undefined HandleMapsLoopCommand()
+undefined-return,1013ec50,undefined HandleLevCommand()
+undefined-return,1013f7d0,undefined HandleSayCommand()
+undefined-return,1013f7e0,undefined HandleMessageCommand()
+undefined-return,1013f800,undefined HandleTeamMessageCommand()
+undefined-return,1013f820,undefined HandleBotCommand()
+undefined-return,1013f830,undefined HandleTauntCommand()
+undefined-return,1013f840,undefined HandleSayTeamCommand()
+undefined-return,1013f850,undefined HandleTellCommand()
+undefined-return,1013fcf0,undefined HandlePauseCommand()
 undefined-return,1014027e,undefined Catch@1014027e()
 undefined-return,10140292,undefined Catch@10140292()
+undefined-return,10140390,undefined HandleKickCommand()
+undefined-return,10140be0,undefined HandleStartDemosCommand()
+undefined-return,10140cc0,undefined HandleDemosCommand()
+undefined-return,10140d10,undefined HandleStatMemCommand()
+undefined-return,10140d20,undefined HandleToggleMenuCommand()
 undefined-return,10141e17,undefined Catch@10141e17()
 undefined-return,10141e2b,undefined Catch@10141e2b()
+undefined-return,10144880,undefined HandleClearCacheCommand()
+undefined-return,101448c0,undefined HandlePlayIntroCommand()
 undefined-return,10150d60,undefined Unwind@10150d60()
 undefined-return,10150d6b,undefined Unwind@10150d6b()
 undefined-return,10150d80,undefined Unwind@10150d80()

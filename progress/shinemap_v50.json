@@ -70,7 +70,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv/patch/grid.rs::subdivide", "shinemap/src/light/patch.rs::subdivide"],
+      "rust": ["shinemap/src/slv/patch/grid.rs::subdivide"],
       "evidence": ["shinemap/tests/patch.rs::leaf_filter_subdivides_before_visiting_controls"],
       "notes": "Adaptive mesh subdivision for leaf assignment and lighting."
     },
@@ -134,7 +134,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/bsp/visible.rs::visit_open", "shinemap/src/slv/draw.rs::build"],
+      "rust": ["shinemap/src/bsp/visible.rs::visit_winding", "shinemap/src/slv/draw.rs::build"],
       "evidence": ["shinemap/tests/draw.rs::split_room_shares_four_faces_between_clusters"],
       "notes": "Clip visible polygons through the rebuilt tree and link surfaces to each open leaf."
     },
@@ -502,7 +502,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/bsp/portals.rs::route_portal"],
+      "rust": ["shinemap/src/bsp/portals.rs::ordered_portals"],
       "evidence": ["shinemap/tests/bsp.rs::clip_cannot_seal_a_narrow_gap_across_grid_cells"],
       "notes": "Route both polygon endpoints down descendant splits, rejecting tiny fragments."
     },
@@ -750,7 +750,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/vis.rs::separators"],
+      "rust": ["shinemap/src/vis.rs::next_plane"],
       "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
       "notes": "Construct edge/point separating planes in both directions."
     },
@@ -894,7 +894,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/light.rs::hit"],
+      "rust": ["shinemap/src/light.rs::intersection"],
       "evidence": ["shinemap/tests/light.rs::unequal_patch_spans_and_translucent_shadow_bypass"],
       "notes": "Opaque facet intersection. Effector transmission still pending."
     },
