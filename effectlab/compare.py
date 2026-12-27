@@ -38,7 +38,7 @@ def live_metadata(line, size):
 
 
 @contextmanager
-def staged_game(parent):
+def staged_game(parent, enhanced_shadows=False):
     with tempfile.TemporaryDirectory(dir=parent) as tmp:
         stage = Path(tmp).resolve()
         empty = stage / "empty"
@@ -46,7 +46,10 @@ def staged_game(parent):
         demo.stage_files(stage, empty, 640, 480, ROOT / "target/i686-pc-windows-gnu/release/Shine.exe",
                          preset="medium")
         ini = stage / "Bin/Shine.ini"
-        ini.write_bytes(re.sub(rb"(?im)^DrawInterface *= *1", b"DrawInterface = 0", ini.read_bytes()))
+        text = re.sub(rb"(?im)^DrawInterface *= *1", b"DrawInterface = 0", ini.read_bytes())
+        if enhanced_shadows:
+            text = re.sub(rb"(?im)^Shadows *= *[01]", b"Shadows = 1", text)
+        ini.write_bytes(text)
         yield stage
 
 
@@ -55,6 +58,8 @@ def main(argv=None, *, replay_stage=None, log=None):
     parser.add_argument("lab", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--gallery", action="store_true")
+    parser.add_argument("--enhanced-shadows", action="store_true",
+                        help="Enable stencil shadow volumes (OG Shadows=1, Native --enhanced-shadows 1)")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--native-only", action="store_true", help="Render gallery without Wine")
     source.add_argument("--reference", type=Path, help="Reuse a matching original captures directory")
@@ -67,7 +72,7 @@ def main(argv=None, *, replay_stage=None, log=None):
     out.mkdir(parents=True)
     slv = args.lab / "EffectLab.slv"
     shots = json.loads((args.lab / "shots.json").read_text())
-    with (nullcontext(replay_stage) if replay_stage else staged_game(out)) as stage:
+    with (nullcontext(replay_stage) if replay_stage else staged_game(out, enhanced_shadows=args.enhanced_shadows)) as stage:
         folder = stage / "Bin"
         level = stage / "Data/Maps/EffectLab.slv"
         shutil.copyfile(slv, level)
@@ -99,9 +104,14 @@ def main(argv=None, *, replay_stage=None, log=None):
                 cmd += "; bot Baster t=1 s=0 n=LabBot"
         frames = [] if args.native_only else [20, 23]
         graphics = dict(detail=0, bump=0, portals=1, fog=1, coronas=1, sky=1, lightmaps=1, mipmaps=1)
+        if args.enhanced_shadows:
+            graphics["enhanced-shadows"] = 1
+        orig_gfx = dict(demo.settings("medium")[1], DrawInterface=0)
+        if args.enhanced_shadows:
+            orig_gfx["Shadows"] = 1
         report = dict(sha256=digest, commands=cmd, inputs=[], size=size, gamma=1, fixed_dt=.05,
                       start=start_key,
-                      original_graphics=dict(demo.settings("medium")[1], DrawInterface=0),
+                      original_graphics=orig_gfx,
                       native_graphics=dict(graphics, portals_recursive=0, show_weapon=1),
                       frames={}, comparisons={})
         if scenario:

@@ -535,3 +535,28 @@ remaining difference is the pool's rotation angle.
 - [ ] Players04 `BasterFire` — 154644/103382 · 154644/103382 · 50260
 - [ ] Players05 `BasterDeath` — 13624/13417 · 13624/13417 · 2165
 - [ ] Players06 `LR300Idle` — 11116/11180 · 11116/11180 · 2157
+
+### Players (enhanced stencil shadows)
+
+Captured with `effectlab/compare.py target/dynamic-runs/Players0N <out> --enhanced-shadows`
+(OG `Shadows = 1`, Native `--enhanced-shadows 1`). Counts include the OG console glyphs.
+
+Switching `ShineNative` to closed, algebraically balanced shadow volumes
+(`collect_stencil_shadow_volume` with signed welded-edge multiplicity plus
+front/back caps biased `0.5` units away from the light) eliminated the leaking
+vertical streak under the gun in `Players04`, the diagonal shoulder blades in
+`Players06`, and the phantom upright wall silhouette in `Players03`.
+
+- [ ] Players01 `BasterIdle` — 7202/7235 · 7202/7235 · 2022 (was 7261/7301 · 2022; OG still shows hollow ring/torso cutout on floor)
+- [ ] Players02 `BasterRun` — 9627/8073 · 9627/8073 · 3154 (was 9821/8064 · 3151; also differs in run leg phase)
+- [ ] Players03 `BasterJump` — 8745/10661 · 8745/10661 · 8142 (was 10043/11851 · 9145; phantom wall silhouette removed, still differs in jump height)
+- [ ] Players04 `BasterFire` — 156065/104816 · 156065/104816 · 50257 (was 156057/104813 · 50257; vertical MachineGun streak removed)
+- [ ] Players05 `BasterDeath` — 10559/10200 · 10559/10200 · 2191 (OG still standing while Native is in death pose)
+- [ ] Players06 `LR300Idle` — 6987/7061 · 6987/7061 · 2151 (was 8521/8672 · 2569; diagonal arm/shoulder shadow blades removed)
+
+Note: `ShineNative` currently only builds stencil shadow volumes for `self.bots`
+(not `third_person_player`, held weapons, or pickups). OG (`0x200762a0`) still
+uses uncapped z-pass (`GL_INCR`/`GL_DECR`) without vertex welding and extrudes
+a fixed `512.0` units along `aLocal_shadow_light_dir` (including dynamic lights),
+while `ShineNative` welds at `0.5`, clamps `light_dir.z >= 0.55`, omits dlights,
+and extrudes `(floor_dist + 48.0).clamp(64.0, 160.0)`.

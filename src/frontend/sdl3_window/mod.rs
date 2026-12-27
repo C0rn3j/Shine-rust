@@ -2331,6 +2331,7 @@ pub struct RenderSnapshotConfig {
     pub lightmaps: bool,
     pub mip_mapping: bool,
     pub bump_mapping: bool,
+    pub enhanced_shadows: bool,
     pub show_weapon: bool,
     pub gamma: f32,
 }
@@ -2503,6 +2504,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     detail_scale: DEFAULT_DETAIL_SCALE,
                     detail_nums: 2,
                     show_fog: cfg.show_fog,
+                    enhanced_shadows: cfg.enhanced_shadows,
                     show_weapon: cfg.show_weapon,
                     tex_procedures: true,
                     ..Default::default()

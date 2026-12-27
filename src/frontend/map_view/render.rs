@@ -23,13 +23,14 @@ pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     normalize3_or(d, [0.0, 0.0, 1.0])
 }
 
-pub(super) fn collect_stencil_silhouette_edges(
+pub(super) fn collect_stencil_shadow_volume(
     vertices: &[[f32; 3]],
     faces: &[([u16; 3], [u16; 3])],
     local_ldir: [f32; 3],
-) -> Vec<([f32; 3], [f32; 3])> {
-    // Weld coincident vertices across SMD bone/UV seams so internal rigid-bone
-    // boundaries do not generate unclosed silhouette ribbons.
+) -> (Vec<([f32; 3], [f32; 3])>, Vec<([f32; 3], [f32; 3], [f32; 3])>) {
+    // Weld coincident vertices across SMD bone/UV seams so adjacent triangles
+    // cancel algebraically, leaving a watertight boundary for every front-facing
+    // triangle set (even on open or non-manifold SMD sub-shells).
     const WELD_EPS: f32 = 0.5;
     let mut welded_ids: HashMap<[i32; 3], u32> = HashMap::with_capacity(vertices.len());
     let mut vmap: Vec<u32> = Vec::with_capacity(vertices.len());
@@ -43,9 +44,11 @@ pub(super) fn collect_stencil_silhouette_edges(
         vmap.push(*welded_ids.entry(key).or_insert(next_id));
     }
 
-    let mut front_edges: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::with_capacity(faces.len() * 2);
-    let mut back_edges: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::with_capacity(faces.len() * 2);
+    // Signed edge multiplicity on canonical (min, max) welded pairs ensures
+    // strict simplicial boundary closure (d^2 = 0) when paired with front/back caps.
+    let mut edge_balance: HashMap<(u32, u32), i32> = HashMap::with_capacity(faces.len() * 2);
     let mut ordered_front_edges: Vec<(u32, u32, u16, u16)> = Vec::with_capacity(faces.len() * 2);
+    let mut front_caps: Vec<([f32; 3], [f32; 3], [f32; 3])> = Vec::with_capacity(faces.len() / 2);
     for (verts, _) in faces {
         let wa = vmap[verts[0] as usize];
         let wb = vmap[verts[1] as usize];
@@ -62,28 +65,39 @@ pub(super) fn collect_stencil_silhouette_edges(
         let ny = e1[2] * e2[0] - e1[0] * e2[2];
         let nz = e1[0] * e2[1] - e1[1] * e2[0];
         if nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2] > 0.0 {
+            front_caps.push((p0, p1, p2));
             let tri_edges = [
                 (wa, wb, verts[0], verts[1]),
                 (wb, wc, verts[1], verts[2]),
                 (wc, wa, verts[2], verts[0]),
             ];
             for (u, v, a, b) in tri_edges {
-                front_edges.insert((u, v));
+                let key = if u < v { (u, v) } else { (v, u) };
+                *edge_balance.entry(key).or_insert(0) += if u < v { 1 } else { -1 };
                 ordered_front_edges.push((u, v, a, b));
             }
-        } else {
-            back_edges.insert((wa, wb));
-            back_edges.insert((wb, wc));
-            back_edges.insert((wc, wa));
         }
     }
-    // Emit only true silhouette edges shared between a front-facing and back-facing
-    // welded face, preventing open single-sided flaps from leaking stencil volumes.
-    ordered_front_edges
-        .into_iter()
-        .filter(|&(u, v, _, _)| !front_edges.contains(&(v, u)) && back_edges.contains(&(v, u)))
-        .map(|(_, _, a, b)| (vertices[a as usize], vertices[b as usize]))
-        .collect()
+    let mut edges = Vec::new();
+    for (u, v, a, b) in ordered_front_edges {
+        let key = if u < v { (u, v) } else { (v, u) };
+        let Some(bal) = edge_balance.get_mut(&key) else { continue; };
+        let step = if u < v { 1 } else { -1 };
+        if (*bal > 0 && step > 0) || (*bal < 0 && step < 0) {
+            *bal -= step;
+            edges.push((vertices[a as usize], vertices[b as usize]));
+        }
+    }
+    (edges, front_caps)
+}
+
+#[cfg(test)]
+pub(super) fn collect_stencil_silhouette_edges(
+    vertices: &[[f32; 3]],
+    faces: &[([u16; 3], [u16; 3])],
+    local_ldir: [f32; 3],
+) -> Vec<([f32; 3], [f32; 3])> {
+    collect_stencil_shadow_volume(vertices, faces, local_ldir).0
 }
 
 fn overlay_uv(overlay: SurfaceOverlay, pos: [f32; 3], normal: [f32; 3], eye: [f32; 3], time: f32) -> Option<[f32; 2]> {
@@ -789,7 +803,9 @@ impl LoadedMap {
             glBegin(GL_QUADS);
             for (u, v) in [(0., 0.), (1., 0.), (1., 1.), (0., 1.)] {
                 let [x, y, z] = std::array::from_fn(|i| {
-                    state.origin[i] + right[i] * (1. - 2. * u) + up[i] * (1. - 2. * v)
+                    // Round once when placing the scaled corner in world space.
+                    let corner = right[i] * (1. - 2. * u) + up[i] * (1. - 2. * v);
+                    corner.mul_add(state.radius, state.origin[i])
                 });
                 glTexCoord2f(u, v);
                 glVertex3f(x, y, z);
@@ -1341,7 +1357,7 @@ impl LoadedMap {
             } else {
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             }
-            let mut stencil_shadow_volumes: Vec<([f32; 3], f32, [f32; 3], f32, Vec<([f32; 3], [f32; 3])>)> = Vec::new();
+            let mut stencil_shadow_volumes: Vec<([f32; 3], f32, [f32; 3], f32, Vec<([f32; 3], [f32; 3])>, Vec<([f32; 3], [f32; 3], [f32; 3])>)> = Vec::new();
             self.step_local_player_anim(time_sec, &opts);
 
             glMatrixMode(GL_PROJECTION);
@@ -2985,9 +3001,9 @@ impl LoadedMap {
                         && cam_pos[1] >= vmin[1] && cam_pos[1] <= vmax[1]
                         && cam_pos[2] >= vmin[2] && cam_pos[2] <= vmax[2];
                     if !cam_in_volume {
-                        let edges = collect_stencil_silhouette_edges(vertices, &model.mesh.faces, shadow_local_ldir);
-                        if !edges.is_empty() {
-                            stencil_shadow_volumes.push((bot.feet, bot.yaw, shadow_local_ldir, extrude_len, edges));
+                        let (edges, front_caps) = collect_stencil_shadow_volume(vertices, &model.mesh.faces, shadow_local_ldir);
+                        if !edges.is_empty() && !front_caps.is_empty() {
+                            stencil_shadow_volumes.push((bot.feet, bot.yaw, shadow_local_ldir, extrude_len, edges, front_caps));
                         }
                     }
                 }
@@ -4627,7 +4643,13 @@ impl LoadedMap {
                         glCullFace(GL_FRONT);
                         glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
                     }
-                    for (feet, yaw, ldir, extrude_len, edges) in &stencil_shadow_volumes {
+                    for (feet, yaw, ldir, extrude_len, edges, front_caps) in &stencil_shadow_volumes {
+                        // Bias the closed prism slightly away from the light so lit front
+                        // triangles do not self-shadow while keeping the volume watertight.
+                        const CAP_BIAS: f32 = 0.5;
+                        let bx = -ldir[0] * CAP_BIAS;
+                        let by = -ldir[1] * CAP_BIAS;
+                        let bz = -ldir[2] * CAP_BIAS;
                         let ex = -ldir[0] * *extrude_len;
                         let ey = -ldir[1] * *extrude_len;
                         let ez = -ldir[2] * *extrude_len;
@@ -4638,10 +4660,24 @@ impl LoadedMap {
                         for (a, b) in edges {
                             // Outward CCW winding matching RendOGL DrawStencilShadowSilhouetteQuads
                             // (0x200760e0): GL_TRIANGLE_STRIP(a, a+e, b, b+e) -> normal e x (b-a).
-                            glVertex3f(a[0], a[1], a[2]);
-                            glVertex3f(a[0] + ex, a[1] + ey, a[2] + ez);
-                            glVertex3f(b[0] + ex, b[1] + ey, b[2] + ez);
-                            glVertex3f(b[0], b[1], b[2]);
+                            let a0 = [a[0] + bx, a[1] + by, a[2] + bz];
+                            let b0 = [b[0] + bx, b[1] + by, b[2] + bz];
+                            glVertex3f(a0[0], a0[1], a0[2]);
+                            glVertex3f(a0[0] + ex, a0[1] + ey, a0[2] + ez);
+                            glVertex3f(b0[0] + ex, b0[1] + ey, b0[2] + ez);
+                            glVertex3f(b0[0], b0[1], b0[2]);
+                        }
+                        glEnd();
+                        glBegin(GL_TRIANGLES);
+                        for (a, b, c) in front_caps {
+                            // Front cap (outward normal toward +ldir).
+                            glVertex3f(a[0] + bx, a[1] + by, a[2] + bz);
+                            glVertex3f(b[0] + bx, b[1] + by, b[2] + bz);
+                            glVertex3f(c[0] + bx, c[1] + by, c[2] + bz);
+                            // Back cap (reversed winding, outward normal toward -ldir).
+                            glVertex3f(a[0] + bx + ex, a[1] + by + ey, a[2] + bz + ez);
+                            glVertex3f(c[0] + bx + ex, c[1] + by + ey, c[2] + bz + ez);
+                            glVertex3f(b[0] + bx + ex, b[1] + by + ey, b[2] + bz + ez);
                         }
                         glEnd();
                         glPopMatrix();

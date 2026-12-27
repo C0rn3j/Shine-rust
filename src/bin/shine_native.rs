@@ -100,6 +100,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
         lightmaps: true,
         mip_mapping: true,
         bump_mapping: false,
+        enhanced_shadows: false,
         show_weapon: true,
         gamma: 1.8,
     };
@@ -200,6 +201,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             "--lightmaps" => { cfg.lightmaps = parse_bool(next(i)?, flag)?; i += 2; }
             "--mipmaps" => { cfg.mip_mapping = parse_bool(next(i)?, flag)?; i += 2; }
             "--bump" => { cfg.bump_mapping = parse_bool(next(i)?, flag)?; i += 2; }
+            "--enhanced-shadows" => { cfg.enhanced_shadows = parse_bool(next(i)?, flag)?; i += 2; }
             "--show-weapon" => { cfg.show_weapon = parse_bool(next(i)?, flag)?; i += 2; }
             "--gamma" => {
                 cfg.gamma = next(i)?.parse::<f32>().map_err(|_| "invalid --gamma")?;
@@ -213,7 +215,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                      \x20 [--sonic-at x,y,z] (cloud at 0s, burst at 0.1s; chronological shots)\n\
                      \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\
                      \x20 [--portals 1] [--portals-recursive 1] [--detail 1] [--fog 1]\n\
-                     \x20 [--coronas 1] [--sky 1] [--lightmaps 1] [--mipmaps 1] [--bump 0] [--show-weapon 1] [--replay-frames 0] [--spawn-draw 0]"
+                     \x20 [--coronas 1] [--sky 1] [--lightmaps 1] [--mipmaps 1] [--bump 0] [--enhanced-shadows 0] [--show-weapon 1] [--replay-frames 0] [--spawn-draw 0]"
                 );
                 return Ok(());
             }
