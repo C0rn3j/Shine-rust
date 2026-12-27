@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `e226cc75`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `021e14c1`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -57,8 +57,8 @@ completed checks and historical measurements.
 
 ### Recover missing inputs and explain shipped-level differences
 
-- [ ] **Geometry:** check collision near the five omitted zero-thickness
-  brushes (`Orcstone`, `Summoning`) and four
+- [ ] **Geometry:** trace the `Orcstone` inline model endpoints identified
+  in [Compiler fixtures](#compiler-fixtures) in the original game and check the four
   `konst` point traces at Z=432. Verify UV offsets, brush contents and leaf
   links after re-export. Both compilers already agree on recovered `konst`.
 - [ ] **Assets:** locate matching `fenix.stx` and `sfx/diamond2cjumppad`
@@ -1301,6 +1301,16 @@ before starting exact flow, then compare every output byte to Wine.
   matched a nonzero-area planar surface by plane and texture index.
   `shipped_collision_brushes_and_patch_grids` checks the counts; the
   exporter still produces identical MAP bytes on all 31 inputs.
+- [x] Check the five omitted collision brushes against v50 rebuilds with
+  `--keep-v50-contents`. Each collapses to a line: `Orcstone` 542/543
+  and 559/560 span 96 units along local X in models 5 and 6; `Summoning`
+  67 spans eight units along world Z. Sample the center and both ends,
+  offsetting each coordinate by 0, ±0.125 and ±box radius. Of samples
+  inside an omitted brush, all 3,690 boxes (radii 1 and 16) still overlapped
+  a solid or window in the rebuilt model. Eight of 21 point samples lost
+  coverage: local `(±48 or ±47.875, 99.4107666015625, -240)` in each
+  `Orcstone` model. These are stationary plane tests, without movement
+  or engine trace tolerances.
 
 - [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
