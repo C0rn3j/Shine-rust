@@ -5,10 +5,18 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from generate import generate, cases, DATA
+from generate import box, generate, cases, DATA
 
 
 class Gallery(unittest.TestCase):
+    def test_original_shinemap_plane_tokens(self):
+        faces = box(-20872, 0, 0, 16, 256, 208).splitlines()[1:-1]
+        self.assertEqual(len(faces), 6)
+        for face in faces:
+            tokens = face.split()
+            self.assertEqual(tokens[:15:5], ["("] * 3)
+            self.assertEqual(tokens[4:15:5], [")"] * 3)
+
     def test_pickups_cover_native_classes(self):
         source = (Path(__file__).resolve().parents[1] /
                   "src/frontend/map_view/loader_materials.rs").read_text()
@@ -133,7 +141,7 @@ class Gallery(unittest.TestCase):
             faces = [line for line in (out / "EffectLab.map").read_text().splitlines()
                      if " Hell05_purple " in line]
             self.assertEqual(len(faces), 1)
-            self.assertEqual(faces[0].count(" 8)"), 3)
+            self.assertEqual(faces[0].split()[3:15:5], ["8"] * 3)
 
     def test_sky_is_a_boundary_face(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -143,7 +151,7 @@ class Gallery(unittest.TestCase):
                 lines = (out / "EffectLab.map").read_text().splitlines()
                 faces = [line for line in lines if " NightBlueLi " in line or " DayBlue " in line]
                 self.assertEqual(len(faces), 1)
-                self.assertIn(f" 256 0) {name} ", faces[0])
+                self.assertEqual(faces[0].split()[12:16], ["256", "0", ")", name])
                 self.assertTrue(faces[0].endswith(" 0 4 0"))
 
     def test_dynamic_rooms_preserve_existing_coordinates_and_bounds(self):

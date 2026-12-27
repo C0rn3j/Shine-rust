@@ -133,7 +133,8 @@ def box(x, y, z, w, d, h, tex=WALL, contents=0, flags=0, face=None, row=0):
             a[(axis + 1 + side) % 3] += 64
             b[(axis + 2 - side) % 3] += 64
             visible = face is None or face == axis * 2 + side
-            points = " ".join("(%d %d %d)" % tuple(v) for v in (p, a, b))
+            # Both original ShineMap parsers require separate parenthesis tokens.
+            points = " ".join("( %d %d %d )" % tuple(v) for v in (p, a, b))
             c = contents if contents < 2**31 else contents - 2**32
             # North-facing gallery views: S = X, T = -Z. Fit a single 64x128 flag.
             uv = f"{(-x//2)%64} {(z+h)%128} 0 2 1" if tex.startswith("Flag") else "0 0 0 1 1"

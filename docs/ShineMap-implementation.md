@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `fa608140` plus T-junction scratch reuse.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `09b57d26`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -80,9 +80,16 @@ completed checks and historical measurements.
   switched lights, fog and team starts on reconstructed and community maps.
   Use matched simulation frames and fixed cameras to investigate residual
   crop differences. Compare equal bounce counts for baked lighting.
-- [ ] **EffectLab:** version a generator for the [planned rooms](ShineMap-audit.md#deferred-effectlabslv-test-map),
-  labelled specimens and camera positions. Automate per-room gameplay and
-  image checks in both engines; list missing assets separately.
+- [ ] **EffectLab:** compare the [generated gallery](../effectlab/README.md)
+  with both compilers. Extend [room coverage](ShineMap-audit.md#effectlabslv-test-map)
+  and compare matched camera and gameplay captures after compiler changes.
+  Track missing assets separately in `missing_assets.json`.
+  Both stock parsers now accept the generated plane tokens. On the full
+  292-bay gallery both Wine compilers overflow their stacks after writing
+  portals, even with `-nofog -notjunc` (v50 `004536c7`, v51 `0046f577`).
+  Isolate the failing bays. The spacing change preserved both Rust
+  fast-VIS/LIGHT archives byte for byte; ShineNative loaded all four
+  before/after builds. All 11 generator tests passed.
 - [ ] **Native hosts:** run the [manual workflow](../.github/workflows/shinemap.yaml)
   on Windows MSVC and macOS ARM64. Link and run the executables, unpack the
   compiler and editor artifacts, and compare fixture archives with Linux.
@@ -1604,6 +1611,12 @@ before starting exact flow, then compare every output byte to Wine.
   54 differing bytes each. Fourteen smaller room builds with one to
   three recovered models matched Wine, including all ten that previously
   differed. The other 56 reconstructed BSP hashes stayed unchanged.
+- [x] Repeat `rng`, `run_ctf` and `Summoning` in both versions, twice
+  unchanged and with one- and 92-character `worldspawn` test values.
+  All six same-input pairs had identical vertex bytes within the fresh
+  staging directory. Eleven of twelve metadata-only changes also altered
+  20–39 bytes of unused unlit UVs in Wine. Rust changed only `SObjects`
+  in all twelve builds. Keep deterministic zeros for unwritten slots.
 - [x] Automate all 58 builds in `recovered_v50_sources_both_compilers`.
   The [fixture](../shinemap/tests/fixtures/recovered-bsp.txt) lists the
   shipped filename, then the decoded BSP and CRLF portal FNV-1a hashes
