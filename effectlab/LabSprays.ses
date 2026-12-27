@@ -1,0 +1,83 @@
+// Coordinates relative to the emitter at z=120. Impacts at z=56.
+.StartScript
+.Effector 'LabImpact'
+(
+  Params ( Sort = Additive )
+  ClientEffect 'ParticleSpray'
+  (
+    TotalParticles = 48
+    Emits = 2
+    VarEmits = 0
+    StartPos (0 0 0)
+    VarStartPos (24 8 0)
+    Particle
+    (
+      Lines
+      Pitch = -90
+      Speed = 4
+      Life = 32
+      Size = 2
+      StartColor (0.25 0.8 1 1)
+      EndColor (0.25 0.8 1 1)
+    )
+    Collide 'Plane'
+    (
+      PlaneAxis (0 0 1)
+      PlaneOffs (0 0 -64)
+      NumSparks = 3
+      Sparks
+      (
+        Points
+        Yaw = 0
+        VarYaw = 180
+        Pitch = 45
+        VarPitch = 20
+        Speed = 3
+        Life = 12
+        Size = 4
+        StartColor (1 0.55 0.05 1)
+        EndColor (1 0.15 0 0)
+        Force (0 0 -0.3)
+      )
+    )
+  )
+  Layer '0'
+  (
+    Blend 'ONE ONE'
+    RgbGen = FromClient
+    Map = $whiteimage
+  )
+)
+.Effector 'LabBeam'
+(
+  Params ( Sort = Additive )
+  ClientEffect 'ParticleSpray'
+  (
+    TotalParticles = 24
+    Emits = 1
+    VarEmits = 0
+    StartPos (0 0 0)
+    VarStartPos (2 2 0)
+    Particle
+    (
+      Beam
+      VarYaw = 180
+      Pitch = 30
+      Speed = 3
+      Life = 24
+      StackSize = 6
+      StartSize = 3
+      EndSize = 1
+      StartColor (1 0.1 0.3 1)
+      EndColor (0.2 0.1 1 0)
+      Force (0 0 -0.25)
+    )
+  )
+  Layer '0'
+  (
+    Blend 'ONE ONE'
+    RgbGen = FromClient
+    Map = $whiteimage
+  )
+)
+.EndScript

@@ -9,6 +9,35 @@ from generate import generate, cases, DATA
 
 
 class Gallery(unittest.TestCase):
+    def test_gallery_feature_bindings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            text = (out / "EffectLab.map").read_text()
+            for key, shot in shots.items():
+                if shot["enabled"] and shot["definitions"]:
+                    self.assertTrue(f' {shot["name"]} ' in text or
+                                    f'"clefname" "{shot["name"]}"' in text, key)
+            for key, token in [("Flags11", "DeformVertexes"), ("Animation08", "Sequence"),
+                               ("Lighting01", "CoronaN01"), ("Atmosphere01", "Lightning"),
+                               ("Particles07", "WaveForm"), ("Water02", "Pacific01")]:
+                source = shots[key]["definitions"][0]
+                body = (DATA / source["file"]).read_text("latin1").split(
+                    "'" + source["name"] + "'", 1)[1].split(".Effector", 1)[0]
+                self.assertIn(token.lower(), body.lower(), key)
+            for token in ('"style" "1"', '"_color" "1 0.1 0.1"', '"target" "glass"',
+                          '"targetname" "glass"', ' MirrorN01 ', '"clefname" "LabImpact"'):
+                self.assertIn(token, text)
+            procs = (DATA / "Effectors/basic/spark_procedures.ses").read_text("latin1")
+            used = set()
+            for key, shot in shots.items():
+                if key.startswith("Sparks"):
+                    proc, = shot["definitions"][0]["procedures"]
+                    block = procs.split(f"'Sparks::{proc}'")[1].split("TexProcedure")[0]
+                    used.update(re.findall(r"Spark '(\w+)'", block))
+            self.assertEqual(used, set(re.findall(r"Spark '(\w+)'", procs)))
+
     def test_signs_identify_sources_and_missing_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -34,7 +63,7 @@ class Gallery(unittest.TestCase):
 
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 20)
+        self.assertEqual(len(rooms), 22)
         script = (DATA / "Effectors/basic/liquid_fog.ses").read_text("latin1")
         self.assertEqual(rooms["LiquidFog"], re.findall(r"(?im)^\s*\.effector\s+'([^']+)'", script))
         self.assertTrue(set(rooms["LiquidFog"]).isdisjoint(missing))

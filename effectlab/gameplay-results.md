@@ -1,7 +1,8 @@
 # EffectLab gameplay observations
 
 Default v51 SLV SHA-256:
-`76fd72188be5a9b71b99616e7320ed372fe191ee84224c65fc56b48129e88c0d`.
+`13a4d0b600ab1bd18282d16155e07f5c7b6f4796f77470c80a777a894a712fe1`
+(labelled Flags11 build, including Sparks and Sprays).
 Measured by [the native integration tests](../tests/effectlab.rs), with
 texture uploads stubbed out. Positions are Z-up. Timed steps use 0.05 s.
 

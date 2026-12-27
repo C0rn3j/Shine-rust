@@ -32,15 +32,19 @@ def rows(root):
         digest = hashlib.sha256((lab / "EffectLab.slv").read_bytes()).hexdigest()
         if digest != report["sha256"] or key != lab.name or not shot["enabled"]:
             raise ValueError(f"Mismatched or disabled fixture: {path}")
+        for field, filename in (("labels_sha256", "labid.stx"), ("sprays_sha256", "LabSprays.ses")):
+            if field in report and hashlib.sha256((lab / filename).read_bytes()).hexdigest() != report[field]:
+                raise ValueError(f"Mismatched {filename}: {path}")
         if set(report["frames"]) != {"live20", "live23"}:
             raise ValueError(f"Incomplete frames: {path}")
         for frame, meta in report["frames"].items():
             x, y, z, yaw, pitch, roll, fov = meta["camera"]
             if "material_time" in meta:
                 pose = [x, y, z, yaw, pitch, meta["scene_time"], fov, meta["material_time"]]
-                if key.startswith("Submerged"):
+                if key.startswith("Submerged") or "weapon_spring" in meta or len(report["poses"][frame]) == 9:
                     px, py = meta["projection_xy"]
                     pose.append(py / px)
+                pose.extend(meta.get("weapon_spring", []))
                 if report["poses"][frame] != pose:
                     raise ValueError(f"Native replay differs from captured pose or clocks: {path} {frame}")
             if key.startswith("Submerged") and not (112 < y < 248 and 0 < z < 112):
@@ -86,7 +90,7 @@ def gallery_sheet(root, output):
         if not shot["enabled"]:
             draw.text((x + 5, y + 90), "Missing asset", fill="#ff9280")
             continue
-        view = "surface" if "surface" in shot else "0"
+        view = next((v for v in ("surface", "approach") if v in shot), "0")
         with Image.open(lab / "captures" / "modern" / f"{key}_{view}.png") as image:
             canvas.paste(image.resize((240, 180)), (x, y + 24))
         if shot["name"].startswith("T00/"):

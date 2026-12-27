@@ -67,13 +67,46 @@ north. Each sign shows the item, bay ID and defining filename. Look up
 `Flags11` in `shots.json`, for example, to find `FlagPinkDirtHole` in
 `Effectors/Vicont/Flag.ses` and its `T13/FLAG01VA` texture. Multiple files
 mean multiple definitions. Map entities show their class or contents.
-Signs require Pillow 10.1+ and `stxtool` at build time. For manual play copy
-`EffectLab.slv` to `Data/Maps/` and `labid.stx` to `Data/Textures/` in the
-same staged game. `compare.py` stages both and checks both hashes on replay.
+Signs require Pillow 10.1+ and `stxtool` at build time. For manual play
+extract `EffectLab.zip` beside the staged game's `Data` directory, or copy
+`EffectLab.slv` to `Data/Maps/`, `labid.stx` to `Data/Textures/` and
+`LabSprays.ses` (when generated) to `Data/Effectors/` in the same staged
+game. `compare.py` stages these files and checks their hashes on replay.
 The room order is Materials, Flags, Animation,
 Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
-Gameplay, Floors, Heat, Liquids, Displays, Acid, Pools, LiquidFog and Submerged. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
+Gameplay, Floors, Heat, Liquids, Displays, Acid, Pools, LiquidFog, Submerged,
+Sparks and Sprays. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
 gold. The team 1 start is in Gameplay.
+
+### Gallery tour
+
+```sh
+python3 effectlab/compare.py target/effectlab target/effectlab/captures --gallery
+python3 effectlab/check_gallery.py target/effectlab
+```
+
+The checker verifies every requested native PNG, checks for motion in 35
+selected interior crops and writes `captures/{legacy,modern}/tour.png`.
+Motion is a smoke test; the live original comparison uses the spawn view.
+
+| Section | Where to look |
+|---|---|
+| Materials | Standard effects and 40 T12 cutout slots, with rear views. Missing assets are marked. |
+| Flags | Flags01–15, front and rear. Gold backing shows through the holes. |
+| Animation | MorphN01–07, OverFlareN01 sequence at Animation08, ScrollN01 at Animation16. |
+| Water | Water02 places a mirror under a transparent procedural surface. Pools01 uses HeavyRain01. The water procedure refracts texture samples; a separate scene refraction pass is unverified. |
+| Fire | Fire and Heat plus Sparks01–14: HellFire01–13 and HellRising01 cover all 12 spark types in `spark_procedures.ses`, including both lightning types. |
+| Lighting | Baked walls, LampFlareN01 corona, red light and style 1 blinking at Lighting03. |
+| Mirrors | Mirrors01 portal, translucent Tl panels and Mirrors09–11 reflections. |
+| Atmosphere | Fog inside/outside views. Isolate Atmosphere01 and 02 for skyboxes. NightBlueLi has a 5–9 s lightning delay; the gallery samples through 10 s. Flash direction can be outside the camera. |
+| Particles | Lines, polygons, snow wave motion, Sprays01 cyan lines hitting the pedestal and emitting orange points, Sprays02 beams and Sprays03 segmented drops. |
+| Interactive | Button and repeat trigger linked to the door, lift and respawning breakable. |
+| Physics | Ladder, player-only clip, swim volume and jump pad. |
+| Gameplay | Health, shotgun, teleporter pair and team spawn. Gold strips mark invisible volumes and arrival points. |
+
+`gameplay.json` lists actions. The native integration test exercises collision,
+entity links, pickups, spawn selection, lifts and breakables. See
+[gameplay results](gameplay-results.md) for what those checks establish.
 
 Floors has walkable horizontal samples: Enter's `Hell05_purple`
 and `LavaRed01`, then `FireCtfBlueN01` and `FireCtfRedN01`. These test

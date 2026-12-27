@@ -1086,6 +1086,36 @@ mod tests {
     use crate::renderer::formats::resource::ShaderWaveKind;
 
     #[test]
+    fn effectlab_lines_hit_the_pedestal_and_emit_three_points_each() {
+        let script = include_str!("../../../effectlab/LabSprays.ses");
+        let mut effects = script.split(".Effector").skip(1);
+        let parse = |body: &str| {
+            let body = body.split_once('(').unwrap().1.rsplit_once(')').unwrap().0;
+            let tokens = tokenize_effector_script(body.as_bytes()).unwrap();
+            parse_particle_spray_config(&tokens).unwrap()
+        };
+        let cfg = parse(effects.next().unwrap());
+        assert_eq!(cfg.mode, ParticleSprayMode::Lines);
+        assert_eq!(cfg.collide_plane.as_ref().unwrap().sparks.mode, ParticleSprayMode::Points);
+        let mut spray = ParticleSprayInstance::new([0., 0., 120.], 270., cfg);
+        let mut rng = MsvcrtRandom::seeded(1);
+        for frame in 0..24 {
+            spray.step_with_time(0.05, frame as f32 * 0.05, &mut rng);
+            let sparks: Vec<_> = spray.particles.iter().filter(|p| p.is_spark).collect();
+            if !sparks.is_empty() {
+                assert_eq!(sparks.len(), 6);
+                // The collision routine places sparks 0.1 below the previous
+                // sample (z=60) on this four-unit step ending at z=56.
+                assert!(sparks.iter().all(|p|
+                    (p.position[2] + spray.emitter_origin[2] - 59.9).abs() < 0.001));
+                assert_eq!(parse(effects.next().unwrap()).mode, ParticleSprayMode::Beam);
+                return;
+            }
+        }
+        panic!("no impacts in the first 24 frames");
+    }
+
+    #[test]
     fn spray_culling_keeps_billboard_edges_and_old_trail_endpoints() {
         let tokens = tokenize_effector_script(br#"
           ClientEffect 'ParticleSpray' ( TotalParticles = 2 Emits = 2

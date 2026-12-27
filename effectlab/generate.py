@@ -2,9 +2,11 @@
 import argparse
 import json
 import re
+import shutil
 import struct
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -31,14 +33,17 @@ def entries(data, pack):
 
 def sources(data):
     scripts = {}
-    for path in sorted((data / "Effectors").rglob("*")):
+    extra = ROOT / "effectlab/LabSprays.ses"
+    for path in [*sorted((data / "Effectors").rglob("*")), extra]:
         if path.suffix.lower() == ".ses":
             parts = re.split(r"(?im)^\s*\.effector\s+'([^']+)'", path.read_text("latin1"))
             for name, body in zip(parts[1::2], parts[2::2]):
                 body = re.sub(r"//.*", "", body)
                 maps = re.findall(r"(?im)^\s*map\s*=\s*['\"]?([\w.-]+/[\w.-]+)", body)
                 scripts.setdefault(name.lower(), []).append(dict(
-                    name=name, file=path.relative_to(data).as_posix(), maps=list(dict.fromkeys(maps))))
+                    name=name, file="Effectors/LabSprays.ses" if path == extra else path.relative_to(data).as_posix(),
+                    maps=list(dict.fromkeys(maps)),
+                    procedures=re.findall(r"(?im)^\s*procedure\s*=\s*(\w+)", body)))
     return scripts
 
 
@@ -76,6 +81,8 @@ def cases(data, definitions=None):
         "Pools": "Water01Blue04 Water01Blue05 Water01Blue07 Water02Green02 Water02Green03 Water02Green06 BloodRed01".split(),
         "LiquidFog": "FogLavaRed01 FogLavaRed02 FogLavaGreen01 FogLavaGreen02 FogWater01Blue01 FogWater02Green01 FogBloodRed01 FogWater03Yellow01".split(),
         "Submerged": list(SUBMERGED),
+        "Sparks": [f"Hell{i:02}" for i in range(1, 14)] + ["HellRed02"],
+        "Sprays": ["LabImpact", "LabBeam", "Droplets01"],
     }
     for name in standard:
         for prefix, room in [
@@ -164,8 +171,8 @@ def pack_labels(out, shots):
             image = pages[page]
             draw = ImageDraw.Draw(image)
             key, name, source = shot["label"]
-            for text, y, size, color in [(name, 9, 18, "white"),
-                                         (f"{key}  /  {source}", 25, 14, "#ffce57")]:
+            for text, y, size, color in [(name, 9, 17, "white"),
+                                         (f"{key}  /  {source}", 24, 13, "#ffce57")]:
                 while True:
                     font = ImageFont.load_default(size=size)
                     if font.getlength(text) <= 248:
@@ -200,6 +207,14 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                               definitions=[] if is_map_object else definitions.get(n.lower(), []), missing=n in missing,
                               panel=f"labid/b{len(shots)//8:03}", row=len(shots)%8)
             shots[key]["label"] = label(key, shots[key])
+            if room == "Sprays":
+                shots[key]["times"] = [1, 2, 3]
+            if room in ("Gameplay", "Interactive", "Physics"):
+                shots[key]["approach"] = [cx, 56, 64, 0, 14]
+            if n.startswith("Morph"):
+                shots[key]["times"].append(1.65)
+            if n == "NightBlueLi":
+                shots[key]["times"].extend(range(5, 11))
             if n.startswith("T12/") or room == "Flags":
                 shots[key]["back"] = [cx, 234, 98, 180, 0]
             if n.startswith("Fog"):
@@ -233,6 +248,10 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 objects.append(entity(kind, box(cx-40, 148, 0, 80, 64, height, texture), **kw))
 
             if room in ("Interactive", "Physics", "Gameplay"):
+                # Mark the footprints of invisible volumes without blocking entry.
+                if n in ("trigger", "teleport", "destination", "spawn", "playerclip", "jump"):
+                    for dx in (-48, 44):
+                        world.append(box(cx+dx, 144, 0, 4, 72, 1, GOLD, DETAIL, face=5))
                 actions[key] = dict(name=n, original=None, native=None,
                                     steps=["start fresh", "approach from south", {
                     "button": "touch; observe adjacent door", "door": "activate button then cross",
@@ -267,8 +286,10 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 point("teleport_destination", targetname="arrival", angle=270)
             elif n == "spawn":
                 point("info_player_team1", angle=90)
-            elif room == "Particles":
-                point("client_effect", 120, clefname=n, angle=270)
+            elif room in ("Particles", "Sprays"):
+                point("client_effect", 192 if n == "Droplets01" else 120, clefname=n, angle=270)
+                if n == "LabImpact":
+                    world.append(box(cx-48, 160, 0, 96, 40, 56, WALL, DETAIL))
             elif n in ("style", "colored"):
                 point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
             elif sky_wall:
@@ -318,6 +339,10 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
     if start not in shots or (only and only not in shots):
         raise ValueError((start, only))
     out.mkdir(parents=True, exist_ok=True)
+    if any(s["enabled"] and s["name"].startswith("Lab") for s in shots.values()):
+        shutil.copyfile(ROOT / "effectlab/LabSprays.ses", out / "LabSprays.ses")
+    else:
+        (out / "LabSprays.ses").unlink(missing_ok=True)
     (out / "EffectLab.map").write_text("\n".join([
         entity("worldspawn", "\n".join(world), message="EffectLab"), *objects, ""]))
     # Missing sky caps do not invalidate the horizon faces.
@@ -340,6 +365,16 @@ def compile_map(out):
             (textures / path.name).symlink_to(path)
         (textures / "labid.stx").symlink_to((out / "labid.stx").resolve())
         compile_with_textures(out, textures)
+    package(out)
+
+
+def package(out):
+    with zipfile.ZipFile(out / "EffectLab.zip", "w", zipfile.ZIP_DEFLATED) as bundle:
+        for folder, name in (("Maps", "EffectLab.slv"), ("Textures", "labid.stx"),
+                             ("Effectors", "LabSprays.ses")):
+            if (out / name).exists():
+                bundle.writestr(zipfile.ZipInfo(f"Data/{folder}/{name}"), (out / name).read_bytes(),
+                                compress_type=zipfile.ZIP_DEFLATED)
 
 
 def compile_with_textures(out, textures):

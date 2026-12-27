@@ -65,6 +65,9 @@ def main():
         labels = args.lab / "labid.stx"
         if any("panel" in shot for shot in shots.values()):
             shutil.copyfile(labels, stage / "Data/Textures/labid.stx")
+        sprays = args.lab / "LabSprays.ses"
+        if any(s["enabled"] and s["name"] in ("LabImpact", "LabBeam") for s in shots.values()):
+            shutil.copyfile(sprays, stage / "Data/Effectors/LabSprays.ses")
         digest = hashlib.sha256(level.read_bytes()).hexdigest()
         cmd = "sv_GameType DM; lev EffectLab Deathmatch"
         frames = [] if args.native_only else [20, 23]
@@ -76,10 +79,14 @@ def main():
                       frames={}, comparisons={})
         if labels.exists():
             report["labels_sha256"] = hashlib.sha256(labels.read_bytes()).hexdigest()
+        if sprays.exists():
+            report["sprays_sha256"] = hashlib.sha256(sprays.read_bytes()).hexdigest()
         if args.reference:
             previous = json.loads((args.reference / "report.json").read_text())
             if previous.get("labels_sha256") != report.get("labels_sha256"):
                 raise ValueError("Reference label pack mismatch")
+            if previous.get("sprays_sha256") != report.get("sprays_sha256"):
+                raise ValueError("Reference particle script mismatch")
             for field in ("sha256", "start", "size", "original_graphics", "commands", "fixed_dt", "gamma", "inputs"):
                 if previous[field] != json.loads(json.dumps(report[field])):
                     raise ValueError(f"Original reference mismatch: {field}")
@@ -132,7 +139,7 @@ def main():
                     continue
                 for j, t in enumerate(shot["times"]):
                     gallery[f"{key}_{j}"] = [*shot["pose"], t]
-                for view in ("inside", "back", "surface"):
+                for view in ("inside", "back", "surface", "approach"):
                     if view in shot:
                         gallery[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
         report["poses"] = {**live, **gallery}
