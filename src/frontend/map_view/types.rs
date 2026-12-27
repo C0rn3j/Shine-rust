@@ -2159,10 +2159,14 @@ pub const SIMPLE_ITEM_ICON_NAMES: &[&str] = &[
 ];
 
 pub(super) fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
+    if matches!(kind, PickupKind::Weapon { .. }) {
+        // EffectLab shotgun: 2038 ms -> 358.2421875°, 2188 ms -> 24.609375°.
+        let milliseconds = (time_sec * 1000.0) as u64;
+        return (yaw + (milliseconds & 2047) as f32 * (360.0 / 2048.0)) % 360.0;
+    }
     if matches!(
         kind,
         PickupKind::Armor { .. }
-            | PickupKind::Weapon { .. }
             | PickupKind::Powerup(PowerupKind::Fatality | PowerupKind::Boomer | PowerupKind::Protector)
     ) {
         (yaw + time_sec * 90.0) % 360.0
@@ -2432,6 +2436,7 @@ pub(super) fn blood_preview_particles(origin: [f32; 3], ttl: f32) -> Vec<[f32; 3
 }
 
 pub(super) struct LoadedPickupModel {
+    pub(super) cull_mode: u8,
     pub(super) mesh: crate::renderer::formats::smd::SmdModelData,
     pub(super) texture_id: u32,
     pub(super) lighting_diffuse: bool,

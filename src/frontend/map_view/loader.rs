@@ -1018,18 +1018,7 @@ where
         let cull_mode = scripts.as_ref().and_then(|index| {
             let name = std::str::from_utf8(&info.name).ok()?;
             let tokens = index.get(name)?;
-            tokens.windows(3).find_map(|w| {
-                if w[0].eq_ignore_ascii_case("cull") && w[1] == "=" {
-                    match w[2].to_ascii_lowercase().as_str() {
-                        "front" => Some(0u8),
-                        "back" => Some(1u8),
-                        "twosided" | "disable" | "none" => Some(2u8),
-                        _ => None,
-                    }
-                } else {
-                    None
-                }
-            })
+            effector_cull_mode(tokens)
         }).unwrap_or(0u8);
         cull_modes.push(cull_mode);
         let is_purple = scripts.as_ref().and_then(|index| {
@@ -2029,6 +2018,10 @@ where
                 mesh.prepare_rigid_player_preview();
                 let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
                 pickup_models.push(LoadedPickupModel {
+                    cull_mode: scripts.as_ref()
+                        .and_then(|index| index.get(std::str::from_utf8(&mesh.default_effector).ok()?))
+                        .and_then(|tokens| effector_cull_mode(tokens))
+                        .unwrap_or(2),
                     mesh,
                     texture_id: tex_id,
                     lighting_diffuse,
@@ -2149,7 +2142,7 @@ where
                     .unwrap_or(0);
                 mesh.prepare_rigid_player_preview();
                 let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
-                torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id, lighting_diffuse });
+                torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id, lighting_diffuse, cull_mode: 2 });
             }
             torches.push((origin, pitch, yaw));
             target_speakers.push(TargetSpeaker {
@@ -2571,7 +2564,7 @@ where
             })
             .unwrap_or(0);
         let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
-        Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse })
+        Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse, cull_mode: 2 })
     };
     let debris_model = load_simple_smd(&["models", "grenadeDebris.smd"]);
     // g_aClient_gib_media_ids (0x1016da98):
@@ -2995,7 +2988,7 @@ impl LoadedMap {
                     }
                 }
                 let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
-                LoadedPickupModel { mesh, texture_id, lighting_diffuse }
+                LoadedPickupModel { mesh, texture_id, lighting_diffuse, cull_mode: 2 }
             });
         let ok = loaded.is_some();
         self.demo_smd_models.insert(key, loaded.map(super::DemoModel::Rigid));

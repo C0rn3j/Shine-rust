@@ -2535,7 +2535,6 @@ impl LoadedMap {
                     glDisable(GL_TEXTURE_2D);
                     [0.85, 0.85, 0.35]
                 };
-                // Approximate rotation; original timing remains unknown.
                 let spin = pickup_visual_yaw(p.kind, p.yaw, time_sec);
                 let (amb, dir_col, ldir) = if opts.model_lighting && model.lighting_diffuse {
                     self.sample_light_grid_and_dlights_scaled(p.origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale)
@@ -2549,6 +2548,7 @@ impl LoadedMap {
                     ldir[2],
                 ];
                 glPushMatrix();
+                apply_cull_mode(model.cull_mode);
                 glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                 glRotatef(spin, 0.0, 0.0, 1.0);
                 if opts.model_lighting && model.lighting_diffuse {
@@ -2567,6 +2567,7 @@ impl LoadedMap {
                     draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                 }
                 glPopMatrix();
+                glDisable(GL_CULL_FACE);
             }
             if let Some((pfeet, pyaw, _pvel, pweapon)) = opts.third_person_player
                 && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)

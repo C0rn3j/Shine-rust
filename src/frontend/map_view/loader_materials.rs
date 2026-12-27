@@ -652,6 +652,20 @@ pub(super) fn resolve_smd_texture_name(
     normalize_archive_texture_name(effector_name)
 }
 
+pub(super) fn effector_cull_mode(tokens: &[String]) -> Option<u8> {
+    tokens.windows(3).find_map(|w| {
+        if !w[0].eq_ignore_ascii_case("cull") || w[1] != "=" {
+            return None;
+        }
+        match w[2].to_ascii_lowercase().as_str() {
+            "front" => Some(0),
+            "back" => Some(1),
+            "twosided" | "disable" | "none" => Some(2),
+            _ => None,
+        }
+    })
+}
+
 /// Returns `true` if the effector script specifies `RgbGen = LightingDiffuse` or
 /// `DynLightingDiffuse` on any layer, matching `RendOGL` `RenderSortedSurfaceRange`
 /// (`0x200747d0` flag `0x8000000`) and `GenerateShaderStageVertexColors` (`0x2004a2d0`

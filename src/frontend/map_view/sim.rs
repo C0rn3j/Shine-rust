@@ -607,7 +607,7 @@ where
         .unwrap_or(0);
     Some((
         LoadedBotModel {
-            model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true },
+            model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true, cull_mode: 2 },
             actions,
             weapon_bone,
             vertex_group,

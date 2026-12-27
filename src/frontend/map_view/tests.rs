@@ -2644,7 +2644,10 @@ fn pickup_visual_rotation_distinguishes_weapons_and_ammo() {
     let armor = PickupKind::Armor { amount: 25, max_armor: 100 };
     let ammo = PickupKind::Ammo { weapon_idx: 2, amount: 10 };
     let health = PickupKind::Health { amount: 25, overheal: false };
-    assert_eq!(pickup_visual_yaw(weapon, 30.0, 1.0), 120.0);
+    assert_eq!(pickup_visual_yaw(weapon, 30.0, 1.0), 205.78125);
+    assert_eq!(pickup_visual_yaw(weapon, 0.0, 2.03833), 358.2421875);
+    assert_eq!(pickup_visual_yaw(weapon, 0.0, 2.1884766), 24.609375);
+    assert_eq!(pickup_visual_yaw(weapon, 30.0, 2.048), 30.0);
     assert_eq!(pickup_visual_yaw(armor, 30.0, 1.0), 120.0);
     assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Fatality), 30.0, 1.0), 120.0);
     assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Boomer), 30.0, 1.0), 120.0);
@@ -6743,7 +6746,7 @@ fn player_anim_state_resists_knockback_flicker_and_crossfades_smoothly() {
         assert!(mesh.prepare_rigid_player_preview(), "{name}");
         let actions = player_animation_actions(data, name.as_bytes());
         let bot_model = LoadedBotModel {
-            model: LoadedPickupModel { mesh, texture_id: 0, lighting_diffuse: true },
+            model: LoadedPickupModel { mesh, texture_id: 0, lighting_diffuse: true, cull_mode: 2 },
             actions,
             weapon_bone: None,
             vertex_group: Vec::new(),

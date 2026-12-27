@@ -366,9 +366,14 @@ view with just the console glyphs excluded.
 
 ## Gameplay
 
-- [ ] Gameplay01 `item_health` — 282/0 · 282/0 · 0
-- [ ] Gameplay02 `weapon_shotgun` — 5082/5227 · 5082/5227 · 2610
-- [ ] Gameplay03 `teleport` — 388/1326 · 388/1326 · 0
+The shotgun turns once every 2,048 ms of scene time. Honoring its scripted
+back-face culling and rotation reduced Gameplay01–03 from 12,305 differing
+pixels to 13 per backend across both frames. Fresh captures reproduced the
+same counts. The two remaining Gameplay01 pixels are on the health pickup.
+
+- [ ] Gameplay01 `item_health` — 2/0 · 2/0 · 0
+- [ ] Gameplay02 `weapon_shotgun` — 2/5 · 2/5 · 4
+- [ ] Gameplay03 `teleport` — 2/2 · 2/2 · 0
 - [x] Gameplay04 `destination` — 0/0 · 0/0 · 0
 - [x] Gameplay05 `spawn` — 0/0 · 0/0 · 0
 

@@ -570,10 +570,12 @@ impl LoadedMap {
                         glColor4f(0.8, 0.8, 0.8, 1.0);
                     }
                     glPushMatrix();
+                    apply_cull_mode(model.cull_mode);
                     glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                     glRotatef(pickup_visual_yaw(p.kind, p.yaw, time_sec), 0.0, 0.0, 1.0);
                     draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                     glPopMatrix();
+                    glDisable(GL_CULL_FACE);
                 }
             }
             if !opts.no_mesh_model {
