@@ -715,7 +715,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   all 2,506,752 `SLighting` bytes. Wine confirmed red 255 at offset 1,483,719
   and `[255,255,255]` on surface 4494. Only 698 unused name bytes and four
   header bytes differed. `recovered_ponr_exact_vis_and_interior_beams`
-  now checks the Wine hashes at zero, one and two bounces.
+  passed in 1,280.26 s in release mode, matching the Wine hashes at
+  zero, one and two bounces and both two-bounce pixel checks.
 - [x] Run the reconstructed `halls` and `PONR` two-bounce Rust bakes
   in the original game alongside the original compiler's one-bounce
   references. Only `SLighting` changed (351,993 and 753,672 bytes).
