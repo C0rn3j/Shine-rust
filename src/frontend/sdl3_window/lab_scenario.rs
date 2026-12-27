@@ -283,7 +283,7 @@ impl LabScenarioDriver {
                             ([cx, 256.0, 96.0], [0.0, -1.0, 0.0], 28.0),
                             |(_, _, p, n, r)| (p, n, r),
                         );
-                        map.project_surface_mark(pos, normal, radius, SurfaceMarkKind::Blood, [1.0; 4]);
+                        map.project_blood_mark(pos, normal, radius, 0, 0.0);
                     }
                 }
             }

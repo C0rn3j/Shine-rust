@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**123 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 134 bays on both backends at both times.
+**124 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 135 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -132,8 +132,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03 Blood04
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03 Blood04
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -490,6 +490,13 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Blood
 
+Blood04 matches both saved and fresh captures. The OG scenario explicitly
+selects variant 0 at zero degrees. Replaying those inputs, matching the
+projected texture axes and clipping in quad edge order cleared 4,737 and
+4,717 pixels per backend. The other 253 bays retained their pre-fix
+full-frame counts. Replaying the previous build also confirmed that the
+pool growth change below had already changed Players05 to `13624/13417`.
+
 Captured with `python3 effectlab/suite.py target/dynamic-runs --dynamic`
 (with `Blood02` retried cleanly after a transient UDP socket conflict).
 Legacy and Modern produced identical diff counts on all 21 dynamic bays.
@@ -504,7 +511,7 @@ remaining difference is the pool's rotation angle.
 - [ ] Blood01 `polyBloodExplode` — 13175/21622 · 13175/21622 · 21610
 - [ ] Blood02 `polyOilExplode` — 13103/21661 · 13103/21661 · 21650
 - [ ] Blood03 `BloodTrail0` — 9094/13231 · 9094/13231 · 13157
-- [ ] Blood04 `BloodMark0` — 4737/4717 · 4737/4717 · 4737
+- [x] Blood04 `BloodMark0` — 0/0 · 0/0 · 0
 - [ ] Blood05 `markBloodFlow0` — 753/1010 · 753/1010 · 0
 
 ## Projectiles
@@ -526,5 +533,5 @@ remaining difference is the pool's rotation angle.
 - [ ] Players02 `BasterRun` — 15009/10684 · 15009/10684 · 3134
 - [ ] Players03 `BasterJump` — 13552/14521 · 13552/14521 · 7895
 - [ ] Players04 `BasterFire` — 154644/103382 · 154644/103382 · 50260
-- [ ] Players05 `BasterDeath` — 13623/14011 · 13623/14011 · 2165
+- [ ] Players05 `BasterDeath` — 13624/13417 · 13624/13417 · 2165
 - [ ] Players06 `LR300Idle` — 11116/11180 · 11116/11180 · 2157

@@ -6,6 +6,30 @@ use super::*;
 #[path = "sonic_visuals.rs"]
 mod sonic_visuals;
 
+// VectorConstructPerpendicular (0x101492b0) projects the least aligned
+// coordinate axis onto the plane. ClientProjectSurfaceMark (0x1000ad30)
+// rotates that vector for V, then derives U from normal × V.
+fn mark_axes(n: [f32; 3], angle: f32) -> ([f32; 3], [f32; 3]) {
+    let mut axis = 0;
+    for i in 1..3 {
+        if n[i].abs() < n[axis].abs() { axis = i; }
+    }
+    let mut perpendicular = n.map(|v| -v * n[axis]);
+    perpendicular[axis] += 1.0;
+    let tangent = normalize3_or(perpendicular, [1.0, 0.0, 0.0]);
+    let bitangent = cross3(n, tangent);
+    let (s, c) = angle.sin_cos();
+    let v = std::array::from_fn(|i| tangent[i] * c + bitangent[i] * s);
+    (cross3(n, v), v)
+}
+
+#[test]
+fn zero_angle_mark_uses_first_perpendicular_axis_for_v() {
+    let x = [1.0, 0.0, 0.0];
+    assert_eq!(mark_axes([0.0, -1.0, 0.0], 0.0), ([0.0, 0.0, 1.0], x));
+    assert_eq!(mark_axes([0.0, 0.0, 1.0], 0.0), ([0.0, 1.0, 0.0], x));
+}
+
 impl LoadedMap {
     /// SpawnMiscEffectorEntity (1011e360) links client_effect as type 9.
     /// During playback the server's visible objects supply the instances.
@@ -957,7 +981,7 @@ impl LoadedMap {
         let ref_up = if n[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
         let base_right = normalize3_or(cross3(ref_up, n), [1.0, 0.0, 0.0]);
         let base_up = cross3(n, base_right);
-        // Rotate tangent basis around normal (ClientProjectSurfaceMark 0x1000ad30).
+        // Existing random sprite and wake angles are relative to base_right.
         let (rs, rc) = rot_angle.sin_cos();
         let right = [
             base_right[0] * rc + base_up[0] * rs,
@@ -969,6 +993,12 @@ impl LoadedMap {
             base_up[1] * rc - base_right[1] * rs,
             base_up[2] * rc - base_right[2] * rs,
         ];
+        self.clip_mark_in_basis(origin, n, radius, right, up)
+    }
+
+    fn clip_mark_in_basis(
+        &self, origin: [f32; 3], n: [f32; 3], radius: f32, right: [f32; 3], up: [f32; 3],
+    ) -> Vec<SurfaceMarkPoly> {
         let extent = [
             right[0].abs() * radius + up[0].abs() * radius + n[0].abs() * 20.0,
             right[1].abs() * radius + up[1].abs() * radius + n[1].abs() * 20.0,
@@ -976,11 +1006,13 @@ impl LoadedMap {
         ];
         let box_min = [origin[0] - extent[0], origin[1] - extent[1], origin[2] - extent[2]];
         let box_max = [origin[0] + extent[0], origin[1] + extent[1], origin[2] + extent[2]];
+        // Follow the projected quad from (-U,-V) to (+U,-V) and around.
+        // Changing the clipping order can change the resulting triangle fan.
         let planes: [([f32; 3], f32); 6] = [
-            (right, dot3(right, origin) - radius),
-            ([-right[0], -right[1], -right[2]], -dot3(right, origin) - radius),
             (up, dot3(up, origin) - radius),
+            ([-right[0], -right[1], -right[2]], -dot3(right, origin) - radius),
             ([-up[0], -up[1], -up[2]], -dot3(up, origin) - radius),
+            (right, dot3(right, origin) - radius),
             (n, dot3(n, origin) - 32.0),
             ([-n[0], -n[1], -n[2]], -dot3(n, origin) - 20.0),
         ];
@@ -997,12 +1029,11 @@ impl LoadedMap {
                     out.push(a);
                 }
                 if (da >= 0.0) != (db >= 0.0) {
-                    let t = (da / (da - db)).clamp(0.0, 1.0);
-                    out.push([
-                        a[0] + (b[0] - a[0]) * t,
-                        a[1] + (b[1] - a[1]) * t,
-                        a[2] + (b[2] - a[2]) * t,
-                    ]);
+                    let t = f64::from(da) / (f64::from(da) - f64::from(db));
+                    out.push(std::array::from_fn(|i| {
+                        let start = f64::from(a[i]);
+                        (start + (f64::from(b[i]) - start) * t) as f32
+                    }));
                 }
             }
             out
@@ -1150,7 +1181,24 @@ impl LoadedMap {
         };
         let rot_angle = ((next_u32() & 0x7fff) as f32 / 32767.0) * std::f32::consts::TAU;
         self.break_seed.set(seed);
-        if tex_id == 0 {
+        self.project_resolved_mark(origin, normal, radius, kind, color, spawn_time, tex_id, rot_angle);
+    }
+
+    /// Replay an explicitly selected blood decal without consuming random draws.
+    pub(crate) fn project_blood_mark(
+        &self, origin: [f32; 3], normal: [f32; 3], radius: f32, variant: usize, angle_deg: f32,
+    ) {
+        if let Some(&tex_id) = self.impact_anims.mark_blood.get(variant) {
+            self.project_resolved_mark(origin, normal, radius, SurfaceMarkKind::Blood, [1.0; 4],
+                self.last_time.get(), tex_id, angle_deg.to_radians());
+        }
+    }
+
+    fn project_resolved_mark(
+        &self, origin: [f32; 3], normal: [f32; 3], radius: f32, kind: SurfaceMarkKind,
+        color: [f32; 4], spawn_time: f32, tex_id: u32, rot_angle: f32,
+    ) {
+        if tex_id == 0 || radius <= 0.0 {
             return;
         }
         let flow = matches!(kind, SurfaceMarkKind::BloodFlow | SurfaceMarkKind::OilFlow)
@@ -1160,7 +1208,13 @@ impl LoadedMap {
                 radius: PoolGrowth::INITIAL_RADIUS,
                 last_time: None,
             });
-        let polygons = self.clip_surface_mark_polys(origin, normal, radius, rot_angle);
+        let polygons = if matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil) {
+            let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
+            let (u, v) = mark_axes(n, rot_angle);
+            self.clip_mark_in_basis(origin, n, radius, u, v)
+        } else {
+            self.clip_surface_mark_polys(origin, normal, radius, rot_angle)
+        };
         if polygons.is_empty() {
             return;
         }
