@@ -39,11 +39,19 @@ pub(super) fn split_patch<'a>(
     piece: &mut Piece<'a>,
     volume: &Brush,
     id: i32,
+    format: super::Format,
     legacy_bugs: bool,
     controls: &mut usize,
 ) -> Result<Vec<Piece<'a>>, String> {
     let before = piece.patch.points.len();
-    let extra = clip_patch(piece, volume, id, legacy_bugs);
+    // v51 SplitPatchByPlane (0042edd0) copies the extra seam to
+    // cut+2, fixing the v50 overwrite even in legacy builds.
+    let extra = clip_patch(
+        piece,
+        volume,
+        id,
+        legacy_bugs && format == super::Format::V50,
+    );
     *controls = *controls - before
         + piece.patch.points.len()
         + extra.iter().map(|p| p.patch.points.len()).sum::<usize>();
@@ -322,7 +330,14 @@ pub(super) fn partition<'a>(
                 Surface::Objects => continue,
                 Surface::Face(part) => part,
                 Surface::Patch(piece) => {
-                    let extra = split_patch(piece, volume, id, options.legacy_bugs, &mut controls)?;
+                    let extra = split_patch(
+                        piece,
+                        volume,
+                        id,
+                        options.format,
+                        options.legacy_bugs,
+                        &mut controls,
+                    )?;
                     fragments.extend(extra.into_iter().map(Surface::Patch));
                     continue;
                 }

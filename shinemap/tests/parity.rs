@@ -3900,6 +3900,64 @@ fn divided_curve(name: &str) -> String {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_fog_split_with_two_mixed_models() {
+    use shinemap::slv::{Format, update_objects_with_options};
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let (source, stages, options) = inputs("mistx");
+    let mut entities = parse_map(source.as_bytes()).unwrap();
+    let mut door = parse_map(include_bytes!("fixtures/door.inc"))
+        .unwrap()
+        .remove(0);
+    let marked = |contents| {
+        let mut brush = door.brushes[0].clone();
+        for side in &mut brush {
+            side.overrides = Some([contents, 0, 0]);
+        }
+        brush
+    };
+    let mut button = door.clone();
+    button.properties = vec![(b"classname", b"func_button")];
+    button.brushes.insert(0, marked(0x01000000));
+    button.brushes.push(marked(32));
+    button.patches = entities[0].patches.clone();
+    button.patch_brush_counts.push(2);
+    let detail = marked(0x08000001);
+    door.brushes.insert(0, detail);
+    door.patches = button.patches.clone();
+    for point in &mut door.patches[0].points {
+        point[2] = point[1];
+    }
+    door.patch_brush_counts.push(1);
+    entities.extend([door, button]);
+    // Serial Wine +bsp: v50 overwrites the world patch endpoint; v51 pads the seam.
+    for (format, no_detail, no_water, expected) in [
+        (Format::V50, false, false, 0x248f4dde3b7250f8),
+        (Format::V51, false, false, 0x73197f880c25f137),
+        (Format::V50, true, false, 0xe84639275040a6bc),
+        (Format::V51, true, false, 0xa7379aed27cdeb74),
+        (Format::V50, false, true, 0xdd0044071ba5963e),
+        (Format::V51, false, true, 0x3e0933ba3e04bf76),
+    ] {
+        let bsp = BspOptions {
+            format,
+            no_detail,
+            no_water,
+            ..options
+        };
+        let bytes = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+        assert_eq!(decoded_hash(decoded(&bytes)), expected, "{format:?}");
+        let update = |map: &[_]| update_objects_with_options(&bytes, map, Some(&textures), bsp);
+        assert_eq!(update(&entities).unwrap().bytes, bytes);
+        let mut changed = entities.clone();
+        let (first, second) = changed.split_at_mut(3);
+        std::mem::swap(&mut first[2].patches, &mut second[0].patches);
+        assert!(update(&changed).is_err_and(|e| e.contains("model *1: patch controls")));
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_mixed_curve_flags() {
     use shinemap::slv::Format;
     let textures =

@@ -417,7 +417,12 @@ impl DrawRecords<'_> {
             let mut fragments = Vec::new();
             for piece in &mut parts {
                 fragments.extend(super::fog::split_patch(
-                    piece, volume, i as i32, legacy, &mut count,
+                    piece,
+                    volume,
+                    i as i32,
+                    self.format,
+                    legacy,
+                    &mut count,
                 )?);
             }
             parts.extend(fragments);

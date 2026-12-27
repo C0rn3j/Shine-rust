@@ -1066,10 +1066,13 @@ interpolates positions, UVs and normals and repeats seam controls to keep
 odd dimensions. An inconsistent cut leaves the patch unchanged.
 
 One deliberate difference: in the `misty` fixture, setting control Z to X
-instead of Y produced zeroed endpoints in ShineMap.exe at the first
+instead of Y produced zeroed endpoints in v50 ShineMap.exe at the first
 crossing interval. Rust keeps the source endpoints and pads at the seam.
 The [regression test](../shinemap/tests/patch.rs) checks both directions.
-`--legacy-bugs` restores the overwritten control and zero slot for `mistx`.
+`--legacy-bugs` restores the overwritten control and zero slot for v50
+`mistx`. The v51 splitter (`0042edd0`) copies the seam to column `cut+2`,
+preserving the first endpoint. Both BSP and full-source object validation
+use that corrected layout in both v51 modes.
 Overlapping fog surfaces were compared separately below. In the original
 OpenGL client under Wine, a v51 `FogN01` brush covering X=0…80 with the
 viewer at `(48,80,80)` raised mean RGB in a 380×380 wall crop from
@@ -2929,6 +2932,10 @@ side-array address by 136 and accepts negative results below seven. Under
 Wine the original probe repeatedly gave -1017; adding a `message` property
 gave 1 and the tessellated variant gave -1649. Rust retains the valid
 forward side index. Restoring SPCK padding does not change this field.
+On the mixed door fixture, six repeats of the unmodified MAP returned
+−1542290. Adding a world `message` of 1, 7, 15, 31, 255 or 511 ASCII
+characters gave 1; lengths 63 and 127 gave −1542309 and −375 respectively.
+Only `SObjects` and `SFog` changed. Rust returned 1 throughout.
 
 ### Running comparisons
 

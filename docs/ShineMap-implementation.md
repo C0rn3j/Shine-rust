@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** extend mixed brush/patch model tests to
-  intersecting fog splits and filtered `-onlyobjs` edits with multiple models.
-  Check collision, surface ownership and sidecars after each change.
+- [ ] **BSP and object updates:** test mixed brush/patch models with
+  non-axial cuts and translated origin brushes. Compare moving collision
+  traces and surface ownership after filtered edits.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -101,6 +101,12 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+At `d79c4472`, Linux and Windows GNU/Wine passed the profile and `PONR`
+checks. All three ZIP checksums passed, as did the extracted Linux profile
+commands and three preview tests. ARM64 macOS and Windows MSVC passed
+release checks for all targets and library builds. These packages predate
+the v51 fog seam correction.
 
 At `021e14c1`, all 362 debug tests passed in one asset-enabled run with
 all four serial VIS reference paths. Linux and Windows GNU/Wine passed
@@ -1296,6 +1302,17 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Compare a door and button, each with a brush and patch, against
+  serial Wine in both versions. Three world patch cases (Z=X, Z=Y and
+  Z=X with overlapping fog) × default, `-nodetail`, `-nowater` and
+  `-nofog` gave 24 BSPs. Restricting the seam overwrite to legacy v50
+  fixed four v51 builds. All collision, model spans, surfaces, vertices
+  and newline-normalized portal files matched. 23/24 builds matched all
+  entries; v51 overlapping fog with `-nowater` gave `SFog+68` = −382
+  in Wine and 5 in Rust. On all 24 originals, unchanged updates preserved
+  archive bytes, adding a button target name changed only `SObjects`,
+  and moving controls between models failed before output. Omit `-nofog`
+  on `-onlyobjs`; the archive already determines fog presence.
 - [x] Reject v51 `-onlyobjs` edits that move every patch control by the
   negative pivot. A nested mixed door with `-nodetail` accepts property
   edits and rejects the move for both origin sources in both compatibility
