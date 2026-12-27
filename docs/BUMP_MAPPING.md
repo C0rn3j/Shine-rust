@@ -189,18 +189,99 @@ When `d3d8_MipBump != 0`, generates 8-bit heightmap mipmaps using either:
 
 ---
 
-## `RendOGL.dll` — DOT3 Pipeline (Summary)
+## `RendOGL.dll` — Hardware DOT3 Pipeline
 
-- Gated by `r_UseBumpmap` (`0x200a4cc8`), multitexture, `GL_NV_register_combiners`, and
-  `GL_EXT_texture_cube_map`. Without them, `_bump` lookup (`200398a0`) and bump/env
-  layers (`2003ced0`) are skipped.
-- `OGLRenderer::OpenGLRenderBumpMappedSurface` (`0x20075580`) computes per-vertex
-  tangent-space light and half-angle vectors for sun + up to 3 dynamic lights and
-  renders base diffuse + DOT3 diffuse (`GL_DST_COLOR, GL_ZERO`) + optional specular
-  (`GL_DST_ALPHA, GL_ONE`).
-- **Known OG bug:** `OpenGLDrawBumpPassGeometry` (`0x20075f80`) binds bump UVs with
-  the wrong stride (fixed in `src/win32_bridge/bump_stride.rs`).
-- See [OpenGL_Improvements.md](OpenGL_Improvements.md) for the full OpenGL analysis.
+### Cvars & Gating (`OpenGLDetectExtensionsAndHardwareEffectorModes`, `0x2005f020`)
+
+| Cvar | Value VA | Default | Notes |
+|---|---|---|---|
+| `r_UseBumpmap` | `0x200a4cc8` | `0` | Master toggle checked at detection time. |
+| `gl_BumpMode` | (read in `0x20075580`) | `0` | `1` enables specular DOT3 passes when `this->alpha_bits != 0`. |
+| `gl_BumpShadowing` | (read in `0x20075580`) | `0` | `0` -> mode `1` (full `SPARE0.rgb`); non-zero -> mode `2` (`0.3 * SPARE0.rgb`). |
+
+Enabling `OGL_FEATURE_BUMP_DOT3` (`0x2`) requires **all four**:
+- `r_UseBumpmap != 0`
+- `GL_ARB_multitexture`
+- `GL_NV_register_combiners` (generic `ARB`/`EXT_texture_env_dot3` alone is **not** accepted)
+- `GL_EXT_texture_cube_map`
+
+Without them, `EffectorLoadAndCompileByName` (`0x200398a0`) skips `_bump` lookup and
+`0x2003ced0` rejects bump/env layers. `RendOGL.dll` never sets bit `0x4` (EMBM).
+
+### Tangent-Space Pass (`OGLRenderer::OpenGLRenderBumpMappedSurface`, `0x20075580`)
+
+Dispatched by `EffectorDrawCb_20072800` when `pLayer->texture_layer_count == 3`:
+
+1. Applies `pLayer->state_flags`; returns early if `(this->feature_flags & 4) != 0`.
+2. Builds inverse entity transform (or identity for world geometry) and transforms:
+   - Sun position: `g_aGlobal_sun_dir * 2000.0 + g_OGLViewState.aOrigin`
+   - Camera origin: `g_OGLRenderFrameInput.aOrigin`
+   - Up to **3 active dynamic lights** from `g_OGLRenderFrameInput.pDlights` (`g_dwActive_dlight_mask`).
+3. For each triangle in `g_render_batch_indices`:
+   - Computes tangent `T` from edges and `du` (`uv.x`), using fast inverse sqrt (`0x5f3759df`).
+   - Gram-Schmidt orthogonalizes `T` against per-vertex normal `N` from `g_pBatch_vertex_buffer_base`.
+   - Computes bitangent `B = T × N`.
+   - Writes tangent-space light vectors to `g_apBump_tangent_light_vecs[light]` (stride `0x10`) and
+     half-vectors `normalize(L_ts + V_ts)` to `g_apBump_tangent_half_vecs[light]` (stride `0x10`).
+4. Multi-pass draw sequence:
+   - **Pass 0 (base diffuse):** `OpenGLConfigureBumpCombinerPass(0)` + `OpenGLDrawBumpPassGeometry(BUMP_PASS_BASE_UV, 0)`.
+   - **Pass 1/2 (diffuse DOT3):** `glDepthFunc(GL_EQUAL)`, `glBlendFunc(GL_DST_COLOR, GL_ZERO)`,
+     mode `1` (`gl_BumpShadowing == 0`) or `2` (`gl_BumpShadowing != 0`).
+   - **Pass 4 (specular DOT3, only when `gl_BumpMode == 1 && alpha_bits != 0`):**
+     For each light `0..nLightCount-1`: `glBlendFunc(GL_DST_ALPHA, GL_ONE)` + mode `4` (`BUMP_PASS_HALF_VEC_2`).
+   - Restores `GL_LEQUAL`, disables blending, resets multitexture state and client arrays.
+
+### NV Register Combiner Equations (`OpenGLConfigureBumpCombinerPass`, `0x2006ea10`)
+
+Uses normalization cubemap texture `0x80` on TMU1 and normal map `pLayer->texture_layers[1]` on TMU0:
+
+- **Mode 0:** Disables `GL_REGISTER_COMBINERS_NV` (`0x8522`) and TMU1; binds `pLayer->texture_layers[0]` on TMU0.
+- **Modes 1 & 2 (diffuse DOT3, 1 stage):**
+  - Stage 0 RGB: `SPARE0.rgb = dot(expand(N_ts), expand(L_ts))`
+  - Stage 0 Alpha: `SPARE0.a = clamp(8 * L_ts.z, 0, 1)` (horizon self-shadow mask)
+  - Final combiner (`CONSTANT_COLOR0 = (0.5, 0.5, 0.5, 1.0)`):
+    - Mode 1: `out = clamp(SPARE0.a * SPARE0.rgb + CONSTANT_COLOR0, 0, 1)`
+    - Mode 2: `out = clamp(SPARE0.a * (0.3 * SPARE0.rgb) + CONSTANT_COLOR0, 0, 1)`
+  - Final alpha: `SPARE0.a`.
+- **Modes 3 & 4 (specular DOT3, 2 stages):**
+  - Computes `SPARE0 = (H_ts.z >= 0) ? (N_ts · H_ts) * ((N_ts · H_ts) - 0.5) : 0`.
+  - Final combiner outputs `SPARE0^4` blended additively with `GL_DST_ALPHA, GL_ONE`.
+- **Mode 5:** 2-stage secondary combiner blend pass.
+
+### Normal Map Generation & Upload
+
+- **`BuildHeightmapNormalVectorMipChain` (`0x2006cd80`):**
+  - If any input scale is `0.0`: `sx = max(1, w/h)`, `sy = max(1, h/w)`, `sz = 1.0`.
+  - Interior texels: `dx = (h[x+1,y] - h[x-1,y]) / 255 * -2.0 * sx`, `dy = (h[x,y+1] - h[x,y-1]) / 255 * -2.0 * sy`, `dz = 4.0 * sz`, normalized when length `> 1e-5`.
+  - Copies border rows/columns from nearest interior neighbor; builds 2×2 renormalized mip grids.
+  - **Leak note:** nonsquare/non-power-of-two inputs take a one-level allocation path then overwrite the output pointer without releasing.
+- **`BuildAndUploadHeightmapNormalTexture` (`0x2006d6f0`):**
+  Uploads as `GL_RGB8` (`0x8051`), `DSDT8_NV` (`0x86fa`, byte or short HILO), or `SIGNED_RGB8_NV` (`0x86ff`).
+
+### Known OG `RendOGL.dll` Bump Bugs (and `Shine.exe` Fixes)
+
+1. **Wrong UV stride (`0x20075f80`):** `glTexCoordPointer(2, GL_FLOAT, 0, base + uv_offset)` passes stride `0` instead of the active batch stride (`24/32/36/40`). Fixed by `SHINE_FIX_BUMP_STRIDE` (`src/win32_bridge/bump_stride.rs`).
+2. **UV generation overwrites positions (`0x2004a040`):** Writing UV set 2 on a 32-byte layout clobbers the next vertex's X/Y. Fixed by `SHINE_FIX_BUMP_LAYERS`.
+3. **Cubemap bound as `GL_TEXTURE_2D` (`0x2006eafa`, `0x2006ee20`):** Normalization cubemap `0x80` is bound with the wrong target instead of `GL_TEXTURE_CUBE_MAP`. Fixed by `SHINE_FIX_BUMP_LAYERS`.
+4. **CVA lock & client-unit reset (`0x20073ce0`, `0x20074260`, `0x2006e9a0`):** Locks client arrays across pointer switches; disables client array on server-only unit switch. Fixed by `SHINE_FIX_BUMP_STATE`.
+5. **World format `0x2e` lightmap UV offset (`0x2003860a`):** Reads `+16` instead of `+24`. Fixed by `SHINE_FIX_BUMP_FORMAT`.
+6. **Heightmap extraction pointer bug (`0x2007e1db`):** Reads original pixel stream instead of the extracted single-channel buffer, turning repeating RGBA bytes into stripes. Fixed by `SHINE_FIX_BUMP_HEIGHT`.
+
+### Existing Ghidra Types in `/RendOGL.dll` (`/ghidra-mcp/`)
+
+| Kind | Name | Size | Notes |
+|---|---|---|---|
+| Enum | `OGLBumpPassMode` | 4 | `BUMP_PASS_BASE_UV=0`, `LIGHT_VEC_1=1`, `LIGHT_VEC_2=2`, `HALF_VEC_1=3`, `HALF_VEC_2=4` |
+| Enum | `OGLCombinerInputMapping` | 4 | `GL_UNSIGNED_IDENTITY_NV` .. `GL_SIGNED_NEGATE_NV` |
+| Enum | `OGLCombinerOpKind` | 4 | `NV_COMB_OP_MUL=0`, `DOT3=1`, `MUX=2`, `SUM=3` |
+| Enum | `OGLEffectorBumpEvalMode` | 4 | `BUMPEVAL_NONE=0`, `SHINE=1`, `EYE=2`, `WAVE=3` |
+| Enum | `OGLRendererFeatureBits` | 4 | `MULTITEXTURE=1`, `BUMP_DOT3=2`, `BIT_4_UNRESOLVED=4`, `CUBE_MAP=1024`, `NV_REGISTER_COMBINERS=0x200000`, `NV_TEXTURE_SHADER=0x800000` |
+| Enum | `OGLTextureEnvMode` | 1 | `TEXENV_REPLACE=0` .. `TEXENV_BUMPENVMAP=9`, `SELECTARG1=10` |
+| Struct | `OGLStride12Grid` | `0x0c` | Heightmap/normal vector grid (`width`, `height`, `items`) |
+| Struct | `OGLEffector` | `0x130` | Full effector including `bump_eval_mode`, `bump_eval_wave`, `bump_scale`, `bump_offset` |
+| Struct | `OGLEffectorLayer` | — | Layer record including `texture_layers[]`, `state_flags` |
+
+See [OpenGL_Improvements.md](OpenGL_Improvements.md) for the full diagnostic history.
 
 ---
 
