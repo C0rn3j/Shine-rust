@@ -14,6 +14,9 @@ class Gallery(unittest.TestCase):
             out = Path(tmp)
             generate(out)
             shots = json.loads((out / "shots.json").read_text())
+            self.assertEqual(Path(__file__).with_name("live-bays.txt").read_text().splitlines(),
+                             [f"{s['kind']}:{s['cx']}" for shot in shots.values()
+                              if (s := shot.get("scenario"))])
             text = (out / "EffectLab.map").read_text()
             for key, shot in shots.items():
                 if shot["enabled"] and shot["definitions"] and not shot.get("scenario"):

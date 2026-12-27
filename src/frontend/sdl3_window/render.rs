@@ -423,6 +423,18 @@ impl Sdl3Window {
                 let (x, y, width, height) = world_viewport(vp, self.view_size);
                 unsafe { glViewport(x, y, width, height); }
             }
+            let map = self.active_map.as_mut().unwrap();
+            let (mut preview_projs, mut preview_imps) = self.gallery.as_mut()
+                .map(|gallery| gallery.begin_draw(map, self.cam_pos, time_sec))
+                .unwrap_or_default();
+            let projs = if preview_projs.is_empty() { projs } else {
+                preview_projs.extend_from_slice(projs);
+                &preview_projs
+            };
+            let imps = if preview_imps.is_empty() { imps } else {
+                preview_imps.extend_from_slice(imps);
+                &preview_imps
+            };
             map.render(
                 crate::frontend::map_view::RenderCamera {
                     pos: render_cam_pos,
@@ -556,6 +568,10 @@ impl Sdl3Window {
                     }),
                 },
             );
+            if let Some(gallery) = &mut self.gallery {
+                gallery.end_draw(map);
+            }
+            let map = self.active_map.as_ref().unwrap();
             unsafe {
                 glDisable(GL_DEPTH_TEST);
                 glDisable(GL_TEXTURE_2D);

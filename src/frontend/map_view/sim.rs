@@ -870,6 +870,17 @@ impl LoadedMap {
         }
     }
 
+    pub(crate) fn load_lab_actor(&mut self, layers: &crate::engine::custom_maps::DataLayers,
+        entry: &crate::engine::bot_logic::BotRosterEntry,
+        mut upload: impl FnMut(&[u8]) -> Option<u32>) -> Option<super::LabActor> {
+        let count = self.bots.len();
+        for warning in self.append_bots_with_selection(layers, std::slice::from_ref(entry),
+            false, BotSpawnSelection::Lab, &mut upload) {
+            eprintln!("EffectLab: {warning}");
+        }
+        (self.bots.len() > count).then(|| self.detach_lab_actor())
+    }
+
     pub(crate) fn append_bots(&mut self, layers: &crate::engine::custom_maps::DataLayers,
         roster: &[crate::engine::bot_logic::BotRosterEntry], team_game: bool,
         mut upload_texture: impl FnMut(&[u8]) -> Option<u32>) -> Vec<String> {
@@ -922,6 +933,7 @@ impl LoadedMap {
         for entry in roster {
             let index = used.len();
             let spawn: Option<([f32; 3], f32)> = match selection {
+                BotSpawnSelection::Lab => Some((self.spawn_pos, 270.0)),
                 BotSpawnSelection::PreviewFurthestFromPlayer => {
                     let preferred = if team_game {
                         match entry.option(b"t") { Some(b"1") => Some(0), Some(b"2") => Some(1), _ => None }
@@ -2215,6 +2227,7 @@ fn select_og_fallback_start_nodes(
 }
 
 enum BotSpawnSelection {
+    Lab,
     PreviewFurthestFromPlayer,
     OgRules { use_team_spawns: bool },
 }

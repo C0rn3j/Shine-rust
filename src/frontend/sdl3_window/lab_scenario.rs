@@ -1,6 +1,6 @@
-//! EffectLab dynamic scenario driver for `ShineNative --render-snapshot`.
+//! EffectLab dynamic scenarios for snapshots and playable gallery previews.
 //!
-//! Activated only when `--lab-scenario <kind>:<cx>` is passed. When
+//! Snapshots opt in via `--lab-scenario <kind>:<cx>`. When
 //! `--lab-trace <path>` is also supplied, replays OG's recorded `lab-state.txt`
 //! timings, projectile trajectories, and bot poses frame-by-frame.
 
@@ -10,8 +10,116 @@ use std::path::Path;
 use crate::engine::bot_logic::BotRosterEntry;
 use crate::engine::custom_maps::DataLayers;
 use crate::frontend::map_view::{
-    ImpactEffect, LoadedMap, Projectile, SurfaceMarkKind, WorldEffectKind,
+    ImpactEffect, LabActor, LoadedMap, Projectile, SurfaceMarkKind, WorldEffectKind,
 };
+
+const LIVE_BAYS: &str = include_str!("../../../effectlab/live-bays.txt");
+
+pub(super) struct Gallery {
+    bays: Vec<(&'static str, f32)>,
+    current: Option<(usize, f32, LabScenarioDriver)>,
+    actors: [Option<LabActor>; 2],
+    attached: Option<usize>,
+}
+
+impl Gallery {
+    pub(super) fn load(map: &mut LoadedMap, layers: &DataLayers,
+        mut upload: impl FnMut(&[u8]) -> Option<u32>) -> Self {
+        let actors = ["Baster", "LR300"].map(|name| {
+            let entry = BotRosterEntry::parse(format!("{name} t=1 s=0 n=LabBot").as_bytes())?;
+            map.load_lab_actor(layers, &entry, &mut upload)
+        });
+        let bays = LIVE_BAYS.lines().map(|spec| {
+            let (_, x) = spec.split_once(':').unwrap();
+            (spec, x.parse().unwrap())
+        }).collect();
+        Self { bays, current: None, actors, attached: None }
+    }
+
+    pub(super) fn begin_draw(&mut self, map: &mut LoadedMap, eye: [f32; 3], now: f32)
+        -> (Vec<Projectile>, Vec<ImpactEffect>) {
+        let Some(i) = self.bays.iter().position(|&(_, x)| in_bay(eye, x)) else {
+            self.current = None;
+            return Default::default();
+        };
+        let (spec, _) = self.bays[i];
+        let period = if spec.contains("_fly:") { 0.6 }
+            else if spec.starts_with("pulser_ribbon:") { 0.4 }
+            else if spec.starts_with("blood_flow:") || spec.starts_with("blood_mark:") { 8.0 }
+            else { 2.0 };
+        if self.current.as_ref().is_none_or(|(prev, start, _)| *prev != i || now - start >= period) {
+            let mut driver = LabScenarioDriver::new(spec, None).unwrap();
+            driver.preview_start = Some(now + 0.3);
+            self.current = Some((i, now, driver));
+        }
+        let (_, _, driver) = self.current.as_mut().unwrap();
+        if driver.kind.starts_with("baster_") || driver.kind == "lr300_idle" {
+            let slot = usize::from(driver.kind == "lr300_idle");
+            if let Some(actor) = self.actors[slot].take() {
+                map.attach_lab_actor(actor);
+                self.attached = Some(slot);
+            }
+            driver.bot_loaded = self.attached.is_some();
+        }
+        // World particles and decals share the live renderer's clock.
+        driver.step(map, 0, now, false)
+    }
+
+    pub(super) fn end_draw(&mut self, map: &mut LoadedMap) {
+        if let Some(slot) = self.attached.take() {
+            self.actors[slot] = Some(map.detach_lab_actor());
+        }
+    }
+}
+
+fn in_bay([x, y, z]: [f32; 3], center: f32) -> bool {
+    (x - center).abs() <= 88.0 && (-32.0..=256.0).contains(&y) && (0.0..=208.0).contains(&z)
+}
+
+#[test]
+fn gallery_leaves_static_sonic_bay_alone() {
+    assert!(in_bay([29216.0, 40.0, 64.0], 29216.0));
+    assert!(!in_bay([29392.0, 40.0, 64.0], 29216.0));
+    assert!(!in_bay([29216.0, 400.0, 64.0], 29216.0));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "requires staged game, SDL display and SHINE_LAB_PACK pointing to unpacked EffectLab"]
+fn staged_gallery() {
+    let root = std::env::var_os("SHINE_LAB_PACK").unwrap();
+    let mut engine = super::tests::staged_engine();
+    let mut window = super::Sdl3Window::open("Gallery", 800, 600, false, 24, 8).unwrap();
+    window.sub_menu.custom_maps = crate::engine::custom_maps::discover_custom_maps(&[root.into()]);
+    window.load_custom_map(0, &mut engine);
+    window.start_time = std::time::Instant::now() - std::time::Duration::from_secs(10);
+    let gallery = window.gallery.as_mut().unwrap();
+    let map = window.active_map.as_mut().unwrap();
+    assert!(gallery.actors.iter().all(Option::is_some));
+    let count = map.bots.len();
+    for (spec, x) in gallery.bays.clone() {
+        let eye = [x, 56.0, 72.0];
+        let before = map.curved_effect_count();
+        let (p, impacts) = gallery.begin_draw(map, eye, 10.0);
+        if spec.contains("_fly:") { assert_eq!(p.len(), 1, "{spec}"); }
+        if spec.starts_with("blood_explode:") { assert_eq!(impacts.len(), 1); }
+        if spec.starts_with("baster_") || spec.starts_with("lr300_") {
+            assert_eq!(map.bots.len(), count + 1);
+        }
+        gallery.end_draw(map);
+        gallery.begin_draw(map, eye, 10.5);
+        gallery.end_draw(map);
+        if spec.starts_with("pulser_ribbon:") { assert_eq!(map.curved_effect_count(), before + 2); }
+        assert_eq!(map.bots.len(), count);
+    }
+    for x in [29216.0, 29392.0, 29568.0, 30448.0] {
+        window.game_session.as_mut().unwrap().feet_pos = [x, 56.0, 1.0];
+        window.cam_yaw = 0.0;
+        window.clear_and_swap();
+        assert_eq!(window.active_map.as_ref().unwrap().bots.len(), count);
+        assert_eq!(window.gallery.as_ref().unwrap().current.is_none(), x == 29392.0);
+    }
+}
 
 #[derive(Clone, Debug)]
 struct ProjSample {
@@ -156,6 +264,7 @@ pub(super) struct LabScenarioDriver {
     proj_spawn_pos: [f32; 3],
     proj_spawn_vel: [f32; 3],
     impact_origin: Option<[f32; 3]>,
+    preview_start: Option<f32>,
 }
 
 impl LabScenarioDriver {
@@ -190,6 +299,7 @@ impl LabScenarioDriver {
             proj_spawn_pos: [0.0; 3],
             proj_spawn_vel: [0.0; 3],
             impact_origin: None,
+            preview_start: None,
         })
     }
 
@@ -591,9 +701,10 @@ impl LabScenarioDriver {
                         );
                     } else if self.trace.is_none() {
                         // Built-in deterministic poses for --native-only gallery captures.
-                        let active = (replay_frames && frame_idx >= 16) || (!replay_frames && time_sec >= 0.9);
-                        let elapsed = if active { (time_sec - 0.9).max(0.0) } else { 0.0 };
-                        let (pos, vel, yaw, weapon, on_ground, fired, health) = match k {
+                        let start = self.preview_start.unwrap_or(0.9);
+                        let active = (replay_frames && frame_idx >= 16) || (!replay_frames && time_sec >= start);
+                        let elapsed = if active { (time_sec - start).max(0.0) } else { 0.0 };
+                        let (mut pos, mut vel, yaw, weapon, mut on_ground, mut fired, health) = match k {
                             "baster_run" => (
                                 [cx - 64.0 + (elapsed * 220.0).min(128.0), 180.0, 0.0],
                                 if active { [220.0, 0.0, 0.0] } else { [0.0; 3] },
@@ -631,8 +742,21 @@ impl LabScenarioDriver {
                             }
                             _ => ([cx, 180.0, 0.0], [0.0; 3], 270.0, 0, true, false, 100),
                         };
+                        if self.preview_start.is_some() && active {
+                            match k {
+                                "baster_run" if elapsed * 220.0 >= 128.0 => vel = [0.0; 3],
+                                "baster_jump" => {
+                                    pos[2] = (elapsed * (240.0 - 400.0 * elapsed)).max(0.0);
+                                    on_ground = elapsed >= 0.6;
+                                    vel[2] = if on_ground { 0.0 } else { 240.0 - 800.0 * elapsed };
+                                }
+                                "baster_fire" => fired = elapsed % 0.3 < 0.075,
+                                _ => {}
+                            }
+                        }
                         let death_age = self.bot_death_time.map_or(0.0, |t0| (time_sec - t0).max(0.0));
-                        map.update_lab_bot(0, pos, yaw, vel, weapon, on_ground, false, fired, health, 0, death_age, dt);
+                        let index = if self.preview_start.is_some() { map.bots.len() - 1 } else { 0 };
+                        map.update_lab_bot(index, pos, yaw, vel, weapon, on_ground, false, fired, health, 0, death_age, dt);
                     }
                 }
             }

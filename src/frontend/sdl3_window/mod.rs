@@ -192,6 +192,7 @@ pub struct Sdl3Window {
     music: MenuMusicPlayer,
     sfx: SfxPlayer,
     active_map: Option<crate::frontend::map_view::LoadedMap>,
+    gallery: Option<lab_scenario::Gallery>,
     active_data_layers: Option<crate::engine::custom_maps::DataLayers>,
     restart_source: Option<RestartSource>,
     rotation: Vec<rotation::Level>,
@@ -635,6 +636,7 @@ impl Sdl3Window {
                     s
                 },
                 active_map: None,
+                gallery: None,
                 active_data_layers: None,
                 restart_source: None,
                 rotation: Vec::new(),
@@ -863,6 +865,7 @@ impl Sdl3Window {
         self.sfx.stop_all_loops();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
+        self.gallery = None;
         self.active_data_layers = None;
         self.restart_source = None;
         self.active_map_textures.clear();
@@ -1283,6 +1286,12 @@ impl Sdl3Window {
                     self.advanced_graphics.trilinear_filter,
                     self.advanced_graphics.anisotropic_filtering,
                 );
+                self.gallery = (self.demo_player.is_none() && map_name.eq_ignore_ascii_case("EffectLab"))
+                    .then(|| lab_scenario::Gallery::load(&mut loaded, &layers, |name| {
+                        let tex = upload_rgba_texture_from_dirs(&tex_dirs, name, true, world_tex_opts)?;
+                        uploaded_textures.borrow_mut().push((tex.id, name.to_vec(), false));
+                        Some(tex.id)
+                    }));
                 self.active_map_textures = uploaded_textures.into_inner();
                 // Briefings defer the spawn until dismissal. Demo snapshots
                 // supply their own spawn events, including the initial one.

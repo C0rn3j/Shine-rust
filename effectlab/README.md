@@ -107,6 +107,15 @@ trajectories to `lab-state.txt`, which `ShineNative --render-snapshot` replays
 via `--lab-scenario` and `--lab-trace`. When `--lab-trace` is omitted
 (`--native-only`), Native drives deterministic built-in timings.
 
+In normal ShineNative play, load `EffectLab` from Custom Maps and walk in
+front of a Blood, Projectiles or Players sign. The nearest bay across the
+width of the corridor plays its preview on a loop. Moving away stops new
+emissions; existing particles and marks can linger. Projectiles10 uses the
+map's own looping effect. Preview players appear only during rendering and
+do not join the match. The existing full gallery works without rebuilding
+the ZIP. Keep `live-bays.txt` in sync with the generated `shots.json` when
+changing the layout. Demo playback and snapshot runs bypass live previews.
+
 ### Gallery tour
 
 ```sh

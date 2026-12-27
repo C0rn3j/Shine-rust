@@ -44,6 +44,25 @@ pub use loader::{
 pub use types::*;
 pub use sim::HitscanHit;
 
+/// Kept outside the match roster except during the world draw.
+pub(crate) struct LabActor(BotActor, Option<LoadedBotModel>);
+
+impl LoadedMap {
+    #[cfg(test)]
+    pub(crate) fn curved_effect_count(&self) -> usize {
+        self.curved_effects.borrow().len()
+    }
+
+    pub(crate) fn attach_lab_actor(&mut self, actor: LabActor) {
+        self.bots.push(actor.0);
+        self.bot_models.push(actor.1);
+    }
+
+    pub(crate) fn detach_lab_actor(&mut self) -> LabActor {
+        LabActor(self.bots.pop().unwrap(), self.bot_models.pop().unwrap())
+    }
+}
+
 pub struct LoadedMap {
     pub name: String,
     /// Worldspawn's initial sv_gravity; dynamic cvar changes are not yet modeled.
