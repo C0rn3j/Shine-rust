@@ -552,6 +552,14 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 std::array::from_fn(|i| bounds_max[i] + shift[i]),
                 std::array::from_fn(|i| -direction[i]),
             )
+        } else if is_plat && automatic {
+            // InitializePlatEntityOnSpawn (0x10070e80) builds the trigger
+            // at the authored top position, then links the brush at aPos2.
+            let mut bottom_min = bounds_min;
+            let mut bottom_max = bounds_max;
+            bottom_min[2] -= distance;
+            bottom_max[2] -= distance;
+            (bottom_min, bottom_max, direction)
         } else {
             (bounds_min, bounds_max, direction)
         };

@@ -1,7 +1,13 @@
 # EffectLab rendering: OG vs ShineNative
 
-**121 of 233 tested bays matched across both saved frames.** Five more bays
+**123 of 233 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 133 bays on both backends at both times.
+
+Automatic `func_plat` brushes start at the bottom of their travel. The
+trigger is built at the authored top position before the brush moves.
+This cleared Interactive02 and Interactive03 on saved and fresh captures
+and removed 70,082 differing pixels per backend across Interactive02–04.
+The other 230 bays were unchanged.
 
 Mirrors02 matches both saved and fresh captures. Computing portal camera
 angles in double precision before storing the basis cleared three pixels on
@@ -75,13 +81,15 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These two additional bays matched on both backends for one saved frame.
+These three additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Animation02.
+- [x] Frame 20: Animation02 and Interactive04.
 - [x] Frame 23: Materials45.
 
 Materials45 differs by one Legacy pixel on frame 20.
+Interactive04 differs by one Legacy pixel at `(69, 369)` on frame 23
+in both saved and fresh captures.
 Animation02 differs by one Legacy pixel on saved frame 23,
 though a fresh capture matched. The other backend matches both frames in each bay.
 
@@ -124,8 +132,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -352,9 +360,9 @@ view with just the console glyphs excluded.
 ## Interactive
 
 - [ ] Interactive01 `button` — 5710/6794 · 5710/6794 · 4650
-- [ ] Interactive02 `door` — 4326/4347 · 4326/4347 · 0
-- [ ] Interactive03 `lift` — 26266/26470 · 26266/26470 · 0
-- [ ] Interactive04 `breakable` — 4326/4348 · 4326/4347 · 0
+- [x] Interactive02 `door` — 0/0 · 0/0 · 0
+- [x] Interactive03 `lift` — 0/0 · 0/0 · 0
+- [ ] Interactive04 `breakable` — 0/1 · 0/0 · 0
 - [x] Interactive05 `trigger` — 0/0 · 0/0 · 0
 
 ## Physics

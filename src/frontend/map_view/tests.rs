@@ -3612,6 +3612,12 @@ fn func_door_and_plat_respect_wait_extra_triggers_and_inset_plat_bounds() {
     // CreateDoorTriggerVolumeEntity (0x100710f0): 25u XY inset, z_max = bounds_max[2] + 8.
     assert_eq!(plat.trigger_min, [25.0, 25.0, 8.0]);
     assert_eq!(plat.trigger_max, [75.0, 75.0, 108.0]);
+    assert_eq!(plat.bounds_min, [0.0, 0.0, -92.0]);
+    assert_eq!(plat.bounds_max, [100.0, 100.0, 8.0]);
+    assert_eq!(plat.translation(), [0.0, 0.0, -92.0]);
+    let mut raised = plat.clone();
+    raised.offset = raised.distance;
+    assert_eq!(raised.translation(), [0.0; 3]);
 
     // Runtime check with minimal LoadedMap using Enter so we exercise advance_lifts end-to-end.
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
