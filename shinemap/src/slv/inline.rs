@@ -17,6 +17,12 @@ fn lump<'a>(entries: &'a mut [Entry], name: &str) -> &'a mut Vec<u8> {
     &mut entries.iter_mut().find(|e| e.0 == name).unwrap().1
 }
 
+// v50 translates only brush planes (00430050). v51 also subtracts
+// the pivot from patch controls (00431c10), including in legacy mode.
+pub(super) fn localize_patches(format: super::Format, legacy: bool) -> bool {
+    !legacy || format == super::Format::V51
+}
+
 pub(super) fn origin(index: usize, entity: &Entity<'_>) -> Result<[f32; 3], String> {
     if let Some(p) = brush_origin(index, entity)? {
         return Ok(p.map(|v| v as f32));
@@ -266,9 +272,7 @@ pub(super) fn append(
             let mut local = entities[index].patches.clone();
             for grid in &mut local {
                 for p in &mut grid.points {
-                    // v50 translates only brush planes (00430050).
-                    // v51 also subtracts the pivot from controls (00431c10).
-                    if !options.legacy_bugs || options.format == super::Format::V51 {
+                    if localize_patches(options.format, options.legacy_bugs) {
                         for k in 0..3 {
                             p[k] -= pivot[k];
                         }

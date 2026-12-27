@@ -36,8 +36,8 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** extend tests to mixed brush/patch models,
-  origin brushes, nested groups, fog splits and filtered `-onlyobjs` edits.
+- [ ] **BSP and object updates:** extend mixed brush/patch model tests to
+  intersecting fog splits and filtered `-onlyobjs` edits with multiple models.
   Check collision, surface ownership and sidecars after each change.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
@@ -1296,6 +1296,10 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Reject v51 `-onlyobjs` edits that move every patch control by the
+  negative pivot. A nested mixed door with `-nodetail` accepts property
+  edits and rejects the move for both origin sources in both compatibility
+  modes. Preserve v50's alternate world-space control interpretation.
 - [x] Check `blade +light -notrace` against the 256-page runtime limit.
   Wine v50 faulted with the source SLV intact. Wine v51 wrote 366 pages.
   A diagnostic Rust bake with relaxed page limits matched all 18 decoded

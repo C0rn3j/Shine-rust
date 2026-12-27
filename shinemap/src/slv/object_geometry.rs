@@ -404,7 +404,7 @@ impl DrawRecords<'_> {
         if patches.is_empty() {
             return Ok(grids.is_empty());
         }
-        if !legacy {
+        if inline::localize_patches(self.format, legacy) {
             for point in patches.iter_mut().flat_map(|p| &mut p.points) {
                 for k in 0..3 {
                     point[k] -= pivot[k];

@@ -903,6 +903,11 @@ as seen on the original `patchpivot` and `arcpivot` builds (`00430050`
 translates brush planes). In v51, `00431c10` also subtracts the model
 origin from the controls. With origin `(80,80,80)`, the first `patchpivot`
 control moves from `(32,32,48)` to `(-48,-48,-32)`.
+Full-source `-onlyobjs` uses the same pivot rule. Trying the v50 legacy
+interpretation on v51 previously let a patch move by exactly the negative
+model origin without requiring a rebuild. The regression covers a door
+in nested TrenchBroom groups with an explicit origin or origin brush and
+a filtered detail brush interleaved with the patch.
 
 ### Curved brushes
 

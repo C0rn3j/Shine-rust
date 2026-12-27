@@ -134,6 +134,80 @@ fn fog_split_preserves_endpoints_and_lighting_on_both_axes() {
 }
 
 #[test]
+fn v51_object_edits_reject_a_second_pivot_subtraction() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, update_objects_with_options};
+    let mut entities = parse_map(ROOM).unwrap();
+    entities.extend(
+        parse_map(
+            br#"
+            { classname func_group _tb_type _tb_layer _tb_id 1 }
+            { classname func_group _tb_type _tb_group _tb_id 2 _tb_layer 1 }
+            { classname func_group _tb_type _tb_group _tb_id 3 _tb_group 2 }
+            "#,
+        )
+        .unwrap(),
+    );
+    entities.extend(parse_map(include_bytes!("fixtures/door.inc")).unwrap());
+    let door = entities.last_mut().unwrap();
+    door.properties.push((b"_tb_group", b"3"));
+    let mut detail = door.brushes[0].clone();
+    for face in &mut detail {
+        face.overrides = Some([0x08000001, 0, 0]);
+    }
+    door.brushes.insert(0, detail);
+    door.patches.push(patch());
+    door.patch_brush_counts.push(1);
+    shinemap::map::prepare_build(&mut entities).unwrap();
+    for (legacy_bugs, marker) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut entities = entities.clone();
+        if marker {
+            let door = entities.last_mut().unwrap();
+            door.properties.retain(|(k, _)| *k != b"origin");
+            let mut pivot = door.brushes[1].clone();
+            for face in &mut pivot {
+                face.overrides = Some([0x01000000, 0, 0]);
+            }
+            door.brushes.push(pivot);
+        }
+        let options = BspOptions {
+            format: Format::V51,
+            no_detail: true,
+            legacy_bugs,
+            ..Default::default()
+        };
+        let base = compile_with_options(&entities, None, Default::default(), options).unwrap();
+        let models = lump(&base, "SModels");
+        assert_eq!(int(&models, 56 + 52), 1);
+        let mut edited = entities.clone();
+        edited
+            .last_mut()
+            .unwrap()
+            .properties
+            .push((b"targetname", b"outer"));
+        let updated = update_objects_with_options(&base, &edited, None, options).unwrap();
+        assert_ne!(lump(&base, "SObjects"), lump(&updated.bytes, "SObjects"));
+        for key in [
+            "SModels",
+            "SBrushes",
+            "SSurfaces",
+            "SVertexes",
+            "SLeafFaces",
+        ] {
+            assert_eq!(lump(&base, key), lump(&updated.bytes, key));
+        }
+        for p in &mut edited.last_mut().unwrap().patches[0].points {
+            for x in &mut p[..3] {
+                *x -= 80.;
+            }
+        }
+        assert!(
+            update_objects_with_options(&base, &edited, None, options)
+                .is_err_and(|e| e.contains("model *1: patch controls"))
+        );
+    }
+}
+
+#[test]
 fn patch_only_inline_model_has_local_controls_and_a_synthetic_leaf() {
     use shinemap::slv::{Stages, compile_world, relight};
     let mut entities = parse_map(ROOM).unwrap();
