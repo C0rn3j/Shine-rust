@@ -1,9 +1,17 @@
 import unittest
 
-from compare import droplet_seeds, live_metadata
+from compare import droplet_seeds, live_metadata, spray_replay
 
 
 class SprayReplay(unittest.TestCase):
+    def test_pool_angle_follows_last_spray(self):
+        counts = [5240, 6928, 8176, 9204, 10612, 11340, 12488, 13036, 14304, 15933]
+        trace = "blood_flow 9 1.4887695 27632 192 0\n"
+        seeds, replay = spray_replay(counts, trace)
+        self.assertEqual(replay, trace.rstrip() + " 19598\n")
+        self.assertEqual(seeds, list(droplet_seeds(counts[:-1] + [15932])))
+        self.assertEqual(counts[-1], 15933)
+
     def test_seed_before_each_emission(self):
         state = 1
         for _ in range(21):

@@ -1192,7 +1192,12 @@ impl LoadedMap {
             }
             SurfaceMarkKind::HyperBlaster => self.impact_anims.mark_hb,
         };
-        let rot_angle = ((next_u32() & 0x7fff) as f32 / 32767.0) * std::f32::consts::TAU;
+        let roll = next_u32() & 0x7fff;
+        let rot_angle = if matches!(kind, SurfaceMarkKind::BloodFlow | SurfaceMarkKind::OilFlow) {
+            pool_angle(roll)
+        } else {
+            (roll as f32 / 32767.0) * std::f32::consts::TAU
+        };
         self.break_seed.set(seed);
         self.project_resolved_mark(origin, normal, radius, kind, color, spawn_time, tex_id, rot_angle);
     }
@@ -1205,6 +1210,12 @@ impl LoadedMap {
             self.project_resolved_mark(origin, normal, radius, SurfaceMarkKind::Blood, [1.0; 4],
                 self.last_time.get(), tex_id, angle_deg.to_radians());
         }
+    }
+
+    pub(crate) fn project_blood_pool(&self, origin: [f32; 3], roll: u32) {
+        self.project_resolved_mark(origin, [0., 0., 1.], PoolGrowth::INITIAL_RADIUS,
+            SurfaceMarkKind::BloodFlow, [1.; 4], self.last_time.get(),
+            self.impact_anims.mark_blood_flow, pool_angle(roll));
     }
 
     fn project_resolved_mark(
@@ -1221,7 +1232,7 @@ impl LoadedMap {
                 radius: PoolGrowth::INITIAL_RADIUS,
                 last_time: None,
             });
-        let polygons = if matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil) {
+        let polygons = if flow.is_some() || matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil) {
             let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
             let (u, v) = mark_axes(n, rot_angle);
             self.clip_mark_in_basis(origin, n, radius, u, v)
@@ -1246,7 +1257,8 @@ impl LoadedMap {
             origin,
             polygons,
             tex_id,
-            color: if flow.is_some() { [0.988235, 0.988235, 0.988235, 1.0] } else { color },
+            // FromClient truncates the vector sprite's 0.988235 to byte 251.
+            color: if flow.is_some() { [251./255., 251./255., 251./255., 1.] } else { color },
             spawn_time,
             lifetime: 200.0 + if flow.is_some() { PoolGrowth::DURATION } else { 0.0 },
             fade_alpha_only,
@@ -1262,7 +1274,14 @@ impl LoadedMap {
             // Keep the last clipped geometry as the persistent decal.
             mark.flow = None;
         }
-        mark.polygons = self.clip_surface_mark_polys(mark.origin, normal, radius, angle);
+        let n = normalize3_or(normal, [0., 0., 1.]);
+        let (u, v) = mark_axes(n, angle);
+        mark.polygons = self.clip_mark_in_basis(mark.origin, n, radius, u, v);
     }
 
+}
+
+// ShineEng 0x10013f31 stores rand() * 0x3bb40168 as degrees.
+fn pool_angle(roll: u32) -> f32 {
+    (roll as f32 * f32::from_bits(0x3bb4_0168)).to_radians()
 }

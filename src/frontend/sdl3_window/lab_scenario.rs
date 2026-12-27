@@ -41,6 +41,7 @@ struct ParsedTrace {
     blood_angle_deg: Option<f32>,
     blood_mark: Option<(usize, f32, [f32; 3], [f32; 3], f32)>,
     blood_flow: Option<(usize, f32, [f32; 3])>,
+    pool_roll: Option<u32>,
     explode: Option<(usize, f32, [f32; 3])>,
     pulsers: Vec<(usize, f32, [f32; 3], [f32; 3])>,
     proj: HashMap<usize, ProjSample>,
@@ -73,6 +74,7 @@ fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
             "blood_flow" => {
                 if let (Some(frame), Some(t), Some(x), Some(y), Some(z)) = (pu(1), pf(2), pf(3), pf(4), pf(5)) {
                     trace.blood_flow = Some((frame, t, [x, y, z]));
+                    trace.pool_roll = pu(6).filter(|&n| n <= 0x7fff).map(|n| n as u32);
                 }
             }
             "explode" => {
@@ -306,7 +308,11 @@ impl LabScenarioDriver {
                     if ready {
                         self.spawned = true;
                         let pos = trigger.map_or([cx, 192.0, 0.0], |(_, _, p)| p);
-                        map.spawn_blood_flow(pos, false);
+                        if let Some(roll) = self.trace.as_ref().and_then(|t| t.pool_roll) {
+                            map.project_blood_pool(pos, roll);
+                        } else {
+                            map.spawn_blood_flow(pos, false);
+                        }
                     }
                 }
             }

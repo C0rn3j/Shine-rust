@@ -1,6 +1,6 @@
 # EffectLab rendering: OG vs ShineNative
 
-**128 of 254 tested bays matched across both saved frames.** Five more bays
+**129 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 139 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
@@ -514,8 +514,12 @@ The three rooms below use the standard `(200, 52, 440, 290)` exhibit crop.
 `PoolGrowth` now steps `+1.0` radius per rendered client frame from `4.0`
 instead of `60.0 * age`, matching `ClientSpawnVectorSpriteEffect` (`0x10011860`)
 and `ClientUpdateAndQueueSpriteEffects` (`0x10014010`, `flags = 0x2012`).
-This reduced Blood05 from `3251/5003` to `753/1010` per backend; the
-remaining difference is the pool's rotation angle.
+This reduced Blood05 from `3251/5003` to `753/1010` per backend. The pool
+uses the random draw immediately after the final spray on the spawn frame.
+`ShineEng` (`0x10013f31`) scales that draw to a half-turn. Replaying the
+roll with the projected decal axes and truncating the client color to byte
+251 cleared the remaining differences. All five Blood bays match saved
+and fresh captures on both backends.
 
 Airborne blood and oil (`0x612`) grow from radius 20 by one unit per
 client frame. The first draw uses 21; replay frames 20 and 23 use 26 and
@@ -534,7 +538,7 @@ cleared the last three pixels on frame 20 on both backends.
 - [x] Blood02 `polyOilExplode` — 0/0 · 0/0 · 0
 - [x] Blood03 `BloodTrail0` — 0/0 · 0/0 · 0
 - [x] Blood04 `BloodMark0` — 0/0 · 0/0 · 0
-- [ ] Blood05 `markBloodFlow0` — 753/1010 · 753/1010 · 0
+- [x] Blood05 `markBloodFlow0` — 0/0 · 0/0 · 0
 
 ## Projectiles
 

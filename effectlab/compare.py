@@ -53,19 +53,36 @@ def staged_game(parent, enhanced_shadows=False):
         yield stage
 
 
-def droplet_seeds(draws):
-    """Recover the last emitter's entry state from each swap's CRT draw count."""
-    # Droplets01 emits once (one count roll + 20 particle rolls). No drops
-    # reach its collision plane during the 24-frame live capture.
+def crt_states(indices):
     state, cursor = 1, 0
-    for total in draws:
-        start = total - 21
+    for start in indices:
         if not cursor <= start <= 10_000_000:
             raise ValueError("Invalid spray RNG trace")
         for _ in range(cursor, start):
             state = (214013 * state + 2531011) & 0xffffffff
         cursor = start
         yield state
+
+
+def droplet_seeds(draws):
+    # Droplets01 emits once (one count roll + 20 particle rolls). No drops
+    # reach its collision plane during the 24-frame live capture.
+    return crt_states(total - 21 for total in draws)
+
+
+def spray_replay(draws, trace):
+    """Separate the post-render sprite angle draw from the last spray."""
+    counts = draws.copy()
+    fields = trace.split()
+    if fields and fields[0] in ("blood_flow", "blood_explode", "oil_explode", "blood_trail"):
+        frame = int(fields[1])
+        if not 0 <= frame < len(counts):
+            raise ValueError("Sprite spawn outside RNG trace")
+        counts[frame] -= 1
+        if fields[0] == "blood_flow":
+            state = next(crt_states([draws[frame]]))
+            trace = f"{trace.strip()} {(state >> 16) & 0x7fff}\n"
+    return list(droplet_seeds(counts)), trace
 
 
 def main(argv=None, *, replay_stage=None, log=None):
@@ -214,6 +231,13 @@ def main(argv=None, *, replay_stage=None, log=None):
                     if view in shot:
                         gallery[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
         report["poses"] = {**live, **gallery}
+        lab_trace = out / "lab-state.txt"
+        if "rng_draws" in report:
+            raw = lab_trace.read_text() if scenario and lab_trace.exists() else ""
+            seeds, replay = spray_replay(report["rng_draws"], raw)
+            if replay != raw:
+                lab_trace = out / "lab-replay.txt"
+                lab_trace.write_text(replay)
         for backend in ("legacy", "modern"):
             if hashlib.sha256(level.read_bytes()).hexdigest() != digest:
                 raise ValueError("SLV changed")
@@ -235,11 +259,9 @@ def main(argv=None, *, replay_stage=None, log=None):
                 selection = [arg for k in saved for arg in ("--save-shot", k)] if poses is live else []
                 lab_args = []
                 if poses is live and "rng_draws" in report:
-                    seeds = droplet_seeds(report["rng_draws"])
                     lab_args.extend(["--lab-spray-rng", "Droplets01:" + ",".join(map(str, seeds))])
                 if poses is live and scenario:
                     lab_args.extend(["--lab-scenario", f"{scenario['kind']}:{scenario['cx']}"])
-                    lab_trace = out / "lab-state.txt"
                     if lab_trace.exists():
                         lab_args.extend(["--lab-trace", str(lab_trace)])
                 demo.run(stage, args, [*command, "--replay-frames", live_flag,
