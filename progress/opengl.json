@@ -669,8 +669,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/gl_textures.rs::square_texture"],
-      "evidence": ["src/frontend/sdl3_window/gl_textures.rs::square_texture_interpolates_short_axis_with_fixed_endpoints", "effectlab/check_flag.py"],
-      "notes": "Square expansion of rectangular repeating uncompressed textures. Original GOLD01Y1 64x128 to 128x128 GL readback matched endpoint interpolation with integer truncation across all RGB samples."
+      "evidence": ["src/frontend/sdl3_window/gl_textures.rs::square_texture_interpolates_short_axis_with_fixed_endpoints", "effectlab/check_flag.py", "effectlab/check_full_frame.py", "docs/LAB_RENDERING.md"],
+      "notes": "Square expansion of rectangular repeating uncompressed textures. Staged Sipl.dll iplResize linear probes matched endpoint interpolation with 14-bit truncated weights on both axes at 2:1 and 4:1 ratios, power-of-two output sides 4 through 1024. All 15 EffectLab flag bays match both saved frames on Legacy and Modern."
     },
     "0x371c0": {
       "implementation": "guard_only",
