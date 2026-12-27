@@ -696,6 +696,8 @@ impl Geometry {
         scene: &Scene<'_>,
         volume: VolumeOptions,
         area_scale: f32,
+        surfaces: &[[u8; 136]],
+        vertices: &[u8],
     ) -> Result<(), String> {
         // 00463ea0 emits entities in file order across styles. 00464970
         // then interleaves point flares and area lights in surface order.
@@ -723,9 +725,22 @@ impl Geometry {
             }
             Ok(())
         };
-        for face in &self.0 {
-            paint_through(face.index, maps)?;
-            let emission = scene.volume_emissions[face.index];
+        // 0045c400 builds facets only for the world. 00464970 still
+        // visits inline emitters, reading one winding of stored vertices
+        // per surface, including every control in a patch.
+        let world = self
+            .0
+            .iter()
+            .map(|f| (f.index, f.plane.normal, Some(&f.polygon)));
+        let inline = surfaces
+            .iter()
+            .enumerate()
+            .skip(scene.world_count)
+            .filter(|(_, s)| matches!(word(&s[..], 8), 1 | 2))
+            .map(|(i, s)| (i, vector(s, 100), None));
+        for (index, normal, polygon) in world.chain(inline) {
+            paint_through(index, maps)?;
+            let emission = scene.volume_emissions[index];
             let (hue, value) = if emission.flags & 4 != 0 {
                 let Some(sky) = scene.sources.volume_sky() else {
                     continue;
@@ -737,7 +752,16 @@ impl Geometry {
                 continue;
             };
             let power = float(0.25 * f64::from(area_scale) * value);
-            let mut pending = vec![face.polygon.clone()];
+            let winding = match polygon {
+                Some(points) => points.clone(),
+                None => vertices[atlas::span(&surfaces[index], vertices)?]
+                    .as_chunks::<44>()
+                    .0
+                    .iter()
+                    .map(|p| vector(p, 0))
+                    .collect(),
+            };
+            let mut pending = vec![winding];
             let mut subdivided = false;
             while let Some(mut winding) = pending.pop() {
                 if winding.len() < 3 {
@@ -754,21 +778,20 @@ impl Geometry {
                         .fold(BLACK, |s, p| stored(add(s, p))),
                     1. / winding.len() as f64,
                 ));
-                // 00464338 calls the same winding-area routine as receiver
-                // coverage. Only the complete fan sum is rounded to float.
-                let area = winding_area(&winding);
-                let flux = float(power * area);
-                // 004642f0 rejects empty windings before scaling. Even a
-                // zero-power area beam can filter previously deposited RGB.
-                if area <= 0. || area > 20_000_000. || flux < 0. {
-                    continue;
-                }
                 // 00464970 uses an inclusive loop: forward and reverse,
                 // with another reverse pass when Cull is None.
                 for side in 0..(2 + usize::from(emission.emit_back)) {
-                    let n = scale(face.plane.normal, if side == 0 { 1. } else { -1. });
+                    let n = scale(normal, if side == 0 { 1. } else { -1. });
                     if side == 1 {
                         winding.reverse();
+                    }
+                    // 004642f0 measures each winding after reversal. On
+                    // inline control grids the new fan can have nonzero
+                    // area even when the forward fan collapses entirely.
+                    let area = winding_area(&winding);
+                    let flux = float(power * area);
+                    if area <= 0. || area > 20_000_000. || flux < 0. {
+                        continue;
                     }
                     let center = stored(add(center, n));
                     let origin = stored(add(center, scale(n, float(0.1))));

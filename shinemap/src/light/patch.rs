@@ -434,14 +434,14 @@ impl Scene<'_> {
         mesh: Mesh,
         emission: Emission,
         filter: Option<&std::sync::Arc<crate::slv::materials::Filter>>,
+        origin: Point,
     ) -> Result<(), String> {
         let w = mesh.columns.len();
-        let origin = self.origins[index];
         for x in 0..w - 1 {
             for y in 0..mesh.rows.len() - 1 {
                 let i = y * w + x;
                 let [a, b, c, d] =
-                    [i, i + w, i + w + 1, i + 1].map(|k| add(mesh.points[k], self.origins[index]));
+                    [i, i + w, i + w + 1, i + 1].map(|k| add(mesh.points[k], origin));
                 let projected = |indices: [usize; 3]| {
                     filter.map(|material| {
                         let xyz = indices.map(|k| add(mesh.points[k], origin));

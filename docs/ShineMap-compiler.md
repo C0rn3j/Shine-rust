@@ -2195,6 +2195,19 @@ The v51 references are `0043dc30` for triangle pairing, `0043e160` for
 surface bounds, `00441240` for sphere rejection and `00441b80` for traversal.
 
 `00437e20` / `004429f0` also create area emitters from indexed facets.
+They copy stored coordinates directly. In classic `--legacy-bugs` builds
+this leaves a translated door's light source at its model-local position.
+Portable classic lighting adds the pivot. A translated planar brush can
+lose its light bit during texture lookup: v50 still accepts SES power
+alone, while v51 requires the light bit for ordinary area emission.
+
+In v51 volume lighting, `0045c400` excludes inline models from the world
+facet lists. `00464970` still visits their emitters and uses the stored
+vertices of each surface as a single winding. This includes every patch
+control in storage order. `004642f0` measures each direction separately:
+the repeated corner of a curved cap can collapse every forward triangle
+while the fan starting at the opposite end still emits light.
+
 Both versions insert object lights last and evaluate them first. In v51
 `004423e0` adds a point source to each unsplit winding. The defaults at
 `00449931` are 5% of integer winding power and 24 units beyond the area

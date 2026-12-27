@@ -15,13 +15,7 @@ impl Scene<'_> {
         world_count: usize,
     ) -> Result<(), String> {
         let before = self.facets.len();
-        for (index, s) in surfaces
-            .as_chunks::<136>()
-            .0
-            .iter()
-            .take(world_count)
-            .enumerate()
-        {
+        for (index, s) in surfaces.as_chunks::<136>().0.iter().enumerate() {
             let tex = textures
                 .as_chunks::<TEX_SIZE>()
                 .0
@@ -44,13 +38,13 @@ impl Scene<'_> {
                 color: materials.emission(tex),
             };
             self.volume_emissions.push(emission);
-            if word(s, 8) != 2 || word(s, 24) != 0 {
+            if index >= world_count || word(s, 8) != 2 || word(s, 24) != 0 {
                 continue;
             }
             let filter = materials.texture_filter(tex);
             let mesh =
                 patch::Mesh::shadow(s, &vertices[atlas::span(s, vertices)?], filter.is_some())?;
-            self.patch_facets(index, mesh, emission, filter)?;
+            self.patch_facets(index, mesh, emission, filter, self.origins[index])?;
         }
         if self.facets.len() != before {
             for links in &mut self.leaf_facets {
@@ -514,9 +508,8 @@ impl atlas::Atlas {
         volume: VolumeOptions,
         world_count: usize,
     ) -> Result<(), String> {
-        let surfaces = surfaces
-            .as_chunks::<136>()
-            .0
+        let all_surfaces = surfaces.as_chunks::<136>().0;
+        let surfaces = all_surfaces
             .get(..world_count)
             .ok_or("invalid world surface count")?;
         let mut remaining = self.pages.len() / 3;
@@ -588,7 +581,14 @@ impl atlas::Atlas {
 
         // Keep the large direct casts serial.
         if let Some(geometry) = &geometry {
-            geometry.paint_emitters(&mut maps, scene, volume, options.area_scale)?;
+            geometry.paint_emitters(
+                &mut maps,
+                scene,
+                volume,
+                options.area_scale,
+                all_surfaces,
+                vertices,
+            )?;
             geometry.paint_sun(&mut maps, scene, volume)?;
         }
 

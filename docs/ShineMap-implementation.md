@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `31564bc9` plus patch power fixes.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `18bfadcb` plus inline lighting fixes.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **Linked material lighting:** isolate vertex, grid and lightmap
-  differences with `SurfLight = 55` across groups and inline models
-  with and without `-nowater`. Check the v51 volume failures with water.
+- [ ] **Volume failure handling:** check missing portal diagnostics for
+  combined v51 builds with a leak or no open flood seed, including
+  `-tracelight` and `-nostitching`.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1376,6 +1376,16 @@ before starting exact flow, then compare every output byte to Wine.
   unchanged updates preserved Wine archives. The matrix crosses four
   source flag/power pairs with no script, `NoLightmap`, `SurfLight`
   55 or 0.5, and 55 with `NoLightmap`.
+- [x] Isolate `SurfLight = 55` across groups, door brushes, converted
+  curves and explicit patches. All 86 combined builds and 86 standalone
+  relights matched 2,752 decoded serial Wine entries. All 20 linked
+  material message edits changed only `SObjects` and relit unchanged.
+  ShineNative loaded all 212 files. Linux and Windows GNU/Wine produced
+  86 byte-identical combined builds. `original_translated_door_light_sources`
+  pins eight classic cases and a v51 one-bounce cap whose reversed fan
+  contributes all 372 summed lightmap bytes. Four additional v51 volume
+  runs with water kept the flood seed out of open space; Wine wrote
+  BSP-only archives and failed to read the absent SPRT1.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

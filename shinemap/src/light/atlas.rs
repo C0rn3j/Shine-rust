@@ -218,6 +218,12 @@ impl Atlas {
             s[112..120].fill(0);
             let range = span(s, vertices)?;
             let (style, emit_back, value) = materials.emission_options(tex);
+            // 00437e20 / 004429f0 copy stored winding coordinates directly.
+            let emitter_origin = if options.legacy_bugs {
+                [0.; 3]
+            } else {
+                scene.origins[index]
+            };
             let emission = Emission {
                 style,
                 emit_back,
@@ -227,7 +233,13 @@ impl Atlas {
             };
             match word(s, 8) {
                 1 => {
-                    if !flare && word(s, 128) == 0 && (flags & 5 != 0 || value != 0.) {
+                    // 00437e20 accepts SES power alone. 004429f0 also
+                    // requires SURF_LIGHT, which a translated inline
+                    // brush can lose when its projection is re-interned.
+                    if !flare
+                        && word(s, 128) == 0
+                        && (flags & 5 != 0 || (scene.format == Format::V50 && value != 0.))
+                    {
                         // 00437e20 / 004429f0 use the indexed trace facets
                         // as emitters even with surface tracing disabled.
                         let polygon = vertices[range].as_chunks::<44>().0;
@@ -247,9 +259,7 @@ impl Atlas {
                                 |plane, verts| {
                                     scene.sources.emitter(
                                         emission,
-                                        verts
-                                            .iter()
-                                            .map(|v| add(vector(v, 0), scene.origins[index])),
+                                        verts.iter().map(|v| add(vector(v, 0), emitter_origin)),
                                         plane.normal,
                                     )
                                 },
@@ -258,9 +268,7 @@ impl Atlas {
                         }
                         scene.sources.emitter(
                             emission,
-                            polygon
-                                .iter()
-                                .map(|v| add(vector(v, 0), scene.origins[index])),
+                            polygon.iter().map(|v| add(vector(v, 0), emitter_origin)),
                             vector(s, 100),
                         )?;
                     }
@@ -278,7 +286,7 @@ impl Atlas {
                                     .as_chunks::<44>()
                                     .0
                                     .iter()
-                                    .map(|v| add(vector(v, 0), scene.origins[index])),
+                                    .map(|v| add(vector(v, 0), emitter_origin)),
                                 vector(s, 100),
                             )?;
                         }
@@ -295,7 +303,7 @@ impl Atlas {
                         controls.as_chunks::<44>().0,
                         scene.origins[index],
                     ));
-                    scene.patch_facets(index, mesh, emission, filter)?;
+                    scene.patch_facets(index, mesh, emission, filter, emitter_origin)?;
                 }
                 _ => return Err("lighting requires planar faces or quadratic patches".into()),
             }

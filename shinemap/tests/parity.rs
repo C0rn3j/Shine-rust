@@ -4003,6 +4003,112 @@ fn original_inline_patch_receives_light_without_casting_world_shadows() {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_translated_door_light_sources() {
+    use shinemap::slv::Format;
+    let dir = env::temp_dir().join(format!("shinemap-door-power-{}", std::process::id()));
+    let textures = dir.join("Textures");
+    let effects = dir.join("Effectors");
+    fs::create_dir_all(&textures).unwrap();
+    fs::create_dir(&effects).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let city = fs::read_dir(data.join("Textures"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().eq_ignore_ascii_case("a_city_1.stx"))
+        .unwrap();
+    fs::copy(city.path(), textures.join("a_city_1.stx")).unwrap();
+    fs::write(effects.join("links.ses"),
+        ".StartScript\n.Effector 'a_city_1/Vil1' (\n ShineMap (\n SurfLight = 55\n NoLightmap\n )\n)\n.EndScript\n").unwrap();
+    let on = "a_city_1/Vil1";
+    let off = "a_city_1/SR1";
+    let room = inputs("room").0.replace(on, off);
+    let light = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        sampling: Sampling::ExtraWide,
+        ..Default::default()
+    };
+    // Serial Wine +bsp +light -extrawide, toggling each emitter separately.
+    for (wall, arch, hashes) in [
+        (on, on, [0x4ca94361ac45aa8a, 0xbe38d1d148c2c74e]),
+        (off, on, [0xfc8d0f7821278fb5, 0x94bcc3c47d803798]),
+        (on, off, [0xf245d9ebc20fef52, 0x89d20e61fd551955]),
+        (off, off, [0x3f0fb946c4fb9b2b, 0x861b3cd7a95d6429]),
+    ] {
+        let door = include_str!("fixtures/door.inc")
+            .replace("80 80 80", "77 78 79")
+            .replace(on, wall);
+        let patch = include_str!("fixtures/arch.inc").replace(on, arch);
+        let source = room.clone() + door.trim_end().strip_suffix('}').unwrap() + &patch + "}\n";
+        let entities = parse_map(source.as_bytes()).unwrap();
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let bytes = compile_with_options(
+                &entities,
+                Some(&textures),
+                Stages {
+                    light: Some(light),
+                    vis: None,
+                },
+                bsp,
+            )
+            .unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&bytes)),
+                expected,
+                "{format:?} {wall} {arch}"
+            );
+            let relit = relight_with_options(&bytes, light, Some(&textures)).unwrap();
+            assert_eq!(decoded_hash(decoded(&relit)), expected);
+        }
+    }
+    // The top cap's forward fan has zero area. Its reverse contributes
+    // 372 summed lightmap bytes in serial Wine +light -vol -radiosity 1.
+    let door = include_str!("fixtures/door.inc").replace("80 80 80", "77 78 79");
+    let mut curve = String::from("{\n");
+    for (side, flags) in door
+        .lines()
+        .filter(|l| l.starts_with('('))
+        .zip([8192, 0, 8192, 0, 32768, 32768])
+    {
+        curve.push_str(&format!("{side} 256 {flags} 0\n"));
+    }
+    let source = room + door.trim_end().strip_suffix('}').unwrap() + &curve + "}\n}\n";
+    let light = LightOptions {
+        sampling: Sampling::Normal,
+        volume: Some(shinemap::light::VolumeOptions {
+            radiosity: 1,
+            ..Default::default()
+        }),
+        ..light
+    };
+    let bytes = compile_with_options(
+        &parse_map(source.as_bytes()).unwrap(),
+        Some(&textures),
+        Stages {
+            light: Some(light),
+            vis: None,
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let expected = 0xa0e7a5f700784703;
+    assert_eq!(decoded_hash(decoded(&bytes)), expected);
+    let relit = relight_with_options(&bytes, light, Some(&textures)).unwrap();
+    assert_eq!(decoded_hash(decoded(&relit)), expected);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_caps_without_effector_image() {
     use shinemap::slv::{Format, update_objects_with_options};
     let dir = env::temp_dir().join(format!("shinemap-cap-uv-{}", std::process::id()));
