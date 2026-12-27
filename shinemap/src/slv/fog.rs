@@ -148,6 +148,7 @@ fn cut_grid<'a>(
             return None;
         }
         let empty = |width| Piece {
+            texture_id: piece.texture_id,
             patch: crate::map::Patch {
                 width,
                 height,

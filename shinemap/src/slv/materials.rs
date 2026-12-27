@@ -1334,6 +1334,16 @@ impl Materials {
             .unwrap_or_default()
     }
 
+    pub(super) fn patch_flags(&self, material: &[u8], mask: i32) -> i32 {
+        if mask == 0 {
+            self.defaults
+                .get(&material.to_ascii_lowercase())
+                .map_or(0, |v| v[1])
+        } else {
+            mask
+        }
+    }
+
     pub fn apply(&self, entities: &mut [Entity<'_>]) {
         for entity in entities {
             for face in entity.brushes.iter_mut().flatten() {
@@ -1369,10 +1379,7 @@ impl Materials {
             }
             for patch in &mut entity.patches {
                 let name = patch.material.to_ascii_lowercase();
-                let mut flags = patch.parameters[0] as i32;
-                if flags == 0 {
-                    flags = self.defaults.get(&name).map_or(0, |v| v[1]);
-                }
+                let mut flags = self.patch_flags(&name, patch.parameters[0] as i32);
                 if let Some(effect) = self.effects.get(&name) {
                     flags |= effect.flags;
                 }

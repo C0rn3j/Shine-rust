@@ -49,6 +49,7 @@ pub(super) fn link(
 #[derive(Clone)]
 pub(super) struct Piece<'a> {
     pub patch: Patch<'a>,
+    pub texture_id: Option<i32>,
     pub normals: Vec<Point>,
     pub bounds: Bounds,
     pub fog: i32,
@@ -85,6 +86,7 @@ pub(super) fn prepare<'a>(patches: &[Patch<'a>]) -> Result<Vec<Piece<'a>>, Strin
         .rev()
         .map(|(patch, bounds)| Piece {
             patch: patch.clone(),
+            texture_id: None,
             normals: grid::normals(patch),
             bounds,
             fog: -1,
@@ -108,19 +110,39 @@ fn texture(draw: &draw::Draw, patch: &Patch<'_>) -> Result<Vec<u8>, String> {
     draw.texture(&face, axes)
 }
 
+pub(super) fn prepared_with_ids<'a>(
+    patches: &[Patch<'a>],
+    ids: &[i32],
+) -> Result<Vec<Piece<'a>>, String> {
+    let mut pieces = prepare(patches)?;
+    // Converted brushes already use their own projected texture records.
+    for (piece, &id) in pieces
+        .iter_mut()
+        .rev()
+        .filter(|p| p.patch.projection.is_none())
+        .zip(ids)
+    {
+        piece.texture_id = Some(id);
+    }
+    Ok(pieces)
+}
+
 pub(super) fn register_through(
     draw: &mut draw::Draw,
     unique: &mut HashMap<Vec<u8>, i32>,
     entity: &crate::map::Entity<'_>,
-    next: &mut usize,
+    ids: &mut Vec<i32>,
     brush: usize,
+    source: Option<(&[Patch<'_>], &super::materials::Materials)>,
 ) -> Result<(), String> {
-    while let Some(&at) = entity.patch_brush_counts.get(*next)
+    while let Some(&at) = entity.patch_brush_counts.get(ids.len())
         && at <= brush
-        && let Some(patch) = entity.patches.get(*next)
+        && let Some(patch) = entity.patches.get(ids.len())
     {
-        intern(draw, unique, patch)?;
-        *next += 1;
+        let flags = source.map(|(raw, materials)| {
+            materials.patch_flags(patch.material, raw[ids.len()].parameters[0] as i32)
+        });
+        ids.push(intern(draw, unique, patch, flags)?);
     }
     Ok(())
 }
@@ -129,24 +151,44 @@ fn intern(
     draw: &mut draw::Draw,
     unique: &mut HashMap<Vec<u8>, i32>,
     patch: &Patch<'_>,
+    flags: Option<i32>,
 ) -> Result<i32, String> {
-    let record = texture(draw, patch)?;
-    let textures = &mut draw.textures;
-    let texture = *unique.entry(draw::texture_key(&record)).or_insert_with(|| {
-        let id = (textures.len() / super::TEX_SIZE) as i32;
-        // v51 00431480 folds brush names, but 00431130 passes source
-        // patch names unchanged. 00438530 compares without regard to case,
-        // so keep the folded lookup key and store the first spelling.
-        let mut record = record;
-        if draw.format == super::Format::V51 && patch.projection.is_none() {
-            record[40..40 + patch.material.len()].copy_from_slice(patch.material);
+    let mut record = texture(draw, patch)?;
+    let key = draw::texture_key(&record);
+    // SES changes the flags after lookup. Repeated raw patches can
+    // therefore own distinct IDs even if their final records are equal.
+    if let Some(flags) = flags
+        && flags.to_le_bytes() != key[32..36]
+    {
+        let mut raw = key.clone();
+        raw[32..36].copy_from_slice(&flags.to_le_bytes());
+        if let Some(id) = unique.remove(&raw) {
+            let offset = id as usize * super::TEX_SIZE + 32;
+            draw.textures[offset..offset + 4].copy_from_slice(&record[32..36]);
+            unique.entry(key).or_insert(id);
+            return Ok(id);
         }
-        textures.extend(record);
-        id
-    });
+        if draw.format == super::Format::V50 {
+            draw.link_fields.insert(
+                draw.textures.len() / super::TEX_SIZE,
+                raw[32..40].try_into().unwrap(),
+            );
+        }
+    } else if let Some(&id) = unique.get(&key) {
+        return Ok(id);
+    }
+    let texture = (draw.textures.len() / super::TEX_SIZE) as i32;
     if texture >= 32768 {
         return Err("too many texture records".into());
     }
+    // v51 00431480 folds brush names, but 00431130 passes source
+    // patch names unchanged. 00438530 compares without regard to case,
+    // so keep the folded lookup key and store the first spelling.
+    if draw.format == super::Format::V51 && patch.projection.is_none() {
+        record[40..40 + patch.material.len()].copy_from_slice(patch.material);
+    }
+    draw.textures.extend(record);
+    unique.entry(key).or_insert(texture);
     Ok(texture)
 }
 
@@ -159,6 +201,7 @@ pub(super) fn emit(
 ) -> Result<(), String> {
     let Piece {
         patch,
+        texture_id,
         normals,
         bounds,
         fog,
@@ -169,7 +212,10 @@ pub(super) fn emit(
         return Err("patch geometry exceeds v50 limits".into());
     }
     let first_index = (draw.indices.len() / 4) as i32;
-    let texture = intern(draw, unique, patch)?;
+    let texture = match texture_id {
+        Some(id) => *id,
+        None => intern(draw, unique, patch, None)?,
+    };
     if let Some(level) = level {
         let extended = draw.format == super::Format::V51;
         let columns = grid::columns(patch, extended, draw.legacy_bugs);

@@ -641,7 +641,13 @@ fn parse_brushes<'a, 'map>(
                 || e.world_geometry()
                 || (bsp.format == super::Format::V51 && e.group_info() && !e.patches.is_empty())
         });
-        if preload || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
+        let patch_overrides = resolved.iter().zip(entities).any(|(entity, raw)| {
+            entity.patches.iter().zip(&raw.patches).any(|(p, r)| {
+                p.parameters[0] as i32 != materials.patch_flags(r.material, r.parameters[0] as i32)
+            })
+        });
+        if preload || patch_overrides || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b))
+        {
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
             let mut unique = std::collections::HashMap::new();
@@ -652,7 +658,7 @@ fn parse_brushes<'a, 'map>(
                 .zip(original.to_mut())
                 .enumerate()
             {
-                let mut next_patch = 0;
+                let mut patch_ids = Vec::new();
                 let mut curves = Vec::new();
                 let mut ids = Vec::new();
                 let mut inline = Vec::new();
@@ -662,8 +668,9 @@ fn parse_brushes<'a, 'map>(
                         &mut draw,
                         &mut unique,
                         entity,
-                        &mut next_patch,
+                        &mut patch_ids,
                         i,
+                        Some((&raw.patches, &materials)),
                     )?;
                     let mut side_ids = Vec::with_capacity(faces.len());
                     for (face, source) in faces.iter().zip(&raw.brushes[i]) {
@@ -709,8 +716,9 @@ fn parse_brushes<'a, 'map>(
                     &mut draw,
                     &mut unique,
                     entity,
-                    &mut next_patch,
+                    &mut patch_ids,
                     usize::MAX,
+                    Some((&raw.patches, &materials)),
                 )?;
                 entity.patches = super::curve::merge(
                     std::mem::take(&mut entity.patches),
@@ -768,9 +776,11 @@ fn parse_brushes<'a, 'map>(
                 if index != 0 && entity.world_geometry() {
                     prebuilt[first..].reverse();
                     draw.source_ids[0].extend(ids.drain(..).rev());
+                    draw.patch_ids[0].append(&mut patch_ids);
                 }
                 if index == 0 || bsp.format != super::Format::V51 || !entity.editor_group() {
                     draw.source_ids.push(ids);
+                    draw.patch_ids.push(patch_ids);
                     draw.inline_brushes.push(inline);
                 }
             }
@@ -1014,6 +1024,7 @@ fn compile(
         &mut level.world.planes,
         bsp,
         &draw.source_ids,
+        draw.patch_ids,
         draw.inline_brushes,
     )?;
     let mut planes = level.world.planes.encode_planes();

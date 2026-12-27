@@ -159,6 +159,7 @@ pub(super) fn append(
     planes: &mut PlaneTable,
     options: super::BspOptions,
     preloaded: &[Vec<Vec<i32>>],
+    mut preloaded_patches: Vec<Vec<i32>>,
     mut inline: Vec<Vec<Brush>>,
 ) -> Result<(), String> {
     let mut source = Vec::new();
@@ -222,14 +223,24 @@ pub(super) fn append(
         // 00430050 rebuilds sides about the pivot. Both sets remain on disk.
         let mut source_ids = Vec::new();
         let entity = &entities[index];
-        let mut next_patch = 0;
+        let mut patch_ids = preloaded_patches
+            .get_mut(index)
+            .map(mem::take)
+            .unwrap_or_default();
         for (i, (faces, raw)) in entity
             .brushes
             .iter()
             .zip(&original[index].brushes)
             .enumerate()
         {
-            super::patch::register_through(&mut draw, &mut unique, entity, &mut next_patch, i)?;
+            super::patch::register_through(
+                &mut draw,
+                &mut unique,
+                entity,
+                &mut patch_ids,
+                i,
+                None,
+            )?;
             if !render || preloaded.is_empty() {
                 // Register bevels before the next brush, in source order.
                 Brush::build_indexed(faces, planes)?;
@@ -260,8 +271,9 @@ pub(super) fn append(
             &mut draw,
             &mut unique,
             entity,
-            &mut next_patch,
+            &mut patch_ids,
             usize::MAX,
+            None,
         )?;
         let first = (lump(entries, "SBrushes").len() / 12) as i32;
         let start = (draw.surfaces.len() / 136) as i32;
@@ -283,7 +295,7 @@ pub(super) fn append(
             // Share the world patch encoder; finish() links this entire span
             // to the synthetic model leaf instead of walking the world BSP.
             let mut total = 0;
-            for piece in super::patch::prepare(&local)? {
+            for piece in super::patch::prepared_with_ids(&local, &patch_ids)? {
                 super::patch::emit(&mut draw, &mut unique, &piece, None, &mut total)?;
                 edges.register_patch(&piece.patch)?;
             }

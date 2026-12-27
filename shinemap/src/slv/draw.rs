@@ -23,6 +23,7 @@ pub(super) struct Draw {
     pub side_textures: Vec<Vec<i32>>,
     // Per entity, brush and original face, before sorting axial sides.
     pub source_ids: Vec<Vec<Vec<i32>>>,
+    pub patch_ids: Vec<Vec<i32>>,
     // Non-origin inline brushes, in source order, aligned with source_ids.
     pub inline_brushes: Vec<Vec<crate::brush::Brush>>,
 }
@@ -272,9 +273,20 @@ impl Draw {
             ..self
         };
         let mut unique = draw.texture_lookup();
-        let mut next_patch = 0;
+        let mut patch_ids = draw
+            .patch_ids
+            .first_mut()
+            .map(std::mem::take)
+            .unwrap_or_default();
         for (i, brush) in world.brushes.iter().enumerate() {
-            super::patch::register_through(&mut draw, &mut unique, entity, &mut next_patch, i)?;
+            super::patch::register_through(
+                &mut draw,
+                &mut unique,
+                entity,
+                &mut patch_ids,
+                i,
+                None,
+            )?;
             let mut ids = vec![-1; brush.sides.len()];
             let mut ordered: Vec<_> = brush
                 .sides
@@ -330,15 +342,16 @@ impl Draw {
             &mut draw,
             &mut unique,
             entity,
-            &mut next_patch,
+            &mut patch_ids,
             usize::MAX,
+            None,
         )?;
         if unique.len() > 32768 {
             return Err("too many texture records".into());
         }
         // 00432650 builds world patches before clipped brush surfaces.
         use super::fog::Surface;
-        let patches = super::patch::prepare(&entity.patches)?;
+        let patches = super::patch::prepared_with_ids(&entity.patches, &patch_ids)?;
         let mut references = draw.links.iter().map(Vec::len).sum::<usize>();
         let mut edges = super::junction::Edges::new(options);
         let parts = super::fog::partition(level, source, patches, &mut draw.fog, options)?;

@@ -1329,8 +1329,11 @@ before starting exact flow, then compare every output byte to Wine.
 - [x] Resolve v50 cross-archive link cycles before applying SES source
   flags. All 20 brush-only probes matched serial Wine, including changes
   in path case, backslashes, absent frames and a source already referenced
-  by another chain. Three additional builds with explicit patches still
-  differed in texture lookup after `NoLightmap`.
+  by another chain. Keeping each explicit patch's pre-SES lookup index
+  also resolved the three v50 patch cases. All 48 cross-archive probes
+  across both versions and 12 additional v51 repeated-patch probes
+  matched every decoded entry. Generated curve caps with an image-less
+  effector still need separate UV and texture-index checks.
 - [x] Place a door between two `func_group` entities, each with a
   different capped curve and an explicit patch. All 16 BSP builds matched
   serial Wine and normalized portals. Unchanged updates preserved bytes,

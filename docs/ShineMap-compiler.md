@@ -783,6 +783,10 @@ can close on that record, and a previous chain may have created it.
 Apply the final source fields to that same index after traversal. In a
 two-archive `NoLightmap` probe, publishing the final flags prematurely
 created four extra v50 records (3,344 bytes instead of 3,040).
+Explicit patches also look up their flags before SES applies `NoLightmap`.
+Keep each returned index through group merging, reversed surface emission
+and fog splitting. Three identical v51 patches after the same wall texture
+emitted indices 37, 36 and 35 in a serial Wine probe.
 `MapTexture` selects the projected image independently of the STX used
 for the link. A v50 effector without an image uses 64×64 projection in
 these probes. v51 has no link field.

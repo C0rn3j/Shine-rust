@@ -3810,6 +3810,52 @@ fn original_linked_textures() {
             fs::remove_dir_all(effects).unwrap();
         }
     }
+    // Vil1 -> other/Vil2 -> other/SR1 -> Vil1. The brush and patches
+    // share axes, but NoLightmap mutates the record after each lookup.
+    let write_links = |file: &str, links: &[(&str, &str)]| {
+        let mut bytes = original.clone();
+        for &(name, link) in links {
+            let entry = archive.find(name.as_bytes()).unwrap();
+            assert_eq!(entry.compression, 0);
+            let start = entry.file_offset as usize + 44;
+            bytes[start..start + 32].fill(0);
+            bytes[start..start + link.len()].copy_from_slice(link.as_bytes());
+        }
+        fs::write(textures.join(file), bytes).unwrap();
+    };
+    write_links(
+        "a_city_1.stx",
+        &[("Vil1", "other/Vil2"), ("Vil2", "a_city_1/SR1")],
+    );
+    write_links("other.stx", &[("Vil2", "other/SR1"), ("SR1", a)]);
+    let effects = dir.join("Effectors");
+    fs::create_dir(&effects).unwrap();
+    fs::write(
+        effects.join("links.ses"),
+        ".StartScript\n.Effector 'a_city_1/Vil1' (\n ShineMap (\n NoLightmap\n )\n)\n.EndScript\n",
+    )
+    .unwrap();
+    let room = src.replacen(a, "other/Vil2", 1);
+    let door = include_str!("fixtures/door.inc").replace(a, "other/SR1");
+    for (count, hashes) in [(1, [0x87579da8a9248c7e, 0x6905d417c26a115a])] {
+        let patches = include_str!("fixtures/arch.inc").repeat(count);
+        let source = room.replacen("}\n}\n{", &format!("}}\n{patches}}}\n{{"), 1) + &door;
+        let entities = parse_map(source.as_bytes()).unwrap();
+        use shinemap::slv::{Format, update_objects_with_options};
+        for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
+            bsp.format = format;
+            let bytes =
+                compile_with_options(&entities, Some(&textures), Stages::default(), bsp).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&bytes)),
+                expected,
+                "{format:?} {count}"
+            );
+            let update =
+                update_objects_with_options(&bytes, &entities, Some(&textures), bsp).unwrap();
+            assert_eq!(update.bytes, bytes);
+        }
+    }
     fs::remove_dir_all(dir).unwrap();
 }
 
