@@ -50,26 +50,27 @@ type StencilShadowVolume = (
     f32,
     [f32; 3],
     f32,
+    f32,
     Vec<([f32; 3], [f32; 3])>,
     Vec<([f32; 3], [f32; 3], [f32; 3])>,
 );
 
-pub(super) fn collect_stencil_shadow_volume(
+pub(super) fn collect_stencil_shadow_volume_with_eps(
     vertices: &[[f32; 3]],
     faces: &[([u16; 3], [u16; 3])],
     local_ldir: [f32; 3],
+    weld_eps: f32,
 ) -> (Vec<([f32; 3], [f32; 3])>, Vec<([f32; 3], [f32; 3], [f32; 3])>) {
     // Weld coincident vertices across SMD bone/UV seams so adjacent triangles
     // cancel algebraically, leaving a watertight boundary for every front-facing
     // triangle set (even on open or non-manifold SMD sub-shells).
-    const WELD_EPS: f32 = 0.5;
     let mut welded_ids: HashMap<[i32; 3], u32> = HashMap::with_capacity(vertices.len());
     let mut vmap: Vec<u32> = Vec::with_capacity(vertices.len());
     for p in vertices {
         let key = [
-            (p[0] / WELD_EPS).round() as i32,
-            (p[1] / WELD_EPS).round() as i32,
-            (p[2] / WELD_EPS).round() as i32,
+            (p[0] / weld_eps).round() as i32,
+            (p[1] / weld_eps).round() as i32,
+            (p[2] / weld_eps).round() as i32,
         ];
         let next_id = welded_ids.len() as u32;
         vmap.push(*welded_ids.entry(key).or_insert(next_id));
@@ -120,6 +121,15 @@ pub(super) fn collect_stencil_shadow_volume(
         }
     }
     (edges, front_caps)
+}
+
+#[cfg(test)]
+pub(super) fn collect_stencil_shadow_volume(
+    vertices: &[[f32; 3]],
+    faces: &[([u16; 3], [u16; 3])],
+    local_ldir: [f32; 3],
+) -> (Vec<([f32; 3], [f32; 3])>, Vec<([f32; 3], [f32; 3], [f32; 3])>) {
+    collect_stencil_shadow_volume_with_eps(vertices, faces, local_ldir, 0.5)
 }
 
 #[cfg(test)]
@@ -417,12 +427,14 @@ impl LoadedMap {
     /// Build and enqueue a closed stencil shadow volume for an actor mesh when
     /// the camera is outside the extruded bounding box.
     #[allow(clippy::too_many_arguments)]
-    fn push_actor_stencil_shadow(
+    fn push_actor_stencil_shadow_with_params(
         &self,
         out: &mut Vec<StencilShadowVolume>,
         feet: [f32; 3],
         yaw_deg: f32,
         light_z_off: f32,
+        weld_eps: f32,
+        cap_bias: f32,
         vertices: &[[f32; 3]],
         faces: &[([u16; 3], [u16; 3])],
         cam_pos: [f32; 3],
@@ -477,10 +489,91 @@ impl LoadedMap {
             && cam_pos[1] >= vmin[1] && cam_pos[1] <= vmax[1]
             && cam_pos[2] >= vmin[2] && cam_pos[2] <= vmax[2];
         if !cam_in_volume {
-            let (edges, front_caps) = collect_stencil_shadow_volume(vertices, faces, shadow_local_ldir);
+            let (edges, front_caps) =
+                collect_stencil_shadow_volume_with_eps(vertices, faces, shadow_local_ldir, weld_eps);
             if !edges.is_empty() && !front_caps.is_empty() {
-                out.push((feet, yaw_deg, shadow_local_ldir, extrude_len, edges, front_caps));
+                out.push((feet, yaw_deg, shadow_local_ldir, extrude_len, cap_bias, edges, front_caps));
             }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn push_actor_stencil_shadow(
+        &self,
+        out: &mut Vec<StencilShadowVolume>,
+        feet: [f32; 3],
+        yaw_deg: f32,
+        light_z_off: f32,
+        vertices: &[[f32; 3]],
+        faces: &[([u16; 3], [u16; 3])],
+        cam_pos: [f32; 3],
+        opts: &RenderOptions,
+    ) {
+        self.push_actor_stencil_shadow_with_params(
+            out, feet, yaw_deg, light_z_off, 0.5, 0.5, vertices, faces, cam_pos, opts,
+        );
+    }
+
+    /// Build and enqueue a closed stencil shadow volume for a held weapon
+    /// attachment using a tighter weld epsilon and smaller cap bias so thin
+    /// barrels and hands do not self-weld or leak.
+    #[allow(clippy::too_many_arguments)]
+    fn push_held_weapon_stencil_shadow(
+        &self,
+        out: &mut Vec<StencilShadowVolume>,
+        feet: [f32; 3],
+        yaw_deg: f32,
+        weapon_idx: usize,
+        weapon_matrix: &[f32; 16],
+        cam_pos: [f32; 3],
+        opts: &RenderOptions,
+    ) {
+        let Some(weapon) = self
+            .hand_models
+            .get(weapon_idx)
+            .and_then(|w| w.as_ref())
+            .or(self.hand_models[0].as_ref())
+        else {
+            return;
+        };
+        let weapon_name = WEAPONS.get(weapon_idx).map_or(WEAPONS[0].hand_smd, |w| w.hand_smd);
+        let Some((mesh, hidden)) = weapon.attachment.as_ref().and_then(|mesh| {
+            mesh.skeleton
+                .as_ref()
+                .and_then(|s| s.shipped_hand_flash_range(weapon_name.as_bytes()))
+                .map(|hidden| (mesh, hidden))
+        }) else {
+            return;
+        };
+        let m = weapon_matrix;
+        let transformed: Vec<[f32; 3]> = mesh
+            .vertices
+            .iter()
+            .map(|v| [
+                m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12],
+                m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13],
+                m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14],
+            ])
+            .collect();
+        let solid_faces: Vec<([u16; 3], [u16; 3])> = mesh
+            .faces
+            .iter()
+            .copied()
+            .filter(|(verts, _)| !crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden))
+            .collect();
+        if !solid_faces.is_empty() {
+            self.push_actor_stencil_shadow_with_params(
+                out,
+                feet,
+                yaw_deg,
+                PLAYER_EYE_HEIGHT * 0.5,
+                0.05,
+                0.1,
+                &transformed,
+                &solid_faces,
+                cam_pos,
+                opts,
+            );
         }
     }
 
@@ -2665,9 +2758,17 @@ impl LoadedMap {
                 apply_cull_mode(model.cull_mode);
                 glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                 glMultMatrixf(rotation.as_ptr());
+                let mut vertices = &model.mesh.vertices;
+                if let (Some(sk), Some(src)) = (&model.mesh.skeleton, &model.mesh.rigid_source_vertices) {
+                    let mats = sk.static_preview_matrices().unwrap();
+                    if let Some(bone) = mats.first() {
+                        glMultMatrixf(bone.as_ptr());
+                        vertices = src;
+                    }
+                }
                 if opts.model_lighting && model.lighting_diffuse {
                     draw_smd_triangles_lit(
-                        &model.mesh.vertices,
+                        vertices,
                         &model.mesh.normals,
                         &model.mesh,
                         amb,
@@ -2678,7 +2779,7 @@ impl LoadedMap {
                     );
                 } else {
                     glColor4f(base_tint[0], base_tint[1], base_tint[2], 1.0);
-                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                    draw_smd_triangles(vertices, &model.mesh);
                 }
                 glPopMatrix();
                 glDisable(GL_CULL_FACE);
@@ -2822,6 +2923,17 @@ impl LoadedMap {
                     );
                 }
                 if let Some(matrix) = weapon_matrix {
+                    if opts.enhanced_shadows && opts.third_person_player_death.is_none() {
+                        self.push_held_weapon_stencil_shadow(
+                            &mut stencil_shadow_volumes,
+                            pfeet,
+                            pyaw + 90.0,
+                            pweapon,
+                            matrix,
+                            cam_pos,
+                            &opts,
+                        );
+                    }
                     let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
                     self.draw_held_weapon(
                         pweapon,
@@ -3088,6 +3200,20 @@ impl LoadedMap {
                     );
                 }
                 if let Some(matrix) = weapon_matrix {
+                    if opts.enhanced_shadows
+                        && bot.health > 0
+                        && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
+                    {
+                        self.push_held_weapon_stencil_shadow(
+                            &mut stencil_shadow_volumes,
+                            bot.feet,
+                            bot.yaw,
+                            bot.active_weapon,
+                            matrix,
+                            cam_pos,
+                            &opts,
+                        );
+                    }
                     self.draw_held_weapon(
                         bot.active_weapon,
                         matrix,
@@ -4723,13 +4849,12 @@ impl LoadedMap {
                         glCullFace(GL_FRONT);
                         glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
                     }
-                    for (feet, yaw, ldir, extrude_len, edges, front_caps) in &stencil_shadow_volumes {
+                    for (feet, yaw, ldir, extrude_len, cap_bias, edges, front_caps) in &stencil_shadow_volumes {
                         // Bias the closed prism slightly away from the light so lit front
                         // triangles do not self-shadow while keeping the volume watertight.
-                        const CAP_BIAS: f32 = 0.5;
-                        let bx = -ldir[0] * CAP_BIAS;
-                        let by = -ldir[1] * CAP_BIAS;
-                        let bz = -ldir[2] * CAP_BIAS;
+                        let bx = -ldir[0] * *cap_bias;
+                        let by = -ldir[1] * *cap_bias;
+                        let bz = -ldir[2] * *cap_bias;
                         let ex = -ldir[0] * *extrude_len;
                         let ey = -ldir[1] * *extrude_len;
                         let ez = -ldir[2] * *extrude_len;

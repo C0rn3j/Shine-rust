@@ -559,19 +559,20 @@ front/back caps biased `0.5` units away from the light) eliminated the leaking
 vertical streak under the gun in `Players04`, the diagonal shoulder blades in
 `Players06`, and the phantom upright wall silhouette in `Players03`.
 
-- [ ] Players01 `BasterIdle` — 7202/7235 · 7202/7235 · 2022 (was 7261/7301 · 2022; OG still shows hollow ring/torso cutout on floor)
-- [ ] Players02 `BasterRun` — 9627/8073 · 9627/8073 · 3154 (was 9821/8064 · 3151; also differs in run leg phase)
+- [ ] Players01 `BasterIdle` — 7208/7242 · 7208/7242 · 2022 (was 7261/7301 · 2022; OG still shows hollow ring/torso cutout on floor)
+- [ ] Players02 `BasterRun` — 9617/8073 · 9617/8073 · 3154 (was 9821/8064 · 3151; also differs in run leg phase)
 - [ ] Players03 `BasterJump` — 8745/10661 · 8745/10661 · 8142 (was 10043/11851 · 9145; phantom wall silhouette removed, still differs in jump height)
 - [ ] Players04 `BasterFire` — 156065/104816 · 156065/104816 · 50257 (was 156057/104813 · 50257; vertical MachineGun streak removed)
 - [ ] Players05 `BasterDeath` — 10559/10200 · 10559/10200 · 2191 (OG still standing while Native is in death pose)
-- [ ] Players06 `LR300Idle` — 6987/7061 · 6987/7061 · 2151 (was 8521/8672 · 2569; diagonal arm/shoulder shadow blades removed)
+- [ ] Players06 `LR300Idle` — 6972/7046 · 6972/7046 · 2151 (was 8521/8672 · 2569; diagonal arm/shoulder shadow blades removed)
 
 Note: `ShineNative` builds closed stencil shadow volumes for `self.bots`,
-alive `third_person_player`, and active 3D `self.pickups` (`Gameplay01` medkit
+alive `third_person_player`, active 3D `self.pickups` (`Gameplay01` medkit
 and `Gameplay02` shotgun shadows now match OG on the floor: `Gameplay01`
 `2199/1824` → `2047/2174`, `Gameplay02` `2451/2406` → `2250/1989` including
-console glyphs; the remaining `Gameplay02` floor-shadow diff is 0 px). Held
-weapons on players/bots are not yet included. OG (`0x200762a0`) still
+console glyphs; the remaining `Gameplay02` floor-shadow diff is 0 px), and
+held-weapon attachments (tighter `weld_eps = 0.05`, `cap_bias = 0.1` so thin
+barrels/hands do not self-weld or leak). OG (`0x200762a0`) still
 uses uncapped z-pass (`GL_INCR`/`GL_DECR`) without vertex welding and extrudes
 a fixed `512.0` units along `aLocal_shadow_light_dir` (including dynamic lights),
 while `ShineNative` welds at `0.5`, clamps `light_dir.z >= 0.55`, omits dlights,
