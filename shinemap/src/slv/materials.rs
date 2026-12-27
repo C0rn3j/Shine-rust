@@ -768,14 +768,16 @@ impl Materials {
                 }
             }
         }
-        // The first definition wins. Both Wine compilers visit a.ses
-        // before Z.ses, including in subdirectories. Keep component order
-        // (a/b.ses precedes a.ses) and break case-only ties consistently.
+        // ScanEffectorDirectory (0043fe60 / 004495d0) recurses in
+        // FindFirstFileA order. Wine compares uppercase components:
+        // z precedes _, and ä precedes Ö. Keep ß distinct from SS.
+        // Break ties at each directory before considering its children.
         paths.sort_by_cached_key(|path| {
-            (
-                std::path::PathBuf::from(path.as_os_str().to_ascii_lowercase()),
-                path.clone(),
-            )
+            path.strip_prefix(root)
+                .unwrap_or(path)
+                .iter()
+                .map(script_component)
+                .collect::<Vec<_>>()
         });
         let mut definitions = BTreeSet::new();
         for path in paths {
@@ -1380,6 +1382,22 @@ impl Materials {
     }
 }
 
+fn script_component(name: &std::ffi::OsStr) -> (std::ffi::OsString, std::ffi::OsString) {
+    let key = match name.to_str() {
+        Some(text) => text
+            .chars()
+            .map(|c| {
+                let mut upper = c.to_uppercase();
+                let first = upper.next().unwrap();
+                if upper.next().is_none() { first } else { c }
+            })
+            .collect::<String>()
+            .into(),
+        None => name.to_ascii_uppercase(),
+    };
+    (key, name.to_owned())
+}
+
 /// Static editor previews use the same image selection and duplicate
 /// definition order as BSP. Names are ASCII case folded like SES lookups.
 pub fn effector_images(
@@ -1461,6 +1479,35 @@ fn numeric_surface_colors_and_partial_bounds() {
                 }
             );
         }
+    }
+}
+
+#[test]
+fn duplicate_scripts_follow_wine_directory_order() {
+    let root = std::env::temp_dir().join(format!("shinemap-order-{}", std::process::id()));
+    for (first, last) in [
+        ("z", "_"),
+        ("nested/a", "nested/["),
+        ("ä", "Ö"),
+        ("äa", "Äz"),
+        ("é", "ß"),
+    ] {
+        for (path, image) in [(last, "later"), (first, "first")] {
+            let file = root.join(format!("{path}.ses"));
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(
+                file,
+                format!(".Effector 'Wall' ( Layer '0' ( Map = demo/{image} ) )"),
+            )
+            .unwrap();
+        }
+        for format in [super::Format::V50, super::Format::V51] {
+            assert_eq!(
+                effector_images(&root, format).unwrap()[b"wall".as_slice()],
+                b"demo/first"
+            );
+        }
+        fs::remove_dir_all(&root).unwrap();
     }
 }
 

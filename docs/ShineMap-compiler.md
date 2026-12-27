@@ -2145,6 +2145,16 @@ fallback pointers at `+0x208` and `+0x218`. `004401e0` matches kind and
 case-insensitive name, then lightmap index (stored -3 accepts any index).
 The compiler can copy an existing record and rebind its lightmap.
 
+`ScanEffectorDirectory` (`0043fe60` / `004495d0`) recurses as it enumerates
+entries. For duplicate definitions Rust follows the observed Wine order:
+compare uppercase names one directory component at a time, retaining the
+original spelling to break ties. Avoid multi-character expansions such as
+`ß` → `SS`. This affects script filenames only; SES identifiers still use
+ASCII folding. Of 25 filename pairs per version, 24 matched every decoded
+BSP entry. With `б.ses` and `а.ses` the original ANSI lookup found neither
+definition in the tested Wine environment (texture flags and power both
+zero). Rust reads both files. Other Windows code pages remain untested.
+
 `00443c80 ReadEffectorDirective` skips whitespace and comments (`00443ad0`:
 `;`, `//`, `/* … */`), then compares keyword-length prefixes without case
 in table order. It splits the optional single-quoted name and the value

@@ -39,8 +39,8 @@ completed checks and historical measurements.
 - [ ] **BSP and object updates:** extend tests to mixed brush/patch models,
   origin brushes, nested groups, fog splits and filtered `-onlyobjs` edits.
   Check collision, surface ownership and sidecars after each change.
-- [ ] **SES and materials:** probe non-ASCII path ordering,
-  linked frames, mixed alpha/color filters,
+- [ ] **SES and materials:** check ANSI filename handling under different
+  Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
@@ -1292,6 +1292,10 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Compare duplicate SES script paths with punctuation, accented letters
+  and nested directories. Uppercase component ordering raised exact BSP
+  matches from 28 to 48 of 50. Both remaining Wine runs ignored both
+  Cyrillic scripts. Preserve readable Unicode paths in Rust.
 - [x] Verify repeated SES `Sequence` blocks, frame separators and `Map`
   overrides across layers. All 108 finite Wine builds matched after
   correcting first-frame parsing and aborted overrides. Both versions
