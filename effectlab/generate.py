@@ -83,6 +83,13 @@ def cases(data, definitions=None):
         "Submerged": list(SUBMERGED),
         "Sparks": [f"Hell{i:02}" for i in range(1, 14)] + ["HellRed02"],
         "Sprays": ["LabImpact", "LabBeam", "Droplets01"],
+        "Blood": ["polyBloodExplode", "polyOilExplode", "BloodTrail0", "BloodMark0", "markBloodFlow0"],
+        "Projectiles": [
+            "RocketFly", "GrenadeFly", "BlasterFly", "SonicFly",
+            "RocketExplode", "GrenadeExplode", "BlasterExplode", "SonicExplode",
+            "PulserRibbon", "SonicProjectile",
+        ],
+        "Players": ["BasterIdle", "BasterRun", "BasterJump", "BasterFire", "BasterDeath", "LR300Idle"],
     }
     for name in standard:
         for prefix, room in [
@@ -93,9 +100,12 @@ def cases(data, definitions=None):
             if name.startswith(prefix):
                 rooms[room].append(name)
                 break
-    missing = [n for room, names in rooms.items() if room not in ("Interactive", "Physics", "Gameplay")
+    missing = [n for room, names in rooms.items()
+               if room not in ("Interactive", "Physics", "Gameplay", "Blood", "Projectiles", "Players")
                for n in names if n not in ("colored", "style") and n.lower() not in scripts
                and not n.startswith("T00/")]
+    if "sonicprojectile" not in scripts:
+        missing.append("SonicProjectile")
     pack = entries(data, "t12.stx")
     missing.extend(n for n in standard if n.startswith("T12/") and n[4:].lower().encode() not in pack)
     return rooms, missing
@@ -143,7 +153,37 @@ CLASSES = dict(button="func_button", door="func_door", lift="func_plat",
                breakable="func_breakable", trigger="trigger_multiple", ladder="CONTENTS_LADDER",
                playerclip="T00/CLIP", swim="Water01Blue01", jump="trigger_push",
                destination="teleport_destination", spawn="info_player_team1",
-               colored="light / _color", style="light / style 1")
+               colored="light / _color", style="light / style 1",
+               polyBloodExplode="polyBloodExplode1..5", polyOilExplode="polyOilExplode1..5",
+               RocketFly="Rocket in flight", GrenadeFly="Grenade in flight",
+               BlasterFly="Blaster in flight", SonicFly="Sonic in flight",
+               RocketExplode="Rocket explosion", GrenadeExplode="Grenade explosion",
+               BlasterExplode="Blaster explosion", SonicExplode="Sonic explosion",
+               BasterIdle="Baster idle", BasterRun="Baster run", BasterJump="Baster jump",
+               BasterFire="Baster fire (MG)", BasterDeath="Baster death", LR300Idle="LR300 idle")
+
+SCENARIOS = {
+    "polyBloodExplode": "blood_explode",
+    "polyOilExplode": "oil_explode",
+    "BloodTrail0": "blood_trail",
+    "BloodMark0": "blood_mark",
+    "markBloodFlow0": "blood_flow",
+    "RocketFly": "rocket_fly",
+    "GrenadeFly": "grenade_fly",
+    "BlasterFly": "blaster_fly",
+    "SonicFly": "sonic_fly",
+    "RocketExplode": "rocket_explode",
+    "GrenadeExplode": "grenade_explode",
+    "BlasterExplode": "blaster_explode",
+    "SonicExplode": "sonic_explode",
+    "PulserRibbon": "pulser_ribbon",
+    "BasterIdle": "baster_idle",
+    "BasterRun": "baster_run",
+    "BasterJump": "baster_jump",
+    "BasterFire": "baster_fire",
+    "BasterDeath": "baster_death",
+    "LR300Idle": "lr300_idle",
+}
 
 
 def label(key, shot):
@@ -199,16 +239,31 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 only == "Mirrors01" and n == "TlN07")
             spawn_y = 146 if room == "Submerged" else 40
             if key == start:
-                for kind in ("info_player_start", "info_player_deathmatch", "info_player_intermission"):
-                    objects.append(entity(kind, origin=f"{cx} {spawn_y} 32", angle=90))
+                objects.append(entity("info_player_start", origin=f"{cx} {spawn_y} 32", angle=90))
+                if room == "Players":
+                    # Put the bot spawn first so lcg:1 spawns the local player at (cx, 40, 32)
+                    # and the preview bot at (cx, 180, 1) without telefragging.
+                    objects.append(entity("info_player_deathmatch", origin=f"{cx} 180 1", angle=270))
+                objects.append(entity("info_player_deathmatch", origin=f"{cx} {spawn_y} 32", angle=90))
+                objects.append(entity("info_player_intermission", origin=f"{cx} {spawn_y} 32", angle=90))
             is_map_object = room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
+            is_scenario = room in ("Blood", "Projectiles", "Players") and n in SCENARIOS
             shots[key] = dict(room=room, name=n, pose=[cx, 56, 100, 0, 0], times=[1, 1.15],
                               enabled=active and n not in missing, start=key == start,
-                              definitions=[] if is_map_object else definitions.get(n.lower(), []), missing=n in missing,
+                              definitions=[] if (is_map_object or (is_scenario and n.lower() not in definitions)) else definitions.get(n.lower(), []),
+                              missing=n in missing,
                               panel=f"labid/b{len(shots)//8:03}", row=len(shots)%8)
+            if is_scenario:
+                shots[key]["scenario"] = dict(kind=SCENARIOS[n], cx=cx)
             shots[key]["label"] = label(key, shots[key])
             if room == "Sprays":
                 shots[key]["times"] = [1, 2, 3]
+            if n == "markBloodFlow0":
+                shots[key]["pose"] = [cx, 64, 112, 0, 35]
+            if room == "Players":
+                shots[key]["pose"] = [cx, 48, 72, 0, 8]
+            if room == "Projectiles" and n == "SonicProjectile":
+                shots[key]["times"] = [1, 1.15, 1.3]
             if room in ("Gameplay", "Interactive", "Physics"):
                 shots[key]["approach"] = [cx, 56, 64, 0, 14]
             if n.startswith("Morph"):
@@ -290,6 +345,11 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 point("client_effect", 192 if n == "Droplets01" else 120, clefname=n, angle=270)
                 if n == "LabImpact":
                     world.append(box(cx-48, 160, 0, 96, 40, 56, WALL, DETAIL))
+            elif room == "Projectiles" and n == "SonicProjectile":
+                point("client_effect", 108, clefname=n, angle=270)
+            elif room in ("Blood", "Projectiles", "Players"):
+                # Dynamic scenarios are driven at runtime by SHINE_LAB_SCENARIO / --lab-scenario.
+                continue
             elif n in ("style", "colored"):
                 point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
             elif sky_wall:

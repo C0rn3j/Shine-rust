@@ -18,6 +18,8 @@ struct RestartSource {
 mod ffi;
 mod gl_textures;
 mod input;
+#[cfg(not(target_os = "emscripten"))]
+mod lab_scenario;
 mod player_loop;
 mod render;
 #[cfg(test)]
@@ -2310,6 +2312,8 @@ pub struct RenderSnapshotConfig {
     pub replay_frames: bool,
     pub spawn_draw: bool,
     pub sonic_at: Option<[f32; 3]>,
+    pub lab_scenario: Option<String>,
+    pub lab_trace: Option<PathBuf>,
     pub data_dir: PathBuf,
     pub custom_maps_dirs: Vec<PathBuf>,
     pub map_name: String,
@@ -2417,7 +2421,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 simple_mipmaps: false,
                 compressed: false,
             };
-            let map = crate::frontend::map_view::load_slv_map_with_layers(
+            let mut map = crate::frontend::map_view::load_slv_map_with_layers(
                 &slv_path,
                 Some(&layers),
                 |name| upload_rgba_texture_from_dirs(&tex_dirs, name, true, upload_opts).map(|t| t.id),
@@ -2442,10 +2446,24 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
             if let Some(pos) = cfg.sonic_at {
                 map.spawn_sonic_cloud(pos, 3.0);
             }
-            for shot in &cfg.shots {
+            let mut lab_driver = cfg
+                .lab_scenario
+                .as_deref()
+                .map(|spec| lab_scenario::LabScenarioDriver::new(spec, cfg.lab_trace.as_deref()))
+                .transpose()?;
+            if let Some(driver) = lab_driver.as_mut() {
+                driver.prepare_map(&mut map, &layers, |name| {
+                    upload_rgba_texture_from_dirs(&tex_dirs, name, true, upload_opts).map(|t| t.id)
+                });
+            }
+            for (shot_idx, shot) in cfg.shots.iter().enumerate() {
                 if shot.time_sec >= 0.1 && let Some(pos) = burst_pending.take() {
                     map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, pos, None, 0.1);
                 }
+                let (lab_projectiles, lab_impacts) = lab_driver
+                    .as_mut()
+                    .map(|d| d.step(&mut map, shot_idx, shot.time_sec, cfg.replay_frames))
+                    .unwrap_or_default();
                 // Sparse gallery shots need warmup. A complete live trace already
                 // includes every presented frame, including the first after load.
                 if !cfg.replay_frames && shot.time_sec > cur_proc_time {
@@ -2509,8 +2527,8 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                         }).flatten(),
                         ..Default::default()
                     },
-                    &[],
-                    &[],
+                    &lab_projectiles,
+                    &lab_impacts,
                     None,
                     opts,
                 );

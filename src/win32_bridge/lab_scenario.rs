@@ -1,0 +1,513 @@
+//! Opt-in EffectLab dynamic scenario driver for verified OG `ShineEng.dll`.
+//!
+//! Activated only when `SHINE_LAB_SCENARIO=<kind>:<cx>` is set alongside
+//! `SHINE_CAPTURE_LIVE=1`. Emits per-frame state to `lab-state.txt` so
+//! `ShineNative --render-snapshot --lab-trace` can replay the same timings
+//! and positions.
+
+use std::io::Write;
+use std::ptr;
+use std::sync::{Mutex, OnceLock};
+
+const CLIENT_GAME_RVA: usize = 0x1a53d0;
+const CLIENT_TIME_RVA: usize = 0x1d0940;
+const SERVER_TIME_RVA: usize = 0x29f908;
+const SERVER_INSTANCE_RVA: usize = 0x2a7b88;
+const SERVER_ENTITIES_RVA: usize = 0x2a83c0;
+const SERVER_ENTITY_COUNT_RVA: usize = 0x337e70;
+const CLIENT_PREDICT_ACTIVE_RVA: usize = 0x34d418;
+
+const FN_CLIENT_CREATE_TIMED_MEDIA: usize = 0x7bb0;
+const FN_CLIENT_PROJECT_MARK: usize = 0xad30;
+const FN_CLIENT_MEDIA_GET_VARIANT: usize = 0xb300;
+const FN_CLIENT_SPAWN_VECTOR_SPRITE: usize = 0x11860;
+const FN_CLIENT_SPAWN_CURVED_SPRITE: usize = 0x17ef0;
+const FN_SERVER_CREATE_ENTITY: usize = 0x57040;
+const FN_SERVER_SPAWN_TEMP_EVENT: usize = 0x5abf0;
+const FN_INIT_BLASTER: usize = 0x5e4b0;
+const FN_INIT_GRENADE: usize = 0x5e9e0;
+const FN_INIT_ROCKET: usize = 0x5f260;
+const FN_INIT_SONIC: usize = 0x5f970;
+const FN_BOT_THINK: usize = 0xf6850;
+const FN_PLAYER_DIE: usize = 0x116d40;
+const FN_RESPAWN_CLIENT_ENTITY: usize = 0x117a80;
+const FN_SELECT_WEAPON: usize = 0x11ab90;
+
+const SOUTH_BYTE_NORMAL: i32 = 104; // (0, -1, 0) in LookupByteNormalVector table
+const SNAP_EVENT_GRENADE_MARK: i32 = 34;
+
+const MEDIA_BLOOD_EXPLODE: i32 = 0x11;
+const MEDIA_BLOOD_FLOW: i32 = 0x12;
+const MEDIA_BLOOD_MARK: i32 = 0x13;
+const MEDIA_BLOOD_TRAIL: i32 = 0x17;
+const MEDIA_OIL_EXPLODE: i32 = 0x62;
+
+struct LabState {
+    kind: String,
+    cx: f32,
+    spawned: bool,
+    proj_ent: usize,
+    proj_exploded: bool,
+    bot_ent: usize,
+    bot_posed: bool,
+    bot_killed: bool,
+    bot_weapon_selected: bool,
+    pulser_frames: u8,
+}
+
+static STATE: OnceLock<Mutex<LabState>> = OnceLock::new();
+
+pub(super) unsafe fn install(engine: usize, spec: &str) -> Result<(), String> {
+    let (kind, cx_str) = spec
+        .split_once(':')
+        .ok_or_else(|| format!("SHINE_LAB_SCENARIO must be <kind>:<cx>, got {spec:?}"))?;
+    let cx: f32 = cx_str
+        .trim()
+        .parse()
+        .map_err(|_| format!("invalid cx in SHINE_LAB_SCENARIO: {cx_str:?}"))?;
+    if !cx.is_finite() {
+        return Err("non-finite cx in SHINE_LAB_SCENARIO".into());
+    }
+
+    // Verify a few key prologues on the baseline DLL before calling any RVAs.
+    unsafe {
+        for (rva, bytes) in [
+            (FN_SERVER_CREATE_ENTITY, &[0x53, 0x55, 0x56, 0x57, 0x8b, 0xf1][..]),
+            (FN_INIT_ROCKET, &[0x51, 0x53, 0x55, 0x56][..]),
+            (FN_INIT_GRENADE, &[0x83, 0xec, 0x20][..]),
+            (FN_INIT_BLASTER, &[0x83, 0xec, 0x08][..]),
+            (FN_INIT_SONIC, &[0x83, 0xec, 0x08][..]),
+        ] {
+            if std::slice::from_raw_parts((engine + rva) as *const u8, bytes.len()) != bytes {
+                return Err(format!("lab_scenario: unexpected prologue at RVA {rva:#x}"));
+            }
+        }
+    }
+
+    STATE
+        .set(Mutex::new(LabState {
+            kind: kind.trim().to_ascii_lowercase(),
+            cx,
+            spawned: false,
+            proj_ent: 0,
+            proj_exploded: false,
+            bot_ent: 0,
+            bot_posed: false,
+            bot_killed: false,
+            bot_weapon_selected: false,
+            pulser_frames: 0,
+        }))
+        .map_err(|_| "lab_scenario already installed".to_string())?;
+
+    let _ = std::fs::File::create("lab-state.txt");
+    super::log(&format!("Lab scenario installed: kind={kind} cx={cx}"));
+    Ok(())
+}
+
+fn log_state(line: &str) -> std::io::Result<()> {
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open("lab-state.txt")?;
+    writeln!(f, "{line}")
+}
+
+unsafe fn link_entity(ent: usize) {
+    unsafe {
+        let vtable = *(ent as *const usize);
+        let link: unsafe extern "thiscall" fn(usize) =
+            std::mem::transmute(*((vtable + 0x98) as *const usize));
+        link(ent);
+    }
+}
+
+unsafe fn with_server_predict_disabled<T>(engine: usize, f: impl FnOnce() -> T) -> T {
+    unsafe {
+        let slot = (engine + CLIENT_PREDICT_ACTIVE_RVA) as *mut i32;
+        let prev = ptr::read_volatile(slot);
+        ptr::write_volatile(slot, 0);
+        let out = f();
+        ptr::write_volatile(slot, prev);
+        out
+    }
+}
+
+unsafe fn spawn_projectile(
+    engine: usize,
+    kind_id: i32,
+    init_rva: usize,
+    pos: [f32; 3],
+    vel: [f32; 3],
+) -> usize {
+    unsafe {
+        with_server_predict_disabled(engine, || {
+            let create: unsafe extern "thiscall" fn(usize, i32, i32, i32) -> usize =
+                std::mem::transmute(engine + FN_SERVER_CREATE_ENTITY);
+            let init: unsafe extern "fastcall" fn(usize) = std::mem::transmute(engine + init_rva);
+            let ent = create(engine + SERVER_INSTANCE_RVA, kind_id, 0, 0);
+            if ent == 0 {
+                return 0;
+            }
+            let state = [pos[0], pos[1], pos[2], vel[0], vel[1], vel[2]];
+            *((ent + 0x1c) as *mut [f32; 6]) = state;
+            let table = *((engine + SERVER_ENTITIES_RVA) as *const *const usize);
+            *((ent + 0x68) as *mut usize) = *table; // worldspawn owner
+            *((ent + 0x2dc) as *mut i32) = 7; // CLIENT_ENT_PROJECTILE
+            init(ent);
+            *((ent + 0x1c) as *mut [f32; 6]) = state;
+            *((ent + 0x2f0) as *mut [f32; 6]) = state;
+            link_entity(ent);
+            ent
+        })
+    }
+}
+
+unsafe fn find_bot(engine: usize) -> usize {
+    unsafe {
+        let table = *((engine + SERVER_ENTITIES_RVA) as *const *const usize);
+        let count = *((engine + SERVER_ENTITY_COUNT_RVA) as *const usize);
+        if table.is_null() {
+            return 0;
+        }
+        for i in 1..count {
+            let e = *table.add(i);
+            if e != 0
+                && *((e + 0x358) as *const usize) != 0
+                && *((*(e as *const usize) + 0x84) as *const usize) == engine + FN_BOT_THINK
+            {
+                return e;
+            }
+        }
+        0
+    }
+}
+
+unsafe fn pose_bot(ent: usize, origin: [f32; 3], yaw: f32) {
+    unsafe {
+        let ps = *((ent + 0x358) as *const usize);
+        let angles = [0.0f32, yaw, 0.0];
+        *((ent + 0x1c) as *mut [f32; 3]) = origin;
+        *((ent + 0x28) as *mut [f32; 3]) = [0.0; 3];
+        *((ent + 0x5c) as *mut [f32; 3]) = angles;
+        *((ps + 0xa4) as *mut [f32; 3]) = origin;
+        *((ps + 0xbc) as *mut [f32; 3]) = [0.0; 3];
+        *((ps + 0xd0) as *mut [i32; 3]) = [0; 3]; // aDelta_angles
+        *((ps + 0x124) as *mut [f32; 3]) = angles;
+        *((ent + 0x6c) as *mut [f32; 6]) = [-16.0, -16.0, 0.0, 16.0, 16.0, 64.0];
+        *((ent + 0x87) as *mut u8) = 3;
+        link_entity(ent);
+    }
+}
+
+pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
+    let Some(cell) = STATE.get() else {
+        return Ok(());
+    };
+    let mut s = cell.lock().unwrap();
+    unsafe {
+        let client_time = f32::from_bits(ptr::read_volatile((engine + CLIENT_TIME_RVA) as *const u32));
+        let _server_time = f32::from_bits(ptr::read_volatile((engine + SERVER_TIME_RVA) as *const u32));
+        let cg = engine + CLIENT_GAME_RVA;
+        let cx = s.cx;
+
+        match s.kind.as_str() {
+            "blood_explode" | "oil_explode" => {
+                if !s.spawned && frame >= 14 {
+                    s.spawned = true;
+                    let origin = [cx, 180.0f32, 108.0];
+                    let delta = [0.0f32; 3];
+                    let color = [0.988_235f32, 0.988_235, 0.988_235, 1.0];
+                    let media = if s.kind == "oil_explode" {
+                        MEDIA_OIL_EXPLODE
+                    } else {
+                        MEDIA_BLOOD_EXPLODE
+                    };
+                    let create: unsafe extern "thiscall" fn(
+                        usize,
+                        *const f32,
+                        *const f32,
+                        f32,
+                        *const f32,
+                        f32,
+                        f32,
+                        u32,
+                        i32,
+                    ) -> usize = std::mem::transmute(engine + FN_CLIENT_CREATE_TIMED_MEDIA);
+                    let sprite = create(cg, origin.as_ptr(), delta.as_ptr(), 20.0, color.as_ptr(), 1.0, client_time, 0x612, media);
+                    let mut angle = 0.0f32;
+                    if sprite != 0 {
+                        *((sprite + 0x98) as *mut f32) = origin[2]; // trajectory.base[2]
+                        *((sprite + 0xa4) as *mut f32) = 50.0; // trajectory.delta[2]
+                        angle = *((sprite + 0x60) as *const f32);
+                    }
+                    log_state(&format!(
+                        "{} {frame} {client_time} {} {} {} {angle}",
+                        s.kind, origin[0], origin[1], origin[2]
+                    ))?;
+                }
+            }
+            "blood_trail" => {
+                if !s.spawned && frame >= 14 {
+                    s.spawned = true;
+                    let origin = [cx, 180.0f32, 108.0];
+                    let delta = [0.0f32; 3];
+                    let color = [0.988_235f32, 0.988_235, 0.988_235, 1.0];
+                    let create: unsafe extern "thiscall" fn(
+                        usize,
+                        *const f32,
+                        *const f32,
+                        f32,
+                        *const f32,
+                        f32,
+                        f32,
+                        u32,
+                        i32,
+                    ) -> usize = std::mem::transmute(engine + FN_CLIENT_CREATE_TIMED_MEDIA);
+                    let sprite = create(cg, origin.as_ptr(), delta.as_ptr(), 20.0, color.as_ptr(), 2.0, client_time, 0x612, MEDIA_BLOOD_TRAIL);
+                    let mut angle = 0.0f32;
+                    if sprite != 0 {
+                        *((sprite + 0x98) as *mut f32) = origin[2];
+                        *((sprite + 0xa4) as *mut f32) = 50.0;
+                        angle = *((sprite + 0x60) as *const f32);
+                    }
+                    log_state(&format!(
+                        "blood_trail {frame} {client_time} {} {} {} {angle}",
+                        origin[0], origin[1], origin[2]
+                    ))?;
+                }
+            }
+            "blood_mark" => {
+                if !s.spawned && frame >= 14 {
+                    s.spawned = true;
+                    let get_var: unsafe extern "thiscall" fn(usize, i32, i32, i32, i32) -> usize =
+                        std::mem::transmute(engine + FN_CLIENT_MEDIA_GET_VARIANT);
+                    let variant = get_var(cg, MEDIA_BLOOD_MARK, 0, 1, 1);
+                    if variant != 0 {
+                        let handle = *((variant + 4) as *const i32);
+                        let origin = [cx, 256.0f32, 96.0];
+                        let normal = [0.0f32, -1.0, 0.0];
+                        let color = [1.0f32; 4];
+                        let project: unsafe extern "thiscall" fn(
+                            usize,
+                            i32,
+                            *const f32,
+                            *const f32,
+                            f32,
+                            *const f32,
+                            u32,
+                            f32,
+                            i32,
+                        ) = std::mem::transmute(engine + FN_CLIENT_PROJECT_MARK);
+                        project(cg, handle, origin.as_ptr(), normal.as_ptr(), 0.0, color.as_ptr(), 3, 28.0, 0);
+                        log_state(&format!(
+                            "blood_mark {frame} {client_time} {} {} {} 0 -1 0 28.0",
+                            origin[0], origin[1], origin[2]
+                        ))?;
+                    }
+                }
+            }
+            "blood_flow" => {
+                if !s.spawned && frame >= 9 {
+                    s.spawned = true;
+                    let origin = [cx, 192.0f32, 0.0];
+                    let normal = [0.0f32, 0.0, 1.0];
+                    let spawn: unsafe extern "thiscall" fn(usize, *const f32, *const f32, i32) =
+                        std::mem::transmute(engine + FN_CLIENT_SPAWN_VECTOR_SPRITE);
+                    spawn(cg, origin.as_ptr(), normal.as_ptr(), MEDIA_BLOOD_FLOW);
+                    log_state(&format!(
+                        "blood_flow {frame} {client_time} {} {} {}",
+                        origin[0], origin[1], origin[2]
+                    ))?;
+                }
+            }
+            "rocket_fly" | "grenade_fly" | "blaster_fly" | "sonic_fly" => {
+                if !s.spawned && frame >= 14 {
+                    s.spawned = true;
+                    let (kind_id, init_rva, pos, vel) = match s.kind.as_str() {
+                        "rocket_fly" => (11, FN_INIT_ROCKET, [cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0]),
+                        "grenade_fly" => (12, FN_INIT_GRENADE, [cx - 56.0, 180.0, 112.0], [180.0, 0.0, 120.0]),
+                        "blaster_fly" => (15, FN_INIT_BLASTER, [cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0]),
+                        _ => (16, FN_INIT_SONIC, [cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0]),
+                    };
+                    s.proj_ent = spawn_projectile(engine, kind_id, init_rva, pos, vel);
+                }
+                if s.spawned && s.proj_ent != 0 {
+                    let removed = *((s.proj_ent + 0x39c) as *const i32) != 0;
+                    let alive = u8::from(!removed);
+                    let [x, y, z] = *((s.proj_ent + 0x1c) as *const [f32; 3]);
+                    let [vx, vy, vz] = *((s.proj_ent + 0x28) as *const [f32; 3]);
+                    log_state(&format!(
+                        "proj {frame} {client_time} {alive} {x} {y} {z} {vx} {vy} {vz}"
+                    ))?;
+                }
+            }
+            "rocket_explode" | "blaster_explode" | "sonic_explode" => {
+                let trigger_frame = if s.kind == "sonic_explode" { 15 } else { 17 };
+                if s.kind == "sonic_explode" && frame >= 15 {
+                    let table = *((engine + SERVER_ENTITIES_RVA) as *const *const usize);
+                    let count = *((engine + SERVER_ENTITY_COUNT_RVA) as *const usize);
+                    if !table.is_null() && count > 1 {
+                        let local = *table.add(1);
+                        if local != 0 {
+                            *((local + 0x94) as *mut f32) = 0.0; // flTakedamage
+                            *((local + 0x87) as *mut u8) = 0; // SOLID_NOT
+                        }
+                    }
+                }
+                if !s.spawned && frame >= trigger_frame {
+                    s.spawned = true;
+                    let (kind_id, init_rva) = match s.kind.as_str() {
+                        "rocket_explode" => (11, FN_INIT_ROCKET),
+                        "blaster_explode" => (15, FN_INIT_BLASTER),
+                        _ => (16, FN_INIT_SONIC),
+                    };
+                    s.proj_ent = spawn_projectile(engine, kind_id, init_rva, [cx, 210.0, 96.0], [0.0, 1000.0, 0.0]);
+                }
+                if s.spawned && s.proj_ent != 0 && !s.proj_exploded {
+                    let removed = *((s.proj_ent + 0x39c) as *const i32) != 0;
+                    if removed {
+                        s.proj_exploded = true;
+                        let [x, y, z] = *((s.proj_ent + 0x1c) as *const [f32; 3]);
+                        log_state(&format!("explode {frame} {client_time} {x} {y} {z}"))?;
+                    }
+                }
+            }
+            "grenade_explode" => {
+                if !s.spawned && frame >= 17 {
+                    s.spawned = true;
+                    let origin = [cx, 240.0f32, 96.0];
+                    with_server_predict_disabled(engine, || {
+                        let spawn_te: unsafe extern "C" fn(i32, *const f32, i32) -> usize =
+                            std::mem::transmute(engine + FN_SERVER_SPAWN_TEMP_EVENT);
+                        spawn_te(SNAP_EVENT_GRENADE_MARK, origin.as_ptr(), SOUTH_BYTE_NORMAL);
+                    });
+                    log_state(&format!(
+                        "explode {frame} {client_time} {} {} {}",
+                        origin[0], origin[1], origin[2]
+                    ))?;
+                }
+            }
+            "pulser_ribbon" => {
+                let bit = match frame {
+                    18 => 1u8,
+                    21 => 2u8,
+                    _ => 0u8,
+                };
+                if bit != 0 && (s.pulser_frames & bit) == 0 {
+                    s.pulser_frames |= bit;
+                    let start = [cx - 60.0f32, 180.0, 96.0];
+                    let end = [cx + 60.0f32, 254.0, 96.0];
+                    let normal = [0.0f32, -1.0, 0.0];
+                    let spawn: unsafe extern "thiscall" fn(usize, *const f32, *const f32, *const f32) =
+                        std::mem::transmute(engine + FN_CLIENT_SPAWN_CURVED_SPRITE);
+                    spawn(cg, start.as_ptr(), end.as_ptr(), normal.as_ptr());
+                    log_state(&format!(
+                        "pulser {frame} {client_time} {} {} {} {} {} {}",
+                        start[0], start[1], start[2], end[0], end[1], end[2]
+                    ))?;
+                }
+            }
+            "baster_idle" | "baster_run" | "baster_jump" | "baster_fire" | "baster_death" | "lr300_idle" => {
+                if s.bot_ent == 0 {
+                    s.bot_ent = find_bot(engine);
+                }
+                let ent = s.bot_ent;
+                if ent != 0 {
+                    // Disable AI think so our deterministic CUserCmd owns the bot.
+                    *((ent + 0x34) as *mut f32) = 0.0;
+                    *((ent + 12208) as *mut usize) = 0;
+                    let ps = *((ent + 0x358) as *const usize);
+                    if !s.bot_posed {
+                        s.bot_posed = true;
+                        // In single-spawn DM EffectLab, the bot spawns on top of the local
+                        // player and gets telefragged (-900 HP). Temporarily step the local
+                        // player aside while respawning the bot cleanly.
+                        if *((ent + 0x4c) as *const f32) <= 0.0 {
+                            let table = *((engine + SERVER_ENTITIES_RVA) as *const *const usize);
+                            let count = *((engine + SERVER_ENTITY_COUNT_RVA) as *const usize);
+                            let local = if !table.is_null() && count > 1 { *table.add(1) } else { 0 };
+                            let saved_origin = if local != 0 && local != ent {
+                                let orig = *((local + 0x1c) as *const [f32; 3]);
+                                *((local + 0x1c) as *mut [f32; 3]) = [cx, 200.0, 96.0];
+                                link_entity(local);
+                                Some(orig)
+                            } else {
+                                None
+                            };
+                            let respawn: unsafe extern "C" fn(usize, i32) -> i32 =
+                                std::mem::transmute(engine + FN_RESPAWN_CLIENT_ENTITY);
+                            with_server_predict_disabled(engine, || {
+                                let _ = respawn(ent, 0);
+                            });
+                            if let Some(orig) = saved_origin {
+                                *((local + 0x1c) as *mut [f32; 3]) = orig;
+                                link_entity(local);
+                            }
+                        }
+                        let (pos, yaw) = match s.kind.as_str() {
+                            "baster_run" => ([cx - 64.0, 180.0, 1.0], 0.0),
+                            "baster_fire" => ([cx, 180.0, 1.0], 0.0),
+                            _ => ([cx, 180.0, 1.0], 270.0),
+                        };
+                        pose_bot(ent, pos, yaw);
+                        if s.kind == "baster_fire" {
+                            *((ps + 0x172) as *mut u16) |= 0x1ff;
+                            for i in 0..9 {
+                                *((ps + 0x1e4 + 2 * i) as *mut i16) = 100;
+                            }
+                            let select: unsafe extern "C" fn(usize, u32) -> u8 =
+                                std::mem::transmute(engine + FN_SELECT_WEAPON);
+                            let _ = select(ent, 1); // MachineGun
+                            s.bot_weapon_selected = true;
+                        }
+                    }
+
+                    // Keep the local player alive and unharmed.
+                    let cmd = ent + 1300;
+                    let yaw_deg = match s.kind.as_str() {
+                        "baster_run" | "baster_fire" => 0.0f32,
+                        _ => 270.0f32,
+                    };
+                    let short_yaw = ((yaw_deg * (65536.0 / 360.0)) as i32) as i16;
+                    *((cmd + 4) as *mut [i16; 3]) = [0, short_yaw, 0];
+
+                    let mut fwd: i8 = 0;
+                    let mut buttons: u16 = 0;
+                    match s.kind.as_str() {
+                        "baster_run" if frame >= 15 => fwd = 127,
+                        "baster_jump" if frame >= 16 => buttons = 2, // BUTTON16_JUMP
+                        "baster_fire" if frame >= 16 => buttons = 1, // BUTTON16_ATTACK
+                        "baster_death" if !s.bot_killed && frame >= 10 => {
+                            s.bot_killed = true;
+                            *((ent + 0x4c) as *mut f32) = -10.0;
+                            *((ps + 0x164) as *mut i16) = -10;
+                            let die: unsafe extern "C" fn(usize, usize, usize) =
+                                std::mem::transmute(engine + FN_PLAYER_DIE);
+                            die(ent, ent, ent);
+                        }
+                        _ => {}
+                    }
+                    *((cmd + 10) as *mut i8) = fwd;
+                    *((cmd + 11) as *mut i8) = 0;
+                    *((cmd + 12) as *mut i8) = 0;
+                    *((cmd + 14) as *mut u16) = buttons;
+
+                    let [x, y, z] = *((ent + 0x1c) as *const [f32; 3]);
+                    let [vx, vy, vz] = *((ent + 0x28) as *const [f32; 3]);
+                    let yaw = *((ps + 0x128) as *const f32);
+                    let weapon = *((ps + 0x168) as *const i16);
+                    let on_ground = u8::from((*((ent + 0x48) as *const u32) & 0x200) != 0);
+                    let crouching = u8::from((*((ps + 0x18) as *const u32) & 1) != 0);
+                    let fired = u8::from((buttons & 1) != 0);
+                    let health = *((ent + 0x4c) as *const f32);
+                    let death_variant = *((ps + 0xee) as *const u8);
+                    log_state(&format!(
+                        "bot {frame} {client_time} {x} {y} {z} {vx} {vy} {vz} {yaw} {weapon} {on_ground} {crouching} {fired} {health} {death_variant}"
+                    ))?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}

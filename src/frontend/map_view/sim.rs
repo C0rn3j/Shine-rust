@@ -5519,11 +5519,19 @@ impl LoadedMap {
         maxs: [f32; 3],
     ) -> [f32; 3] {
         let end = [origin[0], origin[1], origin[2] - 2000.0];
-        if let Ok(hit) = self.trace_world_box(origin, end, mins, maxs)
+        // PrepareSweptBoxTraceBounds (0x1012af20) centers asymmetric boxes
+        // before storing the trace coordinates and extents as floats.
+        let center: [f32; 3] = std::array::from_fn(|i| (mins[i] + maxs[i]) * 0.5);
+        let shift = |v: [f32; 3]| std::array::from_fn(|i| v[i] + center[i]);
+        let local = |v: [f32; 3]| std::array::from_fn(|i| v[i] - center[i]);
+        if let Ok(hit) = self.trace_world_box(shift(origin), shift(end), local(mins), local(maxs))
             && !hit.start_solid
             && hit.fraction < 1.0
         {
-            return [origin[0], origin[1], origin[2] - 2000.0 * hit.fraction];
+            // TraceWorldAndObjectSweep (0x1012a9b0) interpolates the
+            // original endpoints, rounding once after the multiply-add.
+            let z = (end[2] - origin[2]).mul_add(hit.fraction, origin[2]);
+            return [origin[0], origin[1], z];
         }
         origin
     }

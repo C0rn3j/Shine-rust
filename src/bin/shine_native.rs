@@ -80,6 +80,8 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
         replay_frames: false,
         spawn_draw: false,
         sonic_at: None,
+        lab_scenario: None,
+        lab_trace: None,
         data_dir: PathBuf::from("../NMG/HTT/Data"),
         custom_maps_dirs: Vec::new(),
         map_name: String::from("enter"),
@@ -138,6 +140,14 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                     return Err("--sonic-at requires finite x,y,z coordinates".into());
                 }
                 cfg.sonic_at = Some([values[0], values[1], values[2]]);
+                i += 2;
+            }
+            "--lab-scenario" => {
+                cfg.lab_scenario = Some(next(i)?.to_string());
+                i += 2;
+            }
+            "--lab-trace" => {
+                cfg.lab_trace = Some(PathBuf::from(next(i)?));
                 i += 2;
             }
             "--save-shot" => {

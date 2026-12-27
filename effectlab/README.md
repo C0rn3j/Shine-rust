@@ -75,8 +75,33 @@ game. `compare.py` stages these files and checks their hashes on replay.
 The room order is Materials, Flags, Animation,
 Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
 Gameplay, Floors, Heat, Liquids, Displays, Acid, Pools, LiquidFog, Submerged,
-Sparks and Sprays. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
+Sparks, Sprays, Blood, Projectiles and Players. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
 gold. The team 1 start is in Gameplay.
+
+### Blood, projectiles and player animations
+
+Three appended rooms add 21 dynamic visual-comparison bays without shifting
+any existing coordinates (`Blood01..05`, `Projectiles01..10`, `Players01..06`):
+
+```sh
+python3 effectlab/suite.py target/dynamic-runs --dynamic
+python3 effectlab/summarize.py target/dynamic-runs --sheet target/dynamic.png
+```
+
+- **Blood:** air human blood burst (`polyBloodExplode1..5`), robot oil burst
+  (`polyOilExplode1..5`), gib air trail (`BloodTrail0`), wall splatter decal
+  (`BloodMark0`) and expanding floor pool (`markBloodFlow0`).
+- **Projectiles:** in-flight rocket, grenade, blaster and sonic projectiles,
+  all four detonations, Elektra `PulserRibbon`, and a static looping
+  `SonicProjectile` `client_effect` in `Projectiles10`.
+- **Players:** `Baster` idle, run, jump, firing (MachineGun with muzzle flash)
+  and death (with blood flow), plus `LR300` robot idle.
+
+`compare.py` enables these scenarios automatically from `shots.json`: OG runs
+under the opt-in `SHINE_LAB_SCENARIO=<kind>:<cx>` hook and records timings and
+trajectories to `lab-state.txt`, which `ShineNative --render-snapshot` replays
+via `--lab-scenario` and `--lab-trace`. When `--lab-trace` is omitted
+(`--native-only`), Native drives deterministic built-in timings.
 
 ### Gallery tour
 

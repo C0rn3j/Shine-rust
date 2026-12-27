@@ -3,6 +3,9 @@ use super::{GetModuleHandleA, VirtualProtect, log, verify_engine, verify_rendere
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::{ffi::c_void, io::Write, ptr, sync::OnceLock};
 
+#[path = "lab_scenario.rs"]
+mod lab_scenario;
+
 struct Capture {
     liquid_range: Option<(u32, u32)>,
     fire_test: bool,
@@ -49,6 +52,11 @@ pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
         let slot = (renderer + 0x95110) as *mut usize;
         if ptr::read_volatile(slot) != renderer + 0x57900 {
             return Err("unexpected renderer end-frame slot".into());
+        }
+        if let Ok(spec) = std::env::var("SHINE_LAB_SCENARIO")
+            && !spec.trim().is_empty()
+        {
+            lab_scenario::install(engine, &spec)?;
         }
         CAPTURE
             .set(Capture {
@@ -118,6 +126,9 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
         }
         if c.live && (c.weapon_test || c.fire_test) {
             trace_switch(c.engine, n, c.fire_test)?;
+        }
+        if c.live {
+            lab_scenario::tick(c.engine, n)?;
         }
         if std::env::var("SHINE_TRACE_DEMO_RNG").as_deref() == Ok("1") {
             log(&format!("demo RNG frame={n} draws={}", super::deterministic::rng_draw_count()));

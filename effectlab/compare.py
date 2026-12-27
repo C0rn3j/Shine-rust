@@ -88,14 +88,24 @@ def main(argv=None, *, replay_stage=None, log=None):
         if any(s["enabled"] and s["name"] in ("LabImpact", "LabBeam") for s in shots.values()):
             shutil.copyfile(sprays, stage / "Data/Effectors/LabSprays.ses")
         digest = hashlib.sha256(level.read_bytes()).hexdigest()
+        start_key = next(k for k, s in shots.items() if s["start"])
+        scenario = shots[start_key].get("scenario")
         cmd = "sv_GameType DM; lev EffectLab Deathmatch"
+        if scenario:
+            kind = scenario["kind"]
+            if kind == "lr300_idle":
+                cmd += "; bot LR300 t=1 s=0 n=LabBot"
+            elif kind.startswith("baster_"):
+                cmd += "; bot Baster t=1 s=0 n=LabBot"
         frames = [] if args.native_only else [20, 23]
         graphics = dict(detail=0, bump=0, portals=1, fog=1, coronas=1, sky=1, lightmaps=1, mipmaps=1)
         report = dict(sha256=digest, commands=cmd, inputs=[], size=size, gamma=1, fixed_dt=.05,
-                      start=next(k for k, s in shots.items() if s["start"]),
+                      start=start_key,
                       original_graphics=dict(demo.settings("medium")[1], DrawInterface=0),
                       native_graphics=dict(graphics, portals_recursive=0, show_weapon=1),
                       frames={}, comparisons={})
+        if scenario:
+            report["scenario"] = scenario
         if labels.exists():
             report["labels_sha256"] = hashlib.sha256(labels.read_bytes()).hexdigest()
         if sprays.exists():
@@ -106,20 +116,27 @@ def main(argv=None, *, replay_stage=None, log=None):
                 raise ValueError("Reference label pack mismatch")
             if previous.get("sprays_sha256") != report.get("sprays_sha256"):
                 raise ValueError("Reference particle script mismatch")
+            if previous.get("scenario") != report.get("scenario"):
+                raise ValueError("Reference scenario mismatch")
             for field in ("sha256", "start", "size", "original_graphics", "commands", "fixed_dt", "gamma", "inputs"):
                 if previous[field] != json.loads(json.dumps(report[field])):
                     raise ValueError(f"Original reference mismatch: {field}")
             report["reference"] = str(args.reference)
             shutil.copyfile(args.reference / "og-trace.txt", out / "og-trace.txt")
+            if scenario and (args.reference / "lab-state.txt").exists():
+                shutil.copyfile(args.reference / "lab-state.txt", out / "lab-state.txt")
             lines = (out / "og-trace.txt").read_text().splitlines()
         elif frames:
+            extra_env = {}
+            if scenario:
+                extra_env["SHINE_LAB_SCENARIO"] = f"{scenario['kind']}:{scenario['cx']}"
             try:
                 demo.run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS=cmd,
                          SHINE_FIXED_DT="0.05", SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
                          SHINE_CAPTURE_LIVE="1", SHINE_CAPTURE_DEMO_FRAMES=",".join(map(str, frames)),
-                         SHINE_MAX_FRAMES="50000")
+                         SHINE_MAX_FRAMES="50000", **extra_env)
             finally:
-                for name in ("shine-rust.log", "ShineLog.txt", "og-trace.txt"):
+                for name in ("shine-rust.log", "ShineLog.txt", "og-trace.txt", "lab-state.txt"):
                     if (folder / name).exists():
                         shutil.copyfile(folder / name, out / name)
             lines = (out / "og-trace.txt").read_text().splitlines()
@@ -181,8 +198,14 @@ def main(argv=None, *, replay_stage=None, log=None):
                 live_flag = str(int(poses is live))
                 saved = report["frames"] if poses is live else poses
                 selection = [arg for k in saved for arg in ("--save-shot", k)] if poses is live else []
+                lab_args = []
+                if poses is live and scenario:
+                    lab_args.extend(["--lab-scenario", f"{scenario['kind']}:{scenario['cx']}"])
+                    lab_trace = out / "lab-state.txt"
+                    if lab_trace.exists():
+                        lab_args.extend(["--lab-trace", str(lab_trace)])
                 demo.run(stage, args, [*command, "--replay-frames", live_flag,
-                         "--spawn-draw", live_flag, "--shots", spec, *selection], stage, log=log)
+                         "--spawn-draw", live_flag, "--shots", spec, *selection, *lab_args], stage, log=log)
                 for k in saved:
                     image = dest / f"{k}.png"
                     if not image.is_file():

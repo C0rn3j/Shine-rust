@@ -1,0 +1,546 @@
+//! EffectLab dynamic scenario driver for `ShineNative --render-snapshot`.
+//!
+//! Activated only when `--lab-scenario <kind>:<cx>` is passed. When
+//! `--lab-trace <path>` is also supplied, replays OG's recorded `lab-state.txt`
+//! timings, projectile trajectories, and bot poses frame-by-frame.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use crate::engine::bot_logic::BotRosterEntry;
+use crate::engine::custom_maps::DataLayers;
+use crate::frontend::map_view::{
+    ImpactEffect, LoadedMap, Projectile, SurfaceMarkKind, WorldEffectKind,
+};
+
+#[derive(Clone, Debug)]
+struct ProjSample {
+    time: f32,
+    alive: bool,
+    pos: [f32; 3],
+    vel: [f32; 3],
+}
+
+#[derive(Clone, Debug)]
+struct BotSample {
+    time: f32,
+    pos: [f32; 3],
+    vel: [f32; 3],
+    yaw: f32,
+    weapon: usize,
+    on_ground: bool,
+    crouching: bool,
+    fired: bool,
+    health: i32,
+    death_variant: usize,
+}
+
+#[derive(Default)]
+struct ParsedTrace {
+    blood_spawn: Option<(usize, f32, [f32; 3])>,
+    blood_mark: Option<(usize, f32, [f32; 3], [f32; 3], f32)>,
+    blood_flow: Option<(usize, f32, [f32; 3])>,
+    explode: Option<(usize, f32, [f32; 3])>,
+    pulsers: Vec<(usize, f32, [f32; 3], [f32; 3])>,
+    proj: HashMap<usize, ProjSample>,
+    bot: HashMap<usize, BotSample>,
+}
+
+fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("failed to read --lab-trace {}: {e}", path.display()))?;
+    let mut trace = ParsedTrace::default();
+    for line in text.lines() {
+        let p: Vec<&str> = line.split_whitespace().collect();
+        let Some(&tag) = p.first() else { continue; };
+        let pf = |i: usize| p.get(i).and_then(|s| s.parse::<f32>().ok());
+        let pu = |i: usize| p.get(i).and_then(|s| s.parse::<usize>().ok());
+        match tag {
+            "blood_explode" | "oil_explode" | "blood_trail" => {
+                if let (Some(frame), Some(t), Some(x), Some(y), Some(z)) = (pu(1), pf(2), pf(3), pf(4), pf(5)) {
+                    trace.blood_spawn = Some((frame, t, [x, y, z]));
+                }
+            }
+            "blood_mark" => {
+                if let (Some(frame), Some(t), Some(x), Some(y), Some(z), Some(nx), Some(ny), Some(nz), Some(r)) =
+                    (pu(1), pf(2), pf(3), pf(4), pf(5), pf(6), pf(7), pf(8), pf(9))
+                {
+                    trace.blood_mark = Some((frame, t, [x, y, z], [nx, ny, nz], r));
+                }
+            }
+            "blood_flow" => {
+                if let (Some(frame), Some(t), Some(x), Some(y), Some(z)) = (pu(1), pf(2), pf(3), pf(4), pf(5)) {
+                    trace.blood_flow = Some((frame, t, [x, y, z]));
+                }
+            }
+            "explode" => {
+                if let (Some(frame), Some(t), Some(x), Some(y), Some(z)) = (pu(1), pf(2), pf(3), pf(4), pf(5)) {
+                    trace.explode = Some((frame, t, [x, y, z]));
+                }
+            }
+            "pulser" => {
+                if let (Some(frame), Some(t), Some(sx), Some(sy), Some(sz), Some(ex), Some(ey), Some(ez)) =
+                    (pu(1), pf(2), pf(3), pf(4), pf(5), pf(6), pf(7), pf(8))
+                {
+                    trace.pulsers.push((frame, t, [sx, sy, sz], [ex, ey, ez]));
+                }
+            }
+            "proj" => {
+                if let (Some(frame), Some(t), Some(alive), Some(x), Some(y), Some(z), Some(vx), Some(vy), Some(vz)) =
+                    (pu(1), pf(2), pu(3), pf(4), pf(5), pf(6), pf(7), pf(8), pf(9))
+                {
+                    trace.proj.insert(frame, ProjSample {
+                        time: t,
+                        alive: alive != 0,
+                        pos: [x, y, z],
+                        vel: [vx, vy, vz],
+                    });
+                }
+            }
+            "bot" => {
+                if let (
+                    Some(frame), Some(t),
+                    Some(x), Some(y), Some(z),
+                    Some(vx), Some(vy), Some(vz),
+                    Some(yaw), Some(weapon),
+                    Some(on_ground), Some(crouching), Some(fired),
+                    Some(health), Some(death_variant),
+                ) = (
+                    pu(1), pf(2),
+                    pf(3), pf(4), pf(5),
+                    pf(6), pf(7), pf(8),
+                    pf(9), pf(10),
+                    pu(11), pu(12), pu(13),
+                    pf(14), pu(15),
+                ) {
+                    trace.bot.insert(frame, BotSample {
+                        time: t,
+                        pos: [x, y, z],
+                        vel: [vx, vy, vz],
+                        yaw,
+                        weapon: weapon as usize,
+                        on_ground: on_ground != 0,
+                        crouching: crouching != 0,
+                        fired: fired != 0,
+                        health: health.round() as i32,
+                        death_variant,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(trace)
+}
+
+pub(super) struct LabScenarioDriver {
+    kind: String,
+    cx: f32,
+    trace: Option<ParsedTrace>,
+    spawned: bool,
+    spawn_time: f32,
+    spawn_pos: [f32; 3],
+    pulsers_done: usize,
+    trail_next_time: f32,
+    bot_loaded: bool,
+    bot_death_time: Option<f32>,
+    bot_flow_emitted: bool,
+    last_time: Option<f32>,
+    proj: Option<Projectile>,
+    impact_origin: Option<[f32; 3]>,
+}
+
+impl LabScenarioDriver {
+    pub(super) fn new(spec: &str, trace_path: Option<&Path>) -> Result<Self, String> {
+        let (kind, cx_str) = spec
+            .split_once(':')
+            .ok_or_else(|| format!("--lab-scenario must be <kind>:<cx>, got {spec:?}"))?;
+        let cx: f32 = cx_str
+            .trim()
+            .parse()
+            .map_err(|_| format!("invalid cx in --lab-scenario: {cx_str:?}"))?;
+        if !cx.is_finite() {
+            return Err("non-finite cx in --lab-scenario".into());
+        }
+        let trace = trace_path.map(parse_trace).transpose()?;
+        Ok(Self {
+            kind: kind.trim().to_ascii_lowercase(),
+            cx,
+            trace,
+            spawned: false,
+            spawn_time: 0.0,
+            spawn_pos: [cx, 180.0, 108.0],
+            pulsers_done: 0,
+            trail_next_time: 0.0,
+            bot_loaded: false,
+            bot_death_time: None,
+            bot_flow_emitted: false,
+            last_time: None,
+            proj: None,
+            impact_origin: None,
+        })
+    }
+
+    pub(super) fn prepare_map<F>(
+        &mut self,
+        map: &mut LoadedMap,
+        layers: &DataLayers,
+        upload_tex: F,
+    ) where
+        F: FnMut(&[u8]) -> Option<u32>,
+    {
+        let entry_spec = match self.kind.as_str() {
+            "lr300_idle" => Some(&b"LR300 t=1 s=0 n=LabBot"[..]),
+            k if k.starts_with("baster_") => Some(&b"Baster t=1 s=0 n=LabBot"[..]),
+            _ => None,
+        };
+        if let Some(spec) = entry_spec
+            && let Some(roster) = BotRosterEntry::parse(spec)
+        {
+            let warnings = map.spawn_bots_og_rules_with_layers(layers, &[roster], false, false, upload_tex);
+            self.bot_loaded = !map.bots.is_empty();
+            if !self.bot_loaded {
+                eprintln!("Shine: lab_scenario failed to spawn bot for '{}': {warnings:?}", self.kind);
+            }
+        }
+    }
+
+    /// Advance scenario state for the given frame index and scene time, returning
+    /// transient `(projectiles, impacts)` to pass to `LoadedMap::render`.
+    pub(super) fn step(
+        &mut self,
+        map: &mut LoadedMap,
+        frame_idx: usize,
+        time_sec: f32,
+        replay_frames: bool,
+    ) -> (Vec<Projectile>, Vec<ImpactEffect>) {
+        let dt = match self.last_time {
+            Some(prev) if time_sec >= prev => (time_sec - prev).min(0.1),
+            _ => 0.05,
+        };
+        self.last_time = Some(time_sec);
+        let cx = self.cx;
+        let mut projectiles = Vec::new();
+        let mut impacts = Vec::new();
+
+        match self.kind.as_str() {
+            "blood_explode" | "oil_explode" => {
+                let oil = self.kind == "oil_explode";
+                let trigger = self.trace.as_ref().and_then(|t| t.blood_spawn);
+                if !self.spawned {
+                    let ready = match trigger {
+                        Some((f, _, _)) => frame_idx > f || (!replay_frames && time_sec >= 0.9),
+                        None => (replay_frames && frame_idx >= 15) || (!replay_frames && time_sec >= 0.9),
+                    };
+                    if ready {
+                        self.spawned = true;
+                        self.spawn_time = trigger.map_or(time_sec, |(_, t, _)| t);
+                        self.spawn_pos = trigger.map_or([cx, 180.0, 108.0], |(_, _, p)| p);
+                    }
+                }
+                if self.spawned {
+                    let age = (time_sec - self.spawn_time).max(0.0);
+                    let ttl = (1.0 - age).max(0.0);
+                    if ttl > 0.0 {
+                        impacts.push(ImpactEffect {
+                            pos: self.spawn_pos,
+                            beam_start: None,
+                            color: [1.0, 0.0, 0.0],
+                            ttl,
+                            size: 20.0,
+                            blood: !oil,
+                            oil,
+                            weapon_idx: None,
+                        });
+                    }
+                }
+            }
+            "blood_trail" => {
+                if !self.spawned {
+                    let trigger = self.trace.as_ref().and_then(|t| t.blood_spawn);
+                    let ready = match trigger {
+                        Some((f, _, _)) => frame_idx > f || (!replay_frames && time_sec >= 0.9),
+                        None => (replay_frames && frame_idx >= 15) || (!replay_frames && time_sec >= 0.9),
+                    };
+                    if ready {
+                        self.spawned = true;
+                        let pos = trigger.map_or([cx, 180.0, 108.0], |(_, _, p)| p);
+                        let t0 = trigger.map_or(time_sec, |(_, t, _)| t);
+                        map.spawn_world_effect(WorldEffectKind::BloodTrail, pos, None, t0);
+                    }
+                }
+            }
+            "blood_mark" => {
+                if !self.spawned {
+                    let trigger = self.trace.as_ref().and_then(|t| t.blood_mark);
+                    let ready = match trigger {
+                        Some((f, _, _, _, _)) => frame_idx > f || (!replay_frames && time_sec >= 0.9),
+                        None => (replay_frames && frame_idx >= 15) || (!replay_frames && time_sec >= 0.9),
+                    };
+                    if ready {
+                        self.spawned = true;
+                        let (pos, normal, radius) = trigger.map_or(
+                            ([cx, 256.0, 96.0], [0.0, -1.0, 0.0], 28.0),
+                            |(_, _, p, n, r)| (p, n, r),
+                        );
+                        map.project_surface_mark(pos, normal, radius, SurfaceMarkKind::Blood, [1.0; 4]);
+                    }
+                }
+            }
+            "blood_flow" => {
+                if !self.spawned {
+                    let trigger = self.trace.as_ref().and_then(|t| t.blood_flow);
+                    let ready = match trigger {
+                        Some((f, _, _)) => frame_idx > f || (!replay_frames && time_sec >= 0.9),
+                        None => (replay_frames && frame_idx >= 10) || (!replay_frames && time_sec >= 0.9),
+                    };
+                    if ready {
+                        self.spawned = true;
+                        let pos = trigger.map_or([cx, 192.0, 0.0], |(_, _, p)| p);
+                        map.spawn_blood_flow(pos, false);
+                    }
+                }
+            }
+            "rocket_fly" | "grenade_fly" | "blaster_fly" | "sonic_fly" => {
+                let weapon_idx = match self.kind.as_str() {
+                    "rocket_fly" => 5,
+                    "grenade_fly" => 3,
+                    "blaster_fly" => 6,
+                    _ => 8,
+                };
+                if let Some(sample) = self.trace.as_ref().and_then(|t| t.proj.get(&frame_idx)) {
+                    if sample.alive {
+                        if !self.spawned {
+                            self.spawned = true;
+                            self.spawn_time = sample.time;
+                            self.trail_next_time = sample.time;
+                        }
+                        if (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
+                            map.spawn_smoke_puff(
+                                sample.pos,
+                                if weapon_idx == 5 { 30.0 } else { 18.0 },
+                                time_sec,
+                                0.4,
+                            );
+                            self.trail_next_time = time_sec + 0.06;
+                        }
+                        projectiles.push(Projectile {
+                            clock: Default::default(),
+                            weapon_idx,
+                            pos: sample.pos,
+                            vel: sample.vel,
+                            gravity: if weapon_idx == 3 { 800.0 } else { 0.0 },
+                            bounce: weapon_idx == 3,
+                            color: match weapon_idx {
+                                6 => [0.3, 1.0, 0.5],
+                                8 => [0.4, 0.7, 1.0],
+                                _ => [1.0, 0.65, 0.2],
+                            },
+                            ttl: 10.0,
+                            in_water: false,
+                            spawn_time: self.spawn_time,
+                            next_trail_time: self.trail_next_time,
+                            owner_bot: None,
+                        });
+                    }
+                } else if !replay_frames || self.trace.is_none() {
+                    // Built-in deterministic flight path for --native-only gallery captures.
+                    let ready = (replay_frames && frame_idx >= 15) || (!replay_frames && time_sec >= 0.9);
+                    if ready {
+                        let p = self.proj.get_or_insert_with(|| {
+                            self.spawn_time = time_sec;
+                            self.trail_next_time = time_sec;
+                            let (pos, vel, gravity, bounce) = match weapon_idx {
+                                3 => ([cx - 56.0, 180.0, 112.0], [180.0, 0.0, 120.0], 800.0, true),
+                                _ => ([cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0], 0.0, false),
+                            };
+                            Projectile {
+                                clock: Default::default(),
+                                weapon_idx,
+                                pos,
+                                vel,
+                                gravity,
+                                bounce,
+                                color: match weapon_idx {
+                                    6 => [0.3, 1.0, 0.5],
+                                    8 => [0.4, 0.7, 1.0],
+                                    _ => [1.0, 0.65, 0.2],
+                                },
+                                ttl: 10.0,
+                                in_water: false,
+                                spawn_time: time_sec,
+                                next_trail_time: time_sec,
+                                owner_bot: None,
+                            }
+                        });
+                        p.vel[2] -= p.gravity * dt;
+                        for k in 0..3 {
+                            p.pos[k] += p.vel[k] * dt;
+                        }
+                        if (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
+                            map.spawn_smoke_puff(p.pos, if weapon_idx == 5 { 30.0 } else { 18.0 }, time_sec, 0.4);
+                            self.trail_next_time = time_sec + 0.06;
+                        }
+                        projectiles.push(p.clone());
+                    }
+                }
+            }
+            "rocket_explode" | "grenade_explode" | "blaster_explode" | "sonic_explode" => {
+                let weapon_idx = match self.kind.as_str() {
+                    "rocket_explode" => 5,
+                    "grenade_explode" => 3,
+                    "blaster_explode" => 6,
+                    _ => 8,
+                };
+                let trigger = self.trace.as_ref().and_then(|t| t.explode);
+                if !self.spawned {
+                    let ready = match trigger {
+                        Some((f, _, _)) => frame_idx > f || (!replay_frames && time_sec >= 0.9),
+                        None => (replay_frames && frame_idx >= if weapon_idx == 8 { 17 } else { 18 })
+                            || (!replay_frames && time_sec >= 0.9),
+                    };
+                    if ready {
+                        self.spawned = true;
+                        let pos = trigger.map_or([cx, 240.0, 96.0], |(_, _, p)| p);
+                        let t0 = trigger.map_or(time_sec, |(_, t, _)| t);
+                        self.spawn_time = t0;
+                        self.impact_origin = Some(pos);
+                        let normal = [0.0, -1.0, 0.0];
+                        match weapon_idx {
+                            5 => {
+                                map.spawn_explosion_sprays(pos, normal, 5, t0);
+                                map.project_surface_mark(pos, normal, 50.0, SurfaceMarkKind::Burn, [1.0; 4]);
+                            }
+                            3 => {
+                                map.spawn_explosion_sprays(pos, normal, 3, t0);
+                                map.project_surface_mark(pos, normal, 30.0, SurfaceMarkKind::Burn, [1.0; 4]);
+                            }
+                            6 => {
+                                map.spawn_hb_exp_wave(pos, normal, t0);
+                                map.project_surface_mark(pos, normal, 16.0, SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                            }
+                            _ => {
+                                map.spawn_sonic_cloud(pos, 3.0);
+                                map.spawn_world_effect(WorldEffectKind::ShockWave, pos, None, t0);
+                            }
+                        }
+                    }
+                }
+                if self.spawned && weapon_idx != 8 && let Some(pos) = self.impact_origin {
+                    let age = (time_sec - self.spawn_time).max(0.0);
+                    let ttl = (0.45 - age).max(0.0);
+                    if ttl > 0.0 {
+                        impacts.push(ImpactEffect {
+                            pos,
+                            beam_start: None,
+                            color: if weapon_idx == 6 { [0.3, 1.0, 0.5] } else { [1.0, 0.65, 0.2] },
+                            ttl,
+                            size: if weapon_idx == 5 { 50.0 } else { 30.0 },
+                            blood: false,
+                            oil: false,
+                            weapon_idx: Some(weapon_idx),
+                        });
+                    }
+                }
+            }
+            "pulser_ribbon" => {
+                if let Some(trace) = self.trace.as_ref() {
+                    while self.pulsers_done < trace.pulsers.len() {
+                        let (f, t, start, end) = trace.pulsers[self.pulsers_done];
+                        if frame_idx > f || (!replay_frames && time_sec >= t) {
+                            map.spawn_pulser_ribbon_and_mark(start, end, [0.0, -1.0, 0.0], t);
+                            self.pulsers_done += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                } else if (replay_frames && matches!(frame_idx, 19 | 22))
+                    || (!replay_frames && !self.spawned && time_sec >= 0.9)
+                {
+                    self.spawned = true;
+                    map.spawn_pulser_ribbon_and_mark(
+                        [cx - 60.0, 180.0, 96.0],
+                        [cx + 60.0, 254.0, 96.0],
+                        [0.0, -1.0, 0.0],
+                        time_sec,
+                    );
+                }
+            }
+            k if k.starts_with("baster_") || k == "lr300_idle" => {
+                if self.bot_loaded {
+                    if let Some(sample) = self.trace.as_ref().and_then(|t| t.bot.get(&frame_idx)) {
+                        if sample.health <= 0 && self.bot_death_time.is_none() {
+                            self.bot_death_time = Some(sample.time);
+                            if !self.bot_flow_emitted {
+                                self.bot_flow_emitted = true;
+                                map.spawn_blood_flow(sample.pos, false);
+                            }
+                        }
+                        let death_age = self.bot_death_time.map_or(0.0, |t0| (sample.time - t0).max(0.0));
+                        map.update_lab_bot(
+                            0,
+                            sample.pos,
+                            sample.yaw,
+                            sample.vel,
+                            sample.weapon,
+                            sample.on_ground,
+                            sample.crouching,
+                            sample.fired,
+                            sample.health,
+                            sample.death_variant,
+                            death_age,
+                            dt,
+                        );
+                    } else if self.trace.is_none() {
+                        // Built-in deterministic poses for --native-only gallery captures.
+                        let active = (replay_frames && frame_idx >= 16) || (!replay_frames && time_sec >= 0.9);
+                        let elapsed = if active { (time_sec - 0.9).max(0.0) } else { 0.0 };
+                        let (pos, vel, yaw, weapon, on_ground, fired, health) = match k {
+                            "baster_run" => (
+                                [cx - 64.0 + (elapsed * 220.0).min(128.0), 180.0, 0.0],
+                                if active { [220.0, 0.0, 0.0] } else { [0.0; 3] },
+                                0.0,
+                                0,
+                                true,
+                                false,
+                                100,
+                            ),
+                            "baster_jump" => (
+                                [cx, 180.0, if active { 32.0 } else { 0.0 }],
+                                if active { [0.0, 0.0, 200.0] } else { [0.0; 3] },
+                                270.0,
+                                0,
+                                !active,
+                                false,
+                                100,
+                            ),
+                            "baster_fire" => (
+                                [cx, 180.0, 0.0],
+                                [0.0; 3],
+                                0.0,
+                                1,
+                                true,
+                                active,
+                                100,
+                            ),
+                            "baster_death" => {
+                                if active && !self.bot_flow_emitted {
+                                    self.bot_flow_emitted = true;
+                                    self.bot_death_time = Some(time_sec);
+                                    map.spawn_blood_flow([cx, 180.0, 0.0], false);
+                                }
+                                ([cx, 180.0, 0.0], [0.0; 3], 270.0, 0, true, false, if active { -10 } else { 100 })
+                            }
+                            _ => ([cx, 180.0, 0.0], [0.0; 3], 270.0, 0, true, false, 100),
+                        };
+                        let death_age = self.bot_death_time.map_or(0.0, |t0| (time_sec - t0).max(0.0));
+                        map.update_lab_bot(0, pos, yaw, vel, weapon, on_ground, false, fired, health, 0, death_age, dt);
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        (projectiles, impacts)
+    }
+}

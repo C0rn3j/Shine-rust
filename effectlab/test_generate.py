@@ -16,7 +16,7 @@ class Gallery(unittest.TestCase):
             shots = json.loads((out / "shots.json").read_text())
             text = (out / "EffectLab.map").read_text()
             for key, shot in shots.items():
-                if shot["enabled"] and shot["definitions"]:
+                if shot["enabled"] and shot["definitions"] and not shot.get("scenario"):
                     self.assertTrue(f' {shot["name"]} ' in text or
                                     f'"clefname" "{shot["name"]}"' in text, key)
             for key, token in [("Flags11", "DeformVertexes"), ("Animation08", "Sequence"),
@@ -63,7 +63,11 @@ class Gallery(unittest.TestCase):
 
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 22)
+        self.assertEqual(len(rooms), 25)
+        self.assertEqual(len(rooms["Blood"]), 5)
+        self.assertEqual(len(rooms["Projectiles"]), 10)
+        self.assertEqual(len(rooms["Players"]), 6)
+        self.assertNotIn("SonicProjectile", missing)
         script = (DATA / "Effectors/basic/liquid_fog.ses").read_text("latin1")
         self.assertEqual(rooms["LiquidFog"], re.findall(r"(?im)^\s*\.effector\s+'([^']+)'", script))
         self.assertTrue(set(rooms["LiquidFog"]).isdisjoint(missing))
@@ -121,6 +125,28 @@ class Gallery(unittest.TestCase):
                 self.assertEqual(len(faces), 1)
                 self.assertIn(f" 256 0) {name} ", faces[0])
                 self.assertTrue(faces[0].endswith(" 0 4 0"))
+
+    def test_dynamic_rooms_preserve_existing_coordinates_and_bounds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            # Existing bay positions must not shift when new rooms are appended.
+            self.assertEqual(shots["Flags11"]["pose"][0], -3344)
+            self.assertEqual(shots["Gameplay05"]["pose"][0], 14960)
+            self.assertEqual(shots["Submerged01"]["pose"][0], 23408)
+            # Dynamic rooms sit at the east end within ShineMap's ±32768 extent.
+            for key in shots:
+                self.assertLess(abs(shots[key]["pose"][0]) + 104, 32768, key)
+            # Static looping SonicProjectile client_effect is emitted directly in the map.
+            text = (out / "EffectLab.map").read_text()
+            self.assertIn('"clefname" "SonicProjectile"', text)
+            # Scenario metadata only appears on dynamic bays.
+            self.assertNotIn("scenario", shots["Flags11"])
+            self.assertEqual(shots["Blood01"]["scenario"]["kind"], "blood_explode")
+            self.assertEqual(shots["Projectiles01"]["scenario"]["kind"], "rocket_fly")
+            self.assertEqual(shots["Players04"]["scenario"]["kind"], "baster_fire")
+            self.assertNotIn("scenario", shots["Projectiles10"])
 
     def test_isolated_portal_keeps_target(self):
         with tempfile.TemporaryDirectory() as tmp:

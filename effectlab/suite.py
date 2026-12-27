@@ -19,6 +19,12 @@ LIQUIDS = ["Acid01", "Heat09", "Heat10", "Heat11", "Floors02"] + [
     for i in range(1, count + 1)
 ] + ["Acid02", "Acid03"]
 
+DYNAMIC = (
+    [f"Blood{i:02}" for i in range(1, 6)]
+    + [f"Projectiles{i:02}" for i in range(1, 11)]
+    + [f"Players{i:02}" for i in range(1, 7)]
+)
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
@@ -26,12 +32,17 @@ if __name__ == "__main__":
     parser.add_argument("--reference", type=Path, help="Reuse compiled bays and original captures from a prior suite")
     parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
     parser.add_argument("--liquids", action="store_true", help="Compare the 25 liquid bays")
+    parser.add_argument("--dynamic", action="store_true", help="Compare the 21 blood, projectile, and player bays")
     parser.add_argument("bays", nargs="*", default=DEFAULT)
     args = parser.parse_args()
-    if args.liquids and (args.sky_panels or args.gallery or args.bays != DEFAULT):
+    if args.liquids and (args.dynamic or args.sky_panels or args.gallery or args.bays != DEFAULT):
         parser.error("--liquids selects its own bays without a gallery")
+    if args.dynamic and (args.liquids or args.sky_panels or args.gallery or args.bays != DEFAULT):
+        parser.error("--dynamic selects its own bays without a gallery")
     if args.liquids:
         args.bays = LIQUIDS
+    elif args.dynamic:
+        args.bays = DYNAMIC
     args.out.mkdir(parents=True)
     failed = []
     skies = ("Atmosphere01", "Atmosphere02")
