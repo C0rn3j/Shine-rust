@@ -2760,17 +2760,11 @@ impl LoadedMap {
                 apply_cull_mode(model.cull_mode);
                 glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
                 glMultMatrixf(rotation.as_ptr());
-                let mut mesh = model.mesh.clone();
-                for (verts, uvs) in &mut mesh.faces {
-                    let shift = std::env::var("SHIFT").unwrap().parse::<usize>().unwrap();
-                    verts.rotate_left(shift);
-                    uvs.rotate_left(shift);
-                }
                 if opts.model_lighting && model.lighting_diffuse {
                     draw_smd_triangles_lit(
                         &model.mesh.vertices,
                         &model.mesh.normals,
-                        &mesh,
+                        &model.mesh,
                         amb,
                         dir_col,
                         local_ldir,
