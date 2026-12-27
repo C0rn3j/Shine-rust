@@ -665,6 +665,7 @@ impl LoadedMap {
                     wp,
                     bot.on_ground,
                     bot.water_level > 0,
+                    bot.partial_ground,
                 )
             };
             // Match OG `AdvanceBotWaypointIndex` (`0x100de9f0:318-323`): if the bot
@@ -709,13 +710,14 @@ impl LoadedMap {
             && bot.ai.nav_jump_point.is_none()
             && !next_is_drop
             && goal[2] >= bot.feet[2] - 48.0;
+        let slow_mode = bot.partial_ground && bot.on_ground;
         if !enable_step_probe {
             return crate::engine::bot_logic::og_select_8way_move_wish(
                 bot.yaw,
                 desired,
                 bot.velocity,
                 !bot.on_ground,
-                false,
+                slow_mode,
                 self.movement.acceleration,
             );
         }
@@ -724,7 +726,7 @@ impl LoadedMap {
             desired,
             bot.velocity,
             !bot.on_ground,
-            false,
+            slow_mode,
             self.movement.acceleration,
             |cand| {
                 let (probe_start, down_end) =
@@ -735,6 +737,7 @@ impl LoadedMap {
                         self.movement.acceleration,
                         self.movement.max_speed,
                         self.gravity,
+                        bot.partial_ground,
                     );
                 self.trace_world_box(
                     probe_start,
@@ -1328,6 +1331,7 @@ impl LoadedMap {
                     bot.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
                     bot.velocity = [0.0; 3];
                     bot.on_ground = false;
+                    bot.partial_ground = false;
                     bot.fire_cooldown = 1.0;
                     bot.fire_burst_elapsed = 0.0;
                     bot.fire_pause_remaining = 0.0;
@@ -1392,6 +1396,23 @@ impl LoadedMap {
                 continue;
             }
             bot.boomer_timer = (bot.boomer_timer - dt).max(0.0);
+            bot.partial_ground = crate::engine::bot_logic::og_update_partial_ground_flag(
+                bot.feet,
+                bot.on_ground,
+                PLAYER_RADIUS,
+                |start, end, mins, maxs| {
+                    self.trace_world_box(start, end, mins, maxs)
+                        .ok()
+                        .map(|hit| {
+                            (
+                                hit.start_solid,
+                                hit.fraction,
+                                start[2] + (end[2] - start[2]) * hit.fraction,
+                                hit.normal[2],
+                            )
+                        })
+                },
+            );
             bot.fatality_timer = (bot.fatality_timer - dt).max(0.0);
             if bot.protector_timer > 0.0 {
                 bot.protector_timer = (bot.protector_timer - dt).max(0.0);
@@ -5224,7 +5245,7 @@ impl LoadedMap {
                             crate::engine::bot_logic::origin_control_anti_stuck_kick(
                                 bot.ai.origin_ctrl_stationary_ticks,
                                 bot.ai.origin_ctrl_stuck_ticks,
-                                bot.crouching,
+                                bot.partial_ground,
                                 self.movement.max_speed,
                                 r_jump,
                                 r_x,

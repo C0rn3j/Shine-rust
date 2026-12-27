@@ -3688,6 +3688,8 @@ pub struct BotActor {
     pub respawn_timer: f32,
     pub velocity: [f32; 3],
     pub on_ground: bool,
+    /// Cached `FL_PARTIALGROUND` (`0x400`) ledge-edge flag updated via `BotUpdatePartialGroundFlag` (`0x10067a80`).
+    pub partial_ground: bool,
     pub knockback_time: f32,
     pub landing_time: f32,
     pub fire_cooldown: f32,

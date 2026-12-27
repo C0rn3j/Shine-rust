@@ -1356,13 +1356,91 @@ pub fn origin_control_should_land(
     airborne && has_main_objective && nav_stuck_or_no_target && vel_z.abs() > gravity * 0.3
 }
 
+/// Exact OG `BotUpdatePartialGroundFlag` (`0x10067a80`) ledge-edge detector (`FL_PARTIALGROUND`, `0x400`).
+///
+/// `trace_box(start, end, mins, maxs)` returns `Some((start_solid, fraction, end_z, normal_z))`.
+/// Traces a `[-2, -2, -0.5]..[2, 2, 0.5]` box from `feet.z + 1.0` down to `feet.z - 19.0`.
+/// If the center trace starts solid or misses (`fraction >= 1.0`), probes the 4 XY AABB corners
+/// `(feet.x ± half_extent_xy, feet.y ± half_extent_xy)` down to `feet.z - 43.0`; returns `true`
+/// if any corner is non-solid and misses or drops by more than `18.0 + 24.0 * normal_z`.
+pub fn og_update_partial_ground_flag<F>(
+    feet: [f32; 3],
+    on_ground: bool,
+    half_extent_xy: f32,
+    mut trace_box: F,
+) -> bool
+where
+    F: FnMut([f32; 3], [f32; 3], [f32; 3], [f32; 3]) -> Option<(bool, f32, f32, f32)>,
+{
+    if !on_ground {
+        return false;
+    }
+    let mins = [-2.0, -2.0, -0.5];
+    let maxs = [2.0, 2.0, 0.5];
+    let z_start = feet[2] + 1.0;
+    let z_center_end = feet[2] - 19.0;
+    let center = trace_box(
+        [feet[0], feet[1], z_start],
+        [feet[0], feet[1], z_center_end],
+        mins,
+        maxs,
+    );
+    let center_unsupported = match center {
+        Some((start_solid, fraction, _, _)) => start_solid || fraction >= 1.0,
+        None => true,
+    };
+    if !center_unsupported {
+        return false;
+    }
+    let z_corner_end = z_center_end - 24.0;
+    for cx in [feet[0] - half_extent_xy, feet[0] + half_extent_xy] {
+        for cy in [feet[1] - half_extent_xy, feet[1] + half_extent_xy] {
+            if let Some((start_solid, fraction, end_z, normal_z)) =
+                trace_box([cx, cy, z_start], [cx, cy, z_corner_end], mins, maxs)
+                && !start_solid
+                && (fraction >= 1.0 || feet[2] - end_z > 18.0 + 24.0 * normal_z)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Default bot names from OG `PTR_s_Gregor_10177d18` in `Bin/ShineEng.dll`.
+pub const OG_BOT_DEFAULT_NAMES: &[&str] = &["Gregor", "LR300", "Baster", "Ron", "Mario"];
+
+/// Exact OG `BotChooseRandomUnusedName` (`0x10067780`) name selector.
+///
+/// Samples `floor((rand & 0x7fff) * 3.051851e-5 * (len - 0.15))` and retries up to
+/// 4 times when the chosen name matches an active bot name (`strcmp`).
+pub fn og_choose_random_unused_bot_name<F>(used_names: &[&str], mut next_rand15: F) -> &'static str
+where
+    F: FnMut() -> u32,
+{
+    let len = OG_BOT_DEFAULT_NAMES.len();
+    let mut retries = 0u32;
+    loop {
+        let r = next_rand15() & 0x7fff;
+        let raw = (r as f32 * 3.051851e-5 * (len as f32 - 0.15)).floor() as isize;
+        let idx = raw.clamp(0, len as isize - 1) as usize;
+        let candidate = OG_BOT_DEFAULT_NAMES[idx];
+        let in_use = used_names.iter().any(|&name| name == candidate);
+        if !in_use || retries > 3 {
+            return candidate;
+        }
+        retries += 1;
+    }
+}
+
 /// Exact OG `AICallback_OriginControl_Think` (`0x100baa90`) 0.3s anti-stuck watchdog.
 /// Returns `Some(([kick_vx, kick_vy], should_jump))` when stationary `> 8` ticks (`> 2.4s`)
-/// or nav-stuck `> 4` ticks (`> 1.2s`).
+/// or nav-stuck `> 4` ticks (`> 1.2s`). Suppresses the 20% random jump when `partial_ground`
+/// (`FL_PARTIALGROUND`, `0x400`) is set.
 pub fn origin_control_anti_stuck_kick(
     stationary_ticks: u32,
     stuck_ticks: u32,
-    crouching: bool,
+    partial_ground: bool,
     max_speed: f32,
     r_jump: f32,
     r_x: f32,
@@ -1373,7 +1451,7 @@ pub fn origin_control_anti_stuck_kick(
     }
     let vx = (r_x - 0.5) * 2.0 * max_speed;
     let vy = (r_y - 0.5) * 2.0 * max_speed;
-    Some(([vx, vy], r_jump > 0.8 && !crouching))
+    Some(([vx, vy], r_jump > 0.8 && !partial_ground))
 }
 
 /// Exact OG `AICallback_Landing_GetTargetsFild` (`0x100bb0f0`) airborne waypoint scorer.
@@ -2600,14 +2678,16 @@ pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
 ///   - `z_up = 20.0` (OG uses `18.0` flat / `20.0` sloped when `maxz_off - minz_off > 1.0`).
 ///   - `z_down = -20.0` when `on_ground`, `-64.0` when airborne.
 ///   - When `in_water`, clamps negative `dz` to `0.0` (`0x100d6fd0:103-108`).
-/// - Horizontal radius `32.0u` (`0x42000000`) tested at current `feet` (`r = 32.0`),
-///   and back-projected `feet - vel * 0.067` / `feet - vel * 0.033` (`r = 32.0 * 0.99`).
+/// - Horizontal radius `32.0u` (`0x42000000`), or `20.0u` (`0x41a00000`) when
+///   `partial_ground` (`FL_PARTIALGROUND`, `0x400`) is set, tested at current `feet`
+///   and back-projected `feet - vel * 0.067` / `feet - vel * 0.033` (`r * 0.99`).
 pub fn og_has_bot_reached_nav_point(
     feet: [f32; 3],
     vel: [f32; 3],
     wp: [f32; 3],
     on_ground: bool,
     in_water: bool,
+    partial_ground: bool,
 ) -> bool {
     let mut dz = (wp[2] - 30.0) - feet[2];
     if in_water && dz < 0.0 {
@@ -2618,7 +2698,7 @@ pub fn og_has_bot_reached_nav_point(
     if dz >= z_up || dz <= z_down {
         return false;
     }
-    let r = 32.0f32;
+    let r = if partial_ground { 20.0f32 } else { 32.0f32 };
     let r_sq = r * r;
     let dx0 = feet[0] - wp[0];
     let dy0 = feet[1] - wp[1];
@@ -2638,7 +2718,8 @@ pub fn og_has_bot_reached_nav_point(
 }
 
 /// Exact OG `CIdealWorld::TraceAndSlideBotStep` (`0x100e1b20`) downward ledge-support
-/// probe segment for a grounded bot (`(dwFlags & 0x400) == 0`, `t_probe = 0.15s`).
+/// probe segment for a grounded bot (`t_probe = 0.8s` when `FL_PARTIALGROUND` `0x400`
+/// is set, else `0.15s`).
 ///
 /// Returns `(probe_start, down_end)` to sweep with hull `[-16, -16, 0]..[16, 16, 64]`.
 /// A step is `BOT_STEP_UNSUPPORTED` only when `!start_solid && !all_solid && fraction >= 1.0`.
@@ -2649,6 +2730,7 @@ pub fn og_trace_and_slide_step_segment(
     pl_accelerate: f32,
     pl_maxspeed: f32,
     sv_gravity: f32,
+    partial_ground: bool,
 ) -> ([f32; 3], [f32; 3]) {
     let dir_len = move_dir_xy[0].hypot(move_dir_xy[1]);
     let dir = if dir_len > 1e-4 {
@@ -2672,10 +2754,11 @@ pub fn og_trace_and_slide_step_segment(
     } else {
         [0.0; 3]
     };
+    let t_probe = if partial_ground { 0.8f32 } else { 0.15f32 };
     let probe_start = [
-        feet[0] + probe_vel[0] * 0.15,
-        feet[1] + probe_vel[1] * 0.15,
-        feet[2] + probe_vel[2] * 0.15 + 18.0,
+        feet[0] + probe_vel[0] * t_probe,
+        feet[1] + probe_vel[1] * t_probe,
+        feet[2] + probe_vel[2] * t_probe + 18.0,
     ];
     let trace_depth = sv_gravity * 0.05 + 36.0;
     let down_end = [probe_start[0], probe_start[1], probe_start[2] - trace_depth];
@@ -6721,20 +6804,68 @@ mod tests {
     fn og_has_bot_reached_nav_point_matches_100d6fd0() {
         let wp = [100.0, 200.0, 30.0]; // floor_z = 0.0
         // Stationary within 32.0u XY and |dz| < 20.0 grounded -> true; at 35.0u -> false.
-        assert!(og_has_bot_reached_nav_point([130.0, 200.0, 0.0], [0.0; 3], wp, true, false));
-        assert!(!og_has_bot_reached_nav_point([135.0, 200.0, 0.0], [0.0; 3], wp, true, false));
+        assert!(og_has_bot_reached_nav_point([130.0, 200.0, 0.0], [0.0; 3], wp, true, false, false));
+        assert!(!og_has_bot_reached_nav_point([135.0, 200.0, 0.0], [0.0; 3], wp, true, false, false));
+        // FL_PARTIALGROUND narrows XY radius from 32.0u to 20.0u.
+        assert!(!og_has_bot_reached_nav_point([125.0, 200.0, 0.0], [0.0; 3], wp, true, false, true));
+        assert!(og_has_bot_reached_nav_point([119.0, 200.0, 0.0], [0.0; 3], wp, true, false, true));
         // Velocity back-projection: 45u past wp moving away at 320 u/s (45 - 320*0.067 = 23.56 <= 31.68).
-        assert!(og_has_bot_reached_nav_point([145.0, 200.0, 0.0], [320.0, 0.0, 0.0], wp, true, false));
-        assert!(!og_has_bot_reached_nav_point([145.0, 200.0, 0.0], [0.0, 320.0, 0.0], wp, true, false));
+        assert!(og_has_bot_reached_nav_point([145.0, 200.0, 0.0], [320.0, 0.0, 0.0], wp, true, false, false));
+        assert!(!og_has_bot_reached_nav_point([145.0, 200.0, 0.0], [0.0, 320.0, 0.0], wp, true, false, false));
         // Grounded vertical rejection: dz = -25.0 or +20.0 -> false; dz = +18.0 -> true.
-        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, 25.0], [0.0; 3], wp, true, false));
-        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, -20.0], [0.0; 3], wp, true, false));
-        assert!(og_has_bot_reached_nav_point([100.0, 200.0, -18.0], [0.0; 3], wp, true, false));
+        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, 25.0], [0.0; 3], wp, true, false, false));
+        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, -20.0], [0.0; 3], wp, true, false, false));
+        assert!(og_has_bot_reached_nav_point([100.0, 200.0, -18.0], [0.0; 3], wp, true, false, false));
         // Airborne vertical window: dz = -48.0 -> true; dz = -87.2 (mid-fall) -> false.
-        assert!(og_has_bot_reached_nav_point([100.0, 200.0, 48.0], [0.0; 3], wp, false, false));
-        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, 87.2], [0.0; 3], wp, false, false));
+        assert!(og_has_bot_reached_nav_point([100.0, 200.0, 48.0], [0.0; 3], wp, false, false, false));
+        assert!(!og_has_bot_reached_nav_point([100.0, 200.0, 87.2], [0.0; 3], wp, false, false, false));
         // Water clamp: negative dz clamped to 0.0 while in water.
-        assert!(og_has_bot_reached_nav_point([100.0, 200.0, 40.0], [0.0; 3], wp, true, true));
+        assert!(og_has_bot_reached_nav_point([100.0, 200.0, 40.0], [0.0; 3], wp, true, true, false));
+    }
+
+    #[test]
+    fn og_partial_ground_and_default_name_helpers_match_disassembly() {
+        // Airborne never sets FL_PARTIALGROUND.
+        assert!(!og_update_partial_ground_flag([0.0; 3], false, 16.0, |_, _, _, _| Some((false, 1.0, -43.0, 1.0))));
+        // Solid center clears FL_PARTIALGROUND without probing corners.
+        let mut calls = 0usize;
+        assert!(!og_update_partial_ground_flag([0.0; 3], true, 16.0, |_, _, _, _| {
+            calls += 1;
+            Some((false, 0.05, 0.0, 1.0))
+        }));
+        assert_eq!(calls, 1);
+        // Missing center + dropoff corner sets FL_PARTIALGROUND.
+        assert!(og_update_partial_ground_flag([0.0; 3], true, 16.0, |start, _, _, _| {
+            if start[0] == 0.0 && start[1] == 0.0 {
+                Some((false, 1.0, -19.0, 1.0))
+            } else if start[0] > 0.0 && start[1] > 0.0 {
+                Some((false, 1.0, -43.0, 0.0))
+            } else {
+                Some((false, 0.05, 0.0, 1.0))
+            }
+        }));
+        // Missing center + flat corners stays false.
+        assert!(!og_update_partial_ground_flag([0.0; 3], true, 16.0, |start, _, _, _| {
+            if start[0] == 0.0 && start[1] == 0.0 {
+                Some((false, 1.0, -19.0, 1.0))
+            } else {
+                Some((false, 0.1, -3.4, 1.0))
+            }
+        }));
+        // Steep slope check: 0.0 - (-42.5) = 42.5 > 18.0 + 24.0 * 1.0 = 42.0 -> true.
+        assert!(og_update_partial_ground_flag([0.0; 3], true, 16.0, |start, _, _, _| {
+            if start[0] == 0.0 && start[1] == 0.0 {
+                Some((false, 1.0, -19.0, 1.0))
+            } else {
+                Some((false, 0.9, -42.5, 1.0))
+            }
+        }));
+        // Default bot name selector avoids active names and stops after 4 retries.
+        let mut seq = [0u32, 8000, 16000, 24000, 32000].into_iter();
+        let chosen = og_choose_random_unused_bot_name(&["Gregor"], || seq.next().unwrap_or(0));
+        assert_ne!(chosen, "Gregor");
+        assert!(OG_BOT_DEFAULT_NAMES.contains(&chosen));
+        assert_eq!(og_choose_random_unused_bot_name(OG_BOT_DEFAULT_NAMES, || 0), "Gregor");
     }
 
     #[test]
@@ -6987,9 +7118,20 @@ mod tests {
             10.0,
             320.0,
             800.0,
+            false,
         );
         assert!((ps_rest[0] - 148.0).abs() < 1e-3 && (ps_rest[1] - 200.0).abs() < 1e-3 && (ps_rest[2] - 68.0).abs() < 1e-3);
         assert!((de_rest[0] - 148.0).abs() < 1e-3 && (de_rest[1] - 200.0).abs() < 1e-3 && (de_rest[2] - (-8.0)).abs() < 1e-3);
+        let (ps_pg, _) = og_trace_and_slide_step_segment(
+            [100.0, 200.0, 50.0],
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0],
+            10.0,
+            320.0,
+            800.0,
+            true,
+        );
+        assert!((ps_pg[0] - 356.0).abs() < 1e-3);
         let (ps_perp, _) = og_trace_and_slide_step_segment(
             [100.0, 200.0, 50.0],
             [0.0, 320.0, 0.0],
@@ -6997,6 +7139,7 @@ mod tests {
             10.0,
             320.0,
             800.0,
+            false,
         );
         assert!(ps_perp[0] > 144.0 && ps_perp[1] > 210.0);
         // Aligned branch rejects unsupported forward direction and picks diagonal.
@@ -7123,6 +7266,8 @@ mod tests {
         assert!(origin_control_anti_stuck_kick(8, 4, false, 300.0, 0.9, 1.0, 0.0).is_none());
         let (kick, jmp) = origin_control_anti_stuck_kick(9, 0, false, 300.0, 0.9, 1.0, 0.0).unwrap();
         assert!((kick[0] - 300.0).abs() < 1e-3 && (kick[1] - (-300.0)).abs() < 1e-3 && jmp);
+        let (_, jmp_pg) = origin_control_anti_stuck_kick(9, 0, true, 300.0, 0.9, 1.0, 0.0).unwrap();
+        assert!(!jmp_pg);
 
         // `AICallback_Landing_GetTargetsFild` (`0x100bb0f0`).
         let mk = |origin, neighbors: Vec<usize>, hurt, water| PatrolPoint {
