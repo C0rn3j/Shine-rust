@@ -1,5 +1,6 @@
 """Compare original and native SDM playback in an isolated Wine/Xvfb stage."""
 import argparse
+from functools import cache
 import hashlib
 import json
 import math
@@ -49,7 +50,18 @@ def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None):
     shutil.copyfile(demo, stage / "Data/Demos/compare.sdm")
 
 
-def run(stage, args, command, cwd, **settings):
+@cache
+def xvfb_options():
+    # Arch's -a path sleeps three seconds per launch. --auto-display
+    # waits for Xvfb's -displayfd readiness signal before the optional delay.
+    help_text = subprocess.run(["xvfb-run", "--help"], stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT).stdout
+    if b"--auto-display" in help_text and b"--wait" in help_text:
+        return ["--auto-display", "--wait=0"]
+    return ["-a"]
+
+
+def run(stage, args, command, cwd, *, log=None, **settings):
     env = {k: v for k, v in os.environ.items() if not k.startswith("SHINE_") and k != "WAYLAND_DISPLAY"}
     env.update(HOME=str(stage), XDG_CONFIG_HOME=str(stage / "config"), XDG_DATA_HOME=str(stage / "local"),
                XDG_CACHE_HOME=str(stage / "cache"), LIBGL_ALWAYS_SOFTWARE="1", SDL_VIDEO_DRIVER="x11",
@@ -57,8 +69,8 @@ def run(stage, args, command, cwd, **settings):
                WINEDLLOVERRIDES="mscoree,mshtml=", **settings)
     screen = f"-screen 0 {max(1920,args.width+256)}x{max(1080,args.height+256)}x24 -nolisten tcp"
     try:
-        subprocess.run(["xvfb-run", "-a", "-s", screen, "timeout", "-k", "5", str(args.timeout), *command],
-                       env=env, cwd=cwd, check=True)
+        subprocess.run(["xvfb-run", *xvfb_options(), "-s", screen, "timeout", "-k", "5", str(args.timeout), *command],
+                       env=env, cwd=cwd, check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
     finally:
         if command[0] == "wine":
             subprocess.run(["wineserver", "-k"], env=env, timeout=10)

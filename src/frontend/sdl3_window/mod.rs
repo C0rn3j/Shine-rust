@@ -2305,6 +2305,8 @@ pub struct RenderSnapshotShot {
 
 #[cfg(not(target_os = "emscripten"))]
 pub struct RenderSnapshotConfig {
+    /// Empty saves every shot. Filtering affects readback only, never simulation.
+    pub save_shots: std::collections::HashSet<String>,
     pub replay_frames: bool,
     pub spawn_draw: bool,
     pub sonic_at: Option<[f32; 3]>,
@@ -2539,6 +2541,9 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     ));
                 }
 
+                if !cfg.save_shots.is_empty() && !cfg.save_shots.contains(&shot.name) {
+                    continue;
+                }
                 glReadPixels(
                     0,
                     0,

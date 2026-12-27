@@ -1,5 +1,6 @@
 """Collect original and native comparisons at selected bays, serially."""
 import argparse
+import traceback
 import shutil
 import subprocess
 import sys
@@ -36,7 +37,7 @@ if __name__ == "__main__":
     skies = ("Atmosphere01", "Atmosphere02")
     if args.sky_panels and (args.bays != DEFAULT or args.gallery):
         parser.error("--sky-panels selects its own two bays without a gallery")
-    for key in skies if args.sky_panels else args.bays:
+    def run_bay(key, stage=None):
         if not key.isascii() or not key.isalnum():
             parser.error(f"Invalid bay {key}")
         lab = args.out / key
@@ -56,13 +57,30 @@ if __name__ == "__main__":
                 generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)
                 compile_map(lab)
             with (lab / "run.log").open("w") as log:
-                command = [sys.executable, Path(__file__).with_name("compare.py"), lab, lab / "captures"]
+                options = [str(lab), str(lab / "captures")]
                 if args.reference:
-                    command.extend(["--reference", args.reference / key / "captures"])
+                    options.extend(["--reference", str(args.reference / key / "captures")])
                 if key == "Flags11" and args.gallery:
-                    command.append("--gallery")
-                subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+                    options.append("--gallery")
+                if stage:
+                    try:
+                        compare.main(options, replay_stage=stage, log=log)
+                    except Exception:
+                        traceback.print_exc(file=log)
+                        failed.append(key)
+                else:
+                    command = [sys.executable, Path(__file__).with_name("compare.py"), *options]
+                    subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
         except subprocess.CalledProcessError:
             failed.append(key)
+    bays = skies if args.sky_panels else args.bays
+    if args.reference:
+        import compare
+        with compare.staged_game(args.out) as stage:
+            for key in bays:
+                run_bay(key, stage)
+    else:
+        for key in bays:
+            run_bay(key)
     if failed:
         sys.exit(f"Failed: {failed}")

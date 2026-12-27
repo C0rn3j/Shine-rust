@@ -88,6 +88,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
         height: 480,
         out_dir: PathBuf::from("/tmp/shine_parity_shots"),
         shots: Vec::new(),
+        save_shots: Default::default(),
         portals: true,
         portals_recursive: true,
         detail_textures: true,
@@ -137,6 +138,10 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                     return Err("--sonic-at requires finite x,y,z coordinates".into());
                 }
                 cfg.sonic_at = Some([values[0], values[1], values[2]]);
+                i += 2;
+            }
+            "--save-shot" => {
+                cfg.save_shots.insert(next(i)?.to_owned());
                 i += 2;
             }
             "--shots" => {
@@ -194,6 +199,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                 eprintln!(
                     "Usage: ShineNative --render-snapshot --backend legacy|modern --map <name>\n\
                      \x20 --shots \"name:x,y,z,yaw,pitch,time[,vfov[,material_time[,aspect]]];...\" --out-dir <dir> (vfov defaults to 75 degrees)\n\
+                     \x20 [--save-shot name] (repeat to save selected shots only; all shots still render)\n\
                      \x20 [--sonic-at x,y,z] (cloud at 0s, burst at 0.1s; chronological shots)\n\
                      \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\
                      \x20 [--portals 1] [--portals-recursive 1] [--detail 1] [--fog 1]\n\
@@ -206,6 +212,11 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
     }
     if cfg.shots.is_empty() {
         return Err("at least one --shots entry is required".to_string());
+    }
+    for name in &cfg.save_shots {
+        if !cfg.shots.iter().any(|shot| &shot.name == name) {
+            return Err(format!("--save-shot names an unknown shot: {name}"));
+        }
     }
     if cfg.sonic_at.is_some() && (cfg.shots[0].time_sec < 0.0
         || cfg.shots.windows(2).any(|s| s[1].time_sec < s[0].time_sec)) {

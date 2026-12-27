@@ -1,5 +1,6 @@
 """Use the staged original DLLs as the camera and screenshot reference."""
 import argparse
+from contextlib import contextmanager, nullcontext
 import hashlib
 import importlib
 import json
@@ -36,7 +37,20 @@ def live_metadata(line, size):
     return dict(meta, scene_time=scene, material_time=material)
 
 
-def main():
+@contextmanager
+def staged_game(parent):
+    with tempfile.TemporaryDirectory(dir=parent) as tmp:
+        stage = Path(tmp).resolve()
+        empty = stage / "empty"
+        empty.touch()
+        demo.stage_files(stage, empty, 640, 480, ROOT / "target/i686-pc-windows-gnu/release/Shine.exe",
+                         preset="medium")
+        ini = stage / "Bin/Shine.ini"
+        ini.write_bytes(re.sub(rb"(?im)^DrawInterface *= *1", b"DrawInterface = 0", ini.read_bytes()))
+        yield stage
+
+
+def main(argv=None, *, replay_stage=None, log=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
     parser.add_argument("output", type=Path)
@@ -44,24 +58,29 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--native-only", action="store_true", help="Render gallery without Wine")
     source.add_argument("--reference", type=Path, help="Reuse a matching original captures directory")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if replay_stage is not None and not args.reference:
+        parser.error("Shared staging requires --reference")
     args.width, args.height, args.timeout = 640, 480, 90
     size = args.width, args.height
     out = args.output.resolve()
     out.mkdir(parents=True)
     slv = args.lab / "EffectLab.slv"
     shots = json.loads((args.lab / "shots.json").read_text())
-    with tempfile.TemporaryDirectory(dir=out) as tmp:
-        stage = Path(tmp)
-        empty = stage / "empty"
-        empty.touch()
-        demo.stage_files(stage, empty, *size, ROOT / "target/i686-pc-windows-gnu/release/Shine.exe",
-                         preset="medium")
+    with (nullcontext(replay_stage) if replay_stage else staged_game(out)) as stage:
         folder = stage / "Bin"
-        ini = folder / "Shine.ini"
-        ini.write_bytes(re.sub(rb"(?im)^DrawInterface *= *1", b"DrawInterface = 0", ini.read_bytes()))
         level = stage / "Data/Maps/EffectLab.slv"
         shutil.copyfile(slv, level)
+        # Older references can omit either generated asset. Never reuse
+        # a previous bay's overlay or leave it after a failed comparison.
+        if replay_stage:
+            for name in ("Textures/labid.stx", "Effectors/LabSprays.ses"):
+                target = stage / "Data" / name
+                original = demo.GAME / "Data" / name
+                if original.exists():
+                    shutil.copyfile(original, target)
+                else:
+                    target.unlink(missing_ok=True)
         labels = args.lab / "labid.stx"
         if any("panel" in shot for shot in shots.values()):
             shutil.copyfile(labels, stage / "Data/Textures/labid.stx")
@@ -160,14 +179,14 @@ def main():
                 keys = list(poses) if poses is live else sorted(poses, key=lambda k: poses[k][-1])
                 spec = ";".join(k + ":" + ",".join(map(str, poses[k])) for k in keys)
                 live_flag = str(int(poses is live))
+                saved = report["frames"] if poses is live else poses
+                selection = [arg for k in saved for arg in ("--save-shot", k)] if poses is live else []
                 demo.run(stage, args, [*command, "--replay-frames", live_flag,
-                         "--spawn-draw", live_flag, "--shots", spec], stage)
-                for k in poses:
+                         "--spawn-draw", live_flag, "--shots", spec, *selection], stage, log=log)
+                for k in saved:
                     image = dest / f"{k}.png"
                     if not image.is_file():
                         raise ValueError(f"Missing {backend} screenshot: {k}")
-                    if poses is live and k not in report["frames"]:
-                        image.unlink()
             report["comparisons"][backend] = {
                 k: demo.compare(Image.open(out / f"{k}.png").convert("RGB"),
                                 Image.open(dest / f"{k}.png").convert("RGB"), dest / f"{k}-diff.png")

@@ -234,6 +234,15 @@ To retest a native change with the same original frames, reuse the compiled
 bay and its saved trace. The runner checks the SLV hash, capture settings
 and measured frame metadata before comparing both backends.
 
+For iterative checks, rebuild `ShineNative` and use `suite.py --reference`
+with a fresh output directory. The suite stages game data once per reference
+run, replaces the map and generated assets for each bay, and starts a new
+renderer process for each backend. Fresh Wine captures still use independent
+stages. Native replays render all 24 live frames but read back and encode
+only frames 20 and 23. Gallery captures still save every requested view.
+For manual `--render-snapshot` runs, repeat `--save-shot live20 --save-shot live23`
+to select outputs from `--shots`; omit the filter to save them all.
+
 ```sh
 python3 effectlab/compare.py target/room-runs/Atmosphere05 target/fog-replay \
   --reference target/room-runs/Atmosphere05/captures
