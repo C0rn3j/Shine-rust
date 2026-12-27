@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `0e705b79`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `d79c4472`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -1300,6 +1300,13 @@ before starting exact flow, then compare every output byte to Wine.
   negative pivot. A nested mixed door with `-nodetail` accepts property
   edits and rejects the move for both origin sources in both compatibility
   modes. Preserve v50's alternate world-space control interpretation.
+  Across 16 serial Wine door fixtures (two versions × explicit/brush
+  pivot × half-room fog on/off × `-nodetail` on/off), 15 BSPs matched
+  every decoded entry. The remaining v51 `SFog` side was −1542290 in
+  Wine and 1 in Rust. All 16 portal files matched after newline
+  normalization. On the Wine archives all 16 unchanged updates were
+  byte-identical, adding `targetname` changed only `SObjects`, and
+  shifting the entire patch by `(−80,−80,−80)` failed before output.
 - [x] Check `blade +light -notrace` against the 256-page runtime limit.
   Wine v50 faulted with the source SLV intact. Wine v51 wrote 366 pages.
   A diagnostic Rust bake with relaxed page limits matched all 18 decoded
