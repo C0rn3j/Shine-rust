@@ -1388,7 +1388,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007f530,7f530,pointer,,,,200031c0,FUN_200031c0,False
 2007f534,7f534,pointer,,,,200037a0,,
 2007f538,7f538,pointer,PTR_FUN_2007f538,,,20003580,FUN_20003580,False
-2007f53c,7f53c,pointer,,,,20005c70,FUN_20005c70,False
+2007f53c,7f53c,pointer,,,,20005c70,ParseWaterPhongProcedureSettings,False
 2007f540,7f540,pointer,,,,20043160,,
 2007f544,7f544,pointer,,,,20002b10,,
 2007f548,7f548,pointer,,,,200059a0,FUN_200059a0,False
