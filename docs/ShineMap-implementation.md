@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `021e14c1`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `2cda1bec`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -46,8 +46,8 @@ completed checks and historical measurements.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,
-  generated sidecars and output preservation. Verify original behavior at
-  the 256-page switched-style limit and on mismatched patch/mesh grids.
+  generated sidecars and output preservation. Verify mismatched patch/mesh
+  grid behavior and isolate the v51 `blade` grid point 44,479 discrepancy.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
@@ -1292,6 +1292,11 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Check `blade +light -notrace` against the 256-page runtime limit.
+  Wine v50 faulted with the source SLV intact. Wine v51 wrote 366 pages.
+  A diagnostic Rust bake matched 17/18 decoded entries including all style
+  data; only ambient RGB and one direction byte differed at grid point
+  44,479. Production rejects both oversized builds before publication.
 - [x] Compare duplicate SES script paths with punctuation, accented letters
   and nested directories. Uppercase component ordering raised exact BSP
   matches from 28 to 48 of 50. Both remaining Wine runs ignored both

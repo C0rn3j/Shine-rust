@@ -1419,8 +1419,18 @@ LIGHT checks switched light rectangles in file order against ShineNative's
 texels. Fragmentation can exhaust these pages even when the data lump
 fits. In a `blade.slv` object edit with an extra light, `-notrace` expanded
 the switched lighting beyond the page limit. Retrying with tracing enabled
-produced a loadable level. This is a runtime compatibility check; the
-original compiler's response to that overflow is unverified.
+produced a loadable level.
+
+On the recovered `blade.map` BSPs, serial Wine `+light -notrace` v50
+faulted at `0043c626` (exit 8) and left the input unchanged. The fault
+does not identify the first overflowing page. v51 returned success and
+wrote 29,893 rectangles, 14,685,747 style bytes and 366 pages. Replaying
+the runtime skyline allocator on those records first exceeded 256 pages
+at zero-based rectangle 12,101. A diagnostic Rust build with relaxed
+page limits reproduced both v51 style entries exactly. Production Rust
+rejects v50 at rectangle 12,439 and v51 at 12,101 even in legacy mode.
+Run `recovered_blade_stops_at_first_unloadable_style_page` in release
+mode with `SHINE_TEST_DATA_DIRECTORY` set to the installed `Data` directory.
 
 Standalone `+light` reconstructs the world from v50 or v51 disk records, including
 inline origins, planar geometry, patch control grids and `SObjects`. It

@@ -163,6 +163,46 @@ fn original_scaled_supersampling_on_shipped_bsps() {
 
 #[test]
 #[cfg(not(debug_assertions))]
+#[ignore = "requires shipped blade.slv, textures and effectors"]
+fn recovered_blade_stops_at_first_unloadable_style_page() {
+    use shinemap::slv::{Format, decompile_map};
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let textures = data.join("Textures");
+    let map = decompile_map(&fs::read(data.join("Maps/blade.slv")).unwrap()).unwrap();
+    let entities = parse_map(&map.source).unwrap();
+    // Serial Wine v51 writes 366 pages. v50 faults during LIGHT.
+    // Even legacy mode must stop before publishing an unloadable archive.
+    for (format, index) in [(Format::V50, 12439), (Format::V51, 12101)] {
+        let bsp = compile_with_options(
+            &entities,
+            Some(&textures),
+            Stages::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let light = shinemap::light::LightOptions {
+            no_trace: true,
+            legacy_bugs: true,
+            x87: true,
+            workers: shinemap::Workers::new(4).unwrap(),
+            ..Default::default()
+        };
+        let error = relight_with_options(&bsp, light, Some(&textures)).unwrap_err();
+        assert_eq!(
+            error,
+            format!(
+                "switched light rectangle {index} exceeds ShineNative's 256 style atlases; enable tracing or reduce switched light coverage"
+            )
+        );
+    }
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
 #[ignore = "requires all 29 shipped v50 maps, textures, effectors and models"]
 fn recovered_v50_sources_both_compilers() {
     use shinemap::slv::{
