@@ -2099,6 +2099,18 @@ test at `00439d64` uses **segment length times radius** as the upper
 bound on the center projection. `shadow_sphere_uses_original_projection_product`
 checks the boundary.
 
+`ComputePlaneFromTriangle` (`0044f730` / `0046b4b0`) stores only X and Y
+of `c-a` before crossing it with `b-a`. In legacy classic lighting this can
+give a repeated corner a nonzero normal. In recovered `blade` surface 529,
+the second triangle joins `(6.4,-2352,-170.4)` to two copies of
+`(32,-2352,-188)`. Wine returns a +Y plane and a zero middle edge.
+Its remaining edges admit the ray from `(-576,-2560,256)` to sky emitter
+`(1140,-1893,-1007)` at X = −40.618267, outside the triangle's X bounds.
+The original v51 grid worker accepted 116 contributions before sunlight;
+Rust previously accepted 117. `--legacy-bugs` reproduces this line shadow.
+Portable mode discards the collapsed facet. Volume beam facets retain
+their separate plane construction.
+
 Rust uses the full ray for facets in each visited leaf. It checks planar
 surface spheres after a candidate hit, and tracks successful filter hits
 to avoid applying the same facet again in another leaf. Opaque facets in

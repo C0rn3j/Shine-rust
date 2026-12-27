@@ -238,15 +238,22 @@ impl Atlas {
                             materials.texture_filter(tex).is_some(),
                         ) {
                             let ix = Facet::indices(s, indices)?;
-                            Facet::indexed::<false>(ix, polygon, |plane, verts| {
-                                scene.sources.emitter(
-                                    emission,
-                                    verts
-                                        .iter()
-                                        .map(|v| add(vector(v, 0), scene.origins[index])),
-                                    plane.normal,
-                                )
-                            })?;
+                            Facet::indexed(
+                                FacetMode::Classic {
+                                    legacy_bugs: options.legacy_bugs,
+                                },
+                                ix,
+                                polygon,
+                                |plane, verts| {
+                                    scene.sources.emitter(
+                                        emission,
+                                        verts
+                                            .iter()
+                                            .map(|v| add(vector(v, 0), scene.origins[index])),
+                                        plane.normal,
+                                    )
+                                },
+                            )?;
                             continue;
                         }
                         scene.sources.emitter(

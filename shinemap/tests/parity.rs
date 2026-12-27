@@ -198,6 +198,20 @@ fn recovered_blade_stops_at_first_unloadable_style_page() {
                 "switched light rectangle {index} exceeds ShineNative's 256 style atlases; enable tracing or reduce switched light coverage"
             )
         );
+        if format == Format::V51 {
+            // Serial Wine +light with tracing fits in 20 style pages.
+            let traced = LightOptions {
+                no_trace: false,
+                ..light
+            };
+            let lit = relight_with_options(&bsp, traced, Some(&textures)).unwrap();
+            let lumps = decoded(&lit);
+            assert_eq!(
+                &lumps[b"SGridPoints".as_slice()][44479 * 8..44480 * 8],
+                &[179, 196, 203, 231, 247, 255, 41, 10]
+            );
+            assert_eq!(decoded_hash(lumps), 0x92c124ef0283373c);
+        }
     }
 }
 

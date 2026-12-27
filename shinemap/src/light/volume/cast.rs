@@ -410,7 +410,8 @@ impl Geometry {
                     continue;
                 }
                 let verts = vertices[atlas::span(s, vertices)?].as_chunks::<44>().0;
-                Facet::indexed::<true>(
+                Facet::indexed(
+                    FacetMode::Volume,
                     Facet::indices(s, scene.indices)?,
                     verts,
                     |plane, points| {
@@ -585,29 +586,34 @@ impl Geometry {
             });
             // 0045bea0 combines adjacent triangles sharing a reversed
             // edge. Each facet casts independently into the same atlas map.
-            Facet::indexed::<true>(Facet::indices(s, scene.indices)?, verts, |plane, points| {
-                let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
-                faces.push(Face {
-                    two_sided,
-                    patch: None,
-                    index,
-                    polygon,
-                    plane,
-                    filter,
-                    texture_uv: indexed_uv(points),
-                    base: vector(s, 64),
-                    projection_origin,
-                    axes,
-                    steps,
-                    width: word(s, 56) as usize,
-                    offset: [48, 52].map(|i| word(s, i) as usize),
-                    atlas_uv: points
-                        .iter()
-                        .map(|p| [20, 24].map(|k| f32::from_bits(word(p, k)) * 128.))
-                        .collect(),
-                });
-                Ok(())
-            })?;
+            Facet::indexed(
+                FacetMode::Volume,
+                Facet::indices(s, scene.indices)?,
+                verts,
+                |plane, points| {
+                    let polygon: Vec<_> = points.iter().map(|p| vector(p, 0)).collect();
+                    faces.push(Face {
+                        two_sided,
+                        patch: None,
+                        index,
+                        polygon,
+                        plane,
+                        filter,
+                        texture_uv: indexed_uv(points),
+                        base: vector(s, 64),
+                        projection_origin,
+                        axes,
+                        steps,
+                        width: word(s, 56) as usize,
+                        offset: [48, 52].map(|i| word(s, i) as usize),
+                        atlas_uv: points
+                            .iter()
+                            .map(|p| [20, 24].map(|k| f32::from_bits(word(p, k)) * 128.))
+                            .collect(),
+                    });
+                    Ok(())
+                },
+            )?;
         }
         let world = scene.world;
         // 0045c400 splits each facet, but 00459db0 links its entire

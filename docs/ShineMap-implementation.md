@@ -47,7 +47,7 @@ completed checks and historical measurements.
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,
   generated sidecars and output preservation. Verify mismatched patch/mesh
-  grid behavior and isolate the v51 `blade` grid point 44,479 discrepancy.
+  grid behavior and diagnostics.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
@@ -101,6 +101,10 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+At `021e14c1`, all 362 debug tests passed in one asset-enabled run with
+all four serial VIS reference paths. Linux and Windows GNU/Wine passed
+the profile smoke tests and zero- and one-bounce `PONR` comparisons.
 
 The `e226cc75` Linux and Windows GNU/Wine packages passed the ten profile
 commands, zero- and one-bounce `PONR` comparisons and archive checksums.
@@ -1294,9 +1298,15 @@ before starting exact flow, then compare every output byte to Wine.
 
 - [x] Check `blade +light -notrace` against the 256-page runtime limit.
   Wine v50 faulted with the source SLV intact. Wine v51 wrote 366 pages.
-  A diagnostic Rust bake matched 17/18 decoded entries including all style
-  data; only ambient RGB and one direction byte differed at grid point
-  44,479. Production rejects both oversized builds before publication.
+  A diagnostic Rust bake with relaxed page limits matched all 18 decoded
+  entries after reproducing the collapsed shadow on surface 529 at grid
+  point 44,479. Production rejects both oversized builds before publication.
+  With tracing enabled, production v51 matched all 18 Wine entries
+  (`0x92c124ef0283373c`), correcting four grid and 20 lightmap bytes.
+  This build used 4,552 switched rectangles across 20 pages.
+  Linux and Windows GNU/Wine archives with tracing matched byte for byte
+  for each version. ShineNative loaded both versions and rejected the
+  original oversized v51 output with `Lightmap(TooManyAtlases)`.
 - [x] Compare duplicate SES script paths with punctuation, accented letters
   and nested directories. Uppercase component ordering raised exact BSP
   matches from 28 to 48 of 50. Both remaining Wine runs ignored both

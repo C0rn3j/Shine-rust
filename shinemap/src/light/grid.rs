@@ -138,7 +138,7 @@ impl Scene<'_> {
                         self.sources.styles[&0].iter(),
                         |dir, color| {
                             let color = stored(color);
-                            sum = stored(add(sum, scale(direction_xy(dir), length(color))));
+                            sum = stored(add(sum, scale(stored_xy(dir), length(color))));
                             lights.push((stored(dir), color));
                         },
                     );
@@ -147,7 +147,7 @@ impl Scene<'_> {
                     let direction = if v51 {
                         stored(normalized(sum))
                     } else {
-                        direction_xy(normalized(sum))
+                        stored_xy(normalized(sum))
                     };
                     let mut ambient = self.sources.ambient;
                     let mut direct = BLACK;
@@ -191,11 +191,6 @@ impl Scene<'_> {
         )?;
         Ok(bytes)
     }
-}
-
-// 0043cba9 and 0043cd4b spill X and Y while Z stays on the FPU stack.
-fn direction_xy([x, y, z]: Point) -> Point {
-    [f64::from(x as f32), f64::from(y as f32), z]
 }
 
 fn angles([x, y, z]: Point, v51: bool) -> [u8; 2] {

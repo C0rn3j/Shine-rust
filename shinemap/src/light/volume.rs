@@ -282,7 +282,8 @@ fn footprints(
         let [base, u, v, normal] = [64, 76, 88, 100].map(|i| vector(surface, i));
         // 0045cf40 sums clipped areas for each indexed facet separately.
         let mut facets = Vec::new();
-        Facet::indexed::<true>(
+        Facet::indexed(
+            FacetMode::Volume,
             Facet::indices(surface, scene.indices)?,
             vertices.as_chunks::<44>().0,
             |plane, points| {

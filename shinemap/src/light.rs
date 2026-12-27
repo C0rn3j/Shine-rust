@@ -32,6 +32,11 @@ fn add(a: Point, b: Point) -> Point {
 fn scale(v: Point, k: f64) -> Point {
     v.map(|x| x * k)
 }
+// 0043cba9 and 0043cd4b spill X and Y while Z stays on the FPU stack.
+fn stored_xy([x, y, z]: Point) -> Point {
+    [f64::from(x as f32), f64::from(y as f32), z]
+}
+
 fn stored(v: Point) -> Point {
     v.map(|c| f64::from(c as f32))
 }
@@ -141,6 +146,7 @@ fn trace_nodes_fit_two_per_64_bytes() {
 }
 
 struct Scene<'a> {
+    legacy_bugs: bool,
     indices: &'a [u8],
     volume_emissions: Vec<Emission>,
     format: Format,
@@ -385,6 +391,12 @@ impl SurfaceFilter {
     }
 }
 
+#[derive(Clone, Copy)]
+enum FacetMode {
+    Classic { legacy_bugs: bool },
+    Volume,
+}
+
 impl Facet {
     // Both versions skip unfiltered translucent surfaces, except for
     // lightmapped v51 faces (004396f0 / 0043e160).
@@ -450,7 +462,8 @@ impl Facet {
 
     // 0043dc30 pairs (a,b,d), (d,b,c) only when the fourth
     // point lies within 0.1 of the plane through the first three.
-    fn indexed<const VOLUME: bool>(
+    fn indexed(
+        mode: FacetMode,
         mut indices: &[[u8; 4]],
         vertices: &[[u8; 44]],
         mut emit: impl FnMut(Plane, &[[u8; 44]]) -> Result<(), String>,
@@ -462,10 +475,16 @@ impl Facet {
                 .ok_or("invalid shadow vertex index")
         };
         let plane = |a, b, c| {
-            if VOLUME {
+            let FacetMode::Classic { legacy_bugs } = mode else {
                 return volume::cast::facet_plane(a, b, c);
+            };
+            // 0044f757 / 0046b4d7 spill only X and Y of c-a. With
+            // repeated fan corners the residual can cast a line shadow.
+            let mut ca = sub(c, a);
+            if legacy_bugs {
+                ca = stored_xy(ca);
             }
-            let normal = stored(crate::brush::unit(stored(cross(sub(c, a), sub(b, a)))).ok()?);
+            let normal = stored(crate::brush::unit(stored(cross(ca, sub(b, a)))).ok()?);
             Some(Plane {
                 normal,
                 distance: f64::from(dot(normal, a) as f32),
@@ -481,7 +500,8 @@ impl Facet {
                 && let c = vertex(*n)?
                 && let Some(face) = plane(pa, pb, vector(&c, 0))
                 && face.signed(pd).abs() <= 0.1
-                && (!VOLUME || volume::cast::quad_matches(face, [pa, pb, vector(&c, 0), pd]))
+                && (!matches!(mode, FacetMode::Volume)
+                    || volume::cast::quad_matches(face, [pa, pb, vector(&c, 0), pd]))
             {
                 emit(face, &[a, b, c, d])?;
                 indices = tail;
@@ -508,22 +528,29 @@ fn shadow_sphere_uses_original_projection_product() {
     assert!(sphere.rejects([0., 2.01, 0.], [12., 2.01, 0.]));
 }
 
+#[cfg(test)]
+fn shadow_vertex(p: [f32; 3]) -> [u8; 44] {
+    let mut v = [0; 44];
+    for (dst, x) in v.as_chunks_mut::<4>().0.iter_mut().zip(p) {
+        *dst = x.to_le_bytes();
+    }
+    v
+}
+
 #[test]
 fn indexed_shadow_quad_requires_shared_edge_and_planarity() {
-    let vertex = |p: [f32; 3]| {
-        let mut v = [0; 44];
-        for (dst, x) in v.as_chunks_mut::<4>().0.iter_mut().zip(p) {
-            *dst = x.to_le_bytes();
-        }
-        v
-    };
     let sizes = |z: f32, ids: [u32; 6]| {
-        let vertices = [[0., 0., 0.], [0., 1., 0.], [1., 1., 0.], [1., 0., z]].map(vertex);
+        let vertices = [[0., 0., 0.], [0., 1., 0.], [1., 1., 0.], [1., 0., z]].map(shadow_vertex);
         let mut sizes = Vec::new();
-        Facet::indexed::<false>(&ids.map(u32::to_le_bytes), &vertices, |_, facet| {
-            sizes.push(facet.len());
-            Ok(())
-        })?;
+        Facet::indexed(
+            FacetMode::Classic { legacy_bugs: false },
+            &ids.map(u32::to_le_bytes),
+            &vertices,
+            |_, facet| {
+                sizes.push(facet.len());
+                Ok(())
+            },
+        )?;
         Ok::<_, String>(sizes)
     };
     let pair = [0, 1, 3, 3, 1, 2];
@@ -532,6 +559,37 @@ fn indexed_shadow_quad_requires_shared_edge_and_planarity() {
     assert_eq!(sizes(0., [0, 1, 3, 1, 2, 3]).unwrap(), [3, 3]);
     assert_eq!(sizes(0., [0, 0, 3, 3, 1, 2]).unwrap(), [3]);
     assert!(sizes(0., [0, 1, 3, 3, 1, 4]).is_err());
+}
+
+#[test]
+fn legacy_blade_fan_blocks_a_sky_ray_at_a_collapsed_edge() {
+    // blade surface 529, second fan triangle. Wine blocks this sky
+    // emitter at grid point 44479 even outside the repeated corner.
+    let fan = [
+        [6.4, -2352., -170.4],
+        [32., -2352., -188.],
+        [32., -2352., -188.],
+    ]
+    .map(shadow_vertex);
+    for legacy_bugs in [false, true] {
+        let mut blocked = false;
+        Facet::indexed(
+            FacetMode::Classic { legacy_bugs },
+            &[0u32, 1, 2].map(u32::to_le_bytes),
+            &fan,
+            |plane, points| {
+                let points: Vec<_> = points.iter().map(|v| vector(v, 0)).collect();
+                let facet = Facet::new(plane, &points, 529);
+                let (_, hit) = facet
+                    .intersection([-576., -2560., 256.], [1140., -1893., -1007.])
+                    .unwrap();
+                blocked = facet.edges.iter().all(|edge| edge.signed(hit) <= 0.1);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(blocked, legacy_bugs);
+    }
 }
 
 impl Scene<'_> {
@@ -574,17 +632,24 @@ impl Scene<'_> {
                 .ok_or("invalid shadow vertices")?;
             let ix = Facet::indices(s, indices)?;
             let index = self.facets.len();
-            Facet::indexed::<false>(ix, polygon, |plane, verts| {
-                if self.facets.len() >= 1 << 20 {
-                    return Err("too many lighting facets".into());
-                }
-                let points: Vec<_> = verts.iter().map(|v| vector(v, 0)).collect();
-                let mut facet = Facet::new(plane, &points, surface);
-                facet.filter = material
-                    .map(|m| Box::new(SurfaceFilter::planar(m, t, verts, word(s, 120) != 0)));
-                self.facets.push(facet);
-                Ok(())
-            })?;
+            Facet::indexed(
+                FacetMode::Classic {
+                    legacy_bugs: self.legacy_bugs,
+                },
+                ix,
+                polygon,
+                |plane, verts| {
+                    if self.facets.len() >= 1 << 20 {
+                        return Err("too many lighting facets".into());
+                    }
+                    let points: Vec<_> = verts.iter().map(|v| vector(v, 0)).collect();
+                    let mut facet = Facet::new(plane, &points, surface);
+                    facet.filter = material
+                        .map(|m| Box::new(SurfaceFilter::planar(m, t, verts, word(s, 120) != 0)));
+                    self.facets.push(facet);
+                    Ok(())
+                },
+            )?;
             let end = self.facets.len();
             self.bounds[surface] = Some(ShadowSphere::new(polygon, BLACK));
             let corners = if ix.len() == 3 * (n - 1) { n - 1 } else { n };
@@ -1056,6 +1121,7 @@ pub(crate) fn bake_with_materials(
         .find(|e| e.0 == "SIndexes")
         .map_or(&[][..], |e| e.1.as_slice());
     let mut scene = Scene {
+        legacy_bugs: options.legacy_bugs,
         indices,
         volume_emissions: Vec::new(),
         format,
