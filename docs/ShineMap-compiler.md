@@ -2398,6 +2398,14 @@ by `ColorScale`, stores each scaled RGB channel and normalizes again
 (`0042c1d8`–`0042c265`). Fractional scales can change the stored color by
 a few units in the last place. LIGHT normalizes its emitter separately.
 
+For the flare position, v50 `0042a9aa` and v51 `0042bfca` accumulate
+all three coordinates in x87 registers. The X average uses the live
+reciprocal of the vertex count, while Y and Z reload its float store.
+All three averages are stored as floats before adding the displacement.
+The offset times the normal stays live through the addition. Rounding
+that product separately shifted the Y coordinate on a five-sided ceiling
+at `Offset = 7.12`, changing grid samples and lightmap bytes.
+
 The [regressions](../shinemap/tests/parity.rs) retain decoded archive
 hashes for layer selection, filter transmission, flare references and
 styles. Of 300 single-worker Wine archives across both formats, 296

@@ -5388,7 +5388,38 @@ fn original_layer_and_flare_directives() {
         "( 0 0 144 ) ( 1 0 144 ) ( 0 1 144 )",
         "( 0 0 128.375 ) ( 128 0 144.8125 ) ( 0 128 134.1875 )",
     );
+    // Clip the ceiling to five vertices. At offset 7.12 rounding
+    // normal.y * offset before addition changes the stored flare origin.
+    let clipped = tilted.replace(
+        "\n}\n}\n{",
+        "
+}
+{
+( 0 0 0 ) ( 0 1 0 ) ( 0 0 1 ) a_city_1/Vil1 0 0 0 1 1
+( 0 0 0 ) ( 0 0 1 ) ( 1 0 0 ) a_city_1/Vil1 0 0 0 1 1
+( 0 0 0 ) ( 1 0 0 ) ( 0 1 0 ) a_city_1/Vil1 0 0 0 1 1
+( 0 0 160 ) ( 0 1 160 ) ( 1 0 160 ) a_city_1/Vil1 0 0 0 1 1
+( 134.25 0 0 ) ( 134.25 0 1 ) ( 0 134.25 0 ) a_city_1/Vil1 0 0 0 1 1
+}
+}
+{",
+    );
+    // Both horizontal coordinate sums are 367.875. Reloading 1/5 as
+    // float raises only the Y center by one unit in the last place.
+    let reciprocal = clipped.replace("134.25", "63.875");
     for (source, power, offset, hashes) in [
+        (
+            &reciprocal,
+            "80",
+            "1.75",
+            [0x2192c27c0afb646e, 0x4b284ce12b7f79db, 0x06eed4f074b53925],
+        ),
+        (
+            &clipped,
+            "80",
+            "7.12",
+            [0xed9b5dbf6f6d75e6, 0x65bb37caeda91261, 0x4fb25fc048982c27],
+        ),
         (
             &room,
             "1.75",

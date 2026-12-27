@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `7f8d0c20`.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `b7fcfa32` plus flare position fixes.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -41,7 +41,7 @@ completed checks and historical measurements.
   clipping, center sums and power rounding across multiple facets.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
-  flare intensity on clipped faces and switched styles. Compare texture selection, shadow
+  flare intensity on moving models and switched styles. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
@@ -1407,6 +1407,12 @@ before starting exact flow, then compare every output byte to Wine.
   fractional RGBA colors. All 162 combined and 162 standalone v50/v51
   builds matched 5,328 decoded entries from single-worker Wine, including
   v51 volume lighting. ShineNative loaded all 162 relights.
+- [x] Clip a tilted ceiling to a pentagon and target rounding boundaries
+  in the flare displacement and reciprocal. The original 162 cases plus
+  162 clipped cases match all 10,512 entries in combined and standalone
+  lighting. The previous build missed 18 of 54 boundary cases.
+  Linux and Windows GNU/Wine produced identical combined archives.
+  ShineNative loaded all 648 combined and relit levels.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

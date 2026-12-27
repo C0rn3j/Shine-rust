@@ -137,11 +137,21 @@ pub(super) fn append_flares(
         let normal = from_fn(|k| f32::from_bits(word(s, 100 + k * 4)));
         let first = word(s, 12) as usize;
         let count = word(s, 16) as usize;
+        // 0042a9aa / 0042bfca keep all three sums live. X uses the
+        // unrounded reciprocal; Y and Z reload its float store.
+        let reciprocal = 1. / count as f64;
         let position = from_fn(|k| {
             let sum = (first..first + count)
-                .map(|i| f32::from_bits(word(&draw.vertices, i * 44 + 4 * k)))
-                .sum::<f32>();
-            sum / count as f32 + normal[k] * offset
+                .map(|i| f64::from(f32::from_bits(word(&draw.vertices, i * 44 + 4 * k))))
+                .sum::<f64>();
+            let scale = if k == 0 {
+                reciprocal
+            } else {
+                f64::from(reciprocal as f32)
+            };
+            let center = (sum * scale) as f32;
+            // Only the center and the final displaced point spill to float.
+            normal[k].mul_add(offset, center)
         });
         let index = Effect {
             texture: texture as i32,
