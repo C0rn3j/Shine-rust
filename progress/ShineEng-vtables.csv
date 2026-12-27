@@ -2538,7 +2538,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,92,1015a4fc,15a4fc,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,96,1015a500,15a500,100c6ee0,CIdealXData_ASS_TeamInfo::LoadIdealXDataAssTeamInfoFromFile,"void __thiscall LoadIdealXDataAssTeamInfoFromFile(CIdealXData_ASS_TeamInfo * this, char * filename)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,100,1015a504,15a504,100c6e00,CIdealXData_ASS_TeamInfo::SaveIdealXDataAssTeamInfoToFile,"void __thiscall SaveIdealXDataAssTeamInfoToFile(CIdealXData_ASS_TeamInfo * this, char * filename)",False
-1015a4a0,g_sCIdealXDataASSTeamInfoVtable,104,1015a508,15a508,100c65a0,CIdealXData_ASS_TeamInfo::DispatchIdealXDataAssTeamInfoCommand,"int __thiscall DispatchIdealXDataAssTeamInfoCommand(CIdealXData_ASS_TeamInfo * this, int command)",False
+1015a4a0,g_sCIdealXDataASSTeamInfoVtable,104,1015a508,15a508,100c65a0,CIdealXData_ASS_TeamInfo::DispatchIdealXDataAssTeamInfoCommand,"int __thiscall DispatchIdealXDataAssTeamInfoCommand(CIdealXData_ASS_TeamInfo * this, EIdealXDataAssCommand command)",False
 1015a50c,g_sCIdealXDataBotSayVtable,0,1015a50c,15a50c,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015a50c,g_sCIdealXDataBotSayVtable,4,1015a510,15a510,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015a50c,g_sCIdealXDataBotSayVtable,8,1015a514,15a514,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2592,7 +2592,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,92,1015a5d4,15a5d4,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,96,1015a5d8,15a5d8,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,100,1015a5dc,15a5dc,100c8640,CIdealXData_CTF_TeamInfo::SaveIdealXDataCtfTeamInfoToFile,"void __thiscall SaveIdealXDataCtfTeamInfoToFile(CIdealXData_CTF_TeamInfo * this, char * filename)",False
-1015a578,g_sCIdealXDataCTFTeamInfoVtable,104,1015a5e0,15a5e0,100c7e50,CIdealXData_CTF_TeamInfo::DispatchIdealXDataCtfTeamInfoCommand,"int __thiscall DispatchIdealXDataCtfTeamInfoCommand(CIdealXData_CTF_TeamInfo * this, int command)",False
+1015a578,g_sCIdealXDataCTFTeamInfoVtable,104,1015a5e0,15a5e0,100c7e50,CIdealXData_CTF_TeamInfo::DispatchIdealXDataCtfTeamInfoCommand,"int __thiscall DispatchIdealXDataCtfTeamInfoCommand(CIdealXData_CTF_TeamInfo * this, EIdealXDataCtfCommand command)",False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,0,1015a5e4,15a5e4,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,4,1015a5e8,15a5e8,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,8,1015a5ec,15a5ec,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2619,7 +2619,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,92,1015a640,15a640,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,96,1015a644,15a644,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,100,1015a648,15a648,100c9390,CIdealXData_DOM_TeamInfo::SaveIdealXDataDomTeamInfoToFile,"void __thiscall SaveIdealXDataDomTeamInfoToFile(CIdealXData_DOM_TeamInfo * this, char * filename)",False
-1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,104,1015a64c,15a64c,100c8910,CIdealXData_DOM_TeamInfo::DispatchIdealXDataDomTeamInfoCommand,"int __thiscall DispatchIdealXDataDomTeamInfoCommand(CIdealXData_DOM_TeamInfo * this, int command)",False
+1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,104,1015a64c,15a64c,100c8910,CIdealXData_DOM_TeamInfo::DispatchIdealXDataDomTeamInfoCommand,"int __thiscall DispatchIdealXDataDomTeamInfoCommand(CIdealXData_DOM_TeamInfo * this, EIdealXDataDomCommand command)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,0,1015a67c,15a67c,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,4,1015a680,15a680,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,8,1015a684,15a684,100c98e0,CIdealXData_EnemyPredict::DumpIdealXDataEnemyPredictDebug,"void __thiscall DumpIdealXDataEnemyPredictDebug(CIdealXData_EnemyPredict * this, void * file)",False
