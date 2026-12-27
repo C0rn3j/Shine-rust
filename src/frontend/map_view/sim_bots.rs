@@ -3661,6 +3661,11 @@ impl LoadedMap {
                         if dist3 < 250.0 && nav_done_or_arrived && bot.active_pickup_target.is_none() {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
+                            // Exact OG `CTF_BaseDefender_Check` (`0x10094ef0`) -> `SetIdealMainObjective(CTF_OB_Main)`
+                            // (`0x100d1b20`) + `GoKuda_Nito_Autorun` (`0x100bef70`, event `0x1b/0x03`) ->
+                            // `AICallback_FindItem_event_entry` (`0x100b86b0`): wake `OB_FindItem` within `<= 0.2s`
+                            // instead of sitting idle until the `4.0s` cadence expires.
+                            bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
                         } else {
                             // Exact OG `AICallback_CTF_R_BaseDefender` (`0x10096c60`) +
                             // `AICallback_FindItem_CheckChild` (`0x100b85c0`): evaluate
@@ -4484,6 +4489,13 @@ impl LoadedMap {
                     {
                         walk_active = false;
                         trace_branch = "none";
+                        // Exact OG `GoKuda_Nito_Autorun` (`0x100bef70`) on non-movement main objectives
+                        // (`CTF_OB_Main`, `DOM_OB_Main`, `ASS_OB_Main`, `OB_FindItem`, `OB_Respawn`): emits
+                        // event `0x1b/0x03` (`Internal/NecessaryToGo_Kuda_Nito`), which
+                        // `AICallback_FindItem_event_entry` (`0x100b86b0`) handles by clamping `OB_FindItem`'s
+                        // next think to `<= 0.2s` (also covering `OB_Walk` `AT_TARGET_POI` via
+                        // `AICallback_FindItem_CheckChild` `0x100b85c0` without causing 60 Hz ping-pong).
+                        bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
                     } else {
                     if !ran_find_item_think {
                         bot.find_item_think_timer = 4.0;

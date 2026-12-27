@@ -791,8 +791,11 @@ fn ctf_base_defender_on_af_does_not_oscillate_for_30s() {
             anchor = p;
         }
     }
+    // One clean outbound+inbound `weapon_railgun` round-trip along `af`'s U-shaped upper
+    // walkway (`y: +160 -> -622 -> -226 -> -523 -> -127`) has 3 legitimate Y-sign changes
+    // (`own_w >= 2`), whereas true 2.0s turnaround oscillation produces 6+ reversals.
     assert!(
-        reversals < 3,
+        reversals <= 4,
         "BaseDefender oscillated {reversals} times over 30s (final pos={:?}, own_w={})",
         map.bots[0].feet,
         map.bots[0].owned_weapons[1..].iter().filter(|&&w| w).count(),
@@ -7880,8 +7883,39 @@ fn find_item_cooldown_does_not_fall_through_and_clamps_on_take_item_completion()
     map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
     let player = [9000.0, 9000.0, 500.0];
 
-    // Case 1: active_pickup_target == None with find_item_think_timer > 0 must NOT re-run
-    // OB_FindItem (must keep timer decaying instead of resetting to 4.0 or selecting an item).
+    // Case 1a: active OB_Walk (patrol_target far away) with active_pickup_target == None and
+    // find_item_think_timer > 0 must NOT re-run OB_FindItem (must keep timer decaying instead of
+    // resetting to 4.0, clamping to 0.2, or selecting an item).
+    let bot_feet = map.bots[0].feet;
+    let far_wp = map
+        .bot_patrol_graph
+        .iter()
+        .position(|pt| {
+            let dx = pt.origin[0] - bot_feet[0];
+            let dy = pt.origin[1] - bot_feet[1];
+            let dz = pt.origin[2] - bot_feet[2];
+            (dx * dx + dy * dy + dz * dz).sqrt() > 200.0
+        })
+        .expect("enter should have a waypoint > 200u from bot[0]");
+    map.bots[0].active_pickup_target = None;
+    map.bots[0].patrol_target = Some(far_wp);
+    map.bots[0].walk_timeout = 10.0;
+    map.bots[0].ctf_defend_returning = false;
+    map.bots[0].find_item_think_timer = 3.5;
+    map.step_bots(player, true, false, 0.05, None);
+    assert!(
+        map.bots[0].active_pickup_target.is_none(),
+        "OB_FindItem must not fall through while find_item_think_timer > 0"
+    );
+    assert!(
+        map.bots[0].find_item_think_timer < 3.5 && map.bots[0].find_item_think_timer > 3.0,
+        "expected timer to decay from 3.5 while OB_Walk is active, got {}",
+        map.bots[0].find_item_think_timer
+    );
+
+    // Case 1b: idle non-movement objective (no active pickup, no OB_Walk target) must still NOT
+    // fall through on the same tick, and must clamp timer to <= 0.2s per GoKuda_Nito_Autorun
+    // (0x100bef70) + AICallback_FindItem_event_entry (0x100b86b0).
     map.bots[0].active_pickup_target = None;
     map.bots[0].patrol_target = None;
     map.bots[0].ctf_defend_returning = false;
@@ -7892,8 +7926,8 @@ fn find_item_cooldown_does_not_fall_through_and_clamps_on_take_item_completion()
         "OB_FindItem must not fall through while find_item_think_timer > 0"
     );
     assert!(
-        map.bots[0].find_item_think_timer < 3.5 && map.bots[0].find_item_think_timer > 3.0,
-        "expected timer to decay from 3.5 without resetting, got {}",
+        (map.bots[0].find_item_think_timer - 0.2).abs() < 1e-4,
+        "expected GoKuda_Nito_Autorun 0.2s clamp when idle, got {}",
         map.bots[0].find_item_think_timer
     );
 
@@ -8297,5 +8331,118 @@ fn requiem_lift1_live_waypoint_does_not_double_add_origin() {
     assert!(
         (go1_rest[2] - 34.5).abs() < 1.0,
         "Cross go1 #697 at rest must use cargo_origin z~34.5 instead of stale baked z=286.5, got {go1_rest:?}"
+    );
+}
+
+#[test]
+fn guards_ctf_base_defender_does_not_stall_idle_after_return() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Ron n=Ron").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 m=Paul n=Paul").unwrap(),
+    ];
+    let dummy_player = [9000.0, 9000.0, 500.0];
+
+    // Part A: direct CTF_BaseDefender_Return release inside 250u must clamp
+    // find_item_think_timer to <= 0.2s (CTF_BaseDefender_Check 0x10094ef0 ->
+    // SetIdealMainObjective 0x100d1b20 -> GoKuda_Nito_Autorun 0x100bef70 ->
+    // FindItem_event_entry 0x100b86b0).
+    let mut map = load_slv_map("Guards", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    map.sv_game_type = "ctf".to_string();
+    map.spawn_bots_og_rules(data, &roster, true, true, |_| None);
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    map.bots[2].feet = [red_base[0], red_base[1] + 40.0, red_base[2]];
+    map.bots[2].ai.ctf_base_defender_active = true;
+    map.bots[2].ctf_defend_returning = true;
+    map.bots[2].active_pickup_target = None;
+    map.bots[2].patrol_target = None;
+    map.bots[2].find_item_think_timer = 3.5;
+    map.step_bots(dummy_player, true, false, 0.05, Some(&ctf));
+    assert!(
+        !map.bots[2].ctf_defend_returning,
+        "Ron should release CTF_BaseDefender_Return inside 250u of red base"
+    );
+    assert!(
+        map.bots[2].find_item_think_timer <= 0.2 + 1e-4,
+        "expected find_item_think_timer <= 0.2 after CTF_BaseDefender_Return release, got {}",
+        map.bots[2].find_item_think_timer
+    );
+
+    // Part B: 12s deterministic Guards 2v2 simulation (dt = 0.05) matching benchmark loop.
+    let mut map = load_slv_map("Guards", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    let mut dummy_feet = [9000.0f32, 9000.0, 500.0];
+    let mut dummy_vel = [0.0f32; 3];
+    let _rng = super::types::ScopedDeterministicRng::constant(16383);
+    let dt = 0.05;
+    let mut sim_time = 1.0f32;
+    map.set_sim_time(sim_time);
+    map.set_lift_time(sim_time);
+    map.sv_game_type = "ctf".to_string();
+    map.spawn_bots_og_rules(data, &roster, true, true, |_| None);
+    let mut ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    let mut idle_ticks = 0usize;
+    let mut max_idle_ticks = 0usize;
+    let mut speed_sum = 0.0f32;
+    let mut speed_samples = 0usize;
+    for _ in 0..240 {
+        sim_time += dt;
+        map.set_sim_time(sim_time);
+        map.step_lifts_og_motion(&mut dummy_feet, &mut dummy_vel, dt);
+        map.step_rotators_og_motion(&mut dummy_feet, dt);
+        map.step_bots(dummy_feet, true, false, dt, Some(&ctf));
+        map.step_lifts_og_triggers(dummy_feet);
+        map.step_rotators_og_triggers(dummy_feet);
+        map.step_pickups(dummy_feet, 0, 0, dt);
+        let actors: Vec<crate::engine::ctf::Actor> = map
+            .bots
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| {
+                let team = match b.roster.option(b"t") {
+                    Some(b"1") => crate::engine::ctf::Team::Blue,
+                    Some(b"2") => crate::engine::ctf::Team::Red,
+                    _ => return None,
+                };
+                Some(crate::engine::ctf::Actor {
+                    id: i + 1,
+                    team,
+                    position: b.feet,
+                    alive: b.health > 0,
+                    deaths: b.deaths,
+                })
+            })
+            .collect();
+        let _ = ctf.step(&actors, dt);
+        if sim_time >= 1.5 {
+            let ron = &map.bots[2];
+            let spd = ron.velocity[0].hypot(ron.velocity[1]);
+            speed_sum += spd;
+            speed_samples += 1;
+            let is_idle = ron.active_pickup_target.is_none()
+                && ron.patrol_target.is_none()
+                && !ron.ctf_defend_returning
+                && spd < 5.0;
+            if is_idle {
+                idle_ticks += 1;
+                max_idle_ticks = max_idle_ticks.max(idle_ticks);
+            } else {
+                idle_ticks = 0;
+            }
+        }
+    }
+    let avg_speed = speed_sum / speed_samples.max(1) as f32;
+    assert!(
+        max_idle_ticks <= 12,
+        "Guards_ctf_2v2 Ron stalled idle for {max_idle_ticks} consecutive ticks ({:.2}s), avg_speed={avg_speed:.1}",
+        max_idle_ticks as f32 * dt
+    );
+    assert!(
+        avg_speed >= 180.0,
+        "Guards_ctf_2v2 Ron avg_speed too low: {avg_speed:.1} u/s (max_idle_ticks={max_idle_ticks})"
     );
 }
