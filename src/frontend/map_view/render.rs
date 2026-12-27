@@ -2782,21 +2782,9 @@ impl LoadedMap {
                     let origin = [cam_pos[0], cam_pos[1], cam_pos[2] - PLAYER_EYE_HEIGHT + 25.0];
                     list.push((origin, radius, col));
                 }
-                for bot in &self.bots {
-                    if bot.health > 0 && bot.fire_animation_remaining >= 0.112 {
-                        let muzzle_col = muzzle_flash_color(bot.active_weapon);
-                        let (sy, cy) = bot.yaw.to_radians().sin_cos();
-                        let fwd = [cy, sy, 0.0];
-                        let right = [sy, -cy, 0.0];
-                        let mpos = [
-                            bot.feet[0] + fwd[0] * 20.0 + right[0] * 6.0,
-                            bot.feet[1] + fwd[1] * 20.0 + right[1] * 6.0,
-                            bot.feet[2] + PLAYER_EYE_HEIGHT - 8.0,
-                        ];
-                        let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
-                        list.push((mpos, pulse, muzzle_col));
-                    }
-                }
+                // ClientQueueWeaponModelAndEffect (100149b0) adds a light for
+                // the predicted player's view weapon. Remote players instead
+                // toggle the flash faces on their attached weapon (10011650).
                 // CClientGame::ClientAddDynamicLight (0x100078a0) caps active dlights at 32.
                 list.truncate(32);
                 list

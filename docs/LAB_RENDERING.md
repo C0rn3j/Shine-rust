@@ -675,16 +675,23 @@ exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 
 Bot shadows now project onto clipped world geometry from the trace endpoint.
 This reduced Players01 from 11248/11213 to 4867/4864 and Players06 from
-11116/11180 to 4951/5031. The idle models still differ. The current
-Players04 replay has a much larger mismatch than the earlier baseline:
-Native emits muzzle light while the original frame 20 shows no flash.
+11116/11180 to 4951/5031. The idle models still differ.
 
-- [ ] Players01 `BasterIdle` — 4867/4864 · 4867/4864 · 2033
-- [ ] Players02 `BasterRun` — 14547/10687 · 14547/10687 · 3134
-- [ ] Players03 `BasterJump` — 9045/8552 · 9045/8552 · 7895
-- [ ] Players04 `BasterFire` — 205422/153584 · 205422/153584 · 57095
-- [ ] Players05 `BasterDeath` — 13624/13417 · 13624/13417 · 2165
-- [ ] Players06 `LR300Idle` — 4951/5031 · 4951/5031 · 2157
+The rows below use `target/pclient4`, replaying the new `bot_client`
+records from `target/pclient3`. These add client position, yaw, weapon,
+animation flags and render flags alongside the server commands. The
+machine gun is held down on both frames, but only frame 23 shows the
+flash. The view weapon light does not apply to a remote bot. Players04
+fell from 205422/153584 to 5623/6561. Players05 still has `CAF_ALIVE`
+despite negative server health and `RF_DEAD_ENTITY`; the saved frames
+do not verify a death animation. Older traces lack this distinction.
+
+- [ ] Players01 `BasterIdle` — 4834/4862 · 4834/4862 · 2031
+- [ ] Players02 `BasterRun` — 6289/5897 · 6289/5897 · 2523
+- [ ] Players03 `BasterJump` — 5736/7975 · 5736/7975 · 7881
+- [ ] Players04 `BasterFire` — 5623/6561 · 5623/6561 · 3282
+- [ ] Players05 `BasterDeath` — 5240/5262 · 5240/5262 · 2041
+- [ ] Players06 `LR300Idle` — 5293/5211 · 5293/5211 · 2274
 
 ### Players (enhanced stencil shadows)
 

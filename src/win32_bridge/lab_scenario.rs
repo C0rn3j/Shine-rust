@@ -413,6 +413,27 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                 }
                 let ent = s.bot_ent;
                 if ent != 0 {
+                    // The client has already rendered this frame. Its interpolated
+                    // transform and muzzle event can lag the server command below.
+                    let queue = *((engine + 0x1e7db4) as *const *const usize);
+                    let count = *((engine + 0x1e7db8) as *const usize);
+                    let table = *((engine + SERVER_ENTITIES_RVA) as *const *const usize);
+                    let entities = *((engine + SERVER_ENTITY_COUNT_RVA) as *const usize);
+                    if !queue.is_null() && !table.is_null() && count <= 1024 {
+                        for i in 0..count {
+                            let obj = *queue.add(i);
+                            if obj == 0 { continue; }
+                            let id = *(obj as *const usize);
+                            if id == 0 || id >= entities || *table.add(id) != ent { continue; }
+                            let [x, y, z] = *((obj + 0x160) as *const [f32; 3]);
+                            let yaw = *((obj + 0x194) as *const f32);
+                            let anim = *((obj + 0x3ac) as *const u32);
+                            let flags = *((obj + 0x20) as *const u32);
+                            let weapon = *((obj + 0x99) as *const u8);
+                            log_state(&format!("bot_client {frame} {x} {y} {z} {yaw} {weapon} {anim} {flags}"))?;
+                            break;
+                        }
+                    }
                     // Disable AI think so our deterministic CUserCmd owns the bot.
                     *((ent + 0x34) as *mut f32) = 0.0;
                     *((ent + 12208) as *mut usize) = 0;

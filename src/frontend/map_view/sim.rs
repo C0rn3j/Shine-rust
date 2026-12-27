@@ -5887,6 +5887,7 @@ impl LoadedMap {
         on_ground: bool,
         crouching: bool,
         fired: bool,
+        client_flash: Option<bool>,
         health: i32,
         death_variant: usize,
         death_age: f32,
@@ -5908,7 +5909,10 @@ impl LoadedMap {
             bot.aiming = false;
         } else {
             bot.respawn_timer = 0.0;
-            if fired {
+            if let Some(flash) = client_flash {
+                bot.fire_animation_remaining = if flash { 0.132 } else { 0.0 };
+                bot.aiming = fired || flash;
+            } else if fired {
                 bot.fire_animation_remaining = 0.132;
                 bot.aiming = true;
             } else {

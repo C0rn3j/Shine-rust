@@ -151,6 +151,14 @@ struct BotSample {
     death_variant: usize,
 }
 
+struct BotClientSample {
+    pos: [f32; 3],
+    yaw: f32,
+    weapon: usize,
+    anim: usize,
+    flags: usize,
+}
+
 #[derive(Default)]
 struct ParsedTrace {
     blood_spawn: Option<(usize, f32, [f32; 3])>,
@@ -162,11 +170,16 @@ struct ParsedTrace {
     pulsers: Vec<(usize, f32, [f32; 3], [f32; 3])>,
     proj: HashMap<usize, ProjSample>,
     bot: HashMap<usize, BotSample>,
+    bot_client: HashMap<usize, BotClientSample>,
 }
 
 fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("failed to read --lab-trace {}: {e}", path.display()))?;
+    parse_trace_text(&text)
+}
+
+fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
     let mut trace = ParsedTrace::default();
     for line in text.lines() {
         let p: Vec<&str> = line.split_whitespace().collect();
@@ -217,6 +230,12 @@ fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
                     });
                 }
             }
+            "bot_client" => {
+                let (Some(frame), Some(x), Some(y), Some(z), Some(yaw), Some(weapon), Some(anim), Some(flags)) =
+                    (pu(1), pf(2), pf(3), pf(4), pf(5), pu(6), pu(7), pu(8))
+                else { return Err(format!("invalid bot_client record: {line}")); };
+                trace.bot_client.insert(frame, BotClientSample { pos: [x,y,z], yaw, weapon, anim, flags });
+            }
             "bot" => {
                 if let (
                     Some(frame), Some(t),
@@ -251,6 +270,20 @@ fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
         }
     }
     Ok(trace)
+}
+
+#[test]
+fn bot_client_events_are_independent_of_server_commands() {
+    let server = "bot 20 2.0 0 180 0 0 0 0 0 1 1 0 1 100 0";
+    assert!(parse_trace_text(server).unwrap().bot_client.is_empty());
+    let trace = parse_trace_text(&format!(
+        "bot_client 20 2.5 180 0 0 1 16 36864\n{server}\nbot_client 23 3 180 0 0 1 16 53248"
+    )).unwrap();
+    assert!(trace.bot[&20].fired);
+    assert_eq!(trace.bot_client[&20].pos[0], 2.5);
+    assert_eq!(trace.bot_client[&20].flags & 0x4000, 0);
+    assert_ne!(trace.bot_client[&23].flags & 0x4000, 0);
+    assert!(parse_trace_text("bot_client 20 2.5").is_err());
 }
 
 pub(super) struct LabScenarioDriver {
@@ -685,7 +718,15 @@ impl LabScenarioDriver {
             k if k.starts_with("baster_") || k == "lr300_idle" => {
                 if self.bot_loaded {
                     if let Some(sample) = self.trace.as_ref().and_then(|t| t.bot.get(&frame_idx)) {
-                        if sample.health <= 0 && self.bot_death_time.is_none() {
+                        let client = self.trace.as_ref().and_then(|t| t.bot_client.get(&frame_idx));
+                        // RF_DEAD_ENTITY can arrive while CAF_ALIVE is still set.
+                        // Only start the visual death sequence on CAF_DYING/DEAD_HOLD.
+                        let visual_health = if client.is_some_and(|c| c.anim & 0x900 == 0 && c.anim & 16 != 0) {
+                            sample.health.max(1)
+                        } else {
+                            sample.health
+                        };
+                        if visual_health <= 0 && self.bot_death_time.is_none() {
                             self.bot_death_time = Some(sample.time);
                             if !self.bot_flow_emitted {
                                 self.bot_flow_emitted = true;
@@ -695,14 +736,15 @@ impl LabScenarioDriver {
                         let death_age = self.bot_death_time.map_or(0.0, |t0| (sample.time - t0).max(0.0));
                         map.update_lab_bot(
                             0,
-                            sample.pos,
-                            sample.yaw,
+                            client.map_or(sample.pos, |c| c.pos),
+                            client.map_or(sample.yaw, |c| c.yaw),
                             sample.vel,
-                            sample.weapon,
+                            client.map_or(sample.weapon, |c| c.weapon),
                             sample.on_ground,
                             sample.crouching,
-                            sample.fired,
-                            sample.health,
+                            client.map_or(sample.fired, |c| c.flags & 0x8000 != 0),
+                            client.map(|c| c.flags & 0x4000 != 0),
+                            visual_health,
                             sample.death_variant,
                             death_age,
                             dt,
@@ -764,7 +806,7 @@ impl LabScenarioDriver {
                         }
                         let death_age = self.bot_death_time.map_or(0.0, |t0| (time_sec - t0).max(0.0));
                         let index = if self.preview_start.is_some() { map.bots.len() - 1 } else { 0 };
-                        map.update_lab_bot(index, pos, yaw, vel, weapon, on_ground, false, fired, health, 0, death_age, dt);
+                        map.update_lab_bot(index, pos, yaw, vel, weapon, on_ground, false, fired, None, health, 0, death_age, dt);
                     }
                 }
             }
