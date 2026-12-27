@@ -272,17 +272,12 @@ external to the runtime.
   mixed face contents, leaf/portal errors, unbounded nodes, fog touching
   moving brushes and multiple visible fog sides.
 
-## Deferred: EffectLab.slv test map
+## EffectLab.slv test map
 
-Revisit once the [SLV format](file-formats/SLV.md) is better understood.
-First validate the original `ShineMap.exe` workflow under Wine in a staged
-installation. Compile a small room and verify geometry, collision, visibility
-and lighting in both the original game and ShineNative. A complete Rust
-compiler port is optional for this approach.
-
-- [ ] Generate `EffectLab.map` programmatically with connected rooms, labelled
+- [x] Generate `EffectLab.map` programmatically with connected rooms, labelled
   specimens and stable camera positions. Keep the generator and test cases
   under version control so new discoveries can be added and rebuilt.
+- [ ] Better labels that describe file name
 - [ ] Cover the following rooms. Track missing assets and unsupported
   directives separately so one failed example is easy to isolate.
 
@@ -301,7 +296,7 @@ compiler port is optional for this approach.
   | Physics | Ladders, collision masks, swimming and jump pads |
   | Gameplay | Pickups, weapons, teleporters and spawn points |
 
-- [ ] Load the same compiled SLV in both engines. Record camera poses,
+- [x] Load the same compiled SLV in both engines. Record camera poses,
   timestamps, graphics settings and trigger sequences. Automate screenshot
   comparisons against original-game captures for both ShineNative backends.
   Record gameplay outcomes separately for cases such as collision and respawn.
