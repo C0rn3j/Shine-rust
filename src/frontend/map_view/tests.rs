@@ -6921,7 +6921,8 @@ fn requiem_cremation_doors_start_open_and_conveyor_is_opaque() {
     }
     let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
     let scroll_tokens = scripts.get("ScrollN01").expect("ScrollN01 effector");
-    assert_eq!(recognized_wall_uses_lightmap(scroll_tokens), Some(true));
+    // The opaque conveyor replaces the lightmap color while retaining depth.
+    assert_eq!(recognized_wall_uses_lightmap(scroll_tokens), Some(false));
 }
 
 #[test]

@@ -1,7 +1,13 @@
 # EffectLab rendering: OG vs ShineNative
 
-**95 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 115 bays on both backends at both times.
+**101 of 233 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 119 bays on both backends at both times.
+
+Scripted walls now use an explicit lightmap layer only when its color
+survives the diffuse pass. ScrollN01 replaces the lightmap color but keeps
+depth writes; HotMetalN01 has no lightmap layer. Materials02–05, Animation15
+and Fire10 now match. Compared with `8757f7e5`, 13 bays improved and no
+sampled frame regressed.
 
 Truncating fixed RGB values to bytes before texture modulation cleared
 Animation07–09, Fire02–04 and Fire07–09 on saved and fresh captures.
@@ -43,10 +49,10 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These four additional bays matched on both backends for one saved frame.
+These five additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
-- [x] Frame 20: Animation02.
+- [x] Frame 20: Animation02 and Fire12.
 - [x] Frame 23: Materials19, Materials45 and Gameplay01.
 
 Only one pixel differs on frame 20 in Materials19 (Modern) and Materials45
@@ -136,10 +142,10 @@ view with just the console glyphs excluded.
 ## Materials
 
 - [x] Materials01 `RedCTFFlagN01` — 0/0 · 0/0 · 0
-- [ ] Materials02 `BlueCTFFlagN01` — 7598/7588 · 7598/7588 · 0
-- [ ] Materials03 `RedBaseN01` — 23502/23417 · 23502/23417 · 16881
-- [ ] Materials04 `BlueBaseN01` — 21779/21697 · 21779/21697 · 13487
-- [ ] Materials05 `FlowN01` — 6016/5995 · 6016/5995 · 0
+- [x] Materials02 `BlueCTFFlagN01` — 0/0 · 0/0 · 0
+- [x] Materials03 `RedBaseN01` — 0/0 · 0/0 · 0
+- [x] Materials04 `BlueBaseN01` — 0/0 · 0/0 · 0
+- [x] Materials05 `FlowN01` — 0/0 · 0/0 · 0
 - [x] Materials06 `FlowN02` — 0/0 · 0/0 · 0
 - [x] Materials07 `T00/CLIP` — 0/0 · 0/0 · 0
 - [x] Materials08 `T00/PORTAL` — 0/0 · 0/0 · 0
@@ -226,12 +232,12 @@ view with just the console glyphs excluded.
 - [x] Animation12 `JumpArowN01` — 0/0 · 0/0 · 0
 - [x] Animation13 `JumpArowN02` — 0/0 · 0/0 · 0
 - [x] Animation14 `JumpArowN03` — 0/0 · 0/0 · 0
-- [ ] Animation15 `JumpArowN04` — 4448/4339 · 4448/4339 · 0
-- [ ] Animation16 `ScrollN01` — 35946/35929 · 35946/35929 · 9673
-- [ ] Animation17 `ScrollN02` — 87403/87463 · 87403/87463 · 55920
-- [ ] Animation18 `ScrollN03` — 97364/97277 · 97364/97277 · 49370
-- [ ] Animation19 `ScrollN04` — 67032/65934 · 67032/65934 · 35340
-- [ ] Animation20 `FA01N01` — 51871/51766 · 51871/51766 · 11812
+- [x] Animation15 `JumpArowN04` — 0/0 · 0/0 · 0
+- [ ] Animation16 `ScrollN01` — 26108/26108 · 26108/26108 · 0
+- [ ] Animation17 `ScrollN02` — 82570/82772 · 82570/82772 · 55920
+- [ ] Animation18 `ScrollN03` — 96408/95781 · 96408/95781 · 48243
+- [ ] Animation19 `ScrollN04` — 58599/57487 · 58599/57487 · 27991
+- [ ] Animation20 `FA01N01` — 51682/51651 · 51682/51651 · 11812
 - [ ] Animation21 `FA01N02` — 55823/56215 · 55823/56215 · 42523
 - [ ] Animation22 `FA01N03` — 36101/35730 · 36101/35730 · 12023
 - [ ] Animation23 `FA01N04` — 23125/23020 · 23125/23020 · 12066
@@ -256,9 +262,9 @@ view with just the console glyphs excluded.
 - [x] Fire07 `FireN07` — 0/0 · 0/0 · 0
 - [x] Fire08 `FireN08` — 0/0 · 0/0 · 0
 - [x] Fire09 `FireN09` — 0/0 · 0/0 · 0
-- [ ] Fire10 `FireBlue` — 6402/6392 · 6402/6392 · 0
-- [ ] Fire11 `HotMetalN01` — 32384/26859 · 32384/26995 · 14354
-- [ ] Fire12 `TeslaN01` — 6425/9096 · 6425/9234 · 2720
+- [x] Fire10 `FireBlue` — 0/0 · 0/0 · 0
+- [ ] Fire11 `HotMetalN01` — 17790/12289 · 17790/12425 · 0
+- [ ] Fire12 `TeslaN01` — 0/2698 · 0/2836 · 2720
 - [ ] Fire13 `Tesla1` — 19912/15883 · 19912/15883 · 1138
 - [ ] Fire14 `Tesla2` — 4336/2961 · 4336/2961 · 1055
 - [ ] Fire15 `Tesla3` — 21024/21236 · 21024/21236 · 5160

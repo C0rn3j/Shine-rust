@@ -2351,12 +2351,15 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     // Lightmapped walls with `Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA'` and no alpha reduction
     // (e.g. Requiem's `ScrollN01` conveyor using opaque RGB `T08/ROLL04E7`) must render in the
     // opaque pass with depth writes enabled so `Sort = Water` lava beneath them cannot draw over them.
-    let blend = if has_lightmap_layer && matches!(first.blend, WallEffectBlend::Alpha(a) if a >= 1.0) {
+    let replaces_lightmap = has_lightmap_layer && matches!(first.blend, WallEffectBlend::Alpha(a) if a >= 1.0);
+    let blend = if replaces_lightmap {
         WallEffectBlend::Opaque
     } else {
         first.blend
     };
-    let use_lightmap = !no_lightmap && (has_lightmap_layer || matches!(blend, WallEffectBlend::Opaque));
+    // The lightmap is an explicit layer. A fully opaque source-alpha
+    // pass replaces its color, even though we retain its depth write.
+    let use_lightmap = !no_lightmap && has_lightmap_layer && !replaces_lightmap;
     Some(WallEffectSpec {
         base_name: first.base_name,
         sequence: first.sequence,
@@ -3534,6 +3537,7 @@ mod tests {
 
         let hm = wall_effect_spec(scripts.get("HotMetalN01").unwrap()).unwrap();
         assert_eq!(hm.tc_mods.len(), 2);
+        assert!(!hm.use_lightmap, "opaque HotMetal has no lightmap layer");
 
         let uv = apply_texcoord_mods([0.5, 0.25], [0.0; 3], 0.5, &[TexCoordMod::ConstScroll([0.1, -0.2])]);
         assert!((uv[0] - 0.6).abs() < 1e-5 && (uv[1] - 0.05).abs() < 1e-5);
