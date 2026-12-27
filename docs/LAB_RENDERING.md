@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**59 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 83 bays on both backends at both times.
+**60 of 233 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 84 bays on both backends at both times.
 The glove uses the affine inverse from RendOGL's `0x20002230` and rounds
 joint and seam transforms once per output coordinate. Keeping the averaged
 seam Z coordinate in higher precision through the inverse transform cleared
@@ -13,8 +13,13 @@ including the background at `(188, 9)` between console glyphs.
 
 Keeping the lightmap normalization scale in double precision cleared the
 frame 20 differences in Lighting02 and Lighting03. Both also matched on a
-fresh capture. With the environment reflection rounding changes, seven bays
-improved over `fc7a47e7` and no sampled frame regressed.
+fresh capture.
+
+Flags15 matches both saved frames and a fresh capture. The GE128 cutout
+threshold now falls halfway between byte values 127 and 128, and wave
+displacement stays in double precision until each coordinate is stored.
+Compared with `fb7ef450`, eight bays improved, 224 tied and Displays06
+gained 29 differing pixels on Modern frame 20.
 
 ### Single-frame matches
 
@@ -66,8 +71,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials44 Mirrors05 Physics01 Lighting02 Lighting03 Flags15
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -168,7 +173,7 @@ view with just the console glyphs excluded.
 
 ## Flags
 
-- [ ] Flags01 `FlagPink` — 19/22 · 19/22 · 12
+- [ ] Flags01 `FlagPink` — 19/18 · 19/18 · 11
 - [ ] Flags02 `FlagPurple` — 15/13 · 15/13 · 8
 - [ ] Flags03 `FlagBlue` — 24/24 · 24/24 · 17
 - [ ] Flags04 `FlagGreen` — 6/5 · 6/5 · 6
@@ -177,12 +182,12 @@ view with just the console glyphs excluded.
 - [ ] Flags07 `FlagPurpleDirt` — 29/35 · 29/35 · 26
 - [ ] Flags08 `FlagBlueDirt` — 21/22 · 21/22 · 5
 - [ ] Flags09 `FlagGreenDirt` — 22/15 · 22/15 · 22
-- [ ] Flags10 `FlagYellowDirt` — 17/17 · 18/18 · 0
-- [ ] Flags11 `FlagPinkDirtHole` — 42/47 · 43/49 · 21
-- [ ] Flags12 `FlagPurpleDirtHole` — 35/32 · 40/39 · 32
-- [ ] Flags13 `FlagBlueDirtHole` — 29/30 · 32/32 · 12
-- [ ] Flags14 `FlagGreenDirtHole` — 25/20 · 29/32 · 24
-- [ ] Flags15 `FlagYellowDirtHole` — 0/0 · 8/6 · 3
+- [ ] Flags10 `FlagYellowDirt` — 17/17 · 17/17 · 0
+- [ ] Flags11 `FlagPinkDirtHole` — 42/47 · 42/47 · 20
+- [ ] Flags12 `FlagPurpleDirtHole` — 35/32 · 35/32 · 28
+- [ ] Flags13 `FlagBlueDirtHole` — 29/30 · 29/30 · 10
+- [ ] Flags14 `FlagGreenDirtHole` — 19/20 · 19/20 · 20
+- [x] Flags15 `FlagYellowDirtHole` — 0/0 · 0/0 · 0
 
 ## Animation
 
@@ -351,8 +356,8 @@ view with just the console glyphs excluded.
 - [ ] Displays02 `LightingN11` — 78857/80683 · 78845/80599 · 47824
 - [ ] Displays03 `LightingN18` — 60581/67942 · 60555/67936 · 25900
 - [ ] Displays04 `LightingN19` — 40162/48462 · 40162/48462 · 24688
-- [ ] Displays05 `LightingN20` — 45697/54130 · 45685/54066 · 24905
-- [ ] Displays06 `LightingN25` — 89783/92416 · 89734/92352 · 52705
+- [ ] Displays05 `LightingN20` — 45697/54130 · 45656/54066 · 24905
+- [ ] Displays06 `LightingN25` — 89783/92416 · 89763/92352 · 52705
 - [ ] Displays07 `Mcrystal` — 60265/63853 · 60289/63882 · 36494
 
 ## Acid

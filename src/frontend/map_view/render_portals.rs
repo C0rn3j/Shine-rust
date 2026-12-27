@@ -442,7 +442,7 @@ impl LoadedMap {
                 apply_cull_mode(surf.cull_mode);
                 if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
                     glEnable(GL_ALPHA_TEST);
-                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                    glAlphaFunc(GL_GEQUAL, 0.5);
                 } else {
                     glDisable(GL_ALPHA_TEST);
                 }

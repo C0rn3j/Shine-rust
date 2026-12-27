@@ -306,8 +306,11 @@ pub(super) fn wave_deformed_position_scaled(
             let sum = f64::from(p[0]) + f64::from(p[2]) + f64::from(p[1]);
             let cycles = t * f64::from(w.freq) + sum * f64::from(div.recip()) + f64::from(w.phase);
             let index = (cycles * 1024.0).round_ties_even() as i64 & 1023;
-            let disp = w.level + amp * super::WAVE_SINE[index as usize];
-            return std::array::from_fn(|i| p[i] + v.normal[i] * disp);
+            // 200436c8 keeps the displacement in an x87 register until
+            // each deformed coordinate is stored.
+            let disp = f64::from(w.level) + f64::from(opts.wave_scale)
+                * f64::from(super::WAVE_SINE[index as usize]) * f64::from(w.amp);
+            return std::array::from_fn(|i| (f64::from(p[i]) + f64::from(v.normal[i]) * disp) as f32);
         }
         DeformKind::Squeeze => (
             time * w.freq + (p[0] + p[1] + p[2] + v.texture_uv[0] + v.texture_uv[1]) / div + w.phase,

@@ -731,8 +731,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/render_surfaces.rs::wave_deformed_position_scaled"],
-      "evidence": ["effectlab/check_flag.py"],
-      "notes": "Spatial sine waves use the material clock and 1024 phase slots on the SLV deformation grid. Compared RedCTFFlagN01 at frames 20 and 23. Other waveform types and pinned edges unverified."
+      "evidence": ["effectlab/check_flag.py", "effectlab/check_full_frame.py"],
+      "notes": "Spatial sine waves use the material clock and 1024 phase slots on the SLV deformation grid. The 0x200436c8 path retains displacement precision through the vertex addition. With a midpoint GE128 cutout threshold, Materials01 and Flags15 match both full frames on both renderers. Other waveform types and pinned edges unverified."
     },
     "0x43bc0": {
       "implementation": "candidate",

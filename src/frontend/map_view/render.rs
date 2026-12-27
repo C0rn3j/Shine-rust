@@ -1489,7 +1489,9 @@ impl LoadedMap {
                 let is_cutout = matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0;
                 if is_cutout {
                     glEnable(GL_ALPHA_TEST);
-                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                    // GE128 splits byte values 127 and 128. Comparing at the
+                    // midpoint keeps interpolated alpha 128 from rounding out.
+                    glAlphaFunc(GL_GEQUAL, 0.5);
                 } else {
                     glDisable(GL_ALPHA_TEST);
                 }
@@ -3194,7 +3196,7 @@ impl LoadedMap {
                 let texture_id = surf.texture_at(time_sec);
                 if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
                     glEnable(GL_ALPHA_TEST);
-                    glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                    glAlphaFunc(GL_GEQUAL, 0.5);
                 } else {
                     glDisable(GL_ALPHA_TEST);
                 }
