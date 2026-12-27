@@ -544,6 +544,7 @@ impl LoadedMap {
                     glPopMatrix();
                 }
             }
+            let mut mirror_shadow_volumes: Vec<super::render::StencilShadowVolume> = Vec::new();
             if !opts.no_mesh_model && !opts.simple_items {
                 for p in &self.pickups {
                     if p.respawn_timer > 0.0 {
@@ -577,6 +578,18 @@ impl LoadedMap {
                     draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                     glPopMatrix();
                     glDisable(GL_CULL_FACE);
+                    if opts.enhanced_shadows {
+                        self.push_actor_stencil_shadow(
+                            &mut mirror_shadow_volumes,
+                            p.origin,
+                            spin,
+                            &model.mesh.vertices,
+                            &model.mesh.faces,
+                            &[],
+                            child_cam_pos,
+                            opts,
+                        );
+                    }
                 }
             }
             if !opts.no_mesh_model {
@@ -748,10 +761,89 @@ impl LoadedMap {
                         }
                     }
                     if let Some(matrix) = weapon_matrix {
+                        if opts.enhanced_shadows && bot.health > 0 {
+                            self.push_held_weapon_stencil_shadow(
+                                &mut mirror_shadow_volumes,
+                                bot.feet,
+                                bot.yaw,
+                                bot.active_weapon,
+                                matrix,
+                                &[],
+                                child_cam_pos,
+                                opts,
+                            );
+                        }
                         self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0, None);
                     }
                     glPopMatrix();
+                    if opts.enhanced_shadows && bot.health > 0 {
+                        self.push_actor_stencil_shadow(
+                            &mut mirror_shadow_volumes,
+                            bot.feet,
+                            bot.yaw,
+                            vertices,
+                            &model.mesh.faces,
+                            &[],
+                            child_cam_pos,
+                            opts,
+                        );
+                    }
                 }
+            }
+
+            // Stencil shadow volumes inside mirror reflection (using bit 0x80 with
+            // GL_INVERT so the mirror's low recursion stencil bits 0x0f remain intact).
+            if opts.enhanced_shadows && !mirror_shadow_volumes.is_empty() {
+                const GL_INVERT_STENCIL: u32 = 0x150A;
+                const GL_ZERO_STENCIL: u32 = 0x0000;
+                const GL_FRONT_FACE_CULL: u32 = 0x0404;
+                const GL_BACK_FACE_CULL: u32 = 0x0405;
+                glColorMask(0, 0, 0, 0);
+                glDepthMask(0);
+                glDisable(GL_TEXTURE_2D);
+                glEnable(GL_STENCIL_TEST);
+                glStencilMask(0x80);
+                glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0x7F);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_INVERT_STENCIL);
+                glEnable(GL_CULL_FACE);
+                // Match OG BuildAndRenderStencilShadowVolume (0x200762a0): flip cull
+                // order inside reflected portal views (VIEW_FLAG_PORTAL_CLIP_PLANE).
+                glCullFace(GL_FRONT_FACE_CULL);
+                super::render::draw_stencil_shadow_volume_geometry(&mirror_shadow_volumes);
+                glCullFace(GL_BACK_FACE_CULL);
+                super::render::draw_stencil_shadow_volume_geometry(&mirror_shadow_volumes);
+                glDisable(GL_CULL_FACE);
+                glColorMask(1, 1, 1, 1);
+                glStencilFunc(GL_EQUAL_STENCIL, active_stencil | 0x80, 0xFF);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_ZERO_STENCIL);
+                glDisable(GL_DEPTH_TEST);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                glMatrixMode(GL_PROJECTION);
+                glPushMatrix();
+                glLoadIdentity();
+                glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glPushMatrix();
+                glLoadIdentity();
+                glColor4f(0.6, 0.6, 0.6, 1.0);
+                glBegin(GL_QUADS);
+                glVertex3f(0.0, 0.0, 0.0);
+                glVertex3f(1.0, 0.0, 0.0);
+                glVertex3f(1.0, 1.0, 0.0);
+                glVertex3f(0.0, 1.0, 0.0);
+                glEnd();
+                glPopMatrix();
+                glMatrixMode(GL_PROJECTION);
+                glPopMatrix();
+                glMatrixMode(GL_MODELVIEW);
+                glDisable(GL_BLEND);
+                glEnable(GL_DEPTH_TEST);
+                glDepthMask(1);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glStencilMask(0xFF);
+                glStencilFunc(GL_EQUAL_STENCIL, active_stencil, 0xFF);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
             }
 
             // Translucent / additive animated surfaces inside the portal/mirror.

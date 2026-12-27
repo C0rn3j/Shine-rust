@@ -583,5 +583,6 @@ and `Gameplay02` shotgun shadows match OG on the floor: `Gameplay01`
 console glyphs; 0 px diff on `Gameplay02`'s floor shadow), held-weapon
 attachments (`weld_eps = 0.05`, `cap_bias = 0.1`), `self.player_corpses`, and
 dynamic inline BSP brush models (`CullAndQueueInlineBrushModel` `0x2000c160`:
-lifts, doors, rotators, unbroken breakables). Remaining OG-only path:
-flipped stencil cull order inside mirrors (`VIEW_FLAG_PORTAL_CLIP_PLANE`).
+lifts, doors, rotators, unbroken breakables), and reflected pickups/bots
+inside mirror portals (`render_portals.rs` using stencil bit `0x80` with
+`GL_INVERT`/`GL_ZERO` and flipped cull order matching `VIEW_FLAG_PORTAL_CLIP_PLANE`).

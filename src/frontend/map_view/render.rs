@@ -46,7 +46,7 @@ pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     normalize3_or(d, [0.0, 0.0, 1.0])
 }
 
-type StencilShadowVolume = (
+pub(super) type StencilShadowVolume = (
     [f32; 3],
     f32,
     [f32; 3],
@@ -55,6 +55,49 @@ type StencilShadowVolume = (
     Vec<([f32; 3], [f32; 3])>,
     Vec<([f32; 3], [f32; 3], [f32; 3])>,
 );
+
+pub(super) unsafe fn draw_stencil_shadow_volume_geometry(volumes: &[StencilShadowVolume]) {
+    unsafe {
+        for (feet, yaw, ldir, extrude_len, cap_bias, edges, front_caps) in volumes {
+            // Bias the closed prism slightly away from the light so lit front
+            // triangles do not self-shadow while keeping the volume watertight.
+            let bx = -ldir[0] * *cap_bias;
+            let by = -ldir[1] * *cap_bias;
+            let bz = -ldir[2] * *cap_bias;
+            let ex = -ldir[0] * *extrude_len;
+            let ey = -ldir[1] * *extrude_len;
+            let ez = -ldir[2] * *extrude_len;
+            glPushMatrix();
+            glTranslatef(feet[0], feet[1], feet[2]);
+            glRotatef(*yaw, 0.0, 0.0, 1.0);
+            glBegin(GL_QUADS);
+            for (a, b) in edges {
+                // Outward CCW winding matching RendOGL DrawStencilShadowSilhouetteQuads
+                // (0x200760e0): GL_TRIANGLE_STRIP(a, a+e, b, b+e) -> normal e x (b-a).
+                let a0 = [a[0] + bx, a[1] + by, a[2] + bz];
+                let b0 = [b[0] + bx, b[1] + by, b[2] + bz];
+                glVertex3f(a0[0], a0[1], a0[2]);
+                glVertex3f(a0[0] + ex, a0[1] + ey, a0[2] + ez);
+                glVertex3f(b0[0] + ex, b0[1] + ey, b0[2] + ez);
+                glVertex3f(b0[0], b0[1], b0[2]);
+            }
+            glEnd();
+            glBegin(GL_TRIANGLES);
+            for (a, b, c) in front_caps {
+                // Front cap (outward normal toward +ldir).
+                glVertex3f(a[0] + bx, a[1] + by, a[2] + bz);
+                glVertex3f(b[0] + bx, b[1] + by, b[2] + bz);
+                glVertex3f(c[0] + bx, c[1] + by, c[2] + bz);
+                // Back cap (reversed winding, outward normal toward -ldir).
+                glVertex3f(a[0] + bx + ex, a[1] + by + ey, a[2] + bz + ez);
+                glVertex3f(c[0] + bx + ex, c[1] + by + ey, c[2] + bz + ez);
+                glVertex3f(b[0] + bx + ex, b[1] + by + ey, b[2] + bz + ez);
+            }
+            glEnd();
+            glPopMatrix();
+        }
+    }
+}
 
 pub(super) fn collect_stencil_shadow_volume_with_eps(
     vertices: &[[f32; 3]],
@@ -499,7 +542,7 @@ impl LoadedMap {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn push_actor_stencil_shadow(
+    pub(super) fn push_actor_stencil_shadow(
         &self,
         out: &mut Vec<StencilShadowVolume>,
         feet: [f32; 3],
@@ -519,7 +562,7 @@ impl LoadedMap {
     /// attachment using a tighter weld epsilon and smaller cap bias so thin
     /// barrels and hands do not self-weld or leak.
     #[allow(clippy::too_many_arguments)]
-    fn push_held_weapon_stencil_shadow(
+    pub(super) fn push_held_weapon_stencil_shadow(
         &self,
         out: &mut Vec<StencilShadowVolume>,
         feet: [f32; 3],
@@ -4971,44 +5014,7 @@ impl LoadedMap {
                         glCullFace(GL_FRONT);
                         glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
                     }
-                    for (feet, yaw, ldir, extrude_len, cap_bias, edges, front_caps) in &stencil_shadow_volumes {
-                        // Bias the closed prism slightly away from the light so lit front
-                        // triangles do not self-shadow while keeping the volume watertight.
-                        let bx = -ldir[0] * *cap_bias;
-                        let by = -ldir[1] * *cap_bias;
-                        let bz = -ldir[2] * *cap_bias;
-                        let ex = -ldir[0] * *extrude_len;
-                        let ey = -ldir[1] * *extrude_len;
-                        let ez = -ldir[2] * *extrude_len;
-                        glPushMatrix();
-                        glTranslatef(feet[0], feet[1], feet[2]);
-                        glRotatef(*yaw, 0.0, 0.0, 1.0);
-                        glBegin(GL_QUADS);
-                        for (a, b) in edges {
-                            // Outward CCW winding matching RendOGL DrawStencilShadowSilhouetteQuads
-                            // (0x200760e0): GL_TRIANGLE_STRIP(a, a+e, b, b+e) -> normal e x (b-a).
-                            let a0 = [a[0] + bx, a[1] + by, a[2] + bz];
-                            let b0 = [b[0] + bx, b[1] + by, b[2] + bz];
-                            glVertex3f(a0[0], a0[1], a0[2]);
-                            glVertex3f(a0[0] + ex, a0[1] + ey, a0[2] + ez);
-                            glVertex3f(b0[0] + ex, b0[1] + ey, b0[2] + ez);
-                            glVertex3f(b0[0], b0[1], b0[2]);
-                        }
-                        glEnd();
-                        glBegin(GL_TRIANGLES);
-                        for (a, b, c) in front_caps {
-                            // Front cap (outward normal toward +ldir).
-                            glVertex3f(a[0] + bx, a[1] + by, a[2] + bz);
-                            glVertex3f(b[0] + bx, b[1] + by, b[2] + bz);
-                            glVertex3f(c[0] + bx, c[1] + by, c[2] + bz);
-                            // Back cap (reversed winding, outward normal toward -ldir).
-                            glVertex3f(a[0] + bx + ex, a[1] + by + ey, a[2] + bz + ez);
-                            glVertex3f(c[0] + bx + ex, c[1] + by + ey, c[2] + bz + ez);
-                            glVertex3f(b[0] + bx + ex, b[1] + by + ey, b[2] + bz + ez);
-                        }
-                        glEnd();
-                        glPopMatrix();
-                    }
+                    draw_stencil_shadow_volume_geometry(&stencil_shadow_volumes);
                 }
 
                 glDisable(GL_CULL_FACE);
