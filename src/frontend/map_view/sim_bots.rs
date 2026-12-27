@@ -4025,17 +4025,25 @@ impl LoadedMap {
                         (crate::engine::bot_logic::og_nav_turn_rate_deg(skill) * (dt * 10.0)).min(180.0)
                     };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
-                    wish = [delta[0] / distance, delta[1] / distance];
+                    let desired = [delta[0] / distance, delta[1] / distance];
+                    wish = crate::engine::bot_logic::og_select_8way_move_wish(
+                        bot.yaw,
+                        desired,
+                        bot.velocity,
+                        !bot.on_ground,
+                        false,
+                        self.movement.acceleration,
+                    );
                     if bot.stuck_time >= 0.75 {
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };
-                        let perp = [-wish[1] * side, wish[0] * side];
+                        let perp = [-desired[1] * side, desired[0] * side];
                         if self.bot_strafe_clear(bot.feet, perp) {
                             wish = perp;
                         } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
                             bot.strafe_side = !bot.strafe_side;
                             wish = [-perp[0], -perp[1]];
-                        } else if self.bot_strafe_clear(bot.feet, [-wish[0], -wish[1]]) {
-                            wish = [-wish[0], -wish[1]];
+                        } else if self.bot_strafe_clear(bot.feet, [-desired[0], -desired[1]]) {
+                            wish = [-desired[0], -desired[1]];
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
@@ -4376,17 +4384,25 @@ impl LoadedMap {
                         (crate::engine::bot_logic::og_nav_turn_rate_deg(skill) * (dt * 10.0)).min(180.0)
                     };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
-                    wish = [delta[0] / distance, delta[1] / distance];
+                    let desired = [delta[0] / distance, delta[1] / distance];
+                    wish = crate::engine::bot_logic::og_select_8way_move_wish(
+                        bot.yaw,
+                        desired,
+                        bot.velocity,
+                        !bot.on_ground,
+                        false,
+                        self.movement.acceleration,
+                    );
                     if bot.stuck_time >= 0.75 {
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };
-                        let perp = [-wish[1] * side, wish[0] * side];
+                        let perp = [-desired[1] * side, desired[0] * side];
                         if self.bot_strafe_clear(bot.feet, perp) {
                             wish = perp;
                         } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
                             bot.strafe_side = !bot.strafe_side;
                             wish = [-perp[0], -perp[1]];
-                        } else if self.bot_strafe_clear(bot.feet, [-wish[0], -wish[1]]) {
-                            wish = [-wish[0], -wish[1]];
+                        } else if self.bot_strafe_clear(bot.feet, [-desired[0], -desired[1]]) {
+                            wish = [-desired[0], -desired[1]];
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
@@ -4779,17 +4795,25 @@ impl LoadedMap {
                         (crate::engine::bot_logic::og_nav_turn_rate_deg(skill) * (dt * 10.0)).min(180.0)
                     };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
-                    wish = [delta[0] / distance, delta[1] / distance];
+                    let desired = [delta[0] / distance, delta[1] / distance];
+                    wish = crate::engine::bot_logic::og_select_8way_move_wish(
+                        bot.yaw,
+                        desired,
+                        bot.velocity,
+                        !bot.on_ground,
+                        false,
+                        self.movement.acceleration,
+                    );
                     if bot.stuck_time >= 0.75 {
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };
-                        let perp = [-wish[1] * side, wish[0] * side];
+                        let perp = [-desired[1] * side, desired[0] * side];
                         if self.bot_strafe_clear(bot.feet, perp) {
                             wish = perp;
                         } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
                             bot.strafe_side = !bot.strafe_side;
                             wish = [-perp[0], -perp[1]];
-                        } else if self.bot_strafe_clear(bot.feet, [-wish[0], -wish[1]]) {
-                            wish = [-wish[0], -wish[1]];
+                        } else if self.bot_strafe_clear(bot.feet, [-desired[0], -desired[1]]) {
+                            wish = [-desired[0], -desired[1]];
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);

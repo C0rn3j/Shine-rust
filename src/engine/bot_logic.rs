@@ -2584,6 +2584,100 @@ pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
     (s + 2.0) * (s + 2.0) * 0.5 + 8.0
 }
 
+/// Exact OG `CIdealWorld::UpdateBotMovementAndAimControls` (`0x100ce580:1118-1635`)
+/// 8-way yaw-relative steering and corner-braking controller.
+///
+/// Maps a world-space desired horizontal direction into one of the 8 compass directions
+/// relative to `yaw_deg` (`fwd_left`, `fwd`, `fwd_right`, `right`, and their negatives).
+/// When grounded at speed > `pl_accelerate * 128.0 * 0.1 * 0.5` (`64.0 u/s` at default
+/// `pl_accelerate = 10.0`; halved when `slow_mode`) and velocity deviates by more than
+/// `acos(0.995) ≈ 5.7°` from `desired_xy`, enters OG's drift-cancellation branch
+/// (`vu <= local_ac && vu <= du`), scoring by `vu` when `|local_ac| > 0.25 || slow_mode`
+/// and `1.0 - (local_ac - du)` otherwise (`0x1015ab50 = 0.995`, `0x10156490 = 0.25`,
+/// `0x10156634 = 16.0`, `0x10156644 = 128.0`).
+pub fn og_select_8way_move_wish(
+    yaw_deg: f32,
+    desired_xy: [f32; 2],
+    vel: [f32; 3],
+    airborne: bool,
+    slow_mode: bool,
+    pl_accelerate: f32,
+) -> [f32; 2] {
+    let d_len = desired_xy[0].hypot(desired_xy[1]);
+    if d_len <= 1e-4 {
+        return [0.0, 0.0];
+    }
+    let desired = [desired_xy[0] / d_len, desired_xy[1] / d_len];
+    let (sin_y, cos_y) = yaw_deg.to_radians().sin_cos();
+    let fwd = [cos_y, sin_y];
+    let right = [sin_y, -cos_y];
+    let inv_sqrt2 = std::f32::consts::FRAC_1_SQRT_2;
+    let axes = [
+        [(fwd[0] - right[0]) * inv_sqrt2, (fwd[1] - right[1]) * inv_sqrt2],
+        fwd,
+        [(fwd[0] + right[0]) * inv_sqrt2, (fwd[1] + right[1]) * inv_sqrt2],
+        right,
+    ];
+    let vel_sq3 = vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2];
+    let (vel_dir, vel_mag) = if vel_sq3 >= 16.0 {
+        let h_mag = vel[0].hypot(vel[1]);
+        if h_mag > 1e-4 {
+            ([vel[0] / h_mag, vel[1] / h_mag], h_mag)
+        } else {
+            (fwd, 0.0)
+        }
+    } else {
+        (fwd, 0.0)
+    };
+    let dot2 = |a: [f32; 2], b: [f32; 2]| a[0] * b[0] + a[1] * b[1];
+    let local_ac = dot2(desired, vel_dir);
+    let base_thresh = pl_accelerate * 128.0 * 0.1 * 0.5;
+    let accel_thresh = if slow_mode {
+        base_thresh * 0.5
+    } else {
+        base_thresh
+    };
+    if local_ac >= 0.995 || airborne || vel_mag <= accel_thresh {
+        let mut best = -1.0f32;
+        let mut best_dir = desired;
+        for u in axes {
+            let du = dot2(desired, u);
+            if du.abs() > best {
+                best = du.abs();
+                best_dir = if du >= 0.0 { u } else { [-u[0], -u[1]] };
+            }
+        }
+        return best_dir;
+    }
+
+    let mut best_score = -1.0f32;
+    let mut best_dir: Option<[f32; 2]> = None;
+    let mut fb_score = -1.0f32;
+    let mut fb_dir: Option<[f32; 2]> = None;
+    for u in axes {
+        let du = dot2(desired, u);
+        let vu = dot2(vel_dir, u);
+        for (cand, c_du, c_vu) in [(u, du, vu), ([-u[0], -u[1]], -du, -vu)] {
+            if c_vu <= local_ac && c_vu <= c_du {
+                let score = if local_ac.abs() > 0.25 || slow_mode {
+                    c_vu
+                } else {
+                    1.0 - (local_ac - c_du)
+                };
+                if score > best_score {
+                    best_score = score;
+                    best_dir = Some(cand);
+                }
+            }
+        }
+        if best_dir.is_none() && du.abs() > fb_score {
+            fb_score = du.abs();
+            fb_dir = Some(if du >= 0.0 { u } else { [-u[0], -u[1]] });
+        }
+    }
+    best_dir.or(fb_dir).unwrap_or(desired)
+}
+
 /// Exact OG `EvaluateEnemyThreatPower` (`0x100c11e0`) distance- and elevation-weighted
 /// enemy threat power score (base `100.0`).
 ///
@@ -6663,6 +6757,25 @@ mod tests {
         // `UpdateBotMovementAndAimControls` (`0x100ce580`) turn clamp.
         assert!((og_nav_turn_rate_deg(0) - 10.0).abs() < 1e-3);
         assert!((og_nav_turn_rate_deg(9) - 68.5).abs() < 1e-3);
+        // `UpdateBotMovementAndAimControls` (`0x100ce580:1118-1635`) 8-way steering & braking.
+        let s2 = std::f32::consts::FRAC_1_SQRT_2;
+        let w_straight = og_select_8way_move_wish(0.0, [1.0, 0.0], [320.0, 0.0, 0.0], false, false, 10.0);
+        assert!((w_straight[0] - 1.0).abs() < 1e-4 && w_straight[1].abs() < 1e-4);
+        let w_gentle = og_select_8way_move_wish(0.0, [30.0f32.to_radians().cos(), 30.0f32.to_radians().sin()], [320.0, 0.0, 0.0], false, false, 10.0);
+        assert!((w_gentle[0] - s2).abs() < 1e-4 && (w_gentle[1] - s2).abs() < 1e-4);
+        let w_sharp = og_select_8way_move_wish(0.0, [0.0, 1.0], [320.0, 0.0, 0.0], false, false, 10.0);
+        assert!(w_sharp[0].abs() < 1e-4 && (w_sharp[1] - 1.0).abs() < 1e-4);
+        // |local_ac| <= 0.25 uses 1.0 - (local_ac - c_du) and selects +135° (-axes[2]).
+        let w_steep = og_select_8way_move_wish(0.0, [-0.24, 0.97], [320.0, 0.0, 0.0], false, false, 10.0);
+        assert!((w_steep[0] - (-s2)).abs() < 1e-4 && (w_steep[1] - s2).abs() < 1e-4);
+        // Exact OG tie-break for |local_ac| > 0.25 selects first eligible axis (0: -axes[0]).
+        let w_hairpin = og_select_8way_move_wish(0.0, [-0.5, 0.866], [320.0, 0.0, 0.0], false, false, 10.0);
+        assert!((w_hairpin[0] - (-s2)).abs() < 1e-4 && (w_hairpin[1] - (-s2)).abs() < 1e-4);
+        // Airborne and low-speed bypass corner braking and pick nearest 8-way to desired.
+        let w_air = og_select_8way_move_wish(0.0, [30.0f32.to_radians().cos(), 30.0f32.to_radians().sin()], [320.0, 0.0, 0.0], true, false, 10.0);
+        assert!((w_air[0] - s2).abs() < 1e-4 && (w_air[1] - s2).abs() < 1e-4);
+        let w_slow = og_select_8way_move_wish(0.0, [10.0f32.to_radians().cos(), 10.0f32.to_radians().sin()], [30.0, 0.0, 0.0], false, false, 10.0);
+        assert!((w_slow[0] - 1.0).abs() < 1e-4 && w_slow[1].abs() < 1e-4);
         // `R_*_BaseOrgCtrl` airborne suppression (`0x1007a100`/`0x10080620`/`0x1008c500`).
         assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Baster, true) - (-20_000.0)).abs() < 1e-3);
         assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Lr300, true) - (-20_000.0)).abs() < 1e-3);
