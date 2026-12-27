@@ -894,8 +894,8 @@ impl LoadedMap {
         // around the view axis and keep that orientation throughout the fade.
         let draw_blood = |state: AirBloodSpriteState, texture: u32| {
             let (s, c) = axis_sin_cos(-state.angle_deg);
-            let right: [f32; 3] = std::array::from_fn(|i| cam_right[i] * c + cam_up[i] * s);
-            let up: [f32; 3] = std::array::from_fn(|i| cam_up[i] * c - cam_right[i] * s);
+            let right = std::array::from_fn(|i| (cam_right[i] * c + cam_up[i] * s) * state.radius);
+            let up = std::array::from_fn(|i| (cam_up[i] * c - cam_right[i] * s) * state.radius);
             glEnable(GL_TEXTURE_2D);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             glBindTexture(GL_TEXTURE_2D, texture);

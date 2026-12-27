@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**124 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 137 bays on both backends at both times.
+**125 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 138 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -81,18 +81,17 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These four additional bays matched on both backends for one saved frame.
+These three additional bays matched on both backends for one saved frame.
 Their other frame still differs, so the bays remain open below.
 
 - [x] Frame 20: Animation02 and Interactive04.
-- [x] Frame 23: Materials45 and Blood03.
+- [x] Frame 23: Materials45.
 
 Materials45 differs by one Legacy pixel on frame 20.
 Interactive04 differs by one Legacy pixel at `(69, 369)` on frame 23
 in both saved and fresh captures.
 Animation02 differs by one Legacy pixel on saved frame 23,
 though a fresh capture matched. Modern matches both frames in those three bays.
-Blood03 differs by three pixels on frame 20 on both backends.
 
 ## Reading the checklist
 
@@ -133,8 +132,8 @@ Follow the [EffectLab setup](../effectlab/README.md#map-comparisons), build
 from `shine-rust/` with a fresh output directory:
 
 ```sh
-python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03 Blood04
-python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03 Blood04
+python3 effectlab/suite.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03 Blood03 Blood04
+python3 effectlab/check_full_frame.py target/lab-check Materials01 Materials08 Materials09 Materials17 Materials19 Materials44 Mirrors02 Mirrors05 Physics01 Lighting02 Lighting03 Flags15 Gameplay01 Interactive02 Interactive03 Blood03 Blood04
 ```
 
 **Timing matters.** The checklist compares Native with the original saved
@@ -514,11 +513,16 @@ client frame. The first draw uses 21; replay frames 20 and 23 use 26 and
 29 after the frame 14 spawn. Motion and fade still use elapsed time.
 Replaying the recorded angle and matching the materials' byte colors
 cleared both Blood01 and Blood02 crops. The remaining differences in those
-two bays are above the crops. Fresh captures reproduced all three rows.
+two bays are above the crops.
+
+Blood03 matches both saved and fresh captures. RendOGL (`0x20046e18`)
+rounds the intermediate billboard corner coordinates for Y and Z to
+single precision while keeping X on the x87 stack. Matching that order
+cleared the last three pixels on frame 20 on both backends.
 
 - [ ] Blood01 `polyBloodExplode` — 10/12 · 10/12 · 0
 - [ ] Blood02 `polyOilExplode` — 6/11 · 6/11 · 0
-- [ ] Blood03 `BloodTrail0` — 3/0 · 3/0 · 3
+- [x] Blood03 `BloodTrail0` — 0/0 · 0/0 · 0
 - [x] Blood04 `BloodMark0` — 0/0 · 0/0 · 0
 - [ ] Blood05 `markBloodFlow0` — 753/1010 · 753/1010 · 0
 
