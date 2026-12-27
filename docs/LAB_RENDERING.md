@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**123 of 233 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 133 bays on both backends at both times.
+**123 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 134 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -487,3 +487,44 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [ ] Sprays01 `LabImpact` — 1352/1618 · 1352/1618 · 1532
 - [ ] Sprays02 `LabBeam` — 368/409 · 368/409 · 352
 - [ ] Sprays03 `Droplets01` — 52/104 · 52/104 · 37
+
+## Blood
+
+Captured with `python3 effectlab/suite.py target/dynamic-runs --dynamic`
+(with `Blood02` retried cleanly after a transient UDP socket conflict).
+Legacy and Modern produced identical diff counts on all 21 dynamic bays.
+The three rooms below use the standard `(200, 52, 440, 290)` exhibit crop.
+
+`PoolGrowth` now steps `+1.0` radius per rendered client frame from `4.0`
+instead of `60.0 * age`, matching `ClientSpawnVectorSpriteEffect` (`0x10011860`)
+and `ClientUpdateAndQueueSpriteEffects` (`0x10014010`, `flags = 0x2012`).
+This reduced Blood05 from `3251/5003` to `753/1010` per backend; the
+remaining difference is the pool's rotation angle.
+
+- [ ] Blood01 `polyBloodExplode` — 13175/21622 · 13175/21622 · 21610
+- [ ] Blood02 `polyOilExplode` — 13103/21661 · 13103/21661 · 21650
+- [ ] Blood03 `BloodTrail0` — 9094/13231 · 9094/13231 · 13157
+- [ ] Blood04 `BloodMark0` — 4737/4717 · 4737/4717 · 4737
+- [ ] Blood05 `markBloodFlow0` — 753/1010 · 753/1010 · 0
+
+## Projectiles
+
+- [ ] Projectiles01 `RocketFly` — 206779/200179 · 206779/200179 · 56976
+- [ ] Projectiles02 `GrenadeFly` — 237731/238861 · 237731/238861 · 52855
+- [ ] Projectiles03 `BlasterFly` — 55609/57542 · 55609/57542 · 2871
+- [ ] Projectiles04 `SonicFly` — 274413/272830 · 274413/272830 · 57095
+- [ ] Projectiles05 `RocketExplode` — 101447/97198 · 101447/97198 · 57120
+- [ ] Projectiles06 `GrenadeExplode` — 102807/98426 · 102807/98426 · 57114
+- [ ] Projectiles07 `BlasterExplode` — 11351/8351 · 11351/8351 · 11351
+- [ ] Projectiles08 `SonicExplode` — 43550/165168 · 43550/165168 · 16301
+- [ ] Projectiles09 `PulserRibbon` — 12540/12590 · 12540/12590 · 2790
+- [ ] Projectiles10 `SonicProjectile` — 60250/60385 · 60250/60385 · 45328
+
+## Players
+
+- [ ] Players01 `BasterIdle` — 11248/11213 · 11248/11213 · 2033
+- [ ] Players02 `BasterRun` — 15009/10684 · 15009/10684 · 3134
+- [ ] Players03 `BasterJump` — 13552/14521 · 13552/14521 · 7895
+- [ ] Players04 `BasterFire` — 154644/103382 · 154644/103382 · 50260
+- [ ] Players05 `BasterDeath` — 13623/14011 · 13623/14011 · 2165
+- [ ] Players06 `LR300Idle` — 11116/11180 · 11116/11180 · 2157

@@ -736,7 +736,7 @@ impl LoadedMap {
             && !hit.start_solid
         {
             let pos = std::array::from_fn(|i| start[i] + (end[i] - start[i]) * hit.fraction);
-            self.project_surface_mark(pos, hit.normal, PoolGrowth::radius(0.0), kind, [1.0; 4]);
+            self.project_surface_mark(pos, hit.normal, PoolGrowth::INITIAL_RADIUS, kind, [1.0; 4]);
         }
     }
 
@@ -1154,7 +1154,12 @@ impl LoadedMap {
             return;
         }
         let flow = matches!(kind, SurfaceMarkKind::BloodFlow | SurfaceMarkKind::OilFlow)
-            .then_some(PoolGrowth { normal, angle: rot_angle });
+            .then_some(PoolGrowth {
+                normal,
+                angle: rot_angle,
+                radius: PoolGrowth::INITIAL_RADIUS,
+                last_time: None,
+            });
         let polygons = self.clip_surface_mark_polys(origin, normal, radius, rot_angle);
         if polygons.is_empty() {
             return;
@@ -1182,15 +1187,15 @@ impl LoadedMap {
     }
 
     pub(super) fn update_pool_geometry(&self, mark: &mut SurfaceMark, now: f32) {
-        let Some(flow) = mark.flow else { return };
+        let Some(ref mut flow) = mark.flow else { return };
         let age = now - mark.spawn_time;
-        mark.polygons = self.clip_surface_mark_polys(
-            mark.origin, flow.normal, PoolGrowth::radius(age), flow.angle,
-        );
+        let radius = flow.step(now);
+        let (normal, angle) = (flow.normal, flow.angle);
         if age >= PoolGrowth::DURATION {
             // Keep the last clipped geometry as the persistent decal.
             mark.flow = None;
         }
+        mark.polygons = self.clip_surface_mark_polys(mark.origin, normal, radius, angle);
     }
 
 }

@@ -676,15 +676,23 @@ pub(super) struct SurfaceMark {
 pub(super) struct PoolGrowth {
     pub(super) normal: [f32; 3],
     pub(super) angle: f32,
+    pub(super) radius: f32,
+    pub(super) last_time: Option<f32>,
 }
 
 impl PoolGrowth {
     pub(super) const DURATION: f32 = 1.5;
+    pub(super) const INITIAL_RADIUS: f32 = 4.0;
+    pub(super) const GROWTH_PER_FRAME: f32 = 1.0;
 
-    // ClientSpawnVectorSpriteEffect / ClientUpdateAndQueueSpriteEffects:
-    // flags 0x2012, +1 per frame. Use the same 60 Hz reference as air blood.
-    pub(super) fn radius(age: f32) -> f32 {
-        4.0 + 60.0 * age.clamp(0.0, Self::DURATION)
+    // ClientSpawnVectorSpriteEffect (0x10011860) / ClientUpdateAndQueueSpriteEffects (0x10014010):
+    // flags 0x2012, initial radius 4.0, +((flags >> 4) & 0xf) = +1.0 per client frame.
+    pub(super) fn step(&mut self, now: f32) -> f32 {
+        if self.last_time != Some(now) {
+            self.radius += Self::GROWTH_PER_FRAME;
+            self.last_time = Some(now);
+        }
+        self.radius
     }
 }
 

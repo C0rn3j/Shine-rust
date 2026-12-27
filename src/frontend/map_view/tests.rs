@@ -5130,11 +5130,17 @@ fn enter_walk_down_ramp_from_392_neg360_51_does_not_stick_at_high_fps() {
 }
 
 #[test]
-fn corpse_flow_growth_stops_after_one_and_a_half_seconds() {
-    assert_eq!(PoolGrowth::radius(0.0), 4.0);
-    assert_eq!(PoolGrowth::radius(0.75), 49.0);
-    assert_eq!(PoolGrowth::radius(1.5), 94.0);
-    assert_eq!(PoolGrowth::radius(20.0), 94.0);
+fn corpse_flow_growth_steps_one_unit_per_frame() {
+    let mut flow = PoolGrowth {
+        normal: [0.0, 0.0, 1.0],
+        angle: 0.0,
+        radius: PoolGrowth::INITIAL_RADIUS,
+        last_time: None,
+    };
+    assert_eq!(flow.step(0.05), 5.0);
+    // Repeated evaluation in the same frame (e.g. mirror pass) does not double-step.
+    assert_eq!(flow.step(0.05), 5.0);
+    assert_eq!(flow.step(0.10), 6.0);
 }
 
 #[test]
