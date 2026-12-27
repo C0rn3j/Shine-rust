@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** extend mixed curved brush and patch
-  comparisons to world geometry and `func_group` entities with multiple
-  generated caps, distinct materials and filtered full-source edits.
+- [ ] **BSP and object updates:** test multiple `func_group` entities
+  interleaved with inline models, mixed curve caps and explicit patches.
+  Compare surface ownership, filtered object edits and relighting.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -106,6 +106,7 @@ At `5de05177`, all 32 mixed inline curve builds matched byte for byte
 between Linux and Windows GNU/Wine. ARM64 macOS and Windows MSVC passed
 release checks for all targets and library builds. The 58 recovered BSP
 comparisons, exact curve VIS tests and filtered object checks passed.
+All three package checksums and the extracted preview tests passed.
 
 At `511a898c`, Linux and Windows GNU/Wine archives matched byte for byte
 for all 24 two-boundary fog builds and nine lit variants. ARM64 macOS and
@@ -1325,6 +1326,14 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] All 32 world and `func_group` probes with a capped curve, explicit
+  patch and distinct materials matched Wine's decoded BSPs and normalized
+  portals. Half included a second, unsupported curve that both compilers
+  skipped in compatibility mode. Unchanged updates preserved all archive
+  bytes, message edits changed only `SObjects`, and 64 changes to controls
+  or curve flags were rejected. The asset-free portable regression
+  `filtered_group_keeps_explicit_patch_between_converted_brushes` checks
+  seven patch surfaces after removing a preceding detail brush.
 - [x] Interleave a curved brush and an explicit patch in a `func_door`
   with shared textures, explicit or brush pivots, optional world fog and
   `-nodetail`. Both formats previously reversed the surfaces in eight of

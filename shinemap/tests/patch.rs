@@ -37,6 +37,52 @@ fn patch() -> Patch<'static> {
 }
 
 #[test]
+fn filtered_group_keeps_explicit_patch_between_converted_brushes() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, update_objects_with_options};
+    let mut entities = parse_map(ROOM).unwrap();
+    let mut group = parse_map(include_bytes!("fixtures/door.inc"))
+        .unwrap()
+        .remove(0);
+    group.properties = vec![(b"classname", b"func_group")];
+    let marked = |contents, flags: [i32; 6]| {
+        let mut brush = group.brushes[0].clone();
+        for (face, flag) in brush.iter_mut().zip(flags) {
+            face.overrides = Some([contents, flag, 0]);
+        }
+        brush
+    };
+    group.brushes = vec![
+        marked(0x08000001, [0; 6]),
+        marked(256, [8192, 0, 8192, 0, 32768, 32768]),
+        marked(256, [16384, 16384, 16384, 16384, 32768, 32768]),
+    ];
+    group.patches.push(patch());
+    group.patch_brush_counts.push(2);
+    entities.push(group);
+    for format in [Format::V50, Format::V51] {
+        let options = BspOptions {
+            format,
+            no_detail: true,
+            ..Default::default()
+        };
+        let bytes = compile_with_options(&entities, None, Default::default(), options).unwrap();
+        let surfaces = lump(&bytes, "SSurfaces");
+        let grids: Vec<_> = surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .filter(|&s| int(s, 8) == 2)
+            .collect();
+        assert_eq!(grids.len(), 7);
+        let vertices = lump(&bytes, "SVertexes");
+        let center = int(grids[3], 12) as usize + 4;
+        assert_eq!(float(&vertices, center * 44 + 8), 112.);
+        let update = update_objects_with_options(&bytes, &entities, None, options).unwrap();
+        assert_eq!(update.bytes, bytes);
+    }
+}
+
+#[test]
 fn source_patch_mask_and_value_keep_precision_until_texture_emission() {
     let mut entities = parse_map(ROOM).unwrap();
     let mut grid = patch();
