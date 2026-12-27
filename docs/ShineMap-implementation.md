@@ -36,9 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** test multiple `func_group` entities
-  interleaved with inline models, mixed curve caps and explicit patches.
-  Compare surface ownership, filtered object edits and relighting.
+- [ ] **BSP and object updates:** compare filtered edits with shared
+  animated materials across groups and inline models. Check linked
+  texture indices, surface ownership and relighting after property edits.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1326,6 +1326,14 @@ before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
 
+- [x] Place a door between two `func_group` entities, each with a
+  different capped curve and an explicit patch. All 16 BSP builds matched
+  serial Wine and normalized portals. Unchanged updates preserved bytes,
+  message edits changed only `SObjects`, and all 48 individual control
+  edits failed with the correct world or inline model number. ShineNative
+  agreed on 960 moving traces (480 hits). Eight extra-wide classic and
+  four one-bounce volume comparisons matched Wine; ShineNative loaded all
+  24 combined and standalone outputs.
 - [x] All 32 world and `func_group` probes with a capped curve, explicit
   patch and distinct materials matched Wine's decoded BSPs and normalized
   portals. Half included a second, unsupported curve that both compilers
