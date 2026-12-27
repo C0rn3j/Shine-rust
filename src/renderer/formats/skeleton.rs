@@ -6,6 +6,32 @@ use super::resource::ResourceArchive;
 pub(crate) mod smd_pose;
 pub use smd_pose::PoseBone;
 
+// RendOGL 20002230, affine branch. The x87 code spills selected minors
+// and the scaled first row to floats while retaining the other intermediates.
+fn inverse_weapon_affine(m: &[f32; 16]) -> Option<[f32; 16]> {
+    let [a, b, c, _, d, e, f, _, g, h, i, _, x, y, z, _] = m.map(f64::from);
+    let spill = |v: f64| f64::from(v as f32);
+    let u = e * i - h * f;
+    let v = spill(h * c - b * i);
+    let w = b * f - c * e;
+    let det = g * w + d * v + a * u;
+    if det == 0.0 || !det.is_finite() { return None; }
+    let r = det.recip();
+    let (a, d, g, x) = (spill(a * r), spill(d * r), spill(g * r), x * r);
+    let p = spill(d * h - g * e);
+    let q = spill(a * h - g * b);
+    let s = spill(a * e - d * b);
+    let l = spill(d * y - x * e);
+    let t = spill(g * y - x * h);
+    let n = x * b - a * y;
+    Some([
+        u * r, v * r, spill(w) * r, 0.,
+        g * f - d * i, a * i - g * c, d * c - a * f, 0.,
+        p, -q, s, 0.,
+        -(t * f - l * i + p * z), t * c + q * z + n * i, -(l * c + s * z + n * f), 1.,
+    ].map(|v| v as f32))
+}
+
 fn rigid_bind_components(m: &[f32; 16], offset: [f32; 3], scale: f32) -> Option<([f32; 3], [f32; 3])> {
     let (pos, _) = smd_pose::rigid_bind_components(m, offset, scale)?;
     // DecomposeMatrixTransform (20001130) normalizes the first column
@@ -494,16 +520,13 @@ impl Skeleton {
             out
         }
         let invert_rigid = |m: &[f32; 16]| -> [f32; 16] {
+            if bone_local && let Some(inv) = inverse_weapon_affine(m) { return inv; }
             let mut inv = [0.0f32; 16];
             for c in 0..3 { for r in 0..3 {
                 inv[c * 4 + r] = m[r * 4 + c];
             }}
             for r in 0..3 {
-                inv[12 + r] = if bone_local {
-                    -(0..3).map(|k| f64::from(inv[k * 4 + r]) * f64::from(m[12 + k])).sum::<f64>() as f32
-                } else {
-                    -(0..3).map(|k| inv[k * 4 + r] * m[12 + k]).sum::<f32>()
-                };
+                inv[12 + r] = -(0..3).map(|k| inv[k * 4 + r] * m[12 + k]).sum::<f32>();
             }
             inv[15] = 1.0;
             inv
@@ -575,7 +598,7 @@ impl Skeleton {
                                 (p_other_model[1] - p_model[1]) * w + p_model[1],
                                 (p_other_model[2] - p_model[2]) * w + p_model[2],
                             ];
-                            local_verts[local_idx] = xform(m_self_inv, p_blended);
+                            local_verts[local_idx] = joint_point(m_self_inv, p_blended);
                         }
                     } else {
                         // This bone is the child; `inf.other_bone` is the parent.
@@ -589,7 +612,7 @@ impl Skeleton {
                                 p_self_model[1] - (p_self_model[1] - p_parent_model[1]) * w,
                                 p_self_model[2] - (p_self_model[2] - p_parent_model[2]) * w,
                             ];
-                            local_verts[local_idx] = xform(m_self_inv, p_blended);
+                            local_verts[local_idx] = joint_point(m_self_inv, p_blended);
                         }
                     }
                 }
@@ -599,13 +622,13 @@ impl Skeleton {
             if let Some(groups) = self.bone_depend_groups.get(bone_idx) {
                 for group in groups {
                     let Some(p_local) = local_verts.get(group.self_local_vertex).copied() else { continue; };
-                    let mut sum = xform(m_self, p_local);
+                    let mut sum = joint_point(m_self, p_local);
                     let mut total = 1usize;
                     for &(other_bone, other_local) in &group.others {
                         let Some(&(other_first, other_count)) = self.vertex_ranges.get(other_bone) else { continue; };
                         if other_local >= other_count { continue; }
                         let Some(&other_src) = vertices.get(other_first + other_local) else { continue; };
-                        let p_other = xform(&matrices[other_bone], other_src);
+                        let p_other = joint_point(&matrices[other_bone], other_src);
                         sum[0] += p_other[0];
                         sum[1] += p_other[1];
                         sum[2] += p_other[2];
@@ -613,7 +636,7 @@ impl Skeleton {
                     }
                     let inv_n = 1.0 / total as f32;
                     let avg = [sum[0] * inv_n, sum[1] * inv_n, sum[2] * inv_n];
-                    local_verts[group.self_local_vertex] = xform(m_self_inv, avg);
+                    local_verts[group.self_local_vertex] = joint_point(m_self_inv, avg);
                 }
             }
 
@@ -1406,6 +1429,17 @@ mod tests {
         assert!(!skeleton.positions.is_empty());
         assert_eq!(skeleton.edges.len() + 1, skeleton.positions.len());
         assert!(skeleton.positions.iter().flatten().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn weapon_affine_inverse_handles_translation_and_nonorthogonal_axes() {
+        let m = [2., 1., 0., 0., 0., 1., 1., 0., 1., 0., 2., 0., -7., 4., 9., 1.];
+        let inv = super::inverse_weapon_affine(&m).unwrap();
+        for (i, value) in super::smd_pose::mul::<true>(&m, &inv).iter().enumerate() {
+            let expected = if i % 5 == 0 { 1. } else { 0. };
+            assert!((value - expected).abs() < 1e-6, "element {i}: {value}");
+        }
+        assert!(super::inverse_weapon_affine(&[0.; 16]).is_none());
     }
 
     #[test]
