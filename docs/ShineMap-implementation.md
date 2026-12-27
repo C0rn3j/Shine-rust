@@ -36,8 +36,8 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** extend image-less cap checks to slanted
-  brushes, domes and lateral caps. Check linked materials with `-nowater`
+- [ ] **BSP and object updates:** reproduce deferred patch edge indices
+  and slanted cap UVs. Check linked materials with `-nowater`
   and nonzero light power across groups and inline models.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
@@ -1346,6 +1346,12 @@ before starting exact flow, then compare every output byte to Wine.
   At `865c1fe0` all 174 Linux and Windows GNU/Wine archives matched
   byte for byte. ARM64 macOS and Windows MSVC release checks and library
   builds passed. Native execution on those platforms is still open.
+- [x] Accumulate planar and lateral cap UVs along each control row and
+  column. All 72 further bend, vault and dome probes preserved unchanged
+  updates and matched texture coordinates. The two 25 bends differed
+  only in the first unused lightmap U (Wine 19, Rust 0); `-notjunc`
+  removed it on v51. Another 26 slanted builds preserved updates but
+  exposed both deferred edge indices and small cap projection differences.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

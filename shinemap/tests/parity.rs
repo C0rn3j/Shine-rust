@@ -4023,7 +4023,7 @@ fn original_caps_without_effector_image() {
     )
     .unwrap();
     let room = inputs("room").0;
-    for (body, mark, cap, hashes) in [
+    let ends = [
         ("02", 8192, 32768, [0xb6d20c6f5d9f05d3, 0x80572d41a6284364]),
         ("03", 8192, 32768, [0xc7777897e19dd390, 0x39e9967f01af620f]),
         ("04", 8192, 32768, [0xd25945b55767d35a, 0x520b0fb0bb1059e1]),
@@ -4087,7 +4087,36 @@ fn original_caps_without_effector_image() {
             262144,
             [0xa7ab278ccd70492a, 0x800aa0e733084d29],
         ),
-    ] {
+    ];
+    let all_sides = [
+        ("02", 8192, 32768, [0xdb665601dfdb0763, 0xf2831b8e5f4add68]),
+        ("14", 8192, 32768, [0x3576f0703d9b0f44, 0x969e623cd249e1e7]),
+        ("012", 8192, 32768, [0x9f5f28e32efb80b6, 0x2e5636d54ad43339]),
+        ("451", 8192, 32768, [0xad53bfd7b4350cce, 0x33596b030813d201]),
+        (
+            "12345",
+            8192,
+            32768,
+            [0x098aa2b97947de6a, 0x0f506b244f80e639],
+        ),
+        (
+            "01234",
+            8192,
+            32768,
+            [0xf66b3a3418b19fcc, 0x2e1ef8dee672202f],
+        ),
+        (
+            "01245",
+            16384,
+            32768,
+            [0xedc8e3dea387a0b9, 0x3b9f83a9ffe8de8e],
+        ),
+    ];
+    for (lateral, (body, mark, cap, hashes)) in ends
+        .into_iter()
+        .map(|case| (false, case))
+        .chain(all_sides.into_iter().map(|case| (true, case)))
+    {
         let mut entities = parse_map(room.as_bytes()).unwrap();
         let mut brush = parse_map(include_bytes!("fixtures/door.inc")).unwrap()[0]
             .brushes
@@ -4106,7 +4135,7 @@ fn original_caps_without_effector_image() {
                 16384
             } else if body.as_bytes().contains(&side) {
                 mark
-            } else if body.bytes().any(|b| (b - b'0') / 2 == i as u8 / 2) {
+            } else if !lateral && body.bytes().any(|b| (b - b'0') / 2 == i as u8 / 2) {
                 0
             } else {
                 cap

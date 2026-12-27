@@ -168,14 +168,8 @@ pub(super) fn convert<'a>(
         for cap in caps {
             let face = &faces[brush.sides[cap].source.unwrap()];
             if cap / 2 != axis {
-                let mut grid =
-                    lateral_cap(cap, axis, profile.len() == 5, legacy && corners == [2, 5]);
-                if face.overrides.unwrap_or_default()[1] & 0x100000 != 0 {
-                    for i in 0..3 {
-                        grid.swap(i, 6 + i);
-                    }
-                }
-                patches.push((cap, projected_grid(brush, face, materials, cap, grid)));
+                let grid = lateral_cap(cap, axis, profile.len() == 5, legacy && corners == [2, 5]);
+                patches.push((cap, cap_grid(brush, face, materials, cap, grid, &[])));
                 continue;
             }
             let mut rim = profile.clone();
@@ -439,7 +433,6 @@ fn project_cap<'a>(
 ) -> Patch<'a> {
     let side = &brush.sides[index];
     let face = &faces[side.source.unwrap()];
-    let [_, flags, _] = face.overrides.unwrap_or_default();
     let z = index / 2;
     let [x, y] = match z {
         0 => [1, 2],
@@ -500,6 +493,17 @@ fn project_cap<'a>(
             grid.swap(i, 6 + i);
         }
     }
+    cap_grid(brush, face, materials, index, grid, rim)
+}
+
+fn cap_grid<'a>(
+    brush: &Cage<'_>,
+    face: &Face<'a>,
+    materials: &Materials,
+    index: usize,
+    grid: [Control; 9],
+    rim: &[Control],
+) -> Patch<'a> {
     let mut patch = projected_grid(brush, face, materials, index, grid);
     // 00427bb0 returns before projection without a map texture. Keep
     // the builder's UVs, normalized by the fallback size in 00427d70.
@@ -509,7 +513,7 @@ fn project_cap<'a>(
             point[3..].copy_from_slice(&pair);
         }
     }
-    if flags & 0x100000 != 0 {
+    if face.overrides.unwrap_or_default()[1] & 0x100000 != 0 {
         for i in 0..3 {
             patch.points.swap(i, 6 + i);
         }
@@ -544,13 +548,19 @@ fn image_less_cap_uv(
     let z = index / 2;
     let [x, y] = [[1, 2], [0, 2], [0, 1]][z];
     if rim.is_empty() {
-        let first = brush.point(grid[0]);
-        return std::array::from_fn(|i| {
-            [
-                distance(first, brush.point(grid[i % 3])) as f32 / 64.,
-                distance(first, brush.point(grid[i / 3 * 3])) as f32 / 64.,
-            ]
-        });
+        // WriteCurveVertexArcUV (00402950) accumulates each row and
+        // column separately. A lateral grid can have unequal edge lengths.
+        let points = grid.map(|c| brush.point(c));
+        let mut uv = [[0f32; 2]; 9];
+        for i in 0..points.len() {
+            for (k, step) in [1, 3].into_iter().enumerate() {
+                if !(i / step).is_multiple_of(3) {
+                    let prev = i - step;
+                    uv[i][k] = (f64::from(uv[prev][k]) + distance(points[prev], points[i])) as f32;
+                }
+            }
+        }
+        return uv.map(|pair| pair.map(|v| v / 64.));
     }
     let [a, b] = cap_spans(brush, index, rim);
     if rim.len() == 5 {
