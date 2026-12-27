@@ -2275,6 +2275,12 @@ BSP entry. With `б.ses` and `а.ses` the original ANSI lookup found neither
 definition in the tested Wine environment (texture flags and power both
 zero). Rust reads both files. Other Windows code pages remain untested.
 
+Asset overlays can link individual `.ses` files and subdirectories of
+`Effectors`. Use trusted overlays: links can point outside the asset root.
+Rust skips dangling links and visits each canonical directory once, under
+its first path in Wine order. This prevents a link to a parent directory
+from causing infinite recursion and keeps duplicate selection stable.
+
 `00443c80 ReadEffectorDirective` skips whitespace and comments (`00443ad0`:
 `;`, `//`, `/* … */`), then compares keyword-length prefixes without case
 in table order. It splits the optional single-quoted name and the value

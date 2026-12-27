@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `09b57d26`.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `09b57d26` plus linked SES support.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -1520,6 +1520,14 @@ before starting exact flow, then compare every output byte to Wine.
   and nested directories. Uppercase component ordering raised exact BSP
   matches from 28 to 48 of 50. Both remaining Wine runs ignored both
   Cyrillic scripts. Preserve readable Unicode paths in Rust.
+- [x] Follow linked SES files and directories in trusted overlays.
+  The EffectLab subset from Water through Gameplay plus pickups lost
+  21 texture records and one flare when links were skipped. Linked and
+  copied assets now produce identical BSP and fast-VIS/LIGHT archives
+  in both formats, and all 3,080 preview mappings match per format.
+  Wine matched every v50 entry. Only `SFog` differed in v51: Wine
+  wrote two negative side indices in BSP and six in the combined build
+  where Rust wrote side 2. ShineNative loaded all four lit archives.
 - [x] Verify repeated SES `Sequence` blocks, frame separators and `Map`
   overrides across layers. All 108 finite Wine builds matched after
   correcting first-frame parsing and aborted overrides. Both versions

@@ -761,12 +761,31 @@ impl Materials {
         format: super::Format,
     ) -> Result<(), String> {
         let mut stack = vec![root.to_owned()];
+        let mut visited = BTreeSet::new();
         let mut paths = Vec::new();
         while let Some(dir) = stack.pop() {
+            // Asset overlays can link individual SES files or whole directories.
+            // Visit each directory once, through its first Wine-ordered alias.
+            let real = dir
+                .canonicalize()
+                .map_err(|e| format!("{}: {e}", dir.display()))?;
+            if !visited.insert(real) {
+                continue;
+            }
+            let first_child = stack.len();
             for entry in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
                 let entry = entry.map_err(|e| e.to_string())?;
                 let kind = entry.file_type().map_err(|e| e.to_string())?;
                 let path = entry.path();
+                let kind = if kind.is_symlink() {
+                    match fs::metadata(&path) {
+                        Ok(metadata) => metadata.file_type(),
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                        Err(e) => return Err(format!("{}: {e}", path.display())),
+                    }
+                } else {
+                    kind
+                };
                 if kind.is_dir() {
                     stack.push(path);
                 } else if kind.is_file()
@@ -780,6 +799,9 @@ impl Materials {
                     }
                 }
             }
+            stack[first_child..].sort_by_cached_key(|p| {
+                std::cmp::Reverse(script_component(p.file_name().unwrap()))
+            });
         }
         // ScanEffectorDirectory (0043fe60 / 004495d0) recurses in
         // FindFirstFileA order. Wine compares uppercase components:
@@ -1525,6 +1547,42 @@ fn duplicate_scripts_follow_wine_directory_order() {
         }
         fs::remove_dir_all(&root).unwrap();
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn linked_scripts_follow_overlay_order_without_revisiting_directories() {
+    use std::os::unix::fs::symlink;
+    let root = std::env::temp_dir().join(format!("shinemap-overlay-{}", std::process::id()));
+    let scripts = root.join("Effectors");
+    fs::create_dir_all(&scripts).unwrap();
+    fs::create_dir(root.join("shared")).unwrap();
+    fs::write(
+        root.join("shared/a.ses"),
+        ".Effector 'Wall' ( Layer '0' ( Map = demo/first ) )",
+    )
+    .unwrap();
+    fs::write(
+        scripts.join("b.ses"),
+        ".Effector 'Wall' ( Layer '0' ( Map = demo/last ) )",
+    )
+    .unwrap();
+    fs::write(
+        root.join("panel"),
+        ".Effector 'Panel' ( Layer '0' ( Map = demo/sign ) )",
+    )
+    .unwrap();
+    symlink("../shared", scripts.join("z")).unwrap();
+    symlink("../shared", scripts.join("a")).unwrap();
+    symlink("../Effectors", root.join("shared/back")).unwrap();
+    symlink("../panel", scripts.join("panel.ses")).unwrap();
+    symlink("../missing", scripts.join("broken.ses")).unwrap();
+    for format in [super::Format::V50, super::Format::V51] {
+        let images = effector_images(&scripts, format).unwrap();
+        assert_eq!(images[b"wall".as_slice()], b"demo/first");
+        assert_eq!(images[b"panel".as_slice()], b"demo/sign");
+    }
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
