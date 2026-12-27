@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**139 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 151 bays on both backends at both times.
+**144 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 153 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -81,17 +81,14 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-These five additional bays matched on both backends for one saved frame.
-Their other frame still differs, so the bays remain open below.
+- [x] Frame 23: Particles06. Frame 20 still differs in the saved pair.
 
-- [x] Frame 20: Animation02, Interactive04 and Particles03.
-- [x] Frame 23: Materials45 and Particles06.
-
-Materials45 differs by one Legacy pixel on frame 20.
-Interactive04 differs by one Legacy pixel at `(69, 369)` on frame 23
-in both saved and fresh captures.
-Animation02 differs by one Legacy pixel on saved frame 23,
-though a fresh capture matched. Modern matches both frames in those three bays.
+Legacy now submits opaque color inside `glBegin` and modulates the lightmap
+before the diffuse texture. This cleared Materials45, Animation02, Particles03
+and Interactive04 while keeping Materials19 exact. Lighting01 also needed
+the corona's top edge to sample `v=0`. All five matched fresh and saved
+captures. Legacy now agrees with Modern on the diff counts for Liquids02–04
+and Displays07, increasing the error on those still-open bays.
 
 ## Reading the checklist
 
@@ -219,7 +216,7 @@ view with just the console glyphs excluded.
 - [x] Materials42 `T12/HOLE05Y6` — 0/0 · 0/0 · 0
 - [x] Materials43 `T12/HOLE06G0` — 0/0 · 0/0 · 0
 - [x] Materials44 `T12/HOLE06G1` — 0/0 · 0/0 · 0
-- [ ] Materials45 `T12/HOLE06G2` — 1/0 · 0/0 · 0
+- [x] Materials45 `T12/HOLE06G2` — 0/0 · 0/0 · 0
 - [x] Materials46 `T12/HOLE06G4` — 0/0 · 0/0 · 0
 - [x] Materials47 `T12/HOLE06G5` — 0/0 · 0/0 · 0
 - [x] Materials48 `T12/HOLE06G6` — 0/0 · 0/0 · 0
@@ -253,7 +250,7 @@ view with just the console glyphs excluded.
 ## Animation
 
 - [x] Animation01 `MorphN01` — 0/0 · 0/0 · 0
-- [ ] Animation02 `MorphN02` — 0/1 · 0/0 · 0
+- [x] Animation02 `MorphN02` — 0/0 · 0/0 · 0
 - [x] Animation03 `MorphN03` — 0/0 · 0/0 · 0
 - [x] Animation04 `MorphN04` — 0/0 · 0/0 · 0
 - [x] Animation05 `MorphN05` — 0/0 · 0/0 · 0
@@ -280,8 +277,8 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 119163/119095 · 119134/119072 · 3369
-- [ ] Water02 `Water01Blue08` — 68767/74875 · 68751/74867 · 2270
+- [ ] Water01 `Water01Blue01` — 119134/119072 · 119134/119072 · 3369
+- [ ] Water02 `Water01Blue08` — 68751/74867 · 68751/74867 · 2270
 - [ ] Water03 `Water02Green01` — 67864/68214 · 67864/68214 · 3154
 - [ ] Water04 `PoolN01` — 1855/2432 · 1855/2432 · 86
 
@@ -307,7 +304,7 @@ view with just the console glyphs excluded.
 
 ## Lighting
 
-- [ ] Lighting01 `LampFlareN01` — 1473/1489 · 1473/1488 · 1488
+- [x] Lighting01 `LampFlareN01` — 0/0 · 0/0 · 0
 - [x] Lighting02 `colored` — 0/0 · 0/0 · 0
 - [x] Lighting03 `style` — 0/0 · 0/0 · 0
 
@@ -328,7 +325,7 @@ view with just the console glyphs excluded.
 ## Atmosphere
 
 - [ ] Atmosphere01 `NightBlueLi` — 66874/67196 · 66874/67196 · 53043
-- [ ] Atmosphere02 `DayBlue` — 73383/73724 · 73383/73723 · 55963
+- [ ] Atmosphere02 `DayBlue` — 73383/73723 · 73383/73723 · 55963
 - [ ] Atmosphere03 `FogN01` — 92847/92922 · 92847/92922 · 0
 - [ ] Atmosphere04 `FogN02` — 175466/175353 · 175466/175353 · 57120
 - [ ] Atmosphere05 `FogN03` — 39135/40003 · 42447/42292 · 0
@@ -336,12 +333,12 @@ view with just the console glyphs excluded.
 - [ ] Atmosphere07 `FogN05` — 178839/178732 · 4885/4608 · 57120
 - [ ] Atmosphere08 `FogN06` — 33388/33448 · 10748/10849 · 0
 - [ ] Atmosphere09 `FogN07` — 22972/22967 · 22972/22967 · 216
-- [ ] Atmosphere10 `FogN08` — 154872/154905 · 154871/154905 · 22432
+- [ ] Atmosphere10 `FogN08` — 154871/154905 · 154871/154905 · 22432
 - [ ] Atmosphere11 `FogN09` — 179971/179834 · 179971/179834 · 57120
-- [ ] Atmosphere12 `FogN10` — 50382/50356 · 49444/49585 · 1
+- [ ] Atmosphere12 `FogN10` — 50381/50356 · 49444/49585 · 0
 - [ ] Atmosphere13 `FogN11` — 18018/18113 · 16576/17035 · 3891
 - [ ] Atmosphere14 `FogN12` — 35167/34955 · 34755/31933 · 267
-- [ ] Atmosphere15 `FogN13` — 205337/205118 · 205337/205111 · 57120
+- [ ] Atmosphere15 `FogN13` — 205337/205117 · 205337/205111 · 57120
 - [ ] Atmosphere16 `FogN50` — 218148/213556 · 217469/213460 · 57111
 - [ ] Atmosphere17 `FogN51` — 176567/176146 · 28803/28156 · 57120
 - [ ] Atmosphere18 `FogN52` — 34115/33928 · 33070/33050 · 0
@@ -350,7 +347,7 @@ view with just the console glyphs excluded.
 
 - [x] Particles01 `SparkN01` — 0/0 · 0/0 · 0
 - [x] Particles02 `SparkN02` — 0/0 · 0/0 · 0
-- [ ] Particles03 `SparkN03` — 0/1 · 0/0 · 0
+- [x] Particles03 `SparkN03` — 0/0 · 0/0 · 0
 - [x] Particles04 `RainN01` — 0/0 · 0/0 · 0
 - [x] Particles05 `SmokeN01` — 0/0 · 0/0 · 0
 - [ ] Particles06 `BubbleN01` — 1/0 · 1/0 · 0
@@ -368,15 +365,15 @@ matched Particles05–08. The saved Particles06 frame 20 still differs at
 - [x] Interactive01 `button` — 0/0 · 0/0 · 0
 - [x] Interactive02 `door` — 0/0 · 0/0 · 0
 - [x] Interactive03 `lift` — 0/0 · 0/0 · 0
-- [ ] Interactive04 `breakable` — 0/1 · 0/0 · 0
+- [x] Interactive04 `breakable` — 0/0 · 0/0 · 0
 - [x] Interactive05 `trigger` — 0/0 · 0/0 · 0
 
 ## Physics
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
-- [ ] Physics02 `playerclip` — 37292/37262 · 36269/36536 · 0
-- [ ] Physics03 `swim` — 245199/245137 · 244674/245300 · 55276
-- [ ] Physics04 `jump` — 37404/35906 · 36583/34414 · 0
+- [ ] Physics02 `playerclip` — 36269/36536 · 36269/36536 · 0
+- [ ] Physics03 `swim` — 244674/245300 · 244674/245300 · 55044
+- [ ] Physics04 `jump` — 36583/34414 · 36583/34414 · 0
 
 ## Gameplay
 
@@ -421,22 +418,22 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 ## Liquids
 
 - [ ] Liquids01 `Water01Blue02` — 121178/120954 · 121178/120954 · 3383
-- [ ] Liquids02 `Water01Blue03` — 67107/125483 · 67107/125491 · 3370
-- [ ] Liquids03 `Water01Blue06` — 115147/112585 · 115159/112588 · 3223
-- [ ] Liquids04 `Water02Green04` — 125448/125016 · 125450/125020 · 3369
+- [ ] Liquids02 `Water01Blue03` — 67107/125491 · 67107/125491 · 3370
+- [ ] Liquids03 `Water01Blue06` — 115159/112588 · 115159/112588 · 3223
+- [ ] Liquids04 `Water02Green04` — 125450/125020 · 125450/125020 · 3369
 - [ ] Liquids05 `Water02Green05` — 83169/123513 · 83169/123513 · 3396
 - [ ] Liquids06 `Water03Yellow01` — 56142/70873 · 56142/70873 · 3192
 - [ ] Liquids07 `CapsulaWaterGreen01` — 75239/77332 · 75239/77332 · 2144
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 79698/79873 · 79659/79850 · 52883
-- [ ] Displays02 `LightingN11` — 73651/75801 · 73633/75697 · 43055
-- [ ] Displays03 `LightingN18` — 60487/67978 · 60480/67967 · 25900
+- [ ] Displays01 `MonitorN01` — 79659/79850 · 79659/79850 · 52883
+- [ ] Displays02 `LightingN11` — 73633/75697 · 73633/75697 · 42966
+- [ ] Displays03 `LightingN18` — 60480/67967 · 60480/67967 · 25900
 - [ ] Displays04 `LightingN19` — 40162/48462 · 40162/48462 · 24688
-- [ ] Displays05 `LightingN20` — 45533/53918 · 45494/53844 · 24905
-- [ ] Displays06 `LightingN25` — 89619/92219 · 89597/92151 · 52541
-- [ ] Displays07 `Mcrystal` — 60202/63880 · 60223/63907 · 36494
+- [ ] Displays05 `LightingN20` — 45494/53844 · 45494/53844 · 24905
+- [ ] Displays06 `LightingN25` — 89597/92151 · 89597/92151 · 52520
+- [ ] Displays07 `Mcrystal` — 60223/63907 · 60223/63907 · 36494
 
 ## Acid
 
@@ -446,13 +443,13 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Pools
 
-- [ ] Pools01 `Water01Blue04` — 102429/103686 · 102429/103674 · 3104
-- [ ] Pools02 `Water01Blue05` — 114681/123714 · 114570/123710 · 3374
-- [ ] Pools03 `Water01Blue07` — 73791/90921 · 73791/90908 · 3262
+- [ ] Pools01 `Water01Blue04` — 102429/103674 · 102429/103674 · 3104
+- [ ] Pools02 `Water01Blue05` — 114570/123710 · 114570/123710 · 3374
+- [ ] Pools03 `Water01Blue07` — 73791/90908 · 73791/90908 · 3262
 - [ ] Pools04 `Water02Green02` — 113792/114069 · 113792/114069 · 3263
-- [ ] Pools05 `Water02Green03` — 125205/125176 · 125114/125002 · 3398
-- [ ] Pools06 `Water02Green06` — 111947/110654 · 111617/110432 · 3098
-- [ ] Pools07 `BloodRed01` — 86621/78445 · 86377/78278 · 3257
+- [ ] Pools05 `Water02Green03` — 125114/125002 · 125114/125002 · 3398
+- [ ] Pools06 `Water02Green06` — 111617/110432 · 111617/110432 · 3096
+- [ ] Pools07 `BloodRed01` — 86377/78278 · 86377/78278 · 3257
 
 ## LiquidFog
 
@@ -467,7 +464,7 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Submerged
 
-- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 187296/188432 · 183213/182046 · 45641
+- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 185338/186498 · 183213/182046 · 45641
 - [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 168776/226335 · 167600/225154 · 48357
 - [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 41908/45556 · 44469/46686 · 6734
 

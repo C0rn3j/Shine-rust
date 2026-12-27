@@ -274,12 +274,19 @@ pub(super) unsafe fn draw_surface_fog_pass(
     }
 }
 
-pub(super) unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) { unsafe {
+unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32], opaque: bool, lightmap_first: bool) { unsafe {
     glBegin(GL_TRIANGLES);
+    // Inside glBegin, Mesa interpolates even a constant color like OG's
+    // vertex array. Setting it before glBegin shifts some lightmapped
+    // pixels by one level. Other passes supply their own current color.
+    if opaque {
+        glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+    }
     for &idx in indices {
         let v = &surf.vertices[idx as usize];
-        glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
-        glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
+        let (a, b) = if lightmap_first { (v.lightmap_uv, v.texture_uv) } else { (v.texture_uv, v.lightmap_uv) };
+        glTexCoord2f(a[0], a[1]);
+        glTexCoord2fLightmap(b[0], b[1]);
         glVertex3f(v.position[0], v.position[1], v.position[2]);
     }
     glEnd();
@@ -413,7 +420,16 @@ pub(super) unsafe fn draw_surface_animated_base(
     rot: Option<&RotatingBrush>,
     time: f32,
     opts: &super::RenderOptions,
+    opaque_textures: Option<(u32, u32)>,
 ) {
+    // Fixed-function GL modulates in unit order. Match the shader's
+    // (primary * lightmap) * diffuse, including intermediate rounding.
+    let lightmap_first = opaque_textures.is_some_and(|(_, lm)| lm != 0)
+        && !crate::frontend::gl_backend::is_modern();
+    if let Some((diffuse, lm)) = opaque_textures {
+        unsafe { glBindTexture(GL_TEXTURE_2D, if lightmap_first { lm } else { diffuse }); }
+        set_lightmap_texture(if lightmap_first { diffuse } else { lm });
+    }
     if !surf.lava_animation
         && surf.wave_deform.is_none()
         && surf.base_tc_mod.is_none()
@@ -424,7 +440,7 @@ pub(super) unsafe fn draw_surface_animated_base(
         && surf.rgb_mode == ShaderColorMode::Identity
         && surf.alpha_mode == ShaderColorMode::Identity
     {
-        unsafe { draw_surface_base(surf, indices) };
+        unsafe { draw_surface_base(surf, indices, opaque_textures.is_some(), lightmap_first) };
         return;
     }
     unsafe {
@@ -455,11 +471,11 @@ pub(super) unsafe fn draw_surface_animated_base(
             ShaderColorMode::OneMinusEntity => 1.0 - surf.tint[3],
             _ => surf.tint[3],
         };
+        let tc = LayerUv::prepare(&surf.tc_mods, material_time);
+        glBegin(GL_TRIANGLES);
         if !per_vertex_color {
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
         }
-        let tc = LayerUv::prepare(&surf.tc_mods, material_time);
-        glBegin(GL_TRIANGLES);
         for &idx in indices {
             let v = &surf.vertices[idx as usize];
             if per_vertex_color {
@@ -524,8 +540,9 @@ pub(super) unsafe fn draw_surface_animated_base(
                 uv = tc.apply(uv, v.position);
             }
             let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts);
-            glTexCoord2f(uv[0], uv[1]);
-            glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
+            let (a, b) = if lightmap_first { (v.lightmap_uv, uv) } else { (uv, v.lightmap_uv) };
+            glTexCoord2f(a[0], a[1]);
+            glTexCoord2fLightmap(b[0], b[1]);
             glVertex3f(pos[0], pos[1], pos[2]);
         }
         glEnd();

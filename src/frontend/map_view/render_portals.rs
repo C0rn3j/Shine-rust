@@ -467,7 +467,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts);
+                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts, None);
                 if !use_inline_lm && lightmaps && surf.lightmap_id != 0 {
                     // Modulate static lightmap immediately per surface so coplanar
                     // overlapping BSP faces never double-darken the framebuffer.
@@ -499,11 +499,8 @@ impl LoadedMap {
                 for &(cull, texture_id, lightmap_id, s_idx) in &portal_batched_opaque {
                     let surf = &self.surfaces[s_idx];
                     apply_cull_mode(cull);
-                    glBindTexture(GL_TEXTURE_2D, texture_id);
-                    set_lightmap_texture(lightmap_id);
-                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
                     let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
-                    draw_surface_animated_base(surf, &lod_indices, child_cam_pos, None, time_sec, opts);
+                    draw_surface_animated_base(surf, &lod_indices, child_cam_pos, None, time_sec, opts, Some((texture_id, lightmap_id)));
                 }
             }
             if modern_single_pass_lm {
@@ -930,7 +927,7 @@ impl LoadedMap {
                 if surf.depth_write {
                     glDepthMask(1);
                 }
-                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts);
+                draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts, None);
                 if surf.depth_write {
                     glDepthMask(0);
                 }

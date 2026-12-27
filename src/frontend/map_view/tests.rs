@@ -5399,7 +5399,8 @@ fn cross_jump_pads_load_over_flare_n01_additive_blue_stars() {
     let star_pads: Vec<_> = map.surfaces.iter()
         .filter(|s| matches!(s.blend, SurfaceBlend::Additive)
             && s.animation.as_ref().is_some_and(|a| a.frames.len() == 6 && (a.frame_seconds - 0.05).abs() < 1e-5)
-            && (s.tint[0] - 0.1).abs() < 1e-5
+            // Fixed RGB is truncated to bytes by wall_tint before modulation.
+            && (s.tint[0] - 25.0 / 255.0).abs() < 1e-5
             && (s.tint[1] - 0.2).abs() < 1e-5
             && (s.tint[2] - 1.0).abs() < 1e-5
             && s.cull_mode == 2)

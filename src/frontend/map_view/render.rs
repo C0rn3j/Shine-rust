@@ -1897,7 +1897,7 @@ impl LoadedMap {
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, &opts);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, &opts, None);
 
                 if !use_inline_lm && (has_extra || has_decal || has_lightmap) {
                     glEnable(GL_BLEND);
@@ -1945,7 +1945,7 @@ impl LoadedMap {
                         glEnable(GL_TEXTURE_2D);
                         glColor4f(1.0, 1.0, 1.0, 1.0);
                         glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
-                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, &opts);
+                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, &opts, None);
                     }
                     if has_lightmap {
                         // Static lightmap modulated over this surface's base pass only.
@@ -1978,11 +1978,8 @@ impl LoadedMap {
                 for &(cull, texture_id, lightmap_id, surf_idx) in &batched_opaque {
                     let surf = &self.surfaces[surf_idx];
                     apply_cull_mode(cull);
-                    glBindTexture(GL_TEXTURE_2D, texture_id);
-                    set_lightmap_texture(lightmap_id);
-                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, &opts);
+                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, &opts, Some((texture_id, lightmap_id)));
                 }
             }
             if !batched_env.is_empty() {
@@ -3720,7 +3717,7 @@ impl LoadedMap {
                     self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec, material_time);
                 } else {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                    draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, &opts);
+                    draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, &opts, None);
                 }
                 if surf.depth_write && surf.tesla_layers.is_none() {
                     glDepthMask(0);
@@ -3892,7 +3889,8 @@ impl LoadedMap {
                 glBegin(GL_QUADS);
                 for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
                     let x = (u * 2.0 - 1.0) * half_size;
-                    let y = (v * 2.0 - 1.0) * half_size;
+                    // The top of a corona samples v=0, as on spray billboards.
+                    let y = (1.0 - v * 2.0) * half_size;
                     glTexCoord2f(u, v);
                     glVertex3f(center[0] + right[0] * x + up[0] * y,
                         center[1] + right[1] * x + up[1] * y,
