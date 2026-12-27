@@ -3058,6 +3058,20 @@ impl LoadedMap {
                         }
                     }
                     glPopMatrix();
+                    if opts.enhanced_shadows
+                        && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, corpse.feet, opts.portals))
+                    {
+                        self.push_actor_stencil_shadow(
+                            &mut stencil_shadow_volumes,
+                            corpse.feet,
+                            corpse.yaw,
+                            &vertices,
+                            &m.mesh.faces,
+                            &dlights,
+                            cam_pos,
+                            &opts,
+                        );
+                    }
             }
             // Stateful OG-style animation transitions with crossfaded lower/upper layers.
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
@@ -3994,9 +4008,15 @@ impl LoadedMap {
                                 let corners = [top_left, top_right, top_left.map(|v| -v), top_right.map(|v| -v)];
                                 let mut previous_size = -1.0;
                                 let mut offsets = [[0.0; 3]; 4];
+                                // Keep small segment offsets in emitter space until
+                                // the modelview transform, even far from world zero.
+                                let [x, y, z] = spray.emitter_origin;
+                                glPushMatrix();
+                                glTranslatef(x, y, z);
                                 glBegin(GL_QUADS);
                                 for p in active {
-                                    let [r, g, b, a] = p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0);
+                                    let [r, g, b, a] = spray.config.fixed_rgba.unwrap_or_else(||
+                                        p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0));
                                     glColor4f(r, g, b, a);
                                     if previous_size != p.size {
                                         offsets = corners.map(|corner| corner.map(|v| v * (p.size * 0.5)));
@@ -4012,7 +4032,7 @@ impl LoadedMap {
                                     } else {
                                         p.segments(stack, spacing, limit)
                                     };
-                                    let mut seg_pos: [f32; 3] = std::array::from_fn(|i| spray.emitter_origin[i] + start[i]);
+                                    let mut seg_pos = start;
                                     for _ in 0..num_segs {
                                         let uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
                                         for ((u, v), offset) in uv.into_iter().zip(&offsets) {
@@ -4029,6 +4049,7 @@ impl LoadedMap {
                                     }
                                 }
                                 glEnd();
+                                glPopMatrix();
                                 return;
                             }
                             glDisable(GL_TEXTURE_2D);
