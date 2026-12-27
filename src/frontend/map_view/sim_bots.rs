@@ -562,9 +562,9 @@ impl LoadedMap {
                 return false;
             }
             let height = l.bounds_max[2] - l.bounds_min[2];
-            let z0 = l.initial_bounds_min[2].min(l.initial_bounds_min[2] + travel_z) - 64.0;
-            let z1 = (l.initial_bounds_min[2] + height)
-                .max(l.initial_bounds_min[2] + height + travel_z)
+            let z0 = l.bounds_min[2].min(l.bounds_min[2] + travel_z) - 64.0;
+            let z1 = (l.bounds_min[2] + height)
+                .max(l.bounds_min[2] + height + travel_z)
                 + 64.0;
             pos[0] >= l.bounds_min[0] - 24.0
                 && pos[0] <= l.bounds_max[0] + 24.0
@@ -578,7 +578,11 @@ impl LoadedMap {
     /// Resolve a serialized moving-ground refpoint against its named mover.
     /// Ambiguous coordinates or mover names are left unchanged rather than
     /// attributing a waypoint to the wrong entity.
-    fn live_waypoint_position(&self, pos: [f32; 3]) -> [f32; 3] {
+    ///
+    /// Matches OG `EntityMoveAttachedChildren` (`0x1004bee0:82-104`) and
+    /// `CWaypointCluster::RecomputeWaypointClusterCenter` (`0x10110a10:49-54`):
+    /// `live_pos = pGround_obj->aOrigin + node->aCargo_origin` (`lift.translation() + cargo_origin`).
+    pub(super) fn live_waypoint_position(&self, pos: [f32; 3]) -> [f32; 3] {
         if self.lifts.is_empty() { return pos; }
         let mut points = self.bot_patrol_graph.iter().filter(|point| point.origin == pos);
         let Some(point) = points.next() else { return pos };
@@ -589,8 +593,9 @@ impl LoadedMap {
         });
         let Some(lift) = lifts.next() else { return pos };
         if lifts.next().is_some() { return pos; }
+        let base = point.cargo_origin.unwrap_or(pos);
         let delta = lift.translation();
-        std::array::from_fn(|i| pos[i] + delta[i])
+        std::array::from_fn(|i| base[i] + delta[i])
     }
 
     /// Current position-only cursor heuristic, not the original
@@ -601,7 +606,7 @@ impl LoadedMap {
         if bot.on_ground
             && bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
                 (wp[2] - bot.feet[2]).abs() > 160.0
-                    && !self.waypoint_on_lift(wp)
+                    && !self.waypoint_on_lift(self.live_waypoint_position(wp))
                     && !self.player_on_ladder(wp)
             })
         {
@@ -615,7 +620,7 @@ impl LoadedMap {
             let stored_wp = bot.active_nav_path[bot.nav_path_cursor];
             let wp = self.live_waypoint_position(stored_wp);
             let next_wp = self.live_waypoint_position(bot.active_nav_path[bot.nav_path_cursor + 1]);
-            let wp_on_lift = self.waypoint_on_lift(stored_wp);
+            let wp_on_lift = self.waypoint_on_lift(wp);
             let next_floor_reached = (next_wp[2] - bot.feet[2]).abs() < 64.0;
             let hold_for_lift = wp_on_lift && !next_floor_reached;
             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);

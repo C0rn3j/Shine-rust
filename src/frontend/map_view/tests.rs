@@ -8247,3 +8247,55 @@ fn af_ctf_baster_does_not_backpedal_via_deviation() {
         map.bots[0].feet
     );
 }
+
+#[test]
+fn requiem_lift1_live_waypoint_does_not_double_add_origin() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut req = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+    req.spawn_bot_previews(data, &[], false, |_| None);
+    let wp779 = req
+        .bot_patrol_graph
+        .iter()
+        .find(|p| p.source_id == 779)
+        .expect("Requiem #779 on lift1");
+    assert_eq!(wp779.cargo_origin, Some([25.5, 19.8, 33.9]));
+    let orig = wp779.origin;
+    let rest = req.live_waypoint_position(orig);
+    assert!(
+        (rest[0] - 313.5).abs() < 0.2
+            && (rest[1] - 411.8).abs() < 0.2
+            && (rest[2] - 29.9).abs() < 0.2,
+        "lift1 #779 at rest must be ~[313.5, 411.8, 29.9], got {rest:?}"
+    );
+    assert!(req.waypoint_on_lift(rest), "lift1 #779 at bottom must be inside lift shaft");
+
+    let lift = req
+        .lifts
+        .iter_mut()
+        .find(|l| l.targetname.as_deref() == Some("lift1"))
+        .expect("Requiem lift1");
+    lift.offset = 382.0;
+    let top = req.live_waypoint_position(orig);
+    assert!(
+        (top[0] - 313.5).abs() < 0.2
+            && (top[1] - 411.8).abs() < 0.2
+            && (top[2] - 411.9).abs() < 0.2,
+        "lift1 #779 at offset=382 must be ~[313.5, 411.8, 411.9], got {top:?}"
+    );
+    assert!(req.waypoint_on_lift(top), "lift1 #779 at top must be inside lift shaft");
+
+    // Cross #697 (go1) has stale baked origin.z = 286.5 while cargo_origin.z = 34.5.
+    let mut cross = load_slv_map("Cross", &data.join("Maps"), Some(data), |_| None).unwrap();
+    cross.spawn_bot_previews(data, &[], false, |_| None);
+    let wp697 = cross
+        .bot_patrol_graph
+        .iter()
+        .find(|p| p.source_id == 697)
+        .expect("Cross #697 on go1");
+    let go1_rest = cross.live_waypoint_position(wp697.origin);
+    assert!(
+        (go1_rest[2] - 34.5).abs() < 1.0,
+        "Cross go1 #697 at rest must use cargo_origin z~34.5 instead of stale baked z=286.5, got {go1_rest:?}"
+    );
+}

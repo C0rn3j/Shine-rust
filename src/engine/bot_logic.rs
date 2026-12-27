@@ -406,6 +406,8 @@ pub struct PatrolPoint {
     pub ground_class: Option<Vec<u8>>,
     pub ground_num: Option<i32>,
     pub ground_target_name: Option<Vec<u8>>,
+    /// Waypoint offset relative to its attached mover entity's origin (`aCargo_origin`).
+    pub cargo_origin: Option<[f32; 3]>,
     pub moving_ground_links: Vec<MovingGroundLink>,
     /// Resolved `(target_node_idx, frame_index)` pairs from `mgmlink*` in file order.
     pub resolved_mgm_links: Vec<(usize, i32)>,
@@ -614,6 +616,10 @@ fn patrol_graph_from_entities(
             let v: Vec<f32> = s.split_ascii_whitespace().filter_map(|t| t.parse().ok()).collect();
             (v.len() == 3 && v.iter().all(|x| x.is_finite())).then_some([v[0], v[1], v[2]])
         });
+        let cargo_origin = text(b"cargo_origin").and_then(|s| {
+            let v: Vec<f32> = s.split_ascii_whitespace().filter_map(|t| t.parse().ok()).collect();
+            (v.len() == 3 && v.iter().all(|x| x.is_finite())).then_some([v[0], v[1], v[2]])
+        });
         let env_point_count = text(b"nofenvpoi")
             .and_then(|s| s.trim().parse::<u32>().ok())
             .unwrap_or(0);
@@ -676,6 +682,7 @@ fn patrol_graph_from_entities(
             get_field(entity, b"groundclass").map(|v| v.to_vec()),
             text(b"groundnum").and_then(|v| v.trim().parse::<i32>().ok()),
             get_field(entity, b"groundtargetname").map(|v| v.to_vec()),
+            cargo_origin,
             moving_ground_links,
             moving_ground_frames,
             radius,
@@ -694,7 +701,7 @@ fn patrol_graph_from_entities(
         ));
     }
     if pending.is_empty() { return None; }
-    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, static_neighbor_count, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, water_level, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points)| {
+    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, static_neighbor_count, ground_class, ground_num, ground_target_name, cargo_origin, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, water_level, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points)| {
         let resolved_mgm_links = moving_ground_links
             .iter()
             .filter_map(|link| ids.get(&link.target_id).copied().map(|idx| (idx, link.frame_index)))
@@ -719,6 +726,7 @@ fn patrol_graph_from_entities(
             ground_class,
             ground_num,
             ground_target_name,
+            cargo_origin,
             moving_ground_links,
             resolved_mgm_links,
             moving_ground_frames,
@@ -6080,6 +6088,7 @@ mod tests {
         assert_eq!(mover.ground_class.as_deref(), Some(b"func_door".as_slice()));
         assert_eq!(mover.ground_num, Some(9));
         assert_eq!(mover.ground_target_name.as_deref(), Some(b"l4".as_slice()));
+        assert_eq!(mover.cargo_origin, Some([300.8, 3128.1, 126.0]));
         assert_eq!(mover.moving_ground_frames.len(), 4);
         assert_eq!(mover.moving_ground_frames[0].target_ids, [293, 369, 372]);
         assert_eq!(mover.moving_ground_frames[2].values[5], 176.0);
@@ -6089,6 +6098,21 @@ mod tests {
             target_id: 512,
             frame_index: 2,
         }]);
+
+        let synthetic = br#"
+{
+"classname" "refpoint"
+"num" "779"
+"origin" "313.5 411.8 29.9"
+"groundclass" "func_door"
+"groundtargetname" "lift1"
+"cargo_origin" "25.5 19.8 33.9"
+"nofneis" "0"
+"referenceneis" ""
+}
+"#;
+        let sg = super::patrol_graph(synthetic).unwrap();
+        assert_eq!(sg[0].cargo_origin, Some([25.5, 19.8, 33.9]));
     }
     use super::*;
 
