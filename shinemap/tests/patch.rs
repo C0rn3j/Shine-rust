@@ -495,6 +495,68 @@ fn repeated_patches_keep_separate_pre_override_texture_indices() {
 }
 
 #[test]
+fn patch_light_power_is_resolved_after_texture_lookup() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, update_objects_with_options};
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("shinemap-patch-power-{}", std::process::id()));
+    let dir = root.join("Textures");
+    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir(root.join("Effectors")).unwrap();
+    write_stone(&dir, 128, 0);
+    let mut entities = parse_map(ROOM).unwrap();
+    for face in entities[0].brushes.iter_mut().flatten() {
+        face.material = b"stone";
+    }
+    let mut grid = patch();
+    grid.material = b"stone/arch";
+    entities[0].patches = vec![grid; 2];
+    entities[0].patch_brush_counts = vec![entities[0].brushes.len(); 2];
+    // Serial Wine v50/v51. A fractional emission sets SURF_LIGHT but
+    // truncates to zero; only an explicit source light defaults to 200.
+    for (power, mask, value, expected, shared) in [
+        ("55", 0, 33, [1, 55], false),
+        ("0.5", 0, 0, [1, 0], false),
+        ("55", 1, 0, [1, 200], false),
+        ("55", 1, 33, [1, 33], true),
+        ("0", 0, 33, [0, 0], false),
+    ] {
+        fs::write(
+            root.join("Effectors/demo.ses"),
+            format!(".Effector 'stone/arch' ( ShineMap ( SurfLight = {power} ) )\n"),
+        )
+        .unwrap();
+        for p in &mut entities[0].patches {
+            p.parameters = [mask as f64, value as f64, 0.];
+        }
+        for format in [Format::V50, Format::V51] {
+            let bsp = BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            };
+            let bytes =
+                compile_with_options(&entities, Some(&dir), Default::default(), bsp).unwrap();
+            let surfaces = lump(&bytes, "SSurfaces");
+            let textures = lump(&bytes, "STexInfo");
+            let stride = if format == Format::V50 { 76 } else { 104 };
+            let ids = [int(&surfaces, 0), int(&surfaces, 136)];
+            assert_eq!(ids[0] == ids[1], shared);
+            for id in ids {
+                let record = &textures[id as usize * stride..];
+                assert_eq!([int(record, 32), int(record, 36)], expected);
+            }
+            assert_eq!(
+                update_objects_with_options(&bytes, &entities, Some(&dir), bsp)
+                    .unwrap()
+                    .bytes,
+                bytes
+            );
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn patch_defaults_use_stx_flags_without_rescaling_uvs() {
     let mut entities = parse_map(ROOM).unwrap();
     for face in entities[0].brushes.iter_mut().flatten() {

@@ -57,6 +57,19 @@ struct Effect {
     image: Vec<u8>,
 }
 
+impl Effect {
+    // ApplyEffectorToTextureInfo (0042f570 / 00430fe0) runs for both
+    // brush sides and explicit patches, after the raw texture lookup.
+    fn surface_fields(&self, flags: i32, value: i32) -> [i32; 2] {
+        let flags = flags | self.flags;
+        if flags & 1 != 0 || (self.flare.is_some() && (value != 0 || self.value == 0.)) {
+            super::draw::texture_fields(flags | 1, value)
+        } else {
+            [flags | i32::from(self.value != 0.), self.value as i32]
+        }
+    }
+}
+
 pub(super) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     fs::File::open(path)
@@ -1350,7 +1363,7 @@ impl Materials {
         }
     }
 
-    pub fn apply(&self, entities: &mut [Entity<'_>]) {
+    pub fn apply(&self, entities: &mut [Entity<'_>], legacy: bool) {
         for entity in entities {
             for face in entity.brushes.iter_mut().flatten() {
                 let name = face.material.to_ascii_lowercase();
@@ -1364,32 +1377,22 @@ impl Materials {
                     if effect.contents & 0x80000000 != 0 {
                         fields[0] &= !1;
                     }
-                    fields[1] |= effect.flags;
-                    if fields[1] & 1 != 0 {
-                        if fields[2] == 0 {
-                            fields[2] = 200;
-                        }
-                    } else if effect.flare.is_some() && (fields[2] != 0 || effect.value == 0.) {
-                        fields[1] |= 1;
-                        if fields[2] == 0 {
-                            fields[2] = 200;
-                        }
-                    } else {
-                        fields[2] = effect.value as i32;
-                        if effect.value != 0. {
-                            fields[1] |= 1;
-                        }
-                    }
+                    [fields[1], fields[2]] = effect.surface_fields(fields[1], fields[2]);
                 }
                 face.overrides = Some(fields);
             }
             for patch in &mut entity.patches {
                 let name = patch.material.to_ascii_lowercase();
-                let mut flags = self.patch_flags(&name, patch.parameters[0] as i32);
-                if let Some(effect) = self.effects.get(&name) {
-                    flags |= effect.flags;
-                }
-                patch.parameters[0] = flags as f64;
+                let flags = self.patch_flags(&name, patch.parameters[0] as i32);
+                let value = patch.parameters[1] as i32;
+                let fields = if let Some(effect) = self.effects.get(&name) {
+                    effect.surface_fields(flags, value)
+                } else if legacy {
+                    super::draw::brush_fields(flags, flags, value)
+                } else {
+                    super::draw::texture_fields(flags, value)
+                };
+                patch.parameters[..2].copy_from_slice(&fields.map(f64::from));
             }
         }
     }

@@ -141,10 +141,11 @@ pub(super) fn register_through(
         && at <= brush
         && let Some(patch) = entity.patches.get(ids.len())
     {
-        let flags = source.map(|(raw, materials)| {
-            materials.patch_flags(patch.material, raw[ids.len()].parameters[0] as i32)
+        let fields = source.map(|(raw, materials)| {
+            let [mask, value, _] = raw[ids.len()].parameters.map(|v| v as i32);
+            [materials.patch_flags(patch.material, mask), value]
         });
-        ids.push(intern(draw, unique, patch, flags)?);
+        ids.push(intern(draw, unique, patch, fields)?);
     }
     Ok(())
 }
@@ -153,21 +154,27 @@ fn intern(
     draw: &mut draw::Draw,
     unique: &mut HashMap<Vec<u8>, i32>,
     patch: &Patch<'_>,
-    flags: Option<i32>,
+    source: Option<[i32; 2]>,
 ) -> Result<i32, String> {
     let mut record = texture(draw, patch)?;
+    // Fractional SurfLight truncates to zero after setting SURF_LIGHT.
+    // The fallback power of 200 applies only to a source light.
+    if let Some([flags, _]) = source
+        && flags & 1 == 0
+    {
+        record[36..40].copy_from_slice(&(patch.parameters[1] as i32).to_le_bytes());
+    }
     let key = draw::texture_key(&record);
-    // SES changes the flags after lookup. Repeated raw patches can
+    // SES changes flags and power after lookup. Repeated raw patches can
     // therefore own distinct IDs even if their final records are equal.
-    if let Some(flags) = flags
-        && flags.to_le_bytes() != key[32..36]
+    if let Some([flags, value]) = source
+        && (flags.to_le_bytes() != key[32..36] || value.to_le_bytes() != key[36..40])
     {
         let mut raw = key.clone();
         raw[32..36].copy_from_slice(&flags.to_le_bytes());
-        if let Some(id) = unique.remove(&raw) {
-            let offset = id as usize * super::TEX_SIZE + 32;
-            draw.textures[offset..offset + 4].copy_from_slice(&record[32..36]);
-            unique.entry(key).or_insert(id);
+        raw[36..40].copy_from_slice(&value.to_le_bytes());
+        if let Some(&id) = unique.get(&raw) {
+            draw.replace_fields(unique, id, &record[32..40]);
             return Ok(id);
         }
         if draw.format == super::Format::V50 {

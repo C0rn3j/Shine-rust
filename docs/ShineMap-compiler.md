@@ -783,7 +783,13 @@ can close on that record, and a previous chain may have created it.
 Apply the final source fields to that same index after traversal. In a
 two-archive `NoLightmap` probe, publishing the final flags prematurely
 created four extra v50 records (3,344 bytes instead of 3,040).
-Explicit patches also look up their flags before SES applies `NoLightmap`.
+Explicit patches look up both flags and power before applying SES
+(`0042f570` / `00430fe0`). A source light with zero power defaults to
+200. `SurfLight = 0.5` on an unflagged patch instead sets the light bit
+and stores zero. Converted brush patches apply the effector twice
+(`00427d70`), so the second pass promotes that zero to 200. If an
+explicit light patch reuses a fractional brush record, the brush sees
+the new power too. A subsequent lookup takes the next matching record.
 Keep each returned index through group merging, reversed surface emission
 and fog splitting. Three identical v51 patches after the same wall texture
 emitted indices 37, 36 and 35 in a serial Wine probe.

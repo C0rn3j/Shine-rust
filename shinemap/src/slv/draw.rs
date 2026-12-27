@@ -117,6 +117,45 @@ pub(super) fn brush_fields(source_flags: i32, flags: i32, value: i32) -> [i32; 2
 }
 
 impl Draw {
+    // Applying an effector can change the first matching record. The
+    // original linear search then finds the next duplicate on a later
+    // lookup. Brush sides often have identical axes on opposite walls.
+    pub(super) fn replace_fields(
+        &mut self,
+        unique: &mut HashMap<Vec<u8>, i32>,
+        id: i32,
+        fields: &[u8],
+    ) {
+        let start = id as usize * super::TEX_SIZE;
+        let key = |record: &[u8]| {
+            let mut k = texture_key(record);
+            if self.format == super::Format::V51 {
+                k[40..].make_ascii_lowercase();
+            }
+            k
+        };
+        let old = key(&self.textures[start..start + super::TEX_SIZE]);
+        if unique.get(&old) == Some(&id) {
+            unique.remove(&old);
+            if let Some((next, _)) = self
+                .textures
+                .as_chunks::<{ super::TEX_SIZE }>()
+                .0
+                .iter()
+                .enumerate()
+                .skip(id as usize + 1)
+                .find(|(_, r)| r[32..40] == old[32..40] && key(*r) == old)
+            {
+                unique.insert(old, next as i32);
+            }
+        }
+        self.textures[start + 32..start + 40].copy_from_slice(fields);
+        unique
+            .entry(key(&self.textures[start..start + super::TEX_SIZE]))
+            .and_modify(|first| *first = (*first).min(id))
+            .or_insert(id);
+    }
+
     // 0042f9b0 looks up the original flags before applying SES to the
     // stored record. An earlier NoLightmap side may therefore no longer
     // match the next source side.

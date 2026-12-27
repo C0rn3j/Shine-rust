@@ -133,7 +133,8 @@ pub fn resolve_materials_as(
     entities: &mut [Entity<'_>],
     format: Format,
 ) -> Result<(), String> {
-    materials::Materials::load(Some(dir).into(), entities, format, false, false)?.apply(entities);
+    materials::Materials::load(Some(dir).into(), entities, format, false, false)?
+        .apply(entities, false);
     Ok(())
 }
 const MODEL_SIZE: usize = 56;
@@ -539,7 +540,7 @@ pub fn update_objects_with_assets(
     let mut source = std::borrow::Cow::Borrowed(entities);
     let mut raw = std::borrow::Cow::Borrowed(entities);
     let mut materials = None;
-    let mut filtered_fog = std::collections::BTreeSet::new();
+    let mut changes = collision::TextureChanges::default();
     // Test before filtering: removing every source brush must not turn a
     // full map into an unchecked property-only export.
     let has_geometry = entities
@@ -549,11 +550,21 @@ pub fn update_objects_with_assets(
         if assets.textures.is_some() || assets.effectors.is_some() {
             let loaded =
                 materials::Materials::load(assets, entities, format, false, options.legacy_bugs)?;
-            loaded.apply(source.to_mut());
+            loaded.apply(source.to_mut(), options.legacy_bugs);
             materials = Some(loaded);
         }
+        // A zero-power light patch can reuse a brush texture whose
+        // fractional SES power truncated to zero, then set it to 200.
+        let mut replay = materials.is_some()
+            && source
+                .iter()
+                .flat_map(|e| e.brushes.iter().flatten())
+                .any(|f| matches!(f.overrides, Some([_, flags, 0]) if flags & 1 != 0))
+            && entities
+                .iter()
+                .flat_map(|e| &e.patches)
+                .any(|p| p.parameters[1] as i32 == 0);
         if options.no_water || options.no_detail {
-            let mut replay_fog = false;
             for (entity, original) in source.to_mut().iter_mut().zip(raw.to_mut()) {
                 // Preserve the position of explicit patches relative to
                 // curve brushes when earlier brushes are filtered out.
@@ -563,7 +574,7 @@ pub fn update_objects_with_assets(
                     let skip = options.skips_brush(resolved.next().unwrap());
                     retained.push(retained.last().unwrap() + usize::from(!skip));
                     if skip && let Some(m) = &materials {
-                        replay_fog |= faces.iter().any(|f| m.defaults_for(f)[0] & 0x80 != 0);
+                        replay |= faces.iter().any(|f| m.defaults_for(f)[0] & 0x80 != 0);
                     }
                     !skip
                 });
@@ -572,9 +583,9 @@ pub fn update_objects_with_assets(
                     *n = retained.get(*n).copied().unwrap_or(entity.brushes.len());
                 }
             }
-            if replay_fog {
-                filtered_fog = collision::filtered_fog_ids(entities, assets, options)?;
-            }
+        }
+        if replay {
+            changes = collision::replay_textures(entities, assets, options)?;
         }
     }
     let entities = &source[..];
@@ -595,7 +606,7 @@ pub fn update_objects_with_assets(
             &raw,
             options,
             materials.as_ref(),
-            filtered_fog,
+            changes,
         )?;
     }
     let result = replace_lump(bytes, &archive, b"SObjects", &new)?;

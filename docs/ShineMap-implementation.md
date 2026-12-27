@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-27, compiler `865c1fe0`.** ShineMap builds playable v50
+**Status — 2026-12-27, compiler `31564bc9` plus patch power fixes.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -36,8 +36,9 @@ completed checks and historical measurements.
 
 ### Close compiler discrepancies
 
-- [ ] **BSP and object updates:** check linked materials with `-nowater`
-  and nonzero light power across groups and inline models.
+- [ ] **Linked material lighting:** isolate vertex, grid and lightmap
+  differences with `SurfLight = 55` across groups and inline models
+  with and without `-nowater`. Check the v51 volume failures with water.
 - [ ] **SES and materials:** check ANSI filename handling under different
   Windows code pages, linked frames, mixed alpha/color filters,
   flare intensity and switched styles. Compare texture selection, shadow
@@ -1367,6 +1368,14 @@ before starting exact flow, then compare every output byte to Wine.
   and independent cylinder spans raised complete matches from 130 to
   144 (2,016 decoded entries) and unchanged updates from 140 to 144.
   The earlier 272 still match. The regression now pins 92 builds.
+  All 416 Linux and Windows GNU/Wine archives were byte-identical.
+  At `45582131` the asset-enabled debug suite passed 374 tests.
+- [x] Apply SES power after explicit patch lookup, including fractional
+  intensity, repeated raw fields, curve conversion and shared wall
+  records. All 40 v50/v51 BSPs matched 560 decoded entries and all 40
+  unchanged updates preserved Wine archives. The matrix crosses four
+  source flag/power pairs with no script, `NoLightmap`, `SurfLight`
+  55 or 0.5, and 55 with `NoLightmap`.
 - [x] Relight the grouped linked-material probes with and without
   `-nodetail`. Sixteen classic extra-wide and eight v51 one-bounce volume
   builds matched all 384 serial Wine entries. Message edits changed only

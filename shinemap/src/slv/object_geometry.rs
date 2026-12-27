@@ -140,8 +140,9 @@ pub(super) fn check(
     original: &[Entity<'_>],
     options: super::BspOptions,
     materials: Option<&Materials>,
-    mut fog_textures: std::collections::BTreeSet<u32>,
+    changes: collision::TextureChanges,
 ) -> Result<(), String> {
+    let mut fog_textures = changes.filtered_fog;
     let format = options.format;
     let mut source = entities.to_vec();
     let mut hulls = source_hulls(entities, format == Format::V51)?;
@@ -309,7 +310,11 @@ pub(super) fn check(
                         }
                         flags |= 0x200000;
                     }
-                    super::draw::brush_fields(source_flags, flags, value)
+                    let [flags, mut power] = super::draw::brush_fields(source_flags, flags, value);
+                    if flags & 1 != 0 && power == 0 && changes.patch_power.contains(&texture) {
+                        power = 200;
+                    }
+                    [flags, power]
                 });
                 let axes = super::draw::projection(side.plane.normal, local[k].texture);
                 let matches =
@@ -441,8 +446,14 @@ impl DrawRecords<'_> {
         for (piece, &s) in parts.iter().zip(grids) {
             let p = &piece.patch;
             let [flags, value, _] = p.parameters.map(|v| v as i32);
-            let fields = (self.materials.is_some() || flags != 0 || p.projection.is_some())
-                .then(|| super::draw::texture_fields(flags, value));
+            let fields =
+                (self.materials.is_some() || flags != 0 || p.projection.is_some()).then(|| {
+                    if self.materials.is_some() && p.projection.is_none() {
+                        [flags, value]
+                    } else {
+                        super::draw::texture_fields(flags, value)
+                    }
+                });
             let range = span(s, 12, self.vertices.len() / 44, "patch vertex")?;
             if word(s, 128) as usize != p.width
                 || word(s, 132) as usize != p.height

@@ -592,14 +592,48 @@ struct ParsedBrushes {
     filtered_fog: std::collections::BTreeSet<u32>,
 }
 
-pub(super) fn filtered_fog_ids(
+#[derive(Default)]
+pub(super) struct TextureChanges {
+    pub filtered_fog: std::collections::BTreeSet<u32>,
+    pub patch_power: std::collections::BTreeSet<u32>,
+}
+
+pub(super) fn replay_textures(
     entities: &[Entity<'_>],
     assets: AssetPaths<'_>,
     bsp: BspOptions,
-) -> Result<std::collections::BTreeSet<u32>, String> {
-    Ok(parse_brushes(entities, true, assets, bsp)?
-        .level
-        .filtered_fog)
+) -> Result<TextureChanges, String> {
+    let parsed = parse_brushes(entities, true, assets, bsp)?;
+    let mut changes = TextureChanges {
+        filtered_fog: parsed.level.filtered_fog,
+        ..Default::default()
+    };
+    let draw = parsed.draw;
+    // Link expansion can renumber the texture IDs on disk. Replay with
+    // just the explicit patch references, without building any geometry.
+    let mut refs = Vec::new();
+    for id in draw.patch_ids.iter().flatten() {
+        words(&mut refs, [0, *id]);
+    }
+    if !refs.is_empty() {
+        let mut entries = [("STexInfo", draw.textures), ("SBrushSides", refs)];
+        let stride = if bsp.format == super::Format::V50 {
+            entries[0].1 = super::Format::narrow(&entries[0].1)?;
+            parsed
+                .materials
+                .link_textures(&mut entries, &draw.link_fields)?;
+            76
+        } else {
+            super::TEX_SIZE
+        };
+        for r in entries[1].1.as_chunks::<8>().0 {
+            let id = super::word(r, 4);
+            if super::word(&entries[0].1, id as usize * stride + 36) == 200 {
+                changes.patch_power.insert(id);
+            }
+        }
+    }
+    Ok(changes)
 }
 
 fn parse_brushes<'a, 'map>(
@@ -621,7 +655,7 @@ fn parse_brushes<'a, 'map>(
             bsp.format == super::Format::V50,
             bsp.legacy_bugs,
         )?;
-        materials.apply(resolved.to_mut());
+        materials.apply(resolved.to_mut(), bsp.legacy_bugs);
     }
     let mut planes = crate::brush::PlaneTable::for_version(bsp.format == super::Format::V51);
     let mut prebuilt = Vec::new();
@@ -644,6 +678,7 @@ fn parse_brushes<'a, 'map>(
         let patch_overrides = resolved.iter().zip(entities).any(|(entity, raw)| {
             entity.patches.iter().zip(&raw.patches).any(|(p, r)| {
                 p.parameters[0] as i32 != materials.patch_flags(r.material, r.parameters[0] as i32)
+                    || p.parameters[1] as i32 != r.parameters[1] as i32
             })
         });
         if preload || patch_overrides || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b))
@@ -706,7 +741,19 @@ fn parse_brushes<'a, 'map>(
                             )?;
                             let mut patches = Vec::new();
                             for (side, patch) in generated {
-                                curve_ids.push(side_ids[side]);
+                                let id = side_ids[side];
+                                // 00427d70 applies the effector again on
+                                // conversion. A fractional SurfLight now
+                                // looks like a zero-power source light.
+                                let start = id as usize * super::TEX_SIZE;
+                                let record = &draw.textures[start..start + super::TEX_SIZE];
+                                if super::word(record, 32) & 1 != 0 && super::word(record, 36) == 0
+                                {
+                                    let mut fields: [u8; 8] = record[32..40].try_into().unwrap();
+                                    fields[4..].copy_from_slice(&200i32.to_le_bytes());
+                                    draw.replace_fields(&mut unique, id, &fields);
+                                }
+                                curve_ids.push(id);
                                 patches.push(patch);
                             }
                             curves.push((i, patches));
