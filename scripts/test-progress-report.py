@@ -151,6 +151,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "1ddf0", "address": "2001ddf0", "name": "BlendSmdBoneKeyFrames"},
                           {"rva": "1fd00", "address": "2001fd00", "name": "SaveSmdActionSlotState"},
                           {"rva": "12600", "address": "20012600", "name": "resolve_bsp_materials"},
+                          {"rva": "42c70", "address": "20042c70", "name": "ComputeDirectionalVertexColor"},
                           {"rva": "430e0", "address": "200430e0", "name": "GenerateVertDecayAlpha"},
                           {"rva": "70250", "address": "20070250", "name": "DrawSkyAndCloudLayers"},
                           {"rva": "32d10", "address": "20032d10", "name": "SubdividePatchCollisionGridRows"},

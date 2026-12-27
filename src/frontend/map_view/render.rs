@@ -4983,7 +4983,9 @@ impl LoadedMap {
                                     // bytes before interpolation across the face.
                                     let lit = |i: usize| {
                                         let value = (vm_amb[i] + dot * vm_dir[i]) * base_tint[i];
-                                        (value.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0
+                                        // GL normalizes the packed color by multiplying by the
+                                        // rounded reciprocal. Division can differ by one ULP.
+                                        (value.clamp(0.0, 1.0) * 255.0).round_ties_even() * (1.0 / 255.0)
                                     };
                                     glColor4f(lit(0), lit(1), lit(2), 1.0);
                                     let [x, y, z] = position(vi);

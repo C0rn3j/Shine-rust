@@ -493,17 +493,30 @@ impl Skeleton {
             }}
             out
         }
-        fn invert_rigid(m: &[f32; 16]) -> [f32; 16] {
+        let invert_rigid = |m: &[f32; 16]| -> [f32; 16] {
             let mut inv = [0.0f32; 16];
             for c in 0..3 { for r in 0..3 {
                 inv[c * 4 + r] = m[r * 4 + c];
             }}
             for r in 0..3 {
-                inv[12 + r] = -(0..3).map(|k| inv[k * 4 + r] * m[12 + k]).sum::<f32>();
+                inv[12 + r] = if bone_local {
+                    -(0..3).map(|k| f64::from(inv[k * 4 + r]) * f64::from(m[12 + k])).sum::<f64>() as f32
+                } else {
+                    -(0..3).map(|k| inv[k * 4 + r] * m[12 + k]).sum::<f32>()
+                };
             }
             inv[15] = 1.0;
             inv
-        }
+        };
+        // View weapons submit bone-local vertices. Round each intermediate
+        // joint transform once, before blending and returning to local space.
+        let joint_point = |m: &[f32; 16], p: [f32; 3]| -> [f32; 3] {
+            if !bone_local { return xform(m, p); }
+            std::array::from_fn(|r| {
+                let dot = (0..3).map(|k| f64::from(m[k * 4 + r]) * f64::from(p[k])).sum::<f64>();
+                (dot + f64::from(m[12 + r])) as f32
+            })
+        };
         fn xform(m: &[f32; 16], p: [f32; 3]) -> [f32; 3] {
             [
                 m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
@@ -554,9 +567,9 @@ impl Skeleton {
                         let parent_child_bind_inv = invert_rigid(&parent_child_bind);
                         for &(w, local_idx) in &inf.weights {
                             let Some(p_local) = local_verts.get(local_idx).copied() else { continue; };
-                            let p_model = xform(m_self, p_local);
-                            let p_other_local = xform(&parent_child_bind_inv, p_model);
-                            let p_other_model = xform(m_other, p_other_local);
+                            let p_model = joint_point(m_self, p_local);
+                            let p_other_local = joint_point(&parent_child_bind_inv, p_model);
+                            let p_other_model = joint_point(m_other, p_other_local);
                             let p_blended = [
                                 (p_other_model[0] - p_model[0]) * w + p_model[0],
                                 (p_other_model[1] - p_model[1]) * w + p_model[1],
@@ -569,8 +582,8 @@ impl Skeleton {
                         let parent_self_bind = mul_mat4(m_other, &bind_local[bone_idx]);
                         for &(w, local_idx) in &inf.weights {
                             let Some(p_local) = local_verts.get(local_idx).copied() else { continue; };
-                            let p_parent_model = xform(&parent_self_bind, p_local);
-                            let p_self_model = xform(m_self, p_local);
+                            let p_parent_model = joint_point(&parent_self_bind, p_local);
+                            let p_self_model = joint_point(m_self, p_local);
                             let p_blended = [
                                 p_self_model[0] - (p_self_model[0] - p_parent_model[0]) * w,
                                 p_self_model[1] - (p_self_model[1] - p_parent_model[1]) * w,
