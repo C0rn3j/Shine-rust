@@ -571,6 +571,7 @@ decompiler-warning,1006fe90,Could not recover jumptable at 0x1006feec. Too many 
 decompiler-warning,1006fe90,Could not recover jumptable at 0x1006fef4. Too many branches
 decompiler-warning,1006fe90,Could not recover jumptable at 0x1006fefc. Too many branches
 decompiler-warning,1006fe90,Treating indirect jump as call
+decompiler-warning,10070010,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070080,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070200,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070330,Globals starting with '_' overlap smaller symbols at the same address
@@ -579,6 +580,7 @@ decompiler-warning,100706e0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10070850,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070980,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070e80,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,10071090,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100710f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10071330,Could not recover jumptable at 0x10071344. Too many branches
 decompiler-warning,10071330,Could not recover jumptable at 0x1007134c. Too many branches
@@ -1352,6 +1354,8 @@ decompiler-warning,101183b0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10118760,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101187d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10118c30,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,10118cb0,Could not recover jumptable at 0x10118cf6. Too many branches
+decompiler-warning,10118cb0,Treating indirect jump as call
 decompiler-warning,10118d00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10118ff0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10119530,Globals starting with '_' overlap smaller symbols at the same address
@@ -1360,6 +1364,8 @@ decompiler-warning,10119590,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,101195c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10119770,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1011a160,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,1011a3f0,Could not recover jumptable at 0x1011a407. Too many branches
+decompiler-warning,1011a3f0,Treating indirect jump as call
 decompiler-warning,1011a410,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1011a630,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1011a6d0,Globals starting with '_' overlap smaller symbols at the same address
@@ -1524,6 +1530,7 @@ decompiler-warning,10139e00,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1013a350,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013a550,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013a960,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,1013ab60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013af70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013b230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013b5b0,"Removing unreachable block (ram,0x1013b5e2)"
@@ -3704,6 +3711,7 @@ undefined-return,100545df,undefined Catch@100545df()
 undefined-return,100545f3,undefined Catch@100545f3()
 undefined-return,10055152,undefined Catch@10055152()
 undefined-return,10055166,undefined Catch@10055166()
+undefined-return,10055190,undefined _PtFuncCompare_10055190()
 undefined-return,100553c7,undefined Catch@100553c7()
 undefined-return,100553db,undefined Catch@100553db()
 undefined-return,1005572b,undefined Catch@1005572b()
@@ -3970,11 +3978,17 @@ undefined-return,1010a45e,undefined Catch@1010a45e()
 undefined-return,1010a472,undefined Catch@1010a472()
 undefined-return,10110444,undefined Catch@10110444()
 undefined-return,10110458,undefined Catch@10110458()
+undefined-return,10119c00,undefined _PtFuncCompare_10119c00()
 undefined-return,101229ff,undefined Catch@101229ff()
 undefined-return,10122a13,undefined Catch@10122a13()
 undefined-return,10123b50,undefined HandleWaitCommand()
 undefined-return,1012474f,undefined Catch@1012474f()
 undefined-return,10124763,undefined Catch@10124763()
+undefined-return,10124860,undefined SwapInt16Endianness()
+undefined-return,10124880,undefined ReturnInt16Unchanged()
+undefined-return,10124890,undefined SwapInt32Endianness()
+undefined-return,101248d0,undefined ReturnInt32Unchanged()
+undefined-return,10124910,undefined ReturnFloatUnchanged()
 undefined-return,10127ecd,undefined Catch@10127ecd()
 undefined-return,10127ee1,undefined Catch@10127ee1()
 undefined-return,1012fba9,undefined Catch@1012fba9()
@@ -3995,6 +4009,7 @@ undefined-return,1013082b,undefined Catch@1013082b()
 undefined-return,1013083f,undefined Catch@1013083f()
 undefined-return,10131139,undefined Catch@10131139()
 undefined-return,1013114d,undefined Catch@1013114d()
+undefined-return,1013ab60,undefined _PtFuncCompare_1013ab60()
 undefined-return,1013b998,undefined Catch@1013b998()
 undefined-return,1013b9ac,undefined Catch@1013b9ac()
 undefined-return,1013c696,undefined Catch@1013c696()

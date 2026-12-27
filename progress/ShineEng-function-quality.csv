@@ -1430,6 +1430,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10054c30,54c30,ServerBuildClientSnapshot,1314,__stdcall,False,True,decompiler-warning|register-or-stack,extraout_ECX unaff_FS_OFFSET
 10055152,55152,Catch@10055152,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10055166,55166,Catch@10055166,33,unknown,False,True,decompiler-warning|undefined-return,
+10055190,55190,_PtFuncCompare_10055190,90,unknown,False,True,undefined-return,
 100551f0,551f0,ServerQueueClientSnapshotMessage,471,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 100553c7,553c7,Catch@100553c7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100553db,553db,Catch@100553db,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -2557,6 +2558,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006ffd0,6ffd0,RegisterTouchDoorTrigger2Callback,21,__cdecl,False,True,,
 1006fff0,6fff0,RegisterExitCallback_10070000,12,__cdecl,False,True,,
 10070000,70000,ExitCallback_10070000,10,__cdecl,False,True,,
+10070010,70010,FUN_10070010,112,unknown,False,True,decompiler-warning,
 10070080,70080,CSMGMDoorObject::CreateDoorProximityTrigger,383,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_ESI
 10070200,70200,CSMGMDoorObject::TriggerDoorLockedMessage,95,__thiscall,False,True,decompiler-warning,
 10070260,70260,CSMGMDoorObject::DoorOnUse,202,__thiscall,False,True,,
@@ -2586,6 +2588,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10070e50,70e50,CSMGMPlatObject::CSMGMPlatObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 10070e70,70e70,CSMGMDoorObject::CSMGMPlatObjectDestruct,11,__thiscall,False,True,,
 10070e80,70e80,CSMGMDoorObject::InitializePlatEntityOnSpawn,520,__thiscall,False,True,decompiler-warning,
+10071090,71090,FUN_10071090,83,unknown,False,True,decompiler-warning,
 100710f0,710f0,CSMGMDoorObject::CreateDoorTriggerVolumeEntity,296,__thiscall,False,True,decompiler-warning,
 10071220,71220,CEntity::StartMoverClosingIfIdle,18,__thiscall,False,True,,
 10071240,71240,CSMGMPlatObject::HandleMoverBlockedEntity,67,__thiscall,False,True,,
@@ -4966,6 +4969,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10118bd0,118bd0,ReturnZeroStub_10118bd0,3,__cdecl,False,True,,
 10118be0,118be0,FindItemDefinitionByClassName,76,__cdecl,False,True,structure-access,
 10118c30,118c30,TouchItemEntityByPlayer,125,__cdecl,False,True,decompiler-warning,
+10118cb0,118cb0,FUN_10118cb0,76,unknown,False,True,decompiler-warning,
 10118d00,118d00,SpawnDroppedItemEntity,326,__cdecl,False,True,decompiler-warning,
 10118e50,118e50,DropItemToFloorAndLink,411,__cdecl,False,True,generic-parameter|register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01
 10118ff0,118ff0,FinishSpawnItemEntity,65,__cdecl,False,True,decompiler-warning,
@@ -4986,6 +4990,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101195c0,1195c0,BuildEntityListIntersectingSphere,422,__cdecl,False,True,decompiler-warning,
 10119770,119770,FindNextEntityByClassIdInRadius,424,__cdecl,False,True,decompiler-warning,
 10119920,119920,FormatAndApplyClientDamageReport,733,__cdecl,False,True,,
+10119c00,119c00,_PtFuncCompare_10119c00,43,unknown,False,True,undefined-return,
 10119c30,119c30,DispatchEntityModelDamageMethod,99,__cdecl,False,True,,
 10119ca0,119ca0,KillEntitiesInTeleporterBox,460,__cdecl,False,True,register-or-stack,in_stack_00001044
 10119e70,119e70,InitStatic_RegisterPathCornerTouchCallback_10119e70,10,__cdecl,False,True,,
@@ -5003,10 +5008,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1011a050,11a050,RegisterMultiWaitCallback,21,__cdecl,False,True,,
 1011a070,11a070,RegisterExitCallback_1011a080,12,__cdecl,False,True,,
 1011a080,11a080,ExitCallback_1011a080,10,__cdecl,False,True,,
+1011a090,11a090,FUN_1011a090,12,unknown,False,True,,
 1011a0a0,11a0a0,InitStatic_RegisterFreeThinkCallback_1011a0a0,10,__cdecl,False,True,,
 1011a0b0,11a0b0,RegisterFreeThinkCallback,21,__cdecl,False,True,,
 1011a0d0,11a0d0,RegisterExitCallback_1011a0e0,12,__cdecl,False,True,,
 1011a0e0,11a0e0,ExitCallback_1011a0e0,10,__cdecl,False,True,,
+1011a0f0,11a0f0,FUN_1011a0f0,19,unknown,False,True,,
 1011a110,11a110,InitStatic_RegisterMultiTriggerCallback_1011a110,10,__cdecl,False,True,,
 1011a120,11a120,RegisterMultiTriggerCallback,21,__cdecl,False,True,,
 1011a140,11a140,RegisterExitCallback_1011a150,12,__cdecl,False,True,,
@@ -5016,6 +5023,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1011a250,11a250,RegisterUseMultiCallback,21,__cdecl,False,True,,
 1011a270,11a270,RegisterExitCallback_1011a280,12,__cdecl,False,True,,
 1011a280,11a280,ExitCallback_1011a280,10,__cdecl,False,True,,
+1011a290,11a290,FUN_1011a290,22,unknown,False,True,,
 1011a2b0,11a2b0,InitStatic_RegisterTouchMultiCallback_1011a2b0,10,__cdecl,False,True,,
 1011a2c0,11a2c0,RegisterTouchMultiCallback,21,__cdecl,False,True,,
 1011a2e0,11a2e0,RegisterExitCallback_1011a2f0,12,__cdecl,False,True,,
@@ -5025,12 +5033,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1011a3b0,11a3b0,RegisterTriggerEnableCallback,21,__cdecl,False,True,,
 1011a3d0,11a3d0,RegisterExitCallback_1011a3e0,12,__cdecl,False,True,,
 1011a3e0,11a3e0,ExitCallback_1011a3e0,10,__cdecl,False,True,,
+1011a3f0,11a3f0,FUN_1011a3f0,29,unknown,False,True,decompiler-warning,
 1011a410,11a410,InitializeTriggerMultipleEntity,139,__cdecl,False,True,decompiler-warning,
 1011a4a0,11a4a0,Spawn_trigger_once,36,__cdecl,False,True,generic-parameter,
 1011a4d0,11a4d0,InitStatic_RegisterTriggerRelayUseCallback_1011a4d0,10,__cdecl,False,True,,
 1011a4e0,11a4e0,RegisterTriggerRelayUseCallback,21,__cdecl,False,True,,
 1011a500,11a500,RegisterExitCallback_1011a510,12,__cdecl,False,True,,
 1011a510,11a510,ExitCallback_1011a510,10,__cdecl,False,True,,
+1011a520,11a520,FUN_1011a520,19,unknown,False,True,,
 1011a540,11a540,Spawn_trigger_relay,15,__cdecl,False,True,generic-parameter,
 1011a550,11a550,InitStatic_RegisterHurtUseCallback_1011a550,10,__cdecl,False,True,,
 1011a560,11a560,RegisterHurtUseCallback,21,__cdecl,False,True,,
@@ -5207,7 +5217,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012474f,12474f,Catch@1012474f,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10124763,124763,Catch@10124763,67,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 101247b0,1247b0,CommandForwardToServer,162,__cdecl,False,True,,
+10124860,124860,SwapInt16Endianness,26,unknown,False,True,undefined-return,
+10124880,124880,ReturnInt16Unchanged,6,unknown,False,True,undefined-return,
+10124890,124890,SwapInt32Endianness,58,unknown,False,True,undefined-return,
+101248d0,1248d0,ReturnInt32Unchanged,5,unknown,False,True,undefined-return,
 101248e0,1248e0,SwapFloatEndianness,39,__cdecl,False,True,,
+10124910,124910,ReturnFloatUnchanged,5,unknown,False,True,undefined-return,
 10124920,124920,ParseNextTextToken,243,__cdecl,False,True,generic-parameter,
 10124a20,124a20,CommandLineFindArgument,72,__cdecl,False,True,generic-parameter,
 10124a70,124a70,PathCopyWithForwardSlashes,45,__cdecl,False,True,generic-parameter,
@@ -5252,6 +5267,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10126430,126430,ExitCallback_10126430,74,__cdecl,False,True,decompiler-warning,
 10126480,126480,AppendStringEntryToTArray103a98e8,229,__stdcall,False,True,decompiler-warning,
 10126570,126570,ProfilesLoadFile,129,__stdcall,False,True,generic-parameter,
+10126600,126600,FUN_10126600,265,unknown,False,True,,
 10126710,126710,ProfilesLoadDefaultFile,11,__cdecl,False,True,,
 10126720,126720,BaseListNodeConstructNoOp,3,__thiscall,False,True,untyped-this,
 10126730,126730,InitStatic_RegisterCShineObjectMetadata_10126730,10,__cdecl,False,True,,
@@ -5277,6 +5293,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101278b0,1278b0,ExitCallback_101278b0,74,__cdecl,False,True,decompiler-warning,
 10127900,127900,LocalizationStoreStringById,230,__stdcall,False,True,decompiler-warning|generic-parameter,
 101279f0,1279f0,LocalizationLoadFile,151,__stdcall,False,True,generic-parameter,
+10127a90,127a90,FUN_10127a90,311,unknown,False,True,,
 10127bd0,127bd0,LocalizationLoadDefaultFile,11,__cdecl,False,True,,
 10127be0,127be0,ThunkInitStatic_10127be0,5,__cdecl,True,True,,
 10127bf0,127bf0,InitStaticGlobal_10127bf0,11,__cdecl,False,True,,
@@ -5377,6 +5394,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012df70,12df70,WinsockGetAddressPort,23,__stdcall,False,True,generic-parameter,
 1012df90,12df90,WinsockSetAddressPort,24,__stdcall,False,True,generic-parameter|register-or-stack,unaff_retaddr
 1012dfb0,12dfb0,WindowSetPositionWithHorizontalOffset,47,__cdecl,False,True,,
+1012dfe0,12dfe0,FUN_1012dfe0,229,unknown,False,True,,
 1012e0d0,12e0d0,lpfn_1012e0d0,66,__stdcall,False,True,,
 1012e120,12e120,CreateShineLogWindow,579,__cdecl,False,True,,
 1012e370,12e370,DestroyConsoleOutputWindow,37,__cdecl,False,True,,
@@ -5637,6 +5655,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1013aa90,13aa90,BeginA3DGeometryList,104,__thiscall,False,True,untyped-this,
 1013ab00,13ab00,EndAndFlushA3DGeometryList,22,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_retaddr
 1013ab20,13ab20,CA3DSoundBackend::SortA3DBspLeavesByDistance,62,__thiscall,False,True,,
+1013ab60,13ab60,_PtFuncCompare_1013ab60,201,unknown,False,True,decompiler-warning|undefined-return,
 1013ac30,13ac30,FindA3DGeometryListCacheEntry,98,__thiscall,False,True,untyped-this,
 1013aca0,13aca0,InsertA3DGeometryListCacheEntry,122,__thiscall,False,True,untyped-this,
 1013ad20,13ad20,CA3DSoundBackend::RemoveA3DCachedSoundEntry,89,__thiscall,False,True,,
@@ -6049,6 +6068,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014cee0,14cee0,InitGlobalArray104bcf18,28,__cdecl,False,True,,
 1014cf00,14cf00,RegisterExitCallback_1014cf10,12,__cdecl,False,True,,
 1014cf10,14cf10,ExitCallback_1014cf10,23,__cdecl,False,True,,
+1014cf30,14cf30,FUN_1014cf30,23,unknown,False,True,,
 1014cf50,14cf50,FreeArrayAtObject40c,49,__thiscall,False,True,untyped-this,
 1014cf90,14cf90,CResourceFile::ResourceFileAcquireNamedCacheSlot,312,__thiscall,False,True,decompiler-warning,
 1014d0d0,14d0d0,CResourceFile::ResourceFileReleaseCacheSlot,77,__thiscall,False,True,,
@@ -6072,6 +6092,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014de40,14de40,CConfigFile::ConfigFileConstructAndLoad,115,__thiscall,False,True,,
 1014dec0,14dec0,ConfigFileDestruct,73,__fastcall,False,True,generic-parameter,
 1014df10,14df10,CConfigFile::ConfigFileLoad,106,__thiscall,False,True,,
+1014df80,14df80,FUN_1014df80,81,unknown,False,True,,
 1014dfe0,14dfe0,CConfigFile::ConfigParseLines,1658,__thiscall,False,True,,
 1014e660,14e660,ConfigWriteSectionEntryCallback,71,__cdecl,False,True,,
 1014e6b0,14e6b0,ConfigWriteSectionCallback,595,__cdecl,False,True,,

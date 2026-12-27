@@ -1430,6 +1430,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10054c30,ServerBuildClientSnapshot,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055152,Catch@10055152,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055166,Catch@10055166,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10055190,_PtFuncCompare_10055190,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100551f0,ServerQueueClientSnapshotMessage,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100553c7,Catch@100553c7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100553db,Catch@100553db,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2557,6 +2558,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1006ffd0,RegisterTouchDoorTrigger2Callback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006fff0,RegisterExitCallback_10070000,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10070000,ExitCallback_10070000,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10070010,FUN_10070010,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10070080,CSMGMDoorObject::CreateDoorProximityTrigger,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,verified,verified,verified,unknown,unknown,unknown,[],"{""abi_verified"":""Disassembly 10070080..100701fe uses ECX receiver and RET 0 with no stack args"",""parameters_typed"":""Only implicit __thiscall CSMGMDoorObject * this parameter is read"",""return_verified"":""Returns void; matches disassembly and entry comment""}"
 10070200,CSMGMDoorObject::TriggerDoorLockedMessage,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10070260,CSMGMDoorObject::DoorOnUse,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2586,6 +2588,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10070e50,CSMGMPlatObject::CSMGMPlatObjectScalarDeletingDestructor,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10070e70,CSMGMDoorObject::CSMGMPlatObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10070e80,CSMGMDoorObject::InitializePlatEntityOnSpawn,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10071090,FUN_10071090,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100710f0,CSMGMDoorObject::CreateDoorTriggerVolumeEntity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10071220,CEntity::StartMoverClosingIfIdle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10071240,CSMGMPlatObject::HandleMoverBlockedEntity,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4966,6 +4969,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10118bd0,ReturnZeroStub_10118bd0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10118be0,FindItemDefinitionByClassName,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10118c30,TouchItemEntityByPlayer,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10118cb0,FUN_10118cb0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10118d00,SpawnDroppedItemEntity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10118e50,DropItemToFloorAndLink,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10118ff0,FinishSpawnItemEntity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4986,6 +4990,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 101195c0,BuildEntityListIntersectingSphere,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10119770,FindNextEntityByClassIdInRadius,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10119920,FormatAndApplyClientDamageReport,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10119c00,_PtFuncCompare_10119c00,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10119c30,DispatchEntityModelDamageMethod,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10119ca0,KillEntitiesInTeleporterBox,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10119e70,InitStatic_RegisterPathCornerTouchCallback_10119e70,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5003,10 +5008,12 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1011a050,RegisterMultiWaitCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a070,RegisterExitCallback_1011a080,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a080,ExitCallback_1011a080,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011a090,FUN_1011a090,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a0a0,InitStatic_RegisterFreeThinkCallback_1011a0a0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a0b0,RegisterFreeThinkCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a0d0,RegisterExitCallback_1011a0e0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a0e0,ExitCallback_1011a0e0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011a0f0,FUN_1011a0f0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a110,InitStatic_RegisterMultiTriggerCallback_1011a110,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a120,RegisterMultiTriggerCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a140,RegisterExitCallback_1011a150,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5016,6 +5023,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1011a250,RegisterUseMultiCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a270,RegisterExitCallback_1011a280,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a280,ExitCallback_1011a280,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011a290,FUN_1011a290,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a2b0,InitStatic_RegisterTouchMultiCallback_1011a2b0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a2c0,RegisterTouchMultiCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a2e0,RegisterExitCallback_1011a2f0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5025,12 +5033,14 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1011a3b0,RegisterTriggerEnableCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a3d0,RegisterExitCallback_1011a3e0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a3e0,ExitCallback_1011a3e0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011a3f0,FUN_1011a3f0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a410,InitializeTriggerMultipleEntity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a4a0,Spawn_trigger_once,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a4d0,InitStatic_RegisterTriggerRelayUseCallback_1011a4d0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a4e0,RegisterTriggerRelayUseCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a500,RegisterExitCallback_1011a510,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a510,ExitCallback_1011a510,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011a520,FUN_1011a520,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a540,Spawn_trigger_relay,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a550,InitStatic_RegisterHurtUseCallback_1011a550,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011a560,RegisterHurtUseCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5207,7 +5217,12 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1012474f,Catch@1012474f,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10124763,Catch@10124763,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101247b0,CommandForwardToServer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10124860,SwapInt16Endianness,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10124880,ReturnInt16Unchanged,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10124890,SwapInt32Endianness,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+101248d0,ReturnInt32Unchanged,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101248e0,SwapFloatEndianness,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10124910,ReturnFloatUnchanged,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10124920,ParseNextTextToken,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10124a20,CommandLineFindArgument,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10124a70,PathCopyWithForwardSlashes,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5252,6 +5267,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10126430,ExitCallback_10126430,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10126480,AppendStringEntryToTArray103a98e8,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10126570,ProfilesLoadFile,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10126600,FUN_10126600,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10126710,ProfilesLoadDefaultFile,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10126720,BaseListNodeConstructNoOp,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10126730,InitStatic_RegisterCShineObjectMetadata_10126730,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5277,6 +5293,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 101278b0,ExitCallback_101278b0,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127900,LocalizationStoreStringById,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101279f0,LocalizationLoadFile,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10127a90,FUN_10127a90,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127bd0,LocalizationLoadDefaultFile,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127be0,ThunkInitStatic_10127be0,thunk,True,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127bf0,InitStaticGlobal_10127bf0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5377,6 +5394,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1012df70,WinsockGetAddressPort,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012df90,WinsockSetAddressPort,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012dfb0,WindowSetPositionWithHorizontalOffset,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1012dfe0,FUN_1012dfe0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012e0d0,lpfn_1012e0d0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012e120,CreateShineLogWindow,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012e370,DestroyConsoleOutputWindow,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5637,6 +5655,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1013aa90,BeginA3DGeometryList,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ab00,EndAndFlushA3DGeometryList,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ab20,CA3DSoundBackend::SortA3DBspLeavesByDistance,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013ab60,_PtFuncCompare_1013ab60,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ac30,FindA3DGeometryListCacheEntry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013aca0,InsertA3DGeometryListCacheEntry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ad20,CA3DSoundBackend::RemoveA3DCachedSoundEntry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -6049,6 +6068,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1014cee0,InitGlobalArray104bcf18,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014cf00,RegisterExitCallback_1014cf10,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014cf10,ExitCallback_1014cf10,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1014cf30,FUN_1014cf30,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014cf50,FreeArrayAtObject40c,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014cf90,CResourceFile::ResourceFileAcquireNamedCacheSlot,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014d0d0,CResourceFile::ResourceFileReleaseCacheSlot,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -6072,6 +6092,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1014de40,CConfigFile::ConfigFileConstructAndLoad,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014dec0,ConfigFileDestruct,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014df10,CConfigFile::ConfigFileLoad,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1014df80,FUN_1014df80,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014dfe0,CConfigFile::ConfigParseLines,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014e660,ConfigWriteSectionEntryCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014e6b0,ConfigWriteSectionCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
