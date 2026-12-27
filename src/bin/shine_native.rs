@@ -82,6 +82,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
         sonic_at: None,
         lab_scenario: None,
         lab_trace: None,
+        lab_spray_rng: None,
         data_dir: PathBuf::from("../NMG/HTT/Data"),
         custom_maps_dirs: Vec::new(),
         map_name: String::from("enter"),
@@ -145,6 +146,13 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             }
             "--lab-scenario" => {
                 cfg.lab_scenario = Some(next(i)?.to_string());
+                i += 2;
+            }
+            "--lab-spray-rng" => {
+                let (name, values) = next(i)?.split_once(':').ok_or("expected spray:seed,seed,...")?;
+                let seeds = values.split(',').map(str::parse).collect::<Result<Vec<u32>, _>>()
+                    .map_err(|_| "invalid spray seed")?;
+                cfg.lab_spray_rng = Some((name.to_owned(), seeds));
                 i += 2;
             }
             "--lab-trace" => {

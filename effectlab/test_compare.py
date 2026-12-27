@@ -1,6 +1,16 @@
 import unittest
 
-from compare import live_metadata
+from compare import droplet_seeds, live_metadata
+
+
+class SprayReplay(unittest.TestCase):
+    def test_seed_before_each_emission(self):
+        state = 1
+        for _ in range(21):
+            state = (214013 * state + 2531011) & 0xffffffff
+        self.assertEqual(list(droplet_seeds([21, 42])), [1, state])
+        with self.assertRaises(ValueError):
+            list(droplet_seeds([42, 21]))
 
 
 class LiveClocks(unittest.TestCase):

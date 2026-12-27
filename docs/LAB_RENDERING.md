@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**125 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 138 bays on both backends at both times.
+**128 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 139 bays on both backends at both times.
 
 Automatic `func_plat` brushes start at the bottom of their travel. The
 trigger is built at the authored top position before the brush moves.
@@ -354,8 +354,8 @@ view with just the console glyphs excluded.
 - [ ] Particles04 `RainN01` — 19290/18009 · 19290/18009 · 10898
 - [ ] Particles05 `SmokeN01` — 4409/4321 · 4409/4321 · 659
 - [ ] Particles06 `BubbleN01` — 27169/30282 · 27169/30282 · 11538
-- [ ] Particles07 `SnowN01` — 43176/49016 · 43176/49016 · 8484
-- [ ] Particles08 `SnowN02` — 37589/40037 · 37589/40037 · 12581
+- [ ] Particles07 `SnowN01` — 43175/49015 · 43175/49015 · 8484
+- [ ] Particles08 `SnowN02` — 37587/40037 · 37587/40037 · 12582
 
 ## Interactive
 
@@ -484,9 +484,18 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Sprays
 
-- [ ] Sprays01 `LabImpact` — 1352/1618 · 1352/1618 · 1532
-- [ ] Sprays02 `LabBeam` — 368/409 · 368/409 · 352
-- [ ] Sprays03 `Droplets01` — 52/104 · 52/104 · 37
+Sprays03 matches saved and fresh captures. The 24-frame Sprays and Blood
+captures record OG's cumulative CRT draw counts in `report.json`. Droplets01
+emits last and consumes 21 draws per frame before any drop hits the floor.
+Replay uses that starting state for each emission. Older reports without
+`rng_draws` need a fresh capture to reproduce the match. The renderer applies
+the layer's fixed RGBA bytes and transforms the quads from emitter space.
+LabImpact and LabBeam still use the fallback random stream. Their samples
+changed when Droplets01 stopped consuming that stream.
+
+- [ ] Sprays01 `LabImpact` — 1330/1635 · 1330/1635 · 1560
+- [ ] Sprays02 `LabBeam` — 387/417 · 387/417 · 351
+- [x] Sprays03 `Droplets01` — 0/0 · 0/0 · 0
 
 ## Blood
 
@@ -512,16 +521,17 @@ Airborne blood and oil (`0x612`) grow from radius 20 by one unit per
 client frame. The first draw uses 21; replay frames 20 and 23 use 26 and
 29 after the frame 14 spawn. Motion and fade still use elapsed time.
 Replaying the recorded angle and matching the materials' byte colors
-cleared both Blood01 and Blood02 crops. The remaining differences in those
-two bays are above the crops.
+cleared both Blood01 and Blood02 crops. A drop from the neighboring
+Sprays03 exhibit crossed above both crops. Replaying its emission cleared
+the last full-screen differences in both saved and fresh captures.
 
 Blood03 matches both saved and fresh captures. RendOGL (`0x20046e18`)
 rounds the intermediate billboard corner coordinates for Y and Z to
 single precision while keeping X on the x87 stack. Matching that order
 cleared the last three pixels on frame 20 on both backends.
 
-- [ ] Blood01 `polyBloodExplode` — 10/12 · 10/12 · 0
-- [ ] Blood02 `polyOilExplode` — 6/11 · 6/11 · 0
+- [x] Blood01 `polyBloodExplode` — 0/0 · 0/0 · 0
+- [x] Blood02 `polyOilExplode` — 0/0 · 0/0 · 0
 - [x] Blood03 `BloodTrail0` — 0/0 · 0/0 · 0
 - [x] Blood04 `BloodMark0` — 0/0 · 0/0 · 0
 - [ ] Blood05 `markBloodFlow0` — 753/1010 · 753/1010 · 0

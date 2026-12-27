@@ -2315,6 +2315,7 @@ pub struct RenderSnapshotConfig {
     pub sonic_at: Option<[f32; 3]>,
     pub lab_scenario: Option<String>,
     pub lab_trace: Option<PathBuf>,
+    pub lab_spray_rng: Option<(String, Vec<u32>)>,
     pub data_dir: PathBuf,
     pub custom_maps_dirs: Vec<PathBuf>,
     pub map_name: String,
@@ -2459,6 +2460,9 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 });
             }
             for (shot_idx, shot) in cfg.shots.iter().enumerate() {
+                if let Some((name, seeds)) = &cfg.lab_spray_rng {
+                    map.set_spray_replay_seed(name.as_bytes(), *seeds.get(shot_idx).ok_or("missing spray seed")?);
+                }
                 if shot.time_sec >= 0.1 && let Some(pos) = burst_pending.take() {
                     map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, pos, None, 0.1);
                 }

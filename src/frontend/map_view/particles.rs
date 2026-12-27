@@ -290,6 +290,7 @@ pub(super) struct ParticleSprayConfig {
     pub(super) mode: ParticleSprayMode,
     pub(super) smooth: bool,
     pub(super) no_mipmaps: bool,
+    pub(super) fixed_rgba: Option<[f32; 4]>,
     pub(super) start_pos: [f32; 3],
     pub(super) var_start_pos: [f32; 3],
     pub(super) total_particles: usize,
@@ -399,6 +400,7 @@ impl SprayParticle {
 #[derive(Clone, Debug)]
 pub(super) struct ParticleSprayInstance {
     pub(super) client_effect: Option<Vec<u8>>,
+    pub(super) replay_seed: Option<u32>,
     pub(super) demo_object: Option<(u16, u8, u8)>,
     /// Player spawn remains visible with NoParticles enabled in the original.
     pub(super) player_spawn: bool,
@@ -473,6 +475,7 @@ impl ParticleSprayInstance {
             .then_some(config.total_particles);
         Self {
             client_effect: None,
+            replay_seed: None,
             demo_object: None,
             player_spawn: false,
             emitter_origin,
@@ -715,6 +718,10 @@ impl ParticleSprayInstance {
             *rem -= dt;
             if *rem <= 0.0 { return; }
         }
+        // A traced emission has its own recorded position in OG's stream.
+        // Leave the fallback generator for untraced emitters.
+        let mut replay = self.replay_seed.take().map(MsvcrtRandom::seeded);
+        let rng = replay.as_mut().unwrap_or(rng);
         let extra = (signed(rng) * self.config.var_emits as f32) as i32;
         let mut emits = self.config.emits.saturating_add(extra).max(0) as usize;
         if let Some(max_total) = self.max_total_emits {
@@ -739,7 +746,18 @@ pub(super) fn parse_particle_spray_config(tokens: &[String]) -> Option<ParticleS
     } else {
         (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
     };
+    // The UI parser rounds fixed colors. World batches truncate all four
+    // channels, including the alpha supplied by a four-component RgbGen.
+    let fixed_rgba = tokens.windows(8).find_map(|w| {
+        if w[0] != "rgbgen" || w[1] != "fixed" || w[2] != "(" || w[7] != ")" { return None; }
+        let mut rgba = [0.; 4];
+        for (dst, token) in rgba.iter_mut().zip(&w[3..7]) {
+            *dst = f32::from((token.parse::<f32>().ok()? * 255.) as u8) / 255.;
+        }
+        Some(rgba)
+    });
     let mut cfg = ParticleSprayConfig {
+        fixed_rgba,
         mode: ParticleSprayMode::Points,
         smooth: false,
         no_mipmaps: effector.no_mipmaps,
@@ -1219,6 +1237,27 @@ mod tests {
             expected.next_value();
         }
         assert_eq!(rng, expected);
+    }
+
+    #[test]
+    fn traced_spray_uses_fixed_layer_bytes_and_consumes_seed_once() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' (
+            TotalParticles = 4 Emits = 1 VarStartPos (256 256 0)
+            Particle ( PolySegs Life = 30 StartSize = 2 EndSize = 2 )
+          )
+          Layer '0' ( Map = basic/particle04 RgbGen 'Fixed' (0 0.7 0.2 0.5) )
+        "#).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).unwrap();
+        assert_eq!(cfg.fixed_rgba, Some([0., 178./255., 51./255., 127./255.]));
+        let mut spray = ParticleSprayInstance::new([0.; 3], 270., cfg);
+        let mut fallback = MsvcrtRandom::seeded(1);
+        spray.replay_seed = Some(42);
+        spray.step_with_time(0.05, 0.05, &mut fallback);
+        assert_eq!(fallback, MsvcrtRandom::seeded(1));
+        assert!(spray.replay_seed.is_none());
+        spray.step_with_time(0.05, 0.1, &mut fallback);
+        assert_ne!(fallback, MsvcrtRandom::seeded(1));
     }
 
     #[test]

@@ -53,6 +53,21 @@ def staged_game(parent, enhanced_shadows=False):
         yield stage
 
 
+def droplet_seeds(draws):
+    """Recover the last emitter's entry state from each swap's CRT draw count."""
+    # Droplets01 emits once (one count roll + 20 particle rolls). No drops
+    # reach its collision plane during the 24-frame live capture.
+    state, cursor = 1, 0
+    for total in draws:
+        start = total - 21
+        if not cursor <= start <= 10_000_000:
+            raise ValueError("Invalid spray RNG trace")
+        for _ in range(cursor, start):
+            state = (214013 * state + 2531011) & 0xffffffff
+        cursor = start
+        yield state
+
+
 def main(argv=None, *, replay_stage=None, log=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
@@ -132,6 +147,8 @@ def main(argv=None, *, replay_stage=None, log=None):
                 if previous[field] != json.loads(json.dumps(report[field])):
                     raise ValueError(f"Original reference mismatch: {field}")
             report["reference"] = str(args.reference)
+            if "rng_draws" in previous:
+                report["rng_draws"] = previous["rng_draws"]
             shutil.copyfile(args.reference / "og-trace.txt", out / "og-trace.txt")
             if scenario and (args.reference / "lab-state.txt").exists():
                 shutil.copyfile(args.reference / "lab-state.txt", out / "lab-state.txt")
@@ -143,6 +160,7 @@ def main(argv=None, *, replay_stage=None, log=None):
             try:
                 demo.run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS=cmd,
                          SHINE_FIXED_DT="0.05", SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
+                         SHINE_TRACE_DEMO_RNG="1",
                          SHINE_CAPTURE_LIVE="1", SHINE_CAPTURE_DEMO_FRAMES=",".join(map(str, frames)),
                          SHINE_MAX_FRAMES="50000", **extra_env)
             finally:
@@ -150,6 +168,13 @@ def main(argv=None, *, replay_stage=None, log=None):
                     if (folder / name).exists():
                         shutil.copyfile(folder / name, out / name)
             lines = (out / "og-trace.txt").read_text().splitlines()
+            # The neighboring Blood bays can see drops crossing the divider.
+            # In these two rooms Droplets01 is the last active spray.
+            if start_key.startswith(("Sprays", "Blood")) and sprays.exists() and max(frames) < 24:
+                trace = (out / "shine-rust.log").read_text(errors="replace")
+                counts = {int(i): int(n) for i, n in re.findall(r"demo RNG frame=(\d+) draws=(\d+)", trace)}
+                if counts:
+                    report["rng_draws"] = [counts[i] for i in range(max(frames) + 1)]
         else:
             report.update(original_graphics=None, commands=None, fixed_dt=None)
         live, gallery = {}, {}
@@ -209,6 +234,9 @@ def main(argv=None, *, replay_stage=None, log=None):
                 saved = report["frames"] if poses is live else poses
                 selection = [arg for k in saved for arg in ("--save-shot", k)] if poses is live else []
                 lab_args = []
+                if poses is live and "rng_draws" in report:
+                    seeds = droplet_seeds(report["rng_draws"])
+                    lab_args.extend(["--lab-spray-rng", "Droplets01:" + ",".join(map(str, seeds))])
                 if poses is live and scenario:
                     lab_args.extend(["--lab-scenario", f"{scenario['kind']}:{scenario['cx']}"])
                     lab_trace = out / "lab-state.txt"
