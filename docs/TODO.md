@@ -25,13 +25,10 @@
   - [ ] Player shadows render weirdly, as if projected out of the player
   - [ ] Item shadows aren't there at all
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
-- [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
-- [ ] Jumping on elevators moving up is bad
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
-- [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [ ] A lot of ambient sounds are likely missing
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
-- [ ] Bump mapping renders like garbage and I cannot get it working in OG game to compare if it's supposed to look so dark
+- [ ] Bump mapping renders like garbage and I cannot get it working in OG game to compare if it's supposed to look so dark - DOT3 is "directional normal mapping" and EMBM is environment-mapped bump mapping - OGP only supports DOT3 and DX8 supports both (sigh)
 - [ ] Touch controls - without it the web version is sucky on mobile
 - [ ] AI behavior isn't perfect - slowly getting close though
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
@@ -42,11 +39,11 @@
 - [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
 - [x] Match grenade free flight, static bounces, settling and fuse timing in the [projectile comparison suite](PROJECTILE-TESTING.md).
 - [ ] Extend projectile comparisons to firing offsets, moving platforms, actor hits, damage and knockback.
-- [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too
+- [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too - add player tests
 - [x] Elektra beam rendering is somewhat different from OG - maybe fixed
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
-- [ ] Acid damage seems to be 5 health instead of 2 health and 2 armor (maybe armor halves it in OG?) on the same domination map
+- [x] Acid damage seems to be 5 health instead of 2 health and 2 armor (maybe armor halves it in OG?) on the same domination map - should be fixed
 - [ ] On that 3th map the water animation is a bit off
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
