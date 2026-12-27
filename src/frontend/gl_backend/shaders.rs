@@ -118,8 +118,11 @@ void main() {
     }
 
     if (u_lm_enabled != 0 && u_tex_env_mode == 0) {
-        vec2 lm_uv = v_lm_uv.xy / v_lm_uv.z;
-        color.rgb *= texture(u_lightmap, clamp(lm_uv, 0.0, 1.0)).rgb;
+        // Match fixed-function texture unit 1. An explicit divide can
+        // round differently at texel boundaries. Clamp before projection
+        // to retain GL_CLAMP's half-border filtering on desktop core GL.
+        vec2 st = clamp(v_lm_uv.xy, 0.0, v_lm_uv.z);
+        color.rgb *= textureProj(u_lightmap, vec3(st, v_lm_uv.z)).rgb;
     }
 
     if (abs(u_inv_gamma - 1.0) > 1e-4) {
