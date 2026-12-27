@@ -1086,7 +1086,7 @@ where
         tints.push(
             n11.as_ref().map(|(_, tint, _, _)| *tint)
                 .or_else(|| lava.as_ref().map(|(_, tint)| *tint))
-                .or_else(|| wall_eff.as_ref().map(|w| w.tint))
+                .or_else(|| wall_eff.as_ref().map(|w| wall_tint(w.tint, w.rgb_mode)))
                 .unwrap_or([1.0; 4]),
         );
         use_lightmaps.push(!is_purple && !is_blue && !is_red && spark_proc.is_none() && scripts.as_ref().and_then(|index| {
@@ -1326,7 +1326,7 @@ where
                         texture_id,
                         animation,
                         blend: layer.blend,
-                        tint: layer.tint,
+                        tint: wall_tint(layer.tint, layer.rgb_mode),
                         tc_mods: layer.tc_mods.clone(),
                         tex_gen: layer.tex_gen,
                         rgb_mode: layer.rgb_mode,
@@ -2994,5 +2994,23 @@ impl LoadedMap {
         self.demo_smd_models.insert(key, loaded.map(super::DemoModel::Rigid));
         ok
     }
+}
+
+// Fixed RGB generators supply byte colors to the vertex batch. Alpha has
+// its own generator and may be replaced per vertex (e.g. VertDecay).
+fn wall_tint(mut tint: [f32; 4], mode: ShaderColorMode) -> [f32; 4] {
+    if matches!(mode, ShaderColorMode::Fixed) {
+        for channel in &mut tint[..3] {
+            *channel = f32::from((*channel * 255.0) as u8) / 255.0;
+        }
+    }
+    tint
+}
+
+#[test]
+fn fixed_wall_rgb_truncates_before_modulation() {
+    let tint = [0.1, 0.5, 0.07, 0.75];
+    assert_eq!(wall_tint(tint, ShaderColorMode::Fixed), [25.0 / 255.0, 127.0 / 255.0, 17.0 / 255.0, 0.75]);
+    assert_eq!(wall_tint(tint, ShaderColorMode::Identity), tint);
 }
 
