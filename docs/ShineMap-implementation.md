@@ -50,6 +50,8 @@ completed checks and historical measurements.
   19 decoded entries (`55c3b605373f4156`). Both matched the shipped
   grid and lightmaps. Only `SLStyles`, `SLStyleData` and `SSurfaces`
   differed from shipped. ShineNative loaded all three levels.
+  `original_konst_normal_sampling_with_uncropped_styles` passed in
+  5,943.50 s with four workers under concurrent load.
 - [x] Check default LIGHT on the shipped BSP (`10eb5701089af9d9`) and
   both recovered exports: serial Wine hashes
   `0dab9140a64ee955` (default, exact VIS) and `ccc6a67493bdff4d`
@@ -558,8 +560,10 @@ At `6d78c0c5`, Linux and Windows GNU/Wine passed the ten profile
 commands and both `PONR` volume checks. All three preview tests and
 SHA-256 checks for both binaries' ZIPs and the TrenchBroom ZIP passed.
 
-At `432ac845`, the asset-enabled release suite passed 424 tests with
-all four serial VIS roots, `ht_dm1` and the centered EffectLab sections.
+The asset-enabled release suite passed 424 tests at `432ac845` and
+436 at `2f410be2` with all four serial VIS roots, `ht_dm1` and the
+centered EffectLab sections. The latter run had 24 groups and zero
+failed, ignored or filtered tests.
 
 At `4ffebbbd`, 32 targeted release tests passed, including shipped
 visibility, community merge counts, both collision restorations and
