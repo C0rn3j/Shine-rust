@@ -98,8 +98,9 @@ completed checks and historical measurements.
   and 221 lightmap bytes on 14 surfaces changed, none in the masked
   columns. The grid now matches shipped. Wide sampling still differs
   from shipped in 239,901 lightmap bytes.
-  At the 40-second original-client spawn view, both Rust wide bakes agreed
-  on all 207,387 stable pixels across twelve grabs each. Both differed
+  At the 40-second original-client spawn view, serial Wine and both
+  Rust wide bakes agreed on all 207,387 stable pixels across twelve
+  grabs each. All three differed
   from shipped on 3,022 pixels (summed RGB error 19,438, maximum 26).
 - [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
   -x87` on the shipped `konst` BSP. All 19 decoded entries and the
