@@ -3,6 +3,9 @@
 **237 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 239 bays on both backends at both times.
 
+`target/verify55/results.txt` verified the 236 bays checked before Players02
+on one binary (`830449d4869805342ddfe9bf1f7a86553cbf484409496f513239fd395a5d9095`).
+
 `target/q40` and `target/qfresh40` match all three Submerged views,
 Water01 and Water04. Applying weapon fog per group after chrome keeps
 the bone transform and culling identical through the GL_EQUAL pass.
@@ -846,9 +849,15 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [ ] Players01 `BasterIdle` — 1/0 · 1/0 · 1
 - [x] Players02 `BasterRun` — 0/0 · 0/0 · 0
 - [ ] Players03 `BasterJump` — 3/0 · 3/0 · 3
-- [ ] Players04 `BasterFire` — 26/32 · 26/32 · 32
+- [ ] Players04 `BasterFire` — 24/4 · 24/4 · 4
 - [ ] Players05 `BasterDeath` — 1365/0 · 1365/0 · 1217
 - [ ] Players06 `LR300Idle` — 3/0 · 3/0 · 1
+
+Players04 uses `target/brass1` (new client queue records) replayed in
+`target/brass3`. Frame 20 has no queued brass; frame 23 has two casings.
+The visible casing now matches on both backends. Frame 20 still has a
+small green spot near the bottom in OG, and frame 23 has four pixels
+differing by one RGB level. Older traces lack casing poses.
 
 ### Players (enhanced stencil shadows)
 

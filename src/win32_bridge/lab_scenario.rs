@@ -444,6 +444,16 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                     let table = *((engine + SERVER_ENTITIES_RVA) as *const *const usize);
                     let entities = *((engine + SERVER_ENTITY_COUNT_RVA) as *const usize);
                     if !queue.is_null() && !table.is_null() && count <= 1024 {
+                        // ClientEjectBulletShellCasing (10016810) marks tumbling
+                        // brass with MEDIA_BRASS_SOUND. Record only queued poses.
+                        for i in 0..count {
+                            let obj = *queue.add(i);
+                            if obj == 0 || *((obj + 0x3dc) as *const u32) != 0x43
+                                || *((obj + 0x38) as *const u32) != 0x8000 { continue; }
+                            let pose = *((obj + 0x160) as *const [f32; 12]);
+                            let values = pose.iter().map(f32::to_string).collect::<Vec<_>>().join(" ");
+                            log_state(&format!("brass {frame} {values}"))?;
+                        }
                         for i in 0..count {
                             let obj = *queue.add(i);
                             if obj == 0 { continue; }

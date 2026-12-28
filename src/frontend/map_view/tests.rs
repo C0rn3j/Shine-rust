@@ -2280,6 +2280,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         grenade_model: None,
         rocket_model: None,
         debris_fragments: std::cell::RefCell::new(Vec::new()),
+        replay_brass: Vec::new(),
         pending_brass_sounds: std::cell::RefCell::new(Vec::new()),
         pending_gib_sounds: std::cell::RefCell::new(Vec::new()),
         world_effects: std::cell::RefCell::new(Vec::new()),

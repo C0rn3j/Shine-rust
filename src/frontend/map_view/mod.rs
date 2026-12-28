@@ -177,6 +177,7 @@ pub struct LoadedMap {
     grenade_model: Option<LoadedPickupModel>,
     rocket_model: Option<LoadedPickupModel>,
     debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
+    pub(crate) replay_brass: Vec<[f32; 12]>,
     pending_brass_sounds: std::cell::RefCell<Vec<[f32; 3]>>,
     pending_gib_sounds: std::cell::RefCell<Vec<[f32; 3]>>,
     world_effects: std::cell::RefCell<Vec<MovingWorldEffect>>,

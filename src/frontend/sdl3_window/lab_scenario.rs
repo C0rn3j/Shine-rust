@@ -171,6 +171,7 @@ struct ParsedTrace {
     proj: HashMap<usize, ProjSample>,
     bot: HashMap<usize, BotSample>,
     bot_client: HashMap<usize, BotClientSample>,
+    brass: HashMap<usize, Vec<[f32; 12]>>,
     bot_actions: HashMap<usize, [u8; 0x114]>,
 }
 
@@ -205,6 +206,15 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
         let pf = |i: usize| p.get(i).and_then(|s| s.parse::<f32>().ok());
         let pu = |i: usize| p.get(i).and_then(|s| s.parse::<usize>().ok());
         match tag {
+            "brass" => {
+                let invalid = || format!("invalid brass record: {line}");
+                let frame = pu(1).filter(|_| p.len() == 14).ok_or_else(invalid)?;
+                let mut pose = [0.; 12];
+                for (i, v) in pose.iter_mut().enumerate() {
+                    *v = pf(i + 2).filter(|v| v.is_finite()).ok_or_else(invalid)?;
+                }
+                trace.brass.entry(frame).or_default().push(pose);
+            }
             "blood_explode" | "oil_explode" | "blood_trail" => {
                 if let (Some(frame), Some(t), Some(x), Some(y), Some(z)) = (pu(1), pf(2), pf(3), pf(4), pf(5)) {
                     trace.blood_spawn = Some((frame, t, [x, y, z]));
@@ -299,6 +309,17 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
         }
     }
     Ok(trace)
+}
+
+#[test]
+fn brass_records_keep_multiple_client_poses_per_frame() {
+    let pose = "brass 23 10 20 30 1 0 0 0 1 0 0 0 1";
+    let trace = parse_trace_text(&format!("{pose}\n{pose}")).unwrap();
+    assert_eq!(trace.brass[&23].len(), 2);
+    assert_eq!(trace.brass[&23][0][2], 30.);
+    assert!(!trace.brass.contains_key(&20));
+    assert!(parse_trace_text("brass 23 10").is_err());
+    assert!(parse_trace_text(&pose.replace("10", "NaN")).is_err());
 }
 
 #[test]
@@ -762,6 +783,10 @@ impl LabScenarioDriver {
                 }
             }
             k if k.starts_with("baster_") || k == "lr300_idle" => {
+                map.replay_brass.clear();
+                if let Some(poses) = self.trace.as_ref().and_then(|t| t.brass.get(&frame_idx)) {
+                    map.replay_brass.extend_from_slice(poses);
+                }
                 if self.bot_loaded {
                     if let Some(sample) = self.trace.as_ref().and_then(|t| t.bot.get(&frame_idx)) {
                         let client = self.trace.as_ref().and_then(|t| t.bot_client.get(&frame_idx));

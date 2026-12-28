@@ -330,6 +330,15 @@ pub(super) unsafe fn draw_smd_triangles_lit(
     base_tint: [f32; 3],
     hw_lights: bool,
 ) { unsafe {
+    draw_lit_mesh::<false>(vertices, normals, mesh, amb, dir_col, local_ldir, base_tint, hw_lights);
+}}
+
+unsafe fn draw_lit_mesh<const PACKED: bool>(
+    vertices: &[[f32; 3]], normals: &[[f32; 3]],
+    mesh: &crate::renderer::formats::smd::SmdModelData,
+    amb: [f32; 3], dir_col: [f32; 3], local_ldir: [f32; 3],
+    base_tint: [f32; 3], hw_lights: bool,
+) { unsafe {
     let use_smooth = normals.len() == vertices.len();
     glBegin(GL_TRIANGLES);
     for (verts, uvs) in &mesh.faces {
@@ -360,12 +369,11 @@ pub(super) unsafe fn draw_smd_triangles_lit(
                 face_dot
             };
             let dot = if hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
-            glColor4f(
-                ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
-                ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
-                ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
-                1.0,
-            );
+            let lit = |i: usize| {
+                let value = (amb[i] + dot * dir_col[i]) * base_tint[i];
+                if PACKED { packed_light(value) } else { value.clamp(0., 1.) }
+            };
+            glColor4f(lit(0), lit(1), lit(2), 1.);
             let [x, y, z] = vertices[vi];
             let uv = mesh.texcoords[uvs[k] as usize];
             glTexCoord2f(uv[0], uv[1]);
@@ -4485,6 +4493,26 @@ impl LoadedMap {
                 }
             }
 
+            // The client has already integrated these tumbling casings.
+            if !self.replay_brass.is_empty() && let Some(model) = &self.cartridge_model {
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                apply_cull_mode(model.cull_mode);
+                glPushMatrix();
+                for &[x,y,z,a,b,c,d,e,f,g,h,i] in &self.replay_brass {
+                    let world = [a,b,c,0., d,e,f,0., g,h,i,0., x,y,z,1.];
+                    let basis = [cam_right, cam_up, cam_forward.map(|v| -v)];
+                    glLoadIdentity();
+                    glMultMatrixf(weapon_world_to_eye(world, basis, eff_cam_pos).as_ptr());
+                    let (amb, direct, light) = self.sample_light_grid_and_dlights_scaled(
+                        [x,y,z], &dlights, opts.ambient_light_scale, opts.direct_light_scale);
+                    draw_lit_mesh::<true>(&model.mesh.vertices, &model.mesh.normals, &model.mesh,
+                        amb, direct, bone_light(&world, light), [1.; 3], false);
+                }
+                glPopMatrix();
+                glDisable(GL_CULL_FACE);
+                glColor4f(1., 1., 1., 1.);
+            }
             // Breakable debris fragments (GrenadeDebris.smd, ClientSpawnType6ModelFragment 0x100176b0).
             // Drawn opaque before surface marks and translucent particle sprays so burn marks and
             // additive/nearest fireballs are not overwritten or darkened.
