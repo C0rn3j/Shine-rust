@@ -1,7 +1,11 @@
 # EffectLab rendering: OG vs ShineNative
 
-**233 of 254 tested bays matched across both saved frames.** Five more bays
+**236 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 238 bays on both backends at both times.
+
+`target/q40` and `target/qfresh40` match all three Submerged views,
+Water01 and Water04. Applying weapon fog per group after chrome keeps
+the bone transform and culling identical through the GL_EQUAL pass.
 
 `target/queue39` passed all 233 checked bays with one unchanged release
 binary. `target/qfresh38` also matched Water01, Water04, Pools04–06,
@@ -621,9 +625,9 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Submerged
 
-- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 1621/1323 · 1621/1323 · 0
-- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 1556/1318 · 1556/1318 · 0
-- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 1600/1300 · 1600/1300 · 0
+- [x] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 0/0 · 0/0 · 0
+- [x] Submerged02 `Water02Green01` + `FogWater02Green01` — 0/0 · 0/0 · 0
+- [x] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 0/0 · 0/0 · 0
 
 ## Sparks
 

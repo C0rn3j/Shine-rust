@@ -5674,8 +5674,7 @@ impl LoadedMap {
                     glEnable(GL_TEXTURE_2D);
                 };
                 if let Some(view) = &hand.view {
-                    // The fog pass consumes model-space positions across all bones.
-                    let bone_local = weapon_fog.is_none() && view.mesh.rigid_source_normals.is_some();
+                    let bone_local = view.mesh.rigid_source_normals.is_some();
                     let posed = view.action.as_ref().and_then(|a| a.frame_time).and_then(|dt| {
                         let (frame, next, fraction) = weapon_switch
                             .and_then(|(draw, elapsed)| switch_pose_at(active_weapon, draw, elapsed, dt, time_sec))
@@ -5841,14 +5840,13 @@ impl LoadedMap {
                             glDepthMask(1);
                             glDisable(GL_BLEND);
                         }
+                        // The GL_EQUAL fog pass needs the same bone transform
+                        // and triangle culling as the base and chrome layers.
+                        fog_weapon(&mut group.corners.iter().map(|&(idx, _)| position(idx as usize)));
                     }
                     glDisable(GL_CULL_FACE);
                     glLoadIdentity();
                     glMultMatrixf(weapon_mv.as_ptr());
-                    fog_weapon(&mut view.groups.iter().flat_map(|group| &group.corners).map(|&(idx, _)| {
-                        let [x, y, z] = vertices[idx as usize];
-                        [-y * x_scale, x, z]
-                    }));
                 } else {
                 if hand.texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
