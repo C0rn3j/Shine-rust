@@ -6,7 +6,7 @@ use super::super::types::*;
 use super::super::*;
 use super::math::{bone_light, bone_visible, packed_light, sphere_map_entity_axis_uv};
 use super::shadows::{
-    draw_deferred_stencil_volumes, finish_stencil_shadows, stencil_batch, StencilShadowVolume,
+    draw_deferred_stencil_volumes, stencil_batch, StencilShadowVolume,
 };
 use super::RenderFrame;
 
@@ -1478,7 +1478,7 @@ impl LoadedMap {
 
     }}
 
-    pub(super) unsafe fn render_demo_entities(&self, frame: &RenderFrame<'_>, dlights: &[([f32; 3], f32, [f32; 3])]) { unsafe {
+    pub(super) unsafe fn render_demo_entities(&self, frame: &RenderFrame<'_>, dlights: &[([f32; 3], f32, [f32; 3])], batch_shadows: &mut bool) { unsafe {
     // Pass 5b: Recorded demo playback entities (before Pass 6 depth clear)
     if !self.demo_entities.is_empty() && !frame.opts.no_mesh_model {
         glDisable(GL_BLEND);
@@ -1537,6 +1537,12 @@ impl LoadedMap {
                 });
                 let vertices = pose.as_ref().map_or(model.mesh.vertices.as_slice(), |(v, _)| v.as_slice());
                 let normals = posed_normals.as_deref().unwrap_or(&model.mesh.normals);
+                // Rigid pickups use the gameplay stencil pass. The mesh itself
+                // decrements the silhouette before the final shadow overlay.
+                if frame.opts.enhanced_shadows && matches!(cached, DemoModel::Rigid(_)) {
+                    stencil_batch(vertices, model.mesh.faces.iter().copied(), local_ldir);
+                    *batch_shadows = true;
+                }
                 if let DemoModel::Player(player) = cached
                     && player.is_robotic && ent.damage_levels.iter().any(|&l| l > 0)
                     && frame.opts.tex_procedures && !frame.opts.no_bind_textures
@@ -1606,7 +1612,7 @@ impl LoadedMap {
                         frame.opts.model_lighting.then_some((amb, dir, local_ldir)),
                     );
                 }
-                if frame.opts.enhanced_shadows {
+                if frame.opts.enhanced_shadows && matches!(cached, DemoModel::Player(_)) {
                     self.push_actor_stencil_shadow(
                         &mut demo_shadow_volumes,
                         ent.origin,
@@ -1652,11 +1658,8 @@ impl LoadedMap {
             glPopMatrix();
         }
         if frame.opts.enhanced_shadows && !demo_shadow_volumes.is_empty() {
-            glEnable(GL_STENCIL_TEST);
-            glClearStencil(0);
-            glClear(GL_STENCIL_BUFFER_BIT);
             draw_deferred_stencil_volumes(&demo_shadow_volumes);
-            finish_stencil_shadows();
+            *batch_shadows = true;
         }
     }
 

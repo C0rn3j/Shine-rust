@@ -274,6 +274,7 @@ impl LoadedMap {
                 let seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits()) as usize;
                 if let Some(start) = imp.beam_start
                     && imp.weapon_idx != Some(7)
+                    && (imp.smoke_variant.is_none() || imp.ttl > 0.65)
                 {
                     let beam_anim = if imp.color[0] > 0.8 && imp.color[2] > 0.8 {
                         &self.impact_anims.beam_sonic
@@ -319,8 +320,11 @@ impl LoadedMap {
                     _ => (&self.impact_anims.smoke, 0.35f32),
                 };
                 if !variants.is_empty() {
+                    let seed = imp.smoke_variant.map_or(seed, |v| v as usize);
                     let (spec, frames) = &variants[seed % variants.len()];
+                    let max_ttl = if imp.smoke_variant.is_some() { 1.0 } else { max_ttl };
                     let age = (max_ttl - imp.ttl).max(0.0);
+                    if imp.smoke_variant.is_some() && age >= spec.frame_seconds * frames.len() as f32 { continue; }
                     let inst = PolyBlendInstance::simple(imp.pos, spec.clone(), frames.clone(), time_sec - age);
                     draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                 }

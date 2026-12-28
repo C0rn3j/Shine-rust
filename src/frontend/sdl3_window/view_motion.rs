@@ -40,8 +40,11 @@ fn recorded_camera_motion() {
             }
         }
         let s = current.as_ref().unwrap();
-        let pickup = view.pickup_hud.sample(player.scene_time(s));
+        let pickup = view.pickup_hud.sample(player.presentation_time(s) as f32);
         if i == 159 { assert_eq!(pickup.map(|(name, _)| name), Some("si_ammo_mg")); }
+        if matches!(i, 169 | 304 | 345) { assert_eq!(pickup, None); }
+        if i == 305 { assert_eq!(pickup, Some(("si_glauncher", 244./255.))); }
+        if i == 326 { assert_eq!(pickup, Some(("si_health_h", 12./255.))); }
         if i == 1526 {
             let brush = &s.objects[&47];
             let (_, angles) = player.frame(s).brush_pose(brush, player.presentation_time(s) as f32).unwrap();

@@ -369,7 +369,7 @@ impl LoadedMap {
             }
 
             // Pass 5b: Recorded demo playback entities (before Pass 6 depth clear)
-            self.render_demo_entities(&frame, &dlights);
+            self.render_demo_entities(&frame, &dlights, &mut batch_shadows);
 
             if batch_shadows {
                 glEnable(GL_STENCIL_TEST);

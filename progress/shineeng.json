@@ -312,7 +312,7 @@
         "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
         "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
       ],
-      "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, Sonic cloud and burst, blood and oil impacts from temporary objects and changed actor events. Particle behavior, exact timing and remaining events are unverified."
+      "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, Sonic cloud and burst, blood and oil impacts from temporary objects and changed actor events. Bullet impacts now use shared decal, smoke and spark rolls. Later combat RNG and exact animation timing remain partial."
     },
     "0xa0c0": {
       "implementation": "candidate",
@@ -946,10 +946,11 @@
       "evidence": [
         "src/engine/demo/tests.rs::timedemo_reaches_supplied_final_pose_when_available",
         "src/frontend/sdl3_window/pickup_hud.rs::pickup_hud_reserves_two_seconds_and_keeps_only_latest_pending",
+        "src/frontend/sdl3_window/pickup_hud.rs::pickup_names_stack_and_expire_independently_of_icon",
         "src/frontend/sdl3_window/view_motion.rs::demo_pickup_hud_consumes_wrapped_events_once",
         "docs/DEMOS.md"
       ],
-      "notes": "Demo portrait selected by player-state model index with team-colored atlas frame. Gameplay and demo pickups share a two-second icon slot with one pending replacement. Enter timedemo frames 168–170 show a dark midpoint and wrapped additive brightness. Mipmapped simple-item icons closely match frame 303; ammo edges and other timed indicators remain partial."
+      "notes": "Demo portrait selected by player-state model index with team-colored atlas frame. Gameplay and demo pickups share a two-second icon slot with one pending replacement. Localized names stack independently. Power-of-two mipmapped ammo icon: Medium Enter frame 168 crop MAE 0.00014; dark midpoint at 169 and wrapped additive brightness at 170. Other timed indicators remain partial."
     },
     "0x24de0": {
       "implementation": "candidate",

@@ -553,6 +553,7 @@ impl LabScenarioDriver {
                         // across shots, including frames that aren't saved.
                         self.blood_sprite.step(time_sec);
                         impacts.push(ImpactEffect {
+                            smoke_variant: None,
                             sprite: self.blood_sprite.clone(),
                             pos: self.spawn_pos,
                             beam_start: None,
@@ -840,6 +841,7 @@ impl LabScenarioDriver {
                     let ttl = (max_ttl - age).max(0.0);
                     if ttl > 0.0 {
                         impacts.push(ImpactEffect {
+                            smoke_variant: None,
                             sprite: Default::default(),
                             pos,
                             beam_start: None,

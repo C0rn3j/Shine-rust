@@ -805,6 +805,7 @@ pub(in crate::frontend::map_view) fn blaster_lifetime_limits_last_step_and_prese
 
 #[derive(Clone, Debug)]
 pub struct ImpactEffect {
+    pub(crate) smoke_variant: Option<u32>,
     pub(crate) sprite: AirBloodSprite,
     pub pos: [f32; 3],
     pub beam_start: Option<[f32; 3]>,

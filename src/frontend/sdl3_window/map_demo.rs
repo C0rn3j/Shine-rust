@@ -548,6 +548,8 @@ impl Sdl3Window {
         let oil = |i| player.model_name(i).is_some_and(|name|
             name.get(..13).is_some_and(|prefix| prefix.eq_ignore_ascii_case("players/lr300")));
         for hit in impacts(self.demo_last_snapshot.as_ref(), snap, oil) {
+            let mut smoke_variant = None;
+            let mut pos = hit.origin;
             let (mark, radius, weapon) = match hit.kind {
                 Kind::TeleOut => {
                     map.advance_effect_rng(1);
@@ -561,15 +563,11 @@ impl Sdl3Window {
                     continue;
                 }
                 Kind::Bullet => {
-                    // Decal rotation, smoke, sparks and bullet-mark media.
-                    let [rotation, _, sparks, _] = map.effect_rolls();
-                    if age < 0.1 && map.can_spawn_demo_sparks() {
-                        map.spawn_bullet_spark_variant(hit.incident, hit.origin, hit.normal, sparks);
-                    }
-                    if self.game_options.bullet_marks {
-                        map.demo_bullet_mark(hit.origin, hit.normal, spawn, rotation);
-                    }
-                    continue;
+                    let (origin, smoke) = map.bullet_impact(hit.incident, hit.origin, hit.normal,
+                        spawn, self.game_options.bullet_marks, age < 0.1);
+                    smoke_variant = Some(smoke);
+                    pos = origin;
+                    (None, 6., Some(0))
                 }
                 Kind::Grenade => (Some(Mark::Burn), 30.0, Some(3)),
                 Kind::Rocket => (Some(Mark::Burn), 50.0, Some(5)),
@@ -605,11 +603,12 @@ impl Sdl3Window {
                 map.project_surface_mark_at(hit.origin, hit.normal, radius, kind, [1.0; 4], spawn);
             }
             if weapon.is_none() && mark.is_some() { continue; }
-            let duration = if weapon.is_some() { 0.45 } else { 1.0 };
+            let duration = if weapon.is_some() && smoke_variant.is_none() { 0.45 } else { 1.0 };
             if age >= duration || self.demo_impacts.len() >= 128 { continue; }
             self.demo_impacts.push(ImpactEffect {
+                smoke_variant,
                 sprite: Default::default(),
-                pos: hit.origin, beam_start: None, color: [0.988235; 3],
+                pos, beam_start: None, color: [0.988235; 3],
                 // update_demo ages the entire batch from the previous presentation.
                 ttl: duration + (time - self.demo_impact_time) as f32,
                 size: radius, weapon_idx: weapon,
@@ -654,6 +653,16 @@ impl Sdl3Window {
             }
         };
         let mut received_snapshot = false;
+        if let Some(old) = &self.demo_last_snapshot
+            && let Some(latest) = events.iter().rev().find_map(|e| match e {
+                PlaybackEvent::Snapshot(s) => Some(s.sequence),
+                _ => None,
+            })
+            && latest.saturating_sub(old.sequence) > 1000
+        {
+            // Console notifications share rows with the snapshot backlog warning.
+            self.demo_view.pickup_hud.snapshot_warning(latest.wrapping_add(1), old.sequence.wrapping_add(1));
+        }
         for event in events {
             match event {
                 PlaybackEvent::Map(name) => {

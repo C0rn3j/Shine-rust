@@ -213,22 +213,28 @@ impl LoadedMap {
 
     /// Spawn ricochet spark spray (`PartGrey0..2.ses`, media ID 3) along the reflected bullet vector,
     /// matching `ClientSpawnEffectsAndContentsTrail` (`0x10017ca0`) + `ClientSpawnEffectObject` (`0x1000a280`, `flags = 0x10`).
-    pub fn spawn_bullet_sparks(&self, incident_dir: [f32; 3], impact_pos: [f32; 3], normal: [f32; 3], time_sec: f32) {
-        let seed = impact_pos[0].to_bits() ^ impact_pos[1].to_bits() ^ impact_pos[2].to_bits() ^ time_sec.to_bits();
-        self.spawn_bullet_spark_variant(incident_dir, impact_pos, normal, seed);
+    pub(crate) fn bullet_impact(&self, incident: [f32; 3], hit: [f32; 3], normal: [f32; 3],
+        time: f32, marks: bool, sparks: bool) -> ([f32; 3], u32) {
+        // ClientDispatchSnapshotEvent and ClientSpawnEffectsAndContentsTrail:
+        // rotate the decal on the surface; lift both effects off the plane.
+        let [rotation, smoke, spark, _mark] = self.effect_rolls();
+        let n = normalize3_or(normal, [0., 0., 1.]);
+        let origin = std::array::from_fn(|i| hit[i] + n[i] * 0.2);
+        if sparks && self.particle_sprays.borrow().len() < 512 {
+            self.spawn_bullet_spark_variant(incident, origin, n, spark);
+        }
+        if marks {
+            self.project_resolved_mark(hit, n, 8., SurfaceMarkKind::Bullet, [1.; 4],
+                time, self.impact_anims.mark_bullet, (rotation as f32 * 0.010986663).to_radians());
+        }
+        (origin, smoke)
     }
 
-    pub(crate) fn spawn_bullet_spark_variant(&self, incident_dir: [f32; 3], impact_pos: [f32; 3], normal: [f32; 3], seed: u32) {
+    fn spawn_bullet_spark_variant(&self, incident_dir: [f32; 3], origin: [f32; 3], n: [f32; 3], seed: u32) {
         if self.impact_anims.bullet_sparks.is_empty() {
             return;
         }
-        let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
         let d = normalize3_or(incident_dir, [-n[0], -n[1], -n[2]]);
-        let origin = [
-            impact_pos[0] + n[0] * 0.2,
-            impact_pos[1] + n[1] * 0.2,
-            impact_pos[2] + n[2] * 0.2,
-        ];
         // ClipVelocityVector(incident, normal, out, 2.0) = d - 2 * dot(d, n) * n
         let backoff = dot3(d, n) * 2.0;
         let refl = [d[0] - n[0] * backoff, d[1] - n[1] * backoff, d[2] - n[2] * backoff];
@@ -1400,14 +1406,6 @@ impl LoadedMap {
         self.surface_marks.borrow().len()
     }
 
-    pub(crate) fn can_spawn_demo_sparks(&self) -> bool {
-        self.particle_sprays.borrow().len() < 512
-    }
-
-    pub(crate) fn demo_bullet_mark(&self, origin: [f32; 3], normal: [f32; 3], time: f32, roll: u32) {
-        self.project_resolved_mark(origin, normal, 8., SurfaceMarkKind::Bullet, [1.; 4],
-            time, self.impact_anims.mark_bullet, (roll as f32 * 0.010986663).to_radians());
-    }
 
     pub(crate) fn project_surface_mark_at(
         &self,

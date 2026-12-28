@@ -288,7 +288,14 @@ fn upload_rgba_texture_to_id(
     let tex = load_named_texture_source_from_dirs(textures_dirs, name, ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
     // RendOGL startup mask: TEX_FLAG_CLAMP | TEX_FLAG_NO_DOWNSCALE_OR_FALLBACK.
     let detail_mask = name.eq_ignore_ascii_case(b"Lens/dot_r");
-    let (mut pixels, mut w, mut h) = if !detail_mask && opts.half_resolution && repeat
+    let (mut pixels, mut w, mut h) = if repeat && name.starts_with(b"iweapon/si_")
+        && tex.compressed.is_none() && tex.width.max(tex.height) <= 4096
+    {
+        // The simple-item atlas includes 96x96 ammo and health images.
+        // Choose the power-of-two upload size before building the mip chain.
+        let side = (tex.width.max(tex.height).next_power_of_two() >> usize::from(opts.half_resolution)).max(1);
+        (resize_square(&tex.pixels, tex.width as usize, tex.height as usize, side as usize), side, side)
+    } else if !detail_mask && opts.half_resolution && repeat
         && tex.compressed.is_none() && tex.width.max(tex.height) <= 4096 {
         // RendOGL chooses the final square dimensions before resampling.
         // Halving both axes first would discard half of a 256x128 sky face's rows.

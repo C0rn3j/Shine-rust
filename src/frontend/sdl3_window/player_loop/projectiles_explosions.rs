@@ -131,6 +131,7 @@ pub(super) fn step_projectiles_and_explosions(
                 };
                 if let Some((hit, robotic)) = bot_hit {
                     sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                        smoke_variant: None,
                         sprite: Default::default(),
                         pos: hit,
                         beam_start: None,
@@ -292,6 +293,7 @@ pub(super) fn step_projectiles_and_explosions(
                     }
                 }
                 sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                    smoke_variant: None,
                     sprite: Default::default(),
                     pos: exp_pos,
                     beam_start: None,

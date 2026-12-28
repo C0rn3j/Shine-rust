@@ -529,6 +529,7 @@ impl Sdl3Window {
                     ] {
                         map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, pos, None, self.start_time.elapsed().as_secs_f32());
                         sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                            smoke_variant: None,
                             sprite: Default::default(),
                             pos,
                             beam_start: None,

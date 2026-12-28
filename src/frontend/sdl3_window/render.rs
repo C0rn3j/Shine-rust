@@ -838,7 +838,7 @@ impl Sdl3Window {
                         for (line, ts) in &self.console_notify {
                             if time_sec < *ts + 3.0 {
                                 let top = if self.show_map_info { INFO_Y + INFO_HEIGHT + 6.0 } else if domination { 84.0 } else { 5.0 };
-                                draw_bitmap_text(notify_font, line, 12.0, top + row as f32 * 18.0, 1.0, 1.0);
+                                draw_bitmap_text_colored(notify_font, line, 4.0, top + row as f32 * 15.0, 1.0, 1.0, [1.; 4]);
                                 row += 1;
                             }
                         }
@@ -1161,11 +1161,37 @@ impl Sdl3Window {
                     }
 
                     // Recently picked-up item simple icon (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20):
-                    let pickup = if let Some(sess) = self.game_session.as_mut() {
-                        sess.pickup_hud.sample(sess.match_elapsed)
+                    let pickup_state = if let Some(sess) = self.game_session.as_mut() {
+                        Some((&mut sess.pickup_hud, sess.match_elapsed))
                     } else {
-                        demo_time.and_then(|now| self.demo_view.pickup_hud.sample(now))
+                        self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
+                            .map(|(player, snap)| (&mut self.demo_view.pickup_hud, player.presentation_time(snap) as f32))
                     };
+                    let pickup = pickup_state.and_then(|(hud, now)| {
+                        if !self.console_open && !self.pause_menu_open {
+                            let notify_font = self.fonts[0].as_ref().unwrap_or(font);
+                            // Console time advances before the timedemo HUD draw.
+                            let console_time = now + if self.demo_timedemo.is_some() { 0.05 } else { 0. };
+                            let occupied = self.console_notify.iter().filter(|(_, ts)| time_sec < *ts + 3.).count();
+                            let top = if self.show_map_info { INFO_Y + INFO_HEIGHT + 6. } else if domination { 84. } else { 5. };
+                            for (row, notice) in hud.messages(console_time).enumerate() {
+                                use super::pickup_hud::{Notice, PickupHud};
+                                let warning;
+                                let (text, color) = match notice {
+                                    Notice::Item(icon) => {
+                                        let Some((key, fallback)) = PickupHud::label(icon) else { continue };
+                                        (self.sub_menu.localization.get_or(key, fallback), [1.; 4])
+                                    }
+                                    Notice::Backlog(latest, processed) => {
+                                        warning = format!("WARNING: LatestSnapshotNum > ProcessedSnapshotNum ({latest} > {processed})");
+                                        (warning.as_bytes(), [1., 1., 0., 1.])
+                                    }
+                                };
+                                draw_bitmap_text_colored(notify_font, text, 4., top + (occupied + row) as f32 * 15., 1., 1., color);
+                            }
+                        }
+                        hud.sample(now)
+                    });
                     if let Some((icon_name, fade)) = pickup
                         && let Some(&tex) = self.simple_item_icons.get(icon_name)
                     {

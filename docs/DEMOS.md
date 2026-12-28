@@ -101,12 +101,17 @@ replace map preview bots and pickups.
   locally and 132 ms remotely. Fire events do not generate extra shots,
   sounds or ammo changes. `PM_DEAD` hides the local weapon. Dead actors
   can play a death action; separate bodies hold a final pose.
-- **Impacts:** Recorded bullet and machine-gun hits produce sparks and
-  surface marks. Grenade, rocket and blaster hits use native explosions
+- **Impacts:** Recorded bullet and machine-gun hits share gameplay's
+  decal rotation and `smokeGrey` / `partGrey` selection. Smoke and sparks
+  start 0.2 units above the surface even when marks are off.
+  Grenade, rocket and blaster hits use native explosions
   and decals. Blood and oil sprays and splatters respect the blood setting.
   Playback checks each delivered snapshot, even when several arrive in
   one frame. Particle variation and splatter sizes approximate the DLL.
-- **HUD:** The lower-left panel displays health, armor, ammo and slots
+- **HUD:** Localized pickup names stack immediately at the top left.
+  The lower icon has a separate two-second timer and one pending slot.
+  Simple-item textures use power-of-two dimensions before mipmapping.
+  The lower-left panel displays health, armor, ammo and slots
   1–9. The owned-weapon mask (`stats[7]`) lights each available slot.
   The active weapon (`stats[2]`) selects an [ammo tag](WEAPONS.md);
   both pistol and machine gun show the bullet reserve (`ammo[3]`).

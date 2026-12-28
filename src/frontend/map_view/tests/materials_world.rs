@@ -486,6 +486,22 @@ fn enter_initial_spawn_and_pipe_match_original_rng_trace() {
 }
 
 #[test]
+fn enter_bullet_impact_keeps_smoke_and_sparks_independent_of_marks() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    map.prepare_demo_sprays();
+    assert_eq!(map.impact_anims.smoke.len(), 3);
+    *map.spray_rng.get_mut() = crate::engine::runtime::MsvcrtRandom::seeded(1);
+    let (pos, smoke) = map.bullet_impact([0., 0., -1.], [1., 2., 0.], [0., 0., 1.], 0., false, true);
+    assert_eq!(pos, [1., 2., 0.2]);
+    assert_eq!(smoke, 18467);
+    assert_eq!(map.effect_rolls::<1>(), [19169]);
+    assert_eq!(map.particle_sprays.get_mut()[0].emitter_origin, pos);
+    assert!(map.surface_marks.get_mut().is_empty());
+}
+
+#[test]
 fn enter_teleporter_reuses_suspended_pool_in_snapshot_order() {
     let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&data);

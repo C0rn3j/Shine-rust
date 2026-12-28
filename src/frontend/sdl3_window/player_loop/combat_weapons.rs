@@ -269,6 +269,7 @@ pub(super) fn step_combat_and_player_fire(
                             let pdir = [raw_pdir[0] / plen, raw_pdir[1] / plen, raw_pdir[2] / plen];
                             if let Some(res) = map.apply_hitscan_ray_weapon(eye_pos, pdir, max_dist, dmg.max(1), pellet_kick, widx, &sess.weapon_rules) {
                                 let hit = res.pos;
+                                let mut smoke = None;
                                 let (blood, oil, hit_actor, broke_now, hit_unbroken_breakable) =
                                     (res.blood, res.oil, res.hit_actor, res.broke_now, res.hit_unbroken_breakable);
                                 if broke_now {
@@ -280,21 +281,21 @@ pub(super) fn step_combat_and_player_fire(
                                         map.trigger_surface_flare_at_point(hit, 8.0, now_sec);
                                     }
                                     let hit_n = map.surface_normal_at_hit(eye_pos, hit, [-pdir[0], -pdir[1], -pdir[2]]);
-                                    map.project_surface_mark(hit, hit_n, 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
+                                    smoke = Some(map.bullet_impact(pdir, hit, hit_n, now_sec, game_options.bullet_marks, !broke_now));
                                     map.spawn_bullet_water_bubbles(eye_pos, hit, now_sec);
                                     if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
-                                        map.spawn_bullet_sparks(pdir, hit, hit_n, now_sec);
                                         sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                                     }
                                 } else if (blood || oil) && !broke_now && game_options.show_blood {
                                     map.splatter_blood_nearby(hit, pdir, oil);
                                 }
                                 sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                                    smoke_variant: smoke.map(|s| s.1),
                                     sprite: Default::default(),
-                                    pos: hit,
+                                    pos: smoke.map_or(hit, |s| s.0),
                                     beam_start: None,
                                     color: wdef.color,
-                                    ttl: if blood || oil { 1.0 } else { 0.35 },
+                                    ttl: if blood || oil || smoke.is_some() { 1.0 } else { 0.35 },
                                     size: if blood || oil { 1.5 } else { 3.0 },
                                     blood,
                                     oil,
@@ -343,6 +344,7 @@ pub(super) fn step_combat_and_player_fire(
                         let max_dist = crate::frontend::map_view::hitscan_max_distance(widx, &sess.weapon_rules);
                         if let Some(res) = map.apply_hitscan_ray_weapon(eye_pos, dir, max_dist, dmg, sess.weapon_rules.kicks[widx], widx, &sess.weapon_rules) {
                             let hit = res.pos;
+                            let mut smoke = None;
                             let (blood, oil, hit_actor, broke_now, hit_unbroken_breakable) =
                                 (res.blood, res.oil, res.hit_actor, res.broke_now, res.hit_unbroken_breakable);
                             if broke_now {
@@ -354,12 +356,15 @@ pub(super) fn step_combat_and_player_fire(
                                 map.trigger_surface_flare_at_point(hit, 8.0, now_sec);
                             }
                             let hit_n = map.surface_normal_at_hit(eye_pos, hit, [-dir[0], -dir[1], -dir[2]]);
-                            map.project_surface_mark(hit, hit_n, 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
+                            if matches!(widx, 0 | 1 | 2 | 4) {
+                                smoke = Some(map.bullet_impact(dir, hit, hit_n, now_sec, game_options.bullet_marks, !broke_now));
+                            } else if widx != 7 {
+                                map.project_surface_mark(hit, hit_n, 8.0, crate::frontend::map_view::SurfaceMarkKind::Bullet, [1.0; 4]);
+                            }
                             if widx != 7 {
                                 map.spawn_bullet_water_bubbles(eye_pos, hit, now_sec);
                             }
                             if matches!(widx, 0 | 1 | 2 | 4) && !broke_now {
-                                map.spawn_bullet_sparks(dir, hit, hit_n, now_sec);
                                 sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                             }
                         } else if (blood || oil) && !broke_now && game_options.show_blood {
@@ -406,11 +411,12 @@ pub(super) fn step_combat_and_player_fire(
                             map.spawn_pulser_ribbon_and_mark(start, hit, hit_n, start_time.elapsed().as_secs_f32());
                         }
                         sess.impacts.push(crate::frontend::map_view::ImpactEffect {
+                            smoke_variant: smoke.map(|s| s.1),
                             sprite: Default::default(),
-                            pos: hit,
+                            pos: smoke.map_or(hit, |s| s.0),
                             beam_start: if widx == 7 { None } else { beam_start },
                             color: wdef.color,
-                            ttl: if blood || oil { 1.0 } else { 0.35 },
+                            ttl: if blood || oil || smoke.is_some() { 1.0 } else { 0.35 },
                             size: if blood || oil { 1.5 } else { 3.5 },
                             blood,
                             oil,
