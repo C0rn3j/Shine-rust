@@ -14,6 +14,7 @@ equivalence; consult each document's stated limitations.
 - [Startup](STARTUP-RE.md), [AVI](AVI-RE.md), [sound](SOUND-RE.md),
   [HUD](HUD-RE.md), and [network](NETWORK-RE.md) research
 - [Master-server protocol](MASTER-PROTOCOL.md) and [implementation](MASTER-SERVER.md)
+- [Headless gameplay simulation checklist](HEADLESS-SIMULATION.md)
 - [Native networking proposal](NATIVE-NETWORKING.md)
 - [Research history](RESEARCH-HISTORY.md)
 
