@@ -2737,13 +2737,19 @@ where
     }
 
     // Sample each shared source once, before procedural displacement.
-    let spark_leaves = collision.leaves.iter().enumerate().filter_map(|(i, leaf)| {
+    // Keep a stable owner for the shared simulation even when only a
+    // subset of its source textures is visible in the current frame.
+    water_procedures.sort_by(|(_, a), (_, b)| a.name.cmp(&b.name)
+        .then_with(|| b.source_name.cmp(&a.source_name)));
+    let procedure_ids: std::collections::HashSet<_> = spark_procedures.iter().map(|p| p.0)
+        .chain(water_procedures.iter().map(|p| p.0)).collect();
+    let procedure_leaves = collision.leaves.iter().enumerate().filter_map(|(i, leaf)| {
         let start = usize::try_from(leaf.first_leaf_face).ok()?;
         let end = start.checked_add(usize::try_from(leaf.leaf_face_count).ok()?)?;
         let mut ids = Vec::new();
         for &face in lit.geometry.leaf_faces.get(start..end)? {
             let Some(&id) = face_textures.get(face) else { continue };
-            if spark_procedures.iter().any(|(tex, _)| *tex == id) && !ids.contains(&id) {
+            if procedure_ids.contains(&id) && !ids.contains(&id) {
                 ids.push(id);
             }
         }
@@ -2791,7 +2797,7 @@ where
         red_fire: red_fire.map(std::cell::RefCell::new),
         spark_procedures: std::cell::RefCell::new(spark_procedures),
         live_spark_rng: Default::default(),
-        spark_leaves,
+        procedure_leaves,
         live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(water_procedures),
         lava: lava_procedure.map(std::cell::RefCell::new),

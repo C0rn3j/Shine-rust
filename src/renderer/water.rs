@@ -71,36 +71,7 @@ fn shared_trig_tables() -> &'static SharedTrigTables {
     })
 }
 
-struct WaterRandom {
-    words: [u32; 64],
-    index: usize,
-}
-
-impl WaterRandom {
-    fn new() -> Self {
-        let mut seed = 1u32;
-        let mut next_byte = || {
-            seed = seed.wrapping_mul(214_013).wrapping_add(2_531_011);
-            (seed >> 16) & 0xff
-        };
-        let mut words = [0u32; 64];
-        for word in &mut words {
-            *word = next_byte()
-                | (next_byte() << 8)
-                | (next_byte() << 16)
-                | (next_byte() << 24);
-        }
-        Self { words, index: 0 }
-    }
-
-    fn next_u32(&mut self) -> u32 {
-        let src = self.index.wrapping_sub(32) & 63;
-        self.index = (self.index + 1) & 63;
-        let val = self.words[src];
-        self.words[self.index] ^= val;
-        val
-    }
-}
+use super::fire::ProcedureRandom;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WaterMode {
@@ -115,6 +86,13 @@ pub enum WaterMode {
 }
 
 pub struct WaterProcedure {
+    pub(crate) name: String,
+    pub(crate) source_name: Vec<u8>,
+    live_time: Option<f32>,
+    pending: f32,
+    indexed: Vec<u8>,
+    warped_indices: Vec<u8>,
+    rewarp: bool,
     width: usize,
     height: usize,
     sim_w: usize,
@@ -130,7 +108,7 @@ pub struct WaterProcedure {
     source: Vec<[u8; 4]>,
     source_mean: [u8; 3],
     output: Vec<[u8; 4]>,
-    rng: WaterRandom,
+    rng: ProcedureRandom,
     last_step: Option<u64>,
 }
 
@@ -472,6 +450,13 @@ impl WaterProcedure {
             }
         };
         let mut proc_inst = Self {
+            name: proc_name.to_ascii_lowercase(),
+            source_name: Vec::new(),
+            live_time: None,
+            pending: 0.0,
+            indexed: Vec::new(),
+            warped_indices: vec![0; usize_tex * vsize_tex],
+            rewarp: false,
             width: usize_tex,
             height: vsize_tex,
             sim_w,
@@ -487,7 +472,7 @@ impl WaterProcedure {
             source,
             source_mean,
             output: vec![[0; 4]; usize_tex * vsize_tex],
-            rng: WaterRandom::new(),
+            rng: ProcedureRandom::new(),
             last_step: None,
         };
         let _ = proc_inst.wave_amplitude;
@@ -548,10 +533,10 @@ impl WaterProcedure {
                     prev[idx] = val;
                 }
                 WaterDropKind::RandomMover => {
-                    let rx0 = (self.rng.next_u32() & 3) as i32;
-                    let rx1 = (self.rng.next_u32() & 3) as i32;
-                    let ry0 = (self.rng.next_u32() & 3) as i32;
-                    let ry1 = (self.rng.next_u32() & 3) as i32;
+                    let rx0 = (self.rng.next_word() & 3) as i32;
+                    let rx1 = (self.rng.next_word() & 3) as i32;
+                    let ry0 = (self.rng.next_word() & 3) as i32;
+                    let ry1 = (self.rng.next_word() & 3) as i32;
                     let speed = ((drop.phase_step >> 8) as u8 as i8) as i32;
                     let idx = y * sw + x;
                     drop.x_half = ((i32::from(drop.x_half) + (rx1 - rx0) * speed) & (mask_x as i32)) as u8;
@@ -560,8 +545,8 @@ impl WaterProcedure {
                     prev[idx] = drop.depth.wrapping_neg();
                 }
                 WaterDropKind::FixedRandomSpot => {
-                    let c = self.rng.next_u32() as u8;
-                    let p = self.rng.next_u32() as u8;
+                    let c = self.rng.next_word() as u8;
+                    let p = self.rng.next_word() as u8;
                     let idx = y * sw + x;
                     curr[idx] = c;
                     prev[idx] = p;
@@ -656,9 +641,9 @@ impl WaterProcedure {
                     }
                 }
                 WaterDropKind::RainDrops => {
-                    if (self.rng.next_u32() & 0xf) == 0 {
-                        let ry_r = (self.rng.next_u32() & 0xff) as i32;
-                        let rx_r = (self.rng.next_u32() & 0xff) as i32;
+                    if (self.rng.next_word() & 0xf) == 0 {
+                        let ry_r = (self.rng.next_word() & 0xff) as i32;
+                        let rx_r = (self.rng.next_word() & 0xff) as i32;
                         let py = (((i32::from(drop.size_y) * ry_r) >> 8) + i32::from(drop.y_half)) as usize & mask_y;
                         let px = (((i32::from(drop.size_x) * rx_r) >> 8) + i32::from(drop.x_half)) as usize & mask_x;
                         let idx = py * sw + px;
@@ -689,7 +674,7 @@ impl WaterProcedure {
                 WaterDropKind::DrippyTap => {
                     drop.phase = drop.phase.wrapping_add(drop.phase_step);
                     if drop.phase <= drop.phase_step {
-                        drop.phase = self.rng.next_u32() as u16;
+                        drop.phase = self.rng.next_word() as u16;
                         let idx = y * sw + x;
                         curr[idx] = drop.depth;
                         prev[idx] = drop.depth.wrapping_neg();
@@ -754,6 +739,9 @@ impl WaterProcedure {
                             [r.saturating_add(value), g.saturating_add(value), b.saturating_add(value), alpha]
                         } else {
                             let src = x.wrapping_add_signed(value as i8 as isize) & (w - 1);
+                            if !self.indexed.is_empty() {
+                                self.warped_indices[row + x] = self.indexed[row + src];
+                            }
                             self.source[row + src]
                         };
                     }
@@ -815,6 +803,56 @@ impl WaterProcedure {
                 }
             }
         }
+    }
+
+    pub(crate) fn set_indices(&mut self, indices: Vec<u8>) {
+        if indices.len() == self.output.len() { self.indexed = indices; }
+    }
+
+    /// RendOGL 20003580: a changed source can consume one pending update
+    /// at the same material time, otherwise it only rewarps the new source.
+    pub(crate) fn bind_live(&mut self, time: f32, rng: &mut ProcedureRandom) {
+        let interval = 1.0 / self.frame_rate.clamp(0.01, 100.0);
+        let elapsed = match self.live_time.replace(time) {
+            Some(last) => (time - last).max(0.0),
+            None => 2.0 * interval,
+        };
+        self.rewarp = elapsed == 0.0;
+        self.pending += elapsed;
+        if self.pending >= interval {
+            self.rewarp = false;
+            std::mem::swap(&mut self.rng, rng);
+            self.step_simulation();
+            std::mem::swap(&mut self.rng, rng);
+            self.pending = (self.pending - interval).min(interval);
+        }
+    }
+
+    pub(crate) fn warp_live(&mut self, other: Option<&mut Self>) -> &[[u8; 4]] {
+        // 200058b0 calls 20005730 even when the kernel is skipped. The
+        // in-place buffer now contains indices from the previous source.
+        if self.rewarp && self.mode == WaterMode::Warp && !self.indexed.is_empty() {
+            let (src, indices) = other.as_ref().map_or((&self.source, &self.indexed),
+                |p| (&p.source, &p.indexed));
+            if !indices.is_empty() {
+                for (i, offset) in self.warped_indices.iter_mut().enumerate() {
+                    let j = (i & !(self.width - 1)) | ((i + usize::from(*offset)) & (self.width - 1));
+                    *offset = indices[j];
+                    self.output[i] = src[j];
+                }
+                return &self.output;
+            }
+        }
+        if let Some(other) = other {
+            std::mem::swap(&mut self.source, &mut other.source);
+            std::mem::swap(&mut self.indexed, &mut other.indexed);
+            self.warp_output();
+            std::mem::swap(&mut self.source, &mut other.source);
+            std::mem::swap(&mut self.indexed, &mut other.indexed);
+        } else {
+            self.warp_output();
+        }
+        &self.output
     }
 
     /// Advance at `frame_rate` Hz matching `StepTextureProcedureOnSchedule` (`0x20003580`).
@@ -924,6 +962,31 @@ mod tests {
             }
             eprintln!("128x128 warp: {:?}/frame", start.elapsed() / 2000);
         }
+    }
+
+    #[test]
+    fn shared_water_reuses_indexed_output_when_second_bind_skips_step() {
+        let script = b"TexProcedure 'Water::Test' ( USize = 8 VSize = 8 FrameRate = 30 )";
+        let make = || WaterProcedure::from_named_script(script, "water::test", 8, 8,
+            &std::array::from_fn::<_, 64, _>(|i| [i as u8; 4])).unwrap();
+        let mut a = make();
+        let mut b = make();
+        a.set_indices(vec![3; 64]);
+        b.set_indices(vec![0; 64]);
+        let mut rng = ProcedureRandom::live();
+        for _ in 0..2 {
+            a.bind_live(1.0, &mut rng);
+            a.warp_live(None);
+        }
+        assert!(!a.parity);
+        a.bind_live(1.05, &mut rng);
+        assert!(a.parity);
+        a.warp_live(None);
+        a.bind_live(1.05, &mut rng);
+        assert!(a.parity);
+        let pixels = a.warp_live(Some(&mut b));
+        assert_eq!(pixels[0], [3; 4]);
+        assert_eq!(pixels[7], [2; 4]);
     }
 
     #[test]

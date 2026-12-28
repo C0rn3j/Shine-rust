@@ -1522,6 +1522,26 @@ pub(crate) fn scroll_offset([su, sv]: [f32; 2], time: f32) -> [f32; 2] {
     [(u - u.ceil()) as f32, v - v.ceil()]
 }
 
+// 20041e30 indexes the endpoint-inclusive tables from 2006f5f0.
+// 200441da takes the reciprocal before storing the stretch as a float.
+pub(crate) fn stretch_factor(form: u8, base: f32, amp: f32, phase: f32, freq: f32, time: f32) -> Option<f32> {
+    let turns = f64::from(time) * f64::from(freq) + f64::from(phase);
+    let index = ((turns * 1024.0).round_ties_even() as i64 & 1023) as usize;
+    let sample = match form {
+        1 => f64::from(WAVE_SINE[index]),
+        6 | 7 => {
+            let hill = f64::from((index as f64 * (std::f64::consts::PI / 1023.0)).sin() as f32);
+            if form == 7 { 1.0 - hill } else { hill }
+        }
+        _ => {
+            let v = eval_effector_wave(form, base, amp, phase, freq, time);
+            return (v.abs() > 1e-6).then(|| v.recip());
+        }
+    };
+    let v = f64::from(base) + f64::from(amp) * sample;
+    (v.abs() > 1e-6).then(|| v.recip() as f32)
+}
+
 pub(crate) fn eval_effector_wave(form: u8, base: f32, amp: f32, phase: f32, freq: f32, time: f32) -> f32 {
     let t = (time * freq + phase).rem_euclid(1.0);
     let sample = match form {
@@ -1578,11 +1598,8 @@ pub fn apply_texcoord_mods(
                 uv = turbulent_uv(uv, pos, amp, time.mul_add(freq, phase));
             }
             TexCoordMod::Stretch { form, base, amp, phase, freq } => {
-                let val = eval_effector_wave(form, base, amp, phase, freq, time);
-                if val.abs() > 1e-6 {
-                    let inv = 1.0 / val;
-                    uv[0] = (uv[0] - 0.5) * inv + 0.5;
-                    uv[1] = (uv[1] - 0.5) * inv + 0.5;
+                if let Some(inv) = stretch_factor(form, base, amp, phase, freq, time) {
+                    uv = uv.map(|v| ((f64::from(v) - 0.5) * f64::from(inv) + 0.5) as f32);
                 }
             }
             TexCoordMod::Transform { row0, row1 } => {

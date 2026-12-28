@@ -1,12 +1,23 @@
 # EffectLab rendering: OG vs ShineNative
 
-**196 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 205 bays on both backends at both times.
+**205 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 216 bays on both backends at both times.
+
+`target/sharedsweep` replayed 245 bays (excluding Players and Mirrors09–11).
+`target/sharedwater4` updates the procedural views with shared water and spark
+randomness. All Floors and Heat views, Acid03 and Displays04 now match. The
+lava simulation planes matched across 24 captures after deinterleaving rows.
+On a skipped step the original warps the previous indexed output again
+(`200058b0`); stretch uses a 1024-entry table (`20041e30`). Source order
+remains approximate. Pools07 worsened to 112544/112047 on both backends.
+Fresh `target/sharedfresh4` matches Materials44, Flags11, Floors02, Heat08–10,
+Displays04 and Acid03 with the corresponding verified console masks.
+Fresh Heat11 differs by 25 pixels on frame 20 and matches frame 23.
 
 `target/proc2` recorded one update per visible named spark procedure,
 including effects with multiple palettes. The shared heat field and an
 approximation of that bind order match Heat01–07, Floors04 and all 14 Sparks
-in `target/livefire13`. Floors01, Floors03 and Heat08 match only in the
+in `target/livefire13`. In that run Floors01, Floors03 and Heat08 matched only in the
 exhibit crop; adjacent lava remains visible. Palette ownership when a
 different source becomes visible mid-session still needs validation.
 
@@ -15,7 +26,7 @@ bind sequence. The table starts after 512 CRT draws; the desktop Fire3
 effect advances it by 584 words. Sparks01 binds HellFire04 through 01 in
 descending order twice before frame zero. Live replay uses BSP leaf bounds
 and reverse script order as an approximation of renderer submission order.
-Water and special fire paths still have separate streams. In `target/livefire5`
+Special fire paths still have separate streams. In `target/livefire5`
 Sparks02 and Sparks03 match both saved frames; Sparks01 differs by 39/0.
 Fresh `target/livefirefresh2` had different Materials44 console glyphs;
 with the saved glyph mask Sparks02 scored 23/0, so fresh parity is unconfirmed.
@@ -351,10 +362,10 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 115383/115220 · 115383/115220 · 3364
-- [ ] Water02 `Water01Blue08` — 45559/44903 · 45559/44903 · 1951
-- [ ] Water03 `Water02Green01` — 45654/30071 · 45654/30071 · 564
-- [ ] Water04 `PoolN01` — 2113/3012 · 2113/3012 · 86
+- [ ] Water01 `Water01Blue01` — 115058/114979 · 115058/114979 · 3352
+- [ ] Water02 `Water01Blue08` — 45580/44861 · 45580/44861 · 1951
+- [ ] Water03 `Water02Green01` — 45580/30011 · 45580/30011 · 564
+- [ ] Water04 `PoolN01` — 1794/2528 · 1794/2528 · 0
 
 ## Fire
 
@@ -479,9 +490,9 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Floors
 
-- [ ] Floors01 `Hell05_purple` — 24/120 · 24/120 · 0
-- [ ] Floors02 `LavaRed01` — 3524/737 · 3524/737 · 986
-- [ ] Floors03 `FireCtfBlueN01` — 687/957 · 687/957 · 0
+- [x] Floors01 `Hell05_purple` — 0/0 · 0/0 · 0
+- [x] Floors02 `LavaRed01` — 0/0 · 0/0 · 0
+- [x] Floors03 `FireCtfBlueN01` — 0/0 · 0/0 · 0
 - [x] Floors04 `FireCtfRedN01` — 0/0 · 0/0 · 0
 
 ## Heat
@@ -493,46 +504,46 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [x] Heat05 `HellBlue01` — 0/0 · 0/0 · 0
 - [x] Heat06 `HellGreen01` — 0/0 · 0/0 · 0
 - [x] Heat07 `HellOrange01` — 0/0 · 0/0 · 0
-- [ ] Heat08 `HellRed01` — 5541/5393 · 5541/5393 · 0
-- [ ] Heat09 `LavaGreen01` — 72406/73170 · 72406/73170 · 20636
-- [ ] Heat10 `LavaRed04` — 36621/48649 · 36621/48649 · 13968
-- [ ] Heat11 `Green_Slime01` — 7193/11164 · 7193/11164 · 3226
+- [x] Heat08 `HellRed01` — 0/0 · 0/0 · 0
+- [x] Heat09 `LavaGreen01` — 0/0 · 0/0 · 0
+- [x] Heat10 `LavaRed04` — 0/0 · 0/0 · 0
+- [x] Heat11 `Green_Slime01` — 0/0 · 0/0 · 0
 
 ## Liquids
 
-- [ ] Liquids01 `Water01Blue02` — 121175/120976 · 121175/120976 · 3380
-- [ ] Liquids02 `Water01Blue03` — 59620/124340 · 59620/124340 · 3372
-- [ ] Liquids03 `Water01Blue06` — 57580/63043 · 57580/63043 · 3352
-- [ ] Liquids04 `Water02Green04` — 118347/118661 · 118347/118661 · 3367
-- [ ] Liquids05 `Water02Green05` — 89513/124554 · 89513/124554 · 3397
-- [ ] Liquids06 `Water03Yellow01` — 46754/47158 · 46754/47158 · 2522
-- [ ] Liquids07 `CapsulaWaterGreen01` — 83713/84672 · 83713/84672 · 3256
+- [ ] Liquids01 `Water01Blue02` — 15033/19140 · 15033/19140 · 2626
+- [ ] Liquids02 `Water01Blue03` — 44277/62071 · 44277/62071 · 3114
+- [ ] Liquids03 `Water01Blue06` — 31451/32630 · 31451/32630 · 2927
+- [ ] Liquids04 `Water02Green04` — 55722/50807 · 55722/50807 · 2891
+- [ ] Liquids05 `Water02Green05` — 63396/68206 · 63396/68206 · 3195
+- [ ] Liquids06 `Water03Yellow01` — 43682/42445 · 43682/42445 · 2522
+- [ ] Liquids07 `CapsulaWaterGreen01` — 24984/26159 · 24984/26159 · 2544
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 79514/79858 · 79514/79858 · 52847
-- [ ] Displays02 `LightingN11` — 71171/72009 · 71171/72009 · 41972
-- [ ] Displays03 `LightingN18` — 52947/58909 · 52947/58909 · 20257
-- [ ] Displays04 `LightingN19` — 32895/39170 · 32895/39170 · 19266
-- [ ] Displays05 `LightingN20` — 40380/46971 · 40380/46971 · 20241
-- [ ] Displays06 `LightingN25` — 84691/87028 · 84691/87028 · 51902
-- [ ] Displays07 `Mcrystal` — 57711/60803 · 57711/60803 · 33651
+- [ ] Displays01 `MonitorN01` — 22512/22476 · 22512/22476 · 0
+- [ ] Displays02 `LightingN11` — 42388/40798 · 42388/40798 · 40098
+- [ ] Displays03 `LightingN18` — 23534/24349 · 23534/24349 · 0
+- [x] Displays04 `LightingN19` — 0/0 · 0/0 · 0
+- [ ] Displays05 `LightingN20` — 18235/18904 · 18235/18904 · 0
+- [ ] Displays06 `LightingN25` — 64693/64666 · 64693/64666 · 50829
+- [ ] Displays07 `Mcrystal` — 45174/45391 · 45174/45391 · 21690
 
 ## Acid
 
 - [ ] Acid01 `Acid1` — 14873/16878 · 14873/16878 · 5006
-- [ ] Acid02 `LavaRed02` — 39887/44505 · 39887/44505 · 12981
-- [ ] Acid03 `LavaRed03` — 39234/42598 · 39234/42598 · 11047
+- [ ] Acid02 `LavaRed02` — 1113/1083 · 1113/1083 · 0
+- [x] Acid03 `LavaRed03` — 0/0 · 0/0 · 0
 
 ## Pools
 
-- [ ] Pools01 `Water01Blue04` — 45263/40805 · 45263/40805 · 2456
-- [ ] Pools02 `Water01Blue05` — 88273/119627 · 88273/119627 · 3371
-- [ ] Pools03 `Water01Blue07` — 86448/93342 · 86448/93342 · 3061
-- [ ] Pools04 `Water02Green02` — 113607/113364 · 113607/113364 · 3194
-- [ ] Pools05 `Water02Green03` — 124851/124860 · 124851/124860 · 3394
-- [ ] Pools06 `Water02Green06` — 87082/83595 · 87082/83595 · 3148
-- [ ] Pools07 `BloodRed01` — 75052/71301 · 75052/71301 · 2522
+- [ ] Pools01 `Water01Blue04` — 20843/17315 · 20843/17315 · 2403
+- [ ] Pools02 `Water01Blue05` — 51138/25557 · 51138/25557 · 747
+- [ ] Pools03 `Water01Blue07` — 27217/56953 · 27217/56953 · 2433
+- [ ] Pools04 `Water02Green02` — 104700/108611 · 104700/108611 · 3172
+- [ ] Pools05 `Water02Green03` — 123265/123074 · 123265/123074 · 3395
+- [ ] Pools06 `Water02Green06` — 57140/46478 · 57140/46478 · 2802
+- [ ] Pools07 `BloodRed01` — 112544/112047 · 112544/112047 · 3283
 
 ## LiquidFog
 
@@ -547,9 +558,9 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Submerged
 
-- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 25597/29633 · 25597/29633 · 0
-- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 28618/81833 · 28618/81833 · 0
-- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 24700/29580 · 24700/29580 · 0
+- [ ] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 1621/1323 · 1621/1323 · 0
+- [ ] Submerged02 `Water02Green01` + `FogWater02Green01` — 1556/1318 · 1556/1318 · 0
+- [ ] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 1600/1300 · 1600/1300 · 0
 
 ## Sparks
 

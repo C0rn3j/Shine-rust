@@ -1562,6 +1562,7 @@ impl LoadedMap {
                 return;
             }
             if let Some((_, procedure)) = self.water_procedures.borrow_mut().iter_mut().find(|(id, _)| *id == tex_id) {
+                if self.live_spark_rng.borrow().is_some() { return; }
                 let w = procedure.width() as c_int;
                 let h = procedure.height() as c_int;
                 if let Some(pixels) = procedure.advance(time_sec) {
@@ -1618,16 +1619,9 @@ impl LoadedMap {
         }
     }}
 
-    pub(crate) fn prime_live_water(&self, first_time: f32) {
+    pub(crate) fn begin_live_procedures(&self) {
         *self.live_spark_rng.borrow_mut() = Some(crate::renderer::fire::ProcedureRandom::live());
         self.live_spark_start.set(true);
-        // The two level-start renders precede the first presented live frame.
-        // The original Pacific01/02 simulation counter is 3 at that point
-        // for a single source. Other procedures have their own startup rules.
-        for (_, water) in &mut *self.water_procedures.borrow_mut() {
-            water.advance(first_time - 0.10);
-            water.advance(first_time - 0.05);
-        }
     }
 
     /// Advances all procedural fire/spark/water/lava textures to `time_sec` and uploads
@@ -1663,6 +1657,7 @@ impl LoadedMap {
                 }
             }
             for (id, procedure) in &mut *self.water_procedures.borrow_mut() {
+                if self.live_spark_rng.borrow().is_some() { break; }
                 let w = procedure.width() as c_int;
                 let h = procedure.height() as c_int;
                 if let Some(pixels) = procedure.advance(time_sec) {
@@ -1871,7 +1866,7 @@ impl LoadedMap {
         // order by reverse declaration order within the shared script.
         if self.live_spark_rng.borrow().is_some() && opts.tex_procedures && !opts.no_bind_textures {
             let mut ids = Vec::new();
-            for (i, textures) in &self.spark_leaves {
+            for (i, textures) in &self.procedure_leaves {
                 let leaf = &self.collision.leaves[*i];
                 if let (Some((cluster, area)), Some(vis)) = (pvs_src, self.visibility.as_ref())
                     && (!vis.is_visible(cluster, leaf.cluster)
@@ -1884,6 +1879,31 @@ impl LoadedMap {
             }
             ids.sort_unstable();
             ids.dedup();
+            let bind_water = |clock, rng: &mut crate::renderer::fire::ProcedureRandom, opaque: bool| {
+                let mut waters = self.water_procedures.borrow_mut();
+                for group in waters.chunk_by_mut(|a, b| a.1.name == b.1.name) {
+                    // The Pattern01 display layer precedes MonitorNoise;
+                    // sorted liquid layers follow the opaque pass.
+                    if group[0].1.name.ends_with("pattern01") != opaque { continue; }
+                    if !group.iter().any(|(id, _)| ids.contains(id)) { continue; }
+                    let ((id, primary), rest) = group.split_first_mut().unwrap();
+                    let (w,h) = (primary.width() as c_int, primary.height() as c_int);
+                    let upload = |tex, pixels: &[[u8;4]]| unsafe {
+                        glBindTexture(GL_TEXTURE_2D, tex);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                    };
+                    if ids.contains(id) {
+                        primary.bind_live(clock, rng);
+                        upload(*id, primary.warp_live(None));
+                    }
+                    for (id, source) in rest {
+                        if ids.contains(id) {
+                            primary.bind_live(clock, rng);
+                            upload(*id, primary.warp_live(Some(source)));
+                        }
+                    }
+                }
+            };
             if !ids.is_empty() {
                 let mut fires = self.spark_procedures.borrow_mut();
                 let mut visible: Vec<_> = fires.iter_mut().filter(|(id, _)| ids.contains(id)).collect();
@@ -1903,7 +1923,12 @@ impl LoadedMap {
                 let mut rng = self.live_spark_rng.borrow_mut();
                 let rng = rng.as_mut().unwrap();
                 let startup = self.live_spark_start.replace(false);
-                for t in [time_sec - 0.1, time_sec - 0.05, time_sec].into_iter().skip(if startup { 0 } else { 2 }) {
+                // Two level-start renders each saturate the schedule. Keep
+                // water and spark RNG draws interleaved across those renders.
+                for (t, clock) in [(time_sec - 0.1, material_time - 0.8),
+                    (time_sec - 0.05, material_time - 0.4), (time_sec, material_time)]
+                    .into_iter().skip(if startup { 0 } else { 2 }) {
+                    bind_water(clock, rng, true);
                     for group in visible.chunk_by_mut(|a, b| a.1.script_order == b.1.script_order) {
                         let (first, rest) = group.split_first_mut().unwrap();
                         let (id, fire) = &mut **first;
@@ -1922,6 +1947,7 @@ impl LoadedMap {
                             }
                         }
                     }
+                    bind_water(clock, rng, false);
                 }
             }
         }

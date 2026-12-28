@@ -391,9 +391,8 @@ impl<'a> LayerUv<'a> {
                 // Liquid layers share one stretch wave and phase across all vertices.
                 let stretch = match tail {
                     [TexCoordMod::Stretch { form, base, amp, phase, freq }] => {
-                        let value = crate::renderer::formats::resource::eval_effector_wave(
-                            *form, *base, *amp, *phase, *freq, time);
-                        (value.abs() > 1e-6).then(|| 1.0 / value)
+                        crate::renderer::formats::resource::stretch_factor(
+                            *form, *base, *amp, *phase, *freq, time)
                     }
                     _ => None,
                 };
@@ -414,7 +413,9 @@ impl<'a> LayerUv<'a> {
         match *self {
             Self::Turbulence { amp, phase, stretch } => {
                 let mut out = crate::renderer::formats::resource::turbulent_uv(uv, pos, amp, phase);
-                if let Some(inv) = stretch { out = out.map(|v| (v - 0.5) * inv + 0.5); }
+                if let Some(inv) = stretch {
+                    out = out.map(|v| ((f64::from(v) - 0.5) * f64::from(inv) + 0.5) as f32);
+                }
                 out
             }
             Self::Offset([du, dv]) => [uv[0] + du, uv[1] + dv],

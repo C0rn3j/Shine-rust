@@ -99,7 +99,7 @@ impl ProcedureRandom {
         rng
     }
 
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::after_rand_calls(0)
     }
 
@@ -122,7 +122,7 @@ impl ProcedureRandom {
         self.next_word() as u8
     }
 
-    fn next_word(&mut self) -> u32 {
+    pub(crate) fn next_word(&mut self) -> u32 {
         let value = self.words[(self.index + 32) & 63];
         self.index = (self.index + 1) & 63;
         self.words[self.index] ^= value;

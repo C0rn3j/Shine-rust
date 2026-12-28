@@ -348,6 +348,8 @@ pub(super) fn upload_water_procedure(
         }
     }
     let mut water = water?;
+    water.source_name = tex_name.to_ascii_lowercase();
+    if let Some(indexed) = source.indexed { water.set_indices(indexed.indices); }
     let w = water.width() as c_int;
     let h = water.height() as c_int;
     let pixels = water.advance(0.0)?;
