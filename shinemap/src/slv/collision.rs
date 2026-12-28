@@ -1182,7 +1182,7 @@ fn compile(
             options,
             &materials,
             bsp.format,
-            false,
+            crate::light::BakeSource::Combined(&draw.links),
         )?;
     }
     if bsp.format == super::Format::V50 {

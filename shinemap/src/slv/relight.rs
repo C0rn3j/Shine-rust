@@ -75,10 +75,11 @@ fn tree(
     file: &ResourceArchive<'_>,
     world: &mut World,
     models: &[u8],
-    surfaces: usize,
+    surfaces: &[u8],
     brushes: usize,
     stitch_volume: bool,
-) -> Result<(), String> {
+    v50: bool,
+) -> Result<Vec<Vec<usize>>, String> {
     let nodes = records::<36>(file, "SNodes", 0x20000)?;
     let leaves = records::<48>(file, "SLeafs", 256000)?;
     let faces = records::<4>(file, "SLeafFaces", 0x20000)?;
@@ -87,7 +88,7 @@ fn tree(
         .as_chunks::<4>()
         .0
         .iter()
-        .any(|r| word(r, 0) as usize >= surfaces)
+        .any(|r| word(r, 0) as usize >= surfaces.len() / 136)
         || refs
             .as_chunks::<4>()
             .0
@@ -121,8 +122,21 @@ fn tree(
         });
     }
     let mut brush_budget = 65536usize;
+    let mut patch_leaves = vec![Vec::new(); if v50 { surfaces.len() / 136 } else { 0 }];
+    let mut face_budget = 0x20000usize;
     for r in leaves.as_chunks::<48>().0 {
-        span(r, 32, faces.len() / 4, "leaf face")?;
+        let range = span(r, 32, faces.len() / 4, "leaf face")?;
+        if v50 {
+            face_budget = face_budget
+                .checked_sub(range.len())
+                .ok_or("too many leaf face references")?;
+            for i in range {
+                let surface = word(&faces, i * 4) as usize;
+                if word(surfaces, surface * 136 + 8) == 2 {
+                    patch_leaves[surface].push(world.nodes.len());
+                }
+            }
+        }
         let first = i16::from_le_bytes([r[40], r[41]]) as usize;
         let count = i16::from_le_bytes([r[42], r[43]]) as usize;
         if first > refs.len() / 4 || count > refs.len() / 4 - first {
@@ -172,7 +186,7 @@ fn tree(
     if seen.contains(&false) {
         return Err("unreachable BSP record".into());
     }
-    Ok(())
+    Ok(patch_leaves)
 }
 
 fn models(
@@ -683,15 +697,16 @@ pub fn relight_with_assets(
     }
     let mut world = World::default();
     planes(&file, &mut world, options.volume.is_some())?;
-    tree(
+    let patch_leaves = tree(
         &file,
         &mut world,
         &model,
-        surface.len() / 136,
+        &surface,
         brush.len() / 12,
         options
             .volume
             .is_some_and(|v| !v.trace_light && !v.no_stitching),
+        format == Format::V50,
     )?;
     brushes(
         &file,
@@ -745,7 +760,7 @@ pub fn relight_with_assets(
         options,
         &materials,
         format,
-        true,
+        crate::light::BakeSource::Archived(patch_leaves),
     )?;
     entries.retain(|(name, _)| *name != "SIndexes");
     if entries[1].1 != texture {

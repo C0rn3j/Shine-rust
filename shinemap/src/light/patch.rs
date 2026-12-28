@@ -358,13 +358,13 @@ impl Scene<'_> {
             for tri in tree.triangles() {
                 let points = tri.map(translate);
                 if let Some(face) = plane(points[0], points[1], points[2]) {
-                    self.register_facet(index, face, &points, 0, None)?;
+                    self.register_facet(index, face, &points, 0, None, false)?;
                 }
             }
             for quad in tree.leaves() {
                 let points = quad.map(translate);
                 if let Some(face) = plane(points[0], points[1], points[2]) {
-                    self.register_facet(index, face, &points, 0, None)?;
+                    self.register_facet(index, face, &points, 0, None, false)?;
                 }
             }
         }
@@ -419,7 +419,7 @@ impl Scene<'_> {
                 if let Some(face) = plane(points[0], points[1], points[2]) {
                     let projection =
                         filter.map(|f| Box::new(SurfaceFilter::planar(f, tex, &v, true)));
-                    self.register_facet(index, face, &points, word(tex, 32), projection)?;
+                    self.register_facet(index, face, &points, word(tex, 32), projection, false)?;
                 }
             }
         }
@@ -454,7 +454,7 @@ impl Scene<'_> {
                         })
                     })
                 };
-                if let Some(first) = plane(a, b, c) {
+                if let Some(first) = Facet::classic_plane(a, b, c, self.legacy_bugs) {
                     let filter = projected([i, i + w, i + w + 1]);
                     if first.signed(d).abs() <= 0.1 {
                         self.patch_facet(index, first, &[a, b, c, d], emission, filter)?;
@@ -462,7 +462,7 @@ impl Scene<'_> {
                     }
                     self.patch_facet(index, first, &[a, b, c], emission, filter)?;
                 }
-                if let Some(second) = plane(a, c, d) {
+                if let Some(second) = Facet::classic_plane(a, c, d, self.legacy_bugs) {
                     self.patch_facet(
                         index,
                         second,
@@ -492,7 +492,7 @@ impl Scene<'_> {
         if index >= self.world_count {
             return Ok(());
         }
-        self.register_facet(index, plane, points, emission.flags, filter)
+        self.register_facet(index, plane, points, emission.flags, filter, true)
     }
 
     fn register_facet(
@@ -502,6 +502,7 @@ impl Scene<'_> {
         points: &[Point],
         flags: u32,
         filter: Option<Box<SurfaceFilter>>,
+        patch: bool,
     ) -> Result<(), String> {
         if flags & 0x10 != 0 && filter.is_none() {
             return Ok(());
@@ -513,6 +514,18 @@ impl Scene<'_> {
         let mut surface = Facet::new(plane, points, index);
         surface.filter = filter;
         self.facets.push(surface);
+        // v50 links the patch by sampled points. Its hull can cross a
+        // leaf with no SLeafFaces reference (konst cylinders 48 and 81).
+        if patch && let Some(leaves) = &self.patch_leaves {
+            self.facet_links += leaves[index].len();
+            if self.facet_links > 1 << 23 {
+                return Err("too many lighting facet leaf references".into());
+            }
+            for &id in &leaves[index] {
+                self.leaf_facets[id].push(FacetLink::new(facet));
+            }
+            return Ok(());
+        }
         // Meshes and patches don't split the tree. Register on each side
         // of a BSP split touched by its convex hull.
         let mut nodes = vec![0];

@@ -31,13 +31,25 @@ completed checks and historical measurements.
   `-point 0.75 -stylesmin 5 -x87` on the shipped BSP matched the
   entire crop and 17 of 19 entries. The remaining differences were
   18 grid and 117 lightmap bytes.
-- [ ] Resolve the 92 lightmap and seven grid bytes differing from
-  Wine under `--legacy-bugs +light -point 0.75 -x87`. Serial v50
-  Wine finished in 2,202.04 s (decoded hash `55c3b605373f4156`).
-  It reproduced both shipped entries exactly. Rust matched the other
-  17 Wine entries, including the uncropped style tables. All 92
-  lightmap differences are darker in Rust, on patches 4, 57, 90
-  and planar surfaces 2574, 2575, 2577, 2591, 2734, 2760 and 3161.
+- [x] Use v50 BSP patch links for classic shadow casting. On `konst`,
+  selecting facets through `SLeafFaces` fixed all 92 previously differing
+  lightmap bytes and five of seven grid bytes in a reduced bake. Five
+  narrow-divider fixtures per format matched all 320 decoded entries
+  across combined builds and standalone relights. ShineNative loaded
+  all 20 original and Rust relights and all 40 byte-identical Linux
+  and Windows GNU combined builds and relights. Storing the patch plane
+  and truncating live ambient red fixed the last two grid bytes in
+  the reduced bake. All 1,452 direction and RGB records (34,848 bytes)
+  matched Wine at grid points 4805, 49850, 97044 and 108203.
+- [ ] Recheck the full `konst` bake after correcting patch plane storage
+  and ambient red truncation. Serial v50 Wine `+light -point 0.75`
+  finished in 2,202.04 s (decoded hash `55c3b605373f4156`) and matched
+  both shipped lighting entries. Compare legacy `-x87` with Wine and
+  portable `-stylesmin 5 -x87` with the shipped style tables. Also check
+  default LIGHT on both recovered exports: serial Wine hashes
+  `0dab9140a64ee955` (default, exact VIS) and `ccc6a67493bdff4d`
+  (preserved axes, fast VIS). Each differed from the earlier Rust build
+  by 94 lightmap bytes and five grid bytes.
 - [x] Recheck the fitted `konst` spawn view on recovered geometry.
   The [recovery commands](ShineMap-compiler.md#approximating-installed-bakes)
   reduced the shipped/rebuilt difference from 4,889 to 22 stable

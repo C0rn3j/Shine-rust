@@ -2374,6 +2374,19 @@ Portable mode discards the collapsed facet. Volume beam facets retain
 their separate plane construction.
 
 `0043a3d0` selects shadow surfaces through the leaves visited by the ray.
+For v50 patches, use the BSP builder's sampled point links or read them
+from `SLeafs` and `SLeafFaces` during standalone LIGHT. A patch can cross
+a narrow leaf without any sample inside it. In a room divided at Y=60
+and Y=76, registering every intersecting facet instead darkened 15–24
+lightmap bytes across five divider widths. The five combined builds and
+five standalone relights now match Wine in each format.
+
+The patch quad builder `00439060` calls the same plane routine `0044f730`
+as indexed faces. Store the normal before computing the distance and
+store the distance before tracing. On `konst` patch 0, facet 1982 has
+distance 1770.5811767578125. Keeping 1770.5812305817483 moves a ray from
+grid point 97044 inside the edge tolerance, dropping one of 401 lights.
+
 An inline patch has its own model leaf even at origin `(0,0,0)`. Keep its
 lightmap and emitter processing, but exclude it from the world shadow
 list, as for inline planar faces. Before this correction, a flat v50
@@ -2815,6 +2828,11 @@ direct green and blue as floats while red stays live (`0043ce47` /
 compiler multiplies the live Z by its stored float copy, then adds the
 squares of stored Y and X (`0043b0a5` / `0043f200`, `00438957` / `0043ee64`).
 Scale ambient and direct independently by peak before truncating to bytes.
+In v50 the ambient peak test reads the float stored at `0043ce43`.
+When no scaling is required, `0043ceea` truncates the still-live red
+component. At `konst` grid point 108203 that gives 103 from
+103.99999653832312, even though its float copy is 104. Direct red
+is reloaded from the float at `0043cf0f`.
 With `-x87`, both versions replay the red sums near saturated ambient float
 midpoints, carrying eleven extra significand bits in a residual. At
 `ruscus58` grid point 107596 the 245 v50 contributions put ambient red just

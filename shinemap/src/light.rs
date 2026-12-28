@@ -160,6 +160,7 @@ struct Scene<'a> {
     no_surface_trace: bool,
     facets: Vec<Facet>,
     leaf_facets: Vec<Vec<FacetLink>>,
+    patch_leaves: Option<Vec<Vec<usize>>>,
     bounds: Vec<Option<ShadowSphere>>,
     facet_links: usize,
     origins: Vec<Point>,
@@ -461,6 +462,21 @@ impl Facet {
         Some((t, hit))
     }
 
+    // Both indexed faces and patch quads (00439060) call 0044f730.
+    // 0044f757 / 0046b4d7 spill only X and Y of c-a. With repeated
+    // fan corners the residual can cast a line shadow.
+    fn classic_plane(a: Point, b: Point, c: Point, legacy_bugs: bool) -> Option<Plane> {
+        let mut ca = sub(c, a);
+        if legacy_bugs {
+            ca = stored_xy(ca);
+        }
+        let normal = stored(crate::brush::unit(stored(cross(ca, sub(b, a)))).ok()?);
+        Some(Plane {
+            normal,
+            distance: f64::from(dot(normal, a) as f32),
+        })
+    }
+
     // 0043dc30 pairs (a,b,d), (d,b,c) only when the fourth
     // point lies within 0.1 of the plane through the first three.
     fn indexed(
@@ -479,17 +495,7 @@ impl Facet {
             let FacetMode::Classic { legacy_bugs } = mode else {
                 return volume::cast::facet_plane(a, b, c);
             };
-            // 0044f757 / 0046b4d7 spill only X and Y of c-a. With
-            // repeated fan corners the residual can cast a line shadow.
-            let mut ca = sub(c, a);
-            if legacy_bugs {
-                ca = stored_xy(ca);
-            }
-            let normal = stored(crate::brush::unit(stored(cross(ca, sub(b, a)))).ok()?);
-            Some(Plane {
-                normal,
-                distance: f64::from(dot(normal, a) as f32),
-            })
+            Self::classic_plane(a, b, c, legacy_bugs)
         };
         while let [i, j, k, rest @ ..] = indices {
             let [a, b, d] = [vertex(*i)?, vertex(*j)?, vertex(*k)?];
@@ -536,6 +542,24 @@ fn shadow_vertex(p: [f32; 3]) -> [u8; 44] {
         *dst = x.to_le_bytes();
     }
     v
+}
+
+#[test]
+fn curved_shadow_plane_keeps_grid_ray_outside_edge_tolerance() {
+    // konst patch 0, Wine facet 1982, grid point 97044.
+    let points = [
+        [-84.375, -216.625, -1786.],
+        [-123.75, -198.25, -1780.],
+        [-132., -223., -1780.],
+        [-90., -233.5, -1786.],
+    ];
+    let plane = Facet::classic_plane(points[0], points[1], points[2], true).unwrap();
+    assert_eq!(plane.distance, 1770.5811767578125);
+    let facet = Facet::new(plane, &points, 0);
+    let (_, hit) = facet
+        .intersection([-1536., 1408., -1280.], [2014., -2698., -2543.])
+        .unwrap();
+    assert!(facet.edges[1].signed(hit) > 0.1);
 }
 
 #[test]
@@ -1054,7 +1078,7 @@ pub fn bake(
         (extra_wide, no_trace).into(),
         &Materials::default(),
         format,
-        false,
+        BakeSource::Combined(&[]),
     );
     let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
     if result.is_ok() {
@@ -1064,6 +1088,11 @@ pub fn bake(
     result
 }
 
+pub(crate) enum BakeSource<'a> {
+    Combined(&'a [Vec<i32>]),
+    Archived(Vec<Vec<usize>>),
+}
+
 pub(crate) fn bake_with_materials(
     entries: &mut Vec<(&'static str, Vec<u8>)>,
     entities: &[Entity<'_>],
@@ -1071,7 +1100,7 @@ pub(crate) fn bake_with_materials(
     options: LightOptions,
     materials: &Materials,
     format: Format,
-    disk_order: bool,
+    source: BakeSource<'_>,
 ) -> Result<(), String> {
     let lump = |name, stride| {
         entries
@@ -1126,7 +1155,24 @@ pub(crate) fn bake_with_materials(
         .iter()
         .find(|e| e.0 == "SIndexes")
         .map_or(&[][..], |e| e.1.as_slice());
+    let disk_order = matches!(source, BakeSource::Archived(_));
+    let patch_leaves = match source {
+        BakeSource::Archived(leaves) => (!leaves.is_empty()).then_some(leaves),
+        BakeSource::Combined(links) if format == Format::V50 && !links.is_empty() => {
+            let mut leaves = vec![Vec::new(); surfaces.len() / 136];
+            for (id, faces) in links.iter().enumerate() {
+                for &face in faces {
+                    if word(&surfaces, face as usize * 136 + 8) == 2 {
+                        leaves[face as usize].push(id);
+                    }
+                }
+            }
+            Some(leaves)
+        }
+        _ => None,
+    };
     let mut scene = Scene {
+        patch_leaves,
         legacy_bugs: options.legacy_bugs,
         indices,
         volume_emissions: Vec::new(),

@@ -6,7 +6,7 @@ fn grid_rgb(v: Point, extended: bool) -> [u8; 3] {
     let [r, g, b] = stored(v);
     let max = peak([r, g, b]);
     if max <= 255. {
-        return [r, g, b].map(|c| c as u8);
+        return [v[0], g, b].map(|c| c as u8);
     }
     let factor = 255. / max;
     let red = scaled_red(r, max, extended);
@@ -15,6 +15,14 @@ fn grid_rgb(v: Point, extended: bool) -> [u8; 3] {
         (factor as f32 * g as f32) as u8,
         (factor as f32 * b as f32) as u8,
     ]
+}
+
+#[test]
+fn v50_grid_truncates_live_ambient_red_before_saturation() {
+    // konst grid point 108203. All 418 input contributions match Wine.
+    let rgb = [103.99999653832312, 128.4708366394043, 152.96717071533203];
+    assert_eq!(grid_rgb(rgb, true), [103, 128, 152]);
+    assert_eq!(grid_rgb(stored(rgb), true), [104, 128, 152]);
 }
 
 impl Tracer<'_> {
@@ -175,7 +183,13 @@ impl Scene<'_> {
                         mixed[0] =
                             extended::ambient_red(self.sources.ambient[0], sum, &lights, v51);
                     }
+                    // 0043ce43 stores ambient red for the peak test, but
+                    // 0043ceea truncates the live sum unless scaling ran.
+                    // Direct red is always reloaded at 0043cf0f.
                     bytes.extend(pack(mixed, self.x87));
+                    if !v51 {
+                        direct[0] = f64::from(direct[0] as f32);
+                    }
                     bytes.extend(pack(direct, self.x87));
                     // v50 keeps Z live through the second normalization.
                     // Both versions reload all components for acos/atan2

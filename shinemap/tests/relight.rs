@@ -336,6 +336,43 @@ fn quadratic_patch_uses_archived_control_grid() {
 }
 
 #[test]
+fn v50_patch_shadow_follows_archived_leaf_faces() {
+    let mut entities = room();
+    let source = format!(
+        "{{{}}}",
+        include_str!("fixtures/arch.inc").replace("112", "48")
+    );
+    entities[0].patches = parse_map(source.as_bytes()).unwrap().remove(0).patches;
+    let input = compile(&entities, None);
+    let lump = |bytes: &[u8], name: &[u8]| {
+        ResourceArchive::parse(bytes)
+            .unwrap()
+            .read(name, 1 << 20)
+            .unwrap()
+            .unwrap()
+    };
+    let surfaces = lump(&input, b"SSurfaces");
+    let surfaces = surfaces.as_chunks::<136>().0;
+    let patch = surfaces.iter().position(|s| s[8] == 2).unwrap() as u32;
+    let wall = surfaces.iter().position(|s| s[8] == 1).unwrap() as u32;
+    let links = lump(&input, b"SLeafFaces");
+    let refs: Vec<_> = links
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| **r == patch.to_le_bytes())
+        .collect();
+    assert_eq!(refs.len(), 1);
+    // Replace just the reference, leaving the patch and all receivers intact.
+    let unlinked = change(&input, b"SLeafFaces", refs[0].0 * 4, wall);
+    let bake = |bytes: &[u8]| lump(&relight(bytes, false, false).unwrap(), b"SLighting");
+    let shadowed = bake(&input);
+    let open = bake(&unlinked);
+    assert!(shadowed.iter().zip(open).any(|(&a, b)| a < b));
+}
+
+#[test]
 fn sky_detail_shadow_and_inline_origin_use_disk_geometry() {
     let mut entities = room();
     entities[0].properties.extend([
