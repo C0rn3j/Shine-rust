@@ -836,14 +836,15 @@ Fresh `target/qfresh43` scored 32/40, 49/47 and 35/28 for 01, 03 and 06.
 
 `target/q55` replays the same slots with authored culling, bone-local
 lighting and attached weapon batches. Players02's remaining pixel is
-outside the exhibit crop. Players05 includes extra console text beyond
-the verified mask; the full-frame count retains it.
+outside the exhibit crop. Players05's fourth console line has the same
+392 white glyph pixels on both OG frames. Checking its bitmap before
+masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 
 - [ ] Players01 `BasterIdle` — 1/2 · 1/2 · 2
 - [ ] Players02 `BasterRun` — 0/1 · 0/1 · 0
 - [ ] Players03 `BasterJump` — 3/0 · 3/0 · 3
 - [ ] Players04 `BasterFire` — 26/32 · 26/32 · 32
-- [ ] Players05 `BasterDeath` — 1757/392 · 1757/392 · 1217
+- [ ] Players05 `BasterDeath` — 1365/0 · 1365/0 · 1217
 - [ ] Players06 `LR300Idle` — 3/0 · 3/0 · 1
 
 ### Players (enhanced stencil shadows)

@@ -59,7 +59,15 @@ def check_bay(root, key, mask, *, sheets=False):
             og = image(folder / frame)
             native = image(folder / backend / frame)
             delta = ImageChops.difference(og, native)
-            for xy, color in mask.items():
+            frame_mask = mask
+            if key == "Players05":
+                # OG's fourth console line: "LabBot spáchal sebevrazdu".
+                # A different message or background white pixel invalidates
+                # the bitmap; leave the whole line in the score in that case.
+                extra, digest = glyphs(og, [(4, 51, 172, 64, (255, 255, 255))])
+                if digest == "f3573550d8deb42cf9ee008ba76285bb3fe09188cc6dfdd70c209840ed33101e":
+                    frame_mask = mask | extra
+            for xy, color in frame_mask.items():
                 if og.getpixel(xy) != color:
                     raise ValueError(f"{key} {frame}: unexpected OG console at {xy}")
                 delta.putpixel(xy, (0, 0, 0))
