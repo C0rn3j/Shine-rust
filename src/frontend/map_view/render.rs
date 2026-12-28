@@ -1141,6 +1141,7 @@ impl LoadedMap {
             time_sec,
             opts,
             &[],
+            None,
         );
     }}
 
@@ -1155,6 +1156,7 @@ impl LoadedMap {
         time_sec: f32,
         opts: &RenderOptions,
         dlights: &[([f32; 3], f32, [f32; 3])],
+        hand_view: Option<&ViewWeaponModel>,
     ) { unsafe {
         // Both timed hit sprites and fragment trails use flags 0x612. Rotate once
         // around the view axis and keep that orientation throughout the fade.
@@ -1273,6 +1275,24 @@ impl LoadedMap {
                 glEnable(GL_BLEND);
                 glDepthMask(0);
                 if proj.weapon_idx == 6 {
+                    // HBFly precedes the additive trail. The sprite grows from
+                    // radius 3 to 4 before its first draw (10017130, 0x1010).
+                    if let Some(&tex) = frames.first() && tex != 0 {
+                        // Zero angle uses the view's lateral (left) axis.
+                        let bx = cam_right.map(|v| -v * 4.);
+                        let by = cam_up.map(|v| v * 4.);
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, tex);
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        glColor4f(251.0 / 255.0, 251.0 / 255.0, 251.0 / 255.0, 1.0);
+                        glBegin(GL_QUADS);
+                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                            let [x, y, z] = billboard_corner(proj.pos, bx, by, u, v);
+                            glTexCoord2f(u, v);
+                            glVertex3f(x, y, z);
+                        }
+                        glEnd();
+                    }
                     if let Some((_, trail_frames, trail_mods)) = &self.impact_anims.hb_fly_trail
                         && let Some(&trail_tex) = trail_frames.first()
                         && trail_tex != 0
@@ -1280,19 +1300,19 @@ impl LoadedMap {
                         // ClientDrawProjectileRadialEffect (0x10018940): 16-vertex triangle fan cone
                         const RING: [[f32; 2]; 14] = [
                             [0.0, 1.0],
-                            [0.4338837, 0.9009689],
-                            [0.7818315, 0.6234898],
-                            [0.9749279, 0.2225209],
-                            [0.9749279, -0.2225209],
-                            [0.7818315, -0.6234898],
-                            [0.4338837, -0.9009689],
+                            [0.43388, 0.901],
+                            [0.78183, 0.6235],
+                            [0.97493, 0.2225],
+                            [0.97493, -0.2225],
+                            [0.78183, -0.6235],
+                            [0.43388, -0.901],
                             [0.0, -1.0],
-                            [-0.4338837, -0.9009689],
-                            [-0.7818315, -0.6234898],
-                            [-0.9749279, -0.2225209],
-                            [-0.9749279, 0.2225209],
-                            [-0.7818315, 0.6234898],
-                            [-0.4338837, 0.9009689],
+                            [-0.43388, -0.901],
+                            [-0.78183, -0.6235],
+                            [-0.97493, -0.2225],
+                            [-0.97493, 0.2225],
+                            [-0.78183, 0.6235],
+                            [-0.43388, 0.901],
                         ];
                         let vlen = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
                         let fwd = if vlen > 1e-4 {
@@ -1319,11 +1339,16 @@ impl LoadedMap {
                         glBegin(GL_TRIANGLES);
                         // AppendQueued3DFanToRenderBatch (20028f60) skips writing normals to
                         // g_pBatch_vertex_buffer_base, so ComputeEnvironmentMapTexcoords reads
-                        // stale normals in OG. Raw ring UVs keep the cone connected to HBFly.
+                        // stale normals from the preceding weapon batch.
+                        let normals = hand_view.and_then(ViewWeaponModel::fan_normals);
+                        let material_time = opts.material_time.unwrap_or(time_sec);
+                        let env = |index: usize, pos, fallback| normals.as_ref().and_then(|ns|
+                            crate::renderer::formats::slv_geometry::environment_texture_uv(
+                                pos, ns[index], cam_pos, [1.; 2])).unwrap_or(fallback);
                         let center_uv = crate::renderer::formats::resource::apply_texcoord_mods(
-                            [0.0, 0.0],
+                            env(0, proj.pos, [0.0, 0.0]),
                             proj.pos,
-                            time_sec,
+                            material_time,
                             trail_mods,
                         );
                         for i in 0..14 {
@@ -1333,38 +1358,20 @@ impl LoadedMap {
                             glTexCoord2f(center_uv[0], center_uv[1]);
                             glVertex3f(proj.pos[0], proj.pos[1], proj.pos[2]);
                             glColor4f(128.0 / 255.0, 1.0, 200.0 / 255.0, 0.0);
-                            for [cx, cy] in [[cx0, cy0], [cx1, cy1]] {
+                            for (j, [cx, cy]) in [[cx0, cy0], [cx1, cy1]].into_iter().enumerate() {
                                 let vx = (p_right[0] * cx + p_up[0] * cy - fwd[0] * 15.0) * scale + proj.pos[0];
                                 let vy = (p_right[1] * cx + p_up[1] * cy - fwd[1] * 15.0) * scale + proj.pos[1];
                                 let vz = (p_right[2] * cx + p_up[2] * cy - fwd[2] * 15.0) * scale + proj.pos[2];
                                 let pos = [vx, vy, vz];
                                 let uv = crate::renderer::formats::resource::apply_texcoord_mods(
-                                    [cx, cy],
+                                    env(i + j + 1, pos, [cx, cy]),
                                     pos,
-                                    time_sec,
+                                    material_time,
                                     trail_mods,
                                 );
                                 glTexCoord2f(uv[0], uv[1]);
                                 glVertex3f(vx, vy, vz);
                             }
-                        }
-                        glEnd();
-                    }
-                    // ClientUpdateWeaponProjectileObject (0x10017130): HBfly (media 0x2b) is a
-                    // flags=0x1010 sprite with radius=3.0 and growth nibble 1 (+1.0 before draw => 4.0).
-                    if let Some(&tex) = frames.first() && tex != 0 {
-                        let r = 4.0;
-                        let bx = [cam_right[0] * r, cam_right[1] * r, cam_right[2] * r];
-                        let by = [cam_up[0] * r, cam_up[1] * r, cam_up[2] * r];
-                        glEnable(GL_TEXTURE_2D);
-                        glBindTexture(GL_TEXTURE_2D, tex);
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        glColor4f(251.0 / 255.0, 251.0 / 255.0, 251.0 / 255.0, 1.0);
-                        glBegin(GL_QUADS);
-                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                            let [x, y, z] = billboard_corner(proj.pos, bx, by, u, v);
-                            glTexCoord2f(u, v);
-                            glVertex3f(x, y, z);
                         }
                         glEnd();
                     }
@@ -4965,6 +4972,8 @@ impl LoadedMap {
                 time_sec,
                 &opts,
                 &dlights,
+                self.hand_models.get(active_weapon).and_then(Option::as_ref)
+                    .and_then(|hand| hand.view.as_ref()).filter(|_| opts.show_weapon && !opts.no_mesh_model),
             );
 
             if opts.particles {

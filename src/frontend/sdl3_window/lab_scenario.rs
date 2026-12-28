@@ -174,6 +174,23 @@ struct ParsedTrace {
     bot_actions: HashMap<usize, [u8; 0x114]>,
 }
 
+// The DM clock starts at 1.0 and adds a float per tick. Bound the work
+// for external traces outside the short EffectLab capture window.
+fn projectile_spawn_tick(client_time: f32) -> f32 {
+    let ticks = ((client_time - 1.) / 0.05).round();
+    if (0.0..=4096.0).contains(&ticks) {
+        (0..ticks as usize).fold(1.0f32, |t, _| t + 0.05)
+    } else {
+        (client_time / 0.05).round() * 0.05
+    }
+}
+
+#[test]
+fn projectile_clock_accumulates_server_ticks() {
+    assert_eq!(projectile_spawn_tick(1.740097), 1.7499993);
+    assert_eq!(projectile_spawn_tick(2.03833), 2.049999);
+}
+
 fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("failed to read --lab-trace {}: {e}", path.display()))?;
@@ -513,7 +530,7 @@ impl LabScenarioDriver {
                             self.spawned = true;
                             // Server snaps projectile ticks at 50 ms intervals; client evaluates
                             // trajectory at g_flClient_game_time relative to the server spawn tick.
-                            let server_t0 = ((sample.time as f64 / 0.05).round() * 0.05) as f32;
+                            let server_t0 = projectile_spawn_tick(sample.time);
                             self.spawn_time = server_t0;
                             self.proj_spawn_pos = sample.pos;
                             self.proj_spawn_vel = sample.vel;

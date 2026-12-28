@@ -23,6 +23,38 @@ pub(super) struct ViewWeaponModel {
     pub(super) groups: Vec<ViewWeaponGroup>,
 }
 
+impl ViewWeaponModel {
+    // RendOGL 20017d00 keeps each bone's original vertices first, then
+    // appends duplicates for UV seams. 20019bb0 writes normals in that order.
+    pub(super) fn fan_normals(&self) -> Option<[[f32; 3]; 16]> {
+        let skeleton = self.mesh.skeleton.as_ref()?;
+        let normals = self.mesh.rigid_source_normals.as_ref()?;
+        let mut batch = [[0.; 3]; 16];
+        for group in &self.groups {
+            let &(start, count) = skeleton.vertex_ranges.get(group.bone)?;
+            let n = count.min(batch.len());
+            batch[..n].copy_from_slice(normals.get(start..start+n)?);
+            if n == batch.len() { continue; }
+            let mut seen = [None; 16];
+            let mut next = n;
+            for &(v, uv) in &group.corners {
+                let i = (v as usize).checked_sub(start)?;
+                if i >= n { return None; }
+                let pair = Some((v, uv));
+                if seen[i].is_none() {
+                    seen[i] = pair;
+                } else if seen[i] != pair && !seen[n..next].contains(&pair) {
+                    seen[next] = pair;
+                    batch[next] = batch[i];
+                    next += 1;
+                    if next == batch.len() { break; }
+                }
+            }
+        }
+        Some(batch)
+    }
+}
+
 pub(super) struct ViewWeaponGroup {
     pub bone: usize,
     pub cull: u8,

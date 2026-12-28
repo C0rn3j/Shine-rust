@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**172 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 178 bays on both backends at both times.
+**173 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 179 bays on both backends at both times.
 
 The combined replay in `target/combined-526e` covers all 254 numeric rows.
 It uses the original gallery for static views, per-emitter RNG captures for
@@ -597,8 +597,18 @@ cleared the last three pixels on frame 20 on both backends.
 
 Rocket and grenade meshes now use `Cull = Back` from `EQU.ses`. This
 cleared the 12-pixel vertical strip at x=352 on RocketFly frame 23.
-Saved and fresh comparisons both give 15/5 on each backend. GrenadeFly
-remains at 176/14 and SonicFly remains exact.
+Saved and fresh comparisons both give 15/5 on each backend for RocketFly.
+Accumulating the server's 50 ms ticks from 1.0 reduced GrenadeFly to 0/4.
+SonicFly remains exact.
+
+BlasterFly matches in `target/wavesavedfinal` and independently in
+`target/wavefresh2` (Projectiles03 only; some other fresh bays had different
+console messages). See `Projectiles03/captures/{legacy,modern}/compare-live20.png`
+and `compare-live23.png` for OG, Native, 16× difference and changed pixels.
+The trail fan reuses the preceding batch's normals: all 16 matched the last
+pistol bone, including six UV seam duplicates. Native reconstructs these from
+the view model, uses the material clock for turbulence and draws the sprite
+before the additive fan. Other weapon and portal batch orders remain unverified.
 
 Saved-reference replay (`target/proj-m4b`, console-masked with
 `target/dynamic-mask/Materials44`):
@@ -662,8 +672,8 @@ outer `HBExpWave` ring differs due to un-replayed RNG. Both backends match
 exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 
 - [ ] Projectiles01 `RocketFly` — 15/5 · 15/5 · 15
-- [ ] Projectiles02 `GrenadeFly` — 176/14 · 176/14 · 134
-- [ ] Projectiles03 `BlasterFly` — 6863/10268 · 6863/10268 · 2513
+- [ ] Projectiles02 `GrenadeFly` — 0/4 · 0/4 · 4
+- [x] Projectiles03 `BlasterFly` — 0/0 · 0/0 · 0
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
 - [ ] Projectiles05 `RocketExplode` — 12836/8017 · 12836/8017 · 12836
 - [ ] Projectiles06 `GrenadeExplode` — 33915/34445 · 33915/34445 · 33915
