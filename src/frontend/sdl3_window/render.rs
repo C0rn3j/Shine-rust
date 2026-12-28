@@ -936,25 +936,59 @@ impl Sdl3Window {
                         }
                     }
                     let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
-                    let hp_col = if health < 25 {
-                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
-                    } else if health <= 100 {
-                        [0.804, 0.196, 0.0, 0.85]
-                    } else {
-                        [1.0, 0.64, 0.24, 0.85]
+                    let status_color = |value| {
+                        if value < 25 {
+                            [1.0, 12.0 / 255.0, 0.0, if blink_on { 1.0 } else { 0.15 }]
+                        } else if value <= 100 {
+                            [205.0 / 255.0, 50.0 / 255.0, 0.0, 0.85]
+                        } else {
+                            [1.0, 82.0 / 255.0, 27.0 / 255.0, 0.85]
+                        }
                     };
-                    let ar_col = if armor > 0 && armor < 25 {
-                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
-                    } else if armor <= 100 {
-                        [0.804, 0.196, 0.0, 0.85]
-                    } else {
-                        [1.0, 0.64, 0.24, 0.85]
-                    };
+                    let hp_col = status_color(health);
+                    let ar_col = status_color(armor);
                     if let Some(iface) = self.iface_tex {
                         // Bottom-left status HUD background (`ClientDrawStatusHud` 0x10022430: (1,144,155,110) at (0, h-110))
                         let demo = self.demo_last_snapshot.as_ref();
                         if demo.is_some() {
-                            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                            glBlendFunc(GL_ONE, GL_ONE);
+                            if let (Some(player), Some(snap)) = (&self.demo_player, demo) {
+                                let hud = player.hud;
+                                let team = snap.player.hud_team();
+                                let blue = [0.,0.,1.,1.];
+                                let red = [1.,0.,0.,1.];
+                                let own = if team == 1 { blue } else { red };
+                                let mut x = w - 12.;
+                                let mut score = |value: i32, color| {
+                                    draw_iface_hud_number(iface,x,7.,&value.to_string(),true,true,color);
+                                    x -= 88.;
+                                };
+                                let frags = i32::from(snap.player.hud_frags());
+                                if hud.game_type == 2 {
+                                    let orange = [205./255.,50./255.,0.,0.85];
+                                    score(frags,orange);
+                                    score(hud.dom_points,orange);
+                                }
+                                if hud.game_type == 4 {
+                                    score(frags,own);
+                                }
+                                if matches!(hud.game_type,3..=6) && matches!(team,1|2) {
+                                    if team == 1 {
+                                        score(hud.blue,blue);
+                                        score(hud.red,red);
+                                    } else {
+                                        score(hud.red,red);
+                                        score(hud.blue,blue);
+                                    }
+                                }
+                                let limit = match hud.game_type {
+                                    2 | 4 => hud.frag_limit,
+                                    3 => hud.capture_limit,
+                                    5 | 6 => hud.victory_limit,
+                                    _ => 0,
+                                };
+                                if limit != 0 { score(limit,[0.,1.,0.,1.]); }
+                            }
                         }
                         let tw = iface.width.max(1) as f32;
                         let th = iface.height.max(1) as f32;
@@ -970,7 +1004,7 @@ impl Sdl3Window {
                             254.0 / th,
                             [1.0, 1.0, 1.0, 1.0],
                         );
-                        if health > 25 || blink_on {
+                        if health >= 25 || blink_on {
                             draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
                         }
                         let weapons = self.game_session.as_ref().map(|s| s.owned_weapons)
@@ -980,13 +1014,13 @@ impl Sdl3Window {
                                 let col = if owned {
                                     [0.804, 0.196, 0.0, 0.85]
                                 } else {
-                                    [0.196, 0.082, 0.0, if demo.is_some() { 0.85 } else { 0.2 }]
+                                    [50./255., 13./255., 0.0, 0.2]
                                 };
-                                draw_iface_hud_number(iface, 12.0 + idx as f32 * 16.0, h - 22.0, &format!("{}", idx + 1), false, false, col);
+                                draw_iface_hud_number(iface, 10.0 + idx as f32 * 16.0, h - 22.0, &format!("{}", idx + 1), false, false, col);
                             }
-                            if demo.is_some() || (weapon_idx > 0 && (ammo_cnt >= 10 || blink_on)) {
+                            if (demo.is_some() || weapon_idx > 0) && (ammo_cnt >= 10 || blink_on) {
                                 let ammo_col = if ammo_cnt < 10 {
-                                    [1.0, 0.08, 0.0, 1.0]
+                                    [1.0, 12./255., 0.0, 0.85]
                                 } else {
                                     [0.804, 0.196, 0.0, 0.85]
                                 };
@@ -1025,17 +1059,25 @@ impl Sdl3Window {
                     }
 
                     // In-game Player Portrait & Team Frame (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20)
-                    if let Some(ref sess) = self.game_session {
-                        let model_lc = String::from_utf8_lossy(&sess.player_model).to_ascii_lowercase();
+                    if self.game_session.is_some() || self.demo_last_snapshot.is_some() {
+                        let demo = self.demo_last_snapshot.as_ref();
+                        let model_lc = self.game_session.as_ref().map(|s|String::from_utf8_lossy(&s.player_model).to_ascii_lowercase())
+                            .or_else(|| self.demo_player.as_ref()?.model_name(demo?.player.model_index()).map(str::to_ascii_lowercase))
+                            .unwrap_or_default();
                         let portrait = self.player_portraits.iter()
                             .find(|(k, _)| model_lc.contains(k))
-                            .or_else(|| self.player_portraits.first())
+                            .or_else(|| self.player_portraits.first().filter(|_|demo.is_none()))
                             .map(|(_, t)| *t);
                         if let Some(ptex) = portrait {
-                            let px = (w * 0.5 - 220.0).max(240.0);
+                            let px = if demo.is_some() { w * 0.5 - 98. } else { (w * 0.5 - 220.0).max(240.0) };
                             let py = h - 70.0;
-                            let team_game = is_team_game(&sess.task_type);
-                            if team_game {
+                            if let (Some(snap),Some(iface)) = (demo,self.iface_tex)
+                                && self.demo_player.as_ref().is_some_and(|p|matches!(p.hud.game_type,3..=6)) {
+                                let tint = if snap.player.hud_team()==1 { [0.,0.,1.,1.] } else { [1.,0.,0.,1.] };
+                                glBlendFunc(GL_ONE,GL_ONE);
+                                draw_tinted_textured_rect(iface,px-2.,py-2.,68.,68.,66./256.,70./256.,134./256.,138./256.,tint);
+                                glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+                            } else if self.game_session.as_ref().is_some_and(|s|is_team_game(&s.task_type)) {
                                 draw_solid_rect(px - 2.0, py - 2.0, 68.0, 68.0, 0.15, 0.40, 1.0, 0.90);
                             }
                             draw_tinted_textured_rect(ptex, px, py, 64.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.988_235, 0.988_235, 0.988_235, 1.0]);

@@ -341,8 +341,15 @@ use super::protocol::MAX_ASSEMBLED;
                 assert_eq!(current.as_ref().unwrap().server_time, 2.5518672);
             }
             if frame == 660 {
+                let ps = &current.as_ref().unwrap().player;
+                assert_eq!(player.model_name(ps.model_index()), Some("players/lr300.smd"));
+                assert_eq!((player.hud.game_type, player.hud.frag_limit, ps.hud_team()), (4, 10, 1));
                 assert_eq!(player.clock(), Some(f64::from(34.06667_f32)));
                 assert_eq!(current.as_ref().unwrap().server_time, 34.057983);
+            }
+            if frame == 3000 {
+                let ps = &current.as_ref().unwrap().player;
+                assert_eq!((player.hud.blue, player.hud.red, ps.hud_frags()), (6, 0, 6));
             }
             if frame == 740 {
                 assert_ne!(current.as_ref().unwrap().player.client_entity_index(), 462);
@@ -386,6 +393,7 @@ use super::protocol::MAX_ASSEMBLED;
         obj.fields[15] = 350.0f32.to_bits();
         second.objects.insert(7, obj);
         let mut player = DemoPlayer {
+            hud: Default::default(),
             session, queued: [
                 PlaybackEvent::Snapshot(first),
                 PlaybackEvent::Snapshot(second),

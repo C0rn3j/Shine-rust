@@ -64,6 +64,11 @@ impl PlayerState {
 
     /// Original field 5 (`nClient_entity_index`).
     pub fn client_entity_index(&self) -> u16 { self.fields[5] as u16 }
+    /// bMod_index at player-state offset 288. The local entity can be absent.
+    pub fn model_index(&self) -> u8 { self.fields[44] as u8 }
+    // ClientDrawStatusHud reads signed shorts at predicted PS +392 and +396.
+    pub fn hud_team(&self) -> u16 { self.persistent[2] }
+    pub fn hud_frags(&self) -> i16 { self.persistent[4] as i16 }
     /// Full ten-bit external event token at offset 268, including repeat bits.
     pub fn external_event(&self) -> u16 { self.fields[22] as u16 }
     /// `aStats[0]` (health).

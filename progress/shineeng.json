@@ -867,7 +867,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/render.rs::clear_and_swap", "src/frontend/sdl3_window/session.rs::hud_clock"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_domination_campaign"],
-      "notes": "Domination team scores, profile target, reverse ownership indicators and countdown. ShineNative's optional F3 panel sits below the HUD in all modes. Original runtime comparison pending."
+      "notes": "Live Domination team scores, profile target, reverse ownership indicators and countdown. Demo status atlas uses additive blending, snapshot frags, team scores and limits. Sampled enter-sp-2bots frames; other game types and wall-clock blink phase remain unverified."
     },
     "0x239d0": {
       "implementation": "candidate",
@@ -880,6 +880,14 @@
         "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 9 iweapon\\*.tga HUD icon paths."
+    },
+    "0x23e20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/render.rs::clear_and_swap"],
+      "evidence": ["src/engine/demo/tests.rs::timedemo_reaches_supplied_final_pose_when_available", "docs/DEMOS.md"],
+      "notes": "Demo portrait selected by player-state model index, with team-colored atlas frame. Sampled LR300 portrait matched the original; other timed indicators remain partial."
     },
     "0x24de0": {
       "implementation": "candidate",

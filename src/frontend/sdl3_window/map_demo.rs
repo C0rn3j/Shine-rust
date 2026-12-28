@@ -664,6 +664,7 @@ impl Sdl3Window {
                         self.demo_scores.entry(index).or_default().start_time = time;
                     }
                 }
+                PlaybackEvent::Hud(_) => {}
                 PlaybackEvent::MatchFlags(flags) => self.demo_match_flags = flags,
                 PlaybackEvent::PlayerScore { index, score, ping, client } => {
                     let row = self.demo_scores.entry(index).or_default();

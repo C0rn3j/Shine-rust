@@ -63,6 +63,7 @@ pub struct DemoSession<R> {
 
 /// Approximate real-time playback driven by recorded snapshot timestamps.
 pub struct DemoPlayer<R> {
+    pub hud: DemoHud,
     pub(super) session: DemoSession<R>,
     pub(super) queued: std::collections::VecDeque<PlaybackEvent>,
     pub(super) finished: bool,
@@ -125,8 +126,37 @@ impl DemoSoundCatalog {
     }
 }
 
+#[derive(Debug, Default, Clone, Copy)]
+pub struct DemoHud {
+    pub game_type: u8,
+    pub red: i32,
+    pub blue: i32,
+    pub dom_points: i32,
+    pub frag_limit: i32,
+    pub capture_limit: i32,
+    pub victory_limit: i32,
+}
+
+impl DemoHud {
+    fn set(&mut self, key: &[u8], value: &[u8]) {
+        let Ok(n) = std::str::from_utf8(value).unwrap_or("").parse::<f32>() else { return };
+        if !n.is_finite() { return; }
+        let field = match key.to_ascii_lowercase().as_slice() {
+            b"sv_scorered" => &mut self.red,
+            b"sv_scoreblue" => &mut self.blue,
+            b"sv_dompoints" => &mut self.dom_points,
+            b"fraglimit" => &mut self.frag_limit,
+            b"capturelimit" => &mut self.capture_limit,
+            b"pointsofvictory" => &mut self.victory_limit,
+            _ => return,
+        };
+        *field = n as i32;
+    }
+}
+
 #[derive(Debug)]
 pub enum PlaybackEvent {
+    Hud(DemoHud),
     Map(String),
     Snapshot(snapshot::Snapshot),
     Sound { name: String, volume: u8 },
@@ -152,6 +182,7 @@ impl<R: Read> DemoPlayer<R> {
             deaths: Default::default(),
             sounds: Default::default(),
             models: Default::default(),
+            hud: Default::default(),
             effects: Vec::new(),
         })
     }
@@ -258,6 +289,10 @@ impl<R: Read> DemoPlayer<R> {
                         self.fire.observe(s, |_, _| {});
                         self.deaths.observe(s);
                     }
+                    PlaybackEvent::Hud(hud) => {
+                        self.hud = *hud;
+                        continue;
+                    }
                     PlaybackEvent::Map(_) => {
                         self.fire = Default::default();
                         self.deaths = Default::default();
@@ -271,12 +306,23 @@ impl<R: Read> DemoPlayer<R> {
             polls += 1;
             let result = self.session.poll(|event| match event {
                 ServerEvent::Context(context) => {
+                    let mut hud = DemoHud { game_type: context.prefix.game_type & 127, ..Default::default() };
+                    for &(key,value) in &context.variables { hud.set(key,value); }
+                    self.queued.push_back(PlaybackEvent::Hud(hud));
                     self.sounds.context(&context.sounds);
                     self.models.context(&context.prefix.models);
                     self.effects = context.effects.iter().take(256).map(|(name, _)| name.to_vec()).collect();
                     if let Some(map) = context.prefix.models.iter().find(|name| name.to_ascii_lowercase().ends_with(b".slv")) {
                         self.queued.push_back(PlaybackEvent::Map(String::from_utf8_lossy(map).into_owned()));
                     }
+                }
+                ServerEvent::ServerVariables(vars) => {
+                    let mut hud = self.queued.iter().rev().find_map(|e| match e {
+                        PlaybackEvent::Hud(h) => Some(*h), _ => None,
+                    }).unwrap_or(self.hud);
+                    let mut parts = vars.strip_prefix(b"\\").unwrap_or(vars).split(|&b| b == b'\\');
+                    while let (Some(k),Some(v)) = (parts.next(),parts.next()) { hud.set(k,v); }
+                    self.queued.push_back(PlaybackEvent::Hud(hud));
                 }
                 ServerEvent::SoundName(name) => self.sounds.add(name),
                 ServerEvent::ModelName(name) => self.models.add(name),

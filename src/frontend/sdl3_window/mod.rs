@@ -486,6 +486,7 @@ impl Sdl3Window {
                 ("fatman", b"interface/fatman_hi.tga".as_slice()),
                 ("kc_301f", b"interface/KC_301F_hi.tga".as_slice()),
                 ("lr300", b"interface/lr300_hi.tga".as_slice()),
+                ("mario", b"interface/mario_hi.tga".as_slice()),
                 ("paul", b"interface/paul_hi.tga".as_slice()),
                 ("rd_600m", b"interface/RD_600M_hi.tga".as_slice()),
                 ("rock_ray", b"interface/Rock_Ray_hi.tga".as_slice()),

@@ -110,7 +110,10 @@ replace map preview bots and pickups.
   1–9. The owned-weapon mask (`stats[7]`) lights each available slot.
   The active weapon (`stats[2]`) selects an [ammo tag](WEAPONS.md);
   both pistol and machine gun show the bullet reserve (`ammo[3]`).
-  Playback keeps low counts visible in red.
+  Low counts blink in red on a wall clock. The portrait uses the local
+  player-state model index and the team frame from `Interface/iface`.
+  The upper-right digits use the current snapshot's personal score,
+  team scores and limits from the game context and server-variable updates.
 - **Scoreboard:** Tab or match flag `0x01` displays named slots in
   descending score order, with recorded ping converted to milliseconds.
   Time shows elapsed minutes and seconds since the recorded slot start.
