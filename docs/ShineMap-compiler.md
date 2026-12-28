@@ -1719,6 +1719,14 @@ sloped faces can still differ.
 For `konst`, use normal sampling on the shipped BSP:
 
 ```sh
+ShineMap --legacy-bugs --textures Data/Textures --output konst-wine.slv +light -x87 -point 0.75 Data/Maps/konst.slv
+```
+
+This matches all 19 decoded entries from single-worker v50 Wine. Both
+produce the shipped lightmaps and grid but keep 1,710 switched rectangles
+instead of the installed 505. To crop styles independently, use:
+
+```sh
 ShineMap --textures Data/Textures --output konst-relit.slv +light -x87 -point 0.75 -stylesmin 5 Data/Maps/konst.slv
 ```
 

@@ -1107,6 +1107,35 @@ fn portable_konst_normal_sampling_recovers_shipped_styles() {
 
 #[test]
 #[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with konst and textures"]
+fn original_konst_normal_sampling_with_uncropped_styles() {
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let base = fs::read(data.join("Maps/konst.slv")).unwrap();
+    let opts = LightOptions {
+        legacy_bugs: true,
+        point_scale: 0.75,
+        x87: true,
+        sampling: Sampling::Normal,
+        workers: shinemap::Workers::new(4).unwrap(),
+        ..Default::default()
+    };
+    let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
+    let shipped = decoded(&base);
+    let baked = decoded(&lit);
+    // Serial Wine retains the uncropped style tables, but reproduces
+    // the installed lightmaps and grid exactly.
+    for name in [b"SLighting".as_slice(), b"SGridPoints"] {
+        assert!(
+            baked[name] == shipped[name],
+            "{}",
+            String::from_utf8_lossy(name)
+        );
+    }
+    assert_eq!(decoded_hash(baked), 0x55c3b605373f4156);
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with esut and textures"]
 fn portable_esut_crop_recovers_shipped_styles() {
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());

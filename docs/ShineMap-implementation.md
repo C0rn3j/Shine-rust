@@ -41,12 +41,14 @@ completed checks and historical measurements.
   and truncating live ambient red fixed the last two grid bytes in
   the reduced bake. All 1,452 direction and RGB records (34,848 bytes)
   matched Wine at grid points 4805, 49850, 97044 and 108203.
-- [ ] Recheck the full `konst` bake after correcting patch plane storage
-  and ambient red truncation. Serial v50 Wine `+light -point 0.75`
-  finished in 2,202.04 s (decoded hash `55c3b605373f4156`) and matched
-  both shipped lighting entries. Compare legacy `-x87` with Wine and
-  portable `-stylesmin 5 -x87` with the shipped style tables. Also check
-  default LIGHT on both recovered exports: serial Wine hashes
+- [x] Recheck the full legacy `konst` bake after correcting patch plane
+  storage and ambient red truncation. Serial v50 Wine `+light -point 0.75`
+  finished in 2,202.04 s. Rust `--legacy-bugs` with `-x87` matched all
+  19 decoded entries (`55c3b605373f4156`). Both matched the shipped
+  grid and lightmaps. Only `SLStyles`, `SLStyleData` and `SSurfaces`
+  differed from shipped. ShineNative loaded all three levels.
+- [ ] Check default LIGHT on the shipped BSP (`10eb5701089af9d9`) and
+  both recovered exports: serial Wine hashes
   `0dab9140a64ee955` (default, exact VIS) and `ccc6a67493bdff4d`
   (preserved axes, fast VIS). Each differed from the earlier Rust build
   by 94 lightmap bytes and five grid bytes.
@@ -161,11 +163,18 @@ completed checks and historical measurements.
   Combined and standalone LIGHT matched all 4,512 decoded entries;
   ShineNative loaded all 282 archives. Windows GNU under Wine with four
   workers reproduced all 131 initial Linux serial combined archives.
-- [ ] **SES and materials:** compare flare and switched-style animation
-  at matching game times during platform motion. With light and flare
-  styles enabled, each original/Rust pair shared 3–8 distinct exact
-  crops among twelve captures. The lift, disconnected trigger and
-  alternate light target had disjoint sets of crops in both versions.
+- [x] **SES and materials:** with light and flare styles enabled, both
+  moving-platform pairs matched all 20 gameplay crops from the original
+  client at 0.0625 s steps. Match all 201 camera, snapshot and scene-time
+  records first. The v50 pair also matched material time. Camera Z settled
+  at 77.0125, rose to 83.04181 at frame 50 and returned to 95.0125 by
+  frame 70. Disconnecting the trigger changed 207,388 of 207,400 pixels
+  at frame 200 in each format, after the camera returned.
+- [x] Check the disconnected trigger and alternate light target at
+  matching scene times in both formats. All 80 gameplay crops matched;
+  full-frame differences stayed within the top 49 rows. Earlier wall-clock grabs gave
+  3–8 shared exact crops per compiler pair, with no shared crops across
+  the three different targets.
 - [x] Compare stacked per-pixel `Alpha` and `ColorAlpha` panes in game.
   Eight switched and four static builds matched all 208 decoded Wine
   entries. ShineNative loaded all 24 levels. The original switched
@@ -341,6 +350,9 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+At `432ac845`, the asset-enabled release suite passed 424 tests with
+all four serial VIS roots, `ht_dm1` and the centered EffectLab sections.
 
 At `4ffebbbd`, 32 targeted release tests passed, including shipped
 visibility, community merge counts, both collision restorations and
