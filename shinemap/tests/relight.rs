@@ -306,6 +306,64 @@ fn change(input: &[u8], name: &[u8], offset: usize, value: u32) -> Vec<u8> {
 }
 
 #[test]
+fn restore_inline_collision_checks_leaf_links_and_preserves_lighting() {
+    use shinemap::slv::{decompile_map, restore_inline_collision};
+    let mut entities = room();
+    entities.extend(parse_map(include_bytes!("fixtures/door.inc")).unwrap());
+    let rebuilt = compile(&entities, Some((false, false)));
+    let door = entities.last_mut().unwrap();
+    door.brushes.push(door.brushes[0].clone());
+    let base = compile(&entities, None);
+    let read = |bytes: &[u8], name: &[u8]| {
+        ResourceArchive::parse(bytes)
+            .unwrap()
+            .read(name, 1 << 20)
+            .unwrap()
+            .unwrap()
+    };
+    // Collapse the duplicate's X span onto its negative face.
+    let sides = read(&base, b"SBrushSides");
+    let first = sides.len() - 6 * 8;
+    let opposite = u32::from_le_bytes(sides[first..first + 4].try_into().unwrap()) ^ 1;
+    let original = change(&base, b"SBrushSides", first + 8, opposite);
+    let (fixed, count) = restore_inline_collision(&original, &rebuilt).unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(decompile_map(&fixed).unwrap().collapsed.len(), 1);
+    for name in ["SBrushes", "SLeafBrushes"] {
+        assert_eq!(
+            read(&fixed, name.as_bytes()),
+            read(&original, name.as_bytes())
+        );
+    }
+    for name in [
+        "SLighting",
+        "SVisibility",
+        "SSurfaces",
+        "SVertexes",
+        "SObjects",
+    ] {
+        assert_eq!(
+            read(&fixed, name.as_bytes()),
+            read(&rebuilt, name.as_bytes())
+        );
+    }
+    let refs = read(&rebuilt, b"SLeafBrushes");
+    let bad = change(&rebuilt, b"SLeafBrushes", refs.len() - 4, 0);
+    assert!(restore_inline_collision(&original, &bad).is_err_and(|e| e.contains("leaf layout")));
+    // change() already redirected SBrushSides to an uncompressed copy.
+    let mut bad = original;
+    let offset = ResourceArchive::parse(&bad)
+        .unwrap()
+        .find(b"SBrushSides")
+        .unwrap()
+        .file_offset as usize;
+    bad[offset + first + 4..offset + first + 8].fill(0xff);
+    assert!(
+        restore_inline_collision(&bad, &rebuilt).is_err_and(|e| e.contains("collision texture"))
+    );
+}
+
+#[test]
 fn legacy_volume_validates_retained_style_records() {
     use shinemap::{
         light::{LightOptions, VolumeOptions},

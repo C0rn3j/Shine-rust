@@ -247,6 +247,13 @@ profiles and add `--keep-v50-contents` before `+bsp` in each compiler
 command, including Objects and Relight. This preserves older collision
 values on solid and liquid brushes. Leave it off when authoring new maps.
 
+For an unchanged v50 `Orcstone` reconstruction, run
+`ShineMap --restore-inline-collision Data/Maps/Orcstone.slv rebuilt.slv playable.slv`
+after lighting. This restores four zero-thickness collision brushes that
+TrenchBroom cannot represent. Keep the original and the profile output
+for future builds. The command requires matching objects and inline
+geometry and writes a separate file for the game.
+
 ## Recover patch parameters after saving
 
 **TrenchBroom 2026.2 resets patch header parameters on save**

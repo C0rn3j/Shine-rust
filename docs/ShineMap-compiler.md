@@ -1744,6 +1744,23 @@ archives unchanged. The geometry check compares the emitted float planes:
 using construction distances instead rejected unchanged brushes near
 integer snapping thresholds in `dl`, `rng` and `run_ctf`.
 
+For a matching v50 reconstruction, restore omitted solid inline brushes
+from a trusted original **after** compiling and lighting the level:
+
+```sh
+ShineMap --restore-inline-collision Data/Maps/Orcstone.slv rebuilt.slv playable.slv
+```
+
+`Orcstone` has four collision brushes that reduce to lines. The command
+copies their exact plane pairs and texture records where needed, restores
+brush order and adjusts inline model and leaf references. It checks for
+identical objects, matching brush contents and side counts, compatible
+inline hulls and the expected leaf layout. It rejects missing world
+brushes, linked textures on restored sides and repeated restoration.
+Keep `rebuilt.slv` for edits and relighting: the restored archive can
+contain distinct planes within LIGHT's merge tolerance. The MAP itself
+continues to contain only editable solids and patches.
+
 The [ShineNative test](../tests/shinemap_collision.rs) traces from all
 29 Deathmatch spawn points in those four maps. With `SHINEMAP_BIN` and
 `SHINE_TEST_DATA_DIRECTORY` set, run `cargo test -p shine-launcher --test

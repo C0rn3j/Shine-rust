@@ -26,6 +26,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --recover-model <base.slv> <model-name.smd> <new.smd>  Recover a rigid compiler input
        ShineMap [--format 50|51] --list-effector-images <Effectors directory>  Print tab-separated SES names and images
        ShineMap --decompile-map <base.slv> <new.map>  Recover editable brushes and patch grids
+       ShineMap --restore-inline-collision <original.slv> <rebuilt.slv> <new.slv>
+           Restore omitted zero-thickness v50 inline brushes after all compiler stages
        ShineMap --format <50|51> --convert <base.slv> <new.slv>
        ShineMap [--format <50|51>] [--legacy-bugs] [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
        ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
@@ -613,6 +615,27 @@ fn main() -> ExitCode {
             let (source, count) = shinemap::map::restore_patch_headers(&original, &edited)?;
             write_new(Path::new(&output), &source)?;
             println!("Restored patch headers: {count}");
+            Ok(())
+        })());
+    }
+    if args
+        .next_if(|s| s == "--restore-inline-collision")
+        .is_some()
+    {
+        let (Some(source), Some(rebuilt), Some(output), None) =
+            (args.next(), args.next(), args.next(), args.next())
+        else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish((|| {
+            let original = read_file(Path::new(&source), slv::FILE_LIMIT)?;
+            let rebuilt = read_file(Path::new(&rebuilt), slv::FILE_LIMIT)?;
+            let (bytes, count) = slv::restore_inline_collision(&original, &rebuilt)?;
+            write_new(Path::new(&output), &bytes)?;
+            println!(
+                "Restored {count} zero-thickness inline brushes. Keep the unmodified rebuild for further edits."
+            );
             Ok(())
         })());
     }

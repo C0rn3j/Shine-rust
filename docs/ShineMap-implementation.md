@@ -135,9 +135,12 @@ completed checks and historical measurements.
   point discrepancies only reproduced in ShineNative. On `Orcstone`,
   144/288 point sweeps differed from shipped; all 864 box sweeps agreed
   within 0.01 units. See [Compiler fixtures](#compiler-fixtures).
-- [ ] Investigate preserving zero-thickness collision during `Orcstone`
-  reconstruction without adding volume to the exported brushes. Keep
-  the two original compiler comparisons separate from shipped recovery.
+- [x] Restore `Orcstone`'s four zero-thickness inline brushes after v50
+  compilation with `--restore-inline-collision`. The editable MAP still
+  omits them. All 1,152 original-engine sweeps on each of six restored
+  archives matched shipped flags and travel within 0.000733 units.
+- [ ] Check whether the omitted `Summoning` world brush matters to moving
+  traces. World leaf links require separate handling.
 - [ ] **Assets:** locate matching `fenix.stx` and `sfx/diamond2cjumppad`
   for `ht_dm1`, `e1u1.stx` for `mining`/`trial` and `sunf2` for `ht_dm2`.
   Recheck material appearance with complete overlays. Seek original `Cross`
@@ -1713,6 +1716,18 @@ before starting exact flow, then compare every output byte to Wine.
   Repeating all 1,200 engine sweeps on the second builds matched between
   compilers except for pointers. Relative to the first builds, solid
   flags stayed identical and travel changed by less than 0.001 units.
+- [x] Apply `--restore-inline-collision` to the first and second v50
+  `Orcstone` BSPs and first-generation `+bsp +vis -fast +light` from
+  each compiler. Brushes 542/543 and 559/560 return to their original
+  slots, bringing the totals to 572 brushes and 1,620 leaf references.
+  The original engine matched all 288 point and 864 box sweeps per
+  archive against shipped within 0.01 units (6,912 comparisons).
+  Each compiler pair agreed exactly except for process pointers in
+  trace results. First-generation restored BSPs matched all 14 decoded
+  entries. The second BSP pair and lit pair each differed by seven
+  pre-existing unused `LampFlareN90` texture bytes. ShineNative loaded
+  both lit archives before and after restoration. Visibility, draw
+  surfaces, objects and lighting stayed byte-identical to each input.
 - [x] Load 58 pairs of Rust and original-compiler BSPs in ShineNative
   from the same 29 reconstructed sources under v50 and v51. The object
   lists matched. All 13,008 world brush traces from multiplayer starts

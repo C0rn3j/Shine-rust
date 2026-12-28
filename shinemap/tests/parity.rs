@@ -70,12 +70,35 @@ fn reexport_grazing_collision_maps() {
         let second = decompile_map(&bsp).unwrap();
         assert_eq!(offsets(&first.source), offsets(&second.source), "{name}");
         let a = decoded(&bsp);
-        let b = decoded(&compile(&second.source));
+        let second_bsp = compile(&second.source);
+        let b = decoded(&second_bsp);
         assert_eq!(a[b"SBrushes".as_slice()], b[b"SBrushes".as_slice()]);
         let refs = b"SLeafBrushes".as_slice();
         assert_eq!([&a, &b].map(|d| d[refs].len() / 4), links);
         if name == "Orcstone" {
             assert_eq!(a[refs], b[refs]);
+            use shinemap::slv::restore_inline_collision;
+            for (input, expected) in [
+                (&bsp, 0xc2b0627e32ad8181),
+                (&second_bsp, 0xad7f700741f45115),
+            ] {
+                let (fixed, count) = restore_inline_collision(&stock, input).unwrap();
+                assert_eq!(count, 4);
+                assert_eq!(
+                    decompile_map(&fixed).unwrap().collapsed,
+                    [542, 543, 559, 560]
+                );
+                let restored = decoded(&fixed);
+                assert_eq!(restored[refs].len(), 1620 * 4);
+                assert_eq!(
+                    restored[b"SBrushes".as_slice()],
+                    decoded(&stock)[b"SBrushes".as_slice()]
+                );
+                assert_eq!(decoded_hash(restored), expected);
+                assert!(restore_inline_collision(&stock, &fixed).is_err());
+            }
+        } else {
+            assert!(shinemap::slv::restore_inline_collision(&stock, &bsp).is_err());
         }
         // Serial v50 +bsp on the second export, retaining Rust's zeroed
         // effect texture fields for LampFlareN90 in Orcstone.
