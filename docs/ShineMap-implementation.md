@@ -50,6 +50,10 @@ completed checks and historical measurements.
   `0dab9140a64ee955` (default, exact VIS) and `ccc6a67493bdff4d`
   (preserved axes, fast VIS). Each differed from the earlier Rust build
   by 94 lightmap bytes and five grid bytes.
+- [ ] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
+  -x87` on all 19 shipped `konst` entries. Changing only planar shadow
+  precision matched all 25 lightmap and 11 grid bytes that differed
+  between portable and legacy sampling in the isolated comparison.
 - [x] Recheck the fitted `konst` spawn view on recovered geometry.
   The [recovery commands](ShineMap-compiler.md#approximating-installed-bakes)
   reduced the shipped/rebuilt difference from 4,889 to 22 stable

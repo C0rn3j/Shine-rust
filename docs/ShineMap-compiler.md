@@ -2370,8 +2370,11 @@ Its remaining edges admit the ray from `(-576,-2560,256)` to sky emitter
 `(1140,-1893,-1007)` at X = −40.618267, outside the triangle's X bounds.
 The original v51 grid worker accepted 116 contributions before sunlight;
 Rust previously accepted 117. `--legacy-bugs` reproduces this line shadow.
-Portable mode discards the collapsed facet. Volume beam facets retain
-their separate plane construction.
+Portable mode discards the collapsed facet by default. The Rust LIGHT
+option `-legacyfans` selects the original precision for indexed planar
+shadow faces independently, so it can be combined with `-stylesmin` on
+v50. It does not change BSP triangulation or restore discarded corners.
+Volume beam facets retain their separate plane construction.
 
 `0043a3d0` selects shadow surfaces through the leaves visited by the ray.
 For v50 patches, use the BSP builder's sampled point links or read them

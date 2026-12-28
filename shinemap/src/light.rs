@@ -627,6 +627,7 @@ impl Scene<'_> {
         surfaces: &[u8],
         vertices: &[u8],
         indices: &[u8],
+        legacy_fans: bool,
     ) -> Result<(), String> {
         let textures = textures.as_chunks::<TEX_SIZE>().0;
         let vertices = vertices.as_chunks::<44>().0;
@@ -664,7 +665,7 @@ impl Scene<'_> {
             let index = self.facets.len();
             Facet::indexed(
                 FacetMode::Classic {
-                    legacy_bugs: self.legacy_bugs,
+                    legacy_bugs: self.legacy_bugs || legacy_fans,
                 },
                 ix,
                 polygon,
@@ -975,6 +976,9 @@ pub struct LightOptions {
     pub volume: Option<VolumeOptions>,
     /// Emulate extended precision when packing saturated red samples.
     pub x87: bool,
+    /// Reproduce the original planar fan shadow precision independently
+    /// of other legacy behavior, including shadows from collapsed edges.
+    pub legacy_fans: bool,
     /// Skip lightmap styles without local sources, as in 0043b9c0.
     pub legacy_bugs: bool,
     pub workers: crate::Workers,
@@ -1014,6 +1018,7 @@ impl Default for LightOptions {
         Self {
             volume: None,
             x87: false,
+            legacy_fans: false,
             legacy_bugs: false,
             workers: Default::default(),
             sampling: Sampling::Normal,
@@ -1202,7 +1207,14 @@ pub(crate) fn bake_with_materials(
     // vertex-lit occluders, even when classic surface tracing is disabled.
     let beams = options.volume.is_some_and(|v| !v.trace_light);
     if !options.no_surface_trace || beams {
-        scene.index_planar(materials, textures, &surfaces, &vertices, indices)?;
+        scene.index_planar(
+            materials,
+            textures,
+            &surfaces,
+            &vertices,
+            indices,
+            options.legacy_fans,
+        )?;
         if format == Format::V51 && !options.no_trace_trees && !options.no_surface_trace {
             scene.tree_facets(textures, &surfaces, materials)?;
         }

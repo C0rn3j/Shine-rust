@@ -62,6 +62,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-nobackfaceculling] [-tracelight]  Volume settings alone do not enable it
   -v                          Print the resolved compiler plan
   -x87                        Match original single-worker LIGHT red rounding
+  -legacyfans                 Match original planar fan shadows, including collapsed edges
   -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  Select 1–16 workers per stage (BSP serial, VIS/LIGHT auto up to 8)
   BSP compatibility: -noweld -nomerge -nosubdiv -nofill -verboseobjects -draw -glview

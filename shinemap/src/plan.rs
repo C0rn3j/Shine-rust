@@ -330,7 +330,8 @@ impl CompilePlan {
                     }
                     // 0043d2a0 accepts only these LIGHT options. Check
                     // presence before unused volume settings are discarded
-                    // (including an explicit -radiosity 0). -x87 is local.
+                    // (including an explicit -radiosity 0). The two Rust
+                    // precision switches are also accepted here.
                     if legacy
                         && matches!(passes.last(), Some(Pass::Light(_)))
                         && !matches!(
@@ -346,6 +347,7 @@ impl CompilePlan {
                                 | "-nosurf"
                                 | "-dump"
                                 | "-x87"
+                                | "-legacyfans"
                         )
                     {
                         v50_option_error.get_or_insert_with(|| format!("{s} requires v51 LIGHT"));
@@ -479,6 +481,7 @@ impl CompilePlan {
                         (Some(Pass::Light(o)), "-noflarelights") => o.no_flare_lights = true,
                         (Some(Pass::Light(o)), "-patchshadows") => o.patch_shadows = true,
                         (Some(Pass::Light(o)), "-x87") => o.x87 = true,
+                        (Some(Pass::Light(o)), "-legacyfans") => o.legacy_fans = true,
                         _ => return Err(format!("unsupported or misplaced option: {s}")),
                     }
                     continue;
@@ -696,6 +699,19 @@ mod tests {
         for bad in ["+vis -level", "+vis -level x room", "+light -level 4 room"] {
             assert!(parse(bad).is_err());
         }
+    }
+
+    #[test]
+    fn fan_shadows_can_be_combined_with_portable_style_cropping() {
+        let parse = |s: &str| CompilePlan::parse(s.split_whitespace().map(OsString::from));
+        let plan = parse("+light -legacyfans -x87 -stylesmin 5 room").unwrap();
+        let [Pass::Light(light)] = plan.passes.as_slice() else {
+            panic!()
+        };
+        assert!(light.legacy_fans && light.x87 && !light.legacy_bugs);
+        assert_eq!(light.styles_min, Some(5));
+        assert!(parse("+bsp -legacyfans room").is_err());
+        assert!(parse("+vis -legacyfans room").is_err());
     }
 
     #[test]
