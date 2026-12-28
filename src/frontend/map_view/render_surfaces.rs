@@ -295,7 +295,8 @@ pub(super) unsafe fn draw_surface_fog_pass(
             glBegin(GL_TRIANGLES);
             for &idx in lod_indices {
                 let p = surf.vertices[idx as usize].position;
-                let c = color_fn(view.alpha(p, fog_quality_high));
+                let c = color_fn(view.alpha(p, fog_quality_high))
+                    .map(|v| f32::from((v * 255.) as u8) / 255.);
                 glColor4f(c[0], c[1], c[2], c[3]);
                 glVertex3f(p[0], p[1], p[2]);
             }
@@ -401,7 +402,7 @@ impl<'a> LayerUv<'a> {
             [TexCoordMod::Scroll(speed)] if time.is_finite() =>
                 Self::Offset(crate::renderer::formats::resource::scroll_offset(*speed, time)),
             [TexCoordMod::Rotate(rate)] if time.is_finite() => {
-                let (s, c) = (-rate * time).to_radians().sin_cos();
+                let (s, c) = crate::renderer::formats::resource::rotation_components(*rate, time);
                 Self::Rotation(s, c)
             }
             _ => Self::General(mods, time),

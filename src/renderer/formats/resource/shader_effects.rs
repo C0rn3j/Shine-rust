@@ -20,6 +20,20 @@ pub(crate) static WAVE_SINE: std::sync::LazyLock<[f32; 1024]> = std::sync::LazyL
     std::array::from_fn(|i| (i as f64 * (std::f64::consts::TAU / 1023.0)).sin() as f32)
 });
 
+// RotateVertexTexcoords (200440f0) truncates the signed phase before
+// masking it. Cosine is a quarter turn along the same inclusive table.
+pub(crate) fn rotation_components(rate: f32, time: f32) -> (f32, f32) {
+    let phase = -f64::from(rate) * f64::from(time) * (1024. / 360.);
+    let index = (phase as i64 & 1023) as usize;
+    (WAVE_SINE[index], WAVE_SINE[(index + 256) & 1023])
+}
+
+#[test]
+fn rotation_wraps_truncated_negative_phase() {
+    assert_eq!(rotation_components(10., 1.), (WAVE_SINE[996], WAVE_SINE[228]));
+    assert_eq!(rotation_components(360., 1.), (WAVE_SINE[0], WAVE_SINE[256]));
+}
+
 // ApplyPositionWaveToTexcoords (20043ec0) stores phase as float before
 // adding the spatial offset and rounding to the nearest table slot.
 pub(crate) fn turbulent_uv(uv: [f32; 2], pos: [f32; 3], amp: f32, phase: f32) -> [f32; 2] {
@@ -102,8 +116,7 @@ pub fn apply_texcoord_mods(
                 uv[1] += dv;
             }
             TexCoordMod::Rotate(deg_per_sec) => {
-                let rad = (-deg_per_sec * time).to_radians();
-                let (s, c) = rad.sin_cos();
+                let (s, c) = rotation_components(deg_per_sec, time);
                 let u = uv[0] - 0.5;
                 let v = uv[1] - 0.5;
                 uv[0] = u * c - v * s + 0.5;

@@ -15,7 +15,7 @@ mod tests;
 
 pub use shader_effects::*;
 pub(crate) use shader_effects::{
-    WAVE_SINE, scroll_offset, stretch_factor, turbulent_uv,
+    WAVE_SINE, rotation_components, scroll_offset, stretch_factor, turbulent_uv,
 };
 pub use textures::*;
 pub use wall_scripts::*;

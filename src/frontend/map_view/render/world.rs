@@ -599,6 +599,13 @@ impl LoadedMap {
         // 20073ce0/20074260 run detail after the last stage. 20073200
         // reads UV set 0 in place, including the chrome layer's TexGen.
         let detail_uv = |surf: &LoadedSurface, v: &crate::renderer::formats::slv_geometry::Vertex, pos, eye| {
+            // Masked grates finish with a separate depth-equal $lightmap
+            // stage, leaving its coordinates in UV set 0.
+            if surf.blend == SurfaceBlend::Cutout && frame.lightmaps && surf.lightmap_id != 0
+                && surf.overlay.is_none() && !surf.extra_wall_layers.iter().any(|l| l.after_lightmap)
+            {
+                return v.lightmap_uv;
+            }
             surf.overlay.and_then(|o| overlay_uv(o, pos, v.normal, eye, frame.time_sec))
                 .unwrap_or(v.texture_uv)
         };
