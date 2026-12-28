@@ -98,6 +98,8 @@ class Gallery(unittest.TestCase):
             shots = json.loads((out / "shots.json").read_text())
             self.assertEqual(len({(s["panel"], s["row"]) for s in shots.values()}), len(shots))
             self.assertEqual(shots["Flags11"]["label"], ["Flags11", "FlagPinkDirtHole", "Flag.ses"])
+            self.assertEqual(shots["Water02"]["label"],
+                             ["Water02", "Water01Blue08 - SOLID MIRROR", "liquids_basic.ses"])
             self.assertIn("T13/FLAG01VA", shots["Flags11"]["definitions"][0]["maps"])
             self.assertEqual(shots["Interactive03"]["label"][1:], ["func_plat", "EffectLab.map"])
             self.assertEqual(shots["Materials07"]["label"][2], "Technical.ses")

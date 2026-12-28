@@ -210,7 +210,10 @@ def label(key, shot):
         source = name.split("/")[0] + ".stx"
     else:
         source = "EffectLab.map"
-    return [key, CLASSES.get(name, name), source]
+    title = CLASSES.get(name, name)
+    if name == "Water01Blue08":
+        title += " - SOLID MIRROR"
+    return [key, title, source]
 
 
 def pack_labels(out, shots):
