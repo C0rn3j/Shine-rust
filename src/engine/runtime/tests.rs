@@ -1,4 +1,6 @@
 use super::*;
+use std::path::PathBuf;
+use crate::engine::startup::Config;
 use super::config_vars::{GAME_COMMANDS, VIDEO_VARIABLES};
 
 #[test]
