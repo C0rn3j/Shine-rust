@@ -1,7 +1,14 @@
 # EffectLab rendering: OG vs ShineNative
 
-**223 of 254 tested bays matched across both saved frames.** Five more bays
+**225 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 233 bays on both backends at both times.
+
+`target/q27` recorded a 24-bit depth buffer and projection entries
+`[10] = -1.0004884`, `[14] = -4.000977` for Pools07, Water02 and Water03.
+These correspond to near 2 and far 8192. With near 2 in live replay,
+`target/q28` and `target/qfresh28` match Pools07, Water02 and Physics03
+on both backends. Water03 still differs by two pixels on frame 23.
+`target/near28b` passed all 223 previously checked bays on both backends.
 
 `target/q24` orders overlapping liquid materials together and rebinds
 shared sources after a reflected view. Liquids02, Liquids03 and Liquids06
@@ -401,7 +408,7 @@ view with just the console glyphs excluded.
 ## Water
 
 - [ ] Water01 `Water01Blue01` — 18142/14448 · 18142/14448 · 2697
-- [ ] Water02 `Water01Blue08` — 0/1 · 0/1 · 0
+- [x] Water02 `Water01Blue08` — 0/0 · 0/0 · 0
 - [ ] Water03 `Water02Green01` — 0/2 · 0/2 · 0
 - [ ] Water04 `PoolN01` — 0/2528 · 0/2528 · 0
 
@@ -581,7 +588,7 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [ ] Pools04 `Water02Green02` — 45324/11608 · 45324/11608 · 2347
 - [ ] Pools05 `Water02Green03` — 21806/19178 · 21806/19178 · 2886
 - [ ] Pools06 `Water02Green06` — 24777/40849 · 24777/40849 · 616
-- [ ] Pools07 `BloodRed01` — 0/1 · 0/1 · 0
+- [x] Pools07 `BloodRed01` — 0/0 · 0/0 · 0
 
 ## LiquidFog
 

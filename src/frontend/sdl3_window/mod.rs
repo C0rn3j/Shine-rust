@@ -2588,6 +2588,8 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     }),
                     material_time: shot.material_time,
                     projection_aspect: shot.projection_aspect,
+                    // Live RendOGL projection[14] = -4.000977 at far 8192.
+                    z_near: if cfg.replay_frames { 2.0 } else { 4.0 },
                     lightmaps: cfg.lightmaps,
                     sky_texture: cfg.sky_texture,
                     coronas: cfg.coronas,
