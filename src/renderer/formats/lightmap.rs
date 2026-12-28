@@ -111,6 +111,18 @@ pub fn composite_lightmap_styles(
     atlas_images: &[Vec<u8>],
     mut style_rgb: impl FnMut(i32) -> [f32; 3],
 ) {
+    composite_lightmap_placements(base_rgba, out_rgba, placements, indices, atlas_images,
+        |_, style| style_rgb(style));
+}
+
+pub(crate) fn composite_lightmap_placements(
+    base_rgba: &[u8],
+    out_rgba: &mut [u8],
+    placements: &[StylePlacement],
+    indices: &[usize],
+    atlas_images: &[Vec<u8>],
+    mut style_rgb: impl FnMut(usize, i32) -> [f32; 3],
+) {
     if base_rgba.len() != RGBA_BYTES || out_rgba.len() != RGBA_BYTES {
         return;
     }
@@ -127,7 +139,7 @@ pub fn composite_lightmap_styles(
     for &idx in indices {
         let Some(p) = placements.get(idx) else { continue };
         let Some(atlas) = atlas_images.get(p.atlas) else { continue };
-        let color = style_rgb(p.style_index);
+        let color = style_rgb(idx, p.style_index);
         if color[0] == 0.0 && color[1] == 0.0 && color[2] == 0.0 {
             continue;
         }

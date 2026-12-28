@@ -266,6 +266,8 @@ where
     let style_atlases = lit.style_atlases;
     let total_style_placements = style_atlases.as_ref().map_or(0, |a| a.placements.len());
     let mut lightmap_style_refs = vec![Vec::new(); base_lightmaps.len()];
+    let mut animated_style_faces = Vec::new();
+    let mut placement_ticks = vec![std::cell::Cell::new(Some(0)); total_style_placements];
     let mut lightmap_ids = Vec::with_capacity(base_lightmaps.len());
 
     let hidden_trigger_ranges: Vec<(usize, usize)> = entities
@@ -291,6 +293,11 @@ where
         .collect();
 
     if let Some(ref atlases) = style_atlases {
+        for (tick, placement) in placement_ticks.iter_mut().zip(&atlases.placements) {
+            if animated_light_styles.get(&placement.style_index).is_some_and(|frames| frames.len() > 1) {
+                tick.set(None);
+            }
+        }
         for (idx, surf) in lit.geometry.surfaces.iter().enumerate() {
             if hidden_trigger_ranges.iter().any(|&(start, end)| idx >= start && idx < end) {
                 continue;
@@ -315,13 +322,14 @@ where
             let id = if lightmap_style_refs[lm_idx].is_empty() {
                 upload_lightmap_rgba(base).unwrap_or(0)
             } else {
-                lightmap::composite_lightmap_styles(
+                lightmap::composite_lightmap_placements(
                     base,
                     &mut composited,
                     &atlases.placements,
                     &lightmap_style_refs[lm_idx],
                     &atlases.images,
-                    |style_idx| light_style_rgb(&light_styles, &animated_light_styles, &HashMap::new(), style_idx, 0, [true, false]),
+                    |placement, style_idx| placement_ticks[placement].get().map_or([0.0; 3], |tick|
+                        light_style_rgb(&light_styles, &animated_light_styles, &HashMap::new(), style_idx, tick, [true, false])),
                 );
                 upload_lightmap_rgba(&composited).unwrap_or(0)
             };
@@ -508,6 +516,11 @@ where
             .is_some_and(|p| p.eq_ignore_ascii_case(b"mirror"));
         face_textures[idx] = texture_id;
         queue_faces[idx] = (surfaces.len(), 0, lit.geometry.surfaces[idx].fog, false);
+        for placement in surf_rec.style_range(total_style_placements) {
+            if placement_ticks[placement].get().is_none() {
+                animated_style_faces.push((surfaces.len(), placement));
+            }
+        }
         surfaces.push(LoadedSurface {
             texture_id,
             decal_texture_id: decal_textures.get(mesh.texture_info).copied().unwrap_or(0),
@@ -935,6 +948,8 @@ where
         no_mipmaps_textures,
         style_atlases,
         lightmap_style_refs,
+        animated_style_faces,
+        placement_ticks,
         lightmaps_dirty: std::cell::Cell::new(false),
         last_light_styles_opt: std::cell::Cell::new([true, false]),
         last_lightstyle_tick: std::cell::Cell::new(0),

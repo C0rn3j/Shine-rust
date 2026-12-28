@@ -853,6 +853,8 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         no_mipmaps_textures: Vec::new(),
         style_atlases: None,
         lightmap_style_refs: Vec::new(),
+        animated_style_faces: Vec::new(),
+        placement_ticks: Vec::new(),
         lightmaps_dirty: std::cell::Cell::new(false),
         last_light_styles_opt: std::cell::Cell::new([true, false]),
         last_lightstyle_tick: std::cell::Cell::new(0),

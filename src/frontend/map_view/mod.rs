@@ -160,6 +160,8 @@ pub struct LoadedMap {
     no_mipmaps_textures: Vec<u32>,
     style_atlases: Option<lightmap::StyleAtlases>,
     lightmap_style_refs: Vec<Vec<usize>>,
+    animated_style_faces: Vec<(usize, usize)>,
+    placement_ticks: Vec<std::cell::Cell<Option<i64>>>,
     lightmaps_dirty: std::cell::Cell<bool>,
     last_light_styles_opt: std::cell::Cell<[bool; 2]>,
     last_lightstyle_tick: std::cell::Cell<i64>,

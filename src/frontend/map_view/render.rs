@@ -1884,16 +1884,7 @@ impl LoadedMap {
         }
         if style_enabled.contains(&true) && lightstyle_tick != self.last_lightstyle_tick.get() {
             self.last_lightstyle_tick.set(lightstyle_tick);
-            if let Some(ref atlases) = self.style_atlases {
-                let has_animated = self.lightmap_style_refs.iter().any(|refs| {
-                    refs.iter().any(|&idx| {
-                        atlases.placements.get(idx).is_some_and(|p| {
-                            style_enabled[usize::from(p.style_index >= 128)] && self.animated_light_styles
-                                .get(&p.style_index)
-                                .is_some_and(|frames| frames.len() > 1)
-                        })
-                    })
-                });
+            if self.style_atlases.is_some() {
                 let has_fading_flare = opts.flare_light_styles && self.surfaces.iter().any(|surf| {
                     surf.flare.as_ref().is_some_and(|flare| {
                         flare.breakable_light_style.is_some()
@@ -1902,9 +1893,43 @@ impl LoadedMap {
                             && time_sec <= flare.fade_end_time + 0.15
                     })
                 });
-                if has_animated || has_fading_flare {
+                if has_fading_flare {
                     self.lightmaps_dirty.set(true);
                 }
+            }
+        }
+        let aspect = opts.projection_aspect.map(f64::from)
+            .unwrap_or_else(|| (win_w.max(1) as f64) / (win_h.max(1) as f64));
+        let fov = fov.clamp(0.01, 179.0);
+        let (bob_tilt, bob_up) = if opts.third_person_player.is_none() {
+            (
+                (
+                    opts.view_bob_pitch_roll_up[0] + opts.view_run_pitch_roll[0],
+                    opts.view_bob_pitch_roll_up[1] + opts.view_run_pitch_roll[1],
+                ),
+                opts.view_bob_pitch_roll_up[2],
+            )
+        } else {
+            ((0.0, 0.0), 0.0)
+        };
+        let eff_cam_pos = [cam_pos[0], cam_pos[1], cam_pos[2] + bob_up];
+        let eff_pitch_deg = pitch_deg + bob_tilt.0;
+        let eff_roll_deg = bob_tilt.1 + opts.damage_roll_deg;
+        let frustum_planes = frustum_planes_world(
+            eff_cam_pos, yaw_deg, eff_pitch_deg, eff_roll_deg, fov, aspect as f32,
+        );
+        // Environment coordinates can sample other faces' rectangles in the
+        // same atlas. Keep an unseen animated rectangle at its base pixels
+        // and retain its last submitted style when it leaves the view.
+        for &(face, placement) in &self.animated_style_faces {
+            let surf = &self.surfaces[face];
+            if !opts.no_cull && surf.mover.is_none() && surf.rotator.is_none()
+                && surf.wave_deform.is_none()
+                && aabb_outside_frustum(&frustum_planes, surf.bounds_min, surf.bounds_max) {
+                continue;
+            }
+            if self.placement_ticks[placement].replace(Some(lightstyle_tick)) != Some(lightstyle_tick) {
+                self.lightmaps_dirty.set(true);
             }
         }
         if self.lightmaps_dirty.get() {
@@ -1925,19 +1950,20 @@ impl LoadedMap {
                     let Some(&tex_id) = self.lightmap_ids.get(lm_idx) else { continue };
                     let Some(base) = self.base_lightmaps.get(lm_idx) else { continue };
                     if tex_id == 0 { continue; }
-                    lightmap::composite_lightmap_styles(
+                    lightmap::composite_lightmap_placements(
                         base,
                         &mut composited,
                         &atlases.placements,
                         refs,
                         &atlases.images,
-                        |style_idx| {
+                        |placement, style_idx| {
+                            let Some(tick) = self.placement_ticks[placement].get() else { return [0.0; 3] };
                             light_style_rgb(
                                 &self.light_styles,
                                 &self.animated_light_styles,
                                 &break_scale,
                                 style_idx,
-                                lightstyle_tick,
+                                tick,
                                 style_enabled,
                             )
                         },
@@ -1960,31 +1986,11 @@ impl LoadedMap {
             }
             self.lightmaps_dirty.set(false);
         }
-        let aspect = opts.projection_aspect.map(f64::from)
-            .unwrap_or_else(|| (win_w.max(1) as f64) / (win_h.max(1) as f64));
         let near = f64::from(opts.z_near.max(0.1));
         let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
         // A horizontal zoom of 22 degrees projects to about 12.5 vertical at 16:9.
-        let fov = fov.clamp(0.01, 179.0);
         let top = near * (f64::from(fov) * 0.5).to_radians().tan();
         let right = top * aspect;
-        let (bob_tilt, bob_up) = if opts.third_person_player.is_none() {
-            (
-                (
-                    opts.view_bob_pitch_roll_up[0] + opts.view_run_pitch_roll[0],
-                    opts.view_bob_pitch_roll_up[1] + opts.view_run_pitch_roll[1],
-                ),
-                opts.view_bob_pitch_roll_up[2],
-            )
-        } else {
-            ((0.0, 0.0), 0.0)
-        };
-        let eff_cam_pos = [cam_pos[0], cam_pos[1], cam_pos[2] + bob_up];
-        let eff_pitch_deg = pitch_deg + bob_tilt.0;
-        let eff_roll_deg = bob_tilt.1 + opts.damage_roll_deg;
-        let frustum_planes = frustum_planes_world(
-            eff_cam_pos, yaw_deg, eff_pitch_deg, eff_roll_deg, fov, aspect as f32,
-        );
         let forward = camera_axes(yaw_deg, eff_pitch_deg).0;
         let far_limit = far_clip_limit(near, far);
         let far_plane = far_clip_plane(eff_cam_pos, forward, far_limit);
