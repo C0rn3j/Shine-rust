@@ -202,6 +202,17 @@ The suite's `report.json` counts include the console.
 Add `--sheets` to save `compare-live20.png` and `compare-live23.png` under
 each backend's capture directory. The top row shows OG and Native; the
 bottom row shows the masked 16× absolute RGB difference and binary mask.
+For the alternate `Version 7.00 Server` greeting, include Sparks01 alongside
+Materials44. Both OG glyph patterns must match pinned hashes because the
+white greeting overlaps the Materials44 sign. Mixed-message runs can use
+`--console-reference target/livefirefresh3` for greeting bays and
+`--console-reference target/livefire8` for timeout bays. Each selected
+glyph is still verified against both OG frames before scoring.
+
+`target/livefirefresh3` verifies Materials44 and Sparks01–03 at zero.
+`target/livefirefresh8` verifies Sparks02, Sparks04–09, Sparks14 and Heat02
+at zero. Materials44, Sparks01, Sparks03 and Sparks10–13 in that run retain
+22–26 changed pixels in the frame-20 pistol region. Frame 23 matches throughout.
 Pass additional bay IDs after the directory to check those views instead.
 Include Materials44 in the capture set: the checker identifies the 1,053 yellow
 and 385 white pixels of the three console messages in its OG frame 20 and

@@ -14,13 +14,7 @@ def image(path):
         return src.convert("RGB")
 
 
-def console_mask(root):
-    # Derive the fixed text from OG alone. Other bays can have white signs
-    # behind these messages, so never select by color on the frame under test.
-    ref = image(root / "Materials44/captures/live20.png")
-    yellow = (255, 255, 0)
-    lines = [(4, 7, 403, 19, yellow), (4, 23, 70, 32, yellow),
-             (4, 37, 184, 47, (255, 255, 255))]
+def glyphs(ref, lines):
     mask = {}
     bits = bytearray()
     for left, top, right, bottom, color in lines:
@@ -30,9 +24,29 @@ def console_mask(root):
                 bits.append(matches)
                 if matches:
                     mask[x, y] = color
-    if hashlib.sha256(bits).hexdigest() != "b6d52e8b788e514d306a3b09f98c6d9e2a62d64a6f25fbb1e3d35c6659e168b2":
-        raise ValueError("Unexpected Materials44 console glyphs; inspect OG before masking")
-    return mask
+    return mask, hashlib.sha256(bits).hexdigest()
+
+
+def console_mask(root):
+    # Derive fixed text from OG alone. Validate every bit, including spaces.
+    ref = image(root / "Materials44/captures/live20.png")
+    yellow = (255, 255, 0)
+    white = (255, 255, 255)
+    mask, digest = glyphs(ref, [(4, 7, 403, 19, yellow), (4, 23, 70, 32, yellow),
+                                (4, 37, 184, 47, white)])
+    if digest == "b6d52e8b788e514d306a3b09f98c6d9e2a62d64a6f25fbb1e3d35c6659e168b2":
+        return mask
+    # The server greeting overlaps white signage in Materials44. Sparks01
+    # has a clear background behind "Version 7.00 Server". Require both
+    # known controls and mask only the clean glyphs, never the sign.
+    greeting = [(4, 8, 126, 18, white), (4, 22, 66, 33, (0, 255, 255)),
+                (4, 37, 403, 49, yellow)]
+    control = root / "Sparks01/captures/live20.png"
+    if control.exists() and glyphs(ref, greeting)[1] == "533774277d2fc8d35a2539f3a5b3e65942c99c482d4872a6e8d87591338a423d":
+        mask, digest = glyphs(image(control), greeting)
+        if digest == "a372d0a981d6e2a7412b571a6ad9b738bbedb6afdcdbfdab0406b888f5177f19":
+            return mask
+    raise ValueError("Unexpected Materials44 console glyphs; inspect OG before masking")
 
 
 def check_bay(root, key, mask, *, sheets=False):
@@ -67,8 +81,9 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path, help="suite.py output including Materials44")
     parser.add_argument("bays", nargs="*", default=["Materials44"])
     parser.add_argument("--sheets", action="store_true", help="Save OG, Native, 16× RGB difference and changed pixels per frame and backend")
+    parser.add_argument("--console-reference", type=Path, help="Suite containing verified OG controls for the selected bays' console message")
     args = parser.parse_args()
-    mask = console_mask(args.root)
+    mask = console_mask(args.console_reference or args.root)
     failed = False
     for key in args.bays:
         counts = check_bay(args.root, key, mask, sheets=args.sheets)
