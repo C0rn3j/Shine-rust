@@ -4441,17 +4441,14 @@ fn original_linked_textures() {
         };
         let bytes = compile_with_options(&bend, Some(&textures), lit, bsp).unwrap();
         assert_eq!(decoded_hash(decoded(&bytes)), expected, "{format:?}");
-        if format == shinemap::slv::Format::V50 {
-            let err = shinemap::slv::update_objects_with_texture_replay(
-                &bytes,
-                &bend,
-                Some(textures.as_path()).into(),
-                bsp,
-            )
-            .err()
-            .unwrap();
-            assert!(err.contains("linked v50 textures"), "{err}");
-        }
+        let replay = shinemap::slv::update_objects_with_texture_replay(
+            &bytes,
+            &bend,
+            Some(textures.as_path()).into(),
+            bsp,
+        )
+        .unwrap();
+        assert_eq!(replay.bytes, bytes);
     }
     write_links(
         "a_city_1.stx",
@@ -4459,6 +4456,45 @@ fn original_linked_textures() {
     );
     let effects = dir.join("Effectors");
     fs::create_dir(&effects).unwrap();
+    // Two serial Wine -onlyobjs passes. A cross-pack cycle reuses the
+    // original next frame; a self-link must point at each new record.
+    fs::write(
+        effects.join("links.ses"),
+        ".StartScript\n.Effector 'a_city_1/Vil1' (\n ShineMap (\n NoLightmap\n )\n Layer '0' ( Map = a_city_1/Vil1 )\n)\n.EndScript\n",
+    )
+    .unwrap();
+    bsp.format = shinemap::slv::Format::V50;
+    for (link, hashes) in [
+        (
+            a,
+            [0xfb9a6f89cf8378da, 0xe96f13655ade0e20, 0x03454350fbfcc91b],
+        ),
+        (
+            "other/Vil2",
+            [0xe5dc13ad94915f0b, 0xf05158a7bd89f68e, 0xfb4b254896362c7c],
+        ),
+    ] {
+        write_links("a_city_1.stx", &[("Vil1", link), ("Vil2", "a_city_1/SR1")]);
+        let mut bytes =
+            compile_with_options(&entities, Some(&textures), Stages::default(), bsp).unwrap();
+        for (pass, expected) in hashes.into_iter().enumerate() {
+            if pass != 0 {
+                bytes = shinemap::slv::update_objects_with_texture_replay(
+                    &bytes,
+                    &entities,
+                    Some(textures.as_path()).into(),
+                    bsp,
+                )
+                .unwrap()
+                .bytes;
+            }
+            assert_eq!(
+                decoded_hash(decoded(&bytes)),
+                expected,
+                "{link} pass {pass}"
+            );
+        }
+    }
     fs::write(
         effects.join("links.ses"),
         ".StartScript\n.Effector 'a_city_1/Vil1' (\n ShineMap (\n NoLightmap\n )\n)\n.EndScript\n",

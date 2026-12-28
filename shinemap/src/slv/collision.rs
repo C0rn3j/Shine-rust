@@ -645,22 +645,14 @@ pub(super) fn append_object_textures(
     disk: &[u8],
 ) -> Result<Vec<u8>, String> {
     let initial = bsp.format.expand(disk, false)?;
-    if bsp.format == super::Format::V50
-        && disk
-            .as_chunks::<76>()
-            .0
-            .iter()
-            .any(|r| super::word(r, 72) != u32::MAX)
-    {
-        return Err("texture replay does not support linked v50 textures".into());
-    }
     let parsed = parse_brushes(entities, true, assets, bsp, Some(initial))?;
-    if parsed.materials.has_links() {
-        return Err("texture replay does not support linked v50 textures".into());
-    }
     let table = parsed.draw.textures;
     let result = if bsp.format == super::Format::V50 {
-        super::Format::narrow(&table)?
+        let narrowed = super::Format::narrow(&table)?;
+        parsed
+            .materials
+            .expand_links(&narrowed, &parsed.draw.link_fields, disk)?
+            .0
     } else {
         table
     };

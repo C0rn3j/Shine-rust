@@ -27,10 +27,17 @@ completed checks and historical measurements.
   stable differences, replacing only the shipped lightmap reproduced
   the rebuilt RGB at 4,800. Forcing all clusters visible changed none
   of these 4,889 pixels on either level.
-- [ ] Compare fitted `konst` normal sampling with serial Wine. Portable
+- [x] Compare fitted `konst` normal sampling with serial Wine. Portable
   `-point 0.75 -stylesmin 5 -x87` on the shipped BSP matched the
   entire crop and 17 of 19 entries. The remaining differences were
   18 grid and 117 lightmap bytes.
+- [ ] Resolve the 92 lightmap and seven grid bytes differing from
+  Wine under `--legacy-bugs +light -point 0.75 -x87`. Serial v50
+  Wine finished in 2,202.04 s (decoded hash `55c3b605373f4156`).
+  It reproduced both shipped entries exactly. Rust matched the other
+  17 Wine entries, including the uncropped style tables. All 92
+  lightmap differences are darker in Rust, on patches 4, 57, 90
+  and planar surfaces 2574, 2575, 2577, 2591, 2734, 2760 and 3161.
 - [x] Recheck the fitted `konst` spawn view on recovered geometry.
   The [recovery commands](ShineMap-compiler.md#approximating-installed-bakes)
   reduced the shipped/rebuilt difference from 4,889 to 22 stable
@@ -208,9 +215,13 @@ completed checks and historical measurements.
   entries. Windows GNU/Wine reproduced all ten Linux archives byte
   for byte. Six additional `-onlyobjs +light` passes matched 108/108
   decoded entries. ShineNative loaded the ten edits and all twelve
-  relit archives. Ordinary updates
-  keep the existing texture table. Linked v50 textures remain outside
-  the replay option's scope.
+  relit archives. Ordinary updates keep the existing texture table.
+- [x] Replay linked v50 texture registrations during full-source edits.
+  Nine rooms with cross-pack cycles, self-links, filename suffixes,
+  SES overrides, inline brushes and a patch matched all 252 serial
+  Wine entries over two successive updates. All 18 Windows GNU/Wine
+  archives matched Linux byte for byte. `original_linked_textures`
+  pins the self-link and three-frame cycle through both updates.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,

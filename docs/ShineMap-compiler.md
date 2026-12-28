@@ -2075,8 +2075,10 @@ can miss a previously resolved texture and append an identical record
 on every pass. In the moving-platform probe both original versions grew
 from 9 to 12, 15 and 18 records across three unchanged updates. Normal
 Rust updates keep the existing table, including under `--legacy-bugs`.
-The optional replay rejects linked v50 textures, object-only MAPs and
-changes to existing texture records. Library callers can use
+For v50, replay keeps existing frame indices and looks up each newly
+linked frame against the loaded table. Self-links point to the newly
+published source before SES changes its flags. Replay rejects out-of-range
+links, object-only MAPs and changes to existing records. Library callers can use
 `update_objects_with_texture_replay`.
 
 To edit objects and rebake in one command, append `+light`:

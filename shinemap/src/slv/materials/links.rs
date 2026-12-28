@@ -13,10 +13,6 @@ fn strip_suffix(path: &[u8]) -> &[u8] {
 }
 
 impl Materials {
-    pub(in crate::slv) fn has_links(&self) -> bool {
-        !self.links.is_empty()
-    }
-
     pub(super) fn cache_link(&mut self, name: &[u8], data: &[u8]) -> Result<(), String> {
         let field = data.get(44..76).ok_or("short linked STX header")?;
         let end = field
@@ -98,11 +94,54 @@ impl Materials {
             return Ok(());
         }
         let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
+        let (linked, remap) = self.expand_links(table, raw, &[])?;
+        *table = linked;
+        for (name, data) in entries {
+            let (stride, offset) = match *name {
+                "SBrushSides" => (8, 4),
+                "SSurfaces" => (136, 0),
+                _ => continue,
+            };
+            for record in data.chunks_exact_mut(stride) {
+                let old = word(record, offset) as i32;
+                if old >= 0 {
+                    let id = remap
+                        .get(old as usize)
+                        .ok_or("invalid source texture index")?;
+                    record[offset..offset + 4].copy_from_slice(&id.to_le_bytes());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(in crate::slv) fn expand_links(
+        &self,
+        table: &[u8],
+        raw: &HashMap<usize, [u8; 8]>,
+        existing: &[u8],
+    ) -> Result<(Vec<u8>, Vec<u32>), String> {
         let mut ids = HashMap::new();
         let mut sources = std::collections::HashSet::new();
-        let mut frames: Vec<[u8; 76]> = Vec::new();
-        let mut remap = Vec::new();
-        for (original, &source) in table.as_chunks::<76>().0.iter().enumerate() {
+        // -onlyobjs retains every loaded frame, even duplicates. The link
+        // word is output metadata and does not participate in lookup.
+        let mut frames = existing.as_chunks::<76>().0.to_vec();
+        let start = frames.len();
+        let mut remap: Vec<_> = (0..start as u32).collect();
+        for (i, mut key) in frames.iter().copied().enumerate() {
+            let link = word(&key, 72);
+            if link != u32::MAX && link as usize >= start {
+                return Err(format!("invalid STexInfo link at {i}"));
+            }
+            key[72..].fill(0xff);
+            if table.get(i * 76..(i + 1) * 76) != Some(key.as_slice()) {
+                return Err(
+                    "texture replay would modify existing records; rebuild geometry".into(),
+                );
+            }
+            ids.entry(key).or_insert(i);
+        }
+        for (original, &source) in table.as_chunks::<76>().0.iter().enumerate().skip(start) {
             let mut frame = source;
             // Publish the unmodified side first: a cycle can point back
             // to it, or a previous chain may already have created it.
@@ -149,24 +188,7 @@ impl Materials {
                 sources.remove(&lookup);
             }
         }
-        *table = frames.into_flattened();
-        for (name, data) in entries {
-            let (stride, offset) = match *name {
-                "SBrushSides" => (8, 4),
-                "SSurfaces" => (136, 0),
-                _ => continue,
-            };
-            for record in data.chunks_exact_mut(stride) {
-                let old = word(record, offset) as i32;
-                if old >= 0 {
-                    let id = remap
-                        .get(old as usize)
-                        .ok_or("invalid source texture index")?;
-                    record[offset..offset + 4].copy_from_slice(&id.to_le_bytes());
-                }
-            }
-        }
-        Ok(())
+        Ok((frames.into_flattened(), remap))
     }
 }
 
