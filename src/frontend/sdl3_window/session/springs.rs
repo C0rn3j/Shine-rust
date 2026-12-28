@@ -1,5 +1,10 @@
 //! View-weapon and eye-origin springs, reload crossings, death camera, and zoom FOV.
 
+#[cfg(test)]
+use std::path::Path;
+#[cfg(test)]
+use super::super::audio::SfxPlayer;
+
 #[derive(Clone, Copy, Default)]
 pub(in crate::frontend::sdl3_window) struct ViewWeaponSpring {
     pub(in crate::frontend::sdl3_window) offset: [f32; 3],

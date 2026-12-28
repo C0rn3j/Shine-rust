@@ -3,12 +3,6 @@
 #[cfg(test)]
 use super::super::ffi::*;
 #[cfg(test)]
-use super::super::gl_textures::*;
-#[cfg(test)]
-use super::super::session::*;
-#[cfg(test)]
-use super::super::settings::*;
-#[cfg(test)]
 use super::super::*;
 
 // Keep the clock with the logical widget as windows move and labels change.

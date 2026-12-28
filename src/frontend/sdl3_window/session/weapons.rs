@@ -1,5 +1,9 @@
 //! Weapon handedness, switching, ammo slots, and fire/release event trackers.
 
+#[cfg(test)]
+use std::path::Path;
+#[cfg(test)]
+use super::super::audio::SfxPlayer;
 use super::*;
 
 pub(in crate::frontend::sdl3_window) fn handed_right_sign(weapon_hand: u8) -> f32 {
