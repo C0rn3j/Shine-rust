@@ -82,11 +82,11 @@ This document captures prioritized performance and build-time optimization oppor
 - `src/engine/runtime.rs` (`4,218L` → facade + `config_vars.rs`, `platform.rs`, `commands.rs`, `subsystems.rs`, `game_loop.rs`, `tests.rs`) — commits `40ebc930`, `dc62a55a`
 - `src/engine/bot_logic.rs` (`7,712L` → facade + `parser.rs`, `profile.rs`, `navigation.rs`, `item_scoring.rs`, `combat.rs`, `mode_scoring.rs`, `tests.rs`) — commit `26be6fa9`
 
-### In Progress — Wave 2
-- `src/frontend/sdl3_window/gl_textures.rs` (`2,091L`) → `upload.rs`, `ui_draw.rs`, `preview_3d.rs`, `gamma.rs`
-- `src/frontend/sdl3_window/settings.rs` (`2,391L`) → `layout.rs`, `options.rs`, `controls_layout.rs`, `loaders.rs`
-- `src/frontend/map_view/sim.rs` (`5,958L`) → `rotators.rs`, `spawns.rs`, `combat.rs`, `nav_paths.rs`, `world_movers.rs`, `physics_pickups.rs`
-- `src/frontend/map_view/types.rs` (`4,452L`) → `surface.rs`, `effects.rs`, `world.rs`, `animation.rs`, `bot_actor.rs`
+### Completed — Wave 2
+- `src/frontend/sdl3_window/gl_textures.rs` (`2,091L` → facade + `upload.rs`, `ui_draw.rs`, `preview_3d.rs`, `gamma.rs`) — commit `7d07a40b`
+- `src/frontend/sdl3_window/settings.rs` (`2,391L` → facade + `layout.rs`, `options.rs`, `controls_layout.rs`, `loaders.rs`) — commit `91276d2e`
+- `src/frontend/map_view/sim.rs` (`5,958L` → facade + `rotators.rs`, `spawns.rs`, `combat.rs`, `nav_paths.rs`, `world_movers.rs`, `physics_pickups.rs`) — commit `c4ea615f`
+- `src/frontend/map_view/types.rs` (`4,452L` → facade + `surface.rs`, `effects.rs`, `world.rs`, `animation.rs`, `bot_actor.rs`) — commit `a772634e`
 
 ### Remaining Large Non-`win32_bridge` Files (Wave 3+ Candidates)
 - `src/frontend/map_view/tests.rs` (`8,660L`)
