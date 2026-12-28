@@ -1,6 +1,8 @@
 //! Pickup/flag/bot models, alias groups, hit groups, locomotion clips, and weapon animation specs.
 
 use std::path::Path;
+#[cfg(test)]
+use super::super::loader::find_relative_file_ci;
 
 pub(in crate::frontend::map_view) struct LoadedPickupModel {
     pub(in crate::frontend::map_view) cull_mode: u8,

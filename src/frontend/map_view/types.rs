@@ -14,5 +14,5 @@ mod world;
 pub use animation::*;
 pub use bot_actor::*;
 pub use effects::*;
-pub use surface::*;
+pub(super) use surface::*;
 pub use world::*;
