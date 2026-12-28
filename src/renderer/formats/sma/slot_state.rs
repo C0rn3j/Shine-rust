@@ -1,5 +1,8 @@
 //! Action slot state, blend modes, callbacks, update gate, and loop ranges.
 
+#[cfg(test)]
+use super::*;
+
 /// Slot +0x18 publishes elapsed time before an event callback; +0x14 does not.
 /// The callback itself is dispatched in either mode.
 pub fn event_callback_elapsed(write_timing: bool, now: f32, start: f32) -> Option<f32> {

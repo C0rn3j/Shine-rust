@@ -1,6 +1,5 @@
 //! Layered/crossfaded skeletal pose evaluation, vertex skinning, preview matrices, and blend modes.
 
-use super::pose::{i16_at, rigid_bind_components};
 use super::*;
 
 impl Skeleton {

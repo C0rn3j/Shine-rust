@@ -30,8 +30,8 @@ fn key_conversion_matches_original_loader() {
 #[test]
 fn rejects_invalid_archive_and_ranges() {
     assert!(super::parse_actions(b"bad").is_err());
-    assert!(super::range(-1, 1, 8).is_err());
-    assert!(super::range(8, 1, 8).is_err());
+    assert!(super::clock_parse::range(-1, 1, 8).is_err());
+    assert!(super::clock_parse::range(8, 1, 8).is_err());
 }
 
 #[test]

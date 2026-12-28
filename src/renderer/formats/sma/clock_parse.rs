@@ -329,7 +329,7 @@ fn short(b: &[u8], off: usize) -> i16 {
     i16::from_le_bytes([b[off], b[off + 1]])
 }
 
-fn range(first: i16, count: i16, limit: usize) -> Result<std::ops::Range<usize>, String> {
+pub(super) fn range(first: i16, count: i16, limit: usize) -> Result<std::ops::Range<usize>, String> {
     if first < 0 || count < 0 { return Err("negative SMA range".into()); }
     let start = first as usize;
     let end = start.checked_add(count as usize).filter(|&n| n <= limit)
