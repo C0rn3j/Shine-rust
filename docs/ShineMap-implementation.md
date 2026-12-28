@@ -568,11 +568,12 @@ completed checks and historical measurements.
   warning and retain backup-based patch restoration until
   [TrenchBroom #5673](https://github.com/TrenchBroom/TrenchBroom/issues/5673)
   is fixed and verified.
-- [ ] **Final verification:** run the asset-enabled debug and release suites
-  at the same revision with all four serial VIS reference roots configured
-  (see [Community sources](#community-sources)). Run formatting, strict
-  Clippy, package checksums and extracted-profile tests. Record the revision,
-  fixture identities, skipped cases and any remaining exceptions.
+- [x] **Verify the `e569fc7d` compiler packages.** Both asset-enabled
+  suites passed with all four serial VIS reference roots configured
+  (see [Community sources](#community-sources)). Formatting, strict
+  Clippy, ZIP checksums and extracted Linux profiles passed. Native
+  host checks remain open above. The later `8e39adcd` wide-lighting
+  regression is outside these totals; compiler sources are unchanged.
 
 ## Verification record
 
@@ -582,8 +583,11 @@ references. All three ZIP checksums, the extracted Linux profiles and
 three preview tests passed. A second Linux build was byte-identical.
 Two Windows GNU builds differed only in four bytes in the PE timestamp
 and checksum fields. This is cross-compilation and Wine evidence.
-The asset-enabled debug suite passed 408 tests across 24 groups at
-that revision with zero failures, ignored or filtered tests.
+At the same revision, 408 debug and 449 release tests passed. Each
+suite ran 24 groups with zero failed, ignored or filtered tests.
+Both used Gold `Data`, serial v50/v51 `customs` and `terzon01`,
+`ht_dm1`, `ht_dm2`, `ruscus58`, MaxRoom, the community SPRT fixtures
+and all three centered EffectLab sections.
 
 The asset-enabled debug suite passed 403 tests at `aaab7a8f` and `3d965775`.
 
@@ -594,8 +598,7 @@ SHA-256 checks for both binaries' ZIPs and the TrenchBroom ZIP passed.
 The asset-enabled release suite passed 424 tests at `432ac845`,
 436 at `2f410be2` and 444 at `3d965775` with all four serial VIS roots,
 `ht_dm1` and the centered EffectLab sections. The last two runs each
-had 24 groups and zero
-failed, ignored or filtered tests.
+had 24 groups and zero failed, ignored or filtered tests.
 
 At `4ffebbbd`, 32 targeted release tests passed, including shipped
 visibility, community merge counts, both collision restorations and
