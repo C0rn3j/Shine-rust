@@ -264,13 +264,24 @@ fn build_bsp(
     path: &Path,
     output: &Path,
     assets: slv::AssetPaths<'_>,
-    stages: slv::Stages,
-    options: slv::BspOptions,
+    mut stages: slv::Stages,
+    mut options: slv::BspOptions,
     (padding, sidecar, delete_portals): (Option<&Path>, Option<&Path>, bool),
     checkpoint: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities = build_input(path, &bytes, false)?;
+    // Original VIS deletes the SPRT1 before volume LIGHT opens it.
+    // Run BSP and VIS first so their diagnostics and checkpoints survive.
+    let missing_portals =
+        options.legacy_bugs && delete_portals && stages.light.is_some_and(|o| o.volume.is_some());
+    if missing_portals {
+        options.lm_resolution = stages
+            .light
+            .and_then(|o| o.sample_size)
+            .or(options.lm_resolution);
+        stages.light = None;
+    }
     let mut diagnostic = slv::BspSidecar::None;
     let result = slv::compile_with_assets(
         &entities,
@@ -288,6 +299,9 @@ fn build_bsp(
         write_sidecar(&trail, text)?;
     }
     let mut result = result?;
+    if missing_portals {
+        return Err("LoadPortals: couldn't read .spt: omit -delprt before volume LIGHT".into());
+    }
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
     }

@@ -32,6 +32,49 @@ fn compile(entities: &[Entity<'_>], light: Option<(bool, bool)>) -> Vec<u8> {
 }
 
 #[test]
+fn legacy_vis_deletes_portals_before_volume_light() {
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("shinemap-delprt-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("room.map"),
+        include_bytes!("../trenchbroom/room.map"),
+    )
+    .unwrap();
+    for (legacy, delete, light, fails) in [
+        (true, true, &[][..], false),
+        (false, true, &["-vol"][..], false),
+        (true, false, &["-vol"][..], false),
+        (true, true, &["-vol"][..], true),
+        (true, true, &["-vol", "-tracelight"][..], true),
+        (true, true, &["-vol", "-radiosity", "1"][..], true),
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args(legacy.then_some("--legacy-bugs"))
+            .args([
+                "--format", "51", "--output", "out.slv", "+bsp", "+vis", "-fast",
+            ])
+            .args(delete.then_some("-delprt"))
+            .args(["+light", "-samplesize", "8"])
+            .args(light)
+            .arg("room.map")
+            .output()
+            .unwrap();
+        let error = String::from_utf8_lossy(&result.stderr);
+        assert_eq!(result.status.code(), Some(i32::from(fails)), "{error}");
+        let path = dir.join("out.slv");
+        if fails {
+            assert!(error.contains("LoadPortals: couldn't read"), "{error}");
+            assert!(!path.exists());
+        } else {
+            fs::remove_file(path).unwrap();
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn v51_grid_failure_preserves_input_and_output() {
     use shinemap::slv::{BspOptions, Format, compile_with_options};
     use std::{fs, process::Command};

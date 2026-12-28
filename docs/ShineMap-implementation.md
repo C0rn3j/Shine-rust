@@ -306,6 +306,15 @@ completed checks and historical measurements.
   On both fast-VIS and already volume-lit inputs, all six Wine volume
   failures (default, `-tracelight`, one bounce) left byte-identical
   copies of the corresponding objects-only output.
+  Linux matched all 66 decoded entries across the four successful
+  object edits and classic rebakes, plus the six failure diagnostics.
+- [x] Compare v51 `+bsp +vis -fast` with and without `-delprt`.
+  Seven successful Linux builds matched 115 serial Wine entries.
+  Deleting portals before volume LIGHT caused `LoadPortals` with
+  default settings, `-tracelight` and one bounce. Each Wine failure
+  left the same decoded entries as the successful VIS-only build.
+  Rust legacy mode runs BSP and VIS before reporting the failure,
+  withholding the partial level. Portable mode keeps portals in memory.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or

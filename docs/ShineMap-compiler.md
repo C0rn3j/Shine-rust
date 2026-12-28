@@ -191,7 +191,11 @@ ShineMap --ini ShineMap.ini +vis -tmpin -delprt room
 This writes the BSP to the system temporary directory and the portal
 file to `TempPath`, then reads both and writes the visible level to
 `SlvPath`. `-delprt` removes the input `.spt` only after successful
-standalone output. Combined builds with `-delprt` keep portals in memory.
+standalone output. Portable combined builds with `-delprt` keep portals
+in memory. With `--legacy-bugs`, omit `-delprt` when running v51 volume
+LIGHT after VIS. Original VIS deletes the `.spt` before volume LIGHT
+opens it, so even `-vol -tracelight` fails at `LoadPortals`. Rust keeps
+the BSP and VIS diagnostics but does not publish the incomplete level.
 An unsealed BSP with a flood seed writes `<stem>.lin` under `TempPath`
 instead of `.spt`, including when `-leaktest` stops the build. With
 `+bsp -onlyobjs`, a bare stem resolves both the source MAP and the base
