@@ -24,10 +24,11 @@ See the [installation guide](../shinemap/trenchbroom/README.md) and
   converted from the original executable icon. Otherwise omit it and its
   config reference or supply an independently licensed replacement.
   Exclude proprietary textures, models, binaries and editor definitions.
-- [ ] Keep [compilation profiles](../shinemap/trenchbroom/Shine/CompilationProfiles.cfg),
-  example maps, setup, preview helpers and binaries in Shine-rust initially.
-  Ask whether upstream wants default profiles. Test installing our extras
-  alongside a bundled game without duplicate entries or lost user settings.
+- [ ] Propose all ten [compilation profiles](../shinemap/trenchbroom/Shine/CompilationProfiles.cfg)
+  alongside the game definition. Agree on a smaller default set if preferred.
+  See [upstream's discussion of built-in profiles](https://github.com/TrenchBroom/TrenchBroom/issues/2033).
+  Keep example maps, setup, preview helpers and binaries in Shine-rust.
+  Test upgrades without duplicate entries or lost user settings.
 
 ## Choose the MAP format
 
@@ -101,7 +102,7 @@ uses `Quake2FileSerializer` for both. Quake3 (legacy) additionally reads
   Check game selection, icon if included, `Data` search path, texture
   browser, FGD loading and warnings. Create a new sealed room with a
   start, light, patch and targeted door. Save, reopen and inspect it.
-- [ ] Install the separate profiles and set the `shinemap` tool path.
+- [ ] Verify the bundled profiles appear and set the `shinemap` tool path.
   Build v50 and v51, play both in a staged game, verify the door and
   lighting, then edit and rebuild. Test paths with spaces, leak trails,
   existing outputs, and optional SES/OBJ previews.

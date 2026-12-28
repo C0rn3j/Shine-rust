@@ -51,6 +51,15 @@ completed checks and historical measurements.
   | Cold, four workers | 7,418.33 | 12,719.41 | 181,992 |
   | Cold, one worker | 23,636.98 | 14,047.39 | 75,268 |
   | Resume four-worker checkpoint, one worker | 0.126 | 0.091 | 24,576 |
+  | Cold, eight workers, reconstructed stage | 4,243.30 | 9,320.51 | 328,024 |
+
+  The reconstructed stage used the fresh Rust BSP. Its exact build matched
+  the earlier decoded hash and all 1,339 PHS unions (1,314,024 visible and
+  1,792,879 audible bits). The current one-worker resume reused 11,470/11,470
+  rows, preserved the checkpoint and reproduced the cold archive byte for
+  byte. Its SHA-256 (`c4853dd9a93fb47b9d66cb6e75b3f009457a9382106114382208feaa2fe88083`)
+  differs from the earlier stage's raw hash. The old files are unavailable
+  for a byte comparison. Serial Wine exact VIS remains a separate check.
 
 - [x] Validate padding using only the final word of each checkpoint
   row. In 12 interleaved runs per binary per checkpoint pinned to one
