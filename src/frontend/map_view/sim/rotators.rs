@@ -185,6 +185,15 @@ impl LoadedMap {
         killed
     }
 
+    /// Recorded players use the same standing bounds and world occlusion as live targets.
+    pub(crate) fn demo_target_under_crosshair(&self, start: [f32; 3], dir: [f32; 3]) -> bool {
+        let nearest = self.demo_entities.iter()
+            .filter(|ent| ent.animation.is_some() && ent.death.is_none())
+            .filter_map(|ent| player_ray_distance(start, dir, ent.origin, 2048.0))
+            .min_by(f32::total_cmp);
+        nearest.is_some_and(|distance| self.trace_ray(start, dir, distance).is_none())
+    }
+
     /// Returns the index of the nearest alive bot under the given view ray.
     pub fn target_bot_under_crosshair(&self, start: [f32; 3], dir: [f32; 3], max: f32) -> Option<usize> {
         let length = dir.iter().map(|x| x * x).sum::<f32>().sqrt();

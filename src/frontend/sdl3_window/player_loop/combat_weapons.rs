@@ -123,6 +123,9 @@ pub(super) fn step_combat_and_player_fire(
                 }
             }
             sess.muzzle_flash_timer = (sess.muzzle_flash_timer - dt).max(0.0);
+            if let Some((_, age)) = &mut sess.last_hud_shot {
+                *age += dt;
+            }
 
             let eye_pos = [
                 sess.feet_pos[0],
@@ -232,6 +235,7 @@ pub(super) fn step_combat_and_player_fire(
                     if widx == 6 { sess.hyperblaster_release_elapsed = None; }
                     sess.recoil_kick = 1.0;
                     sess.muzzle_flash_timer = 0.06;
+                    sess.last_hud_shot = Some((widx, 0.0));
 
                     if widx != 8 {
                         play_weapon_fire_sound(sfx, widx, None);

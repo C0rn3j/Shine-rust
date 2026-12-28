@@ -103,12 +103,74 @@ pub(super) struct DemoView {
     last_angles: Option<[f32; 3]>,
     death: Option<DeathView>,
     axes: ViewAxes,
-    speed: f32,
+    pub(super) speed: f32,
+    pub(super) stride: f32,
+    pub(super) frame_delta: f32,
+    weapon: WeaponLanding,
     time: Option<f32>,
     damage: Option<(f32, f32, f32)>,
     spring: ViewOriginSpring,
     pending_fall: Option<f32>,
     pub(super) roll: f32,
+}
+
+// Only the vertical velocity receives impulses (ShineEng 1001c770).
+#[derive(Default)]
+struct WeaponLanding {
+    z: f32,
+    velocity: f32,
+    rendered_z: f32,
+}
+
+impl WeaponLanding {
+    fn land(&mut self, speed: f32, weapon: i16) {
+        let dip = (-0.01 * speed).max(-7.);
+        let impulse = if dip <= -4.5 {
+            (dip - 3.) * 0.25
+        } else if dip < -1.5 {
+            (dip - 1.5) * 0.125
+        } else {
+            0.
+        } * if weapon == 5 { 0.25 } else { 1. };
+        self.velocity = (self.velocity + impulse).max(impulse);
+    }
+
+    fn advance(&mut self, dt: f32, weapon: i16) {
+        // 10014650 clamps before integration and again for submission only.
+        let limit = if weapon == 5 { 4. } else { 16. };
+        self.z = self.z.clamp(-limit, limit);
+        let damping = if self.z > 0. { 11.45 } else { 5.95 };
+        let mut remaining = dt.clamp(0.001, 1.);
+        while remaining > 0. {
+            let step = remaining.min(0.02);
+            remaining -= step;
+            let old = self.velocity;
+            let d = step * damping;
+            let v = (old - self.z * step * 2.5) / (1. + d + d*d*d);
+            self.velocity = (v.abs() - 0.00021 * step).max(0.).copysign(v);
+            self.z += step * 25. * (old + self.velocity);
+        }
+        self.z = (self.z.abs() - 0.02).max(0.).copysign(self.z);
+        self.rendered_z = self.z.clamp(-limit, limit);
+    }
+}
+
+#[test]
+fn weapon_landing_is_vertical_and_weapon_five_limits_travel() {
+    let mut view = DemoView::default();
+    view.weapon.land(700., 0);
+    view.weapon.advance(0.05, 0);
+    assert!((view.weapon.rendered_z + 5.29314).abs() < 0.0001);
+    view.roll = 30.;
+    let [f, r, u] = view.weapon_offset(45.);
+    assert!((f - 3.74282).abs() < 0.001);
+    assert!((r - f * 0.5).abs() < 0.0001);
+    assert!((u + f * 30f32.to_radians().cos()).abs() < 0.0001);
+    view.weapon.advance(0.05, 5);
+    assert_eq!(view.weapon.rendered_z, -4.);
+    let mut light = WeaponLanding::default();
+    light.land(700., 5);
+    assert_eq!(light.velocity, -0.625);
 }
 
 // ClientStartPlayerDeathAnimation saves the last rendered view. The model
@@ -137,6 +199,14 @@ impl DeathView {
 }
 
 impl DemoView {
+    pub(super) fn weapon_offset(&self, pitch: f32) -> [f32; 3] {
+        // Project world Z onto the rolled forward/right/up axes. Gun cvars
+        // and the FOV adjustment are applied in that local space (10014a80).
+        let (sp, cp) = pitch.to_radians().sin_cos();
+        let (sr, cr) = self.roll.to_radians().sin_cos();
+        [-sp, -sr * cp, cr * cp].map(|v| v * self.weapon.rendered_z)
+    }
+
     pub(super) fn transition(&mut self, old: Option<&Snapshot>, new: &Snapshot) {
         let Some(old) = old else { return };
         let p = &new.player;
@@ -157,6 +227,7 @@ impl DemoView {
                 self.death = None;
             }
             self.spring = Default::default();
+            self.weapon = Default::default();
             self.pending_fall = None;
         }
         if f[28] != prev[28] && f[31] != 0 {
@@ -196,6 +267,7 @@ impl DemoView {
         let (mut eye, mut angles) = frame.camera();
         let (v, cycle) = frame.camera_motion();
         let dt = now - self.time.replace(now).unwrap_or(now);
+        self.frame_delta = dt.max(0.);
         if let Some(death) = &mut self.death {
             // The camera axes are built before model callbacks replace the
             // rendered angles. The next damage kick uses those earlier axes.
@@ -214,16 +286,22 @@ impl DemoView {
             return (eye, angles);
         }
         self.speed = (self.speed + v[0].hypot(v[1])) * 0.5;
+        self.stride = stride_wave(cycle);
         let (bob, run) = self.axes.motion(
             v,
             self.speed,
-            stride_wave(cycle),
+            self.stride,
             snap.player.fields[3] & 1 != 0,
         );
         let offset = self.spring.integrate(dt);
+        let weapon = snap.player.active_weapon();
+        if dt > 0. {
+            self.weapon.advance(dt, weapon);
+        }
         // ClientApplyInputRecoilJitter consumes snapshot events next frame.
         if let Some(speed) = self.pending_fall.take() {
             self.spring.land(speed);
+            self.weapon.land(speed, weapon);
         }
         for i in 0..3 {
             eye[i] += offset[i];

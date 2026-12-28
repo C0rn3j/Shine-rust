@@ -159,6 +159,7 @@ pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
     pub(in crate::frontend::sdl3_window) machinegun_events: Option<MachinegunEvents>,
     pub(in crate::frontend::sdl3_window) elektra_events: Option<ElektraEvents>,
     pub(in crate::frontend::sdl3_window) muzzle_flash_timer: f32,
+    pub(in crate::frontend::sdl3_window) last_hud_shot: Option<(usize, f32)>,
     pub(in crate::frontend::sdl3_window) projectiles: Vec<crate::frontend::map_view::Projectile>,
     pub(in crate::frontend::sdl3_window) impacts: Vec<crate::frontend::map_view::ImpactEffect>,
     pub(in crate::frontend::sdl3_window) hurt_cooldown: f32,
@@ -324,6 +325,7 @@ impl ActiveGameSession {
         self.machinegun_events = None;
         self.elektra_events = None;
         self.muzzle_flash_timer = 0.0;
+        self.last_hud_shot = None;
         self.water_level = 0;
         self.underwater_sound_timer = 0.0;
         self.air_deadline = self.match_elapsed + 20.0;

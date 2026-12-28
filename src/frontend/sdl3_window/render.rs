@@ -313,6 +313,8 @@ impl Sdl3Window {
                 },
                 demo_time.unwrap_or(time_sec),
                 crate::frontend::map_view::ViewWeaponFrame {
+                    demo_time: self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
+                        .map(|(player, snap)| player.presentation_time(snap) as f32),
                     active_weapon: widx,
                     view_axes: None,
                     recoil_kick: recoil,
@@ -334,16 +336,17 @@ impl Sdl3Window {
                         WeaponSwitchState::Draw { elapsed } => (true, elapsed),
                     })),
                     hand: self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
-                    gun_offset: self.game_session.as_ref().map_or([0.0; 3], |s| [
+                    gun_offset: self.game_session.as_ref().map_or_else(|| self.demo_view.weapon_offset(render_cam_pitch), |s| [
                         s.v_gun_offset[0] + s.view_weapon_spring.offset[0],
                         s.v_gun_offset[1] + s.view_weapon_spring.offset[1],
                         s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
                     ]),
                     shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0)
                         || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.weapon_ammo(2) > 0),
-                    horizontal_speed: self.game_session.as_ref().map_or(0.0, |s| s.bob_xy_speed),
-                    signed_stride: self.game_session.as_ref().filter(|s| s.on_ground && !s.noclip)
-                        .map_or(0.0, |s| s.signed_stride()),
+                    horizontal_speed: self.game_session.as_ref().map_or(self.demo_view.speed, |s| s.bob_xy_speed),
+                    signed_stride: self.game_session.as_ref().map_or(self.demo_view.stride, |s| {
+                        if s.on_ground && !s.noclip { s.signed_stride() } else { 0. }
+                    }),
                     muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
                 },
                 projs,
@@ -481,16 +484,30 @@ impl Sdl3Window {
                 let briefing_active = self.game_session.as_ref().is_some_and(|s| s.briefing_text.is_some());
                 let cx = w * 0.5;
                 let cy = h * 0.5;
+                let target_bot = if !briefing_active && self.game_options.target_id
+                    && self.game_session.as_ref().is_some_and(|s| s.health > 0)
+                {
+                    let (fwd, _, _) = crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch);
+                    map.target_bot_under_crosshair(self.cam_pos, fwd, 2048.0)
+                } else { None };
                 // Crosshair (`ClientDrawCrosshair` 0x10021da0, `crosshairs.ses` Blend ONE ONE)
                 // Suppressed during task briefing (`CMF_HIDE_HUD` 0x4 in `ClientDrawHudAndHandleMenus`).
                 if !briefing_active {
-                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                if self.game_session.as_ref().is_some_and(|s| s.active_weapon == 4)
+                glBlendFunc(GL_ONE, GL_ONE);
+                let (rifle, shot, rifle_delay) = if let Some(s) = &self.game_session {
+                    (s.active_weapon == 4, s.last_hud_shot, s.weapon_rules.rifle_delay)
+                } else {
+                    let shot = self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
+                        .and_then(|(p, snap)| p.local_shot().map(|s| (usize::from(s.weapon), s.age(p.presentation_time(snap)))));
+                    (self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.active_weapon() == 4), shot, 2.12)
+                };
+                let delayed = shot.is_some_and(|(weapon, age)| age < match weapon {
+                    2 => 1.5, 3 => 0.8, 4 => rifle_delay, 5 => 0.5, 8 => 2.8, _ => 0.0,
+                });
+                if rifle && !delayed
                     && let Some(ring) = self.crosshair_ring_tex
                 {
-                    let on_cd = self.game_session.as_ref().is_some_and(|s| s.fire_cooldown > 0.0);
-                    let col = if on_cd { [1.0, 0.0, 0.0, 1.0] } else { [0.0, 1.0, 0.0, 0.75] };
-                    draw_tinted_textured_rect(ring, cx - 16.0, cy - 16.0, 32.0, 32.0, 0.0, 0.0, 1.0, 1.0, col);
+                    draw_tinted_textured_rect(ring, cx.floor() - 16.0, cy.floor() - 16.0, 32.0, 32.0, 0.0, 0.0, 1.0, 1.0, [0.0, 1.0, 0.0, 0.75]);
                 }
                 let ch_type = self.player_setup.crosshair_type;
                 if (1..=12).contains(&ch_type) {
@@ -498,7 +515,19 @@ impl Sdl3Window {
                         let tile_w = 32.0 / tex.width.max(1) as f32;
                         let u0 = f32::from(ch_type - 1) * tile_w;
                         let u1 = f32::from(ch_type) * tile_w;
-                        draw_tinted_textured_rect(tex, cx - 16.0, cy - 16.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        let demo_target = self.game_options.target_id
+                            && self.demo_last_snapshot.as_ref().is_some_and(|s| !s.player.is_dead())
+                            && map.demo_target_under_crosshair(self.cam_pos,
+                                crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch).0);
+                        let target = if target_bot.is_some() || demo_target { 1.0 } else { 0.5 };
+                        let step = 6.0 * demo_time.map_or(dt, |_| self.demo_view.frame_delta);
+                        // ClientDrawCrosshair tests both directions in sequence.
+                        if self.crosshair_scale < target { self.crosshair_scale += step; }
+                        if self.crosshair_scale > target { self.crosshair_scale -= step; }
+                        self.crosshair_scale = self.crosshair_scale.clamp(0.5, 1.0);
+                        let size = (32.0 * self.crosshair_scale).trunc();
+                        let color = if delayed { [1., 0., 0., 1.] } else { [1.; 4] };
+                        draw_tinted_textured_rect(tex, (cx - size * 0.5).floor(), (cy - size * 0.5).floor(), size, size, u0, 0.0, u1, 1.0, color);
                     } else {
                         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         draw_solid_rect(cx - 7.0, cy - 1.0, 14.0, 2.0, 0.25, 0.95, 0.45, 0.85);
@@ -549,7 +578,7 @@ impl Sdl3Window {
 
                 let domination = self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination"));
                 if !briefing_active && let Some(font) = &self.font {
-                    let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt, flash) = if let Some(ref sess) = self.game_session {
+                    let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt) = if let Some(ref sess) = self.game_session {
                         let widx = sess.active_weapon.min(HUD_WEAPONS.len() - 1);
                         (
                             sess.mission_title.as_str(),
@@ -560,8 +589,8 @@ impl Sdl3Window {
                             sess.health,
                             sess.armor,
                             widx,
-                            sess.ammo[weapon_ammo_slot(widx)],
-                            sess.muzzle_flash_timer > 0.0,
+                            // Weapon IDs 0 and 1 share HUD ammo tag 3 (machinegun rounds).
+                            sess.ammo[weapon_ammo_slot(widx.max(1))],
                         )
                     } else if let Some(ref snap) = self.demo_last_snapshot {
                         let widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
@@ -574,15 +603,11 @@ impl Sdl3Window {
                             snap.player.health() as i32,
                             snap.player.armor() as i32,
                             widx,
-                            snap.player.weapon_ammo(widx) as i32,
-                            demo_flash,
+                            i32::from(snap.player.weapon_ammo(widx) as i16),
                         )
                     } else {
-                        (map.name.as_str(), "Free", 1, 0, false, 100, 0, 0, 999, false)
+                        (map.name.as_str(), "Free", 1, 0, false, 100, 0, 0, 999)
                     };
-                    if flash {
-                        draw_solid_rect(cx - 10.0, cy - 10.0, 20.0, 20.0, 1.0, 0.85, 0.35, 0.25);
-                    }
                     // Leave room for the FPS counter, score row and debug speed readout.
                     const INFO_Y: f32 = 96.0;
                     const INFO_HEIGHT: f32 = 60.0;
@@ -777,9 +802,7 @@ impl Sdl3Window {
                     }
                     // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
                     if !self.console_open && !(domination && self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())) {
-                        if self.game_options.target_id && self.game_session.as_ref().is_some_and(|s| s.health > 0) {
-                            let (fwd, _, _) = crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch);
-                            if let Some(tid) = map.target_bot_under_crosshair(self.cam_pos, fwd, 2048.0) {
+                        if let Some(tid) = target_bot {
                                 let bot = &map.bots[tid];
                                 let bname = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);
                                 let is_team = self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type));
@@ -799,7 +822,6 @@ impl Sdl3Window {
                                 };
                                 let tw = measure_bitmap_text_width(font, &label, 1.0);
                                 draw_bitmap_text_colored(font, &label, (w - tw) * 0.5, h * 0.5 + 24.0, 1.0, 1.0, col);
-                            }
                         }
                         let notify_font = self.fonts[0].as_ref().unwrap_or(font);
                         let mut row = 0usize;
@@ -936,6 +958,16 @@ impl Sdl3Window {
                     }
 
                     // Bottom-left Health / Armor HUD (+ Tactical body diagram & medipack icon)
+                    // ClientDrawStatusHud toggles once per elapsed interval, even after a stall.
+                    let last = self.hud_blink_last.get_or_insert(time_sec);
+                    if time_sec < *last {
+                        *last = time_sec;
+                        self.hud_blink_on = false;
+                    } else if time_sec - *last > 0.3 {
+                        *last = time_sec;
+                        self.hud_blink_on = !self.hud_blink_on;
+                    }
+                    let blink_on = self.hud_blink_on;
                     if let Some(ref sess) = self.game_session {
                         if let Some(iface) = self.iface_tex {
                             let organ_bits = crate::frontend::map_view::tactical_organ_state_bits(
@@ -944,14 +976,12 @@ impl Sdl3Window {
                                 sess.weapon_rules.tct_critical_piersing,
                                 sess.medipacks > 0,
                             );
-                            let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
                             draw_tactical_body_diagram_hud(iface, w, h, organ_bits, sess.weapon_rules.tactical_mode, blink_on);
                         }
                     }
-                    let blink_on = ((time_sec / 0.3) as u64).is_multiple_of(2);
                     let status_color = |value| {
                         if value < 25 {
-                            [1.0, 12.0 / 255.0, 0.0, if blink_on { 1.0 } else { 0.15 }]
+                            [1.0, 12.0 / 255.0, 0.0, if blink_on { 1.0 } else { 0.0 }]
                         } else if value <= 100 {
                             [205.0 / 255.0, 50.0 / 255.0, 0.0, 0.85]
                         } else {
@@ -1021,7 +1051,8 @@ impl Sdl3Window {
                             draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
                         }
                         let weapons = self.game_session.as_ref().map(|s| s.owned_weapons)
-                            .or_else(|| demo.map(|s| std::array::from_fn(|i| s.player.owned_weapons_mask() & (1 << i) != 0)));
+                            .or_else(|| demo.filter(|s| s.player.active_weapon() >= 0)
+                                .map(|s| std::array::from_fn(|i| s.player.owned_weapons_mask() & (1 << i) != 0)));
                         if let Some(weapons) = weapons {
                             for (idx, &owned) in weapons.iter().enumerate() {
                                 let col = if owned {
@@ -1031,7 +1062,7 @@ impl Sdl3Window {
                                 };
                                 draw_iface_hud_number(iface, 10.0 + idx as f32 * 16.0, h - 22.0, &format!("{}", idx + 1), false, false, col);
                             }
-                            if (demo.is_some() || weapon_idx > 0) && (ammo_cnt >= 10 || blink_on) {
+                            if ammo_cnt >= 10 || blink_on {
                                 let ammo_col = if ammo_cnt < 10 {
                                     [1.0, 12./255., 0.0, 0.85]
                                 } else {
@@ -1098,16 +1129,16 @@ impl Sdl3Window {
                     }
 
                     // Bottom-right Weapon & Ammo HUD + 85x64 Weapon HUD Icon (`ClientDrawCurrentWeaponHudIcon` 0x10023a70)
-                    if self.demo_last_snapshot.is_none() || self.iface_tex.is_none() {
+                    if self.iface_tex.is_none() {
                         let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
                         let has_wep_icon = self.game_session.is_some()
                             && self.weapon_hud_icons.get(weapon_idx).and_then(|o| *o).is_some();
                         let box_right = if has_wep_icon { w - 92.0 } else { w - 12.0 };
                         draw_solid_rect((box_right - 270.0).max(0.0), h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
-                        let ammo_str = if weapon_idx == 0 && self.demo_last_snapshot.is_none() { "INF".to_string() } else { format!("{ammo_cnt:3}") };
+                        let ammo_str = if ammo_cnt < 10 && !blink_on { "   ".to_string() } else { format!("{ammo_cnt:3}") };
                         let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
-                        let ammo_col = if weapon_idx > 0 && ammo_cnt < 10 {
-                            if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                        let ammo_col = if ammo_cnt < 10 {
+                            [1.0, 12.0 / 255.0, 0.0, 0.85]
                         } else {
                             [0.95, 0.85, 0.35, 1.0]
                         };

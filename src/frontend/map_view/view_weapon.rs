@@ -96,6 +96,14 @@ pub(super) const VIEW_WEAPON_FRAMES: [(u16, u16, u16); 9] = [
     (60, 20, 25), (75, 20, 75), (20, 34, 46), (101, 30, 50), (101, 20, 60),
 ];
 
+pub(super) fn weapon_axes(right: [f32; 3], up: [f32; 3], roll: f32) -> ([f32; 3], [f32; 3]) {
+    let (s, c) = roll.to_radians().sin_cos();
+    (
+        std::array::from_fn(|i| right[i] * c - up[i] * s),
+        std::array::from_fn(|i| right[i] * s + up[i] * c),
+    )
+}
+
 // ClientQueueFirstPersonWeaponModel adds this to the configured vertical gun
 // offset when the (horizontal) v_fov is above 90 degrees. Native's FOV is
 // currently vertical, so convert it to the equivalent horizontal angle.

@@ -336,6 +336,7 @@ impl Sdl3Window {
                     machinegun_events: None,
                     elektra_events: None,
                     muzzle_flash_timer: 0.0,
+                    last_hud_shot: None,
                     projectiles: Vec::new(),
                     impacts: Vec::new(),
                     weapon_rules,
@@ -608,6 +609,7 @@ impl Sdl3Window {
                 PlaybackEvent::Map(name) => {
                     self.demo_last_snapshot = None;
                     self.demo_view = Default::default();
+                    self.crosshair_scale = 0.5;
                     self.demo_center_print = None;
                     self.demo_impacts.clear();
                     self.demo_scores.clear();

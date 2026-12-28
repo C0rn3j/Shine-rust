@@ -774,7 +774,7 @@ impl Sdl3Window {
                                             let icon_sz = 32.0;
                                             let ix = px + cx_b + (cw_b - icon_sz) * 0.5;
                                             let iy = py + cy_b + (ch_b - icon_sz) * 0.5;
-                                            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                                            glBlendFunc(GL_ONE, GL_ONE);
                                             draw_tinted_textured_rect(tex, ix, iy, icon_sz, icon_sz, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
                                             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                                         }

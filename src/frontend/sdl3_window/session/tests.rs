@@ -89,6 +89,7 @@ fn test_player_session() -> ActiveGameSession {
         machinegun_events: None,
         elektra_events: None,
         muzzle_flash_timer: 0.0,
+        last_hud_shot: None,
         projectiles: Vec::new(),
         impacts: Vec::new(),
         hurt_cooldown: 0.0,
