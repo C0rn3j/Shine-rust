@@ -536,16 +536,18 @@ pub(super) unsafe fn draw_surface_animated_base(
                 };
                 glColor4f(rgb[0], rgb[1], rgb[2], a);
             }
+            // RendOGL deforms the batch before generating any layer's UVs.
+            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts);
             let mut uv = match surf.tex_gen {
                 TexGenMode::Base => {
                     if surf.lava_animation {
-                        lava_preview_uv(v.texture_uv, v.position, time)
+                        lava_preview_uv(v.texture_uv, pos, time)
                     } else {
                         v.texture_uv
                     }
                 }
                 TexGenMode::Environment => crate::renderer::formats::slv_geometry::environment_texture_uv(
-                    v.position,
+                    pos,
                     v.normal,
                     cam_pos,
                     [1.0, 1.0],
@@ -576,9 +578,8 @@ pub(super) unsafe fn draw_surface_animated_base(
                 ];
             }
             if !surf.tc_mods.is_empty() {
-                uv = tc.apply(uv, v.position);
+                uv = tc.apply(uv, pos);
             }
-            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts);
             let (a, b) = if lightmap_first { (v.lightmap_uv, uv) } else { (uv, v.lightmap_uv) };
             glTexCoord2f(a[0], a[1]);
             glTexCoord2fLightmap(b[0], b[1]);
@@ -667,11 +668,12 @@ pub(super) unsafe fn draw_extra_wall_layers(
             glBegin(GL_TRIANGLES);
             for &idx in lod_indices {
                 let v = &surf.vertices[idx as usize];
+                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts);
                 let mut uv = match layer.tex_gen {
                     TexGenMode::Base => v.texture_uv,
                     TexGenMode::Environment => {
                         crate::renderer::formats::slv_geometry::environment_texture_uv(
-                            v.position,
+                            pos,
                             v.normal,
                             cam_pos,
                             [1.0, 1.0],
@@ -694,9 +696,8 @@ pub(super) unsafe fn draw_extra_wall_layers(
                     }
                 };
                 if !layer.tc_mods.is_empty() {
-                    uv = tc.apply(uv, v.position);
+                    uv = tc.apply(uv, pos);
                 }
-                let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, opts);
                 if let Some(decay) = vert_decay {
                     let a = crate::renderer::formats::resource::vert_decay_alpha(decay, decay_max_z, pos[2])
                         .map_or(base_alpha, |u| f32::from(u) / 255.0);

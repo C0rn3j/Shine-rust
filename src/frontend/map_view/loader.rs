@@ -1089,7 +1089,9 @@ where
         alpha_mode_list.push(wall_eff.as_ref().map(|w| w.alpha_mode).unwrap_or(ShaderColorMode::Identity));
         lava_animations.push(lava.is_some());
         tints.push(
-            n11.as_ref().map(|(_, tint, _, _)| *tint)
+            n11.as_ref().map(|(_, tint, _, _)| {
+                wall_tint(*tint, ShaderColorMode::Fixed, ShaderColorMode::Identity)
+            })
                 .or_else(|| lava.as_ref().map(|(_, tint)| *tint))
                 .or_else(|| wall_eff.as_ref().map(|w| wall_tint(w.tint, w.rgb_mode, w.alpha_mode)))
                 .unwrap_or([1.0; 4]),

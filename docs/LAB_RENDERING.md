@@ -1,7 +1,13 @@
 # EffectLab rendering: OG vs ShineNative
 
-**205 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 216 bays on both backends at both times.
+**213 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 220 bays on both backends at both times.
+
+All seven Displays and all three Acid views match in `target/display7`.
+Generate environment and turbulence coordinates from deformed positions
+on every layer, and pack Pattern01 fixed colors to bytes before modulation.
+Fresh `target/displayfresh7` confirms Displays01–07, Acid01–02 and Materials44
+on both frames and backends. `target/sharedfresh4` confirms Acid03.
 
 `target/sharedsweep` replayed 245 bays (excluding Players and Mirrors09–11).
 `target/sharedwater4` updates the procedural views with shared water and spark
@@ -521,18 +527,18 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 22512/22476 · 22512/22476 · 0
-- [ ] Displays02 `LightingN11` — 42388/40798 · 42388/40798 · 40098
-- [ ] Displays03 `LightingN18` — 23534/24349 · 23534/24349 · 0
+- [x] Displays01 `MonitorN01` — 0/0 · 0/0 · 0
+- [x] Displays02 `LightingN11` — 0/0 · 0/0 · 0
+- [x] Displays03 `LightingN18` — 0/0 · 0/0 · 0
 - [x] Displays04 `LightingN19` — 0/0 · 0/0 · 0
-- [ ] Displays05 `LightingN20` — 18235/18904 · 18235/18904 · 0
-- [ ] Displays06 `LightingN25` — 64693/64666 · 64693/64666 · 50829
-- [ ] Displays07 `Mcrystal` — 45174/45391 · 45174/45391 · 21690
+- [x] Displays05 `LightingN20` — 0/0 · 0/0 · 0
+- [x] Displays06 `LightingN25` — 0/0 · 0/0 · 0
+- [x] Displays07 `Mcrystal` — 0/0 · 0/0 · 0
 
 ## Acid
 
-- [ ] Acid01 `Acid1` — 14873/16878 · 14873/16878 · 5006
-- [ ] Acid02 `LavaRed02` — 1113/1083 · 1113/1083 · 0
+- [x] Acid01 `Acid1` — 0/0 · 0/0 · 0
+- [x] Acid02 `LavaRed02` — 0/0 · 0/0 · 0
 - [x] Acid03 `LavaRed03` — 0/0 · 0/0 · 0
 
 ## Pools
