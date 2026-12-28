@@ -138,10 +138,18 @@ completed checks and historical measurements.
   Combined and standalone LIGHT matched all 4,512 decoded entries;
   ShineNative loaded all 282 archives. Windows GNU under Wine with four
   workers reproduced all 131 initial Linux serial combined archives.
-- [ ] **SES and materials:** check ANSI filename handling under different
-  Windows code pages, linked frames in game, mixed alpha/color filters,
+- [ ] **SES and materials:** check linked frames in game, mixed alpha/color filters,
   mixed flare and switched styles on moving models. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
+- [x] Compare duplicate SES paths across Wine ANSI code pages 1251,
+  1252, 1250 and 932. With 16 pairs per code page and compiler, all
+  52 builds with both names encodable matched Rust. Of 24 with only
+  one encodable name, 14 matched and ten differed only in `STexInfo`.
+  The remaining 52 had neither name encodable: Wine missed both
+  definitions, changing texture records, brush sides, surfaces and
+  vertices. Windows GNU/Wine and Linux Rust produced byte-identical
+  BSPs in all 128 trials. Keep readable Unicode paths even under `--legacy-bugs`.
+  See [compiler notes](ShineMap-compiler.md) for reproduction details.
 - [x] Match v50 extension handling on linked STX frames. For
   `other/Vil2.1.tga`, Rust previously ended the chain early, emitting
   12 texture records instead of 16. Strip a suffix separately for the

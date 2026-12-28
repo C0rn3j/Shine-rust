@@ -2438,7 +2438,20 @@ original spelling to break ties. Avoid multi-character expansions such as
 ASCII folding. Of 25 filename pairs per version, 24 matched every decoded
 BSP entry. With `б.ses` and `а.ses` the original ANSI lookup found neither
 definition in the tested Wine environment (texture flags and power both
-zero). Rust reads both files. Other Windows code pages remain untested.
+zero). Rust reads both files.
+
+To reproduce the code-page comparison, run each compiler with a separate
+Wine prefix initialized under `ru_RU.UTF-8`, `en_US.UTF-8`, `pl_PL.UTF-8`
+or `ja_JP.UTF-8`. A 32-bit `GetACP()` probe reported 1251, 1252, 1250
+and 932 respectively. In each prefix give two `.ses` files the same
+`TestStone` effector and `a_city_1/Vil1` image, setting `SurfLight` to
+40 in the first and 120 in the second. With `б.ses` and `а.ses`, for
+example, both original versions chose 120 under 1251 and found neither
+file under 1252. With `а.ses` and `é.ses`, they chose 40 under 1251
+and 120 under 1252. Rust consistently chose 120 for both pairs.
+Use ASCII filenames and directory names for projects that must build
+with the original compiler across locales. This test covers filenames;
+it does not establish text encoding support inside scripts.
 
 Asset overlays can link individual `.ses` files and subdirectories of
 `Effectors`. Use trusted overlays: links can point outside the asset root.

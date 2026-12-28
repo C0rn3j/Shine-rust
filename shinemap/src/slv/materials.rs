@@ -1549,6 +1549,13 @@ fn duplicate_scripts_follow_wine_directory_order() {
         ("ä", "Ö"),
         ("äa", "Äz"),
         ("é", "ß"),
+        // Wine CP1251, CP1250 and CP932 respectively. Keep the same
+        // selection when the host's ANSI code page cannot encode a name.
+        ("ё", "е"),
+        ("а/z", "б/a"),
+        ("ł", "Ż"),
+        ("あ", "ほ"),
+        ("日", "雪"),
     ] {
         for (path, image) in [(last, "later"), (first, "first")] {
             let file = root.join(format!("{path}.ses"));
