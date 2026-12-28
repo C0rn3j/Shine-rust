@@ -24,13 +24,16 @@ impl Checkpoint {
         text: &str,
         options: VisOptions,
         rows: &[OnceLock<Result<Bits, String>>],
+        zero_plane: bool,
     ) -> io::Result<Self> {
         let invalid = |msg| io::Error::new(io::ErrorKind::InvalidData, msg);
         let mut header = MAGIC.to_vec();
         header.extend([
             options.no_sort as u8,
             options.merge as u8,
-            options.no_passage as u8,
+            // Reject older rows computed with a substitute fan plane only
+            // on graphs affected by the collinear opening correction.
+            options.no_passage as u8 | ((zero_plane as u8) << 1),
         ]);
         header.extend((rows.len() as u32).to_le_bytes());
         header.extend((text.len() as u64).to_le_bytes());
@@ -132,10 +135,11 @@ fn checkpoint_requires_identical_portals_and_exclusive_access() {
     let dir = std::env::temp_dir().join(format!("shinemap-lock-{}", std::process::id()));
     std::fs::create_dir(&dir).unwrap();
     let path = dir.join("rows.vis");
-    let open = |text| Checkpoint::open(&path, text, VisOptions::default(), &[]);
+    let open = |text| Checkpoint::open(&path, text, VisOptions::default(), &[], false);
     let file = open("PRT1\n1\n0\n").unwrap();
     assert!(open("PRT1\n1\n0\n").is_err());
     drop(file);
+    assert!(Checkpoint::open(&path, "PRT1\n1\n0\n", VisOptions::default(), &[], true).is_err());
     assert!(open("PRT1\n2\n0\n").is_err());
     drop(open("PRT1\n1\n0\n").unwrap());
     let mut stale = std::fs::read(&path).unwrap();

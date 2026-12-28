@@ -176,6 +176,57 @@ fn restore_summoning_world_window() {
     }
 }
 
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with shipped Summoning and textures"]
+fn summoning_collinear_vis_and_classic_light() {
+    use shinemap::slv::{Format, decompile_map};
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let textures = data.join("Textures");
+    let stock = fs::read(data.join("Maps/Summoning.slv")).unwrap();
+    let map = decompile_map(&stock).unwrap();
+    let entities = parse_map(&map.source).unwrap();
+    let workers = shinemap::Workers::new(4).unwrap();
+    let light = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        workers,
+        ..Default::default()
+    };
+    // Wine +bsp +vis -threads 1 -fast +light -threads 1, with deterministic
+    // unused lightmap UVs and v50 effect texture fields in the Rust hashes.
+    for (format, expected) in [
+        (Format::V50, 0xfae792870f8bd007),
+        (Format::V51, 0x0f7d0b10c7c74617),
+    ] {
+        let output = compile_with_options(
+            &entities,
+            Some(&textures),
+            Stages {
+                vis: Some(shinemap::vis::VisOptions {
+                    fast: true,
+                    workers,
+                    ..Default::default()
+                }),
+                light: Some(light),
+            },
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
+        let relit = relight_with_options(&output, light, Some(&textures)).unwrap();
+        assert_eq!(
+            decoded_hash(decoded(&relit)),
+            expected,
+            "{format:?} relight"
+        );
+    }
+}
+
 fn reference_dir(name: &str) -> Option<PathBuf> {
     env::var_os(if name.starts_with("v51") {
         "SHINEMAP_V51_REFERENCE_DIR"

@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `5a360c03`.** ShineMap builds playable v50
+**Status — 2026-12-28.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -80,6 +80,12 @@ completed checks and historical measurements.
   only `SSurfaces` bytes 44–99 and vertex lightmap UVs changed.
 
 ### Close compiler discrepancies
+
+- [x] Match reconstructed `Summoning` fast VIS and classic LIGHT on
+  v50 and v51. A collinear leading triangle changed 345 PVS and 23 PHS
+  bits in v50. Using emitted plane normals in combined LIGHT fixed
+  both grids, lightmaps and switched tables. The only remaining decoded
+  differences are unused UVs and v50 effect texture fields.
 
 - [x] **Large area emitters:** match serial v51 Wine on 120 fractional
   and off-axis cases at zero bounces, 11 one-bounce repeats and five
@@ -1418,6 +1424,23 @@ comparisons with `cargo test --release --locked -p shinemap --test vis_v51
 before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
+
+- [x] Rebuild `Summoning` from the v50 export with both original compilers
+  (`+bsp +vis -threads 1 -fast +light -threads 1`) and Rust
+  (`--legacy-bugs`, `-x87`, four LIGHT workers). All 1,944 v50 and
+  1,938 v51 PVS/PHS pairs matched. Before the fix, every differing
+  v50 bit targeted cluster 188. Changing only the facing plane fixed
+  VIS; changing only the classic LIGHT split normals then fixed 122/140
+  lightmap bytes, 70 grid bytes per version and a 42-byte style-data
+  length difference per version. The v50 Wine run with 16 VIS workers
+  matched its single-worker repeat in all 20 entries.
+  - 37/40 decoded entries matched exactly. The exceptions were 74/72
+    unused vertex UV bytes and eight v50 effect texture bytes. Both
+    original and Rust lit pairs loaded in ShineNative, as did the
+    corrected Rust v50 build with world collision restored. That build
+    matched all 22,680 original-engine sweeps excluding process pointers.
+    `summoning_collinear_vis_and_classic_light` pins the deterministic
+    Rust outputs.
 
 - [x] Resolve v50 cross-archive link cycles before applying SES source
   flags. All 20 brush-only probes matched serial Wine, including changes

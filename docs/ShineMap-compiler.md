@@ -1366,9 +1366,17 @@ Rust standalone and combined fast merge builds matched each other on all
 six maps. ShineNative loaded all six after `+light -notrace`. The rounded
 SPRT1 export for `customs` includes a five-point boundary whose first
 three points are collinear. The reader retries with the largest triangle
-in the fan, as it does for narrow portal openings. For `terzon01`, Wine
+in the fan for boundary geometry. For `terzon01`, Wine
 reported 11,880 active portals and 211 merged leaves after the near-coplanar
 routing fix. Older exports produced 11,892 or 11,888 and 204 merged leaves.
+
+For an opening between clusters, `00436520` and `0043b140` leave a zero
+plane when the first three vertices are collinear. Validate the rest of
+the polygon with the fan, then keep that zero plane for flow. The two
+neighbors see each other directly; the strict facing test stops further
+flow through the opening. Using the fan normal for `Summoning`'s v50
+opening from 172 to 188 added 345 PVS bits and 23 PHS bits. Older
+checkpoints for affected graphs require a fresh checkpoint file.
 
 Exact VIS comparisons used identical Rust-generated BSP and SPRT1 inputs
 with original v51 `+vis -threads 1` under Wine and Rust `+vis -threads 4`.
@@ -3008,7 +3016,11 @@ it up again after registering plane 5588 replaced its original plane
 
 On `Summoning`, two `NoDraw` planes keep their small X components
 through portal construction. Snapping them as if they were drawn
-changed five leaf bounds in each version. The corrected 29 reconstructed
+changed five leaf bounds in each version. After draw emission, classic
+LIGHT must traverse the split planes using the normals written to
+`SPlanes`. Retaining the pre-emission components in memory caused the
+combined `Summoning` bake to disagree with standalone LIGHT in both
+formats, including 70 grid bytes in each. The corrected 29 reconstructed
 v50 MAPs compiled under both versions produced 848 decoded entries:
 44 of 58 archives matched all entries. The remaining differences were
 512 bytes of unused unlit UVs, 59 bytes in v50 effect texture records

@@ -286,7 +286,7 @@ impl Graph {
             };
             let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.
-            let plane = portal_plane(&points)
+            let plane = portal_plane(&points, true)
                 .ok_or_else(|| format!("degenerate or nonplanar portal {i}"))?;
             let (center, radius) = sphere(&points);
             let reversed = points.iter().rev().copied().collect();
@@ -635,7 +635,8 @@ impl Graph {
         let exact: Vec<_> = (0..exact_count).map(|_| OnceLock::new()).collect();
         let checkpoint = path
             .map(|path| {
-                checkpoint::Checkpoint::open(path, text, options, &exact)
+                let zero_plane = self.portals.iter().any(|p| p.plane.normal == [0.; 3]);
+                checkpoint::Checkpoint::open(path, text, options, &exact, zero_plane)
                     .map_err(|e| format!("{}: {e}", path.display()))
             })
             .transpose()?;
@@ -729,7 +730,7 @@ impl Graph {
     }
 }
 
-fn portal_plane(points: &[Point]) -> Option<Plane> {
+fn portal_plane(points: &[Point], opening: bool) -> Option<Plane> {
     let triangle = |edge: &[Point]| cross(sub(edge[0], points[0]), sub(edge[1], points[0]));
     let plane = |area| {
         let normal = unit(area).ok()?.map(stored);
@@ -752,7 +753,18 @@ fn portal_plane(points: &[Point]) -> Option<Plane> {
         .map(triangle)
         .max_by(|&a, &b| dot(a, a).total_cmp(&dot(b, b)))?;
     let fallback = plane(area).filter(planar)?;
-    first.or(Some(fallback))
+    // Both originals leave a zero plane for a collinear first triangle.
+    // The opening still connects adjacent clusters, but the strict facing
+    // tests prevent a flood through it (Summoning, clusters 172 and 188).
+    // Keep validating the full polygon and retain geometric boundary planes.
+    Some(first.unwrap_or(if opening {
+        Plane {
+            normal: [0.; 3],
+            distance: 0.,
+        }
+    } else {
+        fallback
+    }))
 }
 
 // Keep the front half. The original falls back to the input if splitting
@@ -1145,6 +1157,44 @@ mod tests {
     use super::*;
     use crate::spck::{ResourceArchive, word};
     use std::{fs, path::Path};
+
+    #[test]
+    fn collinear_opening_only_connects_direct_neighbors() {
+        for (header, hint) in [("PRT1 3 2", ""), ("SPRT1 3 2 0", "0")] {
+            let text = format!(
+                "{header}
+                4 0 1 {hint} (0 0 0)(0 4 0)(0 4 4)(0 0 4)
+                5 1 2 {hint} (1 0 0)(1 2 0)(1 4 0)(1 4 4)(1 0 4)"
+            );
+            let g = Graph::parse(&text, false).unwrap();
+            assert_eq!(g.portals[2].plane.normal, [0.; 3]);
+            for fast in [true, false] {
+                let rows = g
+                    .visibility(
+                        VisOptions {
+                            fast,
+                            ..Default::default()
+                        },
+                        &text,
+                        None,
+                    )
+                    .unwrap();
+                assert!(rows[1].has(2) && rows[2].has(1));
+                assert!(!rows[0].has(2) && !rows[2].has(0));
+            }
+            assert!(
+                Graph::parse(
+                    &format!(
+                        "{header}
+                4 0 1 {hint} (0 0 0)(0 4 0)(0 4 4)(0 0 4)
+                3 1 2 {hint} (1 0 0)(1 2 0)(1 4 0)"
+                    ),
+                    false
+                )
+                .is_err()
+            );
+        }
+    }
 
     #[test]
     fn axial_flood_matches_vertex_scan() {
