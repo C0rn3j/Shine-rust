@@ -447,7 +447,10 @@ where
             environment_wall_script(tokens)
                 .or_else(|| first_frame_environment_wall_sequence(tokens))
         }).and_then(|(_, overlay)| {
-            let texture_id = tex.load_cached_mode(&overlay.name, has_nomipmaps);
+            // The weapon materials register env/chrome without mipmaps
+            // before the world uses it (also shared by Env10 and Env11).
+            let texture_id = tex.load_cached_mode(&overlay.name,
+                has_nomipmaps || overlay.name.eq_ignore_ascii_case(b"env/chrome"));
             (texture_id != 0).then_some(SurfaceOverlay {
                 texture_id, alpha: overlay.alpha, scale: overlay.scale,
                 additive: overlay.additive, turbulence: overlay.lighting_n04_turbulence,
@@ -463,7 +466,7 @@ where
         let overlay = overlay.filter(|o| !o.additive || !wall_eff.as_ref().is_some_and(|w|
             w.extra_layers.iter().any(|layer| {
                 let mut key = layer.base_name.to_ascii_lowercase();
-                if has_nomipmaps {
+                if has_nomipmaps || key == b"env/chrome" {
                     key.extend_from_slice(b":nomips");
                 }
                 layer.tex_gen == TexGenMode::Environment && layer.sequence.is_none()
@@ -513,7 +516,8 @@ where
         // The Tesla pass already draws both electric layers and the optional grid.
         if let Some(ref w) = wall_eff && tesla.is_none() {
             for layer in &w.extra_layers {
-                let layer_nomip = has_nomipmaps && layer.sequence.is_none();
+                let layer_nomip = layer.sequence.is_none() && (has_nomipmaps
+                    || (layer.tex_gen == TexGenMode::Environment && layer.base_name.eq_ignore_ascii_case(b"env/chrome")));
                 let texture_id = tex.load_cached_mode(&layer.base_name, layer_nomip);
                 // EnvN03 and Env10 also match the generic layer parser. Draw
                 // their chrome once, after the lightmap, via SurfaceOverlay.

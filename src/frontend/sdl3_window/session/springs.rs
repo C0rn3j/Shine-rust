@@ -88,7 +88,8 @@ impl ViewWeaponSpring {
 }
 
 pub(in crate::frontend::sdl3_window) fn stride_wave(cycle: u8) -> f32 {
-    let wave = (f64::from(cycle & 127) * std::f64::consts::PI / 127.).sin().abs() as f32;
+    // ClientBuildCameraView uses float PI promoted before dividing by 127.
+    let wave = (f64::from(cycle & 127) * (f64::from(std::f32::consts::PI) / 127.)).sin().abs() as f32;
     if cycle >= 128 { -wave } else { wave }
 }
 

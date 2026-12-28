@@ -491,6 +491,19 @@ pub(crate) fn camera_axes(yaw_deg: f32, pitch_deg: f32) -> ([f32; 3], [f32; 3], 
     ([-sy * cp, cy * cp, -sp], [cy, sy, 0.0], [-sy * sp, cy * sp, cp])
 }
 
+// ShineEng 10148e70 and RendOGL 20002850 round each axis only on store.
+// In particular, deriving right from the rounded forward/up changes the view.
+pub(crate) fn view_basis(yaw: f32, pitch: f32, roll: f32) -> [[f32; 3]; 3] {
+    let (sy, cy) = f64::from(yaw).to_radians().sin_cos();
+    let (sp, cp) = f64::from(pitch).to_radians().sin_cos();
+    let (sr, cr) = f64::from(roll).to_radians().sin_cos();
+    [
+        [cr*sy - sr*sp*cy, -cr*cy - sr*sp*sy, -sr*cp],
+        [sr*sy + sp*cr*cy, sp*cr*sy - sr*cy, cr*cp],
+        [-cp*cy, -cp*sy, sp],
+    ].map(|axis| axis.map(|v| v as f32))
+}
+
 use crate::renderer::formats::resource::WAVE_SINE;
 
 /// Camera and viewport parameters passed to `LoadedMap::render`.

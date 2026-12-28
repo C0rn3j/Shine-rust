@@ -51,10 +51,17 @@ fn recorded_camera_motion() {
             assert!((angles[1] % 360. - 252.871).abs() < 0.002);
         }
         let (eye, a) = view.present(&player.frame(s), s, player.presentation_time(s) as f32);
+        // Raw ShineEng frame input: even a one-ULP roll change can move
+        // an interpolated reflection across a texture filtering threshold.
+        if i == 149 || i == 237 {
+            assert_eq!(a[2], if i == 149 { -0.36784333 } else { -2.7013931 });
+        }
         // Original timedemo captures, including simultaneous damage and landing.
         let expected = match i {
             30 => [86.26144, 0., 0.],
             50 => [114.69867, 14.187272, 0.501778],
+            149 => [54.971783, 12.287996, -0.36784333],
+            237 => [-193.4347, 8.594218, -2.7013931],
             660 => [-170.01819, 10.998878, 1.230494],
             740 => [-194.59007, -24.730054, 0.479067],
             1107 => [-40.258133, -24.17636, 41.93665],
@@ -86,8 +93,8 @@ fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
 fn live_strafe_and_landing() {
     let axes = ViewAxes::new(0., 0., 0.);
     let (bob, run) = axes.motion([200., 100., 0.], 300., -1., false);
-    assert_eq!(run, [0.2, 1.]);
-    assert_eq!(bob, [0.6, -0.6, 1.5]);
+    assert_eq!(run, [0.2, 1.0000001]);
+    assert_eq!(bob, [0.6, -0.6, 1.5000001]);
     let mut spring = ViewOriginSpring::default();
     spring.step([0.; 3], [0.; 3], 0.05);
     spring.land(200.);
@@ -97,12 +104,12 @@ fn live_strafe_and_landing() {
 
 impl ViewAxes {
     pub(super) fn new(yaw: f32, pitch: f32, roll: f32) -> Self {
-        let (forward, right, up) = camera_axes(yaw, pitch);
-        let (s, c) = roll.to_radians().sin_cos();
-        Self {
-            forward,
-            right: std::array::from_fn(|i| right[i] * c - up[i] * s),
-        }
+        Self::from_angles([pitch, yaw + 90., roll])
+    }
+
+    fn from_angles([pitch, yaw, roll]: [f32; 3]) -> Self {
+        let [right, _, back] = crate::frontend::map_view::view_basis(yaw, pitch, roll);
+        Self { forward: back.map(|v| -v), right }
     }
 
     pub(super) fn motion(
@@ -112,14 +119,22 @@ impl ViewAxes {
         stride: f32,
         ducked: bool,
     ) -> ([f32; 3], [f32; 2]) {
-        let tilt = 0.002 * stride * speed.max(200.) * if ducked { 3. } else { 1. };
-        (
-            [tilt.abs(), tilt, (0.005 * stride.abs() * speed).min(6.)],
-            [
-                0.002 * dot(self.forward, velocity),
-                0.005 * dot(self.right, velocity),
-            ],
-        )
+        let (bob, run) = self.motion_wide(velocity, speed, stride, ducked);
+        (bob.map(|x| x as f32), run.map(|x| x as f32))
+    }
+
+    fn motion_wide(self, velocity: [f32; 3], speed: f32, stride: f32, ducked: bool)
+        -> ([f64; 3], [f64; 2])
+    {
+        // ShineEng's parsed v_RunRoll and v_BobUp are one float above 0.005.
+        let roll = f64::from(0.0050000004_f32);
+        let pitch = f64::from(0.002_f32);
+        let speed = f64::from(speed);
+        let stride = f64::from(stride);
+        let tilt = pitch * stride * speed.max(200.) * if ducked { 3. } else { 1. };
+        let run = |axis: [f32; 3]| (0..3).map(|i| f64::from(axis[i]) * f64::from(velocity[i])).sum::<f64>();
+        ([tilt.abs(), tilt, (roll * stride.abs() * speed).min(6.)],
+         [pitch * run(self.forward), roll * run(self.right)])
     }
 }
 
@@ -340,7 +355,7 @@ impl DemoView {
         if let Some(death) = &mut self.death {
             // The camera axes are built before model callbacks replace the
             // rendered angles. The next damage kick uses those earlier axes.
-            self.axes = ViewAxes::new(angles[1] - 90., angles[0], angles[2]);
+            self.axes = ViewAxes::from_angles(angles);
             self.speed = (self.speed + v[0].hypot(v[1])) * 0.5;
             angles = death.advance(now, snap.player.model_index());
             if !snap.player.is_dead() {
@@ -356,7 +371,7 @@ impl DemoView {
         }
         self.speed = (self.speed + v[0].hypot(v[1])) * 0.5;
         self.stride = stride_wave(cycle);
-        let (bob, run) = self.axes.motion(
+        let (bob, run) = self.axes.motion_wide(
             v,
             self.speed,
             self.stride,
@@ -375,17 +390,17 @@ impl DemoView {
         for i in 0..3 {
             eye[i] += offset[i];
         }
-        eye[2] += bob[2];
+        eye[2] += bob[2] as f32;
         if let Some((start, p, r)) = self.damage {
             let factor = kick_factor(now - start);
             angles[0] += p * factor;
             angles[2] += r * factor;
         }
-        angles[0] += run[0] + bob[0];
-        angles[2] += run[1] + bob[1];
+        angles[0] = (f64::from(angles[0]) + run[0] + bob[0]) as f32;
+        angles[2] = (f64::from(angles[2]) + run[1] + bob[1]) as f32;
         self.roll = angles[2];
         self.last_angles = Some(angles);
-        self.axes = ViewAxes::new(angles[1] - 90., angles[0], angles[2]);
+        self.axes = ViewAxes::from_angles(angles);
         (eye, angles)
     }
 }

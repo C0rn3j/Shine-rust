@@ -162,7 +162,8 @@ impl LoadedMap {
         let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
         // A horizontal zoom of 22 degrees projects to about 12.5 vertical at 16:9.
         let top = near * (f64::from(fov) * 0.5).to_radians().tan();
-        let right = top * aspect;
+        // The original stores the viewport ratio as a float before projection.
+        let right = top * if weapon.demo_time.is_some() { f64::from(aspect as f32) } else { aspect };
         let forward = camera_axes(yaw_deg, eff_pitch_deg).0;
         let far_limit = math::far_clip_limit(near, far);
         let far_plane = math::far_clip_plane(eff_cam_pos, forward, far_limit);
@@ -180,10 +181,11 @@ impl LoadedMap {
             )
         };
         let (cam_forward, cam_right, cam_up) = camera_axes(yaw_deg, pitch_deg);
-        let model_basis = weapon.view_axes.map(|[fwd, up]|
+        let basis = weapon.view_axes.map(|[fwd, up]|
             [cross3(fwd, up), up, fwd.map(|v| -v)])
-            .unwrap_or([cam_right, cam_up, cam_forward.map(|v| -v)]);
-        let captured_view = weapon.view_axes.map(|_| stored_view_matrix(model_basis, eff_cam_pos));
+            .or_else(|| weapon.demo_time.map(|_| view_basis(yaw_deg + 90., eff_pitch_deg, eff_roll_deg)));
+        let model_basis = basis.unwrap_or([cam_right, cam_up, cam_forward.map(|v| -v)]);
+        let captured_view = basis.map(|axes| stored_view_matrix(axes, eff_cam_pos));
         let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
         let frame = RenderFrame {
             camera,

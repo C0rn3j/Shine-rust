@@ -28,6 +28,14 @@ pub(crate) fn rotation_components(rate: f32, time: f32) -> (f32, f32) {
     (WAVE_SINE[index], WAVE_SINE[(index + 256) & 1023])
 }
 
+// The two translations are stored as floats before the vertex loop.
+pub(crate) fn rotate_layer_uv([u, v]: [f32; 2], sin: f32, cos: f32) -> [f32; 2] {
+    let (u, v, s, c) = (f64::from(u), f64::from(v), f64::from(sin), f64::from(cos));
+    let tx = ((1. - c + s) * 0.5) as f32;
+    let ty = ((1. - s - c) * 0.5) as f32;
+    [(u * c - v * s + f64::from(tx)) as f32, (u * s + v * c + f64::from(ty)) as f32]
+}
+
 #[test]
 fn rotation_wraps_truncated_negative_phase() {
     assert_eq!(rotation_components(10., 1.), (WAVE_SINE[996], WAVE_SINE[228]));
@@ -117,10 +125,7 @@ pub fn apply_texcoord_mods(
             }
             TexCoordMod::Rotate(deg_per_sec) => {
                 let (s, c) = rotation_components(deg_per_sec, time);
-                let u = uv[0] - 0.5;
-                let v = uv[1] - 0.5;
-                uv[0] = u * c - v * s + 0.5;
-                uv[1] = u * s + v * c + 0.5;
+                uv = rotate_layer_uv(uv, s, c);
             }
             TexCoordMod::Turbulence { amp, phase, freq } => {
                 uv = turbulent_uv(uv, pos, amp, time.mul_add(freq, phase));

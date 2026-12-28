@@ -420,10 +420,7 @@ impl<'a> LayerUv<'a> {
                 out
             }
             Self::Offset([du, dv]) => [uv[0] + du, uv[1] + dv],
-            Self::Rotation(s, c) => {
-                let (u, v) = (uv[0] - 0.5, uv[1] - 0.5);
-                [u * c - v * s + 0.5, u * s + v * c + 0.5]
-            }
+            Self::Rotation(s, c) => crate::renderer::formats::resource::rotate_layer_uv(uv, s, c),
             Self::General(mods, time) => apply_texcoord_mods(uv, pos, time, mods),
         }
     }
