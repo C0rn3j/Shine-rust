@@ -61,7 +61,10 @@ unsafe extern "system" {
     pub(crate) fn glEnable(cap: u32);
     pub(crate) fn glDisable(cap: u32);
     pub(crate) fn glDepthFunc(func: u32);
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) fn glDepthRange(near: f64, far: f64);
+    #[cfg(target_os = "emscripten")]
+    fn glDepthRangef(near: f32, far: f32);
     pub(crate) fn glDepthMask(flag: u8);
     pub(crate) fn glPolygonOffset(factor: f32, units: f32);
     pub(crate) fn glColorMask(red: u8, green: u8, blue: u8, alpha: u8);
@@ -88,6 +91,12 @@ unsafe extern "system" {
     pub(crate) fn glGetError() -> u32;
     #[allow(dead_code)]
     pub(crate) fn glDrawArrays(mode: u32, first: c_int, count: c_int);
+}
+
+#[cfg(target_os = "emscripten")]
+#[allow(non_snake_case)]
+pub(crate) unsafe fn glDepthRange(near: f64, far: f64) {
+    unsafe { glDepthRangef(near as f32, far as f32) }
 }
 
 // Desktop OpenGL 1.1 fixed-function symbols (never linked on Emscripten WebGL 2.0).
