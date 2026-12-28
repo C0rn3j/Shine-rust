@@ -4,20 +4,26 @@
 lack assets. The six enhanced stencil-shadow cases below are separate tests.
 All six matched in the saved replay and in fresh original captures.
 
-The frozen `target/verify157` sweep at `f08b2a41` returned zero differing
+The frozen `target/verify186_{0..3}` sweep at `90937a8e` returned zero differing
 RGB pixels in all 1,016 full-frame comparisons (254 bays × two frames ×
-two backends). `target/results157.log` records the same Native SHA-256
-before and after the sweep:
-`96087aae10ff1abf58bb381763abe423291d261b6ab5ff2ee030e9f502dbaa33`.
+two backends). All 254 exhibit crops also matched. `target/verify186.log`
+combines four runs that each verified the same Native SHA-256 before and after:
+`d04537c71afac2f7ce71e8999fa29570b3d61f830e32e74c884a38d108c25e35`.
 Each bay's `captures/report.json` identifies the original reference used.
-The same binary passed all 30 GL parity shots.
+The same binary passed all 30 GL parity shots, all six enhanced player
+replays and Gameplay01–02 (`target/s186`), and the three SonicExplode
+references `fresh147`, `og158` and `fresh184` (`target/p186`, `p186b`, `p186c`).
 
 `target/p157b`, `target/fresh157` and `target/fresh157b` matched SonicExplode
 on both backends with the verified `rem81` console mask. Replay uses the
 captured camera axes, weapon speed and stride, the original fan order and
 the preceding spray buffer. Recapture older traces for the movement fields.
-The alternate `fresh147` clock still differs at (352,386) by one green level
-on frame 23 (`target/p157`). `fresh157` also matched Fire13 and Fire15 after
+At the alternate `fresh147` clock, `target/p184` now matches both frames.
+The one green level at (352,386) on frame 23 came from the inherited spray
+alpha: GL expands packed bytes by multiplying by the rounded reciprocal
+of 255. Division rounded differently. The `og158` replay (`target/p184b`)
+and clean original capture (`target/fresh184`) also matched both backends.
+`fresh157` matched Fire13 and Fire15 after
 retaining unseen animated lightmap placements at their last visible tick.
 
 `target/p135` matched Gameplay02–03 and Projectiles01, 05–07 against
@@ -515,7 +521,9 @@ local transforms matched; nine slots were empty. The green skin disables
 mipmaps. Fresh `target/m103` passed all three full-frame checks on both
 backends. `m98` also matched the reflected figure at both times in all
 three bays, but Mirrors09 had 24 first-person weapon differences on frame
-20 in that capture. The alternate timing remains open.
+20 in that capture. `target/m186` matched both frames of `m98` after
+adding idle sway to the camera angles before rounding, as ShineEng does
+at `1001497f`. The draw and culling paths use the same calculation.
 
 ## Atmosphere
 
@@ -582,8 +590,8 @@ cleared the last two Gameplay01 pixels on the medikit. Both saved and
 fresh captures match on both backends. The other 232 bays were unchanged.
 
 Computing pickup yaw in double precision before storing the rotation axes
-cleared another Gameplay02 pixel on frame 20. Both saved and fresh captures
-still differ by one pixel on frame 20 and five on frame 23 per backend.
+cleared another Gameplay02 pixel on frame 20. Retaining the shotgun bind
+rotation cleared the remaining differences in the standard views.
 
 - [x] Gameplay01 `item_health` — 0/0 · 0/0 · 0
 - [x] Gameplay02 `weapon_shotgun` — 0/0 · 0/0 · 0
@@ -767,9 +775,9 @@ before the additive fan. Other weapon and portal batch orders remain unverified.
 `target/shocktrace` showed SonicExplode using one batch of 800 vertices,
 then 672, 624, 416 and 304. Normals persist across weapon bones and the
 separate alpha array retains earlier spray quads. `target/shockbatch2`
-reuses these arrays and the material clock. Snapshot replay estimates the
-initial alpha from `player_spawn`; exact earlier draws and the ordering
-of equal-key fans remain unresolved. Both frames still differ.
+reuses these arrays and the material clock. Live replay now uses recorded
+spawn draws, the sorted fan queue and the previous spray buffer. Standalone
+snapshots without a trace still estimate the initial alpha.
 
 Saved-reference replay (`target/proj-m4b`, console-masked with
 `target/dynamic-mask/Materials44`):
@@ -937,7 +945,9 @@ in bone coordinates and leaves `GL_DECR` enabled for the mesh. The overlay
 follows the first-person weapon. `Players02` exercises stencil overlap with
 the pistol and `Players04` includes the two ejected casings.
 
-Extra controls: Gameplay01 matched both frames. Gameplay02 matched the
-shotgun shadow but differed by 102 pixels on frame 20 in both backends:
-a green particle near (598,375) appears only in the original `shadows157`
-capture. Frame 23 matched. This particle was absent in the standard sweep.
+`target/s184` matched all six players and both Gameplay controls against
+`shadows157`. Gameplay02's 102 differing pixels on frame 20 were a green
+local spawn particle near (598,375). The last particle had a negative end
+size, which reverses both billboard axes. Static views now replay the local
+spawn from `lab-state.txt` or the original bridge log. `target/shadows184`
+also matched a fresh Gameplay02 capture.
