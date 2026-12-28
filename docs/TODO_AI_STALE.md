@@ -1,117 +1,106 @@
 # TODO_AI: Native Engine & Renderer Parity Checklist
 
-Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.exe` (64-bit Windows) to reach full feature parity with the original C++ `Shine.exe` + `ShineEng.dll` + `RendOGL.dll` + `Bass.dll` implementation.
+Current checklist for `ShineNative` (64-bit Linux) and `ShineNative.exe` (64-bit Windows) parity with the original C++ `Shine.exe` + `ShineEng.dll` + `RendOGL.dll` + `Bass.dll`.
+
+> Updated against the live `src/` tree (HEAD `225d8639`). For active top-level items see [TODO.md](./TODO.md), and for detailed bot AI notes see [AI-BEHAVIOR-RE.md](./AI-BEHAVIOR-RE.md).
 
 ---
 
-## Current Baseline (Already Implemented)
+## Current Baseline (Implemented)
 
 - [x] Startup & initialization: command-line parsing (`startup.rs`), `Profiles.ini` / `Shine.ini` / `Strings.ini` loading, command & cvar registration (`runtime.rs`).
-- [x] Windowing & GL context: SDL3 + OpenGL window creation, fullscreen/windowed resolution from `Shine.ini`, event loop & input translation (`sdl3_window.rs`).
+- [x] Windowing & GL context: SDL3 + OpenGL window creation, fullscreen/windowed resolution, event loop & input translation (`sdl3_window/`).
 - [x] Intro movies: RIFF/AVI Cinepak (`cvid`) + PCM decoder (`avi.rs`), SDL3 audio + OpenGL playback, `ESC` skip, `[Player] Intro_played` update.
-- [x] Menus (partial): `Interface.ini` `[MainWnd]` layout, animated sky/clouds + fog background, rotating 3D `DeskLogo.smd` with fire effector, bitmap fonts (`.fnt`) with single-byte codepage preservation (CP1250/CP1251/CP1252), `[SGWnd]` Single Player mission browser (`SingleRules.scr`), console overlay toggle.
-- [x] World & audio (partial): OGG Vorbis menu/map music playback via `Data/Music/` + SDL3 audio stream (`music.rs`, `sdl3_window.rs`), `.slv` map loading + two-pass lightmapped OpenGL world view + BSP collision walk/jump + basic HUD (`map_view.rs`).
-- [x] Asset parsers (offline/library): `.slv` geometry/collision/runtime/lightmaps, `.smd`, `.sma`, `.sms`, `.eff` effectors, `.fnt` fonts, `.zip` resource archives, OGG music reader (`music.rs`), UDP/packet codec primitives (`network.rs`).
+- [x] Localization & codepage: language selection (`Game Options`), `Strings.ini` / `Interface.ini` / `credits.ini` / `Scripts` localization, `Data/Localization/<Language>/` pack overrides, raw single-byte codepage preservation (CP1250/CP1251/CP1252) for `.fnt` bitmap fonts.
+- [x] Menus & sub-windows: `Interface.ini` `[MainWnd]` layout, animated sky/clouds + fog background, rotating 3D `DeskLogo.smd` with fire effector, `[SGWnd]` Single Player mission browser (`SingleRules.scr`), `[AboutWnd]` credits (`credits.ini`), `[MGWnd]` multiplayer UI panels, console overlay with tab completion (`console.rs`), in-game chat (`chat.rs`).
+- [x] Console dispatch & screenshots: command dispatch (`console/dispatch.rs`, including `playdemo`, `screenshot`, `say`, `say_team`), `screenshot.rs` saving.
+- [x] World & effector rendering: `.slv` geometry/collision/runtime/lightmaps, two-pass lightmapping, frustum/portal culling (`render_surfaces.rs`, `render_portals.rs`), BSP fog grids & quantized fog colors, animated sky/clouds, dynamic lights, water/grate detail UVs, chrome composition, `Ultra` world detail preset (`world_detail = 3`), `Sequence(..., Random)` parsing (`shader_effects.rs`).
+- [x] Demos & audio: demo playback (`playdemo` / `map_demo.rs`, recorded camera roll, projection, pickup events, and particle randomness), OGG Vorbis menu/map music playback via SDL3 audio stream (`music.rs`), `.wav` SFX playback with approximate distance attenuation.
+- [x] Asset parsers: `.slv`, `.smd`, `.sma`, `.sms`, `.eff` effectors, `.fnt` fonts, `.zip` resource archives, OGG music reader, UDP/packet codec primitives (`engine/network.rs`).
 
 ---
 
 ## 1. Engine Core, Console & Configuration
 
-- [ ] **Command execution loop**: dispatch queued commands in `engine_state.command_buffer` (`map <name>`, `connect <addr>`, `disconnect`, `quit`, `exec <cfg>`, `record`, `playdemo`, `say`, `bind`, cvar gets/sets).
-- [ ] **Console parity**: command history (Up/Down), tab completion, scrollable output buffer, cvar/command listing (`cmdlist`, `cvarlist`), live toggling & key binding from console.
-- [ ] **Config persistence**: write modified settings, player profile changes, key bindings, and video/audio options back to the active profile INI (`Shine.ini`) and `Profiles.ini`.
-- [ ] **Localization & codepage**: use `Strings.ini` consistently for all UI/HUD/error strings instead of hardcoded English fallbacks; keep all game/UI text as raw single-byte codepage bytes (CP1250/CP1251/CP1252) when rendering with `.fnt` bitmap fonts.
+- [x] **Command execution loop**: queued command dispatch in `frontend/sdl3_window/console/dispatch.rs` (`playdemo`, `screenshot`, `say`/`say_team`, etc.).
+- [x] **Tab completion & chat**: `frontend/sdl3_window/console.rs`, `frontend/sdl3_window/input.rs`, `frontend/sdl3_window/chat.rs`.
+- [ ] **Remaining console parity**: command history (`Up`/`Down`), `cmdlist` / `cvarlist` commands, remaining unimplemented cvars (see [CONSOLE-COMMANDS.md](./CONSOLE-COMMANDS.md)).
+- [ ] **Full config persistence**: `settings/options.rs` saves Display/Audio/Controls settings, but full `Shine.ini` / `Profiles.ini` round-trip parity (all keys, fullscreen/resolution persistence) remains incomplete.
 - [ ] **Dedicated server mode (`-dedicated`)**: headless main loop without SDL3/OpenGL window, stdin/stdout console commands, server tick loop.
+- [ ] **Save/Load (`savegame` / `loadgame`)**: original `save`/`load` are no-ops; `ServerWriteSaveGameFiles` (`0x10058410`) / `ServerLoadSaveGameFiles` (`0x10058730`) round-trip and slot format still need research & implementation.
 
 ---
 
 ## 2. Frontend Menus (`Interface.ini`) & HUD
 
-- [ ] **Single Player (`[SGWnd]`)**: wire `Start` to actually load the selected `.slv` map with selected bot skill and `SingleRules.scr` bot list/rules; handle campaign progression/unlocks if applicable.
+- [x] **Single Player (`[SGWnd]`)**: wired to load `.slv` maps with `SingleRules.scr` roster/rules (`map_demo.rs`, `settings/loaders.rs`).
+- [x] **About (`[AboutWnd]`)**: renders `credits.ini` (`render/sub_windows.rs`, `settings/loaders.rs`).
+- [x] **Demo playback (`[DMWnd]`)**: working demo playback from `Data/Demos/`.
 - [ ] **Multiplayer (`[MGWnd]`)**:
-  - [ ] Host Server sub-panel (map, game mode DM/TDM/CTF, frag/time/capture limits, max players, port, dedicated/listen).
-  - [ ] Server browser (LAN UDP broadcast + Master Server query, ping, player count, map/mode columns, `Join` / `Connect`).
+  - [x] UI panels present (`render/sub_windows.rs`, `settings/loaders.rs`, `input/menu_actions.rs`).
+  - [ ] End-to-end listen/dedicated host server loop and live server browser (LAN UDP broadcast + Master Server query, ping, join/connect).
 - [ ] **Settings (`[SetWnd]`)**:
-  - [ ] Video tab: native Display provides session-only fullscreen and a fixed windowed resolution cycle, plus saved VSync (when supported), map-owned texture filtering, static lightmaps, vertical FOV and approximate scene brightness. Resolution/FOV/brightness use the left and right halves of their rows. Brightness is an overlay, not gamma; texture quality, enumerated display modes, fullscreen/resolution persistence and original UI parity remain unimplemented; filtering does not cover every model texture.
-  - [ ] Audio tab: native Sound provides saved music and effects volume and mute, including active SDL streams; left/right halves adjust volume. Music disabled by startup switches remains disabled. Device selection, original UI parity, and a complete sound engine remain unimplemented.
-  - [ ] Controls tab: native Controls saves mouse sensitivity, invert Y, captured/drag-to-look mode and movement/jump/fly-down bindings. Bindings accept A-Z or Space and swap conflicts; other actions, mouse buttons, raw-input selection and original UI parity remain unimplemented.
-  - [ ] Player / Profile tab (player name, model/skin preview, team/color, create/switch/delete profile).
-- [ ] **Demo (`[DMWnd]`) & About (`[AboutWnd]`)**:
-  - [ ] Launch `.dem` playback from Demo list (`Data/Demos/`).
-  - [ ] Render original credits/about text in `[AboutWnd]`.
+  - [ ] Display tab: VSync, filtering, static lightmaps, FOV, approximate brightness, and `Ultra` world detail work; enumerated OS display modes, true gamma ramp, and fullscreen/resolution persistence remain unimplemented.
+  - [ ] Audio tab: music & effects volume/mute work on live SDL streams; device selection and full sound engine parity remain unimplemented.
+  - [ ] Controls tab: sensitivity, invert Y, captured/drag look, and core movement bindings work; remaining actions, mouse buttons, and raw-input selection remain unimplemented.
+  - [ ] Player / Profile tab: full create/switch/delete profile parity.
 - [ ] **In-game HUD**:
-  - [ ] Health, armor, ammo/clip, weapon icons & selection bar.
-  - [ ] Crosshair, damage indicators, hit/kill feed, pickup notifications.
-  - [ ] Scoreboard (`Tab`: frags, deaths, ping, team scores, CTF flag status). Native preview shows sorted hold-Tab frag standings and a top-right target / red / blue / personal HUD. CTF displays preview capture totals and flag states. Team, Deathmatch and CTF matches end at the target; wins record the next mission under the user's ShineNative data directory while all missions remain selectable for testing. Kill attribution and suicide penalties are approximations, and player team 1 is assumed. Overflow is counted but not scrollable; ping, original scoring rules and full UI parity remain unimplemented.
-  - [ ] In-game chat input (`say` / `say_team`) and pause/escape menu.
+  - [x] Health, armor, crosshair, pickup notifications & 2-second HUD icon cycle (`sim/combat.rs`, mipmapped simple-item textures), hold-`Tab` frag scoreboard & CTF capture/flag preview.
+  - [ ] Original scoring/ping parity, scrollable scoreboard overflow, and full escape/pause menu parity.
 
 ---
 
 ## 3. 3D World, Models & Effector Rendering (`RendOGL` Parity)
 
-- [ ] **World (`.slv`) rendering**:
-  - [x] Render static level faces from `slv_geometry.rs` with world textures + lightmap multitexturing (`lightmap.rs`) (two-pass lightmapping in `map_view.rs`).
-  - [ ] Rotating brush preview positions and rotates `func_rotating` models, including both Enter rotators. Point collision and conservative box collision follow the pose. Player entry into directly linked `trigger_multiple` volumes toggles rotators; approximate tangential pushing and rate-limited blocked damage apply to the player. Trigger timing and other trigger types, bots, full swept pushing/crushing, mirror reflections, and original timing remain unsupported or unverified.
-  - [ ] Portal / visibility / frustum culling (`slv_runtime.rs`) so large maps run at full speed.
-  - [ ] Animated/flickering lightmap styles and dynamic point lights (muzzle flashes, explosions, rockets, CTF flags).
-  - [ ] Skybox / scrolling sky & cloud layers, water/alpha/additive transparent world surfaces, fog distance/color.
-- [ ] **Models & animation (`.smd`, `.sma`, `.sms`, `skeleton.rs`)**:
-  - [ ] Render third-person player models with skeletal/keyframe blending (`sms_animation.rs` / `sma.rs`), team/skin textures, and attached weapons. Native bots sample shipped SMA actions or descriptor-selected SMS fallback (including Fatman), idle/walk/run leg actions, pistol upper-body and firing layers, and an approximate death action held until respawn. A pistol attachment follows the animated `Weapon` bone alias where supported; flash, other bot weapons, original transitions, materials and placement remain incomplete or approximate, and visual behavior is unverified.
-  - [ ] Render first-person weapon viewmodels (idle, fire, reload, switch animations + muzzle flash). Native draws dedicated weapon and arm meshes with per-bone base textures and an approximate chrome pass, and samples shipped skeletal actions at standing and fire descriptor frames. Action clocks, transitions and weapon-specific loops are approximate; lighting, other material effects, muzzle flash, reload, switch, placement and visual parity remain incomplete or unverified.
-  - [ ] Render world pickups (weapons, ammo, health, armor, powerups, CTF flags) with rotation/bobbing.
-- [ ] **Effectors & particles (`.eff` / `effector.rs`)**:
-  - [ ] Full runtime evaluator for `.eff` scripts (additive/alpha blending, UV scroll/anim, sprites, trails, beams, fire, smoke, sparks, blood/impact decals). Native direct hits on bots use brief deterministic red particle previews; no blood decals, original effects, splash-hit blood, or visual parity are implemented.
-- [ ] **Screenshots & gamma**: `screenshot` command saving TGA/PNG and hardware/shader gamma ramp support.
+- [x] **World (`.slv`) rendering**: lightmapped geometry, frustum/portal culling, BSP fog grids, sky/clouds, dynamic lights, rotating `func_rotating` models with linked `trigger_multiple` toggles & pose-following collision.
+- [x] **First-person & bot viewmodels/animations**: weapon pickup holster switch (`WeaponSwitchState::Holster`), bot standing/running weapon lowering animations, pistol attachment, shared chrome filtering, rigid shadows.
+- [x] **Screenshots**: `frontend/sdl3_window/screenshot.rs`.
+- [x] **Effector sequence `Random` keyword**: accepted inside `Sequence(...)` blocks in `shader_effects.rs`.
+- [ ] **Remaining visual parity**:
+  - [ ] Rotating brushes: bots, full swept pushing/crushing, mirror reflections, and exact trigger timing.
+  - [ ] Bump mapping (DOT3 in `RendOGL`; `BumpEval`/`BumpScale`/`BumpOffset` are unused in shipped scripts).
+  - [ ] Particle/weapon polish: subtle pistol casing smoke, grenade launcher smoke trail & explosion body, Elektra beam parity, Archaic Future acid color/ripple strength, pool waterline pixels.
+  - [ ] True hardware/shader gamma ramp support.
 
 ---
 
 ## 4. Gameplay Simulation, Physics & Bot AI
 
-- [ ] **Player physics & collision**:
-  - [ ] Quake/HTT-style movement (walk, run, jump, crouch, air control, stairs, slopes, water/triggers) colliding against `.slv` BSP/planes (`slv.rs`).
-  - [ ] Doors, elevators, jump pads, teleporters, damage zones, and scripted map triggers.
-- [ ] **Weapons & combat**:
-  - [ ] All weapons (rate of fire, reload, spread/recoil, hitscan vs projectile, splash damage, knockback, ammo consumption).
-  - [ ] Damage, armor absorption, death/ragdoll or death animation, respawn timers, gibs/effects.
-- [ ] **Game rules & modes**:
-  - [ ] Deathmatch, Team Deathmatch, Capture The Flag. Native CTF has approximate proximity pickup, drop on death, teammate return, a 30-second automatic return, capture scoring and basic bot objective movement; original rules, timing, flag models, full bot navigation and gameplay parity remain unverified.
-  - [ ] Single Player mission rules from `SingleRules.scr` (target frag/score limits, scripted messages/instructor triggers, win/loss flow).
-- [ ] **Bot AI**:
-  - [x] Parse entity records in `Scripts/*.map` and single-player roster arguments. Native single-player loads models and supplies basic approximate pursuit, hitscan combat, and respawning.
-  - [x] Decode the original instruction object's bounded event type/subtype subscription slots and provide a standalone exact-pair router. Gameplay does not yet feed it events or execute instruction callbacks; native delivery order and lifecycle remain unresolved.
-    - Static ShineEng `S_Respawn` callback at `0x100c45b0` conditionally deletes AI objects, resets internal queues via `0x100cd6b0`, and sets bit `0x1000` at AI-world offset `0x13f4`. `0x100f7860` turns that bit into a button state and `0x100f7d50` emits user-command button bit 0; `ServerProcessClientMoveCommand` accepts that bit after the death deadline. The death path at `0x10116dc1` sets the deadline to time + 2.0 seconds. Native bots model the attack-button state and deadline but assume the request is held while dead rather than executing the AI event and callback; timing and spawn placement remain runtime-unverified.
-  - [ ] Interpret the bot logic records, improve animation and implement accurate combat. Patrol uses shipped BotMaps reference-point links as an approximation; bots use the native player's approximate teleport, jump-pad and hazard rules, but special navigation semantics are not implemented. Approximate team targeting currently assumes the player is team 1. Static ShineEng evidence shows Impossible uses the Hard roster and a 1.5 bot damage factor; gameplay parity is unverified.
-  - [ ] Navigation/waypoint/item-seeking, obstacle avoidance, target acquisition, strafing/dodging, CTF flag offense/defense.
-    - [ ] Match the three deviation callbacks. Static comparison against `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`); see Ghidra bookmarks `Deviation audit`. No paired runtime trace yet.
-      - **GL `100a8380`** walks `C_GrenadeState`, collects nearby waypoint references (`100a8160`, time slot 5), evaluates distances with and without gravity (`100a7500`, `100a6cc0`) and scores candidate directions (`100a7d70`).
-      - **RL `100ab380`** uses `C_RocketState`, its own collector (`100ab160`, time slot 3), gravity and ordinary distance routines (`100aa230`, `100a9590`) and direction scorer (`100aad70`).
-      - Both collectors check distance ≤512 and time remaining <3 s, with a 32-entry limit. These are collection filters. The shared danger score (`100a6bf0`) adds squared penalties for predicted path distance <100, an extra penalty below 48, and explosion distance <200. Both callbacks consult jump speed and maintain a counter in slot 0.
-      - [x] `src/frontend/map_view/deviation.rs` predicts trajectories, impacts and fuse expiry, scores simultaneous threats and tests alternate movements including jumps.
-      - [x] **OTHER `100ac8a0`**: implement enemy danger, weighted choices, stored timing and gravity-aware hazard checks using `OB_OTHER_Deviation` defaults and profile overrides.
-      - [ ] Compare live decisions, projectile memory, waypoint costs and RNG order. See `AI-BEHAVIOR-RE.md` for current approximations.
+- [x] **Bot AI entity & event foundations**:
+  - [x] Parses `Scripts/*.map` entity records and single-player roster arguments.
+  - [x] Instruction object bounded event type/subtype subscription slots + standalone exact-pair router (not yet wired to live gameplay callbacks).
+  - [x] `src/frontend/map_view/deviation.rs`: GL (`100a8380`), RL (`100ab380`), and `OTHER` (`100ac8a0`) deviation callbacks implemented (trajectory/impact/fuse prediction, threat scoring, weighted choices, hazard checks).
+- [x] **Grenade flight & bounce parity**: free flight, static bounces, settling, and fuse timing matched in projectile comparison suite.
+- [ ] **Remaining gameplay & AI parity**:
+  - [ ] Extend projectile comparisons to firing offsets, moving platforms, actor hits, damage, and knockback.
+  - [ ] Wire live AI instruction callbacks (`S_Respawn` `0x100c45b0` deadline + attack-bit hold, etc.) and compare live deviation decisions, projectile memory, waypoint costs, and RNG order against `ShineEng.dll` (see [AI-BEHAVIOR-RE.md](./AI-BEHAVIOR-RE.md)).
+  - [ ] Complete CTF rules, timing, flag models, and full bot navigation parity; evaluate Dijkstra pathing once OG AI parity is complete.
+  - [ ] Bot shotgun reload sound/cadence mismatch (currently spam-fires without reload).
 
 ---
 
 ## 5. Networking & Multiplayer
 
-- [ ] **UDP transport (`network.rs`)**: non-blocking client/server socket loop on configured port (default `27960`).
-- [ ] **Protocol parity**: handshake/challenge, reliable command channel + unreliable snapshot channel, client input packets, server entity state replication, delta compression.
-- [ ] **Prediction & interpolation**: client-side movement prediction + reconciliation, entity snapshot interpolation, lag compensation/ping display.
-- [ ] **Master server & LAN**: LAN broadcast discovery, master server heartbeat & server browser query.
+- [x] **Packet codec primitives**: `src/engine/network.rs`.
+- [ ] **UDP transport & protocol parity**: non-blocking client/server socket loop (`27960`), handshake/challenge, reliable command + unreliable snapshot channels, delta compression.
+- [ ] **Prediction & interpolation**: client-side movement prediction + reconciliation, snapshot interpolation, lag compensation/ping display.
+- [ ] **Master server & LAN**: LAN UDP broadcast discovery, master server heartbeat & server browser query.
 
 ---
 
 ## 6. Audio & Music (`Bass.dll` Parity)
 
-- [x] **Music playback (`music.rs`)**: wire `rodio` / SDL3 audio stream to play OGG menu & map music tracks with looping, track switching, and `Shine.ini` volume control.
-- [ ] **3D / 2D SFX engine**: load `.wav` sound effects from `Data/Sounds/`, mix multiple concurrent channels via SDL3 audio with 3D distance attenuation and stereo panning. Native bot pistol shots and pain/death voices use approximate distance attenuation. Voice directories follow the selected engine's model mapping; pain thresholds use remaining health as an approximation. Sound selection, attenuation and playback remain unverified in-game; stereo panning is unimplemented.
+- [x] **Music playback (`music.rs`)**: OGG Vorbis menu & map tracks via SDL3 audio stream with looping, track switching, and `Shine.ini` volume control.
+- [ ] **3D / 2D SFX engine**: `.wav` SFX with approximate distance attenuation exist; stereo panning, missing ambient sounds, and in-game attenuation verification remain incomplete.
 - [ ] **Menu & UI sounds**: button hover/click, console open/close, chat beep.
 
 ---
 
 ## 7. Demos, Video & Packaging
 
-- [ ] **Demo recording & playback (`.dem`)**: record server/client snapshots to `Data/Demos/*.dem` and play back with pause/seek/speed controls.
+- [x] **Demo playback (`.dem`)**: complete/near-complete playback parity with recorded camera roll, projection, pickup events, and particle randomness.
+- [ ] **Demo recording (`.dem`)**: finish recording parity (`frontend/sdl3_window/map_demo.rs`) with pause/seek/speed controls.
 - [ ] **Windows `ShineNative.exe` polish**:
-  - [ ] Attach app icon (`icon.rc`) and optional `-mwindows` subsystem once console diagnostics are no longer required for debugging.
-  - [ ] Bundle/document 64-bit `SDL3.dll` alongside `ShineNative.exe` (and `libSDL3.so` expectation on Linux).
+  - [ ] Attach app icon (`icon.rc`) and optional `-mwindows` subsystem once console diagnostics are no longer required.
+  - [ ] Bundle/document 64-bit `SDL3.dll` alongside `ShineNative.exe` (and `libSDL3.so` on Linux).
+- [ ] **Web / mobile**: touch controls for mobile web builds.
