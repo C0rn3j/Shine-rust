@@ -1,6 +1,6 @@
 # EffectLab rendering: OG vs ShineNative
 
-**240 of 254 tested bays matched across both saved frames.** Five more bays
+**242 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 244 bays on both backends at both times.
 
 The original target directory was removed during investigation. Results
@@ -851,10 +851,15 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 
 - [x] Players01 `BasterIdle` — 0/0 · 0/0 · 0
 - [x] Players02 `BasterRun` — 0/0 · 0/0 · 0
-- [ ] Players03 `BasterJump` — 1/0 · 1/0 · 0
+- [x] Players03 `BasterJump` — 0/0 · 0/0 · 0
 - [x] Players04 `BasterFire` — 0/0 · 0/0 · 0
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0
-- [ ] Players06 `LR300Idle` — 2/0 · 2/0 · 0
+- [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0
+
+`target/q78` (spray66: 01, 03–06) and `target/q79` (spray68: 02,
+04–05) match both frames on both backends. Players03's last green
+pixel came from the vertical Whirl rotation. Players06's two floor
+pixels came from rounding shadow yaw before computing sine and cosine.
 
 `target/q75` (spray68) and `target/q76` (spray66) both match Players04.
 The gimbal-lock angle in 2000145b is 1.570795 radians. Using that value

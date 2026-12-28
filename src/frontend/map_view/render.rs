@@ -4769,7 +4769,7 @@ impl LoadedMap {
                             if alpha_b <= 0.0 || w.tex_id == 0 {
                                 continue;
                             }
-                            let polys = self.clip_surface_mark_polys_exact(w.origin, w.normal, r, w.rot_angle);
+                            let polys = self.clip_surface_mark_polys_exact(w.origin, w.normal, r, w.rot_angle.sin_cos());
                             if polys.is_empty() {
                                 continue;
                             }
@@ -5114,8 +5114,10 @@ impl LoadedMap {
                                 let pos = [start[0], start[1], start[2] - 128.0 * hit.fraction];
                                 let f = f32::from(((1.0 - hit.fraction) * 255.0) as u8) / 255.0;
                                 glColor4f(f, f, f, 1.0);
+                                // Rounding yaw to f32 radians shifts the clipped
+                                // floor UVs even for a quarter turn.
                                 let polys = self.clip_surface_mark_polys_exact(
-                                    pos, hit.normal, 34.0, bot.yaw.to_radians(),
+                                    pos, hit.normal, 34.0, axis_sin_cos(bot.yaw),
                                 );
                                 self.draw_mark_polygons(&polys, time_sec);
                             }

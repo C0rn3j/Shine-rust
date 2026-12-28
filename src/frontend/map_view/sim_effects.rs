@@ -11,6 +11,10 @@ pub(super) use sonic_visuals::RING;
 // coordinate axis onto the plane. ClientProjectSurfaceMark (0x1000ad30)
 // rotates that vector for V, then derives U from normal × V.
 fn mark_axes(n: [f32; 3], angle: f32) -> ([f32; 3], [f32; 3]) {
+    mark_axes_from_rotation(n, angle.sin_cos())
+}
+
+fn mark_axes_from_rotation(n: [f32; 3], (s, c): (f32, f32)) -> ([f32; 3], [f32; 3]) {
     let mut axis = 0;
     for i in 1..3 {
         if n[i].abs() < n[axis].abs() { axis = i; }
@@ -19,7 +23,6 @@ fn mark_axes(n: [f32; 3], angle: f32) -> ([f32; 3], [f32; 3]) {
     perpendicular[axis] += 1.0;
     let tangent = normalize3_or(perpendicular, [1.0, 0.0, 0.0]);
     let bitangent = cross3(n, tangent);
-    let (s, c) = angle.sin_cos();
     let v = std::array::from_fn(|i| tangent[i] * c + bitangent[i] * s);
     (cross3(n, v), v)
 }
@@ -1022,13 +1025,13 @@ impl LoadedMap {
         origin: [f32; 3],
         normal: [f32; 3],
         radius: f32,
-        rot_angle: f32,
+        rotation: (f32, f32),
     ) -> Vec<SurfaceMarkPoly> {
         if radius <= 0.0 {
             return Vec::new();
         }
         let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
-        let (u, v) = mark_axes(n, rot_angle);
+        let (u, v) = mark_axes_from_rotation(n, rotation);
         self.clip_mark_in_basis(origin, n, radius, u, v)
     }
 

@@ -30,6 +30,14 @@ pub(super) struct ParticleMovementStage {
 /// Normalizes `axis` so unnormalized `VarDir` vectors (e.g. `Energy_Cloud_Yellow`)
 /// rotate cleanly without the OG `SubtractScaledAxisComponent` (`0x20001cf0`) scale bug.
 fn rotate_vector_around_axis(axis: [f32; 3], vec: [f32; 3], angle_deg: f32) -> [f32; 3] {
+    if axis == [0., 0., 1.] {
+        // 20001bf9 uses double constants for radians. The rotation matrix
+        // stores f32 coefficients, then 20001cba rounds each dot product once.
+        let (s, c) = super::render_surfaces::axis_sin_cos(angle_deg);
+        let (s, c) = (f64::from(s), f64::from(c));
+        let [x, y, z] = vec.map(f64::from);
+        return [(x * c - y * s) as f32, (x * s + y * c) as f32, z as f32];
+    }
     let len_sq = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
     if len_sq < 1e-12 || !len_sq.is_finite() {
         return vec;
