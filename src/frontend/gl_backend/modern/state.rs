@@ -3,11 +3,11 @@ use std::ffi::c_int;
 use super::super::math;
 use super::super::raw;
 use super::super::{
-    GL_ALPHA_TEST, GL_BLEND, GL_CLIP_PLANE0, GL_CULL_FACE, GL_DEPTH_TEST, GL_LINE_SMOOTH,
-    GL_POINT_SMOOTH, GL_POLYGON_OFFSET_FILL, GL_STENCIL_TEST, GL_TEXTURE_2D,
+    GL_ALPHA_TEST, GL_BLEND, GL_CLIP_PLANE0, GL_COMBINE_RGB, GL_CULL_FACE, GL_DEPTH_TEST,
+    GL_LINE_SMOOTH, GL_POINT_SMOOTH, GL_POLYGON_OFFSET_FILL, GL_STENCIL_TEST, GL_TEXTURE_2D,
     GL_TEXTURE_ENV_MODE, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T,
 };
-use super::{Cmd, ModernGlState, TextureMeta, GL_TEXTURE0, GL_TEXTURE1};
+use super::{Cmd, ModernGlState};
 
 impl ModernGlState {
     pub(crate) fn set_viewport(&mut self, x: c_int, y: c_int, w: c_int, h: c_int) {
