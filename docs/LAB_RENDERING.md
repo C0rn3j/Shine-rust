@@ -548,6 +548,26 @@ at `1001497f`. The draw and culling paths use the same calculation.
 
 ## Particles
 
+The gallery now opens into separate 704-unit-wide rooms behind the signs
+for SnowN01, SnowN02 and Droplets01. Their horizontal spawn ranges are
+±160, ±160 and ±256 respectively. The other eight particle and spray
+emitters fit the original 176-unit bays. The signs give each fall distance;
+the authored planes are 10 units above the floor after drops of 520, 256
+and 182 units. Walk through the entrance for a closer view.
+
+The faint square around a flake is visible in the original. `Lens/Shine6`
+has RGB (4,4,4) along the top edge and both snow effects use `ONE ONE`.
+Moving the emitter closer in a diagnostic map (`target/box190`) showed
+a +4 step in all three channels at (234,119) on frame 23 compared with
+the distant original (`target/snow189`). Both Native backends matched both
+original frames in the close view.
+
+`target/snow189` matched fresh original frames 20 and 23 on both backends
+for Particles01–08, Sprays01–03, Interactive01 and Blood01. This checks
+the new layout separately from the earlier frozen sweep. In the fixed-camera
+gallery test, Sprays02 is a negative control: a map `client_effect` has no
+beam endpoint, so its center should stay clear of neighboring droplets.
+
 - [x] Particles01 `SparkN01` — 0/0 · 0/0 · 0
 - [x] Particles02 `SparkN02` — 0/0 · 0/0 · 0
 - [x] Particles03 `SparkN03` — 0/0 · 0/0 · 0
@@ -698,8 +718,10 @@ starts at SparkN01 and advances through all eleven map emitters. Older
 Sprays and Blood reports with only `rng_draws` can replay the last three
 emitters from LabImpact, accounting for 17 draws per collision spark.
 Recapture older particle reports to obtain the per-emitter trace.
-Snow crossing into Interactive01 uses the recorded material clock and
-mipmapped Lens/Shine6. The mipmap exception is specific to that texture.
+In the three new rooms, visibility can remove other emitters after startup.
+The `emitter` position in `shots.json` selects the exact count roll for
+that spray on every frame instead. Older captures with snow crossing into
+Interactive01 use the recorded material clock and mipmapped Lens/Shine6.
 
 Sprays01 matches the saved pair and a fresh pair at frame-23 scene time
 `2.1884766`. A second capture at `2.1883545` still differs at `(434, 468)`

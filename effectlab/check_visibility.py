@@ -97,7 +97,9 @@ if __name__ == "__main__":
         "Atmosphere02": (lambda c: c[0] > c[2] + 10, 8000, horizon),
         "Flags11": (None, 1000, None),          # gold through holes
         "Atmosphere05": (bright, 5000, center), # white fog
-        "Particles07": (bright, 40, center),    # snow
+        # The tall room puts the first flakes near the ceiling, above
+        # the wall lights. At this distance they sample smaller mip levels.
+        "Particles07": (lambda c: min(c) > 70, 30, (240, 50, 400, 125)),
         "Mirrors01": (colorful, 5000, center),  # remote stained glass
         "Mirrors09": (colorful, 500, center),   # reflected gold
     }

@@ -199,6 +199,38 @@ SCENARIOS = {
 }
 
 
+# Wide sprays open into rooms north of the aisle. Keep the existing entrances
+# and all other camera positions fixed. Values: lateral offset, Y, fall distance.
+SPRAY_ROOMS = {
+    "SnowN01": (-280, 1280, 520),
+    "SnowN02": (280, 840, 256),
+    "Droplets01": (0, 736, 182),
+}
+
+
+def spray_room(world, door, center, y, fall):
+    # 704 clear units plus two 16-unit walls. The adjacent snow rooms
+    # meet at their outside edges. Leave a 144-wide opening under the sign.
+    left, right = center - 352, center + 352
+    depth, height = y + 352 - 288, fall + 80
+    if left < door-72:
+        world.append(box(left, 272, 0, door-72-left, 16, height))
+    if right > door+72:
+        world.append(box(door+72, 272, 0, right-door-72, 16, height))
+    world.extend([
+        box(door-88, 256, 0, 16, 16, 208),
+        box(door+72, 256, 0, 16, 16, 208),
+        box(door-72, 256, 160, 144, 16, 48),
+        box(door-72, 272, 160, 144, 16, height-160),
+        box(left-16, 272, 0, 16, depth+32, height),
+        box(right, 272, 0, 16, depth+32, height),
+        box(left, y+352, 0, 704, 16, height),
+        box(door-88, 256, -16, 176, 16, 16),
+        box(left, 272, -16, 704, depth+16, 16),
+        box(left, 288, height, 704, depth, 16),
+    ])
+
+
 def label(key, shot):
     name = shot["name"]
     files = sorted({Path(d["file"]).name for d in shot["definitions"]}, key=str.lower)
@@ -213,6 +245,8 @@ def label(key, shot):
     title = CLASSES.get(name, name)
     if name == "Water01Blue08":
         title += " - SOLID MIRROR"
+    if name in SPRAY_ROOMS:
+        title += f" - {SPRAY_ROOMS[name][2]} unit fall"
     return [key, title, source]
 
 
@@ -275,14 +309,19 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                 room in ("Interactive", "Gameplay") and only.startswith(room)) or (
                 only == "Mirrors01" and n == "TlN07")
             spawn_y = 146 if room == "Submerged" else 40
+            chamber = SPRAY_ROOMS.get(n)
+            spawn_x = cx
+            if chamber:
+                dx, spray_y, fall = chamber
+                spawn_x, spawn_y = cx + dx, 320
             if key == start:
-                objects.append(entity("info_player_start", origin=f"{cx} {spawn_y} 32", angle=90))
+                objects.append(entity("info_player_start", origin=f"{spawn_x} {spawn_y} 32", angle=90))
                 if room == "Players":
                     # Put the bot spawn first so lcg:1 spawns the local player at (cx, 40, 32)
                     # and the preview bot at (cx, 180, 1) without telefragging.
                     objects.append(entity("info_player_deathmatch", origin=f"{cx} 180 1", angle=270))
-                objects.append(entity("info_player_deathmatch", origin=f"{cx} {spawn_y} 32", angle=90))
-                objects.append(entity("info_player_intermission", origin=f"{cx} {spawn_y} 32", angle=90))
+                objects.append(entity("info_player_deathmatch", origin=f"{spawn_x} {spawn_y} 32", angle=90))
+                objects.append(entity("info_player_intermission", origin=f"{spawn_x} {spawn_y} 32", angle=90))
             is_map_object = room in PICKUPS or room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
             is_scenario = room in ("Blood", "Projectiles", "Players") and n in SCENARIOS
             shots[key] = dict(room=room, name=n, pose=[cx, 56, 100, 0, 0], times=[1, 1.15],
@@ -298,6 +337,10 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                 shots[key]["label"][1] += " - NIGHT: SEPARATE MAP"
             if room == "Sprays":
                 shots[key]["times"] = [1, 2, 3]
+            if chamber:
+                shots[key].update(pose=[spawn_x, spray_y-360, fall-80, 0, -12],
+                                  emitter=[spawn_x, spray_y, fall+10],
+                                  approach=[cx, 40, 56, 0, 0], spawn_y=spawn_y)
             if n == "markBloodFlow0":
                 shots[key]["pose"] = [cx, 64, 112, 0, 35]
             if room == "Players":
@@ -324,10 +367,17 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                                   surface=[cx, 80, 174, 0, 40], fog=SUBMERGED[n])
             world.append(f"// {key}: {n}")
             sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
-            world.extend([box(x, 0, -16, 176, 256, 16), box(x, -16, 0, 176, 16, 208),
-                          box(x, 256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall and not sky_panel else
-                          box(x, 256, 0, 176, 16, 208),
-                          box(x, 0, 208, 176, 256, 16)])
+            world.extend([box(x, 0, -16, 176, 256, 16), box(x, -16, 0, 176, 16, 208)])
+            if chamber:
+                spray_room(world, cx, spawn_x, spray_y, fall)
+                for ly in (spawn_y+80, spray_y, spray_y+264):
+                    objects.append(entity("light", origin=f"{spawn_x} {ly} 128", light=650))
+                if fall > 256:
+                    objects.append(entity("light", origin=f"{spawn_x} {spray_y+264} {fall}", light=650))
+            else:
+                world.append(box(x, 256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall and not sky_panel else
+                             box(x, 256, 0, 176, 16, 208))
+            world.append(box(x, 0, 208, 176, 256, 16))
             if i == 1:
                 world.append(box(x, 128, 0, 16, 128, 208))
             world.append(box(cx-80, 244, 187, 160, 2, 20, shots[key]["panel"], DETAIL, face=2,
@@ -385,8 +435,11 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                 point("teleport_destination", targetname="arrival", angle=270)
             elif n == "spawn":
                 point("info_player_team1", angle=90)
+            elif chamber:
+                objects.append(entity("client_effect", origin=f"{spawn_x} {spray_y} {fall+10}",
+                                      clefname=n, angle=270))
             elif room in ("Particles", "Sprays"):
-                point("client_effect", 192 if n == "Droplets01" else 120, clefname=n, angle=270)
+                point("client_effect", 120, clefname=n, angle=270)
                 if n == "LabImpact":
                     world.append(box(cx-48, 160, 0, 96, 40, 56, WALL, DETAIL))
             elif room == "Projectiles" and n == "SonicProjectile":

@@ -170,6 +170,26 @@ class Gallery(unittest.TestCase):
             self.assertEqual(len(faces), 1)
             self.assertEqual(faces[0].split()[3:15:5], ["8"] * 3)
 
+    def test_wide_sprays_have_separate_rooms_and_visible_impacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            text = (out / "EffectLab.map").read_text()
+            spans = []
+            for key, fall in [("Particles07", 520), ("Particles08", 256), ("Sprays03", 182)]:
+                shot = shots[key]
+                x, y, z = shot["emitter"]
+                self.assertEqual(z - fall, 10)
+                self.assertIn(f"{fall} unit fall", shot["label"][1])
+                self.assertIn(f'"origin" "{x} {y} {z}"', text)
+                self.assertLessEqual(abs(shot["approach"][0] - x) + 72, 352)
+                self.assertGreater(y - shot["spawn_y"], 352)
+                self.assertIn(box(x-352, y+352, 0, 704, 16, fall+80), text)
+                spans.append((x-368, x+368))
+            for a, b in zip(spans, spans[1:]):
+                self.assertLessEqual(a[1], b[0])
+
     def test_sky_is_a_boundary_face(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

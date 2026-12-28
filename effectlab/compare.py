@@ -96,6 +96,23 @@ def spray_replay(draws, trace):
     return [n - rolls for n in counts], trace
 
 
+def emitter_draws(log, frames, origin):
+    """A closed room's PVS can omit arbitrary other emitters after startup."""
+    starts = []
+    pending = []
+    for line in log.splitlines():
+        if match := re.search(r"spray RNG draws=(\d+) origin=Some\(\[([^]]+)\]\)", line):
+            if list(map(float, match[2].split(","))) == origin:
+                pending.append(int(match[1]))
+        elif match := re.search(r"demo RNG frame=(\d+)", line):
+            if int(match[1]) != len(starts) or len(pending) != 1:
+                raise ValueError(f"Expected one spray at {origin} on frame {match[1]}")
+            starts.append(pending.pop())
+            if len(starts) == frames:
+                return starts
+    raise ValueError(f"Incomplete spray trace for {origin}")
+
+
 def map_spray_draws(log, frames):
     """Locate the first of the gallery's eight particle and three spray emitters."""
     starts = []
@@ -286,7 +303,9 @@ def main(argv=None, *, replay_stage=None, log=None):
             # Adjacent bays can see particles crossing the dividers.
             if start_key.startswith(("Particles", "Interactive", "Sprays", "Blood")) and sprays.exists() and max(frames) < 24:
                 trace = (out / "shine-rust.log").read_text(errors="replace")
-                starts = map_spray_draws(trace, max(frames) + 1)
+                origin = shots[start_key].get("emitter")
+                starts = (emitter_draws(trace, max(frames) + 1, origin) if origin
+                          else map_spray_draws(trace, max(frames) + 1))
                 if starts:
                     report["map_spray_draws"] = starts
                 counts = {int(i): int(n) for i, n in re.findall(r"demo RNG frame=(\d+) draws=(\d+)", trace)}
@@ -395,7 +414,9 @@ def main(argv=None, *, replay_stage=None, log=None):
                     if mirror_trace and lab_trace.exists():
                         lab_args.extend(["--lab-scenario", "mirror_player:0", "--lab-trace", str(lab_trace)])
                 if poses is live and "map_spray_draws" in report:
-                    lab_args.extend(["--lab-spray-draws", "SparkN01:" + ",".join(map(str, report["map_spray_draws"]))])
+                    shot = shots[start_key]
+                    emitter = shot["name"] if "emitter" in shot else "SparkN01"
+                    lab_args.extend(["--lab-spray-draws", emitter + ":" + ",".join(map(str, report["map_spray_draws"]))])
                 elif poses is live and "rng_draws" in report:
                     lab_args.extend(["--lab-spray-draws", "LabImpact:" + ",".join(map(str, spray_draws))])
                 if poses is live and scenario:

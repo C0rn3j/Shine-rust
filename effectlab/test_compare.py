@@ -4,6 +4,15 @@ from compare import live_metadata, map_spray_draws, mirror_player, spray_replay,
 
 
 class ExplosionReplay(unittest.TestCase):
+    def test_room_emitter_survives_visibility_changes(self):
+        from compare import emitter_draws
+        snow = "spray RNG draws=5080 origin=Some([12040.0, 1280.0, 530.0])\n"
+        other = "spray RNG draws=5121 origin=Some([12776.0, 840.0, 266.0])\n"
+        log = snow + other + "demo RNG frame=0\n" + snow.replace("5080", "8016") + "demo RNG frame=1\n"
+        self.assertEqual(emitter_draws(log, 2, [12040, 1280, 530]), [5080, 8016])
+        with self.assertRaises(ValueError):
+            emitter_draws(log, 2, [12776, 840, 266])
+
     def test_static_spawn_requires_initial_draw_and_survives_log_removal(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

@@ -27,15 +27,20 @@ def check(lab):
                     image.verify()
                 count += 1
         # Compare inside the exhibit, clear of the weapon, labels and adjacent bays.
-        moving = ["Animation08", "Animation16", "Lighting03", "Particles07", "Sprays01",
-                  "Sprays02", *[f"Sparks{i:02}" for i in range(1, 15)],
+        moving = ["Animation08", "Animation16", "Lighting03", "Particles07", "Particles08",
+                  "Sprays01", "Sprays03", *[f"Sparks{i:02}" for i in range(1, 15)],
                   *[f"Flags{i:02}" for i in range(1, 16)]]
-        for key in moving:
+        # A map client_effect has no beam endpoint. Previously the neighboring
+        # droplets crossed this crop and incorrectly counted as beam motion.
+        for key in [*moving, "Sprays02"]:
             frames = []
             for index in (0, 1):
                 with Image.open(folder / f"{key}_{index}.png") as image:
                     frames.append(image.convert("RGB").crop((206, 120, 378, 342)))
-            if not ImageChops.difference(*frames).getbbox():
+            changed = ImageChops.difference(*frames).getbbox()
+            if key == "Sprays02" and changed:
+                raise ValueError(f"{backend}: unexpected motion in endpoint-free LabBeam")
+            if key in moving and not changed:
                 raise ValueError(f"{backend}: stationary {key}")
         print(f"{backend}: {count} views, {len(moving)} animated samples changed")
         sheet = Image.new("RGB", (4 * 320, 4 * 282), "#0b1725")
@@ -43,7 +48,7 @@ def check(lab):
         font = ImageFont.load_default(size=15)
         for i, key in enumerate(TOUR):
             shot = shots[key]
-            view = next((v for v in ("surface", "approach") if v in shot), "0")
+            view = "0" if "emitter" in shot else next((v for v in ("surface", "approach") if v in shot), "0")
             x, y = (i % 4) * 320, (i // 4) * 282
             with Image.open(folder / f"{key}_{view}.png") as image:
                 sheet.paste(image.resize((320, 240)), (x, y))
