@@ -19,7 +19,7 @@ mod object_geometry;
 pub(crate) mod patch;
 mod relight;
 mod restore;
-pub use restore::restore_inline_collision;
+pub use restore::{restore_inline_collision, restore_world_collision};
 pub(crate) mod tess;
 use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize_for};

@@ -106,6 +106,76 @@ fn reexport_grazing_collision_maps() {
     }
 }
 
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with shipped Summoning"]
+fn restore_summoning_world_window() {
+    use shinemap::slv::{decompile_map, restore_world_collision};
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let stock = fs::read(data.join("Maps/Summoning.slv")).unwrap();
+    let map = decompile_map(&stock).unwrap();
+    assert_eq!(map.collapsed, [67]);
+    let entities = parse_map(&map.source).unwrap();
+    let original = decoded(&stock);
+    // Both restored BSPs matched every non-pointer word of all 22,680
+    // original-engine sweeps through the missing line and its endpoints.
+    for (keep_v50_contents, leaf, first, hash) in [
+        (true, 592, 749, 0xd20c6267e06f830e),
+        (false, 586, 745, 0x49e2d207e94a4297),
+    ] {
+        let bsp = compile_with_options(
+            &entities,
+            Some(&data.join("Textures")),
+            Stages::default(),
+            BspOptions {
+                legacy_bugs: true,
+                keep_v50_contents,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let (fixed, count) = restore_world_collision(&stock, &bsp).unwrap();
+        assert_eq!(count, 1);
+        let a = decoded(&bsp);
+        let b = decoded(&fixed);
+        let word = |r: &[u8], i: usize| u32::from_le_bytes(r[i..i + 4].try_into().unwrap());
+        let refs = b"SLeafBrushes".as_slice();
+        assert_eq!(
+            word(&b[b"SLeafs".as_slice()], leaf * 48 + 40),
+            first as u32 + (3 << 16)
+        );
+        assert_eq!(
+            [0, 1, 2].map(|j| word(&b[refs], (first + j) * 4)),
+            [69, 67, 66]
+        );
+        let expected: Vec<_> = a[refs]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .enumerate()
+            .flat_map(|(i, r)| {
+                let id = word(r, 0);
+                (i == first + 1)
+                    .then_some(67u32)
+                    .into_iter()
+                    .chain([id + u32::from(id >= 67)])
+            })
+            .flat_map(u32::to_le_bytes)
+            .collect();
+        assert!(b[refs] == expected);
+        let brushes = b"SBrushes".as_slice();
+        assert_eq!(
+            word(&b[brushes], 65 * 12 + 8),
+            word(&a[brushes], 65 * 12 + 8)
+        );
+        assert_eq!(word(&b[brushes], 67 * 12 + 8), 0x18000002);
+        assert_eq!(b[b"SFog".as_slice()], original[b"SFog".as_slice()]);
+        for key in ["SNodes", "SSurfaces", "SVertexes", "SObjects"] {
+            assert!(a[key.as_bytes()] == b[key.as_bytes()], "{key}");
+        }
+        assert_eq!(decoded_hash(b), hash);
+    }
+}
+
 fn reference_dir(name: &str) -> Option<PathBuf> {
     env::var_os(if name.starts_with("v51") {
         "SHINEMAP_V51_REFERENCE_DIR"

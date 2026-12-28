@@ -139,8 +139,11 @@ completed checks and historical measurements.
   compilation with `--restore-inline-collision`. The editable MAP still
   omits them. All 1,152 original-engine sweeps on each of six restored
   archives matched shipped flags and travel within 0.000733 units.
-- [ ] Check whether the omitted `Summoning` world brush matters to moving
-  traces. World leaf links require separate handling.
+- [x] Isolate `Summoning` brush 67 and restore its world leaf reference
+  with `--restore-world-collision`. The original engine matched all
+  22,680 local sweeps per restored archive on six BSP and lit builds.
+  The unrepaired builds differed in 509 travel and 243 hit-content
+  results. See [Compiler fixtures](#compiler-fixtures).
 - [ ] **Assets:** locate matching `fenix.stx` and `sfx/diamond2cjumppad`
   for `ht_dm1`, `e1u1.stx` for `mining`/`trial` and `sunf2` for `ht_dm2`.
   Recheck material appearance with complete overlays. Seek original `Cross`
@@ -1728,6 +1731,27 @@ before starting exact flow, then compare every output byte to Wine.
   pre-existing unused `LampFlareN90` texture bytes. ShineNative loaded
   both lit archives before and after restoration. Visibility, draw
   surfaces, objects and lighting stayed byte-identical to each input.
+- [x] In shipped v50 `Summoning`, `LavaRed04` brush 67 is a line at
+  (1984,1472) from Z=−896 to −888, with contents `0x18000002`.
+  Leaf 592 references `[69,67,66]`. Replacing only the middle reference
+  with a duplicate of 69 reproduced every non-pointer trace word of the
+  unmodified Rust and original-compiler reconstructions. Mask 2 changed
+  509 distances (up to 68.077 units), mask 3 changed 243 hit contents
+  at equal distances, and mask 1 stayed identical.
+  - Sweep the center and both endpoints with independent 0 and ±0.125
+    offsets on all axes. Use both directions along X, Y, Z and both XY
+    diagonals, ±32 per moving axis, full and half segments, masks 1/2/3,
+    and symmetric half-extents 0/1/8/16. The same dedicated-server hook
+    at `1012a9b0` recorded all 22,680 results per archive.
+  - Match leaf bounds, contents and ordered neighbors. Restore the link
+    in leaf 586 (default v50) or 592 (`--keep-v50-contents`), renumber
+    later brushes including five `SFog` links and preserve brush 65's
+    compiled contents. Each of the three BSPs and three fast-VIS lit
+    builds (both Rust modes and Wine) matched every non-pointer result
+    word against shipped after restoration. ShineNative loaded all three
+    lit builds before and after. `restore_summoning_world_window` pins
+    both Rust BSPs; `world_link_matches_geometry_and_preserves_order`
+    exercises changed, duplicate and ambiguous links.
 - [x] Load 58 pairs of Rust and original-compiler BSPs in ShineNative
   from the same 29 reconstructed sources under v50 and v51. The object
   lists matched. All 13,008 world brush traces from multiplayer starts

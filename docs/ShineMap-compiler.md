@@ -1761,6 +1761,22 @@ Keep `rebuilt.slv` for edits and relighting: the restored archive can
 contain distinct planes within LIGHT's merge tolerance. The MAP itself
 continues to contain only editable solids and patches.
 
+`Summoning` needs a separate final step because brush 67 belongs to
+the world. For a matching v50 rebuild use:
+
+```sh
+ShineMap --restore-world-collision Data/Maps/Summoning.slv rebuilt.slv playable.slv
+```
+
+This supports one omitted zero-thickness window brush linked to one
+world leaf. The command matches that leaf by bounds, contents and
+surviving brush references, verifies the neighboring hulls, then
+inserts the original brush in trace order. It updates brush indices
+in the rebuilt leaves, inline models and fog records. Missing or
+ambiguous matches fail. Use `--keep-v50-contents` during the rebuild
+to preserve the shipped solid mask on brush 65 as well. Keep the
+unrestored build for editing and relighting.
+
 The [ShineNative test](../tests/shinemap_collision.rs) traces from all
 29 Deathmatch spawn points in those four maps. With `SHINEMAP_BIN` and
 `SHINE_TEST_DATA_DIRECTORY` set, run `cargo test -p shine-launcher --test

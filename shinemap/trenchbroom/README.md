@@ -254,6 +254,10 @@ TrenchBroom cannot represent. Keep the original and the profile output
 for future builds. The command requires matching objects and inline
 geometry and writes a separate file for the game.
 
+For `Summoning`, the omitted brush belongs to the world. After lighting,
+use `ShineMap --restore-world-collision Data/Maps/Summoning.slv rebuilt.slv playable.slv`.
+The original v50 archive and a unique matching world leaf are required.
+
 ## Recover patch parameters after saving
 
 **TrenchBroom 2026.2 resets patch header parameters on save**

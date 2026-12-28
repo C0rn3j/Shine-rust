@@ -28,6 +28,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --decompile-map <base.slv> <new.map>  Recover editable brushes and patch grids
        ShineMap --restore-inline-collision <original.slv> <rebuilt.slv> <new.slv>
            Restore omitted zero-thickness v50 inline brushes after all compiler stages
+       ShineMap --restore-world-collision <original.slv> <rebuilt.slv> <new.slv>
+           Restore one omitted v50 world brush with matching leaf geometry after LIGHT
        ShineMap --format <50|51> --convert <base.slv> <new.slv>
        ShineMap [--format <50|51>] [--legacy-bugs] [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
        ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
@@ -618,9 +620,8 @@ fn main() -> ExitCode {
             Ok(())
         })());
     }
-    if args
-        .next_if(|s| s == "--restore-inline-collision")
-        .is_some()
+    if let Some(action) =
+        args.next_if(|s| s == "--restore-inline-collision" || s == "--restore-world-collision")
     {
         let (Some(source), Some(rebuilt), Some(output), None) =
             (args.next(), args.next(), args.next(), args.next())
@@ -631,10 +632,14 @@ fn main() -> ExitCode {
         return finish((|| {
             let original = read_file(Path::new(&source), slv::FILE_LIMIT)?;
             let rebuilt = read_file(Path::new(&rebuilt), slv::FILE_LIMIT)?;
-            let (bytes, count) = slv::restore_inline_collision(&original, &rebuilt)?;
+            let (bytes, count) = if action == "--restore-world-collision" {
+                slv::restore_world_collision(&original, &rebuilt)?
+            } else {
+                slv::restore_inline_collision(&original, &rebuilt)?
+            };
             write_new(Path::new(&output), &bytes)?;
             println!(
-                "Restored {count} zero-thickness inline brushes. Keep the unmodified rebuild for further edits."
+                "Restored zero-thickness brushes: {count}. Keep the unmodified rebuild for further edits."
             );
             Ok(())
         })());
