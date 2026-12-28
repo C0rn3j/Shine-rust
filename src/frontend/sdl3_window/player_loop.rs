@@ -338,6 +338,7 @@ impl Sdl3Window {
                     self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
                 }
             }
+            let mut pending_fall = None;
             if sess.health > 0 && !was_on_ground && sess.on_ground {
                 let ducked = self.keys_held.contains(&SDLK_C);
                 let (ground_normal, ground_flags, ground_mat) = map.ground_surface_info(sess.feet_pos);
@@ -354,10 +355,7 @@ impl Sdl3Window {
                     ground_flags,
                 ) {
                     let dip = (fall_speed * -0.01).max(-7.0);
-                    sess.view_origin_spring.vel[2] += dip;
-                    if sess.view_origin_spring.vel[2] < dip {
-                        sess.view_origin_spring.vel[2] = dip;
-                    }
+                    pending_fall = Some(fall_speed);
                     let dip_abs = dip.abs();
                     let w_dip = if dip_abs >= 4.5 {
                         (dip - 3.0) * 0.25
@@ -474,15 +472,14 @@ impl Sdl3Window {
                     sess.step_sound_cooldown = 0.35;
                 }
             } else if sess.on_ground {
-                let speed = (sess.velocity[0] * sess.velocity[0]
-                    + sess.velocity[1] * sess.velocity[1]
-                    + sess.velocity[2] * sess.velocity[2])
-                .sqrt();
-                if speed < 5.0 {
-                    sess.bob_cycle = 0.0;
+                let speed = sess.velocity[0].hypot(sess.velocity[1]);
+                if len == 0.0 {
+                    if speed < 5.0 { sess.bob_cycle = 0.0; }
                 } else {
                     let prev_half = (sess.bob_cycle * 2.0).floor() as u32 & 1;
-                    sess.bob_cycle = (sess.bob_cycle + speed * dt * 0.0055).fract();
+                    // UpdatePlayerSpeedAndBobCycle (10122380), in cycle units/ms.
+                    let rate = if crouching { 0.5 } else if sprint { 0.4 } else { 0.3 };
+                    sess.bob_cycle = (sess.bob_cycle + (dt * 1000. * rate).trunc() / 256.).fract();
                     let new_half = (sess.bob_cycle * 2.0).floor() as u32 & 1;
                     let tactical_walk_quiet = sess.weapon_rules.tactical_mode && speed < 190.0;
                     if prev_half != new_half && speed >= 120.0 && !stealth_quiet && !tactical_walk_quiet {
@@ -712,7 +709,11 @@ impl Sdl3Window {
                 sess.view_origin_spring.reset();
                 [0.0; 3]
             } else {
-                sess.view_origin_spring.step(self.cam_pos, sess.velocity, dt)
+                let offset = sess.view_origin_spring.step(sess.feet_pos, sess.velocity, dt);
+                if let Some(speed) = pending_fall {
+                    sess.view_origin_spring.land(speed);
+                }
+                offset
             };
             self.sfx.set_listener(self.cam_pos, self.cam_yaw);
             let listener = self.cam_pos;

@@ -677,6 +677,7 @@ impl Sdl3Window {
                 sess.on_ground = false;
                 sess.bob_cycle = 0.0;
                 sess.bob_xy_speed = 0.0;
+                sess.previous_view = Default::default();
                 sess.view_origin_spring.reset();
                 sess.view_origin_spring_offset = [0.0; 3];
                 self.cam_pos = [

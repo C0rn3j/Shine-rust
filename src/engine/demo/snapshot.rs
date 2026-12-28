@@ -91,6 +91,24 @@ impl<'a> PlaybackFrame<'a> {
         Self { current, next, alpha }
     }
 
+    pub(crate) fn camera_motion(&self) -> ([f32; 3], u8) {
+        let a = &self.current.player;
+        let velocity = |p: &super::player_state::PlayerState| {
+            std::array::from_fn(|i| f32::from_bits(p.fields[9+i]))
+        };
+        let cycle = a.fields[2] as u8;
+        if let Some(b) = self.next.map(|s| &s.player)
+            && a.client_entity_index() == b.client_entity_index()
+            && a.is_dead() == b.is_dead()
+            && continuous(a.pose().origin, b.pose().origin)
+        {
+            let advance = (b.fields[2] as u8).wrapping_sub(cycle);
+            return (lerp_vec3(velocity(a), velocity(b), self.alpha),
+                    cycle.wrapping_add((self.alpha * f32::from(advance)) as u8));
+        }
+        (velocity(a), cycle)
+    }
+
     /// Eye position and recorded angles, before renderer axis conversion.
     pub fn camera(&self) -> ([f32; 3], [f32; 3]) {
         let player = &self.current.player;

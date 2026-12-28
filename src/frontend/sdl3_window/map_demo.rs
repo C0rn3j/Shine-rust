@@ -367,6 +367,7 @@ impl Sdl3Window {
                     third_person: false,
                     bob_cycle: 0.0,
                     bob_xy_speed: 0.0,
+                    previous_view: Default::default(),
                     view_origin_spring: ViewOriginSpring::default(),
                     view_origin_spring_offset: [0.0; 3],
                     death_cam: None,
@@ -606,6 +607,7 @@ impl Sdl3Window {
             match event {
                 PlaybackEvent::Map(name) => {
                     self.demo_last_snapshot = None;
+                    self.demo_view = Default::default();
                     self.demo_center_print = None;
                     self.demo_impacts.clear();
                     self.demo_scores.clear();
@@ -641,6 +643,7 @@ impl Sdl3Window {
                 }
                 PlaybackEvent::Snapshot(snapshot) => {
                     received_snapshot = true;
+                    self.demo_view.transition(self.demo_last_snapshot.as_ref(), &snapshot);
                     self.apply_demo_impacts(&snapshot);
                     self.demo_last_snapshot = Some(snapshot);
                 }
@@ -741,7 +744,7 @@ impl Sdl3Window {
                     Some((obj.number, obj.spawn_count(), index, name, origin, yaw))
                 }));
             }
-            let (origin, view_angles) = frame.camera();
+            let (origin, view_angles) = self.demo_view.present(&frame, last, now as f32);
             if origin.iter().chain(view_angles.iter()).all(|v| v.is_finite()) {
                 self.cam_pos = origin;
                 self.cam_yaw = view_angles[1] - 90.0;

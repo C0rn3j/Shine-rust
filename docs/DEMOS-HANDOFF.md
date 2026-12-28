@@ -90,7 +90,8 @@ captures.
 `[x,y,z,native yaw,pitch,roll,vertical FOV]` in world units and degrees.
 ShineNative, SDM view angles and comparison traces use negative pitch
 looking up and positive looking down (`forward.z = -sin(pitch)`). Pass
-SDM pitch through unchanged. The native world view uses `glRotatef(pitch, X)`.
+SDM pitch through without sign inversion, then apply first-person motion
+in `view_motion.rs`. The native world view uses `glRotatef(pitch, X)`.
 For `--render-snapshot --shots` or original-camera traces saved with
 `a442d8e`, negate the old pitch once to preserve the same view.
 Angles come from `OGLViewState` forward/up and projection scales; the

@@ -203,6 +203,7 @@ pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
     pub(in crate::frontend::sdl3_window) third_person: bool,
     pub(in crate::frontend::sdl3_window) bob_cycle: f32,
     pub(in crate::frontend::sdl3_window) bob_xy_speed: f32,
+    pub(in crate::frontend::sdl3_window) previous_view: super::super::view_motion::ViewAxes,
     pub(in crate::frontend::sdl3_window) view_origin_spring: ViewOriginSpring,
     pub(in crate::frontend::sdl3_window) view_origin_spring_offset: [f32; 3],
     pub(in crate::frontend::sdl3_window) death_cam: Option<DeathCamera>,
@@ -298,8 +299,7 @@ impl ActiveGameSession {
     }
 
     pub(in crate::frontend::sdl3_window) fn signed_stride(&self) -> f32 {
-        let wave = ((self.bob_cycle * 2.0).fract() * std::f32::consts::PI).sin().abs();
-        if self.bob_cycle >= 0.5 { -wave } else { wave }
+        stride_wave((self.bob_cycle * 256.) as u8)
     }
 
     pub(in crate::frontend::sdl3_window) fn hud_clock(&self) -> u32 {
@@ -348,6 +348,7 @@ impl ActiveGameSession {
         self.damage_view_kick = (0.0, 0.0, 0.0);
         self.bob_cycle = 0.0;
         self.bob_xy_speed = 0.0;
+        self.previous_view = Default::default();
         self.view_origin_spring.reset();
         self.view_origin_spring_offset = [0.0; 3];
         self.death_cam = None;

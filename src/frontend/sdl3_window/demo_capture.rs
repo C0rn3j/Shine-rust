@@ -122,7 +122,7 @@ fn capture_timedemo() {
         };
         REQUEST.set(Some((save.then_some(n), override_projection)));
         if save {
-            let (fov, roll) = projection(window.display_settings.fov as f32, 0.0);
+            let (fov, roll) = projection(window.display_settings.fov as f32, window.demo_view.roll);
             let [x, y, z] = window.cam_pos;
             std::fs::write(
                 format!("native-{n}.txt"),

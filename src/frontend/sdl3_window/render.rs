@@ -242,27 +242,12 @@ impl Sdl3Window {
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
             let (widx, recoil, dmg_pitch, dmg_roll, origin_spring, bob_pru, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
-                let factor = if sess.damage_view_kick.2 > 0.0 {
-                    let elapsed = (0.5 - sess.damage_view_kick.2).max(0.0);
-                    if elapsed < 0.1 { elapsed * 10.0 } else { (1.0 - (elapsed - 0.1) * 2.5).max(0.0) }
-                } else {
-                    0.0
-                };
-                let dp = sess.damage_view_kick.0 * factor * 0.35;
-                let dr = sess.damage_view_kick.1 * factor * 0.35;
-                let stride = sess.signed_stride();
-                let bob_sin = stride.abs();
-                let bob_speed = sess.bob_xy_speed.max(200.0);
-                let crouch_scale = if self.keys_held.contains(&SDLK_C) { 3.0 } else { 1.0 };
-                let bob_pru = [
-                    0.002 * bob_sin * bob_speed * crouch_scale,
-                    0.002 * stride * bob_speed * crouch_scale,
-                    (0.005 * bob_sin * sess.bob_xy_speed).min(6.0),
-                ];
-                let (sy, cy) = self.cam_yaw.to_radians().sin_cos();
-                let fwd_spd = -sy * sess.velocity[0] + cy * sess.velocity[1];
-                let right_spd = cy * sess.velocity[0] + sy * sess.velocity[1];
-                let rpr = [0.002 * fwd_spd, -0.005 * right_spd];
+                let factor = kick_factor(0.5 - sess.damage_view_kick.2);
+                let dp = sess.damage_view_kick.0 * factor;
+                let dr = sess.damage_view_kick.1 * factor;
+                let (bob_pru, rpr) = sess.previous_view.motion(
+                    sess.velocity, sess.bob_xy_speed, sess.signed_stride(), self.keys_held.contains(&SDLK_C),
+                );
                 let tp = if let Some(cam) = sess.death_cam {
                     Some((sess.feet_pos, cam.yaw, [0.0; 3], sess.active_weapon))
                 } else if sess.third_person {
@@ -273,7 +258,7 @@ impl Sdl3Window {
                 (sess.active_weapon, sess.recoil_kick, dp, dr, sess.view_origin_spring_offset, bob_pru, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
             } else if let Some(snap) = &self.demo_last_snapshot {
                 let demo_widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
-                (demo_widx, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], self.demo_impacts.as_slice())
+                (demo_widx, 0.0, 0.0, self.demo_view.roll, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], self.demo_impacts.as_slice())
             } else {
                 (0, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
             };
@@ -449,6 +434,10 @@ impl Sdl3Window {
                     }),
                 },
             );
+            if let Some(sess) = &mut self.game_session {
+                sess.previous_view = view_motion::ViewAxes::new(render_cam_yaw,
+                    render_cam_pitch + bob_pru[0] + run_pr[0], dmg_roll + bob_pru[1] + run_pr[1]);
+            }
             if let Some(gallery) = &mut self.gallery {
                 gallery.end_draw(map);
             }

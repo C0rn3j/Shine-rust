@@ -72,8 +72,12 @@ the current pose until the next snapshot. Camera interpolation also stops
 on client changes and transitions into or out of `PM_DEAD`; entity
 interpolation stops on type or model changes.
 
-Native yaw zero faces +Y. Camera yaw is recorded yaw minus 90°. Pitch
-passes through unchanged: negative looks up, positive looks down.
+Native yaw zero faces +Y. Camera yaw is recorded yaw minus 90°. Negative
+pitch looks up, positive looks down. [First-person motion](../src/frontend/sdl3_window/view_motion.rs)
+adds velocity tilt, stride bob, directional damage and landing spring
+motion to the interpolated pose. Demo playback uses the recorded velocity
+and wrapping bob counter. Live gameplay also applies prediction corrections
+to the spring. The camera offsets leave live aiming input unchanged.
 Map animations use time since the first snapshot, capped at the last
 snapshot. The FPS display and console notifications use real time.
 
@@ -248,11 +252,11 @@ absolute client-clock or absolute snapshot-time limit. With no thresholds,
 differences are reported without failing the run. Missing frames, blank
 captures, invalid metadata and failed processes are errors.
 
-In the six-frame 720p example above, all sampled playback client clocks
-and active snapshot times matched the original. Frame 30 matched the
-original eye position across the teleport. At frame 660, the eye differed
-by 4.66 units and pitch by 5.30°; matching the original camera reduced
-RGB MAE from 22.51 to 12.71. These are measurements from one run.
+At 800×600, medium, Legacy GL, `enter-sp-2bots` frames 0, 30, 50, 660
+and 740 matched the original eye position, client clock and active snapshot
+time. Absolute pitch and roll errors were below 0.000004°. Frame 660
+playback RGB MAE was 3.446 (17.699 before camera motion). These checks
+cover the sampled demo poses only.
 
 ### How capture works
 

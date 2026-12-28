@@ -131,6 +131,7 @@ fn test_player_session() -> ActiveGameSession {
         third_person: false,
         bob_cycle: 0.0,
         bob_xy_speed: 0.0,
+        previous_view: Default::default(),
         view_origin_spring: ViewOriginSpring::default(),
         view_origin_spring_offset: [0.0; 3],
         death_cam: None,

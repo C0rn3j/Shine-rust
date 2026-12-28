@@ -29,6 +29,7 @@ mod render;
 #[cfg(test)]
 mod demo_capture;
 mod session;
+mod view_motion;
 mod settings;
 #[cfg(test)]
 mod tests;
@@ -221,6 +222,7 @@ pub struct Sdl3Window {
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
     demo_last_snapshot: Option<crate::engine::demo::snapshot::Snapshot>,
+    demo_view: view_motion::DemoView,
     demo_center_print: Option<(Vec<u8>, f64)>,
     demo_impacts: Vec<crate::frontend::map_view::ImpactEffect>,
     demo_impact_time: f64,
@@ -665,6 +667,7 @@ impl Sdl3Window {
                 demo_player: None,
                 demo_playing_name: None,
                 demo_last_snapshot: None,
+                demo_view: Default::default(),
                 demo_center_print: None,
                 demo_impacts: Vec::new(),
                 demo_impact_time: 0.0,
@@ -896,6 +899,7 @@ impl Sdl3Window {
         self.demo_player = None;
         self.demo_playing_name = None;
         self.demo_last_snapshot = None;
+        self.demo_view = Default::default();
         self.demo_center_print = None;
         self.demo_impacts.clear();
         self.demo_scores.clear();

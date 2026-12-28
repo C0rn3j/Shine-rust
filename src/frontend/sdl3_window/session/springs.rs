@@ -87,6 +87,15 @@ impl ViewWeaponSpring {
     }
 }
 
+pub(in crate::frontend::sdl3_window) fn stride_wave(cycle: u8) -> f32 {
+    let wave = (f64::from(cycle & 127) * std::f64::consts::PI / 127.).sin().abs() as f32;
+    if cycle >= 128 { -wave } else { wave }
+}
+
+pub(in crate::frontend::sdl3_window) fn kick_factor(elapsed: f32) -> f32 {
+    if elapsed < 0.1 { elapsed.max(0.) * 10. } else { ((0.5 - elapsed) * 2.5).max(0.) }
+}
+
 #[derive(Clone, Copy, Default)]
 pub(in crate::frontend::sdl3_window) struct ViewOriginSpring {
     pub(in crate::frontend::sdl3_window) offset: [f32; 3],
@@ -97,6 +106,10 @@ pub(in crate::frontend::sdl3_window) struct ViewOriginSpring {
 }
 
 impl ViewOriginSpring {
+    pub(in crate::frontend::sdl3_window) fn land(&mut self, speed: f32) {
+        let dip = (-0.01 * speed).max(-7.);
+        self.vel[2] = (self.vel[2] + dip).max(dip);
+    }
     pub(in crate::frontend::sdl3_window) fn reset(&mut self) {
         *self = Self::default();
     }
@@ -108,7 +121,7 @@ impl ViewOriginSpring {
             self.prev_origin = origin;
             self.prev_vel = vel;
             self.initialized = true;
-            return [0.0; 3];
+            return self.offset;
         }
         let mut delta = [
             origin[0] - (self.prev_origin[0] + self.prev_vel[0] * dt),
@@ -140,6 +153,13 @@ impl ViewOriginSpring {
         for i in 0..3 {
             self.offset[i] = (self.offset[i] - delta[i]).clamp(-32.0, 32.0);
         }
+        self.integrate(dt)
+    }
+
+    // Recorded movement is already interpolated. Only live prediction
+    // contributes position corrections before the shared spring step.
+    pub(in crate::frontend::sdl3_window) fn integrate(&mut self, dt: f32) -> [f32; 3] {
+        if dt <= 0. { return self.offset; }
         self.offset[0] = self.offset[0].clamp(-10.0, 10.0);
         self.offset[1] = self.offset[1].clamp(-10.0, 10.0);
         self.offset[2] = self.offset[2].clamp(-30.0, 30.0);
@@ -150,30 +170,17 @@ impl ViewOriginSpring {
             }
         }
 
+        let damping = [4.95, 4.95, if self.offset[2] > 0. { 10.45 } else { 4.95 }];
         let mut remaining = dt.clamp(0.001, 1.0);
         while remaining > 0.0 {
             let sub = remaining.min(0.02);
             remaining -= sub;
-            let impulse_scale = 0.7f32;
-            let damping = 4.0f32;
-            let base_stiffness = 0.0002f32;
             for i in 0..3 {
-                let stiffness = if i == 2 && self.offset[2] > 0.0 {
-                    base_stiffness + 5.5
-                } else {
-                    base_stiffness
-                };
-                let old_off = self.offset[i];
-                self.offset[i] -= self.vel[i] * impulse_scale * sub;
-                let d = damping * sub;
-                self.offset[i] /= 1.0 + d + d * d * d;
-                let s = (stiffness + 1e-5) * sub;
-                if self.offset[i] <= 0.0 {
-                    self.offset[i] = (self.offset[i] + s).min(0.0);
-                } else {
-                    self.offset[i] = (self.offset[i] - s).max(0.0);
-                }
-                self.vel[i] += sub * 50.0 * (old_off + self.offset[i]) * 0.5;
+                let old = self.vel[i];
+                let d = damping[i] * sub;
+                let v = (old - self.offset[i] * sub * 4.) / (1. + d + d*d*d);
+                self.vel[i] = (v.abs() - 0.00021 * sub).max(0.).copysign(v);
+                self.offset[i] += sub * 25. * (old + self.vel[i]);
             }
         }
         for axis in &mut self.offset {
