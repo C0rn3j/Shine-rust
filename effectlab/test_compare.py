@@ -1,6 +1,17 @@
 import unittest
 
-from compare import live_metadata, map_spray_draws, mirror_player, spray_replay, spawn_spray_records
+from compare import live_metadata, map_spray_draws, mirror_player, spray_replay, spawn_spray_records, sonic_cloud_records
+
+
+class SonicReplay(unittest.TestCase):
+    def test_selects_impact_origin_after_tick(self):
+        log = """demo RNG frame=16 draws=23355
+spray RNG draws=23357 origin=Some([29040.0, 40.0, 0.012499809])
+spray RNG draws=24004 origin=Some([29040.0, 251.9875, 96.0])
+demo RNG frame=17 draws=24085
+spray RNG draws=25153 origin=Some([29040.0, 251.9875, 96.0])"""
+        self.assertEqual(list(sonic_cloud_records(log, [29040, 251.9875, 96])),
+                         ["sonic_cloud 17 24004\n", "sonic_cloud 18 25153\n"])
 
 
 class MirrorReplay(unittest.TestCase):

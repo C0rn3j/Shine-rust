@@ -128,6 +128,17 @@ def spawn_spray_records(log, camera_xy):
             pending.clear()
 
 
+def sonic_cloud_records(log, origin):
+    """Renderer draws since the last demo tick belong to the next snapshot."""
+    frame = None
+    for line in log.splitlines():
+        if tick := re.search(r"demo RNG frame=(\d+)", line):
+            frame = int(tick[1]) + 1
+        elif frame is not None and (roll := re.search(r"spray RNG draws=(\d+) origin=Some\(\[([^]]+)\]\)", line)):
+            if list(map(float, roll[2].split(","))) == origin:
+                yield f"sonic_cloud {frame} {roll[1]}\n"
+
+
 def main(argv=None, *, replay_stage=None, log=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
@@ -295,6 +306,11 @@ def main(argv=None, *, replay_stage=None, log=None):
                 if match := re.search(rf"demo RNG frame={event[1]} draws=(\d+)", trace):
                     with lab_trace.open("a") as stream:
                         stream.write(f"explode_rng {match[1]}\n")
+                        if scenario["kind"] == "sonic_explode":
+                            origin = next(line.split()[3:6] for line in lab_trace.read_text().splitlines()
+                                          if line.startswith("explode "))
+                            stream.writelines(sonic_cloud_records(trace, list(map(float, origin))))
+                            stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
         if (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:

@@ -168,6 +168,7 @@ struct ParsedTrace {
     pool_roll: Option<u32>,
     explode: Option<(usize, f32, [f32; 3])>,
     explode_rng: Option<usize>,
+    sonic_cloud: HashMap<usize, u32>,
     pulsers: Vec<(usize, f32, [f32; 3], [f32; 3], Option<(usize, usize)>)>,
     proj: HashMap<usize, ProjSample>,
     bot: HashMap<usize, BotSample>,
@@ -244,6 +245,11 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
                     trace.blood_flow = Some((frame, t, [x, y, z]));
                     trace.pool_roll = pu(6).filter(|&n| n <= 0x7fff).map(|n| n as u32);
                 }
+            }
+            "sonic_cloud" => {
+                let (Some(frame), Some(draws)) = (pu(1), pu(2).filter(|&n| n <= 1_000_000 && p.len() == 3))
+                    else { return Err(format!("invalid sonic cloud: {line}")); };
+                trace.sonic_cloud.insert(frame, draws as u32);
             }
             "explode_rng" => {
                 trace.explode_rng = Some(pu(1).filter(|&n| n <= 1_000_000 && p.len() == 2)
@@ -786,6 +792,9 @@ impl LabScenarioDriver {
                             }
                         }
                     }
+                }
+                if let Some(&draws) = self.trace.as_ref().and_then(|t| t.sonic_cloud.get(&frame_idx)) {
+                    map.set_spray_replay_draws(b"SonicCloud", draws);
                 }
                 // VolumeBuhh (0x10061ae0) spawns in SONIC_STAGE_DAMAGE, transitions to
                 // SONIC_STAGE_BURST after +0.1s, and emits SNAP_EVENT_SUPERSONIC_EXPLODE (0x49)

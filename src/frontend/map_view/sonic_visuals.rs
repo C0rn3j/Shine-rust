@@ -41,6 +41,7 @@ impl LoadedMap {
             return;
         }
         let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone());
+        spray.client_effect = Some(b"SonicCloud".to_vec());
         spray.texture_id = *texture;
         spray.emit_remaining = Some(life);
         sprays.push(spray);
@@ -137,7 +138,7 @@ impl ShockWave {
     }
 
     // ClientDrawObjectRadialEffect (100184e0). The center leads the ring.
-    fn fan(&self) -> [Vec3; 16] {
+    pub(in super::super) fn fan(&self) -> [Vec3; 16] {
         let t = self.age;
         let radius = if t <= 1.0 {
             1000.0 * (0.25 - (t * (t + 1.0) * 0.5 - 0.5).powi(2))
