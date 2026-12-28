@@ -21,35 +21,33 @@ pub(super) struct ViewWeaponModel {
     pub(super) mesh: crate::renderer::formats::smd::SmdModelData,
     pub(super) action: Option<crate::renderer::formats::sma::Action>,
     pub(super) groups: Vec<ViewWeaponGroup>,
+    pub(super) batch_normals: std::sync::OnceLock<Vec<[f32; 3]>>,
 }
 
 impl ViewWeaponModel {
     // RendOGL 20017d00 keeps each bone's original vertices first, then
     // appends duplicates for UV seams. 20019bb0 writes normals in that order.
-    pub(super) fn fan_normals(&self) -> Option<[[f32; 3]; 16]> {
+    pub(super) fn fan_normals(&self) -> &[[f32; 3]] {
+        self.batch_normals.get_or_init(|| self.build_batch_normals().unwrap_or_default())
+    }
+
+    fn build_batch_normals(&self) -> Option<Vec<[f32; 3]>> {
         let skeleton = self.mesh.skeleton.as_ref()?;
         let normals = self.mesh.rigid_source_normals.as_ref()?;
-        let mut batch = [[0.; 3]; 16];
+        let mut batch = Vec::new();
         for group in &self.groups {
             let &(start, count) = skeleton.vertex_ranges.get(group.bone)?;
-            let n = count.min(batch.len());
-            batch[..n].copy_from_slice(normals.get(start..start+n)?);
-            if n == batch.len() { continue; }
-            let mut seen = [None; 16];
-            let mut next = n;
+            let mut bone = normals.get(start..start.checked_add(count)?)?.to_vec();
+            let mut used = vec![false; count];
+            let mut seen = std::collections::HashSet::new();
             for &(v, uv) in &group.corners {
                 let i = (v as usize).checked_sub(start)?;
-                if i >= n { return None; }
-                let pair = Some((v, uv));
-                if seen[i].is_none() {
-                    seen[i] = pair;
-                } else if seen[i] != pair && !seen[n..next].contains(&pair) {
-                    seen[next] = pair;
-                    batch[next] = batch[i];
-                    next += 1;
-                    if next == batch.len() { break; }
+                if seen.insert((v, uv)) && std::mem::replace(used.get_mut(i)?, true) {
+                    bone.push(bone[i]);
                 }
             }
+            batch.resize(batch.len().max(bone.len()), [0.; 3]);
+            batch[..bone.len()].copy_from_slice(&bone);
         }
         Some(batch)
     }

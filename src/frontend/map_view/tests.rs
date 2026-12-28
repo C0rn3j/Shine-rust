@@ -2236,6 +2236,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         break_seed: std::cell::Cell::new(1),
         has_intermission_candidates: false,
         spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
+        spray_alpha: Default::default(),
         last_break_sound: None,
         target_speakers: Vec::new(),
         surface_materials: Vec::new(),

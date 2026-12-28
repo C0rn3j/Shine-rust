@@ -610,6 +610,13 @@ pistol bone, including six UV seam duplicates. Native reconstructs these from
 the view model, uses the material clock for turbulence and draws the sprite
 before the additive fan. Other weapon and portal batch orders remain unverified.
 
+`target/shocktrace` showed SonicExplode using one batch of 800 vertices,
+then 672, 624, 416 and 304. Normals persist across weapon bones and the
+separate alpha array retains earlier spray quads. `target/shockbatch2`
+reuses these arrays and the material clock. Snapshot replay estimates the
+initial alpha from `player_spawn`; exact earlier draws and the ordering
+of equal-key fans remain unresolved. Both frames still differ.
+
 Saved-reference replay (`target/proj-m4b`, console-masked with
 `target/dynamic-mask/Materials44`):
 
@@ -678,7 +685,7 @@ exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 - [ ] Projectiles05 `RocketExplode` — 12836/8017 · 12836/8017 · 12836
 - [ ] Projectiles06 `GrenadeExplode` — 33915/34445 · 33915/34445 · 33915
 - [ ] Projectiles07 `BlasterExplode` — 2049/7091 · 2049/7091 · 7091
-- [ ] Projectiles08 `SonicExplode` — 26157/108862 · 26157/108862 · 13072
+- [ ] Projectiles08 `SonicExplode` — 20214/82472 · 20214/82472 · 10935
 - [ ] Projectiles09 `PulserRibbon` — 2822/2905 · 2822/2905 · 2880
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
 

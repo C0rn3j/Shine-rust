@@ -132,6 +132,7 @@ pub struct LoadedMap {
     has_intermission_candidates: bool,
     // Shared by scripted sprays and the recorded demo startup sequence.
     spray_rng: std::cell::RefCell<crate::engine::runtime::MsvcrtRandom>,
+    spray_alpha: std::cell::RefCell<Vec<f32>>,
     pub hurts: Vec<HurtTrigger>,
     hurt_clock: f32,
     gravity_triggers: Vec<GravityTrigger>,

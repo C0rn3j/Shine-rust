@@ -2510,6 +2510,9 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
             let row_bytes = (width as usize) * 4;
 
             let mut burst_pending = cfg.sonic_at;
+            if cfg.replay_frames {
+                map.prime_spawn_alpha();
+            }
             if let Some(pos) = cfg.sonic_at {
                 map.spawn_sonic_cloud(pos, 3.0);
             }

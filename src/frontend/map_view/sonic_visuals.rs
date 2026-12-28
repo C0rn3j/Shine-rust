@@ -5,25 +5,33 @@ use crate::renderer::formats::{resource::apply_texcoord_mods, slv::BrushTrace};
 
 type Vec3 = [f32; 3];
 
-// g_afRadial_trail_ring_points (14 evenly spaced points, starting at (0, 1)).
-const RING: [[f32; 2]; 14] = [
+// ShineEng 1016e3d8 uses rounded coordinates for both radial effects.
+pub(in super::super) const RING: [[f32; 2]; 14] = [
     [0.0, 1.0],
-    [0.4338837, 0.9009689],
-    [0.7818315, 0.6234898],
-    [0.9749279, 0.2225209],
-    [0.9749279, -0.2225209],
-    [0.7818315, -0.6234898],
-    [0.4338837, -0.9009689],
+    [0.43388, 0.901],
+    [0.78183, 0.6235],
+    [0.97493, 0.2225],
+    [0.97493, -0.2225],
+    [0.78183, -0.6235],
+    [0.43388, -0.901],
     [0.0, -1.0],
-    [-0.4338837, -0.9009689],
-    [-0.7818315, -0.6234898],
-    [-0.9749279, -0.2225209],
-    [-0.9749279, 0.2225209],
-    [-0.7818315, 0.6234898],
-    [-0.4338837, 0.9009689],
+    [-0.43388, -0.901],
+    [-0.78183, -0.6235],
+    [-0.97493, -0.2225],
+    [-0.97493, 0.2225],
+    [-0.78183, 0.6235],
+    [-0.43388, 0.901],
 ];
 
 impl LoadedMap {
+    // Live snapshots begin after the spawn burst was submitted. Seed the
+    // separate alpha buffer from its script without spawning a second burst.
+    pub(crate) fn prime_spawn_alpha(&self) {
+        if let Some((cfg, _)) = &self.impact_anims.player_spawn {
+            self.spray_alpha.borrow_mut().resize(cfg.total_particles, cfg.start_color[3]);
+        }
+    }
+
     pub fn spawn_sonic_cloud(&self, pos: Vec3, life: f32) {
         let Some((cfg, texture)) = &self.impact_anims.sonic_cloud else {
             return;
@@ -160,30 +168,34 @@ impl ShockWave {
         vertices
     }
 
-    pub(in super::super) unsafe fn draw(&self, material: &ShockWaveMaterial, eye: Vec3, time: f32) {
+    pub(in super::super) unsafe fn draw(
+        &self,
+        material: &ShockWaveMaterial,
+        eye: Vec3,
+        time: f32,
+        normals: &[Vec3],
+        alpha: &[f32],
+    ) {
         if self.age <= 0.0 {
             return;
         }
-        let center_alpha = (128.0 * (1.0 - self.age)).max(0.0).trunc() / 255.0;
         unsafe {
             glDisable(GL_CULL_FACE);
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, material.texture);
             glBlendFunc(material.blend.0, material.blend.1);
             glBegin(GL_TRIANGLE_FAN);
-            for (_index, pos) in self.fan().into_iter().enumerate() {
+            for (index, pos) in self.fan().into_iter().enumerate() {
                 // AppendQueued3DFanToRenderBatch (20028f60) strips normals before
                 // ComputeEnvironmentMapTexcoords (20043bc0).
-                let d = normalize3_or(
-                    [eye[0] - pos[0], eye[1] - pos[1], eye[2] - pos[2]],
-                    [0.0; 3],
-                );
-                let uv = [(1.0 - d[1]) * 0.5, (1.0 + d[2]) * 0.5];
+                let normal = normals.get(index).copied().unwrap_or_default();
+                let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
+                    pos, normal, eye, [1.; 2]).unwrap_or([0.5; 2]);
                 let [u, v] = apply_texcoord_mods(uv, pos, time, &material.mods);
                 // ClientDrawObjectRadialEffect (100184e0) writes ring_alpha to fan[0] by typo,
                 // and AppendQueued3DFanToRenderBatch (20028f60) + 2004a2d0 read stale
-                // g_batch_separate_color_array alpha. Use center_alpha uniformly across the disc.
-                glColor4f(1.0, 1.0, 1.0, center_alpha);
+                // g_batch_separate_color_array alpha, four vertices per spray quad.
+                glColor4f(1.0, 1.0, 1.0, alpha.get(index / 4).copied().unwrap_or_default());
                 glTexCoord2f(u, v);
                 glVertex3f(pos[0], pos[1], pos[2]);
             }
@@ -280,10 +292,11 @@ mod tests {
         assert_eq!(fan[1], fan[15]);
         // At age 0.5: radius = 234.375, bounces = 1 => offset = 234.375 * 0.10.
         assert_eq!(fan[0], [312.5 + 23.4375, 0.0, 0.0]);
-        assert!(fan[1..].iter().all(|&p| {
-            let d = [p[0] - 312.5, p[1], p[2]];
-            (len3(d) - 234.375).abs() < 0.001
-        }));
+        // The shipped coordinates are rounded, so their lengths vary slightly.
+        assert_eq!(fan[2], [312.5, -0.43388 * 234.375, 0.901 * 234.375]);
+        for (&p, [x, y]) in fan[1..15].iter().zip(RING) {
+            assert_eq!(p, [312.5, -x * 234.375, y * 234.375]);
+        }
         // Next frame sweeps backward from hit_pos.
         assert!(wave.advance(1.6, |from, to, half| {
             assert_eq!(from, [312.5, 0.0, 0.0]);
@@ -309,6 +322,13 @@ mod tests {
         )
         .unwrap();
         let material = map.impact_anims.shock_wave.as_ref().unwrap();
+        map.prime_spawn_alpha();
+        assert_eq!(map.spray_alpha.borrow().len(), 80);
+        let view = map.hand_models[0].as_ref().unwrap().view.as_ref().unwrap();
+        let normals = view.fan_normals();
+        // Captured at ComputeEnvironmentMapTexcoords before the wave batch.
+        assert_eq!(normals[0], [0.36595923, -0.3832137, 0.848069]);
+        assert_eq!(normals[10..16], [2, 0, 3, 0, 3, 1].map(|i| normals[i]));
         assert_eq!(material.blend, (GL_SRC_ALPHA, GL_ONE));
         assert_eq!(material.mods.len(), 2);
         map.spawn_world_effect(WorldEffectKind::ShockWave, X, None, 1.0);

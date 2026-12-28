@@ -1298,22 +1298,7 @@ impl LoadedMap {
                         && trail_tex != 0
                     {
                         // ClientDrawProjectileRadialEffect (0x10018940): 16-vertex triangle fan cone
-                        const RING: [[f32; 2]; 14] = [
-                            [0.0, 1.0],
-                            [0.43388, 0.901],
-                            [0.78183, 0.6235],
-                            [0.97493, 0.2225],
-                            [0.97493, -0.2225],
-                            [0.78183, -0.6235],
-                            [0.43388, -0.901],
-                            [0.0, -1.0],
-                            [-0.43388, -0.901],
-                            [-0.78183, -0.6235],
-                            [-0.97493, -0.2225],
-                            [-0.97493, 0.2225],
-                            [-0.78183, 0.6235],
-                            [-0.43388, 0.901],
-                        ];
+                        use super::sim_effects::RING;
                         let vlen = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
                         let fwd = if vlen > 1e-4 {
                             [proj.vel[0] / vlen, proj.vel[1] / vlen, proj.vel[2] / vlen]
@@ -1340,11 +1325,11 @@ impl LoadedMap {
                         // AppendQueued3DFanToRenderBatch (20028f60) skips writing normals to
                         // g_pBatch_vertex_buffer_base, so ComputeEnvironmentMapTexcoords reads
                         // stale normals from the preceding weapon batch.
-                        let normals = hand_view.and_then(ViewWeaponModel::fan_normals);
+                        let normals = hand_view.map(ViewWeaponModel::fan_normals).unwrap_or_default();
                         let material_time = opts.material_time.unwrap_or(time_sec);
-                        let env = |index: usize, pos, fallback| normals.as_ref().and_then(|ns|
+                        let env = |index: usize, pos, fallback| normals.get(index).and_then(|&normal|
                             crate::renderer::formats::slv_geometry::environment_texture_uv(
-                                pos, ns[index], cam_pos, [1.; 2])).unwrap_or(fallback);
+                                pos, normal, cam_pos, [1.; 2])).unwrap_or(fallback);
                         let center_uv = crate::renderer::formats::resource::apply_texcoord_mods(
                             env(0, proj.pos, [0.0, 0.0]),
                             proj.pos,
@@ -1455,11 +1440,17 @@ impl LoadedMap {
             if !effects.is_empty() {
                 glEnable(GL_BLEND);
                 glDepthMask(0);
+                let mut fan_start = 0;
+                let alpha = self.spray_alpha.borrow();
                 for e in effects.iter() {
                     match e {
                         MovingWorldEffect::ShockWave(wave) => {
                             if let Some(material) = &self.impact_anims.shock_wave {
-                                wave.draw(material, cam_pos, time_sec);
+                                let normals = hand_view.map(ViewWeaponModel::fan_normals).unwrap_or_default();
+                                wave.draw(material, cam_pos, opts.material_time.unwrap_or(time_sec),
+                                    normals.get(fan_start..).unwrap_or_default(),
+                                    alpha.get(fan_start / 4..).unwrap_or_default());
+                                fan_start += 16;
                             }
                         }
                         MovingWorldEffect::BloodTrail(trail) => {
@@ -4653,6 +4644,8 @@ impl LoadedMap {
                                 let [x, y, z] = spray.emitter_origin;
                                 glPushMatrix();
                                 glTranslatef(x, y, z);
+                                let mut alpha = self.spray_alpha.borrow_mut();
+                                let mut cursor = 0;
                                 glBegin(GL_TRIANGLES);
                                 for p in active {
                                     let [r, g, b, a] = spray.config.fixed_rgba.unwrap_or_else(||
@@ -4674,6 +4667,12 @@ impl LoadedMap {
                                     };
                                     let mut seg_pos = start;
                                     for _ in 0..num_segs {
+                                        // A later ShockWave batch consumes the separate color
+                                        // buffer. Preserve its untouched tail across draws.
+                                        if cursor < 256 * 4 {
+                                            if cursor < alpha.len() { alpha[cursor] = a; } else { alpha.push(a); }
+                                            cursor += 1;
+                                        }
                                         let uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
                                         // Keep the upper-left to lower-right diagonal and
                                         // submit each triangle's lower corner first. Even a

@@ -2535,7 +2535,7 @@ where
                             .and_then(|path| std::fs::read_to_string(path).ok())
                             .and_then(|text| crate::renderer::formats::sms_animation::parse_player_actions(&text).ok()))
                         .and_then(|actions| actions.into_iter().next());
-                    if !groups.is_empty() { view_model = Some(ViewWeaponModel { mesh: view, action, groups }); }
+                    if !groups.is_empty() { view_model = Some(ViewWeaponModel { mesh: view, action, groups, batch_normals: Default::default() }); }
                 }
             }
             let flash_bone_name: &[u8] = if wdef.hand_smd.to_ascii_lowercase().ends_with("machinegun.smd") {
@@ -2831,6 +2831,7 @@ where
              "info_player_team1", "info_player_team2"].iter().any(|name| class.eq_ignore_ascii_case(name))
         })),
         spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
+        spray_alpha: Default::default(),
         last_break_sound: None,
         target_speakers,
         surface_materials,

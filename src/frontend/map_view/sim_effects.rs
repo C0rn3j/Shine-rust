@@ -5,6 +5,7 @@ use super::*;
 
 #[path = "sonic_visuals.rs"]
 mod sonic_visuals;
+pub(super) use sonic_visuals::RING;
 
 // VectorConstructPerpendicular (0x101492b0) projects the least aligned
 // coordinate axis onto the plane. ClientProjectSurfaceMark (0x1000ad30)
