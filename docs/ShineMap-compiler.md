@@ -513,7 +513,18 @@ All 24 additional Wine comparisons matched, including `AlphaColor` with
 uses the simplified patch without adding receiver samples. Ten builds
 with opaque and filtered patches, including oblique sun and one bounce,
 matched every decoded Wine entry.
-When the requested v51 row test gives different dimensions, standalone
+With `--legacy-bugs`, an explicit `-samplesize` or `[LIGHT] LMResolution`
+must produce the archived v51 patch dimensions. A mismatch stops LIGHT
+with `Patch lightmap miscount` in classic mode or `Mesh lightmap miscount`
+in volume mode, including `-vol -tracelight`. The existing level stays
+intact. For example, on `trenchbroom/room.map` compiled at 8 units the
+patch is 17×17; selecting 16 units rebuilds it as 9×11. Supplying
+`-samplesize 8` overrides an INI value of 16. The last `-samplesize`
+also wins across repeated legacy `+light` stages.
+
+Portable relights and legacy relights without explicit spacing can
+recover missing BSP settings. When the requested v51 row test gives
+different dimensions, standalone
 volume LIGHT tries the other row test and requires every archived control
 UV to match before using it for both beam facets and receiver positions.
 Six relights of legacy arches with the regular row setting reproduced

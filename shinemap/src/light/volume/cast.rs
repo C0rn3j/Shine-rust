@@ -507,7 +507,7 @@ impl Geometry {
                 };
                 if receiver && !fits(&mesh) {
                     let Some((_, rows, step)) =
-                        atlas::alternate_patch_grid(s, controls, legacy, spacing[index])
+                        scene.recover_patch_grid(s, controls, spacing[index])
                     else {
                         return Err(format!(
                             "surface {index}: Mesh lightmap miscount ({}x{} archived, {}x{} rebuilt)",

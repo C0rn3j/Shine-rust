@@ -147,6 +147,7 @@ fn trace_nodes_fit_two_per_64_bytes() {
 
 struct Scene<'a> {
     legacy_bugs: bool,
+    strict_patch_spacing: bool,
     indices: &'a [u8],
     volume_emissions: Vec<Emission>,
     format: Format,
@@ -1179,6 +1180,10 @@ pub(crate) fn bake_with_materials(
     let mut scene = Scene {
         patch_leaves,
         legacy_bugs: options.legacy_bugs,
+        // Standalone LIGHT can infer missing BSP settings. An explicit
+        // legacy override must instead reproduce Wine's grid check.
+        strict_patch_spacing: options.legacy_bugs
+            && options.sample_size.or(options.lm_resolution).is_some(),
         indices,
         volume_emissions: Vec::new(),
         format,

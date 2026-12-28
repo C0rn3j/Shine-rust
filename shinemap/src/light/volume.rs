@@ -248,9 +248,7 @@ fn footprints(
         let mesh = patch::Mesh::lightmap(surface, vertices, scene.format, legacy, spacing)?;
         let points = if (mesh.columns.len(), mesh.rows.len()) == (w, h) {
             mesh.samples(false)
-        } else if let Some((other, _, _)) =
-            atlas::alternate_patch_grid(surface, vertices, legacy, spacing)
-        {
+        } else if let Some((other, _, _)) = scene.recover_patch_grid(surface, vertices, spacing) {
             other.samples(false)
         } else {
             return Err(format!(

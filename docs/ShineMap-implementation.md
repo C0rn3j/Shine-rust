@@ -267,8 +267,14 @@ completed checks and historical measurements.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,
-  generated sidecars and output preservation. Verify mismatched patch/mesh
-  grid behavior and diagnostics.
+  generated sidecars and output preservation.
+- [x] Reproduce explicit v51 patch spacing failures on the TrenchBroom
+  room built at 8 units. With the matching SPRT1, serial Wine rejected
+  an INI or CLI override of 16 in classic, volume and `-vol -tracelight`
+  modes, returning 1 without modifying the BSP. `--legacy-bugs` now
+  checks the requested grid before trying any alternate spacing. Keep
+  recovery for unspecified spacing and portable edits. The CLI regression
+  also checks repeated stages, CLI precedence and existing output files.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
@@ -350,6 +356,10 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+At `6d78c0c5`, Linux and Windows GNU/Wine passed the ten profile
+commands and both `PONR` volume checks. All three preview tests and
+SHA-256 checks for both binaries' ZIPs and the TrenchBroom ZIP passed.
 
 At `432ac845`, the asset-enabled release suite passed 424 tests with
 all four serial VIS roots, `ht_dm1` and the centered EffectLab sections.

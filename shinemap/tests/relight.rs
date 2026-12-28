@@ -32,6 +32,78 @@ fn compile(entities: &[Entity<'_>], light: Option<(bool, bool)>) -> Vec<u8> {
 }
 
 #[test]
+fn v51_grid_failure_preserves_input_and_output() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options};
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("shinemap-grid-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let input = compile_with_options(
+        &parse_map(include_bytes!("../trenchbroom/room.map")).unwrap(),
+        None,
+        Stages::default(),
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            lm_resolution: Some(8),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    fs::write(dir.join("base.slv"), &input).unwrap();
+    fs::write(dir.join("keep.slv"), b"keep").unwrap();
+    fs::write(dir.join("room.ini"), "[LIGHT]\nLMResolution=16\n").unwrap();
+    for (mode, expected) in [
+        (&[][..], "Patch lightmap miscount"),
+        (&["-vol"][..], "Mesh lightmap miscount"),
+        (&["-vol", "-tracelight"][..], "Mesh lightmap miscount"),
+    ] {
+        let run = |global: &[&str], options: &[&str], output: &str| {
+            Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+                .current_dir(&dir)
+                .args(global)
+                .args(["--output", output, "+light"])
+                .args(mode)
+                .args(options)
+                .arg("base.slv")
+                .output()
+                .unwrap()
+        };
+        let legacy = &["--legacy-bugs"][..];
+        let ini = &["--legacy-bugs", "--ini", "room.ini"][..];
+        let wrong = &["-samplesize", "16"][..];
+        // Retain automatic recovery for unspecified spacing and portable
+        // edits. Explicit legacy CLI settings take precedence over the INI.
+        for (global, options) in [
+            (legacy, &[][..]),
+            (&[][..], wrong),
+            (ini, &["-samplesize", "8"][..]),
+            (
+                legacy,
+                &["-samplesize", "16", "+light", "-samplesize", "8"][..],
+            ),
+        ] {
+            let valid = run(global, options, "valid.slv");
+            assert!(
+                valid.status.success(),
+                "{}",
+                String::from_utf8_lossy(&valid.stderr)
+            );
+            fs::remove_file(dir.join("valid.slv")).unwrap();
+        }
+        for (global, options, output) in [(legacy, wrong, "new.slv"), (ini, &[][..], "keep.slv")] {
+            let result = run(global, options, output);
+            let error = String::from_utf8_lossy(&result.stderr);
+            assert_eq!(result.status.code(), Some(1), "{error}");
+            assert!(error.contains(expected), "{error}");
+            assert!(!dir.join("new.slv").exists());
+            assert_eq!(fs::read(dir.join("keep.slv")).unwrap(), b"keep");
+            assert!(fs::read(dir.join("base.slv")).unwrap() == input);
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn standalone_light_keeps_bsp_spacing_in_both_formats() {
     use shinemap::slv::{BspOptions, Format, compile_with_options};
     for format in [Format::V50, Format::V51] {

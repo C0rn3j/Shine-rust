@@ -35,6 +35,20 @@ fn control_uv(
     ])
 }
 
+impl Scene<'_> {
+    pub(super) fn recover_patch_grid(
+        &self,
+        s: &[u8],
+        controls: &[u8],
+        spacing: f64,
+    ) -> Option<(Mesh, bool, f64)> {
+        if self.strict_patch_spacing {
+            return None;
+        }
+        alternate_patch_grid(s, controls, self.legacy_bugs, spacing)
+    }
+}
+
 // Standalone LIGHT may lack the BSP's SES LMRes or sample size. Try the
 // other row test first, then recover an integer spacing. As spacing grows,
 // width decreases; for equal widths all horizontal insertion counts are
@@ -839,13 +853,19 @@ impl Tracer<'_> {
                 if scene.format != Format::V51 {
                     return None;
                 }
-                alternate_patch_grid(s, controls, options.legacy_bugs, spacing).map(|g| g.0)
+                scene.recover_patch_grid(s, controls, spacing).map(|g| g.0)
             });
             let samples = if let Some(mesh) = mesh {
                 mesh.samples(extra)
             } else if scene.format == Format::V51 {
+                // Wine validates volume meshes even with -tracelight.
+                let kind = if options.volume.is_some() {
+                    "Mesh"
+                } else {
+                    "Patch"
+                };
                 return Err(format!(
-                    "surface {index}: Patch lightmap miscount ({w}x{h} archived)"
+                    "surface {index}: {kind} lightmap miscount ({w}x{h} archived)"
                 ));
             } else {
                 super::patch::archived_samples(s, controls, extra)?
