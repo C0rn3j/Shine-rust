@@ -72,6 +72,7 @@ enum Cmd {
     Cap(u32, bool),
     BlendFunc(u32, u32),
     DepthFunc(u32),
+    DepthRange(f64, f64),
     DepthMask(u8),
     PolygonOffset(f32, f32),
     ColorMask(u8, u8, u8, u8),
@@ -758,6 +759,7 @@ impl ModernGlState {
                     }
                     Cmd::BlendFunc(s, d) => raw::glBlendFunc(s, d),
                     Cmd::DepthFunc(f) => raw::glDepthFunc(f),
+                    Cmd::DepthRange(near, far) => raw::glDepthRange(near, far),
                     Cmd::DepthMask(flag) => raw::glDepthMask(flag),
                     Cmd::PolygonOffset(f, units) => raw::glPolygonOffset(f, units),
                     Cmd::ColorMask(r, g, b, a) => raw::glColorMask(r, g, b, a),
@@ -1012,6 +1014,11 @@ impl ModernGlState {
             self.blend_src = sfactor;
             self.blend_dst = dfactor;
         }
+    }
+
+    pub(crate) fn set_depth_range(&mut self, near: f64, far: f64) {
+        self.commit_pending_draw();
+        self.commands.push(Cmd::DepthRange(near, far));
     }
 
     pub(crate) fn set_depth_func(&mut self, func: u32) {

@@ -563,6 +563,13 @@ pub unsafe fn glDisable(cap: u32) {
 }
 
 #[allow(non_snake_case)]
+pub unsafe fn glDepthRange(near: f64, far: f64) {
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.set_depth_range(near, far),
+        ActiveBackend::Legacy => unsafe { raw::glDepthRange(near, far) },
+    });
+}
+
 pub unsafe fn glDepthFunc(func: u32) {
     ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
         ActiveBackend::Modern(ref mut s) => s.set_depth_func(func),

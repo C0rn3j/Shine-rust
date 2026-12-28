@@ -1972,6 +1972,16 @@ impl LoadedMap {
             // round the input bounds to floats before dividing.
             let projection = crate::frontend::gl_backend::math::frustum(-right, right, -top, top, near, far);
             glMultMatrixf(projection.as_ptr());
+            // BeginViewDepthAndClear (200563b0) reserves the upper half
+            // for portal views. This affects nearly coplanar water edges.
+            let split_depth = opts.portals && self.surfaces.iter().any(|s| {
+                s.is_portal_surface() && s.mover.is_none() && s.rotator.is_none()
+                    && !s.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
+                    && (opts.no_cull || !aabb_outside_frustum(&frustum_planes, s.bounds_min, s.bounds_max))
+                    && s.vertices.first().is_some_and(|v| opts.no_vis ||
+                        self.surface_pvs_visible_from_leaf(pvs_src, s, v.normal, None, [0.; 3], time_sec, opts.portals))
+            });
+            if split_depth { crate::frontend::gl_backend::glDepthRange(0.0, 0.5); }
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
@@ -5590,6 +5600,7 @@ impl LoadedMap {
             }
 
             // Pass 6: First-person weapon viewmodel
+            if split_depth { crate::frontend::gl_backend::glDepthRange(0.0, 1.0); }
             if !opts.no_mesh_model && opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
                 glClear(GL_DEPTH_BUFFER_BIT);
                 glMatrixMode(GL_MODELVIEW);

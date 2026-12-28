@@ -1,13 +1,19 @@
 # EffectLab rendering: OG vs ShineNative
 
-**225 of 254 tested bays matched across both saved frames.** Five more bays
+**226 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 233 bays on both backends at both times.
+
+`target/q30` and `target/qfresh30` match Water02, Water03, Pools07 and
+Physics03 on both frames and backends. `BeginViewDepthAndClear` (200563b0)
+uses [0, 0.5] for the main view with portals. Native estimates portal
+presence from visible static surfaces; moving portals and separate depth
+intervals for each reflection remain unverified. Mirrors01–08 passed q30.
 
 `target/q27` recorded a 24-bit depth buffer and projection entries
 `[10] = -1.0004884`, `[14] = -4.000977` for Pools07, Water02 and Water03.
 These correspond to near 2 and far 8192. With near 2 in live replay,
 `target/q28` and `target/qfresh28` match Pools07, Water02 and Physics03
-on both backends. Water03 still differs by two pixels on frame 23.
+on both backends. Water03 still differed by two pixels on frame 23 before q30.
 `target/near28b` passed all 223 previously checked bays on both backends.
 
 `target/q24` orders overlapping liquid materials together and rebinds
@@ -407,9 +413,9 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 18142/14448 · 18142/14448 · 2697
+- [ ] Water01 `Water01Blue01` — 18142/14447 · 18142/14447 · 2697
 - [x] Water02 `Water01Blue08` — 0/0 · 0/0 · 0
-- [ ] Water03 `Water02Green01` — 0/2 · 0/2 · 0
+- [x] Water03 `Water02Green01` — 0/0 · 0/0 · 0
 - [ ] Water04 `PoolN01` — 0/2528 · 0/2528 · 0
 
 ## Fire

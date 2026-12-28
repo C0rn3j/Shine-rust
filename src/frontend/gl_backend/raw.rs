@@ -61,6 +61,7 @@ unsafe extern "system" {
     pub(crate) fn glEnable(cap: u32);
     pub(crate) fn glDisable(cap: u32);
     pub(crate) fn glDepthFunc(func: u32);
+    pub(crate) fn glDepthRange(near: f64, far: f64);
     pub(crate) fn glDepthMask(flag: u8);
     pub(crate) fn glPolygonOffset(factor: f32, units: f32);
     pub(crate) fn glColorMask(red: u8, green: u8, blue: u8, alpha: u8);
