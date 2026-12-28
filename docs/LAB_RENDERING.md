@@ -677,7 +677,7 @@ Bot shadows now project onto clipped world geometry from the trace endpoint.
 This reduced Players01 from 11248/11213 to 4867/4864 and Players06 from
 11116/11180 to 4951/5031. The idle models still differ.
 
-The rows below use `target/pclient4`, replaying the new `bot_client`
+The first client replay (`target/pclient4`) used `bot_client`
 records from `target/pclient3`. These add client position, yaw, weapon,
 animation flags and render flags alongside the server commands. The
 machine gun is held down on both frames, but only frame 23 shows the
@@ -686,12 +686,20 @@ fell from 205422/153584 to 5623/6561. Players05 still has `CAF_ALIVE`
 despite negative server health and `RF_DEAD_ENTITY`; the saved frames
 do not verify a death animation. Older traces lack this distinction.
 
-- [ ] Players01 `BasterIdle` — 4834/4862 · 4834/4862 · 2031
-- [ ] Players02 `BasterRun` — 6289/5897 · 6289/5897 · 2523
-- [ ] Players03 `BasterJump` — 5736/7975 · 5736/7975 · 7881
-- [ ] Players04 `BasterFire` — 5623/6561 · 5623/6561 · 3282
-- [ ] Players05 `BasterDeath` — 5240/5262 · 5240/5262 · 2041
-- [ ] Players06 `LR300Idle` — 5293/5211 · 5293/5211 · 2274
+The current rows use `target/actslots` and were repeated in `target/actconfirm`.
+`bot_action` records each active action's frame indices, flags, ranges,
+key times and blend mode, omitting pointers. Native samples the shipped
+tracks and computes the pose, skinning and lighting. This checks rendering
+at the same animation time; it does not verify autonomous action selection.
+Lighting uses the entity origin and packs colors before interpolation.
+On Players01 frame 20 only 18 Modern pixels differ by more than one level.
+
+- [ ] Players01 `BasterIdle` — 316/213 · 315/213 · 229
+- [ ] Players02 `BasterRun` — 247/179 · 247/179 · 138
+- [ ] Players03 `BasterJump` — 265/352 · 265/354 · 354
+- [ ] Players04 `BasterFire` — 344/460 · 344/460 · 271
+- [ ] Players05 `BasterDeath` — 2080/715 · 2078/717 · 1389
+- [ ] Players06 `LR300Idle` — 660/374 · 660/375 · 341
 
 ### Players (enhanced stencil shadows)
 

@@ -3013,6 +3013,7 @@ pub(super) struct PlayerAnimInput {
 /// knockback/boundary flickers, and smoothed bone rotation overrides.
 #[derive(Clone, Debug)]
 pub(super) struct PlayerAnimState {
+    pub(super) replay_slots: Option<Vec<crate::renderer::formats::sma::PoseSlot>>,
     leg_state: LegAnimState,
     leg_clip: LiveClip,
     leg_prev: Option<(LiveClip, f32, f32)>,
@@ -3039,6 +3040,7 @@ impl Default for PlayerAnimState {
 impl PlayerAnimState {
     pub(super) fn new(weapon: usize, yaw_deg: f32) -> Self {
         Self {
+            replay_slots: None,
             leg_state: LegAnimState::Staying,
             leg_clip: Self::clip_for_leg(LegAnimState::Staying),
             leg_prev: None,

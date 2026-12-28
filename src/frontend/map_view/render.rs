@@ -406,14 +406,23 @@ pub(super) fn pose_bot_model(
     Some((vertices, matrices))
 }
 
+// ComputeDirectionalVertexColor (20042c70) packs bytes before interpolation.
+// GL multiplies by the rounded reciprocal; division can differ by one ULP.
+fn packed_light(value: f32) -> f32 {
+    (value.clamp(0.0, 1.0) * 255.0).round_ties_even() * (1.0 / 255.0)
+}
+
 pub(super) fn pose_bot_model_stateful(
     model: &LoadedBotModel,
     anim: &PlayerAnimState,
 ) -> Option<PosedBotGeometry> {
     let skeleton = model.model.mesh.skeleton.as_ref()?;
     let source = model.model.mesh.rigid_source_vertices.as_deref()?;
-    let (legs_cur, legs_prev, upper_cur, upper_prev) = anim.pose_slots(&model.actions)?;
     let rotations = anim.bone_rotations(&skeleton.bone_names);
+    if let Some(slots) = anim.replay_slots.as_deref().filter(|s| !s.is_empty()) {
+        return pose_bot_model(model, slots, &rotations);
+    }
+    let (legs_cur, legs_prev, upper_cur, upper_prev) = anim.pose_slots(&model.actions)?;
     let matrices = skeleton
         .crossfaded_pose_matrices(&model.actions, legs_cur, legs_prev, upper_cur, upper_prev, true, &rotations)
         .ok()
@@ -3395,7 +3404,7 @@ impl LoadedMap {
                 let use_smooth = normals.len() == vertices.len();
                 let (amb, dir_col, ldir) = if opts.model_lighting {
                     self.sample_light_grid_and_dlights_scaled(
-                        [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                        bot.feet,
                         &dlights,
                         opts.ambient_light_scale,
                         opts.direct_light_scale,
@@ -3453,12 +3462,8 @@ impl LoadedMap {
                             face_dot
                         };
                         let dot = if opts.hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
-                        glColor4f(
-                            ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
-                            ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
-                            ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
-                            1.0,
-                        );
+                        let lit = |i: usize| packed_light((amb[i] + dot * dir_col[i]) * base_tint[i]);
+                        glColor4f(lit(0), lit(1), lit(2), 1.0);
                         let v = vertices[vi];
                         let uv = model.mesh.texcoords[uvs[k] as usize];
                         glTexCoord2f(uv[0], uv[1]);
@@ -5652,9 +5657,7 @@ impl LoadedMap {
                                     // bytes before interpolation across the face.
                                     let lit = |i: usize| {
                                         let value = (vm_amb[i] + dot * vm_dir[i]) * base_tint[i];
-                                        // GL normalizes the packed color by multiplying by the
-                                        // rounded reciprocal. Division can differ by one ULP.
-                                        (value.clamp(0.0, 1.0) * 255.0).round_ties_even() * (1.0 / 255.0)
+                                        packed_light(value)
                                     };
                                     glColor4f(lit(0), lit(1), lit(2), 1.0);
                                     let [x, y, z] = position(vi);

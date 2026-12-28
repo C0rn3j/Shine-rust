@@ -5888,12 +5888,17 @@ impl LoadedMap {
         crouching: bool,
         fired: bool,
         client_flash: Option<bool>,
+        action_state: Option<&[u8; 0x114]>,
         health: i32,
         death_variant: usize,
         death_age: f32,
         dt: f32,
     ) {
         let Some(bot) = self.bots.get_mut(index) else { return; };
+        bot.anim.replay_slots = action_state.and_then(|state| {
+            let model = self.bot_models.get(index)?.as_ref()?;
+            crate::renderer::formats::sma::parse_pose_slots(state, model.actions.len()).ok()
+        });
         bot.feet = feet;
         bot.yaw = yaw_deg;
         bot.velocity = velocity;

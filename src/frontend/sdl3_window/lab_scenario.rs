@@ -171,6 +171,7 @@ struct ParsedTrace {
     proj: HashMap<usize, ProjSample>,
     bot: HashMap<usize, BotSample>,
     bot_client: HashMap<usize, BotClientSample>,
+    bot_actions: HashMap<usize, [u8; 0x114]>,
 }
 
 fn parse_trace(path: &Path) -> Result<ParsedTrace, String> {
@@ -230,6 +231,17 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
                     });
                 }
             }
+            "bot_action" => {
+                let (Some(frame), Some(slot @ 0..=3)) = (pu(1), pu(2))
+                else { return Err(format!("invalid bot_action record: {line}")); };
+                let state = trace.bot_actions.entry(frame).or_insert([0; 0x114]);
+                for (field, index) in (0..13).chain([15]).enumerate() {
+                    let value = p.get(field + 3).and_then(|v| v.parse::<u32>().ok())
+                        .ok_or_else(|| format!("invalid bot_action field: {line}"))?;
+                    let offset = 0x14 + slot * 64 + index * 4;
+                    state[offset..offset+4].copy_from_slice(&value.to_le_bytes());
+                }
+            }
             "bot_client" => {
                 let (Some(frame), Some(x), Some(y), Some(z), Some(yaw), Some(weapon), Some(anim), Some(flags)) =
                     (pu(1), pf(2), pf(3), pf(4), pf(5), pu(6), pu(7), pu(8))
@@ -284,6 +296,13 @@ fn bot_client_events_are_independent_of_server_commands() {
     assert_eq!(trace.bot_client[&20].flags & 0x4000, 0);
     assert_ne!(trace.bot_client[&23].flags & 0x4000, 0);
     assert!(parse_trace_text("bot_client 20 2.5").is_err());
+    let trace = parse_trace_text("bot_action 20 1 17 4 5 8 0 5 4294967295 4294967295 0 0 0 1065353216 1056964608 1").unwrap();
+    let slots = crate::renderer::formats::sma::parse_pose_slots(&trace.bot_actions[&20], 17).unwrap();
+    assert_eq!(slots.len(), 1);
+    assert_eq!((slots[0].action_index, slots[0].frame, slots[0].next_frame), (16, 4, 5));
+    assert_eq!(slots[0].fraction, 0.5);
+    assert_eq!(slots[0].blend_mode, 1);
+    assert!(parse_trace_text("bot_action 20 4").is_err());
 }
 
 pub(super) struct LabScenarioDriver {
@@ -744,6 +763,7 @@ impl LabScenarioDriver {
                             sample.crouching,
                             client.map_or(sample.fired, |c| c.flags & 0x8000 != 0),
                             client.map(|c| c.flags & 0x4000 != 0),
+                            self.trace.as_ref().and_then(|t| t.bot_actions.get(&frame_idx)),
                             visual_health,
                             sample.death_variant,
                             death_age,
@@ -806,7 +826,7 @@ impl LabScenarioDriver {
                         }
                         let death_age = self.bot_death_time.map_or(0.0, |t0| (time_sec - t0).max(0.0));
                         let index = if self.preview_start.is_some() { map.bots.len() - 1 } else { 0 };
-                        map.update_lab_bot(index, pos, yaw, vel, weapon, on_ground, false, fired, None, health, 0, death_age, dt);
+                        map.update_lab_bot(index, pos, yaw, vel, weapon, on_ground, false, fired, None, None, health, 0, death_age, dt);
                     }
                 }
             }
