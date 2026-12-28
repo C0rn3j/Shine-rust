@@ -161,12 +161,14 @@ completed checks and historical measurements.
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
   `ruscus58`. Require repeatable gains, bounded memory and unchanged exact
   output with one and multiple workers. Keep fast VIS opt-in.
-- [ ] **Finish default-spacing `PONR` radiosity.** Compare the combined
-  serial Wine bake against standalone Wine (`798c3c387db040ed`).
-- [x] Both post-sphere-fix Rust paths matched all 17 standalone Wine
-  entries at default spacing and two bounces, including the 83 × 110 × 14
-  grid, no switched styles, 24,276 vertices and 51 pages. ShineNative
-  loaded all three archives. Combined Rust took 4,651.58 s and standalone
+- [x] **Verify default-spacing `PONR` radiosity.** Combined serial Wine
+  returned 0 after 23,230.04 s. `xvfb-run` then returned 1 during display
+  cleanup. Fresh decodes of combined and standalone Wine and both
+  post-sphere-fix Rust builds matched all 17 entries (`798c3c387db040ed`)
+  at two bounces: 83 × 110 × 14 grid, no switched styles, 24,276 vertices
+  and 51 pages. All 1,760,929 archive bytes matched after clearing only
+  SPCK bytes 8–11 and padding after entry name terminators. ShineNative
+  loaded all four archives. Combined Rust took 4,651.58 s and standalone
   4,665.48 s under concurrent load. The six coarse exact-VIS builds used
   `[LIGHT] LMResolution=64` before BSP.
 - [x] Recheck default `halls` after the portal sphere fix. Combined
