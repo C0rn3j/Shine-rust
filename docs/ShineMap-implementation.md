@@ -279,7 +279,7 @@ completed checks and historical measurements.
   an INI or CLI override of 16 in classic, volume and `-vol -tracelight`
   modes, returning 1 without modifying the BSP. `--legacy-bugs` now
   checks the requested grid before trying any alternate spacing. Keep
-  recovery for unspecified spacing and portable edits. The CLI regression
+  recovery for portable edits and library calls without spacing. The CLI regression
   also checks repeated stages, CLI precedence and existing output files.
   At `aaab7a8f`, Linux and Windows GNU/Wine reproduced all six exit
   codes and error categories. All nine successful relights matched
@@ -309,12 +309,17 @@ completed checks and historical measurements.
   Linux matched all 66 decoded entries across the four successful
   object edits and classic rebakes, plus the six failure diagnostics.
 - [x] Compare v51 `+bsp +vis -fast` with and without `-delprt`.
-  Seven successful Linux builds matched 115 serial Wine entries.
+  Seven successful builds on Linux and Windows GNU matched 115 serial Wine entries.
   Deleting portals before volume LIGHT caused `LoadPortals` with
   default settings, `-tracelight` and one bounce. Each Wine failure
   left the same decoded entries as the successful VIS-only build.
   Rust legacy mode runs BSP and VIS before reporting the failure,
   withholding the partial level. Portable mode keeps portals in memory.
+- [x] Verify the legacy v51 CLI default on a room packed at 8 units.
+  Wine used 16 when `ShineMap.ini` was missing, `[LIGHT]` was empty
+  or `LMResolution=0`. A zero or negative `-samplesize` selected 1.
+  All three lighting modes rejected both spacings. Supply `-samplesize 8`
+  to relight this BSP or use portable recovery.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
@@ -401,6 +406,8 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+The asset-enabled debug suite passed 403 tests at `aaab7a8f`.
 
 At `6d78c0c5`, Linux and Windows GNU/Wine passed the ten profile
 commands and both `PONR` volume checks. All three preview tests and

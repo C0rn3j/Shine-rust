@@ -95,6 +95,8 @@ fn v51_grid_failure_preserves_input_and_output() {
     fs::write(dir.join("base.slv"), &input).unwrap();
     fs::write(dir.join("keep.slv"), b"keep").unwrap();
     fs::write(dir.join("room.ini"), "[LIGHT]\nLMResolution=16\n").unwrap();
+    fs::write(dir.join("missing.ini"), "[LIGHT]\n").unwrap();
+    fs::write(dir.join("zero.ini"), "[LIGHT]\nLMResolution=0\n").unwrap();
     for (mode, expected) in [
         (&[][..], "Patch lightmap miscount"),
         (&["-vol"][..], "Mesh lightmap miscount"),
@@ -114,10 +116,9 @@ fn v51_grid_failure_preserves_input_and_output() {
         let legacy = &["--legacy-bugs"][..];
         let ini = &["--legacy-bugs", "--ini", "room.ini"][..];
         let wrong = &["-samplesize", "16"][..];
-        // Retain automatic recovery for unspecified spacing and portable
-        // edits. Explicit legacy CLI settings take precedence over the INI.
+        // Portable edits recover spacing. Legacy CLI settings override the INI.
         for (global, options) in [
-            (legacy, &[][..]),
+            (&[][..], &[][..]),
             (&[][..], wrong),
             (ini, &["-samplesize", "8"][..]),
             (
@@ -133,7 +134,21 @@ fn v51_grid_failure_preserves_input_and_output() {
             );
             fs::remove_file(dir.join("valid.slv")).unwrap();
         }
-        for (global, options, output) in [(legacy, wrong, "new.slv"), (ini, &[][..], "keep.slv")] {
+        for (global, options, output) in [
+            (legacy, wrong, "new.slv"),
+            (legacy, &[][..], "new.slv"),
+            (ini, &[][..], "keep.slv"),
+            (
+                &["--legacy-bugs", "--ini", "missing.ini"][..],
+                &[][..],
+                "new.slv",
+            ),
+            (
+                &["--legacy-bugs", "--ini", "zero.ini"][..],
+                &[][..],
+                "new.slv",
+            ),
+        ] {
             let result = run(global, options, output);
             let error = String::from_utf8_lossy(&result.stderr);
             assert_eq!(result.status.code(), Some(1), "{error}");

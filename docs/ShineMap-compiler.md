@@ -267,12 +267,12 @@ coordinates and projection axes. v50 uses the current spacing when
 nudging blocked samples. v51 always uses 1/16 of each projection vector
 (`0043ffd1`), including at spacing 8.
 
-With `--legacy-bugs`, an explicit `LMResolution` or `-samplesize` also
+With `--legacy-bugs`, standalone v51 LIGHT also
 rebuilds the v51 volume beam projection from the snapped face bounds
 (`0045a310`). The receiver positions still use the archived axes. Changing
 spacing between BSP and LIGHT can therefore leave much of a page dark.
 Rebuild BSP at the desired resolution for normal use. With no explicit
-spacing, Rust keeps the archived planar projection for standalone relights.
+spacing, portable Rust keeps the archived planar projection for standalone relights.
 Eight room comparisons at 16, 24, 32 and 64 units and zero or one bounce
 matched all Wine entries. On `ruscus58` with a 16-unit BSP and a 64-unit
 one-bounce relight, this fixed 1,018,387 differing `SLighting` bytes.
@@ -517,8 +517,10 @@ All 24 additional Wine comparisons matched, including `AlphaColor` with
 uses the simplified patch without adding receiver samples. Ten builds
 with opaque and filtered patches, including oblique sun and one bounce,
 matched every decoded Wine entry.
-With `--legacy-bugs`, an explicit `-samplesize` or `[LIGHT] LMResolution`
-must produce the archived v51 patch dimensions. A mismatch stops LIGHT
+With `--legacy-bugs`, the CLI uses `-samplesize`, then `[LIGHT] LMResolution`,
+then 16 units if the INI or key is absent or the key is zero. A zero or
+negative `-samplesize` clamps to 1. The resulting spacing must reproduce
+the archived v51 patch dimensions. A mismatch stops LIGHT
 with `Patch lightmap miscount` in classic mode or `Mesh lightmap miscount`
 in volume mode, including `-vol -tracelight`. The existing level stays
 intact. For example, on `trenchbroom/room.map` compiled at 8 units the
@@ -526,8 +528,9 @@ patch is 17×17; selecting 16 units rebuilds it as 9×11. Supplying
 `-samplesize 8` overrides an INI value of 16. The last `-samplesize`
 also wins across repeated legacy `+light` stages.
 
-Portable relights and legacy relights without explicit spacing can
-recover missing BSP settings. When the requested v51 row test gives
+Portable relights can recover missing BSP settings. Library callers can
+also request recovery with both `LightOptions` spacing fields set to
+`None`, including in legacy mode. When the requested v51 row test gives
 different dimensions, standalone
 volume LIGHT tries the other row test and requires every archived control
 UV to match before using it for both beam facets and receiver positions.

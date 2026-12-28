@@ -1005,6 +1005,8 @@ pub struct LightOptions {
     pub point_scale: f64,
     pub area_scale: f32,
     /// LIGHT sample offset spacing. BSP owns the stored atlas layout.
+    /// Leave this and `sample_size` unset to recover archived v51 spacing.
+    /// The legacy CLI supplies 16 when neither setting was specified.
     pub lm_resolution: Option<u32>,
 }
 

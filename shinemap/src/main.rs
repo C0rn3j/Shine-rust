@@ -53,6 +53,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-nosurf]            Classic tracing: skip surface shadows and filters
          [-patchshadows]      v51 compatibility; zero-index patches still cast no shadows
          [-samplesize N]      v51: set BSP and LIGHT spacing (minimum 1)
+                              Legacy relights default to 16; match the BSP spacing
          [-stylesmin N]       crop switched styles (v50 portable only; v51)
          [-notracetrees]      Skip procedural tree shadows in v51 LIGHT
   +rad*                       Alias for +light; +vis* also selects +vis
@@ -1025,6 +1026,11 @@ fn main() -> ExitCode {
     }
     if let Some(Pass::Light(options)) = plan.passes.last_mut() {
         options.legacy_bugs = legacy_bugs;
+        // Original standalone LIGHT uses 16 even with no INI or a zero
+        // LMResolution. Leave None for portable archive recovery.
+        if legacy_bugs && v51 && !build {
+            options.lm_resolution.get_or_insert(16);
+        }
     }
     if (plan.fake_map || plan.test_expand)
         && !matches!(plan.passes.first(), Some(Pass::Bsp { only_objects:false, options }) if options.format == slv::Format::V51)
