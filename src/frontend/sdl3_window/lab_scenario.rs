@@ -172,6 +172,7 @@ struct ParsedTrace {
     bot: HashMap<usize, BotSample>,
     bot_client: HashMap<usize, BotClientSample>,
     brass: HashMap<usize, Vec<[f32; 12]>>,
+    spawn_spray: HashMap<usize, ([f32; 3], u32)>,
     bot_actions: HashMap<usize, [u8; 0x114]>,
 }
 
@@ -206,6 +207,15 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
         let pf = |i: usize| p.get(i).and_then(|s| s.parse::<f32>().ok());
         let pu = |i: usize| p.get(i).and_then(|s| s.parse::<usize>().ok());
         match tag {
+            "spawn_spray" => {
+                let (Some(frame), Some(x), Some(y), Some(z), Some(draws)) =
+                    (pu(1), pf(2), pf(3), pf(4), pu(5).filter(|&n| n <= 10_000_000))
+                else { return Err(format!("invalid spawn_spray record: {line}")); };
+                if ![x, y, z].iter().all(|v| v.is_finite()) || p.len() != 6 {
+                    return Err(format!("invalid spawn_spray pose: {line}"));
+                }
+                trace.spawn_spray.insert(frame, ([x, y, z], draws as u32));
+            }
             "brass" => {
                 let invalid = || format!("invalid brass record: {line}");
                 let frame = pu(1).filter(|_| p.len() == 14).ok_or_else(invalid)?;
@@ -783,6 +793,9 @@ impl LabScenarioDriver {
                 }
             }
             k if k.starts_with("baster_") || k == "lr300_idle" => {
+                if let Some(&(origin, draws)) = self.trace.as_ref().and_then(|t| t.spawn_spray.get(&frame_idx)) {
+                    map.replay_spawn_spray(origin, draws, frame_idx == 0);
+                }
                 map.replay_brass.clear();
                 if let Some(poses) = self.trace.as_ref().and_then(|t| t.brass.get(&frame_idx)) {
                     map.replay_brass.extend_from_slice(poses);

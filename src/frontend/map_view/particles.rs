@@ -61,22 +61,26 @@ fn apply_movement_stages(
     time_sec: f32,
 ) {
     for stage in stages {
+        // Wave and Whirl both use EvaluateEffectorWaveformAtGlobalTime.
+        let global_wave = || {
+            let wave = stage.waveform;
+            if matches!(wave.kind, crate::renderer::formats::resource::ShaderWaveKind::Sin) {
+                let phase = f64::from(time_sec) * f64::from(wave.freq) + f64::from(wave.phase);
+                let index = (phase * 1024.).round_ties_even() as i64 & 1023;
+                super::WAVE_SINE[index as usize].mul_add(wave.amp, wave.base)
+            } else {
+                wave.eval(time_sec)
+            }
+        };
         match stage.kind {
             ParticleMovementKind::Wave => {
-                let wave = stage.waveform;
-                let s = if matches!(wave.kind, crate::renderer::formats::resource::ShaderWaveKind::Sin) {
-                    let phase = f64::from(time_sec) * f64::from(wave.freq) + f64::from(wave.phase);
-                    let index = (phase * 1024.).round_ties_even() as i64 & 1023;
-                    super::WAVE_SINE[index as usize].mul_add(wave.amp, wave.base)
-                } else {
-                    wave.eval(time_sec)
-                };
+                let s = global_wave();
                 for i in 0..3 {
                     position[i] = s.mul_add(movement_axis[i], position[i]);
                 }
             }
             ParticleMovementKind::Whirl => {
-                let angle_deg = stage.waveform.eval(time_sec);
+                let angle_deg = global_wave();
                 *position = rotate_vector_around_axis(movement_axis, *position, angle_deg);
             }
             ParticleMovementKind::Squeeze => {

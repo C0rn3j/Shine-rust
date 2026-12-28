@@ -111,6 +111,23 @@ def map_spray_draws(log, frames):
     return None
 
 
+def spawn_spray_records(log, camera_xy):
+    """The stationary Players camera follows the local spawn vertically.
+
+    Map emitters and later bullet impacts have different horizontal origins.
+    """
+    pending = []
+    for line in log.splitlines():
+        if match := re.search(r"spray RNG draws=(\d+) origin=Some\(\[([^]]+)\]\)", line):
+            pending.append(match.groups())
+        elif match := re.search(r"demo RNG frame=(\d+)", line):
+            if pending:
+                draws, xyz = pending[0]
+                if list(map(float, xyz.split(",")[:2])) == list(camera_xy):
+                    yield f"spawn_spray {match[1]} {xyz.replace(',', '')} {draws}\n"
+            pending.clear()
+
+
 def main(argv=None, *, replay_stage=None, log=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
@@ -270,6 +287,10 @@ def main(argv=None, *, replay_stage=None, log=None):
                         gallery[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
         report["poses"] = {**live, **gallery}
         lab_trace = out / "lab-state.txt"
+        if start_key.startswith("Players") and not args.reference and lab_trace.exists():
+            trace = (out / "shine-rust.log").read_text(errors="replace")
+            with lab_trace.open("a") as stream:
+                stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
         if "rng_draws" in report:
             raw = lab_trace.read_text() if scenario and lab_trace.exists() else ""
             spray_draws, replay = spray_replay(report["rng_draws"], raw)

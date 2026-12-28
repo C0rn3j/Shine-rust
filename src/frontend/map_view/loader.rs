@@ -2344,7 +2344,10 @@ where
             let tokens = scripts.get(name)?;
             let cfg = parse_particle_spray_config(tokens)?;
             let tex_id = if let Some(tex_name) = &cfg.texture_name {
-                load_cached_tex_mode(tex_name, cfg.no_mipmaps, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
+                // The original spawn burst samples mipmapped Lens/a03 despite
+                // the script's Nomipmaps flag (visible on the last small quads).
+                let nomip = cfg.no_mipmaps && !name.eq_ignore_ascii_case("player_spawn");
+                load_cached_tex_mode(tex_name, nomip, &mut texture_cache, &mut owned_textures, &mut no_mipmaps_textures, &mut upload_texture)
             } else {
                 0
             };

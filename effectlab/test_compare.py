@@ -1,6 +1,6 @@
 import unittest
 
-from compare import live_metadata, map_spray_draws, mirror_player, spray_replay
+from compare import live_metadata, map_spray_draws, mirror_player, spray_replay, spawn_spray_records
 
 
 class MirrorReplay(unittest.TestCase):
@@ -12,6 +12,17 @@ class MirrorReplay(unittest.TestCase):
 
 
 class SprayReplay(unittest.TestCase):
+    def test_spawn_follows_camera_xy_and_ignores_later_impacts(self):
+        log = """spray RNG draws=17 origin=Some([100.0, 40.0, 29.0])
+spray RNG draws=120 origin=Some([80.0, 180.0, 120.0])
+demo RNG frame=0
+spray RNG draws=170 origin=Some([80.0, 180.0, 120.0])
+spray RNG draws=180 origin=Some([220.0, 40.0, 10.0])
+demo RNG frame=1"""
+        self.assertEqual(list(spawn_spray_records(log, [100, 40])),
+                         ["spawn_spray 0 100.0 40.0 29.0 17\n"])
+        self.assertEqual(list(spawn_spray_records("spray RNG draws=17\ndemo RNG frame=0", [100, 40])), [])
+
     def test_map_sprays_follow_optional_spawn_burst(self):
         def frame(i, draws):
             return "".join(f"spray RNG draws={d}\n" for d in draws) + f"demo RNG frame={i}\n"

@@ -78,7 +78,13 @@ unsafe extern "C" fn traced_renderer_rand() -> i32 {
 }
 
 unsafe extern "C" fn trace_spray_roll() -> i32 {
-    log(&format!("spray RNG draws={}", rng_draw_count()));
+    // At 2002dce1 the current entity still holds the attached emitter pose.
+    let base = SPRAY_ROLL_RETURN.load(Ordering::Relaxed) - 0x2dce1;
+    let origin = unsafe {
+        let entity = *((base + 0x4bd5f8) as *const usize);
+        (entity != 0).then(|| *((entity + 0x160) as *const [f32; 3]))
+    };
+    log(&format!("spray RNG draws={} origin={origin:?}", rng_draw_count()));
     deterministic_rand()
 }
 

@@ -106,6 +106,16 @@ impl LoadedMap {
         self.spawn_world_effect(WorldEffectKind::PlayerSpawn, feet, None, self.last_flare_time.get());
     }
 
+    pub(crate) fn replay_spawn_spray(&mut self, origin: [f32; 3], draws: u32, initial: bool) {
+        if initial {
+            self.spawn_player_burst(origin);
+        }
+        if let Some(spray) = self.particle_sprays.get_mut().iter_mut().find(|s| s.player_spawn) {
+            spray.emitter_origin = origin;
+            spray.replay_draws = Some(draws);
+        }
+    }
+
     /// Spawn `ParticleSpray` detonation bursts (`partExplRocketSpark0` / `partExplGren*`).
     /// Neither `SNAP_EVENT_ROCKET_MARK` nor `SNAP_EVENT_GRENADE_MARK` sets `dwEffects = 0x100`
     /// (`0x10008e40`), and all four sprays are one-shot bursts (`Life = -1`, `TotalParticles = Emits`).

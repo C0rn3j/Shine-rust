@@ -1,7 +1,10 @@
 # EffectLab rendering: OG vs ShineNative
 
-**237 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 239 bays on both backends at both times.
+**238 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 240 bays on both backends at both times.
+
+The original target directory was removed during investigation. Results
+before `spray64` are historical; their saved captures need regenerating.
 
 `target/verify55/results.txt` verified the 236 bays checked before Players02
 on one binary (`830449d4869805342ddfe9bf1f7a86553cbf484409496f513239fd395a5d9095`).
@@ -849,15 +852,19 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [ ] Players01 `BasterIdle` — 1/0 · 1/0 · 1
 - [x] Players02 `BasterRun` — 0/0 · 0/0 · 0
 - [ ] Players03 `BasterJump` — 3/0 · 3/0 · 3
-- [ ] Players04 `BasterFire` — 24/4 · 24/4 · 4
-- [ ] Players05 `BasterDeath` — 1365/0 · 1365/0 · 1217
+- [ ] Players04 `BasterFire` — 4/4 · 4/4 · 4
+- [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0
 - [ ] Players06 `LR300Idle` — 3/0 · 3/0 · 1
 
-Players04 uses `target/brass1` (new client queue records) replayed in
-`target/brass3`. Frame 20 has no queued brass; frame 23 has two casings.
-The visible casing now matches on both backends. Frame 20 still has a
-small green spot near the bottom in OG, and frame 23 has four pixels
-differing by one RGB level. Older traces lack casing poses.
+`target/spray68` matches Players02 and Players05 on both backends.
+Players05 still tests the standing CAF_ALIVE client after server death.
+Players04 matches the casing and green spawn particles; four pixels
+differ per frame. With the initial roll at draw 1037, the original
+emits 71 then 9 particles. Five survive frame 20 and none survive 21.
+The attached emitter follows the local player. Whirl uses the global
+sine table and the small Lens/a03 quads sample mipmaps. `spray66`
+also matches Players05, but its Players02 capture has a different
+initial airborne action and leg pose (3640/1685); this remains open.
 
 ### Players (enhanced stencil shadows)
 
