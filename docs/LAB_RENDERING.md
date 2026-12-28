@@ -1,6 +1,6 @@
 # EffectLab rendering: OG vs ShineNative
 
-**242 of 254 tested bays matched across both saved frames.** Five more bays
+**243 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 244 bays on both backends at both times.
 
 The original target directory was removed during investigation. Results
@@ -225,7 +225,7 @@ displacement stays in double precision until each coordinate is stored.
 
 ### Single-frame matches
 
-- [x] Frame 23: Particles06. Frame 20 still differs in the saved pair.
+- [x] Particles06: both frames matched in the fresh `target/rem81` capture.
 
 Legacy now submits opaque color inside `glBegin` and modulates the lightmap
 before the diffuse texture. This cleared Materials45, Animation02, Particles03
@@ -517,15 +517,17 @@ Materials44 and Flags11 remained exact on the saved traces.
 - [x] Particles03 `SparkN03` — 0/0 · 0/0 · 0
 - [x] Particles04 `RainN01` — 0/0 · 0/0 · 0
 - [x] Particles05 `SmokeN01` — 0/0 · 0/0 · 0
-- [ ] Particles06 `BubbleN01` — 1/0 · 1/0 · 0
+- [x] Particles06 `BubbleN01` — 0/0 · 0/0 · 0
 - [x] Particles07 `SnowN01` — 0/0 · 0/0 · 0
 - [x] Particles08 `SnowN02` — 0/0 · 0/0 · 0
 
 Explicit billboard triangles and higher precision for initial offsets and
 velocity cleared all eight saved exhibit crops. Starting the triangles at
 the lower corners cleared both remaining SnowN02 pixels. A fresh capture
-matched Particles05–08. The saved Particles06 frame 20 still differs at
+matched Particles05–08. The earlier Particles06 frame 20 differed at
 `(409, 16)` on both backends, outside the exhibit crop and console glyphs.
+`target/rem81` passed both full frames with Materials44 as control. The
+earlier capture is unavailable, so the cause of the variation remains open.
 
 ## Interactive
 
