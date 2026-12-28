@@ -3,6 +3,14 @@
 **254 of 254 standard bays matched across both saved frames.** Five more bays
 lack assets. The six enhanced stencil-shadow cases below are separate tests.
 
+The frozen `target/verify157` sweep at `f08b2a41` returned zero differing
+RGB pixels in all 1,016 full-frame comparisons (254 bays × two frames ×
+two backends). `target/results157.log` records the same Native SHA-256
+before and after the sweep:
+`96087aae10ff1abf58bb381763abe423291d261b6ab5ff2ee030e9f502dbaa33`.
+Each bay's `captures/report.json` identifies the original reference used.
+The same binary passed all 30 GL parity shots.
+
 `target/p157b`, `target/fresh157` and `target/fresh157b` matched SonicExplode
 on both backends with the verified `rem81` console mask. Replay uses the
 captured camera axes, weapon speed and stride, the original fan order and
