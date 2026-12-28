@@ -145,9 +145,20 @@ completed checks and historical measurements.
   Combined and standalone LIGHT matched all 4,512 decoded entries;
   ShineNative loaded all 282 archives. Windows GNU under Wine with four
   workers reproduced all 131 initial Linux serial combined archives.
-- [ ] **SES and materials:** check mixed alpha/color filters,
-  mixed flare and switched styles on moving models. Compare texture selection, shadow
-  transmission and visible output with both compilers and the game.
+- [ ] **SES and materials:** compare flare and switched-style animation
+  at matching game times during platform motion. With light and flare
+  styles enabled, each original/Rust pair shared 3–8 distinct exact
+  crops among twelve captures. The lift, disconnected trigger and
+  alternate light target had disjoint sets of crops in both versions.
+- [x] Compare stacked per-pixel `Alpha` and `ColorAlpha` panes in game.
+  Eight switched and four static builds matched all 208 decoded Wine
+  entries. ShineNative loaded all 24 levels. The original switched
+  view matched in all eight pairs but did not distinguish pane order.
+  Turning the camera to 90 degrees with a weaker local light and a
+  static light beyond both panes made order affect 9,567 v50 and 9,569
+  v51 pixels in the most frequent crop of twelve. Both v50 pairs
+  matched; both v51 pairs differed at (616,204) and (612,299) by one
+  unit per affected channel. The sign reversed between the two runs.
 - [x] Compare duplicate SES paths across Wine ANSI code pages 1251,
   1252, 1250 and 932. With 16 pairs per code page and compiler, all
   52 builds with both names encodable matched Rust. Of 24 with only
