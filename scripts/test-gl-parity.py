@@ -15,12 +15,11 @@ import argparse
 import os
 from pathlib import Path
 import shutil
-import signal
+import select
 import struct
 import subprocess
 import sys
 import tempfile
-import time
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -413,20 +412,31 @@ def start_xvfb() -> tuple[subprocess.Popen[bytes], str]:
     xvfb_bin = shutil.which("Xvfb")
     if not xvfb_bin:
         raise RuntimeError("Xvfb not found in PATH (required for headless GL parity tests)")
-    for disp_num in range(95, 195):
-        lock_file = Path(f"/tmp/.X{disp_num}-lock")
-        if lock_file.exists():
-            continue
-        disp = f":{disp_num}"
-        proc = subprocess.Popen(
-            [xvfb_bin, disp, "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        time.sleep(0.35)
-        if proc.poll() is None:
-            return proc, disp
-    raise RuntimeError("Failed to start Xvfb on displays :95..:194")
+    # Xvfb selects an available display and writes its number once ready.
+    proc = subprocess.Popen(
+        [xvfb_bin, "-displayfd", "1", "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
+        stdout=subprocess.PIPE,
+    )
+    assert proc.stdout is not None
+    try:
+        if select.select([proc.stdout], [], [], 10)[0]:
+            number = proc.stdout.readline().strip()
+            if number.isdigit():
+                return proc, ":" + number.decode("ascii")
+        raise RuntimeError("Xvfb did not report a ready display")
+    except BaseException:
+        stop_xvfb(proc)
+        raise
+
+
+def stop_xvfb(proc: subprocess.Popen[bytes]) -> None:
+    # SIGTERM lets Xvfb remove its lock and socket between repeated sweeps.
+    proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
 
 
 def run_snapshot_pass(
@@ -645,11 +655,7 @@ def main() -> int:
                         print(f"       -> {err}")
                         failures.append(f"{suite_id}/{shot_name}: {err}")
     finally:
-        try:
-            xvfb_proc.send_signal(signal.SIGKILL)
-            xvfb_proc.wait(timeout=5)
-        except Exception:
-            pass
+        stop_xvfb(xvfb_proc)
 
     print(
         f"\nGL parity summary: {total_shots - failed_shots}/{total_shots} shots passed, "
