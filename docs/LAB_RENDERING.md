@@ -1,6 +1,6 @@
 # EffectLab rendering: OG vs ShineNative
 
-**236 of 254 tested bays matched across both saved frames.** Five more bays
+**237 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 239 bays on both backends at both times.
 
 `target/q40` and `target/qfresh40` match all three Submerged views,
@@ -834,14 +834,17 @@ On Players01 frame 20 only 18 Modern pixels differ by more than one level.
 world-space bone translations. Both backends now agree on all six counts.
 Fresh `target/qfresh43` scored 32/40, 49/47 and 35/28 for 01, 03 and 06.
 
-`target/q55` replays the same slots with authored culling, bone-local
-lighting and attached weapon batches. Players02's remaining pixel is
-outside the exhibit crop. Players05's fourth console line has the same
+`target/q56` replays the same slots with authored culling, bone-local
+lighting, attached weapon batches and x87 projection and length spills
+from 20001130. Players02 matches `actslots`. A separate `q53` capture
+replayed in `q56ind` still differs at 22 pixels in x=322–326, y=449–453
+on frame 20, unchanged from before the precision fix.
+Players05's fourth console line has the same
 392 white glyph pixels on both OG frames. Checking its bitmap before
 masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 
-- [ ] Players01 `BasterIdle` — 1/2 · 1/2 · 2
-- [ ] Players02 `BasterRun` — 0/1 · 0/1 · 0
+- [ ] Players01 `BasterIdle` — 1/0 · 1/0 · 1
+- [x] Players02 `BasterRun` — 0/0 · 0/0 · 0
 - [ ] Players03 `BasterJump` — 3/0 · 3/0 · 3
 - [ ] Players04 `BasterFire` — 26/32 · 26/32 · 32
 - [ ] Players05 `BasterDeath` — 1365/0 · 1365/0 · 1217

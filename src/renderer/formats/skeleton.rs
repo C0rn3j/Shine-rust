@@ -38,12 +38,16 @@ fn rigid_bind_components(m: &[f32; 16], offset: [f32; 3], scale: f32) -> Option<
     // and removes its projection from each remaining column independently.
     let column = |j: usize| {
         let dot = if j == 0 { 0.0 } else {
-            (0..3).map(|i| f64::from(m[i]) * f64::from(m[j + i])).sum::<f64>() as f32
+            (0..3).map(|i| f64::from(m[i]) * f64::from(m[j + i])).sum::<f64>()
         };
-        let v: [f32; 3] = std::array::from_fn(|i|
-            (f64::from(m[j + i]) - f64::from(dot) * f64::from(m[i])) as f32);
-        let length = v.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>().sqrt() as f32;
-        v.map(|x| x / length)
+        // FST leaves the projection and length on the x87 stack for
+        // component zero; the other two components reload the f32 spills.
+        let v: [f32; 3] = std::array::from_fn(|i| {
+            let projection = if i == 0 { dot } else { f64::from(dot as f32) };
+            (f64::from(m[j + i]) - projection * f64::from(m[i])) as f32
+        });
+        let length = v.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>().sqrt();
+        [(f64::from(v[0]) / length) as f32, v[1] / length as f32, v[2] / length as f32]
     };
     let (a, b, c) = (column(0), column(4), column(8));
     let sy = (-a[2]).clamp(-1., 1.);
