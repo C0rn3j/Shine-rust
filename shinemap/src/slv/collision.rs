@@ -1141,12 +1141,6 @@ fn compile(
     }
     if let Some(mut options) = stages.light {
         options.legacy_bugs |= bsp.legacy_bugs;
-        // Allocate styles once across the final world and inline spans.
-        // The archive builder above places STexInfo before SSurfaces.
-        let mut records = entries.iter_mut();
-        let textures = &records.find(|e| e.0 == "STexInfo").unwrap().1;
-        let surfaces = &mut records.find(|e| e.0 == "SSurfaces").unwrap().1;
-        super::effect::assign_styles(surfaces, textures, &materials, bsp.format);
         crate::light::bake_with_materials(
             &mut entries,
             entities,

@@ -159,6 +159,7 @@ impl Atlas {
             .map(|(&style, lights)| (style, lights.len()))
             .collect();
         let mut pages = 1;
+        let mut flare_styles = 128u32..256;
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
             atlas.steps.push(16.);
             let page = word(s, 44);
@@ -191,16 +192,31 @@ impl Atlas {
                 return Err("invalid surface texture".into());
             }
             let tex = &textures[id * TEX_SIZE..][..TEX_SIZE];
-            let flare = materials.flare(tex).is_some();
+            let flare = materials.flare(tex);
             if word(s, 8) == 4 && word(s, 44) == u32::MAX {
-                if options.no_flare_lights {
-                    s[132..136].fill(0);
+                // 004429f0 / 00464970 clear only the automatic binding
+                // when disabled. Keep any explicit style from the input.
+                if options.no_flare_lights
+                    || (scene.format == Format::V51 && flare.is_some() && word(tex, 36) == 0)
+                {
+                    put(s, 132, 0);
                     continue;
                 }
+                // 00437e20 / 004429f0 allocate in world then inline order.
+                // Re-read the SES flags even on an already lit archive.
+                if let Some((_, _, explicit, suppressed)) = flare {
+                    put(s, 128, explicit);
+                    let automatic = if suppressed {
+                        0
+                    } else {
+                        flare_styles.next().unwrap_or_default()
+                    };
+                    put(s, 132, automatic);
+                }
                 let style = word(s, 132) as usize;
-                if (flare && word(tex, 36) != 0)
+                if (flare.is_some() && word(tex, 36) != 0)
                     || (scene.format == Format::V50 && materials.default_flare_power(tex))
-                    || (!flare && (128..256).contains(&style))
+                    || (flare.is_none() && (128..256).contains(&style))
                 {
                     scene.sources.flare(
                         index,
@@ -242,7 +258,7 @@ impl Atlas {
                     // 00437e20 accepts SES power alone. 004429f0 also
                     // requires SURF_LIGHT, which a translated inline
                     // brush can lose when its projection is re-interned.
-                    if !flare
+                    if flare.is_none()
                         && word(s, 128) == 0
                         && (flags & 5 != 0 || (scene.format == Format::V50 && value != 0.))
                     {
@@ -285,7 +301,7 @@ impl Atlas {
                     if scene.format == Format::V51 && word(s, 24) == 0 {
                         // 004429f0 falls back to one winding made from all
                         // control vertices when no indexed facets exist.
-                        if !flare && flags & 1 != 0 && value != 0. {
+                        if flare.is_none() && flags & 1 != 0 && value != 0. {
                             scene.sources.emitter(
                                 emission,
                                 vertices[range]

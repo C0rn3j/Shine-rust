@@ -2436,6 +2436,15 @@ style at byte 132 still starts at 128. Reversing the SES blocks in a
 room with styles 7 and 9 reversed the stored explicit style in both
 originals.
 
+On relight, adding `NoBreakable` clears a previously assigned automatic
+style and updates the explicit style from the edited SES. v51 `NoLStyle`
+has the same effect. In contrast, `-noflarelights` clears the automatic
+binding but leaves the explicit field untouched: zero on a new build,
+the archived value on a relight. Reusing the old automatic style after
+an SES edit can keep the flare in the wrong lighting pass and change
+the grid, vertex colors and lightmaps. See `00437e20`, `004429f0` and
+`00464970`.
+
 Both versions also matched all decoded records for `LMRes` written as
 `0x08`, `010` and `8`.
 `Layer` (`00442780`) writes slot zero's `TexGen` at slot `+8`:

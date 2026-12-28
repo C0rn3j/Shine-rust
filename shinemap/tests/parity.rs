@@ -5914,6 +5914,68 @@ fn original_layer_and_flare_directives() {
         ..Default::default()
     });
     let entities = parse_map(room.as_bytes()).unwrap();
+    // Relight an existing breakable flare after changing its SES. The
+    // old automatic style must not survive NoBreakable or v51 NoLStyle.
+    let write_flare = |style, flags| {
+        let script = flare_script("Flare = glow", flags).replace(
+            "SurfLight = 80",
+            &format!("SurfLight = 80 SurfLStyle = {style}"),
+        );
+        fs::write(
+            effects.join("flare.ses"),
+            format!(".StartScript\nVersion (1.00)\n{script}\n.EndScript\n"),
+        )
+        .unwrap();
+    };
+    for (format, opts, expected) in [
+        (
+            shinemap::slv::Format::V50,
+            stages,
+            [0x80512c15dda4ffd9, 0x0b05bd04ef95823b],
+        ),
+        (shinemap::slv::Format::V51, stages, [0x995ec2236bb17e36; 2]),
+        (shinemap::slv::Format::V51, volume, [0x08adf4b0f1c56409; 2]),
+    ] {
+        write_flare(7, "");
+        let input = compile_with_options(
+            &entities,
+            Some(&textures),
+            stages,
+            BspOptions { format, ..bsp },
+        )
+        .unwrap();
+        let light = LightOptions {
+            legacy_bugs: true,
+            ..opts.light.unwrap()
+        };
+        for (flags, hash) in ["NoBreakable", "NoLStyle"].into_iter().zip(expected) {
+            write_flare(11, flags);
+            let lit = relight_with_options(&input, light, Some(&textures)).unwrap();
+            assert_eq!(decoded_hash(decoded(&lit)), hash, "{format:?} {flags}");
+        }
+        if format == shinemap::slv::Format::V51 && light.volume.is_none() {
+            let disabled = LightOptions {
+                no_flare_lights: true,
+                ..light
+            };
+            let fresh = compile_with_options(
+                &entities,
+                Some(&textures),
+                Stages {
+                    light: Some(disabled),
+                    vis: None,
+                },
+                BspOptions { format, ..bsp },
+            )
+            .unwrap();
+            assert_eq!(decoded_hash(decoded(&fresh)), 0xf53ac03560cba8de);
+            let relit = decoded(&relight_with_options(&input, disabled, Some(&textures)).unwrap());
+            assert_eq!(
+                &relit[b"SSurfaces".as_slice()][6 * 136 + 128..7 * 136],
+                &[7, 0, 0, 0, 0, 0, 0, 0]
+            );
+        }
+    }
     for (reference, settings, expected) in [
         ("Flare = glow", "", 0xa34302ede95ac4e8),
         ("Flare = glow", "NoLStyle", 0xa3c7c82cd6621c83),

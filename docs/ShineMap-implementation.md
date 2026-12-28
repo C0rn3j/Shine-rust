@@ -104,6 +104,13 @@ completed checks and historical measurements.
   ShineNative loaded all 194 corrected Rust outputs across the flare,
   door and repeat probes. Portable relights replace the tables. Legacy
   relights validate retained rectangles and count them toward atlas limits.
+  At `432ac845`, the packaged Windows GNU executable under Wine with
+  four workers reproduced all 194 serial Linux archives byte for byte.
+- [x] Rebind previously lit flares after SES changes. Both formats clear
+  automatic styles on `NoBreakable`; v51 also does so on `NoLStyle`.
+  Test `-noflarelights` separately on new and previously lit v51 levels.
+  All 12 SES edits and 48 disabled-light cases matched serial Wine (998
+  decoded entries); ShineNative loaded all 60 Rust archives.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,
