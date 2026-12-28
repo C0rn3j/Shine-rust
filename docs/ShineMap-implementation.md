@@ -603,8 +603,9 @@ completed checks and historical measurements.
   in 1,390.24 s. Both checked the masked lighting, expanded styles and
   remaining archive fields. The subsequent checkpoint padding change
   passed 29 asset-enabled VIS unit tests, ten CLI/library VIS tests and
-  the partial-row resume regression. Confirm both full suites at
-  `10b095cd` before releasing that change.
+  the partial-row resume regression. At `10b095cd` the full asset-enabled
+  debug suite passed 409 tests across 24 groups with zero failures,
+  ignored or filtered tests. Confirm the full release suite at that revision.
 
 ## Verification record
 
