@@ -42,13 +42,16 @@ the source repository.
 4. Open TrenchBroom's game preferences, select **Hired Team: Trial Gold**, set the game
    path to the project directory containing `Data`, and set the `shinemap`
    tool path to the ShineMap executable.
-5. Open your copy of `room.map`. For new maps select **Quake3 (legacy)**
-   to keep classic face projections and `patchDef2`. **Quake2** is for
-   brush-only sources. Avoid Valve axes and brush primitives.
+5. Open your copy of `room.map`. **Quake3 (legacy)** supports both
+   brush-only maps and maps with `patchDef2` curves. Avoid Valve axes
+   and brush primitives.
 
 If upgrading from the old **Shine** entry, recheck both paths in game
 preferences. For existing MAPs, change the first line from `// Game: Shine`
 to `// Game: Hired Team: Trial Gold` so the editor selects the renamed game.
+For brush-only maps saved with the previous configuration, replace
+`// Format: Quake2` with `// Format: Quake3 (legacy)` in a backup copy
+before opening it. The brush coordinates and texture fields stay the same.
 
 ## Compile
 

@@ -32,8 +32,7 @@ See the [installation guide](../shinemap/trenchbroom/README.md) and
 
 ## Choose the MAP format
 
-**Recommendation: offer only `Quake3 (legacy)` for new maps.** The current
-config also offers `Quake2` for brush-only sources. TrenchBroom's
+**The config offers only `Quake3 (legacy)`.** TrenchBroom's
 [parser](https://github.com/TrenchBroom/TrenchBroom/blob/master/lib/TbMdlLib/src/StandardMapParser.cpp)
 uses `parseQuake2Face` for both formats, and its
 [writer](https://github.com/TrenchBroom/TrenchBroom/blob/master/lib/TbMdlLib/src/MapFileSerializer.cpp)
@@ -46,9 +45,8 @@ uses `Quake2FileSerializer` for both. Quake3 (legacy) additionally reads
   a format comment and with `// Format: Quake2`. Check automatic selection,
   save/reopen, texture offsets, rotation, scales and all three face fields.
   Compare compiled geometry in both SLV versions.
-- [ ] Document how to migrate existing Quake2 headers before dropping the
-  option. Retain it if testing establishes a compatibility need. Keep
-  compiler support for existing brush-only input.
+- [x] Remove the separate Quake2 choice and document [header migration](../shinemap/trenchbroom/README.md#install).
+  Keep compiler support for existing brush-only input.
 - [ ] Follow up on [#5673](https://github.com/TrenchBroom/TrenchBroom/issues/5673)
   separately. Test save, reopen and compile export with nonzero patch
   parameters. Keep the [backup and recovery instructions](../shinemap/trenchbroom/README.md#recover-patch-parameters-after-saving)
