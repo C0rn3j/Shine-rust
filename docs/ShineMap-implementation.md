@@ -74,6 +74,12 @@ completed checks and historical measurements.
   The [recovery commands](ShineMap-compiler.md#approximating-installed-bakes)
   reduced the shipped/rebuilt difference from 4,889 to 22 stable
   pixels, including ten on the overlapping triangle fans.
+  Rebaking that reconstruction with `-legacyfans` changed 153 lightmap
+  and 23 grid bytes. Both loaded in ShineNative. In the original client
+  the two reconstructions agreed on all 207,387 stable pixels across
+  twelve grabs each. Against shipped, both had summed absolute RGB
+  error 1,644 and maximum channel error 73. The byte-exact fitted
+  result above applies only to the shipped BSP.
 - [x] Preserve diagonal texture axes on request during MAP recovery.
   At `8e5ceb5f`, `--decompile-map --preserve-axes` adjusted 858 faces
   across 28 of 31 shipped levels. All 31 exports built in both formats,
@@ -374,8 +380,28 @@ completed checks and historical measurements.
   faulted and retained both inputs. Rust produced one stable archive
   per map across the six attempts, deleting the sidecar only on
   successful `-delprt` output. No Wine merged rows were available.
+- [x] Repeat `Site667 +light -extrawide` three times in one isolated
+  v50 Wine stage. All three decoded hashes were `5daf0d8c317985b5`.
+  Rust `-x87` with one and four workers produced identical archives
+  (`c052d4775af718f8` decoded). The two implementations differed in
+  317 lightmap bytes and in raw style tables and offsets. Masking the
+  two edge columns on six receivers and expanding switched pixels
+  reproduced `82a2f0aabe6f6e92` and 96,848 switched pixels in both.
+  All five loaded in ShineNative. Earlier stages varied at the edges.
+- [x] Repeat malformed SES on both originals and separate missing
+  arguments from empty assignments. On Linux the legacy MAP compiler
+  matched all 588 decoded entries from 42 successful probes, rejected
+  all 28 cases where Wine produced no level and preserved existing
+  output in 70 retries. Rust returns a diagnostic and code 1 even
+  when the original faults with code 5. Portable `Params` and
+  `SurfLight` parsing stays permissive. See
+  `legacy_malformed_effector_errors_preserve_outputs`.
+  The 22 material unit tests, 27 asset-enabled switch and draw tests,
+  `original_params_and_ini_boundaries`, `original_layer_and_flare_directives`,
+  `original_site667_wide_interior_and_switched_pixels` and
+  `recovered_v50_sources_both_compilers` passed.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
-  `Site667` full-width supersampling, missing-image UVs and malformed SES.
+  missing-image UVs.
   Separate stable fields from run-to-run variation.
   Keep Rust's bounded reads, finite values and valid indices; a crash or
   unwritten byte is not a target for emulation.
@@ -480,7 +506,7 @@ completed checks and historical measurements.
 
 ## Verification record
 
-The asset-enabled debug suite passed 403 tests at `aaab7a8f`.
+The asset-enabled debug suite passed 403 tests at `aaab7a8f` and `3d965775`.
 
 At `6d78c0c5`, Linux and Windows GNU/Wine passed the ten profile
 commands and both `PONR` volume checks. All three preview tests and

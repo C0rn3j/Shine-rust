@@ -1,6 +1,97 @@
 use std::{fs, process::Command};
 
 #[test]
+fn legacy_malformed_effector_errors_preserve_outputs() {
+    let dir = std::env::temp_dir().join(format!("shinemap-ses-errors-{}", std::process::id()));
+    fs::create_dir_all(dir.join("Effectors")).unwrap();
+    fs::create_dir(dir.join("Textures")).unwrap();
+    let room = include_str!("fixtures/room.map").replace("a_city_1/", "");
+    fs::write(dir.join("room.map"), room).unwrap();
+    let output = dir.join("out.slv");
+    let script = dir.join("Effectors/probe.ses");
+    for version in ["50", "51"] {
+        let run = |body: &str, legacy: bool| {
+            fs::write(&script, format!(".Effector 'SR1' (\n {body}\n)\n")).unwrap();
+            Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+                .current_dir(&dir)
+                .args(legacy.then_some("--legacy-bugs"))
+                .args([
+                    "--format",
+                    version,
+                    "--textures",
+                    "Textures",
+                    "--output",
+                    "out.slv",
+                    "+bsp",
+                    "room.map",
+                ])
+                .output()
+                .unwrap()
+        };
+        for (body, diagnostic) in [
+            ("Params", "missing Params block"),
+            ("Params ( TessSize )", "missing TessSize value"),
+            ("Params ( TessSize 32 )", "missing TessSize value"),
+            ("Params ( Bogus = 1 )", "invalid Params directive"),
+            ("ShineMap ( SurfLight )", "missing SurfLight value"),
+            ("ShineMap ( SurfLight 55 )", "missing SurfLight value"),
+            ("Layer '0' ( AlphaGen = Wave )", "requires a block"),
+            (
+                "Layer '0' ( AlphaGen 'Wave' ( Level ) )",
+                "missing Wave level",
+            ),
+            (
+                "Layer '0' ( AlphaGen 'Wave' ( Bogus = 1 ) )",
+                "invalid Wave directive",
+            ),
+        ] {
+            let failure = run(body, true);
+            let error = String::from_utf8_lossy(&failure.stderr);
+            assert_eq!(failure.status.code(), Some(1), "{body}: {error}");
+            assert!(
+                error.contains(diagnostic) && error.contains("probe.ses"),
+                "{body}: {error}"
+            );
+            assert!(!output.exists());
+            fs::write(&output, b"keep").unwrap();
+            assert!(!run(body, true).status.success());
+            assert_eq!(fs::read(&output).unwrap(), b"keep");
+            fs::remove_file(&output).unwrap();
+            if !body.starts_with("Layer") {
+                assert!(run(body, false).status.success(), "{body}");
+                fs::remove_file(&output).unwrap();
+            }
+        }
+        for body in [
+            "Params ( Bogus = 1\n )",
+            "Params ( Cull )",
+            "Layer '0' ( AlphaGen 'Wave' ( Bogus = 1\n ) )",
+        ] {
+            assert!(run(body, true).status.success(), "{body}");
+            fs::remove_file(&output).unwrap();
+        }
+        let compile = |body: &str| {
+            assert!(run(body, true).status.success(), "{body}");
+            let bytes = fs::read(&output).unwrap();
+            fs::remove_file(&output).unwrap();
+            bytes
+        };
+        // A supplied but unreadable scalar follows a different path from
+        // an omitted value. The room lies entirely within one 4096-unit cell.
+        let alternate = compile("Params ( TessSize = 4096 )");
+        assert!(alternate != compile("Params ( TessSize = 0 )"));
+        for value in ["()", "= bad", "="] {
+            assert_eq!(compile(&format!("Params ( TessSize {value} )")), alternate);
+        }
+        assert_eq!(
+            compile("ShineMap ( SurfLight = )"),
+            compile("ShineMap ( SurfLight () )")
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn legacy_switch_case_and_availability_match_wine_stage_parsers() {
     for version in ["50", "51"] {
         for (stage, accepted) in [

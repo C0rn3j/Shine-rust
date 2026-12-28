@@ -997,6 +997,21 @@ parser can reach subsequent compiler settings. `Sort = FogOnly` consumes
 all select 32 units. The [Wine regressions](../shinemap/tests/parity.rs)
 check decoded BSP records for these cases and the INI header boundaries.
 
+With `--legacy-bugs`, MAP compilation rejects a missing `Params` block
+and a missing or bare `TessSize` or `SurfLight` value. For example, write
+`TessSize = 32` instead of `TessSize 32`. An unknown `Params` directive
+requires a newline before the closing delimiter for the original parser
+to recover. Rust reports an effector error for the failing forms and
+leaves existing files alone. Wine sometimes exited with code 5 and
+removed the previous portal file even when the previous SLV survived.
+
+An empty assignment is different. In the six-wall probe `TessSize ()`
+and `TessSize =` before the closing parenthesis produced the same
+alternate mesh as `TessSize = 4096`. Zero disabled that mesh. Rust uses
+a deterministic large grid for failed legacy integer scans; the room
+does not establish the original grid size for arbitrary geometry.
+`SurfLight =` before the closing parenthesis behaves like `SurfLight ()`.
+
 Repeated `Cull` settings affect light emission. In both versions a missing
 or empty argument resets culling to `Front`, while an invalid argument
 warns and preserves the previous mode. `None`, `TwoSided` and `Disable`

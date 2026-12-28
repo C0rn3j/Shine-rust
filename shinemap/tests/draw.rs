@@ -87,6 +87,53 @@ fn tess_size_preserves_primary_face_and_writes_local_indices() {
 }
 
 #[test]
+fn missing_bare_texture_keeps_finite_legacy_projection() {
+    use shinemap::slv::{BspOptions, Format, Stages, compile_with_options};
+    let root = std::env::temp_dir().join(format!("shinemap-missing-{}", std::process::id()));
+    let dir = root.join("Textures");
+    fs::create_dir_all(&dir).unwrap();
+    let mut room = parse_map(ROOM).unwrap();
+    for face in room[0].brushes.iter_mut().flatten() {
+        face.material = b"absent/stone";
+    }
+    for format in [Format::V50, Format::V51] {
+        let build = |assets, legacy_bugs| {
+            compile_with_options(
+                &room,
+                assets,
+                Stages::default(),
+                BspOptions {
+                    format,
+                    legacy_bugs,
+                    ..Default::default()
+                },
+            )
+        };
+        assert!(build(Some(&dir), false).unwrap_err().contains("absent.stx"));
+        let bytes = build(Some(&dir), true).unwrap();
+        assert_eq!(bytes, build(None, true).unwrap());
+        let vertices = read(&bytes, "SVertexes");
+        assert_eq!(vertices.len(), 6 * 4 * 44);
+        for face in vertices.as_chunks::<176>().0 {
+            for offset in [12, 16] {
+                let uv = face
+                    .as_chunks::<44>()
+                    .0
+                    .iter()
+                    .map(|v| f32::from_bits(int(v, offset) as u32));
+                assert!(uv.clone().all(f32::is_finite));
+                // 128 units across a wall at scale 0.5 and 64 texels per tile.
+                assert_eq!(
+                    uv.clone().reduce(f32::max).unwrap() - uv.reduce(f32::min).unwrap(),
+                    4.
+                );
+            }
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn black_flare_keeps_zero_rgb_without_switched_lighting() {
     use shinemap::{
         light::LightOptions,

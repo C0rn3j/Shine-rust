@@ -216,17 +216,33 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 fn parse_effect(script: &[u8], format: super::Format) -> Effect {
-    parse_named_effect(b"test", &tokens(script), format, script, script, |_, _| {}).unwrap()
+    parse_named_effect(
+        b"test",
+        &tokens(script),
+        format,
+        script,
+        script,
+        false,
+        |_, _| {},
+    )
+    .unwrap()
 }
 
 // ParseEffectorInteger (00443fd0 / 0044dfb0) scans %i. Unlike INI
 // integers, leading zeroes select octal and 0x selects hexadecimal.
 fn effect_integer(text: &[u8]) -> i32 {
+    scan_integer(text).unwrap_or_default()
+}
+
+fn scan_integer(text: &[u8]) -> Option<i32> {
     let text = text.trim_ascii_start();
     let (negative, digits) = match text {
         [sign @ (b'-' | b'+'), rest @ ..] => (*sign == b'-', rest),
         _ => (false, text),
     };
+    if !digits.first().is_some_and(u8::is_ascii_digit) {
+        return None;
+    }
     let (base, digits) = match digits {
         [b'0', b'x' | b'X', rest @ ..] => (16, rest),
         [b'0', ..] => (8, digits),
@@ -239,11 +255,11 @@ fn effect_integer(text: &[u8]) -> i32 {
         };
         result = result.wrapping_mul(base as i32).wrapping_add(digit as i32);
     }
-    if negative {
+    Some(if negative {
         result.wrapping_neg()
     } else {
         result
-    }
+    })
 }
 
 // Consecutive %f conversions stop at the first unreadable character,
@@ -280,6 +296,7 @@ fn parse_named_effect(
     format: super::Format,
     script: &[u8],
     source: &[u8],
+    legacy_map: bool,
     mut unknown: impl FnMut(&[u8], &[u8]),
 ) -> Result<Effect, String> {
     let mut effect = Effect::default();
@@ -315,6 +332,17 @@ fn parse_named_effect(
             .and_then(|pos| pos.checked_sub(1))
             .and_then(|pos| script.get(pos))
             == Some(&b'\'')
+    };
+    let has_argument = |rest: &[&[u8]]| match rest {
+        [b"(" | b"{" | b"=", ..] => true,
+        [arg, ..] => quoted(arg),
+        [] => false,
+    };
+    let missing = |label: &str| {
+        format!(
+            "missing {label} in Effector '{}'",
+            String::from_utf8_lossy(name)
+        )
     };
     for (i, &key) in body.iter().enumerate() {
         match key {
@@ -376,6 +404,12 @@ fn parse_named_effect(
             if body.get(next_directive).is_some_and(|s| quoted(s)) {
                 next_directive += 1;
             }
+            if legacy_map
+                && key == b"params"
+                && !matches!(body.get(next_directive), Some(&b"(" | &b"{"))
+            {
+                return Err(missing("Params block"));
+            }
             if body.get(next_directive) == Some(&b"=".as_slice()) {
                 next_directive += 2;
             }
@@ -409,6 +443,13 @@ fn parse_named_effect(
             continue;
         }
         let rest = &body[i + 1..];
+        if legacy_map && !has_argument(rest) {
+            match (section, key) {
+                (b"params", b"tesssize") => return Err(missing("TessSize value")),
+                (b"shinemap", b"surflight") => return Err(missing("SurfLight value")),
+                _ => (),
+            }
+        }
         if section == b"shinemap" {
             // ReadEffectorDirective returns zero on an unknown keyword.
             // Both lighting loops stop there, leaving other sections intact.
@@ -456,7 +497,7 @@ fn parse_named_effect(
             }
             if keyword.is_empty() || keyword.len() != key.len() {
                 unknown(table, &key[keyword.len()..]);
-                if in_wave {
+                if in_wave || (legacy_map && table == b"params") {
                     wave = false;
                     // The original unknown-token diagnostic needs a newline
                     // before the end of the nested block.
@@ -468,10 +509,14 @@ fn parse_named_effect(
                         .unwrap_or_default();
                     if tail.iter().find(|&&c| matches!(c, b'\n' | b')' | b'}')) != Some(&b'\n') {
                         return Err(format!(
-                            "invalid Wave directive in Effector '{}': {}",
+                            "invalid {} directive in Effector '{}': {}",
+                            if in_wave { "Wave" } else { "Params" },
                             String::from_utf8_lossy(name),
                             String::from_utf8_lossy(key)
                         ));
+                    }
+                    if !in_wave {
+                        section = b"";
                     }
                 } else if in_sequence {
                     sequence = false;
@@ -481,6 +526,10 @@ fn parse_named_effect(
                 continue;
             }
             let argument = match rest {
+                [b"=", b")" | b"}", ..] if legacy_map && key == b"tesssize" => {
+                    next_directive = i + 2;
+                    &[][..]
+                }
                 [b"=", arg, ..] if !matches!(*arg, b")" | b"}") => {
                     next_directive = i + 3;
                     *arg
@@ -590,7 +639,13 @@ fn parse_named_effect(
                 }
                 continue;
             }
-            if argument.is_empty() {
+            if key == b"tesssize" && (legacy_map || !argument.is_empty()) {
+                // A failed %i scan still generated an alternate mesh in
+                // Wine. Use a grid beyond the map bounds instead of the
+                // uninitialized integer. Explicit zero disables the mesh.
+                let fallback = if legacy_map { i32::MAX } else { 0 };
+                effect.tess_size = scan_integer(argument).unwrap_or(fallback).max(0) as u32;
+            } else if argument.is_empty() {
                 if key == b"cull" {
                     effect.emit_back = false;
                 }
@@ -614,8 +669,6 @@ fn parse_named_effect(
                 }
             } else if key == b"skybox" {
                 effect.flags |= 4;
-            } else if key == b"tesssize" {
-                effect.tess_size = effect_integer(argument).max(0) as u32;
             }
             continue;
         }
@@ -626,6 +679,7 @@ fn parse_named_effect(
         // assignment word or the full contents of a delimited block.
         let argument = match rest {
             [b"=", arg, ..] if !matches!(*arg, b")" | b"}") => Some(*arg),
+            [b"=", ..] if legacy_map && key == b"surflight" => Some(b"".as_slice()),
             [open @ (b"(" | b"{"), args @ ..] => block(open, args),
             [arg, ..] if !matches!(*arg, b")" | b"}") => Some(*arg),
             _ => None,
@@ -765,6 +819,7 @@ impl Materials {
         root: &Path,
         names: Option<&BTreeSet<Vec<u8>>>,
         format: super::Format,
+        legacy_map: bool,
     ) -> Result<(), String> {
         let mut stack = vec![root.to_owned()];
         let mut visited = BTreeSet::new();
@@ -862,6 +917,7 @@ impl Materials {
                         format,
                         &bytes,
                         &source,
+                        legacy_map,
                         |section, token| {
                             let line = source[offset(token)..]
                                 .split(|&b| matches!(b, b'\r' | b'\n'))
@@ -1190,15 +1246,17 @@ impl Materials {
         filter_bytes: usize,
     ) -> Result<Self, String> {
         let mut result = Self::default();
+        // Only legacy MAP compilation permits missing bare image projections.
+        let legacy_map = images.is_none();
         if let Some(root) = assets.effectors {
-            result.scripts(root, Some(names), format)?;
+            result.scripts(root, Some(names), format, legacy_map)?;
         } else if let Some(root) = assets
             .textures
             .and_then(Path::parent)
             .map(|p| p.join("Effectors"))
             .filter(|p| p.is_dir())
         {
-            result.scripts(&root, Some(names), format)?;
+            result.scripts(&root, Some(names), format, legacy_map)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
         let mut missing_archives = BTreeSet::new();
@@ -1449,7 +1507,7 @@ pub fn effector_images(
     format: super::Format,
 ) -> Result<BTreeMap<Vec<u8>, Vec<u8>>, String> {
     let mut materials = Materials::default();
-    materials.scripts(root, None, format)?;
+    materials.scripts(root, None, format, false)?;
     Ok(materials
         .effects
         .into_iter()

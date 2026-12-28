@@ -263,11 +263,12 @@ mod tests {
         let body = tokens(b"shinemap ( maptexture = a/b transhole bogus = xxx surflight = 55 ) params ( cull = none )");
         for format in [Format::V50, Format::V51] {
             let mut messages = vec![];
-            let effect = parse_named_effect(b"test", &body, format, &[], &[], |section, token| {
-                assert_eq!(token, b"bogus");
-                messages.push(diagnostic(b"test", b"Bogus = xxx", format, section));
-            })
-            .unwrap();
+            let effect =
+                parse_named_effect(b"test", &body, format, &[], &[], false, |section, token| {
+                    assert_eq!(token, b"bogus");
+                    messages.push(diagnostic(b"test", b"Bogus = xxx", format, section));
+                })
+                .unwrap();
             assert_eq!(messages.len(), 1);
             assert!(messages[0].contains("Found token 'Bogus = xxx'"));
             assert_eq!(messages[0].contains("NoDraw"), format == Format::V51);
@@ -288,7 +289,7 @@ mod tests {
         for format in [Format::V50, Format::V51] {
             let body = tokens(b"shinemap ( hintwrong surflight = 55 )");
             let mut bad = Vec::new();
-            let effect = parse_named_effect(b"test", &body, format, &[], &[], |_, key| {
+            let effect = parse_named_effect(b"test", &body, format, &[], &[], false, |_, key| {
                 bad.extend_from_slice(key)
             })
             .unwrap();
@@ -302,7 +303,8 @@ mod tests {
             assert_eq!(effect.value, 0.);
             let body = tokens(b"shinemap ( lftype = bogus surflstyle = 256 surflight = 55 )");
             let effect =
-                parse_named_effect(b"test", &body, format, &[], &[], |_, _| panic!()).unwrap();
+                parse_named_effect(b"test", &body, format, &[], &[], false, |_, _| panic!())
+                    .unwrap();
             assert_eq!(effect.value, 55.);
         }
     }
