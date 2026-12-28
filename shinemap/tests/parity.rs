@@ -1195,9 +1195,34 @@ fn portable_esut_crop_recovers_shipped_styles() {
 #[cfg(not(debug_assertions))]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with Site667 and textures"]
 fn original_site667_wide_interior_and_switched_pixels() {
+    check_wide_interior(
+        "Site667",
+        1.0,
+        96_848,
+        0x82a2f0aabe6f6e92,
+        0x96f573e33cf6af7e,
+    );
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with konst and textures"]
+fn original_konst_wide_interior_and_switched_pixels() {
+    check_wide_interior(
+        "konst",
+        0.75,
+        52_244,
+        0x6830575be8c2c5f0,
+        0xaa7e181918be9106,
+    );
+}
+
+#[cfg(not(debug_assertions))]
+fn check_wide_interior(name: &str, point_scale: f64, count: usize, lighting: u64, other: u64) {
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
-    let base = fs::read(data.join("Maps/Site667.slv")).unwrap();
+    let base = fs::read(data.join(format!("Maps/{name}.slv"))).unwrap();
     let opts = LightOptions {
+        point_scale,
         legacy_bugs: true,
         x87: true,
         sampling: Sampling::ExtraWide,
@@ -1205,10 +1230,10 @@ fn original_site667_wide_interior_and_switched_pixels() {
         ..Default::default()
     };
     let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
-    let lumps = decoded(&lit);
-    let mut pixels = lumps[b"SLighting".as_slice()].clone();
-    let styles = &lumps[b"SLStyles".as_slice()];
-    let colors = &lumps[b"SLStyleData".as_slice()];
+    let mut lumps = decoded(&lit);
+    let mut pixels = lumps.remove(b"SLighting".as_slice()).unwrap();
+    let styles = lumps.remove(b"SLStyles".as_slice()).unwrap();
+    let colors = lumps.remove(b"SLStyleData".as_slice()).unwrap();
     let mut switched = BTreeMap::new();
     let word = |s: &[u8], i| u32::from_le_bytes(s[i..i + 4].try_into().unwrap()) as usize;
     // v50 0043b9c0 can read past column 255 of the supersample buffer.
@@ -1238,14 +1263,19 @@ fn original_site667_wide_interior_and_switched_pixels() {
             }
         }
     }
-    assert_eq!(switched.len(), 96_848);
+    assert_eq!(switched.len(), count);
     for ((style, pos), rgb) in switched {
         pixels.extend(style.to_le_bytes());
         pixels.extend(pos.to_le_bytes());
         pixels.extend_from_slice(rgb);
     }
-    // Identical for two single-worker Wine runs with different raw archives.
-    assert_eq!(lump_hash(&pixels), 0x82a2f0aabe6f6e92);
+    assert_eq!(lump_hash(&pixels), lighting);
+    // Cropping also shifts the first rectangle of later surfaces.
+    let surfaces = lumps.get_mut(b"SSurfaces".as_slice()).unwrap();
+    for surface in surfaces.as_chunks_mut::<136>().0 {
+        surface[112..120].fill(0);
+    }
+    assert_eq!(decoded_hash(lumps), other);
 }
 
 #[test]

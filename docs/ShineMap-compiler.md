@@ -3341,6 +3341,17 @@ neighbors both start new source edges, if one exists. `v51extra` and
 `v51wide` match after excluding scratch-buffer padding from the average
 of open neighbors (`0043fb10`).
 
+On v50, `-extrawide` can read beyond the 256-column supersample
+buffer in `0043b9c0`. Rust bounds these reads even in legacy mode.
+Compare full archives first. On the shipped `konst` BSP at `-point 0.75`,
+all 207 differing lightmap bytes and 10,074 extra nonblack switched
+pixels in the serial original fell in columns 126–127 of 128-wide
+surfaces. These pixels also change rectangle cropping and the first
+rectangle index of later surfaces. The `konst` and `Site667` wide
+regressions expand switched rectangles before comparing pixels, exclude
+those two columns only on full-width surfaces, and check the remaining
+entries with just the rectangle count and index cleared in `SSurfaces`.
+
 When a second fog volume cuts a wall, its new outside fragments start
 with fog index −1. Both compilers matched all ten `SSurfaces` comparisons
 for single, overlapping, reversed, crossing and patch-containing rooms.

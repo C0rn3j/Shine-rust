@@ -79,13 +79,18 @@ completed checks and historical measurements.
   rectangles. ShineNative loaded all six levels. The ordinary relight
   retained the 455,242-byte input `SVisibility` (`5b7ec297864bd036`);
   the independent original VIS comparison is tracked separately.
-- [ ] Compare `konst +light -threads 1 -point 0.75 -extrawide` with
+- [x] Compare `konst +light -threads 1 -point 0.75 -extrawide` with
   the corrected Rust `-x87` bake. The first serial Wine trial timed
-  out after 5,400 s and left the input untouched. Exclude that copy
-  from comparisons. Check raw entries first; if needed, separately
-  expand switched pixels and mask columns 126–127 on the twelve
-  full-width receivers (3060–3065 and 3138–3143, 2,112 texels total)
-  as in the `Site667` check.
+  out at 5,400 s without writing. The fresh retry finished in 4,874.71 s
+  (`45031efc19d988d7`). ShineNative loaded both levels. Of 19 entries,
+  15 matched outright. All 207 differing `SLighting` bytes were in
+  columns 126–127 of full-width receivers. Expanding the style tables
+  by surface, style and coordinate found 10,074 extra nonblack Wine
+  pixels, all in those columns on surfaces 3138–3142. Only rectangle
+  counts and offsets differed in `SSurfaces`. Masking the two columns
+  on the twelve full-width receivers (3060–3065 and 3138–3143, 2,112
+  texels total) gave identical lighting and switched pixels. See
+  `original_konst_wide_interior_and_switched_pixels`.
   The packaged `e569fc7d` Linux build took 2,154.63 s with four
   workers. ShineNative loaded the result (`b61df1d8bf4549cc` decoded;
   `6830575be8c2c5f0` with the edge mask and 52,244 expanded nonblack
@@ -93,7 +98,7 @@ completed checks and historical measurements.
   and 221 lightmap bytes on 14 surfaces changed, none in the masked
   columns. The grid now matches shipped. Wide sampling still differs
   from shipped in 239,901 lightmap bytes.
-  At the 40-second original-client spawn view, both wide bakes agreed
+  At the 40-second original-client spawn view, both Rust wide bakes agreed
   on all 207,387 stable pixels across twelve grabs each. Both differed
   from shipped on 3,022 pixels (summed RGB error 19,438, maximum 26).
 - [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
