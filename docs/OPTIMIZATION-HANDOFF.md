@@ -95,17 +95,22 @@ This document captures prioritized performance and build-time optimization oppor
 - `src/frontend/sdl3_window/tests.rs` (`2,026L` → facade + `staged.rs`, `settings_ui.rs`, `audio_gameplay.rs`) — commit `bf2b7deb`
 - `src/frontend/map_view/tests.rs` (`8,660L` → facade + `weapons_pathing.rs`, `movement_physics.rs`, `materials_world.rs`, `movers_portals.rs`, `effects_models.rs`, `ai_maps.rs`) — commit `b8f2fb5b`
 
-### Remaining Large Non-`win32_bridge` Files (Wave 4+ Candidates)
-- `src/frontend/map_view/render.rs` (`6,079L` — wait until active edits settle)
+### Completed — Wave 4
+- `src/frontend/sdl3_window/input.rs` (`1,571L` → `661L` + `menu_actions.rs`) — commit `34948e1b`
+- `src/frontend/sdl3_window/console.rs` (`1,509L` → `730L` + `dispatch.rs`) — commit `fb0c8279`
+- `src/renderer/formats/sma.rs` (`1,738L` → facade + `slot_state.rs`, `preview_gates.rs`, `clock_parse.rs`, `tests.rs`) — commit `7f7defcd`
+- `src/renderer/formats/skeleton.rs` (`1,689L` → facade + `pose.rs`, `skinning.rs`, `parse.rs`, `tests.rs`) — commit `f3d2593e`
+- `src/frontend/map_view/loader.rs` (`3,202L` → `2,356L` + `helpers.rs`, `demo_models.rs`) — commit `9c47995c`
+
+### Remaining Large Non-`win32_bridge` Files (Wave 5+ Candidates)
+- `src/frontend/map_view/render.rs` (`6,079L` — skipped in Wave 4 due to live concurrent edits)
 - `src/frontend/map_view/sim_bots.rs` (`5,671L`)
-- `src/frontend/map_view/loader.rs` (`3,202L`)
+- `src/frontend/map_view/loader.rs` (`2,356L` core `load_slv_map*`)
 - `src/frontend/sdl3_window/player_loop.rs` (`1,961L`)
-- `src/renderer/formats/sma.rs` (`1,738L`)
-- `src/renderer/formats/skeleton.rs` (`1,689L`)
-- `src/frontend/sdl3_window/input.rs` (`1,571L`)
-- `src/frontend/map_view/particles.rs` (`1,510L`)
-- `src/frontend/sdl3_window/console.rs` (`1,509L`)
+- `src/frontend/map_view/particles.rs` (`1,512L`)
 - `src/engine/demo.rs` (`1,449L`)
+- `src/frontend/gl_backend/modern.rs` (`1,382L`)
+- `src/renderer/formats/effector.rs` (`1,274L`)
 
 ---
 
