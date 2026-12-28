@@ -399,12 +399,16 @@ completed checks and historical measurements.
   The 22 material unit tests, 27 asset-enabled switch and draw tests,
   `original_params_and_ini_boundaries`, `original_layer_and_flare_directives`,
   `original_site667_wide_interior_and_switched_pixels` and
-  `recovered_v50_sources_both_compilers` passed.
-- [ ] **Document reproducibility limits with focused tests.** Repeat
-  missing-image UVs.
-  Separate stable fields from run-to-run variation.
-  Keep Rust's bounded reads, finite values and valid indices; a crash or
-  unwritten byte is not a target for emulation.
+  `recovered_v50_sources_both_compilers`, `original_effectlab_sections`
+  and `original_linked_textures` passed.
+- [x] Repeat missing-image UV probes with two identical inputs and
+  two world message edits per case and format. The eight installed
+  controls matched completely. All 24 missing-image cases matched
+  outside the same eight UV components on four ceiling vertices.
+  Wine consistently wrote positive infinity and NaN; Rust used finite
+  coordinates from 0.5 to 4.5. Only `SObjects` varied with the edits.
+  `missing_bare_texture_keeps_finite_legacy_projection` checks the
+  portable error and both legacy formats without game assets.
 
 ### Recover missing inputs and explain shipped-level differences
 

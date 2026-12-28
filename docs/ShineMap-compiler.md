@@ -826,6 +826,13 @@ compilers continued with nonfinite UVs in the missing-image probes.
 Corrupt STX data, explicit SES image dependencies and missing images
 required by standalone LIGHT still produce errors.
 
+On the room ceiling, an absent archive, a missing entry in `a_city_1`
+and an SES `$Whiteimage` without `T00.stx` all gave the same four UV
+pairs in both originals: `0x7f800000` and `0xffc00000` per vertex.
+Across 24 probes these were the only differing fields. Rust projected
+the four corners to `(0.5,0.5)`, `(0.5,4.5)`, `(4.5,4.5)` and
+`(4.5,0.5)` at scale 0.5.
+
 For v50 BSP, `--textures` also supplies the linked frame names at STX
 header offset `0x2c`. The original v50 executable opened a separate
 `Bins/Data/Textures/` path under its working directory for this lookup
