@@ -122,6 +122,7 @@ impl ViewAxes {
 
 #[derive(Default)]
 pub(super) struct DemoView {
+    pub(super) casings: Vec<DemoCasing>,
     pub(super) pickup_hud: super::pickup_hud::PickupHud,
     last_angles: Option<[f32; 3]>,
     death: Option<DeathView>,
@@ -135,6 +136,39 @@ pub(super) struct DemoView {
     spring: ViewOriginSpring,
     pending_fall: Option<f32>,
     pub(super) roll: f32,
+}
+
+// ClientPlayObjectCollisionSound selects a variant on the first bounce.
+pub(super) struct DemoCasing {
+    start: f32,
+    origin: [f32; 3],
+    velocity: [f32; 3],
+    previous: [f32; 3],
+}
+
+impl DemoCasing {
+    pub(super) fn eject(time: f32, pose: crate::engine::demo::player_state::PlayerPose, rolls: [u32; 4]) -> Self {
+        let (forward, right, up) = crate::frontend::map_view::camera_axes(pose.view_angles[1] - 90., pose.view_angles[0]);
+        let signed = |v: u32| v as f32 * (2. / 32767.) - 1.;
+        let lateral = 50. - signed(rolls[0]) * 40.;
+        let vertical = 100. + signed(rolls[1]) * 50.;
+        let origin = std::array::from_fn(|i| pose.origin[i] + forward[i]*8. + right[i]*4. + up[i]*42.);
+        let velocity = std::array::from_fn(|i| right[i]*lateral + up[i]*vertical);
+        Self { start: time - (rolls[3] & 15) as f32 * 0.001, origin, velocity, previous: origin }
+    }
+
+    pub(super) fn flying(&mut self, now: f32, map: &crate::frontend::map_view::LoadedMap) -> bool {
+        let t = (now - self.start).max(0.);
+        if t > 4. { return false; }
+        let mut end = std::array::from_fn(|i| self.origin[i] + self.velocity[i]*t);
+        end[2] -= 0.5 * map.gravity * t*t;
+        if map.trace_world_box(self.previous, end, [0.;3], [0.;3]).is_ok_and(|hit| hit.fraction < 1.) {
+            map.advance_effect_rng(1);
+            return false;
+        }
+        self.previous = end;
+        true
+    }
 }
 
 // Only the vertical velocity receives impulses (ShineEng 1001c770).

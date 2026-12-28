@@ -133,8 +133,6 @@ pub struct LoadedMap {
     pub triangle_count: usize,
     pub jumppads: Vec<JumpPadTrigger>,
     pub teleports: Vec<TeleportTrigger>,
-    teleporter_sprays: std::cell::RefCell<Vec<TeleporterSpray>>,
-    teleporter_effect_texture: u32,
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
     demo_spray_templates: std::collections::HashMap<Vec<u8>, (ParticleSprayConfig, u32)>,
     poly_blends: Vec<PolyBlendInstance>,

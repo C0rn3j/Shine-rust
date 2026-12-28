@@ -454,19 +454,6 @@ pub(in crate::frontend::map_view) fn parse_breakables(
     breakables
 }
 
-pub(in crate::frontend::map_view) fn parse_teleporter_effects(entities: &[ParsedEntity<'_>]) -> Vec<[f32; 3]> {
-    let mut origins = Vec::new();
-    for ent in entities {
-        let Some(classname) = ent.get("classname") else { continue };
-        if !classname.eq_ignore_ascii_case("client_effect") { continue; }
-        let Some(clefname) = ent.get("clefname") else { continue };
-        if !clefname.eq_ignore_ascii_case("teleporter") { continue; }
-        let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
-        origins.push(origin);
-    }
-    origins
-}
-
 pub(super) fn shock_wave_mods(tokens: &[String]) -> Option<Vec<TexCoordMod>> {
     let start = tokens.windows(2).position(|w| w == ["texcoordmod", "("])? + 2;
     let mut depth = 0;
@@ -495,7 +482,6 @@ pub(in crate::frontend::map_view) fn parse_client_effect_sprays(
             continue;
         }
         let Some(clefname) = ent.get("clefname") else { continue };
-        if clefname.eq_ignore_ascii_case("teleporter") { continue; }
         let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
         let yaw_deg = ent.get("angle")
             .and_then(|s| s.trim().parse::<f32>().ok())

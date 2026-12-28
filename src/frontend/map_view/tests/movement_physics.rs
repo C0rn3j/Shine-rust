@@ -822,8 +822,6 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         triangle_count: 0,
         jumppads: Vec::new(),
         teleports: Vec::new(),
-        teleporter_sprays: std::cell::RefCell::new(Vec::new()),
-        teleporter_effect_texture: 0,
         particle_sprays: std::cell::RefCell::new(Vec::new()),
         demo_spray_templates: Default::default(),
         poly_blends: Vec::new(),

@@ -486,6 +486,29 @@ fn enter_initial_spawn_and_pipe_match_original_rng_trace() {
 }
 
 #[test]
+fn enter_teleporter_reuses_suspended_pool_in_snapshot_order() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    map.prepare_demo_sprays();
+    let pad = (129, 0, 6, b"teleporter".as_slice(), [224., -1872., 28.], 0.);
+    map.update_demo_sprays([pad].into_iter());
+    // Original frame 29: spawn spray ends at draw 6081; pad emits 15 particles.
+    *map.spray_rng.get_mut() = crate::engine::runtime::MsvcrtRandom::seeded(1);
+    map.advance_effect_rng(6081);
+    map.particle_sprays.get_mut()[0].step_with_time(0.05, 2.55, map.spray_rng.get_mut());
+    assert_eq!(map.particle_sprays.get_mut()[0].particles.len(), 15);
+    map.update_demo_sprays(std::iter::empty());
+    let next = (134, 0, 6, pad.3, [1408., 176., -24.], 0.);
+    let spark = (127, 0, 4, b"SparkN02".as_slice(), [-397., -127., 96.], 0.);
+    map.update_demo_sprays([spark, next].into_iter());
+    let sprays = map.particle_sprays.get_mut();
+    assert_eq!(sprays.len(), 2);
+    assert_eq!(sprays[1].emitter_origin, next.4);
+    assert_eq!(sprays[1].particles.len(), 15);
+}
+
+#[test]
 fn enter_demo_only_advances_recorded_client_sprays() {
     let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&data);
@@ -504,7 +527,12 @@ fn enter_demo_only_advances_recorded_client_sprays() {
     map.update_demo_sprays(std::iter::once(fire));
     assert_eq!(map.particle_sprays.borrow()[0].particles.len(), 7);
     map.update_demo_sprays(std::iter::empty());
-    assert!(map.particle_sprays.borrow().is_empty());
+    assert!(!map.particle_sprays.borrow()[0].enabled);
+    map.update_demo_sprays(std::iter::once(fire));
+    assert_eq!(map.particle_sprays.borrow()[0].particles.len(), 7);
+    map.update_demo_sprays(std::iter::once((149, 1, 8, fire.3, origin, 0.)));
+    assert_eq!(map.particle_sprays.borrow().len(), 1);
+    assert!(map.particle_sprays.borrow()[0].particles.is_empty());
 }
 
 #[test]

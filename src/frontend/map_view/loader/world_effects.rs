@@ -10,7 +10,6 @@ use super::TextureLoader;
 
 pub(super) struct LoadedWorldEffects {
     pub(super) corona_textures: Vec<u32>,
-    pub(super) teleporter_effect_texture: u32,
     pub(super) poly_blends: Vec<PolyBlendInstance>,
     pub(super) sky_planets: Vec<PolyBlendInstance>,
     pub(super) sun_dir: [f32; 3],
@@ -25,7 +24,6 @@ pub(super) fn load_world_effects<F>(
     entities: &[ParsedEntity<'_>],
     scripts: Option<&EffectorScriptIndex>,
     corona_colors: &[Option<ParsedFlareSpec>],
-    teleporter_sprays: &[TeleporterSpray],
     particle_sprays: &mut [ParticleSprayInstance],
     parsed_lifts: &[(usize, Lift)],
     parsed_rotators: &[(usize, RotatingBrush)],
@@ -45,11 +43,6 @@ where
         tex.cache.insert(key, id);
         id
     }).collect();
-    let teleporter_effect_texture = if !teleporter_sprays.is_empty() {
-        let id = (tex.upload)(b"lens/a03").unwrap_or(0);
-        if id != 0 { tex.owned.push(id); }
-        id
-    } else { 0 };
     for spray in &mut *particle_sprays {
         if matches!(
             spray.config.mode,
@@ -256,7 +249,6 @@ where
 
     LoadedWorldEffects {
         corona_textures,
-        teleporter_effect_texture,
         poly_blends,
         sky_planets,
         sun_dir,

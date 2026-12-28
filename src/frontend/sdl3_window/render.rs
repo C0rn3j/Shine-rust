@@ -302,6 +302,16 @@ impl Sdl3Window {
                 preview_imps.extend_from_slice(imps);
                 &preview_imps
             };
+            // ShadowMark media selection happens once per presented view,
+            // independently of the number of delivered snapshots.
+            if let Some((player, snap)) = self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
+                && snap.player.fields[1] == 0 && self.game_options.show_shadows && !self.advanced_graphics.enhanced_shadows
+            {
+                let eye = player.frame(snap).camera().0;
+                let mut feet = eye;
+                feet[2] -= snap.player.pose().view_height as f32;
+                map.demo_shadow_roll(feet, eye);
+            }
             map.render(
                 crate::frontend::map_view::RenderCamera {
                     pos: render_cam_pos,

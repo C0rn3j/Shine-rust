@@ -98,6 +98,7 @@ pub(super) struct ParticleSprayInstance {
     pub(super) demo_object: Option<(u16, u8, u8)>,
     /// Player spawn remains visible with NoParticles enabled in the original.
     pub(super) player_spawn: bool,
+    pub(super) follows_demo_player: bool,
     pub(super) emitter_origin: [f32; 3],
     pub(super) entity_yaw_deg: f32,
     pub(super) config: ParticleSprayConfig,
@@ -174,6 +175,7 @@ impl ParticleSprayInstance {
             replay_draws: None,
             demo_object: None,
             player_spawn: false,
+            follows_demo_player: false,
             emitter_origin,
             entity_yaw_deg,
             config,

@@ -633,55 +633,6 @@ impl LoadedMap {
         glDepthMask(1);
         glDisable(GL_BLEND);
 
-        // Persistent teleporter client_effect ("Teleporter" / Lens/a03 whirl spray)
-        if opts.particles {
-            let mut sprays = self.teleporter_sprays.borrow_mut();
-            if !sprays.is_empty() {
-                for spray in sprays.iter_mut() {
-                    spray.step(flare_dt, time_sec);
-                }
-                glEnable(GL_BLEND);
-                glBlendFunc(GL_ONE, GL_ONE);
-                glDepthMask(0);
-                if self.teleporter_effect_texture != 0 {
-                    glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, self.teleporter_effect_texture);
-                } else {
-                    glDisable(GL_TEXTURE_2D);
-                }
-                for spray in sprays.iter() {
-                    for p in &spray.particles {
-                        let pos = [
-                            spray.emitter_origin[0] + p.position[0],
-                            spray.emitter_origin[1] + p.position[1],
-                            spray.emitter_origin[2] + p.position[2],
-                        ];
-                        glColor4f(
-                            p.color[0].clamp(0.0, 1.0),
-                            p.color[1].clamp(0.0, 1.0),
-                            p.color[2].clamp(0.0, 1.0),
-                            p.color[3].clamp(0.0, 1.0),
-                        );
-                        glBegin(GL_QUADS);
-                        let half_size = p.size * 0.5;
-                        for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                            let x = (u * 2.0 - 1.0) * half_size;
-                            let y = (v * 2.0 - 1.0) * half_size;
-                            glTexCoord2f(u, v);
-                            glVertex3f(
-                                pos[0] + right[0] * x + up[0] * y,
-                                pos[1] + right[1] * x + up[1] * y,
-                                pos[2] + right[2] * x + up[2] * y,
-                            );
-                        }
-                        glEnd();
-                    }
-                }
-                glDepthMask(1);
-                glDisable(GL_BLEND);
-            }
-        }
-
         // PolyBlend & AnimPolyBlend client_effect / map_effect sprites
         if !poly_blend_vis.is_empty() {
             glEnable(GL_BLEND);
@@ -1200,13 +1151,14 @@ impl LoadedMap {
     }}
 
     pub(super) unsafe fn render_particle_sprays(&self, frame: &RenderFrame<'_>, flare_dt: f32, right: [f32; 3], up: [f32; 3]) { unsafe {
-    // Scripted sprays. Spawn bursts also appear in Low (NoParticles=1).
+    // Recorded effectors still advance on Low (cg_NoParticles=1).
     {
         let mut sprays = self.particle_sprays.borrow_mut();
         sprays.retain(|s| !s.finished());
-        if !sprays.is_empty() && (frame.opts.particles || sprays.iter().any(|s| s.player_spawn)) {
+        let advance_sprays = frame.opts.particles || frame.weapon.demo_time.is_some();
+        if !sprays.is_empty() && (advance_sprays || sprays.iter().any(|s| s.player_spawn)) {
             for spray in sprays.iter_mut() {
-                if !spray.enabled || (!frame.opts.particles && !spray.player_spawn) {
+                if !spray.enabled || (!advance_sprays && !spray.player_spawn) {
                     continue;
                 }
                 if spray.attached_lift.is_some() || spray.attached_rotator.is_some() {

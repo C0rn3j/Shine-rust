@@ -105,25 +105,67 @@ impl LoadedMap {
         for (number, spawn, index, name, origin, yaw) in objects {
             if !origin.iter().all(|v| v.is_finite()) || !yaw.is_finite() { continue; }
             let key = Some((number, spawn, index));
-            if let Some(spray) = sprays.iter_mut().find(|s| s.demo_object == key) {
+            // The renderer reuses an effector's pool at the next submission,
+            // even if it is now attached to a different snapshot entity.
+            if let Some(spray) = sprays.iter_mut().find(|s| !s.enabled &&
+                s.demo_object.is_some_and(|(id, generation, effect)| effect == index &&
+                    (id != number || generation == spawn))) {
+                spray.demo_object = key;
                 spray.enabled = true;
                 spray.emitter_origin = origin;
                 spray.entity_yaw_deg = yaw;
-            } else if sprays.len() < 512
-                && let Some((cfg, texture)) = self.demo_spray_templates.get(&name.to_ascii_lowercase())
-            {
+            } else if let Some((cfg, texture)) = self.demo_spray_templates.get(&name.to_ascii_lowercase()) {
+                sprays.retain(|s| s.enabled || s.demo_object.is_none_or(|(id, _, _)| id != number));
+                if sprays.len() >= 512 { continue; }
                 let mut spray = ParticleSprayInstance::new(origin, yaw, cfg.clone());
                 spray.demo_object = key;
                 spray.texture_id = *texture;
                 sprays.push(spray);
             }
         }
-        sprays.retain(|s| s.demo_object.is_none() || s.enabled);
+        // A PVS exit suspends the emitter; a new generation replaces it.
+        sprays.sort_by_key(|s| if s.player_spawn || s.follows_demo_player {
+            0
+        } else {
+            s.demo_object.map_or(u16::MAX, |(number, _, _)| number)
+        });
     }
 
     #[cfg(test)]
     pub(crate) fn player_burst_count(&self) -> usize {
         self.particle_sprays.borrow().iter().filter(|s| s.player_spawn).count()
+    }
+
+    pub(crate) fn demo_shadow_roll(&self, feet: [f32; 3], eye: [f32; 3]) {
+        // ClientProjectObjectShadowMark (1000f5d0) draws a variant only
+        // on contact. Native gameplay lifts can be absent in a recording.
+        let end = [eye[0], eye[1], eye[2] - 183.];
+        let hit = self.collision.trace_world_brushes(feet, end, [-15., -15., 0.], [15., 15., 2.], self.first_node, 0x103);
+        if hit.is_ok_and(|hit| hit.fraction < 1.) { self.advance_effect_rng(1); }
+    }
+
+    pub(crate) fn effect_rolls<const N: usize>(&self) -> [u32; N] {
+        let mut rng = self.spray_rng.borrow_mut();
+        std::array::from_fn(|_| rng.next_value())
+    }
+
+    pub(crate) fn advance_effect_rng(&self, count: usize) {
+        let mut rng = self.spray_rng.borrow_mut();
+        for _ in 0..count { rng.next_value(); }
+    }
+
+    pub(crate) fn demo_local_burst(&self, origin: [f32; 3], kind: WorldEffectKind) {
+        let count = self.particle_sprays.borrow().len();
+        self.spawn_world_effect(kind, origin, None, self.last_flare_time.get());
+        if let Some(spray) = self.particle_sprays.borrow_mut().get_mut(count) {
+            spray.follows_demo_player = true;
+        }
+    }
+
+    pub(crate) fn move_demo_burst(&self, feet: [f32; 3]) {
+        for spray in self.particle_sprays.borrow_mut().iter_mut().filter(|s| s.follows_demo_player) {
+            spray.emitter_origin = feet;
+        }
     }
 
     pub fn spawn_player_burst(&self, feet: [f32; 3]) {
@@ -172,6 +214,11 @@ impl LoadedMap {
     /// Spawn ricochet spark spray (`PartGrey0..2.ses`, media ID 3) along the reflected bullet vector,
     /// matching `ClientSpawnEffectsAndContentsTrail` (`0x10017ca0`) + `ClientSpawnEffectObject` (`0x1000a280`, `flags = 0x10`).
     pub fn spawn_bullet_sparks(&self, incident_dir: [f32; 3], impact_pos: [f32; 3], normal: [f32; 3], time_sec: f32) {
+        let seed = impact_pos[0].to_bits() ^ impact_pos[1].to_bits() ^ impact_pos[2].to_bits() ^ time_sec.to_bits();
+        self.spawn_bullet_spark_variant(incident_dir, impact_pos, normal, seed);
+    }
+
+    pub(crate) fn spawn_bullet_spark_variant(&self, incident_dir: [f32; 3], impact_pos: [f32; 3], normal: [f32; 3], seed: u32) {
         if self.impact_anims.bullet_sparks.is_empty() {
             return;
         }
@@ -189,7 +236,6 @@ impl LoadedMap {
         let ref_up = if fwd[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
         let right = normalize3_or(cross3(ref_up, fwd), [1.0, 0.0, 0.0]);
         let up = cross3(fwd, right);
-        let seed = impact_pos[0].to_bits() ^ impact_pos[1].to_bits() ^ impact_pos[2].to_bits() ^ time_sec.to_bits();
         let (cfg, tex_id) = &self.impact_anims.bullet_sparks[(seed as usize) % self.impact_anims.bullet_sparks.len()];
         let yaw = fwd[1].atan2(fwd[0]).to_degrees();
         let mut inst = ParticleSprayInstance::new(origin, yaw, cfg.clone());
@@ -1356,6 +1402,11 @@ impl LoadedMap {
 
     pub(crate) fn can_spawn_demo_sparks(&self) -> bool {
         self.particle_sprays.borrow().len() < 512
+    }
+
+    pub(crate) fn demo_bullet_mark(&self, origin: [f32; 3], normal: [f32; 3], time: f32, roll: u32) {
+        self.project_resolved_mark(origin, normal, 8., SurfaceMarkKind::Bullet, [1.; 4],
+            time, self.impact_anims.mark_bullet, (roll as f32 * 0.010986663).to_radians());
     }
 
     pub(crate) fn project_surface_mark_at(

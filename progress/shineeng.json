@@ -297,7 +297,7 @@
         "src/engine/ctf.rs::sound",
         "src/engine/demo/fire.rs::observe",
         "src/engine/demo/impact.rs::impacts",
-        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts",
+        "src/frontend/sdl3_window/map_demo.rs::apply_demo_impacts",
         "src/bin/shine_native.rs::inspect_demo",
         "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],

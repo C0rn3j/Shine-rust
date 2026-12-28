@@ -25,7 +25,7 @@ pub(super) use helpers::{parse_map_effect_flares, parse_pipe_delimited_light_sty
 pub(super) use helpers::{
     assign_decay_group_maxima, flare_fade_factor, light_style_rgb, normalize_speaker_sound,
     parse_breakables, parse_client_effect_sprays, parse_effector_light_styles, parse_light_styles,
-    parse_target_speakers, parse_teleporter_effects, step_target_speaker_list,
+    parse_target_speakers, step_target_speaker_list,
     upload_dlight_spot_texture, upload_lightmap_rgba, RotatorSoundEvent, SpeakerSoundEvent,
 };
 use demo_models::register_face_variants;
@@ -165,11 +165,6 @@ where
     let breakables = parse_breakables(&entities, &metadata.submodels);
     let portal_cameras = parse_portal_cameras(&entities, &metadata.submodels);
     let mut target_speakers = parse_target_speakers(&entities);
-    let teleporter_sprays: Vec<TeleporterSpray> = parse_teleporter_effects(&entities)
-        .into_iter()
-        .enumerate()
-        .map(|(i, origin)| TeleporterSpray::new(origin, 0x9e37_79b9u32.wrapping_add(i as u32 + 1)))
-        .collect();
 
     let scripts = layers.and_then(|l| EffectorScriptIndex::scan_directories(&l.roots).ok());
     let declared_material_sounds = scripts
@@ -233,7 +228,6 @@ where
     );
     let world_effects::LoadedWorldEffects {
         corona_textures,
-        teleporter_effect_texture,
         mut poly_blends,
         sky_planets,
         sun_dir,
@@ -245,7 +239,6 @@ where
         &entities,
         scripts.as_ref(),
         &corona_colors,
-        &teleporter_sprays,
         &mut particle_sprays,
         &parsed_lifts,
         &parsed_rotators,
@@ -982,8 +975,6 @@ where
         triangle_count,
         jumppads,
         teleports: Vec::new(),
-        teleporter_sprays: std::cell::RefCell::new(teleporter_sprays),
-        teleporter_effect_texture,
         particle_sprays: std::cell::RefCell::new(particle_sprays),
         demo_spray_templates: Default::default(),
         poly_blends,

@@ -36,6 +36,7 @@ pub fn player_spawns(previous: Option<&Snapshot>, current: &Snapshot) -> Vec<[f3
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
+    TeleOut,
     Bullet,
     Grenade,
     Rocket,
@@ -78,6 +79,7 @@ pub fn impacts<'a>(
         let oil = |number: u16| current.objects.get(&number)
             .is_some_and(|actor| is_oil_model(actor.model_index()));
         let kind = match event {
+            66 => Kind::TeleOut,
             33 | 39 => Kind::Bullet,
             34 => Kind::Grenade,
             35 => Kind::Rocket,
@@ -92,7 +94,7 @@ pub fn impacts<'a>(
             _ => return None,
         };
         let origin = obj.position_at(current.server_time)?;
-        if matches!(kind, Kind::SonicCloud | Kind::SonicBurst | Kind::Gibs { .. }) {
+        if matches!(kind, Kind::TeleOut | Kind::SonicCloud | Kind::SonicBurst | Kind::Gibs { .. }) {
             return Some(Impact { kind, origin, normal: [0.; 3], incident: [0.; 3] });
         }
         let normal = if matches!(kind, Kind::Spray { .. }) { [0.0; 3] } else { normal(param)? };
@@ -175,6 +177,20 @@ mod tests {
             sequence: 1, server_time: 2.0, flags: 0, delta_base: None,
             objects: [(7, obj)].into(), player: Default::default(), areas: vec![],
         }
+    }
+
+    #[test]
+    fn teleport_events_and_local_flag_transitions_are_distinct() {
+        let sound = snapshot(62, 32);
+        assert!(impacts(None, &sound, |_| false).next().is_none());
+        let exit = snapshot(66, u32::MAX);
+        assert_eq!(impacts(None, &exit, |_| false).next().unwrap().kind, Kind::TeleOut);
+        assert!(impacts(Some(&exit), &exit, |_| false).next().is_none());
+        let mut next = sound.player.clone();
+        next.fields[49] ^= 0x40000;
+        assert!(next.teleported_from(&sound.player));
+        assert!(sound.player.teleported_from(&next));
+        assert!(!next.teleported_from(&next));
     }
 
     #[test]

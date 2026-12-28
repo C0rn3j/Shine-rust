@@ -501,7 +501,7 @@ impl Sdl3Window {
 
     fn apply_demo_impacts(&mut self, snap: &crate::engine::demo::snapshot::Snapshot) {
         use crate::engine::demo::impact::{Kind, impacts};
-        use crate::frontend::map_view::{ImpactEffect, SurfaceMarkKind as Mark};
+        use crate::frontend::map_view::{ImpactEffect, SurfaceMarkKind as Mark, WorldEffectKind};
         let (Some(map), Some(player)) = (&self.active_map, &self.demo_player) else { return };
         let time = f64::from(snap.server_time);
         if self.demo_last_snapshot.is_none() {
@@ -509,27 +509,67 @@ impl Sdl3Window {
             // ClientInstallInitialSnapshot -> ClientResetLocalPlayerSnapshotObject
             // -> ClientResetObjectAnimationAndEffects (1000e060/1000fc30/1000fc60).
             let origin = snap.player.pose().origin;
-            if origin.iter().all(|v| v.is_finite()) {
-                map.spawn_player_burst(origin);
+            if snap.player.fields[1] == 2 {
+                map.advance_effect_rng(2);
+            } else if origin.iter().all(|v| v.is_finite()) {
+                map.demo_local_burst(origin, WorldEffectKind::PlayerSpawn);
             }
         }
         let now = player.presentation_time(snap);
+        if let Some(old) = &self.demo_last_snapshot {
+            let f = &snap.player.fields;
+            let seq = f[17] as u16;
+            // ClientTransitionToNextSnapshot: RF_TELEPORT_BIT toggles
+            // in either direction. A sound object alone is not a teleport.
+            if snap.player.teleported_from(&old.player) {
+                map.advance_effect_rng(1);
+                map.demo_local_burst(snap.player.pose().origin, WorldEffectKind::TeleOut);
+            }
+            for n in (1..=seq.wrapping_sub(old.player.fields[17] as u16).min(2)).rev() {
+                let slot = (seq.wrapping_sub(n) & 1) as usize;
+                // Jump and hard landing player-model sounds (10008bd4).
+                if f[18 + slot] == 68 || (f[18 + slot] == 53 &&
+                    crate::frontend::map_view::calculate_fall_damage_from_speed(f[20 + slot] as f32 * 10., true) > 7.) {
+                    map.advance_effect_rng(1);
+                }
+            }
+        }
         let age = (now - time).max(0.0) as f32;
         let spawn = (player.scene_time(snap) - age).max(0.0);
         if age < 0.35 {
             for pos in crate::engine::demo::impact::player_spawns(self.demo_last_snapshot.as_ref(), snap) {
-                map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::PlayerSpawn, pos, None, spawn);
+                if pos == snap.player.pose().origin {
+                    map.demo_local_burst(pos, WorldEffectKind::PlayerSpawn);
+                } else {
+                    map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::PlayerSpawn, pos, None, spawn);
+                }
             }
         }
         let oil = |i| player.model_name(i).is_some_and(|name|
             name.get(..13).is_some_and(|prefix| prefix.eq_ignore_ascii_case("players/lr300")));
         for hit in impacts(self.demo_last_snapshot.as_ref(), snap, oil) {
             let (mark, radius, weapon) = match hit.kind {
-                Kind::Bullet => {
-                    if age < 0.1 && self.advanced_graphics.particles && map.can_spawn_demo_sparks() {
-                        map.spawn_bullet_sparks(hit.incident, hit.origin, hit.normal, spawn);
+                Kind::TeleOut => {
+                    map.advance_effect_rng(1);
+                    if age < 0.35 {
+                        if hit.origin == snap.player.pose().origin {
+                            map.demo_local_burst(hit.origin, WorldEffectKind::TeleOut);
+                        } else {
+                            map.spawn_world_effect(WorldEffectKind::TeleOut, hit.origin, None, spawn);
+                        }
                     }
-                    (Some(Mark::Bullet), 8.0, None)
+                    continue;
+                }
+                Kind::Bullet => {
+                    // Decal rotation, smoke, sparks and bullet-mark media.
+                    let [rotation, _, sparks, _] = map.effect_rolls();
+                    if age < 0.1 && map.can_spawn_demo_sparks() {
+                        map.spawn_bullet_spark_variant(hit.incident, hit.origin, hit.normal, sparks);
+                    }
+                    if self.game_options.bullet_marks {
+                        map.demo_bullet_mark(hit.origin, hit.normal, spawn, rotation);
+                    }
+                    continue;
                 }
                 Kind::Grenade => (Some(Mark::Burn), 30.0, Some(3)),
                 Kind::Rocket => (Some(Mark::Burn), 50.0, Some(5)),
@@ -576,6 +616,16 @@ impl Sdl3Window {
                 oil: matches!(hit.kind, Kind::Spray { oil: true }),
                 blood: matches!(hit.kind, Kind::Spray { oil: false }),
             });
+        }
+        if matches!(snap.player.active_weapon(), 0 | 1) && snap.player.external_event() & 255 == 72
+            && self.demo_last_snapshot.as_ref().is_none_or(|s| s.player.external_event() != snap.player.external_event())
+        {
+            // Fire sound (160a5), ejection (16810), cartridge model,
+            // six tumble rolls and another media selection (16b9d..16c28).
+            map.advance_effect_rng(1);
+            self.demo_view.casings.push(super::view_motion::DemoCasing::eject(
+                now as f32, snap.player.pose(), map.effect_rolls()));
+            map.advance_effect_rng(8);
         }
     }
 
@@ -739,6 +789,11 @@ impl Sdl3Window {
             }
             let frame = player.frame(last);
             if let Some(map) = self.active_map.as_ref() {
+                let eye = frame.camera().0;
+                let mut feet = eye;
+                feet[2] -= last.player.pose().view_height as f32;
+                self.demo_view.casings.retain_mut(|case| case.flying(now as f32, map));
+                map.move_demo_burst(feet);
                 map.update_demo_sprays(last.objects.values().filter_map(|obj| {
                     // ClientUpdateAndQueueSnapshotObject (1000ec40) skips RF_NODRAW.
                     if obj.entity_type() != 9 || obj.render_fx() & 0x80000 != 0 { return None; }

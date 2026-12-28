@@ -189,10 +189,16 @@ Other engine calls, additional effectors and prior maps can change the sequence.
 
 The jump to the corridor at frame 29 in `enter-sp-2bots` is a player spawn:
 the local persistent counter at index 5 changes. The green sprites come
-from `player_spawn.ses` and appear even on Low. Native replays the initial
-snapshot's local spawn and the later respawn
-from the script. Different random sequences can place particles differently
-even when both runs are individually reproducible.
+from `player_spawn.ses` and appear even on Low. The initial intermission
+selects spawn media without displaying the burst. The later burst follows
+the interpolated player. A teleport flag change triggers `tele_out`.
+
+The scripted `Teleporter` shares the particle random stream with sparks,
+smoke, steam and fire. Playback suspends unsubmitted pools and reuses them
+when another pad submits the same effect. On Medium at 20 Hz with seed 1,
+spray draw positions matched through frame 461, including the exit at 314.
+The first observed difference at 462 was a casing collision sound selection
+one frame late. Later combat can still shift the sequence.
 
 `--demo` accepts a file path or a basename in `demos/`. Frame numbers
 count presentations from zero. Every intermediate frame runs, so late
