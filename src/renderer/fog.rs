@@ -1,6 +1,4 @@
-//! T00_fog pixel generation from the DLL's x87 assembly. The selected DLL's
-//! table arithmetic and all startup alpha samples matched in an isolated Wine
-//! oracle; the DLL's texture registry/upload behavior is not implemented.
+//! T00_fog has a 256×32 logical image and a square GPU texture.
 pub const WIDTH: usize = 256;
 pub const HEIGHT: usize = 32;
 
@@ -16,7 +14,7 @@ pub fn generate_fog_rgba() -> Vec<u8> {
                 factor = 0.0;
             } else {
                 if t < 31.0 / 32.0 {
-                    factor *= (t - 1.0 / 32.0) * 1.0666666;
+                    factor *= (t - 1.0 / 32.0) * (32.0 / 30.0);
                 }
                 factor = (factor * 8.0).min(1.0);
             }
@@ -30,9 +28,25 @@ pub fn generate_fog_rgba() -> Vec<u8> {
     pixels
 }
 
+pub(crate) fn upload_pixels() -> Vec<[u8; 4]> {
+    let pixels = generate_fog_rgba();
+    super::resize_square(pixels.as_chunks::<4>().0, WIDTH, HEIGHT, WIDTH)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fog_upload_matches_rendogl_readback() {
+        let pixels = upload_pixels();
+        assert_eq!(pixels.len(), 256 * 256);
+        // FNV-1a of the original level-zero RGBA readback, including interpolated rows.
+        let hash = pixels.as_flattened().iter().fold(0x811c9dc5u32, |h, &b| {
+            (h ^ u32::from(b)).wrapping_mul(0x01000193)
+        });
+        assert_eq!(hash, 0xeb1ac0c1);
+    }
     #[test]
     fn image_layout_and_edges() {
         let image = generate_fog_rgba();

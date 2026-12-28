@@ -204,9 +204,7 @@ impl FogView {
         let t = if e < 0.0 {
             if v < 1.0 { 0.03125 } else { 0.03125 + 0.96875 * v / (v - e) }
         } else if v >= 0.0 {
-            // Sample row 30 at its center. Blending with row 31 adds
-            // one alpha level to the LiquidFog02 front face (161 vs 160).
-            30.5 / 32.0
+            0.96875
         } else { 0.03125 };
         [depth * self.texture_depth_scale / (16.0 * self.density) + 1.0 / 512.0, t]
     }

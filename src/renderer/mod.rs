@@ -6,6 +6,35 @@
 
 pub mod fire;
 pub mod fog;
+
+/// RendOGL square upload: interpolate between endpoints with 14-bit weights.
+pub(crate) fn resize_square(src: &[[u8; 4]], w: usize, h: usize, side: usize) -> Vec<[u8; 4]> {
+    const ONE: usize = 1 << 14;
+    let span = (side - 1).max(1);
+    let axis = |pos: usize, size: usize| {
+        let u = pos * (size - 1);
+        (u / span, u % span * ONE / span)
+    };
+    let mut dst = Vec::with_capacity(side * side);
+    for y in 0..side {
+        let (v, fy) = axis(y, h);
+        for x in 0..side {
+            let (u, fx) = axis(x, w);
+            let base = v * w + u;
+            let row = |i: usize, c: usize| {
+                let next = i + usize::from(fx != 0);
+                // IPL keeps six fractional bits between horizontal and vertical filtering.
+                (src[i][c] as u32 * (ONE - fx) as u32 + src[next][c] as u32 * fx as u32) >> 8
+            };
+            dst.push(std::array::from_fn(|c| {
+                let top = row(base, c) * (ONE - fy) as u32;
+                let bottom = if fy == 0 { 0 } else { row(base + w, c) * fy as u32 };
+                ((top + bottom) >> 20) as u8
+            }));
+        }
+    }
+    dst
+}
 pub mod formats;
 pub mod frame;
 pub mod gl_extensions;

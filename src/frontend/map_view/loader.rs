@@ -731,8 +731,8 @@ where
         tex.owned.push(detail_mask);
     }
     let fog_texture = if fog_volumes.iter().any(Option::is_some) {
-        use crate::renderer::fog::{WIDTH, HEIGHT, generate_fog_rgba};
-        upload_clamped_rgba(&generate_fog_rgba(), WIDTH as c_int, HEIGHT as c_int, false).unwrap_or(0)
+        use crate::renderer::fog::{WIDTH, upload_pixels};
+        upload_clamped_rgba(upload_pixels().as_flattened(), WIDTH as c_int, WIDTH as c_int, false).unwrap_or(0)
     } else { 0 };
     if fog_texture != 0 {
         tex.owned.push(fog_texture);

@@ -249,7 +249,7 @@ fn fog_uv_uses_forward_depth_and_clips_at_the_volume_plane() {
         density: 300.0, texture_depth_scale: 1.0, axis: 1, fog_gen: None,
     };
     let uv = |eye_z, x, z| fog.prepare([0.0, 0.0, eye_z], 0.0).uv([0.0, 1.0, 0.0], [x, 150.0, z]);
-    assert_eq!(uv(55.0, 0.0, 0.0), [150.0 / 4800.0 + 1.0 / 512.0, 30.5 / 32.0]);
+    assert_eq!(uv(55.0, 0.0, 0.0), [150.0 / 4800.0 + 1.0 / 512.0, 31.0 / 32.0]);
     assert_eq!(uv(55.0, 0.0, 0.0), uv(55.0, 72.0, 144.0));
     assert_eq!(uv(200.0, 0.0, 144.0)[1], 0.03125);
     assert_eq!(uv(200.0, 0.0, 88.0)[1], 0.03125 + 0.96875 / 2.0);

@@ -800,14 +800,16 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/types.rs::FogView::uv",
-        "src/frontend/map_view/types.rs::FogWave::eval"
+        "src/frontend/map_view/types/surface.rs::FogView::uv",
+        "src/frontend/map_view/types/surface.rs::FogWave::eval",
+        "src/renderer/fog.rs::upload_pixels"
       ],
       "evidence": [
         "src/frontend/map_view/render_surfaces.rs::fog_uv_uses_forward_depth_and_clips_at_the_volume_plane",
+        "src/renderer/fog.rs::fog_upload_matches_rendogl_readback",
         "effectlab/check_full_frame.py"
       ],
-      "notes": "Uses forward depth and a clip plane for textured fog, sampling row 30 at its center for interior rays. Animated fog samples the material clock and sine table in replay. Both backends match saved Atmosphere03–18 and LiquidFog01–08 frames 20/23 with desktop border filtering. Interactive clock origin and non-sinusoidal fog remain unverified."
+      "notes": "Uses forward depth and a clip plane with interior T=31/32. The 256x32 fog image is interpolated to 256x256 before upload, matching the original RGBA readback. Animated fog samples the material clock and sine table in replay. Both backends match the Medium enter-sp-2bots frame 149 grate crop (135,370)-(459,501) at 800x600 and saved Atmosphere04, Atmosphere05 and LiquidFog02 frames 20/23. Interactive clock origin and non-sinusoidal fog remain unverified."
     },
     "0x44f90": {
       "implementation": "candidate",
