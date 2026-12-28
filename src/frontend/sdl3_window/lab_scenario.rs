@@ -167,6 +167,7 @@ struct ParsedTrace {
     blood_flow: Option<(usize, f32, [f32; 3])>,
     pool_roll: Option<u32>,
     explode: Option<(usize, f32, [f32; 3])>,
+    explode_rng: Option<usize>,
     pulsers: Vec<(usize, f32, [f32; 3], [f32; 3], Option<(usize, usize)>)>,
     proj: HashMap<usize, ProjSample>,
     bot: HashMap<usize, BotSample>,
@@ -243,6 +244,10 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
                     trace.blood_flow = Some((frame, t, [x, y, z]));
                     trace.pool_roll = pu(6).filter(|&n| n <= 0x7fff).map(|n| n as u32);
                 }
+            }
+            "explode_rng" => {
+                trace.explode_rng = Some(pu(1).filter(|&n| n <= 1_000_000 && p.len() == 2)
+                    .ok_or_else(|| format!("invalid explosion RNG: {line}"))?);
             }
             "explode" => {
                 if let (Some(frame), Some(t), Some(x), Some(y), Some(z)) = (pu(1), pf(2), pf(3), pf(4), pf(5)) {
@@ -329,6 +334,16 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
         }
     }
     Ok(trace)
+}
+
+#[test]
+fn explosion_rng_is_optional_and_bounded() {
+    let event = "explode 18 1.94 10 20 30";
+    assert_eq!(parse_trace_text(event).unwrap().explode_rng, None);
+    assert_eq!(parse_trace_text(&format!("{event}\nexplode_rng 25644")).unwrap().explode_rng, Some(25644));
+    for bad in ["explode_rng", "explode_rng -1", "explode_rng 1000001", "explode_rng 1 2"] {
+        assert!(parse_trace_text(bad).is_err());
+    }
 }
 
 #[test]
@@ -724,7 +739,11 @@ impl LabScenarioDriver {
                     };
                     if ready {
                         self.spawned = true;
-                        let pos = trigger.map_or([cx, 240.0, 96.0], |(_, _, p)| p);
+                        // Rocket and blaster events snap the server collision
+                        // point. SonicCloud retains its fractional position.
+                        let pos = trigger.map_or([cx, 240.0, 96.0], |(_, _, p)| {
+                            if matches!(weapon_idx, 5 | 6) { p.map(f32::round) } else { p }
+                        });
                         // Client arrival occurs on frame_idx > f; HBExp1 (0x1000a280, dwEffects=0x10000)
                         // offsets its origin by +8.0 * normal while HBExpWave projects at the impact point.
                         let t0 = if matches!(weapon_idx, 3 | 5 | 6) && replay_frames {
@@ -755,8 +774,12 @@ impl LabScenarioDriver {
                                 map.project_surface_mark(pos, normal, 30.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
                             6 => {
-                                map.spawn_hb_exp_wave(pos, normal, t0);
-                                map.project_surface_mark(pos, normal, 16.0, SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                                if let Some(draws) = self.trace.as_ref().and_then(|t| t.explode_rng) {
+                                    map.replay_hb_impact(pos, normal, t0, draws);
+                                } else {
+                                    map.spawn_hb_exp_wave(pos, normal, t0);
+                                    map.project_surface_mark(pos, normal, 16.0, SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                                }
                             }
                             _ => {
                                 map.spawn_sonic_cloud(pos, 3.0);

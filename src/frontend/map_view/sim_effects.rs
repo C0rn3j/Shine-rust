@@ -1027,12 +1027,28 @@ impl LoadedMap {
     /// (`ClientSpawnSpriteEffectAndSound` `0x10017e20`: flags `0x272`, `nSprite_kind = 2`,
     /// duration `0.25s`, start radius `1..5`, growth nibble `7` = `+7.0` per client frame).
     pub fn spawn_hb_exp_wave(&self, origin: [f32; 3], normal: [f32; 3], time_sec: f32) {
-        let Some((_, frames)) = self.impact_anims.hb_wave.as_ref() else { return; };
-        let Some(&tex_id) = frames.first().filter(|&&id| id != 0) else { return; };
         let mut seed = self.break_seed.get();
         let r0 = (lcg_next(&mut seed) >> 16) & 0x7fff;
         let r1 = (lcg_next(&mut seed) >> 16) & 0x7fff;
         self.break_seed.set(seed);
+        self.push_hb_wave(origin, normal, time_sec, r0, r1);
+    }
+
+    pub(crate) fn replay_hb_impact(&self, origin: [f32; 3], normal: [f32; 3], time_sec: f32, draws: usize) {
+        let mut rng = crate::engine::runtime::MsvcrtRandom::seeded(1);
+        for _ in 0..draws { rng.next_value(); }
+        // Client event 100091b6 rolls the decal, then 10017e52 selects
+        // the radius before 10013f37 chooses the wave's base angle.
+        let degrees = rng.next_value() as f32 * f32::from_bits(0x3c34_0168);
+        let radius_roll = rng.next_value();
+        self.push_hb_wave(origin, normal, time_sec, rng.next_value(), radius_roll);
+        self.project_resolved_mark(origin, normal, 16., SurfaceMarkKind::HyperBlaster,
+            [1.; 4], time_sec, self.impact_anims.mark_hb, degrees.to_radians());
+    }
+
+    fn push_hb_wave(&self, origin: [f32; 3], normal: [f32; 3], time_sec: f32, r0: u32, r1: u32) {
+        let Some((_, frames)) = self.impact_anims.hb_wave.as_ref() else { return; };
+        let Some(&tex_id) = frames.first().filter(|&&id| id != 0) else { return; };
         let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
         let mut waves = self.hb_waves.borrow_mut();
         push_capped(&mut waves, 128, ExpandingSurfaceWave {
@@ -1319,7 +1335,7 @@ impl LoadedMap {
                 radius: PoolGrowth::INITIAL_RADIUS,
                 last_time: None,
             });
-        let polygons = if flow.is_some() || matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil | SurfaceMarkKind::Bullet) {
+        let polygons = if flow.is_some() || matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil | SurfaceMarkKind::Bullet | SurfaceMarkKind::HyperBlaster) {
             let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
             let (u, v) = mark_axes(n, rot_angle);
             self.clip_mark_in_basis(origin, n, radius, u, v)

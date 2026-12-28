@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**247 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 248 bays on both backends at both times.
+**248 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 249 bays on both backends at both times.
 
 The original target directory was removed during investigation. Results
 before `spray64` are historical; their saved captures need regenerating.
@@ -803,9 +803,10 @@ Saved-reference replay (`target/proj-m4b`, console-masked with
   (`0x200407c0`), and cleared `Projectiles10` on both saved frames and both
   backends.
 
-On `Projectiles07`, `HBExp1` matches pixel for pixel on both frames; only the
-outer `HBExpWave` ring differs due to un-replayed RNG. Both backends match
-exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
+`target/p123` and `target/p123b` match Projectiles07 against `rem81` and
+`p121`. The client rolls the mark angle, wave radius and wave angle in
+that order. The original queue in `p121` places the mark at Y=252 and
+HBExp1 at Y=244, despite the server collision at Y=251.9875.
 
 - [ ] Projectiles01 `RocketFly` — 15/5 · 15/5 · 15
 - [x] Projectiles02 `GrenadeFly` — 0/0 · 0/0 · 0
@@ -813,7 +814,7 @@ exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
 - [ ] Projectiles05 `RocketExplode` — 12836/8017 · 12836/8017 · 12836
 - [ ] Projectiles06 `GrenadeExplode` — 33915/34445 · 33915/34445 · 33915
-- [ ] Projectiles07 `BlasterExplode` — 2049/7091 · 2049/7091 · 7091
+- [x] Projectiles07 `BlasterExplode` — 0/0 · 0/0 · 0
 - [ ] Projectiles08 `SonicExplode` — 20214/82472 · 20214/82472 · 10935
 - [x] Projectiles09 `PulserRibbon` — 0/0 · 0/0 · 0
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0

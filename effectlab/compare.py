@@ -287,6 +287,14 @@ def main(argv=None, *, replay_stage=None, log=None):
                         gallery[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
         report["poses"] = {**live, **gallery}
         lab_trace = out / "lab-state.txt"
+        if scenario and scenario["kind"].endswith("_explode") and lab_trace.exists():
+            log_path = (args.reference or out) / "shine-rust.log"
+            event = re.search(r"^explode (\d+) ", lab_trace.read_text(), re.M)
+            if event and log_path.exists() and "explode_rng " not in lab_trace.read_text():
+                trace = log_path.read_text(errors="replace")
+                if match := re.search(rf"demo RNG frame={event[1]} draws=(\d+)", trace):
+                    with lab_trace.open("a") as stream:
+                        stream.write(f"explode_rng {match[1]}\n")
         if (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:
