@@ -29,18 +29,21 @@ completed checks and historical measurements.
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
   `ruscus58`. Require repeatable gains, bounded memory and unchanged exact
   output with one and multiple workers. Keep fast VIS opt-in.
-- [ ] **Extend radiosity coverage.** Compare combined and standalone
-  two-bounce builds on `halls`, `PONR` and `ruscus58` at default and changed
-  spacing. Check grid dimensions, style records, vertex RGB and complete
-  lightmaps; isolate pre-quantization coverage and RGB if a byte differs.
-  Use exact VIS and set `[LIGHT] LMResolution=64` before BSP for the
-  coarse runs. The default standalone `halls` and `PONR` reference hashes
-  are `b138067b3c66fe88` and `798c3c387db040ed`.
-- [x] Recheck default `halls` after the portal sphere fix. Both Rust
-  paths match all 20 decoded standalone Wine entries: 48 × 55 × 10 grid,
-  117 rectangles, 7,938 style bytes, 18,961 vertices and 25 pages.
-  ShineNative loaded all three. The two Rust archives have different
-  file hashes. Separate combined Wine verification remains open.
+- [ ] **Finish default-spacing `PONR` radiosity.** Compare combined
+  serial Wine and both post-sphere-fix Rust paths against standalone
+  Wine (`798c3c387db040ed`). Check the 83 × 110 × 14 grid, no switched
+  styles, 24,276 vertices and 51 pages; isolate pre-quantization coverage
+  and RGB if any byte differs. The earlier standalone Rust bake matched
+  all 17 entries. The six coarse exact-VIS builds used `[LIGHT]
+  LMResolution=64` before BSP.
+- [x] Recheck default `halls` after the portal sphere fix. Combined
+  serial Wine finished in 6,174.62 s. Combined and standalone Wine and
+  both Rust paths matched all 20 decoded entries (`b138067b3c66fe88`):
+  48 × 55 × 10 grid, 117 rectangles, 7,938 style bytes, 18,961 vertices
+  and 25 pages (1,228,800 bytes). ShineNative loaded all four. All
+  1,159,594 archive bytes agree after masking SPCK bytes 8–11 and
+  padding after entry name terminators. The Rust pair differed in four
+  header and 566 name-padding bytes; Wine differed in 20 padding bytes.
 - [x] Isolate the default `ruscus58` discrepancy on surface 1745
   (`t28/floor1`), page 4, x=26–36, y=0. At `f13b349d` both Rust paths
   wrote red 254 instead of 255. Restoring the portal sphere test from
