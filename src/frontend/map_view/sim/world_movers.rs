@@ -123,6 +123,33 @@ impl LoadedMap {
         Some((l.cluster, l.area))
     }
 
+    /// Resolve raw `(cluster, area)` including negative clusters, matching `clusters_visible_with_portals`.
+    pub(in crate::frontend::map_view) fn raw_point_leaf(&self, from_pos: [f32; 3]) -> Option<(i32, i32)> {
+        self.visibility.as_ref()?;
+        let leaf = self.collision.find_point_leaf(from_pos, self.first_node).ok()?;
+        let l = self.collision.leaves.get(leaf)?;
+        Some((l.cluster, l.area))
+    }
+
+    /// PVS + area-portal check against a pre-resolved raw `(cluster, area)` leaf.
+    pub(in crate::frontend::map_view) fn point_visible_from_raw_leaf(
+        &self,
+        src: Option<(i32, i32)>,
+        to_pos: [f32; 3],
+        use_portals: bool,
+    ) -> bool {
+        let (Some((src_cluster, src_area)), Some(vis)) = (src, self.visibility.as_ref()) else {
+            return true;
+        };
+        let Ok(leaf) = self.collision.find_point_leaf(to_pos, self.first_node) else {
+            return true;
+        };
+        let Some(l) = self.collision.leaves.get(leaf) else {
+            return true;
+        };
+        vis.is_visible(src_cluster, l.cluster) && (!use_portals || self.area_portals.areas_connected(src_area, l.area))
+    }
+
     /// Fast PVS + area-portal check against a pre-resolved `(cluster, area)` source leaf.
     pub(in crate::frontend::map_view) fn point_visible_from_leaf(&self, src: Option<(i32, i32)>, to_pos: [f32; 3], use_portals: bool) -> bool {
         let (Some((src_cluster, src_area)), Some(vis)) = (src, self.visibility.as_ref()) else {

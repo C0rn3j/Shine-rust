@@ -15,8 +15,39 @@ struct Rectangle {
 }
 
 impl WallOccluders {
+    #[allow(dead_code)]
     pub(crate) fn find(
         surfaces: &[LoadedSurface],
+        eye: [f32; 3],
+        forward: [f32; 3],
+        near: f32,
+        near_radius: f32,
+        planes: &[[f32; 4]; 4],
+    ) -> Option<Self> {
+        Self::find_iter(surfaces.iter(), eye, forward, near, near_radius, planes)
+    }
+
+    pub(crate) fn find_in_candidates(
+        surfaces: &[LoadedSurface],
+        candidates: &[usize],
+        eye: [f32; 3],
+        forward: [f32; 3],
+        near: f32,
+        near_radius: f32,
+        planes: &[[f32; 4]; 4],
+    ) -> Option<Self> {
+        Self::find_iter(
+            candidates.iter().map(|&idx| &surfaces[idx]),
+            eye,
+            forward,
+            near,
+            near_radius,
+            planes,
+        )
+    }
+
+    fn find_iter<'a>(
+        surfaces: impl Iterator<Item = &'a LoadedSurface>,
         eye: [f32; 3],
         forward: [f32; 3],
         near: f32,

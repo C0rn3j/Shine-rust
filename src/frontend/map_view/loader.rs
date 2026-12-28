@@ -827,11 +827,63 @@ where
     let mut fog_equal = Vec::new();
     let mut overlay_surfaces = Vec::new();
     let mut detail_surfaces = Vec::new();
+    let mut opaque_surfaces = Vec::new();
+    let mut translucent_surfaces = Vec::new();
+    let mut portal_surfaces = Vec::new();
+    let mut flare_surfaces = Vec::new();
+    let mut inline_brush_surfaces = Vec::new();
+    let mut wall_occluder_candidates = Vec::new();
+    let mut has_sky_surface = false;
     let mut fog_only = Vec::new();
     for (index, surface) in surfaces.iter().enumerate() {
+        let is_portal = surface.is_portal_surface();
+        if is_portal {
+            portal_surfaces.push(index);
+        }
+        if surface.flare.is_some() {
+            flare_surfaces.push(index);
+        }
         if surface.overlay.is_some() { overlay_surfaces.push(index); }
         if surface.detail_texture_id != 0 && matches!(surface.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
             detail_surfaces.push(index);
+        }
+        match surface.blend {
+            SurfaceBlend::Opaque | SurfaceBlend::Cutout => {
+                if !is_portal {
+                    opaque_surfaces.push(index);
+                }
+            }
+            SurfaceBlend::Sky => {
+                has_sky_surface = true;
+            }
+            SurfaceBlend::FogOnly => {}
+            _ => {
+                translucent_surfaces.push(index);
+            }
+        }
+        if surface.blend == SurfaceBlend::Opaque
+            && surface.depth_write
+            && !is_portal
+            && surface.portal_camera.is_none()
+            && !surface.vertices.is_empty()
+            && surface.indices.len() >= 3
+            && (surface.mover.is_some() || surface.rotator.is_some() || surface.breakable.is_some())
+        {
+            inline_brush_surfaces.push(index);
+        }
+        if surface.blend == SurfaceBlend::Opaque
+            && !is_portal
+            && surface.mover.is_none()
+            && surface.rotator.is_none()
+            && surface.breakable.is_none()
+            && surface.patch_source.is_none()
+            && surface.wave_deform.is_none()
+            && (4..=16).contains(&surface.vertices.len())
+            && surface.indices.len() == 3 * (surface.vertices.len() - 2)
+            && (surface.bounds_min[0] == surface.bounds_max[0])
+                != (surface.bounds_min[1] == surface.bounds_max[1])
+        {
+            wall_occluder_candidates.push(index);
         }
         if surface.fog.is_none() { continue; }
         match surface.blend {
@@ -841,6 +893,19 @@ where
             _ => {}
         }
     }
+    let mut procedural_texture_ids: Vec<u32> = lava_procedure
+        .as_ref()
+        .map(|(id, _)| *id)
+        .into_iter()
+        .chain(purple_fire.as_ref().map(|(id, _)| *id))
+        .chain(blue_fire.as_ref().map(|(id, _, _)| *id))
+        .chain(red_fire.as_ref().map(|(id, _, _)| *id))
+        .chain(spark_procedures.iter().map(|(id, _)| *id))
+        .chain(water_procedures.iter().map(|(id, _)| *id))
+        .filter(|&id| id != 0)
+        .collect();
+    procedural_texture_ids.sort_unstable();
+    procedural_texture_ids.dedup();
     let _ = tex;
     let mut map = LoadedMap {
         name: display_name,
@@ -850,6 +915,14 @@ where
         fog_equal,
         overlay_surfaces,
         detail_surfaces,
+        opaque_surfaces,
+        translucent_surfaces,
+        portal_surfaces,
+        flare_surfaces,
+        inline_brush_surfaces,
+        wall_occluder_candidates,
+        has_sky_surface,
+        procedural_texture_ids,
         liquid_colors,
         fog_only,
         surfaces,

@@ -95,13 +95,12 @@ impl LoadedMap {
 
         let active_stencil = i32::from(depth) + 1;
         let pvs_src = if opts.no_vis { None } else { self.pvs_source_leaf(pvs_cam_pos) };
-        for m_idx in 0..self.surfaces.len() {
+        for &m_idx in &self.portal_surfaces {
             if skip_surface == Some(m_idx) {
                 continue;
             }
             let mirror = &self.surfaces[m_idx];
-            if !mirror.is_portal_surface()
-                || mirror.vertices.is_empty()
+            if mirror.vertices.is_empty()
                 || mirror.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
             {
                 continue;
