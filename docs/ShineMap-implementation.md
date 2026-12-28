@@ -585,9 +585,10 @@ At `6d78c0c5`, Linux and Windows GNU/Wine passed the ten profile
 commands and both `PONR` volume checks. All three preview tests and
 SHA-256 checks for both binaries' ZIPs and the TrenchBroom ZIP passed.
 
-The asset-enabled release suite passed 424 tests at `432ac845` and
-436 at `2f410be2` with all four serial VIS roots, `ht_dm1` and the
-centered EffectLab sections. The latter run had 24 groups and zero
+The asset-enabled release suite passed 424 tests at `432ac845`,
+436 at `2f410be2` and 444 at `3d965775` with all four serial VIS roots,
+`ht_dm1` and the centered EffectLab sections. The last two runs each
+had 24 groups and zero
 failed, ignored or filtered tests.
 
 At `4ffebbbd`, 32 targeted release tests passed, including shipped
