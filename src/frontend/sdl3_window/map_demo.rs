@@ -620,6 +620,7 @@ impl Sdl3Window {
                         // Hide static map previews; recorded entities come from snapshots.
                         map.bots.clear();
                         map.pickups.clear();
+                        map.begin_demo_procedures();
                         if self.demo_player.as_ref().is_some_and(|p| p.has_effect_table()) {
                             map.prepare_demo_sprays();
                         }

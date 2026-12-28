@@ -12,6 +12,29 @@ use super::super::*;
 use super::math::aabb_outside_frustum;
 use super::RenderFrame;
 
+fn curve_outside_view(planes: &[[f32; 4]; 4], lo: [f32; 3], hi: [f32; 3], radius: f32) -> bool {
+    // QueueCurveRenderElement (20029d00) tests a sphere, then the box.
+    // 20048fd0 keeps its "any corner inside" flag across planes, so only
+    // the first OG plane (Native's second horizontal plane) can reject it.
+    if planes.iter().any(|p| {
+        (0..3).map(|j| p[j] * (lo[j] + hi[j]) * 0.5).sum::<f32>() + radius < p[3]
+    }) {
+        return true;
+    }
+    let p = planes[1];
+    (0..3).map(|j| p[j] * if p[j] >= 0.0 { hi[j] } else { lo[j] }).sum::<f32>() <= p[3]
+}
+
+#[test]
+fn curve_box_rejection_preserves_original_plane_order() {
+    let mut planes = [[0.0, 1.0, 0.0, 0.0]; 4];
+    planes[0] = [1.0, 0.0, 0.0, 0.0];
+    let outside = |p: &[[f32; 4]; 4]| curve_outside_view(p, [-2., 1., -2.], [-1., 2., 2.], 2.13);
+    assert!(!outside(&planes));
+    planes.swap(0, 1);
+    assert!(outside(&planes));
+}
+
 impl LoadedMap {
     pub(super) fn is_procedural_texture(&self, tex_id: u32) -> bool {
         tex_id != 0 && self.procedural_texture_ids.binary_search(&tex_id).is_ok()
@@ -26,6 +49,9 @@ impl LoadedMap {
         opts: &RenderOptions,
     ) {
         if !opts.tex_procedures || opts.no_bind_textures || !self.is_procedural_texture(texture_id) {
+            return;
+        }
+        if self.demo_procedures && self.world_procedure_ids.binary_search(&texture_id).is_ok() {
             return;
         }
         let lift_t = surf.mover.and_then(|i| self.lifts.get(i)).map_or([0.0; 3], |l| l.translation());
@@ -126,6 +152,19 @@ impl LoadedMap {
     pub(crate) fn begin_live_procedures(&self) {
         *self.live_spark_rng.borrow_mut() = Some(crate::renderer::fire::ProcedureRandom::live());
         self.live_spark_start.set(true);
+    }
+
+    pub(crate) fn begin_demo_procedures(&mut self) {
+        // Only world faces are scheduled by BSP traversal. Inline models
+        // can occur in a zero-volume placeholder leaf and bind on draw.
+        self.world_procedure_ids = self.procedure_leaves.iter().filter(|(i,_)| {
+            let leaf = &self.collision.leaves[*i];
+            leaf.bounds_min != leaf.bounds_max
+        }).flat_map(|(_,ids)| ids.iter().copied()).collect();
+        self.world_procedure_ids.sort_unstable();
+        self.world_procedure_ids.dedup();
+        self.begin_live_procedures();
+        self.demo_procedures = true;
     }
 
     /// Advances all procedural fire/spark/water/lava textures to `time_sec` and uploads
@@ -288,22 +327,60 @@ impl LoadedMap {
     }
 
     pub(super) fn advance_live_procedures(&self, frame: &RenderFrame<'_>) {
+        if self.live_spark_rng.borrow().is_none() || !frame.opts.tex_procedures || frame.opts.no_bind_textures { return; }
+        if self.demo_procedures && self.live_spark_start.replace(false) {
+            // The loading views share a material timestamp, so they consume
+            // one simulation step at the unresolved map spawn.
+            let planes = super::math::frustum_planes_world(self.load_view,
+                self.spawn_yaw - 90., 0., 0., frame.fov, frame.aspect as f32);
+            self.bind_visible_procedures(frame, self.pvs_source_leaf(self.load_view), &planes,
+                crate::engine::demo::LOAD_MATERIAL_TIME as f32, self.load_view);
+        }
+        let planes = if self.demo_procedures {
+            // 20048dd0 truncates the rotation of each side plane to whole degrees.
+            let rounded = |angle:f32| 180.0 - 2.0 * ((180.0-angle)*0.5).trunc();
+            let vfov = rounded(frame.fov);
+            let hfov = rounded(2.0*((frame.fov*0.5).to_radians().tan()*frame.aspect as f32).atan().to_degrees());
+            let ratio = (hfov*0.5).to_radians().tan() / (vfov*0.5).to_radians().tan();
+            super::math::frustum_planes_world(frame.eff_cam_pos,frame.camera.yaw_deg,frame.eff_pitch_deg,frame.eff_roll_deg,vfov,ratio)
+        } else { frame.frustum_planes };
+        self.bind_visible_procedures(frame, frame.pvs_src, &planes, frame.material_time, frame.eff_cam_pos);
+    }
 
-    // A visible leaf may submit a spark face outside the view. Its RNG
-    // draws still affect the next face. Approximate renderer registration
-    // order by reverse declaration order within the shared script.
-    if self.live_spark_rng.borrow().is_some() && frame.opts.tex_procedures && !frame.opts.no_bind_textures {
+    fn bind_visible_procedures(&self, frame: &RenderFrame<'_>, pvs: Option<(i32,i32)>, planes: &[[f32;4];4], material: f32, eye: [f32;3]) {
+
+        // A visible leaf may submit a spark face outside the view. Its RNG
+        // draws still affect the next face. Use the first registered variant.
         let mut ids = Vec::new();
+        let mut ranks = HashMap::new();
         for (i, textures) in &self.procedure_leaves {
             let leaf = &self.collision.leaves[*i];
-            if let (Some((cluster, area)), Some(vis)) = (frame.pvs_src, self.visibility.as_ref())
+            if self.demo_procedures && leaf.bounds_min == leaf.bounds_max { continue; }
+            if let (Some((cluster, area)), Some(vis)) = (pvs, self.visibility.as_ref())
                 && (!vis.is_visible(cluster, leaf.cluster)
                     || frame.opts.portals && !self.area_portals.areas_connected(area, leaf.area)) {
                 continue;
             }
-            if !frame.opts.no_cull && aabb_outside_frustum(&frame.frustum_planes,
+            if !frame.opts.no_cull && aabb_outside_frustum(planes,
                 leaf.bounds_min.map(|x| x as f32), leaf.bounds_max.map(|x| x as f32)) { continue; }
-            ids.extend_from_slice(textures);
+            if self.demo_procedures {
+                let start = leaf.first_leaf_face as usize;
+                for &(idx, rank, _, _) in &self.queue_faces[start..start + leaf.leaf_face_count as usize] {
+                    if let Some(s) = self.surfaces.get(idx) && textures.contains(&s.texture_id) {
+                        let Some(v) = s.vertices.first() else {continue};
+                        let d: f32 = (0..3).map(|j|(eye[j]-v.position[j])*v.normal[j]).sum();
+                        if let Some(patch) = &s.patch_source {
+                            if !frame.opts.no_cull && curve_outside_view(planes, s.bounds_min, s.bounds_max, patch.radius) {
+                                continue;
+                            }
+                        } else if (s.cull_mode == 0 && d < -8.) || (s.cull_mode == 1 && d > 8.) {continue}
+                        ids.push(s.texture_id);
+                        ranks.entry(s.texture_id).and_modify(|r: &mut u32| *r = (*r).min(rank)).or_insert(rank);
+                    }
+                }
+            } else {
+                ids.extend_from_slice(textures);
+            }
         }
         ids.sort_unstable();
         ids.dedup();
@@ -349,13 +426,17 @@ impl LoadedMap {
                 key(a).cmp(&key(b)).then_with(|| b.source_name.cmp(&a.source_name))
             });
             let mut rng = self.live_spark_rng.borrow_mut();
+            if self.demo_procedures {
+                visible.sort_by_key(|(id,_)| ranks.get(id).copied().unwrap_or(u32::MAX));
+            }
             let rng = rng.as_mut().unwrap();
             let startup = self.live_spark_start.replace(false);
             // Two level-start renders each saturate the schedule. Keep
             // water and spark RNG draws interleaved across those renders.
             for (t, clock) in [(frame.time_sec - 0.1, frame.material_time - 0.8),
-                (frame.time_sec - 0.05, frame.material_time - 0.4), (frame.time_sec, frame.material_time)]
+                (frame.time_sec - 0.05, frame.material_time - 0.4), (frame.time_sec, material)]
                 .into_iter().skip(if startup { 0 } else { 2 }) {
+                let t = if self.demo_procedures {clock} else {t};
                 bind_water(clock, rng, true);
                 for group in visible.chunk_by_mut(|a, b| a.1.script_order == b.1.script_order) {
                     let (first, rest) = group.split_first_mut().unwrap();
@@ -378,6 +459,5 @@ impl LoadedMap {
                 bind_water(clock, rng, false);
             }
         }
-    }
     }
 }

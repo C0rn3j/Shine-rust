@@ -376,6 +376,8 @@ impl Sdl3Window {
         let line = line.into();
         if self.active_map.is_some() && !self.console_open {
             let now_sec = self.start_time.elapsed().as_secs_f32();
+            #[cfg(test)]
+            let now_sec = demo_capture::HUD_TIME.get().unwrap_or(now_sec);
             self.console_notify.push((line.clone(), now_sec));
             if self.console_notify.len() > 4 {
                 self.console_notify.remove(0);

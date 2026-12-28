@@ -831,8 +831,12 @@ impl GenericSparkFire {
             }
         }
         let mut particles = std::mem::take(&mut self.particles);
-        let mut i = 0;
-        while i < particles.len() {
+        // 2000acc4 swaps the final record into an expired slot, then
+        // 2000aceb advances even on removal. Process its replacement next tick.
+        let mut cursor = 0;
+        while cursor < particles.len() {
+            let i = cursor;
+            cursor += 1;
             let p = &mut particles[i];
             match p.kind {
                 GenericSparkKind::BlazeParticle => {
@@ -939,7 +943,6 @@ impl GenericSparkFire {
                 }
                 _ => {}
             }
-            i += 1;
         }
         self.particles = particles;
         filter_purple_heat_sized(&mut self.heat, self.width, self.height, self.base_heat, self.rising);
@@ -980,6 +983,20 @@ mod tests {
         let mut rng = ProcedureRandom::live();
         assert!(b.advance_live(1.0, &mut rng).is_none());
         assert_eq!(rng.index, 8);
+    }
+
+    #[test]
+    fn expired_spark_defers_the_replacement_until_next_tick() {
+        let script = b"TexProcedure 'Sparks::Test' ( USize=128 VSize=128 Spark 'Blaze' ( X=0 Y=0 Heat=255 A=1 B=1 C=0 D=0 ) )";
+        let mut fire = GenericSparkFire::from_named_script(script, "sparks::test", [[0;4];256]).unwrap();
+        let mut p = fire.emitters.pop().unwrap();
+        p.kind = GenericSparkKind::BlazeParticle;
+        fire.particles = vec![GenericSpark { heat: 0, ..p }, p];
+        fire.step();
+        assert_eq!(fire.particles.len(), 1);
+        assert_eq!(fire.particles[0].heat, 255);
+        fire.step();
+        assert_eq!(fire.particles[0].heat, 250);
     }
 
     #[test]

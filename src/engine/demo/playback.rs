@@ -169,6 +169,9 @@ pub enum PlaybackEvent {
     PlayerTeam { index: u8, team: u8, client: i16 },
 }
 
+// Deterministic launcher: desktop at 1 s, loading views one tick later.
+pub(crate) const LOAD_MATERIAL_TIME: f64 = 1.05;
+
 impl<R: Read> DemoPlayer<R> {
     pub fn new(input: R) -> io::Result<Self> {
         Ok(Self {
@@ -219,6 +222,11 @@ impl<R: Read> DemoPlayer<R> {
     pub fn scene_time(&self, current: &snapshot::Snapshot) -> f32 {
         let Some(base) = self.first_time else { return 0.0 };
         (self.presentation_time(current) - f64::from(base)).clamp(0.0, f64::from(f32::MAX)) as f32
+    }
+
+    pub(crate) fn material_time(&self, current: &snapshot::Snapshot, ticks: Option<u32>) -> f32 {
+        let elapsed = ticks.map_or_else(|| f64::from(self.scene_time(current)), |n| f64::from(n) * 0.05);
+        (LOAD_MATERIAL_TIME + elapsed) as f32
     }
 
     /// Absolute server time for effects timestamped by delivered snapshots.

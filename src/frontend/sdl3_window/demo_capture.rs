@@ -3,6 +3,9 @@ use super::*;
 use std::cell::Cell;
 
 thread_local! {
+    // Keep timedemo HUD counters and notification lifetimes reproducible
+    // without replacing the real benchmark clock in interactive builds.
+    pub(super) static HUD_TIME: Cell<Option<f32>> = const { Cell::new(None) };
     pub(super) static TIME: Cell<Option<f64>> = const { Cell::new(None) };
     static REQUEST: Cell<Option<(Option<u32>, (f32, Option<f32>))>> = const { Cell::new(None) };
 }
@@ -88,6 +91,7 @@ fn capture_timedemo() {
     window.display_settings.brightness = 100;
     window.advanced_graphics.coronas = size("SHINE_CAPTURE_CORONAS") != 0;
     window.corona_fade = 8.0;
+    HUD_TIME.set(Some(0.0));
     window.start_demo(Path::new("Data/Demos/compare.sdm"));
     window.demo_timedemo = Some((Instant::now(), 0));
     for (n, line) in std::fs::read_to_string("capture.txt")
@@ -96,6 +100,7 @@ fn capture_timedemo() {
         .enumerate()
     {
         let n = n as u32;
+        HUD_TIME.set(Some((n + 1) as f32 * 0.05));
         let mut fields = line.split_whitespace();
         let save = fields.next() == Some("1");
         TIME.set(fields.next().unwrap().parse::<f32>().ok().map(f64::from));

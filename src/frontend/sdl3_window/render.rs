@@ -59,6 +59,8 @@ impl Sdl3Window {
         }
         // Effects spawned during update_player_movement() timestamp with a newer elapsed clock.
         let time_sec = self.start_time.elapsed().as_secs_f32();
+        #[cfg(test)]
+        let time_sec = demo_capture::HUD_TIME.get().unwrap_or(time_sec);
         let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
             if sess.match_result.is_none()
                 && (sess.mission_index.is_some() || sess.task_type.eq_ignore_ascii_case("Domination"))
@@ -373,7 +375,8 @@ impl Sdl3Window {
                     draw_world: self.draw_world,
                     no_draw: self.no_draw,
                     wave_scale: self.wave_scale,
-                    material_time: None,
+                    material_time: self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
+                        .map(|(player, snap)| player.material_time(snap, self.demo_timedemo.map(|(_, ticks)| ticks))),
                     projection_aspect: None,
                     detail_textures: self.advanced_graphics.detail_textures,
                     detail_distance: self.detail_distance,
@@ -914,6 +917,8 @@ impl Sdl3Window {
                         draw_bitmap_text_colored(font, &line1, (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                         if let Some((start, frames)) = self.demo_timedemo {
                             let secs = start.elapsed().as_secs_f32().max(0.001);
+                            #[cfg(test)]
+                            let secs = demo_capture::HUD_TIME.get().unwrap_or(secs);
                             let frm_lbl = self.sub_menu.localization.get_or("DemoFrame", b"Current frame:");
                             let frm_sfx = format!(" {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
                             let line2 = concat_bytes(&[frm_lbl, frm_sfx.as_bytes()]);
