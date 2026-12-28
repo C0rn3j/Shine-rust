@@ -4425,6 +4425,23 @@ fn original_linked_textures() {
             assert_eq!(update.bytes, bytes);
         }
     }
+    // The divided Deathmatch room used for the original-client comparison.
+    // Only Vil1 links out of the first pack in this fixture.
+    write_links("a_city_1.stx", &[("Vil1", "other/Vil2.tga")]);
+    let bend_source = deathmatch_bend();
+    let bend = parse_map(bend_source.as_bytes()).unwrap();
+    for (format, expected) in [
+        (shinemap::slv::Format::V50, 0x46c4ef0947995368),
+        (shinemap::slv::Format::V51, 0x04c87d776704d618),
+    ] {
+        bsp.format = format;
+        let lit = Stages {
+            vis: Some(Default::default()),
+            ..stages
+        };
+        let bytes = compile_with_options(&bend, Some(&textures), lit, bsp).unwrap();
+        assert_eq!(decoded_hash(decoded(&bytes)), expected, "{format:?}");
+    }
     write_links(
         "a_city_1.stx",
         &[("Vil1", "other/Vil2"), ("Vil2", "a_city_1/SR1")],
@@ -5541,16 +5558,21 @@ fn original_mixed_curve_flags() {
     }
 }
 
+fn deathmatch_bend() -> String {
+    let mut source = divided_curve("arc02")
+        .replace("info_player_start", "info_player_deathmatch")
+        .replace("\"80 80 80\"", "\"48 120 80\"\n\"angle\" \"-45\"");
+    source += "\n{\n\"classname\" \"light\"\n\"origin\" \"80 80 120\"\n\"light\" \"300\"\n}\n";
+    source
+}
+
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_lit_deathmatch_bend() {
     use shinemap::{light::VolumeOptions, slv::Format};
     let textures =
         PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
-    let mut source = divided_curve("arc02")
-        .replace("info_player_start", "info_player_deathmatch")
-        .replace("\"80 80 80\"", "\"48 120 80\"\n\"angle\" \"-45\"");
-    source += "\n{\n\"classname\" \"light\"\n\"origin\" \"80 80 120\"\n\"light\" \"300\"\n}\n";
+    let source = deathmatch_bend();
     let entities = parse_map(source.as_bytes()).unwrap();
     for (format, expected) in [
         (Format::V50, 0x4fc6f96dee48e932),

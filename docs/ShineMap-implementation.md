@@ -138,7 +138,7 @@ completed checks and historical measurements.
   Combined and standalone LIGHT matched all 4,512 decoded entries;
   ShineNative loaded all 282 archives. Windows GNU under Wine with four
   workers reproduced all 131 initial Linux serial combined archives.
-- [ ] **SES and materials:** check linked frames in game, mixed alpha/color filters,
+- [ ] **SES and materials:** check mixed alpha/color filters,
   mixed flare and switched styles on moving models. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
 - [x] Compare duplicate SES paths across Wine ANSI code pages 1251,
@@ -158,6 +158,15 @@ completed checks and historical measurements.
   object updates reproduced their input archives, and Windows GNU/Wine
   matched Linux byte for byte. ShineNative loaded all 120 Rust outputs.
   `original_linked_textures` pins both versions and the two-step lookup.
+- [x] Run a linked-texture `arc02` Deathmatch room in the original game.
+  Link `a_city_1/Vil1` to `other/Vil2.tga`, then `other/SR1` and back
+  to the source. Both exact VIS/classic LIGHT builds matched all 34
+  serial Wine entries. All four clients reached 40 seconds and each
+  Rust final crop matched its original compiler counterpart at every
+  pixel. Removing the link only at v50 compile time changed 1,908 of
+  207,400 crop pixels with the same runtime assets. Only `STexInfo`,
+  `SSurfaces` and `SBrushSides` changed. ShineNative loaded all five
+  levels. This checks the final view, not animation timing.
 - [x] Stack two static filter brushes in both orders with `Alpha` and
   `Color` or `ColorAlpha`. Vary `LFPerPixel` and add a switched light
   opposite the steady light. Both classic compilers and v51 volume LIGHT
@@ -1124,6 +1133,18 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     505 switched rectangles and 31,716 style bytes, but 240 style-data
     bytes differed. The legacy normal relight of the shipped geometry
     (`e7b1d86d2856da2f`) also reproduced the stable shipped crop.
+    Match rectangles by the same 0.001-rounded keys as above: the
+    default, texture-only and expanded exports shared 2,464, 2,470
+    and 2,481 unique rectangles respectively with shipped. On the
+    2,461 common to all four (884,994 bytes), 595, 476 and 476 bytes
+    differed from shipped. Against the fitted relight of the shipped
+    BSP those counts fell to 483, 364 and 364. ShineNative also loaded
+    both earlier fitted reconstructions and the `-extra` relight.
+    Against the shipped spawn view, the fitted default export with
+    exact VIS had 90 stable pixel differences (absolute RGB sum 3,166).
+    The texture-only and expanded exports with fast VIS had 25 and
+    22 respectively (1,647 and 1,644). The three changes between the
+    adjusted versions were at (152,298), (153,298) and (156,298).
   - Across 31 levels, compare the default, texture-only and expanded
     options with shipped lightmapped planar faces. Match unique
     case-folded material and exact boundary XYZ sets, excluding fan
