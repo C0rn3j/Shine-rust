@@ -449,6 +449,13 @@ completed checks and historical measurements.
   Recheck material appearance with complete overlays. Seek original `Cross`
   and `PONR` model inputs (`viz01.smd`, `tank.smd`) and original `PONR` and
   `halls` MAPs; record which comparisons still require static recovery.
+  The local search covered loose files under `NMG`, `NMG-archive`,
+  `Shine-archive`, `htttest` and `duped_stx_textures`, plus the member
+  names of 27 ZIPs, 15 RARs and two 7z archives, including `NMG-macOS.7z`.
+  Neither `sunf2` nor `diamond2cjumppad` appeared in the 297 loose
+  SES scripts or 216 STX files searched case-insensitively, or in
+  154 archived SES and `sfx.stx` members from 17 packages. Nested
+  archives and installers may still contain other versions.
 - [ ] **Historical build settings:** explain the distributed `customs`
   difference of 41 PVS and four PHS bits and the 235-byte `ht_dm2` fast VIS
   difference. Check source, asset and worker revisions before changing flow.
@@ -534,6 +541,8 @@ references. All three ZIP checksums, the extracted Linux profiles and
 three preview tests passed. A second Linux build was byte-identical.
 Two Windows GNU builds differed only in four bytes in the PE timestamp
 and checksum fields. This is cross-compilation and Wine evidence.
+The asset-enabled debug suite passed 408 tests across 24 groups at
+that revision with zero failures, ignored or filtered tests.
 
 The asset-enabled debug suite passed 403 tests at `aaab7a8f` and `3d965775`.
 
@@ -1940,6 +1949,9 @@ for the baseline and 30.133 s for the variant. All six checkpoints
 matched the independent serial prefix through row 3,651. The timing
 difference was smaller than the spread of either binary, so the loop
 was left unchanged.
+Testing the first eligible source vertex separately for non-quad pairs
+also gave no consistent gain (29.814 s baseline, 29.732 s modified).
+All six checkpoint hashes matched the same serial prefix.
 
 The first single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
