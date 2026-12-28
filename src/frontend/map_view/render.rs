@@ -299,7 +299,7 @@ impl LoadedMap {
             glDisable(GL_BLEND);
             glEnable(GL_TEXTURE_2D);
 
-            self.render_detail_textures(&frame);
+            self.render_detail_textures(&frame, &self.detail_surfaces);
             self.render_fog_volumes(&frame);
 
             let ctf_visuals = ctf.map(|c| self.ctf_flag_visuals(c, time_sec));

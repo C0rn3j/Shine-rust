@@ -719,7 +719,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/render.rs::render"],
       "evidence": ["effectlab/check_full_frame.py", "docs/LAB_RENDERING.md"],
-      "notes": "The first-person diffuse pass packs vertex lighting to bytes and normalizes with the f32 reciprocal of 255. EffectLab compares the resulting pistol pixels; the full directional lighting routine remains unverified."
+      "notes": "First-person rigid meshes project the light into each bone's space and use source normals before byte packing. All 480 RGB samples in the traced enter-sp-2bots frame 149 weapon draw match RendOGL. The full directional lighting routine remains unverified."
     },
     "0x430e0": {
       "implementation": "candidate",
@@ -1177,7 +1177,7 @@
         "scripts/test-gl-parity.py::check_catwalk_lighting",
         "src/frontend/map_view/tests.rs::enter_environment_overlays_load_and_missing_textures_are_omitted"
       ],
-      "notes": "Detail branch uses Lens/dot_r, primary RGB 127 and mode 5 from 20080c80. Chrome overlays supply the final stage coordinates. Masked grates ending in a separate lightmap pass use its UVs for detail (Enter frame 149). Original 2005f020 requires NV register combiners for bump mapping; native backends use the common material path. NV bump rendering and general layer combinations remain unverified."
+      "notes": "Detail uses Lens/dot_r, primary RGB 127, the parsed scale 12.000001 and final stage UVs. Depth-writing Tesla panels receive detail after the electric layers. Both grate crops in enter-sp-2bots frame 149 and both lamps and the chrome block in frame 237 match exactly at 800x600 on High and Medium, Legacy and Modern. Low grate filtering and NV bump rendering remain unverified."
     },
     "0x73ce0": {
       "implementation": "guard_only",

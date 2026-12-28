@@ -582,7 +582,7 @@ impl LoadedMap {
     }
     }}
 
-    pub(super) unsafe fn render_detail_textures(&self, frame: &RenderFrame<'_>) { unsafe {
+    pub(super) unsafe fn render_detail_textures(&self, frame: &RenderFrame<'_>, surfaces: &[usize]) { unsafe {
     // Detail microtextures matching RendOGL RenderDynamicLightPassesForCurrentMesh (0x20073628)
     // + SetTextureEnvironmentModeCached(5, 0) (0x20080c80, GL_COMBINE4_NV 0x8503):
     // Primary color 0x007f7f7f, detail UV on unit 0 and Lens/dot_r on unit 1.
@@ -615,7 +615,7 @@ impl LoadedMap {
         for _layer in 0..frame.opts.detail_nums.min(8) {
             let inv_dist = 1.0 / layer_dist;
             detail_batch.clear();
-            for &surf_idx in &self.detail_surfaces {
+            for &surf_idx in surfaces {
                 let surf = &self.surfaces[surf_idx];
                 if frame.is_hidden(surf)
                     || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
@@ -648,8 +648,8 @@ impl LoadedMap {
                     local_cam = rot.local_point(local_cam, frame.time_sec);
                 }
                 let outcode = |p: [f32; 3]| -> u8 {
-                    let s = (local_cam[0] - p[0]) * inv_dist + 0.5;
-                    let t = (local_cam[1] - p[1]) * inv_dist + 0.5;
+                    let s = (local_cam[0] - p[0]).mul_add(inv_dist, 0.5);
+                    let t = (local_cam[1] - p[1]).mul_add(inv_dist, 0.5);
                     let mut code = 0u8;
                     if s < 0.0 { code |= 1; } else if s > 1.0 { code |= 2; }
                     if t < 0.0 { code |= 4; } else if t > 1.0 { code |= 8; }
@@ -692,7 +692,7 @@ impl LoadedMap {
                         let pos = wave_deformed_position_scaled(v, surf.wave_deform, frame.time_sec, frame.opts);
                         let dx = local_cam[0] - pos[0];
                         let dy = local_cam[1] - pos[1];
-                        detail_mask_uv(dx * inv_dist + 0.5, dy * inv_dist + 0.5);
+                        detail_mask_uv(dx.mul_add(inv_dist, 0.5), dy.mul_add(inv_dist, 0.5));
                         let uv = detail_uv(surf, v, pos, local_cam);
                         glTexCoord2f(uv[0] * layer_scale, uv[1] * layer_scale);
                         glVertex3f(pos[0], pos[1], pos[2]);
@@ -704,8 +704,8 @@ impl LoadedMap {
             if !detail_batch.is_empty() {
                 detail_batch.sort_by_key(|&(tex, _)| tex);
                 let outcode = |p: [f32; 3]| -> u8 {
-                    let s = (frame.camera.pos[0] - p[0]) * inv_dist + 0.5;
-                    let t = (frame.camera.pos[1] - p[1]) * inv_dist + 0.5;
+                    let s = (frame.camera.pos[0] - p[0]).mul_add(inv_dist, 0.5);
+                    let t = (frame.camera.pos[1] - p[1]).mul_add(inv_dist, 0.5);
                     let mut code = 0u8;
                     if s < 0.0 { code |= 1; } else if s > 1.0 { code |= 2; }
                     if t < 0.0 { code |= 4; } else if t > 1.0 { code |= 8; }
@@ -741,7 +741,7 @@ impl LoadedMap {
                             let pos = wave_deformed_position_scaled(v, surf.wave_deform, frame.time_sec, frame.opts);
                             let dx = frame.camera.pos[0] - pos[0];
                             let dy = frame.camera.pos[1] - pos[1];
-                            detail_mask_uv(dx * inv_dist + 0.5, dy * inv_dist + 0.5);
+                            detail_mask_uv(dx.mul_add(inv_dist, 0.5), dy.mul_add(inv_dist, 0.5));
                             let uv = detail_uv(surf, v, pos, frame.camera.pos);
                             glTexCoord2f(uv[0] * layer_scale, uv[1] * layer_scale);
                             glVertex3f(pos[0], pos[1], pos[2]);
@@ -971,6 +971,7 @@ impl LoadedMap {
     // Pass 4: Sort translucent and additive surfaces by their
     // transformed center in eye space. Intersections remain approximate.
     let mut translucent = Vec::with_capacity(self.translucent_surfaces.len());
+    let mut late_detail = Vec::new();
     for &surf_idx in &self.translucent_surfaces {
         let surf = &self.surfaces[surf_idx];
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
@@ -986,6 +987,11 @@ impl LoadedMap {
         let depth = surface_eye_depth(surf.center,
             surf.rotator.and_then(|i| self.rotators.get(i)),
             surf.mover.and_then(|i| self.lifts.get(i)), frame.time_sec, view);
+        if !skip_draw && frame.opts.detail_textures && surf.detail_texture_id != 0
+            && surf.tesla_layers.is_some_and(|layers| layers.base_opaque.is_some())
+        {
+            late_detail.push(surf_idx);
+        }
         translucent.push((depth, (surf, texture_id, skip_draw && frame.modern_single_pass_lm)));
     }
     // Equal water keys are permuted by the whole view's sort.
@@ -1180,6 +1186,9 @@ impl LoadedMap {
             );
         }
         if frame.opts.show_fog
+            // Textured fog is not appended to the additive Tesla batch.
+            // Its depth-writing base replaces the fogged wall behind it.
+            && (frame.opts.fog_quality_high || surf.tesla_layers.is_none())
             && let Some(fog) = surf.fog
             && surf.mover.is_none()
             && surf.rotator.is_none()
@@ -1201,6 +1210,11 @@ impl LoadedMap {
         }
         glPopMatrix();
     }
+        if !late_detail.is_empty() {
+            self.render_detail_textures(frame, &late_detail);
+            glEnable(GL_BLEND);
+            glDepthMask(0);
+        }
         (waves, wave_order, wave_normals)
     }}
 }

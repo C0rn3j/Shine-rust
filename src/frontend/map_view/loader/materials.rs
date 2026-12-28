@@ -550,11 +550,17 @@ where
             }
         }
         extra_wall_layers_list.push(extra_layers);
-        let detail_id = if matches!(materials.last().and_then(|m| *m), Some((_, SurfaceBlend::Opaque | SurfaceBlend::Cutout))) {
+        // Tesla4/5 have a depth-writing base despite their additive sort.
+        // ShineMap's NoLightmap excludes baked lighting, not the detail pass.
+        let tesla_base = tesla.is_some_and(|layers| layers.base_opaque.is_some());
+        let detail_id = if tesla_base || matches!(materials.last().and_then(|m| *m), Some((_, SurfaceBlend::Opaque | SurfaceBlend::Cutout))) {
             let tokens = scripts.and_then(|index| {
                 std::str::from_utf8(&info.name).ok().and_then(|s| index.get(s))
             });
-            surface_detail_texture(tokens).map(|dname| {
+            surface_detail_texture(tokens).or_else(|| {
+                (tesla_base && !tokens.is_some_and(|t| t.iter().any(|s| s == "nodetail")))
+                    .then(|| b"detail/dirty".to_vec())
+            }).map(|dname| {
                 let key = dname.to_ascii_lowercase();
                 if let Some(&id) = tex.cache.get(&key) { id } else {
                     let id = (tex.upload)(&dname).unwrap_or(0);

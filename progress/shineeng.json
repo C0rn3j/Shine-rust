@@ -696,7 +696,7 @@
         "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
         "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
       ],
-      "notes": "Models client time advance, five-strike timeout and frame counter. Native timedemo samples 50 ms per frame; map rendering uses time since the first snapshot. Staged pre-swap capture of enter-sp-2bots shows a different first presentation time. Camera and timing parity remain unverified."
+      "notes": "Models client time advance, five-strike timeout and frame counter. Native timedemo samples 50 ms per frame; map rendering uses time since the first snapshot. The timedemo HUD starts at half screen width and measures elapsed time from frame one. At enter-sp-2bots frames 149 and 237 the recorded eye and presentation time match. Initial presentation and general timing parity remain unverified."
     },
     "0x1b090": {
       "implementation": "candidate",

@@ -94,7 +94,8 @@ impl DemoScore {
 // Shipped Shine.ini values, shared by gameplay and headless captures.
 const DEFAULT_LIGHTMAP_SHIFT: u32 = 0;
 const DEFAULT_DETAIL_DISTANCE: f32 = 300.0;
-const DEFAULT_DETAIL_SCALE: f32 = 12.0;
+// RendOGL's parsed r_DetailScale: a UV of 0.5 becomes 6.0000005.
+const DEFAULT_DETAIL_SCALE: f32 = 12.000001;
 
 /// Owned SDL3 window and OpenGL context on Linux.
 pub struct Sdl3Window {
@@ -420,7 +421,8 @@ impl Sdl3Window {
             let ambient_light_scale = render_f32("AmbientLightScale", 0.5, |v| v.is_finite() && *v >= 0.0);
             let direct_light_scale = render_f32("DirectLightScale", 1.0, |v| v.is_finite() && *v >= 0.0);
             let corona_fade = render_f32("CoronaFade", 8.0, |v| v.is_finite() && *v >= 0.0);
-            let z_near = 4.0f32;
+            // Live projection[14] is -4.000977 with the default far plane.
+            let z_near = 2.0f32;
             let z_far = 8192.0f32;
             let wave_scale = 1.0f32;
             let smooth_dlights = render_flag("SmoothDlights", false);

@@ -949,21 +949,20 @@ impl Sdl3Window {
                         draw_bitmap_text_colored(font, &line1, (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                         draw_bitmap_text_colored(font, &line2, (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
                     } else if self.demo_player.is_some()
+                        && let Some((start, frames)) = self.demo_timedemo
                         && let Some(ref name) = self.demo_playing_name
                     {
-                        let play_lbl = self.sub_menu.localization.get_or("DemoPlay", b"Playback demo file");
-                        let line1 = concat_bytes(&[play_lbl, b" \"", name.as_bytes(), b"\"..."]);
-                        let w1 = measure_bitmap_text_width(font, &line1, 1.0);
-                        draw_bitmap_text_colored(font, &line1, (w - w1) * 0.5, 20.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
-                        if let Some((start, frames)) = self.demo_timedemo {
-                            let secs = start.elapsed().as_secs_f32().max(0.001);
-                            #[cfg(test)]
-                            let secs = demo_capture::HUD_TIME.get().unwrap_or(secs);
-                            let frm_lbl = self.sub_menu.localization.get_or("DemoFrame", b"Current frame:");
-                            let frm_sfx = format!(" {frames}  Avg. FPS: {:.2}", frames as f32 / secs);
-                            let line2 = concat_bytes(&[frm_lbl, frm_sfx.as_bytes()]);
-                            let w2 = measure_bitmap_text_width(font, &line2, 1.0);
-                            draw_bitmap_text_colored(font, &line2, (w - w2) * 0.5, 34.0, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        let name = std::path::Path::new(name).file_stem().and_then(|s| s.to_str()).unwrap_or(name);
+                        let secs = start.elapsed().as_secs_f32();
+                        #[cfg(test)]
+                        let secs = demo_capture::HUD_TIME.get().map_or(secs, |_| frames.saturating_sub(1) as f32 * 0.05);
+                        let fps = frames as f32 / secs.max(0.001);
+                        let line1 = format!("Playback demo file \"{name}\"...");
+                        let line2 = format!("Current frame: {frames}, Avg. FPS: {fps:.2}");
+                        // The cursor marks the left edge and bottom of the 15px font.
+                        for (line, baseline) in [(line1, 20.), (line2, 30.)] {
+                            draw_bitmap_text_colored(font, line.as_bytes(), (w * 0.5).floor(),
+                                baseline - 15., 1., 1., [1.; 4]);
                         }
                     }
 

@@ -262,10 +262,11 @@ fn upload_rgba_texture_to_id(
     let tex = load_named_texture_source_from_dirs(textures_dirs, name, ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
     // RendOGL startup mask: TEX_FLAG_CLAMP | TEX_FLAG_NO_DOWNSCALE_OR_FALLBACK.
     let detail_mask = name.eq_ignore_ascii_case(b"Lens/dot_r");
-    let (mut pixels, mut w, mut h) = if repeat && name.starts_with(b"iweapon/si_")
+    let crosshair_atlas = name.eq_ignore_ascii_case(b"crosshairs/cross.tga");
+    let (mut pixels, mut w, mut h) = if ((repeat && name.starts_with(b"iweapon/si_")) || crosshair_atlas)
         && tex.compressed.is_none() && tex.width.max(tex.height) <= 4096
     {
-        // The simple-item atlas includes 96x96 ammo and health images.
+        // The crosshair strip is 384x32; simple items include 96x96 icons.
         // Choose the power-of-two upload size before building the mip chain.
         let side = (tex.width.max(tex.height).next_power_of_two() >> usize::from(opts.half_resolution)).max(1);
         (resize_square(&tex.pixels, tex.width as usize, tex.height as usize, side as usize), side, side)
@@ -280,8 +281,7 @@ fn upload_rgba_texture_to_id(
     } else {
         (tex.pixels, tex.width, tex.height)
     };
-    let out_w = w;
-    let out_h = h;
+    let (out_w, out_h) = if crosshair_atlas { (tex.width, tex.height) } else { (w, h) };
     if repeat && w != h && w.max(h) <= 4096 && tex.compressed.is_none() {
         pixels = square_texture(&pixels, w as usize, h as usize);
         w = w.max(h);

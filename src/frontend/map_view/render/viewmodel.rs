@@ -193,6 +193,10 @@ impl LoadedMap {
                     [0.65, 0.68, 0.72]
                 };
                 if frame.opts.model_lighting && group.lighting_diffuse {
+                    // SetObjectTransformAndLocalView projects the light into each
+                    // rigid bone's space, where the original normals are stored.
+                    let bone_light = world_bone.as_ref().zip(view.mesh.rigid_source_normals.as_ref())
+                        .map(|(m, normals)| (super::math::bone_light(m, vm_ldir), normals));
                     glBegin(GL_TRIANGLES);
                     for tri in group.corners.chunks_exact(3) {
                         let face_dot = if use_smooth {
@@ -222,7 +226,9 @@ impl LoadedMap {
                         };
                         for &(vert_idx, uv_idx) in tri {
                             let vi = vert_idx as usize;
-                            let dot = if use_smooth {
+                            let dot = if let Some((dir, normals)) = bone_light {
+                                dot3(dir, normals[vi]).max(0.0)
+                            } else if use_smooth {
                                 let n = normals[vi];
                                 let vn = [-n[1] * x_scale, n[0], n[2]];
                                 (vn[0] * local_ldir[0] + vn[1] * local_ldir[1] + vn[2] * local_ldir[2]).max(0.0)
