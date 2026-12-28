@@ -1108,6 +1108,36 @@ fn portable_konst_normal_sampling_recovers_shipped_styles() {
 #[test]
 #[cfg(not(debug_assertions))]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with konst and textures"]
+fn konst_cropped_styles_with_original_fan_shadows() {
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let base = fs::read(data.join("Maps/konst.slv")).unwrap();
+    let options = LightOptions {
+        point_scale: 0.75,
+        styles_min: Some(5),
+        legacy_fans: true,
+        x87: true,
+        workers: shinemap::Workers::new(4).unwrap(),
+        ..Default::default()
+    };
+    let lit = relight_with_options(&base, options, Some(&data.join("Textures"))).unwrap();
+    let shipped = decoded(&base);
+    let fitted = decoded(&lit);
+    assert_eq!(shipped.len(), 19);
+    assert!(shipped.keys().eq(fitted.keys()));
+    for (name, original) in shipped {
+        assert!(
+            original == fitted[&name],
+            "{}",
+            String::from_utf8_lossy(&name)
+        );
+    }
+    // The writer reuses matching compressed payloads and keeps SPCK padding.
+    assert!(lit == base, "archive representation changed");
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with konst and textures"]
 fn original_konst_normal_sampling_with_uncropped_styles() {
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
     let base = fs::read(data.join("Maps/konst.slv")).unwrap();

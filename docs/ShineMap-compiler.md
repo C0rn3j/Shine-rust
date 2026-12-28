@@ -1738,13 +1738,15 @@ produce the shipped lightmaps and grid but keep 1,710 switched rectangles
 instead of the installed 505. To crop styles independently, use:
 
 ```sh
-ShineMap --textures Data/Textures --output konst-relit.slv +light -x87 -point 0.75 -stylesmin 5 Data/Maps/konst.slv
+ShineMap --textures Data/Textures --output konst-relit.slv +light -x87 -legacyfans -point 0.75 -stylesmin 5 Data/Maps/konst.slv
 ```
 
-This portable v50 fit reproduced the original client spawn-view crop,
-all vertices and all switched styles. The full archive still differed in
-117 lightmap bytes and 18 grid bytes. The original v50 executable does
-not support `-stylesmin`.
+This fitted relight reproduced all 2,314,615 bytes of the installed
+archive. LIGHT recalculates the samples; the writer preserves padding
+and reuses compressed payloads after checking their decoded contents.
+`-legacyfans` selects the original planar shadow calculation without
+enabling the other legacy behaviors. The original v50 executable does
+not support `-stylesmin`. The historical command remains unknown.
 
 To test the same settings on editable geometry, use separate commands
 so BSP can reproduce legacy geometry while LIGHT can crop the styles:

@@ -27,7 +27,7 @@ completed checks and historical measurements.
   stable differences, replacing only the shipped lightmap reproduced
   the rebuilt RGB at 4,800. Forcing all clusters visible changed none
   of these 4,889 pixels on either level.
-- [x] Compare fitted `konst` normal sampling with serial Wine. Portable
+- [x] Before the patch shadow fix, portable `konst` normal sampling with
   `-point 0.75 -stylesmin 5 -x87` on the shipped BSP matched the
   entire crop and 17 of 19 entries. The remaining differences were
   18 grid and 117 lightmap bytes.
@@ -52,10 +52,13 @@ completed checks and historical measurements.
   `0dab9140a64ee955` (default, exact VIS) and `ccc6a67493bdff4d`
   (preserved axes, fast VIS). Each differed from the earlier Rust build
   by 94 lightmap bytes and five grid bytes.
-- [ ] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
-  -x87` on all 19 shipped `konst` entries. Changing only planar shadow
-  precision matched all 25 lightmap and 11 grid bytes that differed
-  between portable and legacy sampling in the isolated comparison.
+- [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
+  -x87` on the shipped `konst` BSP. All 19 decoded entries and the
+  complete 2,314,615-byte archive matched (SHA-256
+  `a0d709b0ec3b87af6cce3f4dff4550c7027a34a1f0c5ae54f12f5ed0436ff467`).
+  ShineNative loaded both files. The original client reached 40 seconds
+  and matched all 207,400 final crop pixels, including 207,387 stable
+  across twelve captures per level. This uses the installed geometry.
 - [x] Recheck the fitted `konst` spawn view on recovered geometry.
   The [recovery commands](ShineMap-compiler.md#approximating-installed-bakes)
   reduced the shipped/rebuilt difference from 4,889 to 22 stable
@@ -284,6 +287,8 @@ completed checks and historical measurements.
   both platforms with `-notrace`, `-nosurf`, `-extra`, `-extrawide`,
   `-nogrid -novertex` and one bounce. All 33 original relights kept
   their 376-byte SPRT1 files unchanged, including the failures.
+  Adding `-samplesize 8` to the 18 cases overrode the INI and matched
+  all 288 decoded Wine entries on Linux. ShineNative loaded all 36 files.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
@@ -1099,7 +1104,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     relight. `-point 0.75` with default area scale matches all 3,648
     shipped bytes; 0.749 and 0.751 differ in 178 and 163 respectively.
     This estimates settings; it does not identify the historical command.
-  - On the shipped BSP, `--legacy-bugs +light -point 0.75 -extrawide
+  - Before the v50 patch shadow correction, on the shipped BSP,
+    `--legacy-bugs +light -point 0.75 -extrawide
     -x87` matched the vertices but differed in 7 of 2,954,952 grid
     bytes and 239,905 of 1,130,496 lightmap bytes. The stable crop
     differed in 3,022 pixels. Portable `-extra` with the same scale,
