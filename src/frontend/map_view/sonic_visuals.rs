@@ -73,7 +73,8 @@ impl ShockWave {
             traj_start: start,
             prev_origin: pos,
             velocity: unit.map(|x| x * 1250.0),
-            orient_dir: [1.0, 0.0, 0.0],
+            // VectorToPitchYawAngles (10149030) maps zero travel to pitch=-270, yaw=0 => forward=[0,0,-1].
+            orient_dir: [0.0, 0.0, -1.0],
             start,
             age: 0.0,
             bounces: 0,
@@ -107,7 +108,7 @@ impl ShockWave {
         if hit.fraction >= 1.0 {
             let travel: Vec3 = std::array::from_fn(|i| next_origin[i] - self.prev_origin[i]);
             self.pos = next_origin;
-            self.orient_dir = normalize3_or(travel, [1.0, 0.0, 0.0]);
+            self.orient_dir = normalize3_or(travel, [0.0, 0.0, -1.0]);
             return true;
         }
         if hit.all_solid {
@@ -130,7 +131,8 @@ impl ShockWave {
             return false;
         }
         let travel: Vec3 = std::array::from_fn(|i| self.traj_base[i] - self.prev_origin[i]);
-        self.orient_dir = normalize3_or(travel, [1.0, 0.0, 0.0]);
+        // VectorToPitchYawAngles (10149030) returns pitch=-270, yaw=0 for [0,0,0] on head-on bounce.
+        self.orient_dir = normalize3_or(travel, [0.0, 0.0, -1.0]);
         true
     }
 
@@ -143,7 +145,7 @@ impl ShockWave {
             0.0
         };
         let offset = radius * (0.05 * (self.bounces + 1) as f32).min(0.25);
-        let forward = normalize3_or(self.orient_dir, [1.0, 0.0, 0.0]);
+        let forward = normalize3_or(self.orient_dir, [0.0, 0.0, -1.0]);
         // AnglesToForwardRightUpVectors basis.
         let horiz = (forward[0] * forward[0] + forward[1] * forward[1]).sqrt();
         let (right, up) = if horiz > 1e-4 {
@@ -290,12 +292,15 @@ mod tests {
         assert!(wave.advance(1.5, |_, _, _| panic!("duplicate sweep")));
         let fan = wave.fan();
         assert_eq!(fan[1], fan[15]);
+        // Head-on bounce sets prev_origin = hit_pos => travel = [0, 0, 0].
+        // VectorToPitchYawAngles (10149030) maps [0, 0, 0] to pitch=-270, yaw=0 =>
+        // forward=[0, 0, -1], right=[0, -1, 0], up=[1, 0, 0].
         // At age 0.5: radius = 234.375, bounces = 1 => offset = 234.375 * 0.10.
-        assert_eq!(fan[0], [312.5 + 23.4375, 0.0, 0.0]);
+        assert_eq!(fan[0], [312.5, 0.0, -23.4375]);
         // The shipped coordinates are rounded, so their lengths vary slightly.
-        assert_eq!(fan[2], [312.5, -0.43388 * 234.375, 0.901 * 234.375]);
+        assert_eq!(fan[2], [312.5 + 0.901 * 234.375, -0.43388 * 234.375, 0.0]);
         for (&p, [x, y]) in fan[1..15].iter().zip(RING) {
-            assert_eq!(p, [312.5, -x * 234.375, y * 234.375]);
+            assert_eq!(p, [312.5 + y * 234.375, -x * 234.375, 0.0]);
         }
         // Next frame sweeps backward from hit_pos.
         assert!(wave.advance(1.6, |from, to, half| {
@@ -305,6 +310,7 @@ mod tests {
             Some(trace(1.0, X))
         }));
         assert!((wave.pos[0] - 187.5).abs() < 0.001);
+        assert_eq!(wave.orient_dir, [-1.0, 0.0, 0.0]);
         assert!(!wave.advance(2.0, |_, _, _| panic!("expired")));
     }
 
