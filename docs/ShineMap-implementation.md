@@ -572,8 +572,10 @@ completed checks and historical measurements.
   suites passed with all four serial VIS reference roots configured
   (see [Community sources](#community-sources)). Formatting, strict
   Clippy, ZIP checksums and extracted Linux profiles passed. Native
-  host checks remain open above. The later `8e39adcd` wide-lighting
-  regression is outside these totals; compiler sources are unchanged.
+  host checks remain open above. A separate release run at `8e39adcd`
+  passed the expanded `Site667` and new `konst` wide-lighting tests
+  in 1,390.24 s. Both checked the masked lighting, expanded styles and
+  remaining archive fields. Compiler sources are unchanged.
 
 ## Verification record
 
