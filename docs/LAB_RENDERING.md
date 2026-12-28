@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**238 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 240 bays on both backends at both times.
+**240 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 244 bays on both backends at both times.
 
 The original target directory was removed during investigation. Results
 before `spray64` are historical; their saved captures need regenerating.
@@ -849,17 +849,23 @@ Players05's fourth console line has the same
 392 white glyph pixels on both OG frames. Checking its bitmap before
 masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 
-- [ ] Players01 `BasterIdle` — 1/0 · 1/0 · 1
+- [x] Players01 `BasterIdle` — 0/0 · 0/0 · 0
 - [x] Players02 `BasterRun` — 0/0 · 0/0 · 0
-- [ ] Players03 `BasterJump` — 3/0 · 3/0 · 3
-- [ ] Players04 `BasterFire` — 4/4 · 4/4 · 4
+- [ ] Players03 `BasterJump` — 1/0 · 1/0 · 0
+- [x] Players04 `BasterFire` — 0/0 · 0/0 · 0
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0
-- [ ] Players06 `LR300Idle` — 3/0 · 3/0 · 1
+- [ ] Players06 `LR300Idle` — 2/0 · 2/0 · 0
+
+`target/q75` (spray68) and `target/q76` (spray66) both match Players04.
+The gimbal-lock angle in 2000145b is 1.570795 radians. Using that value
+removed the weapon differences. Matching bind transforms and x87 joint
+weight interpolation removed the remaining leg pixel and fixed Players01.
+Players03 and Players06 now match the exhibit crop.
 
 `target/spray68` matches Players02 and Players05 on both backends.
 Players05 still tests the standing CAF_ALIVE client after server death.
-Players04 matches the casing and green spawn particles; four pixels
-differ per frame. With the initial roll at draw 1037, the original
+Before the bind and joint changes, Players04 matched the casing and green
+spawn particles with four differences per frame. At draw 1037, the original
 emits 71 then 9 particles. Five survive frame 20 and none survive 21.
 The attached emitter follows the local player. Whirl uses the global
 sine table and the small Lens/a03 quads sample mipmaps. `spray66`

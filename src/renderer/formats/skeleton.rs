@@ -52,12 +52,14 @@ fn rigid_bind_components(m: &[f32; 16], offset: [f32; 3], scale: f32) -> Option<
     let (a, b, c) = (column(0), column(4), column(8));
     let sy = (-a[2]).clamp(-1., 1.);
     let cy = (1. - f64::from(sy).powi(2)).sqrt() as f32;
-    let degrees = |y: f32, x: f32| {
-        let radians = f64::from(y).atan2(f64::from(x)) as f32;
+    let to_degrees = |radians: f32| {
         (f64::from(radians) * 180. * std::f64::consts::FRAC_1_PI) as f32
     };
+    let degrees = |y: f32, x: f32| to_degrees(f64::from(y).atan2(f64::from(x)) as f32);
     let rot = if cy < 0.001 {
-        [-degrees(-c[1], b[1]), 90.0f32.copysign(sy), 0.]
+        // 2000145b/2000146e load +/-1.570795, then spill to float
+        // before 200153ce converts the bind rotation to degrees.
+        [-degrees(-c[1], b[1]), to_degrees(1.570795f32.copysign(sy)), 0.]
     } else {
         [-degrees(b[2], c[2]), degrees(sy, cy), -degrees(a[1], a[0])]
     };
@@ -517,13 +519,14 @@ impl Skeleton {
         };
         if pose_bones.len() != bone_count { return Err("bone count mismatch"); }
 
-        fn mul_mat4(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+        let mul_mat4 = |a: &[f32; 16], b: &[f32; 16]| -> [f32; 16] {
+            if bone_local { return smd_pose::mul::<true>(a, b); }
             let mut out = [0.0f32; 16];
             for c in 0..4 { for r in 0..4 {
                 out[c * 4 + r] = (0..4).map(|k| a[k * 4 + r] * b[c * 4 + k]).sum();
             }}
             out
-        }
+        };
         let invert_rigid = |m: &[f32; 16]| -> [f32; 16] {
             if bone_local && let Some(inv) = inverse_weapon_affine(m) { return inv; }
             let mut inv = [0.0f32; 16];
@@ -554,26 +557,21 @@ impl Skeleton {
         }
         // Build each bone's local bind matrix `B[b]` matching `FinalizeSmdModelCoordinates`
         // (`0x200161f0`): T(base_translation) * Rx(base_rot[2]) * Rz(base_rot[1]) * Ry(base_rot[0]).
-        let bind_local: Vec<[f32; 16]> = pose_bones.iter().map(|bone| {
-            let mut m = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
-            m[12] = bone.base_translation[0];
-            m[13] = bone.base_translation[1];
-            m[14] = bone.base_translation[2];
-            for &(component, angle) in &[(2usize, bone.base_rotation[2]), (1, bone.base_rotation[1]), (0, bone.base_rotation[0])] {
-                if angle == 0.0 { continue; }
-                let (s, c) = angle.to_radians().sin_cos();
-                let mut r = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
-                match component {
-                    0 => { r[0] = c; r[2] = -s; r[8] = s; r[10] = c; } // Y
-                    1 => { r[0] = c; r[1] = s; r[4] = -s; r[5] = c; } // Z
-                    2 => { r[5] = c; r[6] = s; r[9] = -s; r[10] = c; } // X
-                    _ => unreachable!(),
-                }
-                m = mul_mat4(&m, &r);
-            }
-            m
+        let locals: Vec<_> = pose_bones.iter().map(|bone| PoseBone {
+            parent: None, flags: 8 | 4, ..bone.clone()
         }).collect();
-
+        let zero = vec![([0.; 3], [0.; 3]); bone_count];
+        let bind_local = if bone_local {
+            smd_pose::pose_matrices::<true>(&locals, &zero)?
+        } else {
+            smd_pose::pose_matrices::<false>(&locals, &zero)?
+        };
+        // 20019611 and 2001973c retain x87 precision through the weighted sum.
+        let blend = |a: f32, b: f32, w: f32| {
+            if bone_local {
+                (f64::from(a) + (f64::from(b) - f64::from(a)) * f64::from(w)) as f32
+            } else { a + (b - a) * w }
+        };
         let inv_matrices: Vec<[f32; 16]> = matrices.iter().map(invert_rigid).collect();
         let mut output = vertices.to_vec();
         let mut assigned = vec![false; vertices.len()];
@@ -598,11 +596,7 @@ impl Skeleton {
                             let p_model = joint_point(m_self, p_local);
                             let p_other_local = joint_point(&parent_child_bind_inv, p_model);
                             let p_other_model = joint_point(m_other, p_other_local);
-                            let p_blended = [
-                                (p_other_model[0] - p_model[0]) * w + p_model[0],
-                                (p_other_model[1] - p_model[1]) * w + p_model[1],
-                                (p_other_model[2] - p_model[2]) * w + p_model[2],
-                            ];
+                            let p_blended = std::array::from_fn(|i| blend(p_model[i], p_other_model[i], w));
                             local_verts[local_idx] = joint_point(m_self_inv, p_blended);
                         }
                     } else {
@@ -612,11 +606,7 @@ impl Skeleton {
                             let Some(p_local) = local_verts.get(local_idx).copied() else { continue; };
                             let p_parent_model = joint_point(&parent_self_bind, p_local);
                             let p_self_model = joint_point(m_self, p_local);
-                            let p_blended = [
-                                p_self_model[0] - (p_self_model[0] - p_parent_model[0]) * w,
-                                p_self_model[1] - (p_self_model[1] - p_parent_model[1]) * w,
-                                p_self_model[2] - (p_self_model[2] - p_parent_model[2]) * w,
-                            ];
+                            let p_blended = std::array::from_fn(|i| blend(p_self_model[i], p_parent_model[i], w));
                             local_verts[local_idx] = joint_point(m_self_inv, p_blended);
                         }
                     }
@@ -1371,6 +1361,15 @@ mod tests {
             let mut invalid = skeleton.clone();
             invalid.matrices[wrist][0] = f32::NAN;
             assert!(invalid.static_preview_matrices().is_err());
+        }
+    }
+
+    #[test]
+    fn bind_gimbal_lock_preserves_renderer_angle_in_both_directions() {
+        for sign in [-1., 1.] {
+            let m = [0.,0.,-sign,0., 0.,1.,0.,0., sign,0.,0.,0., 0.,0.,0.,1.];
+            let (_, angles) = super::rigid_bind_components(&m, [0.; 3], 1.).unwrap();
+            assert_eq!(angles[1], sign * 89.999_92);
         }
     }
 
