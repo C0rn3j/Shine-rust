@@ -293,6 +293,9 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             if is_scenario:
                 shots[key]["scenario"] = dict(kind=SCENARIOS[n], cx=cx)
             shots[key]["label"] = label(key, shots[key])
+            # The combined gallery shares DayBlue across both sky openings.
+            if n == "NightBlueLi" and not only:
+                shots[key]["label"][1] += " - NIGHT: SEPARATE MAP"
             if room == "Sprays":
                 shots[key]["times"] = [1, 2, 3]
             if n == "markBloodFlow0":
@@ -394,6 +397,9 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             elif n in ("style", "colored"):
                 point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
             elif sky_wall:
+                if n == "DayBlue" and not only:
+                    # Center the divider in the gap between the two signs.
+                    world.append(box(cx-96, 232, 0, 16, 24, 208, WALL, DETAIL))
                 if sky_panel:
                     world.append(box(cx-72, 232, 24, 144, 8, 128, n, DETAIL, 4, 2))
                 continue

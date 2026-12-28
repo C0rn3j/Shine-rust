@@ -173,8 +173,16 @@ class Gallery(unittest.TestCase):
     def test_sky_is_a_boundary_face(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            self.assertIn("NIGHT: SEPARATE MAP", shots["Atmosphere01"]["label"][1])
+            divider = box(shots["Atmosphere02"]["pose"][0]-96, 232, 0, 16, 24, 208,
+                          contents=0x08000000)
+            self.assertIn(divider, (out / "EffectLab.map").read_text())
             for key, name in [("Atmosphere01", "NightBlueLi"), ("Atmosphere02", "DayBlue")]:
                 generate(out, only=key, start=key)
+                self.assertEqual(json.loads((out / "shots.json").read_text())[key]["label"][1], name)
+                self.assertNotIn(divider, (out / "EffectLab.map").read_text())
                 lines = (out / "EffectLab.map").read_text().splitlines()
                 faces = [line for line in lines if " NightBlueLi " in line or " DayBlue " in line]
                 self.assertEqual(len(faces), 1)
