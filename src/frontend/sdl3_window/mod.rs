@@ -478,7 +478,24 @@ impl Sdl3Window {
             if let Some(d) = tex_dir.as_deref() {
                 for &name in crate::frontend::map_view::SIMPLE_ITEM_ICON_NAMES {
                     let path = format!("iweapon/{name}");
-                    if let Some(tex) = upload_rgba_texture(d, path.as_bytes(), false) {
+                    if let Some(tex) = upload_rgba_texture_with_options(d, path.as_bytes(), true, TextureUploadOptions {
+                        half_resolution: !advanced_graphics.texture_quality_high,
+                        generate_mipmaps: advanced_graphics.mip_mapping,
+                        simple_mipmaps: !advanced_graphics.mipmap_quality_high,
+                        compressed: advanced_graphics.compressed_textures,
+                    }) {
+                        // Simple-item effectors retain world texture filtering in the HUD.
+                        if advanced_graphics.mip_mapping {
+                            const GL_LINEAR_MIPMAP_NEAREST: i32 = 0x2701;
+                            const GL_LINEAR_MIPMAP_LINEAR: i32 = 0x2703;
+                            let filter = if advanced_graphics.trilinear_filter {
+                                GL_LINEAR_MIPMAP_LINEAR
+                            } else {
+                                GL_LINEAR_MIPMAP_NEAREST
+                            };
+                            glBindTexture(GL_TEXTURE_2D, tex.id);
+                            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+                        }
                         simple_item_icons.insert(name, tex);
                     }
                 }
