@@ -14,6 +14,9 @@ use std::sync::OnceLock;
 
 use super::formats::effector::tokenize_effector_script;
 
+mod queue;
+pub use queue::sort_render_key_pairs;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WaterDropKind {
     FixedDepth,
