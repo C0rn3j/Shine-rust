@@ -18,11 +18,25 @@ completed checks and historical measurements.
 
 ### Finish the large-map comparisons
 
-- [ ] **v50 `konst`: verify exact VIS against Wine.** Record cold
-  and resumed wall time, CPU time and peak memory for 11,470 directed rows.
-  Compare the complete row sets across worker counts and the decoded result
-  against serial Wine on the same PRT1. The original engine matched
-  both grazing rays; see [Compiler fixtures](#compiler-fixtures).
+- [ ] **v50 `konst`: verify exact VIS against Wine.** Compare all 15
+  decoded entries and 1,339 PVS/PHS pairs against serial Wine on the
+  same 501,528-byte PRT1. The original engine matched both grazing
+  rays; see [Compiler fixtures](#compiler-fixtures).
+- [x] Compare ordinary `konst` exact VIS across Rust worker counts.
+  Independent cold runs matched all 11,470 checkpoint records by ID,
+  including checksums. Both and a one-worker resume produced identical
+  560,814-byte archives (`1260ea977176ac0f` decoded). All 1,339 PHS
+  rows matched the union of visible clusters' PVS rows. The packaged
+  `e569fc7d` Linux binary also resumed each checkpoint with two workers
+  without changing it and reproduced every archive byte. Cold and
+  resumed measurements under concurrent load:
+
+  | Run | Wall (s) | User CPU (s) | Peak RSS (KiB) |
+  |---|---:|---:|---:|
+  | Cold, four workers | 7,418.33 | 12,719.41 | 181,992 |
+  | Cold, one worker | 23,636.98 | 14,047.39 | 75,268 |
+  | Resume four-worker checkpoint, one worker | 0.126 | 0.091 | 24,576 |
+
 - [x] Compare exact VIS on the preserved-axis `konst` export with
   the ordinary export. Four-worker Rust took 12,784.03 s wall,
   14,331.95 s user and 170.29 s system, peak RSS 194,668 KiB under
