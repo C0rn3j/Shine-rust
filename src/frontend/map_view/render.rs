@@ -3534,10 +3534,45 @@ impl LoadedMap {
                 glPushMatrix();
                 glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
                 glRotatef(bot.yaw, 0.0, 0.0, 1.0);
+                // Keep model-space vertices for shadows and damage layers.
+                // RendOGL draws each rigid batch with a world-space bone
+                // matrix; rounding the translation after camera subtraction
+                // loses precision far from the map origin.
+                let local_pose = pose.as_ref().and_then(|(_, matrices)| {
+                    let sk = model.mesh.skeleton.as_ref()?;
+                    let local = sk.skin_vertices(model.mesh.rigid_source_vertices.as_deref()?, matrices, true).ok()?;
+                    let mut owners = vec![usize::MAX; local.len()];
+                    for (i, &(start, count)) in sk.vertex_ranges.iter().enumerate() {
+                        owners.get_mut(start..start.checked_add(count)?)?.fill(i);
+                    }
+                    for (face, _) in &model.mesh.faces {
+                        let [a, b, c] = face.map(|i| owners[i as usize]);
+                        if a >= matrices.len() || a != b || a != c { return None; }
+                    }
+                    let entity = weapon_entity_matrix(bot.feet, [0., bot.yaw, 0.])?;
+                    let basis = [cam_right, cam_up, cam_forward.map(|x| -x)];
+                    let transforms: Vec<_> = matrices.iter().map(|m| {
+                        let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&entity, m);
+                        weapon_world_to_eye(world, basis, eff_cam_pos)
+                    }).collect();
+                    Some((local, owners, transforms))
+                });
+                glPushMatrix();
+                let mut last_bone = usize::MAX;
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &model.mesh.faces {
                     if !opts.no_bind_textures && self.face_uses_robot_damage_layer(bot_model, verts, &bot.body_group_levels) {
                         continue;
+                    }
+                    if let Some((_, owners, transforms)) = &local_pose {
+                        let bone = owners[verts[0] as usize];
+                        if bone != last_bone {
+                            glEnd();
+                            glLoadIdentity();
+                            glMultMatrixf(transforms[bone].as_ptr());
+                            glBegin(GL_TRIANGLES);
+                            last_bone = bone;
+                        }
                     }
                     let face_dot = if use_smooth {
                         0.0
@@ -3568,13 +3603,14 @@ impl LoadedMap {
                         let dot = if opts.hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
                         let lit = |i: usize| packed_light((amb[i] + dot * dir_col[i]) * base_tint[i]);
                         glColor4f(lit(0), lit(1), lit(2), 1.0);
-                        let v = vertices[vi];
+                        let v = local_pose.as_ref().map_or(vertices[vi], |p| p.0[vi]);
                         let uv = model.mesh.texcoords[uvs[k] as usize];
                         glTexCoord2f(uv[0], uv[1]);
                         glVertex3f(v[0], v[1], v[2]);
                     }
                 }
                 glEnd();
+                glPopMatrix();
                 if !opts.no_bind_textures {
                     if bot_model.is_robotic {
                         if opts.tex_procedures {

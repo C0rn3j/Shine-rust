@@ -830,12 +830,16 @@ at the same animation time; it does not verify autonomous action selection.
 Lighting uses the entity origin and packs colors before interpolation.
 On Players01 frame 20 only 18 Modern pixels differ by more than one level.
 
-- [ ] Players01 `BasterIdle` — 316/213 · 315/213 · 229
-- [ ] Players02 `BasterRun` — 247/179 · 247/179 · 138
-- [ ] Players03 `BasterJump` — 265/352 · 265/354 · 354
-- [ ] Players04 `BasterFire` — 344/460 · 344/460 · 271
-- [ ] Players05 `BasterDeath` — 2080/715 · 2078/717 · 1389
-- [ ] Players06 `LR300Idle` — 660/374 · 660/375 · 341
+`target/q43` replays `target/actslots` with bone-local batches using
+world-space bone translations. Both backends now agree on all six counts.
+Fresh `target/qfresh43` scored 32/40, 49/47 and 35/28 for 01, 03 and 06.
+
+- [ ] Players01 `BasterIdle` — 33/33 · 33/33 · 29
+- [ ] Players02 `BasterRun` — 46/42 · 46/42 · 46
+- [ ] Players03 `BasterJump` — 43/44 · 43/44 · 44
+- [ ] Players04 `BasterFire` — 137/182 · 137/182 · 181
+- [ ] Players05 `BasterDeath` — 1792/432 · 1792/432 · 1251
+- [ ] Players06 `LR300Idle` — 39/29 · 39/29 · 33
 
 ### Players (enhanced stencil shadows)
 
