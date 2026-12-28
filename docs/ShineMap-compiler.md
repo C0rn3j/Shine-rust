@@ -196,6 +196,10 @@ in memory. With `--legacy-bugs`, omit `-delprt` when running v51 volume
 LIGHT after VIS. Original VIS deletes the `.spt` before volume LIGHT
 opens it, so even `-vol -tracelight` fails at `LoadPortals`. Rust keeps
 the BSP and VIS diagnostics but does not publish the incomplete level.
+This also applies to standalone `--from base.slv +vis -delprt +light
+-vol room.spt`. Rust retains both inputs on failure. In a three-cluster
+Wine test, the partial SLV left by all three failures (volume, traced
+volume and one bounce) was byte-identical to VIS alone with `-delprt`.
 An unsealed BSP with a flood seed writes `<stem>.lin` under `TempPath`
 instead of `.spt`, including when `-leaktest` stops the build. With
 `+bsp -onlyobjs`, a bare stem resolves both the source MAP and the base
@@ -3283,8 +3287,10 @@ or `+light -threads 1` for `v51doorlight1`, `v51lampbake1`, `v51light`,
 to the resulting `Data/Maps` and `SHINEMAP_V51_PORTAL_DIR` to the staged
 `Bin/TempShineMap`. The four original SPRT1 files reproduce the visibility
 entries through standalone VIS. On a single-cluster room with zero portals,
-the v51 executable faulted during VIS under Wine (division by zero at
-`0043b106`); Rust retains support for this case.
+the v51 executable faulted during passage generation under Wine (division
+by zero at `0043b106`), with or without `-merge`. Both `-nopassage` and
+`-fast` succeeded on the six-face test room, returning a single PVS bit
+and a single PHS bit. Rust retains this result in every mode.
 
 New v51 builds lowercase ASCII brush material names in `STexInfo` and `SFog`.
 `00431480` calls `0047bed6` on brush names. `00431130` passes patch names

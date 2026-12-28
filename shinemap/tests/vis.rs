@@ -149,6 +149,25 @@ fn sprt1_validates_boundary_faces_without_adding_connections() {
 }
 
 #[test]
+fn v51_zero_portals_keep_the_only_cluster_visible_and_audible() {
+    use shinemap::vis::{VisOptions, compile_with_options};
+    // Wine -fast and -nopassage both produce these bytes. Passage
+    // generation faults on the empty graph; keep the same result there.
+    for merge in [false, true] {
+        for (fast, no_passage) in [(true, false), (false, true), (false, false)] {
+            let options = VisOptions {
+                merge,
+                fast,
+                no_passage,
+                ..Default::default()
+            };
+            let vis = compile_with_options("SPRT1 1 0 0", 1, options).unwrap();
+            assert_eq!(vis, [1, 0, 0, 0, 12, 0, 0, 0, 13, 0, 0, 0, 1, 1]);
+        }
+    }
+}
+
+#[test]
 fn v51_merge_expands_original_cluster_ids_and_respects_hints() {
     use shinemap::vis::{VisOptions, compile_with_options};
     let options = VisOptions {

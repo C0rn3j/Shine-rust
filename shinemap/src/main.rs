@@ -261,6 +261,8 @@ fn same_destination(a: &Path, b: &Path) -> bool {
     }
 }
 
+const DELETED_PORTALS: &str = "LoadPortals: couldn't read .spt: omit -delprt before volume LIGHT";
+
 fn build_bsp(
     path: &Path,
     output: &Path,
@@ -301,7 +303,7 @@ fn build_bsp(
     }
     let mut result = result?;
     if missing_portals {
-        return Err("LoadPortals: couldn't read .spt: omit -delprt before volume LIGHT".into());
+        return Err(DELETED_PORTALS.into());
     }
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
@@ -331,7 +333,7 @@ fn write_sidecar(path: &Path, text: &str) -> Result<(), String> {
 fn update_vis(
     base: &[u8],
     output: &Path,
-    portals: &Path,
+    (portals, delete_portals): (&Path, bool),
     (options, legacy): (shinemap::vis::VisOptions, bool),
     lighting: Option<shinemap::light::LightOptions>,
     textures: slv::AssetPaths<'_>,
@@ -344,10 +346,20 @@ fn update_vis(
         options,
         checkpoint,
     )?;
-    if legacy && lighting.is_none() {
-        return write_new(output, &slv::legacy_order(vis)?);
+    // Let VIS validate the sidecar and finish any checkpoint first.
+    // Simulate Wine's deletion before LIGHT without losing the input.
+    if legacy && delete_portals && lighting.is_some_and(|o| o.volume.is_some()) {
+        return Err(DELETED_PORTALS.into());
     }
-    write_update(output, &vis, lighting, textures)
+    if legacy && lighting.is_none() {
+        write_new(output, &slv::legacy_order(vis)?)?;
+    } else {
+        write_update(output, &vis, lighting, textures)?;
+    }
+    if delete_portals {
+        std::fs::remove_file(portals).map_err(|e| format!("{}: {e}", portals.display()))?;
+    }
+    Ok(())
 }
 
 // Keep intermediate archives in memory. A failed LIGHT pass must leave
@@ -1254,22 +1266,15 @@ fn main() -> ExitCode {
             {
                 return complete(Err("-delprt requires an .spt input".into()));
             }
-            let result = update_vis(
+            complete(update_vis(
                 base,
                 out,
-                &plan.map,
+                (&plan.map, plan.delete_portals),
                 (*options, legacy_bugs),
                 lighting,
                 assets,
                 checkpoint,
-            );
-            complete(result.and_then(|()| {
-                if plan.delete_portals {
-                    std::fs::remove_file(&plan.map)
-                        .map_err(|e| format!("{}: {e}", plan.map.display()))?;
-                }
-                Ok(())
-            }))
+            ))
         }
         _ => {
             eprintln!("ShineMap: invalid stage combination or missing --output/--from\n{HELP}");

@@ -41,6 +41,26 @@ fn legacy_vis_deletes_portals_before_volume_light() {
         include_bytes!("../trenchbroom/room.map"),
     )
     .unwrap();
+    let exe = env!("CARGO_BIN_EXE_ShineMap");
+    for args in [
+        &["--output", "base.slv", "+bsp", "room.map"][..],
+        &["--export-portals", "room.map", "room.spt"],
+    ] {
+        let run = Command::new(exe)
+            .current_dir(&dir)
+            .args(["--format", "51", "--legacy-bugs"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+    }
+    let base = fs::read(dir.join("base.slv")).unwrap();
+    let portal = dir.join("room.spt");
+    let text = fs::read(&portal).unwrap();
     for (legacy, delete, light, fails) in [
         (true, true, &[][..], false),
         (false, true, &["-vol"][..], false),
@@ -63,6 +83,32 @@ fn legacy_vis_deletes_portals_before_volume_light() {
             .unwrap();
         let error = String::from_utf8_lossy(&result.stderr);
         assert_eq!(result.status.code(), Some(i32::from(fails)), "{error}");
+        let path = dir.join("out.slv");
+        if fails {
+            assert!(error.contains("LoadPortals: couldn't read"), "{error}");
+            assert!(!path.exists());
+        } else {
+            fs::remove_file(path).unwrap();
+        }
+        fs::write(&portal, &text).unwrap();
+        let result = Command::new(exe)
+            .current_dir(&dir)
+            .args(legacy.then_some("--legacy-bugs"))
+            .args(["--from", "base.slv", "--output", "out.slv", "+vis", "-fast"])
+            .args(delete.then_some("-delprt"))
+            .arg("+light")
+            .args(light)
+            .arg("room.spt")
+            .output()
+            .unwrap();
+        let error = String::from_utf8_lossy(&result.stderr);
+        assert_eq!(result.status.code(), Some(i32::from(fails)), "{error}");
+        assert_eq!(fs::read(dir.join("base.slv")).unwrap(), base);
+        if fails || !delete {
+            assert_eq!(fs::read(&portal).unwrap(), text);
+        } else {
+            assert!(!portal.exists());
+        }
         let path = dir.join("out.slv");
         if fails {
             assert!(error.contains("LoadPortals: couldn't read"), "{error}");

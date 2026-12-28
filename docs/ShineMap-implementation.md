@@ -58,6 +58,9 @@ completed checks and historical measurements.
   The corrected combined preserved-axis build matched all 19 serial
   Wine entries. ShineNative loaded both levels and the corrected
   portable and legacy relights of the shipped BSP.
+  Corrected standalone default LIGHT on the shipped BSP also matched
+  all 19 Wine entries. ShineNative loaded both and the Windows GNU
+  fitted relight. The ordinary recovered exact-VIS comparison remains.
 - [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
   -x87` on the shipped `konst` BSP. All 19 decoded entries and the
   complete 2,314,615-byte archive matched (SHA-256
@@ -322,6 +325,12 @@ completed checks and historical measurements.
   withholding the partial level. Portable mode keeps portals in memory.
   All seven Linux/Windows GNU archive pairs were byte-identical.
   ShineNative loaded all 15 lit outputs across the three compilers.
+- [x] Check standalone `+vis -fast` on an existing three-cluster BSP
+  with the same ten `-delprt` and LIGHT combinations. Linux and
+  Windows GNU each matched 119 decoded Wine entries in seven successes
+  and all three `LoadPortals` failures. Rust keeps both inputs on failure.
+  The seven cross-platform archive pairs were byte-identical.
+  All 35 release switch, relight and VIS regressions passed.
 - [x] Verify the legacy v51 CLI default on a room packed at 8 units.
   Wine used 16 when `ShineMap.ini` was missing, `[LIGHT]` was empty
   or `LMResolution=0`. A zero or negative `-samplesize` selected 1.
@@ -353,10 +362,21 @@ completed checks and historical measurements.
   eight times. Wine wrote −393 on every repeat and four distinct side
   indices across the edits. All other fields matched Rust, which
   retained side 1 throughout. See [compiler notes](ShineMap-compiler.md).
+- [x] Repeat v51 standalone VIS twice per mode. On a one-cluster,
+  six-face room without portals, Wine faulted on both passage modes.
+  The eight fast, fast-merge, direct and fast-delete runs matched all
+  120 decoded entries. Rust gave identical archives in all twelve runs.
+  `v51_zero_portals_keep_the_only_cluster_visible_and_audible` pins
+  the 14 bytes of self-visibility and hearability.
+- [x] Repeat fast VIS on `ht_dm2` and `ruscus58` (827 and 782 clusters).
+  All four plain fast builds matched all 60 Wine entries. With `-merge`,
+  including `-nosort` and `-delprt` variants, all twelve Wine attempts
+  faulted and retained both inputs. Rust produced one stable archive
+  per map across the six attempts, deleting the sidecar only on
+  successful `-delprt` output. No Wine merged rows were available.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
-  `Site667` full-width supersampling, missing-image UVs,
-  malformed SES and v51 zero-portal or
-  merged fast VIS failures. Separate stable fields from run-to-run variation.
+  `Site667` full-width supersampling, missing-image UVs and malformed SES.
+  Separate stable fields from run-to-run variation.
   Keep Rust's bounded reads, finite values and valid indices; a crash or
   unwritten byte is not a target for emulation.
 
