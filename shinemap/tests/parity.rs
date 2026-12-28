@@ -17,6 +17,72 @@ fn decoded(bytes: &[u8]) -> BTreeMap<Vec<u8>, Vec<u8>> {
     result
 }
 
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with shipped v50 levels"]
+fn reexport_grazing_collision_maps() {
+    use shinemap::slv::decompile_map;
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let textures = data.join("Textures");
+    let options = BspOptions {
+        legacy_bugs: true,
+        keep_v50_contents: true,
+        ..Default::default()
+    };
+    // Axial side reordering can permute faces within a brush. Compare the
+    // multiset of material and U/V offsets, excluding generated bevels.
+    let offsets = |source: &[u8]| {
+        parse_map(source)
+            .unwrap()
+            .into_iter()
+            .flat_map(|e| e.brushes)
+            .map(|brush| {
+                let mut sides = brush
+                    .into_iter()
+                    .map(|f| {
+                        (
+                            f.material.to_vec(),
+                            f.texture[0].to_bits(),
+                            f.texture[1].to_bits(),
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                sides.sort_unstable();
+                sides
+            })
+            .collect::<Vec<_>>()
+    };
+    for (name, links, hash) in [
+        ("konst", [1389, 1374], 0x8fd7e0ecd58f77e1),
+        ("Orcstone", [1616, 1616], 0xb54e1f61553595fb),
+    ] {
+        let compile = |source| {
+            compile_with_options(
+                &parse_map(source).unwrap(),
+                Some(&textures),
+                Stages::default(),
+                options,
+            )
+            .unwrap()
+        };
+        let stock = fs::read(data.join(format!("Maps/{name}.slv"))).unwrap();
+        let first = decompile_map(&stock).unwrap();
+        let bsp = compile(&first.source);
+        let second = decompile_map(&bsp).unwrap();
+        assert_eq!(offsets(&first.source), offsets(&second.source), "{name}");
+        let a = decoded(&bsp);
+        let b = decoded(&compile(&second.source));
+        assert_eq!(a[b"SBrushes".as_slice()], b[b"SBrushes".as_slice()]);
+        let refs = b"SLeafBrushes".as_slice();
+        assert_eq!([&a, &b].map(|d| d[refs].len() / 4), links);
+        if name == "Orcstone" {
+            assert_eq!(a[refs], b[refs]);
+        }
+        // Serial v50 +bsp on the second export, retaining Rust's zeroed
+        // effect texture fields for LampFlareN90 in Orcstone.
+        assert_eq!(decoded_hash(b), hash, "{name}");
+    }
+}
+
 fn reference_dir(name: &str) -> Option<PathBuf> {
     env::var_os(if name.starts_with("v51") {
         "SHINEMAP_V51_REFERENCE_DIR"

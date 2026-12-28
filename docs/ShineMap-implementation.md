@@ -22,8 +22,8 @@ completed checks and historical measurements.
   and resumed wall time, CPU time and peak memory for 11,470 directed rows.
   Compare the complete row sets across worker counts and the decoded result
   against serial Wine on the same PRT1. Investigate the 4,892 differing
-  pixels in the shipped/rebuilt comparison and exercise both grazing rays
-  from [Compiler fixtures](#compiler-fixtures) in the original engine.
+  pixels in the shipped/rebuilt comparison. The original engine matched
+  both grazing rays; see [Compiler fixtures](#compiler-fixtures).
 - [ ] **Optimize expensive exact rows.** Profile separator generation,
   clipping and window reuse on `konst`. Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
@@ -36,6 +36,11 @@ completed checks and historical measurements.
   Use exact VIS and set `[LIGHT] LMResolution=64` before BSP for the
   coarse runs. The default standalone `halls` and `PONR` reference hashes
   are `b138067b3c66fe88` and `798c3c387db040ed`.
+- [x] Recheck default `halls` after the portal sphere fix. Both Rust
+  paths match all 20 decoded standalone Wine entries: 48 × 55 × 10 grid,
+  117 rectangles, 7,938 style bytes, 18,961 vertices and 25 pages.
+  ShineNative loaded all three. The two Rust archives have different
+  file hashes. Separate combined Wine verification remains open.
 - [x] Isolate the default `ruscus58` discrepancy on surface 1745
   (`t28/floor1`), page 4, x=26–36, y=0. At `f13b349d` both Rust paths
   wrote red 254 instead of 255. Restoring the portal sphere test from
@@ -125,10 +130,14 @@ completed checks and historical measurements.
 
 ### Recover missing inputs and explain shipped-level differences
 
-- [ ] **Geometry:** trace the `Orcstone` inline model endpoints identified
-  in [Compiler fixtures](#compiler-fixtures) in the original game and check the four
-  `konst` point traces at Z=432. Verify UV offsets, brush contents and leaf
-  links after re-export. Both compilers already agree on recovered `konst`.
+- [x] **Geometry:** check moving traces in the original engine and verify
+  re-exported UV offsets, brush contents and leaf links. The four `konst`
+  point discrepancies only reproduced in ShineNative. On `Orcstone`,
+  144/288 point sweeps differed from shipped; all 864 box sweeps agreed
+  within 0.01 units. See [Compiler fixtures](#compiler-fixtures).
+- [ ] Investigate preserving zero-thickness collision during `Orcstone`
+  reconstruction without adding volume to the exported brushes. Keep
+  the two original compiler comparisons separate from shipped recovery.
 - [ ] **Assets:** locate matching `fenix.stx` and `sfx/diamond2cjumppad`
   for `ht_dm1`, `e1u1.stx` for `mining`/`trial` and `sunf2` for `ht_dm2`.
   Recheck material appearance with complete overlays. Seek original `Cross`
@@ -1674,6 +1683,36 @@ before starting exact flow, then compare every output byte to Wine.
   Running the original v50 compiler on the exported `konst.map` produced
   the same 14 decoded BSP entries as Rust, including the leaf links.
   The discrepancy is between the shipped level and its reconstruction.
+- [x] Repeat the grazing rays and `Orcstone` endpoint tests in the
+  original dedicated server under Wine. At game time 3.05 s an isolated
+  launcher called `ShineEng.dll` `TraceWorldAndObjectSweep` (`1012a9b0`)
+  on the loaded model's headnode. Compare solid flags and travel distance
+  within 0.01 units for masks 1 and 3, with point and symmetric box
+  half-extents 1, 8 and 16. These are model-local collision tests;
+  they exclude linked entities and player movement logic.
+  - `konst`: all 48 sweeps agreed with shipped, including Z offsets
+    of ±0.125. At Z=432 both point fractions were identical across
+    shipped and rebuilt levels (`0.09885302` and `1` for either mask).
+    Maximum travel difference across all sweeps: 0.000023 units.
+  - `Orcstone`: for each of the eight points above, sweep each axis
+    in both directions from 32 units before to 32 units beyond, then
+    test the two halves separately. Of 288 point sweeps, 112 differed
+    in solid flags and another 32 in distance. At local Y=99.4107666015625,
+    Z=−240, model 5, X=−80→−16 hit at −48.0125 shipped and −32.0125
+    rebuilt. All 864 box sweeps agreed within 0.000733 units.
+  - Across all 1,200 sweeps, Rust and stock v50 builds of the same
+    recovered MAPs matched every result word except a process pointer.
+- [x] Re-export both rebuilt SLVs and compile the MAPs again. With
+  `--keep-v50-contents` both `SBrushes` entries stayed byte-identical.
+  All 7,422 exported faces retained the same per-brush multiset of
+  material names and U/V offsets. `Orcstone` retained all 1,616 leaf
+  brush links; `konst` changed from 1,389 to 1,374. Both compilers
+  produced identical links on the second export. Of 28 decoded BSP
+  entries, only `Orcstone` `STexInfo` differed (seven unused bytes on
+  `LampFlareN90`). `reexport_grazing_collision_maps` pins both hashes.
+  Repeating all 1,200 engine sweeps on the second builds matched between
+  compilers except for pointers. Relative to the first builds, solid
+  flags stayed identical and travel changed by less than 0.001 units.
 - [x] Load 58 pairs of Rust and original-compiler BSPs in ShineNative
   from the same 29 reconstructed sources under v50 and v51. The object
   lists matched. All 13,008 world brush traces from multiplayer starts
