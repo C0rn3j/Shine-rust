@@ -103,7 +103,7 @@ pub fn write_map(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
     }
     // Let TrenchBroom select classic face projections and patchDef2 without
     // prompting on every recovered or rewritten file. Shine ignores comments.
-    let mut out = b"// Game: Shine\n// Format: Quake3 (legacy)\n".to_vec();
+    let mut out = b"// Game: Hired Team: Trial Gold\n// Format: Quake3 (legacy)\n".to_vec();
     let mut sides = 0;
     let mut patches = 0;
     for entity in entities {

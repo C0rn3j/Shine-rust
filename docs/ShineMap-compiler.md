@@ -731,7 +731,7 @@ ShineMap --rewrite-map source.map flattened.map
 
 See the [TrenchBroom setup guide](../shinemap/trenchbroom/README.md) for
 the Shine game configuration, entity definitions, example room and compile
-profiles. Rewritten and decompiled maps start with `// Game: Shine` and
+profiles. Rewritten and decompiled maps start with `// Game: Hired Team: Trial Gold` and
 `// Format: Quake3 (legacy)` for automatic editor selection.
 For saved TrenchBroom maps the CLI applies
 [layer exclusions](../shinemap/trenchbroom/README.md#compiling-a-saved-map-directly)

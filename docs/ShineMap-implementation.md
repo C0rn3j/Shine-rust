@@ -24,7 +24,8 @@ completed checks and historical measurements.
   rays; see [Compiler fixtures](#compiler-fixtures).
 - [x] Reconstruct the ordinary v50 `konst` VIS inputs from the shipped
   level after loss of the verification cache. `--decompile-map` without
-  `--preserve-axes` produced 514 brushes and 91 patches (`2283a67a676248e0`).
+  `--preserve-axes` produced 514 brushes and 91 patches (`7f948cdf0fa23c72`
+  with the `Hired Team: Trial Gold` editor header).
   Fresh serial Wine and Rust BSPs matched all 14 entries (`cfde02c94df034d1`)
   and the surviving raw PRT1 (SHA-256
   `5e97e0235d2d772093f3566b5a8cb51ac1ad0ae74befa0267ffb7e5a141d2579`).
@@ -1524,7 +1525,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     The texture still dropped Z, while the lightmap switched from
     dropping X to dropping Z. Retaining the tie restored the shipped
     5×2 layout and all 48 basis bytes in both formats. The expanded
-    option adjusts 61 `konst` faces (MAP `aac6bb6bc818e484`).
+    option adjusts 61 `konst` faces (MAP `fbf6c8b621ed19c6` with the
+    `Hired Team: Trial Gold` editor header).
     Decoded BSP hashes are `eb341efb47fd23de` and `97f2469db6d059f7`;
     both portal files remain identical to the earlier adjusted export.
     Default LIGHT now matches all 30 bytes of the relit face 940

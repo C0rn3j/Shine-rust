@@ -24,7 +24,7 @@ fn recovered_konst_serial_vis_inputs_and_fast_control() {
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
     let original = fs::read(data.join("Maps/konst.slv")).unwrap();
     let map = decompile_map(&original).unwrap();
-    assert_eq!(lump_hash(&map.source), 0x2283a67a676248e0);
+    assert_eq!(lump_hash(&map.source), 0x7f948cdf0fa23c72);
     let mut sidecar = BspSidecar::None;
     let bsp = compile_with_assets(
         &parse_map(&map.source).unwrap(),
@@ -60,7 +60,7 @@ fn konst_diagonal_texture_axes() {
     let original = fs::read(data.join("Maps/konst.slv")).unwrap();
     let map = decompile_map_with_axes(&original, true).unwrap();
     assert_eq!(map.preserved_axes, 61);
-    assert_eq!(lump_hash(&map.source), 0xaac6bb6bc818e484);
+    assert_eq!(lump_hash(&map.source), 0xfbf6c8b621ed19c6);
     let entities = parse_map(&map.source).unwrap();
     let stock = decoded(&original);
     let projection = |entries: &BTreeMap<Vec<u8>, Vec<u8>>, i: usize, stride: usize| {

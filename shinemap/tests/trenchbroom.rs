@@ -157,7 +157,7 @@ fn saved_map_and_editor_export_build_identically() {
 #[test]
 fn editor_room_retains_projection_flags_and_patch_in_both_formats() {
     let source = include_bytes!("../trenchbroom/room.map");
-    let header = b"// Game: Shine\n// Format: Quake3 (legacy)\n";
+    let header = b"// Game: Hired Team: Trial Gold\n// Format: Quake3 (legacy)\n";
     assert!(source.starts_with(header));
     let entities = parse_map(source).unwrap();
     assert!(write_map(&entities).unwrap().starts_with(header));

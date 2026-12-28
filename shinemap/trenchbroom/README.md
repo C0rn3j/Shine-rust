@@ -1,4 +1,4 @@
-# Authoring Shine levels in TrenchBroom
+# Authoring Hired Team: Trial Gold levels in TrenchBroom
 
 Start with a working copy of [room.map](room.map). It has a sealed room,
 a player start, a light, a curved patch and a rotated wall texture.
@@ -39,12 +39,16 @@ the source repository.
    Repeat per archive, matching the folder to the archive stem. The editor
    displays `a_city_1/Vil1` from `Data/Textures/a_city_1/Vil1.png`.
    ShineMap reads the STX itself. Editing the PNG alone won't change a build.
-4. Open TrenchBroom's game preferences, select **Shine**, set the game
+4. Open TrenchBroom's game preferences, select **Hired Team: Trial Gold**, set the game
    path to the project directory containing `Data`, and set the `shinemap`
    tool path to the ShineMap executable.
 5. Open your copy of `room.map`. For new maps select **Quake3 (legacy)**
    to keep classic face projections and `patchDef2`. **Quake2** is for
    brush-only sources. Avoid Valve axes and brush primitives.
+
+If upgrading from the old **Shine** entry, recheck both paths in game
+preferences. For existing MAPs, change the first line from `// Game: Shine`
+to `// Game: Hired Team: Trial Gold` so the editor selects the renamed game.
 
 ## Compile
 
