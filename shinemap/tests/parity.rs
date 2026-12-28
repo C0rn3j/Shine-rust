@@ -4441,6 +4441,17 @@ fn original_linked_textures() {
         };
         let bytes = compile_with_options(&bend, Some(&textures), lit, bsp).unwrap();
         assert_eq!(decoded_hash(decoded(&bytes)), expected, "{format:?}");
+        if format == shinemap::slv::Format::V50 {
+            let err = shinemap::slv::update_objects_with_texture_replay(
+                &bytes,
+                &bend,
+                Some(textures.as_path()).into(),
+                bsp,
+            )
+            .err()
+            .unwrap();
+            assert!(err.contains("linked v50 textures"), "{err}");
+        }
     }
     write_links(
         "a_city_1.stx",

@@ -2061,6 +2061,24 @@ target positions, world lighting keys and planet settings. `-onlyobjs` alone
 preserves the existing lighting. Library callers can inspect the
 `needs_relight` flag returned by `update_objects_with_status`.
 
+When comparing with the original compiler's `-onlyobjs` output, you
+can also reproduce its extra texture records:
+
+```sh
+ShineMap --legacy-bugs --replay-textures --textures Data/Textures --from base.slv --output replayed.slv +bsp -onlyobjs level.map
+```
+
+Use the full MAP with the same assets and brush filters as the original
+build. The compiler looks up raw face flags and power against the loaded
+`STexInfo` table before applying SES and default light power. A lookup
+can miss a previously resolved texture and append an identical record
+on every pass. In the moving-platform probe both original versions grew
+from 9 to 12, 15 and 18 records across three unchanged updates. Normal
+Rust updates keep the existing table, including under `--legacy-bugs`.
+The optional replay rejects linked v50 textures, object-only MAPs and
+changes to existing texture records. Library callers can use
+`update_objects_with_texture_replay`.
+
 To edit objects and rebake in one command, append `+light`:
 
 ```sh

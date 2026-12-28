@@ -74,6 +74,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
   --keep-v50-contents         Preserve recovered v50 collision on translucent brushes
+  --replay-textures           With --legacy-bugs +bsp -onlyobjs, append original duplicate texture records
   --vis-checkpoint <file>     Save or resume exact +vis rows using a trusted local file
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
@@ -425,10 +426,16 @@ fn update_objects(
     textures: slv::AssetPaths<'_>,
     options: slv::BspOptions,
     lighting: Option<shinemap::light::LightOptions>,
+    replay_textures: bool,
 ) -> Result<(), String> {
     let source = read_source(path)?;
     let entities = build_input(path, &source, true)?;
-    let result = slv::update_objects_with_assets(base, &entities, textures, options)?;
+    let update = if replay_textures {
+        slv::update_objects_with_texture_replay
+    } else {
+        slv::update_objects_with_assets
+    };
+    let result = update(base, &entities, textures, options)?;
     write_update(output, &result.bytes, lighting, textures)?;
     if lighting.is_none() && result.needs_relight {
         eprintln!(
@@ -444,6 +451,7 @@ fn main() -> ExitCode {
     let mut format = None;
     let mut legacy_bugs = false;
     let mut keep_v50_contents = false;
+    let mut replay_textures = false;
     let mut padding = None;
     let mut checkpoint = None;
     let mut ini = None;
@@ -499,6 +507,8 @@ fn main() -> ExitCode {
             legacy_bugs = true;
         } else if arg == "--keep-v50-contents" {
             keep_v50_contents = true;
+        } else if arg == "--replay-textures" {
+            replay_textures = true;
         } else {
             let takes_path = matches!(arg.to_str(), Some("--textures" | "--from" | "--output"));
             rest.push(arg);
@@ -526,6 +536,14 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let bsp_selected = rest.iter().any(|s| s.eq_ignore_ascii_case("+bsp"));
+    if replay_textures
+        && (!legacy_bugs
+            || !bsp_selected
+            || !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs")))
+    {
+        eprintln!("--replay-textures requires --legacy-bugs +bsp -onlyobjs");
+        return ExitCode::from(2);
+    }
     if keep_v50_contents && !bsp_selected {
         eprintln!("--keep-v50-contents requires +bsp");
         return ExitCode::from(2);
@@ -1181,7 +1199,13 @@ fn main() -> ExitCode {
                 _ => unreachable!(),
             };
             complete(update_objects(
-                base, out, &plan.map, assets, *options, lighting,
+                base,
+                out,
+                &plan.map,
+                assets,
+                *options,
+                lighting,
+                replay_textures,
             ))
         }
         ([Pass::Light(options)], Some(base)) => {

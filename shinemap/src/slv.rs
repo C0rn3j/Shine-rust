@@ -523,6 +523,37 @@ pub fn update_objects_with_options(
     update_objects_with_assets(bytes, entities, textures.into(), options)
 }
 
+/// Also reproduce the original compiler's growing STexInfo table on
+/// full-source -onlyobjs passes. Existing records must stay intact.
+pub fn update_objects_with_texture_replay(
+    bytes: &[u8],
+    entities: &[Entity<'_>],
+    assets: AssetPaths<'_>,
+    options: BspOptions,
+) -> Result<ObjectUpdate, String> {
+    if !options.legacy_bugs
+        || !entities
+            .iter()
+            .any(|e| !e.brushes.is_empty() || !e.patches.is_empty())
+    {
+        return Err("texture replay requires --legacy-bugs and a full source MAP".into());
+    }
+    let mut update = update_objects_with_assets(bytes, entities, assets, options)?;
+    let archive = open(&update.bytes)?;
+    let format = Format::read(&archive)?;
+    let disk = lump(&archive, "STexInfo", 32768 * TEX_SIZE)?;
+    let table = collision::append_object_textures(
+        entities,
+        assets,
+        BspOptions { format, ..options },
+        &disk,
+    )?;
+    if table != disk {
+        update.bytes = replace_lump(&update.bytes, &archive, b"STexInfo", &table)?;
+    }
+    Ok(update)
+}
+
 pub fn update_objects_with_assets(
     bytes: &[u8],
     entities: &[Entity<'_>],

@@ -13,6 +13,10 @@ fn strip_suffix(path: &[u8]) -> &[u8] {
 }
 
 impl Materials {
+    pub(in crate::slv) fn has_links(&self) -> bool {
+        !self.links.is_empty()
+    }
+
     pub(super) fn cache_link(&mut self, name: &[u8], data: &[u8]) -> Result<(), String> {
         let field = data.get(44..76).ok_or("short linked STX header")?;
         let end = field

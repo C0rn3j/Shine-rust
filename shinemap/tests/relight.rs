@@ -139,6 +139,88 @@ fn moving_first_matching_spotlight_target_uses_archive_version() {
 }
 
 #[test]
+fn onlyobjs_replays_raw_texture_lookups_only_on_request() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options};
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("shinemap-replay-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    // The light's zero input power becomes 200 after lookup. Loading the
+    // same MAP again therefore misses this one existing record.
+    let source = include_str!("fixtures/room.map")
+        .replace("a_city_1/SR1 0 0 0 0.5 0.5", "lamp 0 0 0 0.5 0.5 1 1 0");
+    fs::write(dir.join("room.map"), &source).unwrap();
+    let entities = parse_map(source.as_bytes()).unwrap();
+    let read = |bytes: &[u8]| {
+        ResourceArchive::parse(bytes)
+            .unwrap()
+            .read(b"STexInfo", 1 << 20)
+            .unwrap()
+            .unwrap()
+    };
+    for (format, stride) in [(Format::V50, 76), (Format::V51, 104)] {
+        let base = compile_with_options(
+            &entities,
+            None,
+            Stages::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let mut table = read(&base);
+        let lamp = table
+            .chunks_exact(stride)
+            .find(|r| r[40..].starts_with(b"lamp\0"))
+            .unwrap()
+            .to_vec();
+        let mut input = base.clone();
+        for flags in [
+            &["--replay-textures"][..],
+            &["--legacy-bugs"],
+            &["--legacy-bugs", "--replay-textures"],
+            &["--legacy-bugs", "--replay-textures"],
+        ] {
+            fs::write(dir.join("base.slv"), &input).unwrap();
+            let result = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+                .current_dir(&dir)
+                .args(flags)
+                .args([
+                    "--from",
+                    "base.slv",
+                    "--output",
+                    "new.slv",
+                    "+bsp",
+                    "-onlyobjs",
+                    "room.map",
+                ])
+                .output()
+                .unwrap();
+            if !flags.contains(&"--legacy-bugs") {
+                assert!(!result.status.success());
+                assert!(!dir.join("new.slv").exists());
+                continue;
+            }
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            input = fs::read(dir.join("new.slv")).unwrap();
+            fs::remove_file(dir.join("new.slv")).unwrap();
+            if flags.contains(&"--replay-textures") {
+                table.extend_from_slice(&lamp);
+            } else {
+                assert_eq!(input, base);
+            }
+            assert_eq!(read(&input), table);
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn cli_edits_and_relights_in_one_output_for_both_formats() {
     use shinemap::slv::{BspOptions, Format, compile_with_options};
     use std::{fs, process::Command};

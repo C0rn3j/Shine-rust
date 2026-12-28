@@ -603,7 +603,7 @@ pub(super) fn replay_textures(
     assets: AssetPaths<'_>,
     bsp: BspOptions,
 ) -> Result<TextureChanges, String> {
-    let parsed = parse_brushes(entities, true, assets, bsp)?;
+    let parsed = parse_brushes(entities, true, assets, bsp, None)?;
     let mut changes = TextureChanges {
         filtered_fog: parsed.level.filtered_fog,
         ..Default::default()
@@ -636,11 +636,46 @@ pub(super) fn replay_textures(
     Ok(changes)
 }
 
+// The original -onlyobjs reloads MAP sides with the old texture table
+// still populated. A pre-SES lookup can miss its own final record.
+pub(super) fn append_object_textures(
+    entities: &[Entity<'_>],
+    assets: AssetPaths<'_>,
+    bsp: BspOptions,
+    disk: &[u8],
+) -> Result<Vec<u8>, String> {
+    let initial = bsp.format.expand(disk, false)?;
+    if bsp.format == super::Format::V50
+        && disk
+            .as_chunks::<76>()
+            .0
+            .iter()
+            .any(|r| super::word(r, 72) != u32::MAX)
+    {
+        return Err("texture replay does not support linked v50 textures".into());
+    }
+    let parsed = parse_brushes(entities, true, assets, bsp, Some(initial))?;
+    if parsed.materials.has_links() {
+        return Err("texture replay does not support linked v50 textures".into());
+    }
+    let table = parsed.draw.textures;
+    let result = if bsp.format == super::Format::V50 {
+        super::Format::narrow(&table)?
+    } else {
+        table
+    };
+    if !result.starts_with(disk) {
+        return Err("texture replay would modify existing records; rebuild geometry".into());
+    }
+    Ok(result)
+}
+
 fn parse_brushes<'a, 'map>(
     entities: &'a [Entity<'map>],
     render: bool,
     assets: AssetPaths<'_>,
     bsp: BspOptions,
+    existing: Option<Vec<u8>>,
 ) -> Result<Prepared<'a, 'map, ParsedBrushes>, String> {
     bsp.validate_recovery()?;
     let mut filtered_fog = std::collections::BTreeSet::new();
@@ -659,7 +694,9 @@ fn parse_brushes<'a, 'map>(
     }
     let mut planes = crate::brush::PlaneTable::for_version(bsp.format == super::Format::V51);
     let mut prebuilt = Vec::new();
+    let replay = existing.is_some();
     let mut draw = Draw {
+        textures: existing.unwrap_or_default(),
         format: bsp.format,
         legacy_bugs: bsp.legacy_bugs,
         ..Default::default()
@@ -681,11 +718,14 @@ fn parse_brushes<'a, 'map>(
                     || p.parameters[1] as i32 != r.parameters[1] as i32
             })
         });
-        if preload || patch_overrides || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b))
+        if replay
+            || preload
+            || patch_overrides
+            || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b))
         {
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
-            let mut unique = std::collections::HashMap::new();
+            let mut unique = draw.texture_lookup();
             let mut alpha_maps = terrain::AlphaMaps::default();
             for (index, (entity, raw)) in resolved
                 .to_mut()
@@ -884,7 +924,7 @@ fn prepare_initial<'a, 'map>(
         level: ParsedBrushes {
             planes, prebuilt, ..
         },
-    } = parse_brushes(entities, render, assets, bsp)?;
+    } = parse_brushes(entities, render, assets, bsp, None)?;
     let entities = &resolved[..];
     let world = entities.first().ok_or("missing worldspawn")?;
     if world.properties.is_empty() {

@@ -191,6 +191,26 @@ completed checks and historical measurements.
   Test `-noflarelights` separately on new and previously lit v51 levels.
   All 12 SES edits and 48 disabled-light cases matched serial Wine (998
   decoded entries); ShineNative loaded all 60 Rust archives.
+- [x] Trigger a moving `func_door` platform with two style 32 lights,
+  a separate style 33 light and two flares. The ceiling flare retained
+  explicit/automatic styles 32/0 and the platform 7/128. Both versions
+  matched serial Wine with and without `trigger_once` (72 entries,
+  24 versus 21 switched rectangles). All 440 original dedicated-server
+  bot records matched byte for byte. Baster reached Z=22 and returned
+  to 40; without the trigger he stayed at 40 after landing. All four
+  original-client final crop pairs matched at 40 seconds. The triggered
+  and stationary views were identical then, so this does not demonstrate
+  a visible light transition. ShineNative loaded all eight levels.
+- [x] Reproduce extra `STexInfo` records from full-source `-onlyobjs`
+  with `--legacy-bugs --replay-textures`. Both originals appended copies
+  of records 3, 7 and 8 on each platform update. Three unchanged passes
+  and two trigger target edits per format matched all 180 decoded
+  entries. Windows GNU/Wine reproduced all ten Linux archives byte
+  for byte. Six additional `-onlyobjs +light` passes matched 108/108
+  decoded entries. ShineNative loaded the ten edits and all twelve
+  relit archives. Ordinary updates
+  keep the existing texture table. Linked v50 textures remain outside
+  the replay option's scope.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,
