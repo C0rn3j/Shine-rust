@@ -134,7 +134,12 @@ where
         }
         let mut load_spray = |name: &str| -> Option<(ParticleSprayConfig, u32)> {
             let tokens = scripts.get(name)?;
-            let cfg = parse_particle_spray_config(tokens)?;
+            let mut cfg = parse_particle_spray_config(tokens)?;
+            // RendOGL 0x2002c9c0 initializes VarEmits to 15. Grenade
+            // fire inherits it, filling the pool over multiple ticks.
+            if name.starts_with("partExpl") && !tokens.iter().any(|t| t.eq_ignore_ascii_case("VarEmits")) {
+                cfg.var_emits = 15;
+            }
             let tex_id = if let Some(tex_name) = &cfg.texture_name {
                 // The original spawn burst samples mipmapped Lens/a03 despite
                 // the script's Nomipmaps flag (visible on the last small quads).

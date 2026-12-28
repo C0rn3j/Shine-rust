@@ -122,7 +122,7 @@ impl LoadedMap {
     /// Spawn `ParticleSpray` detonation bursts (`partExplRocketSpark0` / `partExplGren*`).
     /// Neither `SNAP_EVENT_ROCKET_MARK` nor `SNAP_EVENT_GRENADE_MARK` sets `dwEffects = 0x100`
     /// (`0x10008e40`), and all four sprays are one-shot bursts (`Life = -1`, `TotalParticles = Emits`).
-    pub fn spawn_explosion_sprays(&self, pos: [f32; 3], normal: [f32; 3], weapon_idx: usize, _time_sec: f32) {
+    pub fn spawn_explosion_sprays(&self, pos: [f32; 3], _normal: [f32; 3], weapon_idx: usize, _time_sec: f32) {
         let list = match weapon_idx {
             5 => &self.impact_anims.rocket_sprays,
             3 => &self.impact_anims.grenade_sprays,
@@ -132,9 +132,16 @@ impl LoadedMap {
             return;
         }
         let mut sprays = self.particle_sprays.borrow_mut();
-        let yaw = normal[1].atan2(normal[0]).to_degrees();
-        for (cfg, tex_id) in list {
-            let mut inst = ParticleSprayInstance::new(pos, yaw, cfg.clone());
+        // ClientSpawnEffectObject (0x1000a280) leaves angles zero when
+        // neither the reflection nor the normal-alignment bit is set.
+        let names: &[&[u8]] = if weapon_idx == 5 {
+            &[b"partExplRocketSpark0"]
+        } else {
+            &[b"partExplGrenFire0", b"partExplGrenSmoke0", b"partExplGrenSpark0"]
+        };
+        for ((cfg, tex_id), name) in list.iter().zip(names) {
+            let mut inst = ParticleSprayInstance::new(pos, 0., cfg.clone());
+            inst.client_effect = Some(name.to_vec());
             inst.texture_id = *tex_id;
             inst.max_total_emits = Some(cfg.total_particles);
             sprays.push(inst);
@@ -319,8 +326,70 @@ impl LoadedMap {
         self.break_seed.set(seed);
     }
 
-    /// Spawn `GrenadeDebris.smd` (`0x20`) fragments on grenade (`0x22`, 5) or rocket (`0x23`, 8)
-    /// detonation (`ClientDispatchSnapshotEvent` `0x10008e40`, `ClientSpawnRandomizedModelFragments` `0x100178f0`).
+    pub(crate) fn replay_explosion_sprays(&mut self, draws: &[u32]) {
+        let sprays = self.particle_sprays.get_mut().iter_mut()
+            .filter(|s| s.client_effect.as_deref().is_some_and(|name| name.starts_with(b"partExpl")));
+        for (spray, &roll) in sprays.zip(draws) {
+            spray.replay_draws = Some(roll);
+        }
+    }
+
+    /// ClientDispatchSnapshotEvent (0x10008e40) rolls the decal, then selects
+    /// each effect's media before ClientSpawnRandomizedModelFragments (0x100178f0).
+    pub(crate) fn replay_explosion(&self, origin: [f32; 3], normal: [f32; 3], weapon: usize, time: f32, draws: usize) {
+        self.spawn_explosion_sprays(origin, normal, weapon, time);
+        let mut rng = crate::engine::runtime::MsvcrtRandom::seeded(1);
+        for _ in 0..draws { rng.next_value(); }
+        let angle = rng.next_value() as f32 * f32::from_bits(0x3c34_0168);
+        let (radius, effects, count) = if weapon == 5 { (50., 2, 8) } else { (30., 3, 5) };
+        self.project_resolved_mark(origin, normal, radius, SurfaceMarkKind::Burn,
+            [1.; 4], time, self.impact_anims.mark_burn, angle.to_radians());
+        for _ in 0..effects { rng.next_value(); }
+        let mut frags = self.debris_fragments.borrow_mut();
+        for _ in 0..count {
+            let mut signed = || rng.next_value() as f32 * 3.051851e-5 - 0.5;
+            let offset = signed() * 4. + 3.;
+            let pos = std::array::from_fn(|i| origin[i] + normal[i] * offset);
+            let vel = [signed() * 800., signed() * 800., signed() * 800. + 300.];
+            rng.next_value(); // GrenadeDebris media variant
+            let ttl = rng.next_value() as f32 * 3.051851e-5 * 3. + 5.;
+            let angles = std::array::from_fn(|_| (rng.next_value() & 31) as f32);
+            let mut angular = || rng.next_value() as f32 * 3.051851e-5 * 2. - 1.;
+            let avel = [angular(), angular(), 0.];
+            push_capped(&mut frags, 128, DebrisFragment {
+                kind: DebrisKind::Explosion { base: pos, start: time, born: time, angles },
+                pos, vel, angles, avel, ttl,
+                trail_accum: 0., bounced_once: false, restitution: 0.3,
+            });
+        }
+    }
+
+    // ClientUpdateBouncingModelObject (0x10017480) only updates the render
+    // pose on unobstructed ticks. A collision restarts the trajectory at
+    // the hit point, preserving the previous pose for the current draw.
+    pub(super) fn step_explosion_fragment(&self, f: &mut DebrisFragment, now: f32, dt: f32) {
+        let DebrisKind::Explosion { base, start, born, angles } = &mut f.kind else { return };
+        if f.vel == [0.; 3] { return; }
+        let age = now - *start;
+        let mut next = std::array::from_fn(|k| base[k] + age * f.vel[k]);
+        next[2] -= 0.5 * self.gravity * age * age;
+        if let Ok(hit) = self.trace_world_box(f.pos, next, [-2.; 3], [2.; 3]) && hit.fraction < 1. {
+            f.vel[2] -= self.gravity * (age - dt + dt * hit.fraction);
+            let dot = dot3(f.vel, hit.normal);
+            for k in 0..3 {
+                base[k] = f.pos[k] + (next[k] - f.pos[k]) * hit.fraction;
+                f.vel[k] = (f.vel[k] - 2. * dot * hit.normal[k]) * f.restitution;
+            }
+            *start = now;
+            if hit.all_solid || (hit.normal[2] > 0. && f.vel[2] < 40.) {
+                f.vel = [0.; 3];
+            }
+        } else {
+            f.pos = next;
+            f.angles = std::array::from_fn(|k| angles[k] + (now - *born) * f.avel[k]);
+        }
+    }
+
     pub fn spawn_explosion_debris(&self, origin: [f32; 3], normal: [f32; 3], weapon_idx: usize) {
         let count = match weapon_idx {
             3 => 5,
@@ -1335,7 +1404,7 @@ impl LoadedMap {
                 radius: PoolGrowth::INITIAL_RADIUS,
                 last_time: None,
             });
-        let polygons = if flow.is_some() || matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil | SurfaceMarkKind::Bullet | SurfaceMarkKind::HyperBlaster) {
+        let polygons = if flow.is_some() || matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil | SurfaceMarkKind::Bullet | SurfaceMarkKind::HyperBlaster | SurfaceMarkKind::Burn) {
             let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
             let (u, v) = mark_axes(n, rot_angle);
             self.clip_mark_in_basis(origin, n, radius, u, v)

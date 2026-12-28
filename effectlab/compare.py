@@ -139,6 +139,21 @@ def sonic_cloud_records(log, origin):
                 yield f"sonic_cloud {frame} {roll[1]}\n"
 
 
+def explosion_spray_records(log, event, rocket):
+    """Keep the client tick and the renderer draw offset for each burst."""
+    origin = list(map(float, event[1:]))
+    if rocket:
+        origin = list(map(round, origin))
+        origin[1] -= 8  # The lab wall faces -Y.
+    tick = None
+    for line in log.splitlines():
+        if m := re.search(r"demo RNG frame=(\d+) draws=(\d+)", line):
+            tick = int(m[1]), int(m[2])
+        elif tick and tick[0] >= int(event[0]) and (m := re.search(r"spray RNG draws=(\d+) origin=Some\(\[([^]]+)\]\)", line)):
+            if list(map(float, m[2].split(","))) == origin:
+                yield f"explosion_spray {tick[0]+1} {tick[1]} {m[1]}\n"
+
+
 def main(argv=None, *, replay_stage=None, log=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
@@ -311,6 +326,14 @@ def main(argv=None, *, replay_stage=None, log=None):
                                           if line.startswith("explode "))
                             stream.writelines(sonic_cloud_records(trace, list(map(float, origin))))
                             stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
+        if scenario and scenario["kind"] in ("rocket_explode", "grenade_explode") and lab_trace.exists():
+            log_path = (args.reference or out) / "shine-rust.log"
+            raw = lab_trace.read_text()
+            event = re.search(r"^explode (\d+) \S+ (\S+) (\S+) (\S+)", raw, re.M)
+            if log_path.exists() and "explosion_spray " not in raw and event:
+                trace = log_path.read_text(errors="replace")
+                with lab_trace.open("a") as stream:
+                    stream.writelines(explosion_spray_records(trace, event.groups(), scenario["kind"] == "rocket_explode"))
         if (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:

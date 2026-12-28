@@ -996,8 +996,9 @@ impl BreakableBrush {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::frontend::map_view) enum DebrisKind {
+    Explosion { base: [f32; 3], start: f32, born: f32, angles: [f32; 3] },
     Debris,
     Cartridge,
     Gib(usize),

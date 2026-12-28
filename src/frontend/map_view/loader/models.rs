@@ -4,6 +4,7 @@ use crate::renderer::formats::effector::{parse_ui_effector_body, EffectorScriptI
 use crate::renderer::formats::resource::{
     parse_orient_table, parse_poly_blend_spec, OrientBasis,
 };
+use crate::renderer::formats::smd::SmdModelData;
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 
 use super::super::types::*;
@@ -64,7 +65,13 @@ where
                 let Ok(smd_bytes) = std::fs::read(&smd_path) else {
                     continue;
                 };
-                let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
+                use crate::renderer::formats::smd::SmdModelData;
+                let parse = if matches!(kind, PickupKind::Weapon { .. }) {
+                    SmdModelData::parse_view_weapon
+                } else {
+                    SmdModelData::parse
+                };
+                let Ok(mut mesh) = parse(&smd_bytes) else {
                     continue;
                 };
                 let pickup_nomip = effector_has_nomipmaps(&mesh.default_effector, scripts);
@@ -424,7 +431,11 @@ where
         let d = layers?;
         let smd_path = d.find_relative_file_ci(rel)?;
         let smd_bytes = std::fs::read(&smd_path).ok()?;
-        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
+        let mut mesh = if rel.last() == Some(&"rocket.smd") {
+            SmdModelData::parse_view_weapon(&smd_bytes)
+        } else {
+            SmdModelData::parse(&smd_bytes)
+        }.ok()?;
         mesh.prepare_rigid_player_preview();
         let smd_nomip = effector_has_nomipmaps(&mesh.default_effector, scripts);
         let texture_id = resolve_smd_texture_name(&mesh.default_effector, scripts)
@@ -459,23 +470,11 @@ where
     .collect::<Vec<_>>();
     let cartridge_model = load_simple_smd(&["models", "cartridge.smd"]);
     let grenade_model = load_simple_smd(&["models", "level", "grenade.smd"]);
-    let rocket_model = load_simple_smd(&["models", "level", "rocket.smd"]);
-    if let Some(rocket) = rocket_model.as_ref()
-        && let Some(skel) = rocket.mesh.skeleton.as_ref()
-        && let Ok(mats) = skel.static_preview_matrices()
+    let mut rocket_model = load_simple_smd(&["models", "level", "rocket.smd"]);
+    if let Some(rocket) = rocket_model.as_mut()
+        && let Some(offset) = pose_rocket(&mut rocket.mesh)
     {
-        let glow_bone = skel
-            .bone_materials
-            .iter()
-            .position(|m| m.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(b"Rocket_Glow")))
-            .or_else(|| skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Joint2")));
-        if let Some(idx) = glow_bone
-            && let Some(m) = mats.get(idx)
-        {
-            impact_anims.rocket_glow_offset = [m[12], m[13], m[14]];
-        } else if let Some(m) = mats.first() {
-            impact_anims.rocket_glow_offset = [m[12], m[13], m[14]];
-        }
+        impact_anims.rocket_glow_offset = offset;
     }
 
     let mut load_ctf_flag = |filename: &str, default_color: [f32; 4]| -> Option<LoadedFlagModel> {
@@ -535,4 +534,37 @@ where
         ctf_flag_models,
         dom_mark_models,
     }
+}
+
+// Rocket_Glow inherits the body's near-quarter-turn bind rotation. Rebuild
+// both from the same Euler pose before rounding the attachment in world space.
+fn pose_rocket(mesh: &mut SmdModelData) -> Option<[f32; 3]> {
+    let skel = mesh.skeleton.as_ref()?;
+    let posed = skel.pose_bones.as_deref().and_then(|bones| {
+        let matrices = crate::renderer::formats::skeleton::smd_pose::pose_matrices::<true>(
+            bones, &vec![([0.; 3], [0.; 3]); bones.len()],
+        ).ok()?;
+        let source = mesh.rigid_source_vertices.as_deref()?;
+        mesh.vertices = skel.rigid_vertices_from_matrices(source, &matrices).ok()?;
+        Some(matrices)
+    });
+    let matrices = posed.or_else(|| skel.static_preview_matrices().ok())?;
+    let glow = skel.bone_materials.iter()
+        .position(|m| m.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(b"Rocket_Glow")))
+        .or_else(|| skel.bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Joint2")));
+    let m = glow.and_then(|idx| matrices.get(idx)).or_else(|| matrices.first())?;
+    Some([m[12], m[13], m[14]])
+}
+
+#[test]
+fn rocket_body_and_glow_share_runtime_bind_rotation() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+    let bytes = std::fs::read(std::path::Path::new(&data).join("models/level/rocket.smd")).unwrap();
+    let mut mesh = SmdModelData::parse_view_weapon(&bytes).unwrap();
+    assert!(mesh.prepare_rigid_player_preview());
+    let preview = mesh.vertices.clone();
+    let offset = pose_rocket(&mut mesh).unwrap();
+    assert_ne!(mesh.vertices, preview);
+    // Projectiles01: the original glow quad is four float steps behind Y=180.
+    assert_eq!(180.0 + offset[1], 179.99994_f32);
 }

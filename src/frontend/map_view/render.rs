@@ -307,6 +307,38 @@ pub(super) fn sphere_map_entity_axis_uv(normal: [f32; 3], yaw_deg: f32) -> [f32;
     [u, v]
 }
 
+// A rigid weapon pickup is drawn in Joint1 coordinates. Baking the axis
+// permutation into its vertices loses the SMD bind rotation's small residual
+// cosine and changes texture interpolation as the pickup spins.
+fn pickup_weapon_pose(
+    mesh: &crate::renderer::formats::smd::SmdModelData,
+    origin: [f32; 3],
+    spin: f32,
+) -> Option<(&[[f32; 3]], [f32; 16])> {
+    use crate::renderer::formats::skeleton::smd_pose::{mul, pose_matrices};
+    let sk = mesh.skeleton.as_ref()?;
+    let source = mesh.rigid_source_vertices.as_deref()?;
+    let bones = sk.pose_bones.as_ref()?;
+    if sk.vertex_ranges.first() != Some(&(0, source.len())) {
+        return None;
+    }
+    // Joint1 can inherit a transform from a parent with no vertices.
+    let bind = pose_matrices::<true>(bones, &vec![([0.; 3], [0.; 3]); bones.len()]).ok()?;
+    let entity = weapon_entity_matrix(origin, [0., spin, 0.])?;
+    Some((source, mul::<true>(&entity, bind.first()?)))
+}
+
+#[test]
+fn pickup_shotgun_preserves_joint_rotation() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let bytes = std::fs::read(std::path::Path::new(&data).join("models/level/shotgun.smd")).unwrap();
+    let mut mesh = crate::renderer::formats::smd::SmdModelData::parse_view_weapon(&bytes).unwrap();
+    assert!(mesh.prepare_rigid_player_preview());
+    // Gameplay02/03 live23: original GL model-view columns, converted back to Z-up.
+    let (_, m) = pickup_weapon_pose(&mesh, [0.; 3], 24.609375).unwrap();
+    assert_eq!([m[4], m[5], m[8], m[9]], [-0.9091685, -0.41642842, -0.41642842, 0.9091685]);
+}
+
 pub(super) unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::formats::smd::SmdModelData) { unsafe {
     glBegin(GL_TRIANGLES);
     for (verts, uvs) in &mesh.faces {
@@ -3278,8 +3310,17 @@ impl LoadedMap {
                 ];
                 glPushMatrix();
                 apply_cull_mode(model.cull_mode);
-                glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
-                glMultMatrixf(rotation.as_ptr());
+                let vertices = if matches!(p.kind, PickupKind::Weapon { .. })
+                    && !model.lighting_diffuse
+                    && let Some((source, world)) = pickup_weapon_pose(&model.mesh, p.origin, spin)
+                {
+                    glMultMatrixf(world.as_ptr());
+                    source
+                } else {
+                    glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
+                    glMultMatrixf(rotation.as_ptr());
+                    &model.mesh.vertices
+                };
                 if opts.model_lighting && model.lighting_diffuse {
                     draw_smd_triangles_lit(
                         &model.mesh.vertices,
@@ -3293,7 +3334,7 @@ impl LoadedMap {
                     );
                 } else {
                     glColor4f(base_tint[0], base_tint[1], base_tint[2], 1.0);
-                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                    draw_smd_triangles(vertices, &model.mesh);
                 }
                 glPopMatrix();
                 glDisable(GL_CULL_FACE);
@@ -4582,6 +4623,13 @@ impl LoadedMap {
                             frags.swap_remove(i);
                             continue;
                         }
+                        if matches!(frags[i].kind, DebrisKind::Explosion { .. }) {
+                            // The lab advances the engine at 20 Hz. Snapshot times
+                            // are quantized and only drive trajectory evaluation.
+                            self.step_explosion_fragment(&mut frags[i], time_sec, 0.05);
+                            i += 1;
+                            continue;
+                        }
                         let vel_sq = frags[i].vel[0] * frags[i].vel[0]
                             + frags[i].vel[1] * frags[i].vel[1]
                             + frags[i].vel[2] * frags[i].vel[2];
@@ -4702,12 +4750,31 @@ impl LoadedMap {
                     }
                     for f in frags.iter() {
                         let frag_model = match f.kind {
-                            DebrisKind::Debris => self.debris_model.as_ref(),
+                            DebrisKind::Debris | DebrisKind::Explosion { .. } => self.debris_model.as_ref(),
                             DebrisKind::Cartridge => self.cartridge_model.as_ref(),
                             DebrisKind::Gib(idx) => self.gib_models.get(idx),
                             DebrisKind::RobotGib(idx) => self.robot_gib_models.get(idx).or_else(|| self.gib_models.get(idx)),
                         };
                         if let Some(model) = frag_model {
+                            if matches!(f.kind, DebrisKind::Explosion { .. }) {
+                                let ([a,b,c], [d,e,g], [h,i,j]) = portal_angles_to_basis(f.angles);
+                                let [x,y,z] = f.pos;
+                                let world = [a,b,c,0., -d,-e,-g,0., h,i,j,0., x,y,z,1.];
+                                let basis = [cam_right, cam_up, cam_forward.map(|v| -v)];
+                                glEnable(GL_TEXTURE_2D);
+                                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                                apply_cull_mode(model.cull_mode);
+                                glPushMatrix();
+                                glLoadIdentity();
+                                glMultMatrixf(weapon_world_to_eye(world, basis, eff_cam_pos).as_ptr());
+                                // GrenadeDebris uses RgbGen Identity.
+                                glColor4f(1., 1., 1., 1.);
+                                draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                                glPopMatrix();
+                                glDisable(GL_CULL_FACE);
+                                glColor4f(1., 1., 1., 1.);
+                                continue;
+                            }
                             let (amb, dir_col, _) = self.sample_light_grid_and_dlights_scaled(f.pos, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
                             let shade = [
                                 (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),

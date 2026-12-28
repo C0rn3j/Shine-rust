@@ -223,14 +223,28 @@ impl ParticleSprayInstance {
             }
         };
         let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
-        let yaw_deg = base_yaw + self.config.yaw + if beam { 0. } else { signed(rng) * self.config.var_yaw };
-        let pitch_deg = -(self.config.pitch + if beam { 0. } else { signed(rng) * self.config.var_pitch });
+        let direction = if self.client_effect.as_deref().is_some_and(|name| name.starts_with(b"partExplGren")) {
+            // 0x2002d651 stores each randomized angle as float; 0x20002850
+            // rounds the direction after multiplying the trig terms. Limit
+            // this precision change to the verified grenade emitters.
+            let mut angle = |base: f32, variation: f32| {
+                let degrees = (f64::from(base) + signed_wide(rng) * f64::from(variation)) as f32;
+                f64::from(degrees).to_radians()
+            };
+            let (sy, cy) = angle(base_yaw + self.config.yaw, self.config.var_yaw).sin_cos();
+            let (sp, cp) = angle(self.config.pitch, self.config.var_pitch).sin_cos();
+            [(cp * cy) as f32, (cp * sy) as f32, sp as f32]
+        } else {
+            let yaw_deg = base_yaw + self.config.yaw + if beam { 0. } else { signed(rng) * self.config.var_yaw };
+            let pitch_deg = -(self.config.pitch + if beam { 0. } else { signed(rng) * self.config.var_pitch });
+            let (sp, cp) = pitch_deg.to_radians().sin_cos();
+            let (sy, cy) = yaw_deg.to_radians().sin_cos();
+            [cp * cy, cp * sy, -sp]
+        };
         let axis = variation::<3>(rng);
-        let (sp, cp) = pitch_deg.to_radians().sin_cos();
-        let (sy, cy) = yaw_deg.to_radians().sin_cos();
         // 0x2002d965 keeps speed on the x87 stack for all three products.
         let speed = f64::from(self.config.speed) + signed_wide(rng) * f64::from(self.config.var_speed);
-        let local = [cp * cy, cp * sy, -sp].map(|v| (f64::from(v) * speed) as f32);
+        let local = direction.map(|v| (f64::from(v) * speed) as f32);
         let velocity = match self.basis {
             Some([f, r, u]) => std::array::from_fn(|i| f[i] * local[0] + r[i] * local[1] + u[i] * local[2]),
             None => local,

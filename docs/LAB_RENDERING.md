@@ -1,7 +1,15 @@
 # EffectLab rendering: OG vs ShineNative
 
-**248 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 249 bays on both backends at both times.
+**253 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 253 bays on both backends at both times.
+
+`target/p135` matched Gameplay02–03 and Projectiles01, 05–07 against
+`rem81`; `target/p135b` repeated the four projectiles against `p121`.
+The shotgun and rocket retain their bind rotations. Explosion replay uses
+the client event and emitter draw counts to synchronize debris and sparks.
+The earlier frozen `verify116` run matched 240/247 checked bays against
+its reference set. Materials34, Water02, Fire13, Fire15 and Atmosphere02
+differed; LiquidFog05 and Players05 failed console validation.
 
 The original target directory was removed during investigation. Results
 before `spray64` are historical; their saved captures need regenerating.
@@ -561,8 +569,8 @@ cleared another Gameplay02 pixel on frame 20. Both saved and fresh captures
 still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 - [x] Gameplay01 `item_health` — 0/0 · 0/0 · 0
-- [ ] Gameplay02 `weapon_shotgun` — 1/5 · 1/5 · 4
-- [ ] Gameplay03 `teleport` — 2/2 · 2/2 · 0
+- [x] Gameplay02 `weapon_shotgun` — 0/0 · 0/0 · 0
+- [x] Gameplay03 `teleport` — 0/0 · 0/0 · 0
 - [x] Gameplay04 `destination` — 0/0 · 0/0 · 0
 - [x] Gameplay05 `spawn` — 0/0 · 0/0 · 0
 
@@ -808,12 +816,12 @@ Saved-reference replay (`target/proj-m4b`, console-masked with
 that order. The original queue in `p121` places the mark at Y=252 and
 HBExp1 at Y=244, despite the server collision at Y=251.9875.
 
-- [ ] Projectiles01 `RocketFly` — 15/5 · 15/5 · 15
+- [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0
 - [x] Projectiles02 `GrenadeFly` — 0/0 · 0/0 · 0
 - [x] Projectiles03 `BlasterFly` — 0/0 · 0/0 · 0
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
-- [ ] Projectiles05 `RocketExplode` — 12836/8017 · 12836/8017 · 12836
-- [ ] Projectiles06 `GrenadeExplode` — 33915/34445 · 33915/34445 · 33915
+- [x] Projectiles05 `RocketExplode` — 0/0 · 0/0 · 0
+- [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles07 `BlasterExplode` — 0/0 · 0/0 · 0
 - [ ] Projectiles08 `SonicExplode` — 20214/82472 · 20214/82472 · 10935
 - [x] Projectiles09 `PulserRibbon` — 0/0 · 0/0 · 0

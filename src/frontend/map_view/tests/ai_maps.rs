@@ -335,6 +335,28 @@ fn shipped_player_model_parses_alias_groups() {
 }
 
 #[test]
+fn explosion_replay_keeps_fragment_roll_order_and_grenade_emission_variation() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("enter.SLV", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    let normal = [0., -1., 0.];
+    map.replay_explosion([28512., 244., 96.], normal, 5, 0., 25644);
+    {
+        let fragments = map.debris_fragments.borrow();
+        assert_eq!(fragments.len(), 8);
+        assert_eq!(fragments[0].angles, [28., 1., 24.]);
+        assert!((fragments[0].vel[0] + 256.22).abs() < 0.05);
+    }
+    map.replay_explosion([28688., 240., 96.], normal, 3, 0., 25644);
+    assert_eq!(map.debris_fragments.borrow().len(), 13);
+    let sprays = &map.impact_anims.grenade_sprays;
+    assert_eq!(sprays.len(), 3);
+    assert_eq!(sprays[0].0.var_emits, 15);
+    assert_eq!(sprays[1].0.var_emits, 0);
+    assert_eq!(sprays[2].0.var_emits, 0);
+}
+
+#[test]
 fn weapon_effect_debris_smoke_growth_and_grenade_speed_match_og() {
     assert_eq!(WEAPONS[3].projectile_speed, 700.0);
     let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };

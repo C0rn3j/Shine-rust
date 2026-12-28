@@ -168,6 +168,7 @@ struct ParsedTrace {
     pool_roll: Option<u32>,
     explode: Option<(usize, f32, [f32; 3])>,
     explode_rng: Option<usize>,
+    explosion_sprays: HashMap<usize, (usize, Vec<u32>)>,
     sonic_cloud: HashMap<usize, u32>,
     pulsers: Vec<(usize, f32, [f32; 3], [f32; 3], Option<(usize, usize)>)>,
     proj: HashMap<usize, ProjSample>,
@@ -209,6 +210,15 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
         let pf = |i: usize| p.get(i).and_then(|s| s.parse::<f32>().ok());
         let pu = |i: usize| p.get(i).and_then(|s| s.parse::<usize>().ok());
         match tag {
+            "explosion_spray" => {
+                let (Some(frame), Some(start), Some(draws)) = (pu(1), pu(2).filter(|&n| n <= 1_000_000), pu(3).filter(|&n| n <= 1_000_000))
+                    else { return Err(format!("invalid explosion spray: {line}")); };
+                let (tick, sprays) = trace.explosion_sprays.entry(frame).or_insert((start, Vec::new()));
+                if p.len() != 4 || *tick != start || draws < start || sprays.len() >= 3 {
+                    return Err(format!("invalid explosion spray group: {line}"));
+                }
+                sprays.push(draws as u32);
+            }
             "spawn_spray" => {
                 let (Some(frame), Some(x), Some(y), Some(z), Some(draws)) =
                     (pu(1), pf(2), pf(3), pf(4), pu(5).filter(|&n| n <= 10_000_000))
@@ -340,6 +350,16 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
         }
     }
     Ok(trace)
+}
+
+#[test]
+fn explosion_spray_groups_use_the_client_tick() {
+    let rows = "explosion_spray 19 25644 27244\nexplosion_spray 19 25644 27385\nexplosion_spray 19 25644 27826";
+    let trace = parse_trace_text(rows).unwrap();
+    assert_eq!(trace.explosion_sprays[&19], (25644, vec![27244, 27385, 27826]));
+    for bad in ["19 25644 27827", "20 100 99", "20 1 1000001", "20 1 2 3"] {
+        assert!(parse_trace_text(&format!("{rows}\nexplosion_spray {bad}")).is_err());
+    }
 }
 
 #[test]
@@ -737,13 +757,15 @@ impl LabScenarioDriver {
                     _ => 8,
                 };
                 let trigger = self.trace.as_ref().and_then(|t| t.explode);
+                let spray = self.trace.as_ref().and_then(|t| t.explosion_sprays.get(&frame_idx))
+                    .filter(|(_, draws)| matches!((weapon_idx, draws.len()), (3, 3) | (5, 1)));
                 if !self.spawned {
                     let ready = match trigger {
                         Some((f, _, _)) => frame_idx > f || (!replay_frames && time_sec >= 0.9),
                         None => (replay_frames && frame_idx >= if weapon_idx == 8 { 17 } else { 18 })
                             || (!replay_frames && time_sec >= 0.9),
                     };
-                    if ready {
+                    if ready && self.trace.as_ref().is_none_or(|t| t.explosion_sprays.is_empty() || spray.is_some()) {
                         self.spawned = true;
                         // Rocket and blaster events snap the server collision
                         // point. SonicCloud retains its fractional position.
@@ -763,23 +785,23 @@ impl LabScenarioDriver {
                         // event origin by +8.0 * normal; HBExp1 (0x1000a280, dwEffects=0x10000)
                         // also offsets by +8.0 * normal while HBExpWave/HB_Mark stay at impact pos.
                         let event_pos = [pos[0] + normal[0] * 8.0, pos[1] + normal[1] * 8.0, pos[2] + normal[2] * 8.0];
-                        self.impact_origin = Some(if matches!(weapon_idx, 5 | 6) {
-                            event_pos
-                        } else {
-                            pos
-                        });
-                        match weapon_idx {
-                            5 => {
+                        let impact = if matches!(weapon_idx, 5 | 6) { event_pos } else { pos };
+                        self.impact_origin = Some(impact);
+                        match (weapon_idx, spray) {
+                            (3 | 5, Some((start, _))) => {
+                                map.replay_explosion(impact, normal, weapon_idx, t0, *start);
+                            }
+                            (5, None) => {
                                 map.spawn_explosion_sprays(event_pos, normal, 5, t0);
                                 map.spawn_explosion_debris(event_pos, normal, 5);
                                 map.project_surface_mark(event_pos, normal, 50.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
-                            3 => {
+                            (3, None) => {
                                 map.spawn_explosion_sprays(pos, normal, 3, t0);
                                 map.spawn_explosion_debris(pos, normal, 3);
                                 map.project_surface_mark(pos, normal, 30.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
-                            6 => {
+                            (6, _) => {
                                 if let Some(draws) = self.trace.as_ref().and_then(|t| t.explode_rng) {
                                     map.replay_hb_impact(pos, normal, t0, draws);
                                 } else {
@@ -792,6 +814,9 @@ impl LabScenarioDriver {
                             }
                         }
                     }
+                }
+                if let Some((_, draws)) = spray {
+                    map.replay_explosion_sprays(draws);
                 }
                 if let Some(&draws) = self.trace.as_ref().and_then(|t| t.sonic_cloud.get(&frame_idx)) {
                     map.set_spray_replay_draws(b"SonicCloud", draws);

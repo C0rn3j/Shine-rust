@@ -3,6 +3,22 @@ import unittest
 from compare import live_metadata, map_spray_draws, mirror_player, spray_replay, spawn_spray_records, sonic_cloud_records
 
 
+class ExplosionReplay(unittest.TestCase):
+    def test_selects_client_tick_and_preserves_spray_order(self):
+        from compare import explosion_spray_records
+        log = """demo RNG frame=17 draws=24676
+spray RNG draws=24677 origin=Some([28688.0, 40.0, 0.012499809])
+demo RNG frame=18 draws=25644
+spray RNG draws=27244 origin=Some([28688.0, 240.0, 96.0])
+spray RNG draws=27385 origin=Some([28688.0, 240.0, 96.0])
+spray RNG draws=27826 origin=Some([28688.0, 240.0, 96.0])
+spray RNG draws=27901 origin=Some([28512.0, 244.0, 96.0])"""
+        self.assertEqual(list(explosion_spray_records(log, (17, 28688, 240, 96), False)),
+                         [f"explosion_spray 19 25644 {d}\n" for d in (27244, 27385, 27826)])
+        self.assertEqual(list(explosion_spray_records(log, (18, 28512, 251.9875, 96), True)),
+                         ["explosion_spray 19 25644 27901\n"])
+
+
 class SonicReplay(unittest.TestCase):
     def test_selects_impact_origin_after_tick(self):
         log = """demo RNG frame=16 draws=23355
