@@ -183,6 +183,7 @@ pub(in crate::frontend::map_view) struct ShockWave {
 
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct CurvedSpriteEffect {
+    pub(in crate::frontend::map_view) fixed_step: Option<f64>,
     pub(in crate::frontend::map_view) p0: [f32; 3],
     pub(in crate::frontend::map_view) p3: [f32; 3],
     pub(in crate::frontend::map_view) p1: [f32; 3],

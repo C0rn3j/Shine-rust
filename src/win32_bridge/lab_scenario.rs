@@ -424,9 +424,14 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                     let normal = [0.0f32, -1.0, 0.0];
                     let spawn: unsafe extern "thiscall" fn(usize, *const f32, *const f32, *const f32) =
                         std::mem::transmute(engine + FN_CLIENT_SPAWN_CURVED_SPRITE);
+                    let draws = super::super::deterministic::rng_draw_count();
                     spawn(cg, start.as_ptr(), end.as_ptr(), normal.as_ptr());
+                    let consumed = super::super::deterministic::rng_draw_count().saturating_sub(draws);
+                    let rng = if (8..=10).contains(&consumed) {
+                        format!(" {draws} {consumed}")
+                    } else { String::new() };
                     log_state(&format!(
-                        "pulser {frame} {client_time} {} {} {} {} {} {}",
+                        "pulser {frame} {client_time} {} {} {} {} {} {}{rng}",
                         start[0], start[1], start[2], end[0], end[1], end[2]
                     ))?;
                 }

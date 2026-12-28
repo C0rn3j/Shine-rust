@@ -167,7 +167,7 @@ struct ParsedTrace {
     blood_flow: Option<(usize, f32, [f32; 3])>,
     pool_roll: Option<u32>,
     explode: Option<(usize, f32, [f32; 3])>,
-    pulsers: Vec<(usize, f32, [f32; 3], [f32; 3])>,
+    pulsers: Vec<(usize, f32, [f32; 3], [f32; 3], Option<(usize, usize)>)>,
     proj: HashMap<usize, ProjSample>,
     bot: HashMap<usize, BotSample>,
     bot_client: HashMap<usize, BotClientSample>,
@@ -253,7 +253,17 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
                 if let (Some(frame), Some(t), Some(sx), Some(sy), Some(sz), Some(ex), Some(ey), Some(ez)) =
                     (pu(1), pf(2), pf(3), pf(4), pf(5), pf(6), pf(7), pf(8))
                 {
-                    trace.pulsers.push((frame, t, [sx, sy, sz], [ex, ey, ez]));
+                    if ![t, sx, sy, sz, ex, ey, ez].iter().all(|v| v.is_finite()) {
+                        return Err(format!("invalid pulser coordinates: {line}"));
+                    }
+                    let rolls = match (p.len(), pu(9), pu(10)) {
+                        (9, _, _) => None,
+                        (11, Some(n), Some(count @ 8..=10)) if n <= 1_000_000 => Some((n, count)),
+                        _ => return Err(format!("invalid pulser RNG: {line}")),
+                    };
+                    trace.pulsers.push((frame, t, [sx, sy, sz], [ex, ey, ez], rolls));
+                } else {
+                    return Err(format!("invalid pulser record: {line}"));
                 }
             }
             "proj" => {
@@ -319,6 +329,20 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
         }
     }
     Ok(trace)
+}
+
+#[test]
+fn pulser_records_accept_legacy_and_bounded_rng_counts() {
+    let line = "pulser 18 1.94 10 20 30 40 50 60";
+    assert_eq!(parse_trace_text(line).unwrap().pulsers[0].4, None);
+    for count in [8, 10] {
+        let trace = parse_trace_text(&format!("{line} 25644 {count}")).unwrap();
+        assert_eq!(trace.pulsers[0].4, Some((25644, count)));
+    }
+    for suffix in [" 1", " 12 7", " 12 11", " 1000001 8"] {
+        assert!(parse_trace_text(&format!("{line}{suffix}")).is_err());
+    }
+    assert!(parse_trace_text(&line.replace("1.94", "NaN")).is_err());
 }
 
 #[test]
@@ -775,9 +799,9 @@ impl LabScenarioDriver {
             "pulser_ribbon" => {
                 if let Some(trace) = self.trace.as_ref() {
                     while self.pulsers_done < trace.pulsers.len() {
-                        let (f, t, start, end) = trace.pulsers[self.pulsers_done];
+                        let (f, t, start, end, rolls) = trace.pulsers[self.pulsers_done];
                         if frame_idx > f || (!replay_frames && time_sec >= t) {
-                            map.spawn_pulser_ribbon_and_mark(start, end, [0.0, -1.0, 0.0], t);
+                            map.replay_pulser(start, end, [0.0, -1.0, 0.0], t, rolls);
                             self.pulsers_done += 1;
                         } else {
                             break;

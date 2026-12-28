@@ -802,6 +802,24 @@ impl LoadedMap {
         normal: [f32; 3],
         time_sec: f32,
     ) {
+        self.replay_pulser(start, end, normal, time_sec, None);
+    }
+
+    pub(crate) fn replay_pulser(&mut self, start: [f32; 3], end: [f32; 3], normal: [f32; 3],
+        time_sec: f32, rolls: Option<(usize, usize)>) {
+        if let Some((draws, count)) = rolls {
+            let mut rng = crate::engine::runtime::MsvcrtRandom::seeded(1);
+            for _ in 0..draws { rng.next_value(); }
+            self.spawn_world_effect_with_rng(WorldEffectKind::PulserRibbon, start, Some(end), time_sec, Some(&mut rng));
+            // 10018243 skips the mark every third client frame. When present
+            // the ninth draw selects the projection angle (10018284).
+            if count > 8 {
+                let degrees = rng.next_value() as f32 * f32::from_bits(0x3c34_0168);
+                self.project_resolved_mark(end, normal, 16., SurfaceMarkKind::Bullet, [1.; 4],
+                    time_sec, self.impact_anims.mark_bullet, degrees.to_radians());
+            }
+            return;
+        }
         self.spawn_world_effect(WorldEffectKind::PulserRibbon, start, Some(end), time_sec);
         let counter = self.break_seed.get().wrapping_add(1);
         self.break_seed.set(counter);
@@ -818,6 +836,11 @@ impl LoadedMap {
         end_pos: Option<[f32; 3]>,
         time_sec: f32,
     ) {
+        self.spawn_world_effect_with_rng(kind, pos, end_pos, time_sec, None);
+    }
+
+    fn spawn_world_effect_with_rng(&self, kind: WorldEffectKind, pos: [f32; 3],
+        end_pos: Option<[f32; 3]>, time_sec: f32, mut replay: Option<&mut crate::engine::runtime::MsvcrtRandom>) {
         if kind == WorldEffectKind::PulserRibbon {
             let Some(end) = end_pos else { return; };
             let Some((spec, frames)) = self.impact_anims.pulser_ribbon.as_ref() else { return; };
@@ -835,7 +858,10 @@ impl LoadedMap {
             let p1 = [pos[0] + dir[0] * (len * 0.5), pos[1] + dir[1] * (len * 0.5), pos[2] + dir[2] * (len * 0.5)];
             let p2 = [pos[0] + dir[0] * (len * 0.25), pos[1] + dir[1] * (len * 0.25), pos[2] + dir[2] * (len * 0.25)];
             let mut seed = self.break_seed.get();
-            let mut next_rand = || (lcg_next(&mut seed) >> 16) & 0x7fff;
+            let mut next_rand = || match &mut replay {
+                Some(rng) => rng.next_value(),
+                None => (lcg_next(&mut seed) >> 16) & 0x7fff,
+            };
             let pitch_yaw = |v: [f32; 3]| -> (f32, f32) {
                 let horiz = (v[0] * v[0] + v[1] * v[1]).sqrt();
                 let pitch = if horiz < 1e-6 {
@@ -874,6 +900,9 @@ impl LoadedMap {
             self.break_seed.set(seed);
             let mut curved = self.curved_effects.borrow_mut();
             push_capped(&mut curved, 128, CurvedSpriteEffect {
+                // EffectLab fixes the engine timestep. Client time is rounded
+                // separately and only controls color interpolation and expiry.
+                fixed_step: replay.is_some().then_some(0.05),
                 p0: pos,
                 p3: end,
                 p1,
@@ -1290,7 +1319,7 @@ impl LoadedMap {
                 radius: PoolGrowth::INITIAL_RADIUS,
                 last_time: None,
             });
-        let polygons = if flow.is_some() || matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil) {
+        let polygons = if flow.is_some() || matches!(kind, SurfaceMarkKind::Blood | SurfaceMarkKind::Oil | SurfaceMarkKind::Bullet) {
             let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
             let (u, v) = mark_axes(n, rot_angle);
             self.clip_mark_in_basis(origin, n, radius, u, v)

@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**246 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 247 bays on both backends at both times.
+**247 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 248 bays on both backends at both times.
 
 The original target directory was removed during investigation. Results
 before `spray64` are historical; their saved captures need regenerating.
@@ -815,8 +815,15 @@ exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 - [ ] Projectiles06 `GrenadeExplode` — 33915/34445 · 33915/34445 · 33915
 - [ ] Projectiles07 `BlasterExplode` — 2049/7091 · 2049/7091 · 7091
 - [ ] Projectiles08 `SonicExplode` — 20214/82472 · 20214/82472 · 10935
-- [ ] Projectiles09 `PulserRibbon` — 2822/2905 · 2822/2905 · 2880
+- [x] Projectiles09 `PulserRibbon` — 0/0 · 0/0 · 0
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
+
+`target/p115-110` and `target/p115-112` matched Projectiles09 with and
+without the projected mark. The bridge records the RNG position before
+10017ef0 and the number of draws consumed (8 without a mark, 10 with).
+The client integrates the curve with the fixed 50 ms engine step; the
+rounded client timestamps control the fade. Curve evaluation rounds once
+per coordinate and the bullet decal uses the original perpendicular axes.
 
 ## Players
 

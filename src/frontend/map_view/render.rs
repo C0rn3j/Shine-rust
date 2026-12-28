@@ -5299,14 +5299,14 @@ impl LoadedMap {
                         // ClientUpdateCurvedSpriteEffect (0x10013670): integrate control points
                         // and radius once per client frame with disp = dt*dt*0.5 + dt.
                         if c.last_step_time != Some(time_sec) {
-                            let dt = match c.last_step_time {
+                            let dt = c.fixed_step.unwrap_or_else(|| match c.last_step_time {
                                 Some(prev) => (f64::from(time_sec) - f64::from(prev)).clamp(0.0, 0.1),
                                 None => (f64::from(time_sec) - f64::from(c.start_time)).clamp(0.0, 0.1),
-                            };
-                            let disp = (dt * dt * 0.5 + dt) as f32;
+                            });
+                            let disp = dt * dt * 0.5 + dt;
                             for k in 0..3 {
-                                c.p1[k] += disp * c.v1[k];
-                                c.p2[k] += disp * c.v2[k];
+                                c.p1[k] = (f64::from(c.p1[k]) + disp * f64::from(c.v1[k])) as f32;
+                                c.p2[k] = (f64::from(c.p2[k]) + disp * f64::from(c.v2[k])) as f32;
                             }
                             c.radius = (f64::from(c.radius) + dt * f64::from(c.radius_rate)).max(0.0) as f32;
                             c.last_step_time = Some(time_sec);
@@ -5361,11 +5361,12 @@ impl LoadedMap {
                             let w1 = 3.0 * u * u * t;
                             let w2 = 3.0 * u * t * t;
                             let w3 = t * t * t;
-                            [
-                                w0 * p0[0] + w1 * p1[0] + w2 * p2[0] + w3 * p3[0],
-                                w0 * p0[1] + w1 * p1[1] + w2 * p2[1] + w3 * p3[1],
-                                w0 * p0[2] + w1 * p1[2] + w2 * p2[2] + w3 * p3[2],
-                            ]
+                            // 10013b73 accumulates all four products on the x87
+                            // stack before storing each world coordinate.
+                            std::array::from_fn(|i| {
+                                (f64::from(w2) * f64::from(p2[i]) + f64::from(w3) * f64::from(p3[i])
+                                    + f64::from(w0) * f64::from(p0[i]) + f64::from(w1) * f64::from(p1[i])) as f32
+                            })
                         };
                         let mut prev = p0;
                         let mut prev_top = prev;
