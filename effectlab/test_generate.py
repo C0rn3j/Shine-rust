@@ -56,7 +56,7 @@ class Gallery(unittest.TestCase):
             self.assertCountEqual([s["name"] for s in pickups], classes)
             for shot in pickups:
                 self.assertTrue(shot["enabled"])
-                self.assertLess(shot["pose"][0], -15048)
+                self.assertLess(abs(shot["pose"][0]), 6000)
                 self.assertIn(f'"classname" "{shot["name"]}"', text)
 
     def test_gallery_feature_bindings(self):
@@ -103,7 +103,8 @@ class Gallery(unittest.TestCase):
             self.assertIn("T13/FLAG01VA", shots["Flags11"]["definitions"][0]["maps"])
             self.assertEqual(shots["Interactive03"]["label"][1:], ["func_plat", "EffectLab.map"])
             self.assertEqual(shots["Materials07"]["label"][2], "Technical.ses")
-            self.assertTrue(shots["Animation10"]["label"][2].startswith("MISSING"))
+            self.assertTrue(shots["Missing01"]["label"][2].startswith("MISSING"))
+            self.assertFalse(any(s["missing"] for k, s in shots.items() if not k.startswith("Missing")))
             self.assertEqual((out / "EffectLab.map").read_text().count(" labid/"), len(shots))
 
     def test_liquid_suite_covers_shipped_basic_script_and_acid(self):
@@ -118,10 +119,11 @@ class Gallery(unittest.TestCase):
 
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 28)
+        self.assertEqual(len(rooms), 29)
+        self.assertEqual(len(rooms["Missing"]), 5)
         self.assertEqual(len(rooms["Blood"]), 5)
         self.assertEqual(len(rooms["Projectiles"]), 10)
-        self.assertEqual(len(rooms["Players"]), 6)
+        self.assertEqual(len(rooms["Players"]), 14)
         self.assertNotIn("SonicProjectile", missing)
         script = (DATA / "Effectors/basic/liquid_fog.ses").read_text("latin1")
         self.assertEqual(rooms["LiquidFog"], re.findall(r"(?im)^\s*\.effector\s+'([^']+)'", script))
@@ -137,7 +139,8 @@ class Gallery(unittest.TestCase):
         self.assertEqual(rooms["Flags"][10], "FlagPinkDirtHole")
         self.assertEqual(rooms["Animation"][7], "OverFlareN01")
         self.assertEqual(len(rooms["Atmosphere"]), 18)
-        self.assertEqual(len([s for s in rooms["Materials"] if s.startswith("T12/")]), 40)
+        self.assertEqual(len([s for s in rooms["Materials"] if s.startswith("T12/")]), 39)
+        self.assertEqual(len([s for s in rooms["Missing"] if s.startswith("T12/")]), 1)
         self.assertNotIn("FlagPinkDirtHole", missing)
 
     def test_focus_preserves_poses(self):
@@ -148,8 +151,8 @@ class Gallery(unittest.TestCase):
             text = (out / "EffectLab.map").read_bytes()
             generate(out)
             self.assertEqual(text, (out / "EffectLab.map").read_bytes())
-            self.assertEqual(len({s["pose"][0] for s in shots.values()}), len(shots))
-            self.assertEqual(len(json.loads((out / "gameplay.json").read_text())), 47)
+            self.assertEqual(len({(s["pose"][0], s["pose"][1]) for s in shots.values()}), len(shots))
+            self.assertEqual(len(json.loads((out / "gameplay.json").read_text())), 51)
             generate(out, only="Flags11")
             focused = json.loads((out / "shots.json").read_text())
             self.assertEqual([k for k, s in focused.items() if s["enabled"]], ["Flags11"])
@@ -196,7 +199,8 @@ class Gallery(unittest.TestCase):
             generate(out)
             shots = json.loads((out / "shots.json").read_text())
             self.assertIn("NIGHT: SEPARATE MAP", shots["Atmosphere01"]["label"][1])
-            divider = box(shots["Atmosphere02"]["pose"][0]-96, 232, 0, 16, 24, 208,
+            ry = shots["Atmosphere02"]["pose"][1] - 56
+            divider = box(shots["Atmosphere02"]["pose"][0]-96, ry+232, 0, 16, 24, 208,
                           contents=0x08000000)
             self.assertIn(divider, (out / "EffectLab.map").read_text())
             for key, name in [("Atmosphere01", "NightBlueLi"), ("Atmosphere02", "DayBlue")]:
@@ -206,7 +210,7 @@ class Gallery(unittest.TestCase):
                 lines = (out / "EffectLab.map").read_text().splitlines()
                 faces = [line for line in lines if " NightBlueLi " in line or " DayBlue " in line]
                 self.assertEqual(len(faces), 1)
-                self.assertEqual(faces[0].split()[12:16], ["256", "0", ")", name])
+                self.assertEqual(faces[0].split()[12:16], [str(ry+256), "0", ")", name])
                 self.assertTrue(faces[0].endswith(" 0 4 0"))
 
     def test_dynamic_rooms_preserve_existing_coordinates_and_bounds(self):
@@ -214,13 +218,10 @@ class Gallery(unittest.TestCase):
             out = Path(tmp)
             generate(out)
             shots = json.loads((out / "shots.json").read_text())
-            # Existing bay positions must not shift when new rooms are appended.
-            self.assertEqual(shots["Flags11"]["pose"][0], -3344)
-            self.assertEqual(shots["Gameplay05"]["pose"][0], 14960)
-            self.assertEqual(shots["Submerged01"]["pose"][0], 23408)
-            # Dynamic rooms sit at the east end within ShineMap's ±32768 extent.
+            # Multi-row hub keeps all bays compactly within ±6000 X (well inside ShineMap's ±32768).
             for key in shots:
-                self.assertLess(abs(shots[key]["pose"][0]) + 104, 32768, key)
+                self.assertLess(abs(shots[key]["pose"][0]) + 104, 6000, key)
+                self.assertLess(abs(shots[key]["pose"][1]) + 256, 5000, key)
             # Static looping SonicProjectile client_effect is emitted directly in the map.
             text = (out / "EffectLab.map").read_text()
             self.assertIn('"clefname" "SonicProjectile"', text)

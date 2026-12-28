@@ -79,7 +79,7 @@ def cases(data, definitions=None):
         "Mirrors": ["PortalN01"],
         "Atmosphere": ["NightBlueLi", "DayBlue"],
         "Particles": "SparkN01 SparkN02 SparkN03 RainN01 SmokeN01 BubbleN01 SnowN01 SnowN02".split(),
-        "Interactive": "button door lift breakable trigger".split(),
+        "Interactive": "button door lift breakable trigger rotating door_rotating hurt gravity".split(),
         "Physics": "ladder playerclip swim jump".split(),
         "Gameplay": "item_health weapon_shotgun teleport destination spawn".split(),
         # Append to preserve the positions of all existing camera and gameplay tests.
@@ -99,7 +99,11 @@ def cases(data, definitions=None):
             "RocketExplode", "GrenadeExplode", "BlasterExplode", "SonicExplode",
             "PulserRibbon", "SonicProjectile",
         ],
-        "Players": ["BasterIdle", "BasterRun", "BasterJump", "BasterFire", "BasterDeath", "LR300Idle"],
+        "Players": [
+            "BasterIdle", "BasterRun", "BasterJump", "BasterFire", "BasterDeath", "LR300Idle",
+            "FatmanIdle", "RonIdle", "CatIdle", "PaulIdle", "SoldierIdle",
+            "KC301FIdle", "RD600MIdle", "RockRayIdle",
+        ],
     }
     for name in standard:
         for prefix, room in [
@@ -120,6 +124,16 @@ def cases(data, definitions=None):
         missing.append("SonicProjectile")
     pack = entries(data, "t12.stx")
     missing.extend(n for n in standard if n.startswith("T12/") and n[4:].lower().encode() not in pack)
+    # Move all missing/broken assets into a dedicated room at the very end.
+    missing_set = set(missing)
+    missing_bays = []
+    for room in list(rooms):
+        kept = [n for n in rooms[room] if n not in missing_set]
+        for n in rooms[room]:
+            if n in missing_set and n not in missing_bays:
+                missing_bays.append(n)
+        rooms[room] = kept
+    rooms["Missing"] = missing_bays
     return rooms, missing
 
 
@@ -163,7 +177,10 @@ def digits(x, number):
 
 
 CLASSES = dict(button="func_button", door="func_door", lift="func_plat",
-               breakable="func_breakable", trigger="trigger_multiple", ladder="CONTENTS_LADDER",
+               breakable="func_breakable", trigger="trigger_multiple",
+               rotating="func_rotating", door_rotating="func_door_rotating",
+               hurt="trigger_hurt", gravity="trigger_gravity",
+               ladder="CONTENTS_LADDER",
                playerclip="T00/CLIP", swim="Water01Blue01", jump="trigger_push",
                destination="teleport_destination", spawn="info_player_team1",
                colored="light / _color", style="light / style 1",
@@ -173,7 +190,10 @@ CLASSES = dict(button="func_button", door="func_door", lift="func_plat",
                RocketExplode="Rocket explosion", GrenadeExplode="Grenade explosion",
                BlasterExplode="Blaster explosion", SonicExplode="Sonic explosion",
                BasterIdle="Baster idle", BasterRun="Baster run", BasterJump="Baster jump",
-               BasterFire="Baster fire (MG)", BasterDeath="Baster death", LR300Idle="LR300 idle")
+               BasterFire="Baster fire (MG)", BasterDeath="Baster death", LR300Idle="LR300 idle",
+               FatmanIdle="Fatman idle", RonIdle="Ron idle", CatIdle="Cat idle",
+               PaulIdle="Paul idle", SoldierIdle="Soldier idle",
+               KC301FIdle="KC_301F idle", RD600MIdle="RD_600M idle", RockRayIdle="Rock_Ray idle")
 
 SCENARIOS = {
     "polyBloodExplode": "blood_explode",
@@ -196,6 +216,14 @@ SCENARIOS = {
     "BasterFire": "baster_fire",
     "BasterDeath": "baster_death",
     "LR300Idle": "lr300_idle",
+    "FatmanIdle": "fatman_idle",
+    "RonIdle": "ron_idle",
+    "CatIdle": "cat_idle",
+    "PaulIdle": "paul_idle",
+    "SoldierIdle": "soldier_idle",
+    "KC301FIdle": "kc_301f_idle",
+    "RD600MIdle": "rd_600m_idle",
+    "RockRayIdle": "rock_ray_idle",
 }
 
 
@@ -208,26 +236,38 @@ SPRAY_ROOMS = {
 }
 
 
-def spray_room(world, door, center, y, fall):
+ROWS = [
+    ["Materials"],
+    ["Flags", "Animation", "Displays", "Mirrors"],
+    ["Water", "Liquids", "Pools", "Acid", "LiquidFog", "Submerged", "Atmosphere"],
+    ["Fire", "Heat", "Sparks", "Floors", "Lighting"],
+    ["Interactive", "Physics", "Gameplay", "Players", "Weapons", "Ammo", "Items"],
+    ["Particles", "Blood", "Projectiles", "Sprays", "Missing"],
+]
+ROW_PITCH = 512
+SPINE_HALF = 88
+
+
+def spray_room(world, door, center, y, fall, ry=0):
     # 704 clear units plus two 16-unit walls. The adjacent snow rooms
     # meet at their outside edges. Leave a 144-wide opening under the sign.
     left, right = center - 352, center + 352
     depth, height = y + 352 - 288, fall + 80
     if left < door-72:
-        world.append(box(left, 272, 0, door-72-left, 16, height))
+        world.append(box(left, ry+272, 0, door-72-left, 16, height))
     if right > door+72:
-        world.append(box(door+72, 272, 0, right-door-72, 16, height))
+        world.append(box(door+72, ry+272, 0, right-door-72, 16, height))
     world.extend([
-        box(door-88, 256, 0, 16, 16, 208),
-        box(door+72, 256, 0, 16, 16, 208),
-        box(door-72, 256, 160, 144, 16, 48),
-        box(door-72, 272, 160, 144, 16, height-160),
-        box(left-16, 272, 0, 16, depth+32, height),
-        box(right, 272, 0, 16, depth+32, height),
-        box(left, y+352, 0, 704, 16, height),
-        box(door-88, 256, -16, 176, 16, 16),
-        box(left, 272, -16, 704, depth+16, 16),
-        box(left, 288, height, 704, depth, 16),
+        box(door-88, ry+256, 0, 16, 16, 208),
+        box(door+72, ry+256, 0, 16, 16, 208),
+        box(door-72, ry+256, 160, 144, 16, 48),
+        box(door-72, ry+272, 160, 144, 16, height-160),
+        box(left-16, ry+272, 0, 16, depth+32, height),
+        box(right, ry+272, 0, 16, depth+32, height),
+        box(left, ry+y+352, 0, 704, 16, height),
+        box(door-88, ry+256, -16, 176, 16, 16),
+        box(left, ry+272, -16, 704, depth+16, 16),
+        box(left, ry+288, height, 704, depth, 16),
     ])
 
 
@@ -278,9 +318,6 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
     definitions = sources(data)
     rooms, missing = cases(data, definitions)
     world, objects, shots, actions = [], [], {}, {}
-    west = -15048
-    x = west
-    pickup_start = west - 176 * sum(map(len, PICKUPS.values()))
     if section is not None:
         # Stock ShineMap can recurse indefinitely on TessSize faces far
         # from zero. Keep whole rooms (including portal pairs) together.
@@ -292,213 +329,253 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         count = sum(map(len, rooms.values()))
         if count * 88 + 16 > 9999:
             raise ValueError("EffectLab section exceeds original tessellation bounds")
-        x = pickup_start = -88 * count
+        start_x = -88 * count
         missing = [n for n in missing if any(n in group for group in rooms.values())]
+        layout_rows = [(0, False, list(rooms))]
+    else:
+        assigned = [r for row in ROWS for r in row]
+        assert set(assigned) == set(rooms), (set(assigned) ^ set(rooms))
+        layout_rows = [(idx * ROW_PITCH, True, row) for idx, row in enumerate(ROWS)]
     if start is None:
         start = next(iter(rooms)) + "01" if section else "Flags11"
-    world.append(box(pickup_start-16, 0, 0, 16, 256, 208))
-    for room, names in rooms.items():
-        # Append sign pages and shot IDs, but extend west to stay inside ±32768.
-        if section is None and room == "Weapons":
-            world.append(box(x, 0, 0, 16, 256, 208))
-            x = pickup_start
-        for i, n in enumerate(names, 1):
-            cx = x + 88
-            key = f"{room}{i:02}"
-            active = not only or key == only or (
-                room in ("Interactive", "Gameplay") and only.startswith(room)) or (
-                only == "Mirrors01" and n == "TlN07")
-            spawn_y = 146 if room == "Submerged" else 40
-            chamber = SPRAY_ROOMS.get(n)
-            spawn_x = cx
-            if chamber:
-                dx, spray_y, fall = chamber
-                spawn_x, spawn_y = cx + dx, 320
-            if key == start:
-                objects.append(entity("info_player_start", origin=f"{spawn_x} {spawn_y} 32", angle=90))
-                if room == "Players":
-                    # Put the bot spawn first so lcg:1 spawns the local player at (cx, 40, 32)
-                    # and the preview bot at (cx, 180, 1) without telefragging.
-                    objects.append(entity("info_player_deathmatch", origin=f"{cx} 180 1", angle=270))
-                objects.append(entity("info_player_deathmatch", origin=f"{spawn_x} {spawn_y} 32", angle=90))
-                objects.append(entity("info_player_intermission", origin=f"{spawn_x} {spawn_y} 32", angle=90))
-            is_map_object = room in PICKUPS or room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
-            is_scenario = room in ("Blood", "Projectiles", "Players") and n in SCENARIOS
-            shots[key] = dict(room=room, name=n, pose=[cx, 56, 100, 0, 0], times=[1, 1.15],
-                              enabled=active and n not in missing, start=key == start,
-                              definitions=[] if (is_map_object or (is_scenario and n.lower() not in definitions)) else definitions.get(n.lower(), []),
-                              missing=n in missing,
-                              panel=f"labid/b{len(shots)//8:03}", row=len(shots)%8)
-            if is_scenario:
-                shots[key]["scenario"] = dict(kind=SCENARIOS[n], cx=cx)
-            shots[key]["label"] = label(key, shots[key])
-            # The combined gallery shares DayBlue across both sky openings.
-            if n == "NightBlueLi" and not only:
-                shots[key]["label"][1] += " - NIGHT: SEPARATE MAP"
-            if room == "Sprays":
-                shots[key]["times"] = [1, 2, 3]
-            if chamber:
-                shots[key].update(pose=[spawn_x, spray_y-360, fall-80, 0, -12],
-                                  emitter=[spawn_x, spray_y, fall+10],
-                                  approach=[cx, 40, 56, 0, 0], spawn_y=spawn_y)
-            if n == "markBloodFlow0":
-                shots[key]["pose"] = [cx, 64, 112, 0, 35]
+
+    def emit_bay(x, ry, room, i, n, names, portal_target_x=None):
+        cx = x + 88
+        key = f"{room}{i:02}"
+        active = not only or key == only or (
+            room in ("Interactive", "Gameplay") and only.startswith(room)) or (
+            only == "Mirrors01" and n == "TlN07")
+        spawn_y = ry + (146 if room == "Submerged" else 40)
+        chamber = SPRAY_ROOMS.get(n)
+        spawn_x = cx
+        if chamber:
+            dx, spray_y, fall = chamber
+            spawn_x, spawn_y = cx + dx, ry + 320
+        if key == start:
+            objects.append(entity("info_player_start", origin=f"{spawn_x} {spawn_y} 32", angle=90))
             if room == "Players":
-                shots[key]["pose"] = [cx, 48, 72, 0, 8]
-            if room == "Projectiles" and n == "SonicProjectile":
-                shots[key]["times"] = [1, 1.15, 1.3]
-            if room in PICKUPS or room in ("Gameplay", "Interactive", "Physics"):
-                shots[key]["approach"] = [cx, 56, 64, 0, 14]
-            if n.startswith("Morph"):
-                shots[key]["times"].append(1.65)
-            if n == "NightBlueLi":
-                shots[key]["times"].extend(range(5, 11))
-            if n.startswith("T12/") or room == "Flags":
-                shots[key]["back"] = [cx, 234, 98, 180, 0]
-            if n.startswith("Fog"):
-                shots[key]["inside"] = [cx, 172, 88, 180, 0]
+                # Put the bot spawn first so lcg:1 spawns the local player at (cx, ry+40, 32)
+                # and the preview bot at (cx, ry+180, 1) without telefragging.
+                objects.append(entity("info_player_deathmatch", origin=f"{cx} {ry+180} 1", angle=270))
+            objects.append(entity("info_player_deathmatch", origin=f"{spawn_x} {spawn_y} 32", angle=90))
+            objects.append(entity("info_player_intermission", origin=f"{spawn_x} {spawn_y} 32", angle=90))
+        is_map_object = room in PICKUPS or room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
+        is_scenario = room in ("Blood", "Projectiles", "Players") and n in SCENARIOS
+        shots[key] = dict(room=room, name=n, pose=[cx, ry+56, 100, 0, 0], times=[1, 1.15],
+                          enabled=active and n not in missing, start=key == start,
+                          definitions=[] if (is_map_object or (is_scenario and n.lower() not in definitions)) else definitions.get(n.lower(), []),
+                          missing=n in missing,
+                          panel=f"labid/b{len(shots)//8:03}", row=len(shots)%8)
+        if is_scenario:
+            shots[key]["scenario"] = dict(kind=SCENARIOS[n], cx=cx)
+        shots[key]["label"] = label(key, shots[key])
+        if n == "NightBlueLi" and not only:
+            shots[key]["label"][1] += " - NIGHT: SEPARATE MAP"
+        if room == "Sprays":
+            shots[key]["times"] = [1, 2, 3]
+        if chamber:
+            shots[key].update(pose=[spawn_x, ry+spray_y-360, fall-80, 0, -12],
+                              emitter=[spawn_x, ry+spray_y, fall+10],
+                              approach=[cx, ry+40, 56, 0, 0], spawn_y=spawn_y)
+        if n == "markBloodFlow0":
+            shots[key]["pose"] = [cx, ry+64, 112, 0, 35]
+        if room == "Players":
+            shots[key]["pose"] = [cx, ry+48, 72, 0, 8]
+        if room == "Projectiles" and n == "SonicProjectile":
+            shots[key]["times"] = [1, 1.15, 1.3]
+        if room in PICKUPS or room in ("Gameplay", "Interactive", "Physics"):
+            shots[key]["approach"] = [cx, ry+56, 64, 0, 14]
+        if n.startswith("Morph"):
+            shots[key]["times"].append(1.65)
+        if n == "NightBlueLi":
+            shots[key]["times"].extend(range(5, 11))
+        if n.startswith("T12/") or room == "Flags":
+            shots[key]["back"] = [cx, ry+234, 98, 180, 0]
+        if n.startswith("Fog"):
+            shots[key]["inside"] = [cx, ry+172, 88, 180, 0]
+        if room in ("Water", "Liquids", "Pools"):
+            shots[key]["surface"] = [cx, ry+72, 152, 0, 42]
+        if room in ("Floors", "Heat", "Acid"):
+            shots[key]["pose"] = [cx, ry+64, 112, 0, 45]
+            shots[key]["times"] = [1, 1.4]
+        if room == "Submerged":
+            shots[key].update(pose=[cx, spawn_y, 56, 0, 0], spawn_y=spawn_y,
+                              surface=[cx, ry+80, 174, 0, 40], fog=SUBMERGED[n])
+        world.append(f"// {key}: {n}")
+        sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
+        world.extend([box(x, ry, -16, 176, 256, 16), box(x, ry-16, 0, 176, 16, 208)])
+        if chamber:
+            spray_room(world, cx, spawn_x, spray_y, fall, ry)
+            for ly in (ry+spawn_y-ry+80, ry+spray_y, ry+spray_y+264):
+                objects.append(entity("light", origin=f"{spawn_x} {ly} 128", light=650))
+            if fall > 256:
+                objects.append(entity("light", origin=f"{spawn_x} {ry+spray_y+264} {fall}", light=650))
+        else:
+            world.append(box(x, ry+256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall and not sky_panel else
+                         box(x, ry+256, 0, 176, 16, 208))
+        world.append(box(x, ry, 208, 176, 256, 16))
+        if i == 1:
+            world.append(box(x, ry+128, 0, 16, 128, 208))
+        world.append(box(cx-80, ry+244, 187, 160, 2, 20, shots[key]["panel"], DETAIL, face=2,
+                         row=shots[key]["row"]))
+        objects.append(entity("light", origin=f"{cx} {ry+120} 148", light=540))
+        if n in missing or not active:
+            return
+        def point(kind, z=48, **kw):
+            objects.append(entity(kind, origin=f"{cx} {ry+180} {z}", **kw))
+
+        def solid(kind, height, texture=WALL, **kw):
+            objects.append(entity(kind, box(cx-40, ry+148, 0, 80, 64, height, texture), **kw))
+
+        if room in PICKUPS:
+            actions[key] = dict(name=n, original=None, native=None,
+                                steps=["start fresh", "approach from south",
+                                       "collect; check inventory and respawn"])
+        if room in ("Interactive", "Physics", "Gameplay"):
+            if n in ("trigger", "hurt", "gravity", "teleport", "destination", "spawn", "playerclip", "jump"):
+                for dx in (-48, 44):
+                    world.append(box(cx+dx, ry+144, 0, 4, 72, 1, GOLD, DETAIL, face=5))
+            actions[key] = dict(name=n, original=None, native=None,
+                                steps=["start fresh", "approach from south", {
+                "button": "touch; observe adjacent door", "door": "activate button then cross",
+                "lift": "ride to top", "breakable": "shoot; wait 6s", "trigger": "cross twice; observe door",
+                "rotating": "observe continuous rotation and push",
+                "door_rotating": "touch; observe hinged rotation",
+                "hurt": "enter; observe periodic damage",
+                "gravity": "jump inside low-gravity volume",
+                "ladder": "hold forward and look up", "playerclip": "walk then shoot through",
+                "swim": "enter and submerge", "jump": "step on pad", "item_health": "take damage then collect",
+                "weapon_shotgun": "collect and fire", "teleport": "enter; check destination",
+                "destination": "check arrival facing", "spawn": "die and respawn",
+            }[n]])
+        if n == "button":
+            solid("func_button", 12, GOLD, angle=-2, target="labdoor", lip=4)
+        elif n == "door":
+            solid("func_door", 112, angle=0, targetname="labdoor", speed=100)
+        elif n == "rotating":
+            objects.append(entity("func_rotating", box(cx-36, ry+148, 24, 72, 16, 72, GOLD),
+                                  speed=90, origin=f"{cx} {ry+156} 60"))
+        elif n == "door_rotating":
+            objects.append(entity("func_door_rotating", box(cx-40, ry+148, 0, 80, 12, 112, WALL),
+                                  angle=90, speed=90, origin=f"{cx-40} {ry+154} 0"))
+        elif n == "hurt":
+            solid("trigger_hurt", 80, "T00/TRIGGER", dmg=10)
+        elif n == "gravity":
+            solid("trigger_gravity", 80, "T00/TRIGGER", gravity=200)
+        elif n == "lift":
+            objects.append(entity("func_plat", box(cx-48, ry+132, 0, 96, 96, 12, GOLD),
+                                  height=80, speed=80))
+        elif n == "breakable":
+            solid("func_breakable", 84, "TlN01", health=10, respawntime=5)
+        elif n == "trigger":
+            solid("trigger_multiple", 80, "T00/TRIGGER", target="labdoor", wait=2)
+        elif n == "ladder":
+            world.append(box(cx-48, ry+190, 0, 96, 16, 144, GOLD, 0x20000001))
+        elif n == "playerclip":
+            world.append(box(cx-56, ry+180, 0, 112, 8, 128, "T00/CLIP", 0x10000, 128))
+        elif n == "jump":
+            solid("trigger_push", 12, "JumpArowN01", mangle="80 270 0", speed=400)
+        elif n.startswith(("item_", "weapon_", "ammo_")):
+            point(n)
+        elif n == "teleport":
+            solid("teleport", 88, "T00/TRIGGER", target="arrival")
+        elif n == "destination":
+            point("teleport_destination", targetname="arrival", angle=270)
+        elif n == "spawn":
+            point("info_player_team1", angle=90)
+        elif chamber:
+            objects.append(entity("client_effect", origin=f"{spawn_x} {ry+spray_y} {fall+10}",
+                                  clefname=n, angle=270))
+        elif room in ("Particles", "Sprays"):
+            point("client_effect", 120, clefname=n, angle=270)
+            if n == "LabImpact":
+                world.append(box(cx-48, ry+160, 0, 96, 40, 56, WALL, DETAIL))
+        elif room == "Projectiles" and n == "SonicProjectile":
+            point("client_effect", 108, clefname=n, angle=270)
+        elif room in ("Blood", "Projectiles", "Players"):
+            return
+        elif n in ("style", "colored"):
+            point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
+        elif sky_wall:
+            if n == "DayBlue" and not only:
+                world.append(box(cx-96, ry+232, 0, 16, 24, 208, WALL, DETAIL))
+            if sky_panel:
+                world.append(box(cx-72, ry+232, 24, 144, 8, 128, n, DETAIL, 4, 2))
+            return
+        elif room == "Submerged":
+            world.append(box(cx-72, ry+112, 0, 144, 136, 112, n, TRANS | 32))
+            world.append(box(cx-72, ry+112, 0, 144, 136, 112, SUBMERGED[n], TRANS | 0x80, 0x400, 2))
+            world.append(box(cx-64, ry+234, 0, 128, 8, 108, WALL, DETAIL))
+            world.append(box(cx-32, ry+206, 0, 12, 12, 96, GOLD, DETAIL))
+        elif n.startswith("Fog"):
+            world.append(box(cx-72, ry+144, 0, 144, 100, 144, n, TRANS | 0x80, 0x400, 2))
+            world.append(box(cx-64, ry+230, 4, 128, 8, 132, WALL, DETAIL))
+            world.append(box(cx-40, ry+190, 0, 20, 20, 100, GOLD, DETAIL))
+        elif room in ("Floors", "Heat", "Acid"):
+            world.append(box(cx-72, ry+96, 0, 144, 148, 8, n, DETAIL, 0, 5))
+        elif room in ("Water", "Liquids", "Pools") or n == "swim":
             if room in ("Water", "Liquids", "Pools"):
-                shots[key]["surface"] = [cx, 72, 152, 0, 42]
-            if room in ("Floors", "Heat", "Acid"):
-                shots[key]["pose"] = [cx, 64, 112, 0, 45]
-                shots[key]["times"] = [1, 1.4]
-            if room == "Submerged":
-                shots[key].update(pose=[cx, spawn_y, 56, 0, 0], spawn_y=spawn_y,
-                                  surface=[cx, 80, 174, 0, 40], fog=SUBMERGED[n])
-            world.append(f"// {key}: {n}")
-            sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
-            world.extend([box(x, 0, -16, 176, 256, 16), box(x, -16, 0, 176, 16, 208)])
-            if chamber:
-                spray_room(world, cx, spawn_x, spray_y, fall)
-                for ly in (spawn_y+80, spray_y, spray_y+264):
-                    objects.append(entity("light", origin=f"{spawn_x} {ly} 128", light=650))
-                if fall > 256:
-                    objects.append(entity("light", origin=f"{spawn_x} {spray_y+264} {fall}", light=650))
-            else:
-                world.append(box(x, 256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall and not sky_panel else
-                             box(x, 256, 0, 176, 16, 208))
-            world.append(box(x, 0, 208, 176, 256, 16))
-            if i == 1:
-                world.append(box(x, 128, 0, 16, 128, 208))
-            world.append(box(cx-80, 244, 187, 160, 2, 20, shots[key]["panel"], DETAIL, face=2,
-                             row=shots[key]["row"]))
-            objects.append(entity("light", origin=f"{cx} 120 148", light=540))
-            x += 176
-            if n in missing or not active:
-                continue
-            def point(kind, z=48, **kw):
-                objects.append(entity(kind, origin=f"{cx} 180 {z}", **kw))
+                for dx in (-48, 0, 48):
+                    world.append(box(cx+dx-6, ry+116, 0, 12, 132, 4, GOLD, DETAIL))
+                if n == "Water01Blue08":
+                    world.append(box(cx-72, ry+116, 46, 144, 132, 1, "MirrorN01",
+                                     DETAIL | TRANS, 0x800, 5))
+            world.append(box(cx-72, ry+116, 0, 144, 132, 112 if n == "swim" else 48,
+                             "Water01Blue01" if n == "swim" else n, TRANS | 32))
+        elif n.startswith("T00/"):
+            world.append(box(cx-48, ry+192, 0, 96, 8, 96, n, DETAIL, 128))
+        elif n == "PortalN01":
+            target_x = portal_target_x if portal_target_x is not None else cx + 176 * (names.index("TlN07") - names.index(n))
+            objects.append(entity("target_portal", origin=f"{target_x} {ry+180} 96",
+                                  angles="0 90 0", targetname="glass"))
+            objects.append(entity("func_portal", box(cx-64, ry+208, 32, 128, 2, 128, n,
+                                                     TRANS, 0x800, 2), target="glass"))
+        else:
+            if room == "Flags":
+                world.append(box(cx-68, ry+242, 28, 136, 8, 136, GOLD, DETAIL))
+            mirror = n.startswith("Mirror")
+            if mirror:
+                world.append(box(cx-48, ry, 44, 32, 8, 96, GOLD, DETAIL))
+            world.append(box(cx-64, ry+208, 32, 128, 2, 128, n, DETAIL | TRANS,
+                             0x800 if mirror else 0, 2))
 
-            def solid(kind, height, texture=WALL, **kw):
-                objects.append(entity(kind, box(cx-40, 148, 0, 80, 64, height, texture), **kw))
-
-            if room in PICKUPS:
-                actions[key] = dict(name=n, original=None, native=None,
-                                    steps=["start fresh", "approach from south",
-                                           "collect; check inventory and respawn"])
-            if room in ("Interactive", "Physics", "Gameplay"):
-                # Mark the footprints of invisible volumes without blocking entry.
-                if n in ("trigger", "teleport", "destination", "spawn", "playerclip", "jump"):
-                    for dx in (-48, 44):
-                        world.append(box(cx+dx, 144, 0, 4, 72, 1, GOLD, DETAIL, face=5))
-                actions[key] = dict(name=n, original=None, native=None,
-                                    steps=["start fresh", "approach from south", {
-                    "button": "touch; observe adjacent door", "door": "activate button then cross",
-                    "lift": "ride to top", "breakable": "shoot; wait 6s", "trigger": "cross twice; observe door",
-                    "ladder": "hold forward and look up", "playerclip": "walk then shoot through",
-                    "swim": "enter and submerge", "jump": "step on pad", "item_health": "take damage then collect",
-                    "weapon_shotgun": "collect and fire", "teleport": "enter; check destination",
-                    "destination": "check arrival facing", "spawn": "die and respawn",
-                }[n]])
-            if n == "button":
-                solid("func_button", 12, GOLD, angle=-2, target="labdoor", lip=4)
-            elif n == "door":
-                solid("func_door", 112, angle=0, targetname="labdoor", speed=100)
-            elif n == "lift":
-                objects.append(entity("func_plat", box(cx-48, 132, 0, 96, 96, 12, GOLD),
-                                      height=80, speed=80))
-            elif n == "breakable":
-                solid("func_breakable", 84, "TlN01", health=10, respawntime=5)
-            elif n == "trigger":
-                solid("trigger_multiple", 80, "T00/TRIGGER", target="labdoor", wait=2)
-            elif n == "ladder":
-                world.append(box(cx-48, 190, 0, 96, 16, 144, GOLD, 0x20000001))
-            elif n == "playerclip":
-                world.append(box(cx-56, 180, 0, 112, 8, 128, "T00/CLIP", 0x10000, 128))
-            elif n == "jump":
-                solid("trigger_push", 12, "JumpArowN01", mangle="80 270 0", speed=400)
-            elif n.startswith(("item_", "weapon_", "ammo_")):
-                point(n)
-            elif n == "teleport":
-                solid("teleport", 88, "T00/TRIGGER", target="arrival")
-            elif n == "destination":
-                point("teleport_destination", targetname="arrival", angle=270)
-            elif n == "spawn":
-                point("info_player_team1", angle=90)
-            elif chamber:
-                objects.append(entity("client_effect", origin=f"{spawn_x} {spray_y} {fall+10}",
-                                      clefname=n, angle=270))
-            elif room in ("Particles", "Sprays"):
-                point("client_effect", 120, clefname=n, angle=270)
-                if n == "LabImpact":
-                    world.append(box(cx-48, 160, 0, 96, 40, 56, WALL, DETAIL))
-            elif room == "Projectiles" and n == "SonicProjectile":
-                point("client_effect", 108, clefname=n, angle=270)
-            elif room in ("Blood", "Projectiles", "Players"):
-                # Dynamic scenarios are driven at runtime by SHINE_LAB_SCENARIO / --lab-scenario.
-                continue
-            elif n in ("style", "colored"):
-                point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
-            elif sky_wall:
-                if n == "DayBlue" and not only:
-                    # Center the divider in the gap between the two signs.
-                    world.append(box(cx-96, 232, 0, 16, 24, 208, WALL, DETAIL))
-                if sky_panel:
-                    world.append(box(cx-72, 232, 24, 144, 8, 128, n, DETAIL, 4, 2))
-                continue
-            elif room == "Submerged":
-                world.append(box(cx-72, 112, 0, 144, 136, 112, n, TRANS | 32))
-                world.append(box(cx-72, 112, 0, 144, 136, 112, SUBMERGED[n], TRANS | 0x80, 0x400, 2))
-                world.append(box(cx-64, 234, 0, 128, 8, 108, WALL, DETAIL))
-                world.append(box(cx-32, 206, 0, 12, 12, 96, GOLD, DETAIL))
-            elif n.startswith("Fog"):
-                world.append(box(cx-72, 144, 0, 144, 100, 144, n, TRANS | 0x80, 0x400, 2))
-                # Geometry inside the volume receives the fog pass.
-                world.append(box(cx-64, 230, 4, 128, 8, 132, WALL, DETAIL))
-                world.append(box(cx-40, 190, 0, 20, 20, 100, GOLD, DETAIL))
-            elif room in ("Floors", "Heat", "Acid"):
-                # Shallow, walkable samples. Only the upper face runs the effect.
-                world.append(box(cx-72, 96, 0, 144, 148, 8, n, DETAIL, 0, 5))
-            elif room in ("Water", "Liquids", "Pools") or n == "swim":
-                if room in ("Water", "Liquids", "Pools"):
-                    for dx in (-48, 0, 48):
-                        world.append(box(cx+dx-6, 116, 0, 12, 132, 4, GOLD, DETAIL))
-                    if n == "Water01Blue08":
-                        world.append(box(cx-72, 116, 46, 144, 132, 1, "MirrorN01",
-                                         DETAIL | TRANS, 0x800, 5))
-                world.append(box(cx-72, 116, 0, 144, 132, 112 if n == "swim" else 48,
-                                 "Water01Blue01" if n == "swim" else n, TRANS | 32))
-            elif n.startswith("T00/"):
-                world.append(box(cx-48, 192, 0, 96, 8, 96, n, DETAIL, 128))
-            elif n == "PortalN01":
-                target_x = cx + 176 * (names.index("TlN07") - names.index(n))
-                objects.append(entity("target_portal", origin=f"{target_x} 180 96",
-                                      angles="0 90 0", targetname="glass"))
-                objects.append(entity("func_portal", box(cx-64, 208, 32, 128, 2, 128, n,
-                                                         TRANS, 0x800, 2), target="glass"))
+    for row_idx, (ry, has_spine, row_rooms) in enumerate(layout_rows):
+        bays = [(room, i, n, rooms[room]) for room in row_rooms for i, n in enumerate(rooms[room], 1)]
+        if has_spine:
+            split = len(bays) // 2
+            bay_xs = [(-SPINE_HALF - (split - idx) * 176) if idx < split else (SPINE_HALF + (idx - split) * 176)
+                      for idx in range(len(bays))]
+            # Central spine lobby connecting west and east halves of this row
+            world.extend([
+                box(-SPINE_HALF, ry, -16, SPINE_HALF * 2, 256, 16),
+                box(-SPINE_HALF, ry, 208, SPINE_HALF * 2, 256, 16),
+            ])
+            objects.append(entity("light", origin=f"0 {ry+128} 148", light=520))
+            if row_idx == 0:
+                world.append(box(-SPINE_HALF, ry-16, 0, SPINE_HALF * 2, 16, 208))
+            if row_idx == len(layout_rows) - 1:
+                world.append(box(-SPINE_HALF, ry+256, 0, SPINE_HALF * 2, 16, 208))
             else:
-                if room == "Flags":
-                    world.append(box(cx-68, 242, 28, 136, 8, 136, GOLD, DETAIL))
-                mirror = n.startswith("Mirror")
-                if mirror:
-                    # Asymmetric reflection target behind the camera, clear of the aisle.
-                    world.append(box(cx-48, 0, 44, 32, 8, 96, GOLD, DETAIL))
-                world.append(box(cx-64, 208, 32, 128, 2, 128, n, DETAIL | TRANS,
-                                 0x800 if mirror else 0, 2))
-    if section is None:
-        assert x == west
-    else:
-        world.append(box(x, 0, 0, 16, 256, 208))
+                gap_y = ry + 256
+                gap_d = ROW_PITCH - 256
+                world.extend([
+                    box(-SPINE_HALF, gap_y, -16, SPINE_HALF * 2, gap_d, 16),
+                    box(-SPINE_HALF, gap_y, 208, SPINE_HALF * 2, gap_d, 16),
+                    box(-SPINE_HALF-16, gap_y, 0, 16, gap_d, 208),
+                    box(SPINE_HALF, gap_y, 0, 16, gap_d, 208),
+                ])
+                objects.append(entity("light", origin=f"0 {gap_y + gap_d // 2} 148", light=480))
+            world.append(box(bay_xs[0] - 16, ry, 0, 16, 256, 208))
+            world.append(box(bay_xs[-1] + 176, ry, 0, 16, 256, 208))
+        else:
+            bay_xs = [start_x + idx * 176 for idx in range(len(bays))]
+            world.append(box(bay_xs[0] - 16, ry, 0, 16, 256, 208))
+            world.append(box(bay_xs[-1] + 176, ry, 0, 16, 256, 208))
+        cx_by_name = {(r, n): bx + 88 for (r, _, n, _), bx in zip(bays, bay_xs)}
+        for (room, i, n, names), bx in zip(bays, bay_xs):
+            target_x = cx_by_name.get((room, "TlN07")) if n == "PortalN01" else None
+            emit_bay(bx, ry, room, i, n, names, portal_target_x=target_x)
+
     if start not in shots or (only and only not in shots):
         raise ValueError((start, only))
     out.mkdir(parents=True, exist_ok=True)

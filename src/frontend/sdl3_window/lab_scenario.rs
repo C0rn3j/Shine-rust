@@ -15,20 +15,32 @@ use crate::frontend::map_view::{
 
 const LIVE_BAYS: &str = include_str!("../../../effectlab/live-bays.txt");
 
+const LAB_ACTOR_MODELS: &[&str] = &[
+    "Baster", "LR300", "Fatman", "Ron", "Cat", "Paul", "Soldier", "KC_301F", "RD_600M", "Rock_Ray",
+];
+
+fn lab_actor_slot(kind: &str) -> Option<usize> {
+    if kind.starts_with("baster_") {
+        return Some(0);
+    }
+    let stem = kind.strip_suffix("_idle")?;
+    LAB_ACTOR_MODELS.iter().position(|m| m.eq_ignore_ascii_case(stem))
+}
+
 pub(super) struct Gallery {
     bays: Vec<(&'static str, f32)>,
     current: Option<(usize, f32, LabScenarioDriver)>,
-    actors: [Option<LabActor>; 2],
+    actors: Vec<Option<LabActor>>,
     attached: Option<usize>,
 }
 
 impl Gallery {
     pub(super) fn load(map: &mut LoadedMap, layers: &DataLayers,
         mut upload: impl FnMut(&[u8]) -> Option<u32>) -> Self {
-        let actors = ["Baster", "LR300"].map(|name| {
+        let actors = LAB_ACTOR_MODELS.iter().map(|name| {
             let entry = BotRosterEntry::parse(format!("{name} t=1 s=0 n=LabBot").as_bytes())?;
             map.load_lab_actor(layers, &entry, &mut upload)
-        });
+        }).collect();
         let bays = LIVE_BAYS.lines().map(|spec| {
             let (_, x) = spec.split_once(':').unwrap();
             (spec, x.parse().unwrap())
@@ -53,8 +65,7 @@ impl Gallery {
             self.current = Some((i, now, driver));
         }
         let (_, _, driver) = self.current.as_mut().unwrap();
-        if driver.kind.starts_with("baster_") || driver.kind == "lr300_idle" {
-            let slot = usize::from(driver.kind == "lr300_idle");
+        if let Some(slot) = lab_actor_slot(&driver.kind) {
             if let Some(actor) = self.actors[slot].take() {
                 map.attach_lab_actor(actor);
                 self.attached = Some(slot);
@@ -492,13 +503,10 @@ impl LabScenarioDriver {
     ) where
         F: FnMut(&[u8]) -> Option<u32>,
     {
-        let entry_spec = match self.kind.as_str() {
-            "lr300_idle" => Some(&b"LR300 t=1 s=0 n=LabBot"[..]),
-            k if k.starts_with("baster_") => Some(&b"Baster t=1 s=0 n=LabBot"[..]),
-            _ => None,
-        };
-        if let Some(spec) = entry_spec
-            && let Some(roster) = BotRosterEntry::parse(spec)
+        if let Some(slot) = lab_actor_slot(&self.kind)
+            && let Some(roster) = BotRosterEntry::parse(
+                format!("{} t=1 s=0 n=LabBot", LAB_ACTOR_MODELS[slot]).as_bytes(),
+            )
         {
             let warnings = map.spawn_bots_og_rules_with_layers(layers, &[roster], false, false, upload_tex);
             self.bot_loaded = !map.bots.is_empty();
@@ -878,7 +886,7 @@ impl LabScenarioDriver {
                     );
                 }
             }
-            k if k.starts_with("baster_") || k == "lr300_idle" => {
+            k if lab_actor_slot(k).is_some() => {
                 map.replay_brass.clear();
                 if let Some(poses) = self.trace.as_ref().and_then(|t| t.brass.get(&frame_idx)) {
                     map.replay_brass.extend_from_slice(poses);
