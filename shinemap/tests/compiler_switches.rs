@@ -267,6 +267,51 @@ fn cli_point_factors_round_the_scaled_power_like_wine() {
 }
 
 #[test]
+fn legacy_unterminated_ini_header_uses_default_spacing() {
+    let dir = std::env::temp_dir().join(format!("shine-header-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("room.map"), include_bytes!("fixtures/room.map")).unwrap();
+    for version in ["50", "51"] {
+        let run = |ini: &str, legacy: bool| {
+            fs::write(dir.join("compiler.ini"), ini).unwrap();
+            let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+            cmd.current_dir(&dir)
+                .args(["--format", version, "--ini", "compiler.ini"]);
+            if legacy {
+                cmd.arg("--legacy-bugs");
+            }
+            let result = cmd
+                .args(["--output", "room.slv", "+bsp", "+light", "-x87", "room.map"])
+                .output()
+                .unwrap();
+            let path = dir.join("room.slv");
+            let stderr = String::from_utf8_lossy(&result.stderr);
+            if !legacy {
+                assert!(!result.status.success());
+                assert!(stderr.contains("invalid section at line 1"), "{stderr}");
+                assert!(!path.exists());
+                return Vec::new();
+            }
+            assert!(result.status.success(), "{stderr}");
+            let bytes = fs::read(&path).unwrap();
+            fs::remove_file(path).unwrap();
+            bytes
+        };
+        let broken = "[LIGHT\r\nLMResolution=8\r\n";
+        run(broken, false);
+        let default = run("[LIGHT]\r\nLMResolution=16\r\n", true);
+        let fine = run("[LIGHT]\r\nLMResolution=8\r\n", true);
+        assert!(fine != default);
+        assert!(run(broken, true) == default);
+        assert!(run("[LIGHT]\r\n[broken\r\nLMResolution=8\r\n", true) == fine);
+        assert!(run("[LIGHT]\r\n[]\r\nLMResolution=8\r\n", true) == default);
+        let later = "[LIGHT\r\nLMResolution=16\r\n[LIGHT]\r\nLMResolution=8\r\n";
+        assert!(run(later, true) == fine);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn ini_precedes_repeated_light_factors_and_vis_level() {
     let dir = std::env::temp_dir().join(format!("shine-scales-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

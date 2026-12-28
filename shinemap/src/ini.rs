@@ -25,6 +25,11 @@ fn line_text(raw: &[u8], legacy: bool) -> &[u8] {
         return &[];
     }
     if legacy {
+        // A missing closing bracket does not start a named section.
+        // Apply the same rule to directory and stage lookups.
+        if text.starts_with(b"[") && !text.contains(&b']') {
+            return &[];
+        }
         text
     } else {
         text.split(|&b| b == b';').next().unwrap().trim_ascii_end()
@@ -325,6 +330,13 @@ mod tests {
 
     fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<bool, String> {
         super::apply(bytes, passes, true, false, &mut Default::default())
+    }
+
+    #[test]
+    fn legacy_directory_lookup_skips_unterminated_headers() {
+        let ini = b"[Directories\nMapsPath=wrong\n[Directories]\n[broken\nMapsPath=Source";
+        let dirs = directories(ini, Path::new("Bin/ShineMap.ini"), false, true).unwrap();
+        assert_eq!(dirs.maps.unwrap(), Path::new("Bin/Source"));
     }
 
     #[test]

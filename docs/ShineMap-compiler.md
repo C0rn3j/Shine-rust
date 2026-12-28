@@ -216,6 +216,12 @@ those directories when the map needs no external assets.
 starts a comment, and booleans accept yes/no, true/false, on/off or integers.
 The portable reader strips a UTF-8 BOM. In `--legacy-bugs` mode a BOM
 before the first `[` hides that section; later headers still work.
+Both original compilers and `--legacy-bugs` skip a header line missing
+its closing `]`. The preceding section remains active. For example,
+`[LIGHT` alone leaves `LMResolution` at its default, but `[LIGHT]`
+followed by `[broken` still accepts `LMResolution=8` on the next line.
+An empty `[]` ends the previous section. Portable mode reports the
+line number of an unterminated header.
 With `--legacy-bugs`, only a leading `;` after optional whitespace starts
 a comment. Inline semicolons stay in the value. In both original compilers
 `Extra=yes ; note` disables extra sampling while `Extra=1 ; note` enables

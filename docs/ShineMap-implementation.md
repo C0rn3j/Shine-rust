@@ -364,6 +364,16 @@ completed checks and historical measurements.
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,
   generated sidecars and output preservation.
+- [x] Skip unterminated INI headers in legacy mode for both stage and
+  directory lookups. A broken header leaves the preceding section active;
+  `[]` ends it. Portable builds retain the line-numbered error. Across
+  v50 and v51, 56 BSP/LIGHT builds matched 896 original entries and
+  ShineNative loaded all 112 archives. Another 28 serial BSP probes
+  matched 392 entries. Both originals resolved `Source/dirtest.map`
+  through the valid `[Directories]` after a broken header; Rust matched
+  all 28 entries and both raw portal files using a fresh output name.
+  The earlier parser rejected 18 of these 84 stage probes. All 34
+  release CLI and compiler-switch tests passed.
 - [x] Reproduce explicit v51 patch spacing failures on the TrenchBroom
   room built at 8 units. With the matching SPRT1, serial Wine rejected
   an INI or CLI override of 16 in classic, volume and `-vol -tracelight`
