@@ -603,10 +603,19 @@ completed checks and historical measurements.
   in 1,390.24 s. Both checked the masked lighting, expanded styles and
   remaining archive fields. The subsequent checkpoint padding change
   passed 29 asset-enabled VIS unit tests, ten CLI/library VIS tests and
-  the partial-row resume regression. Refresh packages and full suites
-  before releasing that change.
+  the partial-row resume regression. Confirm both full suites at
+  `10b095cd` before releasing that change.
 
 ## Verification record
+
+At `10b095cd`, Linux and Windows GNU under Wine passed all ten profile
+commands and the zero- and one-bounce `PONR` references. The extracted
+Linux profiles, three preview tests and all three ZIP checksums passed.
+Both extracted executables resumed the one- and four-worker `konst`
+checkpoints from paths containing spaces. Each reused 11,470 rows and
+reproduced all 560,814 archive bytes. Both rejected either unused bit
+set in the final row with a valid checksum, preserving the checkpoint
+and leaving the output absent.
 
 At `e569fc7d` the Linux and Windows GNU executables passed all ten
 TrenchBroom profile commands and the zero- and one-bounce `PONR`
