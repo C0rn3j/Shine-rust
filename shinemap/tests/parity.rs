@@ -4920,6 +4920,55 @@ fn divided_curve(name: &str) -> String {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_patch_crossing_an_unlinked_leaf() {
+    use shinemap::slv::Format;
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    // The divider creates a strip between Y=60 and Y=76. No v50 patch
+    // sample falls in that strip, although the flat grid crosses it.
+    let divider = include_str!("fixtures/curve-divider.inc")
+        .replace(" 16 0 )", " 60 0 )")
+        .replace(" 16 1 )", " 60 1 )")
+        .replace(" 72 0 )", " 76 0 )")
+        .replace(" 72 1 )", " 76 1 )");
+    let patch = include_str!("fixtures/arch.inc").replace("112", "48");
+    let source =
+        inputs("room")
+            .0
+            .replacen("\n}\n}\n{", &format!("\n}}\n{divider}{patch}}}\n{{"), 1)
+            + "{\n\"classname\" \"light\"\n\"origin\" \"120 64 112\"\n\"light\" \"100\"\n}\n";
+    let entities = parse_map(source.as_bytes()).unwrap();
+    let light = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        ..Default::default()
+    };
+    for (format, expected) in [
+        (Format::V50, 0x9d2342024a996b76),
+        (Format::V51, 0x7325ce1b80506b80),
+    ] {
+        let bytes = compile_with_options(
+            &entities,
+            Some(&textures),
+            Stages {
+                light: Some(light),
+                vis: None,
+            },
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&bytes)), expected);
+        let relit = relight_with_options(&bytes, light, Some(&textures)).unwrap();
+        assert_eq!(decoded_hash(decoded(&relit)), expected);
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_inline_patch_receives_light_without_casting_world_shadows() {
     use shinemap::slv::Format;
     let textures =
