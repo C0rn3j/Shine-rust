@@ -350,7 +350,7 @@ pub(super) fn process_bot_attacks_and_pickups(
                         sfx.play("items/am_pickup.wav");
                     }
                 }
-                sess.last_pickup_hud = Some((item.simple_icon_name(), 0.0));
+                sess.pickup_hud.notify(item.simple_icon_name());
             }
 
 

@@ -36,12 +36,6 @@ pub(super) fn step_combat_and_player_fire(
             if sess.weapon_bar_highlight_timer > 0.0 {
                 sess.weapon_bar_highlight_timer = (sess.weapon_bar_highlight_timer - dt).max(0.0);
             }
-            if let Some((_, ref mut elapsed)) = sess.last_pickup_hud {
-                *elapsed += dt;
-                if *elapsed >= 2.0 {
-                    sess.last_pickup_hud = None;
-                }
-            }
             if let Some((_, _, ref mut rem)) = sess.damage_indicator {
                 *rem = (*rem - dt).max(0.0);
                 if *rem <= 0.0 {

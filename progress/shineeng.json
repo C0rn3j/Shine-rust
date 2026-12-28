@@ -932,8 +932,13 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/render.rs::clear_and_swap"],
-      "evidence": ["src/engine/demo/tests.rs::timedemo_reaches_supplied_final_pose_when_available", "docs/DEMOS.md"],
-      "notes": "Demo portrait selected by player-state model index, with team-colored atlas frame. Sampled LR300 portrait matched the original; other timed indicators remain partial."
+      "evidence": [
+        "src/engine/demo/tests.rs::timedemo_reaches_supplied_final_pose_when_available",
+        "src/frontend/sdl3_window/pickup_hud.rs::pickup_hud_reserves_two_seconds_and_keeps_only_latest_pending",
+        "src/frontend/sdl3_window/view_motion.rs::demo_pickup_hud_consumes_wrapped_events_once",
+        "docs/DEMOS.md"
+      ],
+      "notes": "Demo portrait selected by player-state model index with team-colored atlas frame. Gameplay and demo pickups share a two-second icon slot with one pending replacement. Enter timedemo frames 168–170 show a dark midpoint and wrapped additive brightness; texture filtering and other timed indicators remain partial."
     },
     "0x24de0": {
       "implementation": "candidate",

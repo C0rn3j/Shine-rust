@@ -362,7 +362,7 @@ impl Sdl3Window {
                     damage_view_kick: (0.0, 0.0, 0.0),
                     damage_indicator: None,
                     weapon_bar_highlight_timer: 0.0,
-                    last_pickup_hud: None,
+                    pickup_hud: Default::default(),
                     zoom: session::ViewZoom::default(),
                     match_elapsed: 0.0,
                     third_person: false,

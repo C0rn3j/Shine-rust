@@ -4,6 +4,26 @@ use crate::engine::demo::snapshot::{PlaybackFrame, Snapshot};
 use crate::frontend::map_view::camera_axes;
 
 #[test]
+fn demo_pickup_hud_consumes_wrapped_events_once() {
+    let mut view = DemoView::default();
+    let mut old = Snapshot {
+        sequence: 1, server_time: 0., delta_base: None, flags: 0,
+        player: Default::default(), objects: Default::default(), areas: vec![],
+    };
+    old.player.fields[17] = 65535;
+    let mut new = old.clone();
+    // Slot 1 is older than slot 0 across a sequence wrap.
+    new.player.fields[17..22].copy_from_slice(&[1, 0x3b, 0x3b, 12, 22]);
+    view.transition(Some(&old), &new);
+    assert_eq!(view.pickup_hud.sample(0.), None);
+    assert_eq!(view.pickup_hud.sample(0.5), Some(("si_ammo_rl", 127./255.)));
+    view.transition(Some(&new), &new);
+    for now in [2., 2.25, 2.5] {
+        assert_eq!(view.pickup_hud.sample(now), None);
+    }
+}
+
+#[test]
 fn recorded_camera_motion() {
     use crate::engine::demo::{DemoPlayer, PlaybackEvent};
     let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else {
@@ -20,6 +40,8 @@ fn recorded_camera_motion() {
             }
         }
         let s = current.as_ref().unwrap();
+        let pickup = view.pickup_hud.sample(player.scene_time(s));
+        if i == 159 { assert_eq!(pickup.map(|(name, _)| name), Some("si_ammo_mg")); }
         if i == 1526 {
             let brush = &s.objects[&47];
             let (_, angles) = player.frame(s).brush_pose(brush, player.presentation_time(s) as f32).unwrap();
@@ -100,6 +122,7 @@ impl ViewAxes {
 
 #[derive(Default)]
 pub(super) struct DemoView {
+    pub(super) pickup_hud: super::pickup_hud::PickupHud,
     last_angles: Option<[f32; 3]>,
     death: Option<DeathView>,
     axes: ViewAxes,
@@ -254,6 +277,15 @@ impl DemoView {
             let slot = (seq.wrapping_sub(n) & 1) as usize;
             if f[18 + slot] == 0x35 {
                 self.pending_fall = Some(f[20 + slot] as f32 * 10.);
+            } else if f[18 + slot] == 0x3b {
+                // g_aItem_defs (10189c08): ammo_health and both flags have no icon.
+                let index = match f[20 + slot] {
+                    id @ 0..=20 => id,
+                    id @ 22..=23 => id - 1,
+                    id @ 26..=28 => id - 3,
+                    _ => continue,
+                };
+                self.pickup_hud.notify(crate::frontend::map_view::SIMPLE_ITEM_ICON_NAMES[index as usize]);
             }
         }
     }

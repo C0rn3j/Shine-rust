@@ -198,8 +198,7 @@ pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
     pub(in crate::frontend::sdl3_window) damage_view_kick: (f32, f32, f32),
     pub(in crate::frontend::sdl3_window) damage_indicator: Option<(f32, f32, f32)>,
     pub(in crate::frontend::sdl3_window) weapon_bar_highlight_timer: f32,
-    /// Last picked-up item's simple icon (`CItemDef+0x28`) and elapsed seconds (`ClientDrawTimedHudAndTeamIndicators` `0x10023e20`).
-    pub(in crate::frontend::sdl3_window) last_pickup_hud: Option<(&'static str, f32)>,
+    pub(in crate::frontend::sdl3_window) pickup_hud: super::super::pickup_hud::PickupHud,
     pub(in crate::frontend::sdl3_window) match_elapsed: f32,
     pub(in crate::frontend::sdl3_window) third_person: bool,
     pub(in crate::frontend::sdl3_window) bob_cycle: f32,

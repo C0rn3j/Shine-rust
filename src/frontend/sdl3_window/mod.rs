@@ -29,6 +29,7 @@ mod render;
 mod demo_capture;
 mod session;
 mod view_motion;
+mod pickup_hud;
 mod settings;
 #[cfg(test)]
 mod tests;

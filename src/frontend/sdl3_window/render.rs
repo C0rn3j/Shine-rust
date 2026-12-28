@@ -1151,16 +1151,17 @@ impl Sdl3Window {
                     }
 
                     // Recently picked-up item simple icon (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20):
-                    // x = 160, y = h - 48, 48x48, additive `ONE ONE`, 2.0s fade in/out.
-                    if let Some((icon_name, elapsed)) = self.game_session.as_ref().and_then(|s| s.last_pickup_hud)
+                    let pickup = if let Some(sess) = self.game_session.as_mut() {
+                        sess.pickup_hud.sample(sess.match_elapsed)
+                    } else {
+                        demo_time.and_then(|now| self.demo_view.pickup_hud.sample(now))
+                    };
+                    if let Some((icon_name, fade)) = pickup
                         && let Some(&tex) = self.simple_item_icons.get(icon_name)
                     {
-                        let fade = if elapsed < 1.0 { elapsed } else { 2.0 - elapsed }.clamp(0.0, 1.0);
-                        if fade > 0.01 {
-                            glBlendFunc(GL_ONE, GL_ONE);
-                            draw_tinted_textured_rect(tex, 160.0, h - 48.0, 48.0, 48.0, 0.0, 0.0, 1.0, 1.0, [fade, fade, fade, fade]);
-                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        }
+                        glBlendFunc(GL_ONE, GL_ONE);
+                        draw_tinted_textured_rect(tex, 160.0, h - 48.0, 48.0, 48.0, 0.0, 0.0, 1.0, 1.0, [fade; 4]);
+                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                     }
 
                     // Directional damage indicator flash

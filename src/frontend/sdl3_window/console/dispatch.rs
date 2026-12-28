@@ -378,7 +378,7 @@ impl Sdl3Window {
                 }
                 Powerup(PowerupKind::Pack) | Medipack => s.medipacks = s.medipacks.saturating_add(1),
             }
-            s.last_pickup_hud = Some((item.simple_icon_name(), 0.0));
+            s.pickup_hud.notify(item.simple_icon_name());
             self.push_console_line(format!("Granted {name}."));
         } else if lower == "give all" {
             if let Some(ref mut sess) = self.game_session {

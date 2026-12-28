@@ -582,8 +582,8 @@ impl PickupKind {
 pub const SIMPLE_ITEM_ICON_NAMES: &[&str] = &[
     "si_pistol", "si_machinegun", "si_shotgun", "si_glauncher", "si_rifle",
     "si_rlauncher", "si_hyperblaster", "si_elektra", "si_sonic",
-    "si_ammo_mg", "si_ammo_sg", "si_ammo_gl", "si_ammo_sr",
-    "si_ammo_rl", "si_ammo_hb", "si_ammo_el",
+    "si_ammo_mg", "si_ammo_sg", "si_ammo_gl", "si_ammo_rl",
+    "si_ammo_hb", "si_ammo_sr", "si_ammo_el",
     "si_health_t", "si_health_s", "si_health_l", "si_health_h", "si_health_p",
     "si_armor_1", "si_armor_2",
     "si_fatality", "si_boomerang", "si_protector",
