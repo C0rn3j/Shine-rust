@@ -102,15 +102,29 @@ This document captures prioritized performance and build-time optimization oppor
 - `src/renderer/formats/skeleton.rs` (`1,689L` → facade + `pose.rs`, `skinning.rs`, `parse.rs`, `tests.rs`) — commit `f3d2593e`
 - `src/frontend/map_view/loader.rs` (`3,202L` → `2,356L` + `helpers.rs`, `demo_models.rs`) — commit `9c47995c`
 
-### Remaining Large Non-`win32_bridge` Files (Wave 5+ Candidates)
-- `src/frontend/map_view/render.rs` (`6,079L` — skipped in Wave 4 due to live concurrent edits)
-- `src/frontend/map_view/sim_bots.rs` (`5,671L`)
-- `src/frontend/map_view/loader.rs` (`2,356L` core `load_slv_map*`)
-- `src/frontend/sdl3_window/player_loop.rs` (`1,961L`)
-- `src/frontend/map_view/particles.rs` (`1,512L`)
-- `src/engine/demo.rs` (`1,449L`)
-- `src/frontend/gl_backend/modern.rs` (`1,382L`)
-- `src/renderer/formats/effector.rs` (`1,274L`)
+### Completed — Wave 5 (15,614L decomposed; `862aa5bd` is unrelated parallel-session commit)
+- Wave 4 warning cleanup: fixed `ambiguous_import_visibilities` in `src/frontend/map_view/loader.rs` and removed unused test import in `src/renderer/formats/skeleton/tests.rs` — commit `eb8014db`
+- `src/frontend/map_view/sim_bots.rs` (`5,671L` → `488L` + `helpers.rs` `508L`, `nav_helpers.rs` `604L`, `combat.rs` `1,280L`, `objectives.rs` `1,364L`, `patrol.rs` `722L`, `movement.rs` `1,134L`) — commit `d7605a36`
+- `src/frontend/map_view/loader.rs` (`2,365L` → `1,043L` + `materials.rs` `607L`, `world_effects.rs` `268L`, `impact_anims.rs` `241L`, `models.rs` `538L`, alongside existing `helpers.rs` `697L` & `demo_models.rs` `172L`) — commits `f48023ab`, `2c1141b8`
+- `src/frontend/sdl3_window/player_loop.rs` (`1,961L` → `785L` + `bot_events.rs` `358L`, `combat_weapons.rs` `481L`, `projectiles_explosions.rs` `451L`) — commits `a9e9c165`, `2c1141b8`
+- `src/frontend/map_view/particles.rs` (`1,512L` → `452L` + `teleporter.rs` `219L`, `config.rs` `515L`, `tests.rs` `336L`) — commit `3e5e5849`
+- `src/engine/demo.rs` (`1,449L` → `18L` facade + `protocol.rs` `356L`, `playback.rs` `362L`, `recorder.rs` `142L`, `tests.rs` `589L`, alongside existing `death.rs`, `fire.rs`, `impact.rs`, `object_state.rs`, `player_state.rs`, `snapshot.rs`) — commit `dd4663d6`
+- `src/frontend/gl_backend/modern.rs` (`1,382L` → `844L` + `state.rs` `327L`, `matrix.rs` `240L`) — commits `2b9ad359`, `bfd3b0cb` (also fixed missing `GL_COMBINE_RGB` import in `modern/state.rs`)
+- `src/renderer/formats/effector.rs` (`1,274L` → `12L` facade + `cursor.rs` `119L`, `script.rs` `219L`, `ui.rs` `659L`, `tests.rs` `271L`) — commit `63d5cc11`
+
+### Remaining Large Non-`win32_bridge` Files (Wave 6+ Candidates)
+Every file outside `src/win32_bridge/` and `src/frontend/map_view/render.rs` is now ≤ `1,740L`:
+- `src/frontend/map_view/render.rs` (`6,134L` — skipped in Waves 4–5 due to live concurrent edits)
+- `src/engine/bot_logic/item_scoring.rs` (`1,740L`)
+- `src/frontend/map_view/tests/ai_maps.rs` (`1,674L`)
+- `src/frontend/map_view/sim/world_movers.rs` (`1,641L`)
+- `src/engine/bot_logic/combat.rs` (`1,602L`)
+- `src/engine/bot_logic/tests.rs` (`1,506L`)
+- `src/frontend/map_view/sim/nav_paths.rs` (`1,502L`)
+- `src/frontend/sdl3_window/render.rs` (`1,497L`)
+- `src/frontend/map_view/tests/{movement_physics,materials_world,weapons_pathing,effects_models,movers_portals}.rs` (`1,323L–1,464L`)
+- `src/frontend/map_view/sim_bots/objectives.rs` (`1,364L`)
+- `src/frontend/map_view/sim_effects.rs` (`1,357L`)
 
 ---
 
