@@ -1091,8 +1091,8 @@ fn portable_konst_normal_sampling_recovers_shipped_styles() {
         let baked = &fitted[name];
         assert_eq!(original.len(), baked.len());
         let expected = match name.as_slice() {
-            b"SLighting" => 117,
-            b"SGridPoints" => 18,
+            b"SLighting" => 25,
+            b"SGridPoints" => 11,
             _ => 0,
         };
         assert_eq!(
@@ -1102,7 +1102,7 @@ fn portable_konst_normal_sampling_recovers_shipped_styles() {
             String::from_utf8_lossy(name)
         );
     }
-    assert_eq!(decoded_hash(fitted), 0xef540346347e66dc);
+    assert_eq!(decoded_hash(fitted), 0x167b8abb46be3e31);
 }
 
 #[test]

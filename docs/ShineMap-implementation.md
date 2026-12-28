@@ -31,6 +31,9 @@ completed checks and historical measurements.
   `-point 0.75 -stylesmin 5 -x87` on the shipped BSP matched the
   entire crop and 17 of 19 entries. The remaining differences were
   18 grid and 117 lightmap bytes.
+  After the patch plane and grid corrections, a full portable bake
+  (`167b8abb46be3e31`) differed in 11 grid and 25 lightmap bytes,
+  each by at most two. Adding `-legacyfans` resolved all 36.
 - [x] Use v50 BSP patch links for classic shadow casting. On `konst`,
   selecting facets through `SLeafFaces` fixed all 92 previously differing
   lightmap bytes and five of seven grid bytes in a reduced bake. Five
@@ -300,6 +303,9 @@ completed checks and historical measurements.
   legacy edit and LIGHT into two commands matched all 14 edited entries
   and all 32 relit entries after restoring Wine's matching `.spt`.
   ShineNative loaded all four relit levels.
+  On both fast-VIS and already volume-lit inputs, all six Wine volume
+  failures (default, `-tracelight`, one bounce) left byte-identical
+  copies of the corresponding objects-only output.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
