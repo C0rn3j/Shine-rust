@@ -88,24 +88,27 @@ This document captures prioritized performance and build-time optimization oppor
 - `src/frontend/map_view/sim.rs` (`5,958L` → facade + `rotators.rs`, `spawns.rs`, `combat.rs`, `nav_paths.rs`, `world_movers.rs`, `physics_pickups.rs`) — commit `c4ea615f`
 - `src/frontend/map_view/types.rs` (`4,452L` → facade + `surface.rs`, `effects.rs`, `world.rs`, `animation.rs`, `bot_actor.rs`) — commit `a772634e`
 
-### Remaining Large Non-`win32_bridge` Files (Wave 3+ Candidates)
-- `src/frontend/map_view/tests.rs` (`8,660L`)
+### Completed — Wave 3
+- `src/frontend/sdl3_window/session.rs` (`1,819L` → facade + `weapons.rs`, `springs.rs`, `gameplay.rs`, `tests.rs`) — commits `8bb80d1e`, `3c0cdf32`
+- `src/frontend/sdl3_window/render.rs` (`2,632L` → `1,497L` + `pulses.rs`, `sub_windows.rs`) — commits `622977d6`, `3c0cdf32`
+- `src/frontend/sdl3_window/mod.rs` (`2,705L` → `962L` + `map_demo.rs`, `movies.rs`, `snapshot.rs`) — commit `0a27c2e0`
+- `src/frontend/sdl3_window/tests.rs` (`2,026L` → facade + `staged.rs`, `settings_ui.rs`, `audio_gameplay.rs`) — commit `bf2b7deb`
+- `src/frontend/map_view/tests.rs` (`8,660L` → facade + `weapons_pathing.rs`, `movement_physics.rs`, `materials_world.rs`, `movers_portals.rs`, `effects_models.rs`, `ai_maps.rs`) — commit `b8f2fb5b`
+
+### Remaining Large Non-`win32_bridge` Files (Wave 4+ Candidates)
 - `src/frontend/map_view/render.rs` (`6,079L` — wait until active edits settle)
 - `src/frontend/map_view/sim_bots.rs` (`5,671L`)
 - `src/frontend/map_view/loader.rs` (`3,202L`)
-- `src/frontend/sdl3_window/mod.rs` (`2,705L`)
-- `src/frontend/sdl3_window/render.rs` (`2,632L`)
-- `src/frontend/sdl3_window/tests.rs` (`2,026L`)
 - `src/frontend/sdl3_window/player_loop.rs` (`1,961L`)
-- `src/frontend/sdl3_window/session.rs` (`1,819L`)
 - `src/renderer/formats/sma.rs` (`1,738L`)
-- `src/renderer/formats/skeleton.rs` (`1,690L`)
+- `src/renderer/formats/skeleton.rs` (`1,689L`)
 - `src/frontend/sdl3_window/input.rs` (`1,571L`)
+- `src/frontend/map_view/particles.rs` (`1,510L`)
 - `src/frontend/sdl3_window/console.rs` (`1,509L`)
-- `src/frontend/map_view/particles.rs` (`1,504L`)
+- `src/engine/demo.rs` (`1,449L`)
 
 ---
 
 ## Operational Note: Build Disk Usage
 
-`/home/c0rn3j/_MOUNT_AI` (`/dev/mapper/ArchVol-root`) has recently been near `100%` full (`<1 GiB` free), with `231` subdirectories under `shine-rust/target/` (`target/debug/incremental` alone was ~`4.8 GiB`). Pruning obsolete scratch `target/*` directories or redirecting `CARGO_TARGET_DIR` to a filesystem with headroom prevents `rustc-LLVM ERROR: IO failure on output stream: No space left on device`.
+`/home/c0rn3j/_MOUNT_AI` (`/dev/mapper/ArchVol-root`) previously hit `100%` (`<1 GiB` free), causing `rustc-LLVM ERROR: No space left on device`. Space has since been freed (`~111 GiB` free as of Wave 3); keep an eye on obsolete `target/*` scratch directories if it fills up again.
