@@ -70,6 +70,9 @@ completed checks and historical measurements.
   ShineNative loaded both files. The original client reached 40 seconds
   and matched all 207,400 final crop pixels, including 207,387 stable
   across twelve captures per level. This uses the installed geometry.
+  The serial release test run passed both the whole-archive assertion
+  and `portable_konst_normal_sampling_recovers_shipped_styles` in
+  2,117.61 s under concurrent load.
 - [x] Recheck the fitted `konst` spawn view on recovered geometry.
   The [recovery commands](ShineMap-compiler.md#approximating-installed-bakes)
   reduced the shipped/rebuilt difference from 4,889 to 22 stable
@@ -398,10 +401,11 @@ completed checks and historical measurements.
   reproduced `82a2f0aabe6f6e92` and 96,848 switched pixels in both.
   All five loaded in ShineNative. Earlier stages varied at the edges.
 - [x] Repeat malformed SES on both originals and separate missing
-  arguments from empty assignments. On Linux the legacy MAP compiler
+  arguments from empty assignments. On Linux and Windows GNU the legacy MAP compiler
   matched all 588 decoded entries from 42 successful probes, rejected
   all 28 cases where Wine produced no level and preserved existing
-  output in 70 retries. Rust returns a diagnostic and code 1 even
+  output in 70 retries per platform. All 42 successful archive pairs
+  matched byte for byte. Rust returns a diagnostic and code 1 even
   when the original faults with code 5. Portable `Params` and
   `SurfLight` parsing stays permissive. See
   `legacy_malformed_effector_errors_preserve_outputs`.
@@ -1929,6 +1933,13 @@ Repeating the same nine-run protocol for dead-end pruning gave medians
 of 29.34 s without pruning, 29.18 s looking one step ahead and 29.61 s
 looking two steps ahead. All checkpoints matched. Neither variant
 showed a consistent improvement.
+
+Unrolling the three remaining pass-vertex tests for quad pairs in the
+same 150-row `konst` comparison gave median user times of 30.137 s
+for the baseline and 30.133 s for the variant. All six checkpoints
+matched the independent serial prefix through row 3,651. The timing
+difference was smaller than the spread of either binary, so the loop
+was left unchanged.
 
 The first single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
