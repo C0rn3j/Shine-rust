@@ -23,7 +23,10 @@ completed checks and historical measurements.
 
 - [ ] **v50 `konst`: verify exact VIS against Wine.** Compare all 15
   decoded entries and 1,339 PVS/PHS pairs against serial Wine on the
-  same 501,528-byte PRT1. The original engine matched both grazing
+  same 501,528-byte PRT1. The first serial Wine run timed out at 24 hours
+  (status 124). The restored archive still matched the 14-entry input
+  byte for byte. A fresh 72-hour retry uses the verified PRT1 below;
+  require a completed `SVisibility` entry before comparing. The original engine matched both grazing
   rays; see [Compiler fixtures](#compiler-fixtures).
 - [x] Reconstruct the ordinary v50 `konst` VIS inputs from the shipped
   level after loss of the verification cache. `--decompile-map` without
