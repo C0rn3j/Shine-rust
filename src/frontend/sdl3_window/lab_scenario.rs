@@ -540,12 +540,14 @@ impl LabScenarioDriver {
                         let (pos, vel) = if weapon_idx == 3 {
                             // Grenade (TRAJ_GRAVITY): lab-state.txt vel[2] reflects a sign artifact,
                             // while pos[2] follows z0 + vz0*t - 0.5*800*t^2.
+                            // 1000d97f stores the linear Z term without popping it;
+                            // gravity is subtracted from the x87 register.
+                            let t = f64::from(elapsed);
+                            let mut position = std::array::from_fn(|i|
+                                f64::from(self.proj_spawn_pos[i]) + f64::from(self.proj_spawn_vel[i]) * t);
+                            position[2] -= 400.0 * t * t;
                             (
-                                [
-                                    self.proj_spawn_pos[0] + self.proj_spawn_vel[0] * elapsed,
-                                    self.proj_spawn_pos[1] + self.proj_spawn_vel[1] * elapsed,
-                                    self.proj_spawn_pos[2] + self.proj_spawn_vel[2] * elapsed - 0.5 * 800.0 * elapsed * elapsed,
-                                ],
+                                position.map(|x| x as f32),
                                 [
                                     self.proj_spawn_vel[0],
                                     self.proj_spawn_vel[1],

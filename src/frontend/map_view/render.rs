@@ -1209,20 +1209,22 @@ impl LoadedMap {
                         0.0,
                     )
                 };
-                let (sy, cy) = yaw_deg.to_radians().sin_cos();
-                let (sp, cp) = pitch_deg.to_radians().sin_cos();
-                let (sr, cr) = roll_deg.to_radians().sin_cos();
+                let (sy, cy) = axis_sin_cos(yaw_deg);
+                let (sp, cp) = axis_sin_cos(pitch_deg);
+                let (sr, cr) = axis_sin_cos(roll_deg);
                 // Basis columns matching glRotatef(yaw, Z) * glRotatef(pitch, Y) * glRotatef(roll, X).
                 let bx = [cy * cp, sy * cp, -sp];
                 let by = [cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr];
                 let bz = [cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr];
                 glPushMatrix();
                 glTranslatef(proj.pos[0], proj.pos[1], proj.pos[2]);
-                glRotatef(yaw_deg, 0.0, 0.0, 1.0);
-                glRotatef(pitch_deg, 0.0, 1.0, 0.0);
-                if roll_deg != 0.0 {
-                    glRotatef(roll_deg, 1.0, 0.0, 0.0);
-                }
+                let rotation = [
+                    bx[0], bx[1], bx[2], 0.,
+                    by[0], by[1], by[2], 0.,
+                    bz[0], bz[1], bz[2], 0.,
+                    0., 0., 0., 1.,
+                ];
+                glMultMatrixf(rotation.as_ptr());
                 if opts.model_lighting && model.lighting_diffuse {
                     let (amb, dir, ldir) = self.sample_light_grid_and_dlights_scaled(
                         proj.pos,

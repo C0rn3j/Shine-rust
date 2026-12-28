@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**173 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 179 bays on both backends at both times.
+**174 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 180 bays on both backends at both times.
 
 The combined replay in `target/combined-526e` covers all 254 numeric rows.
 It uses the original gallery for static views, per-emitter RNG captures for
@@ -599,7 +599,10 @@ Rocket and grenade meshes now use `Cull = Back` from `EQU.ses`. This
 cleared the 12-pixel vertical strip at x=352 on RocketFly frame 23.
 Saved and fresh comparisons both give 15/5 on each backend for RocketFly.
 Accumulating the server's 50 ms ticks from 1.0 reduced GrenadeFly to 0/4.
-SonicFly remains exact.
+Keeping the linear Z term wide through gravity subtraction (`1000d97f`)
+and using the same rotation basis for geometry and lighting cleared the
+last four pixels in `target/gravity2` and `target/gravityfresh2`. SonicFly
+remains exact.
 
 BlasterFly matches in `target/wavesavedfinal` and independently in
 `target/wavefresh2` (Projectiles03 only; some other fresh bays had different
@@ -679,7 +682,7 @@ outer `HBExpWave` ring differs due to un-replayed RNG. Both backends match
 exactly (`0` diff between `legacy` and `modern`) across all 10 bays.
 
 - [ ] Projectiles01 `RocketFly` — 15/5 · 15/5 · 15
-- [ ] Projectiles02 `GrenadeFly` — 0/4 · 0/4 · 4
+- [x] Projectiles02 `GrenadeFly` — 0/0 · 0/0 · 0
 - [x] Projectiles03 `BlasterFly` — 0/0 · 0/0 · 0
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
 - [ ] Projectiles05 `RocketExplode` — 12836/8017 · 12836/8017 · 12836
