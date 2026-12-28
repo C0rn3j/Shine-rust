@@ -589,11 +589,15 @@ pub const SIMPLE_ITEM_ICON_NAMES: &[&str] = &[
     "si_fatality", "si_boomerang", "si_protector",
 ];
 
+pub(in crate::frontend::map_view) fn spinning_item_yaw(yaw: f32, time_sec: f32) -> f32 {
+    let milliseconds = (time_sec * 1000.0) as u64;
+    (yaw + (milliseconds & 2047) as f32 * (360.0 / 2048.0)) % 360.0
+}
+
 pub(in crate::frontend::map_view) fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
     if matches!(kind, PickupKind::Weapon { .. }) {
         // EffectLab shotgun: 2038 ms -> 358.2421875°, 2188 ms -> 24.609375°.
-        let milliseconds = (time_sec * 1000.0) as u64;
-        return (yaw + (milliseconds & 2047) as f32 * (360.0 / 2048.0)) % 360.0;
+        return spinning_item_yaw(yaw, time_sec);
     }
     if matches!(
         kind,

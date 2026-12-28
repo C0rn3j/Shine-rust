@@ -256,6 +256,22 @@ pub struct DemoRenderEntity {
     animation: Option<Box<PlayerAnimState>>,
 }
 
+#[test]
+fn recorded_item_spin_uses_presentation_time_and_wraps() {
+    use crate::engine::demo::object_state::ObjectState;
+    let angle = |kind, flags, time| {
+        let mut obj = ObjectState { number: 9, fields: [0; 54] };
+        obj.fields[0] = kind;
+        obj.fields[28] = flags;
+        DemoRenderEntity::from_snapshot(&obj, "level/shotgun.smd", [0.; 3], 30., time,
+            None, None, &mut []).yaw
+    };
+    assert_eq!(angle(3, 0x0100_0000, 3.072), 210.);
+    assert_eq!(angle(3, 0x0100_0000, 2.048), 30.);
+    assert_eq!(angle(3, 0, 3.072), 30.);
+    assert_eq!(angle(0, 0x0100_0000, 3.072), 30.);
+}
+
 struct InlineProcedure {
     model: usize,
     id: u32,
@@ -305,6 +321,9 @@ impl DemoRenderEntity {
         previous: &mut [Self],
     ) -> Self {
         let weapon = usize::from(obj.weapon());
+        let yaw = if obj.entity_type() == 3 && obj.render_fx() & 0x0100_0000 != 0 {
+            spinning_item_yaw(yaw, time)
+        } else { yaw };
         let mut entity = Self {
             // CEntityNetState.nPowerup_bits at byte 172, checked by 1000f5d0.
             suppress_shadow: obj.fields[47] & 0x20 != 0,

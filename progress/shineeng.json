@@ -314,6 +314,17 @@
       ],
       "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, Sonic cloud and burst, blood and oil impacts from temporary objects and changed actor events. Particle behavior, exact timing and remaining events are unverified."
     },
+    "0xa0c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/mod.rs::from_snapshot",
+        "src/frontend/map_view/types/world.rs::spinning_item_yaw"
+      ],
+      "evidence": ["src/frontend/map_view/mod.rs::recorded_item_spin_uses_presentation_time_and_wraps"],
+      "notes": "Recorded type-3 pickups with render bit 0x01000000 use presentation milliseconds for the gameplay spin cycle. Compared enter frames 330, 340 and 350; the specific function computing yaw upstream of submission is unconfirmed."
+    },
     "0xaaf0": {
       "implementation": "candidate",
       "verification": "unverified",
