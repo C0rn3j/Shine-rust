@@ -1716,6 +1716,23 @@ all vertices and all switched styles. The full archive still differed in
 117 lightmap bytes and 18 grid bytes. The original v50 executable does
 not support `-stylesmin`.
 
+To test the same settings on editable geometry, use separate commands
+so BSP can reproduce legacy geometry while LIGHT can crop the styles:
+
+```sh
+ShineMap --decompile-map --preserve-axes Data/Maps/konst.slv recovered.map
+ShineMap --legacy-bugs --textures Data/Textures --output base.slv +bsp recovered.map
+ShineMap --legacy-bugs --textures Data/Textures --export-portals recovered.map recovered.spt
+ShineMap --textures Data/Textures --output lit.slv +light -threads 4 -x87 -point 0.75 -stylesmin 5 base.slv
+ShineMap --from lit.slv --output recovered.slv +vis -fast recovered.spt
+```
+
+The final v50 level loaded in ShineNative. In the original client the
+recovered geometry and fitted lightmaps differed from the shipped level
+at 22 of 207,387 stable pixels in one spawn view. Fast VIS is an
+empirical choice for this map. Use the same MAP for BSP and portal
+export, including after any edits.
+
 For these five levels, use `--legacy-bugs +light -x87 -extrawide` with
 the additional scales below. These are empirical settings. The original
 build commands are unavailable. For example, to relight a copy of the

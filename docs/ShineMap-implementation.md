@@ -27,11 +27,14 @@ completed checks and historical measurements.
   stable differences, replacing only the shipped lightmap reproduced
   the rebuilt RGB at 4,800. Forcing all clusters visible changed none
   of these 4,889 pixels on either level.
-- [ ] Compare fitted `konst` normal sampling with serial Wine and
-  recheck the fitted spawn view on recovered geometry. Portable
+- [ ] Compare fitted `konst` normal sampling with serial Wine. Portable
   `-point 0.75 -stylesmin 5 -x87` on the shipped BSP matched the
-  entire crop and 16 of 18 entries. The remaining differences were
+  entire crop and 17 of 19 entries. The remaining differences were
   18 grid and 117 lightmap bytes.
+- [x] Recheck the fitted `konst` spawn view on recovered geometry.
+  The [recovery commands](ShineMap-compiler.md#approximating-installed-bakes)
+  reduced the shipped/rebuilt difference from 4,889 to 22 stable
+  pixels, including ten on the overlapping triangle fans.
 - [x] Preserve diagonal texture axes on request during MAP recovery.
   At `8e5ceb5f`, `--decompile-map --preserve-axes` adjusted 858 faces
   across 28 of 31 shipped levels. All 31 exports built in both formats,
@@ -970,6 +973,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     31,716 style bytes and every vertex matched. Of the 18 differing
     grid bytes and 117 differing lightmap bytes, maximum absolute
     errors were 2 and 32 respectively (decoded hash `ef540346347e66dc`).
+    Legacy normal sampling at the same scale left 92 lightmap bytes
+    on ten surfaces and seven grid bytes different. These form exact
+    subsets of the portable differences. Legacy retained 1,710 switched
+    rectangles and 197,952 style bytes. All three builds use 23 pages.
   - Rotating the starting vertex on 1,043 matched planar windings
     changed one pixel with normal lighting and none with flat lightmaps.
     Replacing base texture UVs at 135 matched vertices changed 45
@@ -1035,6 +1042,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     the PHS left the crop untouched. The fast visibility payloads also
     matched on both adjusted exports. This comparison uses each MAP's
     own portals and does not establish exact VIS parity between MAPs.
+    Swapping only PVS row 739 (122 added bits) reproduced the change
+    in all twelve captures. The leaf spans (−1024,1024,400) to
+    (−312,1496,616) and contains the spawn at (−336,1056,432).
+    Testing only the upper 61 added cluster IDs made the blue value
+    alternate between 12 and 13. The single-row result does not
+    identify an individual destination cluster.
     `konst_diagonal_texture_axes` checks the expanded export's fast
     `SVisibility` against serial Wine (460,017 bytes, `a52ced6c7166acfb`).
   - Estimate the historical VIS setting by matching 809 unique,
@@ -1082,6 +1095,15 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     (156,298) disappeared. No other stable pixels changed: 21 remain
     with lighting, 11 under uniform gray. The fast-VIS lit BSP loaded
     in ShineNative (decoded hash `c8c0af0aab63ddba`).
+  - Apply the fitted portable LIGHT settings to this legacy BSP and
+    add its fast VIS via `--from`. ShineNative loaded the resulting
+    19-entry archive (`e98a19011d95f102`). Against shipped, the
+    original client crop differed at 22 stable pixels (summed absolute
+    RGB error 1,644; maximum 73). Ten were the fan pixels; every other
+    difference was at most one per channel. Both archives contained
+    505 switched rectangles and 31,716 style bytes, but 240 style-data
+    bytes differed. The legacy normal relight of the shipped geometry
+    (`e7b1d86d2856da2f`) also reproduced the stable shipped crop.
   - Across 31 levels, compare the default, texture-only and expanded
     options with shipped lightmapped planar faces. Match unique
     case-folded material and exact boundary XYZ sets, excluding fan

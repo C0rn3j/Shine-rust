@@ -1037,7 +1037,7 @@ fn portable_konst_normal_sampling_recovers_shipped_styles() {
     let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
     let shipped = decoded(&base);
     let fitted = decoded(&lit);
-    assert_eq!(shipped.len(), 18);
+    assert_eq!(shipped.len(), 19);
     assert!(shipped.keys().eq(fitted.keys()));
     for (name, original) in &shipped {
         let baked = &fitted[name];
