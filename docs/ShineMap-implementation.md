@@ -367,8 +367,10 @@ completed checks and historical measurements.
 - [x] Skip unterminated INI headers in legacy mode for both stage and
   directory lookups. A broken header leaves the preceding section active;
   `[]` ends it. Portable builds retain the line-numbered error. Across
-  v50 and v51, 56 BSP/LIGHT builds matched 896 original entries and
-  ShineNative loaded all 112 archives. Another 28 serial BSP probes
+  v50 and v51, 56 BSP/LIGHT builds matched 896 original entries.
+  Windows GNU under Wine reproduced all 56 Linux archives byte for
+  byte. ShineNative loaded all 168 original, Linux and Windows GNU
+  archives. Another 28 serial BSP probes
   matched 392 entries. Both originals resolved `Source/dirtest.map`
   through the valid `[Directories]` after a broken header; Rust matched
   all 28 entries and both raw portal files using a fresh output name.
