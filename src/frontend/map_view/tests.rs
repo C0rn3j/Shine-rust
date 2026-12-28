@@ -2185,6 +2185,9 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         blue_fire: None,
         red_fire: None,
         spark_procedures: std::cell::RefCell::new(Vec::new()),
+        live_spark_rng: Default::default(),
+        spark_leaves: Vec::new(),
+        live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(Vec::new()),
         lava: None,
         collision: CollisionData {

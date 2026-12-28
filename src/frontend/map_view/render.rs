@@ -1550,7 +1550,11 @@ impl LoadedMap {
             if let Some((_, procedure)) = self.spark_procedures.borrow_mut().iter_mut().find(|(id, _)| *id == tex_id) {
                 let w = procedure.width() as c_int;
                 let h = procedure.height() as c_int;
-                if let Some(pixels) = procedure.advance(time_sec) {
+                let pixels = match self.live_spark_rng.borrow_mut().as_mut() {
+                    Some(rng) => procedure.advance_live(time_sec, rng),
+                    None => procedure.advance(time_sec),
+                };
+                if let Some(pixels) = pixels {
                     glBindTexture(GL_TEXTURE_2D, tex_id);
                     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
                         GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
@@ -1615,6 +1619,8 @@ impl LoadedMap {
     }}
 
     pub(crate) fn prime_live_water(&self, first_time: f32) {
+        *self.live_spark_rng.borrow_mut() = Some(crate::renderer::fire::ProcedureRandom::live());
+        self.live_spark_start.set(true);
         // The two level-start renders precede the first presented live frame.
         // The original Pacific01/02 simulation counter is 3 at that point
         // for a single source. Other procedures have their own startup rules.
@@ -1647,6 +1653,7 @@ impl LoadedMap {
                 }
             }
             for (id, procedure) in &mut *self.spark_procedures.borrow_mut() {
+                if self.live_spark_rng.borrow().is_some() { break; }
                 let w = procedure.width() as c_int;
                 let h = procedure.height() as c_int;
                 if let Some(pixels) = procedure.advance(time_sec) {
@@ -1859,6 +1866,37 @@ impl LoadedMap {
             return;
         }
 
+        // A visible leaf may submit a spark face outside the view. Its RNG
+        // draws still affect the next face. Approximate renderer registration
+        // order by reverse declaration order within the shared script.
+        if self.live_spark_rng.borrow().is_some() && opts.tex_procedures && !opts.no_bind_textures {
+            let mut ids = Vec::new();
+            for (i, textures) in &self.spark_leaves {
+                let leaf = &self.collision.leaves[*i];
+                if let (Some((cluster, area)), Some(vis)) = (pvs_src, self.visibility.as_ref())
+                    && (!vis.is_visible(cluster, leaf.cluster)
+                        || opts.portals && !self.area_portals.areas_connected(area, leaf.area)) {
+                    continue;
+                }
+                if !opts.no_cull && aabb_outside_frustum(&frustum_planes,
+                    leaf.bounds_min.map(|x| x as f32), leaf.bounds_max.map(|x| x as f32)) { continue; }
+                ids.extend_from_slice(textures);
+            }
+            ids.sort_unstable_by_key(|id| {
+                let order = self.spark_procedures.borrow().iter()
+                    .find(|(tex, _)| tex == id).map_or(0, |(_, p)| p.script_order);
+                (std::cmp::Reverse(order), *id)
+            });
+            ids.dedup();
+            if !ids.is_empty() {
+                let startup = self.live_spark_start.replace(false);
+                for t in [time_sec - 0.1, time_sec - 0.05, time_sec].into_iter().skip(if startup { 0 } else { 2 }) {
+                    for &id in &ids {
+                        self.advance_procedural_texture_by_id(id, t);
+                    }
+                }
+            }
+        }
         unsafe {
             glClearColor(opts.sky_color[0], opts.sky_color[1], opts.sky_color[2], 1.0);
             let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);

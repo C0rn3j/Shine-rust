@@ -1,7 +1,17 @@
 # EffectLab rendering: OG vs ShineNative
 
-**174 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 180 bays on both backends at both times.
+**176 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 185 bays on both backends at both times.
+
+`target/procb1` records the deterministic renderer's procedure table and
+bind sequence. The table starts after 512 CRT draws; the desktop Fire3
+effect advances it by 584 words. Sparks01 binds HellFire04 through 01 in
+descending order twice before frame zero. Live replay uses BSP leaf bounds
+and reverse script order as an approximation of renderer submission order.
+Water and special fire paths still have separate streams. In `target/livefire5`
+Sparks02 and Sparks03 match both saved frames; Sparks01 differs by 39/0.
+Fresh `target/livefirefresh2` had different Materials44 console glyphs;
+with the saved glyph mask Sparks02 scored 23/0, so fresh parity is unconfirmed.
 
 The combined replay in `target/combined-526e` covers all 254 numeric rows.
 It uses the original gallery for static views, per-emitter RNG captures for
@@ -452,15 +462,15 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Heat
 
-- [ ] Heat01 `Hell11` — 64921/65405 · 64921/65405 · 20945
-- [ ] Heat02 `Hell13` — 10133/10675 · 10133/10675 · 105
-- [ ] Heat03 `Hell03` — 14402/15417 · 14402/15417 · 6943
-- [ ] Heat04 `Hell10` — 11608/11535 · 11608/11535 · 226
-- [ ] Heat05 `HellBlue01` — 72441/72670 · 72441/72670 · 20927
-- [ ] Heat06 `HellGreen01` — 73553/74815 · 73553/74815 · 20701
-- [ ] Heat07 `HellOrange01` — 72763/74663 · 72763/74663 · 20237
-- [ ] Heat08 `HellRed01` — 75137/75554 · 75137/75554 · 20851
-- [ ] Heat09 `LavaGreen01` — 72418/73174 · 72418/73174 · 20636
+- [ ] Heat01 `Hell11` — 64911/65428 · 64911/65428 · 20935
+- [ ] Heat02 `Hell13` — 1502/1537 · 1502/1537 · 85
+- [ ] Heat03 `Hell03` — 14583/15828 · 14583/15828 · 7085
+- [ ] Heat04 `Hell10` — 11583/12646 · 11583/12646 · 924
+- [ ] Heat05 `HellBlue01` — 72543/72939 · 72543/72939 · 20939
+- [ ] Heat06 `HellGreen01` — 74257/75512 · 74257/75512 · 20756
+- [ ] Heat07 `HellOrange01` — 74062/75477 · 74062/75477 · 20710
+- [ ] Heat08 `HellRed01` — 75327/75651 · 75327/75651 · 20852
+- [ ] Heat09 `LavaGreen01` — 72410/73169 · 72410/73169 · 20636
 - [ ] Heat10 `LavaRed04` — 36621/48649 · 36621/48649 · 13968
 - [ ] Heat11 `Green_Slime01` — 7193/11164 · 7193/11164 · 3226
 
@@ -476,8 +486,8 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 79521/79643 · 79521/79643 · 52883
-- [ ] Displays02 `LightingN11` — 71136/71977 · 71136/71977 · 41972
+- [ ] Displays01 `MonitorN01` — 79478/79854 · 79478/79854 · 52806
+- [ ] Displays02 `LightingN11` — 71172/71997 · 71172/71997 · 41972
 - [ ] Displays03 `LightingN18` — 52947/58909 · 52947/58909 · 20257
 - [ ] Displays04 `LightingN19` — 32895/39170 · 32895/39170 · 19266
 - [ ] Displays05 `LightingN20` — 40380/46971 · 40380/46971 · 20241
@@ -519,20 +529,20 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Sparks
 
-- [ ] Sparks01 `Hell01` — 35346/39650 · 35346/39650 · 30909
-- [ ] Sparks02 `Hell02` — 31511/34696 · 31511/34696 · 13035
-- [ ] Sparks03 `Hell03` — 23684/26268 · 23684/26268 · 11072
-- [ ] Sparks04 `Hell04` — 29954/32795 · 29954/32795 · 10965
-- [ ] Sparks05 `Hell05` — 46908/52231 · 46908/52231 · 28991
-- [ ] Sparks06 `Hell06` — 60533/66489 · 60533/66489 · 36958
-- [ ] Sparks07 `Hell07` — 74123/74096 · 74123/74096 · 36243
-- [ ] Sparks08 `Hell08` — 78256/76437 · 78256/76437 · 46959
-- [ ] Sparks09 `Hell09` — 49944/51963 · 49944/51963 · 21908
-- [ ] Sparks10 `Hell10` — 49258/52855 · 49258/52855 · 15505
-- [ ] Sparks11 `Hell11` — 67066/68459 · 67066/68459 · 55828
-- [ ] Sparks12 `Hell12` — 32906/34384 · 32906/34384 · 6303
-- [ ] Sparks13 `Hell13` — 24674/28191 · 24674/28191 · 3775
-- [ ] Sparks14 `HellRed02` — 42902/47471 · 42902/47471 · 42733
+- [ ] Sparks01 `Hell01` — 39/0 · 39/0 · 39
+- [x] Sparks02 `Hell02` — 0/0 · 0/0 · 0
+- [x] Sparks03 `Hell03` — 0/0 · 0/0 · 0
+- [ ] Sparks04 `Hell04` — 98/128 · 98/128 · 0
+- [ ] Sparks05 `Hell05` — 151/194 · 151/194 · 144
+- [ ] Sparks06 `Hell06` — 212/299 · 212/299 · 114
+- [ ] Sparks07 `Hell07` — 132/189 · 132/189 · 17
+- [ ] Sparks08 `Hell08` — 116/59 · 116/59 · 116
+- [ ] Sparks09 `Hell09` — 193/161 · 193/161 · 0
+- [ ] Sparks10 `Hell10` — 291/228 · 291/228 · 100
+- [ ] Sparks11 `Hell11` — 973/945 · 973/945 · 528
+- [ ] Sparks12 `Hell12` — 2632/3517 · 2632/3517 · 1580
+- [ ] Sparks13 `Hell13` — 2485/3481 · 2485/3481 · 2211
+- [ ] Sparks14 `HellRed02` — 392/560 · 392/560 · 0
 
 ## Sprays
 

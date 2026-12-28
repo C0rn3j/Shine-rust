@@ -1714,6 +1714,7 @@ where
         });
     }
     let mut surfaces = Vec::new();
+    let mut face_textures = vec![0; lit.geometry.surfaces.len()];
     let mut decay_materials: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut triangle_count = 0usize;
     let mut min_pt = [f32::INFINITY; 3];
@@ -1847,6 +1848,7 @@ where
             .name
             .get(..6)
             .is_some_and(|p| p.eq_ignore_ascii_case(b"mirror"));
+        face_textures[idx] = texture_id;
         surfaces.push(LoadedSurface {
             texture_id,
             decal_texture_id: decal_textures.get(mesh.texture_info).copied().unwrap_or(0),
@@ -2738,6 +2740,18 @@ where
     }
 
     // Sample each shared source once, before procedural displacement.
+    let spark_leaves = collision.leaves.iter().enumerate().filter_map(|(i, leaf)| {
+        let start = usize::try_from(leaf.first_leaf_face).ok()?;
+        let end = start.checked_add(usize::try_from(leaf.leaf_face_count).ok()?)?;
+        let mut ids = Vec::new();
+        for &face in lit.geometry.leaf_faces.get(start..end)? {
+            let Some(&id) = face_textures.get(face) else { continue };
+            if spark_procedures.iter().any(|(tex, _)| *tex == id) && !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        (!ids.is_empty()).then_some((i, ids))
+    }).collect();
     let colors: HashMap<_, _> = water_procedures.iter().map(|(id, p)| (*id, p.source_rgb())).collect();
     let liquid_colors = materials.iter().enumerate().filter_map(|(i, m)| {
         let (id, _) = m.as_ref()?;
@@ -2779,6 +2793,9 @@ where
         blue_fire: blue_fire.map(std::cell::RefCell::new),
         red_fire: red_fire.map(std::cell::RefCell::new),
         spark_procedures: std::cell::RefCell::new(spark_procedures),
+        live_spark_rng: Default::default(),
+        spark_leaves,
+        live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(water_procedures),
         lava: lava_procedure.map(std::cell::RefCell::new),
         collision,

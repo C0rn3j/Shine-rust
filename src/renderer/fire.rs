@@ -85,14 +85,29 @@ fn filter_purple_heat(heat: &mut [u8]) {
 
 // RendOGL seeds a 64-word lagged XOR table from MSVCRT rand() bytes. Other
 // procedures share its state, so a private seed cannot match an unknown session.
-struct ProcedureRandom {
+pub(crate) struct ProcedureRandom {
     words: [u32; 64],
     index: usize,
 }
 
 impl ProcedureRandom {
+    pub(crate) fn live() -> Self {
+        // Deterministic RendOGL startup: the lookup table follows 512 CRT
+        // draws, then the desktop logo (Fire3) consumes 584 lagged words.
+        let mut rng = Self::after_rand_calls(512);
+        for _ in 0..584 { rng.next_byte(); }
+        rng
+    }
+
     fn new() -> Self {
+        Self::after_rand_calls(0)
+    }
+
+    fn after_rand_calls(skip: usize) -> Self {
         let mut seed = 1u32;
+        for _ in 0..skip {
+            seed = seed.wrapping_mul(214013).wrapping_add(2531011);
+        }
         let mut bytes = [0u8; 256];
         for byte in &mut bytes {
             seed = seed.wrapping_mul(214013).wrapping_add(2531011);
@@ -104,10 +119,14 @@ impl ProcedureRandom {
     }
 
     fn next_byte(&mut self) -> u8 {
+        self.next_word() as u8
+    }
+
+    fn next_word(&mut self) -> u32 {
         let value = self.words[(self.index + 32) & 63];
         self.index = (self.index + 1) & 63;
         self.words[self.index] ^= value;
-        value as u8
+        value
     }
 }
 
@@ -424,6 +443,7 @@ struct GenericSpark {
 /// `Sparks::HellSlime01` (`Cone`), `Sparks::HellLightning01` /
 /// `Sparks::LightningBlue256_01..02` (`SphereLightning`), and `RampLightning`.
 pub struct GenericSparkFire {
+    pub(crate) script_order: usize,
     width: usize,
     height: usize,
     frame_dt: f32,
@@ -442,6 +462,14 @@ pub struct GenericSparkFire {
 }
 
 impl GenericSparkFire {
+    pub(crate) fn advance_live(&mut self, time: f32, rng: &mut ProcedureRandom) -> Option<&[u8]> {
+        if self.last_time.is_some_and(|last| time <= last) { return None; }
+        std::mem::swap(&mut self.random, rng);
+        let updated = self.advance(time).is_some();
+        std::mem::swap(&mut self.random, rng);
+        updated.then_some(&self.rgba)
+    }
+
     pub fn width(&self) -> usize {
         self.width
     }
@@ -540,6 +568,7 @@ impl GenericSparkFire {
         }
         if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
         Some(Self {
+            script_order: start,
             width,
             height,
             frame_dt: 1.0 / frame_rate,
@@ -606,10 +635,12 @@ impl GenericSparkFire {
             let e = self.emitters[idx];
             match e.kind {
                 GenericSparkKind::Sparkle => {
-                    let rx = self.random.next_byte() as usize;
-                    let ry = self.random.next_byte() as usize;
-                    let px = (e.x as usize + ((e.a as usize * rx) >> 8)) & w_mask;
-                    let py = (e.y as usize + ((e.b as usize * ry) >> 8)) & h_mask;
+                    // 2000837b/200083bb multiply the entire lagged word before
+                    // shifting; its second byte contributes to the masked offset.
+                    let dx = self.random.next_word().wrapping_mul(u32::from(e.a)) >> 8;
+                    let dy = self.random.next_word().wrapping_mul(u32::from(e.b)) >> 8;
+                    let px = (e.x as usize + dx as usize) & w_mask;
+                    let py = (e.y as usize + dy as usize) & h_mask;
                     self.heat[py * self.width + px] = e.heat;
                 }
                 GenericSparkKind::LineLightning | GenericSparkKind::RampLightning => {
@@ -917,6 +948,26 @@ impl GenericSparkFire {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn live_spark_sequence() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let script = std::fs::read(std::path::Path::new(&dir).join("Effectors/basic/spark_procedures.ses")).unwrap();
+        let mut rng = ProcedureRandom::live();
+        assert_eq!(rng.words[0], 551969131);
+        let mut fires = [4,3,2,1].map(|i| GenericSparkFire::from_named_script(
+            &script, &format!("sparks::hellfire0{i}"), [[0;4];256]).unwrap());
+        // RendOGL random word indices after each bind, including two startup draws.
+        for fire in &mut fires { fire.advance(0.0); }
+        for (frame, expected) in [[54, 2, 60, 63], [45, 49, 37, 31],
+            [13, 39, 21, 43], [25, 26, 2, 62]].into_iter().enumerate() {
+            for (fire, index) in fires.iter_mut().zip(expected) {
+                let time = 1.0 + frame as f32 * 0.05;
+                assert!(fire.advance_live(time, &mut rng).is_some());
+                assert!(fire.advance_live(time, &mut rng).is_none());
+                assert_eq!(rng.index, index);
+            }
+        }
+    }
     #[test]
     fn shipped_ctf_base_preview_when_available() {
         let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
