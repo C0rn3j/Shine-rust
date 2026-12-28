@@ -28,7 +28,7 @@ completed checks and historical measurements.
   the rebuilt RGB at 4,800. Forcing all clusters visible changed none
   of these 4,889 pixels on either level.
 - [ ] Compare fitted `konst` normal sampling with serial Wine and
-  recheck the spawn view after lightmap axis recovery. Portable
+  recheck the fitted spawn view on recovered geometry. Portable
   `-point 0.75 -stylesmin 5 -x87` on the shipped BSP matched the
   entire crop and 16 of 18 entries. The remaining differences were
   18 grid and 117 lightmap bytes.
@@ -54,6 +54,10 @@ completed checks and historical measurements.
   both `konst` BSP archives. Serial Wine matched 62/62
   portal files and 891/906 decoded BSP entries. Both release recovery
   regressions passed, including all 120 unchanged object updates.
+- [x] Recheck `konst` fast VIS and the default LIGHT spawn view with
+  both axis corrections. Serial Wine matched all 15 BSP/VIS entries.
+  The adjusted crop differs at 21 stable pixels from the shipped BSP
+  relit at the same settings, down from 90 before either correction.
 - [ ] **Optimize expensive exact rows.** Profile separator generation,
   clipping and window reuse on `konst`. Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
@@ -1023,6 +1027,26 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     left just one blue unit at (52,215), adjacent to the temporal mask.
     These edits isolate the sources of error; the compiler never copies
     those shipped draw records.
+  - On the default recovered BSP, replace just exact VIS with fast VIS
+    after checking that all 14 unlit BSP entries agree. The only stable
+    change was (52,215), RGB (2,11,13) to (2,11,12). Fast VIS added
+    418,290 PVS bits in 1,339 rows and 42 PHS bits in 15 rows, removing
+    none. Replacing only the PVS reproduced the change; replacing only
+    the PHS left the crop untouched. The fast visibility payloads also
+    matched on both adjusted exports. This comparison uses each MAP's
+    own portals and does not establish exact VIS parity between MAPs.
+    `konst_diagonal_texture_axes` checks the expanded export's fast
+    `SVisibility` against serial Wine (460,017 bytes, `a52ced6c7166acfb`).
+  - Estimate the historical VIS setting by matching 809 unique,
+    positive-volume leaf bounds between shipped and default recovered
+    geometry. Require the bounds center to reach the same leaf in
+    each tree, staying at least 0.01 from every split along its path.
+    Of 654,481 ordered pairs, fast VIS differed from shipped in 272
+    PVS bits and zero PHS bits; exact VIS differed in 120,831 PVS and
+    28 PHS bits. All differences were visible or hearable as shipped.
+    This favors fast VIS for approximating this bake. Equal bounds
+    and interior points do not guarantee identical cell shapes, and
+    the original command and 1,382-cluster portal file remain unknown.
   - Linux and Windows GNU/Wine produced identical adjusted MAPs for
     all 31 levels and identical `konst` BSP archives for both formats.
     Across the corpus, both Rust formats retained 36,348 brushes,
@@ -1053,6 +1077,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     option adjusts 61 `konst` faces (MAP `aac6bb6bc818e484`).
     Decoded BSP hashes are `eb341efb47fd23de` and `97f2469db6d059f7`;
     both portal files remain identical to the earlier adjusted export.
+    Default LIGHT now matches all 30 bytes of the relit face 940
+    rectangle. The two red-channel differences at (154,298) and
+    (156,298) disappeared. No other stable pixels changed: 21 remain
+    with lighting, 11 under uniform gray. The fast-VIS lit BSP loaded
+    in ShineNative (decoded hash `c8c0af0aab63ddba`).
   - Across 31 levels, compare the default, texture-only and expanded
     options with shipped lightmapped planar faces. Match unique
     case-folded material and exact boundary XYZ sets, excluding fan

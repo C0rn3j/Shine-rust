@@ -55,6 +55,12 @@ fn konst_diagonal_texture_axes() {
             panic!("missing portals")
         };
         assert_eq!(lump_hash(text.replace('\n', "\r\n").as_bytes()), portals);
+        if format == Format::V50 {
+            // Serial Wine +bsp +vis -fast on the adjusted PRT1.
+            let fast = shinemap::vis::compile(&text, 1339, true, false).unwrap();
+            assert_eq!(fast.len(), 460_017);
+            assert_eq!(lump_hash(&fast), 0xa52ced6c7166acfb);
+        }
         let entries = decoded(&bsp);
         for i in [1940, 2161, 2193] {
             assert_eq!(projection(&entries, i, stride), projection(&stock, i, 76));
