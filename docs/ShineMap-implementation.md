@@ -203,6 +203,16 @@ completed checks and historical measurements.
 
 ## Verification record
 
+At `4ffebbbd`, 32 targeted release tests passed, including shipped
+visibility, community merge counts, both collision restorations and
+`Summoning` combined/standalone lighting. Formatting, strict Clippy and
+ARM64 macOS and Windows MSVC cross-checks passed. Linux and Windows GNU
+under Wine passed all ten profile commands and the zero/one-bounce
+`PONR` references. All three ZIP checksums, extracted Linux profile
+commands and preview tests passed. The extracted Linux and Windows GNU
+executables reproduced byte-identical `Summoning` v50/v51 lit builds,
+`Summoning` world restoration and `Orcstone` inline restoration.
+
 At `5de05177`, all 32 mixed inline curve builds matched byte for byte
 between Linux and Windows GNU/Wine. ARM64 macOS and Windows MSVC passed
 release checks for all targets and library builds. The 58 recovered BSP
