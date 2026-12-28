@@ -389,6 +389,19 @@ impl Sdl3Window {
                     pain_sound_cooldown: 0.0,
                     brass_sound_timer: None,
                 });
+                if world_tex_opts.half_resolution {
+                    // The upload callback only receives a name. Once materials
+                    // are resolved, restore alpha-tested textures before filtering.
+                    let cutouts = loaded.cutout_texture_ids();
+                    let full = TextureUploadOptions { half_resolution: false, ..world_tex_opts };
+                    for &(id, ref name, sky) in uploaded_textures.borrow().iter() {
+                        if !sky && cutouts.contains(&id)
+                            && let Err(err) = reupload_rgba_texture_from_dirs(id, &tex_dirs, name, true, full)
+                        {
+                            crate::frontend::log_line(&format!("Shine: cutout texture reload failed: {err}"));
+                        }
+                    }
+                }
                 loaded.set_texture_filter_options(
                     self.display_settings.linear_filter,
                     self.advanced_graphics.mip_mapping,
@@ -451,11 +464,15 @@ impl Sdl3Window {
             simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
             compressed: self.advanced_graphics.compressed_textures,
         };
+        let cutouts = self.active_map.as_ref().map(|map| map.cutout_texture_ids()).unwrap_or_default();
         for &(id, ref name, is_sky) in &self.active_map_textures {
             if (is_sky && !sky) || (!is_sky && !world) {
                 continue;
             }
-            let opts = if is_sky { sky_tex_opts } else { world_tex_opts };
+            let mut opts = if is_sky { sky_tex_opts } else { world_tex_opts };
+            if !is_sky && cutouts.contains(&id) {
+                opts.half_resolution = false;
+            }
             if let Err(err) = reupload_rgba_texture_from_dirs(id, &tex_dirs, name, true, opts) {
                 crate::frontend::log_line(&format!(
                     "Shine: texture '{}' reload failed: {err}",

@@ -49,6 +49,13 @@ pub use sim::HitscanHit;
 pub(crate) struct LabActor(BotActor, Option<LoadedBotModel>);
 
 impl LoadedMap {
+    // EffectorCompileLayer (2003ced0) sets TEX_FLAG_NO_RES_SCALE for
+    // alpha-tested layers. Downsampling changes which fragments pass.
+    pub(crate) fn cutout_texture_ids(&self) -> std::collections::HashSet<u32> {
+        self.surfaces.iter().filter(|s| s.blend == SurfaceBlend::Cutout)
+            .map(|s| s.texture_id).collect()
+    }
+
     #[cfg(test)]
     pub(crate) fn curved_effect_count(&self) -> usize {
         self.curved_effects.borrow().len()
