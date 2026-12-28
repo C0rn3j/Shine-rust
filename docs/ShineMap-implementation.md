@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-**Status — 2026-12-28, compiler `f13b349d`.** ShineMap builds playable v50
+**Status — 2026-12-28, compiler `5a360c03`.** ShineMap builds playable v50
 and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
 TrenchBroom. All 31 shipped SLVs round-tripped through the other format
 byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
@@ -43,6 +43,11 @@ completed checks and historical measurements.
   standalone Wine captures: coverage, direct RGB, first and second
   bounce RGB and post-seam RGB. All 17 decoded entries matched
   (`e66c7d6213aaa96d`), including 1,474,560 lightmap bytes.
+  At `5a360c03` the combined and standalone Linux outputs and the
+  packaged Windows GNU standalone relight were byte-identical (SHA-256
+  `9ea72ca268e6b5940da212d9f9f3d737eff16809f3effdf5b20ce0ada19af017`).
+  Both original Wine paths produced the same decoded entries. ShineNative
+  loaded all five archives.
 - [x] Compare coarse `PONR` with two bounces. Combined BSP/VIS/LIGHT
   and standalone LIGHT matched all 17 entries each against serial Wine
   (`92fca18415e0032f`). Both paths produced 344,064 lightmap bytes,
@@ -59,6 +64,10 @@ completed checks and historical measurements.
   Only `SLighting` changed from one bounce, by 18,029 of 393,216 bytes.
   The first red change was 155 to 156 at page 0, (59, 0). ShineNative
   loaded both Rust and both original Wine archives.
+  After the portal fix, the six coarse builds across all three maps
+  still matched all 108 decoded Wine entries and loaded in ShineNative.
+  All 52 targeted release tests passed, including the default `ruscus58`
+  combined float capture and standalone decoded archive regression.
 - [x] Check the three coarse layouts before LIGHT. All 43 decoded BSP
   entries matched serial Wine. The `coarse_bsp` tests pin `halls` (25
   pages reduced to 4), `PONR` (51 to 7) and `ruscus58` (30 to 8).
