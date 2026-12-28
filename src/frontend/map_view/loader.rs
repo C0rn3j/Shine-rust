@@ -21,7 +21,7 @@ use super::*;
 pub use helpers::{find_map_file_ci, parse_spawn_point};
 use helpers::upload_clamped_rgba;
 #[cfg(test)]
-pub(super) use helpers::parse_pipe_delimited_light_style;
+pub(super) use helpers::{parse_map_effect_flares, parse_pipe_delimited_light_style};
 pub(super) use helpers::{
     assign_decay_group_maxima, flare_fade_factor, light_style_rgb, normalize_speaker_sound,
     parse_breakables, parse_client_effect_sprays, parse_effector_light_styles, parse_light_styles,

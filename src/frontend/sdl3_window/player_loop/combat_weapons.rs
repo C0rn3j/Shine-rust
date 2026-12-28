@@ -19,7 +19,7 @@ pub(super) fn step_combat_and_player_fire(
 ) -> (Vec<bool>, f32) {
     let yaw_rad = cam_yaw.to_radians();
             // Weapon cooldowns, firing, projectiles, and impact sparks
-            let mut alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
+            let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.boomer_timer = (sess.boomer_timer - dt).max(0.0);
             sess.fatality_timer = (sess.fatality_timer - dt).max(0.0);

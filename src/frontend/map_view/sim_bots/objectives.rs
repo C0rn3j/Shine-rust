@@ -45,7 +45,7 @@ impl LoadedMap {
         let trace_on = ai_trace_enabled();
         let mut trace_top_items = String::new();
         let mut trace_role: &'static str = "none";
-        let mut trace_branch: &'static str = "none";
+        let mut trace_branch: &'static str;
         let mut trace_target: Option<[f32; 3]> = None;
                 let combat_yaw = selected.map(|_| bot.yaw);
                 // Real OG behavior confirmed from `captures/KC37.log` and `captures/LR30037.log`:
