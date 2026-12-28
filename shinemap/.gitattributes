@@ -1,0 +1,4 @@
+# Tests splice brushes and entities using LF-delimited patterns.
+tests/fixtures/*.map text eol=lf
+tests/fixtures/*.inc text eol=lf
+trenchbroom/room.map text eol=lf
