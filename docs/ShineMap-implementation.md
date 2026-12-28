@@ -66,13 +66,14 @@ completed checks and historical measurements.
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
   `ruscus58`. Require repeatable gains, bounded memory and unchanged exact
   output with one and multiple workers. Keep fast VIS opt-in.
-- [ ] **Finish default-spacing `PONR` radiosity.** Compare combined
-  serial Wine and both post-sphere-fix Rust paths against standalone
-  Wine (`798c3c387db040ed`). Check the 83 × 110 × 14 grid, no switched
-  styles, 24,276 vertices and 51 pages; isolate pre-quantization coverage
-  and RGB if any byte differs. The earlier standalone Rust bake matched
-  all 17 entries. The six coarse exact-VIS builds used `[LIGHT]
-  LMResolution=64` before BSP.
+- [ ] **Finish default-spacing `PONR` radiosity.** Compare the combined
+  serial Wine bake against standalone Wine (`798c3c387db040ed`).
+- [x] Both post-sphere-fix Rust paths matched all 17 standalone Wine
+  entries at default spacing and two bounces, including the 83 × 110 × 14
+  grid, no switched styles, 24,276 vertices and 51 pages. ShineNative
+  loaded all three archives. Combined Rust took 4,651.58 s and standalone
+  4,665.48 s under concurrent load. The six coarse exact-VIS builds used
+  `[LIGHT] LMResolution=64` before BSP.
 - [x] Recheck default `halls` after the portal sphere fix. Combined
   serial Wine finished in 6,174.62 s. Combined and standalone Wine and
   both Rust paths matched all 20 decoded entries (`b138067b3c66fe88`):
@@ -967,7 +968,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   - On the shipped BSP, `--legacy-bugs +light -point 0.75 -extrawide
     -x87` matched the vertices but differed in 7 of 2,954,952 grid
     bytes and 239,905 of 1,130,496 lightmap bytes. The stable crop
-    differed in 3,022 pixels. Portable `+light -point 0.75 -stylesmin 5
+    differed in 3,022 pixels. Portable `-extra` with the same scale,
+    `-stylesmin 5` and `-x87` differed in 2,045 stable pixels, 190,412
+    lightmap bytes and 18 grid bytes. It retained 493 rectangles and
+    31,458 style bytes. Portable `+light -point 0.75 -stylesmin 5
     -x87` with normal sampling matched all 207,400 final crop pixels,
     including all 207,387 stable pixels. All 505 switched rectangles,
     31,716 style bytes and every vertex matched. Of the 18 differing
