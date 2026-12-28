@@ -29,15 +29,20 @@ def live_metadata(line, size):
     if len(fields) == 17:
         # Archived live captures predate the renderer-clock column.
         return demo.og_metadata(line, size)
-    if len(fields) not in (19, 22):
+    if len(fields) not in (19, 22, 24):
         raise ValueError(f"Bad live trace: {line}")
     meta = demo.og_metadata(" ".join(fields[:17]), size)
     scene, material = map(float, fields[17:19])
-    if len(fields) == 22:
-        offsets = list(map(float, fields[19:]))
+    if len(fields) >= 22:
+        offsets = list(map(float, fields[19:22]))
         if not all(map(math.isfinite, offsets)):
             raise ValueError(f"Bad weapon spring: {offsets}")
         meta["weapon_spring"] = offsets
+    if len(fields) == 24:
+        bob = list(map(float, fields[22:]))
+        if not all(map(math.isfinite, bob)):
+            raise ValueError(f"Bad weapon bob: {bob}")
+        meta["weapon_bob"] = bob
     if not all(math.isfinite(t) and t >= 0 for t in (scene, material)):
         raise ValueError(f"Bad renderer clocks: {scene}, {material}")
     return dict(meta, scene_time=scene, material_time=material)
@@ -291,6 +296,7 @@ def main(argv=None, *, replay_stage=None, log=None):
                 # Preserve the renderer's f32 projection ratio even at 4:3.
                 live[key].append(py / px)
                 live[key].extend(meta.get("weapon_spring", []))
+                live[key].extend(meta.get("weapon_bob", []))
             elif submerged:
                 raise ValueError("Submerged replay requires renderer clocks")
             if n not in frames:

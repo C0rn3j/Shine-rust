@@ -89,6 +89,14 @@ class LiveClocks(unittest.TestCase):
         self.assertEqual(meta["weapon_spring"], [0, 0, -0.048])
         self.assertEqual((meta["scene_time"], meta["material_time"]), (2, 1471))
 
+    def test_weapon_bob_preserves_spring(self):
+        meta = live_metadata(self.trace + " 2 1471 0 0 -0.048 175 -0.5", (640, 480))
+        self.assertEqual(meta["weapon_spring"], [0, 0, -0.048])
+        self.assertEqual(meta["weapon_bob"], [175, -0.5])
+        for suffix in (" 175", " nan 0", " 175 inf"):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                live_metadata(self.trace + " 2 1471 0 0 0" + suffix, (640, 480))
+
     def test_reject_incomplete_or_invalid_clocks(self):
         for suffix in (" 1", " 1 nan", " inf 1", " 1 -1", " 1 2 3", " 1 2 0 0 nan"):
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):

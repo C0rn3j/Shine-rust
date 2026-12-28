@@ -9,6 +9,8 @@ pub use crate::frontend::gl_backend::GlBackendKind;
 #[cfg(not(target_os = "emscripten"))]
 pub struct RenderSnapshotShot {
     pub gun_offset: [f32; 3],
+    pub horizontal_speed: f32,
+    pub signed_stride: f32,
     pub projection_aspect: Option<f32>,
     pub material_time: Option<f32>,
     pub vfov: f32,
@@ -278,6 +280,8 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     shot.time_sec,
                     crate::frontend::map_view::ViewWeaponFrame {
                         gun_offset: shot.gun_offset,
+                        horizontal_speed: shot.horizontal_speed,
+                        signed_stride: shot.signed_stride,
                         switch: cfg.spawn_draw.then(|| {
                             let elapsed = shot.time_sec - cfg.shots[0].time_sec;
                             let duration = crate::frontend::map_view::weapon_switch_duration(

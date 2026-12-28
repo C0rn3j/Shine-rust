@@ -184,8 +184,8 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                         .map(|p| p.trim().parse::<f32>())
                         .collect::<Result<_, _>>()
                         .map_err(|_| format!("invalid floats in shot {spec:?}"))?;
-                    if !matches!(nums.len(), 6..=9 | 12) || nums.iter().any(|v| !v.is_finite()) {
-                        return Err(format!("shot needs finite x,y,z,yaw,pitch,time[,vfov[,material_time[,aspect[,gun_forward,gun_right,gun_up]]]]: {spec:?}"));
+                    if !matches!(nums.len(), 6..=9 | 12 | 14) || nums.iter().any(|v| !v.is_finite()) {
+                        return Err(format!("shot needs finite x,y,z,yaw,pitch,time[,vfov[,material_time[,aspect[,gun_forward,gun_right,gun_up[,speed,signed_stride]]]]]: {spec:?}"));
                     }
                     let projection_aspect = nums.get(8).copied();
                     if projection_aspect.is_some_and(|v| !(0.1..=10.0).contains(&v)) {
@@ -203,7 +203,9 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                         time_sec: nums[5],
                         material_time: nums.get(7).copied(),
                         projection_aspect,
-                        gun_offset: if nums.len() == 12 { [nums[9], nums[10], nums[11]] } else { [0.0; 3] },
+                        gun_offset: if nums.len() >= 12 { [nums[9], nums[10], nums[11]] } else { [0.0; 3] },
+                        horizontal_speed: nums.get(12).copied().unwrap_or_default(),
+                        signed_stride: nums.get(13).copied().unwrap_or_default(),
                         vfov,
                     });
                 }

@@ -177,6 +177,12 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
                 let offset = ptr::read_volatile((c.engine + 0x28ff80 + axis * 4) as *const f32);
                 write!(file, " {offset}")?;
             }
+            // ClientCalculateViewWeaponTransform (10014693): the predicted
+            // horizontal speed drives sway even while the eye is stationary.
+            let speed = f32::from_bits(int(0x1d08c0));
+            let stride = f32::from_bits(int(0x1d08c4));
+            let signed_stride = if int(0x1d08bc) & 1 == 0 { stride } else { -stride };
+            write!(file, " {speed} {signed_stride}")?;
         }
         writeln!(file)?;
         if c.frames.binary_search(&n).is_err() {

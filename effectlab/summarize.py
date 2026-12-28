@@ -45,6 +45,7 @@ def rows(root):
                     px, py = meta["projection_xy"]
                     pose.append(py / px)
                 pose.extend(meta.get("weapon_spring", []))
+                pose.extend(meta.get("weapon_bob", []))
                 if report["poses"][frame] != pose:
                     raise ValueError(f"Native replay differs from captured pose or clocks: {path} {frame}")
             if key.startswith("Submerged") and not (112 < y < 248 and 0 < z < 112):
