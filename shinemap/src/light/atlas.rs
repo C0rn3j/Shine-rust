@@ -225,7 +225,13 @@ impl Atlas {
                 scene.origins[index]
             };
             let emission = Emission {
-                style,
+                // 00437e20 uses the material style only on flare records.
+                // 004423e0 also applies it to v51 area lights.
+                style: if scene.format == Format::V50 {
+                    0
+                } else {
+                    style
+                },
                 emit_back,
                 flags,
                 value,

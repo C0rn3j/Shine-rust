@@ -94,6 +94,13 @@ completed checks and historical measurements.
   and 64 relights (2,112 decoded entries). ShineNative loaded all 256
   archives. `switched_light_through_stacked_filters` pins four switched
   cases across all four lighting modes. In-game switching remains open.
+- [x] Match `SurfLStyle` and `RgbStyle 'LightStyle'` assignment order
+  for flare records. All 48 directive probes, 64 combined door builds
+  and 32 classic relights matched serial Wine (2,592 decoded entries).
+- [ ] Reproduce v51 volume relighting of a previously lit door under
+  `--legacy-bugs`. Wine retains the existing style table and appends
+  two rectangles per pass on the probe. Preserve safe atlas limits
+  and keep portable relights compact.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,

@@ -5720,6 +5720,29 @@ fn original_layer_and_flare_directives() {
 )"
         )
     };
+    // Both directives write the explicit style on the flare record;
+    // its automatic breakable style stays at 128.
+    for (style, rgb, hashes) in [
+        (7, "", [0x1973c17be2aaf977, 0xbbbc0b05dd1816b2]),
+        (128, "", [0x4dac67918fb147d6, automatic[1]]),
+        (
+            7,
+            "RgbStyle 'LightStyle' (9)",
+            [0xd2eeafc2770fae31, 0x381bf7a06da3a888],
+        ),
+        (32, "RgbStyle 'LightStyle' (0)", automatic),
+        (
+            8,
+            "RgbStyle 'Fixed' (Red)",
+            [0x3a20151ff62f779a, 0x512fcc90b9aefdef],
+        ),
+    ] {
+        let script = flare_script("Flare = glow", rgb).replace(
+            "SurfLight = 80",
+            &format!("SurfLight = 80 SurfLStyle = {style}"),
+        );
+        check(&room, &script, hashes);
+    }
     for (reference, settings, hashes) in [
         ("", "NoBreakable", absent),
         ("Flare = missing", "NoBreakable", absent),

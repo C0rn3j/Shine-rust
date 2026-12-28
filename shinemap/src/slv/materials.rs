@@ -33,7 +33,6 @@ struct Effect {
     point_effect: bool,
     mins: [f32; 3],
     maxs: [f32; 3],
-    surface_style: i32,
     emit_back: bool,
     tree: Option<tree::Definition>,
     generated_tree: Option<Tree>,
@@ -52,6 +51,7 @@ struct Effect {
     fixed: Option<[f64; 3]>,
     texture_rgb: bool,
     offset: f32,
+    // SurfLStyle and RgbStyle LightStyle write the same slot in source order.
     style: u32,
     no_break: bool,
     image: Vec<u8>,
@@ -665,9 +665,15 @@ fn parse_named_effect(
                 );
             }
             b"lfscale" => effect.filter.scale = number(),
-            b"surflstyle" if format == super::Format::V51 => {
+            b"surflstyle" => {
                 let style = effect_integer(value);
-                effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
+                // 00443230 stores the raw integer; 0044c9e0 limits only
+                // this directive, not RgbStyle LightStyle (0044a490).
+                effect.style = if format == super::Format::V51 && !(0..=127).contains(&style) {
+                    0
+                } else {
+                    style as u32
+                };
             }
             b"sunparms" => {
                 // 00443444: missing trailing fields remain zero.
@@ -1005,7 +1011,7 @@ impl Materials {
             f64::from(value)
         };
         (
-            effect.map_or(0, |e| e.surface_style),
+            effect.map_or(0, |e| e.style as i32),
             effect.is_some_and(|e| e.emit_back),
             power,
         )
@@ -1458,6 +1464,20 @@ fn texture_name(record: &[u8]) -> Vec<u8> {
         .next()
         .unwrap()
         .to_ascii_lowercase()
+}
+
+#[test]
+fn flare_and_surface_styles_share_the_last_assignment() {
+    use super::Format::{V50, V51};
+    for (version, high) in [(V50, 128), (V51, 0)] {
+        let surface = "shinemap ( surflstyle = 7 )";
+        let flare = "flare ( flare = glow rgbstyle 'lightstyle' (9) )";
+        let style = |s: &str| parse_effect(s.as_bytes(), version).style;
+        assert_eq!(style(&format!("{surface} {flare}")), 9);
+        assert_eq!(style(&format!("{flare} {surface}")), 7);
+        assert_eq!(style("shinemap ( surflstyle = 128 )"), high);
+        assert_eq!(style("flare ( rgbstyle 'lightstyle' (128) )"), 128);
+    }
 }
 
 #[test]

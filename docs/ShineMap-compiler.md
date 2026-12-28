@@ -2413,6 +2413,16 @@ both `SurfLStyle` cases identical to the corresponding style-zero builds.
 The v51 parser resets styles outside 0–127 to zero. Seven further Wine
 comparisons covered `-1`, `127`, `128`, `256`, `0x07`, `010` and `8`.
 The SES integer scanner uses `%i`, so `010` selects style 8.
+
+On flares both versions use the same material field for `SurfLStyle`
+and `RgbStyle 'LightStyle'`. The last assignment wins, including zero
+(`00443230`/`00440cf0` and `0044c9e0`/`0044a490`). v50 copies the
+unclamped integer into the kind-4 surface at byte 128 without switching
+the area light. v51 clamps `SurfLStyle` as above. The separate automatic
+style at byte 132 still starts at 128. Reversing the SES blocks in a
+room with styles 7 and 9 reversed the stored explicit style in both
+originals.
+
 Both versions also matched all decoded records for `LMRes` written as
 `0x08`, `010` and `8`.
 `Layer` (`00442780`) writes slot zero's `TexGen` at slot `+8`:
