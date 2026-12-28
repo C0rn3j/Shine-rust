@@ -728,6 +728,12 @@ pub fn relight_with_assets(
         ("SVertexes", vertex),
         ("SIndexes", index),
     ];
+    // v51 volume LIGHT starts writing at the loaded style counts, even
+    // with -tracelight. Portable and classic relights replace the tables.
+    if options.legacy_bugs && options.volume.is_some() && file.find(b"SLStyles").is_some() {
+        entries.push(("SLStyles", lump(&file, "SLStyles", 65_536 * 24)?));
+        entries.push(("SLStyleData", lump(&file, "SLStyleData", 32 << 20)?));
+    }
     if options.no_grid
         && let Some(data) = file
             .read(b"SGridPoints", 1 << 24)

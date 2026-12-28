@@ -666,6 +666,15 @@ impl Atlas {
         let inputs = surfaces.as_chunks::<136>().0;
         let mut spans = Vec::new();
         let mut style_layout = Layout::new();
+        // Include previously baked rectangles in the runtime atlas budget
+        // before appending any new ones on a legacy volume relight.
+        for (index, rect) in self.styles.as_chunks::<24>().0.iter().enumerate() {
+            let [x, y, w, h, offset] = [4, 8, 12, 16, 20].map(|i| word(rect, i) as usize);
+            style_layout.pack_style(index, w, h)?;
+            if x > SIZE - w || y > SIZE - h || offset.saturating_add(w * h * 3) > self.data.len() {
+                return Err(format!("invalid stored light style rectangle {index}"));
+            }
+        }
         let compute = |index: usize| {
             let s = &inputs[index];
             if index < first_surface || word(s, 44) == u32::MAX {

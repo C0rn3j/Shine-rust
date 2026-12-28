@@ -97,10 +97,13 @@ completed checks and historical measurements.
 - [x] Match `SurfLStyle` and `RgbStyle 'LightStyle'` assignment order
   for flare records. All 48 directive probes, 64 combined door builds
   and 32 classic relights matched serial Wine (2,592 decoded entries).
-- [ ] Reproduce v51 volume relighting of a previously lit door under
-  `--legacy-bugs`. Wine retains the existing style table and appends
-  two rectangles per pass on the probe. Preserve safe atlas limits
-  and keep portable relights compact.
+- [x] Reproduce v51 volume relighting of a previously lit door under
+  `--legacy-bugs`. All 32 volume relights and 18 additional passes
+  switching between classic, volume, `-tracelight` and different
+  `-stylesmin` thresholds matched serial Wine (900 decoded entries).
+  ShineNative loaded all 194 corrected Rust outputs across the flare,
+  door and repeat probes. Portable relights replace the tables. Legacy
+  relights validate retained rectangles and count them toward atlas limits.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,

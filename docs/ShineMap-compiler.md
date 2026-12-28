@@ -2064,6 +2064,19 @@ for either order. In both v51 volume runs (zero and one bounce), adding
 the same named light changes only `SObjects` and `SLighting`; there are
 no separate switched rectangles. This describes the compiled data.
 
+Standalone v51 `+light -vol` on a **previously lit** archive retains
+the entire old style table and appends the new rectangles. Regular
+volume lighting preserves world style spans and replaces inline spans;
+`-tracelight` replaces spans on both. On a two-style `func_door` probe,
+classic LIGHT wrote 14 rectangles. Two consecutive volume passes raised
+the total to 16 then 18. Starting from classic with `-vol -tracelight`
+instead gave 28. A subsequent classic pass reset the count to 14.
+`-stylesmin 99999` cleared inline spans but kept the old payload.
+
+Rust reproduces this growth only with `--legacy-bugs`. Retained
+rectangles count toward the same 256-page limit as new ones. For
+repeated edits, use portable relighting or start from an unlit BSP.
+
 ### World versus inline models
 
 1. `00432650 CompileWorldModel` builds patch surfaces and collects structural

@@ -306,6 +306,53 @@ fn change(input: &[u8], name: &[u8], offset: usize, value: u32) -> Vec<u8> {
 }
 
 #[test]
+fn legacy_volume_validates_retained_style_records() {
+    use shinemap::{
+        light::{LightOptions, VolumeOptions},
+        slv::{BspOptions, Format, compile_with_options, relight_with_options},
+    };
+    let input = compile_with_options(
+        &room(),
+        None,
+        Stages {
+            light: Some(LightOptions::default()),
+            ..Default::default()
+        },
+        BspOptions {
+            format: Format::V51,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut options = LightOptions {
+        volume: Some(VolumeOptions::default()),
+        legacy_bugs: true,
+        ..Default::default()
+    };
+    let styles = |bytes: &[u8]| {
+        ResourceArchive::parse(bytes)
+            .unwrap()
+            .read(b"SLStyles", 1 << 20)
+            .unwrap()
+    };
+    let retained = relight_with_options(&input, options, None).unwrap();
+    assert!(styles(&input).is_some());
+    assert_eq!(styles(&retained), styles(&input));
+    for (name, offset) in [
+        (b"SLStyles".as_slice(), 4),
+        (b"SLStyles", 12),
+        (b"SLStyles", 20),
+        (b"SSurfaces", 112),
+    ] {
+        let bad = change(&input, name, offset, u32::MAX);
+        assert!(relight_with_options(&bad, options, None).is_err());
+    }
+    options.legacy_bugs = false;
+    let portable = relight_with_options(&input, options, None).unwrap();
+    assert!(styles(&portable).is_none());
+}
+
+#[test]
 fn reject_bad_disk_links_and_unsupported_geometry() {
     let input = compile(&room(), None);
     for (name, offset, value) in [

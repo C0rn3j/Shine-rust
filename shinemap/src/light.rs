@@ -1184,6 +1184,34 @@ pub(crate) fn bake_with_materials(
         materials,
         options,
     )?;
+    if options.legacy_bugs && options.volume.is_some() && entries.iter().any(|e| e.0 == "SLStyles")
+    {
+        atlas.styles.clone_from(lump("SLStyles", 24)?);
+        atlas.data.clone_from(lump("SLStyleData", 1)?);
+        // Beam lighting leaves the world's original style spans in place.
+        // The classic sampler replaces spans on every surface it visits.
+        if beams {
+            let original = lump("SSurfaces", 136)?;
+            for (s, old) in surfaces
+                .as_chunks_mut::<136>()
+                .0
+                .iter_mut()
+                .zip(original.as_chunks::<136>().0)
+                .take(scene.world_count)
+            {
+                let count = word(old, 112) as usize;
+                let first = word(old, 116) as usize;
+                if count != 0
+                    && first
+                        .checked_add(count)
+                        .is_none_or(|end| end > atlas.styles.len() / 24)
+                {
+                    return Err("invalid world light style span".into());
+                }
+                s[112..120].copy_from_slice(&old[112..120]);
+            }
+        }
+    }
     let previous_grid = entries
         .iter()
         .find(|e| e.0 == "SGridPoints")

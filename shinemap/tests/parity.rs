@@ -4108,6 +4108,108 @@ fn original_linked_textures() {
 }
 
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with a_city_1.stx"]
+fn legacy_volume_relight_appends_inline_styles() {
+    use shinemap::{
+        light::VolumeOptions,
+        slv::{AssetPaths, Format, compile_with_assets, relight_with_assets},
+    };
+    let effects = env::temp_dir().join(format!("shinemap-door-styles-{}", std::process::id()));
+    fs::create_dir(&effects).unwrap();
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let assets = AssetPaths {
+        textures: Some(&textures),
+        effectors: Some(&effects),
+        ..Default::default()
+    };
+    fs::write(
+        effects.join("flare.ses"),
+        ".StartScript
+Version (1.00)
+.Effector 'glow' (
+ ClientEffect 'PolyBlend' ( Trace )
+ Layer '0' ( Map = a_city_1/Vil1 )
+)
+.Effector 'Luma' (
+ ShineMap ( SurfLight = 80 )
+ Flare ( Flare = glow Offset = 4 )
+ Layer '0' ( Map = a_city_1/Vil1 )
+)
+.Effector 'Lumb' (
+ ShineMap ( SurfLight = 80 )
+ Flare ( Flare = glow Offset = 4 NoBreakable )
+ Layer '0' ( Map = a_city_1/Vil1 )
+)
+.EndScript\n",
+    )
+    .unwrap();
+    let mut source = inputs("room")
+        .0
+        .replace("80 80 80", "32 80 80")
+        .replace("a_city_1/SR1", "Lumb")
+        + &include_str!("fixtures/door.inc")
+            .replacen("a_city_1/Vil1", "Luma", 1)
+            .replacen("a_city_1/Vil1", "Lumb", 1);
+    for (x, name) in [(36, "start"), (124, "stop"), (40, "start")] {
+        source +=
+            &format!("{{ classname light origin \"{x} 80 80\" light 100 targetname {name} }}\n");
+    }
+    let classic = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        ..Default::default()
+    };
+    let volume = LightOptions {
+        volume: Some(VolumeOptions {
+            radiosity: 0,
+            ..Default::default()
+        }),
+        ..classic
+    };
+    let base = compile_with_assets(
+        &parse_map(source.as_bytes()).unwrap(),
+        assets,
+        Stages {
+            light: Some(classic),
+            vis: None,
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+        None,
+        None,
+    )
+    .unwrap();
+    let relight = |bytes: &[u8], light| relight_with_assets(bytes, light, assets).unwrap();
+    let check = |bytes: &[u8], count, hash| {
+        let entries = decoded(bytes);
+        assert_eq!(entries[b"SLStyles".as_slice()].len(), count * 24);
+        assert_eq!(decoded_hash(entries), hash);
+    };
+    // Serial Wine retains the 12 world spans and appends two door
+    // rectangles per volume pass. -tracelight appends all 14 instead.
+    check(&base, 14usize, 0x60f9af2a1dee11c8);
+    let first = relight(&base, volume);
+    check(&first, 16, 0x6fb354bed8692ccf);
+    check(&relight(&first, volume), 18, 0xec69dec4764cc32d);
+    check(&relight(&first, classic), 14, 0x60f9af2a1dee11c8);
+    let mut trace = volume;
+    trace.volume.as_mut().unwrap().trace_light = true;
+    check(&relight(&base, trace), 28, 0x7df58c2e430594c9);
+    let portable = LightOptions {
+        legacy_bugs: false,
+        ..volume
+    };
+    let compact = relight(&first, portable);
+    assert_eq!(decoded(&compact)[b"SLStyles".as_slice()].len(), 2 * 24);
+    assert_eq!(decoded(&compact), decoded(&relight(&compact, portable)));
+    fs::remove_dir_all(effects).unwrap();
+}
+
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_filters() {
     let dir = env::temp_dir().join(format!("shinemap-filter-{}", std::process::id()));
