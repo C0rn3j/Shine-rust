@@ -1714,7 +1714,7 @@ where
     }
     let mut surfaces = Vec::new();
     let mut face_textures = vec![0; lit.geometry.surfaces.len()];
-    let mut queue_faces = vec![(usize::MAX,0,0); face_textures.len()];
+    let mut queue_faces = vec![(usize::MAX, 0, 0, false); face_textures.len()];
     let mut decay_materials: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut triangle_count = 0usize;
     let mut min_pt = [f32::INFINITY; 3];
@@ -1794,7 +1794,7 @@ where
         let material = if sky_materials.get(mesh.texture_info).copied().unwrap_or(false) {
             Some((0, SurfaceBlend::Sky))
         } else if fog_only_materials.get(mesh.texture_info).copied().unwrap_or(false) {
-            queue_faces[idx] = (usize::MAX-1-idx,mesh.texture_info,-1);
+            queue_faces[idx] = (usize::MAX - 1 - idx, 0, -1, false);
             // Matches RendOGL LoadBspSurfaces (0x20010d30): FogOnly surfaces are retained
             // when assigned to a BSP fog volume (surface->fog >= 0) so the fog layer renders.
             (lit.geometry.surfaces[idx].fog >= 0).then_some((0, SurfaceBlend::FogOnly))
@@ -1850,7 +1850,7 @@ where
             .get(..6)
             .is_some_and(|p| p.eq_ignore_ascii_case(b"mirror"));
         face_textures[idx] = texture_id;
-        queue_faces[idx] = (surfaces.len(),mesh.texture_info,lit.geometry.surfaces[idx].fog);
+        queue_faces[idx] = (surfaces.len(), 0, lit.geometry.surfaces[idx].fog, false);
         surfaces.push(LoadedSurface {
             texture_id,
             decal_texture_id: decal_textures.get(mesh.texture_info).copied().unwrap_or(0),
@@ -2751,14 +2751,35 @@ where
         .filter_map(|(i, m)| m.as_ref().map(|(id, _)| (*id, i))).collect();
     water_procedures.sort_by(|(i, a), (j, b)| a.name.cmp(&b.name)
         .then_with(|| registration.get(j).cmp(&registration.get(i))));
-    // Distinct effectors can share a procedure texture. Their sort keys
-    // still follow effector registration, including the untextured fog faces.
-    let ranks: HashMap<_,_> = lit.geometry.texture_info.iter().enumerate()
-        .map(|(i,t)|(t.name.to_ascii_lowercase(),i)).collect();
-    for (i, material, _) in &mut queue_faces {
-        if *i != usize::MAX {
-            *material = 0xffff - (ranks[&lit.geometry.texture_info[*material].name.to_ascii_lowercase()] & 0xffff);
-        }
+    // 20012600 groups faces by first encounter of each effector name,
+    // prepending each face to its group. Lightmap variants therefore
+    // register in reverse face order within each group.
+    let mut groups = Vec::<Vec<usize>>::new();
+    let mut names = HashMap::new();
+    for (i, face) in lit.geometry.surfaces.iter().enumerate() {
+        let Some(t) = lit.geometry.texture_info.get(face.texture_info as usize) else { continue };
+        let group = *names.entry(t.name.to_ascii_lowercase()).or_insert_with(|| {
+            groups.push(Vec::new());
+            groups.len() - 1
+        });
+        groups[group].push(i);
+    }
+    let mut next = 0u32;
+    // Tessellated faces resolve their effectors during BSP loading
+    // (20010d30), before the grouped registration pass.
+    let mut groups: Vec<_> = groups.into_iter().map(|group| {
+        let t = &lit.geometry.texture_info[lit.geometry.surfaces[group[0]].texture_info as usize];
+        let tokens = scripts.as_ref().and_then(|s| s.get(std::str::from_utf8(&t.name).ok()?));
+        let tess = tokens.is_some_and(|ts| ts.iter().any(|t| t == "tesssize"));
+        let water = tokens.is_some_and(|ts| ts.windows(3).any(|w| w == ["sort", "=", "water"]));
+        (tess, water, group)
+    }).collect();
+    groups.sort_by_key(|(tess, _, _)| !tess);
+    for (_, water, group) in groups {
+        register_face_variants(&mut next, &group, |i| lit.geometry.surfaces[i].lightmap, |i, rank| {
+            queue_faces[i].1 = rank;
+            queue_faces[i].3 = water;
+        });
     }
     let procedure_ids: std::collections::HashSet<_> = spark_procedures.iter().map(|p| p.0)
         .chain(water_procedures.iter().map(|p| p.0)).collect();
@@ -2817,7 +2838,8 @@ where
         spark_procedures: std::cell::RefCell::new(spark_procedures),
         live_spark_rng: Default::default(),
         procedure_leaves,
-        queue_faces: lit.geometry.leaf_faces.iter().map(|&i| queue_faces.get(i).copied().unwrap_or((usize::MAX,0,0))).collect(),
+        queue_faces: lit.geometry.leaf_faces.iter().map(|&i|
+            queue_faces.get(i).copied().unwrap_or((usize::MAX, 0, 0, false))).collect(),
         live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(water_procedures),
         lava: lava_procedure.map(std::cell::RefCell::new),
@@ -3092,6 +3114,29 @@ impl LoadedMap {
         self.demo_smd_models.insert(key, loaded.map(super::DemoModel::Rigid));
         ok
     }
+}
+
+fn register_face_variants(next: &mut u32, faces: &[usize], lightmap: impl Fn(usize) -> i32,
+                          mut assign: impl FnMut(usize, u32)) {
+    let mut variants = HashMap::new();
+    for &i in faces.iter().rev() {
+        let rank = variants.entry(lightmap(i)).or_insert_with(|| {
+            *next += 1;
+            *next
+        });
+        assign(i, *rank);
+    }
+}
+
+#[test]
+fn face_variants_register_in_reverse_and_share_only_within_effector() {
+    let mut next = 0;
+    let mut ranks = [0; 5];
+    for group in [&[0, 2, 3, 4][..], &[1][..]] {
+        register_face_variants(&mut next, group, |i| [4, 4, 5, 4, -1][i],
+            |i, rank| ranks[i] = rank);
+    }
+    assert_eq!(ranks, [2, 4, 3, 2, 1]);
 }
 
 // Fixed RGB generators supply byte colors to the vertex batch. Alpha has

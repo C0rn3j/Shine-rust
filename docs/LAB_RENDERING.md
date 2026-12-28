@@ -1,7 +1,19 @@
 # EffectLab rendering: OG vs ShineNative
 
-**226 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 233 bays on both backends at both times.
+**233 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 238 bays on both backends at both times.
+
+`target/queue39` passed all 233 checked bays with one unchanged release
+binary. `target/qfresh38` also matched Water01, Water04, Pools04–06,
+Liquids05 and Liquids07 on both frames and backends. `target/q32` captured
+the main and reflected queues: Water01 bound four layers in each view,
+including two sources of Pacific02, while Water04 bound three. The remaining
+errors came from neighboring materials changing equal-key face order.
+`20012600` groups BSP faces by first use of each effector name and registers
+lightmap variants in reverse face order. Native treats TessSize as an early
+registration hint (`20010d30`) and separates explicit Sort = Water from
+alpha surfaces using a water procedure. Dynamic entity ordering is still
+approximate. The earlier portal30 sweep mixed diagnostic builds; use queue39.
 
 `target/q30` and `target/qfresh30` match Water02, Water03, Pools07 and
 Physics03 on both frames and backends. `BeginViewDepthAndClear` (200563b0)
@@ -413,10 +425,10 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 18142/14447 · 18142/14447 · 2697
+- [x] Water01 `Water01Blue01` — 0/0 · 0/0 · 0
 - [x] Water02 `Water01Blue08` — 0/0 · 0/0 · 0
 - [x] Water03 `Water02Green01` — 0/0 · 0/0 · 0
-- [ ] Water04 `PoolN01` — 0/2528 · 0/2528 · 0
+- [x] Water04 `PoolN01` — 0/0 · 0/0 · 0
 
 ## Fire
 
@@ -566,9 +578,9 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [x] Liquids02 `Water01Blue03` — 0/0 · 0/0 · 0
 - [x] Liquids03 `Water01Blue06` — 0/0 · 0/0 · 0
 - [x] Liquids04 `Water02Green04` — 0/0 · 0/0 · 0
-- [ ] Liquids05 `Water02Green05` — 42115/9476 · 42115/9476 · 2825
+- [x] Liquids05 `Water02Green05` — 0/0 · 0/0 · 0
 - [x] Liquids06 `Water03Yellow01` — 0/0 · 0/0 · 0
-- [ ] Liquids07 `CapsulaWaterGreen01` — 9173/9183 · 9173/9183 · 0
+- [x] Liquids07 `CapsulaWaterGreen01` — 0/0 · 0/0 · 0
 
 ## Displays
 
@@ -591,9 +603,9 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [x] Pools01 `Water01Blue04` — 0/0 · 0/0 · 0
 - [x] Pools02 `Water01Blue05` — 0/0 · 0/0 · 0
 - [x] Pools03 `Water01Blue07` — 0/0 · 0/0 · 0
-- [ ] Pools04 `Water02Green02` — 45324/11608 · 45324/11608 · 2347
-- [ ] Pools05 `Water02Green03` — 21806/19178 · 21806/19178 · 2886
-- [ ] Pools06 `Water02Green06` — 24777/40849 · 24777/40849 · 616
+- [x] Pools04 `Water02Green02` — 0/0 · 0/0 · 0
+- [x] Pools05 `Water02Green03` — 0/0 · 0/0 · 0
+- [x] Pools06 `Water02Green06` — 0/0 · 0/0 · 0
 - [x] Pools07 `BloodRed01` — 0/0 · 0/0 · 0
 
 ## LiquidFog

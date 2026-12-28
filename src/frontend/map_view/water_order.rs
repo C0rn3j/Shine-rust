@@ -57,13 +57,13 @@ impl LoadedMap {
             else {
                 continue;
             };
-            for &(i, material, fog) in faces {
+            for &(i, material, fog, water) in faces {
                 if !seen.insert(i) {
                     continue;
                 }
                 let Some(s) = self.surfaces.get(i) else {
                     if i != usize::MAX {
-                        queue.push((0xc0000000 | ((material as u32 & 0xffff) << 7), i));
+                        queue.push((0xc0000000 | ((material & 0xffff) << 7), i));
                     }
                     continue;
                 };
@@ -77,24 +77,19 @@ impl LoadedMap {
                     continue;
                 }
                 let fog_bits = (fog.wrapping_add(1) as u32 & 63) << 1;
-                let key = if s.is_portal_surface() && opts.portals {
+                let sort = if s.is_portal_surface() && opts.portals {
                     reflected = true;
-                    0x10000000 | ((material as u32) << 7)
-                } else if matches!(s.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                    && waters.iter().any(|(id, _)| *id == s.texture_id)
-                {
-                    0x34000000 | ((material as u32) << 7)
-                } else if !matches!(s.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
-                    && waters.iter().any(|(id, _)| *id == s.texture_id)
-                {
-                    0x80000000 | ((material as u32) << 7)
+                    1
+                } else if water {
+                    8
                 } else if matches!(s.blend, SurfaceBlend::FogOnly) {
-                    0xc0000000 | ((material as u32 & 0xffff) << 7)
-                } else if s.lightmap_id == 0 {
-                    0x34000000 | ((material as u32) << 7)
+                    12
+                } else if matches!(s.blend, SurfaceBlend::Alpha(_) | SurfaceBlend::VertDecay(_)) {
+                    6
                 } else {
-                    0x30000000 | ((s.texture_id & 0xfff) << 14) | ((s.lightmap_id & 127) << 7)
+                    3
                 };
+                let key = (sort << 28) | ((material & 0xffff) << 7);
                 queue.push((key | fog_bits, i));
             }
         }

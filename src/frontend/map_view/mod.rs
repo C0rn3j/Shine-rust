@@ -85,7 +85,7 @@ pub struct LoadedMap {
     spark_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::fire::GenericSparkFire)>>,
     live_spark_rng: std::cell::RefCell<Option<crate::renderer::fire::ProcedureRandom>>,
     procedure_leaves: Vec<(usize, Vec<u32>)>,
-    queue_faces: Vec<(usize, usize, i32)>,
+    queue_faces: Vec<(usize, u32, i32, bool)>,
     live_spark_start: std::cell::Cell<bool>,
     water_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::water::WaterProcedure)>>,
     lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
