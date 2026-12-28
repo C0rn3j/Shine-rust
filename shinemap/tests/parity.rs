@@ -19,6 +19,41 @@ fn decoded(bytes: &[u8]) -> BTreeMap<Vec<u8>, Vec<u8>> {
 
 #[test]
 #[ignore = "requires shipped konst, textures and effectors"]
+fn recovered_konst_serial_vis_inputs_and_fast_control() {
+    use shinemap::slv::{BspSidecar, compile_with_assets, decompile_map, update_visibility};
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let original = fs::read(data.join("Maps/konst.slv")).unwrap();
+    let map = decompile_map(&original).unwrap();
+    assert_eq!(lump_hash(&map.source), 0x2283a67a676248e0);
+    let mut sidecar = BspSidecar::None;
+    let bsp = compile_with_assets(
+        &parse_map(&map.source).unwrap(),
+        Some(data.join("Textures").as_path()).into(),
+        Stages::default(),
+        BspOptions {
+            legacy_bugs: true,
+            ..Default::default()
+        },
+        None,
+        Some(&mut sidecar),
+    )
+    .unwrap();
+    assert_eq!(decoded_hash(decoded(&bsp)), 0xcfde02c94df034d1);
+    let BspSidecar::Portals(text) = sidecar else {
+        panic!("missing konst portals");
+    };
+    // The preserved-axis export has the same fast PVS but two different
+    // portal coordinates. Pin the exact input used by standalone Wine VIS.
+    let prt = text.replace('\n', "\r\n");
+    assert_eq!(prt.len(), 501_528);
+    assert_eq!(lump_hash(prt.as_bytes()), 0x2517295f2f406915);
+    let fast = decoded(&update_visibility(&bsp, &prt, true, false).unwrap());
+    assert_eq!(fast.len(), 15);
+    assert_eq!(decoded_hash(fast), 0x610bfd061d38b6bc);
+}
+
+#[test]
+#[ignore = "requires shipped konst, textures and effectors"]
 fn konst_diagonal_texture_axes() {
     use shinemap::slv::{BspSidecar, Format, compile_with_assets, decompile_map_with_axes};
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());

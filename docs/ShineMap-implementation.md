@@ -22,6 +22,17 @@ completed checks and historical measurements.
   decoded entries and 1,339 PVS/PHS pairs against serial Wine on the
   same 501,528-byte PRT1. The original engine matched both grazing
   rays; see [Compiler fixtures](#compiler-fixtures).
+- [x] Reconstruct the ordinary v50 `konst` VIS inputs from the shipped
+  level after loss of the verification cache. `--decompile-map` without
+  `--preserve-axes` produced 514 brushes and 91 patches (`2283a67a676248e0`).
+  Fresh serial Wine and Rust BSPs matched all 14 entries (`cfde02c94df034d1`)
+  and the surviving raw PRT1 (SHA-256
+  `5e97e0235d2d772093f3566b5a8cb51ac1ad0ae74befa0267ffb7e5a141d2579`).
+  The original exact job's open log confirmed 1,339 clusters and 5,735
+  portals; its deleted staging directory contained no recoverable result.
+  The separate standalone **fast** control matched all 15 decoded entries
+  (`610bfd061d38b6bc`), 1,339 PVS/PHS pairs and every archive byte after
+  masking unused padding. See `recovered_konst_serial_vis_inputs_and_fast_control`.
 - [x] Compare ordinary `konst` exact VIS across Rust worker counts.
   Independent cold runs matched all 11,470 checkpoint records by ID,
   including checksums. Both and a one-worker resume produced identical
