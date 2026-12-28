@@ -2055,6 +2055,15 @@ with this asymmetry and a generated top bevel at `65.51502990722656`.
 `00434e40` assigns `*1`, `*2`, … to geometry objects after worldspawn.
 `00434eb0` groups switched lights by target name, starting at style 32.
 
+In the stacked-filter room, adding a named light opposite a steady
+light assigns style 32. Classic LIGHT leaves `SLighting` unchanged,
+updates `SSurfaces` and writes `SLStyles` and `SLStyleData`. With
+per-pixel `Alpha` and `ColorAlpha` panes, reversing the panes changes
+the v51 style payload from 918 to 1,377 bytes. v50 keeps 1,944 bytes
+for either order. In both v51 volume runs (zero and one bounce), adding
+the same named light changes only `SObjects` and `SLighting`; there are
+no separate switched rectangles. This describes the compiled data.
+
 ### World versus inline models
 
 1. `00432650 CompileWorldModel` builds patch surfaces and collects structural

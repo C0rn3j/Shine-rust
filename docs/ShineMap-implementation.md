@@ -87,6 +87,13 @@ completed checks and historical measurements.
   Windows code pages, linked frames, mixed alpha/color filters,
   mixed flare and switched styles on moving models. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
+- [x] Stack two static filter brushes in both orders with `Alpha` and
+  `Color` or `ColorAlpha`. Vary `LFPerPixel` and add a switched light
+  opposite the steady light. Both classic compilers and v51 volume LIGHT
+  with zero and one bounce matched serial Wine on all 64 combined builds
+  and 64 relights (2,112 decoded entries). ShineNative loaded all 256
+  archives. `switched_light_through_stacked_filters` pins four switched
+  cases across all four lighting modes. In-game switching remains open.
 - [ ] **Options and failure paths:** all 94 stage-specific spellings were
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,

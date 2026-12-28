@@ -4184,6 +4184,162 @@ fn original_filters() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with a_city_1.stx"]
+fn switched_light_through_stacked_filters() {
+    use shinemap::{
+        light::VolumeOptions,
+        slv::{AssetPaths, Format, compile_with_assets, relight_with_assets},
+    };
+    let effects = env::temp_dir().join(format!("shinemap-stacked-{}", std::process::id()));
+    fs::create_dir(&effects).unwrap();
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let assets = AssetPaths {
+        textures: Some(&textures),
+        effectors: Some(&effects),
+        ..Default::default()
+    };
+    let pane = |x: i32, material: &str| {
+        let r = x + 4;
+        format!(
+            "
+{{
+({x} 0 0)({x} 128 0)({x} 0 1) {material} 0 0 0 1 1 134217729 16 0
+({r} 0 0)({r} 0 1)({r} 128 0) {material} 0 0 0 1 1 134217729 16 0
+(0 16 0)(0 16 1)(1 16 0) {material} 0 0 0 1 1 134217729 0 0
+(0 144 0)(1 144 0)(0 144 1) {material} 0 0 0 1 1 134217729 0 0
+(0 0 16)(1 0 16)(0 1 16) {material} 0 0 0 1 1 134217729 0 0
+(0 0 144)(0 1 144)(1 0 144) {material} 0 0 0 1 1 134217729 0 0
+}}"
+        )
+    };
+    // Serial Wine: v50 classic, v51 classic, then v51 volume with 0/1 bounces.
+    for (kind, pixel, order, cropped, hashes) in [
+        (
+            "Color",
+            "",
+            ["PaneA", "PaneB"],
+            1944,
+            [
+                0x3deadf7326197690,
+                0x965edd73b2ad986a,
+                0x1cb287f4a4cb1402,
+                0xa2766a78f3e32bf7,
+            ],
+        ),
+        (
+            "Color",
+            "LFPerPixel",
+            ["PaneB", "PaneA"],
+            1452,
+            [
+                0xc1bd37b922f11270,
+                0xbb4e03b5307ed756,
+                0x9fb142dc55ae794c,
+                0x348bae6c1a151ef8,
+            ],
+        ),
+        (
+            "ColorAlpha",
+            "LFPerPixel",
+            ["PaneA", "PaneB"],
+            918,
+            [
+                0x4e74fa6f030a617f,
+                0x6b47f3519e1bad46,
+                0x8f616d0fe20607d9,
+                0x6bbc317202ece974,
+            ],
+        ),
+        (
+            "ColorAlpha",
+            "LFPerPixel",
+            ["PaneB", "PaneA"],
+            1377,
+            [
+                0x57ccb52be8005029,
+                0x524aaadc902740bf,
+                0x8c2d4576051f393b,
+                0x18746701667abd03,
+            ],
+        ),
+    ] {
+        fs::write(
+            effects.join("probe.ses"),
+            format!(
+                ".StartScript
+Version (1.00)
+.Effector 'PaneA' (
+ ShineMap ( LFType = Alpha {pixel} SurfColor ( 0.25 0.7 1 ) )
+ Layer '0' ( Map = a_city_1/Vil1 AlphaGen 'Fixed' ( 0.35 ) )
+)
+.Effector 'PaneB' (
+ ShineMap ( LFType = {kind} {pixel} SurfColor ( 0.25 0.7 1 ) )
+ Layer '0' ( Map = a_city_1/Vil1 AlphaGen 'Fixed' ( 0.65 ) )
+)
+.EndScript\n"
+            ),
+        )
+        .unwrap();
+        let source = inputs("room").0.replace("80 80 80", "32 80 80").replace(
+            "\n}\n}\n{",
+            &format!("\n}}{}{}\n}}\n{{", pane(52, order[0]), pane(96, order[1])),
+        ) + "{ classname light origin \"36 80 80\" light 100 _color \"1 .5 .25\" }\n\
+               { classname light origin \"124 80 80\" light 120 targetname switch }\n";
+        let map = parse_map(source.as_bytes()).unwrap();
+        for ((format, bounce, size), expected) in [
+            (Format::V50, None, 1944),
+            (Format::V51, None, cropped),
+            (Format::V51, Some(0), 0),
+            (Format::V51, Some(1), 0),
+        ]
+        .into_iter()
+        .zip(hashes)
+        {
+            let light = LightOptions {
+                volume: bounce.map(|radiosity| VolumeOptions {
+                    radiosity,
+                    ..Default::default()
+                }),
+                legacy_bugs: true,
+                x87: true,
+                ..Default::default()
+            };
+            let combined = compile_with_assets(
+                &map,
+                assets,
+                Stages {
+                    light: Some(light),
+                    vis: None,
+                },
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+                None,
+                None,
+            )
+            .unwrap();
+            let standalone = relight_with_assets(&combined, light, assets).unwrap();
+            for bytes in [&combined, &standalone] {
+                let entries = decoded(bytes);
+                assert_eq!(
+                    entries.get(b"SLStyleData".as_slice()).map_or(0, Vec::len),
+                    size
+                );
+                assert_eq!(
+                    decoded_hash(entries),
+                    expected,
+                    "{format:?} {bounce:?} {order:?}"
+                );
+            }
+        }
+    }
+    fs::remove_dir_all(effects).unwrap();
+}
+
 fn divided_curve(name: &str) -> String {
     inputs(name).0.replacen(
         "\n}\n}\n",
