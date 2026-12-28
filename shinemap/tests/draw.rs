@@ -87,6 +87,86 @@ fn tess_size_preserves_primary_face_and_writes_local_indices() {
 }
 
 #[test]
+fn black_flare_keeps_zero_rgb_without_switched_lighting() {
+    use shinemap::{
+        light::LightOptions,
+        slv::{BspOptions, Format, Stages, compile_with_options, relight_with_options},
+    };
+    let root = std::env::temp_dir().join(format!("shinemap-black-flare-{}", std::process::id()));
+    let dir = root.join("Textures");
+    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir(root.join("Effectors")).unwrap();
+    let mut room = parse_map(ROOM).unwrap();
+    for face in room[0].brushes.iter_mut().flatten() {
+        face.material = if face.material == b"a_city_1/SR1" {
+            b"lamp"
+        } else {
+            b"stone"
+        };
+    }
+    // Wine leaves RGB unwritten at zero peak. The v50 probe lit all six
+    // walls from stale RGB. Keep black deterministic even in legacy mode.
+    for red in [1, 0] {
+        fs::write(
+            root.join("Effectors/lamp.ses"),
+            format!(
+                ".Effector 'glow' ( )\n.Effector 'lamp' (
+                ShineMap ( SurfLight = 80 )
+                Flare ( Flare = glow Offset = 4 ColorScale = 1 RgbStyle 'Fixed' ({red} 0 0 1) )
+            )"
+            ),
+        )
+        .unwrap();
+        for format in [Format::V50, Format::V51] {
+            for legacy_bugs in [false, true] {
+                let light = LightOptions {
+                    legacy_bugs,
+                    x87: true,
+                    ..Default::default()
+                };
+                let lit = compile_with_options(
+                    &room,
+                    Some(&dir),
+                    Stages {
+                        vis: None,
+                        light: Some(light),
+                    },
+                    BspOptions {
+                        format,
+                        legacy_bugs,
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+                let relit = relight_with_options(&lit, light, Some(&dir)).unwrap();
+                for bytes in [&lit, &relit] {
+                    let surfaces = read(bytes, "SSurfaces");
+                    let mut flares = surfaces
+                        .as_chunks::<136>()
+                        .0
+                        .iter()
+                        .filter(|s| int(&s[..], 8) == 4);
+                    let flare = flares.next().unwrap();
+                    assert!(flares.next().is_none());
+                    let rgb = [76, 80, 84].map(|i| f32::from_bits(int(flare, i) as u32));
+                    assert_eq!(rgb, [red as f32, 0., 0.]);
+                    let archive = ResourceArchive::parse(bytes).unwrap();
+                    for name in [b"SLStyles".as_slice(), b"SLStyleData"] {
+                        let data = archive.read(name, 1 << 20).unwrap();
+                        if red == 0 {
+                            assert!(data.is_none(), "{format:?} legacy={legacy_bugs}");
+                        } else {
+                            assert!(!data.unwrap().is_empty(), "{format:?} legacy={legacy_bugs}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn linked_and_standalone_flares() {
     use shinemap::slv::{Stages, compile_world, relight_with_textures};
     let root = std::env::temp_dir().join(format!("shinemap-flare-{}", std::process::id()));

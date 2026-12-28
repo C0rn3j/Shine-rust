@@ -62,6 +62,8 @@ completed checks and historical measurements.
   -x87` on the shipped `konst` BSP. All 19 decoded entries and the
   complete 2,314,615-byte archive matched (SHA-256
   `a0d709b0ec3b87af6cce3f4dff4550c7027a34a1f0c5ae54f12f5ed0436ff467`).
+  Windows GNU under Wine with three workers and Linux with four
+  reproduced the same SHA-256 as the installed archive.
   ShineNative loaded both files. The original client reached 40 seconds
   and matched all 207,400 final crop pixels, including 207,387 stable
   across twelve captures per level. This uses the installed geometry.
@@ -336,9 +338,24 @@ completed checks and historical measurements.
   changed only `SObjects` within each compiler. Wine v50 produced
   six unwanted switched rectangles and 1,458 style bytes. Rust stored
   black and omitted those styles. ShineNative loaded all 48 archives.
+  `black_flare_keeps_zero_rgb_without_switched_lighting` checks black
+  and red controls through both combined and standalone LIGHT, with
+  and without legacy mode in both formats. It needs no game assets.
+  All 15 asset-enabled release draw tests passed, as did strict Clippy
+  and the ARM64 macOS and Windows MSVC cross-checks.
+- [x] Repeat the v51 seven-row patch at Y=48 through 54. All twelve
+  Wine runs exited with code 5 after writing identical 376-byte SPRT1
+  files, including BSP alone. Four default and four single-worker BSP
+  runs with serial zero-bounce volume LIGHT produced identical Rust
+  archives. ShineNative loaded all eleven lit Rust outputs, including
+  classic LIGHT and one and two bounces. No original SLV was written.
+- [x] Repeat `v51fogbox` six times and edit only the world message
+  eight times. Wine wrote −393 on every repeat and four distinct side
+  indices across the edits. All other fields matched Rust, which
+  retained side 1 throughout. See [compiler notes](ShineMap-compiler.md).
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, missing-image UVs,
-  `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
+  malformed SES and v51 zero-portal or
   merged fast VIS failures. Separate stable fields from run-to-run variation.
   Keep Rust's bounded reads, finite values and valid indices; a crash or
   unwritten byte is not a target for emulation.
@@ -386,6 +403,18 @@ completed checks and historical measurements.
   `src/frontend/map_view/types.rs` reconstructs each volume from the
   brush at byte 64 and its first six planes, ignoring the side at byte
   68. Matching native captures cannot establish how ShineEng handles it.
+- [x] Compare fixed-time ShineNative snapshots of all 287 enabled bays
+  (189, 200 and 202 shots in sections 1–3). Across both versions,
+  all 1,182 original/Rust base pairs and 1,182 edited and rebaked pairs
+  matched byte for byte as 640×480 PNGs. The light edit changed 136
+  of the 1,182 Rust shots. These comparisons used the original levels
+  from `Data/Maps` and the legacy renderer with software OpenGL.
+- [x] Compare the three section spawn views in the original engine
+  before and after the light edit, in both versions. All twelve pairs
+  matched all 81 trace rows (22 fields each) including material time
+  and weapon offsets. All 48 full 800×600 frames at 20, 23, 60 and
+  80 matched. The six unedited controls were verified byte for byte
+  against the original compilers' `Data/Maps` outputs.
 - [x] Test those five sides in the original engine. Place the spawn at
   Y=40 facing each volume, changing only `SFog+68` between Rust side 2
   and the corresponding Wine value: FogN52 (−46160), FogN51 (−18367),

@@ -1559,7 +1559,9 @@ row from Y=56 to 57 changed the test patch from 2×3 to 2×5 samples.
 All 36 completed volume builds matched Wine: twelve layouts from three
 through thirteen rows with zero, one and two bounces. A separate seven-row probe (Y=48 through
 54 in unit steps) exited with code 5 in Wine after writing the portal
-file. Rust produced a level; there is no reference archive for that case.
+file. Twelve fresh runs reproduced the exit even with BSP alone, before
+LIGHT could run. The patch controls use X=60,64,68 and Z=64 except at
+Y=49 where Z=67. Rust produced a level; there is no reference archive for that case.
 ShineNative loaded that output and all 48 standalone volume relights.
 Only v50 retains quadratic interpolation from even control
 points for otherwise unmatched archived grids.
@@ -3334,6 +3336,10 @@ On the mixed door fixture, six repeats of the unmodified MAP returned
 −1542290. Adding a world `message` of 1, 7, 15, 31, 255 or 511 ASCII
 characters gave 1; lengths 63 and 127 gave −1542309 and −375 respectively.
 Only `SObjects` and `SFog` changed. Rust returned 1 throughout.
+In a fresh six-wall `v51fogbox` stage the six identical runs gave −393.
+The same message lengths in ascending order (1, 7, 15, 31, 63, 127,
+255, 511) gave 1, 1, −393, −394, −1542309, 1, 1, 1. All 14 builds
+matched Rust outside `SFog+68..72`, including every object edit.
 
 ### Running comparisons
 
