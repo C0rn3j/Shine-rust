@@ -417,6 +417,21 @@
       ],
       "notes": "Local persistent[5] transitions trigger a player_spawn burst at the new origin. Only the spawn signal is covered here; snapshot transition behavior remains incomplete."
     },
+    "0xf5d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render/shadows.rs::demo_shadow_caster",
+        "src/frontend/map_view/render/shadows.rs::trace_actor_shadow",
+        "src/frontend/map_view/render/effects.rs::render_shadow_and_wake_marks"
+      ],
+      "evidence": [
+        "src/frontend/map_view/render/shadows.rs::demo_shadow_selects_live_snapshot_actors",
+        "src/frontend/map_view/render/shadows.rs::actor_shadow_recovers_floor_contact_and_preserves_fade"
+      ],
+      "notes": "Live bots and recorded actors project a ground mark with distance fade when stencil shadows are disabled. The contact retry is native collision handling; exact coverage on slopes is unverified."
+    },
     "0x11860": {
       "implementation": "candidate",
       "verification": "unverified",

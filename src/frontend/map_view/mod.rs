@@ -242,6 +242,7 @@ enum DemoModel {
 
 #[derive(Clone, Debug)]
 pub struct DemoRenderEntity {
+    suppress_shadow: bool,
     damage_levels: [u8; 8],
     pub model_name: String,
     pub origin: [f32; 3],
@@ -305,6 +306,8 @@ impl DemoRenderEntity {
     ) -> Self {
         let weapon = usize::from(obj.weapon());
         let mut entity = Self {
+            // CEntityNetState.nPowerup_bits at byte 172, checked by 1000f5d0.
+            suppress_shadow: obj.fields[47] & 0x20 != 0,
             damage_levels: std::array::from_fn(|i| obj.fields[32+i].min(2) as u8),
             model_name: model_name.to_owned(), origin, yaw, number: obj.number,
             spawn_count: obj.spawn_count(), time, weapon, animation: None, death,

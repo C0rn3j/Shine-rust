@@ -1495,26 +1495,27 @@ impl LoadedMap {
                 }
                 glEnable(GL_POLYGON_OFFSET_FILL);
                 glPolygonOffset(-1.0, -1.0);
-                for bot in &self.bots {
-                    if bot.health <= 0
-                        || (!frame.opts.no_vis && !self.point_visible_from_raw_leaf(frame.raw_pvs_cam_leaf, bot.feet, frame.opts.portals))
+                let bots = self.bots.iter().filter(|bot| bot.health > 0)
+                    .filter(|bot| {
+                        // Sample inside the actor; grounded feet can lie in a solid leaf.
+                        let [x, y, z] = bot.feet;
+                        frame.opts.no_vis || self.point_visible_from_raw_leaf(
+                            frame.raw_pvs_cam_leaf, [x, y, z + 24.0], frame.opts.portals,
+                        )
+                    })
+                    .map(|bot| (bot.feet, bot.yaw));
+                let recorded = self.demo_entities.iter().filter(|_| !frame.opts.no_mesh_model)
+                    .filter_map(super::shadows::demo_shadow_caster);
+                for (feet, yaw) in bots.chain(recorded) {
+                    if let Some((pos, normal, f)) = super::shadows::trace_actor_shadow(
+                        feet, |a, b, min, max| self.trace_world_box(a, b, min, max).ok(),
+                    )
                     {
-                        continue;
-                    }
-                    let start = bot.feet;
-                    let end = [bot.feet[0], bot.feet[1], bot.feet[2] - 128.0];
-                    if let Ok(hit) = self.trace_world_box(start, end, [-15.0, -15.0, 0.0], [15.0, 15.0, 2.0])
-                        && hit.fraction < 1.0
-                    {
-                        // ClientProjectObjectShadowMark adds one to out_ground_z
-                        // only. The actual decal projects from the trace endpoint.
-                        let pos = [start[0], start[1], start[2] - 128.0 * hit.fraction];
-                        let f = f32::from(((1.0 - hit.fraction) * 255.0) as u8) / 255.0;
                         glColor4f(f, f, f, 1.0);
                         // Rounding yaw to f32 radians shifts the clipped
                         // floor UVs even for a quarter turn.
                         let polys = self.clip_surface_mark_polys_exact(
-                            pos, hit.normal, 34.0, axis_sin_cos(bot.yaw),
+                            pos, normal, 34.0, axis_sin_cos(yaw),
                         );
                         self.draw_mark_polygons(&polys, frame.time_sec);
                     }

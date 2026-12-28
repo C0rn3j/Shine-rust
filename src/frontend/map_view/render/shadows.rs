@@ -6,6 +6,66 @@ use super::super::gl::*;
 use super::super::types::*;
 use super::super::*;
 
+// Snapshot construction assigns animation only to live type-2 actors.
+pub(super) fn demo_shadow_caster(entity: &DemoRenderEntity) -> Option<([f32; 3], f32)> {
+    if entity.suppress_shadow { return None; }
+    entity.animation.as_ref().map(|_| (entity.origin, entity.yaw))
+}
+
+#[test]
+fn demo_shadow_selects_live_snapshot_actors() {
+    use crate::engine::demo::object_state::ObjectState;
+    let feet = [4., 8., 16.];
+    let caster = |kind, powerups| {
+        let mut obj = ObjectState { number: 17, fields: [0; 54] };
+        obj.fields[0] = kind;
+        obj.fields[47] = powerups;
+        demo_shadow_caster(&DemoRenderEntity::from_snapshot(
+            &obj, "players/ron.smd", feet, 90., 0., None, None, &mut [],
+        ))
+    };
+    assert_eq!(caster(2, 0), Some((feet, 90.)));
+    assert_eq!(caster(2, 0x20), None);
+    assert_eq!(caster(0, 0), None);
+}
+
+pub(super) fn trace_actor_shadow(
+    feet: [f32; 3],
+    trace: impl Fn([f32; 3], [f32; 3], [f32; 3], [f32; 3])
+        -> Option<crate::renderer::formats::slv::BrushTrace>,
+) -> Option<([f32; 3], [f32; 3], f32)> {
+    let [x, y, z] = feet;
+    let end = [x, y, z - 128.0];
+    let sweep = |start| trace(start, end, [-15., -15., 0.], [15., 15., 2.]);
+    let hit = sweep(feet)?;
+    // A box exactly touching the floor starts inside its brush. Recover
+    // the entry plane without extending the 128-unit range or changing fade.
+    let (hit, fraction) = if hit.start_solid {
+        let raised = sweep([x, y, z + 2.0])?;
+        (raised, (raised.fraction * 130.0 - 2.0) / 128.0)
+    } else {
+        (hit, hit.fraction)
+    };
+    if fraction >= 1.0 { return None; }
+    let brightness = f32::from(((1.0 - fraction) * 255.0) as u8) / 255.0;
+    Some(([x, y, z - 128.0 * fraction], hit.normal, brightness))
+}
+
+#[test]
+fn actor_shadow_recovers_floor_contact_and_preserves_fade() {
+    use crate::renderer::formats::slv::{Plane, trace_convex_brush};
+    let floor = [Plane { normal: [0., 0., 1.], distance: 0., source_type: 0, sign_bits: 0 }];
+    let project = |z| trace_actor_shadow([0., 0., z], |a, b, min, max| {
+        trace_convex_brush(&floor, a, b, min, max)
+    });
+    let (pos, normal, brightness) = project(0.).unwrap();
+    assert!(pos[2].abs() < 0.1);
+    assert_eq!(normal, floor[0].normal);
+    assert_eq!(brightness, 1.);
+    assert_eq!(project(64.).unwrap().2, 127. / 255.);
+    assert!(project(130.).is_none());
+}
+
 #[cfg(test)]
 pub(in crate::frontend::map_view) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     let mut d = if ldir.iter().all(|v| v.is_finite()) { ldir } else { [0.0, 0.0, 1.0] };
