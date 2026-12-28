@@ -6,11 +6,13 @@ use crate::{
     spck::ResourceArchive,
 };
 
+fn room_fixture() -> String {
+    // Geometry insertions below match multiline delimiters even on CRLF checkouts.
+    include_str!("../../../tests/fixtures/room.map").replace("\r\n", "\n")
+}
+
 fn room(format: Format, light: &str, options: Option<LightOptions>) -> Vec<u8> {
-    let input = format!(
-        "{}\n{light}",
-        include_str!("../../../tests/fixtures/room.map")
-    );
+    let input = format!("{}\n{light}", room_fixture());
     compile_with_options(
         &parse_map(input.as_bytes()).unwrap(),
         None,
@@ -219,7 +221,7 @@ fn sealed_room_matches_wine_volume_samples() {
 #[test]
 fn wide_room_matches_all_wine_volume_bytes() {
     // Same Wine command as above, 192x128x128 interior, green peak.
-    let input = include_str!("../../../tests/fixtures/room.map")
+    let input = room_fixture()
         .replace("(144 ", "(208 ")
         .replace("(160 ", "(224 ")
         + r#"{ classname light origin "180 40 33" light 220 _color ".33 1 .75" }"#;
@@ -287,7 +289,7 @@ fn hall_at(brushes: &str, end: i32, properties: &str, origin: &str) -> Vec<u8> {
 }
 
 fn hall_with_entities(brushes: &str, end: i32, entities: &str) -> Vec<u8> {
-    let input = include_str!("../../../tests/fixtures/room.map")
+    let input = room_fixture()
         .replace("(144 ", &format!("({end} "))
         .replace("(160 ", &format!("({} ", end + 16))
         .replace("a_city_1/", "")
@@ -675,7 +677,7 @@ fn color_filter_matches_wine_at_volume_boundaries() {
         ("80", [0x1e8b8cb8d3f72e2e, 0x90c78a9384ef2997]),
         ("112", [0x5d54300de02fde20, 0xe2523a72095c1062]),
     ] {
-        let input = include_str!("../../../tests/fixtures/room.map")
+        let input = room_fixture()
             .replace("a_city_1/", "")
             .replace("80 80 80", "32 80 80")
             .replace(
@@ -815,7 +817,7 @@ fn per_pixel_volume_filters_match_wine() {
             [0xd88ad83134c1795b, 0x490702610054f69f],
         ][index];
         fs::write(effects.join("probe.ses"), &script).unwrap();
-        let input = include_str!("../../../tests/fixtures/room.map")
+        let input = room_fixture()
             .replace("80 80 80", "32 80 80")
             .replace("\n}\n}\n{", &format!("\n}}\n{brush}\n}}\n{{"))
             + &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" }}"#);
@@ -994,7 +996,7 @@ fn volume_surface_emitters_match_wine() {
             0x80362afdfad82410,
         ),
     ] {
-        let input = include_str!("../../../tests/fixtures/room.map")
+        let input = room_fixture()
             .replace("80 80 80", "32 80 80")
             .replace("\n}\n}\n{", &format!("\n}}\n{brush}\n}}\n{{"))
             + &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" }}"#);
@@ -1092,7 +1094,7 @@ fn sky_volume_emission_matches_wine() {
             [0xab863f10cdd1aebf, 0x842af17fff2ee937],
         ),
     ] {
-        let input = include_str!("../../../tests/fixtures/room.map")
+        let input = room_fixture()
             .replace("\"worldspawn\"", &format!("\"worldspawn\"\n{keys}"))
             .replace("SR1 0 0 0 0.5 0.5", "SR1 0 0 0 0.5 0.5 1 4 0")
             .replace("80 80 80", "32 80 80")
@@ -1176,8 +1178,7 @@ fn volume_mesh_shadows_and_self_shadowed_vertices_match_wine() {
             [0xeadf91458c03dd74, 0xc9392be52bda62b8],
         ),
     ] {
-        let input = include_str!("../../../tests/fixtures/room.map")
-            .replace("80 80 80", "32 80 80")
+        let input = room_fixture().replace("80 80 80", "32 80 80")
             + &format!(
                 r#"
                 {{ classname light origin "60 80 120" light 80 _color "1 1 1" }}
@@ -1230,7 +1231,7 @@ fn filtered_mesh_skins_match_wine_in_combined_and_standalone_light() {
         models: Some(&data.join("models")),
         effectors: Some(&effects),
     };
-    let input = include_str!("../../../tests/fixtures/room.map").replace("80 80 80", "32 80 80")
+    let input = room_fixture().replace("80 80 80", "32 80 80")
         + r#"
         { classname light origin "60 80 120" light 80 _color "1 1 1" }
         { classname map_model origin "80 80 64" model "dish.smd" angle 90 }
@@ -1502,7 +1503,7 @@ a_city_1/Vil1
         ),
         (wide, 128, 0xdc6449eae2ea9943, [0x7a1602108d23bcb0; 2]),
     ] {
-        let input = include_str!("../../../tests/fixtures/room.map")
+        let input = room_fixture()
             .replace("80 80 80", "32 80 80")
             .replace("\n}\n}\n{", &format!("\n}}\n{patch}\n}}\n{{"))
             + r#"{ classname light origin "60 80 120" light 80 }"#;
@@ -1636,13 +1637,11 @@ fn patch_facets_match_wine_with_and_without_bounces() {
             [0x7c1b2b0d800699b4, 0xb2330bb53aeb2558],
         ),
     ] {
-        let input = include_str!("../../../tests/fixtures/room.map")
-            .replace("80 80 80", "32 80 80")
-            .replace(
+        let input =
+            room_fixture().replace("80 80 80", "32 80 80").replace(
                 "\n}\n}\n{",
                 &format!("\n}}\n{}\n}}\n{{", arch.replace("112", height)),
-            )
-            + &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" }}"#);
+            ) + &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" }}"#);
         let bsp = compile_with_options(
             &parse_map(input.as_bytes()).unwrap(),
             None,
@@ -1682,7 +1681,7 @@ fn patch_facets_match_wine_with_and_without_bounces() {
 
 #[test]
 fn patch_and_planar_margins_receive_ambient_after_radiosity() {
-    let input = include_str!("../../../tests/fixtures/room.map").replace(
+    let input = room_fixture().replace(
         "\"worldspawn\"",
         &format!(
             "\"worldspawn\"\nambient 48 _color \"1 0.5 0.25\"\n{}",
