@@ -4402,11 +4402,33 @@ fn original_linked_textures() {
         }
         fs::write(textures.join(file), bytes).unwrap();
     };
+    write_links("other.stx", &[("Vil2", "other/SR1"), ("SR1", a)]);
+    // Serial +bsp +light: the spelling written to STexInfo and the
+    // archive key each lose one extension. v51 ignores STX links.
+    for (link, hash) in [
+        ("other/Vil2.tga", 0x79648432a37d0616),
+        ("other\\Vil2.tga", 0x54d2c883a2a6366a),
+        ("other/Vil2.1.tga", 0x9b852611f8a15c7a),
+        ("other/Vil2.a.b.c", 0x073ed0ca459c39ef),
+    ] {
+        write_links("a_city_1.stx", &[("Vil1", link), ("Vil2", "a_city_1/SR1")]);
+        for (format, expected) in [
+            (shinemap::slv::Format::V50, hash),
+            (shinemap::slv::Format::V51, 0xb65409072e057a86),
+        ] {
+            bsp.format = format;
+            let bytes = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+            assert_eq!(decoded_hash(decoded(&bytes)), expected, "{format:?} {link}");
+            let update =
+                shinemap::slv::update_objects_with_options(&bytes, &entities, Some(&textures), bsp)
+                    .unwrap();
+            assert_eq!(update.bytes, bytes);
+        }
+    }
     write_links(
         "a_city_1.stx",
         &[("Vil1", "other/Vil2"), ("Vil2", "a_city_1/SR1")],
     );
-    write_links("other.stx", &[("Vil2", "other/SR1"), ("SR1", a)]);
     let effects = dir.join("Effectors");
     fs::create_dir(&effects).unwrap();
     fs::write(

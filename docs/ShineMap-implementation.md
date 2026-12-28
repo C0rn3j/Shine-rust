@@ -139,9 +139,17 @@ completed checks and historical measurements.
   ShineNative loaded all 282 archives. Windows GNU under Wine with four
   workers reproduced all 131 initial Linux serial combined archives.
 - [ ] **SES and materials:** check ANSI filename handling under different
-  Windows code pages, linked frames, mixed alpha/color filters,
+  Windows code pages, linked frames in game, mixed alpha/color filters,
   mixed flare and switched styles on moving models. Compare texture selection, shadow
   transmission and visible output with both compilers and the game.
+- [x] Match v50 extension handling on linked STX frames. For
+  `other/Vil2.1.tga`, Rust previously ended the chain early, emitting
+  12 texture records instead of 16. Strip a suffix separately for the
+  published name and archive lookup. Across 28 v50 and 12 v51 builds,
+  all 640 decoded BSP/LIGHT entries matched serial Wine. All 40 unchanged
+  object updates reproduced their input archives, and Windows GNU/Wine
+  matched Linux byte for byte. ShineNative loaded all 120 Rust outputs.
+  `original_linked_textures` pins both versions and the two-step lookup.
 - [x] Stack two static filter brushes in both orders with `Alpha` and
   `Color` or `ColorAlpha`. Vary `LFPerPixel` and add a switched light
   opposite the steady light. Both classic compilers and v51 volume LIGHT

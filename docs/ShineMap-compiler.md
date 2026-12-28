@@ -813,7 +813,18 @@ at `-1` in the Wine probes. Each linked frame inherits the projection,
 flags and value of its source. Existing frames can close a cycle, and
 an unqualified name such as `La1` ends the chain. Six probes cover
 single links, self-links, loops, short names and chains including a
-frame absent from the source map. Seven additional Wine probes cover SES
+frame absent from the source map.
+
+The v50 compiler removes one filename extension from the link before
+storing it in `STexInfo`, then removes one more for the STX lookup.
+For example `other/Vil2.1.tga` becomes `other/Vil2.1` in the level
+and looks up `Vil2` in `other.stx`. A third suffix leaves a different
+lookup key. The reverse scan stops at `/`, ignores a dot at byte zero
+and treats `\` as an ordinary character even though archive selection
+accepts either separator. The compiler preserves the spelling and case
+of the remaining name. These rules apply to the link in the STX header.
+
+Seven additional Wine probes cover SES
 overrides on the source, target or both. Linked frames inherit the raw
 side fields before SES applies `NoLightmap` or `SurfLight` to the source.
 Publish the source with its raw fields before following links. A cycle

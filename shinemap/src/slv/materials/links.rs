@@ -3,6 +3,15 @@
 use super::{BTreeMap, Materials, ResourceArchive, read, word};
 use std::{collections::HashMap, path::PathBuf};
 
+// v50 strips one suffix when publishing the linked name, then one
+// more when looking up its STX entry. Only '/' stops the reverse scan.
+fn strip_suffix(path: &[u8]) -> &[u8] {
+    match path.iter().rposition(|&b| matches!(b, b'.' | b'/')) {
+        Some(i) if i > 0 && path[i] == b'.' => &path[..i],
+        _ => path,
+    }
+}
+
 impl Materials {
     pub(super) fn cache_link(&mut self, name: &[u8], data: &[u8]) -> Result<(), String> {
         let field = data.get(44..76).ok_or("short linked STX header")?;
@@ -11,7 +20,8 @@ impl Materials {
             .position(|&b| b == 0)
             .ok_or("unterminated STX link")?;
         if end != 0 {
-            self.links.insert(name.to_vec(), field[..end].to_vec());
+            self.links
+                .insert(name.to_vec(), strip_suffix(&field[..end]).to_vec());
         }
         Ok(())
     }
@@ -51,7 +61,9 @@ impl Materials {
                 if seen.len() > 1024 {
                     return Err("too many linked STX frames".into());
                 }
-                let key = &name[split + 1..];
+                let Some(key) = strip_suffix(&name).get(split + 1..) else {
+                    break;
+                };
                 let Some(data) = archive
                     .read(key, budget.min(64 << 20))
                     .map_err(|e| format!("linked STX: {e:?}"))?
@@ -157,6 +169,26 @@ impl Materials {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn linked_frame_spelling_and_archive_key_strip_separate_suffixes() {
+        for (link, frame, lookup) in [
+            ("other/Vil2.1.tga", "other/Vil2.1", "other/Vil2"),
+            ("other/Vil2.a.b.c", "other/Vil2.a.b", "other/Vil2.a"),
+            ("other.ext/Vil2", "other.ext/Vil2", "other.ext/Vil2"),
+            ("other/Vil2.abc\\z", "other/Vil2", "other/Vil2"),
+            (".hidden", ".hidden", ".hidden"),
+            ("other/.tga", "other/", "other/"),
+        ] {
+            let mut header = [0; 76];
+            header[44..44 + link.len()].copy_from_slice(link.as_bytes());
+            let mut materials = Materials::default();
+            materials.cache_link(b"source", &header).unwrap();
+            let next = &materials.links[b"source".as_slice()];
+            assert_eq!(next, frame.as_bytes());
+            assert_eq!(strip_suffix(next), lookup.as_bytes());
+        }
+    }
 
     #[test]
     fn cycle_closes_before_source_flags_change() {
