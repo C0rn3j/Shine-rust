@@ -684,6 +684,12 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                                     k += 3;
                                 } else if seq_body[k] == "loop" {
                                     k += 1;
+                                } else if seq_body[k] == "random" {
+                                    k += if seq_body.get(k + 1).map(String::as_str) == Some("=") {
+                                        3
+                                    } else {
+                                        1
+                                    };
                                 } else {
                                     return None;
                                 }
