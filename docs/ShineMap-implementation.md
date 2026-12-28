@@ -1952,6 +1952,10 @@ was left unchanged.
 Testing the first eligible source vertex separately for non-quad pairs
 also gave no consistent gain (29.814 s baseline, 29.732 s modified).
 All six checkpoint hashes matched the same serial prefix.
+Specializing the clipper for triangles and pentagons gave 28.870 s
+baseline and 28.850 s modified. The modified clipper lost the last
+pair by 0.522 s and all six checkpoints matched. Keep the general
+clipper for these windings.
 
 The first single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
