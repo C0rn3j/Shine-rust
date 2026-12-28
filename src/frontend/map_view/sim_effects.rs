@@ -7,6 +7,27 @@ use super::*;
 mod sonic_visuals;
 pub(super) use sonic_visuals::RING;
 
+fn mark_visibility_point(poly: &[[f32; 3]], normal: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|i| poly.iter().map(|p| p[i]).sum::<f32>() / poly.len() as f32 + normal[i])
+}
+
+fn expired_mark_groups(groups: impl DoubleEndedIterator<Item = usize> + ExactSizeIterator, mut used: usize) -> usize {
+    for (index, count) in groups.enumerate().rev() {
+        used += count;
+        if used > 200 { return index + 1; }
+    }
+    0
+}
+
+#[test]
+fn mark_fragments_use_exposed_centres_and_evict_whole_groups() {
+    let wall = [[4., 1., 1.], [4., 7., 1.], [4., 1., 7.]];
+    assert_eq!(mark_visibility_point(&wall, [-1., 0., 0.]), [3., 3., 3.]);
+    assert_eq!(expired_mark_groups([3, 5, 190].into_iter(), 2), 0);
+    assert_eq!(expired_mark_groups([3, 5, 190].into_iter(), 3), 1);
+    assert_eq!(expired_mark_groups([3, 5, 190].into_iter(), 6), 2);
+}
+
 // VectorConstructPerpendicular (0x101492b0) projects the least aligned
 // coordinate axis onto the plane. ClientProjectSurfaceMark (0x1000ad30)
 // rotates that vector for V, then derives U from normal × V.
@@ -1283,6 +1304,9 @@ impl LoadedMap {
                 if poly.len() >= 3 {
                     poly.truncate(10);
                     let rot_ref = surf.rotator.and_then(|ridx| self.rotators.get(ridx));
+                    // ClientProjectSurfaceMark (1000b0ff..1000b180) samples
+                    // the world-space fragment centroid one unit off the wall.
+                    let sample = mark_visibility_point(&poly, n);
                     let verts = poly
                         .into_iter()
                         .map(|p| {
@@ -1303,6 +1327,7 @@ impl LoadedMap {
                         })
                         .collect();
                     polygons.push(SurfaceMarkPoly {
+                        cluster: self.raw_point_leaf(sample).map(|(cluster, _)| cluster),
                         mover: surf.mover,
                         rotator: surf.rotator,
                         verts,
@@ -1428,7 +1453,11 @@ impl LoadedMap {
                 | SurfaceMarkKind::OilFlow
         );
         let mut marks = self.surface_marks.borrow_mut();
-        push_capped(&mut marks, 200, SurfaceMark {
+        // ClientAllocateMarkObject allocates one slot per clipped fragment
+        // and evicts the oldest group together when the pool fills.
+        let drop_count = expired_mark_groups(marks.iter().map(|m| m.polygons.len()), polygons.len());
+        marks.drain(..drop_count);
+        marks.push(SurfaceMark {
             flow,
             origin,
             polygons,

@@ -314,6 +314,33 @@
       ],
       "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, Sonic cloud and burst, blood and oil impacts from temporary objects and changed actor events. Particle behavior, exact timing and remaining events are unverified."
     },
+    "0xaaf0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::expired_mark_groups"
+      ],
+      "evidence": [
+        "src/frontend/map_view/sim_effects.rs::mark_fragments_use_exposed_centres_and_evict_whole_groups"
+      ],
+      "notes": "Persistent decal allocation counts clipped fragments and evicts whole oldest groups. Native groups polygons in vectors; growing pools can change fragment count between allocations."
+    },
+    "0xad30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::clip_mark_in_basis",
+        "src/frontend/map_view/sim_effects.rs::mark_visibility_point",
+        "src/frontend/map_view/sim_effects.rs::project_resolved_mark"
+      ],
+      "evidence": [
+        "src/frontend/map_view/sim_effects.rs::mark_fragments_use_exposed_centres_and_evict_whole_groups",
+        "src/frontend/map_view/sim_effects.rs::zero_angle_mark_uses_first_perpendicular_axis_for_v"
+      ],
+      "notes": "Samples the visibility cluster at each clipped polygon's centroid plus the impact normal. Exact randomized orientation and clipping across arbitrary brush geometry remain unverified."
+    },
     "0xc460": {
       "implementation": "candidate",
       "verification": "unverified",

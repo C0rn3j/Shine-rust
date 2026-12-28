@@ -67,6 +67,7 @@ pub(in crate::frontend::map_view) struct ImpactAnimSet {
 
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct SurfaceMarkPoly {
+    pub(in crate::frontend::map_view) cluster: Option<i32>,
     pub(in crate::frontend::map_view) mover: Option<usize>,
     pub(in crate::frontend::map_view) rotator: Option<usize>,
     pub(in crate::frontend::map_view) verts: Vec<([f32; 3], [f32; 2])>,

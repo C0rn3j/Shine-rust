@@ -1090,7 +1090,7 @@ impl LoadedMap {
                 let mut last_alpha_blend = true;
                 for mark in marks.iter_mut() {
                     if mark.fade_alpha_only && !frame.opts.show_blood { continue; }
-                    if mark.tex_id == 0 || (!frame.opts.no_vis && !self.point_visible_from_raw_leaf(frame.raw_pvs_cam_leaf, mark.origin, frame.opts.portals)) {
+                    if mark.tex_id == 0 {
                         continue;
                     }
                     self.update_pool_geometry(mark, frame.time_sec);
@@ -1118,7 +1118,15 @@ impl LoadedMap {
                         last_tex = mark.tex_id;
                     }
                     glColor4f(c[0], c[1], c[2], c[3]);
-                    self.draw_mark_polygons(&mark.polygons, frame.time_sec);
+                    if let (Some((src, _)), Some(vis)) = (frame.pvs_src, self.visibility.as_ref()) {
+                        for poly in &mark.polygons {
+                            if poly.cluster.is_none_or(|dst| vis.is_visible(src, dst)) {
+                                self.draw_mark_polygons(std::slice::from_ref(poly), frame.time_sec);
+                            }
+                        }
+                    } else {
+                        self.draw_mark_polygons(&mark.polygons, frame.time_sec);
+                    }
                 }
                 if !last_alpha_blend {
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
