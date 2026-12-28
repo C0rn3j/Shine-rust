@@ -110,6 +110,7 @@ where
         .unwrap_or(0);
     Some((
         LoadedBotModel {
+            lods: Vec::new(),
             model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true, cull_mode },
             actions,
             weapon_bone,
@@ -157,7 +158,7 @@ impl LoadedMap {
         F: FnMut(&[u8]) -> Option<u32>,
     {
         let scripts = EffectorScriptIndex::scan_directories(&layers.roots).ok();
-        let Some((loaded_model, texture_id)) = load_player_model_for_team_layered(
+        let Some((mut loaded_model, texture_id)) = load_player_model_for_team_layered(
             layers,
             model,
             team_game,
@@ -175,6 +176,37 @@ impl LoadedMap {
             {
                 self.no_mipmaps_textures.push(texture_id);
             }
+        }
+        // SelectSmdLodAndQueueModel (2001b260) chooses a mesh per view.
+        // The animation uses base-model bind components and the selected
+        // scale. Joint weights and bind matrices belong to the selected mesh.
+        for level in 1..=2 {
+            let filename = format!("{}_{level}.smd", String::from_utf8_lossy(model));
+            let Some(mut mesh) = layers.find_relative_file_ci(&["models", "players", &filename])
+                .and_then(|path| std::fs::read(path).ok())
+                .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse_view_weapon(&bytes).ok())
+            else { break; };
+            if !mesh.prepare_rigid_player_preview() { break; }
+            let Some(base) = &loaded_model.model.mesh.skeleton else { break; };
+            let Some(sk) = &mut mesh.skeleton else { break; };
+            if sk.bone_names != base.bone_names || base.pose_bones.is_none() { break; }
+            let skin = sk.clone();
+            sk.pose_bones.clone_from(&base.pose_bones);
+            let mut actions = loaded_model.actions.clone();
+            // Full player actions are indexed by ordinal. Some files list
+            // right thumb and finger tracks in the opposite name order.
+            for action in &mut actions {
+                if action.tracks.len() + 1 == sk.bone_names.len() {
+                    for (track, name) in action.tracks.iter_mut().zip(&sk.bone_names) {
+                        track.bone_name.clone_from(name);
+                    }
+                }
+            }
+            loaded_model.lods.push((LoadedBotModel {
+                model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true, cull_mode: loaded_model.model.cull_mode },
+                actions, weapon_bone: loaded_model.weapon_bone, vertex_group: Vec::new(),
+                is_robotic: loaded_model.is_robotic, lods: Vec::new(),
+            }, skin));
         }
         self.local_player_model = Some(loaded_model);
         true

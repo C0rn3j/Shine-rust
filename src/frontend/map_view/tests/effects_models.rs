@@ -1051,6 +1051,26 @@ fn bot_aiming_while_running_and_og_locomotion_match_shineeng() {
 }
 
 #[test]
+fn mirror_player_lod_keeps_distinct_animation_and_skin_binds() {
+    let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(map.load_local_player_model(data, b"fatman", false, None, |_| Some(1)));
+    let base = map.local_player_model.as_ref().unwrap();
+    let (lod, skin) = &base.lods[0];
+    let pose = lod.model.mesh.skeleton.as_ref().unwrap();
+    let original = base.model.mesh.skeleton.as_ref().unwrap();
+    assert_eq!(pose.scale, skin.scale);
+    assert_ne!(pose.scale, original.scale);
+    assert_eq!(pose.pose_bones.as_ref().unwrap()[1].base_rotation,
+        original.pose_bones.as_ref().unwrap()[1].base_rotation);
+    assert_ne!(pose.pose_bones.as_ref().unwrap()[1].base_rotation,
+        skin.pose_bones.as_ref().unwrap()[1].base_rotation);
+    let tracks = crate::renderer::formats::sma::bind_tracks(&lod.actions[0], &pose.bone_names).unwrap();
+    assert!(tracks.iter().copied().eq(0..tracks.len()));
+}
+
+#[test]
 fn shipped_models_walkback_and_strafe_animate_properly() {
     let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&data);
@@ -1217,6 +1237,7 @@ fn player_anim_state_resists_knockback_flicker_and_crossfades_smoothly() {
         assert!(mesh.prepare_rigid_player_preview(), "{name}");
         let actions = player_animation_actions(data, name.as_bytes());
         let bot_model = LoadedBotModel {
+            lods: Vec::new(),
             model: LoadedPickupModel { mesh, texture_id: 0, lighting_diffuse: true, cull_mode: 2 },
             actions,
             weapon_bone: None,

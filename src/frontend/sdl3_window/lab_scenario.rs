@@ -461,6 +461,9 @@ impl LabScenarioDriver {
         let mut projectiles = Vec::new();
         let mut impacts = Vec::new();
 
+        if let Some(&(origin, draws)) = self.trace.as_ref().and_then(|t| t.spawn_spray.get(&frame_idx)) {
+            map.replay_spawn_spray(origin, draws, frame_idx == 0);
+        }
         match self.kind.as_str() {
             "blood_explode" | "oil_explode" => {
                 let oil = self.kind == "oil_explode";
@@ -793,9 +796,6 @@ impl LabScenarioDriver {
                 }
             }
             k if k.starts_with("baster_") || k == "lr300_idle" => {
-                if let Some(&(origin, draws)) = self.trace.as_ref().and_then(|t| t.spawn_spray.get(&frame_idx)) {
-                    map.replay_spawn_spray(origin, draws, frame_idx == 0);
-                }
                 map.replay_brass.clear();
                 if let Some(poses) = self.trace.as_ref().and_then(|t| t.brass.get(&frame_idx)) {
                     map.replay_brass.extend_from_slice(poses);

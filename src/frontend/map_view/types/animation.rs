@@ -19,6 +19,7 @@ pub(in crate::frontend::map_view) struct LoadedFlagModel {
 }
 
 pub(in crate::frontend::map_view) struct LoadedBotModel {
+    pub(in crate::frontend::map_view) lods: Vec<(LoadedBotModel, crate::renderer::formats::skeleton::Skeleton)>,
     pub(in crate::frontend::map_view) model: LoadedPickupModel,
     pub(in crate::frontend::map_view) actions: Vec<crate::renderer::formats::sma::Action>,
     pub(in crate::frontend::map_view) weapon_bone: Option<usize>,

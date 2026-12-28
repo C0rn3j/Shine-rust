@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**243 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 244 bays on both backends at both times.
+**246 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 247 bays on both backends at both times.
 
 The original target directory was removed during investigation. Results
 before `spray64` are historical; their saved captures need regenerating.
@@ -476,18 +476,21 @@ view with just the console glyphs excluded.
 - [x] Mirrors06 `TlN05` — 0/0 · 0/0 · 0
 - [x] Mirrors07 `TlN07` — 0/0 · 0/0 · 0
 - [x] Mirrors08 `TlN08` — 0/0 · 0/0 · 0
-- [ ] Mirrors09 `MirrorN01` — 734/720 · 734/720 · 734
-- [ ] Mirrors10 `MirrorN02` — 730/712 · 730/712 · 730
-- [ ] Mirrors11 `MirrorN03` — 734/721 · 734/721 · 734
+- [x] Mirrors09 `MirrorN01` — 0/0 · 0/0 · 0
+- [x] Mirrors10 `MirrorN02` — 0/0 · 0/0 · 0
+- [x] Mirrors11 `MirrorN03` — 0/0 · 0/0 · 0
 
-Live snapshot replay now loads `players/fatman`, color 3, from the staged
-INI and lights the reflected player. The earlier 681/683 differences were
-the entire missing figure. The green player is now visible, but the pose
-and shading differ and more pixels change. `target/mverify3` records the
-predicted player's origin, yaw, weapon and animation slots. Replaying in
-`target/mverify4` reproduced all six counts on both backends. Older traces
-estimate standing feet from the floor below the camera. Mirrors01–08, Materials01,
-Materials44 and Flags11 remained exact on the saved traces.
+`target/m100` replays `target/m80` with `target/spray68` as console control.
+At the original 2001b100 queue call in `target/m89`, the main pistol took
+slots 0–50, the reflected Fatman took 51–84 and his weapon took 85–87.
+The mirror eye is 336 units away horizontally, with SMD LOD bias 250.
+The first lower-detail mesh uses scale 1.2 with base animation binds and
+ordinal tracks, then its own joint binds for skinning. All 25 populated
+local transforms matched; nine slots were empty. The green skin disables
+mipmaps. Fresh `target/m103` passed all three full-frame checks on both
+backends. `m98` also matched the reflected figure at both times in all
+three bays, but Mirrors09 had 24 first-person weapon differences on frame
+20 in that capture. The alternate timing remains open.
 
 ## Atmosphere
 

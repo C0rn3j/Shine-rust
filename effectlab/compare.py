@@ -287,7 +287,7 @@ def main(argv=None, *, replay_stage=None, log=None):
                         gallery[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
         report["poses"] = {**live, **gallery}
         lab_trace = out / "lab-state.txt"
-        if start_key.startswith("Players") and not args.reference and lab_trace.exists():
+        if (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:
                 stream.writelines(spawn_spray_records(trace, live["live0"][:2]))

@@ -595,7 +595,12 @@ impl LoadedMap {
                     && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
                     && let Some(bot_model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
                 {
-                    let model = bot_model;
+                    let distance = (0..3).map(|i| (child_cam_pos[i] - pfeet[i]).powi(2)).sum::<f32>().sqrt();
+                    let level = (distance / opts.mesh_model_lod_bias.max(1.0)) as usize;
+                    let lod = level.min(bot_model.lods.len()).checked_sub(1)
+                        .filter(|_| opts.third_person_player_damage_levels == [0; 8])
+                        .map(|index| &bot_model.lods[index]);
+                    let model = lod.map_or(bot_model, |(model, _)| model);
                     let pose = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
                         bot_death_slot(&model.actions, death_age, death_variant)
                             .and_then(|s| pose_bot_model(model, &[s], &[]))
@@ -608,6 +613,9 @@ impl LoadedMap {
                     if model.texture_id != 0 && !opts.no_bind_textures {
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                        if self.no_mipmaps_textures.contains(&model.texture_id) {
+                            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR as i32);
+                        }
                         glColor4f(1.0, 1.0, 1.0, 1.0);
                     } else {
                         glDisable(GL_TEXTURE_2D);
@@ -617,6 +625,10 @@ impl LoadedMap {
                     glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
                     glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
                     let tp_levels = &opts.third_person_player_damage_levels;
+                    let basis = [0, 1, 2].map(|i| [child_view[i], child_view[i+4], child_view[i+8]]);
+                    let entity = weapon_entity_matrix(pfeet, [0., pyaw + 90., 0.]);
+                    let lighting = self.sample_light_grid_and_dlights_scaled(
+                        pfeet, &[], opts.ambient_light_scale, opts.direct_light_scale);
                     if bot_model.is_robotic && tp_levels.iter().any(|&l| l > 0) && !opts.no_bind_textures {
                         glBegin(GL_TRIANGLES);
                         for (verts, uvs) in &model.mesh.faces {
@@ -634,16 +646,24 @@ impl LoadedMap {
                         self.draw_robot_damage_layers(bot_model, vertices, tp_levels, None, [1.0, 1.0, 1.0]);
                     } else {
                         if opts.model_lighting && model.texture_id != 0 && !opts.no_bind_textures {
-                            let normals = pose.as_ref().and_then(|(_, matrices)| {
-                                model.mesh.skeleton.as_ref().zip(model.mesh.rigid_source_normals.as_deref())
-                                    .and_then(|(sk, src)| sk.rigid_normals_from_matrices(src, matrices).ok())
+                            apply_cull_mode(model.cull_mode);
+                            let drawn = pose.as_ref().and_then(|(_, matrices)| {
+                                let skin = lod.map(|(_, skin)| skin).or(model.mesh.skeleton.as_ref())?;
+                                super::render::draw_reflected_bones(&model.mesh, skin, matrices,
+                                    entity.as_ref()?, basis, child_cam_pos, lighting)
                             });
-                            let (amb, color, dir) = self.sample_light_grid_and_dlights_scaled(
-                                pfeet, &[], opts.ambient_light_scale, opts.direct_light_scale);
-                            let (s, c) = axis_sin_cos(pyaw + 90.);
-                            let local = [dir[0] * c + dir[1] * s, -dir[0] * s + dir[1] * c, dir[2]];
-                            super::render::draw_smd_triangles_lit(vertices, normals.as_deref().unwrap_or(&model.mesh.normals),
-                                &model.mesh, amb, color, local, [1.; 3], false);
+                            if drawn.is_none() {
+                                let normals = pose.as_ref().and_then(|(_, matrices)| {
+                                    model.mesh.skeleton.as_ref().zip(model.mesh.rigid_source_normals.as_deref())
+                                        .and_then(|(sk, src)| sk.rigid_normals_from_matrices(src, matrices).ok())
+                                });
+                                let (amb, color, dir) = lighting;
+                                let (s, c) = axis_sin_cos(pyaw + 90.);
+                                let local = [dir[0] * c + dir[1] * s, -dir[0] * s + dir[1] * c, dir[2]];
+                                super::render::draw_lit_mesh::<true>(vertices, normals.as_deref().unwrap_or(&model.mesh.normals),
+                                    &model.mesh, amb, color, local, [1.; 3], false);
+                            }
+                            glDisable(GL_CULL_FACE);
                         } else {
                             draw_smd_triangles(vertices, &model.mesh);
                         }
@@ -665,7 +685,13 @@ impl LoadedMap {
                             );
                         }
                         let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
-                        self.draw_held_weapon(pweapon, matrix, show_flash, None);
+                        if let Some(e) = entity {
+                            let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&e, matrix);
+                            self.draw_attachment(pweapon, &world, show_flash,
+                                opts.model_lighting.then_some(lighting), Some((basis, child_cam_pos)));
+                        } else {
+                            self.draw_held_weapon(pweapon, matrix, show_flash, None);
+                        }
                     }
                     glPopMatrix();
                     if opts.enhanced_shadows && opts.third_person_player_death.is_none() {

@@ -333,7 +333,7 @@ pub(super) unsafe fn draw_smd_triangles_lit(
     draw_lit_mesh::<false>(vertices, normals, mesh, amb, dir_col, local_ldir, base_tint, hw_lights);
 }}
 
-unsafe fn draw_lit_mesh<const PACKED: bool>(
+pub(super) unsafe fn draw_lit_mesh<const PACKED: bool>(
     vertices: &[[f32; 3]], normals: &[[f32; 3]],
     mesh: &crate::renderer::formats::smd::SmdModelData,
     amb: [f32; 3], dir_col: [f32; 3], local_ldir: [f32; 3],
@@ -426,6 +426,61 @@ fn packed_light(value: f32) -> f32 {
 fn bone_light(m: &[f32; 16], light: [f32; 3]) -> [f32; 3] {
     std::array::from_fn(|axis| (0..3).map(|i|
         f64::from(m[axis * 4 + i]) * f64::from(light[i])).sum::<f64>() as f32)
+}
+
+/// Draw in bone coordinates, rounding translations in world space before
+/// switching to the reflected camera. Each rigid face belongs to one bone.
+pub(super) unsafe fn draw_reflected_bones(
+    mesh: &crate::renderer::formats::smd::SmdModelData,
+    skin: &crate::renderer::formats::skeleton::Skeleton,
+    matrices: &[[f32; 16]],
+    entity: &[f32; 16],
+    basis: [[f32; 3]; 3],
+    eye: [f32; 3],
+    (ambient, diffuse, direction): ([f32; 3], [f32; 3], [f32; 3]),
+) -> Option<()> {
+    let source = mesh.rigid_source_vertices.as_deref()?;
+    let normals = mesh.rigid_source_normals.as_deref()?;
+    if normals.len() != source.len() || matrices.len() != skin.vertex_ranges.len() { return None; }
+    let vertices = skin.skin_vertices(source, matrices, true).ok()?;
+    let mut owners = vec![usize::MAX; vertices.len()];
+    for (i, &(first, count)) in skin.vertex_ranges.iter().enumerate() {
+        owners.get_mut(first..first.checked_add(count)?)?.fill(i);
+    }
+    for (indices, _) in &mesh.faces {
+        let [a, b, c] = indices.map(|i| owners[i as usize]);
+        if a >= matrices.len() || a != b || a != c { return None; }
+    }
+    unsafe {
+        glPushMatrix();
+        let mut current = usize::MAX;
+        let mut light = [0.; 3];
+        for (indices, uvs) in &mesh.faces {
+            let bone = owners[indices[0] as usize];
+            if current != bone {
+                if current != usize::MAX { glEnd(); }
+                current = bone;
+                let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(entity, &matrices[bone]);
+                light = bone_light(&world, direction);
+                glLoadIdentity();
+                glMultMatrixf(weapon_world_to_eye(world, basis, eye).as_ptr());
+                glBegin(GL_TRIANGLES);
+            }
+            for (&index, &uv) in indices.iter().zip(uvs) {
+                let n = normals[index as usize];
+                let dot = ((0..3).map(|j| f64::from(n[j]) * f64::from(light[j])).sum::<f64>() as f32).max(0.);
+                let lit = |j: usize| packed_light(ambient[j] + diffuse[j] * dot);
+                glColor4f(lit(0), lit(1), lit(2), 1.);
+                let [u, v] = mesh.texcoords[uv as usize];
+                glTexCoord2f(u, v);
+                let [x, y, z] = vertices[index as usize];
+                glVertex3f(x, y, z);
+            }
+        }
+        if current != usize::MAX { glEnd(); }
+        glPopMatrix();
+    }
+    Some(())
 }
 
 pub(super) fn pose_bot_model_stateful(
@@ -1046,7 +1101,7 @@ impl LoadedMap {
         self.draw_attachment(weapon_idx, weapon_matrix, show_flash, lighting, None)
     }}
 
-    unsafe fn draw_attachment(
+    pub(super) unsafe fn draw_attachment(
         &self, weapon_idx: usize, weapon_matrix: &[f32; 16], show_flash: bool,
         lighting: Option<([f32; 3], [f32; 3], [f32; 3])>,
         camera: Option<([[f32; 3]; 3], [f32; 3])>,
