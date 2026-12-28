@@ -183,6 +183,9 @@ The suite defaults to a smaller sample. This sweep used separate staged
 data copies and serialized OG launches to avoid network port conflicts.
 The suite's `report.json` counts include the console.
 [check_full_frame.py](../effectlab/check_full_frame.py) defaults to Materials44.
+Add `--sheets` to save `compare-live20.png` and `compare-live23.png` under
+each backend's capture directory. The top row shows OG and Native; the
+bottom row shows the masked 16× absolute RGB difference and binary mask.
 Pass additional bay IDs after the directory to check those views instead.
 Include Materials44 in the capture set: the checker identifies the 1,053 yellow
 and 385 white pixels of the three console messages in its OG frame 20 and

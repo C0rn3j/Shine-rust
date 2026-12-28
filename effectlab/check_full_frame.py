@@ -35,7 +35,7 @@ def console_mask(root):
     return mask
 
 
-def check_bay(root, key, mask):
+def check_bay(root, key, mask, *, sheets=False):
     folder = root / key / "captures"
     if json.loads((folder / "report.json").read_text())["start"] != key:
         raise ValueError(f"{key}: wrong spawn")
@@ -43,7 +43,8 @@ def check_bay(root, key, mask):
     for backend in ("legacy", "modern"):
         for frame in ("live20.png", "live23.png"):
             og = image(folder / frame)
-            delta = ImageChops.difference(og, image(folder / backend / frame))
+            native = image(folder / backend / frame)
+            delta = ImageChops.difference(og, native)
             for xy, color in mask.items():
                 if og.getpixel(xy) != color:
                     raise ValueError(f"{key} {frame}: unexpected OG console at {xy}")
@@ -51,6 +52,13 @@ def check_bay(root, key, mask):
             red, green, blue = delta.split()
             peak = ImageChops.lighter(red, ImageChops.lighter(green, blue))
             counts.append(sum(peak.histogram()[1:]))
+            if sheets:
+                sheet = Image.new("RGB", (1280, 960))
+                sheet.paste(og, (0, 0))
+                sheet.paste(native, (640, 0))
+                sheet.paste(delta.point(lambda n: min(255, n * 16)), (0, 480))
+                sheet.paste(peak.point(lambda n: 255 if n else 0), (640, 480))
+                sheet.save(folder / backend / f"compare-{frame}")
     return counts
 
 
@@ -58,11 +66,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="suite.py output including Materials44")
     parser.add_argument("bays", nargs="*", default=["Materials44"])
+    parser.add_argument("--sheets", action="store_true", help="Save OG, Native, 16× RGB difference and changed pixels per frame and backend")
     args = parser.parse_args()
     mask = console_mask(args.root)
     failed = False
     for key in args.bays:
-        counts = check_bay(args.root, key, mask)
+        counts = check_bay(args.root, key, mask, sheets=args.sheets)
         print(f"{key}: Legacy {counts[0]}/{counts[1]} · Modern {counts[2]}/{counts[3]}")
         failed |= any(counts)
     raise SystemExit(int(failed))
