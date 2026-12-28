@@ -8,15 +8,35 @@ Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 
 | Offset | Field | Type | Meaning |
 | --- | --- | --- | --- |
+| `+0x4c8` (`1224`) | `nUsed_event_slots` | `short` | Active event-slot count; checked against `0x3e` in `AllocateIdealEventSlot` |
+| `+0x550` (`1360`) | `nTrace_log_entry_count` | `int` | Trace-log entry counter printed/incremented by `WriteIdealTraceLogTimestamp` |
 | `+0x556` | `nLastThinkPass` | `short` | Inclusive pass limit |
 | `+0x56c` | `dwMotion_flags` | `EBotMotionFlags` | `BOT_AIRBORNE` (`8`) influences recovery and item scoring |
+| `+0x57c` (`1404`) | `nOp_trace_count` | `int` | `TArray` count for `pOp_trace_buffer` (stride `0x14c`) |
+| `+0x580` (`1408`) | `nOp_trace_capacity` | `int` | `TArray` capacity for `pOp_trace_buffer` |
 | `+0x588` | `bot_input` | `CBotInputController` | Persistent button states and command generation |
 | `+0xe8c` | `nav_path` | `CNavPathState` | Direct target or descriptor list; `nCursor` and `nCount` at world `+0x13b4` and `+0x13b6` |
 | `+0x13bc` (`5052`) | `aAim_target` | `float[3]` | World-space aim target position `[x, y, z]` |
 | `+0x13f4` | `dwAction_buttons` | `EBotCommandFlags` | Forced actions, including `BOT_ATTACK` (`0x1000`) |
 | `+0x13f8` | `dwAllowed_buttons` | `EBotCommandFlags` | Mask applied to computed input before forced actions |
 | `+0x1404` | `dwFlags` | `EBotControlFlags` | Movement and aim modes; `BOT_AIM_AT_TARGET` (`0x8000`) selects `aAim_target` |
+| `+0x1a10` (`6672`) | `sEvent_slot_list_head` | `ShineIntrusiveLink` | Intrusive event-slot list sorted by expire time in `AllocateIdealEventSlot` |
+| `+0x1a5c` / `+0x1a60` | `nFree_slot_indices_count` / `_capacity` | `int` | `TArray` metadata for `pFree_slot_indices` (stride 2, init `0x200`) |
+| `+0x1a6c` / `+0x1a70` | `nObject_pool_array_count` / `_capacity` | `int` | `TArray` metadata for `ppObject_pool` (stride 4, init `0x200`) |
+| `+0x1a78` / `+0x1a7c` | `nObject_pool_flags_count` / `_capacity` | `int` | `TArray` metadata for `pObject_pool_flags` (stride 2, init `0x200`) |
+| `+0x1a88` / `+0x1a8c` | `nSecondary_pool_array_count` / `_capacity` | `int` | `TArray` metadata for `ppSecondary_pool` (stride 4, init `0x200`) |
+| `+0x1a98` / `+0x1a9c` | `nSecondary_pool_flags_count` / `_capacity` | `int` | `TArray` metadata for `pSecondary_pool_flags` (stride `0x44`, init `0x50`) |
+| `+0x1aa4` / `+0x1aa8` | `nSecondary_pool_aux_count` / `_capacity` | `int` | `TArray` metadata for `pSecondary_pool_aux` (stride 1, init `0x50`) |
 | `+0x1c64` | `visible_waypoints` | `CVisibleWaypointsCache` | Up to 256 nodes and their hop counts |
+
+### AI Registration & Dump Globals
+
+- **AI callback registry (`0x10149ba0`):** Registers **170** script callbacks (**163 unique** `AICallback_*` functions across `CTF_*`, `DOM_*`, `ASS_*`, `C_*`, `GL_*`, `RL_*`, `OTHER_*`, `S_*`). Shared stub `0x100041f0` (`SPI_jnmInit`) is reused for 6 callbacks (`GL_Deviation_Check`, `RL_Deviation_Check`, `Debug_Proc`, `C_BotSay`, `S_FindItem`, `S_CheckCombat`).
+- **Entity factory registry (`0x1014a030`, `ecx = 0x1029f840`):** Registers **106** `ShineEntityFactory` creators across 28 allocation sizes (`0x284` `EnemyPredict` .. `0x487c` `BotSay`).
+- **Team / rule object registry:** `g_idealObjectRegistry` (`0x10342878`, `ShineDualIndexRegistry`) holds `CTF_TeamInfo`, `DOM_TeamInfo`, and `ASS_TeamInfo`.
+- **`CIdealXData_*_TeamInfo` layout note:** `CIdealXData_ASS_TeamInfo` and `CIdealXData_CTF_TeamInfo` (`692` / `0x2b4` bytes each) store `char * pszTeam_name` at `+0x68` (`104`), printed with `%s` right before `nCommander_num` at `+0x70`.
+- **AI dump/load `FILE *` globals:** `g_pFileIdealAssTeamInfo` (`0x103438fc`) / `In` (`0x10343900`), `g_pFileIdealBotSay` (`0x1034395c`) / `In` (`0x10343960`), `g_pFileIdealCtfTeamInfo` (`0x103439bc`), `g_pFileIdealEnemyPredict` (`0x10343a6c`) / `In` (`0x10343a70`), `g_pFileWorldEventHeap` (`0x10348404`), `g_pFileWorldEventHeapMap` (`0x1034840c`).
+- **Debug source-line trackers:** `g_nAiCtfMainThinkLine` (`0x10341a2c`), `g_nAiAssMainThinkLine` (`0x10341d88`), `g_nAiOtherDeviationThinkLine` (`0x10341fc0`), `g_nAiRLauncherFireCheck3Line` (`0x103421d8`).
 
 ### Movement call order (static analysis)
 
