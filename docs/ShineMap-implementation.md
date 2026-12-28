@@ -27,14 +27,14 @@ completed checks and historical measurements.
   stable differences, replacing only the shipped lightmap reproduced
   the rebuilt RGB at 4,800. Forcing all clusters visible changed none
   of these 4,889 pixels on either level.
-- [ ] Compare fitted `konst` normal and `-extra` sampling with the
-  shipped bake and verify against serial Wine. `-point 0.75 -extrawide
-  -x87` on the shipped BSP matched all vertex bytes but differed in
-  7 of 2,954,952 grid bytes (maximum delta 2) and 239,905 of 1,130,496
-  lightmap bytes. Trace the 23 residual pixels after adjusting axes.
+- [ ] Compare fitted `konst` normal sampling with serial Wine and
+  recheck the spawn view after lightmap axis recovery. Portable
+  `-point 0.75 -stylesmin 5 -x87` on the shipped BSP matched the
+  entire crop and 16 of 18 entries. The remaining differences were
+  18 grid and 117 lightmap bytes.
 - [x] Preserve diagonal texture axes on request during MAP recovery.
-  `--decompile-map --preserve-axes` adjusted 858 faces across 28 of
-  31 shipped levels. All 31 exports built in both formats with Rust,
+  At `8e5ceb5f`, `--decompile-map --preserve-axes` adjusted 858 faces
+  across 28 of 31 shipped levels. All 31 exports built in both formats,
   using recovered static models for `Cross` and `PONR`. On `konst`,
   both original compilers matched all 28 decoded BSP entries and both
   raw portal files. The adjusted fast-VIS build reduced same-settings
@@ -45,6 +45,15 @@ completed checks and historical measurements.
   `recovered_diagonal_axes_both_compilers` and the default v50 recovery
   regression passed together in release mode, including all 120
   unchanged full-source object updates.
+- [x] Extend `--preserve-axes` to keep diagonal lightmap projections.
+  On matched faces, lightmap dimension mismatches versus shipped
+  fell from 179 to 20 in v50 and 195 to 39 in v51. The default MAP
+  export is unchanged. Rebuild portals after changing recovery settings.
+  The expanded option adjusted 1,757 faces on 29 levels. Linux and
+  Windows GNU/Wine agreed byte for byte on all 31 MAP exports and
+  both `konst` BSP archives. Serial Wine matched 62/62
+  portal files and 891/906 decoded BSP entries. Both release recovery
+  regressions passed, including all 120 unchanged object updates.
 - [ ] **Optimize expensive exact rows.** Profile separator generation,
   clipping and window reuse on `konst`. Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
@@ -948,6 +957,15 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     relight. `-point 0.75` with default area scale matches all 3,648
     shipped bytes; 0.749 and 0.751 differ in 178 and 163 respectively.
     This estimates settings; it does not identify the historical command.
+  - On the shipped BSP, `--legacy-bugs +light -point 0.75 -extrawide
+    -x87` matched the vertices but differed in 7 of 2,954,952 grid
+    bytes and 239,905 of 1,130,496 lightmap bytes. The stable crop
+    differed in 3,022 pixels. Portable `+light -point 0.75 -stylesmin 5
+    -x87` with normal sampling matched all 207,400 final crop pixels,
+    including all 207,387 stable pixels. All 505 switched rectangles,
+    31,716 style bytes and every vertex matched. Of the 18 differing
+    grid bytes and 117 differing lightmap bytes, maximum absolute
+    errors were 2 and 32 respectively (decoded hash `ef540346347e66dc`).
   - Rotating the starting vertex on 1,043 matched planar windings
     changed one pixel with normal lighting and none with flat lightmaps.
     Replacing base texture UVs at 135 matched vertices changed 45
@@ -962,7 +980,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     default and adjusted v50 BSPs (case-folded material, type, basis
     rounded to 0.001 and exact XYZ), base UV mismatches fell from 107
     to 15. All 92 corrections were on `tech_2/t2_2f4z`.
-  - `konst_diagonal_texture_axes` pins the adjusted MAP
+  - At `8e5ceb5f`, `konst_diagonal_texture_axes` pinned the adjusted MAP
     (`ec0b3d509c037b8b`), decoded v50/v51 BSPs (`496ce0547d36996b`,
     `b2260cb8caa39e39`) and raw portals (`97291a8e0837f1bf`,
     `4a8a918656c6e5d0`). Two PRT1 and six SPRT1 lines differ from
@@ -981,6 +999,30 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     adjusted build with either atlas. Separately, transferring the
     default relight's matched rectangles onto the *unadjusted* rebuild
     changed 22 pixels and left 68 differing from the relit shipped BSP.
+  - Identify candidate faces using four captures per build with
+    three bits of `surface index + 1` encoded as RGB lightmap channels
+    per capture. Confirm the results by changing specific fields.
+    Restoring only the center vertex records of fans 232, 804 and 817
+    from the relit shipped level, correcting for atlas offsets, removed
+    all ten large differences (1,737 of 1,758 total absolute RGB error).
+    The face outlines agree but repeated corner counts and positions
+    change the vertex average. Opposite-facing `Support_1/s1_3b4_64`
+    faces 406, 978 and 984 overlap the corresponding `Tech_2/t2_2f4z`
+    faces on the same planes. Preserve the compiler's triangulation on
+    recovered inputs: these are diagnostic archive edits only.
+  - Surface 1086 has identical vertex records and a single differing
+    sample at rectangle (45,2), RGB (158,204,250) versus (160,207,254)
+    on the relit shipped BSP. Replacing it removed eight more pixels.
+    The remaining five differed by one channel unit each.
+    Moving just the three centers without updating their UVs produced
+    28 additional differences versus the complete center correction
+    (20 under flat lighting). Rotating the starting vertex of face 683
+    removed one of the five. Substituting face 940's original draw
+    geometry and relit rectangle removed two more. Restoring 683's
+    atlas coordinates on a separate copy of the corresponding page
+    left just one blue unit at (52,215), adjacent to the temporal mask.
+    These edits isolate the sources of error; the compiler never copies
+    those shipped draw records.
   - Linux and Windows GNU/Wine produced identical adjusted MAPs for
     all 31 levels and identical `konst` BSP archives for both formats.
     Across the corpus, both Rust formats retained 36,348 brushes,
@@ -1003,6 +1045,31 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     projection rows. Maximum-component errors over 0.001 fell from
     1,751 to 334 in v50 and 2,073 to 667 in v51. These counts exclude
     vertices that changed position and ambiguous keys.
+  - Surface 940 shows why lightmaps need separate verification:
+    `abs(normal.z)` exceeded `abs(normal.x)` by one float step.
+    The texture still dropped Z, while the lightmap switched from
+    dropping X to dropping Z. Retaining the tie restored the shipped
+    5×2 layout and all 48 basis bytes in both formats. The expanded
+    option adjusts 61 `konst` faces (MAP `aac6bb6bc818e484`).
+    Decoded BSP hashes are `eb341efb47fd23de` and `97f2469db6d059f7`;
+    both portal files remain identical to the earlier adjusted export.
+  - Across 31 levels, compare the default, texture-only and expanded
+    options with shipped lightmapped planar faces. Match unique
+    case-folded material and exact boundary XYZ sets, excluding fan
+    centers and repeated points. Among 109,179 v50 and 108,986 v51
+    common keys, mismatched lightmap dimensions were 223→179→20
+    and 239→195→39. Mismatched bases were 15,268→14,711→14,217
+    and 15,286→14,731→14,242. The expansion lost no existing exact
+    basis, dimension or texture projection matches in those sets.
+    Sixteen previously matching vertex counts and seven matching fan
+    center comparisons changed per format. Eleven v50 and 21 v51
+    portal files changed versus the texture-only option. Both formats
+    still retained 36,348 brushes, 2,222 patches and all object entries.
+    In the expanded run 48/62 BSPs matched Wine completely. All
+    differences were confined to 508 unused lightmap UV bytes on 92
+    planar vertices, 59 v50 flare texture bytes and three v51 Wine
+    fog indices (`Refinery` brush 98: −36,160; `esut` brushes 126 and
+    362: −26,779 and −27,346). Rust wrote valid side 5 for all three.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.

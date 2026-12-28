@@ -26,7 +26,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --recover-model <base.slv> <model-name.smd> <new.smd>  Recover a rigid compiler input
        ShineMap [--format 50|51] --list-effector-images <Effectors directory>  Print tab-separated SES names and images
        ShineMap --decompile-map [--preserve-axes] <base.slv> <new.map>  Recover editable brushes and patch grids
-           --preserve-axes keeps texture axis ties on diagonal faces when possible
+           --preserve-axes keeps texture and lightmap axis ties on diagonal faces when possible
        ShineMap --restore-inline-collision <original.slv> <rebuilt.slv> <new.slv>
            Restore omitted zero-thickness v50 inline brushes after all compiler stages
        ShineMap --restore-world-collision <original.slv> <rebuilt.slv> <new.slv>
@@ -656,7 +656,7 @@ fn main() -> ExitCode {
                 .and_then(|bytes| slv::decompile_map_with_axes(&bytes, retain_axes))
                 .and_then(|map| {
                     if retain_axes {
-                        println!("Preserved diagonal texture axes: {}", map.preserved_axes);
+                        println!("Preserved diagonal axes: {}", map.preserved_axes);
                     }
                     warn_patch_headers(map.nonzero_patch_headers);
                     if !map.collapsed.is_empty() {

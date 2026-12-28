@@ -24,8 +24,8 @@ fn konst_diagonal_texture_axes() {
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
     let original = fs::read(data.join("Maps/konst.slv")).unwrap();
     let map = decompile_map_with_axes(&original, true).unwrap();
-    assert_eq!(map.preserved_axes, 23);
-    assert_eq!(lump_hash(&map.source), 0xec0b3d509c037b8b);
+    assert_eq!(map.preserved_axes, 61);
+    assert_eq!(lump_hash(&map.source), 0xaac6bb6bc818e484);
     let entities = parse_map(&map.source).unwrap();
     let stock = decoded(&original);
     let projection = |entries: &BTreeMap<Vec<u8>, Vec<u8>>, i: usize, stride: usize| {
@@ -34,8 +34,8 @@ fn konst_diagonal_texture_axes() {
         entries[b"STexInfo".as_slice()][start..start + 32].to_vec()
     };
     for (format, stride, expected, portals) in [
-        (Format::V50, 76, 0x496ce0547d36996b, 0x97291a8e0837f1bf),
-        (Format::V51, 104, 0xb2260cb8caa39e39, 0x4a8a918656c6e5d0),
+        (Format::V50, 76, 0xeb341efb47fd23de, 0x97291a8e0837f1bf),
+        (Format::V51, 104, 0x97f2469db6d059f7, 0x4a8a918656c6e5d0),
     ] {
         let mut sidecar = BspSidecar::None;
         let bsp = compile_with_assets(
@@ -59,6 +59,13 @@ fn konst_diagonal_texture_axes() {
         for i in [1940, 2161, 2193] {
             assert_eq!(projection(&entries, i, stride), projection(&stock, i, 76));
         }
+        // The base texture on this face already selected XY. The lightmap
+        // needs the tie to project onto YZ instead of XY.
+        let basis = 940 * 136 + 56..940 * 136 + 112;
+        assert_eq!(
+            entries[b"SSurfaces".as_slice()][basis.clone()],
+            stock[b"SSurfaces".as_slice()][basis]
+        );
         assert_eq!(decoded_hash(entries), expected);
     }
 }
@@ -489,7 +496,7 @@ fn recovered_v50_sources_both_compilers() {
 fn recovered_diagonal_axes_both_compilers() {
     assert_eq!(
         check_recovered_sources(include_str!("fixtures/recovered-axes.txt"), true),
-        (62, 906, 858)
+        (62, 906, 1757)
     );
 }
 
@@ -1005,6 +1012,43 @@ fn recovered_halls_volume_seams_and_flare_order() {
         assert_eq!(rgb[169407..169410], floor); // surface 2271, column 21
         assert_eq!(decoded_hash(lit), hash);
     }
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with konst and textures"]
+fn portable_konst_normal_sampling_recovers_shipped_styles() {
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let base = fs::read(data.join("Maps/konst.slv")).unwrap();
+    let opts = LightOptions {
+        point_scale: 0.75,
+        styles_min: Some(5),
+        x87: true,
+        sampling: Sampling::Normal,
+        workers: shinemap::Workers::new(4).unwrap(),
+        ..Default::default()
+    };
+    let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
+    let shipped = decoded(&base);
+    let fitted = decoded(&lit);
+    assert_eq!(shipped.len(), 18);
+    assert!(shipped.keys().eq(fitted.keys()));
+    for (name, original) in &shipped {
+        let baked = &fitted[name];
+        assert_eq!(original.len(), baked.len());
+        let expected = match name.as_slice() {
+            b"SLighting" => 117,
+            b"SGridPoints" => 18,
+            _ => 0,
+        };
+        assert_eq!(
+            original.iter().zip(baked).filter(|(a, b)| a != b).count(),
+            expected,
+            "{}",
+            String::from_utf8_lossy(name)
+        );
+    }
+    assert_eq!(decoded_hash(fitted), 0xef540346347e66dc);
 }
 
 #[test]

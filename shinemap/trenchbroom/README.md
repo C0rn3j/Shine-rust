@@ -242,7 +242,7 @@ round trip. The FGD covers common entities; its boxes are editing aids.
 If diagonal textures turn when rebuilding, try
 `ShineMap --decompile-map --preserve-axes input.slv recovered.map`.
 This adjusts the spacing of points defining 45° faces to preserve the
-compiler's texture axis choice. Run a full build after the change.
+compiler's texture and lightmap axis choices. Run a full build after the change.
 Use [rigid model previews](#rigid-model-previews-optional) for placement
 and check animations in game. When recovering a v50 level, review any
 brush IDs reported by `--decompile-map`: the exporter clears `Trans` on

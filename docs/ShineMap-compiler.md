@@ -1631,9 +1631,11 @@ ShineMap --decompile-map --preserve-axes Data/Maps/konst.slv konst.map
 
 On a 45° plane, rounding three generated MAP points to floats can make
 one normal component slightly larger than the other. The compiler then
-selects different coordinates for the texture. This option keeps the
-first point and rounds the two edge vectors to whole units when the
-axis selection changes. It accepts the replacement only when the
+can select different coordinates for the texture or its lightmap.
+On an X/Z tie the texture projection drops Z and the lightmap drops X.
+This option keeps the first point and rounds the two edge vectors to
+whole units when the reconstructed float normal loses precision on an
+exact two-axis diagonal. It accepts the replacement only when the
 recomputed float normal matches the normalized archive plane. The count
 reports adjusted source faces. Plane interning, editor changes and BSP
 splits can still affect the final result. Rebuild BSP, VIS and LIGHT
@@ -1702,6 +1704,17 @@ regression checks original object text, 2,591 ordered brush bounds
 sloped faces can still differ.
 
 ### Approximating installed bakes
+
+For `konst`, use normal sampling on the shipped BSP:
+
+```sh
+ShineMap --textures Data/Textures --output konst-relit.slv +light -x87 -point 0.75 -stylesmin 5 Data/Maps/konst.slv
+```
+
+This portable v50 fit reproduced the original client spawn-view crop,
+all vertices and all switched styles. The full archive still differed in
+117 lightmap bytes and 18 grid bytes. The original v50 executable does
+not support `-stylesmin`.
 
 For these five levels, use `--legacy-bugs +light -x87 -extrawide` with
 the additional scales below. These are empirical settings. The original
