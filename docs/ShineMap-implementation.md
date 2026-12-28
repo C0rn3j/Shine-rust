@@ -50,17 +50,18 @@ completed checks and historical measurements.
   19 decoded entries (`55c3b605373f4156`). Both matched the shipped
   grid and lightmaps. Only `SLStyles`, `SLStyleData` and `SSurfaces`
   differed from shipped. ShineNative loaded all three levels.
-- [ ] Check default LIGHT on the shipped BSP (`10eb5701089af9d9`) and
+- [x] Check default LIGHT on the shipped BSP (`10eb5701089af9d9`) and
   both recovered exports: serial Wine hashes
   `0dab9140a64ee955` (default, exact VIS) and `ccc6a67493bdff4d`
   (preserved axes, fast VIS). Each differed from the earlier Rust build
   by 94 lightmap bytes and five grid bytes.
-  The corrected combined preserved-axis build matched all 19 serial
-  Wine entries. ShineNative loaded both levels and the corrected
-  portable and legacy relights of the shipped BSP.
-  Corrected standalone default LIGHT on the shipped BSP also matched
-  all 19 Wine entries. ShineNative loaded both and the Windows GNU
-  fitted relight. The ordinary recovered exact-VIS comparison remains.
+  Fresh decodes matched all 57 serial Wine entries across the three
+  pairs. Rust ran standalone on the shipped and ordinary recovered
+  BSPs and combined on the preserved-axis MAP. Every pair matched
+  1,130,496 lightmap bytes, 2,954,952 grid bytes and 2,211 style
+  rectangles. ShineNative loaded all six levels. The ordinary relight
+  retained the 455,242-byte input `SVisibility` (`5b7ec297864bd036`);
+  the independent original VIS comparison is tracked separately.
 - [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
   -x87` on the shipped `konst` BSP. All 19 decoded entries and the
   complete 2,314,615-byte archive matched (SHA-256
