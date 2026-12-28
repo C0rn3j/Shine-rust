@@ -614,8 +614,9 @@ completed checks and historical measurements.
   remaining archive fields. The subsequent checkpoint padding change
   passed 29 asset-enabled VIS unit tests, ten CLI/library VIS tests and
   the partial-row resume regression. At `10b095cd` the full asset-enabled
-  debug suite passed 409 tests across 24 groups with zero failures,
-  ignored or filtered tests. Confirm the full release suite at that revision.
+  suites passed 409 debug and 451 release tests. Each ran 24 groups
+  with zero failures, ignored or filtered tests. The release run includes
+  both wide-lighting regressions and predates the `2518bd5c` INI fix.
 
 ## Verification record
 
