@@ -295,6 +295,14 @@ completed checks and historical measurements.
 - [ ] **EffectLab:** extend [room coverage](ShineMap-audit.md#effectlabslv-test-map)
   and compare matched camera and gameplay captures after compiler changes.
   Track missing assets separately in `missing_assets.json`.
+- [x] Compare standalone LIGHT and full-source object edits on all six
+  centered Rust builds. Changing the first light from 540 to 137 with
+  `--legacy-bugs --replay-textures` changed `SObjects` and appended
+  70, 210 and 148 texture records respectively in each format. Adding
+  LIGHT also changed the grid, lightmaps and vertices. All 330 decoded
+  entries across 18 runs matched serial Wine. ShineNative loaded all
+  36 archives. Ordinary edits without replay retained the original
+  texture table and matched every other entry.
 - [x] Isolate the full gallery stack overflow to one `TessSize = 32`
   flag panel. Both stock compilers accept an outer X of ±10016 and
   overflow at ±10017. Rust retains real bounds in both modes.

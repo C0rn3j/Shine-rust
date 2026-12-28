@@ -10,6 +10,10 @@ Run `python3 effectlab/check_compilers.py` from the repository root with
 the installed Gold assets, Pillow and symlink support. It generates three
 temporary galleries, packs their labels and checks Rust BSP, portals and
 fast VIS with classic lighting against recorded v50 and v51 Wine results.
+It also relights each compiled section, changes the first light from
+540 to 137, and checks object updates with and without a fresh bake.
+These comparisons use `--legacy-bugs --replay-textures` for object
+updates so the texture table grows as it does in the original compiler.
 The test pins valid Rust fog side indices in place of 13 negative Wine
 values. It does not launch Wine.
 

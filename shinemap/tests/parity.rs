@@ -594,7 +594,9 @@ fn check_recovered_sources(fixtures: &str, retain_axes: bool) -> (usize, usize, 
 #[test]
 #[ignore = "optional generated EffectLab sections with staged textures"]
 fn original_effectlab_sections() {
-    use shinemap::slv::{BspSidecar, Format, compile_with_assets};
+    use shinemap::slv::{
+        BspSidecar, Format, compile_with_assets, update_objects_with_texture_replay,
+    };
     use shinemap::vis::VisOptions;
     let Some(root) = env::var_os("SHINEMAP_EFFECTLAB") else {
         return;
@@ -603,13 +605,15 @@ fn original_effectlab_sections() {
     // and raw CRLF portals. Pin Rust's valid side 2 in place of 13 negative
     // SFog indices in v51 sections 2 and 3. No masking on actual output.
     let mut entries = 0;
-    for (section, format, bsp, lit, portals) in [
+    for (section, format, bsp, lit, portals, edited, rebaked) in [
         (
             1,
             Format::V50,
             0x91ba58f7b8871e18,
             0x4777e4ec7646809d,
             0xa2fea74716f2cf41,
+            0x84ff01bfad2779df,
+            0x6ef16c6d7dd2f0c1,
         ),
         (
             2,
@@ -617,6 +621,8 @@ fn original_effectlab_sections() {
             0xb27aa174c581383e,
             0x48536d533b43a399,
             0x68fd6781309b3283,
+            0x87b6f6cbc4339e3c,
+            0x6b8403667f1fbaea,
         ),
         (
             3,
@@ -624,6 +630,8 @@ fn original_effectlab_sections() {
             0xeca8ff72f4204ea7,
             0x4adc35488fdce0a9,
             0xaaf9f8281cb15b61,
+            0x9e254c4febbb7e6a,
+            0xd043882c1c60f286,
         ),
         (
             1,
@@ -631,6 +639,8 @@ fn original_effectlab_sections() {
             0x9da65448051b2d25,
             0x52ba94f295fbd9ed,
             0x41df1836e371a5b2,
+            0xf12c90bd3bb7173e,
+            0x1210bf436c3191f0,
         ),
         (
             2,
@@ -638,6 +648,8 @@ fn original_effectlab_sections() {
             0x998b82a60eab9e4c,
             0x3df59d556c716814,
             0x1349d49eccbbf435,
+            0xc3cda9fc471651a4,
+            0x0710f4f3926ee228,
         ),
         (
             3,
@@ -645,6 +657,8 @@ fn original_effectlab_sections() {
             0xdca72e9e88709c56,
             0x79d224b575aaaf34,
             0x5b30b116914940d7,
+            0xbb66016f4a288223,
+            0x3049a14a1c95e161,
         ),
     ] {
         let dir = PathBuf::from(&root).join(section.to_string());
@@ -688,9 +702,43 @@ fn original_effectlab_sections() {
                 expected,
                 "section {section} {format:?}"
             );
+            if let Some(light) = stage.light {
+                // Wine standalone LIGHT and -onlyobjs start from the same
+                // Rust archive, including its valid fog side indices.
+                let light = LightOptions {
+                    legacy_bugs: true,
+                    ..light
+                };
+                let bake = |base| relight_with_options(base, light, Some(&textures)).unwrap();
+                let relit = decoded(&bake(&bytes));
+                entries += relit.len();
+                assert_eq!(decoded_hash(relit), lit);
+                let changed = std::str::from_utf8(&source).unwrap().replacen(
+                    "\"light\" \"540\"",
+                    "\"light\" \"137\"",
+                    1,
+                );
+                let update = update_objects_with_texture_replay(
+                    &bytes,
+                    &parse_map(changed.as_bytes()).unwrap(),
+                    Some(textures.as_path()).into(),
+                    options,
+                )
+                .unwrap();
+                assert!(update.needs_relight);
+                let objects = decoded(&update.bytes);
+                let lit_edit = decoded(&bake(&update.bytes));
+                entries += objects.len() + lit_edit.len();
+                assert_eq!(decoded_hash(objects), edited, "edit {section} {format:?}");
+                assert_eq!(
+                    decoded_hash(lit_edit),
+                    rebaked,
+                    "rebake {section} {format:?}"
+                );
+            }
         }
     }
-    assert_eq!(entries, 198);
+    assert_eq!(entries, 528);
 }
 
 #[test]
