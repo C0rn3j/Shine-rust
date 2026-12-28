@@ -23,6 +23,21 @@ completed checks and historical measurements.
   Compare the complete row sets across worker counts and the decoded result
   against serial Wine on the same PRT1. The original engine matched
   both grazing rays; see [Compiler fixtures](#compiler-fixtures).
+- [x] Compare exact VIS on the preserved-axis `konst` export with
+  the ordinary export. Four-worker Rust took 12,784.03 s wall,
+  14,331.95 s user and 170.29 s system, peak RSS 194,668 KiB under
+  concurrent load. All 14 BSP entries matched the preserved-axis
+  base. After normalizing line endings, only two portal lines changed:
+  the Y coordinates at X=1584, Z=396 on 192→197 and 192→195 became
+  −59.135796 instead of −59.135803 and −59.135799 respectively.
+  All 11,470 directed records including checksums matched by ID.
+  Independently rebuilding 1,339 PVS/PHS pairs from those records
+  reproduced every bit (1,314,024 visible and 1,792,879 audible).
+  `SVisibility` matched the ordinary export byte for byte. The complete
+  preserved-axis build had decoded hash `05f6e1ef0d1c6294`. Reusing
+  its own checkpoint on Linux (one worker, 0.52 s) and Windows GNU
+  under Wine (two workers) reproduced all 559,985 archive bytes.
+  Different portal text still requires separate checkpoints.
 - [x] Isolate the 4,892 differing `konst` spawn-view pixels. Of 4,889
   stable differences, replacing only the shipped lightmap reproduced
   the rebuilt RGB at 4,800. Forcing all clusters visible changed none
