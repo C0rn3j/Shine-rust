@@ -21,9 +21,16 @@ completed checks and historical measurements.
 - [ ] **v50 `konst`: verify exact VIS against Wine.** Record cold
   and resumed wall time, CPU time and peak memory for 11,470 directed rows.
   Compare the complete row sets across worker counts and the decoded result
-  against serial Wine on the same PRT1. Investigate the 4,892 differing
-  pixels in the shipped/rebuilt comparison. The original engine matched
+  against serial Wine on the same PRT1. The original engine matched
   both grazing rays; see [Compiler fixtures](#compiler-fixtures).
+- [x] Isolate the 4,892 differing `konst` spawn-view pixels. Of 4,889
+  stable differences, replacing only the shipped lightmap reproduced
+  the rebuilt RGB at 4,800. Forcing all clusters visible changed none
+  of these 4,889 pixels on either level.
+- [ ] Check the fitted `konst` point scale `0.75` against the entire
+  shipped grid and compare `-extrawide` with the original bake. Isolate
+  the 90 remaining stable pixels after matching LIGHT settings, including
+  the 58 that differ even with flat lightmaps.
 - [ ] **Optimize expensive exact rows.** Profile separator generation,
   clipping and window reuse on `konst`. Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
@@ -891,6 +898,42 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   across the crop). The rebuild has 1,339 clusters versus 1,382 shipped,
   so the shipped visibility rows cannot serve as a direct reference.
   Rebuilt `SVisibility` was 455,242 bytes (FNV-1a `5b7ec297864bd036`).
+- [x] Repeat the `konst` comparison on the original engine with
+  `FullBright=0`, `NoPortals=0`, software OpenGL, deterministic DM,
+  no bots and a 40-second stop. Use the same 800×600 view and crop
+  `[60,740) × [65,370)`. The default v50 `+light -x87` relights of
+  shipped and reconstructed geometry have decoded hashes `00fff614812f4ac0`
+  and `f7ecf7e98b0bc936`. Stock is `758c69a952ee0671`.
+  - Capture every half second of wall time and retain the last twelve
+    frames per run. Consecutive identical crop pairs reproduced 4,892
+    differences (mean absolute RGB error 0.03819/0.03546/0.03067).
+    Another pair gave 4,899. Excluding the union of 13 pixels that
+    varied during any of the ten runs leaves 4,889 differences among
+    207,387 stable pixels. Only three of the original 4,892 fell in
+    that mask.
+  - Replace only `SLighting` on the shipped BSP with its default
+    relight. The crop matches the complete relight. Conversely, putting
+    the shipped `SLighting` back into that relight restores the shipped
+    crop. The swap changes 4,868 stable pixels, 4,867 of them in the
+    original difference set, with 4,800 now exactly matching the rebuild.
+    Comparing like-for-like relights leaves 90 differences (89 in the
+    original set); summed absolute RGB error falls from 21,634 to 3,333.
+  - Force every PVS/PHS row to include every cluster, keeping each
+    archive's own cluster count. The shipped crop is unchanged. The
+    rebuild changes one blue channel by one outside the original set.
+    With both lightmaps filled with RGB (96,96,96), 58 stable differences
+    remain, all within the 90 above. These controls cover one view.
+  - Match 2,464 unique lightmap rectangles by material, type, dimensions,
+    basis, sorted XYZ and rectangle-relative sample coordinates rounded to
+    0.001. Against the reconstruction, 320,225 of 885,159 matched bytes
+    differ as shipped, only 460 after default relighting. Copying these
+    shipped rectangles into the rebuilt atlas leaves 690 stable pixel
+    differences. The 400 unmatched rebuilt rectangles were untouched.
+  - In an isolated diagnostic build, sample every 811th grid point
+    starting at index 137. Confirm default samples against the complete
+    relight. `-point 0.75` with default area scale matches all 3,648
+    shipped bytes; 0.749 and 0.751 differ in 178 and 163 respectively.
+    This estimates settings; it does not identify the historical command.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.
