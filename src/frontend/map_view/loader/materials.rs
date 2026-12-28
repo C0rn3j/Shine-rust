@@ -474,7 +474,7 @@ where
             o.alpha = f32::from((f64::from(o.alpha) * 255.0) as u8) / 255.0;
             o
         }));
-        let mut env_layers: Vec<SurfaceOverlay> = n10.unwrap_or_default().into_iter().filter_map(|layer| {
+        let mut env_layers: Vec<SurfaceOverlay> = n10.filter(|_| wall_eff.is_none()).unwrap_or_default().into_iter().filter_map(|layer| {
             let texture_id = tex.load_cached_mode(&layer.name, has_nomipmaps);
             (texture_id != 0).then_some(SurfaceOverlay {
                 texture_id,

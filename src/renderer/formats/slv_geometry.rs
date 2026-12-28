@@ -582,11 +582,11 @@ impl Geometry {
                     row[x - 1] = left;
                     row.splice(x..x, [mid, right]);
                 }
-                row_lod_errors[x - 1] = lod_val;
-                // Keep the t=0.5 curve midpoint unculled (0.0) so higher World Detail
-                // can never collapse flatter than an unsubdivided Low patch at distance.
-                row_lod_errors.splice(x..x, [0.0, lod_val]);
+                // The new center belongs to the parent span. Both child
+                // spans get their own reciprocal chord errors below.
+                row_lod_errors.splice(x..x, [lod_val, 0.0]);
             } else {
+                row_lod_errors[x - 1] = if max_err < 0.1 { 999.0 } else { max_err.recip() };
                 x += 2;
             }
         }
@@ -613,9 +613,9 @@ impl Geometry {
                 }
                 grid[y - 1] = row_left;
                 grid.splice(y..y, [row_mid, row_right]);
-                col_lod_errors[y - 1] = lod_val;
-                col_lod_errors.splice(y..y, [0.0, lod_val]);
+                col_lod_errors.splice(y..y, [lod_val, 0.0]);
             } else {
+                col_lod_errors[y - 1] = if max_err < 0.1 { 999.0 } else { max_err.recip() };
                 y += 2;
             }
         }
@@ -824,6 +824,20 @@ mod tests {
         let low = geometry.tessellate_patch_adaptive(0, Geometry::world_detail_curve_subdivisions(2)).unwrap();
         assert!(high.vertices.len() > med.vertices.len());
         assert!(med.vertices.len() >= low.vertices.len());
+    }
+
+    #[test]
+    fn distant_unsplit_curve_filters_its_control_midpoint() {
+        let control: Vec<_> = (0..9).map(|i| Vertex {
+            position: [[0., 0., 4.][i % 3], [4., 0., 0.][i % 3], (i / 3) as f32 * 20.],
+            texture_uv: [0.; 2], lightmap_uv: [0.; 2], normal: [0., 0., 1.], color: [255; 4],
+        }).collect();
+        let mesh = Geometry::tessellate_patch_grid_adaptive(3, 3, &control, 2.).unwrap();
+        assert_eq!(mesh.grid_width, 3);
+        assert!((mesh.row_lod_errors[1] - 0.707107).abs() < 0.0001);
+        let indices = Geometry::filter_patch_lod_indices(3, 3, &mesh.row_lod_errors,
+            &mesh.col_lod_errors, 350., 600.).unwrap();
+        assert_eq!(indices, [0, 6, 2, 2, 6, 8]);
     }
 
     #[test]

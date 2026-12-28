@@ -107,7 +107,7 @@ impl Sdl3Window {
             compressed: self.advanced_graphics.compressed_textures,
         };
         let uploaded_textures = std::cell::RefCell::new(Vec::<(u32, Vec<u8>, bool)>::new());
-        match crate::frontend::map_view::load_slv_map_with_layers(
+        match crate::frontend::map_view::load_slv_map_with_fog_detail(
             slv_path,
             Some(&layers),
             |tex_name| {
@@ -134,6 +134,7 @@ impl Sdl3Window {
             }),
             self.advanced_graphics.world_detail,
             self.lightmap_shift,
+            self.advanced_graphics.show_fog && self.advanced_graphics.fog_quality_high,
         ) {
             Ok(mut loaded) => {
                 // Console loads of the campaign Domination maps inherit their

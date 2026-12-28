@@ -125,10 +125,23 @@ where
 pub fn load_slv_map_with_layers<F, S>(
     path: &Path,
     layers: Option<&crate::engine::custom_maps::DataLayers>,
+    upload_texture: F,
+    upload_sky_texture: Option<S>,
+    world_detail: u8,
+    lightmap_shift: u32,
+) -> Result<LoadedMap, String>
+where F: FnMut(&[u8]) -> Option<u32>, S: FnMut(&[u8]) -> Option<u32> {
+    load_slv_map_with_fog_detail(path, layers, upload_texture, upload_sky_texture, world_detail, lightmap_shift, false)
+}
+
+pub(crate) fn load_slv_map_with_fog_detail<F, S>(
+    path: &Path,
+    layers: Option<&crate::engine::custom_maps::DataLayers>,
     mut upload_texture: F,
     mut upload_sky_texture: Option<S>,
     world_detail: u8,
     lightmap_shift: u32,
+    tessellate_fog: bool,
 ) -> Result<LoadedMap, String>
 where
     F: FnMut(&[u8]) -> Option<u32>,
@@ -442,7 +455,8 @@ where
             };
             (mesh, None)
         };
-        if wave_deforms.get(mesh.texture_info).is_some_and(Option::is_some) {
+        if (tessellate_fog && surf_rec.fog >= 0)
+            || wave_deforms.get(mesh.texture_info).is_some_and(Option::is_some) {
             // Keep the base polygon when a custom map has an invalid grid.
             let _ = lit.geometry.use_deform_grid(surf_rec, &mut mesh);
         }
@@ -846,7 +860,9 @@ where
         if surface.flare.is_some() {
             flare_surfaces.push(index);
         }
-        if surface.overlay.is_some() { overlay_surfaces.push(index); }
+        if surface.overlay.is_some() && (is_portal || surface.blend != SurfaceBlend::Opaque) {
+            overlay_surfaces.push(index);
+        }
         if surface.detail_texture_id != 0 && matches!(surface.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout) {
             detail_surfaces.push(index);
         }

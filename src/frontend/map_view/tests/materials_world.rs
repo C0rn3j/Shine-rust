@@ -645,12 +645,17 @@ fn enter_environment_overlays_load_and_missing_textures_are_omitted() {
         next += 1;
         Some(id)
     }).unwrap();
-    assert!(map.surfaces.iter().any(|s| s.tint == [0.8, 0.9, 0.1, 1.0]
+    assert!(map.surfaces.iter().any(|s| s.tint == [204./255., 229./255., 25./255., 1.0]
         && s.overlay.is_none()
         && s.extra_wall_layers.iter().filter(|l| l.tex_gen == TexGenMode::Environment
             && l.blend == crate::renderer::formats::resource::WallEffectBlend::Additive
             && !l.tc_mods.is_empty()).count() == 1),
         "LightingN11 must draw its modulated reflection exactly once");
+    assert!(map.surfaces.iter().any(|s| s.blend == SurfaceBlend::Additive
+        && s.tex_gen == TexGenMode::Environment && s.additive_env_layers.is_empty()
+        && s.extra_wall_layers.len() == 3
+        && s.extra_wall_layers.iter().all(|l| l.tex_gen == TexGenMode::Environment)),
+        "LightingN10 must submit its four layers only once");
     assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| !o.additive)));
     assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| {
         !o.additive && o.scale == [0.5, 0.7] && o.alpha == 45.0 / 255.0

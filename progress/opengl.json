@@ -130,7 +130,7 @@
         "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl",
         "effectlab/check_flag.py"
       ],
-      "notes": "Partial: retains standalone FogOnly BSP faces when SSurfaces.fog >= 0. Precomputes separate ordered surface indices for depth-equal and standalone fog draws. EffectLab --liquid-fog checks eight liquid fog materials against original frames."
+      "notes": "High fog uses the alternate disk grid for fogged planar faces, including Enter's FogN02 under the grate. Retains standalone FogOnly faces and separate depth-equal and standalone draws. Opaque chrome layers finish with their base before coplanar materials overwrite them. Enter frame 237 also exercises distance filtering of unsplit curved light fixtures and single submission of their additive layers."
     },
     "0x12600": {
       "implementation": "candidate",

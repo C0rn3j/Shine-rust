@@ -137,6 +137,7 @@ impl LoadedMap {
             && texture_id != 0
             && !frame.opts.no_bind_textures;
         if use_inline_lm
+            && surf.overlay.is_none()
             && extra_batchable
             && surf.mover.is_none()
             && surf.rotator.is_none()
@@ -269,6 +270,14 @@ impl LoadedMap {
             glDisable(GL_BLEND);
         }
         glPopMatrix();
+        // A later coplanar base must overwrite the entire material,
+        // including its reflection. GL_EQUAL alone cannot distinguish them.
+        if surf.blend == SurfaceBlend::Opaque && surf.overlay.is_some() {
+            if frame.modern_single_pass_lm { set_lightmap_texture(0); }
+            self.draw_overlays(frame, &[surf_idx]);
+            glDepthMask(1);
+            glDisable(GL_BLEND);
+        }
     }
     if !batched_opaque.is_empty() {
         // Sort static single-pass opaque surfaces by (cull_mode, texture, lightmap) so
@@ -454,13 +463,17 @@ impl LoadedMap {
     }}
 
     pub(super) unsafe fn render_overlay_surfaces(&self, frame: &RenderFrame<'_>) { unsafe {
+        self.draw_overlays(frame, &self.overlay_surfaces);
+    }}
+
+    unsafe fn draw_overlays(&self, frame: &RenderFrame<'_>, indices: &[usize]) { unsafe {
     // Camera-dependent environment layers are drawn after the base
     // lightmap. Equal depth keeps them on their opaque base surfaces.
     glEnable(GL_TEXTURE_2D);
     glEnable(GL_BLEND);
     glDepthMask(0);
     glDepthFunc(GL_EQUAL);
-    for &index in &self.overlay_surfaces {
+    for &index in indices {
         let surf = &self.surfaces[index];
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
             continue;

@@ -2,6 +2,7 @@
 
 mod gl;
 mod loader;
+pub(crate) use loader::load_slv_map_with_fog_detail;
 mod loader_entities;
 mod loader_materials;
 pub(crate) use loader_materials::pickup_spec_for_classname;
