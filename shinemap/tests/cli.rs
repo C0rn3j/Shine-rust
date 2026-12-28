@@ -5,12 +5,10 @@ fn legacy_portal_export_skips_the_same_invalid_curve_as_bsp() {
     use std::fs;
     let dir = std::env::temp_dir().join(format!("shinemap-curve-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
-    let room = include_str!("fixtures/room.map").replacen(
-        "\n}\n}\n",
-        concat!("\n}\n", include_str!("fixtures/curve-divider.inc"), "}\n"),
-        1,
-    );
-    let door = include_str!("fixtures/door.inc");
+    let room = include_str!("fixtures/room.map").replace("\r\n", "\n");
+    let divider = include_str!("fixtures/curve-divider.inc").replace("\r\n", "\n");
+    let room = room.replacen("\n}\n}\n", &format!("\n}}\n{divider}}}\n"), 1);
+    let door = include_str!("fixtures/door.inc").replace("\r\n", "\n");
     let brush = door[door.find("\n{\n").unwrap()..door.rfind('}').unwrap()]
         .replace(" 0 0 0 1 1", " 0 0 0 1 1 256 0 0")
         .replacen("256 0 0", "256 16384 0", 1);

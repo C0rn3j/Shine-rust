@@ -1,0 +1,3 @@
+# Tests splice brushes and entities using LF-delimited patterns.
+*.map text eol=lf
+*.inc text eol=lf
