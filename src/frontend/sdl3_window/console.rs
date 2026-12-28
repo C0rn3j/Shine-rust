@@ -137,8 +137,37 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("cd", ConsoleItemKind::Command),
     ("changelevel", ConsoleItemKind::Command),
     ("clear", ConsoleItemKind::Command),
+    ("cg_blood", ConsoleItemKind::ArchiveCvar),
+    ("cg_brasstrail", ConsoleItemKind::ArchiveCvar),
+    ("cg_cartridgecasetime", ConsoleItemKind::ArchiveCvar),
+    ("cg_gibs", ConsoleItemKind::ArchiveCvar),
+    ("cg_iconitems", ConsoleItemKind::ArchiveCvar),
+    ("cg_nomarks", ConsoleItemKind::ArchiveCvar),
+    ("cg_noshadows", ConsoleItemKind::ArchiveCvar),
+    ("cg_nosplash", ConsoleItemKind::ArchiveCvar),
+    ("cg_nostepsounds", ConsoleItemKind::ClientCvar),
+    ("cg_showinfo", ConsoleItemKind::ClientCvar),
+    ("cg_smoketrail", ConsoleItemKind::ArchiveCvar),
+    ("cl_alwaysrun", ConsoleItemKind::ArchiveCvar),
+    ("cl_anglespeedkey", ConsoleItemKind::ClientCvar),
+    ("cl_autoswitch", ConsoleItemKind::ArchiveCvar),
+    ("cl_backspeed", ConsoleItemKind::ClientCvar),
     ("cl_color", ConsoleItemKind::ArchiveCvar),
+    ("cl_console", ConsoleItemKind::ClientCvar),
+    ("cl_crosshairesize", ConsoleItemKind::ClientCvar),
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
+    ("cl_forwardspeed", ConsoleItemKind::ClientCvar),
+    ("cl_identitytarget", ConsoleItemKind::ArchiveCvar),
+    ("cl_menu", ConsoleItemKind::ClientCvar),
+    ("cl_model", ConsoleItemKind::ArchiveCvar),
+    ("cl_movespeedkey", ConsoleItemKind::ClientCvar),
+    ("cl_name", ConsoleItemKind::ArchiveCvar),
+    ("cl_pitchspeed", ConsoleItemKind::ClientCvar),
+    ("cl_sidespeed", ConsoleItemKind::ClientCvar),
+    ("cl_timenudge", ConsoleItemKind::ClientCvar),
+    ("cl_timeout", ConsoleItemKind::ClientCvar),
+    ("cl_upspeed", ConsoleItemKind::ClientCvar),
+    ("cl_yawspeed", ConsoleItemKind::ClientCvar),
     ("color", ConsoleItemKind::Command),
     ("demos", ConsoleItemKind::Command),
     ("dir", ConsoleItemKind::Command),
@@ -147,8 +176,15 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("exec", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
     ("fly", ConsoleItemKind::Command),
+    ("fov", ConsoleItemKind::ArchiveCvar),
     ("fraglimit", ConsoleItemKind::ClientCvar),
+    ("g_allowpowerups", ConsoleItemKind::ClientCvar),
+    ("g_dropableitems", ConsoleItemKind::ClientCvar),
+    ("g_fallingdamage", ConsoleItemKind::ClientCvar),
     ("g_forcerespawn", ConsoleItemKind::ClientCvar),
+    ("g_friendlyfire", ConsoleItemKind::ClientCvar),
+    ("g_samemap", ConsoleItemKind::ClientCvar),
+    ("g_weaponsstay", ConsoleItemKind::ClientCvar),
     ("give", ConsoleItemKind::Command),
     ("getscore", ConsoleItemKind::Command),
     ("god", ConsoleItemKind::Command),
@@ -158,6 +194,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("lev", ConsoleItemKind::Command),
     ("load", ConsoleItemKind::Command),
     ("map", ConsoleItemKind::Command),
+    ("map_noareas", ConsoleItemKind::ClientCvar),
     ("maps", ConsoleItemKind::Command),
     ("mapsloop", ConsoleItemKind::Command),
     ("message", ConsoleItemKind::Command),
@@ -203,12 +240,23 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("say", ConsoleItemKind::Command),
     ("say_team", ConsoleItemKind::Command),
     ("score", ConsoleItemKind::Command),
+    ("scr_drawfps", ConsoleItemKind::ArchiveCvar),
+    ("scr_drawinterface", ConsoleItemKind::ClientCvar),
+    ("scr_showpause", ConsoleItemKind::ClientCvar),
     ("screenshot", ConsoleItemKind::Command),
     ("sizedown", ConsoleItemKind::Command),
     ("sizeup", ConsoleItemKind::Command),
     ("startdemos", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
     ("stopdemo", ConsoleItemKind::Command),
+    ("sv_dompoints", ConsoleItemKind::ClientCvar),
+    ("sv_domstat", ConsoleItemKind::ClientCvar),
+    ("sv_gametype", ConsoleItemKind::ClientCvar),
+    ("sv_ruleprofile", ConsoleItemKind::ClientCvar),
+    ("sv_ruletask", ConsoleItemKind::ClientCvar),
+    ("sv_ruletasknum", ConsoleItemKind::ClientCvar),
+    ("sv_scoreblue", ConsoleItemKind::ClientCvar),
+    ("sv_scorered", ConsoleItemKind::ClientCvar),
     ("taunt", ConsoleItemKind::Command),
     ("teammessage", ConsoleItemKind::Command),
     ("tell", ConsoleItemKind::Command),
@@ -216,6 +264,23 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("timelimit", ConsoleItemKind::ClientCvar),
     ("togglemenu", ConsoleItemKind::Command),
     ("unbind", ConsoleItemKind::Command),
+    ("v_bobpitch", ConsoleItemKind::ClientCvar),
+    ("v_bobroll", ConsoleItemKind::ClientCvar),
+    ("v_bobup", ConsoleItemKind::ClientCvar),
+    ("v_drawgun", ConsoleItemKind::ArchiveCvar),
+    ("v_fov", ConsoleItemKind::ClientCvar),
+    ("v_gun_x", ConsoleItemKind::ClientCvar),
+    ("v_gun_y", ConsoleItemKind::ClientCvar),
+    ("v_gun_z", ConsoleItemKind::ClientCvar),
+    ("v_mviewkolbasa_a_deccel", ConsoleItemKind::ClientCvar),
+    ("v_mviewkolbasa_aconst_deccel", ConsoleItemKind::ClientCvar),
+    ("v_mviewkolbasa_aphases_accel", ConsoleItemKind::ClientCvar),
+    ("v_mviewkolbasa_avel_accel", ConsoleItemKind::ClientCvar),
+    ("v_runpitch", ConsoleItemKind::ClientCvar),
+    ("v_runroll", ConsoleItemKind::ClientCvar),
+    ("v_thirdperson", ConsoleItemKind::ClientCvar),
+    ("v_thirdpersonangle", ConsoleItemKind::ClientCvar),
+    ("v_thirdpersonrange", ConsoleItemKind::ClientCvar),
     ("v_zoomfov", ConsoleItemKind::ClientCvar),
     ("viewsize", ConsoleItemKind::ClientCvar),
     ("wait", ConsoleItemKind::Command),
@@ -262,6 +327,58 @@ pub(super) const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
     ("r_nolightstylesflare", "NoLightStylesFlare", |s| s.no_light_styles_flare, |s| &mut s.no_light_styles_flare),
     ("r_smoothdlights", "SmoothDlights", |s| s.smooth_dlights, |s| &mut s.smooth_dlights),
     ("r_skyalways", "SkyAlways", |s| s.sky_always, |s| &mut s.sky_always),
+];
+
+/// OG `ShineEng.dll` savegame-persisted (`CVAR_SAVEGAME = 0x1000` and `CServer.sve` header)
+/// cvars not directly backed by a dedicated `Sdl3Window` field.
+pub(super) const OG_SAVEGAME_CVARS: &[(&str, &str)] = &[
+    ("sv_RuleProfile", "Custom"),
+    ("sv_RuleTask", "None"),
+    ("sv_RuleTaskNum", "0"),
+    ("sv_ScoreBlue", "0"),
+    ("sv_ScoreRed", "0"),
+    ("sv_DomStat", "0"),
+    ("sv_DomPoints", "0"),
+    ("g_allowPowerups", "1"),
+    ("g_dropableItems", "1"),
+    ("g_fallingDamage", "1"),
+    ("g_friendlyFire", "1"),
+    ("g_sameMap", "0"),
+    ("g_weaponsStay", "0"),
+    ("map_noareas", "0"),
+    ("scr_showpause", "1"),
+    ("scr_drawinterface", "1"),
+    ("cg_NoStepSounds", "0"),
+    ("cg_ShowInfo", "0"),
+    ("v_ThirdPerson", "0"),
+    ("v_ThirdPersonAngle", "0"),
+    ("v_ThirdPersonRange", "50"),
+    ("v_fov", "90"),
+    ("v_mViewKolbasa_aphases_accel", "0.7"),
+    ("v_mViewKolbasa_avel_accel", "4.0"),
+    ("v_mViewKolbasa_aconst_deccel", "0.0002"),
+    ("v_mViewKolbasa_a_deccel", "4.95"),
+    ("v_RunPitch", "0.002"),
+    ("v_RunRoll", "0.005"),
+    ("v_BobPitch", "0.002"),
+    ("v_BobRoll", "0.002"),
+    ("v_BobUp", "0.005"),
+    ("v_Gun_X", "0"),
+    ("v_Gun_Y", "0"),
+    ("v_Gun_Z", "0"),
+    ("cl_upspeed", "80"),
+    ("cl_forwardspeed", "80"),
+    ("cl_backspeed", "80"),
+    ("cl_sidespeed", "100"),
+    ("cl_movespeedkey", "2.0"),
+    ("cl_yawspeed", "140"),
+    ("cl_pitchspeed", "150"),
+    ("cl_anglespeedkey", "1.5"),
+    ("cl_Menu", "0"),
+    ("cl_Console", "0"),
+    ("cl_TimeNudge", "0"),
+    ("cl_TimeOut", "180"),
+    ("cl_CrosshaireSize", "0"),
 ];
 
 impl Sdl3Window {
@@ -370,6 +487,88 @@ impl Sdl3Window {
             self.push_console_line(format!("Usage: {cvar} <float>"));
         }
         true
+    }
+
+    pub(super) fn try_handle_savegame_cvar(&mut self, cmd: &str) -> Option<String> {
+        let trimmed = cmd.trim();
+        let (name, arg) = match trimmed.split_once(char::is_whitespace) {
+            Some((n, rest)) => (n, Some(rest.trim().trim_matches('"'))),
+            None => (trimmed, None),
+        };
+        if let Some(&(canonical, default)) = OG_SAVEGAME_CVARS
+            .iter()
+            .find(|&&(n, _)| n.eq_ignore_ascii_case(name))
+        {
+            let key = canonical.to_ascii_lowercase();
+            if let Some(val) = arg.filter(|v| !v.is_empty()) {
+                self.cvar_store.insert(key.clone(), val.to_string());
+                return Some(format!("\"{canonical}\" is \"{val}\""));
+            }
+            let cur = self
+                .cvar_store
+                .get(&key)
+                .map(String::as_str)
+                .unwrap_or(default);
+            return Some(format!("\"{canonical}\" is \"{cur}\""));
+        }
+        if arg.is_some() {
+            return None;
+        }
+        let lower = name.to_ascii_lowercase();
+        let b = |v: bool| i32::from(v).to_string();
+        let (canonical, val) = match lower.as_str() {
+            "cg_blood" => ("cg_Blood", b(self.game_options.show_blood)),
+            "cg_brasstrail" => ("cg_BrassTrail", b(self.game_options.shell_ejection)),
+            "cg_gibs" => ("cg_Gibs", b(self.game_options.gibs)),
+            "cg_iconitems" => ("cg_IconItems", b(self.game_options.simple_items)),
+            "cg_nomarks" => ("cg_NoMarks", b(!self.game_options.bullet_marks)),
+            "cg_noshadows" => ("cg_NoShadows", b(!self.game_options.show_shadows)),
+            "cg_nosplash" => ("cg_NoSplash", b(!self.game_options.water_splashes)),
+            "cg_smoketrail" => ("cg_SmokeTrail", b(self.game_options.smoke_trails)),
+            "cl_alwaysrun" => ("cl_alwaysrun", b(self.game_options.always_run)),
+            "cl_autoswitch" => ("cl_AutoSwitch", b(self.game_options.auto_switch_weapon)),
+            "cl_identitytarget" => ("cl_IdentityTarget", b(self.game_options.target_id)),
+            "scr_drawfps" => ("scr_drawfps", b(self.scr_drawfps)),
+            "v_drawgun" => ("v_DrawGun", b(self.game_options.show_weapon)),
+            _ => return None,
+        };
+        Some(format!("\"{canonical}\" is \"{val}\""))
+    }
+
+    /// Formats all OG `CVAR_SAVEGAME` (`0x1000`) cvars in `CServer.sve` `name value` order.
+    #[cfg(test)]
+    pub(super) fn savegame_cvar_lines(&self) -> Vec<String> {
+        let mut lines = Vec::with_capacity(OG_SAVEGAME_CVARS.len() + 23);
+        let b = |v: bool| i32::from(v).to_string();
+        for (name, val) in [
+            ("fov", self.display_settings.fov.to_string()),
+            ("viewsize", self.view_size.to_string()),
+            ("scr_drawfps", b(self.scr_drawfps)),
+            ("cg_BrassTrail", b(self.game_options.shell_ejection)),
+            ("cg_cartridgeCaseTime", self.cartridge_case_time.to_string()),
+            ("cg_IconItems", b(self.game_options.simple_items)),
+            ("cg_NoShadows", b(!self.game_options.show_shadows)),
+            ("cg_NoSplash", b(!self.game_options.water_splashes)),
+            ("cg_SmokeTrail", b(self.game_options.smoke_trails)),
+            ("cl_alwaysrun", b(self.game_options.always_run)),
+            ("cl_AutoSwitch", b(self.game_options.auto_switch_weapon)),
+            ("cl_Color", self.player_setup.color.to_string()),
+            ("cl_CrosshaireType", self.player_setup.crosshair_type.to_string()),
+            ("cl_IdentityTarget", b(self.game_options.target_id)),
+            ("cl_Model", String::from_utf8_lossy(&self.player_setup.model).into_owned()),
+            ("cl_Name", self.player_setup.name.clone()),
+            ("g_forceRespawn", self.force_respawn_delay.to_string()),
+            ("v_DrawGun", b(self.game_options.show_weapon)),
+            ("v_zoomfov", self.zoom_fov.to_string()),
+        ] {
+            lines.push(format!("{name} {val}"));
+        }
+        for &(canonical, default) in OG_SAVEGAME_CVARS {
+            let key = canonical.to_ascii_lowercase();
+            let val = self.cvar_store.get(&key).map(String::as_str).unwrap_or(default);
+            lines.push(format!("{canonical} {val}"));
+        }
+        lines
     }
 
     pub(super) fn push_console_line(&mut self, line: impl Into<Vec<u8>>) {
@@ -729,4 +928,68 @@ impl Sdl3Window {
         }
     }}
 
+}
+
+#[cfg(test)]
+mod savegame_cvar_tests {
+    use super::*;
+    use crate::engine::runtime::{CVAR_SAVEGAME, SAVEGAME_EXPLICIT_CVARS};
+
+    #[test]
+    fn cvar_savegame_flag_and_explicit_list_match_og() {
+        assert_eq!(CVAR_SAVEGAME, 0x1000);
+        assert_eq!(SAVEGAME_EXPLICIT_CVARS.len(), 4);
+    }
+
+    #[test]
+    fn all_og_savegame_cvars_have_autocomplete_entries() {
+        for &(canonical, _) in OG_SAVEGAME_CVARS {
+            let lower = canonical.to_ascii_lowercase();
+            assert!(
+                CONSOLE_AUTOCOMPLETE_ITEMS.iter().any(|&(name, _)| name == lower),
+                "missing autocomplete entry for OG savegame cvar {canonical}"
+            );
+        }
+        // Directly backed savegame cvars + GameOptWnd toggles must also be listed.
+        for name in [
+            "cg_blood",
+            "cg_brasstrail",
+            "cg_cartridgecasetime",
+            "cg_gibs",
+            "cg_iconitems",
+            "cg_nomarks",
+            "cg_noshadows",
+            "cg_nosplash",
+            "cg_smoketrail",
+            "cl_alwaysrun",
+            "cl_autoswitch",
+            "cl_color",
+            "cl_crosshairetype",
+            "cl_identitytarget",
+            "cl_model",
+            "cl_name",
+            "fov",
+            "g_forcerespawn",
+            "scr_drawfps",
+            "sv_gametype",
+            "v_drawgun",
+            "v_zoomfov",
+            "viewsize",
+        ] {
+            assert!(
+                CONSOLE_AUTOCOMPLETE_ITEMS.iter().any(|&(n, _)| n == name),
+                "missing autocomplete entry for {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn og_savegame_cvars_have_no_duplicates() {
+        let mut seen = std::collections::BTreeSet::new();
+        for &(canonical, _) in OG_SAVEGAME_CVARS {
+            let lower = canonical.to_ascii_lowercase();
+            assert!(seen.insert(lower), "duplicate OG savegame cvar: {canonical}");
+        }
+        assert_eq!(OG_SAVEGAME_CVARS.len(), 47);
+    }
 }

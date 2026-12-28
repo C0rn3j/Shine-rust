@@ -597,7 +597,11 @@ impl Sdl3Window {
             } else if let Ok(v) = val_str.trim().parse::<i32>() {
                 let on = v != 0;
                 match cvar {
-                    "scr_drawfps" => self.scr_drawfps = on,
+                    "scr_drawfps" => {
+                        self.scr_drawfps = on;
+                        self.game_options.show_fps = on;
+                        let _ = self.persist_config();
+                    }
                     "scr_graphframetime" => self.scr_graph_frametime = on,
                     "scr_graphvelocity" => self.scr_graph_velocity = on,
                     "scr_printspeed" => self.scr_printspeed = on,
@@ -611,7 +615,7 @@ impl Sdl3Window {
             && self.try_set_renderer_cvar(cvar, val_str)
         {
         } else if let Some((cvar, val_str)) = lower.split_once(' ')
-            && matches!(cvar, "cg_blood" | "cg_gibs" | "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail")
+            && matches!(cvar, "cg_blood" | "cg_gibs" | "cg_nomarks" | "cg_noshadows" | "cg_nosplash" | "cg_smoketrail" | "cl_autoswitch" | "cl_identitytarget" | "cg_brasstrail" | "cg_iconitems" | "cl_alwaysrun" | "v_drawgun")
         {
             if let Ok(v) = val_str.trim().parse::<i32>() {
                 let on = v != 0;
@@ -622,8 +626,15 @@ impl Sdl3Window {
                     "cg_noshadows" => self.game_options.show_shadows = !on,
                     "cg_nosplash" => self.game_options.water_splashes = !on,
                     "cg_smoketrail" => self.game_options.smoke_trails = on,
+                    "cg_brasstrail" => {
+                        self.game_options.shell_ejection = on;
+                        self.cartridge_case_time = if on { 3.5 } else { 0.0 };
+                    }
+                    "cg_iconitems" => self.game_options.simple_items = on,
+                    "cl_alwaysrun" => self.game_options.always_run = on,
                     "cl_autoswitch" => self.game_options.auto_switch_weapon = on,
                     "cl_identitytarget" => self.game_options.target_id = on,
+                    "v_drawgun" => self.game_options.show_weapon = on,
                     _ => {}
                 }
                 let _ = self.persist_config();
@@ -631,6 +642,57 @@ impl Sdl3Window {
             } else {
                 self.push_console_line(format!("Usage: {cvar} <0|1>"));
             }
+        } else if let Some(arg) = cmd_arg("cg_cartridgecasetime") {
+            if !arg.is_empty() {
+                let Some(val) = arg.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0) else {
+                    self.push_console_line("Usage: cg_cartridgeCaseTime <seconds>".to_string());
+                    return;
+                };
+                self.cartridge_case_time = val;
+                self.game_options.shell_ejection = val > 0.0;
+                let _ = self.persist_config();
+            }
+            self.push_console_line(format!("\"cg_cartridgeCaseTime\" is \"{}\"", self.cartridge_case_time));
+        } else if let Some(arg) = cmd_arg("fov") {
+            if !arg.is_empty() {
+                let Some(val) = arg.parse::<i32>().ok().filter(|v| (50..=120).contains(v)) else {
+                    self.push_console_line("Usage: fov <50-120>".to_string());
+                    return;
+                };
+                self.display_settings.fov = val;
+                let _ = self.persist_config();
+            }
+            self.push_console_line(format!("\"fov\" is \"{}\"", self.display_settings.fov));
+        } else if let Some(arg) = cmd_arg("cl_crosshairetype") {
+            if !arg.is_empty() {
+                let Some(val) = arg.parse::<u8>().ok().filter(|v| (0..=12).contains(v)) else {
+                    self.push_console_line("Usage: cl_CrosshaireType <0-12>".to_string());
+                    return;
+                };
+                self.player_setup.crosshair_type = val;
+                self.persist_player_setup();
+            }
+            self.push_console_line(format!("\"cl_CrosshaireType\" is \"{}\"", self.player_setup.crosshair_type));
+        } else if let Some(arg) = cmd_arg("cl_name") {
+            if !arg.is_empty() {
+                let val = arg.trim_matches('"').trim();
+                if !val.is_empty() {
+                    self.player_setup.name = val.to_string();
+                    self.persist_player_setup();
+                }
+            }
+            self.push_console_line(format!("\"cl_Name\" is \"{}\"", self.player_setup.name));
+        } else if let Some(arg) = cmd_arg("cl_model") {
+            if !arg.is_empty() {
+                let val = arg.trim_matches('"').trim();
+                if !val.is_empty() {
+                    self.player_setup.model = normalize_player_model_name(Some(val.as_bytes()));
+                    self.preferred_player_model = self.player_setup.model.clone();
+                    self.persist_player_setup();
+                    self.refresh_player_preview();
+                }
+            }
+            self.push_console_line(format!("\"cl_Model\" is \"{}\"", String::from_utf8_lossy(&self.player_setup.model)));
         } else if let Some(arg) = cmd_arg("sv_gametype") {
             if !arg.is_empty() {
                 let val = arg.trim_matches('"').to_string();
@@ -776,6 +838,8 @@ impl Sdl3Window {
             });
         } else if let Some(val) = self.query_renderer_cvar(&lower) {
             self.push_console_line(format!("\"{lower}\" is \"{val}\""));
+        } else if let Some(canonical) = self.try_handle_savegame_cvar(cmd) {
+            self.push_console_line(canonical);
         } else {
             if let Some(body) = self.console_program.aliases.get(verb).cloned() {
                 if let Err(msg) = self.console_program.prepend(&body) {

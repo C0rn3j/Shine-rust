@@ -465,6 +465,24 @@ const PLAYER_PHYSICS_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
     (b"VirtuSphere_go_forward", b"0", 0.0, 0),
 ];
 
+/// `ECvarFlags` bit definitions matching `ShineEng.dll` (`0x10125bb0`, `0x10058410`).
+pub const CVAR_NONE: u32 = 0;
+pub const CVAR_FROM_CONFIG: u32 = 0x0001;
+pub const CVAR_MODIFIED: u32 = 0x0002;
+pub const CVAR_USERINFO: u32 = 0x0008;
+pub const CVAR_SNAPSHOT_INFO: u32 = 0x0400;
+/// Persisted in `CServer.sve` by `CServer::ServerWriteSaveGameFiles` (`0x10058410`).
+/// Not yet named in Ghidra's `ECvarFlags` enum (avoiding delete+recreate #722 risk).
+pub const CVAR_SAVEGAME: u32 = 0x1000;
+
+/// Four cvars written unconditionally in `CServer.sve` header (`0x10058410` / `0x10058730`).
+pub const SAVEGAME_EXPLICIT_CVARS: [&[u8]; 4] = [
+    b"sv_RuleProfile",
+    b"sv_gametype",
+    b"sv_ruletask",
+    b"sv_ruletasknum",
+];
+
 pub(super) const SERVER_RULE_VARIABLES: &[(&[u8], &[u8], f32, u32)] = &[
     (b"sv_GameType", b"DM", 0.0, 0x40),
     (b"sv_RuleProfile", b"Custom", 0.0, 0x40),
