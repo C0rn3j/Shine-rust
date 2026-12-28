@@ -337,6 +337,9 @@ completed checks and historical measurements.
   and all three `LoadPortals` failures. Rust keeps both inputs on failure.
   The seven cross-platform archive pairs were byte-identical.
   All 35 release switch, relight and VIS regressions passed.
+  With exact VIS, malformed text and a mismatched cluster count failed
+  before checkpoint creation. Valid text saved four rows, reused all
+  four on retry and then reported `LoadPortals` both times.
 - [x] Verify the legacy v51 CLI default on a room packed at 8 units.
   Wine used 16 when `ShineMap.ini` was missing, `[LIGHT]` was empty
   or `LMResolution=0`. A zero or negative `-samplesize` selected 1.
@@ -396,6 +399,9 @@ completed checks and historical measurements.
   when the original faults with code 5. Portable `Params` and
   `SurfLight` parsing stays permissive. See
   `legacy_malformed_effector_errors_preserve_outputs`.
+  Wine logged access violations in all 28 failed fresh probes. In
+  14 retries with existing outputs Wine kept the previous SLV byte
+  for byte but removed the previous portal file.
   The 22 material unit tests, 27 asset-enabled switch and draw tests,
   `original_params_and_ini_boundaries`, `original_layer_and_flare_directives`,
   `original_site667_wide_interior_and_switched_pixels` and
@@ -409,6 +415,8 @@ completed checks and historical measurements.
   coordinates from 0.5 to 4.5. Only `SObjects` varied with the edits.
   `missing_bare_texture_keeps_finite_legacy_projection` checks the
   portable error and both legacy formats without game assets.
+  Adding fast VIS and classic LIGHT gave eight byte-identical Linux
+  and Windows GNU archive pairs. ShineNative loaded all sixteen.
 
 ### Recover missing inputs and explain shipped-level differences
 
