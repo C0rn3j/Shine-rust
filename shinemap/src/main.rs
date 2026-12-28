@@ -42,7 +42,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
                               -testexpand stops with an error before writing the SLV
          [-nowater] [-nodetail] [-fulldetail]  Omit liquids, omit detail or make it structural
          [-ignoreleak]        Continue through exterior leaves; still requires a flood seed
-         [-leaktest]          Require a sealed world even with --legacy-bugs
+         [-leaktest]          Require a sealed world; legacy -ignoreleak takes precedence
          [-micro V]           Legacy volume diagnostic; leaves brushes intact
   +bsp   -onlyobjs            Update objects in an existing SLV
   +vis   [-fast] [-nosort] [-merge]  Compute visibility; v51 -merge joins convex clusters

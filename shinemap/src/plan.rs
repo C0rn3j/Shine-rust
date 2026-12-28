@@ -513,19 +513,32 @@ impl CompilePlan {
         if passes.is_empty() {
             return Err("select at least one of +bsp, +vis, +light".into());
         }
-        if passes.iter().any(|p| matches!(p,Pass::Bsp{only_objects,options} if options.leak_test && (*only_objects || options.ignore_leak))) {
-            return Err("-leaktest conflicts with -ignoreleak and -onlyobjs".into());
-        }
-        if passes.iter().any(
-            |p| matches!(p,Pass::Bsp{only_objects:true,options} if options.no_fog || options.no_tjunctions || options.ignore_leak || options.show_seams),
-        ) {
-            return Err("only brush filters can accompany -onlyobjs".into());
-        }
         passes.sort_by_key(|pass| match pass {
             Pass::Bsp { .. } => 0,
             Pass::Vis(_) => 1,
             Pass::Light(_) => 2,
         });
+        // Both originals accept these flags together. Object edits skip the
+        // flood and draw passes; -ignoreleak lets a flood continue before
+        // -leaktest would stop it. Keep the portable CLI's conflict checks.
+        if !legacy
+            && let Some(Pass::Bsp {
+                only_objects,
+                options,
+            }) = passes.first()
+        {
+            if options.leak_test && (*only_objects || options.ignore_leak) {
+                return Err("-leaktest conflicts with -ignoreleak and -onlyobjs".into());
+            }
+            if *only_objects
+                && (options.no_fog
+                    || options.no_tjunctions
+                    || options.ignore_leak
+                    || options.show_seams)
+            {
+                return Err("only brush filters can accompany -onlyobjs".into());
+            }
+        }
         if use_volume && let Some(Pass::Light(o)) = passes.last_mut() {
             o.volume = Some(volume);
         }

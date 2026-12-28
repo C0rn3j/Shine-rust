@@ -204,6 +204,10 @@ An unsealed BSP with a flood seed writes `<stem>.lin` under `TempPath`
 instead of `.spt`, including when `-leaktest` stops the build. With
 `+bsp -onlyobjs`, a bare stem resolves both the source MAP and the base
 SLV; use `--output` to keep the edited archive separate.
+With `--legacy-bugs`, `-onlyobjs` also accepts `-nofog`, `-notjunc`,
+`-leaktest`, `-ignoreleak` and, in v51, `-showseams`. Object edits skip
+the corresponding geometry passes. Both originals delete an existing
+portal file on these edits; Rust preserves it.
 
 Both original executables default to `Maps` for source maps, `../Data/Maps`
 for compiled levels, and `TempShineMap` for sidecars. A bare stem with
@@ -673,7 +677,12 @@ brushes. Both preserve source planes and texture records (`0042f9b0`,
 `0042fda0`). `-fulldetail` clears detail before these tests. Translucency
 can restore it, and retained clip brushes still enter the detail pass.
 
-`-leaktest` requests the default strict leak check. In either version's `--legacy-bugs`
+`-leaktest` requests the default strict leak check. If both leak flags
+are present, `--legacy-bugs` gives `-ignoreleak` precedence in either
+order, including across repeated BSP stages. Portable mode rejects this
+combination. With `-leaktest` alone, a leak stops compilation and leaves
+no new SLV. Rust reports failure (exit 1) so editor builds stop; both
+originals exit 0 on the tested open room. In either version's `--legacy-bugs`
 mode without VIS, a failed flood otherwise warns and keeps the initial
 BSP, as in `openhole` and `fulldetail`. This can produce an unsealed level.
 Combined v51 volume lighting requires the portal file even with

@@ -267,6 +267,66 @@ fn cli_point_factors_round_the_scaled_power_like_wine() {
 }
 
 #[test]
+fn legacy_object_edits_and_ignored_leaks_accept_bsp_flags() {
+    let dir = std::env::temp_dir().join(format!("shine-bsp-flags-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let room = include_str!("fixtures/room.map");
+    fs::write(dir.join("room.map"), room).unwrap();
+    fs::write(dir.join("edit.map"), room.replace("80 80 80", "72 88 64")).unwrap();
+    let (walls, _) = room.rsplit_once("\n{\n(0 0 0)").unwrap();
+    let open = format!("{walls}\n}}\n{{classname info_player_start origin \"80 80 80\"}}\n");
+    fs::write(dir.join("open.map"), open).unwrap();
+    for version in ["50", "51"] {
+        let run = |source: &str, flags: &str| {
+            let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+            cmd.current_dir(&dir).arg("--legacy-bugs");
+            if source == "edit.map" {
+                cmd.args(["--from", "base.slv"]);
+            } else {
+                cmd.args(["--format", version]);
+            }
+            let result = cmd
+                .args(["--output", "result.slv", "+bsp"])
+                .args(flags.split_whitespace())
+                .arg(source)
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success(),
+                "v{version} {flags}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            let path = dir.join("result.slv");
+            let bytes = fs::read(&path).unwrap();
+            fs::remove_file(path).unwrap();
+            bytes
+        };
+        let base = run("room.map", "");
+        fs::write(dir.join("base.slv"), &base).unwrap();
+        let edited = run("edit.map", "-onlyobjs");
+        assert!(edited != base);
+        let flags = "-nofog -notjunc -leaktest -ignoreleak";
+        assert!(run("edit.map", &format!("-onlyobjs {flags}")) == edited);
+        assert!(run("edit.map", &format!("{flags} -onlyobjs")) == edited);
+        if version == "51" {
+            assert!(run("edit.map", "-onlyobjs -showseams") == edited);
+        }
+        let lit = run("edit.map", "-onlyobjs +light -x87");
+        assert!(run("edit.map", "-onlyobjs -leaktest +light -x87") == lit);
+        assert!(fs::read(dir.join("base.slv")).unwrap() == base);
+        let ignored = run("open.map", "-ignoreleak");
+        for flags in [
+            "-leaktest -ignoreleak",
+            "-ignoreleak -leaktest",
+            "-ignoreleak +bsp -leaktest",
+        ] {
+            assert!(run("open.map", flags) == ignored);
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn legacy_unterminated_ini_header_uses_default_spacing() {
     let dir = std::env::temp_dir().join(format!("shine-header-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

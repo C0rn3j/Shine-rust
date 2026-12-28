@@ -364,6 +364,17 @@ completed checks and historical measurements.
   audited. Test interactions among CLI overrides, repeated stages, INI
   defaults, filters and standalone passes. Check diagnostics, exit status,
   generated sidecars and output preservation.
+- [x] Match legacy `-onlyobjs` with fog, junction, leak and v51 seam
+  switches, plus `-ignoreleak` with `-leaktest` in both orders and
+  across repeated stages. Both originals accepted all 26 edited-spawn
+  builds, including four classic rebakes. With the sealed and open room
+  controls, all 40 successful archive pairs matched 568 decoded entries;
+  Windows GNU under Wine reproduced every Linux archive byte. All 16
+  portal and leak files from fresh BSP passes matched. Rust preserved
+  all 26 pre-existing edit portals that the originals removed. On both
+  open-room `-leaktest` controls the originals exited 0 and Rust exited
+  1; both wrote the same trail and no SLV. Portable conflict checks
+  remain enabled. See `legacy_object_edits_and_ignored_leaks_accept_bsp_flags`.
 - [x] Skip unterminated INI headers in legacy mode for both stage and
   directory lookups. A broken header leaves the preceding section active;
   `[]` ends it. Portable builds retain the line-numbered error. Across
