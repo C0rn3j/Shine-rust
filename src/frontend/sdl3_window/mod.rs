@@ -2569,6 +2569,9 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 let opts = crate::frontend::map_view::RenderOptions {
                     local_player_aim_pitch: shot.pitch_deg,
                     mirror_player: cfg.mirror_player.as_ref().map(|_| {
+                        if let Some(pose) = lab_driver.as_ref().and_then(|d| d.mirror_pose(&map, shot_idx)) {
+                            return pose;
+                        }
                         // Live shots record the bobbing eye, not the standing origin.
                         // Estimate the latter from the floor for stationary DM starts.
                         let mut feet = shot.pos;

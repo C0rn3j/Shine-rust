@@ -162,6 +162,26 @@ unsafe fn spawn_projectile(
     }
 }
 
+unsafe fn log_client_actor(obj: usize, frame: u32) -> std::io::Result<()> {
+    unsafe {
+        let [x, y, z] = *((obj + 0x160) as *const [f32; 3]);
+        let yaw = *((obj + 0x194) as *const f32);
+        let anim = *((obj + 0x3ac) as *const u32);
+        let flags = *((obj + 0x20) as *const u32);
+        let weapon = *((obj + 0x99) as *const u8);
+        log_state(&format!("bot_client {frame} {x} {y} {z} {yaw} {weapon} {anim} {flags}"))?;
+        // CSmdActionSlot: omit event and callback pointers.
+        for j in 0..4 {
+            let slot = (obj + 0x1b0 + j * 64) as *const u32;
+            if *slot == 0 { continue; }
+            let words = (0..13).chain([15]).map(|i| (*slot.add(i)).to_string())
+                .collect::<Vec<_>>().join(" ");
+            log_state(&format!("bot_action {frame} {j} {words}"))?;
+        }
+    }
+    Ok(())
+}
+
 unsafe fn find_bot(engine: usize) -> usize {
     unsafe {
         let table = *((engine + SERVER_ENTITIES_RVA) as *const *const usize);
@@ -211,6 +231,10 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
         let cx = s.cx;
 
         match s.kind.as_str() {
+            "mirror_player" => {
+                let player = *((engine + 0x1e7db0) as *const usize);
+                if player != 0 { log_client_actor(player, frame)?; }
+            }
             "blood_explode" | "oil_explode" => {
                 if !s.spawned && frame >= 14 {
                     s.spawned = true;
@@ -425,20 +449,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                             if obj == 0 { continue; }
                             let id = *(obj as *const usize);
                             if id == 0 || id >= entities || *table.add(id) != ent { continue; }
-                            let [x, y, z] = *((obj + 0x160) as *const [f32; 3]);
-                            let yaw = *((obj + 0x194) as *const f32);
-                            let anim = *((obj + 0x3ac) as *const u32);
-                            let flags = *((obj + 0x20) as *const u32);
-                            let weapon = *((obj + 0x99) as *const u8);
-                            log_state(&format!("bot_client {frame} {x} {y} {z} {yaw} {weapon} {anim} {flags}"))?;
-                            // CSmdActionSlot: omit event and callback pointers.
-                            for j in 0..4 {
-                                let slot = (obj + 0x1b0 + j * 64) as *const u32;
-                                if *slot == 0 { continue; }
-                                let words = (0..13).chain([15]).map(|i| (*slot.add(i)).to_string())
-                                    .collect::<Vec<_>>().join(" ");
-                                log_state(&format!("bot_action {frame} {j} {words}"))?;
-                            }
+                            log_client_actor(obj, frame)?;
                             break;
                         }
                     }

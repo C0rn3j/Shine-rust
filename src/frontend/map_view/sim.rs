@@ -5875,6 +5875,13 @@ impl LoadedMap {
         })
     }
 
+    pub(crate) fn set_mirror_actions(&self, actions: Option<&[u8; 0x114]>) {
+        self.local_player_anim.borrow_mut().replay_slots = actions.and_then(|state| {
+            let model = self.local_player_model.as_ref()?;
+            crate::renderer::formats::sma::parse_pose_slots(state, model.actions.len()).ok()
+        });
+    }
+
     /// Drive a single EffectLab preview bot's pose, weapon, death state, and animation controller.
     #[allow(clippy::too_many_arguments)]
     pub fn update_lab_bot(

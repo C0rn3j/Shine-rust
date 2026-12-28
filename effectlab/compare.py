@@ -153,6 +153,7 @@ def main(argv=None, *, replay_stage=None, log=None):
         digest = hashlib.sha256(level.read_bytes()).hexdigest()
         start_key = next(k for k, s in shots.items() if s["start"])
         scenario = shots[start_key].get("scenario")
+        mirror_trace = start_key.startswith("Mirrors") and not scenario
         cmd = "sv_GameType DM; lev EffectLab Deathmatch"
         if scenario:
             kind = scenario["kind"]
@@ -200,13 +201,15 @@ def main(argv=None, *, replay_stage=None, log=None):
             if "map_spray_draws" in previous:
                 report["map_spray_draws"] = previous["map_spray_draws"]
             shutil.copyfile(args.reference / "og-trace.txt", out / "og-trace.txt")
-            if scenario and (args.reference / "lab-state.txt").exists():
+            if (scenario or mirror_trace) and (args.reference / "lab-state.txt").exists():
                 shutil.copyfile(args.reference / "lab-state.txt", out / "lab-state.txt")
             lines = (out / "og-trace.txt").read_text().splitlines()
         elif frames:
             extra_env = {}
             if scenario:
                 extra_env["SHINE_LAB_SCENARIO"] = f"{scenario['kind']}:{scenario['cx']}"
+            elif mirror_trace:
+                extra_env["SHINE_LAB_SCENARIO"] = "mirror_player:0"
             try:
                 demo.run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS=cmd,
                          SHINE_FIXED_DT="0.05", SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
@@ -295,6 +298,8 @@ def main(argv=None, *, replay_stage=None, log=None):
                 lab_args = []
                 if poses is live and "mirror_player" in report:
                     lab_args.extend(["--mirror-player", report["mirror_player"]])
+                    if mirror_trace and lab_trace.exists():
+                        lab_args.extend(["--lab-scenario", "mirror_player:0", "--lab-trace", str(lab_trace)])
                 if poses is live and "map_spray_draws" in report:
                     lab_args.extend(["--lab-spray-draws", "SparkN01:" + ",".join(map(str, report["map_spray_draws"]))])
                 elif poses is live and "rng_draws" in report:

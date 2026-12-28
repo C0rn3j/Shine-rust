@@ -328,6 +328,14 @@ pub(super) struct LabScenarioDriver {
 }
 
 impl LabScenarioDriver {
+    pub(super) fn mirror_pose(&self, map: &LoadedMap, frame: usize) -> Option<([f32; 3], f32, [f32; 3], usize)> {
+        if self.kind != "mirror_player" { return None; }
+        let trace = self.trace.as_ref()?;
+        let actor = trace.bot_client.get(&frame)?;
+        map.set_mirror_actions(trace.bot_actions.get(&frame));
+        Some((actor.pos, actor.yaw - 90.0, [0.0; 3], actor.weapon))
+    }
+
     pub(super) fn new(spec: &str, trace_path: Option<&Path>) -> Result<Self, String> {
         let (kind, cx_str) = spec
             .split_once(':')
