@@ -12,6 +12,18 @@ use super::super::*;
 use super::math::aabb_outside_frustum;
 use super::RenderFrame;
 
+impl RenderFrame<'_> {
+    pub(super) fn procedure_planes(&self) -> [[f32; 4]; 4] {
+        // 20048dd0 truncates the rotation of each side plane to whole degrees.
+        let rounded = |angle: f32| 180.0 - 2.0 * ((180.0 - angle) * 0.5).trunc();
+        let vfov = rounded(self.fov);
+        let hfov = rounded(2.0 * ((self.fov * 0.5).to_radians().tan() * self.aspect as f32).atan().to_degrees());
+        let ratio = (hfov * 0.5).to_radians().tan() / (vfov * 0.5).to_radians().tan();
+        super::math::frustum_planes_world(self.eff_cam_pos, self.camera.yaw_deg,
+            self.eff_pitch_deg, self.eff_roll_deg, vfov, ratio)
+    }
+}
+
 fn curve_outside_view(planes: &[[f32; 4]; 4], lo: [f32; 3], hi: [f32; 3], radius: f32) -> bool {
     // QueueCurveRenderElement (20029d00) tests a sphere, then the box.
     // 20048fd0 keeps its "any corner inside" flag across planes, so only
@@ -51,6 +63,7 @@ impl LoadedMap {
         if !opts.tex_procedures || opts.no_bind_textures || !self.is_procedural_texture(texture_id) {
             return;
         }
+        if self.demo_procedures && self.inline_procedures.iter().any(|p| p.id == texture_id) { return; }
         if self.demo_procedures && self.world_procedure_ids.binary_search(&texture_id).is_ok() {
             return;
         }
@@ -337,14 +350,70 @@ impl LoadedMap {
                 crate::engine::demo::LOAD_MATERIAL_TIME as f32, self.load_view);
         }
         let planes = if self.demo_procedures {
-            // 20048dd0 truncates the rotation of each side plane to whole degrees.
-            let rounded = |angle:f32| 180.0 - 2.0 * ((180.0-angle)*0.5).trunc();
-            let vfov = rounded(frame.fov);
-            let hfov = rounded(2.0*((frame.fov*0.5).to_radians().tan()*frame.aspect as f32).atan().to_degrees());
-            let ratio = (hfov*0.5).to_radians().tan() / (vfov*0.5).to_radians().tan();
-            super::math::frustum_planes_world(frame.eff_cam_pos,frame.camera.yaw_deg,frame.eff_pitch_deg,frame.eff_roll_deg,vfov,ratio)
+            frame.procedure_planes()
         } else { frame.frustum_planes };
+        if self.demo_procedures && frame.opts.portals {
+            for &idx in &self.portal_surfaces {
+                let mirror = &self.surfaces[idx];
+                let Some(rot) = mirror.rotator.and_then(|i| self.rotators.get(i)) else { continue };
+                if !self.demo_brush_models.contains(&rot.submodel) { continue; }
+                let Some(v) = mirror.vertices.first() else {continue};
+                let n = rot.rotate_vector(v.normal, frame.time_sec, false);
+                let p = rot.transform_point(v.position, frame.time_sec);
+                let eye = frame.eff_cam_pos;
+                let d = dot3(n, eye) - dot3(n, p);
+                if d <= 0.1 { continue; }
+                let Some(&radius) = self.brush_radii.get(rot.submodel) else { continue };
+                // The renderer queues the entire rotating brush before testing
+                // individual faces. Its child view binds before the main view.
+                if !frame.opts.no_cull && aabb_outside_frustum(&planes,
+                    rot.origin.map(|x| x - radius), rot.origin.map(|x| x + radius)) { continue; }
+                let reflected = std::array::from_fn(|j| eye[j] - 2. * d * n[j]);
+                let vis = std::array::from_fn(|j| eye[j] - 0.998 * d * n[j]);
+                let child = super::math::reflect_frustum_planes(&planes,n,reflected);
+                // PVS is sampled just on the viewer's side of the mirror.
+                let pvs = if frame.opts.no_vis { None } else { self.pvs_source_leaf(vis) };
+                self.bind_visible_procedures(frame, pvs, &child, frame.material_time, reflected);
+                self.bind_inline_procedures(frame,&child);
+                if !frame.opts.no_mesh_model && frame.opts.third_person_player_damage_levels != [0; 8]
+                    && let Some((origin,yaw,_,_)) = frame.opts.mirror_player
+                    && let Some(model) = self.mirror_model()
+                    && model.is_robotic
+                    && let Some(skin) = &model.model.mesh.skeleton
+                    && let Some((_,matrices)) = super::pose_bot_model_stateful(model, &self.local_player_anim.borrow())
+                    && let Some(entity) = crate::frontend::map_view::view_weapon::weapon_entity_matrix(origin,[0.,yaw+90.,0.])
+                {
+                    let levels = frame.opts.third_person_player_damage_levels;
+                    if matrices.iter().zip(&skin.bone_bounds).any(|(m,bounds)| {
+                        let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&entity,m);
+                        super::math::bone_visible(&child,&world,bounds)
+                    }) {
+                        for level in [1,2] {
+                            if levels.contains(&level) {
+                                self.advance_procedural_texture_by_id(self.impact_anims.robot_damage_overlay[level as usize-1],frame.material_time);
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+        }
         self.bind_visible_procedures(frame, frame.pvs_src, &planes, frame.material_time, frame.eff_cam_pos);
+        self.bind_inline_procedures(frame,&planes);
+    }
+
+    fn bind_inline_procedures(&self, frame: &RenderFrame<'_>, planes: &[[f32;4];4]) {
+        if self.demo_procedures {
+            for p in &self.inline_procedures {
+                if let Some(t) = p.translation {
+                    let lo = std::array::from_fn(|i| p.lo[i] + t[i]);
+                    let hi = std::array::from_fn(|i| p.hi[i] + t[i]);
+                    if frame.opts.no_cull || !aabb_outside_frustum(planes, lo, hi) {
+                        self.advance_procedural_texture_by_id(p.id, frame.material_time);
+                    }
+                }
+            }
+        }
     }
 
     fn bind_visible_procedures(&self, frame: &RenderFrame<'_>, pvs: Option<(i32,i32)>, planes: &[[f32;4];4], material: f32, eye: [f32;3]) {

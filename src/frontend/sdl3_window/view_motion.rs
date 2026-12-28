@@ -12,7 +12,7 @@ fn recorded_camera_motion() {
     let mut player = DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
     let mut view = DemoView::default();
     let mut current = None;
-    for i in 0..=740 {
+    for i in 0..=3000 {
         for event in player.advance_timedemo(i).unwrap().0 {
             if let PlaybackEvent::Snapshot(s) = event {
                 view.transition(current.as_ref(), &s);
@@ -20,6 +20,11 @@ fn recorded_camera_motion() {
             }
         }
         let s = current.as_ref().unwrap();
+        if i == 1526 {
+            let brush = &s.objects[&47];
+            let (_, angles) = player.frame(s).brush_pose(brush, player.presentation_time(s) as f32).unwrap();
+            assert!((angles[1] % 360. - 252.871).abs() < 0.002);
+        }
         let (eye, a) = view.present(&player.frame(s), s, player.presentation_time(s) as f32);
         // Original timedemo captures, including simultaneous damage and landing.
         let expected = match i {
@@ -27,6 +32,10 @@ fn recorded_camera_motion() {
             50 => [114.69867, 14.187272, 0.501778],
             660 => [-170.01819, 10.998878, 1.230494],
             740 => [-194.59007, -24.730054, 0.479067],
+            1107 => [-40.258133, -24.17636, 41.93665],
+            1208 => [60.716026, 0.349287, -1.791065],
+            1242 => [-36.28032, -26.50509, 38.73997],
+            2805 => [4.719727, -35.71459, 40.77316],
             _ => continue,
         };
         for (actual, reference) in [eye[2], a[0], a[2]].into_iter().zip(expected) {
@@ -91,6 +100,8 @@ impl ViewAxes {
 
 #[derive(Default)]
 pub(super) struct DemoView {
+    last_angles: Option<[f32; 3]>,
+    death: Option<DeathView>,
     axes: ViewAxes,
     speed: f32,
     time: Option<f32>,
@@ -100,20 +111,57 @@ pub(super) struct DemoView {
     pub(super) roll: f32,
 }
 
+// ClientStartPlayerDeathAnimation saves the last rendered view. The model
+// callback (10011490) changes it once per animation frame, up to 21 times.
+struct DeathView {
+    angles: [f32; 3],
+    start: Option<f32>,
+    rate: f32,
+    steps: u8,
+}
+
+impl DeathView {
+    fn advance(&mut self, now: f32, model: u8) -> [f32; 3] {
+        let age = now - *self.start.get_or_insert(now);
+        if model != 0 {
+            let count = (1.0 + age * self.rate + 0.001).clamp(1.0, 21.0) as u8;
+            while self.steps < count {
+                self.angles[0] -= 1.1;
+                self.angles[1] += 1.4;
+                self.angles[2] += 2.0;
+                self.steps += 1;
+            }
+        }
+        self.angles
+    }
+}
+
 impl DemoView {
     pub(super) fn transition(&mut self, old: Option<&Snapshot>, new: &Snapshot) {
         let Some(old) = old else { return };
         let p = &new.player;
-        if old.player.client_entity_index() != p.client_entity_index()
-            || old.player.is_dead() != p.is_dead()
-        {
+        if old.player.client_entity_index() != p.client_entity_index() {
             *self = Self::default();
             return;
         }
         let f = &p.fields;
         let prev = &old.player.fields;
+        if !old.player.is_dead() && p.is_dead() && p.external_event() & 255 == 67 {
+            self.death = self.last_angles.map(|angles| DeathView {
+                angles, start: None, steps: 0,
+                rate: if f[23] < 2 { 50.0 } else { 30.0 },
+            });
+        }
+        if old.player.is_dead() && !p.is_dead() {
+            if old.player.model_index() != 0 {
+                self.death = None;
+            }
+            self.spring = Default::default();
+            self.pending_fall = None;
+        }
         if f[28] != prev[28] && f[31] != 0 {
-            let amount = (f[31] as f32 * (40. / p.health().max(40) as f32)).clamp(5., 10.);
+            // 100118f0 reads predicted health before applying the new snapshot.
+            let amount = (f[31] as f32 * (40. / old.player.health().max(40) as f32)).clamp(5., 10.);
             let (pitch, roll) = if (f[29], f[30]) == (255, 255) {
                 (-amount, 0.)
             } else {
@@ -148,6 +196,19 @@ impl DemoView {
         let (mut eye, mut angles) = frame.camera();
         let (v, cycle) = frame.camera_motion();
         let dt = now - self.time.replace(now).unwrap_or(now);
+        if let Some(death) = &mut self.death {
+            // The camera axes are built before model callbacks replace the
+            // rendered angles. The next damage kick uses those earlier axes.
+            self.axes = ViewAxes::new(angles[1] - 90., angles[0], angles[2]);
+            self.speed = (self.speed + v[0].hypot(v[1])) * 0.5;
+            angles = death.advance(now, snap.player.model_index());
+            if !snap.player.is_dead() {
+                self.death = None;
+            }
+            self.roll = angles[2];
+            self.last_angles = Some(angles);
+            return (eye, angles);
+        }
         if snap.player.is_dead() || !v.iter().all(|x| x.is_finite()) {
             self.roll = angles[2];
             return (eye, angles);
@@ -176,6 +237,7 @@ impl DemoView {
         angles[0] += run[0] + bob[0];
         angles[2] += run[1] + bob[1];
         self.roll = angles[2];
+        self.last_angles = Some(angles);
         self.axes = ViewAxes::new(angles[1] - 90., angles[0], angles[2]);
         (eye, angles)
     }

@@ -418,19 +418,27 @@ impl Sdl3Window {
                     third_person_player_death: self.game_session.as_ref().and_then(|s| {
                         s.death_cam.map(|cam| (cam.elapsed as f32, (s.deaths as usize) % 6, s.death_gibbed))
                     }),
-                    third_person_player_damage_levels: self.game_session.as_ref().map_or([0; 8], |s| s.body_group_levels),
+                    third_person_player_damage_levels: self.demo_last_snapshot.as_ref().map_or_else(
+                        || self.game_session.as_ref().map_or([0; 8], |s| s.body_group_levels),
+                        |s| std::array::from_fn(|i| s.player.fields[36+i].min(2) as u8)),
                     mirror_player: self.game_session.as_ref().map(|s| {
                         if let Some(cam) = s.death_cam {
                             (s.feet_pos, cam.yaw, [0.0; 3], s.active_weapon)
                         } else {
                             (s.feet_pos, self.cam_yaw, s.velocity, s.active_weapon)
                         }
+                    }).or_else(|| {
+                        let snap = self.demo_last_snapshot.as_ref()?;
+                        let frame = self.demo_player.as_ref()?.frame(snap);
+                        let (mut feet, angles) = frame.camera();
+                        feet[2] -= snap.player.pose().view_height as f32;
+                        Some((feet, angles[1]-90., frame.camera_motion().0, snap.player.active_weapon().max(0) as usize))
                     }),
                     mirror_player_fire_age: self.game_session.as_ref()
                         .and_then(|s| s.weapon_fire_animation.filter(|(w, _)| *w == s.active_weapon).map(|(_, e)| e)),
                     local_player_on_ground: self.game_session.as_ref().map_or(true, |s| s.on_ground),
                     local_player_crouching: self.keys_held.contains(&SDLK_C),
-                    local_player_aim_pitch: base_pitch,
+                    local_player_aim_pitch: if self.demo_player.is_some() { -base_pitch } else { base_pitch },
                     local_player_switch_progress: self.game_session.as_ref().and_then(|s| {
                         s.weapon_switch.map(|sw| sw.upper_progress(s.active_weapon,
                             map.view_weapon_frame_time(s.active_weapon)))

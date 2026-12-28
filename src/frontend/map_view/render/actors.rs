@@ -1482,6 +1482,7 @@ impl LoadedMap {
         glDepthMask(1);
         glMatrixMode(GL_MODELVIEW);
         let mut demo_shadow_volumes: Vec<StencilShadowVolume> = Vec::new();
+        let planes = frame.procedure_planes();
         for ent in &self.demo_entities {
             let key = ent.model_name.to_ascii_lowercase();
             let (amb, dir, ldir) = if frame.opts.model_lighting {
@@ -1531,6 +1532,25 @@ impl LoadedMap {
                 });
                 let vertices = pose.as_ref().map_or(model.mesh.vertices.as_slice(), |(v, _)| v.as_slice());
                 let normals = posed_normals.as_deref().unwrap_or(&model.mesh.normals);
+                if let DemoModel::Player(player) = cached
+                    && player.is_robotic && ent.damage_levels.iter().any(|&l| l > 0)
+                    && frame.opts.tex_procedures && !frame.opts.no_bind_textures
+                    && let Some((_, matrices)) = &pose
+                    && let Some(skin) = &model.mesh.skeleton
+                    && let Some(entity) = weapon_entity_matrix(ent.origin, [0., ent.yaw, 0.])
+                    && matrices.iter().zip(&skin.bone_bounds).any(|(m, bounds)| {
+                        let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&entity, m);
+                        super::math::bone_visible(&planes, &world, bounds)
+                    })
+                {
+                    for level in [1, 2] {
+                        if ent.damage_levels.contains(&level) {
+                            let id = self.impact_anims.robot_damage_overlay[level as usize - 1];
+                            self.advance_procedural_texture_by_id(id, frame.material_time);
+                        }
+                    }
+                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                }
                 if frame.opts.model_lighting && model.lighting_diffuse {
                     draw_smd_triangles_lit(
                         vertices,

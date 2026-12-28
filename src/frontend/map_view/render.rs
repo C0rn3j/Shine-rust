@@ -216,6 +216,7 @@ impl LoadedMap {
         // A visible leaf may submit a spark face outside the view. Its RNG
         // draws still affect the next face. Approximate renderer registration
         // order by reverse declaration order within the shared script.
+        self.step_local_player_anim(time_sec, &opts);
         self.advance_live_procedures(&frame);
 
         unsafe {
@@ -228,7 +229,6 @@ impl LoadedMap {
             }
             let mut stencil_shadow_volumes: Vec<StencilShadowVolume> = Vec::new();
             let mut batch_shadows = false;
-            self.step_local_player_anim(time_sec, &opts);
 
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();

@@ -770,6 +770,18 @@ impl Sdl3Window {
                 let mut previous = std::mem::take(&mut map.demo_entities);
                 let time = player.presentation_time(last) as f32;
                 map.demo_entities.reserve(previous.len());
+                map.reset_demo_brush_visibility();
+                map.demo_brush_models.clear();
+                map.demo_mirror_model = player.model_name(last.player.model_index()).map(str::to_ascii_lowercase);
+                if let Some(name) = map.demo_mirror_model.as_deref()
+                    && !map.has_demo_smd_model(name)
+                    && let Some(l) = layers.as_ref()
+                {
+                    let name = name.to_owned();
+                    map.load_demo_smd_model_with_layers(l, &name, |tex_name| {
+                        upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, tex_opts).map(|t| t.id)
+                    });
+                }
                 for (&num, obj) in &last.objects {
                     if num == local_ent {
                         continue;
@@ -780,6 +792,10 @@ impl Sdl3Window {
                             && let Some((translation, angles)) = frame.brush_pose(obj, time)
                         {
                             map.apply_demo_brush(model, translation, angles);
+                            if obj.render_fx() & 0x80000 == 0 { map.demo_brush_models.push(model); }
+                            if obj.render_fx() & 0x80000 == 0 && angles == [0.; 3] {
+                                map.submit_demo_brush(model, translation);
+                            }
                         }
                         continue;
                     }

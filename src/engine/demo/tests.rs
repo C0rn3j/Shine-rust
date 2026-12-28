@@ -414,17 +414,20 @@ use super::protocol::MAX_ASSEMBLED;
         assert_eq!(player.material_time(current, Some(1)), 1.10);
         assert_eq!(player.material_time(current, Some(51)), 3.60);
         assert!(player.local_shot().is_none() && player.actor_shot(7).is_none());
-        assert_eq!(frame.camera(), ([20.0, 0.0, 10.0], [0.0, 360.0, 0.0]));
+        assert_eq!(frame.camera(), ([20.0, 0.0, 0.0], [0.0, 360.0, 0.0]));
         assert_eq!(frame.entity_pose(&current.objects[&7]), ([15.0, 0.0, 0.0], 0.0));
 
         let mut discontinuity = current.clone();
-        discontinuity.player.fields[1] = 3; // PM_DEAD, even a nearby respawn must snap
+        discontinuity.player.fields[1] = 3;
+        assert_eq!(player.frame(&discontinuity).camera(), frame.camera());
+        discontinuity.flags ^= 4;
         assert_eq!(player.frame(&discontinuity).camera(), ([0.0; 3], [0.0, 350.0, 0.0]));
+        discontinuity.flags ^= 4;
         discontinuity.player.fields[1] = 0;
         discontinuity.player.fields[6] = 296.0f32.to_bits();
         discontinuity.objects.get_mut(&7).unwrap().fields[40] = 2;
         let frame = player.frame(&discontinuity);
-        assert_eq!(frame.camera().0, [296.0, 0.0, 0.0]);
+        assert_eq!(frame.camera().0, [168.0, 0.0, 0.0]);
         assert_eq!(frame.entity_pose(&discontinuity.objects[&7]), ([0.0; 3], 10.0));
         let (events, done) = player.advance(0.25).unwrap();
         assert_eq!(events.len(), 2);

@@ -91,17 +91,21 @@ impl<'a> PlaybackFrame<'a> {
         Self { current, next, alpha }
     }
 
+    // ClientStageNextSnapshot (1000e440) suppresses player interpolation
+    // on a client switch or SNAPFLAG_NOT_ACTIVE transition. A respawn can
+    // cross the entire map during the last interval of a death animation.
+    fn camera_target(&self) -> Option<&Snapshot> {
+        self.next.filter(|s| s.player.client_entity_index() == self.current.player.client_entity_index()
+            && (s.flags ^ self.current.flags) & 4 == 0)
+    }
+
     pub(crate) fn camera_motion(&self) -> ([f32; 3], u8) {
         let a = &self.current.player;
         let velocity = |p: &super::player_state::PlayerState| {
             std::array::from_fn(|i| f32::from_bits(p.fields[9+i]))
         };
         let cycle = a.fields[2] as u8;
-        if let Some(b) = self.next.map(|s| &s.player)
-            && a.client_entity_index() == b.client_entity_index()
-            && a.is_dead() == b.is_dead()
-            && continuous(a.pose().origin, b.pose().origin)
-        {
+        if let Some(b) = self.camera_target().map(|s| &s.player) {
             let advance = (b.fields[2] as u8).wrapping_sub(cycle);
             return (lerp_vec3(velocity(a), velocity(b), self.alpha),
                     cycle.wrapping_add((self.alpha * f32::from(advance)) as u8));
@@ -115,18 +119,15 @@ impl<'a> PlaybackFrame<'a> {
         let a = player.pose();
         let mut eye = a.origin;
         let mut angles = a.view_angles;
-        let mut height = a.view_height as f32;
-        let target = self.next.filter(|s| s.player.client_entity_index() == player.client_entity_index()
-            && s.player.is_dead() == player.is_dead());
-        if let Some(b) = target.map(|s| s.player.pose())
-            && continuous(a.origin, b.origin)
+        // 10012da0 interpolates the origin but retains the current view height.
+        if let Some(b) = self.camera_target().map(|s| s.player.pose())
+            && b.origin.iter().all(|v| v.is_finite())
             && b.view_angles.iter().all(|v| v.is_finite())
         {
             eye = lerp_vec3(a.origin, b.origin, self.alpha);
             angles = std::array::from_fn(|i| lerp_angle_deg(a.view_angles[i], b.view_angles[i], self.alpha));
-            height += (b.view_height as f32 - height) * self.alpha;
         }
-        eye[2] += height;
+        eye[2] += a.view_height as f32;
         (eye, angles)
     }
 
@@ -138,7 +139,14 @@ impl<'a> PlaybackFrame<'a> {
             n.entity_type() == 8 && n.model_index() == obj.model_index() && n.spawn_count() == obj.spawn_count());
         let evaluate = |start: usize, base: [f32; 3]| {
             let mut value = base;
-            if obj.fields[start] == 4 {
+            if obj.fields[start] == 3 {
+                // TR_LINEAR: the transmitted base is already moving, but
+                // the client still adds the full trajectory displacement.
+                let elapsed = time - f32::from_bits(obj.fields[start + 1]);
+                for (i, v) in value.iter_mut().enumerate() {
+                    *v += elapsed * f32::from_bits(obj.fields[start + 6 + i]);
+                }
+            } else if obj.fields[start] == 4 {
                 let begin = f32::from_bits(obj.fields[start + 1]);
                 let duration = f32::from_bits(obj.fields[start + 2]);
                 if !begin.is_finite() || !duration.is_finite() || duration < 0.0 { return None; }
@@ -147,8 +155,7 @@ impl<'a> PlaybackFrame<'a> {
                     *v += elapsed * f32::from_bits(obj.fields[start + 6 + i]);
                 }
             } else if let Some(n) = next {
-                // Continuous rotators in Enter already carry sampled angles.
-                if start == 11 && matches!(obj.fields[start], 1 | 3) {
+                if start == 11 && obj.fields[start] == 1 {
                     value = std::array::from_fn(|i| lerp_angle_deg(base[i], n.angles()[i], self.alpha));
                 } else if start == 2 && obj.fields[start] == 1 && continuous(base, n.origin()) {
                     value = lerp_vec3(base, n.origin(), self.alpha);

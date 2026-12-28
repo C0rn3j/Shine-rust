@@ -104,6 +104,10 @@ pub struct LoadedMap {
     load_view: [f32; 3],
     demo_procedures: bool,
     world_procedure_ids: Vec<u32>,
+    inline_procedures: Vec<InlineProcedure>,
+    pub(crate) demo_mirror_model: Option<String>,
+    pub(crate) demo_brush_models: Vec<usize>,
+    brush_radii: Vec<f32>,
     pub spawn_yaw: f32,
     pub bot_spawns: Vec<([f32; 3], f32)>,
     team_spawns: [Vec<([f32; 3], f32)>; 2],
@@ -238,6 +242,7 @@ enum DemoModel {
 
 #[derive(Clone, Debug)]
 pub struct DemoRenderEntity {
+    damage_levels: [u8; 8],
     pub model_name: String,
     pub origin: [f32; 3],
     pub yaw: f32,
@@ -248,6 +253,36 @@ pub struct DemoRenderEntity {
     muzzle_flash: bool,
     death: Option<crate::engine::demo::death::DeathPose>,
     animation: Option<Box<PlayerAnimState>>,
+}
+
+struct InlineProcedure {
+    model: usize,
+    id: u32,
+    lo: [f32; 3],
+    hi: [f32; 3],
+    translation: Option<[f32; 3]>,
+}
+
+impl LoadedMap {
+    fn mirror_model(&self) -> Option<&LoadedBotModel> {
+        if self.demo_procedures {
+            return match self.demo_smd_models.get(self.demo_mirror_model.as_ref()?)?.as_ref()? {
+                DemoModel::Player(model) => Some(model),
+                _ => None,
+            };
+        }
+        self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
+    }
+
+    pub(crate) fn reset_demo_brush_visibility(&mut self) {
+        for p in &mut self.inline_procedures { p.translation = None; }
+    }
+
+    pub(crate) fn submit_demo_brush(&mut self, model: usize, translation: [f32; 3]) {
+        for p in self.inline_procedures.iter_mut().filter(|p| p.model == model) {
+            p.translation = Some(translation);
+        }
+    }
 }
 
 impl DemoRenderEntity {
@@ -270,6 +305,7 @@ impl DemoRenderEntity {
     ) -> Self {
         let weapon = usize::from(obj.weapon());
         let mut entity = Self {
+            damage_levels: std::array::from_fn(|i| obj.fields[32+i].min(2) as u8),
             model_name: model_name.to_owned(), origin, yaw, number: obj.number,
             spawn_count: obj.spawn_count(), time, weapon, animation: None, death,
             muzzle_flash: shot.is_some_and(|s| s.age(f64::from(time)) < 0.132),

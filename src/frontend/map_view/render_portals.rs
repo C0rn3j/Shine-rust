@@ -592,7 +592,7 @@ impl LoadedMap {
                 glDisable(GL_CULL_FACE);
                 if let Some((pfeet, pyaw, _pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player)
                     && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
-                    && let Some(bot_model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
+                    && let Some(bot_model) = self.mirror_model()
                 {
                     let distance = (0..3).map(|i| (child_cam_pos[i] - pfeet[i]).powi(2)).sum::<f32>().sqrt();
                     let level = (distance / opts.mesh_model_lod_bias.max(1.0)) as usize;

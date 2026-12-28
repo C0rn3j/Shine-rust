@@ -807,6 +807,16 @@ where
     }
     let procedure_ids: std::collections::HashSet<_> = spark_procedures.iter().map(|p| p.0)
         .chain(water_procedures.iter().map(|p| p.0)).collect();
+    let mut inline_procedures = Vec::new();
+    for (model, sub) in metadata.submodels.iter().enumerate().skip(1) {
+        let [_, start, count] = sub.source_words;
+        let Some(faces) = face_textures.get(start as usize..start.saturating_add(count) as usize) else { continue };
+        for &id in faces {
+            if procedure_ids.contains(&id) {
+                inline_procedures.push(InlineProcedure { model, id, lo: sub.bounds_min, hi: sub.bounds_max, translation: None });
+            }
+        }
+    }
     let procedure_leaves = collision.leaves.iter().enumerate().filter_map(|(i, leaf)| {
         let start = usize::try_from(leaf.first_leaf_face).ok()?;
         let end = start.checked_add(usize::try_from(leaf.leaf_face_count).ok()?)?;
@@ -948,6 +958,10 @@ where
         load_view: raw_spawn,
         demo_procedures: false,
         world_procedure_ids: Vec::new(),
+        inline_procedures,
+        demo_mirror_model: None,
+        demo_brush_models: Vec::new(),
+        brush_radii: metadata.submodels.iter().map(|m| m.radius).collect(),
         spawn_yaw,
         bot_spawns,
         team_spawns,
