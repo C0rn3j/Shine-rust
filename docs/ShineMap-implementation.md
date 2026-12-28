@@ -62,6 +62,13 @@ completed checks and historical measurements.
   rectangles. ShineNative loaded all six levels. The ordinary relight
   retained the 455,242-byte input `SVisibility` (`5b7ec297864bd036`);
   the independent original VIS comparison is tracked separately.
+- [ ] Compare `konst +light -threads 1 -point 0.75 -extrawide` with
+  the corrected Rust `-x87` bake. The first serial Wine trial timed
+  out after 5,400 s and left the input untouched. Exclude that copy
+  from comparisons. Check raw entries first; if needed, separately
+  expand switched pixels and mask columns 126–127 on the twelve
+  full-width receivers (3060–3065 and 3138–3143, 2,112 texels total)
+  as in the `Site667` check.
 - [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
   -x87` on the shipped `konst` BSP. All 19 decoded entries and the
   complete 2,314,615-byte archive matched (SHA-256
