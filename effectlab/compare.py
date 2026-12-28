@@ -117,7 +117,7 @@ def map_spray_draws(log, frames):
 
 
 def spawn_spray_records(log, camera_xy):
-    """The stationary Players camera follows the local spawn vertically.
+    """The stationary lab camera follows the local spawn vertically.
 
     Map emitters and later bullet impacts have different horizontal origins.
     """
@@ -131,6 +131,20 @@ def spawn_spray_records(log, camera_xy):
                 if list(map(float, xyz.split(",")[:2])) == list(camera_xy):
                     yield f"spawn_spray {match[1]} {xyz.replace(',', '')} {draws}\n"
             pending.clear()
+
+
+def static_spawn_trace(reference, output, camera_xy):
+    """Keep enough information to replay a static capture without its bridge log."""
+    if output.exists():
+        return output.read_text().startswith("spawn_spray 0 ")
+    log = reference / "shine-rust.log"
+    if not log.exists():
+        return False
+    records = list(spawn_spray_records(log.read_text(errors="replace"), camera_xy))
+    if not records or not records[0].startswith("spawn_spray 0 "):
+        return False
+    output.write_text("".join(records))
+    return True
 
 
 def sonic_cloud_records(log, origin):
@@ -249,7 +263,7 @@ def main(argv=None, *, replay_stage=None, log=None):
             if "map_spray_draws" in previous:
                 report["map_spray_draws"] = previous["map_spray_draws"]
             shutil.copyfile(args.reference / "og-trace.txt", out / "og-trace.txt")
-            if (scenario or mirror_trace) and (args.reference / "lab-state.txt").exists():
+            if (args.reference / "lab-state.txt").exists():
                 shutil.copyfile(args.reference / "lab-state.txt", out / "lab-state.txt")
             lines = (out / "og-trace.txt").read_text().splitlines()
         elif frames:
@@ -349,6 +363,11 @@ def main(argv=None, *, replay_stage=None, log=None):
             if replay != raw:
                 lab_trace = out / "lab-replay.txt"
                 lab_trace.write_text(replay)
+        # A local spawn can survive into frame 20 even on a static tour.
+        # Older captures only store these draws in the original bridge log.
+        spawn_only = False
+        if live and not scenario and not mirror_trace:
+            spawn_only = static_spawn_trace(args.reference or out, lab_trace, live["live0"][:2])
         for backend in ("legacy", "modern"):
             if hashlib.sha256(level.read_bytes()).hexdigest() != digest:
                 raise ValueError("SLV changed")
@@ -369,6 +388,8 @@ def main(argv=None, *, replay_stage=None, log=None):
                 saved = report["frames"] if poses is live else poses
                 selection = [arg for k in saved for arg in ("--save-shot", k)] if poses is live else []
                 lab_args = []
+                if poses is live and spawn_only:
+                    lab_args.extend(["--lab-scenario", "spawn_only:0", "--lab-trace", str(lab_trace)])
                 if poses is live and "mirror_player" in report:
                     lab_args.extend(["--mirror-player", report["mirror_player"]])
                     if mirror_trace and lab_trace.exists():

@@ -46,7 +46,7 @@
     }
 
     #[test]
-    fn sonic_cloud_interpolates_signed_billboard_size() {
+    fn client_sprays_interpolate_signed_billboard_sizes() {
         let tokens = tokenize_effector_script(br#"
           ClientEffect 'ParticleSpray' ( TotalParticles = 1 Emits = 1
             Particle ( Polygons Life = 4 StartSize = 1 EndSize = 1 ) )
@@ -57,13 +57,22 @@
         cfg.var_start_size = 0.;
         cfg.var_end_size = 0.;
         cfg.var_life = 0;
-        let mut spray = ParticleSprayInstance::new([0.; 3], 0., cfg);
-        spray.client_effect = Some(b"SonicCloud".to_vec());
-        spray.spawn_one(&mut MsvcrtRandom::seeded(1));
-        let p = &mut spray.particles[0];
-        for expected in [-2., -1., 0., 1.] {
-            p.advance([0.; 3]);
-            assert_eq!(p.size, expected);
+        for player_spawn in [false, true] {
+            let mut spray = ParticleSprayInstance::new([0.; 3], 0., cfg.clone());
+            spray.player_spawn = player_spawn;
+            if player_spawn {
+                spray.config.start_size = 1.;
+                spray.config.end_size = -3.;
+            } else {
+                spray.client_effect = Some(b"SonicCloud".to_vec());
+            }
+            spray.spawn_one(&mut MsvcrtRandom::seeded(1));
+            let p = &mut spray.particles[0];
+            let sizes = if player_spawn { [0., -1., -2., -3.] } else { [-2., -1., 0., 1.] };
+            for expected in sizes {
+                p.advance([0.; 3]);
+                assert_eq!(p.size, expected);
+            }
         }
     }
 

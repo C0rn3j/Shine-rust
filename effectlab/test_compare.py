@@ -4,6 +4,22 @@ from compare import live_metadata, map_spray_draws, mirror_player, spray_replay,
 
 
 class ExplosionReplay(unittest.TestCase):
+    def test_static_spawn_requires_initial_draw_and_survives_log_removal(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from compare import static_spawn_trace
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            log, output = root / "shine-rust.log", root / "lab-state.txt"
+            record = "spray RNG draws=1032 origin=Some([14432.0, 40.0, 29.0])\n"
+            log.write_text(record + "demo RNG frame=1 draws=1200\n")
+            self.assertFalse(static_spawn_trace(root, output, [14432, 40]))
+            log.write_text(record + "demo RNG frame=0 draws=1200\n")
+            self.assertTrue(static_spawn_trace(root, output, [14432, 40]))
+            self.assertEqual(output.read_text(), "spawn_spray 0 14432.0 40.0 29.0 1032\n")
+            log.unlink()
+            self.assertTrue(static_spawn_trace(root, output, [14432, 40]))
+
     def test_selects_client_tick_and_preserves_spray_order(self):
         from compare import explosion_spray_records
         log = """demo RNG frame=17 draws=24676

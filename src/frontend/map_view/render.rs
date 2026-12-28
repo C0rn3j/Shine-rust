@@ -5239,7 +5239,7 @@ impl LoadedMap {
                                 glBegin(GL_TRIANGLES);
                                 for p in active {
                                     let [r, g, b, a] = spray.config.fixed_rgba.unwrap_or_else(||
-                                        p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0));
+                                        p.color.map(packed_light));
                                     glColor4f(r, g, b, a);
                                     if previous_size != p.size {
                                         offsets = corners.map(|corner| corner.map(|v| v * (p.size * 0.5)));

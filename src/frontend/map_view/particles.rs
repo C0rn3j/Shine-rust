@@ -264,7 +264,7 @@ impl ParticleSprayInstance {
         });
         let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
         let mut size = |base: f32, range: f32| {
-            if self.client_effect.as_deref() == Some(b"SonicCloud") {
+            if self.player_spawn || self.client_effect.as_deref() == Some(b"SonicCloud") {
                 (f64::from(base) + signed_wide(rng) * f64::from(range)) as f32
             } else {
                 (base + signed(rng) * range).max(0.)
