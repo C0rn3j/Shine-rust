@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
-**179 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 190 bays on both backends at both times.
+**189 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 195 bays on both backends at both times.
 
 `target/procb1` records the deterministic renderer's procedure table and
 bind sequence. The table starts after 512 CRT draws; the desktop Fire3
@@ -14,8 +14,10 @@ Fresh `target/livefirefresh2` had different Materials44 console glyphs;
 with the saved glyph mask Sparks02 scored 23/0, so fresh parity is unconfirmed.
 The final filter row wraps horizontally (`20590ad8`), and Sprinkler uses
 the byte sine table with bias 128. `target/livefire7` now matches Sparks01–03
-and Sparks13–14 on both saved frames and backends. Its comparison sheets
-include the neighboring effects and weapon. Sparks04–12 remain open.
+and Sparks13–14 on both saved frames and backends. Initializing the heat
+field with source indices (`2000ae30`) cleared Sparks04–12 and Heat02.
+`target/livefire8` contains all 14 Sparks comparison sheets and
+`target/livefire9` covers Heat, Floors, Acid, Displays, Flags11 and Physics02.
 
 The combined replay in `target/combined-526e` covers all 254 numeric rows.
 It uses the original gallery for static views, per-emitter RNG captures for
@@ -467,14 +469,14 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 ## Heat
 
 - [ ] Heat01 `Hell11` — 64913/65425 · 64913/65425 · 20935
-- [ ] Heat02 `Hell13` — 92/58 · 92/58 · 0
+- [x] Heat02 `Hell13` — 0/0 · 0/0 · 0
 - [ ] Heat03 `Hell03` — 14577/15827 · 14577/15827 · 7085
-- [ ] Heat04 `Hell10` — 11583/12646 · 11583/12646 · 924
-- [ ] Heat05 `HellBlue01` — 72542/72939 · 72542/72939 · 20939
-- [ ] Heat06 `HellGreen01` — 74257/75512 · 74257/75512 · 20756
-- [ ] Heat07 `HellOrange01` — 74062/75477 · 74062/75477 · 20710
-- [ ] Heat08 `HellRed01` — 75326/75651 · 75326/75651 · 20852
-- [ ] Heat09 `LavaGreen01` — 72410/73169 · 72410/73169 · 20636
+- [ ] Heat04 `Hell10` — 11581/12645 · 11581/12645 · 924
+- [ ] Heat05 `HellBlue01` — 72517/72927 · 72517/72927 · 20940
+- [ ] Heat06 `HellGreen01` — 74257/75499 · 74257/75499 · 20754
+- [ ] Heat07 `HellOrange01` — 74067/75482 · 74067/75482 · 20716
+- [ ] Heat08 `HellRed01` — 75320/75671 · 75320/75671 · 20846
+- [ ] Heat09 `LavaGreen01` — 72407/73166 · 72407/73166 · 20636
 - [ ] Heat10 `LavaRed04` — 36621/48649 · 36621/48649 · 13968
 - [ ] Heat11 `Green_Slime01` — 7193/11164 · 7193/11164 · 3226
 
@@ -490,8 +492,8 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 79478/79854 · 79478/79854 · 52806
-- [ ] Displays02 `LightingN11` — 71172/71997 · 71172/71997 · 41972
+- [ ] Displays01 `MonitorN01` — 79514/79858 · 79514/79858 · 52847
+- [ ] Displays02 `LightingN11` — 71171/72009 · 71171/72009 · 41972
 - [ ] Displays03 `LightingN18` — 52947/58909 · 52947/58909 · 20257
 - [ ] Displays04 `LightingN19` — 32895/39170 · 32895/39170 · 19266
 - [ ] Displays05 `LightingN20` — 40380/46971 · 40380/46971 · 20241
@@ -536,15 +538,15 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [x] Sparks01 `Hell01` — 0/0 · 0/0 · 0
 - [x] Sparks02 `Hell02` — 0/0 · 0/0 · 0
 - [x] Sparks03 `Hell03` — 0/0 · 0/0 · 0
-- [ ] Sparks04 `Hell04` — 29/46 · 29/46 · 0
-- [ ] Sparks05 `Hell05` — 30/50 · 30/50 · 50
-- [ ] Sparks06 `Hell06` — 48/78 · 48/78 · 0
-- [ ] Sparks07 `Hell07` — 40/79 · 40/79 · 17
-- [ ] Sparks08 `Hell08` — 116/59 · 116/59 · 116
-- [ ] Sparks09 `Hell09` — 193/161 · 193/161 · 0
-- [ ] Sparks10 `Hell10` — 291/228 · 291/228 · 100
-- [ ] Sparks11 `Hell11` — 359/289 · 359/289 · 284
-- [ ] Sparks12 `Hell12` — 220/145 · 220/145 · 0
+- [x] Sparks04 `Hell04` — 0/0 · 0/0 · 0
+- [x] Sparks05 `Hell05` — 0/0 · 0/0 · 0
+- [x] Sparks06 `Hell06` — 0/0 · 0/0 · 0
+- [x] Sparks07 `Hell07` — 0/0 · 0/0 · 0
+- [x] Sparks08 `Hell08` — 0/0 · 0/0 · 0
+- [x] Sparks09 `Hell09` — 0/0 · 0/0 · 0
+- [x] Sparks10 `Hell10` — 0/0 · 0/0 · 0
+- [x] Sparks11 `Hell11` — 0/0 · 0/0 · 0
+- [x] Sparks12 `Hell12` — 0/0 · 0/0 · 0
 - [x] Sparks13 `Hell13` — 0/0 · 0/0 · 0
 - [x] Sparks14 `HellRed02` — 0/0 · 0/0 · 0
 

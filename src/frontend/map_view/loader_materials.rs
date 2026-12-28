@@ -118,8 +118,10 @@ pub(super) fn upload_spark_procedure(
         &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
     let path = layers.find_relative_file_ci(&["Effectors", "basic", "spark_procedures.ses"])?;
     let script = std::fs::read(path).ok()?;
+    let indexed = source.indexed?;
     let mut fire = crate::renderer::fire::GenericSparkFire::from_named_script(
-        &script, proc_name, source.indexed?.palette)?;
+        &script, proc_name, indexed.palette)?;
+    fire.initialize_pixels(&indexed.indices);
     let w = fire.width() as c_int;
     let h = fire.height() as c_int;
     let pixels = fire.advance(0.0)?;

@@ -462,6 +462,13 @@ pub struct GenericSparkFire {
 }
 
 impl GenericSparkFire {
+    // 2000ae30 updates the source texture's indexed pixels in place.
+    pub(crate) fn initialize_pixels(&mut self, indices: &[u8]) {
+        if self.heat.len() == indices.len() {
+            self.heat.copy_from_slice(indices);
+        }
+    }
+
     pub(crate) fn advance_live(&mut self, time: f32, rng: &mut ProcedureRandom) -> Option<&[u8]> {
         if self.last_time.is_some_and(|last| time <= last) { return None; }
         std::mem::swap(&mut self.random, rng);
