@@ -71,6 +71,13 @@ completed checks and historical measurements.
   expand switched pixels and mask columns 126–127 on the twelve
   full-width receivers (3060–3065 and 3138–3143, 2,112 texels total)
   as in the `Site667` check.
+  The packaged `e569fc7d` Linux build took 2,154.63 s with four
+  workers. ShineNative loaded the result (`b61df1d8bf4549cc` decoded;
+  `6830575be8c2c5f0` with the edge mask and 52,244 expanded nonblack
+  switched pixels). Against the earlier wide bake, seven grid bytes
+  and 221 lightmap bytes on 14 surfaces changed, none in the masked
+  columns. The grid now matches shipped. Wide sampling still differs
+  from shipped in 239,901 lightmap bytes.
 - [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
   -x87` on the shipped `konst` BSP. All 19 decoded entries and the
   complete 2,314,615-byte archive matched (SHA-256
