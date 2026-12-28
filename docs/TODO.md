@@ -14,19 +14,18 @@
 - [ ] Multiplayer
   - [ ] Dedicated headless server mode
 - [ ] Not all cvars are implemented, see [CONSOLE-COMMANDS.md](./CONSOLE-COMMANDS.md)
-- [ ] Reverse map editor and make a FOSS one
-  - [ ] ShineMap is the map compiler - Rust port is almost done
-  - [ ] TrenchBroom is an existing editor for which we should ship a config for when we're done with implementing it
+- [ ] ShineMap is the map compiler - Rust port has near-parity and already usable
+- [ ] TrenchBroom is a FOSS map editor - we should ship a config for HT:TG in it - opened over at https://github.com/TrenchBroom/TrenchBroom/pull/5679
   - [ ] Port de_dust2 for fun
-- [ ] The view camera in first person is slightly off compared to OG by some degrees/positioning
+- [x] The view camera in first person is slightly off compared to OG by some degrees/positioning - maybe fixed
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
-- [ ] Player shadows render mildly weirdly perhaps
+- [x] Player shadows render mildly weirdly perhaps - maybe fixed
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] A lot of ambient sounds are likely missing
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
 - [ ] Bump mapping renders like garbage and I cannot get it working in OG game to compare if it's supposed to look so dark - DOT3 is "directional normal mapping" and EMBM is environment-mapped bump mapping - OGP only supports DOT3 and DX8 supports both (sigh)
 - [ ] Touch controls - without it the web version is sucky on mobile
-- [ ] AI behavior isn't perfect - slowly getting close though
+- [ ] AI behavior isn't perfect - should be raather close though
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
 - [x] Fully working demo playback - very likely completely done
 - [ ] Fully working demo recording
@@ -39,11 +38,11 @@
 - [x] Elektra beam rendering is somewhat different from OG - maybe fixed
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
-- [ ] On that 3th map the water animation is a bit off
+- [x] On that 3th map the water animation is a bit off - maybe fixed
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
 - [ ] Convert .wav to .flac losslessly, saves 7MiB
-- [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after new release is tagged with https://github.com/hasenbanck/sevenz-rust2/pull/175
+- [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after a tag past v0.30.0 exists https://github.com/hasenbanck/sevenz-rust2/tags
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
