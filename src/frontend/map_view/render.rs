@@ -414,6 +414,12 @@ fn packed_light(value: f32) -> f32 {
     (value.clamp(0.0, 1.0) * 255.0).round_ties_even() * (1.0 / 255.0)
 }
 
+// 20047770 stores the world light projected onto each object basis.
+fn bone_light(m: &[f32; 16], light: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|axis| (0..3).map(|i|
+        f64::from(m[axis * 4 + i]) * f64::from(light[i])).sum::<f64>() as f32)
+}
+
 pub(super) fn pose_bot_model_stateful(
     model: &LoadedBotModel,
     anim: &PlayerAnimState,
@@ -1029,6 +1035,14 @@ impl LoadedMap {
         show_flash: bool,
         lighting: Option<([f32; 3], [f32; 3], [f32; 3])>,
     ) { unsafe {
+        self.draw_attachment(weapon_idx, weapon_matrix, show_flash, lighting, None)
+    }}
+
+    unsafe fn draw_attachment(
+        &self, weapon_idx: usize, weapon_matrix: &[f32; 16], show_flash: bool,
+        lighting: Option<([f32; 3], [f32; 3], [f32; 3])>,
+        camera: Option<([[f32; 3]; 3], [f32; 3])>,
+    ) { unsafe {
         let Some(weapon) = self
             .hand_models
             .get(weapon_idx)
@@ -1073,29 +1087,63 @@ impl LoadedMap {
             None
         };
         glPushMatrix();
-        glMultMatrixf(weapon_matrix.as_ptr());
+        let batches = camera.and_then(|(basis, eye)| {
+            let sk = mesh.skeleton.as_ref()?;
+            let vertices = mesh.rigid_source_vertices.as_deref()?;
+            let normals = mesh.rigid_source_normals.as_deref()?;
+            let bones = sk.pose_bones.as_ref()?;
+            let matrices = crate::renderer::formats::skeleton::smd_pose::pose_matrices::<true>(
+                bones, &vec![([0.; 3], [0.; 3]); bones.len()]).ok()?;
+            let mut owners = vec![usize::MAX; vertices.len()];
+            for (bone, &(first, count)) in sk.vertex_ranges.iter().enumerate() {
+                owners.get_mut(first..first.checked_add(count)?)?.fill(bone);
+            }
+            if normals.len() != vertices.len() || owners.iter().any(|&i| i >= matrices.len()) { return None; }
+            let transforms: Vec<_> = matrices.iter().map(|m| {
+                let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(weapon_matrix, m);
+                (weapon_world_to_eye(world, basis, eye), lighting.map(|(_, _, light)| bone_light(&world, light)))
+            }).collect();
+            Some((vertices, normals, owners, transforms))
+        });
+        if let Some((basis, eye)) = camera {
+            glLoadIdentity();
+            glMultMatrixf(weapon_world_to_eye(*weapon_matrix, basis, eye).as_ptr());
+        } else { glMultMatrixf(weapon_matrix.as_ptr()); }
         let draw_subset = |want_hidden: bool, lit: Option<([f32; 3], [f32; 3], [f32; 3])>| {
             if lit.is_none() && !want_hidden {
                 glColor4f(base_tint[0], base_tint[1], base_tint[2], 1.0);
             }
+            let mut last = usize::MAX;
             glBegin(GL_TRIANGLES);
             for (verts, uvs) in &mesh.faces {
                 if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) != want_hidden {
                     continue;
                 }
+                if let Some((_, _, owners, transforms)) = &batches {
+                    let bone = owners[verts[0] as usize];
+                    if last != bone {
+                        glEnd();
+                        glLoadIdentity();
+                        glMultMatrixf(transforms[bone].0.as_ptr());
+                        glBegin(GL_TRIANGLES);
+                        last = bone;
+                    }
+                }
                 for k in 0..3 {
                     let vi = verts[k] as usize;
                     if let Some((amb, dir_col, bone_ldir)) = lit {
-                        let n = mesh.normals.get(vi).copied().unwrap_or([0.0, 0.0, 1.0]);
+                        let (n, bone_ldir) = if let Some((_, normals, _, transforms)) = &batches {
+                            (normals[vi], transforms[last].1.unwrap_or(bone_ldir))
+                        } else { (mesh.normals.get(vi).copied().unwrap_or([0.0, 0.0, 1.0]), bone_ldir) };
                         let dot = (n[0] * bone_ldir[0] + n[1] * bone_ldir[1] + n[2] * bone_ldir[2]).max(0.0);
                         glColor4f(
-                            ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
-                            ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
-                            ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
+                            packed_light((amb[0] + dot * dir_col[0]) * base_tint[0]),
+                            packed_light((amb[1] + dot * dir_col[1]) * base_tint[1]),
+                            packed_light((amb[2] + dot * dir_col[2]) * base_tint[2]),
                             1.0,
                         );
                     }
-                    let v = mesh.vertices[vi];
+                    let v = batches.as_ref().map_or(mesh.vertices[vi], |b| b.0[vi]);
                     let uv = mesh.texcoords[uvs[k] as usize];
                     glTexCoord2f(uv[0], uv[1]);
                     glVertex3f(v[0], v[1], v[2]);
@@ -1103,7 +1151,9 @@ impl LoadedMap {
             }
             glEnd();
         };
+        if camera.is_some() { apply_cull_mode(weapon.attachment_cull); }
         draw_subset(false, bone_lighting);
+        if camera.is_some() { glDisable(GL_CULL_FACE); }
         if show_flash {
             if weapon.flash_texture_id != 0 {
                 glEnable(GL_TEXTURE_2D);
@@ -3540,6 +3590,7 @@ impl LoadedMap {
                 // loses precision far from the map origin.
                 let local_pose = pose.as_ref().and_then(|(_, matrices)| {
                     let sk = model.mesh.skeleton.as_ref()?;
+                    let entity = weapon_entity_matrix(bot.feet, [0., bot.yaw, 0.])?;
                     let local = sk.skin_vertices(model.mesh.rigid_source_vertices.as_deref()?, matrices, true).ok()?;
                     let mut owners = vec![usize::MAX; local.len()];
                     for (i, &(start, count)) in sk.vertex_ranges.iter().enumerate() {
@@ -3549,16 +3600,16 @@ impl LoadedMap {
                         let [a, b, c] = face.map(|i| owners[i as usize]);
                         if a >= matrices.len() || a != b || a != c { return None; }
                     }
-                    let entity = weapon_entity_matrix(bot.feet, [0., bot.yaw, 0.])?;
                     let basis = [cam_right, cam_up, cam_forward.map(|x| -x)];
                     let transforms: Vec<_> = matrices.iter().map(|m| {
                         let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&entity, m);
-                        weapon_world_to_eye(world, basis, eff_cam_pos)
+                        (weapon_world_to_eye(world, basis, eff_cam_pos), bone_light(&world, ldir))
                     }).collect();
                     Some((local, owners, transforms))
                 });
                 glPushMatrix();
                 let mut last_bone = usize::MAX;
+                apply_cull_mode(model.cull_mode);
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &model.mesh.faces {
                     if !opts.no_bind_textures && self.face_uses_robot_damage_layer(bot_model, verts, &bot.body_group_levels) {
@@ -3569,7 +3620,7 @@ impl LoadedMap {
                         if bone != last_bone {
                             glEnd();
                             glLoadIdentity();
-                            glMultMatrixf(transforms[bone].as_ptr());
+                            glMultMatrixf(transforms[bone].0.as_ptr());
                             glBegin(GL_TRIANGLES);
                             last_bone = bone;
                         }
@@ -3594,7 +3645,11 @@ impl LoadedMap {
                     };
                     for k in 0..3 {
                         let vi = verts[k] as usize;
-                        let raw_dot = if use_smooth {
+                        let raw_dot = if let Some(((_, _, transforms), src)) = local_pose.as_ref()
+                            .zip(model.mesh.rigid_source_normals.as_ref()) {
+                            let light = transforms[last_bone].1;
+                            ((0..3).map(|i| f64::from(src[vi][i]) * f64::from(light[i])).sum::<f64>() as f32).max(0.)
+                        } else if use_smooth {
                             let n = normals[vi];
                             (n[0] * local_ldir[0] + n[1] * local_ldir[1] + n[2] * local_ldir[2]).max(0.0)
                         } else {
@@ -3610,6 +3665,7 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
+                glDisable(GL_CULL_FACE);
                 glPopMatrix();
                 if !opts.no_bind_textures {
                     if bot_model.is_robotic {
@@ -3663,11 +3719,14 @@ impl LoadedMap {
                             &opts,
                         );
                     }
-                    self.draw_held_weapon(
+                    let held_world = weapon_entity_matrix(bot.feet, [0., bot.yaw, 0.]).map(|entity|
+                        crate::renderer::formats::skeleton::smd_pose::mul::<true>(&entity, matrix));
+                    self.draw_attachment(
                         bot.active_weapon,
-                        matrix,
+                        held_world.as_ref().unwrap_or(matrix),
                         bot.fire_animation_remaining > 0.0,
-                        opts.model_lighting.then_some((amb, dir_col, local_ldir)),
+                        opts.model_lighting.then_some((amb, dir_col, if held_world.is_some() { ldir } else { local_ldir })),
+                        held_world.map(|_| ([cam_right, cam_up, cam_forward.map(|x| -x)], eff_cam_pos)),
                     );
                 }
                 glPopMatrix();

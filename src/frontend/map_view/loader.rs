@@ -2461,7 +2461,7 @@ where
             let Ok(smd_bytes) = std::fs::read(&smd_path) else {
                 continue;
             };
-            let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes) else {
+            let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse_view_weapon(&smd_bytes) else {
                 continue;
             };
             let Some((triangles, flash_triangles)) = held_weapon_triangles(&mesh, wdef.hand_smd) else {
@@ -2474,6 +2474,9 @@ where
                 })
                 .unwrap_or(0);
             let held_lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
+            let attachment_cull = scripts.as_ref()
+                .and_then(|index| index.get(std::str::from_utf8(&mesh.default_effector).ok()?))
+                .and_then(|tokens| effector_cull_mode(tokens)).unwrap_or(2);
             // The hands/ meshes are player attachments. The camera has a
             // separate, articulated model under models/<weapon>/<weapon>.smd.
             let basename = wdef.hand_smd.rsplit('/').next().unwrap_or("").trim_end_matches(".smd");
@@ -2571,6 +2574,7 @@ where
                 flash_blend,
                 view: view_model,
                 attachment: if mesh.prepare_rigid_player_preview() { Some(mesh) } else { None },
+                attachment_cull,
                 texture_id: tex_id,
                 lighting_diffuse: held_lighting_diffuse,
             });

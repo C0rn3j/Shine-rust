@@ -339,7 +339,7 @@ impl Skeleton {
             root.1[0] = 0.;
             root.1[1] = 0.;
         }
-        if world { pose_matrices(bones, &animated) } else { smd_pose::pose_matrices::<true>(bones, &animated) }
+        smd_pose::pose_matrices::<true>(bones, &animated)
     }
 
     /// Evaluate smoothly crossfaded lower-body base and additive upper-body pose

@@ -13,6 +13,7 @@ pub(super) struct HeldWeaponModel {
     pub(super) flash_blend: (u32, u32),
     pub(super) view: Option<ViewWeaponModel>,
     pub(super) attachment: Option<crate::renderer::formats::smd::SmdModelData>,
+    pub(super) attachment_cull: u8,
     pub(super) texture_id: u32,
     pub(super) lighting_diffuse: bool,
 }

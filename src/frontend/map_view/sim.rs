@@ -571,7 +571,7 @@ where
         std::sync::Arc::clone(hit)
     } else {
         let bytes = std::fs::read(&smd_path).ok()?;
-        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok()?;
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse_view_weapon(&bytes).ok()?;
         mesh.prepare_rigid_player_preview();
         let weapon_bone = mesh.skeleton.as_ref()
             .and_then(|s| player_weapon_bone_layered(layers, model, &s.bone_names));
@@ -599,6 +599,8 @@ where
         arc
     };
     let (mesh, actions, weapon_bone, vertex_group, is_robotic) = (*template).clone();
+    let cull_mode = scripts.and_then(|index| index.get(std::str::from_utf8(&mesh.default_effector).ok()?))
+        .and_then(|tokens| super::loader_materials::effector_cull_mode(tokens)).unwrap_or(2);
     let texture_id = player_team_texture_name(&mesh.default_effector, team_game, team, scripts)
         .and_then(|name| upload_texture(&name))
         .filter(|&id| id != 0)
@@ -607,7 +609,7 @@ where
         .unwrap_or(0);
     Some((
         LoadedBotModel {
-            model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true, cull_mode: 2 },
+            model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true, cull_mode },
             actions,
             weapon_bone,
             vertex_group,

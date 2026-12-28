@@ -1,7 +1,7 @@
 # EffectLab rendering: OG vs ShineNative
 
 **236 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 238 bays on both backends at both times.
+lack assets. The exhibit crop matched in 239 bays on both backends at both times.
 
 `target/q40` and `target/qfresh40` match all three Submerged views,
 Water01 and Water04. Applying weapon fog per group after chrome keeps
@@ -834,12 +834,17 @@ On Players01 frame 20 only 18 Modern pixels differ by more than one level.
 world-space bone translations. Both backends now agree on all six counts.
 Fresh `target/qfresh43` scored 32/40, 49/47 and 35/28 for 01, 03 and 06.
 
-- [ ] Players01 `BasterIdle` — 33/33 · 33/33 · 29
-- [ ] Players02 `BasterRun` — 46/42 · 46/42 · 46
-- [ ] Players03 `BasterJump` — 43/44 · 43/44 · 44
-- [ ] Players04 `BasterFire` — 137/182 · 137/182 · 181
-- [ ] Players05 `BasterDeath` — 1792/432 · 1792/432 · 1251
-- [ ] Players06 `LR300Idle` — 39/29 · 39/29 · 33
+`target/q55` replays the same slots with authored culling, bone-local
+lighting and attached weapon batches. Players02's remaining pixel is
+outside the exhibit crop. Players05 includes extra console text beyond
+the verified mask; the full-frame count retains it.
+
+- [ ] Players01 `BasterIdle` — 1/2 · 1/2 · 2
+- [ ] Players02 `BasterRun` — 0/1 · 0/1 · 0
+- [ ] Players03 `BasterJump` — 3/0 · 3/0 · 3
+- [ ] Players04 `BasterFire` — 26/32 · 26/32 · 32
+- [ ] Players05 `BasterDeath` — 1757/392 · 1757/392 · 1217
+- [ ] Players06 `LR300Idle` — 3/0 · 3/0 · 1
 
 ### Players (enhanced stencil shadows)
 
