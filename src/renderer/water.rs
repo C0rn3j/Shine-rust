@@ -828,6 +828,11 @@ impl WaterProcedure {
         }
     }
 
+    pub(crate) fn rebind_source(&mut self, other: Option<&mut Self>) -> &[[u8; 4]] {
+        self.rewarp = true;
+        self.warp_live(other)
+    }
+
     pub(crate) fn warp_live(&mut self, other: Option<&mut Self>) -> &[[u8; 4]] {
         // 200058b0 calls 20005730 even when the kernel is skipped. The
         // in-place buffer now contains indices from the previous source.
@@ -987,6 +992,11 @@ mod tests {
         let pixels = a.warp_live(Some(&mut b));
         assert_eq!(pixels[0], [3; 4]);
         assert_eq!(pixels[7], [2; 4]);
+        // A second view switches back to the first source at the same time.
+        // Its offsets now come from the second source's zero indices.
+        assert_eq!(a.rebind_source(None)[7], [7; 4]);
+        assert_eq!(a.rebind_source(Some(&mut b))[7], [2; 4]);
+        assert!(a.parity);
     }
 
     #[test]

@@ -16,7 +16,8 @@ impl LoadedMap {
     ) -> HashMap<*const LoadedSurface, usize> {
         let mut queue = Vec::new();
         let mut seen = std::collections::HashSet::new();
-        let waters = self.water_procedures.borrow();
+        let mut waters = self.water_procedures.borrow_mut();
+        let mut reflected = false;
         let mut stack = vec![0i32];
         let mut visited = vec![false; self.collision.nodes.len()];
         // 200483b0: child zero first, first reference to each leaf face wins.
@@ -76,7 +77,14 @@ impl LoadedMap {
                     continue;
                 }
                 let fog_bits = (fog.wrapping_add(1) as u32 & 63) << 1;
-                let key = if !matches!(s.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                let key = if s.is_portal_surface() && opts.portals {
+                    reflected = true;
+                    0x10000000 | ((material as u32) << 7)
+                } else if matches!(s.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
+                    && waters.iter().any(|(id, _)| *id == s.texture_id)
+                {
+                    0x34000000 | ((material as u32) << 7)
+                } else if !matches!(s.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
                     && waters.iter().any(|(id, _)| *id == s.texture_id)
                 {
                     0x80000000 | ((material as u32) << 7)
@@ -176,6 +184,51 @@ impl LoadedMap {
             }
         }
         crate::renderer::water::sort_render_key_pairs(&mut queue);
+        // A reflected view has already bound the liquid sources. Switching
+        // back to the main view at the same clock rewarps a shared procedure
+        // in place, without a new simulation step (200032f0, 200058b0).
+        if reflected && opts.tex_procedures && !opts.no_bind_textures {
+            let mut ids = Vec::new();
+            for &(key, index) in &queue {
+                if key >> 28 == 8 {
+                    let id = self.surfaces[index].texture_id;
+                    if !ids.contains(&id) {
+                        ids.push(id);
+                    }
+                }
+            }
+            for group in waters.chunk_by_mut(|a, b| a.1.name == b.1.name) {
+                if group.iter().filter(|(id, _)| ids.contains(id)).count() < 2 {
+                    continue;
+                }
+                let ((owner, procedure), rest) = group.split_first_mut().unwrap();
+                for &id in &ids {
+                    let source = if id == *owner {
+                        None
+                    } else if let Some((_, source)) = rest.iter_mut().find(|(tex, _)| *tex == id) {
+                        Some(source)
+                    } else {
+                        continue;
+                    };
+                    let (w, h) = (procedure.width(), procedure.height());
+                    let pixels = procedure.rebind_source(source);
+                    unsafe {
+                        glBindTexture(GL_TEXTURE_2D, id);
+                        glTexSubImage2D(
+                            GL_TEXTURE_2D,
+                            0,
+                            0,
+                            0,
+                            w as c_int,
+                            h as c_int,
+                            GL_RGBA,
+                            GL_UNSIGNED_BYTE,
+                            pixels.as_ptr().cast(),
+                        );
+                    }
+                }
+            }
+        }
         queue
             .into_iter()
             .enumerate()

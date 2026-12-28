@@ -3828,9 +3828,15 @@ impl LoadedMap {
                 let ranks = self.water_order(&planes, pvs_src, RenderCamera {
                     pos: eff_cam_pos, pitch_deg: eff_pitch_deg, ..camera
                 }, weapon, time_sec, &opts);
-                // Only reorder the slots belonging to a single water material.
-                for group in translucent.chunk_by_mut(|a,b| a.1.1 == b.1.1) {
-                    group.sort_by_key(|(_, (s,_,_))| ranks.get(&std::ptr::from_ref(*s)).copied().unwrap_or(usize::MAX));
+                // Water materials can overlap in projection. Respect the
+                // complete key order while leaving non-water slots untouched.
+                let rank = |s: &LoadedSurface| ranks.get(&std::ptr::from_ref(s)).copied();
+                let mut ordered: Vec<_> = translucent.iter().filter_map(|&item|
+                    rank(item.1.0).map(|key| (key, item))).collect();
+                ordered.sort_unstable_by_key(|&(key, _)| key);
+                let slots = translucent.iter_mut().filter(|item| rank(item.1.0).is_some());
+                for (slot, (_, item)) in slots.zip(ordered) {
+                    *slot = item;
                 }
             }
             glEnable(GL_BLEND);

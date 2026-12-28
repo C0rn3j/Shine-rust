@@ -1,7 +1,16 @@
 # EffectLab rendering: OG vs ShineNative
 
-**220 of 254 tested bays matched across both saved frames.** Five more bays
+**223 of 254 tested bays matched across both saved frames.** Five more bays
 lack assets. The exhibit crop matched in 233 bays on both backends at both times.
+
+`target/q24` orders overlapping liquid materials together and rebinds
+shared sources after a reflected view. Liquids02, Liquids03 and Liquids06
+now pass the saved comparisons. `target/qfresh24` confirms Liquids03,
+Liquids06 and Physics03; fresh Liquids02 and Pools07 each differ by one
+pixel on frame 23. Water02 and Water03 share the Pools07 residual at
+(44,450) on saved frame 23. Water04 improved on frame 20 but worsened on
+frame 23. Reflected source visibility is still approximated from the main
+view, and Water01 remains open.
 
 `target/q19` and fresh `target/qfresh18` match Physics03–04, Pools01–03,
 Liquids01 and Liquids04 on both backends. Pools07 matches frame 20 and has
@@ -391,10 +400,10 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 115071/115020 · 115071/115020 · 3357
-- [ ] Water02 `Water01Blue08` — 34892/34489 · 34892/34489 · 0
-- [ ] Water03 `Water02Green01` — 15911/14433 · 15911/14433 · 0
-- [ ] Water04 `PoolN01` — 871/743 · 871/743 · 0
+- [ ] Water01 `Water01Blue01` — 18142/14448 · 18142/14448 · 2697
+- [ ] Water02 `Water01Blue08` — 0/1 · 0/1 · 0
+- [ ] Water03 `Water02Green01` — 0/2 · 0/2 · 0
+- [ ] Water04 `PoolN01` — 0/2528 · 0/2528 · 0
 
 ## Fire
 
@@ -541,12 +550,12 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 ## Liquids
 
 - [x] Liquids01 `Water01Blue02` — 0/0 · 0/0 · 0
-- [ ] Liquids02 `Water01Blue03` — 14232/14286 · 14232/14286 · 0
-- [ ] Liquids03 `Water01Blue06` — 14232/14285 · 14232/14285 · 0
+- [x] Liquids02 `Water01Blue03` — 0/0 · 0/0 · 0
+- [x] Liquids03 `Water01Blue06` — 0/0 · 0/0 · 0
 - [x] Liquids04 `Water02Green04` — 0/0 · 0/0 · 0
-- [ ] Liquids05 `Water02Green05` — 42596/16348 · 42596/16348 · 2825
-- [ ] Liquids06 `Water03Yellow01` — 28464/28572 · 28464/28572 · 0
-- [ ] Liquids07 `CapsulaWaterGreen01` — 16334/16365 · 16334/16365 · 0
+- [ ] Liquids05 `Water02Green05` — 42115/9476 · 42115/9476 · 2825
+- [x] Liquids06 `Water03Yellow01` — 0/0 · 0/0 · 0
+- [ ] Liquids07 `CapsulaWaterGreen01` — 9173/9183 · 9173/9183 · 0
 
 ## Displays
 
