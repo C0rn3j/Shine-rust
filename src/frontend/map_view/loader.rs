@@ -1714,6 +1714,7 @@ where
     }
     let mut surfaces = Vec::new();
     let mut face_textures = vec![0; lit.geometry.surfaces.len()];
+    let mut queue_faces = vec![(usize::MAX,0,0); face_textures.len()];
     let mut decay_materials: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut triangle_count = 0usize;
     let mut min_pt = [f32::INFINITY; 3];
@@ -1793,6 +1794,7 @@ where
         let material = if sky_materials.get(mesh.texture_info).copied().unwrap_or(false) {
             Some((0, SurfaceBlend::Sky))
         } else if fog_only_materials.get(mesh.texture_info).copied().unwrap_or(false) {
+            queue_faces[idx] = (usize::MAX-1-idx,mesh.texture_info,-1);
             // Matches RendOGL LoadBspSurfaces (0x20010d30): FogOnly surfaces are retained
             // when assigned to a BSP fog volume (surface->fog >= 0) so the fog layer renders.
             (lit.geometry.surfaces[idx].fog >= 0).then_some((0, SurfaceBlend::FogOnly))
@@ -1848,6 +1850,7 @@ where
             .get(..6)
             .is_some_and(|p| p.eq_ignore_ascii_case(b"mirror"));
         face_textures[idx] = texture_id;
+        queue_faces[idx] = (surfaces.len(),mesh.texture_info,lit.geometry.surfaces[idx].fog);
         surfaces.push(LoadedSurface {
             texture_id,
             decal_texture_id: decal_textures.get(mesh.texture_info).copied().unwrap_or(0),
@@ -2748,6 +2751,15 @@ where
         .filter_map(|(i, m)| m.as_ref().map(|(id, _)| (*id, i))).collect();
     water_procedures.sort_by(|(i, a), (j, b)| a.name.cmp(&b.name)
         .then_with(|| registration.get(j).cmp(&registration.get(i))));
+    // Distinct effectors can share a procedure texture. Their sort keys
+    // still follow effector registration, including the untextured fog faces.
+    let ranks: HashMap<_,_> = lit.geometry.texture_info.iter().enumerate()
+        .map(|(i,t)|(t.name.to_ascii_lowercase(),i)).collect();
+    for (i, material, _) in &mut queue_faces {
+        if *i != usize::MAX {
+            *material = 0xffff - (ranks[&lit.geometry.texture_info[*material].name.to_ascii_lowercase()] & 0xffff);
+        }
+    }
     let procedure_ids: std::collections::HashSet<_> = spark_procedures.iter().map(|p| p.0)
         .chain(water_procedures.iter().map(|p| p.0)).collect();
     let procedure_leaves = collision.leaves.iter().enumerate().filter_map(|(i, leaf)| {
@@ -2805,6 +2817,7 @@ where
         spark_procedures: std::cell::RefCell::new(spark_procedures),
         live_spark_rng: Default::default(),
         procedure_leaves,
+        queue_faces: lit.geometry.leaf_faces.iter().map(|&i| queue_faces.get(i).copied().unwrap_or((usize::MAX,0,0))).collect(),
         live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(water_procedures),
         lava: lava_procedure.map(std::cell::RefCell::new),

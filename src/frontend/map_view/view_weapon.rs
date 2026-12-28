@@ -575,12 +575,11 @@ fn pose_view_weapon_frame(
     posed_weapon_geometry(model, frame, next, fraction, false).map(|(v, n, _)| (v, n))
 }
 
-pub(super) fn posed_weapon_geometry(
-    model: &ViewWeaponModel, frame: u16, next: u16, fraction: f32, bone_local: bool,
-) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 16]>)> {
+pub(super) fn weapon_frame_matrices(
+    model: &ViewWeaponModel, frame: u16, next: u16, fraction: f32,
+) -> Option<Vec<[f32; 16]>> {
     let action = model.action.as_ref()?;
     let skeleton = model.mesh.skeleton.as_ref()?;
-    let source_verts = model.mesh.rigid_source_vertices.as_deref()?;
     let slot = crate::renderer::formats::sma::PoseSlot {
         action_index: 0,
         frame,
@@ -592,7 +591,15 @@ pub(super) fn posed_weapon_geometry(
         last: 0,
         mode6_progress: None,
     };
-    let matrices = skeleton.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()?;
+    skeleton.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()
+}
+
+pub(super) fn posed_weapon_geometry(
+    model: &ViewWeaponModel, frame: u16, next: u16, fraction: f32, bone_local: bool,
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 16]>)> {
+    let skeleton = model.mesh.skeleton.as_ref()?;
+    let source_verts = model.mesh.rigid_source_vertices.as_deref()?;
+    let matrices = weapon_frame_matrices(model, frame, next, fraction)?;
     let vertices = skeleton
         .skin_vertices(source_verts, &matrices, bone_local)
         .or_else(|_| if bone_local { Ok(source_verts.to_vec()) } else { skeleton.rigid_vertices_from_matrices(source_verts, &matrices) })

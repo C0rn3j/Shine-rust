@@ -1,7 +1,15 @@
 # EffectLab rendering: OG vs ShineNative
 
-**213 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 220 bays on both backends at both times.
+**220 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 233 bays on both backends at both times.
+
+`target/q19` and fresh `target/qfresh18` match Physics03–04, Pools01–03,
+Liquids01 and Liquids04 on both backends. Pools07 matches frame 20 and has
+one differing pixel on frame 23 in both runs (44,450, red 15 vs 19 in q19).
+Water01 still differs over most of the pool; the original binds its sources
+again in a second view. Water01 and individual frames of Pools04 and Pools06
+have higher counts than `target/order10`. The 213 previously checked views
+passed `target/uvsweep7` before the queue change.
 
 All seven Displays and all three Acid views match in `target/display7`.
 Generate environment and turbulence coordinates from deformed positions
@@ -54,10 +62,17 @@ allowing knockback on the sampled frames.
 Physics02 matches saved and fresh captures. Live replay includes two startup
 water updates and truncates the fourth component of `RgbGen Fixed` to a byte.
 In Physics03 the original Pacific02 simulation and frame 20 RGBA texture
-matched byte for byte. Physics03 and Physics04 match frame 20 only.
+matched byte for byte.
 The original sorts the entire scene by render key (`2004c860`); equal-key
 water faces changed order on frame 23 when the trailing sprite disappeared.
-Native keeps submission order within a water texture as an approximation.
+Native now traverses child zero first, deduplicates BSP faces, and includes
+fog boundaries, the spawn spray and visible weapon bones in the sort.
+The culling planes use integer half-angles (`20048dd0`) and the weapon
+uses authored bone bounds (`20015150`, `200161f0`, `20018e30`).
+Physics03 has 40 world entries, followed by a spray and 30 weapon groups
+on frame 20 or 31 weapon groups alone on frame 23. Native reproduces those
+counts. Relative material keys, spray lifetime and other dynamic entities
+are still approximate; only water draws consume the sorted ranks.
 `target/qpool8/*/captures/lab-state.txt` records the queues before and after
 the original sort and the resulting binds. Replaying all 284 queues over
 400 characters through `sort_render_key_pairs` reproduced every pointer
@@ -65,8 +80,7 @@ sequence. In Pools07 the five `80004500` faces change from local submission
 indices 2,1,0,3,4 on frame 20 to 3,2,1,0,4 on frame 23. The original binds
 Bred01 before W02green03 on Pacific02. Reverse material registration within
 each procedure (including cache hits) improves Pools04–07 in `target/order10`;
-Pools07 now scores 50447/24940. Cross-procedure ordering and the full
-unsorted scene queue remain unresolved.
+Pools07 scored 50447/24940 there before integrating the sorter.
 Water04, Liquids01, Liquids05, Liquids07, Pools03 and Submerged03 have higher combined
 counts than the previous checklist. Shared procedures bound to multiple
 sources also advance differently from the single-source swim fixture.
@@ -377,10 +391,10 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 115058/114979 · 115058/114979 · 3352
-- [ ] Water02 `Water01Blue08` — 45580/44861 · 45580/44861 · 1951
-- [ ] Water03 `Water02Green01` — 45580/30011 · 45580/30011 · 564
-- [ ] Water04 `PoolN01` — 1794/2528 · 1794/2528 · 0
+- [ ] Water01 `Water01Blue01` — 115071/115020 · 115071/115020 · 3357
+- [ ] Water02 `Water01Blue08` — 34892/34489 · 34892/34489 · 0
+- [ ] Water03 `Water02Green01` — 15911/14433 · 15911/14433 · 0
+- [ ] Water04 `PoolN01` — 871/743 · 871/743 · 0
 
 ## Fire
 
@@ -481,8 +495,8 @@ matched Particles05–08. The saved Particles06 frame 20 still differs at
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
 - [x] Physics02 `playerclip` — 0/0 · 0/0 · 0
-- [ ] Physics03 `swim` — 0/146166 · 0/146166 · 50890
-- [ ] Physics04 `jump` — 0/31583 · 0/31583 · 0
+- [x] Physics03 `swim` — 0/0 · 0/0 · 0
+- [x] Physics04 `jump` — 0/0 · 0/0 · 0
 
 ## Gameplay
 
@@ -526,13 +540,13 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Liquids
 
-- [ ] Liquids01 `Water01Blue02` — 15033/19140 · 15033/19140 · 2626
-- [ ] Liquids02 `Water01Blue03` — 44277/62071 · 44277/62071 · 3114
-- [ ] Liquids03 `Water01Blue06` — 31451/32630 · 31451/32630 · 2927
-- [ ] Liquids04 `Water02Green04` — 55722/50807 · 55722/50807 · 2891
-- [ ] Liquids05 `Water02Green05` — 63396/68206 · 63396/68206 · 3195
-- [ ] Liquids06 `Water03Yellow01` — 43682/42445 · 43682/42445 · 2522
-- [ ] Liquids07 `CapsulaWaterGreen01` — 24984/26159 · 24984/26159 · 2544
+- [x] Liquids01 `Water01Blue02` — 0/0 · 0/0 · 0
+- [ ] Liquids02 `Water01Blue03` — 14232/14286 · 14232/14286 · 0
+- [ ] Liquids03 `Water01Blue06` — 14232/14285 · 14232/14285 · 0
+- [x] Liquids04 `Water02Green04` — 0/0 · 0/0 · 0
+- [ ] Liquids05 `Water02Green05` — 42596/16348 · 42596/16348 · 2825
+- [ ] Liquids06 `Water03Yellow01` — 28464/28572 · 28464/28572 · 0
+- [ ] Liquids07 `CapsulaWaterGreen01` — 16334/16365 · 16334/16365 · 0
 
 ## Displays
 
@@ -552,13 +566,13 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Pools
 
-- [ ] Pools01 `Water01Blue04` — 20843/17315 · 20843/17315 · 2403
-- [ ] Pools02 `Water01Blue05` — 51138/25557 · 51138/25557 · 747
-- [ ] Pools03 `Water01Blue07` — 27217/56953 · 27217/56953 · 2433
-- [ ] Pools04 `Water02Green02` — 36375/35247 · 36375/35247 · 2542
-- [ ] Pools05 `Water02Green03` — 39048/33501 · 39048/33501 · 824
-- [ ] Pools06 `Water02Green06` — 33905/35226 · 33905/35226 · 2802
-- [ ] Pools07 `BloodRed01` — 50447/24940 · 50447/24940 · 492
+- [x] Pools01 `Water01Blue04` — 0/0 · 0/0 · 0
+- [x] Pools02 `Water01Blue05` — 0/0 · 0/0 · 0
+- [x] Pools03 `Water01Blue07` — 0/0 · 0/0 · 0
+- [ ] Pools04 `Water02Green02` — 45324/11608 · 45324/11608 · 2347
+- [ ] Pools05 `Water02Green03` — 21806/19178 · 21806/19178 · 2886
+- [ ] Pools06 `Water02Green06` — 24777/40849 · 24777/40849 · 616
+- [ ] Pools07 `BloodRed01` — 0/1 · 0/1 · 0
 
 ## LiquidFog
 

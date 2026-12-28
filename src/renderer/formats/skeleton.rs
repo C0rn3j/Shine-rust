@@ -140,6 +140,7 @@ pub struct Skeleton {
     /// Approximate hierarchy matrices in source coordinates.
     pub matrices: Vec<[f32; 16]>,
     pub vertex_ranges: Vec<(usize, usize)>,
+    pub bone_bounds: Vec<[[f32; 3]; 2]>,
     pub bone_names: Vec<Vec<u8>>,
     pub first_material: Option<Vec<u8>>,
     /// Common material at each low-five-bit selection, if all populated bones agree.
@@ -704,6 +705,7 @@ impl Skeleton {
         let mut locals = Vec::with_capacity(count);
         let mut links = Vec::with_capacity(count);
         let mut vertex_ranges = Vec::with_capacity(count);
+        let mut bone_bounds = Vec::with_capacity(count);
         let mut bone_names = Vec::with_capacity(count);
         let mut bind_components = Vec::with_capacity(count);
         for r in records.chunks_exact(stride) {
@@ -730,6 +732,14 @@ impl Skeleton {
             let vertex_count = i16_at(r, vertex_off + 2);
             if first_vertex < 0 || vertex_count < 0 { return Err("invalid vertex range".into()); }
             vertex_ranges.push((first_vertex as usize, vertex_count as usize));
+            // LoadSmdBones (20015150) reads the authored box before the
+            // model scale is applied at 20016b80.
+            // 200161f0 converts both corners and orders each axis.
+            let corner = |off| [-f32_at(r, off + 8), -f32_at(r, off), f32_at(r, off + 4)]
+                .map(|x| x * scale);
+            let (a, b) = (corner(0x70), corner(0x7c));
+            bone_bounds.push([std::array::from_fn(|i| a[i].min(b[i])),
+                std::array::from_fn(|i| a[i].max(b[i]))]);
             let mut m = [0.0; 16];
             for (i, v) in m.iter_mut().enumerate() { *v = f32_at(r, mat_off + i * 4); }
             if m.iter().any(|v| !v.is_finite()) { return Err("invalid bone matrix".into()); }
@@ -901,7 +911,7 @@ impl Skeleton {
         }
 
         Ok(Self {
-            positions, edges, matrices, vertex_ranges, bone_names, first_material,
+            positions, edges, matrices, vertex_ranges, bone_bounds, bone_names, first_material,
             common_materials, bone_materials, scale, pose_bones,
             bone_joint_influences, bone_depend_groups,
         })
@@ -1132,7 +1142,7 @@ mod tests {
         use super::super::sma::{Action, BoneTrack, KeyFrame, PoseSlot};
         let bone = || super::PoseBone { parent: None, flags: 8, base_translation: [0.; 3], base_rotation: [0.; 3] };
         let skeleton = super::Skeleton { positions: vec![], edges: vec![], matrices: vec![],
-            vertex_ranges: vec![(0, 1), (1, 1)], bone_names: vec![b"root".to_vec(), b"leg".to_vec()],
+            vertex_ranges: vec![(0, 1), (1, 1)], bone_bounds: vec![], bone_names: vec![b"root".to_vec(), b"leg".to_vec()],
             first_material: None, common_materials: vec![], bone_materials: vec![], scale: 1., pose_bones: Some(vec![bone(), bone()]),
             bone_joint_influences: vec![], bone_depend_groups: vec![] };
         let track = |name: &[u8], x: f32| BoneTrack { bone_name: name.to_vec(), keys: vec![

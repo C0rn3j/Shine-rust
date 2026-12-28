@@ -2187,6 +2187,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         spark_procedures: std::cell::RefCell::new(Vec::new()),
         live_spark_rng: Default::default(),
         procedure_leaves: Vec::new(),
+        queue_faces: Vec::new(),
         live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(Vec::new()),
         lava: None,

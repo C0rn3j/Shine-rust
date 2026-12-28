@@ -13,6 +13,8 @@ use super::render_surfaces::*;
 
 #[path = "wall_occlusion.rs"]
 mod wall_occlusion;
+#[path = "water_order.rs"]
+mod water_order;
 pub(super) use wall_occlusion::WallOccluders;
 
 fn billboard_corner(origin: [f32; 3], right: [f32; 3], up: [f32; 3], u: f32, v: f32) -> [f32; 3] {
@@ -3801,9 +3803,7 @@ impl LoadedMap {
                     surf.mover.and_then(|i| self.lifts.get(i)), time_sec, &view);
                 translucent.push((depth, (surf, texture_id, skip_draw && modern_single_pass_lm)));
             }
-            // SORT_WATER faces share an effector key regardless of depth.
-            // Preserve submission order within a material as an approximation
-            // until the full BSP and entity queue can reproduce equal-key ties.
+            // Equal water keys are permuted by the whole view's sort.
             {
                 let water = self.water_procedures.borrow();
                 if !water.is_empty() {
@@ -3816,6 +3816,23 @@ impl LoadedMap {
                 }
             }
             sort_back_to_front(&mut translucent);
+            if self.live_spark_rng.borrow().is_some() && self.water_procedures.borrow().iter()
+                .any(|(id,_)| translucent.iter().any(|(_, (s,t,_))| t == id && !hidden_layer(s))) {
+                // 20048dd0 truncates (180 - field of view) before integer
+                // division by two when rotating the four culling planes.
+                let rounded = |angle:f32| 180.0 - 2.0 * ((180.0-angle)*0.5).trunc();
+                let vfov = rounded(fov);
+                let hfov = rounded(2.0*((fov*0.5).to_radians().tan()*aspect as f32).atan().to_degrees());
+                let ratio = (hfov*0.5).to_radians().tan() / (vfov*0.5).to_radians().tan();
+                let planes = frustum_planes_world(eff_cam_pos,yaw_deg,eff_pitch_deg,eff_roll_deg,vfov,ratio);
+                let ranks = self.water_order(&planes, pvs_src, RenderCamera {
+                    pos: eff_cam_pos, pitch_deg: eff_pitch_deg, ..camera
+                }, weapon, time_sec, &opts);
+                // Only reorder the slots belonging to a single water material.
+                for group in translucent.chunk_by_mut(|a,b| a.1.1 == b.1.1) {
+                    group.sort_by_key(|(_, (s,_,_))| ranks.get(&std::ptr::from_ref(*s)).copied().unwrap_or(usize::MAX));
+                }
+            }
             glEnable(GL_BLEND);
             glDepthMask(0);
             for (_, (surf, texture_id, skip_draw)) in translucent {
