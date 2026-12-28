@@ -26,8 +26,8 @@ struct BlazeParticle {
 
 // Variant A reads the current pixel, its horizontal neighbors, and the next
 // row's current pixel. Rows are overwritten top-to-bottom, so the first row
-// must be saved for the last row. The byte preceding the DLL's saved row is
-// the high byte of its zero-extended first-pixel temporary and is zero.
+// must be saved for the last row. The horizontal wrap at 20590ad8 retains
+// width - 1 when 2008e98c redirects the vertical reads to the saved row.
 fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_heat: u8, rising: bool) {
     let saved_len = width * if rising { 2 } else { 1 };
     // Both fixed fire and parsed spark procedures cap the row width at 256.
@@ -61,7 +61,7 @@ fn filter_purple_heat_sized(heat: &mut [u8], width: usize, height: usize, base_h
     for y in 0..height {
         let row_first = heat[y * width];
         let row_last = heat[y * width + width - 1];
-        let mut left = if y == height - 1 { 0 } else { row_last };
+        let mut left = row_last;
         for x in 0..width {
             let next = if y == height - 1 {
                 &saved[..width]
@@ -892,8 +892,8 @@ impl GenericSparkFire {
                         continue;
                     }
                     self.heat[(p.y as usize & h_mask) * self.width + (p.x as usize & w_mask)] = p.heat;
-                    let ang = (p.a as f32 / 256.0) * std::f32::consts::TAU;
-                    let vx = (ang.cos() * 127.0) as i8;
+                    // Type 0x28 uses a quarter-turn offset and a bias of 128.
+                    let vx = self.sin_table[p.a.wrapping_add(64) as usize].wrapping_sub(128) as i8;
                     p.a = p.a.wrapping_add(p.d);
                     let vy = p.b as i8;
                     step_prob_axis(&mut p.x, vx, w_mask as u8, &mut self.random);
@@ -1068,11 +1068,12 @@ mod tests {
     }
 
     #[test]
-    fn purple_filter_last_row_first_column_uses_zero_preceding_saved_row() {
+    fn purple_filter_last_row_wraps_horizontally_within_that_row() {
         let mut heat = vec![0; 128 * 128];
-        heat[127] = 200;
+        heat[127] = 100;
+        heat[128 * 128 - 1] = 200;
         filter_purple_heat(&mut heat);
-        assert_eq!(heat[127 * 128], 0);
+        assert_eq!(heat[127 * 128], 44);
     }
 
     #[test]
