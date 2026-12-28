@@ -175,6 +175,12 @@ completed checks and historical measurements.
   v51 pixels in the most frequent crop of twelve. Both v50 pairs
   matched; both v51 pairs differed at (616,204) and (612,299) by one
   unit per affected channel. The sign reversed between the two runs.
+  With live OpenGL readback at 0.0625 s steps, pair runs by all 201
+  camera, snapshot and scene-time records before comparing pixels.
+  The independent material clock still differed. All 80 gameplay crops
+  (20 frames per pair) matched exactly. Only 13 complete 800×600
+  frames matched; all differences were confined to the top 49 rows
+  with interface and FPS display enabled.
 - [x] Compare duplicate SES paths across Wine ANSI code pages 1251,
   1252, 1250 and 932. With 16 pairs per code page and compiler, all
   52 builds with both names encodable matched Rust. Of 24 with only
@@ -305,8 +311,9 @@ completed checks and historical measurements.
   70, 210 and 148 texture records respectively in each format. Adding
   LIGHT also changed the grid, lightmaps and vertices. All 330 decoded
   entries across 18 runs matched serial Wine. ShineNative loaded all
-  36 archives. Ordinary edits without replay retained the original
-  texture table and matched every other entry.
+  36 archives. All 18 Windows GNU outputs matched Linux byte-for-byte.
+  Fresh `effectlab/check_compilers.py` passed. Ordinary edits without
+  replay retained the original texture table and matched every other entry.
 - [x] Isolate the full gallery stack overflow to one `TessSize = 32`
   flag panel. Both stock compilers accept an outer X of ±10016 and
   overflow at ±10017. Rust retains real bounds in both modes.
