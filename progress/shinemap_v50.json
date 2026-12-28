@@ -854,7 +854,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv/materials.rs::emission", "shinemap/src/light/sources.rs::emitter", "shinemap/src/light/sources.rs::flare", "shinemap/src/slv/effect.rs::assign_styles"],
+      "rust": ["shinemap/src/slv/materials.rs::emission", "shinemap/src/light/sources.rs::emitter", "shinemap/src/light/sources.rs::flare", "shinemap/src/slv/effect.rs::append_flares"],
       "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults", "shinemap/tests/draw.rs::linked_and_standalone_flares"],
       "notes": "Area emission from SurfColor and normalized STX RGB; point emission and style allocation for flares."
     },

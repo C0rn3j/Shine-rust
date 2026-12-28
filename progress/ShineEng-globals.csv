@@ -502,14 +502,14 @@ address,rva,name,type,size,xref_count,comment
 10169540,169540,_Str2_10169540,/char[2],2,71,_Str2 parameter of _strnicmp\n
 10169698,169698,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 101696a8,1696a8,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,206,.PAD RTTI Type Descriptor
-101696b8,1696b8,_Format_101696b8,/char *,4,203,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
+101696b8,1696b8,g_szFmtStr,/char *,4,203,"Format string literal ""%s"" (202+ references across ShineEng)."
 10169e08,169e08,g_szBot_classname,/char *,4,8,"String literal ""bot"" classname/entity-type marker (CEntity::nEntity_type == 0x29 in RespawnClientEntity 0x10117a80). Used to halve fall damage for AI bots in ServerProcessRecentPlayerEvents (0x1004d5e0)."
 10169e98,169e98,g_cvar_cg_BrassTrail,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_BrassTrail (enables smoke trail on ejected brass casings).
 10169ec0,169ec0,g_cvar_cg_SmokeTrail,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_SmokeTrail (enables projectile and casing smoke trail sprites).
 10169fd8,169fd8,g_cvar_cg_ShowEvents,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_ShowEvents (logs snapshot temp events when non-zero).
 1016a000,16a000,g_apszSnapshot_event_names,/char *[58],232,0,Authentic OG snapshot event name table for EClientSnapshotEvent values 0x20..0x59 (FirstEvent..None).
 1016a5a0,16a5a0,g_cvar_cg_IconItems,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_IconItems (renders 2D effector icons instead of 3D SMD pickup models when non-zero).
-1016a5d8,16a5d8,_Format_1016a5d8,/char *,4,47,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+1016a5d8,16a5d8,g_szFmtStrNl,/char *,4,47,"Format string literal ""%s\\n"" (47+ references across ShineEng)."
 1016a690,16a690,g_cvar_cg_MarkTime,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_MarkTime (lifetime in seconds of persistent surface marks; fades over final 4.0s).
 1016a6b8,16a6b8,g_cvar_cg_NoMarks,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_NoMarks (disables surface decal marks when non-zero).
 1016c300,16c300,_Str2_1016c300,/char *,4,1,_Str2 parameter of _stricmp\n
@@ -517,7 +517,7 @@ address,rva,name,type,size,xref_count,comment
 1016c310,16c310,_Str2_1016c310,/char *,4,1,_Str2 parameter of _stricmp\n
 1016c380,16c380,g_cvar_cg_ShowInfo,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c3a8,16c3a8,g_cvar_cg_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
-1016c56c,16c56c,_Mode_1016c56c,/char *,4,31,_Mode parameter of fopen\n
+1016c56c,16c56c,g_szModeWrite,/char *,4,31,"fopen mode string literal ""w"" (30+ references across ShineEng)."
 1016c798,16c798,g_cvar_cg_NoSplash,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c7c0,16c7c0,g_cvar_cg_NoShadows,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable cg_NoShadows (disables ground ShadowMark projection when non-zero).
 1016c878,16c878,g_sAnimDesc_CL3P_Switch_Pistol_Holster,/ghidra-mcp/CClientAnimDescriptor,36,1,"Client 3P switching_pistol holster descriptor: frames 0..9 (0.297s), flags 0x21, slot 2, completion ClientOnWeaponHolsterAnimComplete."
@@ -654,7 +654,7 @@ address,rva,name,type,size,xref_count,comment
 1016e8b0,16e8b0,g_cvar_cl_Stereo_Separation,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016e9e0,16e9e0,_Str2_1016e9e0,/char *,4,2,_Str2 parameter of _stricmp\n
 1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n
-1016ec94,16ec94,_Mode_1016ec94,/char *,4,5,_Mode parameter of fopen\n
+1016ec94,16ec94,g_szModeWriteBinary,/char *,4,5,"fopen mode string literal ""wb""."
 1016ee08,16ee08,g_cvar_cl_upspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016ee30,16ee30,g_cvar_cl_forwardspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016ee58,16ee58,g_cvar_cl_backspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -665,25 +665,27 @@ address,rva,name,type,size,xref_count,comment
 1016ef20,16ef20,g_cvar_cl_pitchspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016ef48,16ef48,g_cvar_cl_anglespeedkey,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016f504,16f504,_Delim_1016f504,/char[2],2,14,_Delim parameter of strtok\n
+1016f6d8,16f6d8,g_nTexCrosshairOuterRing,/int,4,2,
+1016f6dc,16f6dc,g_nTexCrosshairCross,/int,4,2,
 1016f740,16f740,g_flScoreboard_pulse_alpha,/float,4,5,Scoreboard pulse scalar oscillating between 0.2 and 1.0 by 0.005 per frame.
 1016f988,16f988,g_aDom_radio_orders,/ghidra-mcp/ShineTeamRadioOrder[4],272,1,"Domination order keys 1..4: 11 DOM_COM_DefendPoint, 12 DOM_COM_FreeHunt, 13 DOM_COM_AttackPoints, 14 DOM_COM_CoverMyButt. Label pointer is row +4; 0x1016fa98 starts Assault."
-10170584,170584,_Format_10170584,/char *,4,44,_Format parameter of fscanf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
-101707a8,1707a8,_Format_101707a8,/char *,4,14,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
+10170584,170584,g_szFmtInt,/char *,4,44,"Format string literal ""%i"" (32+ references across ShineEng)."
+101707a8,1707a8,g_szFmtFloat,/char *,4,14,"Format string literal ""%f"" (14+ references across ShineEng)."
 101707c0,1707c0,_Str2_101707c0,/char *,4,13,_Str1 parameter of _strnicmp\n\n_Str1 parameter of _stricmp\n
 10170820,170820,_Str2_10170820,/char[5],5,34,_Str2 parameter of _stricmp\n
-10170894,170894,_Format_10170894,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
-101708e0,1708e0,_Format_101708e0,/char *,4,6,_Format parameter of sprintf\n
-1017093c,17093c,_Format_1017093c,/char *,4,1,_Format parameter of sprintf\n
+10170894,170894,g_szFmtStrSpace,/char *,4,5,"Format string literal ""%s ""."
+101708e0,1708e0,g_szFmtFloat2,/char *,4,6,"Format string literal ""%.2f""."
+1017093c,17093c,g_szFmtIntPct,/char *,4,1,"Format string literal ""%d%""."
 10170a90,170a90,_Str1_10170a90,/char[3],3,9,_Str1 parameter of _stricmp\n
 10170ee8,170ee8,_Delim_10170ee8,/char *,4,1,_Delim parameter of strtok\n
-10170fb0,170fb0,_Mode_10170fb0,/char *,4,13,_Mode parameter of fopen\n
+10170fb0,170fb0,g_szModeRead,/char *,4,13,"fopen mode string literal ""r""."
 101710a4,1710a4,_Str2_101710a4,/char *,4,5,_Str2 parameter of _strnicmp\n\n_Str2 parameter of _stricmp\n
 101710a8,1710a8,_Str2_101710a8,/char *,4,3,_Str2 parameter of _strnicmp\n
 101710d4,1710d4,_Str2_101710d4,/char[3],3,6,_Str2 parameter of _stricmp\n
-101712d0,1712d0,_Format_101712d0,/char *,4,2,_Format parameter of sprintf\n
+101712d0,1712d0,g_szFmtUint2,/char *,4,2,"Format string literal ""%2u""."
 10172140,172140,_Str2_10172140,/char *,4,2,_Str2 parameter of _stricmp\n
-10172524,172524,_Mode_10172524,/char *,4,11,_Mode parameter of fopen\n
-101728d4,1728d4,_Format_101728d4,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+10172524,172524,g_szModeReadBinary,/char *,4,11,"fopen mode string literal ""rb""."
+101728d4,1728d4,g_szFmtStrStr,/char *,4,5,"Format string literal ""%s%s""."
 101728f8,1728f8,g_cvar_viewsize,/ghidra-mcp/ShineConsoleVariable,40,3,"Console variable viewsize (default ""100""). Viewport percentage clamped to 30..100."
 10172920,172920,g_cvar_fov,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172948,172948,g_cvar_scr_centertime,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -743,20 +745,20 @@ address,rva,name,type,size,xref_count,comment
 10174780,174780,g_cvar_sv_loadtimeout,/ghidra-mcp/ShineConsoleVariable,40,1,
 101747a8,1747a8,g_cvar_sv_weaponstay,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable sv_weaponstay controlling whether picked-up weapons remain on the map.
 101747d0,1747d0,g_cvar_sv_PrecacheModels,/ghidra-mcp/ShineConsoleVariable,40,1,
-10174ba4,174ba4,_Mode_10174ba4,/char *,4,4,_Mode parameter of fopen\n
-10174bf0,174bf0,_Format_10174bf0,/char *,4,2,_Format parameter of sprintf\n
+10174ba4,174ba4,g_szModeAppend,/char *,4,4,"fopen mode string literal ""a""."
+10174bf0,174bf0,g_szFmtStarInt,/char *,4,2,"Format string literal ""*%i""."
 10174c2c,174c2c,_Str2_10174c2c,/char *,4,1,_Str2 parameter of _stricmp\n
-10174f20,174f20,_Format_10174f20,/char *,4,1,_Format parameter of fprintf\n
-10175320,175320,_Format_10175320,/char *,4,2,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+10174f20,174f20,g_szFmtInt3Space,/char *,4,1,"Format string literal ""%3i ""."
+10175320,175320,g_szFmtStr25,/char *,4,2,"Format string literal ""%25s""."
 10175328,175328,_Format_10175328,/char[7],7,5,_Format parameter of fprintf\n
-10175344,175344,_Format_10175344,/char *,4,1,_Format parameter of fprintf\n
-1017534c,17534c,_Format_1017534c,/char *,4,80,_Format parameter of fprintf\n
+10175344,175344,g_szFmtStr2Space,/char *,4,1,"Format string literal ""%s  ""."
+1017534c,17534c,g_szFmtNewline,/char *,4,80,"Format string literal ""\\n"" (60+ references across ShineEng)."
 1017564c,17564c,_Format_1017564c,/char *,4,1,_Format parameter of fprintf\n
-10175678,175678,_Format_10175678,/char *,4,13,_Format parameter of fscanf\n\n_Format parameter of fprintf\n
-1017567c,17567c,_Format_1017567c,/char *,4,11,_Format parameter of fprintf\n
-101756a0,1756a0,_Format_101756a0,/char *,4,55,_Format parameter of fscanf\n\n_Format parameter of fprintf\n
-101767f0,1767f0,_Format_101767f0,/char *,4,11,_Format parameter of fprintf\n
-101767f4,1767f4,_Format_101767f4,/char *,4,9,_Format parameter of fprintf\n
+10175678,175678,g_szFmtFloatNl,/char *,4,13,"Format string literal ""%f\\n""."
+1017567c,17567c,g_szFmtIntSpace,/char *,4,11,"Format string literal ""%i ""."
+101756a0,1756a0,g_szFmtIntNl,/char *,4,55,"Format string literal ""%i\\n"" (55+ references across ShineEng)."
+101767f0,1767f0,g_szFmtCloseBraceNl,/char *,4,11,"Format string literal ""}\\n""."
+101767f4,1767f4,g_szFmtOpenBraceNl,/char *,4,9,"Format string literal ""{\\n""."
 10176be4,176be4,g_eKey_dest,/ghidra-mcp/EKeyDest,4,36,"Active input/UI destination mode (EKeyDest: 0=GAME, 1=CONSOLE, 3=MENU, 4=MOVIE, 5=COMMAND_MENU)."
 10176cc0,176cc0,g_cvar_w_blaster_speed,/ghidra-mcp/ShineConsoleVariable,40,1,
 10176d28,176d28,g_cvar_w_grenade_damage,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -816,19 +818,19 @@ address,rva,name,type,size,xref_count,comment
 1017d280,17d280,g_aBuiltInAIProcedureTable,/ghidra-mcp/BuiltInAIProcedureEntry[153],1836,29,Null-terminated table of 152 built-in AI procedure callbacks (12B entries) scanned by FindOrCreateNamedAIProcedure (0x100d2730).
 1017ec90,17ec90,_Format_1017ec90,/char *,4,1,_Format parameter of fprintf\n
 1017ecc8,17ecc8,_SubStr_1017ecc8,/char[5],5,5,_SubStr parameter of strstr\n
-1017f018,17f018,_Format_1017f018,/char *,4,1,_Format parameter of fprintf\n
+1017f018,17f018,g_szFmtNewline2,/char *,4,1,"Format string literal ""\\n\\n""."
 1017f084,17f084,_Format_1017f084,/char *,4,2,_Format parameter of fprintf\n
 1017f0e4,17f0e4,_Format_1017f0e4,/char *,4,2,_Format parameter of fprintf\n
-1017f190,17f190,_Format_1017f190,/char *,4,1,_Format parameter of fprintf\n
+1017f190,17f190,g_szFmtInt3Paren,/char *,4,1,"Format string literal ""%3i)""."
 10180010,180010,_Format_10180010,/char[3],3,18,_Format parameter of sprintf\n
-10180014,180014,_Format_10180014,/char *,4,5,_Format parameter of sprintf\n
-10180240,180240,_Format_10180240,/char *,4,1,_Format parameter of fprintf\n
+10180014,180014,g_szFmtParenInt,/char *,4,5,"Format string literal ""(%i)""."
+10180240,180240,g_szFmtStrSemiSpace,/char *,4,1,"Format string literal ""%s; ""."
 10180598,180598,_Format_10180598,/char *,4,1,_Format parameter of fprintf\n
-101806f8,1806f8,_Format_101806f8,/char *,4,2,_Format parameter of fprintf\n
+101806f8,1806f8,g_szFmtSpaceInt,/char *,4,2,"Format string literal "" %i""."
 101806fc,1806fc,_Format_101806fc,/char *,4,1,_Format parameter of fprintf\n
 10180778,180778,_Format_10180778,/char *,4,1,_Format parameter of fprintf\n
-101807a0,1807a0,_Format_101807a0,/char *,4,8,_Format parameter of fprintf\n
-101807a4,1807a4,_Format_101807a4,/char *,4,2,_Format parameter of fprintf\n
+101807a0,1807a0,g_szFmtCloseParenNl,/char *,4,8,"Format string literal "")\\n""."
+101807a4,1807a4,g_szFmtDashSep,/char *,4,2,"Format string literal "" - ""."
 101807b0,1807b0,_Format_101807b0,/char *,4,1,_Format parameter of fprintf\n
 101807d0,1807d0,_Format_101807d0,/char *,4,1,_Format parameter of fprintf\n
 101807ec,1807ec,_Format_101807ec,/char *,4,1,_Format parameter of fprintf\n
@@ -842,25 +844,25 @@ address,rva,name,type,size,xref_count,comment
 10180b28,180b28,_Format_10180b28,/char *,4,1,_Format parameter of fprintf\n
 10180b4c,180b4c,_Format_10180b4c,/char *,4,1,_Format parameter of fprintf\n
 10180b70,180b70,_Format_10180b70,/char *,4,1,_Format parameter of fprintf\n
-10180db8,180db8,_Format_10180db8,/char *,4,1,_Format parameter of sprintf\n
-10181030,181030,_Format_10181030,/char *,4,2,_Format parameter of fprintf\n
-10181034,181034,_Format_10181034,/char *,4,1,_Format parameter of fprintf\n
-1018103c,18103c,_Format_1018103c,/char *,4,4,_Format parameter of fprintf\n
+10180db8,180db8,g_szFmtStrInt,/char *,4,1,"Format string literal ""%s%i""."
+10181030,181030,g_szFmtNegOneNl,/char *,4,2,"Format string literal ""-1\\n""."
+10181034,181034,g_szFmtZeroNl,/char *,4,1,"Format string literal ""0\\n""."
+1018103c,18103c,g_szFmtZeroSpace,/char *,4,4,"Format string literal ""0 ""."
 101821fc,1821fc,_SubStr_101821fc,/char *,4,3,_SubStr parameter of strstr\n
-10183d40,183d40,_Format_10183d40,/char *,4,1,_Format parameter of fprintf\n
-10183dd0,183dd0,_Format_10183dd0,/char *,4,1,_Format parameter of fprintf\n
-10183eac,183eac,_Format_10183eac,/char *,4,18,_Format parameter of fprintf\n
+10183d40,183d40,g_szFmtStrOpenParen,/char *,4,1,"Format string literal ""%s (""."
+10183dd0,183dd0,g_szFmtStrCommaSpace,/char *,4,1,"Format string literal ""%s, ""."
+10183eac,183eac,g_szFmtQuoteNl,/char *,4,18,"Format string literal ""\\""\\n"" (18+ references across ShineEng)."
 101859f8,1859f8,g_nWaypoint_search_gen,/int,4,173,
 101859fc,1859fc,g_nMarkedWaypointGeneration,/int,4,7,
-10185cf4,185cf4,_Format_10185cf4,/char *,4,2,_Format parameter of fprintf\n
-10185d24,185d24,_Format_10185d24,/char *,4,3,_Format parameter of fprintf\n
-10185d2c,185d2c,_Format_10185d2c,/char *,4,3,_Format parameter of fprintf\n
-10185d30,185d30,_Format_10185d30,/char *,4,4,_Format parameter of fprintf\n
-10185db4,185db4,_Format_10185db4,/char *,4,1,_Format parameter of fprintf\n
+10185cf4,185cf4,g_szFmtInt4,/char *,4,2,"Format string literal ""%4i""."
+10185d24,185d24,g_szFmtCommentLineNl,/char *,4,3,"Format string literal ""\\n//\\n""."
+10185d2c,185d2c,g_szFmtCommentLine,/char *,4,3,"Format string literal ""\\n//""."
+10185d30,185d30,g_szFmtInt5,/char *,4,4,"Format string literal ""%5i""."
+10185db4,185db4,g_szFmtStrDotNl,/char *,4,1,"Format string literal ""%s.\\n""."
 10186134,186134,g_flWaypointCostSearchMode,/float,4,10,
-10187788,187788,_Format_10187788,/char *,4,1,_Format parameter of fprintf\n
-10187790,187790,_Format_10187790,/char *,4,2,_Format parameter of fprintf\n
-101877fc,1877fc,_Format_101877fc,/char *,4,1,_Format parameter of fprintf\n
+10187788,187788,g_szFmtInt4Space,/char *,4,1,"Format string literal ""%4i ""."
+10187790,187790,g_szFmtInt2Space,/char *,4,2,"Format string literal ""%2i ""."
+101877fc,1877fc,g_szFmtUint3Space,/char *,4,1,"Format string literal ""%3u ""."
 10188770,188770,g_cvar_tct_critical_piersing,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_critical_piersing threshold before Tactical bleeding starts.
 10188798,188798,g_cvar_tct_piersing_damage,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_piersing_damage base Tactical bleed rate per second.
 101887c0,1887c0,g_cvar_tct_piersing_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_piersing_factor scaling Tactical bleed per piercing point.
@@ -1085,9 +1087,9 @@ address,rva,name,type,size,xref_count,comment
 10191eec,191eec,_Str2_10191eec,/char *,4,3,_Str2 parameter of _stricmp\n
 10191ef0,191ef0,_Str2_10191ef0,/char *,4,2,_Str2 parameter of _stricmp\n
 10191ef8,191ef8,_Str2_10191ef8,/char *,4,2,_Str2 parameter of _stricmp\n
-10192310,192310,_Format_10192310,/char *,4,1,_Format parameter of fprintf\n
-10192314,192314,_Format_10192314,/char *,4,1,_Format parameter of fprintf\n
-10192320,192320,_Format_10192320,/char *,4,1,_Format parameter of fprintf\n
+10192310,192310,g_szFmtSpaceFloat,/char *,4,1,"Format string literal "" %f""."
+10192314,192314,g_szFmtTwoSpaces,/char *,4,1,"Format string literal ""  ""."
+10192320,192320,g_szFmtFloatSpace,/char *,4,1,"Format string literal ""%f ""."
 10192398,192398,g_cvar_map_noareas,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable map_noareas bypassing BSP area-portal connectivity checks when numeric_value is nonzero.
 101926e0,1926e0,_Str2_101926e0,/char *,4,1,_Str2 parameter of _stricmp\n
 101926f8,1926f8,_Str2_101926f8,/char *,4,1,_Str2 parameter of _stricmp\n
@@ -1176,7 +1178,7 @@ address,rva,name,type,size,xref_count,comment
 101973a0,1973a0,g_cvar_temp1,/ghidra-mcp/ShineConsoleVariable,40,1,
 101973c8,1973c8,g_cvar_write_orgs,/ghidra-mcp/ShineConsoleVariable,40,1,
 101973f0,1973f0,g_cvar_Intro_played,/ghidra-mcp/ShineConsoleVariable,40,1,
-10197bcc,197bcc,_Mode_10197bcc,/char *,4,2,_Mode parameter of fopen\n
+10197bcc,197bcc,g_szModeAppendPlus,/char *,4,2,"fopen mode string literal ""a+""."
 101988f4,1988f4,_Str1_101988f4,/char *,4,2,_Str1 parameter of _strnicmp\n
 101988f8,1988f8,_Str1_101988f8,/char *,4,5,_Str1 parameter of _strnicmp\n
 10198d98,198d98,g_cvar_con_ScreenStatFont,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -1197,8 +1199,8 @@ address,rva,name,type,size,xref_count,comment
 101995d0,1995d0,g_cvar_vid_FullScreen,/ghidra-mcp/ShineConsoleVariable,40,3,
 10199b04,199b04,g_dwFloat_nan_exponent_mask,/uint,4,2,IEEE-754 float exponent bitmask (0x7f800000) used by EntitySanitizeOriginAndClampVelocity (0x1004aaf0) to detect NaN/Inf.
 1019a3e0,19a3e0,g_aFastRandTable256,/float[256],1024,22,"Precomputed 256-entry float[256] random table in [0, 1], indexed by wrapping byte g_byFastRandIndex (0x1046cc40)."
-1019b6cc,19b6cc,_Mode_1019b6cc,/char *,4,1,_Mode parameter of fopen\n
-1019b70c,19b70c,_Mode_1019b70c,/char *,4,1,_Mode parameter of fopen\n
+1019b6cc,19b6cc,g_szModeWritePlusBin,/char *,4,1,"fopen mode string literal ""w+b""."
+1019b70c,19b70c,g_szModeReadPlusBin,/char *,4,1,"fopen mode string literal ""r+b""."
 1019b968,19b968,_Control_1019b968,/char *,4,6,_Str parameter of strchr\n\n_Control parameter of strspn\n
 1019bd50,19bd50,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
 1019c6d8,19c6d8,g_network_state_active_client_count,/int,4,501,
@@ -1215,21 +1217,30 @@ address,rva,name,type,size,xref_count,comment
 1019d018,19d018,g_pfn_htons,/void *,4,12,Winsock htons(u_short) function pointer resolved during LAN driver initialization.
 1019d01c,19d01c,g_pfn_WSAGetLastError,/void *,4,4,
 1019d020,19d020,g_pfn_gethostbyname,/void *,4,3,
+1019d024,19d024,g_pfnGethostname,/void *,4,2,
 1019d028,19d028,g_pfn_WSAStartup,/void *,4,2,
 1019d02c,19d02c,g_pfn_WSACleanup,/void *,4,2,
 1019d030,19d030,g_pfn_closesocket,/void *,4,3,
 1019d034,19d034,g_pfn_bind,/void *,4,2,
 1019d038,19d038,g_pfn_ioctlsocket,/void *,4,4,
 1019d03c,19d03c,g_pfn_socket,/void *,4,2,
+1019d040,19d040,g_pfnHtonl,/void *,4,2,
 1019d044,19d044,g_pfn_recvfrom,/void *,4,3,
+1019d048,19d048,g_pfnSetsockopt,/void *,4,2,
 1019d04c,19d04c,g_pfn_sendto,/void *,4,2,
 1019d050,19d050,g_pfn_ntohs,/void *,4,3,
+1019d054,19d054,g_pfnNtohl,/void *,4,1,
+1019d058,19d058,g_pfnInet_addr,/void *,4,3,
 1019d05c,19d05c,g_pfn_getsockname,/void *,4,2,
+1019d060,19d060,g_pfnGethostbyaddr,/void *,4,2,
+1019d064,19d064,g_pfnInet_ntoa,/void *,4,2,
 1019d068,19d068,g_sNet_loopback_connect_req,/ghidra-mcp/ShineSizeBuffer,32,2,Loopback ShineSizeBuffer holding pending local connection request message.
 1019d188,19d188,g_sNet_loopback_buf_d188,/ghidra-mcp/ShineSizeBuffer,32,3,Loopback ShineSizeBuffer for local connection reply / control messages at 0x1019d188.
 1019d2a8,19d2a8,g_sNet_loopback_buf_d2a8,/ghidra-mcp/ShineSizeBuffer,32,4,Loopback ShineSizeBuffer at 0x1019d2a8.
 1019f2c8,19f2c8,g_sNet_loopback_buf_f2c8,/ghidra-mcp/ShineSizeBuffer,32,4,Loopback ShineSizeBuffer at 0x1019f2c8.
+101a12ec,1a12ec,g_nNetActiveTransportDriver,/int,4,29,Active network transport driver index assigned during socket allocation.
 101a12f0,1a12f0,g_szEmpty_string,/char[1],1,192,"Shared empty C string literal ("""", 0 write xrefs, 192 read/data xrefs). Passed to SetWindowTextA, UITextEditSetText, logging, and key-binding helpers."
+101a3344,1a3344,g_nNetActiveLanDriverIndex,/int,4,41,Active LAN driver index into g_pNet_lan_driver during datagram discovery.
 101a3358,1a3358,g_nAssault_red_flag_item_index,/int,4,2,Assault red flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a335c,1a335c,g_nAssault_blue_flag_item_index,/int,4,2,Assault blue flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,18,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
@@ -1282,6 +1293,7 @@ address,rva,name,type,size,xref_count,comment
 101e7e34,1e7e34,g_nScoreboard_max_bots,/int,4,13,Max bot slots in scoreboard array following human client slots.
 101e7e38,1e7e38,g_nClient_game_type,/int,4,14,Unsigned game-context byte widened to int; HUD masks with 0x7f (5 Domination). Bit 7 selects GameType_Single in context display. Adjacent +4 is the separate Arcade/Tactical mode.
 101e7e3c,1e7e3c,g_nClient_game_mode,/int,4,6,"Client active game mode read from server context message in ClientParseGameContextAndPrecache: 1 = Arcade, 2 = Tactical. Controls fall damage formula, landing kick, and HUD drawing."
+101e7e50,1e7e50,g_pFileClientGameDump,/mbstring.h/FILE *,4,10,Output FILE* for CClientGame::ClientWriteGameMemoryDump.
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
 101e9e60,1e9e60,g_pCvar_r_shadows,/ghidra-mcp/ShineConsoleVariable *,4,2,Cached pointer to renderer console variable r_shadows checked by ClientProjectObjectShadowMark.
@@ -1313,6 +1325,7 @@ address,rva,name,type,size,xref_count,comment
 101ec5ac,1ec5ac,g_nTimedemo_frame_count,/int,4,3,
 101ec5e4,1ec5e4,g_nClient_conn_state,/ghidra-mcp/EClientConnState,4,20,"Client signon/connection state (EClientConnState: 0=CA_DISCONNECTED, 1=CA_PRESPAWN, 2=CA_SPAWN, 3=CA_BEGIN, 4=CA_ACTIVE)."
 101ec5e8,1ec5e8,g_pClientConnection,/ghidra-mcp/ShineNetworkSocket *,4,71,Active client network socket (ShineNetworkSocket *)
+101ec5ec,1ec5ec,g_sClientMsgBuffer,/ghidra-mcp/ShineSizeBuffer,32,11,Client outgoing network message ShineSizeBuffer used for move commands and requests.
 101ec618,1ec618,g_nClient_snapshot_num,/int,4,2,
 101ec628,1ec628,g_nClient_latest_snapshot_num,/int,4,1,Latest snapshot sequence number received by CClientEngineState.
 101ec62c,1ec62c,g_nClient_cur_snapshot_num,/int,4,1,Current snapshot sequence number staged by CClientEngineState.
@@ -1334,22 +1347,138 @@ address,rva,name,type,size,xref_count,comment
 1029a260,29a260,g_ppMaterials,/ghidra-mcp/CMaterial * *,4,9,Dynamic array of CMaterial* entries populated by MaterialFindOrCreateByName (0x10025e60).
 1029a264,29a264,g_nMaterial_count,/int,4,6,Number of entries currently in g_ppMaterials.
 1029a268,29a268,g_nMaterial_capacity,/int,4,4,Allocated capacity (in elements) of g_ppMaterials.
+1029a2b0,29a2b0,g_pUiLabelCreditsAbw2,/ghidra-mcp/UILabel *,4,9,Credits window UILabel for config key 'ABW2'.
+1029a2b4,29a2b4,g_pUiLabelCreditsAbw1,/ghidra-mcp/UILabel *,4,9,Credits window UILabel for config key 'ABW1'.
+1029a2b8,29a2b8,g_pUiLabelCreditsAbf,/ghidra-mcp/UILabel *,4,11,Credits window UILabel for config key 'ABF'.
+1029a2bc,29a2bc,g_pUiWinCredits,/ghidra-mcp/UIWindow *,4,13,Credits UI window created by UIBuildCreditsWindow.
 1029a2c0,29a2c0,g_pSkin_definitions,/ghidra-mcp/SkinDefinition *,4,13,"Heap array of 0x6c-byte SkinDefinition records loaded from skins.ini by UILoadSkinDefinitions (0x10036490). Used by UIUpdateSkinEffectorPreview, UIFindConfiguredSkinIndex, SavePlayerSetupSettings, ClearSkinDefinitionArray, and FreeSkinDefinitionArrayAtExit."
 1029a2c4,29a2c4,g_nSkin_definition_count,/int,4,7,"Number of loaded SkinDefinition records in g_pSkin_definitions (0x1029a2c0), populated from skins.ini [TotalSkins] Num by UILoadSkinDefinitions (0x10036490)."
 1029a2c8,29a2c8,g_nSkin_definition_capacity,/int,4,4,"Allocated capacity (in elements) of g_pSkin_definitions (0x1029a2c0), grown by UILoadSkinDefinitions (0x10036490) via (count >> 2) + 0x20 + count."
+1029a2cc,29a2cc,g_nCfgCrosshairType,/int,4,9,
+1029a2d4,29a2d4,g_nCfgAutoSwitch,/int,4,3,
+1029a2d8,29a2d8,g_nCfgSmokeTrail,/int,4,3,
+1029a2dc,29a2dc,g_nCfgNoShadows,/int,4,3,
+1029a2e0,29a2e0,g_nCfgNoSplash,/int,4,3,
+1029a2e8,29a2e8,g_nCfgDrawGun,/int,4,3,
+1029a2ec,29a2ec,g_nCfgIconItems,/int,4,3,
+1029a2f0,29a2f0,g_nCfgBlood,/int,4,3,
+1029a2f4,29a2f4,g_nCfgAlwaysRun,/int,4,3,
+1029a2f8,29a2f8,g_nCfgDrawFps,/int,4,3,
+1029a2fc,29a2fc,g_nCfgNoMarks,/int,4,3,
+1029a300,29a300,g_nCfgIdentityTarget,/int,4,3,
+1029a344,29a344,g_pUiBtnInGameIgrc,/ghidra-mcp/UIWindow *,4,2,In-game menu button for config key 'IGRC'.
+1029a348,29a348,g_pUiChoiceAddBotDifficulty,/ghidra-mcp/UIChoiceControl *,4,8,Add-bot dialog difficulty dropdown (UIChoiceControl *).
+1029a3bc,29a3bc,g_bAddBotTeamColorToggle,/int,4,7,Boolean toggle state for add-bot dialog team color indicator.
+1029a3c0,29a3c0,g_pUiLabelAddBotTitle,/ghidra-mcp/UILabel *,4,4,Add-bot window UILabel for config key 'ABTL'.
+1029a3c4,29a3c4,g_pUiImgAddBotTcp,/ghidra-mcp/UIImageControl *,4,8,Add-bot UIImageControl for config key 'ABTCP'.
+1029a3c8,29a3c8,g_pUiBtnAddBotAdd,/ghidra-mcp/UIWindow *,4,6,Add-bot dialog confirm/add button (UIWindow *).
+1029a3cc,29a3cc,g_pUiImgAddBotPortrait,/ghidra-mcp/UIImageControl *,4,3,Add-bot UIImageControl for config key 'ABBP'.
+1029a3d0,29a3d0,g_pUiLabelAddBotDesc,/ghidra-mcp/UILabel *,4,3,Add-bot window UILabel for config key 'ABBDesc'.
+1029a3d4,29a3d4,g_pUiListAddBotNames,/ghidra-mcp/UITextListControl *,4,12,Add-bot window UITextListControl listing available bot entries.
+1029be3c,29be3c,g_pUiImgNewServerMap,/ghidra-mcp/UIImageControl *,4,2,New server UIImageControl for config key 'NSPicM'.
+1029be44,29be44,g_pUiBtnNewServerAddMap,/ghidra-mcp/UIWindow *,4,2,New server button for config key 'NSAM'.
+1029be48,29be48,g_pUiBtnNewServerStartMap,/ghidra-mcp/UIWindow *,4,2,New server button for config key 'NSSM'.
+1029c66c,29c66c,g_pUiLabelSoundMusicVol,/ghidra-mcp/UILabel *,4,2,Sound options UILabel for config key 'SMLVData' (music volume).
+1029c7b8,29c7b8,g_pUiListVideoResolutions,/ghidra-mcp/UITextListControl *,4,18,Video settings UITextListControl selecting resolution presets.
 1029c934,29c934,g_pNewServerModeSelector,/void *,4,15,
+1029c938,29c938,g_pUiWinInGameMenu,/ghidra-mcp/UIWindow *,4,20,In-game menu UI window created by UIBuildInGameMenuWindow.
+1029c94c,29c94c,g_pUiWinCalibration,/ghidra-mcp/UIWindow *,4,8,Calibration UI window created by UIBuildCalibrationWindows.
+1029c950,29c950,g_pUiWinControls,/ghidra-mcp/UIWindow *,4,13,Controls UI window created by UIBuildControlsWindow.
 1029c954,29c954,g_pGameOptionsWindow,/void *,4,32,Singleton UI window pointer allocated and referenced by UIBuildGameOptionsWindow (0x10035fa0).
+1029c958,29c958,g_pUiWinPlayerSetup,/ghidra-mcp/UIWindow *,4,14,Player setup UI window created by UIBuildPlayerSetupWindow.
 1029c95c,29c95c,g_pControlsSettingsWindow,/void *,4,72,Singleton UI window pointer allocated and referenced by UIBuildControlsSettingsWindow (0x1002b5e2).
 1029c960,29c960,g_pMultiplayerBrowserWindow,/void *,4,24,Singleton UI window pointer allocated and referenced by UIBuildMultiplayerBrowserWindow (0x10030eac).
+1029c964,29c964,g_pUiWinSinglePlayerMission,/ghidra-mcp/UIWindow *,4,14,Single-player mission UI window created by UIBuildSinglePlayerMissionWindow.
 1029c968,29c968,g_pRendererOptionsWindow,/void *,4,54,Singleton UI window pointer allocated and referenced by UIBuildRendererOptionsWindow (0x100332f0).
 1029c96c,29c96c,g_pVideoSettingsWindow,/void *,4,32,Singleton UI window pointer allocated and referenced by VideoSettingsCreateMenu (0x10034c80).
+1029c970,29c970,g_pUiWinSettingsMenu,/ghidra-mcp/UIWindow *,4,12,Settings menu UI window created by UIBuildSettingsMenu.
+1029c974,29c974,g_pUiWinSoundOptions,/ghidra-mcp/UIWindow *,4,16,Sound options UI window created by UIBuildSoundOptionsWindow.
+1029c97c,29c97c,g_pUiWinServerHost,/ghidra-mcp/UIWindow *,4,9,Server host UI window created by UIBuildServerHostWindow.
+1029c980,29c980,g_pUiWinWelcome,/ghidra-mcp/UIWindow *,4,8,Welcome UI window created by UIBuildWelcomeWindow.
 1029c994,29c994,g_pNewServerPointsEdit,/ghidra-mcp/UITextEdit *,4,6,
+1029c9a4,29c9a4,g_pUiLabelVideoOglInfo,/ghidra-mcp/UILabel *,4,4,Video settings UILabel for config key 'RDOGLL'.
+1029c9a8,29c9a8,g_pUiLabelVideoOglInfo1,/ghidra-mcp/UILabel *,4,7,Video settings UILabel for config key 'RDOGLL1'.
+1029c9ac,29c9ac,g_pUiLabelControlsDesc,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'CSDL'.
+1029c9c8,29c9c8,g_pUiBtnMpRefresh,/ghidra-mcp/UIWindow *,4,2,Multiplayer browser button for config key 'MGRB'.
+1029c9e0,29c9e0,g_pUiBtnInGameQuit,/ghidra-mcp/UIWindow *,4,3,In-game menu button for config key 'IGRQ'.
+1029c9e4,29c9e4,g_pUiBtnInGameIgrdb,/ghidra-mcp/UIWindow *,4,5,In-game menu button for config key 'IGRDB'.
+1029c9e8,29c9e8,g_pUiBtnInGameIgrab,/ghidra-mcp/UIWindow *,4,4,In-game menu button for config key 'IGRAB'.
+1029c9ec,29c9ec,g_pUiBtnInGameLoad,/ghidra-mcp/UIWindow *,4,2,In-game menu button for config key 'IGRL'.
+1029c9f0,29c9f0,g_pUiBtnInGameResume,/ghidra-mcp/UIWindow *,4,2,In-game menu button for config key 'IGRB'.
+1029c9f4,29c9f4,g_pUiBtnMpJoinPrimary,/ghidra-mcp/UIWindow *,4,5,Multiplayer browser button for config key 'MGJB'.
+1029c9f8,29c9f8,g_pUiBtnMpJoinSecondary,/ghidra-mcp/UIWindow *,4,5,Multiplayer browser button for config key 'MGJB' (secondary slot).
+1029c9fc,29c9fc,g_pUiBtnSpStartGame,/ghidra-mcp/UIWindow *,4,2,Single-player mission button for config key 'SGSB'.
+1029ca04,29ca04,g_pUiBtnVideoRenderOpt,/ghidra-mcp/UIWindow *,4,2,Video settings button for config key 'DBRenderOpt'.
+1029ca14,29ca14,g_pUiBtnSettingsPlayer,/ghidra-mcp/UIWindow *,4,2,Settings menu button for config key 'SBPlSet'.
+1029ca1c,29ca1c,g_pUiBtnSettingsGameOpt,/ghidra-mcp/UIWindow *,4,2,Settings menu button for config key 'SBGameOpt'.
+1029ca20,29ca20,g_pUiBtnSettingsDisplay,/ghidra-mcp/UIWindow *,4,2,Settings menu button for config key 'SBDisp'.
+1029ca24,29ca24,g_pUiBtnSettingsSound,/ghidra-mcp/UIWindow *,4,2,Settings menu button for config key 'SBSound'.
+1029ca28,29ca28,g_pUiBtnSettingsControls,/ghidra-mcp/UIWindow *,4,2,Settings menu button for config key 'SBCont'.
+1029ca2c,29ca2c,g_pUiBtnMainQuit,/ghidra-mcp/UIWindow *,4,2,Main menu button for config key 'MBQuit'.
+1029ca30,29ca30,g_pUiBtnMainIntro,/ghidra-mcp/UIWindow *,4,2,Main menu button for config key 'MBIntro'.
+1029ca34,29ca34,g_pUiBtnMainDemos,/ghidra-mcp/UIWindow *,4,2,Main menu button for config key 'MBDemos'.
+1029ca38,29ca38,g_pUiBtnMainMulti,/ghidra-mcp/UIWindow *,4,2,Main menu button for config key 'MBMulti'.
+1029ca3c,29ca3c,g_pUiBtnMainSingle,/ghidra-mcp/UIWindow *,4,2,Main menu button for config key 'MBSingle'.
+1029ca40,29ca40,g_pUiBtnMainUsers,/ghidra-mcp/UIWindow *,4,2,Main menu button for config key 'MBUsers'.
+1029ca44,29ca44,g_pUiBtnMainSettings,/ghidra-mcp/UIWindow *,4,2,Main menu button for config key 'MBSET'.
+1029ca48,29ca48,g_pUiLabelVideoDriver2,/ghidra-mcp/UILabel *,4,5,Video settings UILabel for config key 'RDL2'.
+1029ca4c,29ca4c,g_pUiLabelVideoDriver1,/ghidra-mcp/UILabel *,4,5,Video settings UILabel for config key 'RDL1'.
 1029ca54,29ca54,g_pUI_demo_timedemo_checkbox,/void *,4,2,DMWnd Timedemo checkbox control pointer (+0x44c checked flag).
+1029ca58,29ca58,g_pUiChkNewServerWriteDemo,/ghidra-mcp/UIWindow *,4,4,New server checkbox for config key 'NSWriteDemoCB'.
+1029ca5c,29ca5c,g_pUiChkMpWriteDemo,/ghidra-mcp/UIWindow *,4,5,Multiplayer browser checkbox for config key 'MGWriteDemoCB'.
+1029ca60,29ca60,g_pUiChkNewServerNsps,/ghidra-mcp/UIWindow *,4,3,New server toggle control for config key 'NSPS'.
+1029ca64,29ca64,g_pUiChkControlsMouseFilter,/ghidra-mcp/UIWindow *,4,9,Controls settings mouse filter checkbox ('FM' / m_filter).
+1029ca68,29ca68,g_pUiChkWelcomeShowAgain,/ghidra-mcp/UIWindow *,4,4,Welcome window checkbox for config key 'WWCB'.
+1029ca84,29ca84,g_pUiLabelControlsTau5,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'TAU5L'.
+1029ca88,29ca88,g_pUiLabelControlsTau4,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'TAU4L'.
+1029ca8c,29ca8c,g_pUiLabelControlsTau3,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'TAU3L'.
+1029ca90,29ca90,g_pUiLabelControlsTau2,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'TAU2L'.
+1029ca94,29ca94,g_pUiLabelControlsTau1,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'TAU1L'.
+1029ca98,29ca98,g_pUiLabelMpGameserverStatus,/ghidra-mcp/UILabel *,4,4,Multiplayer browser UILabel for config key 'MGGS'.
+1029ca9c,29ca9c,g_pUiLabelSoundSfxVol,/ghidra-mcp/UILabel *,4,4,Sound options UILabel for config key 'SLVData' (SFX volume).
+1029caa0,29caa0,g_pUiLabelVideoDetailActive,/ghidra-mcp/UILabel *,4,2,Video settings UILabel for config key 'DLSSAct'.
+1029caa4,29caa4,g_pUiLabelVideoBrightness,/ghidra-mcp/UILabel *,4,2,Video settings UILabel for config key 'DLBrig'.
+1029caa8,29caa8,g_pUiLabelControlsMenuSens,/ghidra-mcp/UILabel *,4,7,Controls settings UILabel for config key 'MenSL'.
+1029caac,29caac,g_pUiLabelControlsMouseSens,/ghidra-mcp/UILabel *,4,7,Controls settings UILabel for config key 'MSL'.
+1029cab0,29cab0,g_pUiImgMapRulesMap,/ghidra-mcp/UIImageControl *,4,2,Map rules UIImageControl for config key 'MRMRP'.
+1029cab8,29cab8,g_pUiLabelCalibG2,/ghidra-mcp/UILabel *,4,4,Calibration window UILabel for config key 'CalG2C'.
+1029cabc,29cabc,g_pUiLabelCalibG1,/ghidra-mcp/UILabel *,4,4,Calibration window UILabel for config key 'CalG1C'.
+1029cac4,29cac4,g_pUiLabelControlsMenuSensCap,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'MenSC'.
+1029cac8,29cac8,g_pUiLabelControlsMouseSensCap,/ghidra-mcp/UILabel *,4,6,Controls settings UILabel for config key 'MSC'.
+1029cad4,29cad4,g_pUiBtnControlsTaunts,/ghidra-mcp/UIWindow *,4,2,Controls settings button for config key 'TauntsB'.
+1029cad8,29cad8,g_pUiBtnControlsAdv,/ghidra-mcp/UIWindow *,4,2,Controls settings button for config key 'CSAdvB'.
+1029cadc,29cadc,g_pUiBtnControlsMisc,/ghidra-mcp/UIWindow *,4,2,Controls settings button for config key 'CSMiscB'.
+1029cae0,29cae0,g_pUiBtnControlsWeapons,/ghidra-mcp/UIWindow *,4,2,Controls settings button for config key 'CSWB'.
+1029cae4,29cae4,g_pUiBtnControlsMove,/ghidra-mcp/UIWindow *,4,2,Controls settings button for config key 'CSMB'.
+1029cae8,29cae8,g_pUiBtnMpServerHost,/ghidra-mcp/UIWindow *,4,2,Multiplayer browser button for config key 'MGSB'.
+1029cb0c,29cb0c,g_pUiBtnSettingsNetwork,/ghidra-mcp/UIWindow *,4,2,Settings menu button for config key 'NetworkSetup'.
+1029cb14,29cb14,g_pUiBtnCalibB2,/ghidra-mcp/UIWindow *,4,6,Calibration window button for config key 'CalB2'.
+1029cb18,29cb18,g_pUiBtnCalibB1,/ghidra-mcp/UIWindow *,4,6,Calibration window button for config key 'CalB1'.
 1029cb1c,29cb1c,g_pNewServerWindow,/void *,4,30,Singleton UI window pointer allocated and referenced by UIBuildNewServerWindow (0x1002efc2).
+1029cb20,29cb20,g_pUiBtnMpNewServer,/ghidra-mcp/UIWindow *,4,2,Multiplayer browser button for config key 'MGNB'.
+1029cb28,29cb28,g_pUiWinNetworkOptions,/ghidra-mcp/UIWindow *,4,8,Network options UI window created by UIBuildNetworkOptionsWindow.
+1029cb2c,29cb2c,g_pUiWinMapRules,/ghidra-mcp/UIWindow *,4,6,Map rules UI window created by UIBuildMapRulesWindow.
+1029cb34,29cb34,g_pUiWinMainMenu,/ghidra-mcp/UIWindow *,4,9,Main menu UI window created by UIBuildMainMenu.
+1029cb4c,29cb4c,g_pUiBtnMpInternetGames,/ghidra-mcp/UIWindow *,4,2,Multiplayer browser button for config key 'MGIG'.
+1029cb50,29cb50,g_pUiBtnMpLanGames,/ghidra-mcp/UIWindow *,4,2,Multiplayer browser button for config key 'MGLG'.
+1029cb54,29cb54,g_pUiBtnSettingsCgsb,/ghidra-mcp/UIWindow *,4,4,Settings menu button for config key 'CGSB'.
+1029cb5c,29cb5c,g_pUiBtnInGameIgjb,/ghidra-mcp/UIWindow *,4,5,In-game menu button for config key 'IGJB'.
+1029cb60,29cb60,g_pUiBtnInGameIgjr,/ghidra-mcp/UIWindow *,4,5,In-game menu button for config key 'IGJR'.
+1029cb64,29cb64,g_pUiBtnServerHostStartMap,/ghidra-mcp/UIWindow *,4,2,Server host button for config key 'SHSM'.
+1029cb70,29cb70,g_pUiLabelMpBrowserStatus,/ghidra-mcp/UILabel *,4,5,Multiplayer browser status UILabel created in UIBuildMultiplayerBrowserWindow.
+1029cb78,29cb78,g_pUiLabelNewServerCount,/ghidra-mcp/UILabel *,4,5,New server window UILabel for config key 'NSCL'.
 1029cb7c,29cb7c,g_pNewServerPointsLabel,/void *,4,4,
+1029cb80,29cb80,g_pUiLabelSpMissionName,/ghidra-mcp/UILabel *,4,2,Single-player mission window UILabel for config key 'MN'.
+1029cb84,29cb84,g_pUiImgSpMissionMap,/ghidra-mcp/UIImageControl *,4,2,Single-player mission UIImageControl for config key 'MP'.
+1029cb88,29cb88,g_pUiWinAddBot,/ghidra-mcp/UIWindow *,4,23,Add bot UI window created by UIBuildAddBotWindow.
 1029cb94,29cb94,g_pUI_demo_list,/void *,4,6,DMWnd demo file list control pointer.
+1029cb98,29cb98,g_pUiListConsoleOutput,/ghidra-mcp/UITextListControl *,4,15,Console window output UITextListControl displaying log lines.
+1029cbac,29cbac,g_pUiWinDemo,/ghidra-mcp/UIWindow *,4,9,Demo UI window created by UIBuildDemoWindow.
 1029cbb0,29cbb0,g_pUI_demo_delete_button,/void *,4,5,DMWnd Delete button control pointer.
 1029cbb4,29cbb4,g_pUI_demo_play_button,/void *,4,4,DMWnd Play button control pointer.
+1029cbb8,29cbb8,g_pUiImgMpJoinMap,/ghidra-mcp/UIImageControl *,4,7,Multiplayer browser UIImageControl for config key 'MGJM'.
+1029cbbc,29cbbc,g_pUiImgPlayerSetupColor,/ghidra-mcp/UIImageControl *,4,5,Player setup UIImageControl for config key 'PSCP'.
+1029cbc0,29cbc0,g_pUiImgPlayerSetupSkin,/ghidra-mcp/UIImageControl *,4,2,Player setup UIImageControl for config key 'PSSP'.
 1029ccb4,29ccb4,g_nNewServerTeamMode,/int,4,8,
 1029cd2c,29cd2c,_Str1_1029cd2c,/char *,4,8,_Str1 parameter of _stricmp\n
 1029cd68,29cd68,g_ppNewServerMapNames,/char * *,4,12,
@@ -1357,6 +1486,7 @@ address,rva,name,type,size,xref_count,comment
 1029cd70,29cd70,g_nNewServerMapCapacity,/int,4,5,
 1029d1f4,29d1f4,g_pConsole_window,/ghidra-mcp/UIFrameWindow *,4,18,Global console UIFrameWindow singleton (allocated 0xd34 bytes in UIBuildConsoleWindow 0x10027ce0).
 1029d1fc,29d1fc,g_pModal_message_dialog,/ghidra-mcp/UIFrameWindow *,4,14,"Active modal message dialog (CMessageReceiver, 0xd34 bytes allocated at 10027120)."
+1029d20c,29d20c,g_nCfgTotalBots,/int,4,4,
 1029ebb0,29ebb0,g_nLoadingProgressPercent,/int,4,88,"Loading screen progress percentage passed to ClientSetAndDrawLoadingText across ClientParseGameContextAndPrecache, ClientPrecacheGameMedia, and ClientPrecacheWeaponMedia."
 1029ebc0,29ebc0,_Dest_1029ebc0,/char *,4,3,_Dest parameter of strncpy\n
 1029f3f4,29f3f4,g_pWave_chunk_search_start,/void *,4,3,RIFF/WAVE chunk parser start pointer
@@ -1374,6 +1504,7 @@ address,rva,name,type,size,xref_count,comment
 1029f478,29f478,g_nSound_3d_channels,/int,4,14,Number of 3D sound channels allocated from g_nSound_total_channels
 1029f47c,29f47c,g_nSound_stereo_music_channels,/int,4,4,"Music channel count (1 mono, 2 stereo) from s_StereoMusic"
 1029f480,29f480,g_nSound_last_channel_index,/int,4,4,g_nSound_total_channels - 1 (used as music channel index in A3D)
+1029f498,29f498,g_nBufStrCurSize,/int,4,3,Current size of gBufStr string buffer dumped in server dump.
 1029f4a8,29f4a8,g_sMapEffectFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'map_effect' (entity registry 0x1033ccf8).\nCreator: 0x10049ff0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x1004a0bd
 1029f4d0,29f4d0,g_sClientEffectFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'client_effect' (entity registry 0x1033ccf8).\nCreator: 0x10049ef0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049fbd
 1029f4f8,29f4f8,g_sFuncPortalFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_portal' (entity registry 0x1033ccf8).\nCreator: 0x10049df0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049ebd
@@ -1438,6 +1569,7 @@ address,rva,name,type,size,xref_count,comment
 102a83e4,2a83e4,g_pServer_game_rules,/ghidra-mcp/CServerRules *,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/ghidra-mcp/EServerTaskState,4,5,"Alias for g_Server_instance.nTaskState (0x102a7b88 + 0x870 = 0x102a83f8). 0=active gameplay, 1=pending task briefing, 2=briefing shown / players frozen in PM_SPECTATOR waiting for BUTTON_ATTACK|BUTTON_JUMP in PlayerThink (0x10118760)."
 1032c40c,32c40c,g_Ideal_ai_event_heap,/ghidra-mcp/CWorldEventHeap,56,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
+1032c444,32c444,g_pServerCurrentClientEntity,/ghidra-mcp/CEntity *,4,20,Current client CEntity being processed in ServerPollClientMessages and delta move reads.
 1032c44c,32c44c,g_sServerCollisionWorld,/ghidra-mcp/CWorld,1060,232,
 1032c870,32c870,g_sBotWaypointGraph,/ghidra-mcp/CReferenceMap,45388,72,"Global bot waypoint/refpoint graph manager instance (72 xrefs across map load, mover linking, AI pathfinding, and DOM/CTF target selection)."
 103379e4,3379e4,g_pBotListSentinel,/void *,4,34,
@@ -1455,8 +1587,10 @@ address,rva,name,type,size,xref_count,comment
 1033bec0,33bec0,g_nServerTimeLimitHit,/int,4,2,
 1033bec4,33bec4,g_dwServerAnnouncementFlags,/uint,4,0,
 1033ccd8,33ccd8,g_nServer_frame_line,/int,4,11,Source line marker updated throughout ServerRunFrame (0x10054430) for crash diagnostics.
+1033ccdc,33ccdc,g_pFileServerOrgLog,/mbstring.h/FILE *,4,3,Output FILE* for srv_org log written by ServerQueueClientSnapshotMessage.
 1033cce0,33cce0,g_nObject_frame_line,/int,4,6,Source line marker updated throughout ServerRunObjectFrame (0x10056d80) for crash diagnostics.
 1033cce4,33cce4,g_pServerDumpFile,/mbstring.h/FILE *,4,103,Global FILE* handle opened with fopen in ServerWriteDiagnosticDumps (0x100575fb).
+1033cce8,33cce8,g_pFileServerSaveGame,/mbstring.h/FILE *,4,22,Output FILE* for CServer::ServerWriteSaveGameFiles.
 1033ccf8,33ccf8,g_sServer_object_factory_registry,/ghidra-mcp/ShineDualIndexRegistry,4100,107,Global dual-indexed server object factory registry (0x1004 bytes) passed to RegistryInsertDualIndexedFactory.
 1033dd00,33dd00,g_sCSObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,39,Class hierarchy node for CSObject.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x1005a8df
 1033dd2c,33dd2c,g_nInputBindingStateA,/int,4,42,Input binding state field cleared alongside g_nInputBindingStateB (0x1033dd30) in InputClearBindingState (0x1005db90) and read in InputQueueEventType3.
@@ -1605,6 +1739,7 @@ address,rva,name,type,size,xref_count,comment
 10341798,341798,g_sFuncWallFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_wall' (entity registry 0x1033ccf8).\nCreator: 0x10072b10 | ClassId: 87 (0x57) | Flags: 0\nHierarchy node: CS_MGM_Wall_Object (0x103417c0)\nRegistered at: 0x10072bdd
 103417c0,3417c0,g_sCSMGMWallObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_MGM_Wall_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x10072c2f
 103417f0,3417f0,g_sCSMovedGeomModelObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,14,Class hierarchy node for CS_MovedGeomModel_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x10072ddf
+10341a2c,341a2c,g_nAiCtfMainThinkLine,/int,4,15,Debug source-line tracker updated during AICallback_CTF_Main_Think.
 10341a38,341a38,g_nCtf_base_defender_check_line,/int,4,4,Debug source line marker written before SEH-guarded calls inside AICallback_CTF_BaseDefender_Check (0x10094ef0) and read in Catch@100950ae.
 10341ae8,341ae8,g_sAiRegistration_DOM_C_TeamState_Init,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_C_TeamState_Init: object type 5, procedure 0, callback 10097830 (AICallback_DOM_C_TeamState_Init)."
 10341b00,341b00,g_sAiRegistration_DOM_C_TeamState,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_C_TeamState: object type 5, procedure 10, callback 1009c2f0 (AICallback_ASS_C_TeamState) shared across modes."
@@ -1639,19 +1774,30 @@ address,rva,name,type,size,xref_count,comment
 10341d40,341d40,g_sAiRegistration_DOM_R_POINTS_DEFENDER,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_R_POINTS_DEFENDER: object type 4, procedure 40, callback 1009b8d0 (AICallback_DOM_R_PointsDefender)."
 10341d58,341d58,g_sAiRegistration_DOM_S_UpdateSoldier,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_S_UpdateSoldier: object type 2, procedure 50, callback 1009c290 (AICallback_DOM_S_UpdateSoldier)."
 10341d70,341d70,g_sAiRegistration_DOM_S_Check_Point,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_S_Check_Point: object type 2, procedure 50, callback 1009c1f0 (AICallback_DOM_S_Check_Point)."
+10341d88,341d88,g_nAiAssMainThinkLine,/int,4,15,Debug source-line tracker updated during AICallback_ASS_Main_Think.
+10341fc0,341fc0,g_nAiOtherDeviationThinkLine,/int,4,36,Debug source-line tracker updated during AICallback_OTHER_Deviation_Think.
+103421d8,3421d8,g_nAiRLauncherFireCheck3Line,/int,4,25,Debug source-line tracker updated during AICallback_RLAUNCHER_Fire_Check_3.
+10342878,342878,g_idealObjectRegistry,/ghidra-mcp/ShineDualIndexRegistry,4100,12,"Global ShineDualIndexRegistry for AI ideal team/rule objects (CTF_TeamInfo, DOM_TeamInfo, ASS_TeamInfo)."
 10343880,343880,g_sCIdealExtendedDataHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,9,Class hierarchy node for CIdealExtendedData.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100c62ff
 103438b0,3438b0,g_sASSTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ASS_TeamInfo' (ideal_xdata registry 0x10342878).\nCreator: 0x100c63d0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c646a
 103438d8,3438d8,g_sCIdealXDataASSTeamInfoHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_ASS_TeamInfo.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c64af
+103438fc,3438fc,g_pFileIdealAssTeamInfo,/mbstring.h/FILE *,4,5,Output FILE* for CIdealXData_ASS_TeamInfo::SaveIdealXDataAssTeamInfoToFile.
+10343900,343900,g_pFileIdealAssTeamInfoIn,/mbstring.h/FILE *,4,5,Input FILE* for CIdealXData_ASS_TeamInfo::LoadIdealXDataAssTeamInfoFromFile.
 10343910,343910,g_sBotSayFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'BotSay' (ideal_xdata registry 0x10342878).\nCreator: 0x100c7060 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c70fa
 10343938,343938,g_sCIdealXDataBotSayHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_BotSay.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c713f
+1034395c,34395c,g_pFileIdealBotSay,/mbstring.h/FILE *,4,9,Output FILE* for CIdealXData_BotSay::SaveIdealXDataBotSayTable.
+10343960,343960,g_pFileIdealBotSayIn,/mbstring.h/FILE *,4,8,Input FILE* for CIdealXData_BotSay::LoadIdealXDataBotSayFromFile.
 10343970,343970,g_sCTFTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'CTF_TeamInfo' (ideal_xdata registry 0x10342878).\nCreator: 0x100c7c60 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c7cfa
 10343998,343998,g_sCIdealXDataCTFTeamInfoHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_CTF_TeamInfo.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c7d3f
+103439bc,3439bc,g_pFileIdealCtfTeamInfo,/mbstring.h/FILE *,4,5,Output FILE* for CIdealXData_CTF_TeamInfo::SaveIdealXDataCtfTeamInfoToFile.
 103439c0,3439c0,g_bDomTeamInfoExitFlags,/byte,1,2,Bit 0 guards hierarchy teardown.
 103439c8,3439c8,g_sDomTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,"Dual-index factory for DOM_TeamInfo. Reuses factory layout with null class, zero type and parameter."
 103439f0,3439f0,g_sDomTeamInfoClass,/ghidra-mcp/ShineClassHierarchyNode,36,4,CIdealXData_DOM_TeamInfo hierarchy node; parent at 10343880.
 10343a14,343a14,g_pDomTeamInfoDumpFile,/mbstring.h/_iobuf *32,4,8,100c9390 writes 24 DOM slots then flushes and closes this stream.
 10343a20,343a20,g_sEnemyPredictFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'EnemyPredict' (ideal_xdata registry 0x10342878).\nCreator: 0x100c94d0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c956a
 10343a48,343a48,g_sCIdealXDataEnemyPredictHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_EnemyPredict.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c95af
+10343a6c,343a6c,g_pFileIdealEnemyPredict,/mbstring.h/FILE *,4,7,Output FILE* for CIdealXData_EnemyPredict::SaveIdealXDataEnemyPredictToFile.
+10343a70,343a70,g_pFileIdealEnemyPredictIn,/mbstring.h/FILE *,4,7,Input FILE* for CIdealXData_EnemyPredict::LoadIdealXDataEntriesFromFile100c9af0.
 10346680,346680,g_sAiCallbackRegistry,/ghidra-mcp/ShineAiCallbackRegistry,2052,174,Global 256-bucket AI callback registry (0x804 bytes) used by RegistryConstructNamedTaggedEntry and RegistryFindNameAndShortTag.
 10346e88,346e88,g_sCIdealAIWorldHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_AI_World.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100c9edf
 10346eac,346eac,g_pBotSessionLog,/mbstring.h/FILE *,4,6,
@@ -1679,6 +1825,8 @@ address,rva,name,type,size,xref_count,comment
 103483a0,3483a0,g_nBotHullMinZ,/int,4,3,Temporary bot hull min Z override (clamped -32..32 when active).\nWritten/cleared around ServerProcessClientMoveCommand in ProcessBotClientMoveCommand (0x100f67e0);\nconsumed in SetPlayerMovementBounds (0x101221a0).
 103483b0,3483b0,g_sCWorldEventHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CWorld_Event.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100f81bf
 103483e0,3483e0,g_sCWorldEventHeapHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CWorld_Event_Heap.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100faaff
+10348404,348404,g_pFileWorldEventHeap,/mbstring.h/FILE *,4,6,Output FILE* for CWorldEventHeap::SaveEventHeapFile.
+1034840c,34840c,g_pFileWorldEventHeapMap,/mbstring.h/FILE *,4,5,Output FILE* for CWorldEventHeap::SaveEventHeapMapFile.
 10348410,348410,g_flWaypointMaxCandidateZ,/float,4,8,
 10348414,348414,g_flWaypointInvBucketHeight,/float,4,2,
 10348418,348418,g_flWaypointBucketHeight,/float,4,3,
@@ -1768,9 +1916,15 @@ address,rva,name,type,size,xref_count,comment
 103bb060,3bb060,g_nSound_dma_wraps,/int,4,4,DMA ring buffer wrap counter in UpdateSoftwareSoundDmaSamplePosition
 103bb064,3bb064,g_nSound_prev_dma_sample,/int,4,2,Previous DMA sample position for wrap detection
 103bb070,3bb070,pHandles_103bb070,/winnt.h/HANDLE *,4,2,pHandles parameter of MsgWaitForMultipleObjects\n
+103bb080,3bb080,g_dwMsgMouseWheelRoll,/uint,4,2,
 103db718,3db718,ghWnd,/void *,4,22,0x3db718  2  ghWnd
 103db720,3db720,g_nApp_minimized,/int,4,3,Application minimized flag logged in RunEngineMainFrame (0x1013d710).
 103db770,3db770,pji_103db770,/mmsystem.h/LPJOYINFOEX,4,8,pji parameter of joyGetPosEx\n
+103db7d0,3db7d0,g_pfnGS_GetHandheldMode,/void *,4,1,
+103db7d4,3db7d4,g_pfnGS_SetHandheldMode,/void *,4,2,
+103db7d8,3db7d8,g_pfnGS_SetCalibrationMode,/void *,4,2,
+103db7dc,3db7dc,g_pfnGS_SetResolutionRange,/void *,4,2,
+103db7e0,3db7e0,g_pfnGS_UnlockResolution,/void *,4,2,
 103db7e8,3db7e8,g_aDS3D_listener_pos,/float[3],12,2,
 103db810,3db810,g_aA3D_sort_origin,/float[3],12,3,
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
@@ -1785,6 +1939,8 @@ address,rva,name,type,size,xref_count,comment
 10460adc,460adc,g_pConfigIni,/void *,4,121,Global INI/config store object passed to ConfigClearSectionEntry and used across console variable registration and UI settings.
 10460ae0,460ae0,g_pRealShineApp,/ghidra-mcp/CRealShineApp *,4,123,Global pointer to the heap-allocated CRealShineApp instance (72 bytes).
 10460aec,460aec,g_nGameMemoryResetMode,/int,4,3,Reset mode set by ClearGameMemory and serialized as a short after the game context version.
+1046a300,46a300,g_nServerMapCycleCount,/int,4,21,Number of maps in the server map cycle list (reset on ServerSpawnMap).
+1046a310,46a310,g_pFileAiBotsDump,/void *,4,3,
 1046c6d0,46c6d0,g_szTerrain_resource_path,/char[64],64,3,
 1046c710,46c710,g_szHardware_effectors_path,/char[64],64,3,
 1046c750,46c750,g_szCommon_effectors_path,/char[64],64,3,

@@ -1270,7 +1270,7 @@ va,rva,source,label,table,offset,target,function,thunk
 004b4bf0,b4bf0,pointer,,,,004203d0,FUN_004203d0,False
 004b4bf4,b4bf4,pointer,,,,004203c0,FUN_004203c0,False
 004b4bf8,b4bf8,pointer,,,,00422240,FUN_00422240,False
-004b4bfc,b4bfc,pointer,PTR_FUN_004b4bfc,,,00422740,FUN_00422740,False
+004b4bfc,b4bfc,pointer,PTR_ParseLightFlareParameters_004b4bfc,,,00422740,ParseLightFlareParameters,False
 004b4c04,b4c04,pointer,PTR_FUN_004b4c04,,,0042a930,FUN_0042a930,False
 004b4c08,b4c08,pointer,,,,00420360,FUN_00420360,False
 004b4c0c,b4c0c,pointer,,,,00422a40,FUN_00422a40,False
@@ -1279,7 +1279,7 @@ va,rva,source,label,table,offset,target,function,thunk
 004b4c18,b4c18,pointer,,,,0043c800,FUN_0043c800,False
 004b4c1c,b4c1c,pointer,,,,004203c0,FUN_004203c0,False
 004b4c20,b4c20,pointer,,,,00420360,FUN_00420360,False
-004b4c24,b4c24,pointer,PTR_FUN_004b4c24,,,00422bd0,FUN_00422bd0,False
+004b4c24,b4c24,pointer,PTR_ParseSpriteEffectorParameters_004b4c24,,,00422bd0,ParseSpriteEffectorParameters,False
 004b4c2c,b4c2c,pointer,PTR_FUN_004b4c2c,,,0042a930,FUN_0042a930,False
 004b4c30,b4c30,pointer,,,,00420360,FUN_00420360,False
 004b4c34,b4c34,pointer,,,,00422a40,FUN_00422a40,False
@@ -1288,11 +1288,11 @@ va,rva,source,label,table,offset,target,function,thunk
 004b4c40,b4c40,pointer,,,,0043c800,FUN_0043c800,False
 004b4c44,b4c44,pointer,,,,004203c0,FUN_004203c0,False
 004b4c48,b4c48,pointer,,,,00420360,FUN_00420360,False
-004b4c4c,b4c4c,pointer,PTR_FUN_004b4c4c,,,00422bd0,FUN_00422bd0,False
+004b4c4c,b4c4c,pointer,PTR_ParseSpriteEffectorParameters_004b4c4c,,,00422bd0,ParseSpriteEffectorParameters,False
 004b4c54,b4c54,pointer,PTR_FUN_004b4c54,,,0042dc60,FUN_0042dc60,False
 004b4c58,b4c58,pointer,,,,0042e570,FUN_0042e570,False
 004b4c5c,b4c5c,pointer,,,,00431e60,FUN_00431e60,False
-004b4c60,b4c60,pointer,,,,00431240,FUN_00431240,False
+004b4c60,b4c60,pointer,,,,00431240,LoadSmdSkeletalModel,False
 004b4c68,b4c68,pointer,PTR_FUN_004b4c68,,,0042df50,FUN_0042df50,False
 004b4c6c,b4c6c,pointer,,,,0042e570,FUN_0042e570,False
 004b4c70,b4c70,pointer,,,,0042df40,FUN_0042df40,False
@@ -1389,7 +1389,7 @@ va,rva,source,label,table,offset,target,function,thunk
 004b4fb4,b4fb4,pointer,,,,00498d23,,
 004b4fb8,b4fb8,pointer,,,,00498b2b,FUN_00498b2b,False
 004b4fbc,b4fbc,pointer,,,,00498d35,FUN_00498d35,False
-004b4fc0,b4fc0,pointer,,,,004382f0,FUN_004382f0,False
+004b4fc0,b4fc0,pointer,,,,004382f0,RegisterCamWndClass,False
 004b4fc4,b4fc4,pointer,,,,00499fae,FUN_00499fae,False
 004b4fc8,b4fc8,pointer,,,,00498e43,FUN_00498e43,False
 004b4fcc,b4fcc,pointer,,,,0049acf2,,
@@ -2265,8 +2265,8 @@ va,rva,source,label,table,offset,target,function,thunk
 004b667c,b667c,aligned-word,,,,00441360,FUN_00441360,False
 004b6694,b6694,aligned-word,,,,00441510,thunk_FUN_00413e40,True
 004b66ac,b66ac,aligned-word,,,,00441520,ConnectSelectedEntities,True
-004b66c4,b66c4,aligned-word,,,,00441560,FUN_00441560,False
-004b66dc,b66dc,aligned-word,,,,00441580,FUN_00441580,False
+004b66c4,b66c4,aligned-word,,,,00441560,CommandCsgSubtract,False
+004b66dc,b66dc,aligned-word,,,,00441580,CommandCsgMerge,False
 004b66f4,b66f4,aligned-word,,,,004415b0,FUN_004415b0,False
 004b670c,b670c,aligned-word,,,,004415f0,FUN_004415f0,False
 004b6724,b6724,aligned-word,,,,00441650,FUN_00441650,False
@@ -3538,7 +3538,7 @@ va,rva,source,label,table,offset,target,function,thunk
 004b962c,b962c,pointer,,,,00498d23,,
 004b9630,b9630,pointer,,,,00498b2b,FUN_00498b2b,False
 004b9634,b9634,pointer,,,,00498d35,FUN_00498d35,False
-004b9638,b9638,pointer,,,,0045f330,FUN_0045f330,False
+004b9638,b9638,pointer,,,,0045f330,RegisterTexWndClass,False
 004b963c,b963c,pointer,,,,00499fae,FUN_00499fae,False
 004b9640,b9640,pointer,,,,00498e43,FUN_00498e43,False
 004b9644,b9644,pointer,,,,0049acf2,,
@@ -3672,7 +3672,7 @@ va,rva,source,label,table,offset,target,function,thunk
 004b9b0c,b9b0c,pointer,,,,00498d23,,
 004b9b10,b9b10,pointer,,,,00498b2b,FUN_00498b2b,False
 004b9b14,b9b14,pointer,,,,00498d35,FUN_00498d35,False
-004b9b18,b9b18,pointer,,,,00461bf0,FUN_00461bf0,False
+004b9b18,b9b18,pointer,,,,00461bf0,RegisterXyWndClass,False
 004b9b1c,b9b1c,pointer,,,,00499fae,FUN_00499fae,False
 004b9b20,b9b20,pointer,,,,00498e43,FUN_00498e43,False
 004b9b24,b9b24,pointer,,,,0049acf2,,
@@ -3737,7 +3737,7 @@ va,rva,source,label,table,offset,target,function,thunk
 004b9e1c,b9e1c,pointer,,,,00498d23,,
 004b9e20,b9e20,pointer,,,,00498b2b,FUN_00498b2b,False
 004b9e24,b9e24,pointer,,,,00498d35,FUN_00498d35,False
-004b9e28,b9e28,pointer,,,,00468b50,FUN_00468b50,False
+004b9e28,b9e28,pointer,,,,00468b50,RegisterZWndClass,False
 004b9e2c,b9e2c,pointer,,,,00499fae,FUN_00499fae,False
 004b9e30,b9e30,pointer,,,,00498e43,FUN_00498e43,False
 004b9e34,b9e34,pointer,,,,0049acf2,,

@@ -7,10 +7,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::read_bits"
+        "src/engine/demo/protocol.rs::read_bits"
       ],
       "evidence": [
-        "src/engine/demo.rs::bit_reader_crosses_bytes_and_aligns_strings",
+        "src/engine/demo/tests.rs::bit_reader_crosses_bytes_and_aligns_strings",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Bounded unsigned LSB-first reads only; intentionally does not emulate negative bit count or original out-of-bounds behavior."
@@ -20,10 +20,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::read_sound_vector"
+        "src/engine/demo/protocol.rs::read_sound_vector"
       ],
       "evidence": [
-        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "src/engine/demo/tests.rs::dispatcher_reads_positional_sound_and_control_fields",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Bounded fixed24 sound vector reads; not compared with original runtime."
@@ -33,10 +33,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::read_sound_vector"
+        "src/engine/demo/protocol.rs::read_sound_vector"
       ],
       "evidence": [
-        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "src/engine/demo/tests.rs::dispatcher_reads_positional_sound_and_control_fields",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Bounded signed16/64 sound vector reads; not compared with original runtime."
@@ -72,10 +72,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::run_scheduled_network_callbacks"
+        "src/engine/runtime/game_loop.rs::run_scheduled_network_callbacks"
       ],
       "evidence": [
-        "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
+        "src/engine/runtime/tests.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
       ],
       "notes": "Models NetworkRunScheduledCallbacks due-time callback draining and master-list poll gating."
     },
@@ -84,12 +84,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::network_startup_prefix",
-        "src/engine/runtime.rs::register_network_variables",
-        "src/engine/runtime.rs::initialize_network_connections",
-        "src/engine/runtime.rs::register_network_identity",
-        "src/engine/runtime.rs::prepare_network_mode",
-        "src/engine/runtime.rs::prepare_online_network"
+        "src/engine/runtime/subsystems.rs::network_startup_prefix",
+        "src/engine/runtime/config_vars.rs::register_network_variables",
+        "src/engine/runtime/subsystems.rs::initialize_network_connections",
+        "src/engine/runtime/config_vars.rs::register_network_identity",
+        "src/engine/runtime/subsystems.rs::prepare_network_mode",
+        "src/engine/runtime/subsystems.rs::prepare_online_network"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -182,8 +182,12 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Only the path, load and save console registrations: accept silently like the shared RET callback."
     },
     "0x4890": {
@@ -191,10 +195,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::prepare_online_network"
+        "src/engine/runtime/subsystems.rs::prepare_online_network"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models net_stats command registration and -nolan check for socket driver 0 without OS socket creation."
     },
@@ -241,8 +245,12 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/types.rs::step"],
-      "evidence": ["src/frontend/map_view/tests.rs::domination_scoring_uses_total_over_owned_interval"],
+      "rust": [
+        "src/frontend/map_view/types/effects.rs::step"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests/movers_portals.rs::domination_scoring_uses_total_over_owned_interval"
+      ],
       "notes": "Independent absolute deadlines, delayed polling, strict comparison and single awards. Static reference in docs/DOMINATION-RE.md."
     },
     "0x7b10": {
@@ -269,8 +277,8 @@
         "src/frontend/map_view/sim_effects.rs::spawn_world_effect"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::airborne_gib_trails_expand_sink_and_fade_for_two_seconds",
-        "src/frontend/map_view/tests.rs::spawn_player_gibs_creates_type6_gib_fragments"
+        "src/frontend/map_view/tests/movement_physics.rs::airborne_gib_trails_expand_sink_and_fade_for_two_seconds",
+        "src/frontend/map_view/tests/movers_portals.rs::spawn_player_gibs_creates_type6_gib_fragments"
       ],
       "notes": "BloodTrail0/1: emit at 0.15 s intervals until bounce, interpolating the native fragment step. Each 0x612 sprite descends 50 units and fades over two seconds. Original trajectory sampling and random angles are approximate."
     },
@@ -280,12 +288,12 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/engine/demo/object_state.rs::effector_index",
-        "src/engine/demo.rs::effect_name",
+        "src/engine/demo/playback.rs::effect_name",
         "src/frontend/map_view/sim_effects.rs::update_demo_sprays"
       ],
       "evidence": [
-        "src/engine/demo.rs::player_paces_supplied_snapshots_when_available",
-        "src/frontend/map_view/tests.rs::enter_demo_only_advances_recorded_client_sprays"
+        "src/engine/demo/tests.rs::player_paces_supplied_snapshots_when_available",
+        "src/frontend/map_view/tests/materials_world.rs::enter_demo_only_advances_recorded_client_sprays"
       ],
       "notes": "Demo playback resolves positive stored effector indices at +0x1c for type-9 scripted sprays using the recorded effect table. Only sprays with loaded map templates are supported; other effectors and audio are outside this subset."
     },
@@ -309,8 +317,8 @@
         "src/engine/demo/impact.rs::sonic_events_fire_once_and_do_not_need_a_surface_normal",
         "src/engine/demo/impact.rs::spray_uses_actor_number_instead_of_normal_and_skips_first_person",
         "tests/native_launch.rs::supplied_demo_inspector_distinguishes_models_from_events",
-        "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
-        "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
+        "src/engine/demo/tests.rs::timedemo_reaches_supplied_final_pose_when_available",
+        "src/frontend/sdl3_window/tests/staged.rs::staged_demo_playback"
       ],
       "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, Sonic cloud and burst, blood and oil impacts from temporary objects and changed actor events. Bullet impacts now use shared decal, smoke and spark rolls. Later combat RNG and exact animation timing remain partial."
     },
@@ -322,7 +330,9 @@
         "src/frontend/map_view/mod.rs::from_snapshot",
         "src/frontend/map_view/types/world.rs::spinning_item_yaw"
       ],
-      "evidence": ["src/frontend/map_view/mod.rs::recorded_item_spin_uses_presentation_time_and_wraps"],
+      "evidence": [
+        "src/frontend/map_view/mod.rs::recorded_item_spin_uses_presentation_time_and_wraps"
+      ],
       "notes": "Recorded type-3 pickups with render bit 0x01000000 use presentation milliseconds for the gameplay spin cycle. Compared enter frames 330, 340 and 350; the specific function computing yaw upstream of submission is unconfirmed."
     },
     "0xaaf0": {
@@ -357,10 +367,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::update_client_game_frame"
+        "src/engine/runtime/game_loop.rs::update_client_game_frame"
       ],
       "evidence": [
-        "src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
+        "src/engine/runtime/tests.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
       ],
       "notes": "Models ClientGameUpdateFrame active gating, 0x1b disconnect command queuing, stereo pass count, and frame counter; ClientGameUpdateScene and ClientRenderFrameLayers remain unmodeled."
     },
@@ -369,10 +379,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_client"
+        "src/engine/runtime/config_vars.rs::initialize_client"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 18 cg_* console variable defaults and flags."
     },
@@ -381,10 +391,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_client"
+        "src/engine/runtime/config_vars.rs::initialize_client"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models cg_* and v_* cvar batches; raw TArray and CCObject heap pointers are not emulated in native storage."
     },
@@ -406,11 +416,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts",
+        "src/frontend/sdl3_window/map_demo.rs::apply_demo_impacts",
         "src/frontend/map_view/sim_effects.rs::prepare_demo_sprays"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::enter_initial_spawn_and_pipe_match_original_rng_trace",
+        "src/frontend/map_view/tests/materials_world.rs::enter_initial_spawn_and_pipe_match_original_rng_trace",
         "docs/DEMOS.md"
       ],
       "notes": "Initial snapshot installation resets the local player through 1000fc30 and 1000fc60. Replays player_spawn and accounts for both media variant selections. Other reset behavior is outside this subset."
@@ -421,7 +431,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/engine/demo/impact.rs::player_spawns",
-        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts"
+        "src/frontend/sdl3_window/map_demo.rs::apply_demo_impacts"
       ],
       "evidence": [
         "src/engine/demo/impact.rs::supplied_demo_spawn_events"
@@ -449,7 +459,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/sim_effects.rs::spawn_blood_flow",
-        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts"
+        "src/frontend/sdl3_window/map_demo.rs::apply_demo_impacts"
       ],
       "evidence": [
         "src/engine/demo/impact.rs::corpse_flow_uses_own_model_and_normal_once"
@@ -462,11 +472,11 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/sim_effects.rs::spawn_player_gibs_ex",
-        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts"
+        "src/frontend/sdl3_window/map_demo.rs::apply_demo_impacts"
       ],
       "evidence": [
         "src/engine/demo/impact.rs::gib_event_selects_fragment_trail_once",
-        "src/frontend/map_view/tests.rs::spawn_player_gibs_creates_type6_gib_fragments"
+        "src/frontend/map_view/tests/movers_portals.rs::spawn_player_gibs_creates_type6_gib_fragments"
       ],
       "notes": "Live and demo event 47 fragment creation. Native fragment physics and random draws are approximate."
     },
@@ -476,11 +486,11 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/sim_effects.rs::update_pool_geometry",
-        "src/frontend/map_view/types.rs::AirBloodSprite::evaluate"
+        "src/frontend/map_view/types/world.rs::AirBloodSprite::evaluate"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::corpse_flow_growth_steps_one_unit_per_frame",
-        "src/frontend/map_view/tests.rs::air_blood_growth_counts_client_frames_at_different_rates"
+        "src/frontend/map_view/tests/movers_portals.rs::corpse_flow_growth_steps_one_unit_per_frame",
+        "src/frontend/map_view/tests/movement_physics.rs::air_blood_growth_counts_client_frames_at_different_rates"
       ],
       "notes": "Blood and oil subset. Growth steps +1 unit per client frame like the original increment; pools retain the final projection."
     },
@@ -489,10 +499,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_client"
+        "src/engine/runtime/config_vars.rs::initialize_client"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 19 v_* view/weapon-bob console variable defaults and flags."
     },
@@ -508,8 +518,8 @@
         "src/frontend/sdl3_window/view_motion.rs::weapon_offset"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::shipped_first_person_weapons_have_arm_and_weapon_materials",
-        "src/frontend/map_view/tests.rs::loaded_map_uses_dedicated_first_person_weapon_meshes",
+        "src/frontend/map_view/tests/weapons_pathing.rs::shipped_first_person_weapons_have_arm_and_weapon_materials",
+        "src/frontend/map_view/tests/weapons_pathing.rs::loaded_map_uses_dedicated_first_person_weapon_meshes",
         "src/frontend/map_view/view_weapon.rs::shipped_weapon_chrome_layers_are_recognized_without_false_base_matches",
         "src/frontend/map_view/view_weapon.rs::view_weapon_ranges_match_selected_engine_descriptors_when_available",
         "src/frontend/map_view/view_weapon.rs::view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges",
@@ -521,16 +531,27 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/view_motion.rs::present", "src/frontend/sdl3_window/session/springs.rs::integrate"],
-      "evidence": ["src/frontend/sdl3_window/view_motion.rs::recorded_camera_motion", "docs/DEMOS.md"],
+      "rust": [
+        "src/frontend/sdl3_window/view_motion.rs::present",
+        "src/frontend/sdl3_window/session/springs.rs::integrate"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/view_motion.rs::recorded_camera_motion",
+        "docs/DEMOS.md"
+      ],
       "notes": "Shared first-person tilt, stride and landing motion. Five sampled demo views matched eye positions; full live parity remains unverified."
     },
     "0x15940": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/session.rs::ViewZoom", "src/frontend/sdl3_window/render.rs::clear_and_swap"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::zoom_interpolates_horizontal_angles_and_restores_vertical_fov"],
+      "rust": [
+        "src/frontend/sdl3_window/session/springs.rs::ViewZoom",
+        "src/frontend/sdl3_window/render.rs::clear_and_swap"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::zoom_interpolates_horizontal_angles_and_restores_vertical_fov"
+      ],
       "notes": "Horizontal zoom interpolation and vertical FOV sensitivity. Uses native base FOV and continuous reversals; excludes underwater and intermission warp."
     },
     "0x182d0": {
@@ -647,19 +668,26 @@
       "switch": "SHINE_REPLACE_AVI_START_CLOCK"
     },
     "0x19c30": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/mod.rs::play_avi_movie"], "notes": "Console aviplay through native movie playback."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/movies.rs::play_avi_movie"
+      ],
+      "notes": "Console aviplay through native movie playback."
     },
     "0x1a080": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_client"
+        "src/engine/runtime/config_vars.rs::initialize_client"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
         "tests/native_launch.rs"
       ],
       "notes": "Models 0x400 buffer capacity, 15 cl_* cvars, 5 demo commands (record/recordclient/stop/play/timedemo), and initialized flag."
@@ -669,10 +697,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::update_client_server_time_from_snapshots"
+        "src/engine/runtime/game_loop.rs::update_client_server_time_from_snapshots"
       ],
       "evidence": [
-        "src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
+        "src/engine/runtime/tests.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
       ],
       "notes": "Models ClientUpdateServerTimeFromSnapshots signon state 3->4 transition, monotonic snapshot clock clamping, and 0.01s extrapolation threshold."
     },
@@ -681,20 +709,20 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::run_client_frame_and_poll_server",
-        "src/engine/demo.rs::advance_timedemo",
+        "src/engine/runtime/game_loop.rs::run_client_frame_and_poll_server",
+        "src/engine/demo/playback.rs::advance_timedemo",
         "src/frontend/sdl3_window/demo_capture.rs::capture_timedemo",
-        "src/engine/demo.rs::scene_time",
+        "src/engine/demo/playback.rs::scene_time",
         "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],
       "evidence": [
-        "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll",
-        "src/engine/demo.rs::demo_recorder_roundtrips_through_demo_player",
+        "src/engine/runtime/tests.rs::input_dispatch_net_callbacks_and_client_frame_match_dll",
+        "src/engine/demo/tests.rs::demo_recorder_roundtrips_through_demo_player",
         "scripts/compare-demo.py",
         "scripts/test-compare-demo.py",
         "src/win32_bridge/demo_capture.rs::end_frame",
-        "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
-        "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
+        "src/engine/demo/tests.rs::timedemo_reaches_supplied_final_pose_when_available",
+        "src/frontend/sdl3_window/tests/staged.rs::staged_demo_playback"
       ],
       "notes": "Models client time advance, five-strike timeout and frame counter. Native timedemo samples 50 ms per frame; map rendering uses time since the first snapshot. The timedemo HUD starts at half screen width and measures elapsed time from frame one. At enter-sp-2bots frames 149 and 237 the recorded eye and presentation time match. Initial presentation and general timing parity remain unverified."
     },
@@ -703,7 +731,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::next_record"
+        "src/engine/demo/playback.rs::next_record"
       ],
       "evidence": [
         "docs/DEMOS-HANDOFF.md"
@@ -733,10 +761,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_client"
+        "src/engine/runtime/config_vars.rs::initialize_client"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 9 cl_* movement console variable defaults and flags."
     },
@@ -745,12 +773,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::parse_game_context_prefix",
-        "src/engine/demo.rs::parse_game_context"
+        "src/engine/demo/protocol.rs::parse_game_context_prefix",
+        "src/engine/demo/protocol.rs::parse_game_context"
       ],
       "evidence": [
-        "src/engine/demo.rs::parses_bounded_game_context_prefix",
-        "src/engine/demo.rs::parses_complete_context_and_rejects_bad_counts",
+        "src/engine/demo/tests.rs::parses_bounded_game_context_prefix",
+        "src/engine/demo/tests.rs::parses_complete_context_and_rejects_bad_counts",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Parses reset mode, resource lists, variables and world fog parameters. Playback uses model and sound catalogs. Negative or impossible counts are rejected defensively."
@@ -760,11 +788,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::decode",
+        "src/engine/demo/protocol.rs::decode",
         "src/engine/demo/object_state.rs::read_delta"
       ],
       "evidence": [
-        "src/engine/demo.rs::dispatcher_reaches_supplied_demo_baseline_when_available",
+        "src/engine/demo/tests.rs::dispatcher_reaches_supplied_demo_baseline_when_available",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Decodes and stores baseline deltas for snapshot reconstruction; does not drive playback or provide runtime-oracle verification."
@@ -774,10 +802,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::decode"
+        "src/engine/demo/protocol.rs::decode"
       ],
       "evidence": [
-        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "src/engine/demo/tests.rs::dispatcher_reads_positional_sound_and_control_fields",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Demo playback resolves context sound indices and plays PCM WAV effects as non-spatial one-shots. Position, looping and backend fidelity are not implemented or runtime-verified."
@@ -803,7 +831,7 @@
         "src/engine/demo/snapshot.rs::read"
       ],
       "evidence": [
-        "src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
+        "src/engine/demo/tests.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Reconstructs ordered object deltas against snapshot or baseline; runtime comparison and original stale-object-ring semantics remain unverified."
@@ -814,7 +842,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/engine/demo/snapshot.rs::read",
-        "src/engine/demo.rs::frame",
+        "src/engine/demo/playback.rs::frame",
         "src/engine/demo/death.rs::observe",
         "src/frontend/map_view/render/actors.rs::pose_demo_player",
         "src/frontend/map_view/render/actors.rs::render_demo_entities",
@@ -823,10 +851,10 @@
         "src/frontend/sdl3_window/map_demo.rs::update_demo"
       ],
       "evidence": [
-        "src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
-        "src/engine/demo.rs::player_holds_future_snapshots_until_their_recorded_time",
-        "src/engine/demo.rs::demo_death_survives_event_expiry_until_respawn",
-        "src/frontend/map_view/tests.rs::demo_animation_tracks_each_actor_and_resets_on_respawn",
+        "src/engine/demo/tests.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
+        "src/engine/demo/tests.rs::player_holds_future_snapshots_until_their_recorded_time",
+        "src/engine/demo/tests.rs::demo_death_survives_event_expiry_until_respawn",
+        "src/frontend/map_view/tests/effects_models.rs::demo_animation_tracks_each_actor_and_resets_on_respawn",
         "src/frontend/sdl3_window/tests/staged.rs::staged_demo_playback",
         "docs/DEMOS-HANDOFF.md"
       ],
@@ -837,10 +865,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::decode"
+        "src/engine/demo/protocol.rs::decode"
       ],
       "evidence": [
-        "src/engine/demo.rs::dispatcher_reads_positional_sound_and_control_fields",
+        "src/engine/demo/tests.rs::dispatcher_reads_positional_sound_and_control_fields",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Parses sound control wire data; control action and native audio integration remain unresolved."
@@ -850,11 +878,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo.rs::decode",
-        "src/engine/demo.rs::advance"
+        "src/engine/demo/protocol.rs::decode",
+        "src/engine/demo/playback.rs::advance"
       ],
       "evidence": [
-        "src/engine/demo.rs::supplied_demo_emits_sound_events_when_available",
+        "src/engine/demo/tests.rs::supplied_demo_emits_sound_events_when_available",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Named demo WAV sounds are dispatched as one-shots with approximate gain; missing files and backend behavior are not verified."
@@ -866,14 +894,14 @@
       "rust": [
         "src/win32_bridge/mod.rs::install_format_string_fix",
         "src/win32_bridge/mod.rs::test_client_message_parser",
-        "src/engine/demo.rs::push",
-        "src/engine/demo.rs::decode",
-        "src/frontend/sdl3_window/settings.rs::demo_text"
+        "src/engine/demo/protocol.rs::push",
+        "src/engine/demo/protocol.rs::decode",
+        "src/frontend/sdl3_window/settings/layout.rs::demo_text"
       ],
       "evidence": [
         "scripts/test-format-fix.py",
-        "src/engine/demo.rs::decodes_center_prints_and_help_without_losing_next_command",
-        "src/frontend/sdl3_window/tests.rs::demo_text_expands_localized_tokens_without_recoding_names",
+        "src/engine/demo/tests.rs::decodes_center_prints_and_help_without_losing_next_command",
+        "src/frontend/sdl3_window/tests/audio_gameplay.rs::demo_text_expands_localized_tokens_without_recoding_names",
         "docs/file-formats/SDM.md"
       ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
@@ -884,10 +912,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::plan_hud_resources"
+        "src/engine/runtime/subsystems.rs::plan_hud_resources"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models Interface/iface and crosshair resource list without renderer texture calls."
     },
@@ -896,10 +924,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::plan_hud_resources"
+        "src/engine/runtime/subsystems.rs::plan_hud_resources"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models HUD initialization state and resource list."
     },
@@ -908,12 +936,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/mod.rs::demo_standings",
-        "src/frontend/sdl3_window/mod.rs::update_demo",
+        "src/frontend/sdl3_window/map_demo.rs::demo_standings",
+        "src/frontend/sdl3_window/map_demo.rs::update_demo",
         "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],
       "evidence": [
-        "src/frontend/sdl3_window/tests.rs::staged_demo_playback",
+        "src/frontend/sdl3_window/tests/staged.rs::staged_demo_playback",
         "docs/file-formats/SDM.md"
       ],
       "notes": "SDM Tab and match flag 1 display named slots by descending score with ping, elapsed time since the opcode 9 timestamp and team colors. AI/status, exact layout and live score requests remain unverified."
@@ -922,8 +950,13 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/render.rs::clear_and_swap", "src/frontend/sdl3_window/session.rs::hud_clock"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_domination_campaign"],
+      "rust": [
+        "src/frontend/sdl3_window/render.rs::clear_and_swap",
+        "src/frontend/sdl3_window/session/gameplay.rs::hud_clock"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_domination_campaign"
+      ],
       "notes": "Live Domination team scores, profile target, reverse ownership indicators and countdown. Demo status atlas uses additive blending, snapshot frags, team scores and limits. Sampled enter-sp-2bots frames; other game types and wall-clock blink phase remain unverified."
     },
     "0x239d0": {
@@ -931,10 +964,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::plan_hud_resources"
+        "src/engine/runtime/subsystems.rs::plan_hud_resources"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 9 iweapon\\*.tga HUD icon paths."
     },
@@ -942,7 +975,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/render.rs::clear_and_swap"],
+      "rust": [
+        "src/frontend/sdl3_window/render.rs::clear_and_swap"
+      ],
       "evidence": [
         "src/engine/demo/tests.rs::timedemo_reaches_supplied_final_pose_when_available",
         "src/frontend/sdl3_window/pickup_hud.rs::pickup_hud_reserves_two_seconds_and_keeps_only_latest_pending",
@@ -957,10 +992,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::plan_hud_resources"
+        "src/engine/runtime/subsystems.rs::plan_hud_resources"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 10 interface/*_hi.tga character icon paths."
     },
@@ -1015,10 +1050,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::load_bot_definitions"
+        "src/engine/runtime/subsystems.rs::load_bot_definitions"
       ],
       "evidence": [
-        "src/engine/runtime.rs::menu_system_and_bot_definitions_match_dll_defaults"
+        "src/engine/runtime/tests.rs::menu_system_and_bot_definitions_match_dll_defaults"
       ],
       "notes": "Models bots.ini [Bots] TotalBots (capped at 10) and Bot%i Name/RunName/Desc/Picture/Easy/Medium/Hard fields."
     },
@@ -1027,10 +1062,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_menu_system"
+        "src/engine/runtime/subsystems.rs::initialize_menu_system"
       ],
       "evidence": [
-        "src/engine/runtime.rs::menu_system_and_bot_definitions_match_dll_defaults",
+        "src/engine/runtime/tests.rs::menu_system_and_bot_definitions_match_dll_defaults",
         "tests/native_launch.rs"
       ],
       "notes": "Models Interface.ini [Standart] layout constants, [p41] Name console receiver configuration, and UILoadBotDefinitions; full UI window tree widgets remain unmodeled."
@@ -1040,12 +1075,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/render.rs::sample",
-        "src/frontend/sdl3_window/gl_textures.rs::draw_og_button"
+        "src/frontend/sdl3_window/render/pulses.rs::sample",
+        "src/frontend/sdl3_window/gl_textures/ui_draw.rs::draw_og_button"
       ],
       "evidence": [
-        "src/frontend/sdl3_window/render.rs::menu_pulse_is_per_control_and_restarts_on_first_late_frame",
-        "src/frontend/sdl3_window/render.rs::staged_menu_shimmer"
+        "src/frontend/sdl3_window/render/pulses.rs::menu_pulse_is_per_control_and_restarts_on_first_late_frame",
+        "src/frontend/sdl3_window/render/pulses.rs::staged_menu_shimmer"
       ],
       "notes": "Per-control sine alpha resets on the first update after 3.14 seconds. Native bevels approximate the DLL image layers; exact focus, tint and visual parity remain unverified."
     },
@@ -1054,11 +1089,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/gl_textures.rs::draw_og_window",
+        "src/frontend/sdl3_window/gl_textures/ui_draw.rs::draw_og_window",
         "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],
       "evidence": [
-        "src/frontend/sdl3_window/render.rs::staged_menu_shimmer"
+        "src/frontend/sdl3_window/render/pulses.rs::staged_menu_shimmer"
       ],
       "notes": "WindowBackground uses the test/skygradient2_2 palette and Sparks::Fire3 at 25 Hz. Frame layout 1003e810, draw 1003e780 and source rect 1003b980. Native Fire3 simulation is approximate; title and bevel remain native."
     },
@@ -1067,33 +1102,47 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_screen"
+        "src/engine/runtime/config_vars.rs::initialize_screen"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
         "tests/native_launch.rs"
       ],
       "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags on non-dedicated startup."
     },
     "0x45f70": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/render.rs::world_viewport"], "notes": "Increase viewsize ten points."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/render/pulses.rs::world_viewport"
+      ],
+      "notes": "Increase viewsize ten points."
     },
     "0x45f90": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/render.rs::world_viewport"], "notes": "Decrease viewsize ten points."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/render/pulses.rs::world_viewport"
+      ],
+      "notes": "Decrease viewsize ten points."
     },
     "0x46040": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::update_ui_state_after_movie"
+        "src/engine/runtime/subsystems.rs::update_ui_state_after_movie"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models post-movie UI/menu state transition rules."
     },
@@ -1102,10 +1151,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::plan_render_frame_layers"
+        "src/engine/runtime/game_loop.rs::plan_render_frame_layers"
       ],
       "evidence": [
-        "src/engine/runtime.rs::render_layers_and_main_loop_match_dll"
+        "src/engine/runtime/tests.rs::render_layers_and_main_loop_match_dll"
       ],
       "notes": "Models ClientRenderFrameLayers renderer/movie gating, view/interface/console/menu/pause layer flags, and 3-frame warmup counter; native GL/window draw dispatch remains unmodeled."
     },
@@ -1114,10 +1163,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_sound_config"
+        "src/engine/runtime/config_vars.rs::initialize_sound_config"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 11 s_* audio console variable defaults and flags."
     },
@@ -1126,10 +1175,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_sound_config"
+        "src/engine/runtime/config_vars.rs::initialize_sound_config"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models AudioDevice backend selection (Auto/A3D/DirectSound3D/DirectSound/WaveMap) without opening OS audio devices."
     },
@@ -1155,11 +1204,11 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/loader.rs::load_slv_map",
-        "src/frontend/map_view/sim.rs::select_blue_team_spawn",
-        "src/frontend/map_view/sim.rs::spawn_bot_previews"
+        "src/frontend/map_view/sim/rotators.rs::select_blue_team_spawn",
+        "src/frontend/map_view/sim/spawns.rs::spawn_bot_previews"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::ctf_maps_provide_team_spawns_and_create_bots"
+        "src/frontend/map_view/tests/weapons_pathing.rs::ctf_maps_provide_team_spawns_and_create_bots"
       ],
       "notes": "Native preview parses team 1 and team 2 spawn entities and prefers team-matching distinct positions. It assumes the player is team 1; original spawn selection and fallback behavior are not modeled."
     },
@@ -1168,7 +1217,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_global_startup_buffer"
+        "src/engine/runtime/subsystems.rs::initialize_global_startup_buffer"
       ],
       "evidence": [
         "docs/STARTUP-RE.md"
@@ -1180,10 +1229,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::register_server_game_variables"
+        "src/engine/runtime/config_vars.rs::register_server_game_variables"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 93 server/weapon/tactical/AI/respawn console variable defaults and flags."
     },
@@ -1191,8 +1240,13 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/projectile.rs::begin_step"],
-      "evidence": ["docs/PROJECTILE-TESTING.md", "src/frontend/map_view/projectile.rs::enter_floor_contacts_and_fuse"],
+      "rust": [
+        "src/frontend/map_view/projectile.rs::begin_step"
+      ],
+      "evidence": [
+        "docs/PROJECTILE-TESTING.md",
+        "src/frontend/map_view/projectile.rs::enter_floor_contacts_and_fuse"
+      ],
       "notes": "Linear projectile trace endpoints, including start-solid contact. Does not cover general entity callbacks."
     },
     "0x4bb30": {
@@ -1202,7 +1256,7 @@
       "rust": [
         "src/frontend/map_view/projectile.rs::begin_step",
         "src/frontend/map_view/projectile.rs::finish",
-        "src/frontend/map_view/types.rs::bounce_grenade"
+        "src/frontend/map_view/types/world.rs::bounce_grenade"
       ],
       "evidence": [
         "scripts/compare-projectiles.py",
@@ -1215,13 +1269,13 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/session.rs::advance",
+        "src/frontend/sdl3_window/session/springs.rs::advance",
         "src/frontend/sdl3_window/player_loop.rs::begin_player_death",
         "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
       ],
       "evidence": [
-        "src/frontend/sdl3_window/session.rs::death_cooldown_checks_current_attack_and_extra_force_delay",
-        "src/frontend/sdl3_window/tests.rs::staged_death_cooldown"
+        "src/frontend/sdl3_window/session/springs.rs::death_cooldown_checks_current_attack_and_extra_force_delay",
+        "src/frontend/sdl3_window/tests/staged.rs::staged_death_cooldown"
       ],
       "notes": "Local deaths use the two-second PlayerDie deadline (0x10116d40). Attack must be held strictly after the deadline, or a positive g_forceRespawn delay must have elapsed since it. Native uses local simulation steps; full server command processing and runtime parity remain unverified."
     },
@@ -1230,10 +1284,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_server_rules"
+        "src/engine/runtime/subsystems.rs::initialize_server_rules"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 22 rule/game/sound console variables and 6 rule set descriptors."
     },
@@ -1242,10 +1296,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_server_rules"
+        "src/engine/runtime/subsystems.rs::initialize_server_rules"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models loading Data/Scripts/*.scr when present and continuing cleanly when absent; full script VM execution is not yet emulated."
     },
@@ -1254,8 +1308,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/settings.rs::parse_single_missions",
-        "src/frontend/sdl3_window/settings.rs::mission_bot_roster"
+        "src/frontend/sdl3_window/settings/loaders.rs::parse_single_missions",
+        "src/frontend/sdl3_window/settings/layout.rs::mission_bot_roster"
       ],
       "evidence": [
         "src/frontend/sdl3_window/mod.rs",
@@ -1264,15 +1318,27 @@
       "notes": "Partial native task parser reads mission metadata and roster strings, not full RuleTaskParse semantics. Static dispatch at 0x1002c9c4 selects the Hard list and sets bot_damage_factor to 1.5 for difficulty index 3. Native AI damage is approximate and no DLL equivalence or runtime behavior is verified."
     },
     "0x50a40": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/rotation.rs::level_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_rotation"
+      ],
       "notes": "Local .txt map lists from Data/Scripts only."
     },
     "0x50d00": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/rotation.rs::parse_rotation"],
-      "evidence": ["src/frontend/sdl3_window/rotation.rs::rotation_parses_named_blocks_and_limits"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/rotation.rs::parse_rotation"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/rotation.rs::rotation_parses_named_blocks_and_limits"
+      ],
       "notes": "Line-based subset of Map, GameType, Profile, Bot and Vars."
     },
     "0x516a0": {
@@ -1280,17 +1346,17 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::update_match_state_and_limits",
-        "src/frontend/sdl3_window/session.rs::team_match_result",
-        "src/frontend/sdl3_window/session.rs::point_match_result",
-        "src/frontend/sdl3_window/session.rs::deathmatch_result",
+        "src/engine/runtime/game_loop.rs::update_match_state_and_limits",
+        "src/frontend/sdl3_window/session/gameplay.rs::team_match_result",
+        "src/frontend/sdl3_window/session/gameplay.rs::point_match_result",
+        "src/frontend/sdl3_window/session/gameplay.rs::deathmatch_result",
         "src/engine/ctf.rs::step"
       ],
       "evidence": [
-        "src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll",
-        "src/frontend/sdl3_window/tests.rs::team_limit_ends_match_without_unlocking_a_tie",
-        "src/frontend/sdl3_window/tests.rs::domination_limits_countdown_and_results",
-        "src/frontend/sdl3_window/tests.rs::deathmatch_limit_requires_a_unique_player_lead_to_win",
+        "src/engine/runtime/tests.rs::command_execute_server_frame_and_match_limits_match_dll",
+        "src/frontend/sdl3_window/tests/settings_ui.rs::team_limit_ends_match_without_unlocking_a_tie",
+        "src/frontend/sdl3_window/tests/audio_gameplay.rs::domination_limits_countdown_and_results",
+        "src/frontend/sdl3_window/tests/settings_ui.rs::deathmatch_limit_requires_a_unique_player_lead_to_win",
         "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions",
         "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings",
         "src/engine/ctf.rs::deathmatch_warning_distinguishes_player_and_bots"
@@ -1302,11 +1368,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_server_state",
-        "src/engine/runtime.rs::initialize_server_prefix"
+        "src/engine/runtime/subsystems.rs::initialize_server_state",
+        "src/engine/runtime/subsystems.rs::initialize_server_prefix"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
         "tests/native_launch.rs"
       ],
       "notes": "Models protocol version 7.00, 8 server cvars, game/physics/rule cvar batches, 6 server rule sets, TArray/0x5c-pool/sentinel/table initialization."
@@ -1333,10 +1399,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::run_server_frame"
+        "src/engine/runtime/game_loop.rs::run_server_frame"
       ],
       "evidence": [
-        "src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll"
+        "src/engine/runtime/tests.rs::command_execute_server_frame_and_match_limits_match_dll"
       ],
       "notes": "Models ServerRunFrame pause gating (< 2 clients with pause/menu), server_time/tick advance, match limit evaluation, and 300s master heartbeat cadence; raw socket packet I/O and ServerRunObjectFrame remain unmodeled."
     },
@@ -1349,8 +1415,8 @@
         "src/frontend/map_view/loader_entities.rs::worldspawn_gravity"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::worldspawn_gravity_uses_map_value_and_default",
-        "src/frontend/map_view/tests.rs::shipped_worldspawn_gravity_values"
+        "src/frontend/map_view/tests/movement_physics.rs::worldspawn_gravity_uses_map_value_and_default",
+        "src/frontend/map_view/tests/movement_physics.rs::shipped_worldspawn_gravity_values"
       ],
       "notes": "ServerSpawnMap resets sv_gravity to 800 before loading entities. The native preview reads the initial worldspawn value, including Leonova 170 and Enter 800, but does not implement full server initialization, cvar changes or gravity triggers. Movement integration remains approximate and has not been compared against the original runtime."
     },
@@ -1359,10 +1425,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::run_server_object_frame"
+        "src/engine/runtime/game_loop.rs::run_server_object_frame"
       ],
       "evidence": [
-        "src/engine/runtime.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
+        "src/engine/runtime/tests.rs::server_object_frame_snapshot_time_and_client_game_match_dll"
       ],
       "notes": "Models ServerRunObjectFrame pending-destroy cleanup, 0.3s TTL movetype clamp (0x20) and removal, and per-object think tick."
     },
@@ -1371,10 +1437,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_server_state"
+        "src/engine/runtime/subsystems.rs::initialize_server_state"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models resetting slot indices (1..=0x400) and zeroed entity tables in native storage."
     },
@@ -1383,13 +1449,13 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::trace_player_box",
-        "src/frontend/map_view/types.rs::trace_actor_box",
-        "src/frontend/map_view/sim_bots.rs::step_bots"
+        "src/frontend/map_view/sim/physics_pickups.rs::trace_player_box",
+        "src/frontend/map_view/types/world.rs::trace_actor_box",
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact",
-        "src/frontend/map_view/tests.rs::live_player_movement_collides_with_living_bot_but_not_dead_bot",
+        "src/frontend/map_view/tests/weapons_pathing.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact",
+        "src/frontend/map_view/tests/weapons_pathing.rs::live_player_movement_collides_with_living_bot_but_not_dead_bot",
         "docs/PHYSICS-RE.md"
       ],
       "notes": "Native preview traces living actors as standing box hulls, excludes the moving bot and updates other bot positions sequentially. Original object filtering, lifecycle, touches, model collision and runtime equivalence remain incomplete."
@@ -1399,11 +1465,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::trace_player_box"
+        "src/frontend/map_view/sim/physics_pickups.rs::trace_player_box"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn",
-        "src/frontend/map_view/tests.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact"
+        "src/frontend/map_view/tests/movement_physics.rs::shipped_enter_world_brush_trace_runs_at_spawn",
+        "src/frontend/map_view/tests/weapons_pathing.rs::actor_box_sweep_blocks_slides_and_supports_vertical_contact"
       ],
       "notes": "Combines world-brush, patch, translated-lift, rotated-brush and living actor box traces for native movement. Rotated boxes use a conservative local AABB; actor lifecycle, patch bevels, other entity types and original surface rules are incomplete. Not validated against the original runtime."
     },
@@ -1412,10 +1478,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_server_state"
+        "src/engine/runtime/subsystems.rs::initialize_server_state"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models empty sentinel state in native storage without raw intrusive linked-list pointers."
     },
@@ -1423,8 +1489,13 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/projectile.rs::dispatch_time"],
-      "evidence": ["docs/PROJECTILE-TESTING.md", "scripts/compare-projectiles.py"],
+      "rust": [
+        "src/frontend/map_view/projectile.rs::dispatch_time"
+      ],
+      "evidence": [
+        "docs/PROJECTILE-TESTING.md",
+        "scripts/compare-projectiles.py"
+      ],
       "notes": "Grenade and missile scheduled movement splits. Other entity movement types are outside this comparison."
     },
     "0x5ccb0": {
@@ -1450,10 +1521,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::dispatch_queued_input_events"
+        "src/engine/runtime/game_loop.rs::dispatch_queued_input_events"
       ],
       "evidence": [
-        "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
+        "src/engine/runtime/tests.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
       ],
       "notes": "Models InputDispatchQueuedEvents 256-entry ring buffer drain, console/command-menu/menu/gameplay routing, digit-key inhibition, and binding modifier mask checks."
     },
@@ -1462,12 +1533,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
-        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
+        "src/frontend/map_view/sim/world_movers.rs::damage_breakable_direct_if_alive",
+        "src/frontend/map_view/sim/world_movers.rs::damage_button_direct_if_alive",
         "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+        "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "HyperBlaster touch detonates via radius 20.0 splash then applies full w_hyperblaster_damage to surviving SOLID_BSP targets."
     },
@@ -1476,12 +1547,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::damage_breakables_splash",
-        "src/frontend/map_view/sim.rs::damage_buttons_splash",
+        "src/frontend/map_view/sim/world_movers.rs::damage_breakables_splash",
+        "src/frontend/map_view/sim/world_movers.rs::damage_buttons_splash",
         "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+        "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "HyperBlaster detonation calls ApplyRadiusDamageToEntities with radius 20.0 and w_hyperblaster_damage."
     },
@@ -1489,16 +1560,26 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/projectile.rs::think"],
-      "evidence": ["docs/PROJECTILE-TESTING.md", "scripts/compare-projectiles.py"],
+      "rust": [
+        "src/frontend/map_view/projectile.rs::think"
+      ],
+      "evidence": [
+        "docs/PROJECTILE-TESTING.md",
+        "scripts/compare-projectiles.py"
+      ],
       "notes": "Default grenade fuse deadline and rescheduling; excludes AI notifications."
     },
     "0x5f470": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/types.rs::initial_lifetime", "src/frontend/map_view/projectile.rs::think"],
-      "evidence": ["src/frontend/map_view/types.rs::blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults"],
+      "rust": [
+        "src/frontend/map_view/types/world.rs::initial_lifetime",
+        "src/frontend/map_view/projectile.rs::think"
+      ],
+      "evidence": [
+        "src/frontend/map_view/types/world.rs::blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults"
+      ],
       "notes": "Missile expiry checks after 60 seconds; standard flight cases hit geometry before expiry."
     },
     "0x5f5f0": {
@@ -1506,12 +1587,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
-        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
+        "src/frontend/map_view/sim/world_movers.rs::damage_breakable_direct_if_alive",
+        "src/frontend/map_view/sim/world_movers.rs::damage_button_direct_if_alive",
         "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+        "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "Rocket touch detonates with radius splash then applies full w_missile_damage to surviving SOLID_BSP targets."
     },
@@ -1669,7 +1750,7 @@
       "evidence": [
         "docs/SONIC-EXPLOSION.md",
         "src/frontend/map_view/sonic.rs",
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+        "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "VolumeBuhh shockwave damages living players and bots (accumulated fractional damage), func_breakable and shootable func_button."
     },
@@ -1730,7 +1811,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/types.rs::drop_pickup_to_world"
+        "src/frontend/map_view/types/world.rs::drop_pickup_to_world"
       ],
       "evidence": [
         "README.md"
@@ -1742,7 +1823,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::bot_random_aim_offset"
+        "src/frontend/map_view/sim_bots/helpers.rs::bot_random_aim_offset"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -1753,8 +1834,12 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::step_domination"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_domination_campaign"],
+      "rust": [
+        "src/frontend/map_view/sim/combat.rs::step_domination"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_domination_campaign"
+      ],
       "notes": "Marker bounds overlap with living actors, immediate team change and capture sound. Concurrent touch order approximated."
     },
     "0x6c8a0": {
@@ -1762,10 +1847,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/loader.rs::parse_breakables"
+        "src/frontend/map_view/loader/helpers.rs::parse_breakables"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
+        "src/frontend/map_view/tests/movement_physics.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
       ],
       "notes": "func_breakable spawn defaults inithealth to 30.0. Static binary scan confirmed spawnflags & 0x200 (512) is unused in ShineEng.dll."
     },
@@ -1774,10 +1859,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::apply_breakable_damage"
+        "src/frontend/map_view/sim/world_movers.rs::apply_breakable_damage"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
+        "src/frontend/map_view/tests/movement_physics.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
       ],
       "notes": "CSMGMBreakableObjectDie gates breaking on pTarget == NULL || pActivator != NULL; zero shipped maps set target on func_breakable."
     },
@@ -1786,7 +1871,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::step_lifts",
+        "src/frontend/map_view/sim/world_movers.rs::step_lifts",
         "src/frontend/sdl3_window/audio.rs::update_door_sounds"
       ],
       "evidence": [
@@ -1800,7 +1885,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::step_lifts",
+        "src/frontend/map_view/sim/world_movers.rs::step_lifts",
         "src/frontend/sdl3_window/audio.rs::update_door_sounds"
       ],
       "evidence": [
@@ -1827,10 +1912,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::step_rotators"
+        "src/frontend/map_view/sim/rotators.rs::step_rotators"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle",
+        "src/frontend/map_view/tests/materials_world.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle",
         "docs/TODO_AI_STALE.md"
       ],
       "notes": "Original use callback toggles angular velocity and network and sound state. Native preview preserves orientation and toggles only on player entry to directly linked trigger_multiple volumes; trigger repeat timing, sound and full target dispatch are not implemented."
@@ -1840,10 +1925,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::step_rotators"
+        "src/frontend/map_view/sim/rotators.rs::step_rotators"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::rotator_pushes_or_damages_when_blocked",
+        "src/frontend/map_view/tests/materials_world.rs::rotator_pushes_or_damages_when_blocked",
         "docs/TODO_AI_STALE.md"
       ],
       "notes": "Static original blocked callback applies positive configured damage for most objects and has a special case for object type 0x37. Native player-only approximation attempts tangential displacement and applies damage on failed displacement with an assumed half-second cooldown; no original timing, damage routing or swept collision equivalence is established."
@@ -1867,10 +1952,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots_with_rules_and_projectiles"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
+        "src/frontend/map_view/tests/weapons_pathing.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
       ],
       "notes": "CTF bots delegate movement toward enemy flag / own base / dropped flag through the shipped BotMaps refpoint graph via domination_next_waypoint_goal instead of walking in a straight line into walls. Role-specific escort/defense scoring (BaseDefender, CarrierDefender, FlagReturn) remains simplified in CtfMatch::goal."
     },
@@ -1879,7 +1964,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots_with_rules_and_projectiles"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -1891,7 +1976,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots_with_rules_and_projectiles"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -1903,8 +1988,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles",
-        "src/frontend/map_view/types.rs::select_combat_weapon_with_elevation"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots_with_rules_and_projectiles",
+        "src/frontend/map_view/types/bot_actor.rs::select_combat_weapon_with_elevation"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -1941,7 +2026,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots_with_rules_and_projectiles"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -1952,32 +2037,54 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/deviation.rs::danger"],
-      "evidence": ["src/frontend/map_view/deviation.rs::danger_thresholds_and_weighted_selection"],
+      "rust": [
+        "src/frontend/map_view/deviation.rs::danger"
+      ],
+      "evidence": [
+        "src/frontend/map_view/deviation.rs::danger_thresholds_and_weighted_selection"
+      ],
       "notes": "Squared path and explosion penalties at 100, 48 and 200 units. Static comparison only."
     },
     "0xa8380": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/deviation.rs::predict_threats", "src/frontend/map_view/deviation.rs::projectile_dodge"],
-      "evidence": ["docs/AI-BEHAVIOR-RE.md", "src/frontend/map_view/deviation.rs::shipped_map_deviation_checks_impacts_fuse_and_hazards"],
+      "rust": [
+        "src/frontend/map_view/deviation.rs::predict_threats",
+        "src/frontend/map_view/deviation.rs::projectile_dodge"
+      ],
+      "evidence": [
+        "docs/AI-BEHAVIOR-RE.md",
+        "src/frontend/map_view/deviation.rs::shipped_map_deviation_checks_impacts_fuse_and_hazards"
+      ],
       "notes": "Grenade gravity, bounce, settling and fuse prediction with scored movement and jumps. Approximate collisions and visibility."
     },
     "0xab380": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/deviation.rs::predict_threats", "src/frontend/map_view/deviation.rs::exposure"],
-      "evidence": ["docs/AI-BEHAVIOR-RE.md", "src/frontend/map_view/deviation.rs::simultaneous_grenade_and_rocket_score_independently"],
+      "rust": [
+        "src/frontend/map_view/deviation.rs::predict_threats",
+        "src/frontend/map_view/deviation.rs::exposure"
+      ],
+      "evidence": [
+        "docs/AI-BEHAVIOR-RE.md",
+        "src/frontend/map_view/deviation.rs::simultaneous_grenade_and_rocket_score_independently"
+      ],
       "notes": "Rocket flight and first world impact, competing projectile chains and movement scoring. Future actor collisions and original event arbitration unmodeled."
     },
     "0xac8a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/deviation.rs::bot_deviation", "src/engine/bot_logic.rs::deviation_danger"],
-      "evidence": ["docs/AI-BEHAVIOR-RE.md", "src/frontend/map_view/deviation.rs::danger_thresholds_and_weighted_selection"],
+      "rust": [
+        "src/frontend/map_view/deviation.rs::bot_deviation",
+        "src/engine/bot_logic/profile.rs::deviation_danger"
+      ],
+      "evidence": [
+        "docs/AI-BEHAVIOR-RE.md",
+        "src/frontend/map_view/deviation.rs::danger_thresholds_and_weighted_selection"
+      ],
       "notes": "Profile-weighted movement and jumps with targeting, skill, gravity, timing and hazard checks. RNG sequence, waypoint scan and runtime parity pending."
     },
     "0xaf1b0": {
@@ -1985,7 +2092,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::predict_bot_projectile_aim"
+        "src/frontend/map_view/sim_bots/helpers.rs::predict_bot_projectile_aim"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -2000,7 +2107,7 @@
         "src/frontend/map_view/sim_bots.rs"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::ctf_base_defender_walks_when_no_items_are_available"
+        "src/frontend/map_view/tests/weapons_pathing.rs::ctf_base_defender_walks_when_no_items_are_available"
       ],
       "notes": "FindItem submits an S_Walk candidate alongside items; native defenders now fall back to existing walking when no item is selected. Walk-versus-item scoring and scheduling remain approximations, not original-runtime verified."
     },
@@ -2009,7 +2116,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/types.rs::select_combat_weapon_with_elevation"
+        "src/frontend/map_view/types/bot_actor.rs::select_combat_weapon_with_elevation"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -2021,10 +2128,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/bot_logic.rs::select_fighting_pros_waypoint"
+        "src/engine/bot_logic/combat.rs::select_fighting_pros_waypoint"
       ],
       "evidence": [
-        "src/engine/bot_logic.rs::fighting_pros_prefers_flanking_high_ground_and_avoids_hurt",
+        "src/engine/bot_logic/tests.rs::fighting_pros_prefers_flanking_high_ground_and_avoids_hurt",
         "docs/AI-BEHAVIOR-RE.md"
       ],
       "notes": "Two 12-hop, 256-node BFS sweeps scoring candidate combat waypoints by inverse enemy distance, reachability hops, water escape, trigger_hurt penalty, high ground, proximity, enemy dz, flanking angle outside enemy forward, and leave-current-node penalty."
@@ -2034,7 +2141,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots_with_rules_and_projectiles"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -2046,8 +2153,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::evaluate_bot_item_goal_score",
-        "src/frontend/map_view/sim_bots.rs::pickup_kind_to_og_item_id"
+        "src/frontend/map_view/sim_bots/helpers.rs::evaluate_bot_item_goal_score",
+        "src/frontend/map_view/sim_bots/helpers.rs::pickup_kind_to_og_item_id"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -2059,10 +2166,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::domination_next_waypoint_goal"
+        "src/frontend/map_view/sim/nav_paths.rs::domination_next_waypoint_goal"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
+        "src/frontend/map_view/tests/weapons_pathing.rs::ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck"
       ],
       "notes": "Reverse Dijkstra weighted hop-count search over BotMaps refpoint graph from goal to start (cost 1 normal, cost 50 for trigger_hurt nodes) so bots pick the nearest connected refpoint, avoid disconnected clusters, and route around trigger_hurt hazards when a safe alternative exists."
     },
@@ -2071,12 +2178,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::advance_nav_path_cursor",
-        "src/frontend/map_view/sim_bots.rs::live_waypoint_position"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::advance_nav_path_cursor",
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::live_waypoint_position"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::mining_elevator_cursor_does_not_retain_the_lower_mover_waypoint",
-        "src/frontend/map_view/tests.rs::mining_defender_exits_elevator_without_an_enemy"
+        "src/frontend/map_view/tests/weapons_pathing.rs::mining_elevator_cursor_does_not_retain_the_lower_mover_waypoint",
+        "src/frontend/map_view/tests/weapons_pathing.rs::mining_defender_exits_elevator_without_an_enemy"
       ],
       "notes": "Native position-based cursor now accounts for a uniquely matched named mover's live translation. This fixes the captured mining scenario but does not implement the original descriptor and predicted-waypoint state machine; original runtime comparison remains outstanding."
     },
@@ -2085,8 +2192,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/types.rs::can_rocket_jump",
-        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+        "src/frontend/map_view/types/bot_actor.rs::can_rocket_jump",
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots_with_rules_and_projectiles"
       ],
       "evidence": [
         "docs/AI-BEHAVIOR-RE.md"
@@ -2098,7 +2205,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/bot_logic.rs::instruction_subscriptions"
+        "src/engine/bot_logic/parser.rs::instruction_subscriptions"
       ],
       "evidence": [
         "src/engine/bot_logic.rs",
@@ -2111,9 +2218,9 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim_bots.rs::step_bots",
-        "src/engine/bot_logic.rs::update_command_button",
-        "src/engine/bot_logic.rs::consume_attack_command"
+        "src/frontend/map_view/sim_bots/nav_helpers.rs::step_bots",
+        "src/engine/bot_logic/parser.rs::update_command_button",
+        "src/engine/bot_logic/parser.rs::consume_attack_command"
       ],
       "evidence": [
         "docs/TODO_AI_STALE.md",
@@ -2148,11 +2255,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::spawn_bot_previews",
-        "src/engine/bot_logic.rs::patrol_graph"
+        "src/frontend/map_view/sim/spawns.rs::spawn_bot_previews",
+        "src/engine/bot_logic/parser.rs::patrol_graph"
       ],
       "evidence": [
-        "src/engine/bot_logic.rs::reads_enter_patrol_graph_when_assets_are_available"
+        "src/engine/bot_logic/tests.rs::reads_enter_patrol_graph_when_assets_are_available"
       ],
       "notes": "Loads BotMaps/<level>_rmp.map into the waypoint graph. Parses refpoint origin, referenceneis (clamped to 30), radius, and trigger{i}_class_name (trigger_hurt). Reverse Dijkstra in domination_next_waypoint_goal weights trigger_hurt nodes at cost 50 vs 1."
     },
@@ -2161,7 +2268,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/bot_logic.rs::patrol_graph"
+        "src/engine/bot_logic/parser.rs::patrol_graph"
       ],
       "evidence": [
         "src/engine/bot_logic.rs",
@@ -2174,10 +2281,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::compute_og_recursive_path_steps"
+        "src/frontend/map_view/sim/nav_paths.rs::compute_og_recursive_path_steps"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::recursive_path_steps_preserve_refpoint_identity"
+        "src/frontend/map_view/tests/weapons_pathing.rs::recursive_path_steps_preserve_refpoint_identity"
       ],
       "notes": "The recursive-search helper now preserves graph indices in its intermediate result. It does not yet reproduce original descriptor fields or mover-aware reconstruction, and current bot movement still consumes positions."
     },
@@ -2186,7 +2293,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/bot_logic.rs::patrol_graph"
+        "src/engine/bot_logic/parser.rs::patrol_graph"
       ],
       "evidence": [
         "src/engine/bot_logic.rs",
@@ -2199,11 +2306,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/bot_logic.rs::patrol_graph"
+        "src/engine/bot_logic/parser.rs::patrol_graph"
       ],
       "evidence": [
-        "src/engine/bot_logic.rs::mining_mover_frames_keep_floor_links_separate",
-        "src/engine/bot_logic.rs::reads_shipped_patrol_graphs_when_assets_are_available"
+        "src/engine/bot_logic/tests.rs::mining_mover_frames_keep_floor_links_separate",
+        "src/engine/bot_logic/tests.rs::reads_shipped_patrol_graphs_when_assets_are_available"
       ],
       "notes": "Preserves selected serialized mover identity, frame values, grouped target IDs, and secondary link frame indices. This is a safe parser subset, not the original general-purpose field parser or runtime mover behavior."
     },
@@ -2212,10 +2319,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::check_damage_trace_to_actor"
+        "src/frontend/map_view/sim/combat.rs::check_damage_trace_to_actor"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+        "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "Radius-damage LOS uses 1 center trace for brush movers and center + 5 offset rays (fwd*18, +/-right*18, +/-up*18) for actors."
     },
@@ -2225,13 +2332,13 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/sim.rs::aabb_closest_point_dist_sq",
-        "src/frontend/map_view/sim.rs::damage_bots_splash_with_rules",
-        "src/frontend/map_view/sim.rs::damage_breakables_splash",
-        "src/frontend/map_view/sim.rs::damage_buttons_splash",
+        "src/frontend/map_view/sim/combat.rs::damage_bots_splash_with_rules",
+        "src/frontend/map_view/sim/world_movers.rs::damage_breakables_splash",
+        "src/frontend/map_view/sim/world_movers.rs::damage_buttons_splash",
         "src/frontend/map_view/sim_effects.rs::damage_player_corpses_splash"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+        "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "Uses true AABB closest-point distance (avoiding OG mins+maxs half-extent bug) and _ftol truncation."
     },
@@ -2243,7 +2350,7 @@
         "src/frontend/map_view/sim_effects.rs::emit_corpse_flows"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::corpse_flow_expands_once_on_landing_and_bakes_in_place"
+        "src/frontend/map_view/tests/movers_portals.rs::corpse_flow_expands_once_on_landing_and_bakes_in_place"
       ],
       "notes": "First grounded contact of queued bot corpses. Local death camera handles its own pool; corpse angle alignment and exact think timing are outside this subset."
     },
@@ -2252,14 +2359,14 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::apply_hitscan_ray_weapon",
+        "src/frontend/map_view/sim/combat.rs::apply_hitscan_ray_weapon",
         "src/frontend/map_view/weapon_rules.rs::hitscan_max_distance",
         "src/frontend/map_view/weapon_rules.rs::hitscan_lead_falloff_factor",
         "src/frontend/map_view/weapon_rules.rs::hitscan_damage_and_knockback",
         "src/frontend/map_view/weapon_rules.rs::hitscan_tactical_spread"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+        "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "Models closest-hit priority, lead max range (w_max_lead_dist=1800 vs 8192), w_lead_dist_factor falloff with _ftol truncation, and Tactical w_run_spread/pl_maxspeed scaling."
     },
@@ -2268,10 +2375,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::register_player_physics_variables"
+        "src/engine/runtime/config_vars.rs::register_player_physics_variables"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the 25 player movement and VirtuSphere console variable defaults and flags."
     },
@@ -2283,9 +2390,9 @@
         "src/frontend/map_view/loader_entities.rs::slide_move_candidate"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::slide_candidate_integrates_gravity_without_collision",
-        "src/frontend/map_view/tests.rs::slide_candidate_preserves_motion_along_wall",
-        "src/frontend/map_view/tests.rs::slide_candidate_stops_at_two_wall_corner"
+        "src/frontend/map_view/tests/weapons_pathing.rs::slide_candidate_integrates_gravity_without_collision",
+        "src/frontend/map_view/tests/weapons_pathing.rs::slide_candidate_preserves_motion_along_wall",
+        "src/frontend/map_view/tests/weapons_pathing.rs::slide_candidate_stops_at_two_wall_corner"
       ],
       "notes": "Live native candidate for gravity integration and multi-plane sliding, driven by approximate world and object traces. Does not implement original stuck recovery, special movement state or collision callbacks; no original-runtime comparison."
     },
@@ -2297,10 +2404,10 @@
         "src/frontend/map_view/loader_entities.rs::step_slide_candidate"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::step_slide_candidate_retries_from_raised_origin",
-        "src/frontend/map_view/tests.rs::step_slide_candidate_does_not_step_upward_without_ground",
-        "src/frontend/map_view/tests.rs::step_slide_candidate_climbs_swept_brush",
-        "src/frontend/map_view/tests.rs::enter_live_swept_movement_walks_and_stays_grounded"
+        "src/frontend/map_view/tests/weapons_pathing.rs::step_slide_candidate_retries_from_raised_origin",
+        "src/frontend/map_view/tests/weapons_pathing.rs::step_slide_candidate_does_not_step_upward_without_ground",
+        "src/frontend/map_view/tests/weapons_pathing.rs::step_slide_candidate_climbs_swept_brush",
+        "src/frontend/map_view/tests/movement_physics.rs::enter_live_swept_movement_walks_and_stays_grounded"
       ],
       "notes": "Live native candidate for the original slide-first, raised-position and downward-trace retry, including all-solid fallback. Synthetic scripted and convex-brush tests plus shipped map movement tests; uses incomplete slide and trace candidates and is not DLL-oracle verified."
     },
@@ -2310,11 +2417,11 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/loader_entities.rs::apply_ground_friction",
-        "src/frontend/map_view/sim.rs::step_player"
+        "src/frontend/map_view/sim/physics_pickups.rs::step_player"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::ground_friction_scales_slope_tangent_but_preserves_normal_velocity",
-        "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
+        "src/frontend/map_view/tests/movement_physics.rs::ground_friction_scales_slope_tangent_but_preserves_normal_velocity",
+        "src/frontend/map_view/tests/movement_physics.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
       ],
       "notes": "Dry-ground candidate separates ground-normal and tangent velocity and scales the tangent. Native ground normals come from approximate traces; surface flags, water, flight and runtime parity remain unverified."
     },
@@ -2326,7 +2433,7 @@
         "src/frontend/map_view/loader_entities.rs::accelerate_horizontal"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
+        "src/frontend/map_view/tests/movement_physics.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
       ],
       "notes": "Models normal-mode horizontal acceleration only; VirtuSphere mode and slope movement are not implemented."
     },
@@ -2335,10 +2442,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::step_player"
+        "src/frontend/map_view/sim/physics_pickups.rs::step_player"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::enter_held_jump_repeats_after_landing_and_stops_on_release"
+        "src/frontend/map_view/tests/movement_physics.rs::enter_held_jump_repeats_after_landing_and_stops_on_release"
       ],
       "notes": "Native movement adds the configured jump impulse on ground. The frontend deliberately repeats jumps while space is held, unlike the inferred original input latch; exact original movement parity is not claimed."
     },
@@ -2348,11 +2455,11 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/loader_entities.rs::project_ground_velocity",
-        "src/frontend/map_view/sim.rs::step_player"
+        "src/frontend/map_view/sim/physics_pickups.rs::step_player"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::ground_slope_projection_preserves_speed_through_slide",
-        "src/frontend/map_view/tests.rs::enter_released_strafe_tap_does_not_accelerate_on_landing"
+        "src/frontend/map_view/tests/weapons_pathing.rs::ground_slope_projection_preserves_speed_through_slide",
+        "src/frontend/map_view/tests/movement_physics.rs::enter_released_strafe_tap_does_not_accelerate_on_landing"
       ],
       "notes": "Native projects velocity into walkable ground and restores speed before sweeping. Intentional exception: discard downward speed while coasting below stop speed on flat ground. In tests/physics/enter-landing-tap.txt OG boosts a released 50 ms strafe from 32 to 300.8 units/s at 60 Hz. Ground-relative wish directions and state transitions remain incomplete."
     },
@@ -2361,12 +2468,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sim.rs::box_contents",
-        "src/frontend/map_view/sim.rs::step_player"
+        "src/frontend/map_view/sim/physics_pickups.rs::box_contents",
+        "src/frontend/map_view/sim/physics_pickups.rs::step_player"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::sampled_step_cannot_pass_through_ceiling",
-        "src/frontend/map_view/tests.rs::sampled_step_climbs_obstacle_and_stops_above_it"
+        "src/frontend/map_view/tests/weapons_pathing.rs::sampled_step_cannot_pass_through_ceiling",
+        "src/frontend/map_view/tests/weapons_pathing.rs::sampled_step_climbs_obstacle_and_stops_above_it"
       ],
       "notes": "Uses the original default standing dimensions, 32 by 32 by 64. Native preview uses approximate overlap collision and samples the step-up ascent in two-unit increments; thin obstacles may still be missed. Original facet bevels, swept movement and material rules are missing, and this is not DLL-oracle verified. Crouching and movement-bound overrides are not implemented."
     },
@@ -2378,7 +2485,7 @@
         "src/frontend/map_view/loader_entities.rs::accelerate_horizontal"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
+        "src/frontend/map_view/tests/movement_physics.rs::movement_friction_and_acceleration_preserve_strafe_momentum"
       ],
       "notes": "Models the original directional air speed cap and acceleration on horizontal wishes. Input conversion, collision, variable updates and full player movement are not equivalent or runtime verified."
     },
@@ -2387,42 +2494,62 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::execute_pending_commands",
+        "src/engine/runtime/commands.rs::execute_pending_commands",
         "src/frontend/sdl3_window/console.rs::resume_console_commands"
       ],
       "evidence": [
-        "src/engine/runtime.rs::command_buffer_executes_unquoted_semicolons_and_newlines",
-        "src/frontend/sdl3_window/tests.rs::staged_console_scripts"
+        "src/engine/runtime/tests.rs::command_buffer_executes_unquoted_semicolons_and_newlines",
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_scripts"
       ],
       "notes": "ShineNative uses a separate bounded frontend buffer. The wait callback at 0x10123b50 sets the stop flag; native resumes at the next event poll."
     },
     "0x123d80": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::launch_commands"], "notes": "Replay plus-prefixed process arguments through the bounded queue."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::launch_commands"
+      ],
+      "notes": "Replay plus-prefixed process arguments through the bounded queue."
     },
     "0x123fa0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::read_console_script", "src/frontend/sdl3_window/console.rs::dispatch_console_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_scripts"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::read_console_script",
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_scripts"
+      ],
       "notes": "Exec prepends a UTF-8 .cfg from the user Scripts directory. File location, format and expansion limits are native restrictions."
     },
     "0x124060": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Echo tokenized arguments as one native console line."
     },
     "0x124130": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_scripts"],
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_scripts"
+      ],
       "notes": "Session aliases prepend tokenized command bodies. Bound expansion across waits and replace earlier definitions."
     },
     "0x124270": {
@@ -2430,7 +2557,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_command_system"
+        "src/engine/runtime/commands.rs::initialize_command_system"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2461,10 +2588,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::execute_command_text"
+        "src/engine/runtime/commands.rs::execute_command_text"
       ],
       "evidence": [
-        "src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll"
+        "src/engine/runtime/tests.rs::command_execute_server_frame_and_match_limits_match_dll"
       ],
       "notes": "Models CommandExecuteText tokenization, case-insensitive command lookup, alias expansion prepend, and cvar update/query."
     },
@@ -2502,7 +2629,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_arguments",
+        "src/engine/runtime/platform.rs::initialize_arguments",
         "src/engine/startup.rs::safe_options"
       ],
       "evidence": [
@@ -2517,7 +2644,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_command_callbacks"
+        "src/engine/runtime/commands.rs::initialize_command_callbacks"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2622,7 +2749,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::register"
+        "src/engine/runtime/config_vars.rs::register"
       ],
       "evidence": [
         "docs/STARTUP-RE.md"
@@ -2634,7 +2761,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::load_profile_list"
+        "src/engine/runtime/platform.rs::load_profile_list"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2647,7 +2774,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_localization"
+        "src/engine/runtime/platform.rs::initialize_localization"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2660,10 +2787,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::register_map_noareas_variable"
+        "src/engine/runtime/config_vars.rs::register_map_noareas_variable"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models map_noareas console variable registration (default 0, flags 0x1002); not yet wired into attempt_with_raw_command_line."
     },
@@ -2673,7 +2800,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/renderer/formats/slv.rs::point_contents_in_leaf",
-        "src/frontend/map_view/sim.rs::point_contents"
+        "src/frontend/map_view/sim/world_movers.rs::point_contents"
       ],
       "evidence": [
         "src/renderer/formats/slv.rs",
@@ -2704,9 +2831,9 @@
       ],
       "evidence": [
         "src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates",
-        "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn",
-        "src/frontend/map_view/tests.rs::glass_blocks_player_until_destroyed_and_again_after_respawn",
-        "src/frontend/map_view/tests.rs::refinery_glass_uses_entity_origin_for_collision_and_damage"
+        "src/frontend/map_view/tests/movement_physics.rs::shipped_enter_world_brush_trace_runs_at_spawn",
+        "src/frontend/map_view/tests/materials_world.rs::glass_blocks_player_until_destroyed_and_again_after_respawn",
+        "src/frontend/map_view/tests/materials_world.rs::refinery_glass_uses_entity_origin_for_collision_and_damage"
       ],
       "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Native player sweeps and occupancy checks include intact func_breakable submodels at their entity origins. Original recursive traversal ordering and material filters are not modeled."
     },
@@ -2714,8 +2841,13 @@
       "implementation": "candidate",
       "verification": "oracle_sampled",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/slv.rs::trace_world_brushes_with_texinfo"],
-      "evidence": ["docs/PROJECTILE-TESTING.md", "scripts/compare-projectiles.py"],
+      "rust": [
+        "src/renderer/formats/slv.rs::trace_world_brushes_with_texinfo"
+      ],
+      "evidence": [
+        "docs/PROJECTILE-TESTING.md",
+        "scripts/compare-projectiles.py"
+      ],
       "notes": "Tests projected hull extents against BSP partitions. Still traverses whole segments iteratively."
     },
     "0x12c150": {
@@ -2734,19 +2866,26 @@
       "notes": "Entry detour redirects CD track requests to the Ogg backend. Audio output and full gameplay are not yet verified."
     },
     "0x12c490": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Virtual CD controls and bounded track remapping over Ogg music."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "notes": "Virtual CD controls and bounded track remapping over Ogg music."
     },
     "0x12c940": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::update_mci_volume_and_playback"
+        "src/engine/runtime/game_loop.rs::update_mci_volume_and_playback"
       ],
       "evidence": [
-        "src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"
+        "src/engine/runtime/tests.rs::display_mode_mci_and_engine_frame_step_match_dll"
       ],
       "notes": "Models MciUpdateVolumeAndPlayback pause/resume transitions and minimum mixer volume clamping."
     },
@@ -2757,12 +2896,12 @@
       "rust": [
         "src/win32_bridge/music_windows.rs::install",
         "src/win32_bridge/music_windows.rs::init",
-        "src/engine/runtime.rs::initialize_cd_audio_config"
+        "src/engine/runtime/subsystems.rs::initialize_cd_audio_config"
       ],
       "evidence": [
         "docs/CD-AUDIO-RE.md",
         "scripts/test-default-hooks.py",
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "switch": "SHINE_FOLDER_MUSIC",
       "notes": "Entry detour redirects CD initialization to the folder backend. Hook installation tested in Wine; playback and interactive game behavior remain unverified. Separately, an unverified native scaffold models the -nocdaudio flag check, cd command registration, and 100-track table size without opening Win32 MCI/mixer."
@@ -2772,10 +2911,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::prepare_online_network"
+        "src/engine/runtime/subsystems.rs::prepare_online_network"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models -udpport selection (default 29199 / 0x720f) without WSAStartup or hostname resolution."
     },
@@ -2860,7 +2999,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::construct_app"
+        "src/engine/runtime/platform.rs::construct_app"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2873,10 +3012,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::run_main_loop"
+        "src/engine/runtime/game_loop.rs::run_main_loop"
       ],
       "evidence": [
-        "src/engine/runtime.rs::render_layers_and_main_loop_match_dll",
+        "src/engine/runtime/tests.rs::render_layers_and_main_loop_match_dll",
         "tests/native_launch.rs"
       ],
       "notes": "Models CRealShineApp::Run event pump, active/minimized/paused/fullscreen idle-wait gating, and Frame(dt) dispatch; Linux windowing/GL surface and live game runtime are not yet wired."
@@ -2886,10 +3025,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::decode_cpu_features",
-        "src/engine/runtime.rs::probe_cpu_features",
-        "src/engine/runtime.rs::seconds_per_tick",
-        "src/engine/runtime.rs::calibrate_timer"
+        "src/engine/runtime/platform.rs::decode_cpu_features",
+        "src/engine/runtime/platform.rs::probe_cpu_features",
+        "src/engine/runtime/platform.rs::seconds_per_tick",
+        "src/engine/runtime/platform.rs::calibrate_timer"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2903,7 +3042,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::construct_app",
+        "src/engine/runtime/platform.rs::construct_app",
         "src/engine/runtime.rs::attempt"
       ],
       "evidence": [
@@ -2918,10 +3057,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::plan_shutdown_sequence"
+        "src/engine/runtime/subsystems.rs::plan_shutdown_sequence"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models the subsystem teardown order for client and dedicated shutdown."
     },
@@ -2950,10 +3089,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::select_system_devices"
+        "src/engine/runtime/subsystems.rs::select_system_devices"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
         "tests/native_launch.rs"
       ],
       "notes": "Models RenderDevice and -stdvid/-nomouse/-nojoy flag selection before OS device opening."
@@ -2963,7 +3102,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_server_slots"
+        "src/engine/runtime/subsystems.rs::initialize_server_slots"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2976,8 +3115,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::register_game_commands",
-        "src/engine/runtime.rs::register_game_variables"
+        "src/engine/runtime/commands.rs::register_game_commands",
+        "src/engine/runtime/config_vars.rs::register_game_variables"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -2990,10 +3129,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::enumerate_startup_commands"
+        "src/engine/runtime/commands.rs::enumerate_startup_commands"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants",
         "tests/native_launch.rs"
       ],
       "notes": "Models enumerating [StartUp] command entries with trailing newline before command-buffer execution."
@@ -3003,7 +3142,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::begin_app_initialization",
+        "src/engine/runtime/platform.rs::begin_app_initialization",
         "src/engine/runtime.rs::attempt"
       ],
       "evidence": [
@@ -3036,10 +3175,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::step"
+        "src/engine/runtime/game_loop.rs::step"
       ],
       "evidence": [
-        "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
+        "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models frame-interval throttling (0.01 client / 0.02 dedicated), maxFPS/overrideFPS gating, and 0.2s/0.01s dt clamping."
     },
@@ -3048,10 +3187,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::run_engine_frame"
+        "src/engine/runtime/game_loop.rs::run_engine_frame"
       ],
       "evidence": [
-        "src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"
+        "src/engine/runtime/tests.rs::display_mode_mci_and_engine_frame_step_match_dll"
       ],
       "notes": "Models CRealShineApp::Frame orchestration of FrameTimer, input dispatch, command buffer execution, display-mode normalization, scheduled network callbacks, server frame, client frame, total time, and MCI volume."
     },
@@ -3060,10 +3199,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::apply_changed_display_mode"
+        "src/engine/runtime/game_loop.rs::apply_changed_display_mode"
       ],
       "evidence": [
-        "src/engine/runtime.rs::display_mode_mci_and_engine_frame_step_match_dll"
+        "src/engine/runtime/tests.rs::display_mode_mci_and_engine_frame_step_match_dll"
       ],
       "notes": "Models VideoApplyChangedDisplayMode width/height/bpp normalization, fullscreen snapping, and dirty-bit clearing without native renderer reinit."
     },
@@ -3082,289 +3221,583 @@
       "notes": "Local status output's second formatting pass is literal and bounded. Actual handler tested with local and remote output and zero or one synthetic player. Initial vsprintf remains unbounded."
     },
     "0x13e4a0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command", "src/frontend/map_view/sim_bots.rs::step_bots_with_player_aim"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command",
+        "src/frontend/map_view/sim_bots.rs::step_bots_with_player_aim"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local notarget excludes player from attack candidates; team and collision state remain available."
     },
     "0x13e520": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command", "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local god mode; staged test checks tactical bleeding. Server authorization not modeled."
     },
     "0x13e5c0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command", "src/frontend/map_view/sim.rs::step_flying_player"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command",
+        "src/frontend/map_view/sim/physics_pickups.rs::step_flying_player"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Gravity-free slide movement with native camera axes and speeds."
     },
     "0x13e630": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Offline ping list only."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::show_scores"
+      ],
+      "notes": "Offline ping list only."
     },
     "0x13e6b0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Local slot score lookup only."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::show_scores"
+      ],
+      "notes": "Local slot score lookup only."
     },
     "0x13e930": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/rotation.rs::level_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_rotation"
+      ],
       "notes": "Local nextmap and wraparound."
     },
     "0x13ead0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/rotation.rs::level_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_rotation"
+      ],
       "notes": "Local mapsloop launch."
     },
     "0x13ec50": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/rotation.rs::level_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_rotation"
+      ],
       "notes": "Local lev with optional mode. No arbitrary server arguments."
     },
     "0x13eee0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/mod.rs::load_map_from_layers"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line",
+        "src/frontend/sdl3_window/map_demo.rs::load_map_from_layers"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local restart with the original map source, layers and mission. No optional argument handling."
     },
     "0x13efb0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/rotation.rs::level_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_rotation"
+      ],
       "notes": "Local changelevel preserving mode and limits without server client transitions."
     },
     "0x13f1c0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local name query and update without network forwarding."
     },
     "0x13f7d0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local say display."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::local_chat"
+      ],
+      "notes": "Local say display."
     },
     "0x13f7e0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Public text prompt."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::local_chat"
+      ],
+      "notes": "Public text prompt."
     },
     "0x13f800": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Team text prompt."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::local_chat"
+      ],
+      "notes": "Team text prompt."
     },
     "0x13f820": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/input.rs::toggle_match_menu"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Open native team radio for botcommand."
     },
     "0x13f830": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/input.rs::toggle_match_menu"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local taunt selection menu."
     },
     "0x13f840": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local team chat display."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::local_chat"
+      ],
+      "notes": "Local team chat display."
     },
     "0x13f850": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local tell recipient check and display."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::local_chat"
+      ],
+      "notes": "Local tell recipient check and display."
     },
     "0x13fa90": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local color query, preview and team clamp; no server effects."
     },
     "0x13fcf0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/input.rs::toggle_match_menu"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Pause via local menu; no server pause."
     },
     "0x140390": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Local bot kick only outside flag matches."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"
+      ],
+      "notes": "Local bot kick only outside flag matches."
     },
     "0x140540": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Local give all and pickup classnames."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "notes": "Local give all and pickup classnames."
     },
     "0x140840": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::run_key_binding"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::run_key_binding"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Session keyboard command overrides only."
     },
     "0x1409f0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Query session keyboard commands and recognized local defaults."
     },
     "0x140af0": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Suppress keyboard action until rebound or application exit."
     },
     "0x140be0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::play_list_entry"], "notes": "Native startdemos loop."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::play_list_entry"
+      ],
+      "notes": "Native startdemos loop."
     },
     "0x140cc0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::play_list_entry"], "notes": "Restart remembered playlist."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::play_list_entry"
+      ],
+      "notes": "Restart remembered playlist."
     },
     "0x140cf0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Stop active demo playback through menu teardown; leave recording alone."
     },
     "0x140d10": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Sound cache bytes and texture count."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"
+      ],
+      "notes": "Sound cache bytes and texture count."
     },
     "0x140d20": {
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/input.rs::toggle_match_menu"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Toggle native match menu."
     },
     "0x140d30": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::list_map_directory"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::list_map_directory"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "List SLV names, sizes and worldspawn titles. Native diagnostics combine archive errors."
     },
     "0x141250": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Print local player and bot standings."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/chat.rs::show_scores"
+      ],
+      "notes": "Print local player and bot standings."
     },
     "0x141380": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/session.rs::request_weapon_switch"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line",
+        "src/frontend/sdl3_window/session/weapons.rs::request_weapon_switch"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local weapon selection only. Reject invalid IDs; no client forwarding."
     },
     "0x141420": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/session.rs::cycle_owned_weapon_with_ammo"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line",
+        "src/frontend/sdl3_window/session/weapons.rs::cycle_owned_weapon_with_ammo"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local weapprev over nine native weapons; no client forwarding."
     },
     "0x141560": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/session.rs::cycle_owned_weapon_with_ammo"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line",
+        "src/frontend/sdl3_window/session/weapons.rs::cycle_owned_weapon_with_ammo"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local weapnext over nine native weapons; no client forwarding."
     },
     "0x141690": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local zoomon only; no server forwarding."
     },
     "0x1416e0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/console.rs::execute_console_line"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Local zoomoff only; no server forwarding."
     },
     "0x141790": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/screenshot.rs::capture_pending_screenshot", "src/frontend/sdl3_window/screenshot.rs::save_tga"],
-      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "rust": [
+        "src/frontend/sdl3_window/screenshot.rs::capture_pending_screenshot",
+        "src/frontend/sdl3_window/screenshot.rs::save_tga"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
+      ],
       "notes": "Capture before the next console overlay; use exclusive creation for Shine00.tga through Shine99.tga in user data."
     },
     "0x141fe0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::reload_navigation"], "notes": "Reload active map patrol data."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim/spawns.rs::reload_navigation"
+      ],
+      "notes": "Reload active map patrol data."
     },
     "0x1423f0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::refresh_navigation"], "notes": "Add estimated jump pad edges."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim/spawns.rs::refresh_navigation"
+      ],
+      "notes": "Add estimated jump pad edges."
     },
     "0x142420": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/engine/bot_logic.rs::patrol_graph_with_frames"], "notes": "Reparse without moving ground frames."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/engine/bot_logic/parser.rs::patrol_graph_with_frames"
+      ],
+      "notes": "Reparse without moving ground frames."
     },
     "0x1424a0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::append_bots"], "notes": "Append local roster entry."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim/spawns.rs::append_bots"
+      ],
+      "notes": "Append local roster entry."
     },
     "0x142f50": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::append_bots"], "notes": "bornbot uses ordinary map spawns."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim/spawns.rs::append_bots"
+      ],
+      "notes": "bornbot uses ordinary map spawns."
     },
     "0x143a90": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/sim.rs::remove_local_bot"], "notes": "Local removal outside flag matches."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim/spawns.rs::remove_local_bot"
+      ],
+      "notes": "Local removal outside flag matches."
     },
     "0x143d80": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Print local AI state."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"
+      ],
+      "notes": "Print local AI state."
     },
     "0x144880": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Evict decoded sounds and cached misses."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"
+      ],
+      "notes": "Evict decoded sounds and cached misses."
     },
     "0x1448c0": {
-      "evidence": ["docs/CONSOLE-COMMANDS.md"],
-      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Menu replay of both opening videos."
+      "evidence": [
+        "docs/CONSOLE-COMMANDS.md"
+      ],
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command"
+      ],
+      "notes": "Menu replay of both opening videos."
     },
     "0x144900": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::register_game_commands"
+        "src/engine/runtime/commands.rs::register_game_commands"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -3377,9 +3810,9 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_console_prefix",
-        "src/engine/runtime.rs::finish_console",
-        "src/engine/runtime.rs::console_timestamp"
+        "src/engine/runtime/commands.rs::initialize_console_prefix",
+        "src/engine/runtime/commands.rs::finish_console",
+        "src/engine/runtime/commands.rs::console_timestamp"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -3426,10 +3859,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_input"
+        "src/engine/runtime/config_vars.rs::initialize_input"
       ],
       "evidence": [
-        "src/engine/runtime.rs::input_initialization_clears_state_and_stops_before_binding_callback"
+        "src/engine/runtime/tests.rs::input_initialization_clears_state_and_stops_before_binding_callback"
       ],
       "notes": "Models the 56-entry key table, single-character keys, and shift/ctrl/alt modifier prefixes."
     },
@@ -3478,7 +3911,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_input"
+        "src/engine/runtime/config_vars.rs::initialize_input"
       ],
       "evidence": [
         "tests/native_launch.rs"
@@ -3490,7 +3923,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::initialize_input"
+        "src/engine/runtime/config_vars.rs::initialize_input"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -3503,7 +3936,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::system_startup_config"
+        "src/engine/runtime/config_vars.rs::system_startup_config"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -3516,7 +3949,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::dispatch_startup_arguments"
+        "src/engine/runtime/config_vars.rs::dispatch_startup_arguments"
       ],
       "evidence": [
         "docs/STARTUP-RE.md",
@@ -3586,12 +4019,12 @@
       "rust": [
         "src/frontend/map_view/loader_entities.rs::parse_gravity_triggers",
         "src/frontend/map_view/loader_entities.rs::gravity_trigger_velocity_delta",
-        "src/frontend/map_view/sim.rs::step_player"
+        "src/frontend/map_view/sim/physics_pickups.rs::step_player"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::gravity_trigger_uses_original_default_and_additive_touch_correction",
-        "src/frontend/map_view/tests.rs::gravity_trigger_modifies_live_player_velocity_after_movement",
-        "src/frontend/map_view/tests.rs::gravity_controls_toggle_on_entry_and_respect_initial_run"
+        "src/frontend/map_view/tests/weapons_pathing.rs::gravity_trigger_uses_original_default_and_additive_touch_correction",
+        "src/frontend/map_view/tests/weapons_pathing.rs::gravity_trigger_modifies_live_player_velocity_after_movement",
+        "src/frontend/map_view/tests/weapons_pathing.rs::gravity_controls_toggle_on_entry_and_respect_initial_run"
       ],
       "notes": "Native player preview applies the post-movement velocity correction in overlapping bounding boxes, with run state and entry-triggered toggling. Other activation sources, exact volumes, filtering, dynamic cvars, timing and original runtime parity remain unverified."
     },
@@ -3600,7 +4033,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::find_or_add"
+        "src/engine/runtime/platform.rs::find_or_add"
       ],
       "evidence": [
         "docs/STARTUP-RE.md"
@@ -3612,7 +4045,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::begin_app_initialization"
+        "src/engine/runtime/platform.rs::begin_app_initialization"
       ],
       "evidence": [
         "docs/STARTUP-RE.md"
@@ -3624,8 +4057,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::select_profile",
-        "src/engine/runtime.rs::load_selected_profile",
+        "src/engine/runtime/platform.rs::select_profile",
+        "src/engine/runtime/platform.rs::load_selected_profile",
         "src/engine/runtime.rs::attempt",
         "src/engine/startup.rs::parse_text"
       ],
@@ -3817,8 +4250,12 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/screenshot.rs::write_tga"],
-      "evidence": ["src/frontend/sdl3_window/screenshot.rs::screenshot_preserves_bottom_up_rows_and_writes_24_bit_bgr"],
+      "rust": [
+        "src/frontend/sdl3_window/screenshot.rs::write_tga"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/screenshot.rs::screenshot_preserves_bottom_up_rows_and_writes_24_bit_bgr"
+      ],
       "notes": "Screenshot path only: uncompressed 24-bit TGA from bottom-up RGBA readback."
     },
     "0x1507a0": {

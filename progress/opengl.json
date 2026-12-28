@@ -7,10 +7,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/particles.rs::rotate_vector_around_axis"
+        "src/frontend/map_view/particles/teleporter.rs::rotate_vector_around_axis"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::rotate_vector_around_z_and_zero_axis"
+        "src/frontend/map_view/particles/tests.rs::rotate_vector_around_z_and_zero_axis"
       ],
       "notes": "Uses right-handed Rodrigues rotation around normalized axis in degrees. Matches RendOGL RotateVectorAroundAxis (0x20001a80) for unit axes without reproducing the SubtractScaledAxisComponent (0x20001cf0) |axis|^4 distortion on non-unit VarDir axes."
     },
@@ -19,7 +19,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/render.rs::advance_procedural_textures",
+        "src/frontend/map_view/render/procedures.rs::advance_procedural_textures",
         "src/renderer/fire.rs::step_ctf"
       ],
       "evidence": [
@@ -47,10 +47,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/types.rs::parse_bsp_fog_volumes"
+        "src/frontend/map_view/types/surface.rs::parse_bsp_fog_volumes"
       ],
       "evidence": [
-        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
+        "src/frontend/map_view/types/surface.rs::fog_orange_pit_alpha_matches_rendogl"
       ],
       "notes": "Parses 72-byte OGLBspDiskFog (SFog) records into 0-indexed BspFogVolume entries (OG stores at 1-based index with slot 0 unused). Truncates RGB to bytes. LiquidFog05/06/08 share water effectors with Submerged; their observed texture depth scale is halved for the second use. Further repetitions are extrapolated."
     },
@@ -58,16 +58,27 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/slv.rs::from_world"],
-      "evidence": ["src/renderer/formats/slv.rs::light_grid_snaps_expanded_bounds"],
+      "rust": [
+        "src/renderer/formats/slv.rs::from_world"
+      ],
+      "evidence": [
+        "src/renderer/formats/slv.rs::light_grid_snaps_expanded_bounds"
+      ],
       "notes": "Snaps expanded world bounds to 64x64x128 grid spacing and checks the eight-byte sample count."
     },
     "0x10150": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/renderer/formats/slv_geometry.rs::parse_texture_info", "src/renderer/formats/slv_runtime.rs::from"],
-      "evidence": ["src/renderer/formats/slv_runtime.rs::texture_info_matches_collision_surface_offsets", "src/renderer/formats/slv_geometry.rs::texture_name_ends_before_v50_link_only", "src/renderer/formats/slv_geometry.rs::parses_shipped_maps"],
+      "rust": [
+        "src/renderer/formats/slv_geometry.rs::parse_texture_info",
+        "src/renderer/formats/slv_runtime.rs::from"
+      ],
+      "evidence": [
+        "src/renderer/formats/slv_runtime.rs::texture_info_matches_collision_surface_offsets",
+        "src/renderer/formats/slv_geometry.rs::texture_name_ends_before_v50_link_only",
+        "src/renderer/formats/slv_geometry.rs::parses_shipped_maps"
+      ],
       "notes": "Separates v50 linked indices from names and preserves v51 names. PE32 projection starts at +4 and flags at +36. Name and effector pointers remain unbound."
     },
     "0x10490": {
@@ -127,7 +138,7 @@
         "src/renderer/formats/slv_geometry.rs::use_deform_grid"
       ],
       "evidence": [
-        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl",
+        "src/frontend/map_view/types/surface.rs::fog_orange_pit_alpha_matches_rendogl",
         "effectlab/check_flag.py"
       ],
       "notes": "High fog uses the alternate disk grid for fogged planar faces, including Enter's FogN02 under the grate. Retains standalone FogOnly faces and separate depth-equal and standalone draws. Opaque chrome layers finish with their base before coplanar materials overwrite them. Enter frame 237 also exercises distance filtering of unsplit curved light fixtures and single submission of their additive layers."
@@ -137,43 +148,43 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/resource.rs::direct_wall_texture_name",
-        "src/renderer/formats/resource.rs::fallback_wall_script_texture",
-        "src/renderer/formats/resource.rs::invisible_clip_wall_script",
-        "src/renderer/formats/resource.rs::translucent_glass_wall_script",
-        "src/renderer/formats/resource.rs::wall_texture_sequence",
-        "src/renderer/formats/resource.rs::wall_sequence_frame",
-        "src/renderer/formats/resource.rs::available_wall_sequence_frame",
-        "src/renderer/formats/resource.rs::first_frame_wall_sequence",
-        "src/renderer/formats/resource.rs::first_frame_environment_wall_sequence",
-        "src/renderer/formats/resource.rs::simple_wall_script_texture",
-        "src/renderer/formats/resource.rs::cutout_wall_script",
-        "src/renderer/formats/resource.rs::wall_script_texture",
+        "src/renderer/formats/resource/wall_scripts.rs::direct_wall_texture_name",
+        "src/renderer/formats/resource/wall_scripts.rs::fallback_wall_script_texture",
+        "src/renderer/formats/resource/wall_scripts.rs::invisible_clip_wall_script",
+        "src/renderer/formats/resource/wall_scripts.rs::translucent_glass_wall_script",
+        "src/renderer/formats/resource/wall_scripts.rs::wall_texture_sequence",
+        "src/renderer/formats/resource/wall_scripts.rs::wall_sequence_frame",
+        "src/renderer/formats/resource/wall_scripts.rs::available_wall_sequence_frame",
+        "src/renderer/formats/resource/wall_scripts.rs::first_frame_wall_sequence",
+        "src/renderer/formats/resource/wall_scripts.rs::first_frame_environment_wall_sequence",
+        "src/renderer/formats/resource/wall_scripts.rs::simple_wall_script_texture",
+        "src/renderer/formats/resource/wall_scripts.rs::cutout_wall_script",
+        "src/renderer/formats/resource/wall_scripts.rs::wall_script_texture",
         "src/renderer/formats/slv_geometry.rs::base_texture_uv",
         "src/renderer/formats/slv_geometry.rs::uv_normalized",
         "src/renderer/formats/slv_geometry.rs::preview_wall_color",
         "src/renderer/formats/slv_geometry.rs::lightflow_mesh_maxima",
-        "src/renderer/formats/resource.rs::lightflow_wall_preview",
-        "src/renderer/formats/resource.rs::lava_wall_preview",
-        "src/renderer/formats/resource.rs::lava_preview_uv",
+        "src/renderer/formats/resource/wall_scripts.rs::lightflow_wall_preview",
+        "src/renderer/formats/resource/wall_scripts.rs::lava_wall_preview",
+        "src/renderer/formats/resource/wall_scripts.rs::lava_preview_uv",
         "src/renderer/lava.rs::from_script",
         "src/win32_bridge/wgl_window.rs::update_procedural_texture",
-        "src/renderer/formats/resource.rs::vert_decay_alpha",
+        "src/renderer/formats/resource/wall_scripts.rs::vert_decay_alpha",
         "src/win32_bridge/mod.rs::rust_renderer_render_world_frame",
         "src/win32_bridge/wgl_window.rs::draw_slv_preview"
       ],
       "evidence": [
-        "src/renderer/formats/resource.rs::fallback_wall_skips_special_maps_and_preserves_coarse_blends",
-        "src/frontend/map_view/tests.rs::enter_mirror_surface_has_a_texture_fallback",
-        "src/renderer/formats/resource.rs::wall_script_handles_lightmap_multiply_and_unlit",
-        "src/renderer/formats/resource.rs::invisible_clip_requires_exact_zero_alpha_script",
-        "src/renderer/formats/resource.rs::translucent_glass_requires_unlit_fixed_alpha",
-        "src/renderer/formats/resource.rs::sequence_frame_fallback_keeps_missing_slots_and_original_base",
-        "src/renderer/formats/resource.rs::sequence_wall_preview_is_bounded_and_requires_lightmap",
-        "src/renderer/formats/resource.rs::sequence_wall_environment_preserves_overlay_and_rejects_extra_effects",
-        "src/renderer/formats/resource.rs::shipped_monitor_sequence_overlay_when_available",
-        "src/renderer/formats/resource.rs::shipped_teleporter_sequence_first_frame_when_available",
-        "src/renderer/formats/resource.rs::shipped_portal_cutout_when_available",
+        "src/renderer/formats/resource/tests.rs::fallback_wall_skips_special_maps_and_preserves_coarse_blends",
+        "src/frontend/map_view/tests/movement_physics.rs::enter_mirror_surface_has_a_texture_fallback",
+        "src/renderer/formats/resource/tests.rs::wall_script_handles_lightmap_multiply_and_unlit",
+        "src/renderer/formats/resource/tests.rs::invisible_clip_requires_exact_zero_alpha_script",
+        "src/renderer/formats/resource/tests.rs::translucent_glass_requires_unlit_fixed_alpha",
+        "src/renderer/formats/resource/tests.rs::sequence_frame_fallback_keeps_missing_slots_and_original_base",
+        "src/renderer/formats/resource/tests.rs::sequence_wall_preview_is_bounded_and_requires_lightmap",
+        "src/renderer/formats/resource/tests.rs::sequence_wall_environment_preserves_overlay_and_rejects_extra_effects",
+        "src/renderer/formats/resource/tests.rs::shipped_monitor_sequence_overlay_when_available",
+        "src/renderer/formats/resource/tests.rs::shipped_teleporter_sequence_first_frame_when_available",
+        "src/renderer/formats/resource/tests.rs::shipped_portal_cutout_when_available",
         "src/frontend/map_view/loader_materials.rs::shipped_waving_cutouts_keep_their_alpha_test",
         "src/renderer/formats/slv_geometry.rs::shipped_wall_material_coverage_when_available",
         "src/renderer/formats/slv_geometry.rs::base_uvs_scale_only_faces_and_patches",
@@ -181,19 +192,19 @@
         "src/renderer/formats/slv_geometry.rs::lightflow_maxima_follow_connected_matching_effectors",
         "src/renderer/formats/slv_geometry.rs::enter_lightflow_meshes_have_connected_fade_maxima_when_available",
         "src/renderer/formats/slv_geometry.rs::animated_wall_pass_requires_material_and_frames",
-        "src/frontend/map_view/tests.rs::masked_and_flare_materials_keep_their_wall_rendering_modes",
-        "src/frontend/map_view/tests.rs::shipped_lightflows_use_the_low_opacity_preview_when_available",
-        "src/frontend/map_view/tests.rs::lightflow_preview_rejects_unmodeled_decay_and_layers",
-        "src/frontend/map_view/tests.rs::enter_lava_preview_uses_script_color_and_texture_alpha",
-        "src/frontend/map_view/tests.rs::lava_preview_uv_animates_and_handles_invalid_inputs",
+        "src/frontend/map_view/tests/movement_physics.rs::masked_and_flare_materials_keep_their_wall_rendering_modes",
+        "src/frontend/map_view/tests/movement_physics.rs::shipped_lightflows_use_the_low_opacity_preview_when_available",
+        "src/frontend/map_view/tests/movement_physics.rs::lightflow_preview_rejects_unmodeled_decay_and_layers",
+        "src/frontend/map_view/tests/materials_world.rs::enter_lava_preview_uses_script_color_and_texture_alpha",
+        "src/frontend/map_view/tests/materials_world.rs::lava_preview_uv_animates_and_handles_invalid_inputs",
         "src/renderer/lava.rs::shipped_procedure_animates_and_preserves_rgba",
         "src/renderer/lava.rs::shipped_texture_and_procedure_load_together",
-        "src/frontend/map_view/tests.rs::animated_wall_uses_available_texture_when_first_frame_is_missing",
-        "src/frontend/map_view/tests.rs::recognized_opaque_materials_respect_no_lightmap",
-        "src/frontend/map_view/tests.rs::additive_fallback_preserves_source_blend_factor",
-        "src/frontend/map_view/tests.rs::enter_lightmapped_sequences_advance_and_wrap",
-        "src/frontend/map_view/tests.rs::enter_environment_overlays_load_and_missing_textures_are_omitted",
-        "src/frontend/map_view/tests.rs::translucent_depth_uses_view_and_moving_brush_transforms",
+        "src/frontend/map_view/tests/materials_world.rs::animated_wall_uses_available_texture_when_first_frame_is_missing",
+        "src/frontend/map_view/tests/materials_world.rs::recognized_opaque_materials_respect_no_lightmap",
+        "src/frontend/map_view/tests/materials_world.rs::additive_fallback_preserves_source_blend_factor",
+        "src/frontend/map_view/tests/materials_world.rs::enter_lightmapped_sequences_advance_and_wrap",
+        "src/frontend/map_view/tests/materials_world.rs::enter_environment_overlays_load_and_missing_textures_are_omitted",
+        "src/frontend/map_view/tests/materials_world.rs::translucent_depth_uses_view_and_moving_brush_transforms",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Win32 preview now shares the native approximate first ordinary texture fallback for unknown wall scripts, with coarse opaque, alpha and additive blending; missing environment overlays leave the base visible. Reflections, arbitrary effects and Win32 in-game appearance remain unverified. Experimental preview supports direct textures, limited opaque scripts, lightmap/diffuse multiplication, NoLightmap, bounded environment overlays, TransHole alpha-tested walls and one fixed-alpha glass form with approximate surface sorting. Narrow lightmapped and unlit additive numbered sequences use approximate scene-clock timing even when some frames are missing, retaining their time slots and falling back to the original base or first available frame; Win32 runtime appearance remains unverified; these surfaces are drawn outside the static display list. Additive pass ordering relative to glass and models is approximate. Number padding and suffixes follow static loader analysis but have only synthetic tests. Exact zero-alpha T00/CLIP is omitted; portal and depth behavior are not implemented. Accepted script base layers use identity color; direct-image fallback retains approximate vertex tint. Fixed-flare scripts can render wall layers with the flare omitted and logged. ShineNative respects NoLightmap on recognized wall scripts, applies GE128 cutouts and equal-depth lightmaps, renders fixed-flare wall bases as opaque, and previews fixed-color N06/N07 coronas with a depth-tested lens/6 billboard of estimated size. Original flare tracing and other flare types remain unsupported. Win32 recognized lightflows now use per-vertex VertDecay with connected matching-effector maxima; unlike native the grouping does not distinguish moving brushes, and rendering remains unverified. Native lightflows use the observed per-vertex VertDecay formula with a connected-surface group maximum as an approximation of the original batch maximum; transparent walls follow opaque pickups and use an approximate back-to-front sort by transformed surface center; intersecting surfaces remain incorrectly ordered. Native additive sequences use ONE/ONE blending, while SRC_ALPHA/ONE fallback materials retain their source-alpha factor. Native additive and recognized lightmapped numbered sequences advance on the approximate scene clock, with first-frame fallback for missing frames, or the first available frame if the base is unavailable. Native preview renders recognized alpha and additive environment overlays using camera-dependent coordinates and approximate LightingN04 turbulence, including on moving brushes; their appearance and original timing are unverified. Other numbered wall forms remain static. Enter Hell05_purple floor strips repeat a 25 Hz procedural preview per UV tile using the shipped palette and emitters. Blaze type 4 spawns type 0x20 particles with independent signed X/Y velocities and five-unit heat decay; directional in-place filtering, particle removal and one-step scheduling follow recovered scalar paths. The earlier type-5/0x21 identification was incorrect. Its private lagged-XOR random stream uses a guessed seed instead of shared process state; source initialization, timing and visual similarity remain unverified. Win32 Enter LavaRed01 previews orange tint, approximate animated UV distortion, and the native script-gated 30 Hz procedural texture in a separate context-owned GL texture; missing or changed assets fall back to the static texture. The procedure is not the original water simulation and Win32 upload, timing and appearance remain unverified in-game. Native FogN52 has a script-gated static world fog preview using SFog brush bounds and approximate fog-plane ray distance (avoiding side-boundary pop-in); moving models, transparent geometry, original fog coordinates and visual equivalence remain unverified. Native tesla0 has a script-gated two-layer additive lightning preview for the Enter corridor ceiling; an environment-mapped lightmap modulation layer is included; its coordinates, wave phase, turbulence, modifier order and visual equivalence remain unverified. Native FireCtfBlueN01 uses a script-gated 25 Hz Gametes procedural preview and the shipped blue palette; particle motion, timing and appearance are approximate and unverified in-game. Native Enter LavaRed01 uses its fixed orange tint and source texture alpha, script-gated approximate UV turbulence and stretch, and a 30 Hz procedural texture preview using the shipped drop positions and phases. The radial distortion is a visual approximation, not the original water simulation; the original waveform, timing and appearance remain unverified. Missing or changed procedure assets fall back to the static source texture. Native script fallback skips special $ maps, so Enter's MirrorN03 surfaces use their glass texture rather than being dropped; this is not reflected-scene rendering. Native GL behavior is not visually verified. Culling, mipmaps, dynamic settings and composition approximated. Other animated and general multilayer materials unsupported; GL changes unverified."
@@ -203,10 +214,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/skeleton.rs::parse"
+        "src/renderer/formats/skeleton/parse.rs::parse"
       ],
       "evidence": [
-        "src/renderer/formats/skeleton.rs::shipped_fatman_skinning_applies_joints_and_depends"
+        "src/renderer/formats/skeleton/tests.rs::shipped_fatman_skinning_applies_joints_and_depends"
       ],
       "notes": "Parses MJoints (0x20-byte records) and MWeights (0x08-byte records) into per-bone joint influence lists with bounds checks matching LoadSmdJointsAndWeights."
     },
@@ -215,10 +226,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/skeleton.rs::parse"
+        "src/renderer/formats/skeleton/parse.rs::parse"
       ],
       "evidence": [
-        "src/renderer/formats/skeleton.rs::shipped_fatman_skinning_applies_joints_and_depends"
+        "src/renderer/formats/skeleton/tests.rs::shipped_fatman_skinning_applies_joints_and_depends"
       ],
       "notes": "Builds per-bone JointInfluence (aAux_buffers) and DependGroup (aAux_items) lists from MJoints, MWeights, and MDepends matching BuildSmdBoneJointInfluences."
     },
@@ -227,13 +238,13 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/skeleton.rs::skinned_vertices_from_matrices",
-        "src/renderer/formats/skeleton.rs::skin_vertices",
+        "src/renderer/formats/skeleton/skinning.rs::skinned_vertices_from_matrices",
+        "src/renderer/formats/skeleton/skinning.rs::skin_vertices",
         "src/frontend/map_view/view_weapon.rs::posed_weapon_geometry",
-        "src/frontend/map_view/render.rs::pose_bot_model"
+        "src/frontend/map_view/render/actors.rs::pose_bot_model"
       ],
       "evidence": [
-        "src/renderer/formats/skeleton.rs::shipped_fatman_skinning_applies_joints_and_depends",
+        "src/renderer/formats/skeleton/tests.rs::shipped_fatman_skinning_applies_joints_and_depends",
         "effectlab/check_full_frame.py"
       ],
       "notes": "Implements joint-weight blending and dependent seam averaging. View weapons use the affine branch of 0x20002230 with selected float spills. At 0x2001999c the seam sum stays in registers, X uses the wide reciprocal, Y and Z reload its float copy, and averaged Z stays wide through the inverse transform. Materials09 and Mirrors05 exercise this in both renderers. Bot skinning retains its original precision."
@@ -245,24 +256,24 @@
       "rust": [
         "src/frontend/map_view/loader.rs::load_slv_map",
         "src/frontend/map_view/view_weapon.rs::held_weapon_triangles",
-        "src/renderer/formats/sma.rs::supported_player_preview_layer",
-        "src/renderer/formats/skeleton.rs::rigid_vertices",
-        "src/renderer/formats/skeleton.rs::layered_pose_matrices_with_rotations",
-        "src/renderer/formats/skeleton.rs::parse_bone_rotations",
-        "src/renderer/formats/skeleton.rs::static_preview_matrices",
-        "src/renderer/formats/skeleton.rs::static_preview_matrices_with_rotations",
-        "src/renderer/formats/skeleton.rs::attachment_matrix",
-        "src/renderer/formats/skeleton.rs::hidden_attachment_flash_range",
+        "src/renderer/formats/sma/preview_gates.rs::supported_player_preview_layer",
+        "src/renderer/formats/skeleton/skinning.rs::rigid_vertices",
+        "src/renderer/formats/skeleton/skinning.rs::layered_pose_matrices_with_rotations",
+        "src/renderer/formats/skeleton/pose.rs::parse_bone_rotations",
+        "src/renderer/formats/skeleton/skinning.rs::static_preview_matrices",
+        "src/renderer/formats/skeleton/skinning.rs::static_preview_matrices_with_rotations",
+        "src/renderer/formats/skeleton/pose.rs::attachment_matrix",
+        "src/renderer/formats/skeleton/skinning.rs::hidden_attachment_flash_range",
         "src/win32_bridge/wgl_window.rs::draw_smd_3d",
         "src/renderer/projection.rs::world_frustum"
       ],
       "evidence": [
         "src/renderer/projection.rs::world_frustum_keeps_distant_models_inside_world_range",
-        "src/renderer/formats/sma.rs::completed_running_layer_remains_visible_until_slot_is_cleared",
-        "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available",
-        "src/renderer/formats/skeleton.rs::attachment_selection_rejects_missing_or_invalid_inputs",
-        "src/renderer/formats/skeleton.rs::shipped_attachment_meshes_prepare_when_available",
-        "src/renderer/formats/skeleton.rs::static_attachment_matrices_match_shipped_player_bind_vertices",
+        "src/renderer/formats/sma/preview_gates.rs::completed_running_layer_remains_visible_until_slot_is_cleared",
+        "src/renderer/formats/skeleton/tests.rs::shared_player_running_layer_samples_when_available",
+        "src/renderer/formats/skeleton/tests.rs::attachment_selection_rejects_missing_or_invalid_inputs",
+        "src/renderer/formats/skeleton/tests.rs::shipped_attachment_meshes_prepare_when_available",
+        "src/renderer/formats/skeleton/tests.rs::static_attachment_matrices_match_shipped_player_bind_vertices",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Win32 world and model previews share a 16384-unit far plane and depth projection instead of a 4096-unit model far plane; in-game behavior is unverified. Win32 preview applies bounded entity bone rotation records after supported animation layers, or an approximate bind hierarchy delta on the static fallback, then draws a loaded rigid hands model using the same body pose. Invalid records are ignored as a batch; unsupported bind components retain the unrotated static fallback. Known flash-bone faces are omitted when flag 0x4000 is clear, but the original flash effect and per-bone materials are not implemented. Attachment coordinates and visual results remain unverified; neither preview reproduces the original render queue."
@@ -277,39 +288,39 @@
       "rust": [
         "src/win32_bridge/mod.rs::rust_model_start_action",
         "src/win32_bridge/mod.rs::start_weapon_action",
-        "src/renderer/formats/sma.rs::supported_player_running_weapon_layer",
-        "src/renderer/formats/sma.rs::supported_player_fire_layer",
-        "src/renderer/formats/sma.rs::supported_player_death_action",
-        "src/renderer/formats/sma.rs::player_action_enabled",
-        "src/renderer/formats/sma.rs::write_action_callbacks",
-        "src/renderer/formats/sma.rs::automatic_weapon_blend_slot",
-        "src/renderer/formats/sma.rs::explicit_weapon_action_mode",
-        "src/renderer/formats/sma.rs::reset_unblended_action_mode",
-        "src/renderer/formats/sma.rs::action_loop_range",
-        "src/renderer/formats/sma.rs::root_track_frame_limit",
-        "src/renderer/formats/sma.rs::clamp_action_frame",
-        "src/renderer/formats/sma.rs::published_secondary_range",
-        "src/renderer/formats/sma.rs::write_primary_range",
-        "src/renderer/formats/sma.rs::started_action_flags",
-        "src/renderer/formats/sma.rs::rejects_active_duplicate"
+        "src/renderer/formats/sma/preview_gates.rs::supported_player_running_weapon_layer",
+        "src/renderer/formats/sma/preview_gates.rs::supported_player_fire_layer",
+        "src/renderer/formats/sma/preview_gates.rs::supported_player_death_action",
+        "src/renderer/formats/sma/preview_gates.rs::player_action_enabled",
+        "src/renderer/formats/sma/slot_state.rs::write_action_callbacks",
+        "src/renderer/formats/sma/slot_state.rs::automatic_weapon_blend_slot",
+        "src/renderer/formats/sma/slot_state.rs::explicit_weapon_action_mode",
+        "src/renderer/formats/sma/slot_state.rs::reset_unblended_action_mode",
+        "src/renderer/formats/sma/slot_state.rs::action_loop_range",
+        "src/renderer/formats/sma/preview_gates.rs::root_track_frame_limit",
+        "src/renderer/formats/sma/preview_gates.rs::clamp_action_frame",
+        "src/renderer/formats/sma/slot_state.rs::published_secondary_range",
+        "src/renderer/formats/sma/slot_state.rs::write_primary_range",
+        "src/renderer/formats/sma/slot_state.rs::started_action_flags",
+        "src/renderer/formats/sma/preview_gates.rs::rejects_active_duplicate"
       ],
       "evidence": [
-        "src/renderer/formats/sma.rs::running_weapon_gate_accepts_only_shipped_transition_and_repeat_shapes",
-        "src/renderer/formats/sma.rs::death_gate_accepts_only_shipped_death_and_corpse_shapes",
-        "src/renderer/formats/sma.rs::player_action_defaults_on_and_can_be_disabled",
-        "src/renderer/formats/skeleton.rs::shipped_death_actions_sample_motion_and_corpse_poses_when_available",
-        "src/renderer/formats/skeleton.rs::shipped_running_weapon_layers_sample_on_player_when_available",
-        "src/renderer/formats/sma.rs::automatic_weapon_blend_uses_first_inactive_slot_and_base_mode",
-        "src/renderer/formats/sma.rs::explicit_weapon_slot_blend_modes_match_supported_dll_cases",
+        "src/renderer/formats/sma/preview_gates.rs::running_weapon_gate_accepts_only_shipped_transition_and_repeat_shapes",
+        "src/renderer/formats/sma/preview_gates.rs::death_gate_accepts_only_shipped_death_and_corpse_shapes",
+        "src/renderer/formats/sma/preview_gates.rs::player_action_defaults_on_and_can_be_disabled",
+        "src/renderer/formats/skeleton/tests.rs::shipped_death_actions_sample_motion_and_corpse_poses_when_available",
+        "src/renderer/formats/skeleton/tests.rs::shipped_running_weapon_layers_sample_on_player_when_available",
+        "src/renderer/formats/sma/slot_state.rs::automatic_weapon_blend_uses_first_inactive_slot_and_base_mode",
+        "src/renderer/formats/sma/slot_state.rs::explicit_weapon_slot_blend_modes_match_supported_dll_cases",
         "src/renderer/formats/sms_animation.rs::weapon_sibling_animation_requires_matching_safe_basename",
-        "src/renderer/formats/skeleton.rs::shipped_elektra_sms_samples_rigid_action_when_available",
-        "src/renderer/formats/sma.rs::unblended_action_clears_a_reused_slot_blend_mode",
-        "src/renderer/formats/sma.rs::implicit_loop_uses_primary_range_only_when_flagged",
-        "src/renderer/formats/sma.rs::root_track_limit_uses_bound_bone_zero_and_terminal_record",
-        "src/renderer/formats/sma.rs::published_secondary_range_tracks_explicit_implicit_and_disabled_loops",
-        "src/renderer/formats/sma.rs::primary_range_publication_replaces_only_the_range_fields",
-        "src/renderer/formats/sma.rs::started_flags_match_open_and_direction_for_bounded_frames",
-        "src/renderer/formats/sma.rs::duplicate_rejection_uses_published_id_and_active_bit",
+        "src/renderer/formats/skeleton/tests.rs::shipped_elektra_sms_samples_rigid_action_when_available",
+        "src/renderer/formats/sma/slot_state.rs::unblended_action_clears_a_reused_slot_blend_mode",
+        "src/renderer/formats/sma/slot_state.rs::implicit_loop_uses_primary_range_only_when_flagged",
+        "src/renderer/formats/sma/preview_gates.rs::root_track_limit_uses_bound_bone_zero_and_terminal_record",
+        "src/renderer/formats/sma/slot_state.rs::published_secondary_range_tracks_explicit_implicit_and_disabled_loops",
+        "src/renderer/formats/sma/slot_state.rs::primary_range_publication_replaces_only_the_range_fields",
+        "src/renderer/formats/sma/slot_state.rs::started_flags_match_open_and_direction_for_bounded_frames",
+        "src/renderer/formats/sma/preview_gates.rs::duplicate_rejection_uses_published_id_and_active_bit",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Default-on bounded player death preview accepts six selected death and final-frame corpse table shapes; callbacks, camera and appearance are unverified. Rust-owned model vtable implements a bounded action subset, clears stale blend mode for unblended weapon starts, maps explicit-slot flags 0x10/0x20/0x40/0x80 to modes 5/1/7/6, and selects the first inactive slot for those automatic weapon starts without duplicate-reuse bit; all-active fails. Rejects flag-1 active duplicates by published ID and upper-clamps ranges when bone-zero binding is unambiguous and nonempty. Mode 6 starts clear earlier slot durations; same-state callback starts are restricted to slot 1 and automatic duplicate-reuse starts are rejected; other automatic slot cases remain incomplete; bounded multi-slot weapon preview supports later modes 0/1/5/6/7. Weapon asset loading falls back to a same-basename sibling SMS; extracted Elektra assets sample in portable tests, but bridge loading and in-game appearance are unverified. DLL parameter resets before duplicate rejection are not modeled. Missing or ambiguous root bindings remain unclamped. Other duplicate cases, negative values, blending, callbacks and exact loop timing are incomplete or approximate; no DLL-oracle or runtime verification."
@@ -326,8 +337,8 @@
         "src/win32_bridge/mod.rs::update_model_actions"
       ],
       "evidence": [
-        "src/renderer/formats/sma.rs::event_timing_depends_on_update_slot",
-        "src/renderer/formats/sma.rs::primary_range_publication_replaces_only_the_range_fields",
+        "src/renderer/formats/sma/slot_state.rs::event_timing_depends_on_update_slot",
+        "src/renderer/formats/sma/slot_state.rs::primary_range_publication_replaces_only_the_range_fields",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Experimental Rust-owned model vtable slot +0x18 writes elapsed owner event time before callbacks and publishes the new primary range on loop rollover. The action clock and supported callback subset remain approximate; ABI and in-game behavior are unverified."
@@ -344,7 +355,7 @@
         "src/win32_bridge/mod.rs::update_model_actions"
       ],
       "evidence": [
-        "src/renderer/formats/sma.rs::event_timing_depends_on_update_slot",
+        "src/renderer/formats/sma/slot_state.rs::event_timing_depends_on_update_slot",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Experimental Rust-owned model vtable slot +0x14 suppresses owner event-timing writes while continuing callback dispatch. Loop rollover publishes the new primary range; timing remains approximate. Only bounded action shapes are supported; movement callbacks, original global-mode reentrancy, ABI and runtime equivalence are unverified."
@@ -358,10 +369,10 @@
       ],
       "rust": [
         "src/win32_bridge/mod.rs::rust_model_clear_actions",
-        "src/renderer/formats/sma.rs::cleared_action_slot"
+        "src/renderer/formats/sma/preview_gates.rs::cleared_action_slot"
       ],
       "evidence": [
-        "src/renderer/formats/sma.rs::clear_action_mask_distinguishes_all_and_selected_slots",
+        "src/renderer/formats/sma/preview_gates.rs::clear_action_mask_distinguishes_all_and_selected_slots",
         "docs/handoff-completed/ANIMATION-HANDOFF.md"
       ],
       "notes": "Experimental bridge clears published slots using the recovered mask and differentiates selective clear from -1 clear-all. Removes corresponding bridge clocks. Original model/animation availability checks and internal pointer publication are not modeled; portable tests do not verify ABI, DLL execution or game behavior."
@@ -414,20 +425,20 @@
         "0x9511c"
       ],
       "rust": [
-        "src/renderer/formats/sma.rs::single_weapon_preview_slot",
-        "src/renderer/formats/sma.rs::validate_weapon_preview_slots",
-        "src/renderer/formats/sma.rs::sample_track",
-        "src/renderer/formats/skeleton.rs::layered_rigid_vertices",
-        "src/renderer/formats/skeleton.rs::blend_mode_five"
+        "src/renderer/formats/sma/preview_gates.rs::single_weapon_preview_slot",
+        "src/renderer/formats/sma/preview_gates.rs::validate_weapon_preview_slots",
+        "src/renderer/formats/sma/preview_gates.rs::sample_track",
+        "src/renderer/formats/skeleton/skinning.rs::layered_rigid_vertices",
+        "src/renderer/formats/skeleton/skinning.rs::blend_mode_five"
       ],
       "evidence": [
-        "src/renderer/formats/skeleton.rs::mode_six_blends_toward_first_frame_and_copies_root_at_completion",
-        "src/renderer/formats/skeleton.rs::mode_five_uses_slot_ordinal_and_preserves_root_translation",
-        "src/renderer/formats/sma.rs::weapon_preview_accepts_only_supported_later_layers",
-        "src/renderer/formats/sma.rs::single_weapon_slot_uses_base_pose_regardless_of_blend_flags",
-        "src/renderer/formats/skeleton.rs::shipped_gun_actions_sample_interpolated_rigid_vertices_when_available",
-        "src/renderer/formats/skeleton.rs::layered_running_transition_blends_only_nonzero_tracks",
-        "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available",
+        "src/renderer/formats/skeleton/skinning.rs::mode_six_blends_toward_first_frame_and_copies_root_at_completion",
+        "src/renderer/formats/skeleton/skinning.rs::mode_five_uses_slot_ordinal_and_preserves_root_translation",
+        "src/renderer/formats/sma/preview_gates.rs::weapon_preview_accepts_only_supported_later_layers",
+        "src/renderer/formats/sma/preview_gates.rs::single_weapon_slot_uses_base_pose_regardless_of_blend_flags",
+        "src/renderer/formats/skeleton/tests.rs::shipped_gun_actions_sample_interpolated_rigid_vertices_when_available",
+        "src/renderer/formats/skeleton/tests.rs::layered_running_transition_blends_only_nonzero_tracks",
+        "src/renderer/formats/skeleton/tests.rs::shared_player_running_layer_samples_when_available",
         "docs/handoff-completed/ANIMATION-HANDOFF.md"
       ],
       "notes": "Experimental rigid preview implements default sampling, mode-1 additive layers, mode-5 ordinal-based blending, mode-6 first-frame/time transitions, and bounded mode-7 transitions. Bounded mode-6 weapon starts clear earlier published durations; callback-triggered starts are limited to slot 1; nonfinite mode-6 timing, invalid first frames and zero-length mode-7 ranges fall back. Eight extracted SMA-backed guns have portable asset-to-published-slot pose and synthetic layered pose coverage; actual engine submission, interpolation timing, visibility, weighted joints, visual and DLL-runtime equivalence remain unverified."
@@ -442,46 +453,46 @@
       ],
       "rust": [
         "src/win32_bridge/mod.rs::update_model_actions",
-        "src/renderer/formats/sma.rs::enter",
-        "src/renderer/formats/sma.rs::completion_callback_slot_flags",
-        "src/renderer/formats/sma.rs::completion_callback_eligible",
-        "src/renderer/formats/sma.rs::event_callback_outcome",
-        "src/renderer/formats/sma.rs::deferred_pose_save_allowed",
-        "src/renderer/formats/sma.rs::deferred_pose_slot_unchanged",
-        "src/renderer/formats/sma.rs::published_action_completion",
-        "src/renderer/formats/sma.rs::guarded_action_completion",
-        "src/renderer/formats/sma.rs::initial_event_needed",
-        "src/renderer/formats/sma.rs::initial_event_dispatched_flags",
-        "src/renderer/formats/sma.rs::terminal_event_flags",
-        "src/renderer/formats/sma.rs::terminal_pose_state",
-        "src/renderer/formats/sma.rs::remove_inactive_blended_slot",
-        "src/renderer/formats/sma.rs::set_frame_time",
-        "src/renderer/formats/sma.rs::advance_one"
+        "src/renderer/formats/sma/slot_state.rs::enter",
+        "src/renderer/formats/sma/slot_state.rs::completion_callback_slot_flags",
+        "src/renderer/formats/sma/slot_state.rs::completion_callback_eligible",
+        "src/renderer/formats/sma/slot_state.rs::event_callback_outcome",
+        "src/renderer/formats/sma/slot_state.rs::deferred_pose_save_allowed",
+        "src/renderer/formats/sma/slot_state.rs::deferred_pose_slot_unchanged",
+        "src/renderer/formats/sma/slot_state.rs::published_action_completion",
+        "src/renderer/formats/sma/slot_state.rs::guarded_action_completion",
+        "src/renderer/formats/sma/slot_state.rs::initial_event_needed",
+        "src/renderer/formats/sma/slot_state.rs::initial_event_dispatched_flags",
+        "src/renderer/formats/sma/slot_state.rs::terminal_event_flags",
+        "src/renderer/formats/sma/slot_state.rs::terminal_pose_state",
+        "src/renderer/formats/sma/preview_gates.rs::remove_inactive_blended_slot",
+        "src/renderer/formats/sma/clock_parse.rs::set_frame_time",
+        "src/renderer/formats/sma/clock_parse.rs::advance_one"
       ],
       "evidence": [
-        "src/renderer/formats/sma.rs::cleared_initial_marker_dispatches_current_before_crossed_frame",
-        "src/renderer/formats/sma.rs::single_frame_loop_reentry_clock_consumes_entry_without_redelivery",
-        "src/renderer/formats/sma.rs::single_frame_transition_finishes_even_with_loop_range",
-        "src/renderer/formats/sma.rs::single_frame_dispatch_batches_preserve_initial_and_event_order",
-        "src/renderer/formats/sma.rs::mode6_callback_start_only_permits_first_slot_without_duplicate_reuse",
-        "src/renderer/formats/sma.rs::mode6_clears_only_prior_slot_durations",
-        "src/renderer/formats/sma.rs::single_frame_transition_waits_for_factor_and_completes_once",
-        "src/renderer/formats/sma.rs::zero_duration_holds_intermediate_keys_but_allows_terminal_key",
-        "src/renderer/formats/sma.rs::action_update_gate_rejects_same_state_and_releases_permit",
-        "src/renderer/formats/sma.rs::completion_callback_marks_any_slot_mutation",
-        "src/renderer/formats/sma.rs::completion_eligibility_rechecks_the_current_slot",
-        "src/renderer/formats/sma.rs::event_callback_mutation_stops_stale_dispatch_without_dropping_replacements",
-        "src/renderer/formats/sma.rs::deferred_pose_save_rejects_replaced_mutated_and_empty_slots",
-        "src/renderer/formats/sma.rs::deferred_pose_detects_cross_slot_callback_edits",
-        "src/renderer/formats/sma.rs::completion_pointer_is_read_from_current_published_slot",
-        "src/renderer/formats/sma.rs::completion_guard_rejects_reused_slot_callback_words",
-        "src/renderer/formats/sma.rs::initial_event_marker_is_set_after_successful_dispatch",
-        "src/renderer/formats/sma.rs::terminal_event_clears_active_only_for_completed_nonlooping_multiframe",
-        "src/renderer/formats/sma.rs::terminal_pose_retains_penultimate_interval_for_both_directions",
-        "src/renderer/formats/sma.rs::incremental_clock_dispatches_each_frame_before_advancing_again",
-        "src/renderer/formats/sma.rs::incremental_clock_matches_batch_and_can_stop_on_callback",
-        "src/renderer/formats/sma.rs::inactive_blended_slots_are_removed_but_base_slots_remain",
-        "src/renderer/formats/sma.rs::published_frame_duration_changes_only_future_intervals",
+        "src/renderer/formats/sma/clock_parse.rs::cleared_initial_marker_dispatches_current_before_crossed_frame",
+        "src/renderer/formats/sma/clock_parse.rs::single_frame_loop_reentry_clock_consumes_entry_without_redelivery",
+        "src/renderer/formats/sma/slot_state.rs::single_frame_transition_finishes_even_with_loop_range",
+        "src/renderer/formats/sma/clock_parse.rs::single_frame_dispatch_batches_preserve_initial_and_event_order",
+        "src/renderer/formats/sma/slot_state.rs::mode6_callback_start_only_permits_first_slot_without_duplicate_reuse",
+        "src/renderer/formats/sma/slot_state.rs::mode6_clears_only_prior_slot_durations",
+        "src/renderer/formats/sma/slot_state.rs::single_frame_transition_waits_for_factor_and_completes_once",
+        "src/renderer/formats/sma/clock_parse.rs::zero_duration_holds_intermediate_keys_but_allows_terminal_key",
+        "src/renderer/formats/sma/slot_state.rs::action_update_gate_rejects_same_state_and_releases_permit",
+        "src/renderer/formats/sma/slot_state.rs::completion_callback_marks_any_slot_mutation",
+        "src/renderer/formats/sma/slot_state.rs::completion_eligibility_rechecks_the_current_slot",
+        "src/renderer/formats/sma/slot_state.rs::event_callback_mutation_stops_stale_dispatch_without_dropping_replacements",
+        "src/renderer/formats/sma/slot_state.rs::deferred_pose_save_rejects_replaced_mutated_and_empty_slots",
+        "src/renderer/formats/sma/slot_state.rs::deferred_pose_detects_cross_slot_callback_edits",
+        "src/renderer/formats/sma/slot_state.rs::completion_pointer_is_read_from_current_published_slot",
+        "src/renderer/formats/sma/slot_state.rs::completion_guard_rejects_reused_slot_callback_words",
+        "src/renderer/formats/sma/slot_state.rs::initial_event_marker_is_set_after_successful_dispatch",
+        "src/renderer/formats/sma/slot_state.rs::terminal_event_clears_active_only_for_completed_nonlooping_multiframe",
+        "src/renderer/formats/sma/slot_state.rs::terminal_pose_retains_penultimate_interval_for_both_directions",
+        "src/renderer/formats/sma/clock_parse.rs::incremental_clock_dispatches_each_frame_before_advancing_again",
+        "src/renderer/formats/sma/clock_parse.rs::incremental_clock_matches_batch_and_can_stop_on_callback",
+        "src/renderer/formats/sma/preview_gates.rs::inactive_blended_slots_are_removed_but_base_slots_remain",
+        "src/renderer/formats/sma/clock_parse.rs::published_frame_duration_changes_only_future_intervals",
         "docs/handoff-completed/ANIMATION-HANDOFF.md"
       ],
       "notes": "Inactive blended slots are removed, initial dispatch flag is checked on each update, and crossed frames are dispatched individually before a guarded deferred pose save. Completion pointers are published and checked against the registered pointer at dispatch; changed values are skipped and logged after a captured invalid callback crash (0x40400000). This guard may omit legitimate replacements and its underlying slot writer is unknown; event entries are still cached at start. As a bridge safety policy, changed queued slot bytes suppress a stale save, including cross-slot callback edits; this is not established DLL behavior and does not synchronize an existing clock to direct edits. Zero published duration holds before an intermediate key but allows a non-looping terminal key. Non-looping single-frame actions and single-frame modes 6/7 dispatch per update, including an initial duplicate with the marker set between batches; modes 6/7 hold until their factor reaches one and then finish even with a loop flag. Same-state nested updates are conservatively skipped, not deferred; this is not established DLL behavior. Slot-1 ordinary single-frame loops with positive duration and direction-consistent ranges dispatch loop-entry events after range reinitialization; other loop behavior, root-track effects and original track serialization remain incomplete. Direct slot edits may freeze the action; ABI, timing and runtime equivalence remain unverified."
@@ -495,13 +506,13 @@
         "0x8fbf8"
       ],
       "rust": [
-        "src/renderer/formats/sma.rs::aggregate_action_slots",
-        "src/renderer/formats/sma.rs::saved_action_slot_flags",
+        "src/renderer/formats/sma/slot_state.rs::aggregate_action_slots",
+        "src/renderer/formats/sma/slot_state.rs::saved_action_slot_flags",
         "src/win32_bridge/mod.rs::update_model_actions"
       ],
       "evidence": [
-        "src/renderer/formats/sma.rs::action_slot_aggregation_preserves_layers_and_counts_live_ids",
-        "src/renderer/formats/sma.rs::transient_flag_is_aggregated_before_occupied_slots_clear_it",
+        "src/renderer/formats/sma/slot_state.rs::action_slot_aggregation_preserves_layers_and_counts_live_ids",
+        "src/renderer/formats/sma/slot_state.rs::transient_flag_is_aggregated_before_occupied_slots_clear_it",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Flag aggregation, active-slot count, and subsequent occupied-slot high-bit clearing are modeled after callback dispatch through Rust-owned model vtables. Original track serialization is not implemented; concurrent/reentrant behavior and DLL-oracle equivalence remain unverified."
@@ -542,7 +553,7 @@
         "src/frontend/map_view/loader.rs::load_slv_map_with_sky_uploader_and_shift"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::enter_breakable_lights_composite_lightmap_styles",
+        "src/frontend/map_view/tests/materials_world.rs::enter_breakable_lights_composite_lightmap_styles",
         "docs/file-formats/SLV.md"
       ],
       "notes": "Native loads compiled kind-4 Flare positions, RGB, normals and style indices, including standalone lamps. Copies available source frame tables from +0x80 into breakable flare slots at +0x84 when the indices differ."
@@ -552,11 +563,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/particles.rs::apply_movement_stages"
+        "src/frontend/map_view/particles/teleporter.rs::apply_movement_stages"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage",
-        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+        "src/frontend/map_view/particles/tests.rs::parses_energy_cloud_yellow_whirl_move_stage",
+        "src/frontend/map_view/particles/tests.rs::wave_squeeze_stage_and_life_squeeze_match_og"
       ],
       "notes": "Implements Wave (0), Whirl (1), and Squeeze (2, z unchanged matching x87 restore at 0x2002d472) movement stages plus stage-level Squeeze (life_position_scale) from AdvanceParticleMotion (0x2002d060)."
     },
@@ -569,8 +580,8 @@
         "src/frontend/map_view/sim_effects.rs::spawn_world_effect"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::spawn_spray_is_seeded_and_expires",
-        "src/frontend/map_view/particles.rs::polysegs_use_render_frames_and_oldest_stack_position",
+        "src/frontend/map_view/particles/tests.rs::spawn_spray_is_seeded_and_expires",
+        "src/frontend/map_view/particles/tests.rs::polysegs_use_render_frames_and_oldest_stack_position",
         "src/frontend/map_view/tests/materials_world.rs::enter_initial_spawn_and_pipe_match_original_rng_trace",
         "src/frontend/map_view/tests/materials_world.rs::enter_teleporter_reuses_suspended_pool_in_snapshot_order"
       ],
@@ -581,10 +592,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+        "src/frontend/map_view/particles/config.rs::parse_particle_spray_config"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+        "src/frontend/map_view/particles/tests.rs::wave_squeeze_stage_and_life_squeeze_match_og"
       ],
       "notes": "Parses Move Type Wave WaveForm into ParticleMovementKind::Wave."
     },
@@ -593,10 +604,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+        "src/frontend/map_view/particles/config.rs::parse_particle_spray_config"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage"
+        "src/frontend/map_view/particles/tests.rs::parses_energy_cloud_yellow_whirl_move_stage"
       ],
       "notes": "Parses Move Type Whirl WaveForm into ParticleMovementKind::Whirl (fixes static Energy_Cloud_Yellow above halls.slv teleporter)."
     },
@@ -605,10 +616,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+        "src/frontend/map_view/particles/config.rs::parse_particle_spray_config"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+        "src/frontend/map_view/particles/tests.rs::wave_squeeze_stage_and_life_squeeze_match_og"
       ],
       "notes": "Parses Move Type Squeeze WaveForm into ParticleMovementKind::Squeeze."
     },
@@ -617,10 +628,10 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+        "src/frontend/map_view/particles/config.rs::parse_particle_spray_config"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage"
+        "src/frontend/map_view/particles/tests.rs::parses_energy_cloud_yellow_whirl_move_stage"
       ],
       "notes": "Parses Move block Dir, VarDir, and Type (Wave/Whirl/Squeeze) into up to 4 stages (MAX_PART_MOVE_STAGES)."
     },
@@ -629,11 +640,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/particles.rs::parse_particle_spray_config"
+        "src/frontend/map_view/particles/config.rs::parse_particle_spray_config"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::parses_energy_cloud_yellow_whirl_move_stage",
-        "src/frontend/map_view/particles.rs::wave_squeeze_stage_and_life_squeeze_match_og"
+        "src/frontend/map_view/particles/tests.rs::parses_energy_cloud_yellow_whirl_move_stage",
+        "src/frontend/map_view/particles/tests.rs::wave_squeeze_stage_and_life_squeeze_match_og"
       ],
       "notes": "Now parses Move (case 0x1b), StackSize (case 0x1c), and Squeeze (case 0x1d -> squeeze_scale / life_position_scale) in addition to existing particle parameters."
     },
@@ -682,8 +693,15 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/sdl3_window/gl_textures.rs::square_texture"],
-      "evidence": ["src/frontend/sdl3_window/gl_textures.rs::square_texture_interpolates_short_axis_with_fixed_endpoints", "effectlab/check_flag.py", "effectlab/check_full_frame.py", "docs/LAB_RENDERING.md"],
+      "rust": [
+        "src/frontend/sdl3_window/gl_textures/upload.rs::square_texture"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/gl_textures/upload.rs::square_texture_interpolates_short_axis_with_fixed_endpoints",
+        "effectlab/check_flag.py",
+        "effectlab/check_full_frame.py",
+        "docs/LAB_RENDERING.md"
+      ],
       "notes": "Square expansion of rectangular repeating uncompressed textures. Staged Sipl.dll iplResize linear probes matched endpoint interpolation with 14-bit truncated weights on both axes at 2:1 and 4:1 ratios, power-of-two output sides 4 through 1024. All 15 EffectLab flag bays match both saved frames on Legacy and Modern."
     },
     "0x371c0": {
@@ -691,8 +709,13 @@
       "verification": "guard_tested",
       "deployment": "in_function_guard",
       "switch": "SHINE_FIX_BUMP_FORMAT",
-      "rust": ["src/win32_bridge/bump_format.rs::choose"],
-      "evidence": ["src/win32_bridge/bump_format.rs::test_format", "scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/bump_format.rs::choose"
+      ],
+      "evidence": [
+        "src/win32_bridge/bump_format.rs::test_format",
+        "scripts/test-default-hooks.py"
+      ],
       "notes": "World DOT3 normal and UV selection at 0x3860a. Bumpmap5 improved general surfaces. Synthetic mixed-layout test includes a third pass for reflective materials; pipe visuals pending."
     },
     "0x3ced0": {
@@ -700,25 +723,30 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/resource.rs::wall_effect_spec",
-        "src/frontend/map_view/loader.rs::wall_tint",
+        "src/renderer/formats/resource/shader_effects.rs::wall_effect_spec",
+        "src/frontend/map_view/loader/demo_models.rs::wall_tint",
         "src/frontend/map_view/render_surfaces.rs::draw_extra_wall_layers"
       ],
       "evidence": [
-        "src/renderer/formats/resource.rs::acid_reflection_uses_destination_color",
-        "src/frontend/map_view/loader.rs::fixed_wall_rgb_truncates_before_modulation",
+        "src/renderer/formats/resource/tests.rs::acid_reflection_uses_destination_color",
+        "src/frontend/map_view/loader/demo_models.rs::fixed_wall_rgb_truncates_before_modulation",
         "effectlab/check_full_frame.py",
         "src/frontend/map_view/render_surfaces.rs::prepared_layer_uv_matches_ordered_modifiers",
         "effectlab/check_visibility.py"
       ],
-      "notes": "Partial wall-layer parser. Fixed RGB and alpha truncate independently to bytes. With a leading lightmap, alpha-only overlays blend after diffuse modulation (Animation20–25). Acid1 accepts DST_COLOR SRC_ALPHA on an extra environment layer. Liquid UV preparation shares turbulence phase and stretch across vertices. EffectLab --liquids checks two frames per surface; it does not verify general layer compilation or bump mapping."
+      "notes": "Partial wall-layer parser. Fixed RGB and alpha truncate independently to bytes. With a leading lightmap, alpha-only overlays blend after diffuse modulation (Animation20\u201325). Acid1 accepts DST_COLOR SRC_ALPHA on an extra environment layer. Liquid UV preparation shares turbulence phase and stretch across vertices. EffectLab --liquids checks two frames per surface; it does not verify general layer compilation or bump mapping."
     },
     "0x42c70": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/render.rs::render"],
-      "evidence": ["effectlab/check_full_frame.py", "docs/LAB_RENDERING.md"],
+      "rust": [
+        "src/frontend/map_view/render.rs::render"
+      ],
+      "evidence": [
+        "effectlab/check_full_frame.py",
+        "docs/LAB_RENDERING.md"
+      ],
       "notes": "First-person rigid meshes project the light into each bone's space and use source normals before byte packing. All 480 RGB samples in the traced enter-sp-2bots frame 149 weapon draw match RendOGL. The full directional lighting routine remains unverified."
     },
     "0x430e0": {
@@ -726,19 +754,19 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/resource.rs::vert_decay_alpha",
-        "src/renderer/formats/resource.rs::lightflow_wall_preview",
-        "src/renderer/formats/resource.rs::lava_wall_preview",
-        "src/renderer/formats/resource.rs::lava_preview_uv",
+        "src/renderer/formats/resource/wall_scripts.rs::vert_decay_alpha",
+        "src/renderer/formats/resource/wall_scripts.rs::lightflow_wall_preview",
+        "src/renderer/formats/resource/wall_scripts.rs::lava_wall_preview",
+        "src/renderer/formats/resource/wall_scripts.rs::lava_preview_uv",
         "src/renderer/lava.rs::from_script",
         "src/win32_bridge/wgl_window.rs::update_procedural_texture",
         "src/frontend/map_view/render.rs::render"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides",
-        "src/frontend/map_view/tests.rs::archaic_future_purple_lightflow_bottom_fades",
-        "src/frontend/map_view/tests.rs::shipped_map_vert_decay_materials_are_recognized",
-        "src/frontend/map_view/tests.rs::shipped_lightflows_use_the_low_opacity_preview_when_available",
+        "src/frontend/map_view/tests/movement_physics.rs::enter_fluorescent_lightflow_bottom_fades_with_its_connected_sides",
+        "src/frontend/map_view/tests/movement_physics.rs::archaic_future_purple_lightflow_bottom_fades",
+        "src/frontend/map_view/tests/movement_physics.rs::shipped_map_vert_decay_materials_are_recognized",
+        "src/frontend/map_view/tests/movement_physics.rs::shipped_lightflows_use_the_low_opacity_preview_when_available",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Static callback analysis models the positive-height finite-input alpha interpolation and compiler's two byte parameters. Native rendering estimates the batch maximum Z from connected surfaces sharing an effector and mover; render grouping, coordinate provenance, x87 rounding, zero or negative height, runtime and visual equivalence remain unverified."
@@ -747,8 +775,13 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/render_surfaces.rs::wave_deformed_position_scaled"],
-      "evidence": ["effectlab/check_flag.py", "effectlab/check_full_frame.py"],
+      "rust": [
+        "src/frontend/map_view/render_surfaces.rs::wave_deformed_position_scaled"
+      ],
+      "evidence": [
+        "effectlab/check_flag.py",
+        "effectlab/check_full_frame.py"
+      ],
       "notes": "Spatial sine waves use the material clock and 1024 phase slots on the SLV deformation grid. The 0x200436c8 path retains displacement precision through the vertex addition. With a midpoint GE128 cutout threshold, Materials01 and Flags15 match both full frames on both renderers. Other waveform types and pinned edges unverified."
     },
     "0x43bc0": {
@@ -769,12 +802,12 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/render.rs::sphere_map_entity_axis_uv",
+        "src/frontend/map_view/render/math.rs::sphere_map_entity_axis_uv",
         "src/renderer/formats/smd.rs::SmdModelData::parse",
-        "src/renderer/formats/skeleton.rs::Skeleton::rigid_normals"
+        "src/renderer/formats/skeleton/skinning.rs::rigid_normals"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::sphere_map_entity_axis_uv_matches_rendogl_formula"
+        "src/frontend/map_view/tests/weapons_pathing.rs::sphere_map_entity_axis_uv_matches_rendogl_formula"
       ],
       "notes": "Matches RendOGL.dll ComputeSphereMapEntityAxisTexcoords (0x20043de0) dispatched from GenerateAndModifyLayerTexcoords (0x2004a040) case 5 (SphereMapEnvironment), reading per-vertex SMD normals from MVertexes +0x0c..+0x18 (0x20014070 / 0x20019bb0) and yaw-only [forward, -right (left), up] aRender_axis matching ShineEng QueueClientFrameMediaObject (0x1000f210). Paired with unlit RGBGen Fixed (0x2004a2d0 case 0xb). Confirmed working by user visual check."
     },
@@ -785,15 +818,15 @@
       "rust": [
         "src/frontend/map_view/render_surfaces.rs::draw_surface_animated_base",
         "src/frontend/map_view/render_surfaces.rs::draw_extra_wall_layers",
-        "src/renderer/formats/resource.rs::apply_texcoord_mods"
+        "src/renderer/formats/resource/shader_effects.rs::apply_texcoord_mods"
       ],
       "evidence": [
         "src/frontend/map_view/render_surfaces.rs::prepared_layer_uv_matches_ordered_modifiers",
         "effectlab/check_visibility.py",
-        "src/frontend/map_view/types.rs::tesla_material_phase_wraps_and_quantizes_color",
+        "src/frontend/map_view/types/surface.rs::tesla_material_phase_wraps_and_quantizes_color",
         "docs/LAB_RENDERING.md"
       ],
-      "notes": "Scroll consumes RendOGL +0x54287c. Wall UVs wrap U in double precision and V in single precision. Animation17–19 match both saved and fresh captures. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. With TeslaN01 recognized and duplicate generic layers removed, Fire11–17 match both saved and fresh captures. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
+      "notes": "Scroll consumes RendOGL +0x54287c. Wall UVs wrap U in double precision and V in single precision. Animation17\u201319 match both saved and fresh captures. Snapshot replay uses this material clock for wall UVs, environment layers, color and alpha waves and Tesla effects. Tesla scales before position waves and wraps scroll offsets. With TeslaN01 recognized and duplicate generic layers removed, Fire11\u201317 match both saved and fresh captures. Interactive rendering retains scene time; the absolute original clock origin is unresolved."
     },
     "0x44670": {
       "implementation": "candidate",
@@ -846,11 +879,11 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/loader.rs::light_style_rgb",
+        "src/frontend/map_view/loader/helpers.rs::light_style_rgb",
         "src/frontend/map_view/render.rs::render"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::effector_light_styles_parse_and_animate_at_10hz"
+        "src/frontend/map_view/tests/materials_world.rs::effector_light_styles_parse_and_animate_at_10hz"
       ],
       "notes": "Independent regular and flare style gates at index 128. Native refreshes dirty pages instead of maintaining the original surface queue."
     },
@@ -859,17 +892,17 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/render.rs::aabb_outside_frustum",
-        "src/frontend/map_view/render.rs::far_clip_plane",
+        "src/frontend/map_view/render/math.rs::aabb_outside_frustum",
+        "src/frontend/map_view/render/math.rs::far_clip_plane",
         "src/frontend/map_view/wall_occlusion.rs::WallOccluders::hides",
         "src/frontend/map_view/particles.rs::ParticleSprayInstance::outside_view",
         "src/frontend/map_view/render_portals.rs::aperture_planes",
         "src/frontend/map_view/render_portals.rs::render_portal_surfaces_recursive"
       ],
       "evidence": [
-        "src/frontend/map_view/render.rs::far_clip_keeps_corners_and_straddling_boxes",
+        "src/frontend/map_view/render/math.rs::far_clip_keeps_corners_and_straddling_boxes",
         "src/frontend/map_view/render_portals.rs::aperture_keeps_edge_intersections_in_translated_child_view",
-        "src/frontend/map_view/particles.rs::spray_culling_keeps_billboard_edges_and_old_trail_endpoints",
+        "src/frontend/map_view/particles/tests.rs::spray_culling_keeps_billboard_edges_and_old_trail_endpoints",
         "src/frontend/map_view/wall_occlusion.rs::wall_occlusion_requires_full_coverage",
         "src/frontend/map_view/wall_occlusion.rs::oblique_view_hides_portals_behind_side_divider",
         "src/frontend/map_view/wall_occlusion.rs::split_wall_keeps_aisle_and_nearby_water_visible"
@@ -902,11 +935,11 @@
       "rust": [
         "src/win32_bridge/mod.rs::rust_renderer_effector_pending",
         "src/win32_bridge/mod.rs::resolve_and_register_ui_effector",
-        "src/renderer/formats/effector.rs::scan_directory",
-        "src/renderer/formats/effector.rs::parse_ui_effector_body"
+        "src/renderer/formats/effector/script.rs::scan_directory",
+        "src/renderer/formats/effector/ui.rs::parse_ui_effector_body"
       ],
       "evidence": [
-        "src/renderer/formats/effector.rs::parses_general_ui_effectors_and_whiteimage",
+        "src/renderer/formats/effector/tests.rs::parses_general_ui_effectors_and_whiteimage",
         "src/win32_bridge/rendogl_abi/registry.rs::registry_layouts_are_pe32",
         "scripts/test-rust-renderer-trap.py"
       ],
@@ -931,10 +964,18 @@
       "implementation": "guard_only",
       "verification": "guard_tested",
       "deployment": "partial_call_sites",
-      "call_sites": ["0x74136", "0x74699"],
+      "call_sites": [
+        "0x74136",
+        "0x74699"
+      ],
       "switch": "SHINE_FIX_BUMP_LAYERS",
-      "rust": ["src/win32_bridge/bump_layers.rs::generate_bounded"],
-      "evidence": ["src/win32_bridge/bump_layers.rs::test_generation", "scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/bump_layers.rs::generate_bounded"
+      ],
+      "evidence": [
+        "src/win32_bridge/bump_layers.rs::test_generation",
+        "scripts/test-default-hooks.py"
+      ],
       "notes": "Bound UV generation to the interleaved record capacity, preserving the original layer count for draw dispatch. Synthetic DLL test; visual verification pending."
     },
     "0x4b640": {
@@ -948,7 +989,7 @@
         "src/win32_bridge/mod.rs::rust_renderer_reset_render_queue"
       ],
       "evidence": [
-        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+        "src/renderer/formats/effector/tests.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
       ],
       "notes": "Experimental slot +0xa0 clears the queued 2D UI quad list."
     },
@@ -961,10 +1002,10 @@
       ],
       "rust": [
         "src/win32_bridge/mod.rs::rust_renderer_queue_partial_effector_quad",
-        "src/renderer/formats/effector.rs::push_effect_quad"
+        "src/renderer/formats/effector/ui.rs::push_effect_quad"
       ],
       "evidence": [
-        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+        "src/renderer/formats/effector/tests.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
       ],
       "notes": "Experimental slot +0x98 normalizes source UVs against effector texture dimensions (64x64 fallback), mutates negative source width/height in place, and queues a 2D quad."
     },
@@ -979,10 +1020,10 @@
         "src/win32_bridge/mod.rs::rust_renderer_sort_and_render_queued_effectors",
         "src/win32_bridge/wgl_window.rs::set_orthographic_2d_viewport",
         "src/win32_bridge/wgl_window.rs::draw_ui_quad",
-        "src/renderer/formats/effector.rs::drain"
+        "src/renderer/formats/effector/ui.rs::drain"
       ],
       "evidence": [
-        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+        "src/renderer/formats/effector/tests.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
       ],
       "notes": "Experimental slot +0xa4 drains queued UI quads (preserving order when sort_flag == 0, sorting by render_sort_key otherwise), sets 2D orthographic projection, and submits textured GL quads. In-game graphical verification pending."
     },
@@ -997,7 +1038,7 @@
         "src/win32_bridge/mod.rs::rust_renderer_queue_partial_effector_quad_by_index"
       ],
       "evidence": [
-        "src/renderer/formats/effector.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
+        "src/renderer/formats/effector/tests.rs::ui_quad_queue_mutates_negative_src_and_respects_sort_flag"
       ],
       "notes": "Experimental slot +0x94 resolves the effector index from RUST_EFFECTOR_TABLE and forwards to +0x98 with zero UV scales."
     },
@@ -1006,23 +1047,30 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/resource.rs::wall_sequence_frame",
-        "src/frontend/map_view/types.rs::animated_wall_texture",
+        "src/renderer/formats/resource/wall_scripts.rs::wall_sequence_frame",
+        "src/frontend/map_view/types/surface.rs::animated_wall_texture",
         "src/frontend/map_view/render.rs::render"
       ],
       "evidence": [
-        "src/renderer/formats/resource.rs::wall_sequence_clock_loops_and_rejects_bad_inputs",
+        "src/renderer/formats/resource/tests.rs::wall_sequence_clock_loops_and_rejects_bad_inputs",
         "effectlab/check_full_frame.py",
         "docs/LAB_RENDERING.md"
       ],
-      "notes": "AdvanceAndBindAnimatedTextureLayer divides the material clock at 0x2054287c by the layer duration before truncation and modulo. Snapshot replay uses this clock for base and extra wall sequences, including portals. Without a recorded clock, Native falls back to scene time. Animation01, Animation03, Animation12–14 and Fire05–06 match both saved frames."
+      "notes": "AdvanceAndBindAnimatedTextureLayer divides the material clock at 0x2054287c by the layer duration before truncation and modulo. Snapshot replay uses this clock for base and extra wall sequences, including portals. Without a recorded clock, Native falls back to scene time. Animation01, Animation03, Animation12\u201314 and Fire05\u201306 match both saved frames."
     },
     "0x56660": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/render.rs::render", "src/frontend/gl_backend/modern.rs", "src/frontend/gl_backend/shaders.rs"],
-      "evidence": ["effectlab/check_flag.py", "effectlab/check_full_frame.py"],
+      "rust": [
+        "src/frontend/map_view/render.rs::render",
+        "src/frontend/gl_backend/modern.rs",
+        "src/frontend/gl_backend/shaders.rs"
+      ],
+      "evidence": [
+        "effectlab/check_flag.py",
+        "effectlab/check_full_frame.py"
+      ],
       "notes": "EffectLab preserves the original projection ratio. Modern GL combines projection and modelview before transforming positions; world coordinates use an exact Z-up basis. On desktop GL with ARB_gpu_shader5, explicit fused multiply-adds match llvmpipe fixed-function position rounding. Materials44 frames 20 and 23 match both backends including the pistol, excluding console glyphs. Other GPUs and the GLSL ES fallback are unverified."
     },
     "0x56b90": {
@@ -1030,7 +1078,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/render.rs::liquid_color_at",
+        "src/frontend/map_view/render/math.rs::liquid_color_at",
         "src/renderer/water.rs::source_rgb"
       ],
       "evidence": [
@@ -1109,8 +1157,18 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["src/frontend/map_view/loader.rs::upload_lightmap_rgba", "src/frontend/gl_backend/shaders.rs", "src/frontend/map_view/render.rs", "src/frontend/map_view/render_portals.rs"],
-      "evidence": ["effectlab/check_flag.py", "effectlab/check_cutouts.py", "effectlab/check_full_frame.py", "docs/LAB_RENDERING.md"],
+      "rust": [
+        "src/frontend/map_view/loader/helpers.rs::upload_lightmap_rgba",
+        "src/frontend/gl_backend/shaders.rs",
+        "src/frontend/map_view/render.rs",
+        "src/frontend/map_view/render_portals.rs"
+      ],
+      "evidence": [
+        "effectlab/check_flag.py",
+        "effectlab/check_cutouts.py",
+        "effectlab/check_full_frame.py",
+        "docs/LAB_RENDERING.md"
+      ],
       "notes": "Desktop RGB8 lightmaps use legacy GL_CLAMP or clamped UVs plus a black border on core GL. Modern clamps interpolated lightmap coordinates to [0,q] before textureProj to match fixed-function sampling. Materials08, Materials17 and Physics01 match both full frames including the weapon outside console glyphs. Alpha-tested surfaces use a separate depth-equal lightmap pass to match OG rounding on shaded grates. WebGL retains edge clamping."
     },
     "0x5fbe0": {
@@ -1131,8 +1189,13 @@
       "verification": "installation_tested",
       "deployment": "in_function_guard",
       "switch": "SHINE_FIX_BUMP_LAYERS",
-      "rust": ["src/win32_bridge/bump_layers.rs::install"],
-      "evidence": ["src/win32_bridge/bump_layers.rs::test_generation", "scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/bump_layers.rs::install"
+      ],
+      "evidence": [
+        "src/win32_bridge/bump_layers.rs::test_generation",
+        "scripts/test-default-hooks.py"
+      ],
       "notes": "Correct the normalization cube map target at 0x6eafa and 0x6ee20. Tests read back the operands without a live NVIDIA GL context."
     },
     "0x6fbc0": {
@@ -1143,7 +1206,7 @@
         "src/frontend/map_view/render.rs::render"
       ],
       "evidence": [
-        "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
+        "src/frontend/map_view/types/surface.rs::fog_orange_pit_alpha_matches_rendogl"
       ],
       "notes": "Partial: draws standalone FogOnly faces under GL_LEQUAL. Submerged view hands and weapon receive a depth-equal volume pass after chrome, before the screen tint. EffectLab --submerged checks glove and pistol colors separately. Third-person model fog assignment is unverified."
     },
@@ -1158,10 +1221,10 @@
         "src/frontend/map_view/render.rs::render"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::cloud_plane_uses_original_extent_and_script_parameters",
-        "src/frontend/sdl3_window/gl_textures.rs::sky_resize_filters_directly_to_target_with_six_intermediate_fraction_bits",
+        "src/frontend/map_view/tests/movement_physics.rs::cloud_plane_uses_original_extent_and_script_parameters",
+        "src/frontend/sdl3_window/gl_textures/upload.rs::sky_resize_filters_directly_to_target_with_six_intermediate_fraction_bits",
         "src/frontend/map_view/render_surfaces.rs::sky_cloud_fans_cover_plane_once_with_scripted_color_zones",
-        "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
+        "src/frontend/map_view/tests/movement_physics.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
       ],
       "notes": "Draws world-space faces over 13 cloud fans per smooth layer, including additive stars. NightBlueLi, DayBlue and the adjacent FogN01 view match both saved and fresh frames 20/23 on Legacy and Modern. The captures precede the first lightning flash. Other blend modes and custom sky border colors remain unverified."
     },
@@ -1175,7 +1238,7 @@
       ],
       "evidence": [
         "scripts/test-gl-parity.py::check_catwalk_lighting",
-        "src/frontend/map_view/tests.rs::enter_environment_overlays_load_and_missing_textures_are_omitted"
+        "src/frontend/map_view/tests/materials_world.rs::enter_environment_overlays_load_and_missing_textures_are_omitted"
       ],
       "notes": "Detail uses Lens/dot_r, primary RGB 127, the parsed scale 12.000001 and final stage UVs. Depth-writing Tesla panels receive detail after the electric layers. Both grate crops in enter-sp-2bots frame 149 and both lamps and the chrome block in frame 237 match exactly at 800x600 on High and Medium, Legacy and Modern. Low grate filtering and NV bump rendering remain unverified."
     },
@@ -1184,8 +1247,14 @@
       "verification": "guard_tested",
       "deployment": "in_function_guard",
       "switch": "SHINE_FIX_BUMP_STATE",
-      "rust": ["src/win32_bridge/bump_state.rs::lock_batch", "src/win32_bridge/bump_state.rs::unlock_slot"],
-      "evidence": ["src/win32_bridge/bump_state.rs::test_state", "scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/bump_state.rs::lock_batch",
+        "src/win32_bridge/bump_state.rs::unlock_slot"
+      ],
+      "evidence": [
+        "src/win32_bridge/bump_state.rs::test_state",
+        "scripts/test-default-hooks.py"
+      ],
       "notes": "Replace lock/unlock pointer loads at 0x740df and 0x74185 to skip compiled arrays for three-texture batches. No GPU visual verification."
     },
     "0x74260": {
@@ -1193,40 +1262,60 @@
       "verification": "guard_tested",
       "deployment": "in_function_guard",
       "switch": "SHINE_FIX_BUMP_STATE",
-      "rust": ["src/win32_bridge/bump_state.rs::lock_batch", "src/win32_bridge/bump_state.rs::unlock_slot"],
-      "evidence": ["src/win32_bridge/bump_state.rs::test_state", "scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/bump_state.rs::lock_batch",
+        "src/win32_bridge/bump_state.rs::unlock_slot"
+      ],
+      "evidence": [
+        "src/win32_bridge/bump_state.rs::test_state",
+        "scripts/test-default-hooks.py"
+      ],
       "notes": "Replace lock/unlock pointer loads at 0x74642 and 0x746e8 to skip compiled arrays for three-texture batches. No GPU visual verification."
     },
     "0x75580": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "call_sites": ["0x75e91"],
+      "call_sites": [
+        "0x75e91"
+      ],
       "switch": "SHINE_FIX_BUMP_STATE",
-      "rust": ["src/win32_bridge/bump_state.rs::reset"],
-      "evidence": ["src/win32_bridge/bump_state.rs::test_state", "scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/bump_state.rs::reset"
+      ],
+      "evidence": [
+        "src/win32_bridge/bump_state.rs::test_state",
+        "scripts/test-default-hooks.py"
+      ],
       "notes": "Select client unit 1 for the DLL cleanup and restore unit 0. Mock GL only."
     },
     "0x75f80": {
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "call_sites": ["0x76068"],
+      "call_sites": [
+        "0x76068"
+      ],
       "switch": "SHINE_FIX_BUMP_STRIDE",
-      "rust": ["src/win32_bridge/bump_stride.rs::set_bump_uv"],
-      "evidence": ["src/win32_bridge/bump_stride.rs::test_draw", "scripts/test-default-hooks.py"],
-      "notes": "Correct unit 0 UV stride in bump modes 0–4; unit 1 and draw dispatch remain original. Synthetic GL callbacks only; no NVIDIA visual verification."
+      "rust": [
+        "src/win32_bridge/bump_stride.rs::set_bump_uv"
+      ],
+      "evidence": [
+        "src/win32_bridge/bump_stride.rs::test_draw",
+        "scripts/test-default-hooks.py"
+      ],
+      "notes": "Correct unit 0 UV stride in bump modes 0\u20134; unit 1 and draw dispatch remain original. Synthetic GL callbacks only; no NVIDIA visual verification."
     },
     "0x76e10": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/types.rs::alpha",
+        "src/frontend/map_view/types/effects.rs::alpha",
         "src/frontend/map_view/render_surfaces.rs::point_depth_visibility"
       ],
       "evidence": [
-        "src/frontend/map_view/tests.rs::corona_visibility_uses_scene_time_and_resets_after_clipping",
+        "src/frontend/map_view/tests/materials_world.rs::corona_visibility_uses_scene_time_and_resets_after_clipping",
         "docs/file-formats/SLV.md"
       ],
       "notes": "Main-view depth sampling, scene-time fade and reset after clipping. WebGL uses approximate ray visibility; independent portal views remain unverified."
@@ -1278,10 +1367,16 @@
       "implementation": "candidate",
       "verification": "installation_tested",
       "deployment": "partial_call_sites",
-      "call_sites": ["0x7e1db"],
+      "call_sites": [
+        "0x7e1db"
+      ],
       "switch": "SHINE_FIX_BUMP_HEIGHT",
-      "rust": ["src/win32_bridge/bump_height.rs::fill"],
-      "evidence": ["scripts/test-default-hooks.py"],
+      "rust": [
+        "src/win32_bridge/bump_height.rs::fill"
+      ],
+      "evidence": [
+        "scripts/test-default-hooks.py"
+      ],
       "notes": "Replace height grid fill loop with row-major copy of extracted channel. Synthetic callback test only; NVIDIA wall appearance pending."
     },
     "0x7e450": {
@@ -1289,11 +1384,11 @@
       "verification": "unverified",
       "deployment": "test_only",
       "rust": [
-        "src/renderer/formats/resource.rs::load_named_texture_source"
+        "src/renderer/formats/resource/textures.rs::load_named_texture_source"
       ],
       "evidence": [
-        "src/renderer/formats/resource.rs::interface_texture_when_supplied",
-        "src/renderer/formats/resource.rs::named_texture_loader_rejects_bad_names_and_missing_files"
+        "src/renderer/formats/resource/tests.rs::interface_texture_when_supplied",
+        "src/renderer/formats/resource/tests.rs::named_texture_loader_rejects_bad_names_and_missing_files"
       ],
       "notes": "Bounded simple archive texture source decoding, including simple extension removal; tested against interface/iface and crosshairs/outer_ring32_1.tga from supplied installation. Engine slot uses this partial reader, but the original engine path callback, external-image fallback, exact conversion and lifecycle are not modeled."
     }

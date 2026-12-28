@@ -179,7 +179,6 @@ decompiler-warning,00438b50,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00438e00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00438ea0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00439040,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00439950,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00439fe0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043a0d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043a1b0,Globals starting with '_' overlap smaller symbols at the same address
@@ -202,7 +201,6 @@ decompiler-warning,004407e0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,004408c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00440920,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00440b50,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00440b60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00440b80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00440bc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00440bd0,Globals starting with '_' overlap smaller symbols at the same address
@@ -265,7 +263,6 @@ decompiler-warning,00452820,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,004535f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00455a90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00456350,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00457e10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004595e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00459690,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0045a480,"Removing unreachable block (ram,0x0045a5c0)"
@@ -716,11 +713,124 @@ generic-parameter,0041de50,param_1
 generic-parameter,0041de50,param_2
 generic-parameter,0041de50,param_3
 generic-parameter,0041de50,param_4
+generic-parameter,00422740,param_1
+generic-parameter,00422740,param_2
+generic-parameter,00422a60,param_1
+generic-parameter,00422a60,param_2
+generic-parameter,00422a60,param_3
+generic-parameter,00422a60,param_4
+generic-parameter,00422bd0,param_1
+generic-parameter,00422bd0,param_2
+generic-parameter,00422e60,param_1
+generic-parameter,00423160,param_1
+generic-parameter,00423160,param_2
+generic-parameter,004235b0,param_1
+generic-parameter,004235b0,param_2
+generic-parameter,00423680,param_1
+generic-parameter,00423680,param_2
+generic-parameter,00423860,param_1
+generic-parameter,00423860,param_2
+generic-parameter,00424970,param_1
+generic-parameter,00424970,param_10
+generic-parameter,00424970,param_11
+generic-parameter,00424970,param_12
+generic-parameter,00424970,param_13
+generic-parameter,00424970,param_14
+generic-parameter,00424970,param_15
+generic-parameter,00424970,param_2
+generic-parameter,00424970,param_3
+generic-parameter,00424970,param_4
+generic-parameter,00424970,param_5
+generic-parameter,00424970,param_6
+generic-parameter,00424970,param_7
+generic-parameter,00424970,param_8
+generic-parameter,00424970,param_9
+generic-parameter,00424c50,param_1
+generic-parameter,00424c50,param_2
+generic-parameter,00424ec0,param_1
+generic-parameter,00424ec0,param_2
+generic-parameter,00425220,param_1
+generic-parameter,00425220,param_2
+generic-parameter,00425980,param_1
+generic-parameter,004260d0,param_1
+generic-parameter,004260d0,param_2
+generic-parameter,004260d0,param_3
+generic-parameter,00426430,param_1
+generic-parameter,00426430,param_2
+generic-parameter,00426590,param_1
+generic-parameter,00426590,param_2
+generic-parameter,00426590,param_3
+generic-parameter,00426590,param_4
+generic-parameter,00426d20,param_1
+generic-parameter,00426d20,param_2
+generic-parameter,00426f10,param_1
+generic-parameter,00426f10,param_2
+generic-parameter,00426f10,param_3
+generic-parameter,00427070,param_1
+generic-parameter,00427070,param_2
+generic-parameter,00427070,param_3
+generic-parameter,00427300,param_1
+generic-parameter,00427300,param_2
+generic-parameter,00428060,param_1
+generic-parameter,00428060,param_2
+generic-parameter,00428060,param_3
+generic-parameter,00428170,param_1
+generic-parameter,00428170,param_2
+generic-parameter,00428170,param_3
+generic-parameter,00428240,param_1
+generic-parameter,00428240,param_2
+generic-parameter,00428240,param_3
+generic-parameter,00428240,param_4
+generic-parameter,00428310,param_1
+generic-parameter,00428310,param_2
+generic-parameter,00428310,param_3
+generic-parameter,00428440,param_1
+generic-parameter,00428440,param_2
+generic-parameter,00428440,param_3
+generic-parameter,00428550,param_1
+generic-parameter,00428550,param_2
+generic-parameter,00428550,param_3
+generic-parameter,00428620,param_1
+generic-parameter,00428620,param_2
+generic-parameter,00428620,param_3
+generic-parameter,00428880,param_1
+generic-parameter,00428880,param_2
+generic-parameter,00428880,param_3
+generic-parameter,00429940,param_1
+generic-parameter,00429940,param_2
+generic-parameter,00429940,param_3
+generic-parameter,00429940,param_4
 generic-parameter,00429ca0,param_1
 generic-parameter,00429ca0,param_2
 generic-parameter,00429ca0,param_3
 generic-parameter,00429dc0,param_1
 generic-parameter,00429dc0,param_2
+generic-parameter,0042a290,param_1
+generic-parameter,0042a290,param_2
+generic-parameter,0042a290,param_3
+generic-parameter,0042a4f0,param_1
+generic-parameter,0042a4f0,param_2
+generic-parameter,0042a4f0,param_3
+generic-parameter,0042abe0,param_1
+generic-parameter,0042abe0,param_2
+generic-parameter,0042d070,param_1
+generic-parameter,0042d070,param_2
+generic-parameter,0042d070,param_3
+generic-parameter,00430330,param_1
+generic-parameter,004331d0,param_1
+generic-parameter,004331d0,param_2
+generic-parameter,004331d0,param_3
+generic-parameter,004337e0,param_1
+generic-parameter,00433990,param_1
+generic-parameter,00433c80,param_1
+generic-parameter,00434900,param_1
+generic-parameter,00434900,param_2
+generic-parameter,00434900,param_3
+generic-parameter,00434e50,param_1
+generic-parameter,00434e50,param_2
+generic-parameter,00434e50,param_3
+generic-parameter,00435a10,param_1
+generic-parameter,004382f0,param_1
 generic-parameter,0043a270,param_1
 generic-parameter,0043a270,param_2
 generic-parameter,0043a2b0,param_1
@@ -772,6 +882,18 @@ generic-parameter,00454e70,param_1
 generic-parameter,00457e40,param_1
 generic-parameter,00457e40,param_2
 generic-parameter,00457e40,param_3
+generic-parameter,00458a20,param_1
+generic-parameter,00458d20,param_1
+generic-parameter,00458f40,param_1
+generic-parameter,00458fb0,param_1
+generic-parameter,00458fb0,param_2
+generic-parameter,00459180,param_1
+generic-parameter,00459180,param_2
+generic-parameter,004591f0,param_1
+generic-parameter,004591f0,param_2
+generic-parameter,00459340,param_1
+generic-parameter,00459340,param_2
+generic-parameter,004593b0,param_1
 generic-parameter,0045a260,param_1
 generic-parameter,0045c9e0,param_1
 generic-parameter,0045c9e0,param_2
@@ -807,8 +929,15 @@ generic-parameter,00461390,param_3
 generic-parameter,00461390,param_4
 generic-parameter,00461390,param_5
 generic-parameter,00461390,param_6
+generic-parameter,00463eb0,param_1
+generic-parameter,00463eb0,param_2
+generic-parameter,00463eb0,param_3
+generic-parameter,00463eb0,param_4
 generic-parameter,00468330,param_1
 generic-parameter,00468450,param_1
+generic-parameter,0047e500,param_1
+generic-parameter,0047e500,param_2
+generic-parameter,0047e500,param_3
 generic-parameter,0047e8e2,param_1
 generic-parameter,0047e8e2,param_2
 generic-parameter,0047f872,param_1
@@ -4154,6 +4283,8 @@ shared-stack-slot,004a77be,stack[-312] local UVar9:/WinDef.h/UINT@004a78f2; loca
 stack-cleanup,0040cd70,"undefined __thiscall SetEntityKeyValue(void * this, int param_1, byte * param_2, byte * param_3) expected 12 at 0040cea1: RET"
 stack-cleanup,0040d030,"undefined __thiscall ReadEntityInt(void * this, int param_1, byte * param_2) expected 8 at 0040d091: RET"
 stack-cleanup,0040d030,"undefined __thiscall ReadEntityInt(void * this, int param_1, byte * param_2) expected 8 at 0040d0a2: RET"
+stack-cleanup,00424970,"undefined4 * __stdcall ConstructJpegImageWithIntelLibrary(undefined1 param_1, undefined4 * param_2, int param_3, int param_4, int param_5, int param_6, int param_7, undefined4 param_8, undefined4 param_9, undefined4 param_10, undefined4 param_11, int param_12, int param_13, int param_14, undefined4 param_15) expected 60 at 00424c0e: RET 0x8"
+stack-cleanup,00425980,undefined4 * __fastcall ConstructTiffImageFromCurrentPath(undefined4 * param_1) expected 0 at 00425aa7: RET 0x8
 stack-cleanup,0045c9e0,"uint * __thiscall FindOrLoadTexture(void * this, byte * param_1, char param_2, char param_3) expected 12 at 0045cb33: RET"
 stack-cleanup,0045c9e0,"uint * __thiscall FindOrLoadTexture(void * this, byte * param_1, char param_2, char param_3) expected 12 at 0045cb58: RET"
 stack-cleanup,0045c9e0,"uint * __thiscall FindOrLoadTexture(void * this, byte * param_1, char param_2, char param_3) expected 12 at 0045cb75: RET"
@@ -4410,8 +4541,35 @@ undefined-return,0041c360,undefined __stdcall PollBspProcessCompletion(void)
 undefined-return,0041dd20,"undefined __cdecl DecomposeBrushPrimitiveMatrix(float * param_1, float * param_2, float * param_3, float * param_4)"
 undefined-return,0041dde0,"undefined __cdecl ComposeBrushPrimitiveMatrix(float * param_1, float param_2, float * param_3, float * param_4)"
 undefined-return,0041de50,"undefined __cdecl RescaleBrushPrimitiveMatrix(float * param_1, int param_2, float * param_3, int param_4)"
+undefined-return,00422a60,"undefined __stdcall ParseEffectorOrientIndices(int param_1, int * param_2, undefined4 * param_3, char * param_4)"
+undefined-return,00422bd0,"undefined4 __thiscall ParseSpriteEffectorParameters(void * this, int param_1, int param_2)"
+undefined-return,00422e60,undefined __cdecl RenderOpenGLSetState(uint param_1)
+undefined-return,00423160,"undefined __thiscall DecodeBmpImageData(void * this, int param_1, int param_2)"
+undefined-return,004251a0,undefined PngMemoryReadCallback()
+undefined-return,00426d20,"undefined __stdcall ParseEffectorWaveform(byte * param_1, int param_2)"
+undefined-return,00426f10,"undefined __thiscall ParseEffectorVertexDeform(void * this, char * param_1, byte * param_2, int param_3)"
+undefined-return,00427070,"undefined4 __stdcall EffectorCompileMaterial(undefined4 param_1, byte * param_2, int param_3)"
+undefined-return,00427300,"undefined4 __thiscall EffectorCompileParams(void * this, char * param_1, int param_2)"
+undefined-return,00428060,"undefined4 __stdcall EffectorCompileTexCoordTurbulence(undefined4 * param_1, int param_2, int param_3)"
+undefined-return,00428170,"undefined4 __stdcall EffectorCompileTexCoordScale(undefined4 * param_1, int param_2, int param_3)"
+undefined-return,00428240,"undefined4 __stdcall EffectorCompileTexCoordScroll(undefined4 * param_1, int param_2, int param_3, undefined4 param_4)"
+undefined-return,00428310,"undefined4 __stdcall EffectorCompileTexCoordStretch(undefined4 * param_1, int param_2, int param_3)"
+undefined-return,00428440,"undefined4 __stdcall EffectorCompileTexCoordTransform(undefined4 * param_1, int param_2, int param_3)"
+undefined-return,00428550,"undefined4 __stdcall EffectorCompileTexCoordRotate(undefined4 * param_1, int param_2, int param_3)"
+undefined-return,00428620,"undefined __stdcall ParseEffectorTextureCoordinateModifiers(int param_1, int param_2, int param_3)"
+undefined-return,00429940,"undefined __cdecl ParseEffectorBlendFactors(byte * param_1, undefined4 param_2, undefined4 * param_3, undefined4 * param_4)"
 undefined-return,00429ca0,"undefined __thiscall ParseMaterialOrient(void * this, undefined4 param_1, char * param_2, int param_3)"
 undefined-return,00429dc0,"undefined __stdcall ParseMaterialMapProperties(int param_1, int param_2)"
+undefined-return,0042a4f0,"undefined __thiscall CreateClientEffectRenderElement(void * this, int param_1, undefined4 param_2, byte * param_3)"
+undefined-return,00430330,undefined __fastcall LoadSmdAnimationScript(void * param_1)
+undefined-return,00431240,undefined LoadSmdSkeletalModel()
+undefined-return,004331d0,"undefined4 __thiscall ParseSmdBoneKeyFrame(void * this, byte * param_1, int param_2, int param_3)"
+undefined-return,004337e0,"undefined4 __thiscall ParseSmdBoneAliases(void * this, int param_1)"
+undefined-return,00433990,"undefined4 __thiscall ParseSmdBoneAliasGroup(void * this, int param_1)"
+undefined-return,00433c80,"undefined4 __thiscall ParseSmdAnimationText(void * this, int param_1)"
+undefined-return,00434e50,"undefined4 __thiscall StartSmdAnimationActionSlot(void * this, float * param_1, int param_2, undefined4 param_3)"
+undefined-return,00435a10,"undefined4 __thiscall LoadSmaAnimationSections(void * this, char * param_1)"
+undefined-return,004382f0,undefined __stdcall RegisterCamWndClass(int param_1)
 undefined-return,0043a270,"undefined __cdecl CopyPathWithoutExtension(char * param_1, char * param_2)"
 undefined-return,0043a2b0,"undefined __cdecl AppendDefaultExtension(char * param_1, char * param_2)"
 undefined-return,0043a310,"undefined __cdecl CopyPathWithBackslashes(char * param_1, char * param_2)"
@@ -4421,6 +4579,8 @@ undefined-return,0043a660,undefined __stdcall ShowStatusBanner(LPCSTR param_1)
 undefined-return,0043a6b0,undefined __stdcall HideStatusBanner(void)
 undefined-return,0043b640,"undefined __cdecl AddBrushToGroupTree(int param_1, undefined4 param_2)"
 undefined-return,0043b7d0,undefined __cdecl UpdateBrushGroupMembership(int param_1)
+undefined-return,00441560,undefined CommandCsgSubtract()
+undefined-return,00441580,undefined CommandCsgMerge()
 undefined-return,00442530,undefined __fastcall OnCreateNewProject(void * param_1)
 undefined-return,00444360,undefined __stdcall OnLoadMapSelection(void)
 undefined-return,00444430,undefined __stdcall OnSaveMapSelection(void)
@@ -4443,7 +4603,13 @@ undefined-return,00451db0,undefined __cdecl ApplyTexdefToSelectedPatches(int par
 undefined-return,004539a0,"undefined __cdecl SetPatchKeyValue(int param_1, byte * param_2, char * param_3)"
 undefined-return,00454e70,undefined __fastcall SaveEditorPrefs(int param_1)
 undefined-return,00457e40,"undefined __cdecl RunQbspDllFullProcess(undefined4 param_1, undefined4 param_2, undefined4 param_3)"
+undefined-return,00458a20,"undefined4 __thiscall ResFileOpen(void * this, uint param_1)"
+undefined-return,00458f40,"undefined __thiscall ResFileReadByName(void * this, byte * param_1)"
+undefined-return,00459180,"undefined __thiscall ResFileReadNameIntoBuffer(void * this, byte * param_1, char * param_2)"
+undefined-return,00459340,"undefined __thiscall ResFileReadPartialByName(void * this, byte * param_1, uint param_2)"
+undefined-return,004593b0,"undefined4 __thiscall ResFileGetBufferByName(void * this, byte * param_1)"
 undefined-return,0045a260,undefined __fastcall ReadSurfaceInspectorValues(void * param_1)
+undefined-return,0045f330,undefined RegisterTexWndClass()
 undefined-return,0045fbf0,undefined __cdecl PushUndoRecord(undefined4 param_1)
 undefined-return,0045fe00,undefined __cdecl StartUndoOperation(undefined4 param_1)
 undefined-return,0045fea0,undefined __cdecl AddBrushToUndo(int param_1)
@@ -4459,8 +4625,13 @@ undefined-return,00460f80,undefined __cdecl FreeWinding(undefined * param_1)
 undefined-return,00460f90,undefined __cdecl CloneWinding(int * param_1)
 undefined-return,00460fc0,"undefined __cdecl RemoveWindingPoint(int * param_1, int param_2)"
 undefined-return,00461020,"undefined4 __cdecl CheckWindingsNonConvex(int * param_1, int * param_2, float * param_3, float * param_4, float param_5, float param_6)"
+undefined-return,00461bf0,undefined RegisterXyWndClass()
+undefined-return,00463eb0,"undefined __cdecl RegisterEntityClass_func_rotating(undefined4 param_1, int param_2, int param_3, LPCSTR param_4)"
+undefined-return,00464160,undefined __stdcall RegisterEntityClass_func_train(void)
 undefined-return,00468330,undefined __fastcall CopyRadiantClippings(int param_1)
 undefined-return,00468450,undefined __fastcall PasteRadiantClippings(int param_1)
+undefined-return,00468b50,undefined RegisterZWndClass()
+undefined-return,0047e500,"undefined __cdecl FileReadExactOrLog(int * param_1, char * param_2, uint param_3)"
 undefined-return,0047e8e2,"undefined4 __stdcall xMonitorFromWindow(HWND param_1, uint param_2)"
 undefined-return,0047f3c8,undefined __stdcall Catch@0047f3c8(void)
 undefined-return,0047f872,undefined4 __cdecl __fclose_lk(FILE * param_1)
@@ -5323,7 +5494,37 @@ undefined-return,004b3164,undefined __stdcall Unwind@004b3164(void)
 undefined-return,004b3184,undefined __stdcall Unwind@004b3184(void)
 untyped-this,0040cd70,"undefined __thiscall SetEntityKeyValue(void * this, int param_1, byte * param_2, byte * param_3)"
 untyped-this,0040d030,"undefined __thiscall ReadEntityInt(void * this, int param_1, byte * param_2)"
+untyped-this,00422740,"bool __thiscall ParseLightFlareParameters(void * this, int param_1, int param_2)"
+untyped-this,00422bd0,"undefined4 __thiscall ParseSpriteEffectorParameters(void * this, int param_1, int param_2)"
+untyped-this,00423160,"undefined __thiscall DecodeBmpImageData(void * this, int param_1, int param_2)"
+untyped-this,004235b0,"undefined4 * __thiscall ConstructBmpImageFromMemory(void * this, short * param_1, int param_2)"
+untyped-this,00423680,"undefined4 * __thiscall ConstructDdsImageFromMemory(void * this, int * param_1, int param_2)"
+untyped-this,00423860,"undefined4 * __thiscall ConstructGifImageFromMemory(void * this, char * param_1, size_t param_2)"
+untyped-this,00424c50,"undefined4 * __thiscall ConstructPcxImageFromMemory(void * this, char * param_1, int param_2)"
+untyped-this,00424ec0,"undefined4 * __thiscall ConstructPngImageFromMemory(void * this, undefined4 param_1, undefined4 param_2)"
+untyped-this,00425220,"undefined4 * __thiscall ConstructTargaImageFromMemory(undefined4 * param_1, byte * param_2)"
+untyped-this,004260d0,"int __thiscall EffectorScanAndReadScriptFiles(void * this, char * param_1, int param_2, int param_3)"
+untyped-this,00426590,"uint * __thiscall EffectorLoadAndCompileByName(void * this, char * param_1, uint param_2, uint param_3, uint param_4)"
+untyped-this,00426f10,"undefined __thiscall ParseEffectorVertexDeform(void * this, char * param_1, byte * param_2, int param_3)"
+untyped-this,00427300,"undefined4 __thiscall EffectorCompileParams(void * this, char * param_1, int param_2)"
 untyped-this,00429ca0,"undefined __thiscall ParseMaterialOrient(void * this, undefined4 param_1, char * param_2, int param_3)"
+untyped-this,0042a290,"char * __thiscall EffectorCompileScript(void * this, char * param_1, undefined4 param_2, int param_3)"
+untyped-this,0042a4f0,"undefined __thiscall CreateClientEffectRenderElement(void * this, int param_1, undefined4 param_2, byte * param_3)"
+untyped-this,004331d0,"undefined4 __thiscall ParseSmdBoneKeyFrame(void * this, byte * param_1, int param_2, int param_3)"
+untyped-this,004337e0,"undefined4 __thiscall ParseSmdBoneAliases(void * this, int param_1)"
+untyped-this,00433990,"undefined4 __thiscall ParseSmdBoneAliasGroup(void * this, int param_1)"
+untyped-this,00433c80,"undefined4 __thiscall ParseSmdAnimationText(void * this, int param_1)"
+untyped-this,00434900,"int __thiscall OpenSmdAnimationAction(void * this, byte * param_1, uint param_2, int param_3)"
+untyped-this,00434e50,"undefined4 __thiscall StartSmdAnimationActionSlot(void * this, float * param_1, int param_2, undefined4 param_3)"
+untyped-this,00435a10,"undefined4 __thiscall LoadSmaAnimationSections(void * this, char * param_1)"
+untyped-this,00458a20,"undefined4 __thiscall ResFileOpen(void * this, uint param_1)"
+untyped-this,00458d20,"int __thiscall ResFileReadByIndex(void * this, int param_1)"
+untyped-this,00458f40,"undefined __thiscall ResFileReadByName(void * this, byte * param_1)"
+untyped-this,00458fb0,"int __thiscall ResFileReadIntoBuffer(void * this, int param_1, char * param_2)"
+untyped-this,00459180,"undefined __thiscall ResFileReadNameIntoBuffer(void * this, byte * param_1, char * param_2)"
+untyped-this,004591f0,"uint * __thiscall ResFileReadPartial(void * this, int param_1, uint param_2)"
+untyped-this,00459340,"undefined __thiscall ResFileReadPartialByName(void * this, byte * param_1, uint param_2)"
+untyped-this,004593b0,"undefined4 __thiscall ResFileGetBufferByName(void * this, byte * param_1)"
 untyped-this,0045c9e0,"uint * __thiscall FindOrLoadTexture(void * this, byte * param_1, char param_2, char param_3)"
 untyped-this,00493bb1,void __thiscall FID_conflict:~CHotKeyCtrl(void * this)
 untyped-this,00493c88,"undefined __thiscall SetItem(void * this, undefined4 param_1, undefined4 param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5, undefined4 param_6, undefined4 param_7, undefined4 param_8)"

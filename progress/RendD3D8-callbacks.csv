@@ -1359,7 +1359,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007f4bc,7f4bc,pointer,,,,20003400,FUN_20003400,False
 2007f4c0,7f4c0,pointer,,,,200031c0,FUN_200031c0,False
 2007f4c4,7f4c4,pointer,PTR_LAB_2007f4c4,,,2000aff0,,
-2007f4c8,7f4c8,pointer,,,,2000b740,FUN_2000b740,False
+2007f4c8,7f4c8,pointer,,,,2000b740,ParseGlassProcedureSettings,False
 2007f4cc,7f4cc,pointer,,,,20002f20,,
 2007f4d0,7f4d0,pointer,,,,20002b10,,
 2007f4d4,7f4d4,pointer,,,,2000afd0,FUN_2000afd0,False
@@ -1433,7 +1433,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007f5e4,7f5e4,pointer,,,,200039d0,,
 2007f5e8,7f5e8,pointer,,,,20003a80,,
 2007f650,7f650,pointer,PTR_FUN_2007f650,,,20003580,FUN_20003580,False
-2007f654,7f654,pointer,,,,20007890,FUN_20007890,False
+2007f654,7f654,pointer,,,,20007890,ParseSparksProcedureSettings,False
 2007f658,7f658,pointer,,,,20002f20,,
 2007f65c,7f65c,pointer,,,,20002b10,,
 2007f660,7f660,pointer,,,,20007240,FUN_20007240,False
@@ -1499,7 +1499,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007f77c,7f77c,pointer,,,,2000c630,,
 2007f780,7f780,pointer,,,,2000c640,,
 2007f7a8,7f7a8,pointer,PTR_FUN_2007f7a8,,,2000c710,FUN_2000c710,False
-2007f7ac,7f7ac,pointer,,,,2000c910,FUN_2000c910,False
+2007f7ac,7f7ac,pointer,,,,2000c910,LoadSmmMeshModel,False
 2007f7b0,7f7b0,pointer,,,,2000e070,FUN_2000e070,False
 2007f7b4,7f7b4,pointer,,,,2000e230,,
 2007f7b8,7f7b8,pointer,,,,2000c5b0,,
@@ -1557,7 +1557,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007f888,7f888,pointer,,,,2000e210,,
 2007f88c,7f88c,pointer,,,,2000e300,,
 2007f960,7f960,pointer,PTR_FUN_2007f960,,,20013230,FUN_20013230,False
-2007f964,7f964,pointer,,,,20012d70,FUN_20012d70,False
+2007f964,7f964,pointer,,,,20012d70,ModelBspLoadLeafBrushes,False
 2007f968,7f968,pointer,,,,2000e210,,
 2007f96c,7f96c,pointer,,,,2000e230,,
 2007f970,7f970,pointer,,,,2000c5b0,,
@@ -1583,7 +1583,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007f9c0,7f9c0,pointer,,,,2000c630,,
 2007f9c4,7f9c4,pointer,,,,2000c640,,
 2007f9c8,7f9c8,pointer,,,,200130d0,,
-2007f9cc,7f9cc,pointer,,,,20013060,FUN_20013060,False
+2007f9cc,7f9cc,pointer,,,,20013060,FindBspLeafContainingPoint,False
 2007f9d0,7f9d0,pointer,,,,20013150,,
 2007f9d4,7f9d4,pointer,,,,200131c0,,
 2007fa08,7fa08,pointer,PTR_FUN_2007fa08,,,20013480,FUN_20013480,False
@@ -1619,7 +1619,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2007fa80,7fa80,pointer,,,,2000e210,,
 2007fa84,7fa84,pointer,,,,2000e300,,
 2007fb78,7fb78,pointer,PTR_FUN_2007fb78,,,20013690,FUN_20013690,False
-2007fb7c,7fb7c,pointer,,,,200170e0,FUN_200170e0,False
+2007fb7c,7fb7c,pointer,,,,200170e0,LoadSmdSkeletalModel,False
 2007fb80,7fb80,pointer,,,,2001b260,FUN_2001b260,False
 2007fb84,7fb84,pointer,,,,200036e0,,
 2007fb88,7fb88,pointer,,,,2001b430,FUN_2001b430,False
@@ -1837,7 +1837,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20080218,80218,pointer,,,,2002caf0,,
 2008021c,8021c,pointer,,,,2000e240,,
 20080220,80220,pointer,,,,2000e210,,
-20080224,80224,pointer,PTR_FUN_20080224,,,2002f0a0,FUN_2002f0a0,False
+20080224,80224,pointer,PTR_ParseParticleSprayParameters_20080224,,,2002f0a0,ParseParticleSprayParameters,False
 20080604,80604,pointer,PTR_LAB_20080604,,,200405b0,,
 20080608,80608,pointer,PTR_FUN_20080608,,,200293b0,FUN_200293b0,False
 2008060c,8060c,pointer,,,,2000e210,,
@@ -1854,7 +1854,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20080638,80638,pointer,,,,2000e2f0,,
 2008063c,8063c,pointer,,,,2000e240,,
 20080640,80640,pointer,,,,2000e210,,
-20080644,80644,pointer,PTR_FUN_20080644,,,2002bff0,FUN_2002bff0,False
+20080644,80644,pointer,PTR_ParseLightFlareParameters_20080644,,,2002bff0,ParseLightFlareParameters,False
 20080648,80648,pointer,PTR_FUN_20080648,,,200410a0,FUN_200410a0,False
 2008064c,8064c,pointer,,,,2000e210,,
 20080650,80650,pointer,,,,2000e220,,
@@ -1886,7 +1886,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200806b8,806b8,pointer,,,,20030420,FUN_20030420,False
 200806bc,806bc,pointer,,,,2000e240,,
 200806c0,806c0,pointer,,,,2000e210,,
-200806c4,806c4,pointer,PTR_FUN_200806c4,,,20030b80,FUN_20030b80,False
+200806c4,806c4,pointer,PTR_ParseSpriteEffectorParameters_200806c4,,,20030b80,ParseSpriteEffectorParameters,False
 200806c8,806c8,pointer,PTR_FUN_200806c8,,,200293b0,FUN_200293b0,False
 200806cc,806cc,pointer,,,,200301e0,,
 200806d0,806d0,pointer,,,,2000e220,,
@@ -1902,7 +1902,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200806f8,806f8,pointer,,,,200303e0,,
 200806fc,806fc,pointer,,,,2000e240,,
 20080700,80700,pointer,,,,2000e210,,
-20080704,80704,pointer,PTR_FUN_20080704,,,20030b80,FUN_20030b80,False
+20080704,80704,pointer,PTR_ParseSpriteEffectorParameters_20080704,,,20030b80,ParseSpriteEffectorParameters,False
 20080990,80990,pointer,PTR_FUN_20080990,,,2004ecd0,FUN_2004ecd0,False
 20080994,80994,pointer,,,,2004f050,CompileD3DPixelShader,False
 20080998,80998,pointer,,,,2004f330,,
@@ -1924,7 +1924,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20081058,81058,pointer,PTR_LAB_20081058,,,2004e180,,
 2008105c,8105c,pointer,,,,2004e200,,
 20081060,81060,pointer,,,,2004e290,,
-20081064,81064,pointer,,,,2004e310,FUN_2004e310,False
+20081064,81064,pointer,,,,2004e310,UpdateLightmapTextureStyles,False
 200810cc,810cc,pointer,PTR_FUN_200810cc,,,2005f6d0,FUN_2005f6d0,False
 200810d0,810d0,pointer,PTR_LAB_200810d0,,,2005f6a0,,
 200810d4,810d4,pointer,PTR_FUN_200810d4,,,20063c50,FUN_20063c50,False
@@ -1982,7 +1982,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200815b8,815b8,pointer,,,,20049a60,FUN_20049a60,False
 200815bc,815bc,pointer,,,,20049a50,,
 200815c0,815c0,pointer,,,,2007b618,,
-200815c4,815c4,pointer,,,,2004ba10,FUN_2004ba10,False
+200815c4,815c4,pointer,,,,2004ba10,DrawRendererStatusOverlay,False
 200815c8,815c8,pointer,,,,2004be70,,
 200815cc,815cc,pointer,,,,2007b618,,
 200815d0,815d0,pointer,,,,2007b618,,
@@ -1994,10 +1994,10 @@ va,rva,source,label,table,offset,target,function,thunk
 200815e8,815e8,pointer,,,,2007b618,,
 200815ec,815ec,pointer,,,,2004b8f0,FUN_2004b8f0,False
 200815f0,815f0,pointer,,,,2004b930,,
-200815f4,815f4,pointer,,,,2004b320,FUN_2004b320,False
+200815f4,815f4,pointer,,,,2004b320,QueueEffectQuad,False
 200815f8,815f8,pointer,,,,2004b9d0,FUN_2004b9d0,False
 200815fc,815fc,pointer,,,,2004b9a0,,
-20081600,81600,pointer,,,,2004b4b0,FUN_2004b4b0,False
+20081600,81600,pointer,,,,2004b4b0,QueuePartialEffectQuad,False
 20081604,81604,pointer,,,,2004c0a0,,
 20081608,81608,pointer,,,,2004b300,,
 2008160c,8160c,pointer,,,,2004b7f0,,
@@ -2065,11 +2065,11 @@ va,rva,source,label,table,offset,target,function,thunk
 20081704,81704,pointer,,,,20069070,FUN_20069070,False
 20081708,81708,pointer,,,,2006a3e0,FUN_2006a3e0,False
 2008170c,8170c,pointer,,,,2004fd00,FUN_2004fd00,False
-20081710,81710,pointer,,,,2006a0e0,FUN_2006a0e0,False
+20081710,81710,pointer,,,,2006a0e0,RenderWorldFrame,False
 20081714,81714,pointer,,,,20049a60,FUN_20049a60,False
 20081718,81718,pointer,,,,20049a50,,
 2008171c,8171c,pointer,,,,2006a040,,
-20081720,81720,pointer,,,,2004ba10,FUN_2004ba10,False
+20081720,81720,pointer,,,,2004ba10,DrawRendererStatusOverlay,False
 20081724,81724,pointer,,,,2004be70,,
 20081728,81728,pointer,,,,20069c10,,
 2008172c,8172c,pointer,,,,20069d20,,
@@ -2081,10 +2081,10 @@ va,rva,source,label,table,offset,target,function,thunk
 20081744,81744,pointer,,,,20069b80,,
 20081748,81748,pointer,,,,2004b8f0,FUN_2004b8f0,False
 2008174c,8174c,pointer,,,,2004b930,,
-20081750,81750,pointer,,,,2004b320,FUN_2004b320,False
+20081750,81750,pointer,,,,2004b320,QueueEffectQuad,False
 20081754,81754,pointer,,,,2004b9d0,FUN_2004b9d0,False
 20081758,81758,pointer,,,,2004b9a0,,
-2008175c,8175c,pointer,,,,2004b4b0,FUN_2004b4b0,False
+2008175c,8175c,pointer,,,,2004b4b0,QueuePartialEffectQuad,False
 20081760,81760,pointer,,,,2004c0a0,,
 20081764,81764,pointer,,,,2004b300,,
 20081768,81768,pointer,,,,2004b7f0,,
@@ -2119,7 +2119,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200817dc,817dc,pointer,,,,2005bbb0,,
 200817e0,817e0,pointer,,,,2005bbc0,,
 200817e4,817e4,pointer,,,,20067980,,
-200817e8,817e8,pointer,,,,20055c60,FUN_20055c60,False
+200817e8,817e8,pointer,,,,20055c60,RenderPortalViewAndSurfaces,False
 200817ec,817ec,pointer,,,,20053f10,,
 200817f0,817f0,pointer,,,,2004e9c0,,
 200817f4,817f4,pointer,,,,2004e710,,
@@ -2870,7 +2870,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20095d24,95d24,pointer,,,,20042f60,,
 20095d28,95d28,pointer,,,,20043170,,
 20095d2c,95d2c,pointer,,,,20043160,,
-20095d30,95d30,pointer,,,,20043280,FUN_20043280,False
+20095d30,95d30,pointer,,,,20043280,DeformVerticesAlongNormalsWave,False
 20095d34,95d34,pointer,,,,20043860,FUN_20043860,False
 20095d38,95d38,pointer,,,,20043790,,
 20095d3c,95d3c,pointer,,,,20043a00,,

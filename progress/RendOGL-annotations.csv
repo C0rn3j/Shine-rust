@@ -577,6 +577,7 @@ decompiler-warning,2008361c,Could not recover jumptable at 0x2008361c. Too many 
 decompiler-warning,2008361c,Treating indirect jump as call
 decompiler-warning,20084ee0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20086040,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,20086070,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200863f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20088e70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20089380,Globals starting with '_' overlap smaller symbols at the same address
@@ -666,36 +667,6 @@ decompiler-warning,2008ba82,Could not recover jumptable at 0x2008ba82. Too many 
 decompiler-warning,2008ba82,Treating indirect jump as call
 decompiler-warning,2008e780,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2008e8e0,Globals starting with '_' overlap smaller symbols at the same address
-generic-parameter,2000b61b,param_1
-generic-parameter,2000b61b,param_2
-generic-parameter,2000b692,param_1
-generic-parameter,2000b692,param_2
-generic-parameter,2000e2d0,param_1
-generic-parameter,2000e2d0,param_2
-generic-parameter,2000f0d0,param_1
-generic-parameter,20022a70,param_1
-generic-parameter,20022a70,param_2
-generic-parameter,200322c0,param_1
-generic-parameter,200322c0,param_2
-generic-parameter,20041d00,param_1
-generic-parameter,20041d00,param_2
-generic-parameter,2008b668,param_1
-generic-parameter,2008b680,param_1
-generic-parameter,2008b8e3,param_1
-generic-parameter,2008b8e3,param_2
-generic-parameter,2008b8e3,param_3
-generic-parameter,2008e35f,param_1
-generic-parameter,2008e35f,param_2
-generic-parameter,2008e708,param_1
-generic-parameter,2008e708,param_2
-generic-parameter,2008e780,param_1
-generic-parameter,2008e780,param_2
-generic-parameter,2008e8e0,param_1
-generic-parameter,2008e8e0,param_2
-generic-parameter,20580030,param_1
-generic-parameter,2058027c,param_1
-generic-parameter,205804e8,param_1
-generic-parameter,2058073c,param_1
 register-or-stack,20001061,unaff_EBP
 register-or-stack,200010ec,unaff_EBP
 register-or-stack,200029b0,unaff_FS_OFFSET
@@ -732,7 +703,7 @@ register-or-stack,20007f6e,unaff_EBP
 register-or-stack,2000af41,unaff_EBP
 register-or-stack,2000af80,unaff_FS_OFFSET
 register-or-stack,2000b120,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
-register-or-stack,2000b4f0,extraout_EAX extraout_EAX_00 extraout_ECX extraout_ECX_00 extraout_ECX_01
+register-or-stack,2000b4f0,extraout_EAX extraout_EAX_00 extraout_ECX extraout_ECX_00
 register-or-stack,2000b61b,unaff_EBP unaff_EBX unaff_EDI unaff_ESI
 register-or-stack,2000b692,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,2000be87,unaff_EBP
@@ -1351,6 +1322,7 @@ shared-stack-slot,200782c0,stack[-128] local fVar14:/float@200785a3; local fVar1
 shared-stack-slot,2007b610,stack[-32] local iVar15:/int@2007b7b6; local piVar16:/int *@2007b810
 shared-stack-slot,20080ad0,stack[0] local iVar5:/int@20080b42; local unaff_retaddr:/undefined1@20080acf
 shared-stack-slot,20080f50,stack[-12] local uVar5:/uint@20080f89; local uVar6:/undefined4@200810a9
+stack-cleanup,20044260,"void __fastcall TransformBatchTexCoordsByMatrix2D(int base_addr, int texcoord_offset, float * matrix3x3) expected 4 at 200442af: RET"
 structure-access,2000d5f0,2000d616 /ghidra-mcp/OGLModelBase offset=332 width=4 size=308
 structure-access,2000d5f0,2000d61c /ghidra-mcp/OGLModelBase offset=308 width=4 size=308
 structure-access,2000d5f0,2000d6c8 /ghidra-mcp/OGLModelBase offset=344 width=4 size=308
@@ -2003,13 +1975,10 @@ untyped-this,2000c610,"int __thiscall ReturnOneEffectorSlot(void * this, int arg
 untyped-this,2000c620,"float __thiscall ReturnOneFloatEffectorSlot(void * this, int arg1)"
 untyped-this,2000c630,"int __thiscall ReturnNegOneEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5)"
 untyped-this,2000c640,"int __thiscall ReturnNegOneEffectorSlotB(void * this, int arg1, int arg2, int arg3, int arg4)"
-untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)"
-untyped-this,20013eb0,"int __thiscall FindBoneMaterialIndexByName(void * this, char * material_name)"
+untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)"
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
-untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)"
+untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * arg1, undefined4 arg2)"
 untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)"
-untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int param_1, int param_2)"
-untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
-untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
+untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int unused_arg1, int unused_arg2)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
