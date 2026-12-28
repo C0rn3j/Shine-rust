@@ -477,31 +477,59 @@ fn recovered_blade_stops_at_first_unloadable_style_page() {
 #[cfg(not(debug_assertions))]
 #[ignore = "requires all 29 shipped v50 maps, textures, effectors and models"]
 fn recovered_v50_sources_both_compilers() {
+    assert_eq!(
+        check_recovered_sources(include_str!("fixtures/recovered-bsp.txt"), false),
+        (58, 848, 0)
+    );
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires all 31 shipped maps, textures, effectors and models"]
+fn recovered_diagonal_axes_both_compilers() {
+    assert_eq!(
+        check_recovered_sources(include_str!("fixtures/recovered-axes.txt"), true),
+        (62, 906, 858)
+    );
+}
+
+#[cfg(not(debug_assertions))]
+fn check_recovered_sources(fixtures: &str, retain_axes: bool) -> (usize, usize, usize) {
     use shinemap::slv::{
-        AssetPaths, BspSidecar, Format, compile_with_assets, decompile_map, recover_model,
-        update_objects_with_assets,
+        AssetPaths, BspSidecar, Format, compile_with_assets, decompile_map_with_axes,
+        recover_model, update_objects_with_assets,
     };
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
     let textures = data.join("Textures");
-    let models = env::temp_dir().join(format!("shinemap-recovered-cross-{}", std::process::id()));
+    let models = env::temp_dir().join(format!(
+        "shinemap-recovered-{retain_axes}-{}",
+        std::process::id()
+    ));
     let mut entries = 0;
     let mut builds = 0;
+    let mut adjustments = 0;
     // Wine +bsp -threads 1: filename, v50 BSP/PRT1 and v51 BSP/SPRT1.
     // The BSP hashes pin deterministic replacements for the unused fields
     // listed in ShineMap-implementation.md. Never mask the actual output.
-    for row in include_str!("fixtures/recovered-bsp.txt").lines() {
+    for row in fixtures.lines() {
         let fields: Vec<_> = row.split_ascii_whitespace().collect();
         assert_eq!(fields.len(), 5);
         let name = fields[0];
         let original = fs::read(data.join("Maps").join(name)).unwrap();
-        let map = decompile_map(&original).unwrap();
+        let map = decompile_map_with_axes(&original, retain_axes).unwrap();
+        adjustments += map.preserved_axes;
         let entities = parse_map(&map.source).unwrap();
         let mut assets = AssetPaths::from(Some(textures.as_path()));
-        if name == "Cross.slv" {
+        if let Some(path) = match name {
+            "Cross.slv" => Some("decor/viz01.smd"),
+            "PONR.slv" => Some("tank.smd"),
+            _ => None,
+        } {
             fs::create_dir(&models).unwrap();
-            fs::create_dir(models.join("decor")).unwrap();
-            let mesh = recover_model(&original, b"decor/viz01.smd").unwrap();
-            fs::write(models.join("decor/viz01.smd"), mesh).unwrap();
+            let target = models.join(path);
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            let mesh = recover_model(&original, path.as_bytes()).unwrap();
+            fs::write(target, mesh).unwrap();
             assets.models = Some(&models);
         }
         for (format, hashes) in [Format::V50, Format::V51]
@@ -547,7 +575,7 @@ fn recovered_v50_sources_both_compilers() {
             fs::remove_dir_all(&models).unwrap();
         }
     }
-    assert_eq!((builds, entries), (58, 848));
+    (builds, entries, adjustments)
 }
 
 #[test]

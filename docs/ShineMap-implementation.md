@@ -27,16 +27,24 @@ completed checks and historical measurements.
   stable differences, replacing only the shipped lightmap reproduced
   the rebuilt RGB at 4,800. Forcing all clusters visible changed none
   of these 4,889 pixels on either level.
-- [ ] Check the fitted `konst` point scale `0.75` against the entire
-  shipped grid and compare `-extrawide` with the original bake. Isolate
-  the 90 remaining stable pixels after matching LIGHT settings, including
-  the 58 that differ even with flat lightmaps.
+- [ ] Compare fitted `konst` normal and `-extra` sampling with the
+  shipped bake and verify against serial Wine. `-point 0.75 -extrawide
+  -x87` on the shipped BSP matched all vertex bytes but differed in
+  7 of 2,954,952 grid bytes (maximum delta 2) and 239,905 of 1,130,496
+  lightmap bytes. Trace the 23 residual pixels after adjusting axes.
 - [x] Preserve diagonal texture axes on request during MAP recovery.
   `--decompile-map --preserve-axes` adjusted 858 faces across 28 of
   31 shipped levels. All 31 exports built in both formats with Rust,
   using recovered static models for `Cross` and `PONR`. On `konst`,
   both original compilers matched all 28 decoded BSP entries and both
-  raw portal files. Compare gameplay separately from the default export.
+  raw portal files. The adjusted fast-VIS build reduced same-settings
+  crop differences from 90 to 23 (58 to 11 with flat lightmaps).
+- [x] Compare the 62 adjusted builds with serial Wine. All 62 raw
+  portal files and 892/906 decoded entries matched. The remaining
+  14 entries contain unused fields or an invalid Wine fog side.
+  `recovered_diagonal_axes_both_compilers` and the default v50 recovery
+  regression passed together in release mode, including all 120
+  unchanged full-source object updates.
 - [ ] **Optimize expensive exact rows.** Profile separator generation,
   clipping and window reuse on `konst`. Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
@@ -962,6 +970,39 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     comparison on its original input. The first v51 Wine attempt
     faulted while scanning effectors; the short-path run with an
     initialized prefix completed and matched.
+  - The adjusted v50 `+bsp +vis -fast +light -x87` and uniform-96
+    control loaded in ShineNative and the original OpenGL client.
+    Against the shipped BSP relit at default settings, 75 previously
+    differing pixels matched and eight new differences appeared.
+    Summed absolute RGB error fell from 3,333 to 1,758. Eleven of the
+    23 differences persisted with both lightmaps set to uniform gray.
+    The other twelve differed by at most two per channel.
+    Forcing all clusters visible changed zero stable pixels on the
+    adjusted build with either atlas. Separately, transferring the
+    default relight's matched rectangles onto the *unadjusted* rebuild
+    changed 22 pixels and left 68 differing from the relit shipped BSP.
+  - Linux and Windows GNU/Wine produced identical adjusted MAPs for
+    all 31 levels and identical `konst` BSP archives for both formats.
+    Across the corpus, both Rust formats retained 36,348 brushes,
+    2,222 patches and all shipped object entries. The first Wine
+    staging used a dangling `Models` link for six maps. Correcting it
+    to the installed `models` directory and repeating those twelve
+    builds restored every missing mesh.
+  - Of 62 adjusted BSPs, 49 matched Wine in full after decoding.
+    Differences: 512 lightmap UV bytes on 92 unlightmapped planar
+    vertices (`Summoning`, `rng`, `run_ctf`, both formats), 57 v50
+    texture bytes on seven `LampFlareN90`/`CoronaN02` records used
+    only by flares, and `esut` v51 fog brush 126 (side 5 in Rust,
+    −26,779 in Wine). All 62 PRT1/SPRT1 files matched including CRLF.
+  - Compare lightmapped planar vertices common to shipped, default
+    and adjusted builds with the same matching rule above. In v50,
+    1,429 UV pairs became exact and none lost an exact match among
+    518,935 keys. In v51, 1,419 became exact and one lost its match
+    among 518,324 keys. The latter is `af` surface 3321, where V at
+    (1402.875, −1004.5, 65.625) moved by 0.0000002384 with identical
+    projection rows. Maximum-component errors over 0.001 fell from
+    1,751 to 334 in v50 and 2,073 to 667 in v51. These counts exclude
+    vertices that changed position and ambiguous keys.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.
