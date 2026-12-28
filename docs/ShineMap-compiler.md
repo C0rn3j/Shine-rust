@@ -1278,6 +1278,14 @@ the output assignment at zero peak. Rust stores black, which also avoids
 the spurious switched lighting seen in the v50 probe. Complete SES
 validation and original-game light intensity remain unverified.
 
+On a six-wall room with a single `a_city_1/SR1` flare, offset 4,
+`SurfLight = 80`, `ColorScale = 1` and `RgbStyle 'Fixed' (0 0 0 1)`,
+six repeats and six world message lengths (1–32 bytes, powers of two)
+gave the same raw RGB words within each Wine version. The v50 green
+and blue channels read 16 and 0.1, producing six switched rectangles.
+All three v51 channels were below 1e−30 and only `SSurfaces` differed
+from Rust. These observed stack values are specific to the test setup.
+
 ### Compiling visibility
 
 ```sh

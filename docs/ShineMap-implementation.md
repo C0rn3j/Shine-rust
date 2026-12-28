@@ -55,6 +55,9 @@ completed checks and historical measurements.
   `0dab9140a64ee955` (default, exact VIS) and `ccc6a67493bdff4d`
   (preserved axes, fast VIS). Each differed from the earlier Rust build
   by 94 lightmap bytes and five grid bytes.
+  The corrected combined preserved-axis build matched all 19 serial
+  Wine entries. ShineNative loaded both levels and the corrected
+  portable and legacy relights of the shipped BSP.
 - [x] Verify `-legacyfans` with portable v50 `-point 0.75 -stylesmin 5
   -x87` on the shipped `konst` BSP. All 19 decoded entries and the
   complete 2,314,615-byte archive matched (SHA-256
@@ -315,13 +318,26 @@ completed checks and historical measurements.
   left the same decoded entries as the successful VIS-only build.
   Rust legacy mode runs BSP and VIS before reporting the failure,
   withholding the partial level. Portable mode keeps portals in memory.
+  All seven Linux/Windows GNU archive pairs were byte-identical.
+  ShineNative loaded all 15 lit outputs across the three compilers.
 - [x] Verify the legacy v51 CLI default on a room packed at 8 units.
   Wine used 16 when `ShineMap.ini` was missing, `[LIGHT]` was empty
   or `LMResolution=0`. A zero or negative `-samplesize` selected 1.
   All three lighting modes rejected both spacings. Supply `-samplesize 8`
   to relight this BSP or use portable recovery.
+  Linux and Windows GNU matched all 18 error categories and exit codes
+  and all 48 decoded entries across the three successful overrides.
+  Removing the room patch gave 15 successful Linux relights matching
+  240 Wine entries. Empty, zero and explicit 16-unit INI settings
+  agreed. Selecting 8 changed 4,027 lightmap bytes in volume mode
+  and none in classic or `-vol -tracelight` mode.
+- [x] Repeat black `RgbStyle 'Fixed' (0 0 0 1)` flares with unit scale.
+  Six identical inputs and six world `message` edits per version
+  changed only `SObjects` within each compiler. Wine v50 produced
+  six unwanted switched rectangles and 1,458 style bytes. Rust stored
+  black and omitted those styles. ShineNative loaded all 48 archives.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
-  `Site667` full-width supersampling, black flares, missing-image UVs,
+  `Site667` full-width supersampling, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
   merged fast VIS failures. Separate stable fields from run-to-run variation.
   Keep Rust's bounded reads, finite values and valid indices; a crash or
@@ -370,6 +386,14 @@ completed checks and historical measurements.
   `src/frontend/map_view/types.rs` reconstructs each volume from the
   brush at byte 64 and its first six planes, ignoring the side at byte
   68. Matching native captures cannot establish how ShineEng handles it.
+- [x] Test those five sides in the original engine. Place the spawn at
+  Y=40 facing each volume, changing only `SFog+68` between Rust side 2
+  and the corresponding Wine value: FogN52 (−46160), FogN51 (−18367),
+  FogN12 (−17194), FogWater02Green01 (−4859) and FogBloodRed01 (−18074).
+  Pair runs by all 22 fields of all 81 trace rows, including material
+  time and weapon offsets. All 20 full 800×600 RGB frames matched at
+  frames 20, 23, 60 and 80. Unmatched clocks gave different pixels
+  even on the same geometry. This covers the five exterior views only.
 - [x] Compare standalone LIGHT and full-source object edits on all six
   centered Rust builds. Changing the first light from 540 to 137 with
   `--legacy-bugs --replay-textures` changed `SObjects` and appended
