@@ -4,7 +4,7 @@
   "width": 1280,
   "height": 720,
   "demo": "enter-sp-2bots",
-  "revision": "01963c20d2657ca91982bcc5b60695c5f0a83200",
+  "revision": "0563592cc1d5144fce12c6d1be3fc6a6ed7c419e",
   "original_rng": "lcg:1",
   "presets": {
     "low": {
@@ -37,13 +37,13 @@
       "frames": {
         "0": {
           "playback": {
-            "changed_pixels": 730124,
-            "mean_absolute_error": 10.822498914930556,
+            "changed_pixels": 115709,
+            "mean_absolute_error": 7.718153935185185,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 730118,
-            "mean_absolute_error": 10.828497902199075,
+            "changed_pixels": 115522,
+            "mean_absolute_error": 7.718162615740741,
             "max_delta": 255
           },
           "repeat": {
@@ -54,13 +54,13 @@
         },
         "30": {
           "playback": {
-            "changed_pixels": 831195,
-            "mean_absolute_error": 13.160936053240741,
+            "changed_pixels": 245496,
+            "mean_absolute_error": 7.617961516203703,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 831231,
-            "mean_absolute_error": 13.167455150462963,
+            "changed_pixels": 245332,
+            "mean_absolute_error": 7.617910156250001,
             "max_delta": 255
           },
           "repeat": {
@@ -71,13 +71,13 @@
         },
         "50": {
           "playback": {
-            "changed_pixels": 901306,
-            "mean_absolute_error": 21.06515263310185,
+            "changed_pixels": 64545,
+            "mean_absolute_error": 1.9306380208333334,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 835891,
-            "mean_absolute_error": 14.866820384837963,
+            "changed_pixels": 64871,
+            "mean_absolute_error": 1.9308036747685184,
             "max_delta": 255
           },
           "repeat": {
@@ -88,13 +88,13 @@
         },
         "660": {
           "playback": {
-            "changed_pixels": 920124,
-            "mean_absolute_error": 16.503617259837963,
-            "max_delta": 255
+            "changed_pixels": 10874,
+            "mean_absolute_error": 0.7227676504629631,
+            "max_delta": 254
           },
           "render": {
-            "changed_pixels": 705932,
-            "mean_absolute_error": 3.0432957175925925,
+            "changed_pixels": 10807,
+            "mean_absolute_error": 0.7227860966435186,
             "max_delta": 254
           },
           "repeat": {
@@ -105,14 +105,14 @@
         },
         "740": {
           "playback": {
-            "changed_pixels": 858553,
-            "mean_absolute_error": 8.888058087384259,
-            "max_delta": 255
+            "changed_pixels": 43665,
+            "mean_absolute_error": 2.421185619212963,
+            "max_delta": 254
           },
           "render": {
-            "changed_pixels": 662897,
-            "mean_absolute_error": 4.403727213541667,
-            "max_delta": 255
+            "changed_pixels": 43461,
+            "mean_absolute_error": 2.416801576967593,
+            "max_delta": 254
           },
           "repeat": {
             "changed_pixels": 0,
@@ -122,13 +122,13 @@
         },
         "1000": {
           "playback": {
-            "changed_pixels": 847340,
-            "mean_absolute_error": 5.947867838541666,
+            "changed_pixels": 18282,
+            "mean_absolute_error": 1.4896365017361113,
             "max_delta": 252
           },
           "render": {
-            "changed_pixels": 588169,
-            "mean_absolute_error": 2.97178783275463,
+            "changed_pixels": 18358,
+            "mean_absolute_error": 1.4897189670138886,
             "max_delta": 252
           },
           "repeat": {
@@ -169,13 +169,13 @@
       "frames": {
         "0": {
           "playback": {
-            "changed_pixels": 160939,
-            "mean_absolute_error": 8.904938874421296,
+            "changed_pixels": 127421,
+            "mean_absolute_error": 7.696750217013888,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 160775,
-            "mean_absolute_error": 8.90977032696759,
+            "changed_pixels": 127249,
+            "mean_absolute_error": 7.697678674768518,
             "max_delta": 255
           },
           "repeat": {
@@ -186,13 +186,13 @@
         },
         "30": {
           "playback": {
-            "changed_pixels": 469362,
-            "mean_absolute_error": 6.908929398148149,
+            "changed_pixels": 455932,
+            "mean_absolute_error": 5.762963686342592,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 469059,
-            "mean_absolute_error": 6.913453776041666,
+            "changed_pixels": 455552,
+            "mean_absolute_error": 5.762535807291666,
             "max_delta": 255
           },
           "repeat": {
@@ -203,13 +203,13 @@
         },
         "50": {
           "playback": {
-            "changed_pixels": 892162,
-            "mean_absolute_error": 18.491383101851852,
+            "changed_pixels": 11965,
+            "mean_absolute_error": 0.8048025173611112,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 137421,
-            "mean_absolute_error": 6.555047019675925,
+            "changed_pixels": 12263,
+            "mean_absolute_error": 0.8050347222222222,
             "max_delta": 255
           },
           "repeat": {
@@ -220,13 +220,13 @@
         },
         "660": {
           "playback": {
-            "changed_pixels": 920344,
-            "mean_absolute_error": 16.853424479166666,
+            "changed_pixels": 13544,
+            "mean_absolute_error": 0.7188827401620371,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 44169,
-            "mean_absolute_error": 1.6455240885416667,
+            "changed_pixels": 13477,
+            "mean_absolute_error": 0.7188523582175925,
             "max_delta": 255
           },
           "repeat": {
@@ -237,13 +237,13 @@
         },
         "740": {
           "playback": {
-            "changed_pixels": 864185,
-            "mean_absolute_error": 9.013391927083333,
-            "max_delta": 255
+            "changed_pixels": 47666,
+            "mean_absolute_error": 1.3223137297453704,
+            "max_delta": 254
           },
           "render": {
-            "changed_pixels": 61771,
-            "mean_absolute_error": 1.8894849537037037,
+            "changed_pixels": 47502,
+            "mean_absolute_error": 1.3177036313657406,
             "max_delta": 254
           },
           "repeat": {
@@ -254,13 +254,13 @@
         },
         "1000": {
           "playback": {
-            "changed_pixels": 866917,
-            "mean_absolute_error": 6.111566840277778,
-            "max_delta": 251
+            "changed_pixels": 18801,
+            "mean_absolute_error": 1.324654586226852,
+            "max_delta": 253
           },
           "render": {
-            "changed_pixels": 38006,
-            "mean_absolute_error": 2.198956886574074,
+            "changed_pixels": 18947,
+            "mean_absolute_error": 1.3247699652777778,
             "max_delta": 253
           },
           "repeat": {
@@ -301,13 +301,13 @@
       "frames": {
         "0": {
           "playback": {
-            "changed_pixels": 214983,
-            "mean_absolute_error": 9.212865668402777,
+            "changed_pixels": 125382,
+            "mean_absolute_error": 7.2358582899305555,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 214764,
-            "mean_absolute_error": 9.214188729745372,
+            "changed_pixels": 125183,
+            "mean_absolute_error": 7.236517650462964,
             "max_delta": 255
           },
           "repeat": {
@@ -318,13 +318,13 @@
         },
         "30": {
           "playback": {
-            "changed_pixels": 595942,
-            "mean_absolute_error": 6.9175806568287035,
+            "changed_pixels": 581732,
+            "mean_absolute_error": 5.779490740740741,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 595405,
-            "mean_absolute_error": 6.918636429398148,
+            "changed_pixels": 581203,
+            "mean_absolute_error": 5.779088541666667,
             "max_delta": 255
           },
           "repeat": {
@@ -335,13 +335,13 @@
         },
         "50": {
           "playback": {
-            "changed_pixels": 884459,
-            "mean_absolute_error": 19.579666883680556,
+            "changed_pixels": 152386,
+            "mean_absolute_error": 0.9673325376157408,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 254706,
-            "mean_absolute_error": 6.674076244212963,
+            "changed_pixels": 152665,
+            "mean_absolute_error": 0.9675882523148148,
             "max_delta": 255
           },
           "repeat": {
@@ -352,13 +352,13 @@
         },
         "660": {
           "playback": {
-            "changed_pixels": 919870,
-            "mean_absolute_error": 16.91472583912037,
+            "changed_pixels": 303751,
+            "mean_absolute_error": 0.9308250144675926,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 327142,
-            "mean_absolute_error": 1.852878689236111,
+            "changed_pixels": 303600,
+            "mean_absolute_error": 0.9307385706018518,
             "max_delta": 255
           },
           "repeat": {
@@ -369,13 +369,13 @@
         },
         "740": {
           "playback": {
-            "changed_pixels": 863863,
-            "mean_absolute_error": 9.396930338541667,
+            "changed_pixels": 59412,
+            "mean_absolute_error": 1.3472819010416668,
             "max_delta": 255
           },
           "render": {
-            "changed_pixels": 98239,
-            "mean_absolute_error": 2.208192274305556,
+            "changed_pixels": 59227,
+            "mean_absolute_error": 1.3427897135416667,
             "max_delta": 255
           },
           "repeat": {
@@ -386,13 +386,13 @@
         },
         "1000": {
           "playback": {
-            "changed_pixels": 853837,
-            "mean_absolute_error": 6.124077329282407,
-            "max_delta": 251
+            "changed_pixels": 22516,
+            "mean_absolute_error": 1.328365162037037,
+            "max_delta": 253
           },
           "render": {
-            "changed_pixels": 41481,
-            "mean_absolute_error": 2.188892144097222,
+            "changed_pixels": 22641,
+            "mean_absolute_error": 1.3284877748842592,
             "max_delta": 253
           },
           "repeat": {
