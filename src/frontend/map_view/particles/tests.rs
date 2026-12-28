@@ -46,6 +46,28 @@
     }
 
     #[test]
+    fn sonic_cloud_interpolates_signed_billboard_size() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' ( TotalParticles = 1 Emits = 1
+            Particle ( Polygons Life = 4 StartSize = 1 EndSize = 1 ) )
+          Layer '0' ( Map = Lens/31 )
+        "#).unwrap();
+        let mut cfg = parse_particle_spray_config(&tokens).unwrap();
+        cfg.start_size = -3.;
+        cfg.var_start_size = 0.;
+        cfg.var_end_size = 0.;
+        cfg.var_life = 0;
+        let mut spray = ParticleSprayInstance::new([0.; 3], 0., cfg);
+        spray.client_effect = Some(b"SonicCloud".to_vec());
+        spray.spawn_one(&mut MsvcrtRandom::seeded(1));
+        let p = &mut spray.particles[0];
+        for expected in [-2., -1., 0., 1.] {
+            p.advance([0.; 3]);
+            assert_eq!(p.size, expected);
+        }
+    }
+
+    #[test]
     fn spray_culling_keeps_billboard_edges_and_old_trail_endpoints() {
         let tokens = tokenize_effector_script(br#"
           ClientEffect 'ParticleSpray' ( TotalParticles = 2 Emits = 2
@@ -283,9 +305,13 @@
             + (pos_t1[2] - pos_t0[2]).powi(2))
         .sqrt();
         assert!(delta > 1e-2, "Whirl particle should animate position over time, got delta={delta}");
-        let r0 = (pos_t0[0].powi(2) + pos_t0[1].powi(2) + pos_t0[2].powi(2)).sqrt();
-        let r1 = (pos_t1[0].powi(2) + pos_t1[1].powi(2) + pos_t1[2].powi(2)).sqrt();
-        assert!((r0 - r1).abs() < 1e-3, "normalized Whirl should preserve orbit radius: {r0} vs {r1}");
+        assert_ne!(pos_t0, origin_before, "random axes stretch even at zero phase");
+    }
+
+    #[test]
+    fn whirl_preserves_scripted_axis_length_in_both_basis_transforms() {
+        let p = rotate_vector_around_axis([0., 0., 2.], [1., 2., 3.], 0.);
+        assert_eq!(p, [1., 8., 12.]);
     }
 
     #[test]

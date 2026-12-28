@@ -327,6 +327,7 @@ impl Sdl3Window {
                 demo_time.unwrap_or(time_sec),
                 crate::frontend::map_view::ViewWeaponFrame {
                     active_weapon: widx,
+                    view_axes: None,
                     recoil_kick: recoil,
                     fire_elapsed: self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
                         .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {

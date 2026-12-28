@@ -13,6 +13,8 @@ impl LoadedMap {
         weapon: ViewWeaponFrame,
         time: f32,
         opts: &RenderOptions,
+        wave_order: &mut Vec<usize>,
+        wave_normals: &mut Vec<[f32; 3]>,
     ) -> HashMap<*const LoadedSurface, usize> {
         let mut queue = Vec::new();
         let mut seen = std::collections::HashSet::new();
@@ -93,12 +95,25 @@ impl LoadedMap {
                 queue.push((key | fog_bits, i));
             }
         }
-        if !queue.iter().any(|(k, _)| k >> 28 == 8) {
+        let effects = self.world_effects.borrow();
+        let waves = effects
+            .iter()
+            .any(|e| matches!(e, MovingWorldEffect::ShockWave(_)));
+        if !waves && !queue.iter().any(|(k, _)| k >> 28 == 8) {
             return HashMap::new();
         }
         // A spawn spray precedes the first-person model. Snapshot replay
         // approximates its lifetime from emission time and particle ticks.
-        if let Some((cfg, _)) = &self.impact_anims.player_spawn {
+        if waves {
+            for spray in self.particle_sprays.borrow().iter() {
+                if spray.player_spawn && spray.particles.iter().any(|p| p.life_remaining > 0) {
+                    queue.push((0x90010000, usize::MAX));
+                }
+                if spray.client_effect.as_deref() == Some(b"SonicCloud") {
+                    queue.push((0x90800000, usize::MAX));
+                }
+            }
+        } else if let Some((cfg, _)) = &self.impact_anims.player_spawn {
             let duration = cfg.total_particles as f32 / cfg.emits.max(1) as f32
                 + (cfg.life + cfg.var_life) as f32 * 0.05;
             if time < duration + 0.1 {
@@ -149,6 +164,7 @@ impl LoadedMap {
                     bob[2],
                 ],
             ) {
+                let mut visible = Vec::new();
                 for g in &view.groups {
                     let Some(b) = bones.get(g.bone) else { continue };
                     let Some([lo, hi]) = skeleton.bone_bounds.get(g.bone) else {
@@ -174,11 +190,41 @@ impl LoadedMap {
                         })
                     }) {
                         queue.push((0x38000000 + g.bone as u32, usize::MAX));
+                        if waves {
+                            visible.push(g.bone);
+                        }
                     }
+                }
+                if waves {
+                    *wave_normals = view.build_batch_normals(Some(&visible)).unwrap_or_default();
+                }
+            }
+        }
+        if waves {
+            // 20048c6f tests the entire fan's bounding box. Keep fan indices
+            // disjoint from BSP indices even for equal additive sort keys.
+            for (i, e) in effects.iter().enumerate() {
+                let MovingWorldEffect::ShockWave(wave) = e else {
+                    continue;
+                };
+                let fan = wave.fan();
+                let lo =
+                    std::array::from_fn(|i| fan.iter().map(|v| v[i]).fold(f32::INFINITY, f32::min));
+                let hi = std::array::from_fn(|i| {
+                    fan.iter().map(|v| v[i]).fold(f32::NEG_INFINITY, f32::max)
+                });
+                if opts.no_cull || !aabb_outside_frustum(planes, lo, hi) {
+                    queue.push((0x90000000, self.surfaces.len() + i));
                 }
             }
         }
         crate::renderer::water::sort_render_key_pairs(&mut queue);
+        if waves {
+            wave_order.extend(queue.iter().filter_map(|&(_, i)| {
+                i.checked_sub(self.surfaces.len())
+                    .filter(|&idx| idx < effects.len())
+            }));
+        }
         // A reflected view has already bound the liquid sources. Switching
         // back to the main view at the same clock rewarps a shared procedure
         // in place, without a new simulation step (200032f0, 200058b0).

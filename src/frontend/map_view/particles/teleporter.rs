@@ -21,9 +21,7 @@ pub(in crate::frontend::map_view) struct ParticleMovementStage {
     pub(in crate::frontend::map_view) waveform: ShaderWave,
 }
 
-/// Rotate `vec` around `axis` by `angle_deg` degrees (Rodrigues formula).
-/// Normalizes `axis` so unnormalized `VarDir` vectors (e.g. `Energy_Cloud_Yellow`)
-/// rotate cleanly without the OG `SubtractScaledAxisComponent` (`0x20001cf0`) scale bug.
+/// Whirl builds a basis from the scripted axis, including its length.
 pub(super) fn rotate_vector_around_axis(axis: [f32; 3], vec: [f32; 3], angle_deg: f32) -> [f32; 3] {
     if axis == [0., 0., 1.] {
         // 20001bf9 uses double constants for radians. The rotation matrix
@@ -33,25 +31,43 @@ pub(super) fn rotate_vector_around_axis(axis: [f32; 3], vec: [f32; 3], angle_deg
         let [x, y, z] = vec.map(f64::from);
         return [(x * c - y * s) as f32, (x * s + y * c) as f32, z as f32];
     }
-    let len_sq = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
+    let length_squared = |v: [f32; 3]| v.map(f64::from).iter().map(|x| x*x).sum::<f64>();
+    let len_sq = length_squared(axis);
     if len_sq < 1e-12 || !len_sq.is_finite() {
         return vec;
     }
-    let inv_len = 1.0 / len_sq.sqrt();
-    let k = [axis[0] * inv_len, axis[1] * inv_len, axis[2] * inv_len];
-    let (s, c) = angle_deg.to_radians().sin_cos();
-    let cross = [
-        k[1] * vec[2] - k[2] * vec[1],
-        k[2] * vec[0] - k[0] * vec[2],
-        k[0] * vec[1] - k[1] * vec[0],
-    ];
-    let k_dot_v = k[0] * vec[0] + k[1] * vec[1] + k[2] * vec[2];
-    let one_minus_c = 1.0 - c;
-    [
-        vec[0] * c + cross[0] * s + k[0] * k_dot_v * one_minus_c,
-        vec[1] * c + cross[1] * s + k[1] * k_dot_v * one_minus_c,
-        vec[2] * c + cross[2] * s + k[2] * k_dot_v * one_minus_c,
-    ]
+    // SubtractScaledAxisComponent (20001cf0) scales both the projection
+    // and the axis by 1/length². For SonicCloud's random VarDir this
+    // stretches the cloud even when the waveform angle is close to zero.
+    let mut least = 0;
+    for i in 1..3 {
+        if axis[i].abs() < axis[least].abs() { least = i; }
+    }
+    let projection = (f64::from(axis[least]) / len_sq) as f32;
+    let right = std::array::from_fn(|i| {
+        let scaled = f64::from(axis[i]) / len_sq;
+        let scaled = if i == 2 { scaled } else { f64::from(scaled as f32) };
+        (f64::from(i == least) - scaled * f64::from(projection)) as f32
+    });
+    let length = length_squared(right).sqrt();
+    if length == 0. { return vec; }
+    let right = right.map(|v| f64::from((f64::from(v) / length) as f32));
+    let axis = axis.map(f64::from);
+    let up: [f64; 3] = std::array::from_fn(|i| {
+        let (j,k) = ((i+1)%3, (i+2)%3);
+        f64::from((axis[j]*right[k] - axis[k]*right[j]) as f32)
+    });
+    let (s, c) = super::super::render_surfaces::axis_sin_cos(angle_deg);
+    let (s,c) = (f64::from(s), f64::from(c));
+    // Both 20001e50 matrix products round before the final vector multiply.
+    std::array::from_fn(|i| {
+        let x = f64::from((right[i]*c + up[i]*s) as f32);
+        let y = f64::from((up[i]*c - right[i]*s) as f32);
+        (0..3).map(|j| {
+            let m = (x*right[j] + y*up[j] + axis[i]*axis[j]) as f32;
+            f64::from(m) * f64::from(vec[j])
+        }).sum::<f64>() as f32
+    })
 }
 
 pub(super) fn apply_movement_stages(

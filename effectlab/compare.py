@@ -297,6 +297,8 @@ def main(argv=None, *, replay_stage=None, log=None):
                 live[key].append(py / px)
                 live[key].extend(meta.get("weapon_spring", []))
                 live[key].extend(meta.get("weapon_bob", []))
+                if "weapon_bob" in meta:
+                    live[key].extend(meta["forward"] + meta["up"])
             elif submerged:
                 raise ValueError("Submerged replay requires renderer clocks")
             if n not in frames:
@@ -321,25 +323,22 @@ def main(argv=None, *, replay_stage=None, log=None):
         lab_trace = out / "lab-state.txt"
         if scenario and scenario["kind"].endswith("_explode") and lab_trace.exists():
             log_path = (args.reference or out) / "shine-rust.log"
-            event = re.search(r"^explode (\d+) ", lab_trace.read_text(), re.M)
-            if event and log_path.exists() and "explode_rng " not in lab_trace.read_text():
-                trace = log_path.read_text(errors="replace")
-                if match := re.search(rf"demo RNG frame={event[1]} draws=(\d+)", trace):
-                    with lab_trace.open("a") as stream:
-                        stream.write(f"explode_rng {match[1]}\n")
-                        if scenario["kind"] == "sonic_explode":
-                            origin = next(line.split()[3:6] for line in lab_trace.read_text().splitlines()
-                                          if line.startswith("explode "))
-                            stream.writelines(sonic_cloud_records(trace, list(map(float, origin))))
-                            stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
-        if scenario and scenario["kind"] in ("rocket_explode", "grenade_explode") and lab_trace.exists():
-            log_path = (args.reference or out) / "shine-rust.log"
             raw = lab_trace.read_text()
             event = re.search(r"^explode (\d+) \S+ (\S+) (\S+) (\S+)", raw, re.M)
-            if log_path.exists() and "explosion_spray " not in raw and event:
+            if log_path.exists() and event:
                 trace = log_path.read_text(errors="replace")
+                kind = scenario["kind"]
                 with lab_trace.open("a") as stream:
-                    stream.writelines(explosion_spray_records(trace, event.groups(), scenario["kind"] == "rocket_explode"))
+                    if kind == "blaster_explode" and "explode_rng " not in raw:
+                        if match := re.search(rf"demo RNG frame={event[1]} draws=(\d+)", trace):
+                            stream.write(f"explode_rng {match[1]}\n")
+                    if kind == "sonic_explode":
+                        if "sonic_cloud " not in raw:
+                            stream.writelines(sonic_cloud_records(trace, list(map(float, event.groups()[1:]))))
+                        if "spawn_spray " not in raw:
+                            stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
+                    if kind in ("rocket_explode", "grenade_explode") and "explosion_spray " not in raw:
+                        stream.writelines(explosion_spray_records(trace, event.groups(), kind == "rocket_explode"))
         if (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:

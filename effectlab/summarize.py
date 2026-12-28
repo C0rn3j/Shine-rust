@@ -46,6 +46,8 @@ def rows(root):
                     pose.append(py / px)
                 pose.extend(meta.get("weapon_spring", []))
                 pose.extend(meta.get("weapon_bob", []))
+                if len(report["poses"][frame]) == 20:
+                    pose.extend(meta["forward"] + meta["up"])
                 if report["poses"][frame] != pose:
                     raise ValueError(f"Native replay differs from captured pose or clocks: {path} {frame}")
             if key.startswith("Submerged") and not (112 < y < 248 and 0 < z < 112):

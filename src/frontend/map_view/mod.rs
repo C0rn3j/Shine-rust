@@ -439,6 +439,8 @@ pub struct RenderCamera {
 /// First-person viewmodel and player-movement state passed to `LoadedMap::render`.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ViewWeaponFrame {
+    /// Captured forward and up axes, including sub-degree camera roll.
+    pub view_axes: Option<[[f32; 3]; 2]>,
     pub active_weapon: usize,
     pub recoil_kick: f32,
     pub fire_elapsed: Option<f32>,

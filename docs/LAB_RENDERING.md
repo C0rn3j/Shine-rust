@@ -1,7 +1,15 @@
 # EffectLab rendering: OG vs ShineNative
 
-**253 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 253 bays on both backends at both times.
+**254 of 254 standard bays matched across both saved frames.** Five more bays
+lack assets. The six enhanced stencil-shadow cases below are separate tests.
+
+`target/p157b`, `target/fresh157` and `target/fresh157b` matched SonicExplode
+on both backends with the verified `rem81` console mask. Replay uses the
+captured camera axes, weapon speed and stride, the original fan order and
+the preceding spray buffer. Recapture older traces for the movement fields.
+The alternate `fresh147` clock still differs at (352,386) by one green level
+on frame 23 (`target/p157`). `fresh157` also matched Fire13 and Fire15 after
+retaining unseen animated lightmap placements at their last visible tick.
 
 `target/p135` matched Gameplay02–03 and Projectiles01, 05–07 against
 `rem81`; `target/p135b` repeated the four projectiles against `p121`.
@@ -823,7 +831,7 @@ HBExp1 at Y=244, despite the server collision at Y=251.9875.
 - [x] Projectiles05 `RocketExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles07 `BlasterExplode` — 0/0 · 0/0 · 0
-- [ ] Projectiles08 `SonicExplode` — 20214/82472 · 20214/82472 · 10935
+- [x] Projectiles08 `SonicExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles09 `PulserRibbon` — 0/0 · 0/0 · 0
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
 

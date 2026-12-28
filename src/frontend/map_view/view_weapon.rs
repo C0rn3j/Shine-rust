@@ -29,14 +29,15 @@ impl ViewWeaponModel {
     // RendOGL 20017d00 keeps each bone's original vertices first, then
     // appends duplicates for UV seams. 20019bb0 writes normals in that order.
     pub(super) fn fan_normals(&self) -> &[[f32; 3]] {
-        self.batch_normals.get_or_init(|| self.build_batch_normals().unwrap_or_default())
+        self.batch_normals.get_or_init(|| self.build_batch_normals(None).unwrap_or_default())
     }
 
-    fn build_batch_normals(&self) -> Option<Vec<[f32; 3]>> {
+    pub(super) fn build_batch_normals(&self, visible: Option<&[usize]>) -> Option<Vec<[f32; 3]>> {
         let skeleton = self.mesh.skeleton.as_ref()?;
         let normals = self.mesh.rigid_source_normals.as_ref()?;
         let mut batch = Vec::new();
         for group in &self.groups {
+            if visible.is_some_and(|bones| !bones.contains(&group.bone)) { continue; }
             let &(start, count) = skeleton.vertex_ranges.get(group.bone)?;
             let mut bone = normals.get(start..start.checked_add(count)?)?.to_vec();
             let mut used = vec![false; count];
@@ -523,6 +524,18 @@ pub(super) fn weapon_world_to_eye(
         }
     }
     world
+}
+
+pub(super) fn stored_view_matrix(basis: [[f32; 3]; 3], eye: [f32; 3]) -> [f32; 16] {
+    // RendOGL stores the view translation before multiplying by the model.
+    // Subtracting the eye first loses this rounding for pitched views.
+    let mut view = [0.; 16];
+    for (row, axis) in basis.iter().enumerate() {
+        for i in 0..3 { view[i * 4 + row] = axis[i]; }
+        view[12 + row] = -(0..3).map(|i| f64::from(axis[i]) * f64::from(eye[i])).sum::<f64>() as f32;
+    }
+    view[15] = 1.;
+    view
 }
 
 /// 20043de0 uses the original bone-local normal and stores only the final UV.

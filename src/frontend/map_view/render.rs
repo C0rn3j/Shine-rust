@@ -1289,6 +1289,7 @@ impl LoadedMap {
             opts,
             &[],
             None,
+            false,
         );
     }}
 
@@ -1304,6 +1305,7 @@ impl LoadedMap {
         opts: &RenderOptions,
         dlights: &[([f32; 3], f32, [f32; 3])],
         hand_view: Option<&ViewWeaponModel>,
+        waves_drawn: bool,
     ) { unsafe {
         // Both timed hit sprites and fragment trails use flags 0x612. Rotate once
         // around the view axis and keep that orientation throughout the fade.
@@ -1594,6 +1596,7 @@ impl LoadedMap {
                 for e in effects.iter() {
                     match e {
                         MovingWorldEffect::ShockWave(wave) => {
+                            if waves_drawn { continue; }
                             if let Some(material) = &self.impact_anims.shock_wave {
                                 let normals = hand_view.map(ViewWeaponModel::fan_normals).unwrap_or_default();
                                 wave.draw(material, cam_pos, opts.material_time.unwrap_or(time_sec),
@@ -1848,6 +1851,7 @@ impl LoadedMap {
             pos: cam_pos, yaw_deg, pitch_deg, width: win_w, height: win_h, fov,
         } = camera;
         let ViewWeaponFrame {
+            view_axes,
             active_weapon,
             recoil_kick,
             fire_elapsed: weapon_fire_elapsed,
@@ -2108,6 +2112,9 @@ impl LoadedMap {
             glClearColor(opts.sky_color[0], opts.sky_color[1], opts.sky_color[2], 1.0);
             let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
             let (cam_forward, cam_right, cam_up) = camera_axes(yaw_deg, pitch_deg);
+            let model_basis = view_axes.map(|[forward,up]|
+                [cross3(forward,up),up,forward.map(|v| -v)])
+                .unwrap_or([cam_right,cam_up,cam_forward.map(|v| -v)]);
             if opts.enhanced_shadows {
                 glClearStencil(0);
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
@@ -2136,9 +2143,6 @@ impl LoadedMap {
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
-            glRotatef(eff_roll_deg, 0.0, 0.0, 1.0);
-            glRotatef(eff_pitch_deg, 1.0, 0.0, 0.0);
-            glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
             // Exact SLV Z-up to GL Y-up basis. A trig rotation leaves
             // a residual cosine that perturbs interpolated texcoords.
             const Z_UP_TO_Y_UP: [f32; 16] = [
@@ -2147,8 +2151,16 @@ impl LoadedMap {
                 0.0, 1.0,  0.0, 0.0,
                 0.0, 0.0,  0.0, 1.0,
             ];
-            glMultMatrixf(Z_UP_TO_Y_UP.as_ptr());
-            glTranslatef(-eff_cam_pos[0], -eff_cam_pos[1], -eff_cam_pos[2]);
+            let captured_view = view_axes.map(|_| stored_view_matrix(model_basis, eff_cam_pos));
+            if let Some(view) = captured_view {
+                glMultMatrixf(view.as_ptr());
+            } else {
+                glRotatef(eff_roll_deg, 0.0, 0.0, 1.0);
+                glRotatef(eff_pitch_deg, 1.0, 0.0, 0.0);
+                glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
+                glMultMatrixf(Z_UP_TO_Y_UP.as_ptr());
+                glTranslatef(-eff_cam_pos[0], -eff_cam_pos[1], -eff_cam_pos[2]);
+            }
 
             glEnable(GL_DEPTH_TEST);
             glDepthFunc(GL_LEQUAL);
@@ -4031,7 +4043,10 @@ impl LoadedMap {
                 }
             }
             sort_back_to_front(&mut translucent);
-            if self.live_spark_rng.borrow().is_some() && self.water_procedures.borrow().iter()
+            let mut wave_order = Vec::new();
+            let waves = self.world_effects.borrow().iter().any(|e| matches!(e, MovingWorldEffect::ShockWave(_)));
+            let mut wave_normals = Vec::new();
+            if waves || self.live_spark_rng.borrow().is_some() && self.water_procedures.borrow().iter()
                 .any(|(id,_)| translucent.iter().any(|(_, (s,t,_))| t == id && !hidden_layer(s))) {
                 // 20048dd0 truncates (180 - field of view) before integer
                 // division by two when rotating the four culling planes.
@@ -4042,7 +4057,7 @@ impl LoadedMap {
                 let planes = frustum_planes_world(eff_cam_pos,yaw_deg,eff_pitch_deg,eff_roll_deg,vfov,ratio);
                 let ranks = self.water_order(&planes, pvs_src, RenderCamera {
                     pos: eff_cam_pos, pitch_deg: eff_pitch_deg, ..camera
-                }, weapon, time_sec, &opts);
+                }, weapon, time_sec, &opts, &mut wave_order, &mut wave_normals);
                 // Water materials can overlap in projection. Respect the
                 // complete key order while leaving non-water slots untouched.
                 let rank = |s: &LoadedSurface| ranks.get(&std::ptr::from_ref(s)).copied();
@@ -4945,6 +4960,27 @@ impl LoadedMap {
                 }
             }
 
+            // ShockWave sorts before the spray batches. Its alpha therefore
+            // comes from the previous frame, even when SonicCloud is active.
+            if opts.particles && !wave_order.is_empty()
+                && let Some(material) = &self.impact_anims.shock_wave
+            {
+                let effects = self.world_effects.borrow();
+                let alpha = self.spray_alpha.borrow();
+                glEnable(GL_BLEND);
+                glDepthMask(0);
+                for (slot, &index) in wave_order.iter().enumerate() {
+                    if let MovingWorldEffect::ShockWave(wave) = &effects[index] {
+                        wave.draw(material, cam_pos, opts.material_time.unwrap_or(time_sec),
+                            wave_normals.get(slot * 16..).unwrap_or_default(),
+                            alpha.get(slot * 4..).unwrap_or_default());
+                    }
+                }
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+                glColor4f(1., 1., 1., 1.);
+            }
+
             // Scripted sprays. Spawn bursts also appear in Low (NoParticles=1).
             {
                 let mut sprays = self.particle_sprays.borrow_mut();
@@ -5015,13 +5051,21 @@ impl LoadedMap {
                                 let top_left: [f32; 3] = std::array::from_fn(|i| up[i] - right[i]);
                                 let top_right: [f32; 3] = std::array::from_fn(|i| up[i] + right[i]);
                                 let corners = [top_left, top_right, top_left.map(|v| -v), top_right.map(|v| -v)];
-                                let mut previous_size = -1.0;
+                                let mut previous_size = f32::NAN;
                                 let mut offsets = [[0.0; 3]; 4];
                                 // Keep small segment offsets in emitter space until
                                 // the modelview transform, even far from world zero.
                                 let [x, y, z] = spray.emitter_origin;
                                 glPushMatrix();
-                                glTranslatef(x, y, z);
+                                if let Some(view) = captured_view {
+                                    let mut world = [0.; 16];
+                                    world[0] = 1.;
+                                    world[5] = 1.;
+                                    world[10] = 1.;
+                                    world[12..].copy_from_slice(&[x,y,z,1.]);
+                                    glLoadIdentity();
+                                    glMultMatrixf(crate::renderer::formats::skeleton::smd_pose::mul::<true>(&view, &world).as_ptr());
+                                } else { glTranslatef(x, y, z); }
                                 let mut alpha = self.spray_alpha.borrow_mut();
                                 let mut cursor = 0;
                                 glBegin(GL_TRIANGLES);
@@ -5353,6 +5397,7 @@ impl LoadedMap {
                 &dlights,
                 self.hand_models.get(active_weapon).and_then(Option::as_ref)
                     .and_then(|hand| hand.view.as_ref()).filter(|_| opts.show_weapon && !opts.no_mesh_model),
+                waves,
             );
 
             if opts.particles {
@@ -5958,7 +6003,11 @@ impl LoadedMap {
                         weapon_mv[col] * cam_right[i] + weapon_mv[col + 1] * cam_up[i]
                             - weapon_mv[col + 2] * cam_forward[i]
                     });
-                    let camera_basis = [cam_right, cam_up, cam_forward.map(|x| -x)];
+                    let camera_basis = model_basis;
+                    let model_pitch = view_axes.map(|[f,_]| {
+                        let [x,y,z] = f.map(f64::from);
+                        (-z).atan2(x.hypot(y)).to_degrees() as f32
+                    }).unwrap_or(eff_pitch_deg);
                     use crate::renderer::formats::skeleton::smd_pose;
                     let offset = [v_gun_offset[0] - recoil_kick * 2.0, v_gun_offset[1],
                         view_weapon_fov_drop(fov, aspect as f32) + v_gun_offset[2]];
@@ -5966,7 +6015,7 @@ impl LoadedMap {
                         (offset[0] * cam_forward[i] + offset[1] * cam_right[i] + offset[2] * cam_up[i]));
                     let entity = (bone_local && x_scale > 0.0 && eff_roll_deg == 0.0).then(|| {
                         weapon_entity_matrix(origin, [
-                            eff_pitch_deg + bob_ang[0] - recoil_kick * 2.0,
+                            model_pitch + bob_ang[0] - recoil_kick * 2.0,
                             yaw_deg + 90.0 + bob_ang[1], bob_ang[2],
                         ])
                     }).flatten();
@@ -5982,7 +6031,10 @@ impl LoadedMap {
                         let world_bone = entity.as_ref().zip(bone).map(|(e, m)| smd_pose::mul::<true>(e, m));
                         if let Some(m) = bone {
                             let mv = match world_bone {
-                                Some(world) => weapon_world_to_eye(world, camera_basis, eff_cam_pos),
+                                Some(world) => match captured_view {
+                                    Some(view) => smd_pose::mul::<true>(&view, &world),
+                                    None => weapon_world_to_eye(world, camera_basis, eff_cam_pos),
+                                },
                                 None => weapon_bone_modelview(&weapon_mv, *m, x_scale, camera_basis, eff_cam_pos),
                             };
                             glLoadIdentity();

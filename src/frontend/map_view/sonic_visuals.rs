@@ -28,7 +28,9 @@ impl LoadedMap {
     // separate alpha buffer from its script without spawning a second burst.
     pub(crate) fn prime_spawn_alpha(&self) {
         if let Some((cfg, _)) = &self.impact_anims.player_spawn {
-            self.spray_alpha.borrow_mut().resize(cfg.total_particles, cfg.start_color[3]);
+            self.spray_alpha
+                .borrow_mut()
+                .resize(cfg.total_particles, cfg.start_color[3]);
         }
     }
 
@@ -63,11 +65,11 @@ impl LoadedMap {
 
 impl ShockWave {
     pub(super) fn new(pos: Vec3, dir: Vec3, start: f32) -> Option<Self> {
-        let len = len3(dir);
+        let len = dir.map(f64::from).iter().map(|x| x * x).sum::<f64>().sqrt();
         if len < 0.0001 {
             return None;
         }
-        let unit = dir.map(|x| x / len);
+        let unit = dir.map(|x| (f64::from(x) / len) as f32);
         Some(Self {
             pos,
             traj_base: pos,
@@ -102,21 +104,23 @@ impl ShockWave {
         self.age = age.max(0.0);
         let half = (age * 8.0).clamp(0.0, 8.0);
         let dt = now - self.traj_start;
-        let next_origin: Vec3 = std::array::from_fn(|i| self.traj_base[i] + self.velocity[i] * dt);
+        let next_origin: Vec3 =
+            std::array::from_fn(|i| self.velocity[i].mul_add(dt, self.traj_base[i]));
         let Some(hit) = sweep(self.pos, next_origin, half) else {
             return false;
         };
         if hit.fraction >= 1.0 {
             let travel: Vec3 = std::array::from_fn(|i| next_origin[i] - self.prev_origin[i]);
             self.pos = next_origin;
-            self.orient_dir = normalize3_or(travel, [0.0, 0.0, -1.0]);
+            self.orient_dir = travel;
             return true;
         }
         if hit.all_solid {
             return false;
         }
-        let hit_pos: Vec3 =
-            std::array::from_fn(|i| self.pos[i] + (next_origin[i] - self.pos[i]) * hit.fraction);
+        let hit_pos: Vec3 = std::array::from_fn(|i| {
+            (next_origin[i] - self.pos[i]).mul_add(hit.fraction, self.pos[i])
+        });
         let Some((new_velocity, head_on)) = bounce(self.velocity, hit.normal) else {
             return false;
         };
@@ -133,39 +137,57 @@ impl ShockWave {
         }
         let travel: Vec3 = std::array::from_fn(|i| self.traj_base[i] - self.prev_origin[i]);
         // VectorToPitchYawAngles (10149030) returns pitch=-270, yaw=0 for [0,0,0] on head-on bounce.
-        self.orient_dir = normalize3_or(travel, [0.0, 0.0, -1.0]);
+        self.orient_dir = travel;
         true
     }
 
     // ClientDrawObjectRadialEffect (100184e0). The center leads the ring.
     pub(in super::super) fn fan(&self) -> [Vec3; 16] {
-        let t = self.age;
+        let t = f64::from(self.age);
         let radius = if t <= 1.0 {
             1000.0 * (0.25 - (t * (t + 1.0) * 0.5 - 0.5).powi(2))
         } else {
             0.0
         };
-        let offset = radius * (0.05 * (self.bounces + 1) as f32).min(0.25);
-        let forward = normalize3_or(self.orient_dir, [0.0, 0.0, -1.0]);
-        // AnglesToForwardRightUpVectors basis.
-        let horiz = (forward[0] * forward[0] + forward[1] * forward[1]).sqrt();
-        let (right, up) = if horiz > 1e-4 {
-            let inv_h = 1.0 / horiz;
-            let sy = forward[1] * inv_h;
-            let cy = forward[0] * inv_h;
-            let sp = -forward[2];
-            ([sy, -cy, 0.0], [sp * cy, sp * sy, horiz])
-        } else {
+        let offset = radius * (0.05 * (self.bounces + 1) as f64).min(0.25);
+        // 10149030 stores wrapped Euler angles as floats before 10148e70
+        // computes the basis. Preserve the unnormalized displacement.
+        let [x, y, z] = self.orient_dir.map(f64::from);
+        let (forward, right, up) = if x != 0. || y != 0. {
+            let radians = |a: f64| {
+                let degrees = a * 57.29577791868204;
+                f64::from(
+                    (if degrees < 0. {
+                        degrees + 360.
+                    } else {
+                        degrees
+                    }) as f32,
+                )
+                .to_radians()
+            };
+            let (sy, cy) = radians(y.atan2(x)).sin_cos();
+            let (sp, cp) = (-radians(z.atan2(x.hypot(y)))).sin_cos();
             (
-                [0.0, -1.0, 0.0],
-                [if forward[2] > 0.0 { -1.0 } else { 1.0 }, 0.0, 0.0],
+                [(cp * cy) as f32, (cp * sy) as f32, -sp as f32],
+                [sy as f32, -cy as f32, 0.],
+                [(sp * cy) as f32, (sp * sy) as f32, cp as f32],
             )
+        } else {
+            let sign = if z > 0. { 1. } else { -1. };
+            ([0., 0., sign], [0., -1., 0.], [-sign, 0., 0.])
         };
         let mut vertices = [[0.0; 3]; 16];
-        vertices[0] = std::array::from_fn(|i| self.pos[i] + forward[i] * offset);
+        // 10018601 keeps the scaled Z component on the x87 stack until
+        // after adding the origin. X and Y have already been stored.
+        vertices[0] = std::array::from_fn(|i| {
+            let delta = f64::from(forward[i]) * offset;
+            if i == 2 { (f64::from(self.pos[i]) + delta) as f32 }
+            else { self.pos[i] + delta as f32 }
+        });
         for (k, [rx, ry]) in RING.into_iter().enumerate() {
-            vertices[k + 1] =
-                std::array::from_fn(|i| self.pos[i] + radius * (right[i] * rx + up[i] * ry));
+            vertices[k + 1] = std::array::from_fn(|i| {
+                self.pos[i] + (radius * f64::from(up[i].mul_add(ry, right[i] * rx))) as f32
+            });
         }
         vertices[15] = vertices[1];
         vertices
@@ -193,12 +215,19 @@ impl ShockWave {
                 // ComputeEnvironmentMapTexcoords (20043bc0).
                 let normal = normals.get(index).copied().unwrap_or_default();
                 let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
-                    pos, normal, eye, [1.; 2]).unwrap_or([0.5; 2]);
+                    pos, normal, eye, [1.; 2],
+                )
+                .unwrap_or([0.5; 2]);
                 let [u, v] = apply_texcoord_mods(uv, pos, time, &material.mods);
                 // ClientDrawObjectRadialEffect (100184e0) writes ring_alpha to fan[0] by typo,
                 // and AppendQueued3DFanToRenderBatch (20028f60) + 2004a2d0 read stale
                 // g_batch_separate_color_array alpha, four vertices per spray quad.
-                glColor4f(1.0, 1.0, 1.0, alpha.get(index / 4).copied().unwrap_or_default());
+                glColor4f(
+                    1.0,
+                    1.0,
+                    1.0,
+                    alpha.get(index / 4).copied().unwrap_or_default(),
+                );
                 glTexCoord2f(u, v);
                 glVertex3f(pos[0], pos[1], pos[2]);
             }
@@ -211,24 +240,38 @@ impl ShockWave {
 // ClientAdjustObjectTrajectoryForCollision (1000dbe0).
 // Returns (new_velocity, head_on).
 fn bounce(velocity: Vec3, normal: Vec3) -> Option<(Vec3, bool)> {
-    let speed = len3(velocity);
+    let length = |v: Vec3| v.map(f64::from).iter().map(|x| x * x).sum::<f64>().sqrt();
+    let speed = length(velocity) as f32;
+    if speed == 0. {
+        return None;
+    }
     let unit = velocity.map(|v| v / speed);
     let cosine = dot3(unit, normal);
     if cosine > -0.9 && cosine < -0.6 {
         return None;
     }
+    let dot = dot3(velocity, normal);
     if cosine < -0.9 {
         return Some((
-            std::array::from_fn(|i| speed * (unit[i] - 2.0 * cosine * normal[i])),
+            std::array::from_fn(|i| (-2.0 * dot).mul_add(normal[i], velocity[i])),
             true,
         ));
     }
-    let tangent = normalize3_or(
-        std::array::from_fn(|i| unit[i] - cosine * normal[i]),
-        [0.0; 3],
-    );
+    // 1000dda8 projects the velocity before normalizing. The tangential
+    // component is stored separately before adding the normal impulse.
+    let tangent = std::array::from_fn(|i| (-dot).mul_add(normal[i], velocity[i]));
+    let len = length(tangent);
+    let speed = f64::from(speed);
     Some((
-        std::array::from_fn(|i| speed * (0.98 * tangent[i] + 0.2 * normal[i])),
+        std::array::from_fn(|i| {
+            let unit = if len > 0. {
+                (f64::from(tangent[i]) / len) as f32
+            } else {
+                0.
+            };
+            let slide = (speed * 0.98 * f64::from(unit)) as f32;
+            (f64::from(slide) + speed * 0.2 * f64::from(normal[i])) as f32
+        }),
         false,
     ))
 }
@@ -245,6 +288,16 @@ mod tests {
             start_solid: false,
             all_solid: false,
         }
+    }
+
+    #[test]
+    fn sonic_wave_diagonal_preserves_original_fan_coordinates() {
+        let mut wave = ShockWave::new([29040., 251.9875, 96.], [1., 0., 1.], 1.9902344).unwrap();
+        assert!(wave.advance(2.03833, |_, _, _| Some(trace(1., X))));
+        // Original Projectiles08 frame 20, first sorted fan.
+        let fan = wave.fan();
+        assert_eq!(fan[0], [29083.38, 251.9875, 139.37964]);
+        assert_eq!(fan[2], [29066.86, 241.32742, 154.16425]);
     }
 
     #[test]
@@ -311,7 +364,7 @@ mod tests {
             Some(trace(1.0, X))
         }));
         assert!((wave.pos[0] - 187.5).abs() < 0.001);
-        assert_eq!(wave.orient_dir, [-1.0, 0.0, 0.0]);
+        assert_eq!(normalize3_or(wave.orient_dir, X), [-1.0, 0.0, 0.0]);
         assert!(!wave.advance(2.0, |_, _, _| panic!("expired")));
     }
 

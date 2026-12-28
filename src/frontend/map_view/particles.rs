@@ -63,7 +63,9 @@ impl SprayParticle {
         for c in 0..4 {
             self.color[c] += self.color_delta[c];
         }
-        self.size = (self.size + self.size_delta).max(0.0);
+        // Signed sizes reverse both billboard axes. A negative start can
+        // cross zero several ticks into a SonicCloud particle's lifetime.
+        self.size += self.size_delta;
         self.life_remaining -= 1;
     }
 
@@ -145,7 +147,7 @@ impl ParticleSprayInstance {
             }
             // A square of side `size` fits within this radius at any roll.
             if !matches!(mode, Lines | Points) {
-                pad = pad.max(p.size);
+                pad = pad.max(p.size.abs());
             }
             let start = match mode {
                 Lines => p.history[0],
@@ -223,10 +225,9 @@ impl ParticleSprayInstance {
             }
         };
         let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
-        let direction = if self.client_effect.as_deref().is_some_and(|name| name.starts_with(b"partExplGren")) {
+        let direction = if self.client_effect.as_deref().is_some_and(|name| name.starts_with(b"partExplGren") || name == b"SonicCloud") {
             // 0x2002d651 stores each randomized angle as float; 0x20002850
-            // rounds the direction after multiplying the trig terms. Limit
-            // this precision change to the verified grenade emitters.
+            // rounds the direction after multiplying the trig terms.
             let mut angle = |base: f32, variation: f32| {
                 let degrees = (f64::from(base) + signed_wide(rng) * f64::from(variation)) as f32;
                 f64::from(degrees).to_radians()
@@ -262,8 +263,15 @@ impl ParticleSprayInstance {
                 .clamp(0.0, 1.0)
         });
         let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
-        let start_size = (self.config.start_size + signed(rng) * self.config.var_start_size).max(0.0);
-        let end_size = (self.config.end_size + signed(rng) * self.config.var_end_size).max(0.0);
+        let mut size = |base: f32, range: f32| {
+            if self.client_effect.as_deref() == Some(b"SonicCloud") {
+                (f64::from(base) + signed_wide(rng) * f64::from(range)) as f32
+            } else {
+                (base + signed(rng) * range).max(0.)
+            }
+        };
+        let start_size = size(self.config.start_size, self.config.var_start_size);
+        let end_size = size(self.config.end_size, self.config.var_end_size);
         let size_delta = (end_size - start_size) * inv_life;
         let movement_axis: [f32; 3] = std::array::from_fn(|i| {
             self.config.movement_axis_base[i]
