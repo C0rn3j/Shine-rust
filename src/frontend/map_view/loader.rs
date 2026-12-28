@@ -1117,6 +1117,18 @@ where
                 }
                 if let Some((id, _)) = &lava_procedure { return (*id, blend); }
             }
+            if let Some((spark_tex, proc_name)) = spark_proc {
+                let cache_key = (spark_tex.clone(), proc_name);
+                let id = *spark_proc_cache.entry(cache_key).or_insert_with(|| {
+                    let Some((id, mut fire)) = layers.and_then(|l| upload_spark_procedure(l, &spark_tex, proc_name))
+                        else { return 0 };
+                    fire.alternate_palette = is_purple;
+                    owned_textures.push(id);
+                    spark_procedures.push((id, fire));
+                    id
+                });
+                if id != 0 { return (id, SurfaceBlend::Opaque); }
+            }
             if is_purple {
                 if !purple_attempted {
                     purple_attempted = true;
@@ -1140,21 +1152,6 @@ where
                     if let Some((id, _, _)) = &red_fire { owned_textures.push(*id); }
                 }
                 if let Some((id, _, _)) = &red_fire { return (*id, SurfaceBlend::Opaque); }
-            }
-            if let Some((spark_tex, proc_name)) = spark_proc {
-                let cache_key = (spark_tex.clone(), proc_name);
-                if let Some(&cached_id) = spark_proc_cache.get(&cache_key) {
-                    if cached_id != 0 { return (cached_id, SurfaceBlend::Opaque); }
-                } else {
-                    let uploaded = layers.and_then(|l| upload_spark_procedure(l, &spark_tex, proc_name));
-                    let id = if let Some((id, fire)) = uploaded {
-                        owned_textures.push(id);
-                        spark_procedures.push((id, fire));
-                        id
-                    } else { 0 };
-                    spark_proc_cache.insert(cache_key, id);
-                    if id != 0 { return (id, SurfaceBlend::Opaque); }
-                }
             }
             if let Some((water_tex, proc_name)) = water_proc {
                 let proc_key = (water_tex.to_ascii_lowercase(), proc_name);

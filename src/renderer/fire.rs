@@ -443,6 +443,8 @@ struct GenericSpark {
 /// `Sparks::HellSlime01` (`Cone`), `Sparks::HellLightning01` /
 /// `Sparks::LightningBlue256_01..02` (`SphereLightning`), and `RampLightning`.
 pub struct GenericSparkFire {
+    pub(crate) source_name: Vec<u8>,
+    pub(crate) alternate_palette: bool,
     pub(crate) script_order: usize,
     width: usize,
     height: usize,
@@ -462,6 +464,15 @@ pub struct GenericSparkFire {
 }
 
 impl GenericSparkFire {
+    pub(crate) fn apply_shared_indices(&mut self, source: &Self) -> Option<&[u8]> {
+        if self.width != source.width || self.height != source.height { return None; }
+        self.last_time = source.last_time;
+        for (dst, &index) in self.rgba.chunks_exact_mut(4).zip(&source.heat) {
+            dst.copy_from_slice(&self.palette[index as usize]);
+        }
+        Some(&self.rgba)
+    }
+
     // 2000ae30 updates the source texture's indexed pixels in place.
     pub(crate) fn initialize_pixels(&mut self, indices: &[u8]) {
         if self.heat.len() == indices.len() {
@@ -576,6 +587,8 @@ impl GenericSparkFire {
         if tokens.get(i)?.as_str() != ")" || emitters.is_empty() { return None; }
         Some(Self {
             script_order: start,
+            source_name: Vec::new(),
+            alternate_palette: false,
             width,
             height,
             frame_dt: 1.0 / frame_rate,
@@ -955,6 +968,20 @@ impl GenericSparkFire {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shared_sparks_use_one_heat_field_and_distinct_palettes() {
+        let script = b"TexProcedure 'Sparks::Test' ( USize=128 VSize=128 Spark 'Sparkle' ( X=0 Y=0 Heat=255 A=1 B=1 C=0 D=0 ) )";
+        let mut a = GenericSparkFire::from_named_script(script, "sparks::test", [[0;4];256]).unwrap();
+        let mut b = GenericSparkFire::from_named_script(script, "sparks::test",
+            std::array::from_fn(|i| [i as u8, 0, 0, 255])).unwrap();
+        a.initialize_pixels(&vec![128; 128 * 128]);
+        a.advance(1.0);
+        assert_eq!(&b.apply_shared_indices(&a).unwrap()[..4], &[128, 0, 0, 255]);
+        let mut rng = ProcedureRandom::live();
+        assert!(b.advance_live(1.0, &mut rng).is_none());
+        assert_eq!(rng.index, 8);
+    }
+
     #[test]
     fn live_spark_sequence() {
         let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };

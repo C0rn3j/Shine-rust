@@ -122,6 +122,7 @@ pub(super) fn upload_spark_procedure(
     let mut fire = crate::renderer::fire::GenericSparkFire::from_named_script(
         &script, proc_name, indexed.palette)?;
     fire.initialize_pixels(&indexed.indices);
+    fire.source_name = tex_name.to_ascii_lowercase();
     let w = fire.width() as c_int;
     let h = fire.height() as c_int;
     let pixels = fire.advance(0.0)?;
@@ -374,6 +375,7 @@ pub(super) fn generic_spark_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'s
         if w[0] == "procedure" && w[1] == "=" {
             let (default_tex, proc_name): (&[u8], &'static str) = match w[2].as_str() {
                 "monitornoise" => (b"test/graygradient", "sparks::monitornoise"),
+                "ctf_base" => (b"test/redgradient1", "sparks::ctf_base"),
                 "hellfire01" => (b"test/firegradient01", "sparks::hellfire01"),
                 "hellfire02" => (b"test/firegradient02", "sparks::hellfire02"),
                 "hellfire03" => (b"test/firegradient03", "sparks::hellfire03"),

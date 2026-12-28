@@ -1882,17 +1882,45 @@ impl LoadedMap {
                     leaf.bounds_min.map(|x| x as f32), leaf.bounds_max.map(|x| x as f32)) { continue; }
                 ids.extend_from_slice(textures);
             }
-            ids.sort_unstable_by_key(|id| {
-                let order = self.spark_procedures.borrow().iter()
-                    .find(|(tex, _)| tex == id).map_or(0, |(_, p)| p.script_order);
-                (std::cmp::Reverse(order), *id)
-            });
+            ids.sort_unstable();
             ids.dedup();
             if !ids.is_empty() {
+                let mut fires = self.spark_procedures.borrow_mut();
+                let mut visible: Vec<_> = fires.iter_mut().filter(|(id, _)| ids.contains(id)).collect();
+                // Approximate the bind order observed in target/proc2. The
+                // first source owns the heat, subsequent sources recolor it
+                // without consuming RNG (RendOGL 200032f0).
+                let mut uses = std::collections::HashMap::new();
+                for (_, p) in &visible { *uses.entry(p.script_order).or_insert(0) += 1; }
+                visible.sort_by(|(_, a), (_, b)| {
+                    let key = |p: &crate::renderer::fire::GenericSparkFire| {
+                        if p.alternate_palette { (2, p.script_order) }
+                        else if uses[&p.script_order] > 1 { (1, p.script_order) }
+                        else { (0, usize::MAX - p.script_order) }
+                    };
+                    key(a).cmp(&key(b)).then_with(|| b.source_name.cmp(&a.source_name))
+                });
+                let mut rng = self.live_spark_rng.borrow_mut();
+                let rng = rng.as_mut().unwrap();
                 let startup = self.live_spark_start.replace(false);
                 for t in [time_sec - 0.1, time_sec - 0.05, time_sec].into_iter().skip(if startup { 0 } else { 2 }) {
-                    for &id in &ids {
-                        self.advance_procedural_texture_by_id(id, t);
+                    for group in visible.chunk_by_mut(|a, b| a.1.script_order == b.1.script_order) {
+                        let (first, rest) = group.split_first_mut().unwrap();
+                        let (id, fire) = &mut **first;
+                        let (w, h) = (fire.width() as c_int, fire.height() as c_int);
+                        let upload = |tex, pixels: &[u8]| unsafe {
+                            glBindTexture(GL_TEXTURE_2D, tex);
+                            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
+                                GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                        };
+                        if let Some(pixels) = fire.advance_live(t, rng) {
+                            upload(*id, pixels);
+                            for (tex, other) in rest {
+                                if let Some(pixels) = other.apply_shared_indices(fire) {
+                                    upload(*tex, pixels);
+                                }
+                            }
+                        }
                     }
                 }
             }

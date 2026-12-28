@@ -1,7 +1,14 @@
 # EffectLab rendering: OG vs ShineNative
 
-**189 of 254 tested bays matched across both saved frames.** Five more bays
-lack assets. The exhibit crop matched in 195 bays on both backends at both times.
+**196 of 254 tested bays matched across both saved frames.** Five more bays
+lack assets. The exhibit crop matched in 205 bays on both backends at both times.
+
+`target/proc2` recorded one update per visible named spark procedure,
+including effects with multiple palettes. The shared heat field and an
+approximation of that bind order match Heat01–07, Floors04 and all 14 Sparks
+in `target/livefire13`. Floors01, Floors03 and Heat08 match only in the
+exhibit crop; adjacent lava remains visible. Palette ownership when a
+different source becomes visible mid-session still needs validation.
 
 `target/procb1` records the deterministic renderer's procedure table and
 bind sequence. The table starts after 512 CRT draws; the desktop Fire3
@@ -472,22 +479,22 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 
 ## Floors
 
-- [ ] Floors01 `Hell05_purple` — 46049/50322 · 46049/50322 · 17741
-- [ ] Floors02 `LavaRed01` — 7403/5181 · 7403/5181 · 986
-- [ ] Floors03 `FireCtfBlueN01` — 42014/45637 · 42014/45637 · 13044
-- [ ] Floors04 `FireCtfRedN01` — 39195/44595 · 39195/44595 · 13923
+- [ ] Floors01 `Hell05_purple` — 24/120 · 24/120 · 0
+- [ ] Floors02 `LavaRed01` — 3524/737 · 3524/737 · 986
+- [ ] Floors03 `FireCtfBlueN01` — 687/957 · 687/957 · 0
+- [x] Floors04 `FireCtfRedN01` — 0/0 · 0/0 · 0
 
 ## Heat
 
-- [ ] Heat01 `Hell11` — 64913/65425 · 64913/65425 · 20935
+- [x] Heat01 `Hell11` — 0/0 · 0/0 · 0
 - [x] Heat02 `Hell13` — 0/0 · 0/0 · 0
-- [ ] Heat03 `Hell03` — 14577/15827 · 14577/15827 · 7085
-- [ ] Heat04 `Hell10` — 11581/12645 · 11581/12645 · 924
-- [ ] Heat05 `HellBlue01` — 72517/72927 · 72517/72927 · 20940
-- [ ] Heat06 `HellGreen01` — 74257/75499 · 74257/75499 · 20754
-- [ ] Heat07 `HellOrange01` — 74067/75482 · 74067/75482 · 20716
-- [ ] Heat08 `HellRed01` — 75320/75671 · 75320/75671 · 20846
-- [ ] Heat09 `LavaGreen01` — 72407/73166 · 72407/73166 · 20636
+- [x] Heat03 `Hell03` — 0/0 · 0/0 · 0
+- [x] Heat04 `Hell10` — 0/0 · 0/0 · 0
+- [x] Heat05 `HellBlue01` — 0/0 · 0/0 · 0
+- [x] Heat06 `HellGreen01` — 0/0 · 0/0 · 0
+- [x] Heat07 `HellOrange01` — 0/0 · 0/0 · 0
+- [ ] Heat08 `HellRed01` — 5541/5393 · 5541/5393 · 0
+- [ ] Heat09 `LavaGreen01` — 72406/73170 · 72406/73170 · 20636
 - [ ] Heat10 `LavaRed04` — 36621/48649 · 36621/48649 · 13968
 - [ ] Heat11 `Green_Slime01` — 7193/11164 · 7193/11164 · 3226
 
