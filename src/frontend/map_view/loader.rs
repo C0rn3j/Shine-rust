@@ -2741,8 +2741,13 @@ where
     // Sample each shared source once, before procedural displacement.
     // Keep a stable owner for the shared simulation even when only a
     // subset of its source textures is visible in the current frame.
-    water_procedures.sort_by(|(_, a), (_, b)| a.name.cmp(&b.name)
-        .then_with(|| b.source_name.cmp(&a.source_name)));
+    // Equal-sort effectors bind in reverse material registration order.
+    // An earlier material may already have cached the same source/procedure
+    // pair (CapsulaWaterGreen01 and Water02Green06, for example).
+    let registration: HashMap<_, _> = materials.iter().enumerate()
+        .filter_map(|(i, m)| m.as_ref().map(|(id, _)| (*id, i))).collect();
+    water_procedures.sort_by(|(i, a), (j, b)| a.name.cmp(&b.name)
+        .then_with(|| registration.get(j).cmp(&registration.get(i))));
     let procedure_ids: std::collections::HashSet<_> = spark_procedures.iter().map(|p| p.0)
         .chain(water_procedures.iter().map(|p| p.0)).collect();
     let procedure_leaves = collision.leaves.iter().enumerate().filter_map(|(i, leaf)| {

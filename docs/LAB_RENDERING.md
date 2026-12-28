@@ -15,7 +15,7 @@ randomness. All Floors and Heat views, Acid03 and Displays04 now match. The
 lava simulation planes matched across 24 captures after deinterleaving rows.
 On a skipped step the original warps the previous indexed output again
 (`200058b0`); stretch uses a 1024-entry table (`20041e30`). Source order
-remains approximate. Pools07 worsened to 112544/112047 on both backends.
+remains approximate. Pools07 initially worsened to 112544/112047 on both backends.
 Fresh `target/sharedfresh4` matches Materials44, Flags11, Floors02, Heat08–10,
 Displays04 and Acid03 with the corresponding verified console masks.
 Fresh Heat11 differs by 25 pixels on frame 20 and matches frame 23.
@@ -58,6 +58,15 @@ matched byte for byte. Physics03 and Physics04 match frame 20 only.
 The original sorts the entire scene by render key (`2004c860`); equal-key
 water faces changed order on frame 23 when the trailing sprite disappeared.
 Native keeps submission order within a water texture as an approximation.
+`target/qpool8/*/captures/lab-state.txt` records the queues before and after
+the original sort and the resulting binds. Replaying all 284 queues over
+400 characters through `sort_render_key_pairs` reproduced every pointer
+sequence. In Pools07 the five `80004500` faces change from local submission
+indices 2,1,0,3,4 on frame 20 to 3,2,1,0,4 on frame 23. The original binds
+Bred01 before W02green03 on Pacific02. Reverse material registration within
+each procedure (including cache hits) improves Pools04–07 in `target/order10`;
+Pools07 now scores 50447/24940. Cross-procedure ordering and the full
+unsorted scene queue remain unresolved.
 Water04, Liquids01, Liquids05, Liquids07, Pools03 and Submerged03 have higher combined
 counts than the previous checklist. Shared procedures bound to multiple
 sources also advance differently from the single-source swim fixture.
@@ -546,10 +555,10 @@ still differ by one pixel on frame 20 and five on frame 23 per backend.
 - [ ] Pools01 `Water01Blue04` — 20843/17315 · 20843/17315 · 2403
 - [ ] Pools02 `Water01Blue05` — 51138/25557 · 51138/25557 · 747
 - [ ] Pools03 `Water01Blue07` — 27217/56953 · 27217/56953 · 2433
-- [ ] Pools04 `Water02Green02` — 104700/108611 · 104700/108611 · 3172
-- [ ] Pools05 `Water02Green03` — 123265/123074 · 123265/123074 · 3395
-- [ ] Pools06 `Water02Green06` — 57140/46478 · 57140/46478 · 2802
-- [ ] Pools07 `BloodRed01` — 112544/112047 · 112544/112047 · 3283
+- [ ] Pools04 `Water02Green02` — 36375/35247 · 36375/35247 · 2542
+- [ ] Pools05 `Water02Green03` — 39048/33501 · 39048/33501 · 824
+- [ ] Pools06 `Water02Green06` — 33905/35226 · 33905/35226 · 2802
+- [ ] Pools07 `BloodRed01` — 50447/24940 · 50447/24940 · 492
 
 ## LiquidFog
 
