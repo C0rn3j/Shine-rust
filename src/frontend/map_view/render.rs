@@ -6127,10 +6127,10 @@ impl LoadedMap {
                     let origin = std::array::from_fn(|i| eff_cam_pos[i] +
                         (offset[0] * cam_forward[i] + offset[1] * cam_right[i] + offset[2] * cam_up[i]));
                     let entity = (bone_local && x_scale > 0.0 && eff_roll_deg == 0.0).then(|| {
-                        weapon_entity_matrix(origin, [
-                            model_pitch + bob_ang[0] - recoil_kick * 2.0,
-                            yaw_deg + 90.0 + bob_ang[1], bob_ang[2],
-                        ])
+                        let mut angles = viewmodel_angles([model_pitch, yaw_deg + 90., 0.],
+                            time_sec, horizontal_speed, signed_stride, active_weapon);
+                        angles[0] -= recoil_kick * 2.;
+                        weapon_entity_matrix(origin, angles)
                     }).flatten();
                     let (cam_right, cam_fwd, cam_up) = (axis(0), axis(4), axis(8));
                     let local_ldir = [

@@ -150,20 +150,15 @@ impl LoadedMap {
             let origin = std::array::from_fn(|i| {
                 camera.pos[i] + (off[0] * forward[i] + off[1] * right[i] + off[2] * up[i])
             });
-            let bob = viewmodel_bob_angles(
+            let mut angles = viewmodel_angles(
+                [camera.pitch_deg, camera.yaw_deg + 90., 0.],
                 time,
                 weapon.horizontal_speed,
                 weapon.signed_stride,
                 weapon.active_weapon,
             );
-            if let Some(e) = weapon_entity_matrix(
-                origin,
-                [
-                    camera.pitch_deg + bob[0] - weapon.recoil_kick * 2.0,
-                    camera.yaw_deg + 90.0 + bob[1],
-                    bob[2],
-                ],
-            ) {
+            angles[0] -= weapon.recoil_kick * 2.;
+            if let Some(e) = weapon_entity_matrix(origin, angles) {
                 let mut visible = Vec::new();
                 for g in &view.groups {
                     let Some(b) = bones.get(g.bone) else { continue };

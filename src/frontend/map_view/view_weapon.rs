@@ -984,23 +984,31 @@ fn weapon_chrome_uses_entity_axes_and_mirrors_only_the_lateral_axis() {
 // ClientCalculateViewWeaponTransform (10014650): the gait drives angles;
 // only idle sway uses the clock. Translation already includes the weapon spring.
 pub(super) fn viewmodel_bob_angles(time: f32, horizontal_speed: f32, stride: f32, active_weapon: usize) -> [f32; 3] {
+    viewmodel_angles([0.; 3], time, horizontal_speed, stride, active_weapon)
+}
+
+pub(super) fn viewmodel_angles(base: [f32; 3], time: f32, horizontal_speed: f32, stride: f32, active_weapon: usize) -> [f32; 3] {
     if !time.is_finite() || !horizontal_speed.is_finite() || !stride.is_finite() {
-        return [0.0; 3];
+        return base;
     }
-    let speed = horizontal_speed;
-    let sway = (f64::from(time).sin() * (f64::from(speed) + 40.0) * f64::from(0.01f32)) as f32;
+    // 100146d9 stores the gait-adjusted angles. 1001497f keeps the sine
+    // product on the x87 stack until it has been added to each angle.
+    let speed = f64::from(horizontal_speed);
+    let stride = f64::from(stride);
+    let sway = f64::from(time).sin() * (speed + 40.0) * 0.01;
     let scale = if active_weapon == 5 { 0.25 } else { 1.0 };
     let fbob = speed * stride * scale;
-    [
-        stride.abs() * speed * 0.005 + sway,
-        fbob * 0.01 + sway,
-        fbob * 0.005 + sway,
-    ]
+    let gait = [stride.abs() * speed * 0.005, fbob * 0.01, fbob * 0.005];
+    std::array::from_fn(|i| {
+        let angle = (f64::from(base[i]) + gait[i]) as f32;
+        (f64::from(angle) + sway) as f32
+    })
 }
 
 #[cfg(test)]
 #[test]
 pub(super) fn viewmodel_bob_follows_camera_stride() {
+    assert_eq!(viewmodel_angles([0., 90., 0.], 2.0396729, 0., 0., 0)[1], 90.356834);
     assert_eq!(viewmodel_bob_angles(0.0, 200.0, 0.0, 0), [0.0; 3]);
     assert_eq!(viewmodel_bob_angles(0.0, 200.0, 1.0, 0), [1.0, 2.0, 1.0]);
     assert_eq!(viewmodel_bob_angles(0.0, 200.0, -1.0, 0), [1.0, -2.0, -1.0]);
