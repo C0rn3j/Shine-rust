@@ -167,28 +167,11 @@ impl LoadedMap {
                 let mut visible = Vec::new();
                 for g in &view.groups {
                     let Some(b) = bones.get(g.bone) else { continue };
-                    let Some([lo, hi]) = skeleton.bone_bounds.get(g.bone) else {
+                    let Some(bounds) = skeleton.bone_bounds.get(g.bone) else {
                         continue;
                     };
                     let m = smd_pose::mul::<true>(&e, b);
-                    if planes.iter().all(|plane| {
-                        (0..8).any(|k| {
-                            let v: [f32; 3] =
-                                std::array::from_fn(
-                                    |i| if k & (1 << i) == 0 { lo[i] } else { hi[i] },
-                                );
-                            (0..3)
-                                .map(|i| {
-                                    plane[i]
-                                        * (m[12 + i]
-                                            + v[0] * m[i]
-                                            + v[1] * m[4 + i]
-                                            + v[2] * m[8 + i])
-                                })
-                                .sum::<f32>()
-                                >= plane[3]
-                        })
-                    }) {
+                    if super::render::bone_visible(planes, &m, bounds) {
                         queue.push((0x38000000 + g.bone as u32, usize::MAX));
                         if waves {
                             visible.push(g.bone);

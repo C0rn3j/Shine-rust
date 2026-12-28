@@ -48,6 +48,87 @@ pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
     normalize3_or(d, [0.0, 0.0, 1.0])
 }
 
+pub(super) fn bone_visible(planes: &[[f32; 4]; 4], m: &[f32; 16], [lo, hi]: &[[f32; 3]; 2]) -> bool {
+    planes.iter().all(|plane| {
+        (0..8).any(|k| {
+            let v: [f32; 3] = std::array::from_fn(|i| if k & (1 << i) == 0 { lo[i] } else { hi[i] });
+            (0..3).map(|i| {
+                plane[i] * (m[12 + i] + v[0] * m[i] + v[1] * m[4 + i] + v[2] * m[8 + i])
+            }).sum::<f32>() >= plane[3]
+        })
+    })
+}
+
+// RendOGL submits each rigid batch's silhouette before the batch writes depth.
+// Shared positions at a UV seam have distinct indices in the render buffer.
+fn batch_silhouette(
+    vertices: &[[f32; 3]],
+    faces: impl Iterator<Item = ([u16; 3], [u16; 3])>,
+    light: [f32; 3],
+) -> Vec<(u16, u16)> {
+    let mut edges = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (v, uv) in faces {
+        let [a, b, c] = v.map(|i| vertices[i as usize]);
+        let ab = std::array::from_fn(|i| b[i] - a[i]);
+        let ac = std::array::from_fn(|i| c[i] - a[i]);
+        if dot3(cross3(ab, ac), light) <= 0. { continue; }
+        for i in 0..3 {
+            let j = (i + 1) % 3;
+            let edge = ((v[i], uv[i]), (v[j], uv[j]));
+            seen.insert(edge);
+            edges.push(edge);
+        }
+    }
+    edges.into_iter().filter(|&(a, b)| !seen.contains(&(b, a)))
+        .map(|((i, _), (j, _))| (i, j)).collect()
+}
+
+#[test]
+fn stencil_batch_keeps_split_uv_edges() {
+    let vertices = [[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 1., 0.]];
+    let edges = |uv, z| batch_silhouette(&vertices,
+        [([0, 1, 2], [0, 1, 2]), ([0, 2, 3], uv)].into_iter(), [0., 0., z]);
+    assert_eq!(edges([0, 2, 3], 1.), [(0, 1), (1, 2), (2, 3), (3, 0)]);
+    assert_eq!(edges([4, 2, 3], 1.).len(), 6);
+    assert!(edges([0, 2, 3], -1.).is_empty());
+}
+
+unsafe fn stencil_batch(
+    vertices: &[[f32; 3]],
+    faces: impl Iterator<Item = ([u16; 3], [u16; 3])>,
+    light: [f32; 3],
+) {
+    let edges = batch_silhouette(vertices, faces, light);
+    if edges.is_empty() { return; }
+    unsafe {
+        glColorMask(0, 0, 0, 0);
+        glDepthMask(0);
+        glEnable(GL_STENCIL_TEST);
+        glStencilMask(0xff);
+        glStencilFunc(GL_ALWAYS, 1, 0xff);
+        glEnable(GL_CULL_FACE);
+        for (face, op) in [(GL_BACK, GL_INCR), (GL_FRONT, GL_DECR)] {
+            glCullFace(face);
+            glStencilOp(GL_KEEP, GL_KEEP, op);
+            glBegin(GL_TRIANGLES);
+            for &(i, j) in &edges {
+                let a = vertices[i as usize];
+                let b = vertices[j as usize];
+                let extrude = |v: [f32; 3]| -> [f32; 3] { std::array::from_fn(|k| v[k] - light[k] * 512.) };
+                for [x, y, z] in [a, extrude(a), b, b, extrude(a), extrude(b)] {
+                    glVertex3f(x, y, z);
+                }
+            }
+            glEnd();
+        }
+        glDisable(GL_CULL_FACE);
+        // RendOGL 20076636 leaves GL_DECR active for the following mesh.
+        glColorMask(1, 1, 1, 1);
+        glDepthMask(1);
+    }
+}
+
 pub(super) type StencilShadowVolume = (
     [f32; 3],
     f32,
@@ -1130,13 +1211,14 @@ impl LoadedMap {
         show_flash: bool,
         lighting: Option<([f32; 3], [f32; 3], [f32; 3])>,
     ) { unsafe {
-        self.draw_attachment(weapon_idx, weapon_matrix, show_flash, lighting, None)
+        self.draw_attachment(weapon_idx, weapon_matrix, show_flash, lighting, None, false)
     }}
 
     pub(super) unsafe fn draw_attachment(
         &self, weapon_idx: usize, weapon_matrix: &[f32; 16], show_flash: bool,
         lighting: Option<([f32; 3], [f32; 3], [f32; 3])>,
         camera: Option<([[f32; 3]; 3], [f32; 3])>,
+        cast_shadow: bool,
     ) { unsafe {
         let Some(weapon) = self
             .hand_models
@@ -1214,12 +1296,17 @@ impl LoadedMap {
                 if crate::renderer::formats::smd::face_in_vertex_range(*verts, hidden) != want_hidden {
                     continue;
                 }
-                if let Some((_, _, owners, transforms)) = &batches {
+                if let Some((vertices, _, owners, transforms)) = &batches {
                     let bone = owners[verts[0] as usize];
                     if last != bone {
                         glEnd();
                         glLoadIdentity();
                         glMultMatrixf(transforms[bone].0.as_ptr());
+                        if cast_shadow && !want_hidden && let Some(light) = transforms[bone].1 {
+                            stencil_batch(vertices, mesh.faces.iter().copied()
+                                .filter(|(v,_)| owners[v[0] as usize] == bone), light);
+                            apply_cull_mode(weapon.attachment_cull);
+                        }
                         glBegin(GL_TRIANGLES);
                         last = bone;
                     }
@@ -2122,6 +2209,7 @@ impl LoadedMap {
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             }
             let mut stencil_shadow_volumes: Vec<StencilShadowVolume> = Vec::new();
+            let mut batch_shadows = false;
             self.step_local_player_anim(time_sec, &opts);
 
             glMatrixMode(GL_PROJECTION);
@@ -3294,6 +3382,57 @@ impl LoadedMap {
                 glPopMatrix();
             }
             }
+            let draw_deferred_volumes = |stencil_shadow_volumes: &[StencilShadowVolume]| {
+                glColorMask(0, 0, 0, 0);
+                glDepthMask(0);
+                glDisable(GL_TEXTURE_2D);
+                glEnable(GL_STENCIL_TEST);
+                glStencilMask(0xff);
+                glStencilFunc(GL_ALWAYS, 1, 0xff);
+                glEnable(GL_CULL_FACE);
+                for (face, op) in [(GL_BACK, GL_INCR), (GL_FRONT, GL_DECR)] {
+                    glCullFace(face);
+                    glStencilOp(GL_KEEP, GL_KEEP, op);
+                    draw_stencil_shadow_volume_geometry(stencil_shadow_volumes);
+                }
+                glDisable(GL_CULL_FACE);
+                glColorMask(1, 1, 1, 1);
+                glDepthMask(1);
+                glDisable(GL_STENCIL_TEST);
+            };
+            let finish_shadows = || {
+                glEnable(GL_STENCIL_TEST);
+                glDisable(GL_TEXTURE_2D);
+                glDepthMask(0);
+                glStencilFunc(GL_NOTEQUAL, 0, 0xff);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+                glDisable(GL_DEPTH_TEST);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_DST_COLOR, GL_ZERO);
+                glMatrixMode(GL_PROJECTION);
+                glPushMatrix();
+                glLoadIdentity();
+                glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glPushMatrix();
+                glLoadIdentity();
+                glColor4f(0.6, 0.6, 0.6, 1.0);
+                glBegin(GL_QUADS);
+                glVertex3f(0.0, 0.0, 0.0);
+                glVertex3f(1.0, 0.0, 0.0);
+                glVertex3f(1.0, 1.0, 0.0);
+                glVertex3f(0.0, 1.0, 0.0);
+                glEnd();
+                glPopMatrix();
+                glMatrixMode(GL_PROJECTION);
+                glPopMatrix();
+                glMatrixMode(GL_MODELVIEW);
+                glDisable(GL_BLEND);
+                glDisable(GL_STENCIL_TEST);
+                glEnable(GL_DEPTH_TEST);
+                glDepthMask(1);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+            };
             // Pass 3: Active pickup SMD models write depth before translucent walls.
             for p in &self.pickups {
                 if p.respawn_timer > 0.0 || opts.no_mesh_model {
@@ -3320,6 +3459,28 @@ impl LoadedMap {
                     ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
                 };
                 let rotation = pickup_yaw_matrix(spin);
+                if opts.enhanced_shadows
+                    && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, p.origin, opts.portals))
+                {
+                    let light = if opts.model_lighting && !model.lighting_diffuse {
+                        self.sample_light_grid_and_dlights_scaled(p.origin, &dlights,
+                            opts.ambient_light_scale, opts.direct_light_scale).2
+                    } else { ldir };
+                    glPushMatrix();
+                    if let Some((source, world)) = pickup_weapon_pose(&model.mesh, p.origin, spin) {
+                        glMultMatrixf(world.as_ptr());
+                        let bounds = model.mesh.skeleton.as_ref().and_then(|s| s.bone_bounds.first());
+                        if opts.no_cull || bounds.is_none_or(|b| bone_visible(&frustum_planes, &world, b)) {
+                            stencil_batch(source, model.mesh.faces.iter().copied(), bone_light(&world, light));
+                        }
+                    } else {
+                        glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
+                        glMultMatrixf(rotation.as_ptr());
+                        stencil_batch(&model.mesh.vertices, model.mesh.faces.iter().copied(), bone_light(&rotation, light));
+                    }
+                    glPopMatrix();
+                    batch_shadows = true;
+                }
                 let (cy, sy) = (rotation[0], rotation[1]);
                 let local_ldir = [
                     ldir[0] * cy + ldir[1] * sy,
@@ -3356,20 +3517,6 @@ impl LoadedMap {
                 }
                 glPopMatrix();
                 glDisable(GL_CULL_FACE);
-                if opts.enhanced_shadows
-                    && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, p.origin, opts.portals))
-                {
-                    self.push_actor_stencil_shadow(
-                        &mut stencil_shadow_volumes,
-                        p.origin,
-                        spin,
-                        &model.mesh.vertices,
-                        &model.mesh.faces,
-                        &dlights,
-                        cam_pos,
-                        &opts,
-                    );
-                }
             }
             if let Some((pfeet, pyaw, _pvel, pweapon)) = opts.third_person_player
                 && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
@@ -3737,12 +3884,18 @@ impl LoadedMap {
                     if !opts.no_bind_textures && self.face_uses_robot_damage_layer(bot_model, verts, &bot.body_group_levels) {
                         continue;
                     }
-                    if let Some((_, owners, transforms)) = &local_pose {
+                    if let Some((local, owners, transforms)) = &local_pose {
                         let bone = owners[verts[0] as usize];
                         if bone != last_bone {
                             glEnd();
                             glLoadIdentity();
                             glMultMatrixf(transforms[bone].0.as_ptr());
+                            if opts.enhanced_shadows && bot.health > 0 {
+                                stencil_batch(local, model.mesh.faces.iter().copied()
+                                    .filter(|(v,_)| owners[v[0] as usize] == bone), transforms[bone].1);
+                                batch_shadows = true;
+                                apply_cull_mode(model.cull_mode);
+                            }
                             glBegin(GL_TRIANGLES);
                             last_bone = bone;
                         }
@@ -3811,6 +3964,7 @@ impl LoadedMap {
                     }
                 }
                 if opts.enhanced_shadows
+                    && local_pose.is_none()
                     && bot.health > 0
                     && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
                 {
@@ -3827,6 +3981,7 @@ impl LoadedMap {
                 }
                 if let Some(matrix) = weapon_matrix {
                     if opts.enhanced_shadows
+                        && local_pose.is_none()
                         && bot.health > 0
                         && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
                     {
@@ -3849,6 +4004,7 @@ impl LoadedMap {
                         bot.fire_animation_remaining > 0.0,
                         opts.model_lighting.then_some((amb, dir_col, if held_world.is_some() { ldir } else { local_ldir })),
                         held_world.map(|_| ([cam_right, cam_up, cam_forward.map(|x| -x)], eff_cam_pos)),
+                        opts.enhanced_shadows && local_pose.is_some() && bot.health > 0,
                     );
                 }
                 glPopMatrix();
@@ -3870,6 +4026,12 @@ impl LoadedMap {
                 }
             }
 
+            if opts.enhanced_shadows {
+                self.push_inline_brush_stencil_shadows(
+                    &mut stencil_shadow_volumes, time_sec, &dlights, cam_pos, pvs_cam_pos, &opts,
+                );
+                glDisable(GL_STENCIL_TEST);
+            }
             // Dynamic lights attached to active effect objects (`dwEffects & 0x100` in ShineEng 0x1000ec40)
             // and carried CTF flags (`ClientEmitPlayerFlagTrailEffects` 0x1000efe0), matching
             // RenderDynamicLightPassesForCurrentMesh (0x20073200) 0x100023: GL_DST_COLOR, GL_ONE + dlight spot texture.
@@ -4623,11 +4785,17 @@ impl LoadedMap {
                     glMultMatrixf(weapon_world_to_eye(world, basis, eff_cam_pos).as_ptr());
                     let (amb, direct, light) = self.sample_light_grid_and_dlights_scaled(
                         [x,y,z], &dlights, opts.ambient_light_scale, opts.direct_light_scale);
+                    if opts.enhanced_shadows {
+                        stencil_batch(&model.mesh.vertices, model.mesh.faces.iter().copied(), bone_light(&world, light));
+                        apply_cull_mode(model.cull_mode);
+                        batch_shadows = true;
+                    }
                     draw_lit_mesh::<true>(&model.mesh.vertices, &model.mesh.normals, &model.mesh,
                         amb, direct, bone_light(&world, light), [1.; 3], false);
                 }
                 glPopMatrix();
                 glDisable(GL_CULL_FACE);
+                if opts.enhanced_shadows { glDisable(GL_STENCIL_TEST); }
                 glColor4f(1., 1., 1., 1.);
             }
             // Breakable debris fragments (GrenadeDebris.smd, ClientSpawnType6ModelFragment 0x100176b0).
@@ -5641,68 +5809,8 @@ impl LoadedMap {
             };
 
             if !submerged { draw_environment(); }
-            if opts.enhanced_shadows {
-                self.push_inline_brush_stencil_shadows(
-                    &mut stencil_shadow_volumes,
-                    time_sec,
-                    &dlights,
-                    cam_pos,
-                    pvs_cam_pos,
-                    &opts,
-                );
-            }
-            // Stencil shadow volumes + fullscreen darkening overlay
-            // (BuildAndRenderStencilShadowVolume 0x200762a0 + DrawStencilShadowFullscreenOverlay 0x20076670)
-            if opts.enhanced_shadows && !stencil_shadow_volumes.is_empty() {
-                glColorMask(0, 0, 0, 0);
-                glDepthMask(0);
-                glDisable(GL_TEXTURE_2D);
-                glEnable(GL_STENCIL_TEST);
-                glStencilMask(0xff);
-                glStencilFunc(GL_ALWAYS, 1, 0xff);
-                glEnable(GL_CULL_FACE);
-
-                for pass in 0..2 {
-                    if pass == 0 {
-                        glCullFace(GL_BACK);
-                        glStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
-                    } else {
-                        glCullFace(GL_FRONT);
-                        glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
-                    }
-                    draw_stencil_shadow_volume_geometry(&stencil_shadow_volumes);
-                }
-
-                glDisable(GL_CULL_FACE);
-                glColorMask(1, 1, 1, 1);
-                glStencilFunc(GL_NOTEQUAL, 0, 0xff);
-                glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-                glDisable(GL_DEPTH_TEST);
-                glEnable(GL_BLEND);
-                glBlendFunc(GL_DST_COLOR, GL_ZERO);
-                glMatrixMode(GL_PROJECTION);
-                glPushMatrix();
-                glLoadIdentity();
-                glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
-                glMatrixMode(GL_MODELVIEW);
-                glPushMatrix();
-                glLoadIdentity();
-                glColor4f(0.6, 0.6, 0.6, 1.0);
-                glBegin(GL_QUADS);
-                glVertex3f(0.0, 0.0, 0.0);
-                glVertex3f(1.0, 0.0, 0.0);
-                glVertex3f(1.0, 1.0, 0.0);
-                glVertex3f(0.0, 1.0, 0.0);
-                glEnd();
-                glPopMatrix();
-                glMatrixMode(GL_PROJECTION);
-                glPopMatrix();
-                glMatrixMode(GL_MODELVIEW);
-                glDisable(GL_BLEND);
-                glDisable(GL_STENCIL_TEST);
-                glEnable(GL_DEPTH_TEST);
-                glDepthMask(1);
-                glColor4f(1.0, 1.0, 1.0, 1.0);
+            if !stencil_shadow_volumes.is_empty() {
+                draw_deferred_volumes(&stencil_shadow_volumes);
             }
 
             // Pass 5b: Recorded demo playback entities (before Pass 6 depth clear)
@@ -5898,6 +6006,11 @@ impl LoadedMap {
                 }
             }
 
+            if batch_shadows {
+                glEnable(GL_STENCIL_TEST);
+                glStencilFunc(GL_ALWAYS, 1, 0xff);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
+            }
             // Pass 6: First-person weapon viewmodel
             if split_depth { crate::frontend::gl_backend::glDepthRange(0.0, 1.0); }
             if !opts.no_mesh_model && opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
@@ -6252,6 +6365,9 @@ impl LoadedMap {
                         glDisable(GL_BLEND);
                     }
                 }
+            }
+            if opts.enhanced_shadows && (batch_shadows || !stencil_shadow_volumes.is_empty()) {
+                finish_shadows();
             }
             // The liquid tint covers the weapon as well as the world.
             if submerged { draw_environment(); }

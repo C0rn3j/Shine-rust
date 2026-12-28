@@ -688,7 +688,7 @@ impl LoadedMap {
                         if let Some(e) = entity {
                             let world = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&e, matrix);
                             self.draw_attachment(pweapon, &world, show_flash,
-                                opts.model_lighting.then_some(lighting), Some((basis, child_cam_pos)));
+                                opts.model_lighting.then_some(lighting), Some((basis, child_cam_pos)), false);
                         } else {
                             self.draw_held_weapon(pweapon, matrix, show_flash, None);
                         }

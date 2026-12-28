@@ -2,6 +2,7 @@
 
 **254 of 254 standard bays matched across both saved frames.** Five more bays
 lack assets. The six enhanced stencil-shadow cases below are separate tests.
+All six matched in the saved replay and in fresh original captures.
 
 The frozen `target/verify157` sweep at `f08b2a41` returned zero differing
 RGB pixels in all 1,016 full-frame comparisons (254 bays × two frames ×
@@ -916,29 +917,27 @@ initial airborne action and leg pose (3640/1685); this remains open.
 
 ### Players (enhanced stencil shadows)
 
-Captured with `effectlab/compare.py target/dynamic-runs/Players0N <out> --enhanced-shadows`
-(OG `Shadows = 1`, Native `--enhanced-shadows 1`). Counts include the OG console glyphs.
+Use `effectlab/compare.py <fixture> <out> --enhanced-shadows` (OG `Shadows = 1`,
+Native `--enhanced-shadows 1`). `target/s178` replayed `target/shadows157`
+with the same verified console mask as the standard comparisons. Fresh
+`target/shadows178` captures also matched all six players and Gameplay01–02.
+The same build passed 13 standard controls (`target/controls178`), including
+all six players, and all 30 GL parity shots.
 
-Matching OG's exact shadow light sampling (`SampleWorldAndDynamicLightingAtPoint`
-`0x20049420`: sampled at entity origin `feet` with active dlights and no Z clamp)
-and fixed `512.0` extrusion length (`_DAT_2008f6a4` in `BuildAndRenderStencilShadowVolume`
-`0x200762a0`) reduced the `Players01` floor-shadow diff to a few isolated pixels
-and the `Players06` floor-shadow diff to 0 px.
+- [x] Players01 `BasterIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players02 `BasterRun` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players03 `BasterJump` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players04 `BasterFire` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0 (enhanced)
 
-- [ ] Players01 `BasterIdle` — 6244/6275 · 6244/6275 · 2022 (was 7261/7301; floor shadow now matches OG except ~8 specks)
-- [ ] Players02 `BasterRun` — 9406/8067 · 9406/8067 · 3154 (was 9821/8064; also differs in run leg phase)
-- [ ] Players03 `BasterJump` — 8465/10570 · 8465/10570 · 8142 (was 10043/11851; also differs in jump height)
-- [ ] Players04 `BasterFire` — 156068/104814 · 156068/104814 · 50257 (was 156057/104813; vertical MachineGun streak removed)
-- [ ] Players05 `BasterDeath` — 10559/10200 · 10559/10200 · 2191 (OG still standing while Native is in death pose)
-- [ ] Players06 `LR300Idle` — 6435/6500 · 6435/6500 · 2151 (was 8521/8672; floor shadow matches OG with 0 px diff)
+The original GL trace (`target/og168`, `target/og171`) shows each bone's
+silhouette immediately before its mesh. RendOGL extrudes edges 512 units
+in bone coordinates and leaves `GL_DECR` enabled for the mesh. The overlay
+follows the first-person weapon. `Players02` exercises stencil overlap with
+the pistol and `Players04` includes the two ejected casings.
 
-Note: `ShineNative` builds closed stencil shadow volumes for `self.bots`,
-alive `third_person_player`, active 3D `self.pickups` (`Gameplay01` medkit
-and `Gameplay02` shotgun shadows match OG on the floor: `Gameplay01`
-`2199/1824` → `2047/2174`, `Gameplay02` `2451/2406` → `2250/1989` including
-console glyphs; 0 px diff on `Gameplay02`'s floor shadow), held-weapon
-attachments (`weld_eps = 0.05`, `cap_bias = 0.1`), `self.player_corpses`, and
-dynamic inline BSP brush models (`CullAndQueueInlineBrushModel` `0x2000c160`:
-lifts, doors, rotators, unbroken breakables), and reflected pickups/bots
-inside mirror portals (`render_portals.rs` using stencil bit `0x80` with
-`GL_INVERT`/`GL_ZERO` and flipped cull order matching `VIEW_FLAG_PORTAL_CLIP_PLANE`).
+Extra controls: Gameplay01 matched both frames. Gameplay02 matched the
+shotgun shadow but differed by 102 pixels on frame 20 in both backends:
+a green particle near (598,375) appears only in the original `shadows157`
+capture. Frame 23 matched. This particle was absent in the standard sweep.
