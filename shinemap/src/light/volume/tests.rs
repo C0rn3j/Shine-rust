@@ -1896,6 +1896,46 @@ pub(super) fn capture_atlas(maps: &[Vec<Texel>]) {
 
 #[cfg(not(debug_assertions))]
 #[test]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES; exact VIS and volume LIGHT"]
+fn ruscus58_two_bounces_match_wine_before_quantization() {
+    let src = std::fs::read(std::env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
+    let textures =
+        std::path::PathBuf::from(std::env::var_os("SHINEMAP_RUSCUS58_TEXTURES").unwrap());
+    let workers = Workers::new(4).unwrap();
+    ATLAS.set(Some((0, 0, 0)));
+    let combined = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&textures),
+        Stages {
+            vis: Some(crate::vis::VisOptions {
+                workers,
+                ..Default::default()
+            }),
+            light: Some(LightOptions {
+                legacy_bugs: true,
+                x87: true,
+                workers,
+                ..volume(2)
+            }),
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    // Serial Wine 0045ea94, 2,373 world surfaces. The portal sphere
+    // affects 23 samples after filling; only surface 1745 changes bytes.
+    assert_eq!(
+        ATLAS.take(),
+        Some((368578, 0x3c124870b0b1a821, 0xbcdc6a0d7d44d96c))
+    );
+    assert_eq!(lighting_hash(&combined), 0x55d6ced0f174e6c7);
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with halls.slv, textures and models"]
 fn recovered_halls_combined_beams_match_wine_before_quantization() {
     use std::{fs, path::PathBuf};

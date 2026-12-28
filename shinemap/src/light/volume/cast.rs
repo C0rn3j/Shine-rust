@@ -311,6 +311,63 @@ struct Opening {
     to: usize,
     plane: Plane,
     polygon: Vec<Point>,
+    center: Point,
+    radius: f64,
+}
+
+impl Opening {
+    fn new(to: usize, plane: Plane, polygon: Vec<Point>) -> Self {
+        // 004659b0 stores each addition and each displacement as a float.
+        // Recompute for the reversed winding, whose sum can round differently.
+        let sum = polygon.iter().fold(BLACK, |s, &p| stored(add(s, p)));
+        let center = sum.map(|v| float(v / polygon.len() as f64));
+        let radius = polygon
+            .iter()
+            .map(|&p| length(stored(sub(p, center))))
+            .fold(0., f64::max);
+        Self {
+            to,
+            plane,
+            polygon,
+            center,
+            radius: float(radius),
+        }
+    }
+
+    fn reaches(&self, cap: Plane) -> bool {
+        // 00461970 rejects the entire sphere without the corner tolerance.
+        // A spurious split changes the areas of the fragments painted later.
+        cap.signed(self.center) >= -self.radius
+            && self.polygon.iter().any(|&p| cap.signed(p) > -0.01)
+    }
+}
+
+#[test]
+fn narrow_portal_behind_receiver_does_not_split_the_beam() {
+    // ruscus58 SPRT1, clusters 297 -> 295, behind surface 1745.
+    let polygon = [
+        [-333.607635, 235.856949, 2368.286865],
+        [-333.690491, 236., 2368.],
+        [-278.266602, 268., 2368.],
+        [-278.183777, 267.855743, 2368.286865],
+    ]
+    .map(stored);
+    let cap = Plane {
+        normal: stored([-0.86601317, -0.5000211, -0.0003490916]),
+        distance: float(170.154434),
+    };
+    let split = plane(
+        cross(sub(polygon[0], polygon[1]), sub(polygon[2], polygon[1])),
+        polygon[0],
+    );
+    let portal = Opening::new(295, split, polygon.to_vec());
+    assert_eq!(portal.radius, 31.999732971191406);
+    assert!((-0.01..0.).contains(&cap.signed(polygon[0])));
+    assert!(!portal.reaches(cap));
+    assert!(portal.reaches(Plane {
+        distance: cap.distance - 0.01,
+        ..cap
+    }));
 }
 
 #[derive(Default)]
@@ -675,17 +732,13 @@ impl Geometry {
                 ),
                 polygon[0],
             );
-            cells[front].portals.push(Opening {
-                to: back,
-                plane: reverse(split),
-                polygon: polygon.clone(),
-            });
+            cells[front]
+                .portals
+                .push(Opening::new(back, reverse(split), polygon.clone()));
             polygon.reverse();
-            cells[back].portals.push(Opening {
-                to: front,
-                plane: split,
-                polygon,
-            });
+            cells[back]
+                .portals
+                .push(Opening::new(front, split, polygon));
         }
         Ok(Some(Self(faces, cells)))
     }
@@ -1040,7 +1093,7 @@ impl Geometry {
                         continue;
                     }
                     let cap = beam.target.map_or(beam.cap, |(_, p)| p);
-                    if !portal.polygon.iter().any(|&p| cap.signed(p) > -0.01) {
+                    if !portal.reaches(cap) {
                         continue;
                     }
                     if result.direction.is_some() || portal.plane.signed(origin).abs() > 0.1 {

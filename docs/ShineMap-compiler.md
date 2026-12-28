@@ -382,6 +382,23 @@ remaining openings after visiting a child with the same beam. These
 changes removed the remaining 5,567 RGB differences. With `-area 0`, all 16 decoded
 entries match Wine, including 933,888 lightmap bytes. Restoring 595
 unused SPCK name bytes reproduces the 836,471-byte archive.
+
+The portal sphere test in `00461970` affects the result even when a
+portal lies wholly behind a receiver. `004659b0` accumulates vertices
+in winding order with a float store per addition, divides by the vertex
+count and takes the longest stored displacement's length. The reverse
+opening gets its own sphere. Reject a sphere strictly behind the beam
+cap before testing the corners with the 0.01 tolerance.
+
+On `ruscus58`, the portal from cluster 297 to 295 has radius 31.99973
+and its center lies 32.00494 units behind surface 1745. Two vertices
+are within 0.01 of the plane. Testing corners alone caused extra cuts
+at local lightmap sample (2, 0), changing the direct sum from
+116.0708466 to 116.0709381. The single-worker Wine trace wrote 74
+direct contributions there. Two bounces and margin filling spread the
+error across eleven red bytes on page 4, while a second discrepancy on
+surface 1743 stayed below the quantization threshold.
+
 Planar footprints sum coverage clipped separately to each indexed facet.
 Coplanar casting facets link both BSP children; receiver measurements
 follow the facing side. Direct illumination uses the hit facet normal,

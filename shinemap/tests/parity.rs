@@ -1938,6 +1938,7 @@ fn ruscus58_standalone_volume() {
         &[
             (None, 0, 0x342fe79145f0e302, 0x258c9d70769b5c86),
             (None, 1, 0x9f14e55cc4d3c105, 0x68ff11860f3e819b),
+            (None, 2, 0x55d6ced0f174e6c7, 0xe66c7d6213aaa96d),
             (Some(64), 1, 0xb11b1781c75cbd43, 0x432c34891b7e9f7d),
         ],
     );

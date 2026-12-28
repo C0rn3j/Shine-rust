@@ -36,10 +36,13 @@ completed checks and historical measurements.
   Use exact VIS and set `[LIGHT] LMResolution=64` before BSP for the
   coarse runs. The default standalone `halls` and `PONR` reference hashes
   are `b138067b3c66fe88` and `798c3c387db040ed`.
-  Default `ruscus58` standalone differs on the red channel of surface
-  1745 (`t28/floor1`), page 4, x=26–36, y=0. Wine writes 255, Rust
-  `f13b349d` writes 254. Check direct and bounce buffers before margin
-  filling and stitching. The other 16 entries match.
+- [x] Isolate the default `ruscus58` discrepancy on surface 1745
+  (`t28/floor1`), page 4, x=26–36, y=0. At `f13b349d` both Rust paths
+  wrote red 254 instead of 255. Restoring the portal sphere test from
+  `004659b0` and `00461970` matched all 368,578 world samples in the
+  standalone Wine captures: coverage, direct RGB, first and second
+  bounce RGB and post-seam RGB. All 17 decoded entries matched
+  (`e66c7d6213aaa96d`), including 1,474,560 lightmap bytes.
 - [x] Compare coarse `PONR` with two bounces. Combined BSP/VIS/LIGHT
   and standalone LIGHT matched all 17 entries each against serial Wine
   (`92fca18415e0032f`). Both paths produced 344,064 lightmap bytes,
