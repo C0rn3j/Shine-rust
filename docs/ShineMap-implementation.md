@@ -86,6 +86,9 @@ completed checks and historical measurements.
   bits in v50. Using emitted plane normals in combined LIGHT fixed
   both grids, lightmaps and switched tables. The only remaining decoded
   differences are unused UVs and v50 effect texture fields.
+- [x] Isolate the collinear opening in a three-cluster corridor. All 16
+  standalone `SVisibility` entries matched single-worker Wine, including
+  exact, fast and unsorted flow in both formats and both v51 direct modes.
 
 - [x] **Large area emitters:** match serial v51 Wine on 120 fractional
   and off-axis cases at zero bounces, 11 one-bounce repeats and five
@@ -1424,6 +1427,15 @@ comparisons with `cargo test --release --locked -p shinemap --test vis_v51
 before starting exact flow, then compare every output byte to Wine.
 
 ### Compiler fixtures
+
+- [x] Compare `collinear_opening_only_connects_direct_neighbors` and a
+  control without the extra midpoint on the second opening. The control
+  produced PVS bytes `07 07 07`; inserting the midpoint produced
+  `03 07 06`. PHS stayed `07 07 07`. Test both inputs with `+vis
+  -threads 1`, `-fast` and `-nosort` on both originals, adding
+  `-nopassage` with and without `-nosort` for v51. All 48 PVS/PHS
+  pairs and their offsets matched. This probe uses synthetic PRT1 and
+  SPRT1 inputs; the full `Summoning` comparison below uses fast VIS.
 
 - [x] Rebuild `Summoning` from the v50 export with both original compilers
   (`+bsp +vis -threads 1 -fast +light -threads 1`) and Rust
