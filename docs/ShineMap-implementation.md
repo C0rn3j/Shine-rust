@@ -275,6 +275,15 @@ completed checks and historical measurements.
   checks the requested grid before trying any alternate spacing. Keep
   recovery for unspecified spacing and portable edits. The CLI regression
   also checks repeated stages, CLI precedence and existing output files.
+  At `aaab7a8f`, Linux and Windows GNU/Wine reproduced all six exit
+  codes and error categories. All nine successful relights matched
+  144 decoded Wine entries and were byte-identical across platforms.
+  ShineNative loaded all 27 archives. All 191 focused release tests,
+  strict Clippy and the ARM64 macOS and Windows MSVC checks passed.
+  Another 18 mismatched relights reproduced the original errors on
+  both platforms with `-notrace`, `-nosurf`, `-extra`, `-extrawide`,
+  `-nogrid -novertex` and one bounce. All 33 original relights kept
+  their 376-byte SPRT1 files unchanged, including the failures.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
@@ -320,6 +329,11 @@ completed checks and historical measurements.
 - [ ] **EffectLab:** extend [room coverage](ShineMap-audit.md#effectlabslv-test-map)
   and compare matched camera and gameplay captures after compiler changes.
   Track missing assets separately in `missing_assets.json`.
+  The v51 lit section 2 and 3 references have three and two negative
+  `SFog` side indices respectively. ShineNative's `parse_bsp_fog_volumes` in
+  `src/frontend/map_view/types.rs` reconstructs each volume from the
+  brush at byte 64 and its first six planes, ignoring the side at byte
+  68. Matching native captures cannot establish how ShineEng handles it.
 - [x] Compare standalone LIGHT and full-source object edits on all six
   centered Rust builds. Changing the first light from 540 to 137 with
   `--legacy-bugs --replay-textures` changed `SObjects` and appended
