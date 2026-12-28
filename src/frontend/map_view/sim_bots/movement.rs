@@ -137,6 +137,7 @@ impl LoadedMap {
                             bot.is_robotic(),
                             index,
                             bot.body_group_levels,
+                            bot.active_weapon,
                         ));
                     }
                     let mut occupied = vec![player_feet];

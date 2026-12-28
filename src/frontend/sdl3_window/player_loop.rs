@@ -245,6 +245,8 @@ impl Sdl3Window {
                             (sess.deaths as usize % 6) as u8,
                             sess.death_raw_health,
                             is_robot,
+                            sess.body_group_levels,
+                            sess.active_weapon,
                         );
                     }
                     let (feet, yaw) = map.select_player_respawn(is_team_game(&sess.task_type));

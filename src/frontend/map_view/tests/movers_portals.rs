@@ -895,7 +895,7 @@ fn corpse_flow_expands_once_on_landing_and_bakes_in_place() {
     for (oil, texture) in [(false, 1), (true, 2)] {
         // Drop onto the solid ramp; the spawn platform is a cutout grate.
         let feet = [430.0, -360.0, 60.0];
-        map.push_bodyque_corpse(feet, [0.; 3], false, 0., 0., 0., 0, -1, oil, Some(0), [0; 8]);
+        map.push_bodyque_corpse(feet, [0.; 3], false, 0., 0., 0., 0, -1, oil, Some(0), [0; 8], None);
         map.emit_corpse_flows(true);
         assert!(map.surface_marks.borrow().is_empty());
         for _ in 0..60 {

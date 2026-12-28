@@ -487,7 +487,7 @@ impl LoadedMap {
     ) {
         self.push_bodyque_corpse(
             feet, [0.0; 3], false, cam_yaw + 90.0, time_sec, initial_age,
-            death_variant % 6, raw_health, is_robot, None, [0; 8],
+            death_variant % 6, raw_health, is_robot, None, [0; 8], None,
         );
     }
 
@@ -503,10 +503,12 @@ impl LoadedMap {
         death_variant: u8,
         raw_health: i32,
         is_robot: bool,
+        body_group_levels: [u8; 8],
+        weapon: usize,
     ) {
         self.push_bodyque_corpse(
             feet, velocity, on_ground, cam_yaw + 90.0, time_sec, initial_age,
-            death_variant % 6, raw_health, is_robot, None, [0; 8],
+            death_variant % 6, raw_health, is_robot, None, body_group_levels, Some(weapon),
         );
     }
 
@@ -526,11 +528,13 @@ impl LoadedMap {
         is_robot: bool,
         bot_model_index: Option<usize>,
         body_group_levels: [u8; 8],
+        weapon: Option<usize>,
     ) {
         const PLAYER_BODYQUE_SIZE: usize = 4;
         const PLAYER_CORPSE_LIFETIME_SEC: f32 = 10.0;
         let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
         let corpse = PlayerCorpse {
+            weapon,
             // Local deaths already start the pool in the death camera.
             flow_pending: bot_model_index.is_some(),
             feet,

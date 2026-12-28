@@ -8,13 +8,13 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST = "frontend::sdl3_window::tests::staged_demo_playback"
+TEST = "frontend::sdl3_window::tests::staged::staged_demo_playback"
 
 
 def main():
     data = Path(os.environ.get("SHINE_TEST_DATA_DIRECTORY", ROOT.parent / "NMG/HTT/Data")).resolve()
     build = subprocess.run(
-        ["cargo", "test", "--lib", "--no-run", "--message-format=json-render-diagnostics"],
+        ["cargo", "test", "-p", "shine-launcher", "--lib", "--no-run", "--message-format=json-render-diagnostics"],
         cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True,
     )
     (binary,) = [

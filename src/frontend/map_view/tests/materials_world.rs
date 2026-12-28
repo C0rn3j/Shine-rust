@@ -176,7 +176,9 @@ fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() 
     map.player_corpses.clear();
     map.player_corpse_cursor = 0;
     map.set_rotator_time(20.0);
-    map.spawn_player_corpse_with_state(air_pos, [0.0; 3], false, 0.0, 20.0, 2.0, 1, 0, false);
+    map.spawn_player_corpse_with_state(air_pos, [0.0; 3], false, 0.0, 20.0, 2.0, 1, 0, false, [2; 8], 3);
+    let body = map.player_corpses.iter().find(|c| c.feet == air_pos).unwrap();
+    assert_eq!((body.weapon, body.body_group_levels), (Some(3), [2; 8]));
     assert!(!map.player_corpses[0].on_ground);
     for step in 1..=60 {
         map.set_rotator_time(20.0 + step as f32 * 0.016);

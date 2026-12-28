@@ -760,20 +760,21 @@
         "src/engine/demo/snapshot.rs::read",
         "src/engine/demo.rs::frame",
         "src/engine/demo/death.rs::observe",
-        "src/frontend/map_view/render.rs::pose_demo_player",
+        "src/frontend/map_view/render/actors.rs::pose_demo_player",
+        "src/frontend/map_view/render/actors.rs::render_demo_entities",
         "src/frontend/map_view/mod.rs::from_snapshot",
-        "src/frontend/map_view/render.rs::pose_bot_model_stateful",
-        "src/frontend/sdl3_window/mod.rs::update_demo"
+        "src/frontend/map_view/render/actors.rs::pose_bot_model_stateful",
+        "src/frontend/sdl3_window/map_demo.rs::update_demo"
       ],
       "evidence": [
         "src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
         "src/engine/demo.rs::player_holds_future_snapshots_until_their_recorded_time",
         "src/engine/demo.rs::demo_death_survives_event_expiry_until_respawn",
         "src/frontend/map_view/tests.rs::demo_animation_tracks_each_actor_and_resets_on_respawn",
-        "src/frontend/sdl3_window/tests.rs::staged_demo_playback",
+        "src/frontend/sdl3_window/tests/staged.rs::staged_demo_playback",
         "docs/DEMOS-HANDOFF.md"
       ],
-      "notes": "Bounded snapshots and 32-slot history feed camera and entity rendering. Type 2 locomotion and held weapons use native skeletal poses. RF_DEAD_ENTITY and events 67/65 drive inferred death and body actions; PM_DEAD hides the viewmodel and stops interpolation across respawns. Original poses, timing and stale-object-ring behavior remain unverified."
+      "notes": "Bounded snapshots and 32-slot history feed camera and entity rendering. RF_DEAD_ENTITY and events 67/65 drive inferred death and body actions with skeletal weapon attachments. Recorded damage groups select blood or robot layers. PM_DEAD hides the viewmodel; camera interpolation checks client and active flags. Exact death poses, timing and stale-object-ring behavior remain unverified."
     },
     "0x1ebe0": {
       "implementation": "candidate",

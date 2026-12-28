@@ -83,14 +83,14 @@ fn staged_demo_playback() {
     window.update_demo(0.0, &mut engine);
     assert_eq!(window.active_map.as_ref().unwrap().demo_mark_count(), count);
     let (falling, armed) = window.active_map.as_ref().unwrap().demo_player_pose(462).unwrap();
-    assert!(!armed);
+    assert!(armed);
     render(&mut window);
     window.update_demo(0.25, &mut engine);
     let (later, armed) = window.active_map.as_ref().unwrap().demo_player_pose(462).unwrap();
-    assert!(!armed && later != falling && later.iter().flatten().all(|v| v.is_finite()));
+    assert!(armed && later != falling && later.iter().flatten().all(|v| v.is_finite()));
     window.update_demo(1.375, &mut engine);
     let (body, armed) = window.active_map.as_ref().unwrap().demo_player_pose(457).unwrap();
-    assert!(!armed && body != falling && body.iter().flatten().all(|v| v.is_finite()));
+    assert!(armed && body != falling && body.iter().flatten().all(|v| v.is_finite()));
     render(&mut window);
 
     // At 51 seconds actor 465 has switched from pistol to shotgun.

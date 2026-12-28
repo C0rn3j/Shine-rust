@@ -124,7 +124,7 @@ fn pose_demo_player(ent: &DemoRenderEntity, model: &LoadedBotModel) -> Option<(P
             slot.frame = slot.last as u16;
             slot.next_frame = slot.frame;
         }
-        return Some((pose_bot_model(model, &[slot], &[])?, None));
+        return Some((pose_bot_model(model, &[slot], &[])?, model.weapon_bone));
     }
     Some((pose_bot_model_stateful(model, ent.animation.as_deref()?)?, model.weapon_bone))
 }
@@ -1185,6 +1185,12 @@ impl LoadedMap {
                     self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels, frame.opts.show_blood);
                 }
             }
+            if let Some(weapon) = corpse.weapon
+                && let Some(matrix) = bot_model.weapon_bone.and_then(|i| corpse_matrices.get(i))
+            {
+                self.draw_held_weapon(weapon, matrix, false,
+                    frame.opts.model_lighting.then_some((amb, dir_col, local_ldir)));
+            }
             glPopMatrix();
             if frame.opts.enhanced_shadows
                 && (frame.opts.no_vis || self.point_visible_from_raw_leaf(frame.raw_pvs_cam_leaf, corpse.feet, frame.opts.portals))
@@ -1218,9 +1224,8 @@ impl LoadedMap {
             pose_bot_model_stateful(model, &bot.anim)
         };
         if bot.health <= 0 && pose.is_none() { continue; }
-        let weapon_matrix = if bot.health > 0 {
-            pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)))
-        } else { None };
+        let weapon_matrix = pose.as_ref()
+            .and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
         let posed_normals = pose.as_ref().and_then(|(_, matrices)| {
             model.model.mesh.skeleton.as_ref()
                 .zip(model.model.mesh.rigid_source_normals.as_deref())
@@ -1406,7 +1411,7 @@ impl LoadedMap {
             self.draw_attachment(
                 bot.active_weapon,
                 held_world.as_ref().unwrap_or(matrix),
-                bot.fire_animation_remaining > 0.0,
+                bot.health > 0 && bot.fire_animation_remaining > 0.0,
                 frame.opts.model_lighting.then_some((amb, dir_col, if held_world.is_some() { ldir } else { local_ldir })),
                 held_world.map(|_| ([frame.cam_right, frame.cam_up, frame.cam_forward.map(|x| -x)], frame.eff_cam_pos)),
                 frame.opts.enhanced_shadows && local_pose.is_some() && bot.health > 0,
@@ -1566,6 +1571,18 @@ impl LoadedMap {
                     glColor4f(base_tint[0], base_tint[1], base_tint[2], 1.0);
                     draw_smd_triangles(vertices, &model.mesh);
                 }
+                if let DemoModel::Player(player) = cached
+                    && !frame.opts.no_bind_textures
+                {
+                    if player.is_robotic {
+                        self.draw_robot_damage_layers(player, vertices, &ent.damage_levels,
+                            (frame.opts.model_lighting && model.lighting_diffuse)
+                                .then_some((amb, dir, local_ldir, frame.opts.hw_lights, base_tint)),
+                            base_tint);
+                    } else {
+                        self.draw_bot_blood_overlays(player, vertices, &ent.damage_levels, frame.opts.show_blood);
+                    }
+                }
                 if let Some((_, matrices)) = &pose
                     && let Some(matrix) = weapon_bone.and_then(|i| matrices.get(i))
                     && ent.weapon < self.hand_models.len()
@@ -1585,7 +1602,7 @@ impl LoadedMap {
                     self.draw_held_weapon(
                         ent.weapon,
                         matrix,
-                        ent.muzzle_flash,
+                        ent.death.is_none() && ent.muzzle_flash,
                         frame.opts.model_lighting.then_some((amb, dir, local_ldir)),
                     );
                 }

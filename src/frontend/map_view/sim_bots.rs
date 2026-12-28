@@ -50,7 +50,7 @@ pub(super) struct BotTickOut {
     pub(super) surface_sounds: Vec<(&'static str, [f32; 3])>,
     pub(super) dropped_weapons: Vec<([f32; 3], usize, i32)>,
     pub(super) death_splatters: Vec<([f32; 3], bool)>,
-    pub(super) pending_corpses: Vec<([f32; 3], [f32; 3], bool, f32, u8, i32, bool, usize, [u8; 8])>,
+    pub(super) pending_corpses: Vec<([f32; 3], [f32; 3], bool, f32, u8, i32, bool, usize, [u8; 8], usize)>,
     pub(super) bot_kills: Vec<(usize, usize, usize)>,
     pub(super) bot_env_deaths: Vec<usize>,
     pub(super) bot_chat: Vec<(String, String)>,
@@ -461,7 +461,7 @@ impl LoadedMap {
                 self.apply_button_damage(idx, dmg);
             }
         }
-        for (feet, velocity, on_ground, yaw, death_variant, raw_health, is_robot, bot_index, body_group_levels) in pending_corpses {
+        for (feet, velocity, on_ground, yaw, death_variant, raw_health, is_robot, bot_index, body_group_levels, weapon) in pending_corpses {
             self.push_bodyque_corpse(
                 feet,
                 velocity,
@@ -474,6 +474,7 @@ impl LoadedMap {
                 is_robot,
                 Some(bot_index),
                 body_group_levels,
+                Some(weapon),
             );
         }
         for (feet, robotic) in death_splatters {
