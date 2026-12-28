@@ -20,6 +20,8 @@ pub struct MapExport {
     pub approximations: usize,
     /// Approximate faces whose stored axes use a coordinate omitted by classic MAP.
     pub off_axis_projections: usize,
+    /// Diagonal faces whose MAP point spacing was adjusted to retain a texture axis tie.
+    pub preserved_axes: usize,
     /// Invisible v50 solids whose Trans flags would turn them into windows.
     pub restored_solids: Vec<usize>,
     /// Brush IDs with zero thickness in at least one axial span.
@@ -219,6 +221,44 @@ fn points(p: Plane, pivot: [f32; 3]) -> Result<[[f32; 3]; 3], String> {
     Ok([[0.; 3], up, right].map(|v| from_fn(|i| (center[i] + v[i] * 1024.) as f32)))
 }
 
+// On a 45-degree face, adding 1024/sqrt(2) to two coordinates with
+// different exponents can make one edge a little longer after f32 stores.
+// The compiler then chooses a different pair of texture coordinates.
+fn preserve_axes(p: Plane, points: &mut [[f32; 3]; 3]) -> Result<bool, String> {
+    let mut components = p.normal.map(f64::abs);
+    components.sort_by(f64::total_cmp);
+    if components[0] != 0. || components[1] != components[2] {
+        return Ok(false);
+    }
+    let axes = |n| draw::projection(n, [0., 0., 0., 1., 1.]);
+    if axes(Plane::from_points(*points)?.normal) == axes(p.normal) {
+        return Ok(false);
+    }
+    let center = points[0];
+    let candidate = points.map(|v| from_fn(|i| center[i] + (v[i] - center[i]).round()));
+    let plane = Plane::from_points(candidate)?;
+    if plane.normal.map(|x| x as f32) != p.normal.map(|x| x as f32) {
+        return Ok(false);
+    }
+    *points = candidate;
+    Ok(true)
+}
+
+#[test]
+fn retain_konst_diagonal_projection() {
+    let normal = [1., 0., -1.].map(|x| x * std::f64::consts::FRAC_1_SQRT_2);
+    let plane = Plane {
+        normal,
+        distance: -1464. * std::f64::consts::FRAC_1_SQRT_2,
+    };
+    let mut triple = points(plane, [0.; 3]).unwrap();
+    let center = triple[0];
+    assert!(preserve_axes(plane, &mut triple).unwrap());
+    assert_eq!(triple[0], center);
+    assert!(Plane::from_points(triple).unwrap().matches(plane));
+    assert!(!preserve_axes(plane, &mut triple).unwrap());
+}
+
 fn solid<'a>(
     sides: &[[u8; 8]],
     planes: &[[u8; 20]],
@@ -226,6 +266,7 @@ fn solid<'a>(
     contents: i32,
     pivot: [f32; 3],
     stats: &mut MapExport,
+    retain_axes: bool,
 ) -> Result<Vec<Face<'a>>, String> {
     if !(6..=255).contains(&sides.len()) {
         return Err("invalid side count".into());
@@ -301,8 +342,12 @@ fn solid<'a>(
                 word(t, 36) as i32,
             )
         };
+        let mut triple = points(p, pivot)?;
+        if retain_axes && preserve_axes(p, &mut triple)? {
+            stats.preserved_axes += 1;
+        }
         faces.push(Face {
-            points: points(p, pivot)?,
+            points: triple,
             material,
             texture,
             overrides: Some([contents, flags, value]),
@@ -328,6 +373,11 @@ fn has_area(winding: &[Point]) -> bool {
 
 /// Recover a source approximation, without opening any referenced assets.
 pub fn decompile_map(bytes: &[u8]) -> Result<MapExport, String> {
+    decompile_map_with_axes(bytes, false)
+}
+
+/// Optionally retain the original texture axis on exact diagonal planes.
+pub fn decompile_map_with_axes(bytes: &[u8], retain_axes: bool) -> Result<MapExport, String> {
     let file = open(bytes)?;
     let format = Format::read(&file)?;
     let objects = lump(&file, "SObjects", TEXT_LIMIT)?;
@@ -389,8 +439,16 @@ pub fn decompile_map(bytes: &[u8]) -> Result<MapExport, String> {
             }
             side = range.end;
             let contents = word(brush, 8) as i32;
-            let mut faces = solid(&sides[range], planes, textures, contents, pivot, &mut stats)
-                .map_err(|e| format!("model *{id}, brush {i}: {e}"))?;
+            let mut faces = solid(
+                &sides[range],
+                planes,
+                textures,
+                contents,
+                pivot,
+                &mut stats,
+                retain_axes,
+            )
+            .map_err(|e| format!("model *{id}, brush {i}: {e}"))?;
             if faces.is_empty() {
                 stats.collapsed.push(i);
                 continue;

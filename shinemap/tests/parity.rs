@@ -18,6 +18,52 @@ fn decoded(bytes: &[u8]) -> BTreeMap<Vec<u8>, Vec<u8>> {
 }
 
 #[test]
+#[ignore = "requires shipped konst, textures and effectors"]
+fn konst_diagonal_texture_axes() {
+    use shinemap::slv::{BspSidecar, Format, compile_with_assets, decompile_map_with_axes};
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let original = fs::read(data.join("Maps/konst.slv")).unwrap();
+    let map = decompile_map_with_axes(&original, true).unwrap();
+    assert_eq!(map.preserved_axes, 23);
+    assert_eq!(lump_hash(&map.source), 0xec0b3d509c037b8b);
+    let entities = parse_map(&map.source).unwrap();
+    let stock = decoded(&original);
+    let projection = |entries: &BTreeMap<Vec<u8>, Vec<u8>>, i: usize, stride: usize| {
+        let surface = &entries[b"SSurfaces".as_slice()][i * 136..];
+        let start = u32::from_le_bytes(surface[..4].try_into().unwrap()) as usize * stride;
+        entries[b"STexInfo".as_slice()][start..start + 32].to_vec()
+    };
+    for (format, stride, expected, portals) in [
+        (Format::V50, 76, 0x496ce0547d36996b, 0x97291a8e0837f1bf),
+        (Format::V51, 104, 0xb2260cb8caa39e39, 0x4a8a918656c6e5d0),
+    ] {
+        let mut sidecar = BspSidecar::None;
+        let bsp = compile_with_assets(
+            &entities,
+            Some(data.join("Textures").as_path()).into(),
+            Stages::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+            None,
+            Some(&mut sidecar),
+        )
+        .unwrap();
+        let BspSidecar::Portals(text) = sidecar else {
+            panic!("missing portals")
+        };
+        assert_eq!(lump_hash(text.replace('\n', "\r\n").as_bytes()), portals);
+        let entries = decoded(&bsp);
+        for i in [1940, 2161, 2193] {
+            assert_eq!(projection(&entries, i, stride), projection(&stock, i, 76));
+        }
+        assert_eq!(decoded_hash(entries), expected);
+    }
+}
+
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with shipped v50 levels"]
 fn reexport_grazing_collision_maps() {
     use shinemap::slv::decompile_map;

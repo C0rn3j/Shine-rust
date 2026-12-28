@@ -2,7 +2,7 @@
 mod collision;
 mod curve;
 mod decompile;
-pub use decompile::{MapExport, decompile_map};
+pub use decompile::{MapExport, decompile_map, decompile_map_with_axes};
 mod draw;
 mod effect;
 mod fog;

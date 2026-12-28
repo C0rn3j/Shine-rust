@@ -1623,6 +1623,23 @@ classic texture shifts, rotation and scales. Negative texture indices use
 the placeholder `common/clip`. The CLI reports fallbacks, approximate
 projections and omitted zero-thickness brushes.
 
+For diagonal faces with misaligned textures, try:
+
+```sh
+ShineMap --decompile-map --preserve-axes Data/Maps/konst.slv konst.map
+```
+
+On a 45° plane, rounding three generated MAP points to floats can make
+one normal component slightly larger than the other. The compiler then
+selects different coordinates for the texture. This option keeps the
+first point and rounds the two edge vectors to whole units when the
+axis selection changes. It accepts the replacement only when the
+recomputed float normal matches the normalized archive plane. The count
+reports adjusted source faces. Plane interning, editor changes and BSP
+splits can still affect the final result. Rebuild BSP, VIS and LIGHT
+together: even a small plane correction can change portal coordinates.
+The default export keeps its existing point spacing.
+
 The exporter tries nearby float angles, half and full turns, and signed
 scales. It accepts a correction only when both projected XYZ axes compare
 equal to the stored values. Across the 31 shipped SLVs this reduced

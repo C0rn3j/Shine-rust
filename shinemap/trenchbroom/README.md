@@ -238,6 +238,11 @@ add the game and format comments automatically. Keep the original file:
 TrenchBroom can reorder faces, and saving can change compiler-specific
 data. Check curves, groups and legacy text before relying on an editor
 round trip. The FGD covers common entities; its boxes are editing aids.
+
+If diagonal textures turn when rebuilding, try
+`ShineMap --decompile-map --preserve-axes input.slv recovered.map`.
+This adjusts the spacing of points defining 45° faces to preserve the
+compiler's texture axis choice. Run a full build after the change.
 Use [rigid model previews](#rigid-model-previews-optional) for placement
 and check animations in game. When recovering a v50 level, review any
 brush IDs reported by `--decompile-map`: the exporter clears `Trans` on

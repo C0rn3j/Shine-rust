@@ -25,7 +25,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --export-model-preview <model.smd> <new.obj>
        ShineMap --recover-model <base.slv> <model-name.smd> <new.smd>  Recover a rigid compiler input
        ShineMap [--format 50|51] --list-effector-images <Effectors directory>  Print tab-separated SES names and images
-       ShineMap --decompile-map <base.slv> <new.map>  Recover editable brushes and patch grids
+       ShineMap --decompile-map [--preserve-axes] <base.slv> <new.map>  Recover editable brushes and patch grids
+           --preserve-axes keeps texture axis ties on diagonal faces when possible
        ShineMap --restore-inline-collision <original.slv> <rebuilt.slv> <new.slv>
            Restore omitted zero-thickness v50 inline brushes after all compiler stages
        ShineMap --restore-world-collision <original.slv> <rebuilt.slv> <new.slv>
@@ -645,14 +646,18 @@ fn main() -> ExitCode {
         })());
     }
     if args.next_if(|s| s == "--decompile-map").is_some() {
+        let retain_axes = args.next_if(|s| s == "--preserve-axes").is_some();
         let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
             eprintln!("{HELP}");
             return ExitCode::from(2);
         };
         return finish(
             read_file(Path::new(&source), slv::FILE_LIMIT)
-                .and_then(|bytes| slv::decompile_map(&bytes))
+                .and_then(|bytes| slv::decompile_map_with_axes(&bytes, retain_axes))
                 .and_then(|map| {
+                    if retain_axes {
+                        println!("Preserved diagonal texture axes: {}", map.preserved_axes);
+                    }
                     warn_patch_headers(map.nonzero_patch_headers);
                     if !map.collapsed.is_empty() {
                         eprintln!("Warning: omitted zero-thickness collision brushes: {:?}", map.collapsed);

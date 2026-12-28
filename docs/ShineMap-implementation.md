@@ -31,6 +31,12 @@ completed checks and historical measurements.
   shipped grid and compare `-extrawide` with the original bake. Isolate
   the 90 remaining stable pixels after matching LIGHT settings, including
   the 58 that differ even with flat lightmaps.
+- [x] Preserve diagonal texture axes on request during MAP recovery.
+  `--decompile-map --preserve-axes` adjusted 858 faces across 28 of
+  31 shipped levels. All 31 exports built in both formats with Rust,
+  using recovered static models for `Cross` and `PONR`. On `konst`,
+  both original compilers matched all 28 decoded BSP entries and both
+  raw portal files. Compare gameplay separately from the default export.
 - [ ] **Optimize expensive exact rows.** Profile separator generation,
   clipping and window reuse on `konst`. Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
@@ -934,6 +940,28 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
     relight. `-point 0.75` with default area scale matches all 3,648
     shipped bytes; 0.749 and 0.751 differ in 178 and 163 respectively.
     This estimates settings; it does not identify the historical command.
+  - Rotating the starting vertex on 1,043 matched planar windings
+    changed one pixel with normal lighting and none with flat lightmaps.
+    Replacing base texture UVs at 135 matched vertices changed 45
+    pixels, including 41 of the 58 flat-lightmap differences. It left
+    83 differences against the default relight of the shipped level.
+  - On surfaces 1940, 2161 and 2193 the default MAP points round
+    `abs(normal.x)` up from 0.707106769 to 0.707106829 while
+    `abs(normal.z)` stays at 0.707106769. This changes texture axes
+    from XY to YZ. `--preserve-axes` adjusts 23 faces and restores
+    both original projection rows on all three surfaces in both
+    formats. Of 12,365 unambiguous vertex keys shared by shipped,
+    default and adjusted v50 BSPs (case-folded material, type, basis
+    rounded to 0.001 and exact XYZ), base UV mismatches fell from 107
+    to 15. All 92 corrections were on `tech_2/t2_2f4z`.
+  - `konst_diagonal_texture_axes` pins the adjusted MAP
+    (`ec0b3d509c037b8b`), decoded v50/v51 BSPs (`496ce0547d36996b`,
+    `b2260cb8caa39e39`) and raw portals (`97291a8e0837f1bf`,
+    `4a8a918656c6e5d0`). Two PRT1 and six SPRT1 lines differ from
+    the default export. Keep the 1,339-cluster exact VIS timing
+    comparison on its original input. The first v51 Wine attempt
+    faulted while scanning effectors; the short-path run with an
+    initialized prefix completed and matched.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.
