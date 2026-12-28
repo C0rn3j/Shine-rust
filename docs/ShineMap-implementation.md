@@ -37,6 +37,16 @@ completed checks and historical measurements.
   | Cold, one worker | 23,636.98 | 14,047.39 | 75,268 |
   | Resume four-worker checkpoint, one worker | 0.126 | 0.091 | 24,576 |
 
+- [x] Validate padding using only the final word of each checkpoint
+  row. In 12 interleaved runs per binary per checkpoint pinned to one
+  CPU, median user time for a complete one-worker resume fell from
+  68.15 to 55.77 ms on the serial checkpoint and from 66.10 to 52.20 ms
+  on the four-worker checkpoint versus packaged `e569fc7d`. All 48
+  archives matched the cold output byte for byte. Setting either unused
+  bit in the last record with a recomputed checksum failed with code 1,
+  kept the checkpoint unchanged and wrote no SLV. This speeds up reuse;
+  cold exact flow still needs separate measurement.
+
 - [x] Compare exact VIS on the preserved-axis `konst` export with
   the ordinary export. Four-worker Rust took 12,784.03 s wall,
   14,331.95 s user and 170.29 s system, peak RSS 194,668 KiB under
@@ -591,7 +601,10 @@ completed checks and historical measurements.
   host checks remain open above. A separate release run at `8e39adcd`
   passed the expanded `Site667` and new `konst` wide-lighting tests
   in 1,390.24 s. Both checked the masked lighting, expanded styles and
-  remaining archive fields. Compiler sources are unchanged.
+  remaining archive fields. The subsequent checkpoint padding change
+  passed 29 asset-enabled VIS unit tests, ten CLI/library VIS tests and
+  the partial-row resume regression. Refresh packages and full suites
+  before releasing that change.
 
 ## Verification record
 

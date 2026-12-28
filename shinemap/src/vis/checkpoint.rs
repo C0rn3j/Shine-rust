@@ -82,6 +82,7 @@ impl Checkpoint {
             return Err(invalid("oversized VIS checkpoint"));
         }
         let count = bytes as usize / size;
+        let tail_bits = rows.len() % 64;
         // A killed writer can leave one short record. The cursor stays at
         // its start so the next successful append replaces that fragment.
         buf.resize(size, 0);
@@ -100,7 +101,8 @@ impl Checkpoint {
                     .map(|&w| u64::from_le_bytes(w))
                     .collect(),
             );
-            if row.members().any(|i| i >= rows.len()) {
+            // Only the last word can contain bits beyond the portal count.
+            if tail_bits != 0 && row.0.last().unwrap() >> tail_bits != 0 {
                 return Err(invalid("invalid VIS checkpoint padding"));
             }
             rows.get(id)
@@ -128,6 +130,34 @@ impl Checkpoint {
         }
         Ok(())
     }
+}
+
+#[test]
+fn checkpoint_rejects_only_unused_bits_in_the_last_word() {
+    let dir = std::env::temp_dir().join(format!("shinemap-padding-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let path = dir.join("rows.vis");
+    for n in [2, 62, 64, 66, 126, 128, 130] {
+        let open = || {
+            let rows: Vec<_> = (0..n).map(|_| OnceLock::new()).collect();
+            Checkpoint::open(&path, "test", VisOptions::default(), &rows, false)
+        };
+        let mut row = Bits::new(n);
+        for i in 0..n {
+            row.set(i);
+        }
+        open().unwrap().save(0, &row).unwrap();
+        drop(open().unwrap());
+        if n % 64 != 0 {
+            // Use save so the malformed row has a valid checksum.
+            row.set(n);
+            open().unwrap().save(1, &row).unwrap();
+            let error = open().err().unwrap();
+            assert_eq!(error.to_string(), "invalid VIS checkpoint padding");
+        }
+        std::fs::remove_file(&path).unwrap();
+    }
+    std::fs::remove_dir(dir).unwrap();
 }
 
 #[test]
