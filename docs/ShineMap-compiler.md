@@ -2113,6 +2113,22 @@ retains the input version, geometry layout and visibility. The output is
 created only after both passes succeed. You can also use an exported
 object list here. Updating visibility separately requires a portal file.
 
+For v51 volume lighting, the portable `+bsp -onlyobjs +light -vol`
+command reconstructs portals from the edited BSP. The TrenchBroom
+VolumeRelight profile uses this mode. With `--legacy-bugs`, split the
+edit and volume bake into two commands:
+
+```sh
+ShineMap --legacy-bugs --textures Data/Textures --from base.slv --output edited.slv +bsp -onlyobjs level.map
+ShineMap --legacy-bugs --textures Data/Textures --output relit.slv +light -vol -x87 edited.slv
+```
+
+Original v51 BSP removes the old `.spt` even for `-onlyobjs`, which
+does not generate a replacement. Combined volume LIGHT then fails at
+`LoadPortals`, including with `-tracelight`. Rust legacy mode reports
+the same failure while preserving the original files and withholding
+the partial edit. Standalone Rust LIGHT reconstructs the portals.
+
 An explicit `0x01000000` contents bit on the first side identifies an origin
 brush. Its bounds midpoint supplies the integer `origin` (truncated toward
 zero). The marker alone consumes no inline model index and is invalid in

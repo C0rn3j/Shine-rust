@@ -437,6 +437,14 @@ fn update_objects(
         slv::update_objects_with_assets
     };
     let result = update(base, &entities, textures, options)?;
+    // v51 starts BSP by removing the old SPRT1. -onlyobjs never
+    // regenerates it, so even -tracelight fails in the volume loader.
+    // Keep the user's files intact instead of publishing a partial edit.
+    // The archive version was checked during option validation; v50
+    // rejects volume switches there, before loading the MAP.
+    if options.legacy_bugs && lighting.is_some_and(|o| o.volume.is_some()) {
+        return Err("LoadPortals: couldn't read .spt: -onlyobjs does not rebuild portals; run standalone +light -vol after the edit".into());
+    }
     write_update(output, &result.bytes, lighting, textures)?;
     if lighting.is_none() && result.needs_relight {
         eprintln!(

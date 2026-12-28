@@ -350,6 +350,40 @@ fn cli_edits_and_relights_in_one_output_for_both_formats() {
                 .unwrap()
         };
         assert_eq!(vis(&original), vis(&expected));
+        if format == Format::V51 {
+            // Portable VolumeRelight reconstructs portals from the BSP.
+            let volume = run("volume.slv", &["+light", "-vol", "-radiosity", "1"]);
+            assert!(volume.status.success(), "{:?}", volume.stderr);
+            assert_eq!(
+                vis(&original),
+                vis(&fs::read(dir.join("volume.slv")).unwrap())
+            );
+            fs::write(dir.join("edit.spt"), b"existing portals").unwrap();
+            for mode in [&[][..], &["-tracelight"][..], &["-radiosity", "1"][..]] {
+                let result = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+                    .current_dir(&dir)
+                    .args([
+                        "--legacy-bugs",
+                        "--from",
+                        "base.slv",
+                        "--output",
+                        "failed.slv",
+                        "+bsp",
+                        "-onlyobjs",
+                        "+light",
+                        "-vol",
+                    ])
+                    .args(mode)
+                    .arg("edit.map")
+                    .output()
+                    .unwrap();
+                let error = String::from_utf8_lossy(&result.stderr);
+                assert_eq!(result.status.code(), Some(1), "{error}");
+                assert!(error.contains("LoadPortals: couldn't read"), "{error}");
+                assert!(!dir.join("failed.slv").exists());
+                assert_eq!(fs::read(dir.join("edit.spt")).unwrap(), b"existing portals");
+            }
+        }
         let mut invalid = source;
         invalid.extend_from_slice(b"{classname light style 256}");
         fs::write(dir.join("edit.map"), invalid).unwrap();

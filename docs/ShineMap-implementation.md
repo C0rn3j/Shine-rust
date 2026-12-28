@@ -289,6 +289,17 @@ completed checks and historical measurements.
   their 376-byte SPRT1 files unchanged, including the failures.
   Adding `-samplesize 8` to the 18 cases overrode the INI and matched
   all 288 decoded Wine entries on Linux. ShineNative loaded all 36 files.
+- [x] Check `-onlyobjs +light` after changing the room light from 300
+  to 101. At 8 and 16 units v51 Wine removed the existing `.spt` and
+  wrote the object edit before LIGHT. Both volume modes then failed
+  at `LoadPortals`, ahead of any grid check. Classic LIGHT succeeded
+  at 8 and rejected 16. Linux and Windows GNU legacy replay reproduced
+  the successful archive's decoded entries and all five error categories
+  and exit codes. Rust preserves the sidecar and withholds partial output.
+  Portable VolumeRelight still reconstructs portals. Splitting the
+  legacy edit and LIGHT into two commands matched all 14 edited entries
+  and all 32 relit entries after restoring Wine's matching `.spt`.
+  ShineNative loaded all four relit levels.
 - [ ] **Document reproducibility limits with focused tests.** Repeat
   `Site667` full-width supersampling, black flares, missing-image UVs,
   `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
