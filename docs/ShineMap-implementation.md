@@ -106,8 +106,14 @@ completed checks and historical measurements.
   both axis corrections. Serial Wine matched all 15 BSP/VIS entries.
   The adjusted crop differs at 21 stable pixels from the shipped BSP
   relit at the same settings, down from 90 before either correction.
-- [ ] **Optimize expensive exact rows.** Profile separator generation,
-  clipping and window reuse on `konst`. Compare identical rows from the
+- [x] Profile the next 150 serial `konst` rows after 3,501 completions.
+  The instrumented checkpoint matched the original serial prefix and
+  all 3,651 rows matched the four-worker checkpoint by ID. Of 500,171,688
+  candidate planes, 162,655,385 involved two quads and 181,273,652
+  survived the separator tests. There were 412,506,808 clip calls
+  (294,322,772 on quads), 191,304,898 edge intersections and 2,388,747
+  completed-window hits in 18,655,346 attempted lookups including warmup.
+- [ ] **Optimize expensive exact rows.** Compare identical rows from the
   3,501-row checkpoint, then repeat cold on `konst`, `customs` and
   `ruscus58`. Require repeatable gains, bounded memory and unchanged exact
   output with one and multiple workers. Keep fast VIS opt-in.
@@ -517,6 +523,13 @@ completed checks and historical measurements.
   fixture identities, skipped cases and any remaining exceptions.
 
 ## Verification record
+
+At `e569fc7d` the Linux and Windows GNU executables passed all ten
+TrenchBroom profile commands and the zero- and one-bounce `PONR`
+references. All three ZIP checksums, the extracted Linux profiles and
+three preview tests passed. A second Linux build was byte-identical.
+Two Windows GNU builds differed only in four bytes in the PE timestamp
+and checksum fields. This is cross-compilation and Wine evidence.
 
 The asset-enabled debug suite passed 403 tests at `aaab7a8f` and `3d965775`.
 
