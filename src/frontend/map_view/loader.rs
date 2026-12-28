@@ -22,7 +22,16 @@ pub(super) use super::loader_entities::*;
 pub(super) use super::loader_materials::*;
 use super::*;
 pub use helpers::{find_map_file_ci, parse_spawn_point};
-pub(super) use helpers::*;
+use helpers::{shock_wave_mods, upload_clamped_rgba};
+#[cfg(test)]
+pub(super) use helpers::parse_pipe_delimited_light_style;
+pub(super) use helpers::{
+    assign_decay_group_maxima, flare_fade_factor, light_style_rgb, normalize_speaker_sound,
+    parse_breakables, parse_client_effect_sprays, parse_effector_light_styles, parse_light_styles,
+    parse_map_effect_flares, parse_target_speakers, parse_teleporter_effects,
+    step_target_speaker_list, upload_dlight_spot_texture, upload_lightmap_rgba,
+    RotatorSoundEvent, SpeakerSoundEvent,
+};
 use demo_models::{register_face_variants, unbind_lava_sources, wall_tint};
 
 pub fn load_slv_map<F>(

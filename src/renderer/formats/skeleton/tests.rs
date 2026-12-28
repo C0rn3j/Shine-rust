@@ -281,7 +281,6 @@ fn hand_assets_and_entity_passes_are_distinct() {
     assert_eq!(super::preview_entity_pass(0x2800, true), Some(1));
 }
 use super::*;
-use super::pose::{inverse_weapon_affine, rigid_bind_components};
 
 fn fixture(cycle: bool) -> Vec<u8> {
     let mut info = vec![0; 0xa8];
