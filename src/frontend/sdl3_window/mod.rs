@@ -22,7 +22,6 @@ mod map_demo;
 mod movies;
 #[cfg(not(target_os = "emscripten"))]
 mod snapshot;
-#[cfg(not(target_os = "emscripten"))]
 mod lab_scenario;
 mod player_loop;
 mod render;

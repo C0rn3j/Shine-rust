@@ -21,11 +21,13 @@ use std::ffi::{c_int, c_void, CStr};
 use super::math::{self, Mat4, MatrixStack};
 use super::raw::{self, ModernProcs};
 use super::shaders::{self, ShimProgram};
+#[cfg(not(target_os = "emscripten"))]
+use super::GL_LINE_SMOOTH;
 use super::{
     extension_matches, GL_ALWAYS, GL_BACK, GL_BLEND, GL_CLAMP_TO_EDGE,
     GL_COMBINE, GL_CULL_FACE, GL_DEPTH_TEST,
     GL_EXTENSIONS, GL_FLOAT, GL_INTERPOLATE, GL_KEEP, GL_LESS,
-    GL_LINE_SMOOTH, GL_MODELVIEW, GL_MODULATE, GL_NEAREST,
+    GL_MODELVIEW, GL_MODULATE, GL_NEAREST,
     GL_NUM_EXTENSIONS, GL_ONE, GL_POINTS, GL_POLYGON_OFFSET_FILL,
     GL_RGBA, GL_RGBA8, GL_STENCIL_TEST,
     GL_TEXTURE_2D,

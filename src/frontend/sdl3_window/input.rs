@@ -617,7 +617,7 @@ impl Sdl3Window {
                             #[cfg(target_os = "emscripten")]
                             {
                                 unsafe extern "C" { fn shine_web_set_welcome(show: i32); }
-                                unsafe { shine_web_set_welcome(i32::from(self.welcome_show_next)); }
+                                shine_web_set_welcome(i32::from(self.welcome_show_next));
                             }
                             if let Err(err) = self.persist_config() {
                                 crate::frontend::log_line(&format!(
