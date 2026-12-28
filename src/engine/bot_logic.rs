@@ -76,5 +76,7 @@ pub use item_scoring::*;
 pub use mode_scoring::*;
 pub use navigation::*;
 pub use parser::*;
-pub(crate) use parser::{patrol_graph_and_clusters_with_frames, patrol_graph_with_frames};
+pub(crate) use parser::patrol_graph_and_clusters_with_frames;
+#[cfg(test)]
+pub(crate) use parser::patrol_graph_with_frames;
 pub use profile::*;
