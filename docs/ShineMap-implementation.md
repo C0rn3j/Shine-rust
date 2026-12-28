@@ -9,6 +9,9 @@ run are three different tests. Arbitrary-source parity is still open.
 
 ## Remaining work for complete parity
 
+Track editor configuration, FGD coverage, licensing and submission in the
+[TrenchBroom upstream checklist](TrenchBroom-upstream.md).
+
 Use the matching [original compiler](ShineMap-compiler.md) with **one
 worker**, the same MAP, assets, INI and switches. Compare decoded entries
 before comparing archive bytes. For a mismatch, save the smallest reproducer,
