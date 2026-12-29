@@ -163,14 +163,29 @@ Record the test or replay that verifies each completed item.
 
 ## 6. Hand off to networking
 
-- [ ] Define what a client can observe at a tick: player and entity state,
+- [x] Define what a client can observe at a tick: player and entity state,
   acknowledged input sequence and ordered gameplay events. Keep the wire
   representation independent of Rust session and renderer layouts.
-- [ ] Test a late join and correction using an in-memory snapshot plus subsequent
+  *(Implemented in `src/engine/sim/snapshot.rs` (`TickSnapshot`, `PlayerSnapshot`,
+  `BotSnapshot`, `ProjectileSnapshot`, `PickupSnapshot`, `MoverSnapshot`,
+  `SequencedEvent`, `WireEventKind`, `ClientInputMessage`, `NetMessage`) and
+  versioned bounded little-endian codec `src/engine/sim/wire.rs`
+  (`encode_message`, `decode_message`, `PROTOCOL_VERSION = 1`). Verified by
+  `engine::sim::wire::tests::*`.)*
+- [x] Test a late join and correction using an in-memory snapshot plus subsequent
   commands. Ensure replay cannot duplicate damage, sounds or pickup awards.
-- [ ] Exercise dropped, delayed, duplicated and reordered messages before
+  *(Implemented `ServerHost` and `ClientReplica` in
+  `src/frontend/match_sim/net_session.rs` with spectator support,
+  epoch-versioned restart, immutable `&MapWorld` kinematic prediction +
+  reconciliation, and monotonic `event_seq` deduplication. Verified by
+  `match_sim::net_session::tests::net_session_late_join_spectator_reconciliation_and_no_duplicate_effects`.)*
+- [x] Exercise dropped, delayed, duplicated and reordered messages before
   relying on a particular transport. Keep native and browser adapters outside
   the simulation.
+  *(Implemented `MessageTransport`, `FaultProfile`, `SimulatedChannel`, and
+  `SimulatedNetwork` in `src/engine/sim/transport.rs`; verified by
+  `engine::sim::transport::tests::*` and
+  `match_sim::net_session::tests::net_session_survives_dropped_delayed_duplicated_and_reordered_messages`.)*
 
 ## Baseline notes
 

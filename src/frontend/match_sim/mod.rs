@@ -1,6 +1,7 @@
 //! Headless multi-player match simulation with zero `sdl3_window`, OpenGL, or audio dependencies.
 
 pub mod combat;
+pub mod net_session;
 pub mod projectiles;
 pub mod runner;
 pub mod state;
@@ -10,6 +11,7 @@ mod tests;
 pub mod weapons;
 
 pub use combat::begin_player_death;
+pub use net_session::{ClientReplica, ServerHost};
 pub use runner::{MatchConfig, MatchRunner};
 pub use state::{
     deathmatch_result, is_dm_task_type, is_tdm_task_type, is_team_game, match_clock_seconds,
