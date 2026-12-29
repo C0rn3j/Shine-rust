@@ -116,6 +116,28 @@ impl MapWorld {
         self.lifts.len() + self.rotators.len()
     }
 
+    /// Exports layout-independent snapshots of all dynamic lifts and rotators.
+    pub fn mover_snapshots(&self) -> Vec<crate::engine::sim::MoverSnapshot> {
+        let mut out = Vec::with_capacity(self.lifts.len() + self.rotators.len());
+        for lift in &self.lifts {
+            out.push(crate::engine::sim::MoverSnapshot {
+                kind: 0,
+                submodel: lift.submodel.min(u16::MAX as usize) as u16,
+                translation: lift.translation(),
+                angle_deg: 0.0,
+            });
+        }
+        for rot in &self.rotators {
+            out.push(crate::engine::sim::MoverSnapshot {
+                kind: 1,
+                submodel: rot.submodel.min(u16::MAX as usize) as u16,
+                translation: [0.0; 3],
+                angle_deg: rot.angle(self.rotator_time),
+            });
+        }
+        out
+    }
+
     pub fn view_weapon_frame_times(&self) -> &[f32; 9] {
         &self.view_weapon_frame_times
     }
