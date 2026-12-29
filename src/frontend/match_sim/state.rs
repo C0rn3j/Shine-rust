@@ -2,7 +2,8 @@
 
 use crate::engine::ctf::Team;
 use crate::engine::sim::{
-    EntityIdAllocator, MatchWinner, PlayerId, PlayerSlots, SimRng, DEFAULT_GAMEPLAY_SEED,
+    EntityIdAllocator, MatchClock, MatchWinner, PlayerId, PlayerSlots, SimRng,
+    DEFAULT_GAMEPLAY_SEED,
 };
 use crate::frontend::map_view::{apply_armor_absorption, MapWorld, WeaponRulesOverrides};
 
@@ -432,6 +433,10 @@ pub struct MatchState {
     pub bot_skill: usize,
     pub weapon_rules: WeaponRulesOverrides,
     pub match_elapsed: f32,
+    /// Fixed-timestep accumulator and tick counter for deterministic simulation.
+    pub clock: MatchClock,
+    /// Explicit offline pause flag (halting simulation without conflating UI overlays like console).
+    pub offline_paused: bool,
     pub players: PlayerSlots<PlayerState>,
     pub entity_ids: EntityIdAllocator,
     pub projectiles: Vec<crate::frontend::map_view::Projectile>,
@@ -466,6 +471,8 @@ impl MatchState {
             bot_skill,
             weapon_rules,
             match_elapsed: 0.0,
+            clock: MatchClock::default(),
+            offline_paused: false,
             players: PlayerSlots::new(),
             entity_ids: EntityIdAllocator::new(),
             projectiles: Vec::new(),

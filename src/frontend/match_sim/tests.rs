@@ -512,3 +512,206 @@ fn headless_world_steps_movers_pickups_projectiles_and_bots_without_renderer() {
         "expected bot AI to update on headless MapWorld"
     );
 }
+
+#[test]
+fn fixed_tick_commands_match_across_render_rates_and_headless() {
+    let Some((data, _)) = load_enter_headless() else { return };
+    let dt = crate::engine::sim::DEFAULT_TICK_DT;
+    let total_ticks = 120u64;
+
+    let cmd_for_tick = |tick: u64| -> PlayerCommand {
+        if tick < 15 {
+            PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() }
+        } else if tick < 45 {
+            PlayerCommand { aim_yaw_deg: 180.0, forward_move: 1.0, ..Default::default() }
+        } else if tick == 45 {
+            PlayerCommand {
+                aim_yaw_deg: 180.0,
+                forward_move: 1.0,
+                held_buttons: CommandButtons::JUMP.union(CommandButtons::ATTACK),
+                pressed_buttons: CommandButtons::JUMP.union(CommandButtons::ATTACK),
+                ..Default::default()
+            }
+        } else if tick < 70 {
+            PlayerCommand { aim_yaw_deg: 180.0, side_move: 1.0, ..Default::default() }
+        } else {
+            PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() }
+        }
+    };
+
+    let setup = || {
+        let mut world = load_headless_map("Enter", &data.join("Maps"), Some(&data)).unwrap();
+        let roster = [BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap()];
+        let _ = world.spawn_bots_headless(&data, &roster, false);
+        world.bots[0].feet = [-160.0, -16.0, 4.0125];
+        world.bots[0].velocity = [0.0; 3];
+        world.bots[0].health = 10;
+        world.bots[0].on_ground = true;
+        world.bots[0].fire_cooldown = 999.0;
+
+        let mut ms = make_dm_match(Some(20), None);
+        ms.weapon_rules.og_inaccuracy = false;
+        let pid = spawn_player(&mut ms, "P", [-160.0, 64.0, 4.0125], None);
+        {
+            let p = ms.players.get_mut(pid).unwrap();
+            p.active_weapon = 4;
+            p.owned_weapons[4] = true;
+            p.ammo[4] = 50;
+        }
+        (world, ms, pid)
+    };
+
+    // Baseline: direct headless ticks.
+    let (mut base_w, mut base_ms, base_pid) = setup();
+    for tick in 1..=total_ticks {
+        let cmd = cmd_for_tick(tick);
+        let (_, sim_time_sec) = base_ms.clock.begin_tick();
+        let _ = step_match(&mut base_w, &mut base_ms, &[(base_pid, cmd)], dt, default_cfg(sim_time_sec));
+    }
+    let bp = base_ms.players.get(base_pid).unwrap();
+
+    // Render-rate schedules: 30 FPS, 60 FPS, 144 FPS, and jittery variable frame deltas.
+    let schedules: [(&str, Vec<f32>); 4] = [
+        ("30fps", vec![1.0 / 30.0]),
+        ("60fps", vec![1.0 / 60.0]),
+        ("144fps", vec![1.0 / 144.0]),
+        ("jitter", vec![0.004, 0.029, 0.007, 0.050, 0.011, 0.018, 0.003, 0.035]),
+    ];
+    for (label, pattern) in schedules {
+        let (mut w, mut ms, pid) = setup();
+        let mut i = 0usize;
+        let mut guard = 0usize;
+        while ms.clock.tick_index() < total_ticks && guard < 10_000 {
+            let remaining_ticks = total_ticks - ms.clock.tick_index();
+            let frame_dt = pattern[i % pattern.len()].min(remaining_ticks as f32 * dt);
+            i += 1;
+            guard += 1;
+            let _ = super::step_match_frame(
+                &mut w,
+                &mut ms,
+                frame_dt,
+                |tick, _| vec![(pid, cmd_for_tick(tick))],
+                default_cfg(0.0),
+            );
+        }
+        assert_eq!(ms.clock.tick_index(), total_ticks, "{label}: did not reach tick {total_ticks}");
+        let p = ms.players.get(pid).unwrap();
+        assert_eq!(ms.match_elapsed, base_ms.match_elapsed, "{label}: match_elapsed mismatch");
+        assert_eq!(p.feet_pos, bp.feet_pos, "{label}: feet_pos mismatch");
+        assert_eq!(p.velocity, bp.velocity, "{label}: velocity mismatch");
+        assert_eq!(p.health, bp.health, "{label}: health mismatch");
+        assert_eq!(p.ammo, bp.ammo, "{label}: ammo mismatch");
+        assert_eq!(p.frags, bp.frags, "{label}: frags mismatch");
+        assert_eq!(w.bots[0].health, base_w.bots[0].health, "{label}: bot health mismatch");
+        assert_eq!(ms.gameplay_rng.seed(), base_ms.gameplay_rng.seed(), "{label}: rng mismatch");
+    }
+}
+
+#[test]
+fn candidate_tick_rates_stay_within_movement_tolerance() {
+    let Some((_, _)) = load_enter_headless() else { return };
+    let start = [-160.0, 64.0, 4.0125];
+    let mut finals = Vec::new();
+    for hz in [20u32, 60, 120] {
+        let Some((_, mut world)) = load_enter_headless() else { return };
+        let mut ms = make_dm_match(Some(20), None);
+        ms.clock = crate::engine::sim::MatchClock::new(hz);
+        let pid = spawn_player(&mut ms, "P", start, None);
+        let dt = 1.0 / hz as f32;
+        let total_ticks = (hz as f32 * 2.0) as u64;
+        let jump_tick = hz as u64 / 2;
+        for tick in 0..total_ticks {
+            let t = tick as f32 * dt;
+            let cmd = PlayerCommand {
+                aim_yaw_deg: 180.0,
+                forward_move: if (0.25..1.0).contains(&t) { 1.0 } else { 0.0 },
+                held_buttons: if tick == jump_tick { CommandButtons::JUMP } else { CommandButtons::empty() },
+                pressed_buttons: if tick == jump_tick { CommandButtons::JUMP } else { CommandButtons::empty() },
+                ..Default::default()
+            };
+            let _ = step_match(&mut world, &mut ms, &[(pid, cmd)], dt, default_cfg((tick + 1) as f32 * dt));
+        }
+        let p = ms.players.get(pid).unwrap();
+        assert!(p.on_ground, "{hz}Hz: expected player to land after jump");
+        assert!(
+            (p.feet_pos[2] - start[2]).abs() < 2.0,
+            "{hz}Hz: expected return to floor Z: {:?} -> {:?}",
+            start,
+            p.feet_pos
+        );
+        assert!(
+            p.feet_pos[1] < start[1] - 100.0,
+            "{hz}Hz: expected substantial -Y travel: {:?} -> {:?}",
+            start,
+            p.feet_pos
+        );
+        finals.push((hz, p.feet_pos));
+    }
+    let y60 = finals[1].1[1];
+    for (hz, pos) in finals {
+        assert!(
+            (pos[1] - y60).abs() < 40.0,
+            "{hz}Hz Y={:.2} drifted too far from 60Hz Y={y60:.2}",
+            pos[1]
+        );
+    }
+}
+
+#[test]
+fn console_and_death_camera_do_not_pause_world_or_other_players_while_offline_pause_does() {
+    let Some((data, mut world)) = load_enter_headless() else { return };
+    let roster = [BotRosterEntry::parse(b"LR300 t=2 s=2 n=ActiveBot").unwrap()];
+    let _ = world.spawn_bots_headless(&data, &roster, false);
+
+    let mut ms = make_dm_match(Some(20), None);
+    let pid_a = spawn_player(&mut ms, "Host", [-160.0, 64.0, 4.0125], None);
+    let pid_b = spawn_player(&mut ms, "Guest", [-160.0, -16.0, 4.0125], None);
+    // Put Player A in death camera (and also send neutral console-open commands).
+    {
+        let a = ms.players.get_mut(pid_a).unwrap();
+        a.health = 0;
+        a.death_cam = Some(super::state::DeathCamera { elapsed: 0.0, yaw: 180.0 });
+    }
+    let b_start = ms.players.get(pid_b).unwrap().feet_pos;
+    let bot_start = world.bots[0].feet;
+    let dt = crate::engine::sim::DEFAULT_TICK_DT;
+
+    for tick in 0..30 {
+        let cmd_a = PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() }; // neutral (console open)
+        let cmd_b = PlayerCommand { aim_yaw_deg: 180.0, forward_move: 1.0, ..Default::default() };
+        let _ = step_match(
+            &mut world,
+            &mut ms,
+            &[(pid_a, cmd_a), (pid_b, cmd_b)],
+            dt,
+            default_cfg((tick + 1) as f32 * dt),
+        );
+    }
+    assert!(ms.match_elapsed > 0.4, "match clock must advance during death cam / console");
+    assert!(
+        ms.players.get(pid_b).unwrap().feet_pos != b_start,
+        "Player B must keep moving while Player A is in death cam / console"
+    );
+    assert!(
+        world.bots[0].feet != bot_start || world.bots[0].fire_cooldown != 0.5,
+        "bots must keep stepping while Player A is in death cam / console"
+    );
+
+    // Explicit offline pause freezes clock, players, and bots completely.
+    ms.offline_paused = true;
+    let elapsed_before = ms.match_elapsed;
+    let b_before = ms.players.get(pid_b).unwrap().feet_pos;
+    let bot_before = world.bots[0].feet;
+    let (ticks_ran, ev) = super::step_match_frame(
+        &mut world,
+        &mut ms,
+        0.05,
+        |_, _| vec![(pid_b, PlayerCommand { forward_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() })],
+        default_cfg(0.0),
+    );
+    assert_eq!(ticks_ran, 0);
+    assert!(ev.is_empty());
+    assert_eq!(ms.match_elapsed, elapsed_before);
+    assert_eq!(ms.players.get(pid_b).unwrap().feet_pos, b_before);
+    assert_eq!(world.bots[0].feet, bot_before);
+}

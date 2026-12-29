@@ -1,8 +1,17 @@
-//! Headless multi-player match tick (`step_match`).
+//! Headless multi-player match tick (`step_match`) and fixed-tick frame runner (`step_match_frame`).
 //!
-//! Each connected player's command is processed once and the shared world
-//! (movers, rotators, breakables, bots, pickups, projectiles, sonic clouds,
-//! match timers, CTF/Domination, and win conditions) advances exactly once per tick.
+//! Explicit per-tick update order (deterministic across headless and rendered clients):
+//! 1. Early out if `match_state.offline_paused`; sync `world.set_rotator_time(match_elapsed)`;
+//!    if `briefing_text` is active, handle spectator free-fly / dismiss and advance `match_elapsed`.
+//! 2. Apply discrete commands (weapon switch, medipack) and death-camera countdown / respawn.
+//! 3. Advance shared world movers (`step_brush_frame_multi`, `step_rotators_multi`, `step_breakables`) once.
+//! 4. Step per-player physics, jumps, landing damage, water, footsteps, teleports, jumppads, crusher.
+//! 5. Step bot AI once across all active humans (`step_bots_multi`) + per-player bleed/hurt/liquid hazards.
+//! 6. Step pickups once across all living players and bots (`step_pickups_multi`).
+//! 7. Step each player's weapon state machine and firing once (`step_player_weapon_and_fire`) + direct hitscan frag credit.
+//! 8. Step all projectiles and sonic clouds once (`step_projectiles_and_explosions`).
+//! 9. Advance `match_elapsed += dt`, step CTF / Domination / announcers, drain bot/corpse gibs & voices,
+//!    and evaluate win / time-limit conditions (`evaluate_match_result`).
 
 use crate::engine::ctf::{Actor, Team};
 use crate::engine::sim::{
@@ -32,6 +41,30 @@ pub struct MatchStepConfig {
     pub sim_time_sec: f32,
 }
 
+/// Advances the match using its fixed-tick [`MatchClock`](crate::engine::sim::MatchClock).
+/// Returns `(ticks_executed, events)` and does not accumulate time while `offline_paused` is set.
+pub fn step_match_frame(
+    map: &mut MapWorld,
+    match_state: &mut MatchState,
+    frame_dt: f32,
+    mut commands_for_tick: impl FnMut(u64, f32) -> Vec<(PlayerId, PlayerCommand)>,
+    cfg_template: MatchStepConfig,
+) -> (u32, Vec<GameplayEvent>) {
+    if match_state.offline_paused {
+        return (0, Vec::new());
+    }
+    let tick_dt = match_state.clock.tick_dt();
+    let ticks = match_state.clock.advance_frame(frame_dt);
+    let mut events = Vec::new();
+    for _ in 0..ticks {
+        let (tick_idx, sim_time_sec) = match_state.clock.begin_tick();
+        let cmds = commands_for_tick(tick_idx, sim_time_sec);
+        let cfg = MatchStepConfig { sim_time_sec, ..cfg_template };
+        events.extend(step_match(map, match_state, &cmds, tick_dt, cfg));
+    }
+    (ticks, events)
+}
+
 /// Advances the shared match simulation by one tick for `0`, `1`, or `N` human players plus bots.
 ///
 /// Gameplay consequences always apply even if the caller discards the returned events.
@@ -43,6 +76,10 @@ pub fn step_match(
     cfg: MatchStepConfig,
 ) -> Vec<GameplayEvent> {
     let mut events = Vec::new();
+    if match_state.offline_paused {
+        return events;
+    }
+    map.set_rotator_time(match_state.match_elapsed);
     let player_ids = match_state.players.ids();
     let rules = match_state.weapon_rules.clone();
     let team_game = is_team_game(&match_state.task_type);

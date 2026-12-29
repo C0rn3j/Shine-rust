@@ -1,4 +1,4 @@
-//! Thin local-client adapter forwarding gameplay ticks to `crate::frontend::match_sim`.
+//! Thin local-client adapter forwarding fixed-tick gameplay steps to `crate::frontend::match_sim`.
 
 mod presentation;
 #[cfg(test)]
@@ -12,7 +12,11 @@ use super::*;
 
 impl Sdl3Window {
     pub(super) fn update_player_movement(&mut self, dt: f32) {
-        if self.active_map.is_none() || self.console_open {
+        if self.active_map.is_none() {
+            self.sfx.stop_door_loop();
+            return;
+        }
+        if self.console_open {
             self.sfx.stop_door_loop();
             if let Some(sess) = &mut self.game_session {
                 let p = sess.local_player_mut();
@@ -25,22 +29,47 @@ impl Sdl3Window {
                 p.hyperblaster_release_elapsed = None;
                 p.hyperblaster_events = None;
             }
-            return;
         }
-        let cmd = self.sample_local_command(dt);
-        let cfg = MatchStepConfig {
+        let (tick_dt, ticks) = match self.game_session.as_mut() {
+            Some(sess) if !sess.match_state.offline_paused => {
+                (sess.match_state.clock.tick_dt(), sess.match_state.clock.advance_frame(dt))
+            }
+            _ => return,
+        };
+        let cfg_template = MatchStepConfig {
             force_respawn_delay: self.force_respawn_delay,
             auto_switch_weapon: self.game_options.auto_switch_weapon,
-            sim_time_sec: self.start_time.elapsed().as_secs_f32(),
+            sim_time_sec: 0.0,
         };
-        let events = if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session)
-        {
-            let ev = step_match(map, &mut sess.match_state, &[(sess.local_player_id, cmd)], dt, cfg);
+        let neutral_cmd = crate::engine::sim::PlayerCommand {
+            aim_yaw_deg: self.cam_yaw,
+            aim_pitch_deg: self.cam_pitch,
+            ..Default::default()
+        };
+        let mut frame_events = Vec::new();
+        let mut last_cmd = neutral_cmd;
+        for _ in 0..ticks {
+            let cmd = if self.console_open {
+                neutral_cmd
+            } else {
+                self.sample_local_command(tick_dt)
+            };
+            last_cmd = cmd;
+            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+                let (_, sim_time_sec) = sess.match_state.clock.begin_tick();
+                let cfg = MatchStepConfig { sim_time_sec, ..cfg_template };
+                frame_events.extend(step_match(
+                    map,
+                    &mut sess.match_state,
+                    &[(sess.local_player_id, cmd)],
+                    tick_dt,
+                    cfg,
+                ));
+            }
+        }
+        if let Some(map) = &mut self.active_map {
             map.flush_world_visual_events();
-            ev
-        } else {
-            return;
-        };
-        self.consume_gameplay_events(events, dt, &cmd);
+        }
+        self.consume_gameplay_events(frame_events, dt, &last_cmd);
     }
 }

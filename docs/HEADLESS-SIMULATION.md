@@ -81,19 +81,41 @@ Record the test or replay that verifies each completed item.
 
 ## 4. Load and step a world without the frontend
 
-- [ ] Split [map loading](../src/frontend/map_view/loader.rs) into gameplay data
+- [x] Split [map loading](../src/frontend/map_view/loader.rs) into gameplay data
   and client resources. Retain collision, material flags, entities, spawns,
   triggers and navigation data. Test loading `enter` without GPU uploads.
-- [ ] Extract [world simulation](../src/frontend/map_view/sim/) and
+  *(Implemented `MapWorld`, `build_map_world`, `load_headless_map`, and
+  `load_headless_map_with_layers` in `src/frontend/map_view/world.rs`;
+  `LoadedMap` embeds `pub world: MapWorld` via `Deref`/`DerefMut`. Verified by
+  `match_sim::tests::headless_map_load_retains_gameplay_data_without_gpu_uploads`.)*
+- [x] Extract [world simulation](../src/frontend/map_view/sim/) and
   [bot logic](../src/frontend/map_view/sim_bots.rs) from `MapView`. Check movers,
   pickups, projectiles and bot decisions with rendering disabled.
-- [ ] Give the match a fixed tick and an explicit update order. Compare candidate
+  *(Moved `sim/{combat,corpses,physics_pickups,rotators,spawns,world_movers}.rs`,
+  `sim_bots/`, `projectile*.rs`, `deviation.rs`, `sonic.rs`, and `match_sim/`
+  onto `MapWorld` with visual side-effects deferred to `LoadedMap::flush_world_visual_events()`.
+  Verified by `match_sim::tests::headless_world_steps_movers_pickups_projectiles_and_bots_without_renderer`
+  and `match_sim::tests::gameplay_rng_isolated_from_cosmetic_rng_and_presentation`.)*
+- [x] Give the match a fixed tick and an explicit update order. Compare candidate
   rates against the movement fixtures before choosing a default. Define how to
   handle slow frames and bound catch-up work.
-- [ ] Run the same tick-indexed commands at different render rates and without
+  *(Added `MatchClock` in `src/engine/sim/clock.rs` (`DEFAULT_TICK_HZ = 60`,
+  `DEFAULT_MAX_FRAME_DT = 0.1s`, `DEFAULT_MAX_TICKS_PER_FRAME = 4`) and
+  `step_match_frame` with an explicit 9-phase update order documented in
+  `src/frontend/match_sim/step.rs`. Verified by `engine::sim::clock::tests::*`
+  and `match_sim::tests::candidate_tick_rates_stay_within_movement_tolerance`.)*
+- [x] Run the same tick-indexed commands at different render rates and without
   rendering. Compare discrete outcomes exactly and document movement tolerances.
-- [ ] Test that opening the host console or showing a death camera cannot pause
+  *(Verified by `match_sim::tests::fixed_tick_commands_match_across_render_rates_and_headless`
+  across headless direct ticks, 30 FPS, 60 FPS, 144 FPS, and jittery frame deltas:
+  exact equality on `match_elapsed`, `feet_pos`, `velocity`, `health`, `ammo`,
+  `frags`, bot health, and `gameplay_rng.seed()`.)*
+- [x] Test that opening the host console or showing a death camera cannot pause
   other players, world updates or match timers. Make offline pause explicit.
+  *(Added `MatchState::offline_paused` synced from `pause_menu_open` in `render.rs`;
+  `update_player_movement` keeps stepping with a neutral local command while
+  `console_open` is true. Verified by
+  `match_sim::tests::console_and_death_camera_do_not_pause_world_or_other_players_while_offline_pause_does`.)*
 
 ## 5. Prove the shared runner works
 
@@ -199,3 +221,21 @@ Observed in [render.rs](../src/frontend/sdl3_window/render.rs) and
 - Baseline fixture tests in `player_loop/tests.rs` load `Enter` headlessly
   (no textures), use Rifle (slot 4, since Pistol has `ammo_per_shot: 0`), and
   aim along the open `-Y` corridor (`yaw = 180°`) from `[-160, 64, 4.0125]`.
+
+### Section 4 fixed-tick & rate comparison notes
+
+- `compare-physics.py` passes **18/18** at all three candidate rates (`20 Hz`,
+  `60 Hz`, `120 Hz`): max position drift vs OG `ShineEng.dll` is `0.00013u`
+  (20 Hz), `0.00033u` (60 Hz), and `0.00032u` (120 Hz); mover drift is `0.00000u`.
+- Default fixed tick is **60 Hz** (`DEFAULT_TICK_DT = 1.0 / 60.0`): smooth
+  frame pacing for native/web without 120 Hz CPU overhead, and exact integer
+  alignment with the `0.75s` jump arc period.
+- Slow-frame policy (`MatchClock`): clamp incoming `frame_dt` to
+  `[0.0, 0.1s]`, treat non-finite deltas as `0.0`, run at most `4` ticks per
+  render frame, and drop excess full-tick backlog (`accumulator %= tick_dt`) so
+  stalls never spiral.
+- Across different **render rates** (30/60/144 FPS, jittery, headless) running
+  the same tick-indexed commands, discrete and movement outcomes match **exactly**
+  (`0.0` tolerance). Across different **simulation tick rates** (20/60/120 Hz),
+  walk+jump+land on `Enter` stays within `< 2.0u` floor Z and `< 40.0u` horizontal
+  travel relative to 60 Hz.

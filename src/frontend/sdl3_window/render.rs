@@ -56,7 +56,12 @@ impl Sdl3Window {
                 self.console_open, s.match_result().is_some(), p.noclip, p.active_weapon, p.ammo[7],
                 p.weapon_fire_animation, elektra_ft)
         });
-        if let Some(map) = self.active_map.as_mut() {
+        if let Some(sess) = &mut self.game_session {
+            sess.match_state.offline_paused = self.pause_menu_open;
+        }
+        if let Some(map) = self.active_map.as_mut()
+            && (self.game_session.is_none() || demo_time.is_some())
+        {
             map.set_rotator_time(demo_time.unwrap_or_else(|| self.start_time.elapsed().as_secs_f32()));
         }
         let was_finished = self.game_session.as_ref().is_some_and(|s| s.match_state.match_outcome.is_some());

@@ -15,7 +15,7 @@ pub use state::{
     preview_standings, preview_team_scores, team_match_result, visible_standings, DeathCamera,
     MatchResult, MatchState, PlayerState,
 };
-pub use step::{step_match, MatchStepConfig};
+pub use step::{step_match, step_match_frame, MatchStepConfig};
 pub use weapons::{
     advance_elektra_release, advance_hyperblaster_release, advance_machinegun_release,
     best_available_weapon_on_empty, cycle_owned_weapon_with_ammo, grenade_reload_event_crossed,
