@@ -1,8 +1,22 @@
 # EffectLab rendering: OG vs ShineNative
 
-**254 of 254 standard bays matched across both saved frames.** Five more bays
-lack assets. The six enhanced stencil-shadow cases below are separate tests.
-All six matched in the saved replay and in fresh original captures.
+**254 of 254 previously verified standard bays matched across both saved
+frames** (at `90937a8e`). The 6-row hub refresh in `6956ebc1` expanded
+`effectlab/generate.py` to **304 generated bays** (299 non-missing + 5 in the
+`Missing` room); the **45 newly added non-missing bays** (`Interactive06–09`,
+`Players07–14`, `Weapons01–11`, `Ammo01–08`, `Items01–14`) and the 5 `Missing`
+room bays are listed unchecked below pending fresh OG vs. Native captures.
+The six enhanced stencil-shadow cases below are separate tests and all six
+matched in the saved replay and in fresh original captures.
+
+### Current 6-row hub layout (`6956ebc1`)
+
+- **Row 1:** Materials (53)
+- **Row 2:** Flags (15), Animation (23), Displays (7), Mirrors (11)
+- **Row 3:** Water (4), Liquids (7), Pools (7), Acid (3), LiquidFog (8), Submerged (3), Atmosphere (18)
+- **Row 4:** Fire (17), Heat (11), Sparks (14), Floors (4), Lighting (3)
+- **Row 5:** Interactive (9), Physics (4), Gameplay (5), Players (14), Weapons (11), Ammo (8), Items (14)
+- **Row 6:** Particles (8), Blood (5), Projectiles (10), Sprays (3), Missing (5)
 
 The frozen `target/verify186_{0..3}` sweep at `90937a8e` returned zero differing
 RGB pixels in all 1,016 full-frame comparisons (254 bays × two frames ×
@@ -592,6 +606,10 @@ earlier capture is unavailable, so the cause of the variation remains open.
 - [x] Interactive03 `lift` — 0/0 · 0/0 · 0
 - [x] Interactive04 `breakable` — 0/0 · 0/0 · 0
 - [x] Interactive05 `trigger` — 0/0 · 0/0 · 0
+- [ ] Interactive06 `rotating` — added in `6956ebc1`, uncaptured
+- [ ] Interactive07 `door_rotating` — added in `6956ebc1`, uncaptured
+- [ ] Interactive08 `hurt` — added in `6956ebc1`, uncaptured
+- [ ] Interactive09 `gravity` — added in `6956ebc1`, uncaptured
 
 ## Physics
 
@@ -923,6 +941,14 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [x] Players04 `BasterFire` — 0/0 · 0/0 · 0
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0
 - [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0
+- [ ] Players07 `FatmanIdle` — added in `6956ebc1`, uncaptured
+- [ ] Players08 `RonIdle` — added in `6956ebc1`, uncaptured
+- [ ] Players09 `CatIdle` — added in `6956ebc1`, uncaptured
+- [ ] Players10 `PaulIdle` — added in `6956ebc1`, uncaptured
+- [ ] Players11 `SoldierIdle` — added in `6956ebc1`, uncaptured
+- [ ] Players12 `KC301FIdle` — added in `6956ebc1`, uncaptured
+- [ ] Players13 `RD600MIdle` — added in `6956ebc1`, uncaptured
+- [ ] Players14 `RockRayIdle` — added in `6956ebc1`, uncaptured
 
 `target/q78` (spray66: 01, 03–06) and `target/q79` (spray68: 02,
 04–05) match both frames on both backends. Players03's last green
@@ -973,3 +999,61 @@ local spawn particle near (598,375). The last particle had a negative end
 size, which reverses both billboard axes. Static views now replay the local
 spawn from `lab-state.txt` or the original bridge log. `target/shadows184`
 also matched a fresh Gameplay02 capture.
+
+## Weapons
+
+Added in `6956ebc1`; not yet captured in OG vs. Native verification.
+
+- [ ] Weapons01 `weapon_pistol` — uncaptured
+- [ ] Weapons02 `weapon_machinegun` — uncaptured
+- [ ] Weapons03 `weapon_shotgun` — uncaptured
+- [ ] Weapons04 `weapon_grenadelauncher` — uncaptured
+- [ ] Weapons05 `weapon_rifle` — uncaptured
+- [ ] Weapons06 `weapon_rocketlauncher` — uncaptured
+- [ ] Weapons07 `weapon_hyperblaster` — uncaptured
+- [ ] Weapons08 `weapon_elektra` — uncaptured
+- [ ] Weapons09 `weapon_supersonic` — uncaptured
+- [ ] Weapons10 `weapon_railgun` — uncaptured
+- [ ] Weapons11 `weapon_bfg` — uncaptured
+
+## Ammo
+
+Added in `6956ebc1`; not yet captured in OG vs. Native verification.
+
+- [ ] Ammo01 `ammo_bullets` — uncaptured
+- [ ] Ammo02 `ammo_shells` — uncaptured
+- [ ] Ammo03 `ammo_grenades` — uncaptured
+- [ ] Ammo04 `ammo_slugs` — uncaptured
+- [ ] Ammo05 `ammo_rockets` — uncaptured
+- [ ] Ammo06 `ammo_cells` — uncaptured
+- [ ] Ammo07 `ammo_elektra` — uncaptured
+- [ ] Ammo08 `ammo_nails` — uncaptured
+
+## Items
+
+Added in `6956ebc1`; not yet captured in OG vs. Native verification.
+
+- [ ] Items01 `item_health_small` — uncaptured
+- [ ] Items02 `item_health` — uncaptured
+- [ ] Items03 `item_health_large` — uncaptured
+- [ ] Items04 `item_health_mega` — uncaptured
+- [ ] Items05 `item_medipack` — uncaptured
+- [ ] Items06 `item_armor_shard` — uncaptured
+- [ ] Items07 `item_armor_jacket` — uncaptured
+- [ ] Items08 `item_armor_combat` — uncaptured
+- [ ] Items09 `item_armor_body` — uncaptured
+- [ ] Items10 `item_fatality` — uncaptured
+- [ ] Items11 `item_protector` — uncaptured
+- [ ] Items12 `item_boomerang` — uncaptured
+- [ ] Items13 `item_pack` — uncaptured
+- [ ] Items14 `item_quad` — uncaptured
+
+## Missing
+
+Five bays in the `Missing` room (`6956ebc1`) whose referenced assets are absent from `NMG/HTT/Data`.
+
+- [ ] Missing01 `ArowN01` — missing asset
+- [ ] Missing02 `Nomark01` — missing asset
+- [ ] Missing03 `T12/HOLE06Y3` — missing asset
+- [ ] Missing04 `OverFlareN03` — missing asset
+- [ ] Missing05 `OverFlareN04` — missing asset
