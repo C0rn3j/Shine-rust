@@ -3,7 +3,9 @@
 An `.sdm` demo stores recorded game messages. Playback reconstructs the
 scene using the installed maps, models, textures and sounds. See
 [SDM file format](file-formats/SDM.md) for record framing, snapshot deltas,
-entity fields and event encoding.
+entity fields and event encoding, and
+[First-person viewmodels, fire effects & dynamic lights](FIRST-PERSON-WEAPONS-AND-DLIGHTS-RE.md)
+for the RE notes behind muzzle flashes, shell casing RNG, and dynamic lights.
 
 ## Play, record and inspect
 

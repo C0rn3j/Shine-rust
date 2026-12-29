@@ -26,7 +26,9 @@ Ghidra is the canonical source for names, types, and comments. All timing values
 | 7 | `weapon_elektra` | `elektra/elektra.smd` | `hands/elektra.smd` | `level/elektra.smd` | `ammo_elektra` | 6 | `ThinkWeaponElektra` (`0x1011df00`) |
 | 8 | `weapon_supersonic` | `supersonic/supersonic.smd` | `hands/supersonic.smd` | `level/supersonic.smd` | `ammo_cells` | 2 | `ThinkWeaponSupersonic` (`0x1011daa0`) |
 
-See [Sonic explosion](SONIC-EXPLOSION.md) for impact, damage, wind, and client effects.
+See [Sonic explosion](SONIC-EXPLOSION.md) for impact, damage, wind, and client effects,
+and [First-person viewmodels, fire effects & dynamic lights](FIRST-PERSON-WEAPONS-AND-DLIGHTS-RE.md)
+for the client muzzle flash, shell casing RNG, and `RendOGL` dynamic-light pipeline.
 
 All 9 weapons share `pPickup = PickupWeaponItem` (`0x1011a910`) and `pDrop = DropPlayerWeaponItem` (`0x1011aa80`).
 
