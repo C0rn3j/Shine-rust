@@ -5,7 +5,7 @@ mod presentation;
 mod tests;
 
 pub(super) use crate::frontend::match_sim::{
-    begin_player_death, step_match, MatchStepConfig,
+    begin_player_death, step_match_frame, MatchStepConfig,
 };
 
 use super::*;
@@ -30,12 +30,6 @@ impl Sdl3Window {
                 p.hyperblaster_events = None;
             }
         }
-        let (tick_dt, ticks) = match self.game_session.as_mut() {
-            Some(sess) if !sess.match_state.offline_paused => {
-                (sess.match_state.clock.tick_dt(), sess.match_state.clock.advance_frame(dt))
-            }
-            _ => return,
-        };
         let cfg_template = MatchStepConfig {
             force_respawn_delay: self.force_respawn_delay,
             auto_switch_weapon: self.game_options.auto_switch_weapon,
@@ -46,30 +40,50 @@ impl Sdl3Window {
             aim_pitch_deg: self.cam_pitch,
             ..Default::default()
         };
-        let mut frame_events = Vec::new();
         let mut last_cmd = neutral_cmd;
-        for _ in 0..ticks {
-            let cmd = if self.console_open {
-                neutral_cmd
-            } else {
-                self.sample_local_command(tick_dt)
+        let frame_events = {
+            let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) else {
+                return;
             };
-            last_cmd = cmd;
-            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
-                let (_, sim_time_sec) = sess.match_state.clock.begin_tick();
-                let cfg = MatchStepConfig { sim_time_sec, ..cfg_template };
-                frame_events.extend(step_match(
-                    map,
-                    &mut sess.match_state,
-                    &[(sess.local_player_id, cmd)],
-                    tick_dt,
-                    cfg,
-                ));
-            }
-        }
-        if let Some(map) = &mut self.active_map {
+            let local_id = sess.local_player_id;
+            let zoom_enabled = sess.presentation.zoom.enabled;
+            let tick_dt = sess.match_state.clock.tick_dt();
+            let console_open = self.console_open;
+            let keys_held = &self.keys_held;
+            let controls_settings = &self.controls_settings;
+            let game_options = &self.game_options;
+            let cam_yaw = &mut self.cam_yaw;
+            let cam_pitch = &mut self.cam_pitch;
+            let mouse_left_held = self.mouse_left_held;
+            let input_accumulator = &mut self.input_accumulator;
+            let (_, events) = step_match_frame(
+                &mut map.world,
+                &mut sess.match_state,
+                dt,
+                |_, _| {
+                    let cmd = if console_open {
+                        neutral_cmd
+                    } else {
+                        Self::sample_local_command_from_state(
+                            keys_held,
+                            controls_settings,
+                            game_options,
+                            cam_yaw,
+                            cam_pitch,
+                            mouse_left_held,
+                            zoom_enabled,
+                            input_accumulator,
+                            tick_dt,
+                        )
+                    };
+                    last_cmd = cmd;
+                    vec![(local_id, cmd)]
+                },
+                cfg_template,
+            );
             map.flush_world_visual_events();
-        }
+            events
+        };
         self.consume_gameplay_events(frame_events, dt, &last_cmd);
     }
 }

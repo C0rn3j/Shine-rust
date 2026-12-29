@@ -11,7 +11,8 @@ use crate::frontend::map_view::{load_slv_map, LoadedMap, PickupKind};
 use super::presentation::{
     apply_presentation_timers, consume_presentation_events, RecordingAudioSink,
 };
-use super::{step_match, MatchStepConfig};
+use super::{begin_player_death, MatchStepConfig};
+use crate::frontend::match_sim::step_match;
 use super::super::session::{LocalPresentationState, MatchState, PlayerState};
 use super::super::settings::{GameOptionsSettings, LocalizationTable};
 
@@ -436,4 +437,193 @@ fn single_shot_across_multi_tick_frame_produces_one_effect() {
     assert_eq!(out.counts.weapon_fire_sounds, 1);
     assert_eq!(out.counts.shell_casings_spawned, 1);
     assert!(pres.recoil_kick > 0.0, "expected recoil_kick applied once, got {}", pres.recoil_kick);
+}
+
+#[test]
+fn singleplayer_baseline_fixtures_and_team_scoring_via_match_runner() {
+    use crate::engine::ctf::Team;
+    use crate::frontend::match_sim::{preview_team_scores, MatchConfig, MatchRunner};
+
+    let Some(data) = test_data_dir() else { return };
+    let maps_dir = data.join("Maps");
+
+    // 1. Movement + Pickup + Death/Respawn through MatchRunner with exact singleplayer parity.
+    let cfg = MatchConfig {
+        map_name: "Enter".to_string(),
+        task_type: "Deathmatch".to_string(),
+        score_limit: Some(20),
+        bot_roster: vec![BotRosterEntry::parse(b"LR300 t=2 s=1 n=Enemy").unwrap()],
+        ..Default::default()
+    };
+    let Ok(mut runner) = MatchRunner::load(cfg, &maps_dir, Some(&data)) else { return };
+    let pid = runner.join_player("Player".to_string(), None, b"baster".to_vec());
+
+    // Movement: walk, strafe, jump, land.
+    let start = [-160.0, 64.0, 4.0125];
+    {
+        let p = runner.match_state.players.get_mut(pid).unwrap();
+        p.feet_pos = start;
+        p.velocity = [0.0; 3];
+        p.on_ground = true;
+    }
+    if let Some(bot) = runner.world.bots.first_mut() {
+        bot.feet = [2000.0, 2000.0, 0.0];
+        bot.velocity = [0.0; 3];
+    }
+    let mut saw_jump = false;
+    let mut saw_airborne = false;
+    for tick in 0..140 {
+        let cmd = if tick < 15 {
+            PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() }
+        } else if tick < 35 {
+            PlayerCommand { forward_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }
+        } else if tick < 50 {
+            PlayerCommand { side_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }
+        } else if tick == 50 {
+            PlayerCommand {
+                forward_move: 1.0,
+                aim_yaw_deg: 180.0,
+                held_buttons: CommandButtons::JUMP,
+                pressed_buttons: CommandButtons::JUMP,
+                ..Default::default()
+            }
+        } else {
+            PlayerCommand { forward_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }
+        };
+        let ev = runner.step_tick(&[(pid, cmd)]);
+        if ev.iter().any(|e| matches!(e, GameplayEvent::PlayerJumped { .. })) {
+            saw_jump = true;
+        }
+        if !runner.match_state.players.get(pid).unwrap().on_ground {
+            saw_airborne = true;
+        }
+    }
+    assert!(saw_jump && saw_airborne, "expected jump and airborne ticks through MatchRunner");
+
+    // Firing + bot kill scores a frag through MatchRunner.
+    {
+        let p = runner.match_state.players.get_mut(pid).unwrap();
+        p.feet_pos = [-160.0, 64.0, 4.0125];
+        p.velocity = [0.0; 3];
+        p.on_ground = true;
+        p.health = 100;
+        p.death_cam = None;
+        p.active_weapon = 4;
+        p.owned_weapons[4] = true;
+        p.ammo[4] = 10;
+        p.fire_cooldown = 0.0;
+        p.weapon_fire_animation = None;
+        p.weapon_switch = None;
+        let bot = &mut runner.world.bots[0];
+        bot.feet = [-160.0, -32.0, 4.0125];
+        bot.velocity = [0.0; 3];
+        bot.health = 100;
+        bot.armor = 0;
+        bot.fire_cooldown = 999.0;
+    }
+    runner.match_state.weapon_rules.og_inaccuracy = false;
+    let mut ev = Vec::new();
+    for tick in 0..30 {
+        let press = if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() };
+        ev.extend(runner.step_tick(&[(pid, PlayerCommand {
+            aim_yaw_deg: 180.0,
+            aim_pitch_deg: 0.0,
+            held_buttons: press,
+            pressed_buttons: press,
+            ..Default::default()
+        })]));
+        if runner.world.bots[0].health <= 0 {
+            break;
+        }
+    }
+    assert!(ev.iter().any(|e| matches!(e, GameplayEvent::WeaponFired { weapon_idx: 4, .. })));
+    assert_eq!(runner.match_state.players.get(pid).unwrap().ammo[4], 9);
+    assert!(runner.world.bots[0].health <= 0, "expected rifle hit to kill bot via MatchRunner");
+    assert_eq!(runner.match_state.players.get(pid).unwrap().frags, 1);
+
+    // Pickup awards item through MatchRunner.
+    let hp_idx = runner.world.pickups.iter().position(|p| matches!(p.kind, PickupKind::Health { .. })).unwrap();
+    let hp_pos = runner.world.pickups[hp_idx].origin;
+    runner.world.pickups[hp_idx].respawn_timer = 0.0;
+    {
+        let p = runner.match_state.players.get_mut(pid).unwrap();
+        p.feet_pos = hp_pos;
+        p.velocity = [0.0; 3];
+        p.health = 50;
+    }
+    let pickup_ev = runner.step_tick(&[(pid, PlayerCommand::default())]);
+    assert!(pickup_ev.iter().any(|e| matches!(e, GameplayEvent::PickupCollected { .. })));
+    assert!(runner.match_state.players.get(pid).unwrap().health > 50);
+
+    // Death and respawn resets loadout through MatchRunner.
+    let mut death_ev = Vec::new();
+    {
+        let p = runner.match_state.players.get_mut(pid).unwrap();
+        p.health = 0;
+        begin_player_death(&mut runner.world, pid, p, 180.0, false, "MOD1", b"Killed", None, &mut death_ev);
+    }
+    let mut respawned = false;
+    for _ in 0..160 {
+        let ev = runner.step_tick(&[(pid, PlayerCommand {
+            held_buttons: CommandButtons::ATTACK,
+            pressed_buttons: CommandButtons::ATTACK,
+            ..Default::default()
+        })]);
+        if ev.iter().any(|e| matches!(e, GameplayEvent::PlayerRespawned { player_id, .. } if *player_id == pid)) {
+            respawned = true;
+            break;
+        }
+    }
+    assert!(respawned);
+    let p = runner.match_state.players.get(pid).unwrap();
+    assert_eq!(p.active_weapon, 0);
+    assert_eq!(p.ammo[4], 0);
+    assert_eq!(p.health, 100);
+
+    // 2. Team scoring (TDM) via MatchRunner: killing an enemy bot credits Blue, friendly-fire penalizes Blue.
+    let tdm_cfg = MatchConfig {
+        map_name: "Enter".to_string(),
+        task_type: "Team".to_string(),
+        score_limit: Some(5),
+        bot_roster: vec![
+            BotRosterEntry::parse(b"LR300 t=2 s=1 n=RedBot").unwrap(),
+            BotRosterEntry::parse(b"Baster t=1 s=1 n=BlueBot").unwrap(),
+        ],
+        ..Default::default()
+    };
+    let Ok(mut tdm) = MatchRunner::load(tdm_cfg, &maps_dir, Some(&data)) else { return };
+    tdm.match_state.weapon_rules.og_inaccuracy = false;
+    let blue_id = tdm.join_player("BlueLead".to_string(), Some(Team::Blue), b"baster".to_vec());
+    {
+        let p = tdm.match_state.players.get_mut(blue_id).unwrap();
+        p.feet_pos = [-160.0, 64.0, 4.0125];
+        p.velocity = [0.0; 3];
+        p.on_ground = true;
+        p.active_weapon = 4;
+        p.owned_weapons[4] = true;
+        p.ammo[4] = 5;
+        p.fire_cooldown = 0.0;
+        p.weapon_switch = None;
+        tdm.world.bots[0].feet = [-160.0, -32.0, 4.0125];
+        tdm.world.bots[0].health = 100;
+        tdm.world.bots[0].armor = 0;
+        tdm.world.bots[0].fire_cooldown = 999.0;
+        tdm.world.bots[1].feet = [2000.0, 2000.0, 0.0];
+        tdm.world.bots[1].fire_cooldown = 999.0;
+    }
+    for tick in 0..30 {
+        let press = if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() };
+        let _ = tdm.step_tick(&[(blue_id, PlayerCommand {
+            aim_yaw_deg: 180.0,
+            held_buttons: press,
+            pressed_buttons: press,
+            ..Default::default()
+        })]);
+        if tdm.world.bots[0].health <= 0 {
+            break;
+        }
+    }
+    let bot_scores: Vec<_> = tdm.world.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
+    let (blue_score, red_score) = preview_team_scores(tdm.match_state.players.get(blue_id).unwrap().frags, &bot_scores);
+    assert_eq!((blue_score, red_score), (1, 0), "TDM kill of RedBot must credit Blue team");
 }

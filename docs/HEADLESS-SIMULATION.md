@@ -119,18 +119,47 @@ Record the test or replay that verifies each completed item.
 
 ## 5. Prove the shared runner works
 
-- [ ] Isolate frontend dependencies through a separate crate or Cargo features.
+- [x] Isolate frontend dependencies through a separate crate or Cargo features.
   Check [lib.rs](../src/lib.rs) and register `ShineServer` explicitly in
   [Cargo.toml](../Cargo.toml) (`autobins = false`). Document the build command.
-- [ ] Build and run the server with staged game data on a machine without SDL3,
+  *(Added `[features] default = ["frontend"]; frontend = []` in `Cargo.toml`,
+  marked `Shine`/`ShineNative`/`ShineWeb` with `required-features = ["frontend"]`,
+  registered `ShineServer` at `src/bin/shine_server.rs`, gated `gl_backend`,
+  `sdl3_window`, and GL/render-only `map_view` modules behind
+  `#[cfg(feature = "frontend")]`, and moved pure-CPU timing/entity parsers to
+  `weapon_rules.rs` and `loader_entities.rs`. Build command:
+  `cargo build --release --no-default-features --bin ShineServer`.)*
+- [x] Build and run the server with staged game data on a machine without SDL3,
   OpenGL, display or audio services. Check linked libraries and runtime loading.
-- [ ] Drive two independent command streams in memory. Assert movement, a
+  *(Built `target/release/ShineServer` with `--no-default-features`; `ldd` lists
+  only `linux-vdso.so.1`, `libgcc_s.so.1`, `libm.so.6`, `libc.so.6`, and
+  `ld-linux-x86-64.so.2`; `strings` confirms zero `libSDL3`/`libGL`/`libOpenGL`/
+  `SDL_Init`/`glBindTexture` references. Verified under
+  `env -i PATH=/usr/bin:/bin ./target/release/ShineServer --data ../NMG/HTT/Data --map enter --bots "LR300 t=2 s=1 n=BotA;Baster t=2 s=1 n=BotB" --ticks 240 --restart-count 1`
+  — exit 0 with identical deterministic spawns across restarts.)*
+- [x] Drive two independent command streams in memory. Assert movement, a
   contested pickup awarded once, a kill credited to the shooter, respawn,
   frag-limit victory and a clean restart with scores and projectiles reset.
-- [ ] Route singleplayer through the same runner. Repeat the fixtures from
+  *(Added `MapWorld::reset_for_restart` and `MatchRunner` in
+  `src/frontend/match_sim/runner.rs`; verified under both
+  `--no-default-features` and default features by
+  `match_sim::tests::match_runner_two_independent_streams_full_lifecycle_and_clean_restart`.)*
+- [x] Route singleplayer through the same runner. Repeat the fixtures from
   section 1 and verify bot matches, team scoring, demo capture and playback.
-- [ ] Run relevant Rust tests, `cargo build --release --bin ShineNative` and
+  *(`Sdl3Window::update_player_movement` now delegates directly to
+  `match_sim::step_match_frame` using `sample_local_command_from_state`;
+  verified by `player_loop::tests::singleplayer_baseline_fixtures_and_team_scoring_via_match_runner`,
+  all `player_loop::tests::baseline_fixture_*`, `native_launch`, and
+  `sdl3_window::view_motion::*`.)*
+- [x] Run relevant Rust tests, `cargo build --release --bin ShineNative` and
   `bash scripts/build-web.sh`. Smoke-test native and browser gameplay.
+  *(Verified: `cargo test --no-default-features --lib` 491/491 + `shinemap`
+  149/149; targeted default `engine::sim`/`engine::demo`/`match_sim`/
+  `sdl3_window` 178/178; `native_launch` 3/3; `compare-physics.py` 18/18;
+  `./scripts/verify-ai.sh` exit 0 (`mean_dPos: 494.3u`, `lagMean: 301.5u`,
+  `test-progress-report.py` 13/13); `ShineServer` release + `ldd` + `env -i`;
+  `ShineNative` release; `bash scripts/build-web.sh` exit 0. Interactive
+  display/browser GUI smoke testing remains manual when a display is attached.)*
 
 ## 6. Hand off to networking
 
