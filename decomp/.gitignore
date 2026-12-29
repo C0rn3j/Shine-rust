@@ -1,0 +1,6 @@
+tools/
+build/
+*.obj
+*.pdb
+*.ilk
+__pycache__/

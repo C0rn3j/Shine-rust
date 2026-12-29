@@ -1,0 +1,22 @@
+{
+  "binary": "../../Bin/RendOGL.dll",
+  "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
+  "image_base": "0x20000000",
+  "units": [
+    {
+      "source": "src/RendOGL/math_util.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "FindBestNormalTableIndex",        "va": "0x20001a20", "end_va": "0x20001a79" },
+        { "name": "SubtractScaledAxisComponent",     "va": "0x20001cf0", "end_va": "0x20001d79" },
+        { "name": "BuildPerpendicularVectorCandidate","va": "0x20001d80", "end_va": "0x20001e45" },
+        { "name": "MultiplyMatrix3x3",               "va": "0x20001e50", "end_va": "0x20001f37" },
+        { "name": "ClassifyBoundsAgainstPlane",      "va": "0x20001f40", "end_va": "0x20002148" },
+        { "name": "FindPositiveUnitNormalAxis",      "va": "0x20002170", "end_va": "0x200021b7" },
+        { "name": "SetPlaneNormalSignBits",          "va": "0x200021c0", "end_va": "0x200021f3" },
+        { "name": "RoundUpPowerOfTwoPositive",       "va": "0x20002200", "end_va": "0x20002229" }
+      ]
+    }
+  ]
+}
