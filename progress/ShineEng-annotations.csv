@@ -172,7 +172,6 @@ decompiler-warning,10023768,Subroutine does not return
 decompiler-warning,1002377c,Subroutine does not return
 decompiler-warning,10023988,Subroutine does not return
 decompiler-warning,1002399c,Subroutine does not return
-decompiler-warning,10023a70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10023e20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10024cf0,Could not recover jumptable at 0x10024d04. Too many branches
 decompiler-warning,10024cf0,Treating indirect jump as call
@@ -1247,13 +1246,10 @@ decompiler-warning,1013082b,Subroutine does not return
 decompiler-warning,1013083f,Subroutine does not return
 decompiler-warning,10130860,Subroutine does not return
 decompiler-warning,10130970,Subroutine does not return
-decompiler-warning,10130c30,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10130c90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10130fc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10131139,Subroutine does not return
 decompiler-warning,1013114d,Subroutine does not return
 decompiler-warning,10131180,Subroutine does not return
-decompiler-warning,10132160,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10132370,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101325f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10132640,Globals starting with '_' overlap smaller symbols at the same address
@@ -1313,16 +1309,12 @@ decompiler-warning,10141e2b,Subroutine does not return
 decompiler-warning,10144140,Could not recover jumptable at 0x1014417e. Too many branches
 decompiler-warning,10144140,Treating indirect jump as call
 decompiler-warning,101442e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10144fc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10145370,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,101456c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10145880,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101459e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10145d90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10146340,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101464a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10146e70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,101472e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10148c20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10148e70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10149030,Globals starting with '_' overlap smaller symbols at the same address
@@ -1334,7 +1326,6 @@ decompiler-warning,10149880,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,101498b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10149ab0,"Removing unreachable block (ram,0x10149ad4)"
 decompiler-warning,10149e10,"Removing unreachable block (ram,0x10149e3f)"
-decompiler-warning,1014b460,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014b500,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014b6b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014b720,Globals starting with '_' overlap smaller symbols at the same address

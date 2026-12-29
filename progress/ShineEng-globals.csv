@@ -499,7 +499,7 @@ address,rva,name,type,size,xref_count,comment
 10168838,168838,g_aObjectDeltaFields,/ghidra-mcp/NetFieldDesc[54],864,8,Object delta descriptors in wire order for SDM and snapshots.
 10168b98,168b98,g_aObjectDeltaMasks,/ghidra-mcp/NetObjectMask[31],372,5,Object delta mask presets for selectors zero through thirty. Selector 31 carries 54 explicit bits. The writer increments nUses on a match.
 10168d10,168d10,g_aPlayerDeltaFields,/ghidra-mcp/NetFieldDesc[52],832,15,"Player delta descriptors in wire order preceding stats, persistent values, ammo and powerups."
-10169540,169540,_Str2_10169540,/char[2],2,71,_Str2 parameter of _strnicmp\n
+10169540,169540,_Str2_10169540,/char[2],2,74,_Str2 parameter of _strnicmp\n
 10169698,169698,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 101696a8,1696a8,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,206,.PAD RTTI Type Descriptor
 101696b8,1696b8,g_szFmtStr,/char *,4,203,"Format string literal ""%s"" (202+ references across ShineEng)."
@@ -515,6 +515,7 @@ address,rva,name,type,size,xref_count,comment
 1016c300,16c300,_Str2_1016c300,/char *,4,1,_Str2 parameter of _stricmp\n
 1016c308,16c308,_Str2_1016c308,/char[5],5,12,_SubStr parameter of strstr\n\n_Str2 parameter of _stricmp\n
 1016c310,16c310,_Str2_1016c310,/char *,4,1,_Str2 parameter of _stricmp\n
+1016c358,16c358,g_cvar_cg_NoStepSounds,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c380,16c380,g_cvar_cg_ShowInfo,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c3a8,16c3a8,g_cvar_cg_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c56c,16c56c,g_szModeWrite,/char *,4,31,"fopen mode string literal ""w"" (30+ references across ShineEng)."
@@ -681,7 +682,7 @@ address,rva,name,type,size,xref_count,comment
 10170fb0,170fb0,g_szModeRead,/char *,4,13,"fopen mode string literal ""r""."
 101710a4,1710a4,_Str2_101710a4,/char *,4,5,_Str2 parameter of _strnicmp\n\n_Str2 parameter of _stricmp\n
 101710a8,1710a8,_Str2_101710a8,/char *,4,3,_Str2 parameter of _strnicmp\n
-101710d4,1710d4,_Str2_101710d4,/char[3],3,6,_Str2 parameter of _stricmp\n
+101710d4,1710d4,_Str2_101710d4,/char[3],3,7,_Str2 parameter of _stricmp\n
 101712d0,1712d0,g_szFmtUint2,/char *,4,2,"Format string literal ""%2u""."
 10172140,172140,_Str2_10172140,/char *,4,2,_Str2 parameter of _stricmp\n
 10172524,172524,g_szModeReadBinary,/char *,4,11,"fopen mode string literal ""rb""."
@@ -721,6 +722,7 @@ address,rva,name,type,size,xref_count,comment
 10173488,173488,g_cvar_sv_laddercontrol,/ghidra-mcp/ShineConsoleVariable,40,1,
 101734b0,1734b0,g_cvar_sv_floor_stopvelocity,/ghidra-mcp/ShineConsoleVariable,40,1,
 101735d0,1735d0,g_cvar_sv_Inactivity,/ghidra-mcp/ShineConsoleVariable,40,1,
+101737f0,1737f0,g_cvar_sv_GameType,/ghidra-mcp/ShineConsoleVariable,40,6,"Console variable sv_GameType (default ""DM""). String value read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think."
 10173818,173818,g_cvar_sv_RuleProfile,/ghidra-mcp/ShineConsoleVariable,40,3,
 10173840,173840,g_cvar_sv_RuleTask,/ghidra-mcp/ShineConsoleVariable,40,5,string_value (was g_szSv_game_task): Configured game task name string read by GameRulesSelectGameTypeAndTask (0x1004f040) to choose between GameRulesSelectTaskByIndex and GameRulesSelectTaskByName.
 10173868,173868,g_cvar_sv_RuleTaskNum,/ghidra-mcp/ShineConsoleVariable,40,2,
@@ -858,6 +860,7 @@ address,rva,name,type,size,xref_count,comment
 10185d2c,185d2c,g_szFmtCommentLine,/char *,4,3,"Format string literal ""\\n//""."
 10185d30,185d30,g_szFmtInt5,/char *,4,4,"Format string literal ""%5i""."
 10185db4,185db4,g_szFmtStrDotNl,/char *,4,1,"Format string literal ""%s.\\n""."
+10186128,186128,g_cvar_ai_besttrace,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ai_besttrace (default ""1""). Controls waypoint path-cost search mode."
 10187788,187788,g_szFmtInt4Space,/char *,4,1,"Format string literal ""%4i ""."
 10187790,187790,g_szFmtInt2Space,/char *,4,2,"Format string literal ""%2i ""."
 101877fc,1877fc,g_szFmtUint3Space,/char *,4,1,"Format string literal ""%3u ""."
@@ -1096,8 +1099,10 @@ address,rva,name,type,size,xref_count,comment
 10192e60,192e60,lpClassName_10192e60,/winnt.h/LPCSTR,4,2,lpClassName parameter of CreateWindowExA\n
 10192ed0,192ed0,g_cvar_swave_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10192ef8,192ef8,g_flSound_nominal_clip_dist,/float,4,2,Nominal sound attenuation clip distance (1000.0) used by SoftwareSoundMixerPlay
+101930c8,1930c8,g_cvar_in_initmouse,/ghidra-mcp/ShineConsoleVariable,40,1,
 101930f0,1930f0,g_cvar_m_filter,/ghidra-mcp/ShineConsoleVariable,40,1,
 10193118,193118,g_nApp_active,/int,4,9,Application active flag logged in RunEngineMainFrame (0x1013d710).
+10193560,193560,g_cvar_in_InitJoystick,/ghidra-mcp/ShineConsoleVariable,40,1,
 10193588,193588,g_cvar_joy_Name,/ghidra-mcp/ShineConsoleVariable,40,2,
 101935b0,1935b0,g_cvar_joy_Pitch,/ghidra-mcp/ShineConsoleVariable,40,2,
 101935d8,1935d8,g_cvar_joy_Advanced,/ghidra-mcp/ShineConsoleVariable,40,2,
@@ -1179,6 +1184,7 @@ address,rva,name,type,size,xref_count,comment
 10197bcc,197bcc,g_szModeAppendPlus,/char *,4,2,"fopen mode string literal ""a+""."
 101988f4,1988f4,_Str1_101988f4,/char *,4,2,_Str1 parameter of _strnicmp\n
 101988f8,1988f8,_Str1_101988f8,/char *,4,5,_Str1 parameter of _strnicmp\n
+10198d70,198d70,g_cvar_con_predict,/ghidra-mcp/ShineConsoleVariable,40,1,
 10198d98,198d98,g_cvar_con_ScreenStatFont,/ghidra-mcp/ShineConsoleVariable,40,1,
 10198dc0,198dc0,g_cvar_con_Enable,/ghidra-mcp/ShineConsoleVariable,40,1,
 10199074,199074,_Str1_10199074,/char *,4,1,_Str1 parameter of strncmp\n
@@ -1195,8 +1201,10 @@ address,rva,name,type,size,xref_count,comment
 10199580,199580,g_cvar_vid_ZDepth,/ghidra-mcp/ShineConsoleVariable,40,1,
 101995a8,1995a8,g_cvar_vid_StencilDepth,/ghidra-mcp/ShineConsoleVariable,40,1,
 101995d0,1995d0,g_cvar_vid_FullScreen,/ghidra-mcp/ShineConsoleVariable,40,3,
+10199ae0,199ae0,g_afIdentity_axis,/float[9],36,2,"Identity 3x3 rotation matrix used as initial aRender_axis for ejected shell casings. Used by: ClientEjectBulletShellCasing (0x10016810), ClientEjectShotgunShellCasing (0x100163d0)."
 10199b04,199b04,g_dwFloat_nan_exponent_mask,/uint,4,2,IEEE-754 float exponent bitmask (0x7f800000) used by EntitySanitizeOriginAndClampVelocity (0x1004aaf0) to detect NaN/Inf.
 1019a3e0,19a3e0,g_aFastRandTable256,/float[256],1024,22,"Precomputed 256-entry float[256] random table in [0, 1], indexed by wrapping byte g_byFastRandIndex (0x1046cc40)."
+1019ad10,19ad10,g_cvar_sv_ambient_volume,/ghidra-mcp/ShineConsoleVariable,40,1,
 1019b6cc,19b6cc,g_szModeWritePlusBin,/char *,4,1,"fopen mode string literal ""w+b""."
 1019b70c,19b70c,g_szModeReadPlusBin,/char *,4,1,"fopen mode string literal ""r+b""."
 1019b968,19b968,_Control_1019b968,/char *,4,6,_Str parameter of strchr\n\n_Control parameter of strspn\n
@@ -1271,11 +1279,7 @@ address,rva,name,type,size,xref_count,comment
 101d094c,1d094c,g_nClient_frame_count,/int,4,11,
 101d0958,1d0958,g_pClient_active_snap,/ghidra-mcp/CClientActiveSnapshot *,4,7,Pointer to current client active snapshot (CClientGame::pSnap at 0x101a53d0 + 0x2b588).
 101d095c,1d095c,g_pClient_next_snap,/ghidra-mcp/CClientActiveSnapshot *,4,3,Pointer to next client snapshot used for object trajectory interpolation.
-101e7820,1e7820,g_eClient_predicted_move_dir,/ghidra-mcp/EPlayerMoveDirection,4,1,"Predicted local player 8-way movement direction (CPlayerState.nMove_dir_index inside g_ClientGame.predicted_ps), read by ClientSelectLocomotionAnimation (0x10011370)."
-101e7898,1e7898,g_bClient_predicted_weapon,/uchar,1,10,"Predicted local player active weapon ID byte inside g_ClientGame.predicted_ps, copied to local player CCObject.bWeapon in ClientUpdatePlayerModelAnimation (0x10011650)."
-101e78a6,1e78a6,g_wClient_ready_mask,/ushort,2,1,Per-player-slot ready bitmask shown as Ready/NotReady on intermission scoreboard.
-101e78b8,1e78b8,g_nClient_local_team,/short,2,2,"Inferred from signed HUD loads: 1 blue, 2 red. Determines Domination score order and portrait tint."
-101e78bc,1e78bc,g_nClient_local_frags,/short,2,2,"Local player's frag count (signed 16-bit), written by svc opcode 10 in CClientParse_mfParseServerMessage and read by ClientDrawStatusHud."
+101e7730,1e7730,g_sClient_predicted_ps,/ghidra-mcp/CPlayerState,1660,0,"Predicted local CPlayerState inside g_ClientGame (0x101a53d0 + 0x42360).\nPreviously split across individual interior globals:\n  +0xa4  (0x101e77d4) aOrigin       (was g_afPredicted_ps_origin)\n  +0xf0  (0x101e7820) nMove_dir_index (was g_eClient_predicted_move_dir; read by ClientSelectLocomotionAnimation 0x10011370)\n  +0x124 (0x101e7854) aViewangles   (was g_afPredicted_ps_viewangles)\n  +0x164 (0x101e7894) aStats[0]     (health)\n  +0x168 (0x101e7898) aStats[2]     (was g_bClient_predicted_weapon; active weapon ID, copied to CCObject.bWeapon in 0x10011650)\n  +0x176 (0x101e78a6) aStats[9]     (was g_wClient_ready_mask; intermission Ready/NotReady bitmask)\n  +0x188 (0x101e78b8) aPersistant[2] (was g_nClient_local_team; 1=blue, 2=red)\n  +0x18c (0x101e78bc) aPersistant[4] (was g_nClient_local_frags; written by svc opcode 10)\n  +0x1e4 (0x101e7914) aAmmo[16]     (was g_anPredicted_ps_ammo)"
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
 101e7db4,1e7db4,g_ppClient_queued_objects,/ghidra-mcp/CCObject * *,4,4,Pointer to per-frame array of up to 1024 queued CCObject* pointers for rendering.
 101e7db8,1e7db8,g_nClient_queued_object_count,/int,4,3,Count of queued CCObject* pointers (max 1024) in g_ppClient_queued_objects.
@@ -2059,10 +2063,3 @@ ffdfffd0,efdfffd0,TxnScopeExitCallback,/void *32,4,0,
 ffdfffd4,efdfffd4,TxnScopeContext,/void *32,4,0,
 ffdfffd8,efdfffd8,LockCount,/dword,4,0,
 ffdfffe0,efdfffe0,ResourceRetValue,/void *32,4,0,
-1016c358,16c358,g_cvar_cg_NoStepSounds,/ghidra-mcp/ShineConsoleVariable,40,1,
-101737f0,1737f0,g_cvar_sv_GameType,/ghidra-mcp/ShineConsoleVariable,40,6,"Console variable sv_GameType (default ""DM""). String value read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think."
-10186128,186128,g_cvar_ai_besttrace,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ai_besttrace (default ""1""). Controls waypoint path-cost search mode."
-101930c8,1930c8,g_cvar_in_initmouse,/ghidra-mcp/ShineConsoleVariable,40,1,
-10193560,193560,g_cvar_in_InitJoystick,/ghidra-mcp/ShineConsoleVariable,40,1,
-10198d70,198d70,g_cvar_con_predict,/ghidra-mcp/ShineConsoleVariable,40,1,
-1019ad10,19ad10,g_cvar_sv_ambient_volume,/ghidra-mcp/ShineConsoleVariable,40,1,
