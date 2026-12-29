@@ -357,6 +357,7 @@ impl LoadedMap {
             }
 
             self.render_dynamic_lights(&frame, &dlights);
+            self.render_fog_only_volumes(&frame);
 
             let mut view = [0.0f32; 16];
             glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());

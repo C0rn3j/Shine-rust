@@ -4,19 +4,27 @@ Fresh full-suite re-run against the current 6-row hub layout (`82931853`,
 **304 generated bays**: 299 non-missing + 5 in the `Missing` room; release
 binaries built from current `src/`):
 
-- **Standard sweep (`target/lab-redo-std`, all 299 non-missing bays, plus
-  `target/lab-spine-fix` after fixing the overlapping corridor corners):**
-  **242 of 299 matched exactly** (`0/0 · 0/0 · 0`), **57 bays differed**, and
+- **Standard sweep (`target/lab-redo-std`, refreshed via
+  `target/lab-verified-std`, `target/lab-verified-proc`, and
+  `target/lab-final-spot`):**
+  **276 of 299 matched exactly** (`0/0 · 0/0 · 0`), **23 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
   with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
-- **Enhanced stencil-shadow sweep (`target/lab-redo-enh`, 56 model bays +
-  `Materials44` control):** **48 of 56 model bays matched exactly**
-  (`Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
-  `Weapons01–04, 07–09`: 7/9, `Projectiles01`: 1/4, plus `Materials44`
-  control). **8 enhanced bays differed**: `Mirrors09–11`,
-  `Projectiles02, 05, 06`, and `Weapons05–06`.
+  Breakdown of the 23 differing standard bays: 8 `Animation01–08` (`Morph`
+  `NoDeformEdges` OG UB / `max=1`), 7 `water_order.rs` queue entries
+  (`Liquids01`, `Pools07`, `Water01–05`), 1 `Displays07` (`portal_camera`
+  pre-bind), and 7 1–2 px residuals (`Physics02`, `Players20`, `Sprays02`,
+  `Projectiles02, 05, 07, 09`).
+- **Enhanced stencil-shadow sweep (`target/lab-redo-enh`, refreshed via
+  `target/lab-p1-enh`, `target/lab-p2-enh`, and `target/lab-spine-fix-enh`,
+  56 model bays + `Materials44` control):** **51 of 56 model bays matched
+  exactly** (`Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
+  `Weapons01–04, 07–09`: 7/9, `Mirrors09–10`: 2/3, `Projectiles01, 06`: 2/4,
+  plus `Materials44` control). **5 enhanced bays differed**: `Weapons05–06`
+  (`49/1`, `87/8`, exact `0.600` stencil ratio) and three 1 px residuals
+  (`Mirrors11`, `Projectiles02`, `Projectiles05`).
 - **Auxiliary checks:**
   - `check_cutouts.py` (`Materials10–48`, 39 T12 grates): **PASS** (all 39
     crops matched OG on both frames and backends).
@@ -32,44 +40,57 @@ binaries built from current `src/`):
 
 ### Summary of rendering issues found (6-row hub layout)
 
-1. **Row 3 sky/corridor occlusion (`Atmosphere01–02` resolved; `Atmosphere03`
-   `35/35 px` open):** Main-pass static world PVS culling
-   (`is_world_leaf_surface` + `visible_world_surfaces`) cleared `Atmosphere01`
-   (`33417 → 0/0`) and `Atmosphere02` (`36660 → 0/0`), and reduced
-   `Atmosphere03` (`26790 → 35/35`). The remaining 35 px sit on distant `Ammo01`
-   (`ammo_bullets`, `x=122..130, y=250..254`) because `render_fog_volumes` draws `fog_only` (`Sort = 12`) before
-   `render_pickups`. See [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
-2. **Row 2 `ScrollN02` lava fallback (`Animation14–16`, partial):** Linking
-   non-procedural `liquids/lava01` consumers to the shared `water::lava01`
-   handle with `lava_source_updated` replaced the solid `(255, 168, 12)`
-   fallback (`Animation15`: `59536 → 11243/12217`, sample centers exact RGB).
-   Remaining ripple delta is a 1-frame phase lead because `advance_live_procedures`
-   runs `bind_water(..., false)` before `render_opaque_surfaces` (`Sort = 3`
-   `ScrollN02` < `Sort = 8` `water::lava01`). See
+1. **Row 3 sky/corridor occlusion & `FogOnly` (`Atmosphere01–03` —
+   resolved):** Main-pass static world PVS culling (`is_world_leaf_surface` +
+   `visible_world_surfaces`) cleared `Atmosphere01` (`33417 → 0/0`) and
+   `Atmosphere02` (`36660 → 0/0`), and splitting `render_fog_only_volumes`
+   (`Sort = 12`) to run after `render_dynamic_lights` cleared `Atmosphere03`
+   (`26790 → 35/35 → 0/0`). See [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
+2. **Row 2 `ScrollN02` lava fallback (`Animation14–16` — resolved):**
+   Linking non-procedural `liquids/lava01` consumers to the shared
+   `water::lava01` handle with `lava_source_updated` replaced the solid
+   `(255, 168, 12)` fallback, and deferring `water::lava01` binds in
+   `bind_deferred_water` until after `Sort = 6` `shared_lava_source` surfaces
+   draw in `render_translucent_surfaces` (while keeping non-`lava01` water binds
+   before `water_order`'s reflected `rebind_source`) cleared
+   `Animation14–16` to **`0/0 · 0/0`**. See
    [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md).
 3. **Row 4 shared spark/heat procedural order (`Sparks01–14`, `Floors01–04`,
-   `Heat01–11`, `Displays01–02`, `LiquidFog02` — partial fix uncommitted):**
-   An uncommitted change in `src/frontend/map_view/render/procedures.rs` unifies
-   `procedure_planes`, per-face culling, and `queue_faces` rank sorting with
-   non-adjacent spark heat-field ownership. A 20-bay sample cleared
-   `Displays01–02`, `Sparks01`, `Floors01, 04`, `Heat01`, and `LiquidFog02` to
-   `0/0 · 0/0` (full Row 2/3/4 procedural replay still pending).
-4. **Row 3 shared water procedural order (`Liquids01, 07`, `Pools07`,
-   `Water01–05`, open):** Two verified gaps remain (see
-   [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md) and
-   [RENDER-PIPELINE-AND-SORT-QUEUE-RE.md](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md)):
-   - `Liquids07` (`CapsulaWaterGreen01`): `render/procedures.rs` deduplicates
-     water sources by `texture_id`, dropping the rank-117 rebind/rewarp shared
-     with `Water02Green06` (rank 110).
-   - `Liquids01`, `Pools07`, `Water01–05`: `water_order.rs` still omits `Sky`
-     skipping, `Additive` = `sort 9`, and visible snapshot pickups /
-     `client_effect` sprays before `spawn_spray` and the view weapon.
+   `Heat01–11`, `Displays01–06`, `LiquidFog01–08`, `Submerged01–03` —
+   resolved):** Unifying `procedure_planes`, per-face culling, and
+   `queue_faces` rank sorting with non-adjacent spark heat-field ownership in
+   `src/frontend/map_view/render/procedures.rs` (`8c48f04d`) cleared all
+   `Sparks01–14`, `Floors01–04`, `Heat01–11`, `Displays01–06`,
+   `LiquidFog01–08`, and `Submerged01–03` bays to **`0/0 · 0/0`**.
+4. **Row 3 shared water procedural order (`Liquids02–07`, `Pools01–06`
+   resolved; `Liquids01`, `Pools07`, `Water01–05` open):**
+   - `Liquids07` (`CapsulaWaterGreen01`, `117013/116902 → 0/0 · 0/0`):
+     `bind_water_procedures_filtered` now preserves distinct
+     `(rank, texture_id)` binds while skipping consecutive duplicates via
+     per-group `last_tex_id`, keeping the rank-117 rebind/rewarp shared with
+     `Water02Green06` (rank 110).
+   - `Liquids01`, `Pools07`, `Water01–05` (open): `water_order.rs` still omits
+     `Sky` skipping, `Additive` = `sort 9`, and visible snapshot pickups /
+     `client_effect` sprays before `spawn_spray` and the view weapon. Partial
+     changes (`Sky + Additive` alone, or with pickups/sprays) shift the
+     unstable quicksort (`0x2004c860`): adding `client_effect` sprays cleared
+     `Water01`'s exhibit crop (`3358 → 0`) and improved `Water04` frame 23
+     (`30982 → 175`) and `Liquids01` (`42390/19979 → 31444/11380`), while
+     regressing `Liquids02–07` / `Pools01–06` (`0/0 → 11k–56k`), so
+     `water_order.rs` was kept at baseline until the exact `0x2004c860` entry
+     list is matched. See
+     [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md) and
+     [RENDER-PIPELINE-AND-SORT-QUEUE-RE.md](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md).
 5. **Row 2 `Displays07` (`Mcrystal`, `24784/29883 px` open):**
    `advance_live_procedures` only pre-binds rotating demo mirrors, omitting
    static `portal_camera` surfaces (`Mirrors01` `PortalN01` targeting
-   `target_portal "glass"` at `(4224, 692, 96)`, which sees `Green_Slime01` /
-   `Water::LightRain01` and advances shared `ProcedureRandom` before
-   `Water::Pattern01`). See [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
+   `target_portal "glass"` at `(4224, 692, 96)`). Prototype pre-binds in
+   `advance_live_procedures` saw `water::lava01`, `water::lightrain01`, and
+   `Heat03, 05, 07, 08, 10, 11` in the target frustum and shifted `Displays06`
+   (`x=0..107`) / `Mcrystal` (`Water::Pattern01`) worse (`30591–33628`), so
+   the speculative change was reverted pending exact `0x2004aa00` child-view
+   culling/startup verification. See
+   [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
 6. **Row 2 `Morph` edge/phase deltas (`Animation01–07`, `2720–19504 px`,
    plus `Animation08` `13/1` `max=1` — OG UB):** `MorphN01, 03–07` set
    `NoDeformEdges` (`EF_NO_DEFORM_EDGES = 0x8000`); OG leaves
@@ -82,10 +103,14 @@ binaries built from current `src/`):
    — resolved in standard mode; `Weapons05–06` enhanced open):** Trimming the
    overlapping inter-row corridor walls flush cleared `Materials26`
    (`192/0 -> 0/0`), `Weapons05` (`821/860 -> 0/0`), and `Weapons06`
-   (`861/860 -> 0/0`) in standard mode (`target/lab-spine-fix`). In enhanced
-   mode (`target/lab-spine-fix-enh`), `only_og = 0` while Native darkens a small
-   interior patch on `Weapons05 live20` (`49/1`) and `Weapons06 live20`
-   (`87/8`); see [SMD-ANIMATION-AND-MARKS-RE.md](SMD-ANIMATION-AND-MARKS-RE.md).
+   (`861/860 -> 0/0`) in standard mode (`target/lab-spine-fix`, re-verified in
+   `target/lab-final-spot`). In enhanced mode (`target/lab-spine-fix-enh`),
+   `only_og = 0` and every differing pixel (`Weapons05` `49/1` at
+   `x=289..304, y=347..350` / `(390, 337)`; `Weapons06` `87/8` at
+   `x=309..323, y=343..350` + `x=391..403, y=347..354` / `x=391..394,
+   y=340..342`) has exact RGB ratio `0.600` (Native stencil non-zero where OG
+   is zero); see
+   [SMD-ANIMATION-AND-MARKS-RE.md](SMD-ANIMATION-AND-MARKS-RE.md).
 8. **Standard blob shadow + projectile dlight (`Players18`, `Players20` —
    resolved):** Moving `render_shadow_and_wake_marks` ahead of
    `render_projectile_models`, `render_particle_sprays_range`, and
@@ -572,9 +597,9 @@ view with just the console glyphs excluded.
 - [x] Animation11 `JumpArowN02` *(console box overlap; 0 missing glyphs)* — 0/0 · 0/0 · 0
 - [x] Animation12 `JumpArowN03` *(console box overlap; 0 missing glyphs)* — 0/0 · 0/0 · 0
 - [x] Animation13 `JumpArowN04` *(console box overlap; 0 missing glyphs)* — 0/0 · 0/0 · 0
-- [ ] Animation14 `ScrollN01` — 26108/26108 · 26108/26108 · 0
-- [ ] Animation15 `ScrollN02` — 59536/59536 · 59536/59536 · 55920
-- [ ] Animation16 `ScrollN03` — 25942/25896 · 25942/25896 · 0
+- [x] Animation14 `ScrollN01` — 0/0 · 0/0 · 0
+- [x] Animation15 `ScrollN02` — 0/0 · 0/0 · 0
+- [x] Animation16 `ScrollN03` — 0/0 · 0/0 · 0
 - [x] Animation17 `ScrollN04` — 0/0 · 0/0 · 0
 - [x] Animation18 `FA01N01` — 0/0 · 0/0 · 0
 - [x] Animation19 `FA01N02` — 0/0 · 0/0 · 0
@@ -585,11 +610,11 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 40907/22868 · 40907/22868 · 2639
-- [ ] Water02 `Water01Blue08` — 6274/22333 · 6274/22333 · 2005
-- [ ] Water03 `Water02Green01` — 60572/23724 · 60572/23724 · 2878
-- [ ] Water04 `PoolN01` — 1805/1735 · 1805/1735 · 0
-- [ ] Water05 `swim` *(deep `Water01Blue01` tank, moved from `Physics`)* — 55651/56202 · 55651/56202 · 0
+- [ ] Water01 `Water01Blue01` — 41854/23822 · 41854/23822 · 2639
+- [ ] Water02 `Water01Blue08` — 8174/24599 · 8174/24599 · 2072
+- [ ] Water03 `Water02Green01` — 60771/23916 · 60771/23916 · 2878
+- [ ] Water04 `PoolN01` — 1908/1910 · 1908/1910 · 52
+- [ ] Water05 `swim` *(deep `Water01Blue01` tank, moved from `Physics`)* — 55691/56229 · 55691/56229 · 0
 
 ## Fire
 
@@ -647,9 +672,9 @@ at `1001497f`. The draw and culling paths use the same calculation.
 
 ## Atmosphere
 
-- [ ] Atmosphere01 `NightBlueLi` — 33417/33417 · 33417/33417 · 32007
-- [ ] Atmosphere02 `DayBlue` — 36660/36660 · 36660/36660 · 33840
-- [ ] Atmosphere03 `FogN01` — 26790/26790 · 26790/26790 · 0
+- [x] Atmosphere01 `NightBlueLi` — 0/0 · 0/0 · 0
+- [x] Atmosphere02 `DayBlue` — 0/0 · 0/0 · 0
+- [x] Atmosphere03 `FogN01` — 0/0 · 0/0 · 0
 - [x] Atmosphere04 `FogN02` — 0/0 · 0/0 · 0
 - [x] Atmosphere05 `FogN03` — 0/0 · 0/0 · 0
 - [x] Atmosphere06 `FogN04` — 0/0 · 0/0 · 0
@@ -746,22 +771,22 @@ three `Gameplay` bays are:
 
 ## Floors
 
-- [ ] Floors01 `Hell05_purple` — 42649/47556 · 42649/47556 · 17157
+- [x] Floors01 `Hell05_purple` — 0/0 · 0/0 · 0
 - [x] Floors02 `LavaRed01` — 0/0 · 0/0 · 0
 - [x] Floors03 `FireCtfBlueN01` — 0/0 · 0/0 · 0
-- [ ] Floors04 `FireCtfRedN01` — 39978/44414 · 39978/44414 · 12182
+- [x] Floors04 `FireCtfRedN01` — 0/0 · 0/0 · 0
 
 ## Heat
 
-- [ ] Heat01 `Hell11` — 64938/65442 · 64938/65442 · 20952
-- [ ] Heat02 `Hell13` — 10072/10703 · 10072/10703 · 131
-- [ ] Heat03 `Hell03` — 14731/15639 · 14731/15639 · 6973
-- [ ] Heat04 `Hell10` — 12954/12775 · 12954/12775 · 606
-- [ ] Heat05 `HellBlue01` — 72915/73260 · 72915/73260 · 20948
-- [ ] Heat06 `HellGreen01` — 74433/75574 · 74433/75574 · 20801
-- [ ] Heat07 `HellOrange01` — 74225/75589 · 74225/75589 · 20608
-- [ ] Heat08 `HellRed01` — 69774/70290 · 69774/70290 · 20900
-- [ ] Heat09 `LavaGreen01` — 5633/5504 · 5633/5504 · 0
+- [x] Heat01 `Hell11` — 0/0 · 0/0 · 0
+- [x] Heat02 `Hell13` — 0/0 · 0/0 · 0
+- [x] Heat03 `Hell03` — 0/0 · 0/0 · 0
+- [x] Heat04 `Hell10` — 0/0 · 0/0 · 0
+- [x] Heat05 `HellBlue01` — 0/0 · 0/0 · 0
+- [x] Heat06 `HellGreen01` — 0/0 · 0/0 · 0
+- [x] Heat07 `HellOrange01` — 0/0 · 0/0 · 0
+- [x] Heat08 `HellRed01` — 0/0 · 0/0 · 0
+- [x] Heat09 `LavaGreen01` — 0/0 · 0/0 · 0
 - [x] Heat10 `LavaRed04` — 0/0 · 0/0 · 0
 - [x] Heat11 `Green_Slime01` — 0/0 · 0/0 · 0
 
@@ -773,12 +798,12 @@ three `Gameplay` bays are:
 - [x] Liquids04 `Water02Green04` — 0/0 · 0/0 · 0
 - [x] Liquids05 `Water02Green05` — 0/0 · 0/0 · 0
 - [x] Liquids06 `Water03Yellow01` — 0/0 · 0/0 · 0
-- [ ] Liquids07 `CapsulaWaterGreen01` — 117013/116902 · 117013/116902 · 3379
+- [x] Liquids07 `CapsulaWaterGreen01` — 0/0 · 0/0 · 0
 
 ## Displays
 
-- [ ] Displays01 `MonitorN01` — 65978/68539 · 65978/68539 · 52868
-- [ ] Displays02 `LightingN11` — 52771/59063 · 52771/59063 · 20874
+- [x] Displays01 `MonitorN01` — 0/0 · 0/0 · 0
+- [x] Displays02 `LightingN11` — 0/0 · 0/0 · 0
 - [x] Displays03 `LightingN18` — 0/0 · 0/0 · 0
 - [x] Displays04 `LightingN19` — 0/0 · 0/0 · 0
 - [x] Displays05 `LightingN20` — 0/0 · 0/0 · 0
@@ -804,8 +829,8 @@ three `Gameplay` bays are:
 ## LiquidFog
 
 - [x] LiquidFog01 `FogLavaRed01` — 0/0 · 0/0 · 0
-- [ ] LiquidFog02 `FogLavaRed02` — 706/631 · 706/631 · 0
-- [ ] LiquidFog03 `FogLavaGreen01` — 721/875 · 721/875 · 0
+- [x] LiquidFog02 `FogLavaRed02` — 0/0 · 0/0 · 0
+- [x] LiquidFog03 `FogLavaGreen01` — 0/0 · 0/0 · 0
 - [x] LiquidFog04 `FogLavaGreen02` — 0/0 · 0/0 · 0
 - [x] LiquidFog05 `FogWater01Blue01` — 0/0 · 0/0 · 0
 - [x] LiquidFog06 `FogWater02Green01` — 0/0 · 0/0 · 0
@@ -820,20 +845,20 @@ three `Gameplay` bays are:
 
 ## Sparks
 
-- [ ] Sparks01 `Hell01` — 37654/40614 · 37654/40614 · 32159
-- [ ] Sparks02 `Hell02` — 34298/37605 · 34298/37605 · 12933
-- [ ] Sparks03 `Hell03` — 24214/26827 · 24214/26827 · 11319
-- [ ] Sparks04 `Hell04` — 35025/37393 · 35025/37393 · 10950
-- [ ] Sparks05 `Hell05` — 49144/53938 · 49144/53938 · 30340
+- [x] Sparks01 `Hell01` — 0/0 · 0/0 · 0
+- [x] Sparks02 `Hell02` — 0/0 · 0/0 · 0
+- [x] Sparks03 `Hell03` — 0/0 · 0/0 · 0
+- [x] Sparks04 `Hell04` — 0/0 · 0/0 · 0
+- [x] Sparks05 `Hell05` — 0/0 · 0/0 · 0
 - [x] Sparks06 `Hell06` — 0/0 · 0/0 · 0
 - [x] Sparks07 `Hell07` — 0/0 · 0/0 · 0
 - [x] Sparks08 `Hell08` — 0/0 · 0/0 · 0
-- [ ] Sparks09 `Hell09` — 20376/24125 · 20376/24125 · 22700
-- [ ] Sparks10 `Hell10` — 42003/40764 · 42003/40764 · 15670
-- [ ] Sparks11 `Hell11` — 66866/67301 · 66866/67301 · 55822
-- [ ] Sparks12 `Hell12` — 32725/34335 · 32725/34335 · 6192
-- [ ] Sparks13 `Hell13` — 25335/28773 · 25335/28773 · 3700
-- [ ] Sparks14 `HellRed02` — 45164/49386 · 45164/49386 · 44535
+- [x] Sparks09 `Hell09` — 0/0 · 0/0 · 0
+- [x] Sparks10 `Hell10` — 0/0 · 0/0 · 0
+- [x] Sparks11 `Hell11` — 0/0 · 0/0 · 0
+- [x] Sparks12 `Hell12` — 0/0 · 0/0 · 0
+- [x] Sparks13 `Hell13` — 0/0 · 0/0 · 0
+- [x] Sparks14 `HellRed02` — 0/0 · 0/0 · 0
 
 ## Sprays
 
@@ -1059,9 +1084,9 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [x] Players15 `BasterPistol` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players16 `BasterMachineGun` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players17 `BasterShotgun` (fire, animated) — 0/0 · 0/0 · 0
-- [ ] Players18 `BasterGrenade` (fire, animated) — 0/930 · 0/930 · 0
+- [x] Players18 `BasterGrenade` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players19 `BasterRifle` (fire, animated) — 0/0 · 0/0 · 0
-- [ ] Players20 `BasterRocket` (fire, animated) — 1/980 · 1/980 · 0
+- [ ] Players20 `BasterRocket` (fire, animated) — 1/0 · 1/0 · 0
 - [x] Players21 `BasterHyperBlaster` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players22 `BasterElektra` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players23 `BasterSuperSonic` (fire, animated) — 0/0 · 0/0 · 0
@@ -1196,13 +1221,13 @@ all six players, and all 30 GL parity shots.
 - [x] Items08 `item_fatality` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Items09 `item_protector` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Items10 `item_boomerang` — 0/0 · 0/0 · 0 (enhanced)
-- [ ] Mirrors09 `MirrorN01` — 59535/59535 · 59535/59535 · 55919 (enhanced)
-- [ ] Mirrors10 `MirrorN02` — 25942/25896 · 25942/25896 · 0 (enhanced)
-- [ ] Mirrors11 `MirrorN03` — 25943/25896 · 25943/25896 · 1 (enhanced)
+- [x] Mirrors09 `MirrorN01` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Mirrors10 `MirrorN02` — 0/0 · 0/0 · 0 (enhanced)
+- [ ] Mirrors11 `MirrorN03` — 1/0 · 1/0 · 1 (enhanced)
 - [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0 (enhanced)
-- [ ] Projectiles02 `GrenadeFly` — 1/213 · 1/213 · 210 (enhanced)
-- [ ] Projectiles05 `RocketExplode` — 5/0 · 5/0 · 5 (enhanced)
-- [ ] Projectiles06 `GrenadeExplode` — 60/0 · 60/0 · 0 (enhanced)
+- [ ] Projectiles02 `GrenadeFly` — 1/0 · 1/0 · 1 (enhanced)
+- [ ] Projectiles05 `RocketExplode` — 1/0 · 1/0 · 1 (enhanced)
+- [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0 (enhanced)
 
 Verified in `target/m3-enh-fix`, `target/enh-new-players`, and
 `target/enh-new-pickups` (console mask `target/rem10-mat44`, using the new

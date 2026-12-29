@@ -288,9 +288,13 @@ matches `RendOGL.dll` exactly.
   assigned to `_joint1`, `dup_dir_edges = 0`, no duplicate XYZ vertices,
   `Sort = Opaque`, `Cull = Back`, and `RgbGen = DynLightingDiffuse`. Both pass
   `0/0` in standard mode. In enhanced mode (`target/lab-spine-fix-enh`),
-  `only_og = 0` on both while Native darkens a small interior patch
-  (`only_nat = 49` on `Weapons05 live20`, `76` on `Weapons06 live20`); the root
-  cause against `0x200762a0` / `0x20047770` remains open.
+  `only_og = 0` on both, and every differing pixel has exact RGB ratio
+  **`0.600`** (Native stencil buffer non-zero where OG is zero): `Weapons05`
+  `live20` `49` px (`x=289..304, y=347..350`), `live23` `1` px (`(390, 337)`);
+  `Weapons06` `live20` `87` px (`x=309..323, y=343..350` and `x=391..403,
+  y=347..354`), `live23` `8` px (`x=391..394, y=340..342`). The root cause in
+  `batch_silhouette` / `0x200762a0` (e.g. `g_anShadow_vertex_adj_counts == 0x20`
+  cap or index vs `(v, uv)` edge pairing) remains open.
 
 ---
 

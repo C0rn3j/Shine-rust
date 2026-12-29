@@ -800,10 +800,24 @@ impl LoadedMap {
                 frame.material_time,
             );
         }
-        // Standalone FogOnly brush faces (e.g. FogOrange in halls.slv pit):
-        // in RendOGL LoadBspSurfaces (0x20010d30) + BeginEffectorRenderBuffersWithLightmap
-        // (0x2006fbc0) these have 0 base layers and render only the appended fog pass.
+        glEnable(GL_TEXTURE_2D);
         glDepthFunc(GL_LEQUAL);
+        glDepthMask(1);
+        glDisable(GL_BLEND);
+    }
+
+    }}
+
+    pub(super) unsafe fn render_fog_only_volumes(&self, frame: &RenderFrame<'_>) { unsafe {
+    // Standalone FogOnly brush faces (Sort = 12, after opaque pickups/actors/dlights):
+    // in RendOGL LoadBspSurfaces (0x20010d30) + BeginEffectorRenderBuffersWithLightmap
+    // (0x2006fbc0) these have 0 base layers and render only the appended fog pass.
+    if frame.opts.show_fog && !self.fog_only.is_empty() {
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(0);
         for &index in &self.fog_only {
             let surf = &self.surfaces[index];
             if frame.is_hidden_layer(surf) { continue; }
@@ -1027,6 +1041,21 @@ impl LoadedMap {
             }
         }
     }
+    // Draw Sort = 6 shared_lava_source surfaces (e.g. ScrollN02) before
+    // running deferred water::lava01 binds so they sample the prior frame's
+    // texture (RendOGL 0x20074ca0), while keeping non-lava01 water binds ahead
+    // of water_order's reflected rebind_source.
+    let defer_after_lava = self.deferred_water_binds.borrow().is_some()
+        && translucent.iter().any(|(_, (s, _, _))| s.shared_lava_source);
+    if !defer_after_lava {
+        self.bind_all_deferred_water(frame);
+    } else if let Some((entries, clock)) = self.deferred_water_binds.borrow().clone() {
+        if frame.opts.tex_procedures && !frame.opts.no_bind_textures
+            && let Some(rng) = self.live_spark_rng.borrow_mut().as_mut()
+        {
+            self.bind_water_procedures_filtered(&entries, clock, rng, false, Some(false));
+        }
+    }
     sort_back_to_front(&mut translucent);
     let mut wave_order = Vec::new();
     let waves = self.world_effects.borrow().iter().any(|e| matches!(e, MovingWorldEffect::ShockWave(_)));
@@ -1057,7 +1086,25 @@ impl LoadedMap {
     glDisable(GL_ALPHA_TEST);
     glEnable(GL_BLEND);
     glDepthMask(0);
+    let mut deferred_ran = !defer_after_lava;
+    if defer_after_lava {
+        let mut lava_first = Vec::new();
+        let mut rest = Vec::with_capacity(translucent.len());
+        for item in translucent {
+            if item.1.0.shared_lava_source {
+                lava_first.push(item);
+            } else {
+                rest.push(item);
+            }
+        }
+        lava_first.extend(rest);
+        translucent = lava_first;
+    }
     for (_, (surf, texture_id, skip_draw)) in translucent {
+        if defer_after_lava && !deferred_ran && !surf.shared_lava_source {
+            self.bind_deferred_water(frame, true);
+            deferred_ran = true;
+        }
         if skip_draw {
             self.advance_surface_procedural_texture(surf, texture_id, frame.pvs_src, frame.time_sec, frame.opts);
             continue;
@@ -1233,6 +1280,9 @@ impl LoadedMap {
         }
         glPopMatrix();
     }
+        if defer_after_lava && !deferred_ran {
+            self.bind_deferred_water(frame, true);
+        }
         if !late_detail.is_empty() {
             self.render_detail_textures(frame, &late_detail);
             glEnable(GL_BLEND);

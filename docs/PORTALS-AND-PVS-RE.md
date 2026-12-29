@@ -83,6 +83,11 @@ BSP/PVS/lightmap lumps.
   (`render/world.rs`). This prevents distant rooms behind open sky surfaces
   from bleeding through (cleared `Atmosphere01–02` `33417–36660 px → 0/0 · 0/0`
   and dropped `Atmosphere03` `26790 → 35/35`).
+- **`FogOnly` pass placement (`Atmosphere03`):** `render_fog_only_volumes`
+  (`render/world.rs`, called in `render.rs` after `render_dynamic_lights`)
+  separates standalone `FogOnly` (`Sort = 12`) faces from `fog_equal`
+  (`GL_EQUAL`), fogging distant opaque pickups such as `Ammo01` and clearing
+  `Atmosphere03` (`35/35 → 0/0 · 0/0`).
 - **Enhanced stencil-shadow portal interaction:**
   `render_portal_surfaces_recursive` leaves non-zero stencil mask values
   (`1..depth`) on rendered mirror and portal quads. When
@@ -94,20 +99,15 @@ BSP/PVS/lightmap lumps.
 
 ## Open Gaps
 
-- **`FogOnly` pass placement (`Atmosphere03`, `35/35 px`):**
-  `render_fog_volumes` (`render/world.rs`) currently draws both `fog_equal`
-  (`GL_EQUAL`) and `fog_only` (`GL_LEQUAL`, `Sort = 12`) before
-  `render_pickups`, `render_world_props`, `render_bots`, and
-  `render_dynamic_lights`. Opaque pickups seen behind a `FogOnly` box (e.g.
-  distant `Ammo01` bullets pickup at `x=122..130, y=250..254` in `Atmosphere03`) remain unfogged until `fog_only` is split
-  to draw after opaque actors/dlights (or after translucent surfaces).
 - **Static camera portal procedure pre-binds (`Displays07` `Mcrystal`):**
   `advance_live_procedures` (`render/procedures.rs`) only runs portal
   pre-binds for `demo_procedures` rotating mirrors (`rotator.is_some()`),
   omitting static `portal_camera` surfaces (`func_portal` / `PortalN01`
-  targeting `target_portal "glass"` at `(4224, 692, 96)`, which sees
-  `Green_Slime01` / `Water::LightRain01` and advances shared `ProcedureRandom`
-  before `Displays07` binds `Water::Pattern01`).
+  targeting `target_portal "glass"` at `(4224, 692, 96)`). Prototype pre-binds
+  saw `water::lava01`, `water::lightrain01`, and `Heat03, 05, 07, 08, 10, 11`
+  through the pulled-back frustum and worsened `Displays07` (`24784 →
+  30591–33628`) regardless of startup interleaving or skipping portal sparks;
+  exact `0x2004aa00` child-view culling and RNG order remain open.
 - **Moving-portal depth intervals:** Native estimates `split_depth`
   (`[0, 0.5]`) from visible static portal surfaces only; moving portals and
   per-reflection depth intervals remain unverified.

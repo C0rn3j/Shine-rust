@@ -782,6 +782,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         queue_faces: Vec::new(),
         live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(Vec::new()),
+        deferred_water_binds: Default::default(),
         lava_source_updated: Default::default(),
         lava: None,
         collision: CollisionData {

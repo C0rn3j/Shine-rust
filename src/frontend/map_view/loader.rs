@@ -995,6 +995,7 @@ where
             queue_faces.get(i).copied().unwrap_or((usize::MAX, 0, 0, false))).collect(),
         live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(water_procedures),
+        deferred_water_binds: Default::default(),
         lava_source_updated: Default::default(),
         lava: lava_procedure.map(std::cell::RefCell::new),
         collision,

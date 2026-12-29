@@ -344,6 +344,7 @@ impl LoadedMap {
     }
 
     pub(super) fn advance_live_procedures(&self, frame: &RenderFrame<'_>) {
+        self.deferred_water_binds.borrow_mut().take();
         if self.live_spark_rng.borrow().is_none() || !frame.opts.tex_procedures || frame.opts.no_bind_textures { return; }
         if self.demo_procedures && self.live_spark_start.replace(false) {
             // The loading views share a material timestamp, so they consume
@@ -351,7 +352,7 @@ impl LoadedMap {
             let planes = super::math::frustum_planes_world(self.load_view,
                 self.spawn_yaw - 90., 0., 0., frame.fov, frame.aspect as f32);
             self.bind_visible_procedures(frame, self.pvs_source_leaf(self.load_view), &planes,
-                crate::engine::demo::LOAD_MATERIAL_TIME as f32, self.load_view);
+                crate::engine::demo::LOAD_MATERIAL_TIME as f32, self.load_view, false);
         }
         let planes = frame.procedure_planes();
         if self.demo_procedures && frame.opts.portals {
@@ -375,7 +376,7 @@ impl LoadedMap {
                 let child = super::math::reflect_frustum_planes(&planes,n,reflected);
                 // PVS is sampled just on the viewer's side of the mirror.
                 let pvs = if frame.opts.no_vis { None } else { self.pvs_source_leaf(vis) };
-                self.bind_visible_procedures(frame, pvs, &child, frame.material_time, reflected);
+                self.bind_visible_procedures(frame, pvs, &child, frame.material_time, reflected, false);
                 self.bind_inline_procedures(frame,&child);
                 if !frame.opts.no_mesh_model && frame.opts.third_person_player_damage_levels != [0; 8]
                     && let Some((origin,yaw,_,_)) = frame.opts.mirror_player
@@ -400,8 +401,111 @@ impl LoadedMap {
                 break;
             }
         }
-        self.bind_visible_procedures(frame, frame.pvs_src, &planes, frame.material_time, frame.eff_cam_pos);
+        self.bind_visible_procedures(frame, frame.pvs_src, &planes, frame.material_time, frame.eff_cam_pos, true);
         self.bind_inline_procedures(frame,&planes);
+    }
+
+    /// Runs main-view `Sort = 8` water procedure binds. When `lava_only` is
+    /// false, runs non-`lava01` procedures before `water_order`'s `rebind_source`;
+    /// when `lava_only` is true, runs `water::lava01` after `Sort = 6`
+    /// `shared_lava_source` surfaces (e.g. `ScrollN02`) so they sample the prior
+    /// frame's texture (`RendOGL` `0x20074ca0`).
+    pub(super) fn bind_deferred_water(&self, frame: &RenderFrame<'_>, lava_only: bool) {
+        let Some((water_entries, clock)) = self.deferred_water_binds.borrow_mut().take() else { return; };
+        if !frame.opts.tex_procedures || frame.opts.no_bind_textures { return; }
+        let mut rng = self.live_spark_rng.borrow_mut();
+        let Some(rng) = rng.as_mut() else { return; };
+        self.bind_water_procedures_filtered(&water_entries, clock, rng, false, Some(lava_only));
+    }
+
+    /// Runs all deferred main-view `Sort = 8` water procedures at once when no
+    /// `shared_lava_source` surface is visible.
+    pub(super) fn bind_all_deferred_water(&self, frame: &RenderFrame<'_>) {
+        let Some((water_entries, clock)) = self.deferred_water_binds.borrow_mut().take() else { return; };
+        if !frame.opts.tex_procedures || frame.opts.no_bind_textures { return; }
+        let mut rng = self.live_spark_rng.borrow_mut();
+        let Some(rng) = rng.as_mut() else { return; };
+        self.bind_water_procedures_filtered(&water_entries, clock, rng, false, None);
+    }
+
+    fn bind_water_procedures(
+        &self,
+        water_entries: &[(u32, u32)],
+        clock: f32,
+        rng: &mut crate::renderer::fire::ProcedureRandom,
+        opaque: bool,
+    ) {
+        self.bind_water_procedures_filtered(water_entries, clock, rng, opaque, None);
+    }
+
+    pub(super) fn bind_water_procedures_filtered(
+        &self,
+        water_entries: &[(u32, u32)],
+        clock: f32,
+        rng: &mut crate::renderer::fire::ProcedureRandom,
+        opaque: bool,
+        lava_filter: Option<bool>,
+    ) {
+        if water_entries.is_empty() { return; }
+        let mut waters = self.water_procedures.borrow_mut();
+        let mut group_order: Vec<(u32, std::ops::Range<usize>)> = Vec::new();
+        let mut start = 0usize;
+        while start < waters.len() {
+            let mut end = start + 1;
+            while end < waters.len() && waters[end].1.name == waters[start].1.name {
+                end += 1;
+            }
+            let is_lava = waters[start].1.name.eq_ignore_ascii_case("water::lava01");
+            if waters[start].1.name.ends_with("pattern01") == opaque
+                && lava_filter.is_none_or(|want| want == is_lava)
+            {
+                let min_rank = water_entries
+                    .iter()
+                    .find(|(_, tid)| waters[start..end].iter().any(|(id, _)| id == tid))
+                    .map(|(r, _)| *r);
+                if let Some(min_rank) = min_rank {
+                    group_order.push((min_rank, start..end));
+                }
+            }
+            start = end;
+        }
+        group_order.sort_by_key(|(r, _)| *r);
+        for (_, range) in group_order {
+            let group = &mut waters[range];
+            let ((primary_id, primary), rest) = group.split_first_mut().unwrap();
+            let (w, h) = (primary.width() as c_int, primary.height() as c_int);
+            let is_lava = primary.name.eq_ignore_ascii_case("water::lava01");
+            let upload = |tex, pixels: &[[u8; 4]]| unsafe {
+                glBindTexture(GL_TEXTURE_2D, tex);
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+            };
+            // Preserve distinct (rank, texture_id) binds so interleaved sources
+            // rebind/rewarp in place (0x200032f0), while skipping consecutive
+            // duplicates of the same texture handle.
+            let mut last_tex_id: Option<u32> = None;
+            for &(_, tex_id) in water_entries {
+                let which = if tex_id == *primary_id {
+                    None
+                } else if let Some(idx) = rest.iter().position(|(id, _)| *id == tex_id) {
+                    Some(idx)
+                } else {
+                    continue;
+                };
+                if last_tex_id == Some(tex_id) { continue; }
+                last_tex_id = Some(tex_id);
+                primary.bind_live(clock, rng);
+                if is_lava {
+                    self.lava_source_updated.set(true);
+                }
+                match which {
+                    None => upload(*primary_id, primary.warp_live(None)),
+                    Some(idx) => {
+                        let (id, source) = &mut rest[idx];
+                        upload(*id, primary.warp_live(Some(source)));
+                    }
+                }
+            }
+        }
     }
 
     fn bind_inline_procedures(&self, frame: &RenderFrame<'_>, planes: &[[f32;4];4]) {
@@ -418,12 +522,13 @@ impl LoadedMap {
         }
     }
 
-    fn bind_visible_procedures(&self, frame: &RenderFrame<'_>, pvs: Option<(i32,i32)>, planes: &[[f32;4];4], material: f32, eye: [f32;3]) {
+    fn bind_visible_procedures(&self, frame: &RenderFrame<'_>, pvs: Option<(i32,i32)>, planes: &[[f32;4];4], material: f32, eye: [f32;3], defer_water: bool) {
 
         // A visible leaf may submit a spark face outside the view. Its RNG
         // draws still affect the next face. Use the first registered variant.
         let mut ids = Vec::new();
         let mut ranks = HashMap::new();
+        let mut water_entries: Vec<(u32, u32)> = Vec::new();
         for (i, textures) in &self.procedure_leaves {
             let leaf = &self.collision.leaves[*i];
             if leaf.bounds_min == leaf.bounds_max { continue; }
@@ -446,67 +551,14 @@ impl LoadedMap {
                     } else if (s.cull_mode == 0 && d < -8.) || (s.cull_mode == 1 && d > 8.) {continue}
                     ids.push(s.texture_id);
                     ranks.entry(s.texture_id).and_modify(|r: &mut u32| *r = (*r).min(rank)).or_insert(rank);
+                    water_entries.push((rank, s.texture_id));
                 }
             }
         }
         ids.sort_unstable();
         ids.dedup();
-        let bind_water = |clock, rng: &mut crate::renderer::fire::ProcedureRandom, opaque: bool| {
-            let mut waters = self.water_procedures.borrow_mut();
-            let mut group_order: Vec<(u32, std::ops::Range<usize>)> = Vec::new();
-            let mut start = 0usize;
-            while start < waters.len() {
-                let mut end = start + 1;
-                while end < waters.len() && waters[end].1.name == waters[start].1.name {
-                    end += 1;
-                }
-                if waters[start].1.name.ends_with("pattern01") == opaque {
-                    let min_rank = waters[start..end]
-                        .iter()
-                        .filter(|(id, _)| ids.contains(id))
-                        .map(|(id, _)| ranks.get(id).copied().unwrap_or(u32::MAX))
-                        .min();
-                    if let Some(min_rank) = min_rank {
-                        group_order.push((min_rank, start..end));
-                    }
-                }
-                start = end;
-            }
-            group_order.sort_by_key(|(r, _)| *r);
-            for (_, range) in group_order {
-                let group = &mut waters[range];
-                let ((primary_id, primary), rest) = group.split_first_mut().unwrap();
-                let (w, h) = (primary.width() as c_int, primary.height() as c_int);
-                let is_lava = primary.name.eq_ignore_ascii_case("water::lava01");
-                let mut order: Vec<(u32, Option<usize>)> = Vec::new();
-                if ids.contains(primary_id) {
-                    order.push((ranks.get(primary_id).copied().unwrap_or(u32::MAX), None));
-                }
-                for (idx, (id, _)) in rest.iter().enumerate() {
-                    if ids.contains(id) {
-                        order.push((ranks.get(id).copied().unwrap_or(u32::MAX), Some(idx)));
-                    }
-                }
-                order.sort_by_key(|(r, _)| *r);
-                let upload = |tex, pixels: &[[u8; 4]]| unsafe {
-                    glBindTexture(GL_TEXTURE_2D, tex);
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
-                };
-                for (_, which) in order {
-                    primary.bind_live(clock, rng);
-                    if is_lava {
-                        self.lava_source_updated.set(true);
-                    }
-                    match which {
-                        None => upload(*primary_id, primary.warp_live(None)),
-                        Some(idx) => {
-                            let (id, source) = &mut rest[idx];
-                            upload(*id, primary.warp_live(Some(source)));
-                        }
-                    }
-                }
-            }
-        };
+        water_entries.sort_unstable();
+        water_entries.dedup();
         if !ids.is_empty() {
             let mut fires = self.spark_procedures.borrow_mut();
             let mut visible: Vec<_> = fires.iter_mut().filter(|(id, _)| ids.contains(id)).collect();
@@ -516,11 +568,11 @@ impl LoadedMap {
             let startup = self.live_spark_start.replace(false);
             // Two level-start renders each saturate the schedule. Keep
             // water and spark RNG draws interleaved across those renders.
-            for (t, clock) in [(frame.time_sec - 0.1, frame.material_time - 0.8),
+            for (step_idx, (t, clock)) in [(frame.time_sec - 0.1, frame.material_time - 0.8),
                 (frame.time_sec - 0.05, frame.material_time - 0.4), (frame.time_sec, material)]
-                .into_iter().skip(if startup { 0 } else { 2 }) {
+                .into_iter().enumerate().skip(if startup { 0 } else { 2 }) {
                 let t = if self.demo_procedures {clock} else {t};
-                bind_water(clock, rng, true);
+                self.bind_water_procedures(&water_entries, clock, rng, true);
                 let mut owners: HashMap<usize, usize> = HashMap::new();
                 for i in 0..visible.len() {
                     let script_order = visible[i].1.script_order;
@@ -550,7 +602,11 @@ impl LoadedMap {
                         }
                     }
                 }
-                bind_water(clock, rng, false);
+                if defer_water && step_idx == 2 {
+                    *self.deferred_water_binds.borrow_mut() = Some((water_entries, clock));
+                    break;
+                }
+                self.bind_water_procedures(&water_entries, clock, rng, false);
             }
         }
     }
