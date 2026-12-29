@@ -1847,7 +1847,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/loader/helpers.rs::parse_breakables"
+        "src/frontend/map_view/loader_entities.rs::parse_breakables"
       ],
       "evidence": [
         "src/frontend/map_view/tests/movement_physics.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"

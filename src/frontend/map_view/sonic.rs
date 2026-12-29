@@ -759,9 +759,9 @@ mod tests {
         let data = std::path::Path::new(&dir);
         let script = std::fs::read(data.join("Scripts/DMRules.scr")).unwrap();
         let mut map =
-            super::super::load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+            super::super::load_headless_map("Enter", &data.join("Maps"), Some(data)).unwrap();
         let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
-        map.spawn_bot_previews(data, &entries, false, |_| None);
+        map.spawn_bots_headless(data, &entries, false);
         for (profile, damage) in [("Arcade", 60.), ("Tactical", 70.)] {
             let r = parse_weapon_rules_from_script(&script, profile);
             assert_eq!(r.sonic_damage, damage);

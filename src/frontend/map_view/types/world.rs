@@ -1,7 +1,7 @@
 //! Physics constants, triggers, area portals, lifts, rotators, pickups, domination, and projectiles.
 
 use crate::renderer::formats::slv::CollisionData;
-use super::super::loader::*;
+use super::super::loader_entities::*;
 use super::*;
 
 

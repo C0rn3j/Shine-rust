@@ -723,9 +723,9 @@ mod tests {
             return;
         };
         let data = std::path::Path::new(&dir);
-        let mut map = super::super::load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let mut map = super::super::load_headless_map("enter", &data.join("Maps"), Some(data)).unwrap();
         let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario s=9").unwrap()];
-        map.spawn_bot_previews(data, &roster, false, |_| None);
+        map.spawn_bots_headless(data, &roster, false);
         let mut bot = map.bots.remove(0);
         bot.on_ground = true;
         let feet = bot.feet;

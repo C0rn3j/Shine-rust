@@ -989,6 +989,7 @@ impl MapWorld {
 
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     /// Computes CTF flag placement, rotation, first-person visibility, and dynamic light
     /// matching `CSFlagObject::InitializeFlagOnSpawn` (0x10064df0),
@@ -1149,7 +1150,7 @@ mod pickup_drop_tests {
         if !data.is_dir() {
             return;
         }
-        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
+        let mut map = load_headless_map("Enter", &data.join("Maps"), Some(&data)).unwrap();
         map.collision = CollisionData {
             planes: vec![Plane { normal: [0., 0., 1.], distance: 0., source_type: 2, sign_bits: 0 }],
             brush_sides: vec![BrushSide { plane: 0, texture_info: -1, surface_flags: 0 }],

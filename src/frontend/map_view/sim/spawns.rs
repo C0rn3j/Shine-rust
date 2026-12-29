@@ -1,10 +1,12 @@
 //! Player model loading, bot spawning/appending, and navigation graph reload.
 
 use std::path::Path;
+#[cfg(feature = "frontend")]
 use crate::renderer::formats::effector::EffectorScriptIndex;
 use super::super::types::*;
 use super::super::*;
 
+#[cfg(feature = "frontend")]
 fn player_effective_nomipmaps(
     default_effector: &[u8],
     team_game: bool,
@@ -28,6 +30,7 @@ fn player_effective_nomipmaps(
     effector_has_nomipmaps(default_effector, scripts)
 }
 
+#[cfg(feature = "frontend")]
 pub(in crate::frontend::map_view) fn load_player_model_for_team_layered<F>(
     layers: &crate::engine::custom_maps::DataLayers,
     model: &[u8],
@@ -162,12 +165,22 @@ impl MapWorld {
         use_team_spawns: bool,
     ) -> Vec<String> {
         let layers = crate::engine::custom_maps::DataLayers::single(data.to_path_buf());
+        self.spawn_bots_og_rules_headless_with_layers(&layers, roster, team_game, use_team_spawns)
+    }
+
+    pub fn spawn_bots_og_rules_headless_with_layers(
+        &mut self,
+        layers: &crate::engine::custom_maps::DataLayers,
+        roster: &[crate::engine::bot_logic::BotRosterEntry],
+        team_game: bool,
+        use_team_spawns: bool,
+    ) -> Vec<String> {
         self.bots.clear();
         self.bot_patrol_graph.clear();
         self.bot_refpoint_clusters.clear();
-        self.reload_navigation(&layers, true);
+        self.reload_navigation(layers, true);
         self.spawn_bots_with_selection_headless(
-            &layers,
+            layers,
             roster,
             team_game,
             BotSpawnSelection::OgRules { use_team_spawns },
@@ -443,6 +456,7 @@ impl MapWorld {
     }
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     /// Load the local player's selected model (`baster`, `lr300`, etc.) and team skin
     /// for third-person rendering (`ClientInitPlayerAppearanceAndTeamSkin` `0x100ed090`).
@@ -726,6 +740,7 @@ impl MapWorld {
 
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     pub(crate) fn remove_local_bot(&mut self, index: usize) {
         self.bots.remove(index);

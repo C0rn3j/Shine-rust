@@ -1,4 +1,4 @@
-use super::{MapWorld, Projectile, launch::scenario, load_slv_map};
+use super::{load_headless_map, MapWorld, Projectile, launch::scenario};
 use ProjectileStep::*;
 use std::{
     ffi::OsString,
@@ -111,11 +111,10 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         })
         .collect::<Result<Vec<_>, _>>()?;
     let data = Path::new(data);
-    let mut map = load_slv_map(
+    let mut map = load_headless_map(
         &name.to_string_lossy(),
         &data.join("Maps"),
         Some(data),
-        |_| None,
     )?;
     let mut out = BufWriter::new(std::fs::File::create(output)?);
     let mut allocations = std::fs::File::create(Path::new(output).with_extension("slots.txt"))?;
@@ -572,7 +571,7 @@ mod tests {
             ("Enter", "2 grenade 224 -1728 64 0 320 -90", 20., 3, 4, 39.3624, [148.3561, -145.78912, -141.33282]),
             ("Refinery", "24 grenade 521 -135 16 0 0 700", 120., 6348, 46, 211.97269, [0., 0., -271.2639]),
         ] {
-            let mut map = load_slv_map(name, &data.join("Maps"), Some(&data), |_| None).unwrap();
+            let mut map = load_headless_map(name, &data.join("Maps"), Some(&data)).unwrap();
             let (_, mut shot) = scenario(line).unwrap();
             let dt = 1. / hz;
             let mut elapsed = 0.;
@@ -642,7 +641,7 @@ mod tests {
             return;
         };
         let data = Path::new(&dir);
-        let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let mut map = load_headless_map("enter", &data.join("Maps"), Some(data)).unwrap();
         let (_, mut sonic) = scenario("1 sonic -32 -128 60 0 0 -500").unwrap();
         for _ in 0..13 {
             let dt = sonic.dispatch_time(0.008);

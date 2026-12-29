@@ -62,6 +62,7 @@ impl MapWorld {
     }
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     pub fn take_due_thunder(&self, time: f32) -> Option<f32> {
         let lightning = self.sky.as_ref()?.lightning.as_ref()?;
@@ -317,6 +318,7 @@ impl MapWorld {
     }
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     /// Sample `SLightGrid` + active `dlights` in `0..255` float space matching
     /// `SampleWorldAndDynamicLightingAtPoint` (`0x20049420`). Ambient is clamped to
@@ -1674,6 +1676,7 @@ impl MapWorld {
     }
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     /// World-space `BarrelEnd` tag origin on the active first-person viewmodel (`0x26`/`0x53`),
     /// falling back to the standard forward-and-down muzzle offset if no `BarrelEnd` bone exists.

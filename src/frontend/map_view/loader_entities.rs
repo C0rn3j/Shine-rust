@@ -681,6 +681,7 @@ pub(super) fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::rendere
     }).collect()
 }
 
+#[cfg(feature = "frontend")]
 pub(super) fn parse_portal_cameras(
     entities: &[ParsedEntity<'_>],
     submodels: &[crate::renderer::formats::slv::Submodel],
@@ -1086,5 +1087,425 @@ pub(super) fn parse_map_triggers(
     }
 
     (jumppads, teleports, hurts)
+}
+
+/// Find `<map_name>.slv` case-insensitively inside `maps_dir`.
+pub fn find_map_file_ci(maps_dir: &std::path::Path, map_name: &str) -> Option<std::path::PathBuf> {
+    let trimmed = map_name.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let stem = trimmed
+        .strip_suffix(".slv")
+        .or_else(|| trimmed.strip_suffix(".SLV"))
+        .unwrap_or(trimmed);
+    let wanted = format!("{stem}.slv");
+    let direct = maps_dir.join(&wanted);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let entries = std::fs::read_dir(maps_dir).ok()?;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.eq_ignore_ascii_case(&wanted) && entry.path().is_file() {
+            return Some(entry.path());
+        }
+    }
+    None
+}
+
+/// Parse `SObjects` Quake-style entity text to locate a player spawn (`origin` + `angle`).
+pub fn parse_spawn_point(objects: &[u8]) -> Option<([f32; 3], f32)> {
+    let text = String::from_utf8_lossy(objects);
+    let mut best_fallback: Option<([f32; 3], f32)> = None;
+
+    for block in text.split('{').skip(1) {
+        let body = block.split('}').next().unwrap_or("");
+        let mut tokens = Vec::new();
+        let mut rest = body;
+        while let Some(start) = rest.find('"') {
+            let after_start = &rest[start + 1..];
+            let Some(end) = after_start.find('"') else { break };
+            tokens.push(&after_start[..end]);
+            rest = &after_start[end + 1..];
+        }
+
+        let mut classname = "";
+        let mut origin: Option<[f32; 3]> = None;
+        let mut angle = 0.0f32;
+        for pair in tokens.chunks_exact(2) {
+            let key = pair[0];
+            let val = pair[1];
+            if key.eq_ignore_ascii_case("classname") {
+                classname = val;
+            } else if key.eq_ignore_ascii_case("origin") {
+                let nums: Vec<f32> = val
+                    .split_whitespace()
+                    .filter_map(|s| s.parse::<f32>().ok())
+                    .collect();
+                if nums.len() >= 3 && nums[..3].iter().all(|v| v.is_finite()) {
+                    origin = Some([nums[0], nums[1], nums[2]]);
+                }
+            } else if key.eq_ignore_ascii_case("angle") {
+                if let Ok(a) = val.trim().parse::<f32>() {
+                    if a.is_finite() {
+                        angle = a;
+                    }
+                }
+            }
+        }
+
+        if let Some(pos) = origin {
+            if classname.eq_ignore_ascii_case("info_player_start") {
+                return Some((pos, angle));
+            }
+            if best_fallback.is_none()
+                && (classname.eq_ignore_ascii_case("info_player_deathmatch")
+                    || classname.to_ascii_lowercase().starts_with("info_player_"))
+            {
+                best_fallback = Some((pos, angle));
+            }
+        }
+    }
+
+    best_fallback
+}
+
+pub(in crate::frontend::map_view) fn normalize_speaker_sound(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().replace('\\', "/");
+    if trimmed.is_empty() { return None; }
+    let rel = trimmed.strip_prefix("Sounds/").or_else(|| trimmed.strip_prefix("sounds/")).unwrap_or(&trimmed);
+    let mut out = rel.to_string();
+    if !out.rsplit('/').next().is_some_and(|name| name.contains('.')) {
+        out.push_str(".wav");
+    }
+    Some(out)
+}
+
+pub(in crate::frontend::map_view) type SpeakerSoundEvent = (String, f32, Option<[f32; 3]>);
+pub(in crate::frontend::map_view) type RotatorSoundEvent = (String, [f32; 3]);
+
+pub(in crate::frontend::map_view) fn step_target_speaker_list(
+    speakers: &mut [TargetSpeaker],
+    listener: [f32; 3],
+    dt: f32,
+) -> (Vec<SpeakerSoundEvent>, Vec<SpeakerSoundEvent>) {
+    let mut one_shots = Vec::new();
+    let mut active_loops: Vec<SpeakerSoundEvent> = Vec::new();
+    if !dt.is_finite() || dt <= 0.0 {
+        return (one_shots, active_loops);
+    }
+    for spk in speakers {
+        let is_global = (spk.spawnflags & 4) != 0 || spk.attenuation <= 0.0;
+        let pos = (!is_global).then_some(spk.origin);
+        let gain = if is_global {
+            spk.volume
+        } else {
+            let dx = spk.origin[0] - listener[0];
+            let dy = spk.origin[1] - listener[1];
+            let dz = spk.origin[2] - listener[2];
+            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+            let max_dist = 1000.0 / spk.attenuation.max(0.1);
+            ((1.0 - dist / max_dist).clamp(0.0, 1.0)) * spk.volume
+        };
+        if (spk.spawnflags & 1) != 0 {
+            if spk.loop_active && gain > 0.01 {
+                if let Some(existing) = active_loops.iter_mut().find(|(p, _, _)| p.eq_ignore_ascii_case(&spk.noises[0])) {
+                    if gain > existing.1 {
+                        existing.1 = gain;
+                        existing.2 = pos;
+                    }
+                } else {
+                    active_loops.push((spk.noises[0].clone(), gain, pos));
+                }
+            }
+        } else if (spk.spawnflags & 3) == 0 {
+            spk.next_play_time -= dt;
+            if spk.next_play_time <= 0.0 {
+                let mut total_w = 0.0f32;
+                let mut weights = [0.0f32; 8];
+                let count = spk.noises.len().min(8);
+                for (i, weight) in weights[..count].iter_mut().enumerate() {
+                    total_w += if spk.last_index == Some(i) { 0.25 } else { 1.0 };
+                    *weight = total_w;
+                }
+                let r = lcg_unit_f32(&mut spk.rng) * total_w;
+                let mut chosen = 0usize;
+                for (i, &weight) in weights[..count].iter().enumerate() {
+                    chosen = i;
+                    if r <= weight { break; }
+                }
+                spk.last_index = Some(chosen);
+                if gain > 0.01 {
+                    one_shots.push((spk.noises[chosen].clone(), gain, pos));
+                }
+                let r2 = lcg_unit_f32(&mut spk.rng);
+                spk.next_play_time = spk.tradius + r2 * spk.randomwait;
+            }
+        }
+    }
+    (one_shots, active_loops)
+}
+
+pub(in crate::frontend::map_view) fn parse_target_speakers(entities: &[ParsedEntity<'_>]) -> Vec<TargetSpeaker> {
+    let mut speakers = Vec::new();
+    for (idx, ent) in entities.iter().enumerate() {
+        if !ent.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("target_speaker")) {
+            continue;
+        }
+        let Some(origin) = ent.get("origin").and_then(parse_vec3) else { continue };
+        let mut noises = Vec::new();
+        for key in ["noise0", "noise1", "noise2", "noise3", "noise4", "noise5", "noise6", "noise7"] {
+            if let Some(path) = ent.get(key).and_then(normalize_speaker_sound) {
+                noises.push(path);
+            }
+        }
+        if noises.is_empty() {
+            if let Some(path) = ent.get("noise").and_then(normalize_speaker_sound) {
+                noises.push(path);
+            }
+        }
+        if noises.is_empty() { continue; }
+        let mut volume = ent_f32(ent, "volume", 1.0, |v| v.is_finite());
+        if volume <= 0.0 { volume = 1.0; }
+        if volume > 1.0 { volume *= 0.00390625; }
+        let volume = (volume.clamp(0.0, 1.0)) * 0.5;
+        let raw_atten = ent_f32(ent, "attenuation", 0.0, |v| v.is_finite());
+        let attenuation = if raw_atten == 0.0 { 1.0 } else if raw_atten == -1.0 { 0.0 } else { raw_atten.max(0.0) };
+        let tradius = ent.get("tradius")
+            .or_else(|| ent.get("wait"))
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(10.0);
+        let randomwait = ent_f32(ent, "randomwait", 0.0, |v| v.is_finite() && *v >= 0.0);
+        let spawnflags = ent_u32(ent, "spawnflags");
+        let targetname = ent.get("targetname")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_ascii_lowercase());
+        let mut rng = 0x51a7_3c1du32.wrapping_add((idx as u32 + 1).wrapping_mul(2_654_435_761));
+        let mut next_f32 = || lcg_unit_f32(&mut rng);
+        let next_play_time = if (spawnflags & 3) == 0 {
+            next_f32() * tradius + next_f32() * randomwait
+        } else {
+            0.0
+        };
+        speakers.push(TargetSpeaker {
+            origin,
+            noises,
+            volume,
+            attenuation,
+            tradius,
+            randomwait,
+            spawnflags,
+            next_play_time,
+            last_index: None,
+            rng,
+            pvs_gated: false,
+            targetname,
+            loop_active: (spawnflags & 1) != 0,
+        });
+    }
+    speakers
+}
+
+pub(in crate::frontend::map_view) fn parse_breakables(
+    entities: &[ParsedEntity<'_>],
+    submodels: &[crate::renderer::formats::slv::Submodel],
+) -> Vec<BreakableBrush> {
+    let mut breakables = Vec::new();
+    for ent in entities {
+        let Some(classname) = ent.get("classname") else { continue };
+        if !classname.eq_ignore_ascii_case("func_breakable") { continue; }
+        let Some(model_str) = ent.get("model") else { continue };
+        let Ok(model) = model_str.trim().trim_start_matches('*').parse::<usize>() else { continue };
+        if model == 0 || model >= submodels.len() { continue; }
+        let sub = &submodels[model];
+        let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+        let bounds_min = std::array::from_fn(|i| sub.bounds_min[i] + origin[i]);
+        let bounds_max = std::array::from_fn(|i| sub.bounds_max[i] + origin[i]);
+        let health = ent.get("inithealth")
+            .or_else(|| ent.get("init_health"))
+            .or_else(|| ent.get("health"))
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(30.0);
+        let respawn_time = ent.get("respawntime")
+            .or_else(|| ent.get("respawn_time"))
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(0.0);
+        let debris_count = ent.get("ndebris")
+            .or_else(|| ent.get("debriscount"))
+            .and_then(|s| s.trim().parse::<usize>().ok())
+            .unwrap_or(10);
+        let target = ent.get("target").map(|s| s.to_ascii_lowercase());
+        let sound_start = ent.get("sound_start")
+            .or_else(|| ent.get("soundstart"))
+            .or_else(|| ent.get("sound"))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.replace('\\', "/"));
+        breakables.push(BreakableBrush {
+            model,
+            first_node: sub.source_words[0],
+            origin,
+            bounds_min,
+            bounds_max,
+            health,
+            max_health: health,
+            respawn_time,
+            respawn_timer: 0.0,
+            debris_count,
+            target,
+            sound_start,
+            broken: false,
+        });
+    }
+    breakables
+}
+
+pub(crate) fn pickup_spec_for_classname(classname: &str) -> Option<(&'static str, PickupKind)> {
+    match classname.to_ascii_lowercase().as_str() {
+        "item_health_small" => Some(("level/health10.smd", PickupKind::Health { amount: 10, overheal: false })),
+        "item_health" => Some(("level/health25.smd", PickupKind::Health { amount: 25, overheal: false })),
+        "item_health_large" => Some(("level/health50.smd", PickupKind::Health { amount: 50, overheal: false })),
+        "item_health_mega" => Some(("level/health100.smd", PickupKind::Health { amount: 100, overheal: true })),
+        "item_armor_jacket" | "item_armor_shard" => {
+            Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 25, max_armor: 200 }))
+        }
+        "item_armor_combat" => Some(("level/armor_kevlar.smd", PickupKind::Armor { amount: 50, max_armor: 200 })),
+        "item_armor_body" => Some(("level/armor_titanium.smd", PickupKind::Armor { amount: 100, max_armor: 200 })),
+        "weapon_pistol" => Some(("level/pistol.smd", PickupKind::Weapon { weapon_idx: 0, ammo_amount: 0 })),
+        "weapon_machinegun" => Some(("level/machinegun.smd", PickupKind::Weapon { weapon_idx: 1, ammo_amount: 50 })),
+        "weapon_shotgun" => Some(("level/shotgun.smd", PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 })),
+        "weapon_grenadelauncher" => Some(("level/glauncher.smd", PickupKind::Weapon { weapon_idx: 3, ammo_amount: 6 })),
+        "weapon_railgun" | "weapon_rifle" => Some(("level/rifle.smd", PickupKind::Weapon { weapon_idx: 4, ammo_amount: 5 })),
+        "weapon_rocketlauncher" => Some(("level/rlauncher.smd", PickupKind::Weapon { weapon_idx: 5, ammo_amount: 5 })),
+        "weapon_hyperblaster" => Some(("level/hyperblaster.smd", PickupKind::Weapon { weapon_idx: 6, ammo_amount: 50 })),
+        "weapon_elektra" => Some(("level/elektra.smd", PickupKind::Weapon { weapon_idx: 7, ammo_amount: 50 })),
+        "weapon_supersonic" | "weapon_bfg" => Some(("level/supersonic.smd", PickupKind::Weapon { weapon_idx: 8, ammo_amount: 100 })),
+        "ammo_bullets" => Some(("level/ammob1.smd", PickupKind::Ammo { weapon_idx: 1, amount: 50 })),
+        "ammo_shells" => Some(("level/ammob2.smd", PickupKind::Ammo { weapon_idx: 2, amount: 10 })),
+        "ammo_slugs" | "ammo_nails" => Some(("level/ammob3.smd", PickupKind::Ammo { weapon_idx: 4, amount: 5 })),
+        "ammo_grenades" => Some(("level/gbox.smd", PickupKind::Ammo { weapon_idx: 3, amount: 6 })),
+        "ammo_rockets" => Some(("level/rbox.smd", PickupKind::Ammo { weapon_idx: 5, amount: 5 })),
+        "ammo_cells" => Some(("level/cells.smd", PickupKind::Ammo { weapon_idx: 6, amount: 50 })),
+        "ammo_elektra" => Some(("level/ete_pack.smd", PickupKind::Ammo { weapon_idx: 7, amount: 50 })),
+        "item_quad" | "item_fatality" => Some(("level/fatality.smd", PickupKind::Powerup(PowerupKind::Fatality))),
+        "item_protector" => Some(("level/protector.smd", PickupKind::Powerup(PowerupKind::Protector))),
+        "item_boomerang" => Some(("level/boomerang.smd", PickupKind::Powerup(PowerupKind::Boomer))),
+        "item_pack" => Some(("level/ete_pack.smd", PickupKind::Powerup(PowerupKind::Pack))),
+        "item_medipack" => Some(("level/mediKit.smd", PickupKind::Medipack)),
+        _ => None,
+    }
+}
+
+pub(in crate::frontend::map_view) use crate::engine::custom_maps::find_relative_file_ci;
+
+/// Reads `<subdir>/<stem>.7z` when present (preferring it over `<stem>.map`),
+/// falling back to `<subdir>/<stem>.map`. Paths are matched case-insensitively.
+fn read_map_or_7z_ci_entry(
+    root: &std::path::Path,
+    subdir: &str,
+    stem: &str,
+) -> Option<(std::path::PathBuf, u64, Option<std::time::SystemTime>, std::sync::Arc<[u8]>)> {
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex, OnceLock};
+    use std::time::SystemTime;
+
+    type CacheKey = (std::path::PathBuf, u64, Option<SystemTime>);
+    static CACHE: OnceLock<Mutex<HashMap<CacheKey, Arc<[u8]>>>> = OnceLock::new();
+
+    let stat_key = |path: &std::path::Path| -> Option<CacheKey> {
+        let meta = std::fs::metadata(path).ok()?;
+        Some((path.to_path_buf(), meta.len(), meta.modified().ok()))
+    };
+    let archive_name = format!("{stem}.7z");
+    if let Some(archive_path) = find_relative_file_ci(root, &[subdir, &archive_name])
+        && let Some(key) = stat_key(&archive_path)
+    {
+        let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Ok(guard) = cache.lock()
+            && let Some(bytes) = guard.get(&key)
+        {
+            return Some((key.0, key.1, key.2, Arc::clone(bytes)));
+        }
+        if let Ok(file) = std::fs::File::open(&archive_path)
+            && let Ok(mut archive) =
+                sevenz_turbo::ArchiveReader::new(file, sevenz_turbo::Password::empty())
+        {
+            let mut extracted = None;
+            let _ = archive.for_each_entries(|entry, reader| {
+                if !entry.is_directory() && extracted.is_none() {
+                    let entry_name = entry.name().replace('\\', "/");
+                    let filename = entry_name.rsplit('/').next().unwrap_or(&entry_name);
+                    if filename.to_ascii_lowercase().ends_with(".map") {
+                        let mut buf = Vec::new();
+                        reader.read_to_end(&mut buf)?;
+                        extracted = Some(buf);
+                        return Ok(false);
+                    }
+                }
+                Ok(true)
+            });
+            if let Some(buf) = extracted {
+                let arc: Arc<[u8]> = Arc::from(buf);
+                if let Ok(mut guard) = cache.lock() {
+                    guard.insert(key.clone(), Arc::clone(&arc));
+                }
+                return Some((key.0, key.1, key.2, arc));
+            }
+        }
+    }
+    let map_name = format!("{stem}.map");
+    let path = find_relative_file_ci(root, &[subdir, &map_name])?;
+    let key = stat_key(&path)?;
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(guard) = cache.lock()
+        && let Some(bytes) = guard.get(&key)
+    {
+        return Some((key.0, key.1, key.2, Arc::clone(bytes)));
+    }
+    let buf = std::fs::read(&path).ok()?;
+    let arc: Arc<[u8]> = Arc::from(buf);
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(key.clone(), Arc::clone(&arc));
+    }
+    Some((key.0, key.1, key.2, arc))
+}
+
+#[cfg(test)]
+pub(in crate::frontend::map_view) fn read_map_or_7z_ci(
+    root: &std::path::Path,
+    subdir: &str,
+    stem: &str,
+) -> Option<Vec<u8>> {
+    read_map_or_7z_ci_entry(root, subdir, stem).map(|(_, _, _, arc)| arc.to_vec())
+}
+
+/// Reads `<subdir>/<stem>.{7z,map}` from the highest-priority layer in `layers`,
+/// returning its stat-validated cache key alongside shared bytes.
+pub(in crate::frontend::map_view) fn read_map_or_7z_ci_layered_arc(
+    layers: &crate::engine::custom_maps::DataLayers,
+    subdir: &str,
+    stem: &str,
+) -> Option<(std::path::PathBuf, u64, Option<std::time::SystemTime>, std::sync::Arc<[u8]>)> {
+    for root in &layers.roots {
+        if let Some(entry) = read_map_or_7z_ci_entry(root, subdir, stem) {
+            return Some(entry);
+        }
+    }
+    None
+}
+
+/// Reads `<subdir>/<stem>.{7z,map}` from the highest-priority layer in `layers`.
+#[cfg(test)]
+pub(in crate::frontend::map_view) fn read_map_or_7z_ci_layered(
+    layers: &crate::engine::custom_maps::DataLayers,
+    subdir: &str,
+    stem: &str,
+) -> Option<Vec<u8>> {
+    read_map_or_7z_ci_layered_arc(layers, subdir, stem).map(|(_, _, _, arc)| arc.to_vec())
 }
 

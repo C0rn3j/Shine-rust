@@ -5,6 +5,12 @@ use std::path::Path;
 #[cfg(test)]
 use crate::renderer::formats::effector::EffectorScriptIndex;
 use super::weapon_rules::WEAPONS;
+#[cfg(test)]
+use super::weapon_rules::sonic_cycle_times;
+use super::weapon_rules::{
+    grenade_cycle_times, hyperblaster_startup_duration, rifle_cycle_times, shotgun_cycle_times,
+    weapon_switch_duration, weapon_switch_frames,
+};
 
 pub(super) struct HeldWeaponModel {
     pub(super) triangles: Vec<([f32; 3], [f32; 2])>,
@@ -119,46 +125,6 @@ pub(super) fn view_weapon_fov_drop(vertical_fov: f32, aspect: f32) -> f32 {
     let vertical = vertical_fov.clamp(0.01, 179.0).to_radians();
     let horizontal = (2.0 * ((vertical * 0.5).tan() * aspect).atan()).to_degrees();
     -(horizontal - 90.0).max(0.0) * 0.2
-}
-
-pub(crate) fn shotgun_cycle_times(frame_time: f32) -> (f32, f32) {
-    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
-    let fire_end = 15.0 * frame_time;
-    // The timing field is changed after dispatch, so the first already
-    // scheduled frame retains its original duration.
-    (fire_end, fire_end + frame_time + 44.0 * frame_time * 0.8)
-}
-
-pub(crate) fn grenade_cycle_times(frame_time: f32) -> (f32, f32) {
-    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
-    (10.0 * frame_time, 27.0 * frame_time)
-}
-
-pub(crate) fn hyperblaster_startup_duration(frame_time: f32) -> f32 {
-    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
-    10.0 * frame_time
-}
-
-// Approximate the original 59..61 post-fire action: the callback scales the
-// frame duration after dispatch, leaving the first scheduled frame unchanged.
-pub(crate) fn rifle_cycle_times_with_delay(frame_time: f32, rifle_delay: f32) -> (f32, f32, f32) {
-    let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
-    let delay = if rifle_delay.is_finite() && rifle_delay > 0.0 { rifle_delay } else { 2.12 };
-    let fire_end = 5.0 * frame_time;
-    let slow_frame_start = fire_end + frame_time;
-    (fire_end, slow_frame_start, slow_frame_start + frame_time * 30.0 * delay)
-}
-
-pub(crate) fn rifle_cycle_times(frame_time: f32) -> (f32, f32, f32) {
-    rifle_cycle_times_with_delay(frame_time, 2.12)
-}
-
-/// `(fire_event_time, fly_sound_time, cycle_end)` for `ThinkWeaponSupersonic` (`0x1011daa0`):
-/// dispatches `20..60` (40 steps) then doubles `flFrame_time` after dispatch, so the first step
-/// (`20 -> 21`) uses `1 * ft` and the remaining 39 steps (`21 -> 60`) use `2 * ft`.
-pub(crate) fn sonic_cycle_times(frame_time: f32) -> (f32, f32, f32) {
-    let ft = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
-    (23.0 * ft, 29.0 * ft, 79.0 * ft)
 }
 
 pub(super) fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, shotgun_reload: bool) -> Option<(u16, u16, f32)> {
@@ -665,45 +631,6 @@ pub(super) fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32)
     if frame >= last { return Some((idle, idle, 0.0)); }
     let current = frame.floor() as u16;
     Some((current, current + 1, frame - current as f32))
-}
-
-/// `(holster_first, holster_last, draw_first, draw_last)` from `ShineEng.dll` viewmodel
-/// descriptors (`0x10190808..0x10191058`). Sparse tracks hold their last
-/// key; the action clock still runs through the descriptor's final interval.
-/// Note: MachineGun (`1`) plays both holster (`100..88`) and draw (`88..58`) in reverse
-/// (`0x20000000` flag in `StartSmdAnimationActionWithFrameRanges`), and scales draw
-/// `flFrame_time *= 1.5` after dispatch.
-pub fn weapon_switch_frames(weapon: usize) -> (u16, u16, u16, u16) {
-    match weapon {
-        0 => (230, 255, 255, 340),
-        1 => (100, 88, 88, 58),
-        2 => (120, 130, 140, 150),
-        3 => (30, 50, 50, 101),
-        4 => (30, 40, 42, 60),
-        5 => (75, 100, 100, 126),
-        6 => (200, 230, 230, 261),
-        7 => (60, 80, 80, 100),
-        8 => (60, 80, 80, 101),
-        _ => (50, 50, 50, 50),
-    }
-}
-
-/// Total duration in seconds for a weapon's holster (`is_draw = false`) or draw (`is_draw = true`)
-/// animation, matching `ShineEng.dll` (`ThinkWeapon*`) + `RendOGL.dll` reverse/post-dispatch scaling.
-pub fn weapon_switch_duration(weapon: usize, is_draw: bool, frame_time: f32) -> f32 {
-    let ft = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
-    let (hf, hl, df, dl) = weapon_switch_frames(weapon);
-    let (first, last) = if is_draw { (df, dl) } else { (hf, hl) };
-    let steps = first.abs_diff(last) as f32;
-    if steps <= 0.0 {
-        return 0.0;
-    }
-    if weapon == 1 && is_draw {
-        // ThinkWeaponMachineGun (0x1011c0e0) multiplies flFrame_time by 1.5 after dispatch.
-        ft + (steps - 1.0) * (ft * 1.5)
-    } else {
-        steps * ft
-    }
 }
 
 /// The pistol draw spans 85 updates. Its published frame boundaries are

@@ -2,6 +2,7 @@
 
 pub mod combat;
 pub mod projectiles;
+pub mod runner;
 pub mod state;
 pub mod step;
 #[cfg(test)]
@@ -9,6 +10,7 @@ mod tests;
 pub mod weapons;
 
 pub use combat::begin_player_death;
+pub use runner::{MatchConfig, MatchRunner};
 pub use state::{
     deathmatch_result, is_dm_task_type, is_tdm_task_type, is_team_game, match_clock_seconds,
     match_reason_fallback, normalize_player_model_name, player_frag_delta, point_match_result,

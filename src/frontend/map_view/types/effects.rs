@@ -1,10 +1,14 @@
 //! Break flashes, surface marks, blood/shock waves, RNG, vector helpers, trees, flares, and debris.
 
+#[cfg(feature = "frontend")]
 use crate::renderer::formats::resource::{PolyBlendSpec, TexCoordMod, TreeSpec};
+#[cfg(feature = "frontend")]
 use super::super::gl::*;
+#[cfg(feature = "frontend")]
 use super::*;
 
 /// Brief bright corona drawn when a shootable flare lamp is destroyed.
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct BreakFlash {
     pub(in crate::frontend::map_view) texture_id: u32,
@@ -14,8 +18,10 @@ pub(in crate::frontend::map_view) struct BreakFlash {
     pub(in crate::frontend::map_view) start_time: f32,
 }
 
+#[cfg(feature = "frontend")]
 pub(in crate::frontend::map_view) const BREAK_FLASH_SECONDS: f32 = 0.12;
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug, Default)]
 pub(in crate::frontend::map_view) struct ImpactAnimSet {
     pub(in crate::frontend::map_view) explode: Vec<(PolyBlendSpec, Vec<u32>)>,
@@ -65,6 +71,7 @@ pub(in crate::frontend::map_view) struct ImpactAnimSet {
     pub(in crate::frontend::map_view) friend_sprite: Option<(PolyBlendSpec, Vec<u32>)>,
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct SurfaceMarkPoly {
     pub(in crate::frontend::map_view) cluster: Option<i32>,
@@ -73,6 +80,7 @@ pub(in crate::frontend::map_view) struct SurfaceMarkPoly {
     pub(in crate::frontend::map_view) verts: Vec<([f32; 3], [f32; 2])>,
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct SurfaceMark {
     pub(in crate::frontend::map_view) flow: Option<PoolGrowth>,
@@ -85,6 +93,7 @@ pub(in crate::frontend::map_view) struct SurfaceMark {
     pub(in crate::frontend::map_view) fade_alpha_only: bool,
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Copy, Debug)]
 pub(in crate::frontend::map_view) struct PoolGrowth {
     pub(in crate::frontend::map_view) normal: [f32; 3],
@@ -93,6 +102,7 @@ pub(in crate::frontend::map_view) struct PoolGrowth {
     pub(in crate::frontend::map_view) last_time: Option<f32>,
 }
 
+#[cfg(feature = "frontend")]
 impl PoolGrowth {
     pub(in crate::frontend::map_view) const DURATION: f32 = 1.5;
     pub(in crate::frontend::map_view) const INITIAL_RADIUS: f32 = 4.0;
@@ -112,6 +122,7 @@ impl PoolGrowth {
 /// Surface-oriented expanding ring spawned by HyperBlaster impact (`HBExpWave.ses`,
 /// `ClientSpawnSpriteEffectAndSound` `0x10017e20`: media `0x28`, flags `0x272`,
 /// `nSprite_kind = 2`, duration `0.25s`, start radius `1..5`, growth nibble `7` = `+7 u/frame`).
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct ExpandingSurfaceWave {
     pub(in crate::frontend::map_view) origin: [f32; 3],
@@ -126,6 +137,7 @@ pub(in crate::frontend::map_view) struct ExpandingSurfaceWave {
     pub(in crate::frontend::map_view) color: [f32; 4],
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct SunFlareRenderEntry {
     pub(in crate::frontend::map_view) texture: u32,
@@ -134,12 +146,14 @@ pub(in crate::frontend::map_view) struct SunFlareRenderEntry {
     pub(in crate::frontend::map_view) color: [f32; 4],
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) enum MovingWorldEffect {
     BloodTrail(BloodTrail),
     ShockWave(ShockWave),
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct BloodTrail {
     pub(in crate::frontend::map_view) sprite: AirBloodSprite,
@@ -149,6 +163,7 @@ pub(in crate::frontend::map_view) struct BloodTrail {
     pub(in crate::frontend::map_view) seed: u32,
 }
 
+#[cfg(feature = "frontend")]
 impl BloodTrail {
     pub(in crate::frontend::map_view) const LIFE: f32 = 2.0;
     pub(in crate::frontend::map_view) const INTERVAL: f32 = 0.15;
@@ -161,6 +176,7 @@ impl BloodTrail {
     }
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct ShockWaveMaterial {
     pub(in crate::frontend::map_view) texture: u32,
@@ -168,6 +184,7 @@ pub(in crate::frontend::map_view) struct ShockWaveMaterial {
     pub(in crate::frontend::map_view) mods: Vec<TexCoordMod>,
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct ShockWave {
     pub(in crate::frontend::map_view) pos: [f32; 3],
@@ -182,6 +199,7 @@ pub(in crate::frontend::map_view) struct ShockWave {
     pub(in crate::frontend::map_view) last_step_time: Option<f32>,
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct CurvedSpriteEffect {
     pub(in crate::frontend::map_view) fixed_step: Option<f64>,
@@ -424,6 +442,7 @@ pub(in crate::frontend::map_view) fn normalize3_or(v: [f32; 3], fallback: [f32; 
     if len > 1e-4 { [v[0] / len, v[1] / len, v[2] / len] } else { fallback }
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct PolyBlendInstance {
     pub(in crate::frontend::map_view) origin: [f32; 3],
@@ -440,6 +459,7 @@ pub(in crate::frontend::map_view) struct PolyBlendInstance {
     pub(in crate::frontend::map_view) fade_alpha: std::cell::Cell<f32>,
 }
 
+#[cfg(feature = "frontend")]
 impl PolyBlendInstance {
     pub(in crate::frontend::map_view) fn simple(origin: [f32; 3], spec: PolyBlendSpec, frames: Vec<u32>, start_time: f32) -> Self {
         Self {
@@ -459,6 +479,7 @@ impl PolyBlendInstance {
     }
 }
 
+#[cfg(feature = "frontend")]
 pub(in crate::frontend::map_view) unsafe fn draw_poly_blend_instance(
     inst: &PolyBlendInstance,
     cam_pos: [f32; 3],
@@ -636,6 +657,7 @@ pub(in crate::frontend::map_view) unsafe fn draw_poly_blend_instance(
     }
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct TreeMesh {
     pub(in crate::frontend::map_view) origin: [f32; 3],
@@ -647,6 +669,7 @@ pub(in crate::frontend::map_view) struct TreeMesh {
     pub(in crate::frontend::map_view) attached_rotator: Option<usize>,
 }
 
+#[cfg(feature = "frontend")]
 pub(in crate::frontend::map_view) fn build_procedural_tree(
     origin: [f32; 3],
     spec: &TreeSpec,
@@ -901,6 +924,7 @@ pub(in crate::frontend::map_view) fn build_procedural_tree(
     TreeMesh { origin, bark_tex, leaf_tex, bark_tris, leaf_tris, attached_lift: None, attached_rotator: None }
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Copy, Debug, Default)]
 pub(in crate::frontend::map_view) struct CoronaOcclusion {
     frame: u64,
@@ -908,6 +932,7 @@ pub(in crate::frontend::map_view) struct CoronaOcclusion {
     transition: f32,
 }
 
+#[cfg(feature = "frontend")]
 impl CoronaOcclusion {
     // RendOGL 2002bc20 / 20076e10. A missed submission resets visibility.
     pub(in crate::frontend::map_view) fn alpha(&mut self, frame: u64, now: f32, visible: bool, speed: f32) -> f32 {
@@ -925,6 +950,7 @@ impl CoronaOcclusion {
     }
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct SurfaceFlare {
     pub(in crate::frontend::map_view) texture_id: u32,
@@ -946,6 +972,7 @@ pub(in crate::frontend::map_view) struct SurfaceFlare {
     pub(in crate::frontend::map_view) enabled: bool,
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct LightStyleState {
     pub(in crate::frontend::map_view) style_index: i32,

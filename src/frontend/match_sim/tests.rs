@@ -391,6 +391,7 @@ fn zero_human_match_runs_bots_and_finishes_cleanly() {
     );
 }
 
+#[cfg(feature = "frontend")]
 #[test]
 fn gameplay_rng_isolated_from_cosmetic_rng_and_presentation() {
     let Some((_, mut map_a)) = load_enter_headless() else { return };
@@ -714,4 +715,232 @@ fn console_and_death_camera_do_not_pause_world_or_other_players_while_offline_pa
     assert_eq!(ms.match_elapsed, elapsed_before);
     assert_eq!(ms.players.get(pid_b).unwrap().feet_pos, b_before);
     assert_eq!(world.bots[0].feet, bot_before);
+}
+
+#[test]
+fn match_runner_two_independent_streams_full_lifecycle_and_clean_restart() {
+    let Some(data) = test_data_dir() else { return };
+    let config = super::MatchConfig {
+        map_name: "Enter".to_string(),
+        task_type: "Deathmatch".to_string(),
+        score_limit: Some(2),
+        gameplay_seed: 0x5EED_0053,
+        ..Default::default()
+    };
+    let Ok(mut runner) = super::MatchRunner::load(config, &data.join("Maps"), Some(&data)) else {
+        return;
+    };
+
+    let alpha_id = runner.join_player("Alpha".to_string(), None, b"baster".to_vec());
+    let beta_id = runner.join_player("Beta".to_string(), None, b"baster".to_vec());
+    assert_ne!(alpha_id, beta_id);
+    let post_join_seed = runner.match_state.gameplay_rng.seed();
+    let post_join_alpha_pos = runner.match_state.players.get(alpha_id).unwrap().feet_pos;
+    let post_join_beta_pos = runner.match_state.players.get(beta_id).unwrap().feet_pos;
+
+    // 1. Movement from two independent command streams.
+    let alpha_start = [-160.0, 64.0, 4.0125];
+    let beta_start = [-160.0, -32.0, 4.0125];
+    {
+        let a = runner.match_state.players.get_mut(alpha_id).unwrap();
+        a.feet_pos = alpha_start;
+        a.velocity = [0.0; 3];
+        a.on_ground = true;
+        a.aim_yaw_deg = 180.0;
+        let b = runner.match_state.players.get_mut(beta_id).unwrap();
+        b.feet_pos = beta_start;
+        b.velocity = [0.0; 3];
+        b.on_ground = true;
+        b.aim_yaw_deg = 0.0;
+    }
+    for _ in 0..15 {
+        let _ = runner.step_tick(&[
+            (alpha_id, PlayerCommand { forward_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }),
+            (beta_id, PlayerCommand { side_move: 1.0, aim_yaw_deg: 0.0, ..Default::default() }),
+        ]);
+    }
+    let alpha_after_move = runner.match_state.players.get(alpha_id).unwrap().feet_pos;
+    let beta_after_move = runner.match_state.players.get(beta_id).unwrap().feet_pos;
+    assert!(
+        alpha_after_move[1] < alpha_start[1] - 5.0,
+        "Alpha should advance along -Y: {alpha_start:?} -> {alpha_after_move:?}"
+    );
+    assert!(
+        beta_after_move[0] > beta_start[0] + 5.0,
+        "Beta should strafe along +X: {beta_start:?} -> {beta_after_move:?}"
+    );
+
+    // 2. Contested pickup awarded exactly once.
+    let pickup_idx = runner
+        .world
+        .pickups
+        .iter()
+        .position(|p| matches!(p.kind, PickupKind::Health { .. }))
+        .expect("Enter must have a health pickup");
+    let pickup_pos = runner.world.pickups[pickup_idx].origin;
+    runner.world.pickups[pickup_idx].respawn_timer = 0.0;
+    for pid in [alpha_id, beta_id] {
+        let p = runner.match_state.players.get_mut(pid).unwrap();
+        p.feet_pos = pickup_pos;
+        p.velocity = [0.0; 3];
+        p.health = 50;
+        p.on_ground = true;
+    }
+    let pickup_events = runner.step_tick(&[
+        (alpha_id, PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() }),
+        (beta_id, PlayerCommand { aim_yaw_deg: 0.0, ..Default::default() }),
+    ]);
+    let collected_count = pickup_events
+        .iter()
+        .filter(|e| matches!(e, GameplayEvent::PickupCollected { .. }))
+        .count();
+    assert_eq!(collected_count, 1, "contested pickup must be awarded exactly once");
+    assert!(runner.world.pickups[pickup_idx].respawn_timer > 0.0);
+    let hp_a = runner.match_state.players.get(alpha_id).unwrap().health;
+    let hp_b = runner.match_state.players.get(beta_id).unwrap().health;
+    assert_eq!(
+        (hp_a > 50, hp_b > 50),
+        (true, false),
+        "exactly one player should receive the contested health pickup (got A={hp_a}, B={hp_b})"
+    );
+
+    // Helper: position Alpha facing Beta in the open corridor and fire Rifle until a kill event fires.
+    let fire_rifle_kill = |runner: &mut super::MatchRunner| -> Vec<GameplayEvent> {
+        {
+            let a = runner.match_state.players.get_mut(alpha_id).unwrap();
+            a.feet_pos = [-160.0, 64.0, 4.0125];
+            a.velocity = [0.0; 3];
+            a.on_ground = true;
+            a.active_weapon = 4; // Rifle (100 damage hitscan)
+            a.owned_weapons[4] = true;
+            a.ammo[4] = 10;
+            a.fire_cooldown = 0.0;
+            a.weapon_fire_animation = None;
+            a.weapon_switch = None;
+            let b = runner.match_state.players.get_mut(beta_id).unwrap();
+            b.feet_pos = [-160.0, -32.0, 4.0125];
+            b.velocity = [0.0; 3];
+            b.on_ground = true;
+            b.health = 100;
+            b.armor = 0;
+        }
+        let mut all = Vec::new();
+        for tick in 0..40 {
+            let press = if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() };
+            all.extend(runner.step_tick(&[
+                (alpha_id, PlayerCommand {
+                    aim_yaw_deg: 180.0,
+                    aim_pitch_deg: 0.0,
+                    held_buttons: press,
+                    pressed_buttons: press,
+                    ..Default::default()
+                }),
+                (beta_id, PlayerCommand { aim_yaw_deg: 0.0, ..Default::default() }),
+            ]));
+            if runner.match_state.players.get(beta_id).unwrap().death_cam.is_some() {
+                break;
+            }
+        }
+        all
+    };
+
+    // 3. First kill credited to Alpha.
+    let kill1_events = fire_rifle_kill(&mut runner);
+    assert!(
+        kill1_events.iter().any(|e| matches!(e, GameplayEvent::PlayerDied { player_id, .. } if *player_id == beta_id)),
+        "expected PlayerDied for Beta"
+    );
+    assert!(
+        kill1_events.iter().any(|e| matches!(e, GameplayEvent::ScoreChanged { actor, delta: 1, new_frags: 1, .. } if *actor == ActorId::Player(alpha_id))),
+        "expected ScoreChanged crediting Alpha"
+    );
+    assert_eq!(runner.match_state.players.get(alpha_id).unwrap().frags, 1);
+    assert_eq!(runner.match_state.players.get(beta_id).unwrap().deaths, 1);
+    assert!(runner.match_state.match_outcome.is_none(), "frag_limit=2 should not end match on frag 1");
+
+    // 4. Victim respawn after death-cam delay.
+    let mut respawned = false;
+    for _ in 0..160 {
+        let ev = runner.step_tick(&[
+            (alpha_id, PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() }),
+            (beta_id, PlayerCommand {
+                aim_yaw_deg: 0.0,
+                held_buttons: CommandButtons::ATTACK,
+                pressed_buttons: CommandButtons::ATTACK,
+                ..Default::default()
+            }),
+        ]);
+        if ev.iter().any(|e| matches!(e, GameplayEvent::PlayerRespawned { player_id, .. } if *player_id == beta_id)) {
+            respawned = true;
+            break;
+        }
+    }
+    assert!(respawned, "expected Beta to respawn after death-cam elapsed");
+    assert_eq!(runner.match_state.players.get(beta_id).unwrap().health, 100);
+    assert!(runner.match_state.players.get(beta_id).unwrap().death_cam.is_none());
+
+    // 5. Second kill hits frag limit (2) and ends the match with Alpha as winner.
+    let kill2_events = fire_rifle_kill(&mut runner);
+    assert_eq!(runner.match_state.players.get(alpha_id).unwrap().frags, 2);
+    assert!(
+        kill2_events.iter().any(|e| matches!(e, GameplayEvent::MatchEnded { winner: MatchWinner::Player(id), .. } if *id == alpha_id)),
+        "expected MatchEnded with Alpha as winner"
+    );
+    assert_eq!(
+        runner.match_state.match_outcome.map(|(w, _)| w),
+        Some(MatchWinner::Player(alpha_id))
+    );
+
+    // Seed active projectile and sonic cloud so restart must clear both queues.
+    runner.match_state.projectiles.push(crate::frontend::map_view::Projectile::fire_player(
+        5,
+        [-160.0, 64.0, 52.0],
+        ([0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]),
+        1.0,
+        500.0,
+        runner.match_state.match_elapsed,
+    ));
+    runner.match_state.sonic_clouds.push(crate::frontend::map_view::SonicCloud::new(
+        [-160.0, 0.0, 32.0],
+        None,
+        &runner.match_state.weapon_rules,
+    ));
+    assert!(!runner.match_state.projectiles.is_empty());
+    assert!(!runner.match_state.sonic_clouds.is_empty());
+
+    // 6. Clean restart resets scores, deaths, outcome, timers, projectiles, sonic clouds, pickups, RNG, and loadouts.
+    runner.restart();
+    assert!(runner.match_state.match_outcome.is_none());
+    assert_eq!(runner.match_state.match_elapsed, 0.0);
+    assert_eq!(runner.match_state.clock.tick_index(), 0);
+    assert!(runner.match_state.projectiles.is_empty());
+    assert!(runner.match_state.sonic_clouds.is_empty());
+    assert_eq!(runner.match_state.gameplay_rng.seed(), post_join_seed);
+    assert_eq!(runner.match_state.players.get(alpha_id).unwrap().feet_pos, post_join_alpha_pos);
+    assert_eq!(runner.match_state.players.get(beta_id).unwrap().feet_pos, post_join_beta_pos);
+    assert!(runner.world.pickups.iter().all(|p| p.respawn_timer == 0.0));
+    for pid in [alpha_id, beta_id] {
+        let p = runner.match_state.players.get(pid).unwrap();
+        assert_eq!(p.frags, 0);
+        assert_eq!(p.deaths, 0);
+        assert_eq!(p.health, 100);
+        assert_eq!(p.armor, 0);
+        assert_eq!(p.active_weapon, 0);
+        assert!(p.death_cam.is_none());
+        assert_eq!(p.ammo[4], 0);
+    }
+
+    // Confirm match continues stepping cleanly after restart.
+    let pre_restart_alpha = runner.match_state.players.get(alpha_id).unwrap().feet_pos;
+    for _ in 0..10 {
+        let _ = runner.step_tick(&[
+            (alpha_id, PlayerCommand { forward_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }),
+            (beta_id, PlayerCommand { forward_move: 1.0, aim_yaw_deg: 0.0, ..Default::default() }),
+        ]);
+    }
+    assert!(runner.match_state.match_elapsed > 0.1);
+    assert_ne!(
+        runner.match_state.players.get(alpha_id).unwrap().feet_pos,
+        pre_restart_alpha
+    );
 }

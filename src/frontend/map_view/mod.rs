@@ -1,55 +1,78 @@
 //! SLV map loader and OpenGL 1.1 world renderer for `ShineNative`.
 
+#[cfg(feature = "frontend")]
 mod gl;
+#[cfg(feature = "frontend")]
 mod loader;
+#[cfg(feature = "frontend")]
 pub(crate) use loader::load_slv_map_with_fog_detail;
 mod loader_entities;
+#[cfg(feature = "frontend")]
 mod loader_materials;
-pub(crate) use loader_materials::pickup_spec_for_classname;
+#[cfg(feature = "frontend")]
+pub(crate) use loader_entities::pickup_spec_for_classname;
+#[cfg(feature = "frontend")]
 mod render;
+#[cfg(feature = "frontend")]
 mod render_portals;
+#[cfg(feature = "frontend")]
 mod render_surfaces;
 mod sim;
 mod launch;
 pub(crate) mod projectile;
 pub use projectile::trace_projectiles;
+#[cfg(feature = "frontend")]
 mod physics_harness;
+#[cfg(feature = "frontend")]
 pub use physics_harness::trace_physics;
 mod sonic;
 pub(crate) use sonic::{EntitySlots, SonicCloud, SonicStage};
 mod sim_bots;
 mod deviation;
+#[cfg(feature = "frontend")]
 mod sim_effects;
+#[cfg(feature = "frontend")]
 mod particles;
+#[cfg(feature = "frontend")]
 mod sky;
 mod types;
+#[cfg(feature = "frontend")]
 mod view_weapon;
 mod weapon_rules;
 mod world;
-#[cfg(test)]
+#[cfg(all(test, feature = "frontend"))]
 mod shinemap_audit;
-#[cfg(test)]
+#[cfg(all(test, feature = "frontend"))]
 mod tests;
 
+#[cfg(feature = "frontend")]
 use std::os::raw::c_int;
+#[cfg(feature = "frontend")]
 use crate::renderer::formats::lightmap;
 use crate::renderer::formats::slv::CollisionData;
 
+#[cfg(feature = "frontend")]
 use gl::*;
+use loader_entities::*;
+#[cfg(feature = "frontend")]
 use loader::*;
 use types::*;
 
+pub use loader_entities::{find_map_file_ci, parse_spawn_point};
+#[cfg(feature = "frontend")]
 pub use loader::{
-    find_map_file_ci, load_slv_map, load_slv_map_with_layers, load_slv_map_with_sky_uploader,
-    load_slv_map_with_sky_uploader_and_shift, parse_spawn_point,
+    load_slv_map, load_slv_map_with_layers, load_slv_map_with_sky_uploader,
+    load_slv_map_with_sky_uploader_and_shift,
 };
 pub use types::*;
 pub use sim::{HitscanHit, MultiHitscanHit};
 pub use world::{load_headless_map, load_headless_map_with_layers, MapWorld};
 
 /// Kept outside the match roster except during the world draw.
+#[cfg(feature = "frontend")]
 pub(crate) struct LabActor(BotActor, Option<LoadedBotModel>);
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     // EffectorCompileLayer (2003ced0) sets TEX_FLAG_NO_RES_SCALE for
     // alpha-tested layers. Downsampling changes which fragments pass.
@@ -73,6 +96,7 @@ impl LoadedMap {
     }
 }
 
+#[cfg(feature = "frontend")]
 pub struct LoadedMap {
     pub world: MapWorld,
     surfaces: Vec<LoadedSurface>,
@@ -189,6 +213,7 @@ pub struct LoadedMap {
     pub demo_entities: Vec<DemoRenderEntity>,
 }
 
+#[cfg(feature = "frontend")]
 impl std::ops::Deref for LoadedMap {
     type Target = MapWorld;
     #[inline]
@@ -197,6 +222,7 @@ impl std::ops::Deref for LoadedMap {
     }
 }
 
+#[cfg(feature = "frontend")]
 impl std::ops::DerefMut for LoadedMap {
     #[inline]
     fn deref_mut(&mut self) -> &mut Self::Target {
@@ -204,11 +230,13 @@ impl std::ops::DerefMut for LoadedMap {
     }
 }
 
+#[cfg(feature = "frontend")]
 enum DemoModel {
     Rigid(LoadedPickupModel),
     Player(LoadedBotModel),
 }
 
+#[cfg(feature = "frontend")]
 #[derive(Clone, Debug)]
 pub struct DemoRenderEntity {
     suppress_shadow: bool,
@@ -225,6 +253,7 @@ pub struct DemoRenderEntity {
     animation: Option<Box<PlayerAnimState>>,
 }
 
+#[cfg(all(test, feature = "frontend"))]
 #[test]
 fn recorded_item_spin_uses_presentation_time_and_wraps() {
     use crate::engine::demo::object_state::ObjectState;
@@ -241,6 +270,7 @@ fn recorded_item_spin_uses_presentation_time_and_wraps() {
     assert_eq!(angle(0, 0x0100_0000, 3.072), 30.);
 }
 
+#[cfg(feature = "frontend")]
 struct InlineProcedure {
     model: usize,
     id: u32,
@@ -249,6 +279,7 @@ struct InlineProcedure {
     translation: Option<[f32; 3]>,
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     fn mirror_model(&self) -> Option<&LoadedBotModel> {
         if self.demo_procedures {
@@ -271,6 +302,7 @@ impl LoadedMap {
     }
 }
 
+#[cfg(feature = "frontend")]
 impl DemoRenderEntity {
     #[cfg(test)]
     pub(crate) fn firing_pose(&self) -> bool {
@@ -386,6 +418,7 @@ pub(super) fn world_patch_collision(geometry: &crate::renderer::formats::slv_geo
     }).collect()
 }
 
+#[cfg(feature = "frontend")]
 impl Drop for LoadedMap {
     fn drop(&mut self) {
         if !self.owned_textures.is_empty() {
@@ -423,6 +456,7 @@ impl MapWorld {
     }
 }
 
+#[cfg(feature = "frontend")]
 impl LoadedMap {
     /// Drains pending gameplay-queued visual side effects (blood splatters, toggled
     /// light styles/flares/sprays/poly-blends, and breakable debris) into client state.
@@ -639,6 +673,7 @@ pub(crate) fn view_basis(yaw: f32, pitch: f32, roll: f32) -> [[f32; 3]; 3] {
     ].map(|axis| axis.map(|v| v as f32))
 }
 
+#[cfg(feature = "frontend")]
 use crate::renderer::formats::resource::WAVE_SINE;
 
 /// Camera and viewport parameters passed to `LoadedMap::render`.

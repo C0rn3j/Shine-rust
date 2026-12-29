@@ -11,6 +11,7 @@ mod world_movers;
 #[cfg(test)]
 pub(super) use super::sim_bots::*;
 pub(crate) use nav_paths::*;
+#[cfg(feature = "frontend")]
 pub(super) use spawns::load_player_model_for_team_layered;
 
 /// Result of a unified `ServerFireHitscanAndSpawnImpact` (`0x1011b060`) closest-hit trace.

@@ -10,6 +10,10 @@ edition = "2024"
 build = "build.rs"
 autobins = false
 
+[features]
+default = ["frontend"]
+frontend = []
+
 [dependencies]
 lewton = "0.10"
 png = "0.18"
@@ -22,10 +26,12 @@ rodio = { version = "0.17", default-features = false }
 [[bin]]
 name = "Shine"
 path = "src/bin/shine.rs"
+required-features = ["frontend"]
 
 [[bin]]
 name = "ShineNative"
 path = "src/bin/shine_native.rs"
+required-features = ["frontend"]
 
 [[bin]]
 name = "RenderDeskLogo"
@@ -34,6 +40,11 @@ path = "src/bin/render_desk_logo.rs"
 [[bin]]
 name = "ShineWeb"
 path = "src/bin/shine_web.rs"
+required-features = ["frontend"]
+
+[[bin]]
+name = "ShineServer"
+path = "src/bin/shine_server.rs"
 
 [[bin]]
 name = "stxtool"

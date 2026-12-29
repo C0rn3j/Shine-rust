@@ -811,6 +811,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "frontend")]
     #[test]
     fn prefers_webm_over_avi() {
         let dir = std::env::temp_dir().join(format!("shine_video_pref_{}", std::process::id()));

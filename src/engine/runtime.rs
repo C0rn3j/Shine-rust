@@ -223,7 +223,7 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     let _sqrt_tables = build_fast_sqrt_tables();
     #[cfg_attr(not(any(target_os = "linux", target_os = "macos", target_os = "windows")), allow(unused_variables))]
     let _intro_movies = select_intro_movies(&selected_profile, dedicated);
-    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    #[cfg(all(feature = "frontend", any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     {
         let has_data = std::path::Path::new("Data").is_dir() || std::path::Path::new("../Data").is_dir();
         let wants_window = args.iter().any(|arg| arg == b"--window" || arg == b"--sdl3")

@@ -1,7 +1,7 @@
 //! Pickup/flag/bot models, alias groups, hit groups, locomotion clips, and weapon animation specs.
 
 use std::path::Path;
-#[cfg(test)]
+#[cfg(all(test, feature = "frontend"))]
 use super::super::loader::find_relative_file_ci;
 
 pub(in crate::frontend::map_view) struct LoadedPickupModel {
@@ -240,7 +240,7 @@ pub(in crate::frontend::map_view) fn bot_pistol_attachment_follows_shipped_weapo
     assert!(pistol.skeleton.as_ref().unwrap().shipped_hand_flash_range(b"hands/pistol.smd").is_some());
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "frontend"))]
 #[test]
 pub(in crate::frontend::map_view) fn shipped_players_load_actions_and_animate_without_compiled_sma() {
     let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };

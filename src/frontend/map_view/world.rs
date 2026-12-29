@@ -13,7 +13,7 @@ use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::Geometry;
 use crate::renderer::formats::smd::SmdModelData;
 
-use super::loader::{
+use super::loader_entities::{
     find_map_file_ci, parse_breakables, parse_effect_triggers, parse_entities,
     parse_gravity_controls, parse_gravity_triggers, parse_lifts, parse_map_triggers,
     parse_rotating_brushes, parse_rotator_triggers, parse_spawn_point, parse_target_speakers,
@@ -118,6 +118,90 @@ impl MapWorld {
 
     pub fn view_weapon_frame_times(&self) -> &[f32; 9] {
         &self.view_weapon_frame_times
+    }
+
+    /// Resets dynamic match entities, movers, pickups, breakables, bots, corpses,
+    /// domination state, and visual queues back to their initial post-load state.
+    pub fn reset_for_restart(&mut self) {
+        self.pickups.retain(|p| p.despawn_timer.is_none());
+        for p in &mut self.pickups {
+            p.respawn_timer = 0.0;
+            p.entity_slot = None;
+        }
+        for brk in &mut self.breakables {
+            brk.broken = false;
+            brk.health = brk.max_health;
+            brk.respawn_timer = 0.0;
+        }
+        for lift in &mut self.lifts {
+            if !lift.waypoints.is_empty() {
+                let shift: [f32; 3] =
+                    std::array::from_fn(|i| lift.initial_bounds_min[i] - lift.bounds_min[i]);
+                lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + shift[i]);
+                lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + shift[i]);
+                lift.phase = LiftPhase::Up;
+            } else {
+                lift.phase = LiftPhase::Bottom;
+            }
+            lift.demo_translation = None;
+            lift.offset = 0.0;
+            lift.waypoint_idx = 0;
+            lift.waypoint_wait = 0.0;
+            lift.train_time = 0.0;
+            lift.train_leg = None;
+            lift.correction = None;
+            lift.door_time = 0.0;
+            lift.door_leg = None;
+            lift.door_correction = None;
+            lift.trigger_cooldown_until = 0.0;
+            lift.damage_cooldown = 0.0;
+            let open = (lift.spawnflags & 1) != 0;
+            lift.portal_open = open;
+            if let Some((a, b)) = lift.portal_areas {
+                self.area_portals.set_portal(a, b, open);
+            }
+        }
+        for rot in &mut self.rotators {
+            rot.active = rot.starts_on;
+            rot.base_angle = 0.0;
+            rot.changed_at = 0.0;
+            rot.simulation_time = None;
+            rot.door_phase = LiftPhase::Bottom;
+            rot.door_angle = 0.0;
+            let open = false;
+            rot.portal_open = open;
+            if let Some((a, b)) = rot.portal_areas {
+                self.area_portals.set_portal(a, b, open);
+            }
+        }
+        for pt in &mut self.dom_points {
+            pt.owner_team = 0;
+        }
+        self.dom_scores = [0, 0];
+        self.dom_clock = Default::default();
+        self.dom_commander = Default::default();
+        self.bots.clear();
+        self.bot_entity_ids = Default::default();
+        for cursor in &self.spawn_cursors {
+            cursor.set(0);
+        }
+        self.fast_rand_idx = 0;
+        self.ee_event_queue.clear();
+        self.player_corpses.clear();
+        self.player_corpse_cursor = 0;
+        self.entity_slots = Default::default();
+        self.rotator_time = 0.0;
+        self.rotator_damage_cooldown = 0.0;
+        self.rotator_one_shots.clear();
+        self.pending_triggers.clear();
+        self.hurt_clock = 0.0;
+        self.last_break_sound = None;
+        self.powerup_respawned = false;
+        self.last_time.set(0.0);
+        self.pending_blood_splatters.clear();
+        self.pending_bleed_marks.clear();
+        self.pending_triggered_targets.clear();
+        self.pending_breakable_debris.clear();
     }
 
     /// Return the actual BSP impact surface normal between `start` and `end`, falling back to
