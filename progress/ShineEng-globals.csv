@@ -707,7 +707,7 @@ address,rva,name,type,size,xref_count,comment
 10172d90,172d90,g_cvar_s_SfxVolume,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172db8,172db8,g_cvar_s_MusVolume,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172de0,172de0,g_cvar_s_CDVolume,/ghidra-mcp/ShineConsoleVariable,40,2,
-10172e08,172e08,g_Cvar_s_LoadAs8bit,/ghidra-mcp/ShineConsoleVariable,40,0,
+10172e08,172e08,g_cvar_s_LoadAs8bit,/ghidra-mcp/ShineConsoleVariable,40,0,
 10172e30,172e30,g_cvar_s_Channels,/ghidra-mcp/ShineConsoleVariable,40,2,
 10172e58,172e58,g_cvar_s_StereoMusic,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172fdc,172fdc,_Str2_10172fdc,/char *,4,2,_Str2 parameter of _strnicmp\n
@@ -721,7 +721,6 @@ address,rva,name,type,size,xref_count,comment
 10173488,173488,g_cvar_sv_laddercontrol,/ghidra-mcp/ShineConsoleVariable,40,1,
 101734b0,1734b0,g_cvar_sv_floor_stopvelocity,/ghidra-mcp/ShineConsoleVariable,40,1,
 101735d0,1735d0,g_cvar_sv_Inactivity,/ghidra-mcp/ShineConsoleVariable,40,1,
-10173804,173804,g_pszSvGameType,/char *,4,7,"Current sv_GameType string pointer (read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think; compared against ""sex"")."
 10173818,173818,g_cvar_sv_RuleProfile,/ghidra-mcp/ShineConsoleVariable,40,3,
 10173840,173840,g_cvar_sv_RuleTask,/ghidra-mcp/ShineConsoleVariable,40,5,string_value (was g_szSv_game_task): Configured game task name string read by GameRulesSelectGameTypeAndTask (0x1004f040) to choose between GameRulesSelectTaskByIndex and GameRulesSelectTaskByName.
 10173868,173868,g_cvar_sv_RuleTaskNum,/ghidra-mcp/ShineConsoleVariable,40,2,
@@ -859,7 +858,6 @@ address,rva,name,type,size,xref_count,comment
 10185d2c,185d2c,g_szFmtCommentLine,/char *,4,3,"Format string literal ""\\n//""."
 10185d30,185d30,g_szFmtInt5,/char *,4,4,"Format string literal ""%5i""."
 10185db4,185db4,g_szFmtStrDotNl,/char *,4,1,"Format string literal ""%s.\\n""."
-10186134,186134,g_flWaypointCostSearchMode,/float,4,10,
 10187788,187788,g_szFmtInt4Space,/char *,4,1,"Format string literal ""%4i ""."
 10187790,187790,g_szFmtInt2Space,/char *,4,2,"Format string literal ""%2i ""."
 101877fc,1877fc,g_szFmtUint3Space,/char *,4,1,"Format string literal ""%3u ""."
@@ -1096,7 +1094,7 @@ address,rva,name,type,size,xref_count,comment
 10192c24,192c24,lpProcName_10192c24,/winnt.h/LPCSTR,4,2,lpProcName parameter of GetProcAddress\n
 10192e5c,192e5c,lParam_10192e5c,/WinDef.h/LPARAM,4,1,lParam parameter of SendMessageA\n
 10192e60,192e60,lpClassName_10192e60,/winnt.h/LPCSTR,4,2,lpClassName parameter of CreateWindowExA\n
-10192ed0,192ed0,g_Cvar_swave_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
+10192ed0,192ed0,g_cvar_swave_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10192ef8,192ef8,g_flSound_nominal_clip_dist,/float,4,2,Nominal sound attenuation clip distance (1000.0) used by SoftwareSoundMixerPlay
 101930f0,1930f0,g_cvar_m_filter,/ghidra-mcp/ShineConsoleVariable,40,1,
 10193118,193118,g_nApp_active,/int,4,9,Application active flag logged in RunEngineMainFrame (0x1013d710).
@@ -1126,19 +1124,19 @@ address,rva,name,type,size,xref_count,comment
 10193bc8,193bc8,g_cvar_vr_tracker_server_name,/ghidra-mcp/ShineConsoleVariable,40,2,
 10193bf0,193bf0,g_cvar_vr_tracker_head_port_name,/ghidra-mcp/ShineConsoleVariable,40,2,
 10193c18,193c18,g_cvar_vr_tracker_weapon_port_name,/ghidra-mcp/ShineConsoleVariable,40,2,
-10194340,194340,g_Cvar_ds_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
+10194340,194340,g_cvar_ds_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194368,194368,g_cvar_ds_PrimaryBuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194390,194390,g_cvar_ds_OnlyHW,/ghidra-mcp/ShineConsoleVariable,40,1,
 101943b8,1943b8,g_nDirectSound_first_init,/int,4,2,Cleared after first InitializeDirectSoundDevice (0x10134490) completes; gates printing 'Using primary sound buffer'.
 10194780,194780,g_aEAX_sound_env_map,/ghidra-mcp/ShineEaxEnvMapEntry[25],200,2,"Maps BSP brush sound environment ID (0..24) from ShineBspBrush::nSound_environment (+0x0c) to EAX 2.0 listener environment preset IDs (0..9 -> 0..9, 10..24 -> 11..25). Used by DirectSound3DBackendUpdate (0x10135bf0)."
-10194848,194848,g_Cvar_ds3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
+10194848,194848,g_cvar_ds3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
 10194870,194870,g_cvar_ds3d_DistanceFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194898,194898,g_cvar_ds3d_RolloffFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
 101948c0,1948c0,g_cvar_ds3d_MinDistance,/ghidra-mcp/ShineConsoleVariable,40,1,
 101948e8,1948e8,g_cvar_ds3d_MaxDistance,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194910,194910,g_cvar_ds3d_EAXEnvironment,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194938,194938,g_cvar_ds3d_UseEAX,/ghidra-mcp/ShineConsoleVariable,40,2,
-101962a8,1962a8,g_Cvar_a3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
+101962a8,1962a8,g_cvar_a3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
 101962d0,1962d0,g_cvar_a3d_RollOffFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
 101962f8,1962f8,g_cvar_a3d_UseReflections,/ghidra-mcp/ShineConsoleVariable,40,1,
 10196320,196320,g_cvar_a3d_UseOcclusions,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -2061,3 +2059,10 @@ ffdfffd0,efdfffd0,TxnScopeExitCallback,/void *32,4,0,
 ffdfffd4,efdfffd4,TxnScopeContext,/void *32,4,0,
 ffdfffd8,efdfffd8,LockCount,/dword,4,0,
 ffdfffe0,efdfffe0,ResourceRetValue,/void *32,4,0,
+1016c358,16c358,g_cvar_cg_NoStepSounds,/ghidra-mcp/ShineConsoleVariable,40,1,
+101737f0,1737f0,g_cvar_sv_GameType,/ghidra-mcp/ShineConsoleVariable,40,6,"Console variable sv_GameType (default ""DM""). String value read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think."
+10186128,186128,g_cvar_ai_besttrace,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ai_besttrace (default ""1""). Controls waypoint path-cost search mode."
+101930c8,1930c8,g_cvar_in_initmouse,/ghidra-mcp/ShineConsoleVariable,40,1,
+10193560,193560,g_cvar_in_InitJoystick,/ghidra-mcp/ShineConsoleVariable,40,1,
+10198d70,198d70,g_cvar_con_predict,/ghidra-mcp/ShineConsoleVariable,40,1,
+1019ad10,19ad10,g_cvar_sv_ambient_volume,/ghidra-mcp/ShineConsoleVariable,40,1,

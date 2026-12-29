@@ -335,7 +335,7 @@ address,rva,name,type,size,xref_count,comment
 200a45d8,a45d8,g_cvar_r_UseHWEffectors,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4600,a4600,g_cvar_r_MapOverbrightBits,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_MapOverbrightBits (left-shift applied to BSP lightmaps and light grid minus renderer nOverbright_bits).
 200a4628,a4628,g_cvar_r_OverbrightBits,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_OverbrightBits (hardware gamma overbright shift 0..2 in UpdateRendererGammaTables).
-200a4650,a4650,g_cvar_r_BorderTexture,/string,9,1,
+200a4650,a4650,g_cvar_r_BorderTexture,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4678,a4678,g_cvar_r_ShowLines,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a46a0,a46a0,g_cvar_r_ShowNormals,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a46c8,a46c8,g_cvar_r_NormalsLength,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -364,10 +364,8 @@ address,rva,name,type,size,xref_count,comment
 200a4a60,a4a60,g_cvar_r_DynamicLights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_DynamicLights (controls dynamic light passes).
 200a4a88,a4a88,g_cvar_r_DetailTextures,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4ab0,a4ab0,g_cvar_r_DetailScale,/ghidra-mcp/ShineConsoleVariable,40,1,"numeric_value (was g_flDetail_texture_scale): r_DetailScale Cvar value (default 8.0, UV multiplier for detail microtextures)"
-200a4ad8,a4ad8,g_cvar_r_DetailNums,/string,9,1,
-200a4ae8,a4ae8,g_nDetail_texture_max_layers,/int,4,2,r_DetailNums Cvar value (max detail texture pass count)
-200a4b00,a4b00,g_cvar_r_DetailDistance,/string,9,1,
-200a4b0c,a4b0c,g_flDetail_texture_distance,/float,4,1,r_DetailDistance Cvar value (camera radius for detail microtexture dlight)
+200a4ad8,a4ad8,g_cvar_r_DetailNums,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_DetailNums (max detail texture pass count).
+200a4b00,a4b00,g_cvar_r_DetailDistance,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_DetailDistance (camera radius for detail microtexture dlight).
 200a4b28,a4b28,g_cvar_r_DetailDefault,/ghidra-mcp/ShineConsoleVariable,40,1,string_value (was g_szDefault_detail_texture): r_DetailDefault Cvar string (default Detail/dirty)
 200a4b50,a4b50,g_cvar_r_NoPortals,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoPortals (1 disables recursive portal rendering in ProcessLeadingPortalSurfaces).
 200a4b78,a4b78,g_cvar_r_PortalsRecursive,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -378,8 +376,7 @@ address,rva,name,type,size,xref_count,comment
 200a4c40,a4c40,g_cvar_r_SkyAlways,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4c68,a4c68,g_cvar_r_SkyCull,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4c90,a4c90,g_cvar_r_Shininess,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_Shininess (exponent for 16384-entry specular power LUT g_aflSpecular_pow_table rebuilt in BeginOpenGLFrame).
-200a4cb8,a4cb8,g_szCvar_r_UseBumpmap,/char *,4,1,"Renderer console variable descriptor for r_UseBumpmap (name ptr at +0x00, default string at +0x04, integer value g_useBumpMapping at +0x10 = 0x200a4cc8). Visited in VisitRendererConsoleVariables."
-200a4cc8,a4cc8,g_useBumpMapping,/int,4,1,
+200a4cb8,a4cb8,g_cvar_r_UseBumpmap,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_UseBumpmap. Visited in VisitRendererConsoleVariables.
 200a4ce0,a4ce0,g_cvar_r_UseMultitexture,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4d08,a4d08,g_cvar_r_Coronas,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4d30,a4d30,g_cvar_r_CoronaFade,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -387,7 +384,7 @@ address,rva,name,type,size,xref_count,comment
 200a4d80,a4d80,g_cvar_r_SunFlares,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4da8,a4da8,g_cvar_r_MotModelNoDeform,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4dd0,a4dd0,g_cvar_r_MotModelRenderType,/ghidra-mcp/ShineConsoleVariable,40,1,
-200a4df8,a4df8,g_cvar_r_MotModelLodBias,/string,9,1,
+200a4df8,a4df8,g_cvar_r_MotModelLodBias,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4e20,a4e20,g_cvar_r_NoMotModel,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4e48,a4e48,g_cvar_r_Custom_Offs_Viewmodel,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4e70,a4e70,g_cvar_r_MeshModelLodBias,/ghidra-mcp/ShineConsoleVariable,40,1,

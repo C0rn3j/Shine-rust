@@ -271,7 +271,7 @@ and HUD. No packets are sent and bots do not process chat.
 
 ## Original Engine CVars (`ShineEng.dll` — 329 CVars)
 
-Verified against both static `ConsoleVariableRegister` (`0x10125bb0`) call sites in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) and live OG `Shine.exe` Wine/GDB walks of `g_pRegisteredCvarListLink1` (`0x103a98d4`) and `g_command_list_head` (`0x10348f08`) under both `RendOGL.dll` (`94` commands, `429` live cvars with `NoSound=1`) and `RendD3D8.dll` (`94` commands, `407` live cvars with `NoSound=1`). The remaining `31` audio-backend cvars (`a3d_*`, `ds3d_*`, `ds_*`, `swave_*`) are registered when sound is enabled. Most entries are named in Ghidra as `g_cvar_<name>` or `g_Cvar_<name>`; 7 descriptors remain untyped (`ai_besttrace`, `cg_NoStepSounds`, `con_predict`, `in_InitJoystick`, `in_initmouse`, `sv_ambient_volume`, `sv_GameType`).
+Verified against both static `ConsoleVariableRegister` (`0x10125bb0`) call sites in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) and live OG `Shine.exe` Wine/GDB walks of `g_pRegisteredCvarListLink1` (`0x103a98d4`) and `g_command_list_head` (`0x10348f08`) under both `RendOGL.dll` (`94` commands, `429` live cvars with `NoSound=1`) and `RendD3D8.dll` (`94` commands, `407` live cvars with `NoSound=1`). The remaining `31` audio-backend cvars (`a3d_*`, `ds3d_*`, `ds_*`, `swave_*`) are registered when sound is enabled. All 329 entries are typed as `ShineConsoleVariable` and named `g_cvar_<name>` in Ghidra (omitting the duplicate `g_` prefix on the 6 `g_*` cvars).
 
 Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game mode (for example `w_hyperblaster_damage` is `8` in DLL, `17` in Arcade `.scr`, `75` in Tactical `.scr`).
 
@@ -654,7 +654,7 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 
 ## Original Renderer CVars (`RendOGL.dll` & `RendD3D8.dll` — 82 Shared CVars)
 
-Extracted from `0x200a4358..0x200a5028` in `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`). `RendD3D8.dll` registers the exact same 82 `r_*` cvars with identical names, defaults, and static flags (verified live under both backends). All `RendOGL.dll` entries are named in Ghidra as `g_cvar_<name>`.
+Extracted from `0x200a4358..0x200a5028` in `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`). `RendD3D8.dll` registers the exact same 82 `r_*` cvars with identical names, defaults, and static flags (verified live under both backends). All 82 entries are typed as `ShineConsoleVariable` and named `g_cvar_<name>` in both `RendOGL.dll` and `RendD3D8.dll` Ghidra databases.
 
 | Name | Address | Default | Flags |
 | --- | --- | --- | --- |
@@ -808,7 +808,7 @@ prefix to `[OpenGL]` in `Shine.ini`. For `gl_Log` usage, modes, and quirks, see
 
 ## Original Direct3D 8 CVars (`RendD3D8.dll` — 27 CVars)
 
-Decoded from `RegisterD3D8Cvars` (`0x200673d0`, descriptor range `0x20098260..0x20098670`) in `NMG/HTT/Bin/RendD3D8.dll` (SHA-256 `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06`) and verified live under Wine. `ConsoleVariableRegister` (`0x10125bb0` in `ShineEng.dll`) maps the `d3d8_` prefix to `[Direct3D8]` in `Shine.ini` (while legacy Direct3D 7 `RendD3D.dll` maps `d3d_` to `[Direct3D]`).
+Decoded from `RegisterD3D8Cvars` (`0x200673d0`, descriptor range `0x20098260..0x20098670`) in `NMG/HTT/Bin/RendD3D8.dll` (SHA-256 `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06`) and verified live under Wine. All 27 entries are typed as `ShineConsoleVariable` and named `g_cvar_<name>` in Ghidra. `ConsoleVariableRegister` (`0x10125bb0` in `ShineEng.dll`) maps the `d3d8_` prefix to `[Direct3D8]` in `Shine.ini` (while legacy Direct3D 7 `RendD3D.dll` maps `d3d_` to `[Direct3D]`).
 
 | Name | Address | Default | Flags |
 | --- | --- | --- | --- |

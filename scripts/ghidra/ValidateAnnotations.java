@@ -7,6 +7,7 @@ import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.symbol.*;
 import java.nio.file.*;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public class ValidateAnnotations extends GhidraScript {
@@ -192,7 +193,11 @@ public class ValidateAnnotations extends GhidraScript {
             String name = sym.getName();
             if (d == null || Undefined.isUndefined(d.getDataType())) flag("undefined-global", a, name);
             else if (!d.getAddress().equals(a)) flag("shadowed-global", a, name + " inside " + d.getAddress());
+            else if (name.toLowerCase(Locale.ROOT).startsWith("g_cvar_") && !name.startsWith("g_cvar_"))
+                flag("global-prefix", a, name + " " + d.getDataType().getPathName());
             else if (name.startsWith("g_cvar_") && d.isPointer()) flag("pointer-cvar", a, name);
+            else if (name.startsWith("g_cvar_") && !"ShineConsoleVariable".equals(base(d.getDataType()).getName()))
+                flag("global-prefix", a, name + " " + d.getDataType().getPathName());
             else {
                 var prefix = PREFIX.matcher(name);
                 if (prefix.find() && !matches(prefix.group(1), d.getBaseDataType()))
@@ -202,6 +207,75 @@ public class ValidateAnnotations extends GhidraScript {
         for (Data d : ls.getDefinedData(true)) {
             monitor.checkCancelled();
             callback(d, d.getLabel() != null && d.getLabel().startsWith("g_pfn"));
+        }
+        cvarRegistrations();
+    }
+
+    private void checkCvarArg(Address callAddr, Address targetAddr, String source) {
+        var ls = currentProgram.getListing();
+        var syms = currentProgram.getSymbolTable();
+        Data d = ls.getDefinedDataAt(targetAddr);
+        Symbol sym = syms.getPrimarySymbol(targetAddr);
+        boolean typed = d != null && "ShineConsoleVariable".equals(base(d.getDataType()).getName());
+        boolean named = sym != null && sym.getName().startsWith("g_cvar_");
+        if (!typed || !named) {
+            String desc = source + " arg at " + callAddr;
+            if (!typed) desc += " (type=" + (d == null ? "none" : d.getDataType().getPathName()) + ")";
+            if (!named) desc += " (name=" + (sym == null ? "none" : sym.getName()) + ")";
+            flag("untyped-cvar", targetAddr, desc);
+        }
+    }
+
+    private Address findBackwardImmDataRef(Instruction callInst, String mnemonic, String destReg) {
+        var ls = currentProgram.getListing();
+        var fm = currentProgram.getFunctionManager();
+        Function fn = fm.getFunctionContaining(callInst.getAddress());
+        Instruction cur = callInst;
+        for (int i = 0; i < 4; i++) {
+            cur = cur.getPrevious();
+            if (cur == null) return null;
+            if (fn != null && !fn.getBody().contains(cur.getAddress())) return null;
+            if (!cur.getMnemonicString().equalsIgnoreCase(mnemonic)) continue;
+            if (destReg != null) {
+                Object[] op0 = cur.getOpObjects(0);
+                if (op0.length != 1 || !op0[0].toString().equalsIgnoreCase(destReg)) continue;
+            }
+            for (Reference ref : cur.getReferencesFrom()) {
+                if (ref.getReferenceType().isData() && ref.getToAddress().isMemoryAddress()) {
+                    // For MOV ECX, <imm>, ignore stack/register refs and verify operand is immediate/memory target.
+                    int opIdx = destReg != null ? 1 : 0;
+                    if (ref.getOperandIndex() == opIdx && ls.getInstructionContaining(ref.getToAddress()) == null)
+                        return ref.getToAddress();
+                }
+            }
+        }
+        return null;
+    }
+
+    private void cvarRegistrations() throws Exception {
+        var ls = currentProgram.getListing();
+        var syms = currentProgram.getSymbolTable();
+        var rm = currentProgram.getReferenceManager();
+        for (Symbol sym : syms.getSymbols("ConsoleVariableRegister")) {
+            if (sym.getSymbolType() != SymbolType.FUNCTION) continue;
+            for (Reference ref : rm.getReferencesTo(sym.getAddress())) {
+                monitor.checkCancelled();
+                if (!ref.getReferenceType().isCall()) continue;
+                Instruction callInst = ls.getInstructionAt(ref.getFromAddress());
+                if (callInst == null) continue;
+                Address target = findBackwardImmDataRef(callInst, "MOV", "ECX");
+                if (target != null) checkCvarArg(callInst.getAddress(), target, "ConsoleVariableRegister");
+            }
+        }
+        for (Symbol sym : syms.getSymbols("g_pfnRegister_cvar")) {
+            if (!sym.isGlobal() || !sym.getAddress().isMemoryAddress()) continue;
+            for (Reference ref : rm.getReferencesTo(sym.getAddress())) {
+                monitor.checkCancelled();
+                Instruction callInst = ls.getInstructionAt(ref.getFromAddress());
+                if (callInst == null || !callInst.getMnemonicString().equalsIgnoreCase("CALL")) continue;
+                Address target = findBackwardImmDataRef(callInst, "PUSH", null);
+                if (target != null) checkCvarArg(callInst.getAddress(), target, "g_pfnRegister_cvar");
+            }
         }
     }
 
