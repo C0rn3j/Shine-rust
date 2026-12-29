@@ -10,7 +10,9 @@ Use a change-specific validation matrix at the end of a run:
 - **Docs only:** check links, exact paths, and consistency with the live files.
 - **Python scripts / tooling:** run the matching `scripts/test-*.py` suite(s).
 - **RE / Ghidra annotations only:** save all modified programs, run `update_progress.sh`, inspect `*-annotation-review.json`, and run the RE validation Python tests (`test-progress-report.py`, `test-analysis-report.py`, `test-annotation-quality.py`, `test-re-tracking.py`, `test-boundary-audit.py`).
-- **Rust `src/` (`engine`, `renderer`, `frontend`, `bin/shine_native.rs`):** run relevant `cargo test` suites and build `--release --bin ShineNative` (plus `test-gl-parity.py` for renderer changes).
+- **Rust `src/` (`engine`, `renderer`, `frontend`, `bin/shine_native.rs`):** run relevant `cargo test` suites and build `--release --bin ShineNative` (plus `test-gl-parity.py` for renderer changes, `./scripts/verify-ai.sh` for AI changes, and `bash scripts/build-web.sh` when touching shared `ShineWeb` code).
+- **Web (`ShineWeb`, `src/bin/shine_web.rs`, `web/`):** run `bash scripts/build-web.sh`.
+- **Map compiler (`shinemap/`):** run `cargo test -p shinemap` and the integration suites (`cargo test --test shinemap_collision --test shinemap_lighting --test shinemap_movement`).
 - **32-bit bridge / launcher (`src/win32_bridge/`, `src/bin/shine.rs`):** cross-build `--release --bin Shine --target i686-pc-windows-gnu` and run the applicable Wine hook/comparison checks when Wine and assets are available.
 
 ## Project and scope
@@ -19,6 +21,8 @@ Use a change-specific validation matrix at the end of a run:
   - `Shine` (`src/bin/shine.rs`, `src/win32_bridge/`): a 32-bit Windows Rust replacement for `Shine.exe` with incremental `ShineEng.dll` / `RendOGL.dll` hooks and `thiscall` vtable bridges.
   - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 64-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs, using Shine.toml instead of Shine.ini.
   It should render and play like the original does - it should not reproduce exact code with its bugs however, it is fine to reimplement things differently in the back end as long as they work the same on the frontend.
+  - `ShineWeb` (`src/bin/shine_web.rs`, `web/`, `scripts/build-web.sh`): Emscripten + WebGL 2.0 browser runtime sharing `src/engine/`, `src/renderer/`, and `src/frontend/` (see `docs/WEB-PORT.md`).
+  - `shinemap` (`shinemap/`, workspace crate): Rust port of the `ShineMap` `.map` → `.slv` level compiler, `.map` reader/writer, and TrenchBroom config (`shinemap/trenchbroom/`, see `docs/ShineMap.md` and `docs/ShineRadiant-map.md`).
   - Tests, progress manifests (`progress/`), and Python master-server tools. It is not yet a full gameplay engine or renderer port.
 - `Bin/` holds the selected game binaries; `NMG/HTT/` is an extracted game
   installation. Their DLLs differ: do not assume the extract is pristine or
@@ -67,16 +71,22 @@ Use a change-specific validation matrix at the end of a run:
   RE database snapshot, known non-issues (`CUserCmd::aAngles`,
   `OGLRenderStateFlags`, `CWaypointNode` type-prop warnings), and prioritized
   backlog.
-- The `ghidra-htt` server can open and access both `ShineEng.dll` and
-  `RendOGL.dll` in the same project. List project files/open programs, and pass
-  the explicit `program` path on tool calls; open a project program on demand.
+- The `ghidra-htt` server can open and access all six programs in the same
+  project: `/ShineEng.dll`, `/RendOGL.dll`, `/RendD3D8.dll`,
+  `/ShineMap_v50.exe`, `/ShineMap_v51.exe`, and `/ShineRadiant.exe`. List
+  project files/open programs, and pass the explicit `program` path on tool
+  calls; open a project program on demand.
 - Before analysis or modification, verify the program's executable path and
   recorded SHA-256 using metadata and `Program Information` options, and
   compare against the selected baseline. Do not assume a program's identity
   merely from its name.
 - Selected baselines (SHA-256):
-  - `Bin/ShineEng.dll`: `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`
-  - `Bin/RendOGL.dll`: `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`
+  - `/ShineEng.dll` (`Bin/ShineEng.dll`): `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`
+  - `/RendOGL.dll` (`Bin/RendOGL.dll`): `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`
+  - `/RendD3D8.dll` (`NMG/HTT/Bin/RendD3D8.dll`): `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06`
+  - `/ShineMap_v50.exe` (`Shine-archive/tools/ShineTools_extracted/ShineMap.exe`): `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0`
+  - `/ShineMap_v51.exe` (`Bin/srad/ShineRadiant/ShineMap.exe`): `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02`
+  - `/ShineRadiant.exe` (`Bin/srad/ShineRadiant/ShineRadiant.exe`): `e1fb325cb4a069ca86f2c15c98b474c48649b8db31045d28a8b21faf08c1b5a2`
 - Separate static findings, inferred behavior, runtime observations, and
   untested cases. Check calling conventions, register effects, relocations,
   original instructions, and error paths before adding a hook.
@@ -94,9 +104,9 @@ Use a change-specific validation matrix at the end of a run:
   then verify the diff and save.
 - **Session identity & change tokens:** Before any live Ghidra edit, verify the target program's executable path, recorded SHA-256, and live change token via `ghidra_mcp.Session.verify()` (matching the selected baseline above); `scripts/ghidra_mcp.py` enforces this automatically on every subcommand.
 - **Decompile cache invalidation:** **Cached decompiles can be stale.** Before searching or relying on
-  `.cache/ghidra/{ShineEng,RendOGL}/<va>.c`, run
+  `.cache/ghidra/{ShineEng,RendOGL,RendD3D8,ShineMap_v50,ShineMap_v51,ShineRadiant}/<va>.c`, run
   `python3 scripts/ghidra_mcp.py /ShineEng.dll check-cache` for the relevant
-  DLL (substitute `/RendOGL.dll` for the renderer). Check for `"fresh": true`.
+  program (substitute `/RendOGL.dll`, `/RendD3D8.dll`, `/ShineMap_v50.exe`, `/ShineMap_v51.exe`, or `/ShineRadiant.exe`). Check for `"fresh": true`.
   If missing or stale, replace `check-cache` with `export-cache` to refresh
   (or pass `SHINE_UPDATE_DECOMPILE_CACHE=1` to `update_progress.sh`).
   Recheck after Ghidra edits. `update_progress.sh` only warns on a failed
@@ -147,9 +157,10 @@ Use a change-specific validation matrix at the end of a run:
   body or layout changes. Resolve `stale-re-evidence` after renames. Never
   infer runtime verification from a name, static analysis or installation.
   See [RE tracking](progress/README.md#function-review-and-re-milestones).
-- For implementation changes, maintain the matching
-  `shine-rust/progress/shineeng.json` or `shine-rust/progress/opengl.json` as described in
-  `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
+- For implementation changes, maintain the matching progress manifest
+  (`progress/shineeng.json`, `opengl.json`, `d3d8.json`, `shinemap_v50.json`,
+  `shinemap_v51.json`, or `shineradiant.json`) as described in
+  `progress/README.md`. Ghidra is authoritative for analysis;
   the versioned manifest tracks implementation and verification, not
   completeness of the game.
 - Add newly discovered functions, relevant structs, enums, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP.
