@@ -1,8 +1,9 @@
 //! Opt-in inventory for docs/ShineMap-audit.md. No GL context or original EXEs.
 use super::loader_entities::parse_entities;
 use super::loader_materials::{
-    classify_material, find_relative_file_ci, is_editor_utility_texture,
+    classify_material, is_editor_utility_texture,
 };
+use crate::engine::custom_maps::find_relative_file_ci;
 use super::sky::sky_script;
 use super::types::{SurfaceBlend, parse_fog_effector_parms};
 use crate::renderer::formats::effector::{EffectorScriptIndex, tokenize_effector_script};

@@ -268,18 +268,10 @@ impl Sdl3Window {
                     "Loaded '{}' [{}] ({} surfaces, {} tris, {} approximate bots, skill {})",
                     mission_title, task_type, loaded.surface_count, loaded.triangle_count, loaded.bots.len(), skill
                 );
-                let ctf = if task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Assault") {
-                    if let Some([blue, red]) = loaded.ctf_bases {
-                        Some(if task_type.eq_ignore_ascii_case("Assault") {
-                            crate::engine::ctf::CtfMatch::new_assault(blue, red)
-                        } else {
-                            crate::engine::ctf::CtfMatch::new(blue, red)
-                        })
-                    } else {
-                        self.push_console_line("Flag bases missing; flag objective mode unavailable".to_string());
-                        None
-                    }
-                } else { None };
+                let ctf = crate::frontend::match_sim::build_ctf_for_world(&loaded.world, &task_type);
+                if ctf.is_none() && (task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Assault")) {
+                    self.push_console_line("Flag bases missing; flag objective mode unavailable".to_string());
+                }
                 let feet = loaded.spawn_pos;
                 self.cam_pos = [
                     feet[0],

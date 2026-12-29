@@ -5,7 +5,7 @@ pub(super) use super::particles::*;
 #[cfg(feature = "frontend")]
 pub(super) use super::sky::*;
 #[cfg(feature = "frontend")]
-pub use super::view_weapon::*;
+pub(super) use super::view_weapon::*;
 pub use super::weapon_rules::*;
 
 mod animation;

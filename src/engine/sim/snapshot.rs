@@ -30,6 +30,19 @@ pub const REASON_TIME_LIMIT: u8 = 1;
 pub const REASON_BLUE_HIT: u8 = 2;
 pub const REASON_RED_HIT: u8 = 3;
 
+/// Clamps an `i32` into the wire `i16` range.
+#[inline]
+pub(crate) fn clamp_i16(v: i32) -> i16 {
+    v.clamp(i16::MIN as i32, i16::MAX as i32) as i16
+}
+
+/// Truncates a byte slice to at most `max_bytes`.
+pub(crate) fn truncate_bytes(b: &[u8], max_bytes: usize) -> Vec<u8> {
+    let mut out = b.to_vec();
+    out.truncate(max_bytes);
+    out
+}
+
 /// Wire-safe match outcome independent of `&'static str` pointers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WireMatchOutcome {
@@ -251,8 +264,8 @@ impl WireEventKind {
             GameplayEvent::PlayerDamaged { player_id, damage, remaining_health, drowned, .. } => {
                 Self::PlayerDamaged {
                     player_id: *player_id,
-                    damage: (*damage).clamp(i16::MIN as i32, i16::MAX as i32) as i16,
-                    remaining_health: (*remaining_health).clamp(i16::MIN as i32, i16::MAX as i32) as i16,
+                    damage: clamp_i16(*damage),
+                    remaining_health: clamp_i16(*remaining_health),
                     drowned: *drowned,
                 }
             }
@@ -290,8 +303,8 @@ impl WireEventKind {
             },
             GameplayEvent::ScoreChanged { actor, delta, new_frags, reason } => Self::ScoreChanged {
                 actor: *actor,
-                delta: (*delta).clamp(i16::MIN as i32, i16::MAX as i32) as i16,
-                new_frags: (*new_frags).clamp(i16::MIN as i32, i16::MAX as i32) as i16,
+                delta: clamp_i16(*delta),
+                new_frags: clamp_i16(*new_frags),
                 reason_code: match reason {
                     ScoreChangeReason::PlayerFrag { .. } => 0,
                     ScoreChangeReason::Telefrag { .. } => 1,
@@ -308,13 +321,9 @@ impl WireEventKind {
                 yaw_deg: *yaw_deg,
             },
             GameplayEvent::BotKilled { attacker_name, victim_name, weapon_idx, self_kill } => {
-                let mut attacker = attacker_name.clone();
-                attacker.truncate(MAX_NAME_BYTES);
-                let mut victim = victim_name.clone();
-                victim.truncate(MAX_NAME_BYTES);
                 Self::BotKilled {
-                    attacker_name: attacker,
-                    victim_name: victim,
+                    attacker_name: truncate_bytes(attacker_name, MAX_NAME_BYTES),
+                    victim_name: truncate_bytes(victim_name, MAX_NAME_BYTES),
                     weapon_idx: (*weapon_idx).min(u8::MAX as usize) as u8,
                     self_kill: *self_kill,
                 }

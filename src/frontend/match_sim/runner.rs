@@ -57,7 +57,8 @@ pub struct MatchRunner {
     data_layers: Option<DataLayers>,
 }
 
-fn build_ctf(world: &MapWorld, task_type: &str) -> Option<CtfMatch> {
+/// Creates a CTF or Assault objective state when the map defines both flag bases.
+pub fn build_ctf_for_world(world: &MapWorld, task_type: &str) -> Option<CtfMatch> {
     if task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Assault") {
         let [blue, red] = world.ctf_bases?;
         Some(if task_type.eq_ignore_ascii_case("Assault") {
@@ -67,6 +68,21 @@ fn build_ctf(world: &MapWorld, task_type: &str) -> Option<CtfMatch> {
         })
     } else {
         None
+    }
+}
+
+fn pick_spawn_for_player(
+    world: &MapWorld,
+    team_game: bool,
+    team: Option<Team>,
+    occupied: &[[f32; 3]],
+    use_initial_spawn: bool,
+    rng: &mut SimRng,
+) -> ([f32; 3], f32) {
+    if use_initial_spawn {
+        (world.spawn_pos, world.spawn_yaw)
+    } else {
+        world.select_player_respawn_with_rng(team_game, team, occupied, rng)
     }
 }
 
@@ -91,7 +107,7 @@ impl MatchRunner {
         config: MatchConfig,
         data_layers: Option<DataLayers>,
     ) -> Self {
-        let ctf = build_ctf(&world, &config.task_type);
+        let ctf = build_ctf_for_world(&world, &config.task_type);
         let mut match_state = MatchState::new(
             config.map_name.clone(),
             config.task_type.clone(),
@@ -143,16 +159,14 @@ impl MatchRunner {
             .filter(|(_, p)| p.health > 0)
             .map(|(_, p)| p.feet_pos)
             .collect();
-        let (feet, yaw) = if occupied.is_empty() && self.match_state.players.is_empty() {
-            (self.world.spawn_pos, self.world.spawn_yaw)
-        } else {
-            self.world.select_player_respawn_with_rng(
-                team_game,
-                team,
-                &occupied,
-                &mut self.match_state.gameplay_rng,
-            )
-        };
+        let (feet, yaw) = pick_spawn_for_player(
+            &self.world,
+            team_game,
+            team,
+            &occupied,
+            occupied.is_empty() && self.match_state.players.is_empty(),
+            &mut self.match_state.gameplay_rng,
+        );
         let mut player = PlayerState::new_spawned(feet, model, team, None);
         player.name = name;
         player.aim_yaw_deg = yaw - 90.0;
@@ -204,7 +218,7 @@ impl MatchRunner {
         self.match_state.gameplay_rng = SimRng::new(self.config.gameplay_seed);
         self.match_state.team_score_audio = Default::default();
         self.match_state.deathmatch_score_audio = Default::default();
-        self.match_state.ctf = build_ctf(&self.world, &self.config.task_type);
+        self.match_state.ctf = build_ctf_for_world(&self.world, &self.config.task_type);
         Self::spawn_configured_bots(&mut self.world, self.data_layers.as_ref(), &self.config);
 
         let team_game = is_team_game(&self.config.task_type);
@@ -212,36 +226,17 @@ impl MatchRunner {
         let mut occupied: Vec<[f32; 3]> = Vec::with_capacity(ids.len());
         for (idx, pid) in ids.into_iter().enumerate() {
             let team = self.match_state.players.get(pid).and_then(|p| p.team);
-            let (feet, yaw) = if idx == 0 {
-                (self.world.spawn_pos, self.world.spawn_yaw)
-            } else {
-                self.world.select_player_respawn_with_rng(
-                    team_game,
-                    team,
-                    &occupied,
-                    &mut self.match_state.gameplay_rng,
-                )
-            };
+            let (feet, yaw) = pick_spawn_for_player(
+                &self.world,
+                team_game,
+                team,
+                &occupied,
+                idx == 0,
+                &mut self.match_state.gameplay_rng,
+            );
             occupied.push(feet);
             if let Some(p) = self.match_state.players.get_mut(pid) {
-                p.frags = 0;
-                p.deaths = 0;
-                p.health = 100;
-                p.armor = 0;
-                p.feet_pos = feet;
-                p.velocity = [0.0; 3];
-                p.aim_yaw_deg = yaw - 90.0;
-                p.aim_pitch_deg = 0.0;
-                p.on_ground = false;
-                p.knockback_time = 0.0;
-                p.landing_time = 0.0;
-                p.hurt_cooldown = 0.0;
-                p.teleport_cooldown = 0.0;
-                p.jumppad_cooldown = 0.0;
-                p.last_cmd_seq = 0;
-                p.reset_death_loadout(0.0);
-                p.respawn_input_locked = false;
-                p.weapon_switch = None;
+                p.reset_for_match_restart(feet, yaw);
             }
         }
     }

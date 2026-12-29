@@ -2,19 +2,12 @@
 
 use std::collections::HashMap;
 use std::os::raw::c_int;
-use std::path::{Path, PathBuf};
 use crate::renderer::formats::effector::EffectorScriptIndex;
 use crate::renderer::formats::lightmap::SIDE as LIGHTMAP_SIDE;
 use crate::renderer::formats::resource::TexCoordMod;
 use super::super::gl::*;
 use super::super::types::*;
 use super::super::*;
-
-pub use super::super::loader_entities::{find_map_file_ci, parse_spawn_point};
-pub(in crate::frontend::map_view) use super::super::loader_entities::{
-    normalize_speaker_sound, parse_breakables, parse_target_speakers, step_target_speaker_list,
-    RotatorSoundEvent, SpeakerSoundEvent,
-};
 
 pub(in crate::frontend::map_view) fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyleState> {
     let mut named_styles: HashMap<String, i32> = HashMap::new();

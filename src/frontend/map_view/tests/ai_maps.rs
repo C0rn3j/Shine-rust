@@ -886,7 +886,7 @@ fn custom_maps_archive_loads_isolated_layers_and_overrides() {
         let pack = find(id);
         assert!(pack.has_botmap, "{id} should detect botmap");
         let layers = pack.data_layers(base_data);
-        let nav = super::super::loader_materials::read_map_or_7z_ci_layered(
+        let nav = super::super::loader_entities::read_map_or_7z_ci_layered(
             &layers,
             "BotMaps",
             &format!("{}_rmp", pack.map_name),

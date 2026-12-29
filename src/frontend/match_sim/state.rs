@@ -412,6 +412,27 @@ impl PlayerState {
         self.death_raw_health = 0;
     }
 
+    pub fn reset_for_match_restart(&mut self, feet: [f32; 3], yaw: f32) {
+        self.frags = 0;
+        self.deaths = 0;
+        self.health = 100;
+        self.armor = 0;
+        self.feet_pos = feet;
+        self.velocity = [0.0; 3];
+        self.aim_yaw_deg = yaw - 90.0;
+        self.aim_pitch_deg = 0.0;
+        self.on_ground = false;
+        self.knockback_time = 0.0;
+        self.landing_time = 0.0;
+        self.hurt_cooldown = 0.0;
+        self.teleport_cooldown = 0.0;
+        self.jumppad_cooldown = 0.0;
+        self.last_cmd_seq = 0;
+        self.reset_death_loadout(0.0);
+        self.respawn_input_locked = false;
+        self.weapon_switch = None;
+    }
+
     /// Cycle phase value in `[-1.0, 1.0]` used by view bobbing presentation.
     pub fn bob_phase_byte(&self) -> u8 {
         (self.bob_cycle * 256.0) as u8

@@ -12,7 +12,15 @@ pub mod weapons;
 
 pub use combat::begin_player_death;
 pub use net_session::{ClientReplica, ServerHost};
-pub use runner::{MatchConfig, MatchRunner};
+pub use runner::{build_ctf_for_world, MatchConfig, MatchRunner};
+
+#[cfg(test)]
+pub(crate) fn test_data_dir() -> Option<std::path::PathBuf> {
+    let dir = std::env::var_os("SHINE_TEST_DATA_DIRECTORY")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data"));
+    dir.join("Maps").is_dir().then_some(dir)
+}
 pub use state::{
     deathmatch_result, is_dm_task_type, is_tdm_task_type, is_team_game, match_clock_seconds,
     match_reason_fallback, normalize_player_model_name, player_frag_delta, point_match_result,

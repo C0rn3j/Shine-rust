@@ -6,10 +6,10 @@ use std::path::Path;
 use crate::renderer::formats::effector::EffectorScriptIndex;
 use super::weapon_rules::WEAPONS;
 #[cfg(test)]
-use super::weapon_rules::sonic_cycle_times;
+use super::weapon_rules::{sonic_cycle_times, weapon_switch_duration};
 use super::weapon_rules::{
     grenade_cycle_times, hyperblaster_startup_duration, rifle_cycle_times, shotgun_cycle_times,
-    weapon_switch_duration, weapon_switch_frames,
+    weapon_switch_frames,
 };
 
 pub(super) struct HeldWeaponModel {

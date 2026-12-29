@@ -1,7 +1,8 @@
 //! Material classification, procedural fire/water/lava uploaders, and flare parsing.
 
 use std::os::raw::c_int;
-use std::path::{Path, PathBuf};
+#[cfg(test)]
+use std::path::Path;
 
 use crate::renderer::formats::effector::EffectorScriptIndex;
 use crate::renderer::formats::resource::{
@@ -482,11 +483,8 @@ pub(super) fn is_editor_utility_texture(name: &[u8]) -> bool {
     )
 }
 
-pub(crate) use super::loader_entities::pickup_spec_for_classname;
-pub(super) use super::loader_entities::find_relative_file_ci;
-pub(super) use super::loader_entities::read_map_or_7z_ci_layered_arc;
 #[cfg(test)]
-pub(super) use super::loader_entities::{read_map_or_7z_ci, read_map_or_7z_ci_layered};
+use super::loader_entities::read_map_or_7z_ci;
 
 pub(super) fn resolve_smd_texture_name(
     effector_name: &[u8],

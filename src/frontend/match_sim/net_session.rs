@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use crate::engine::sim::snapshot::{clamp_i16, truncate_bytes};
 use crate::engine::sim::{
     decode_message, encode_message, ClientInputMessage, GameplayEvent, NetMessage, PickupSnapshot,
     PlayerCommand, PlayerId, PlayerSnapshot, BotSnapshot, ProjectileSnapshot, SequencedEvent,
@@ -30,21 +31,6 @@ fn secs_to_ms_u16(secs: f32) -> u16 {
     }
 }
 
-#[inline]
-fn clamp_i16(v: i32) -> i16 {
-    v.clamp(i16::MIN as i32, i16::MAX as i32) as i16
-}
-
-fn owned_weapons_mask(owned: &[bool; 9]) -> u16 {
-    let mut mask = 0u16;
-    for (i, &has) in owned.iter().enumerate() {
-        if has {
-            mask |= 1u16 << i;
-        }
-    }
-    mask
-}
-
 fn truncate_string(s: &str, max_bytes: usize) -> String {
     if s.len() <= max_bytes {
         return s.to_string();
@@ -56,10 +42,14 @@ fn truncate_string(s: &str, max_bytes: usize) -> String {
     s[..end].to_string()
 }
 
-fn truncate_bytes(b: &[u8], max_bytes: usize) -> Vec<u8> {
-    let mut out = b.to_vec();
-    out.truncate(max_bytes);
-    out
+fn owned_weapons_mask(owned: &[bool; 9]) -> u16 {
+    let mut mask = 0u16;
+    for (i, &has) in owned.iter().enumerate() {
+        if has {
+            mask |= 1u16 << i;
+        }
+    }
+    mask
 }
 
 fn player_snapshot(id: PlayerId, p: &PlayerState) -> PlayerSnapshot {
@@ -475,6 +465,17 @@ impl ClientReplica {
         })
     }
 
+    fn reset_for_epoch(&mut self, epoch: u32, clear_snapshot: bool) {
+        self.session_epoch = epoch;
+        self.latest_server_tick = 0;
+        self.last_applied_event_seq = 0;
+        self.unacked_inputs.clear();
+        self.applied_events.clear();
+        if clear_snapshot {
+            self.latest_snapshot = None;
+        }
+    }
+
     /// Decodes and applies one server message. Returns only newly applied unique events.
     pub fn apply_server_bytes(
         &mut self,
@@ -485,12 +486,7 @@ impl ClientReplica {
         match decode_message(raw)? {
             NetMessage::JoinAccepted { session_epoch, assigned_player, .. } => {
                 if session_epoch != self.session_epoch {
-                    self.session_epoch = session_epoch;
-                    self.latest_server_tick = 0;
-                    self.last_applied_event_seq = 0;
-                    self.unacked_inputs.clear();
-                    self.applied_events.clear();
-                    self.latest_snapshot = None;
+                    self.reset_for_epoch(session_epoch, true);
                 }
                 self.local_player_id = assigned_player;
                 Ok(Vec::new())
@@ -501,11 +497,7 @@ impl ClientReplica {
                     return Ok(Vec::new());
                 }
                 if snap.session_epoch > self.session_epoch {
-                    self.session_epoch = snap.session_epoch;
-                    self.latest_server_tick = 0;
-                    self.last_applied_event_seq = 0;
-                    self.unacked_inputs.clear();
-                    self.applied_events.clear();
+                    self.reset_for_epoch(snap.session_epoch, false);
                 }
                 if self.latest_snapshot.is_some() && snap.server_tick <= self.latest_server_tick {
                     self.ignored_stale_snapshots += 1;
@@ -583,23 +575,14 @@ impl ClientReplica {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use crate::engine::bot_logic::BotRosterEntry;
     use crate::engine::sim::{
         CommandButtons, FaultProfile, MessageTransport, SimulatedNetwork,
     };
     use crate::frontend::map_view::PickupKind;
-    use crate::frontend::match_sim::MatchConfig;
+    use crate::frontend::match_sim::{test_data_dir, MatchConfig};
 
     use super::*;
-
-    fn test_data_dir() -> Option<PathBuf> {
-        let dir = std::env::var_os("SHINE_TEST_DATA_DIRECTORY")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data"));
-        dir.join("Maps").is_dir().then_some(dir)
-    }
 
     fn make_host(bots: Vec<BotRosterEntry>) -> Option<ServerHost> {
         let data = test_data_dir()?;
@@ -810,6 +793,40 @@ mod tests {
         let mut net_a = SimulatedNetwork::new(FaultProfile::lossy(), 0x1111_2222);
         let mut net_b = SimulatedNetwork::new(FaultProfile::lossy(), 0x3333_4444);
 
+        let pump_clients = |net_a: &mut SimulatedNetwork,
+                            net_b: &mut SimulatedNetwork,
+                            alpha: &mut ClientReplica,
+                            beta: &mut ClientReplica| {
+            while let Some(raw) = net_a.client_endpoint().recv() {
+                let _ = alpha.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
+            }
+            while let Some(raw) = net_b.client_endpoint().recv() {
+                let _ = beta.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
+            }
+        };
+        let pump_network = |host: &mut ServerHost,
+                            net_a: &mut SimulatedNetwork,
+                            net_b: &mut SimulatedNetwork,
+                            alpha: &mut ClientReplica,
+                            beta: &mut ClientReplica| {
+            net_a.advance_tick();
+            net_b.advance_tick();
+            while let Some(raw) = net_a.server_endpoint().recv() {
+                let _ = host.handle_client_bytes(0, &raw).unwrap();
+            }
+            while let Some(raw) = net_b.server_endpoint().recv() {
+                let _ = host.handle_client_bytes(1, &raw).unwrap();
+            }
+            let _ = host.step_tick();
+            if let Ok(snap_a) = host.encode_snapshot_for_peer(0) {
+                net_a.server_endpoint().send(snap_a).unwrap();
+            }
+            if let Ok(snap_b) = host.encode_snapshot_for_peer(1) {
+                net_b.server_endpoint().send(snap_b).unwrap();
+            }
+            pump_clients(net_a, net_b, alpha, beta);
+        };
+
         // Run 180 ticks under heavy drop/delay/duplicate/reorder faults + malformed packet injections.
         for tick in 1..=180u32 {
             let press_a = if tick % 25 == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() };
@@ -840,31 +857,7 @@ mod tests {
                 assert!(alpha.apply_server_bytes(b"BAD!", Some(&pred_world), tick_dt).is_err());
             }
 
-            net_a.advance_tick();
-            net_b.advance_tick();
-
-            while let Some(raw) = net_a.server_endpoint().recv() {
-                let _ = host.handle_client_bytes(0, &raw).unwrap();
-            }
-            while let Some(raw) = net_b.server_endpoint().recv() {
-                let _ = host.handle_client_bytes(1, &raw).unwrap();
-            }
-
-            let _ = host.step_tick();
-
-            if let Ok(snap_a) = host.encode_snapshot_for_peer(0) {
-                net_a.server_endpoint().send(snap_a).unwrap();
-            }
-            if let Ok(snap_b) = host.encode_snapshot_for_peer(1) {
-                net_b.server_endpoint().send(snap_b).unwrap();
-            }
-
-            while let Some(raw) = net_a.client_endpoint().recv() {
-                let _ = alpha.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
-            }
-            while let Some(raw) = net_b.client_endpoint().recv() {
-                let _ = beta.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
-            }
+            pump_network(&mut host, &mut net_a, &mut net_b, &mut alpha, &mut beta);
         }
 
         // Verify faults actually fired in both networks.
@@ -881,34 +874,13 @@ mod tests {
         net_a.set_profile(FaultProfile::clean());
         net_b.set_profile(FaultProfile::clean());
         for _ in 0..15 {
-            net_a.advance_tick();
-            net_b.advance_tick();
-            while let Some(raw) = net_a.server_endpoint().recv() {
-                let _ = host.handle_client_bytes(0, &raw).unwrap();
-            }
-            while let Some(raw) = net_b.server_endpoint().recv() {
-                let _ = host.handle_client_bytes(1, &raw).unwrap();
-            }
-            let _ = host.step_tick();
-            net_a.server_endpoint().send(host.encode_snapshot_for_peer(0).unwrap()).unwrap();
-            net_b.server_endpoint().send(host.encode_snapshot_for_peer(1).unwrap()).unwrap();
-            while let Some(raw) = net_a.client_endpoint().recv() {
-                let _ = alpha.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
-            }
-            while let Some(raw) = net_b.client_endpoint().recv() {
-                let _ = beta.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
-            }
+            pump_network(&mut host, &mut net_a, &mut net_b, &mut alpha, &mut beta);
         }
 
         // Final channel advance so the snapshot emitted on tick 195 is delivered.
         net_a.advance_tick();
         net_b.advance_tick();
-        while let Some(raw) = net_a.client_endpoint().recv() {
-            let _ = alpha.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
-        }
-        while let Some(raw) = net_b.client_endpoint().recv() {
-            let _ = beta.apply_server_bytes(&raw, Some(&pred_world), tick_dt).unwrap();
-        }
+        pump_clients(&mut net_a, &mut net_b, &mut alpha, &mut beta);
 
         let server_tick = host.runner.match_state.clock.tick_index();
         for (label, replica, pid) in [("alpha", &alpha, alpha_id), ("beta", &beta, beta_id)] {

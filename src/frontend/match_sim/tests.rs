@@ -6,19 +6,15 @@ use std::path::PathBuf;
 use crate::engine::bot_logic::BotRosterEntry;
 use crate::engine::ctf::Team;
 use crate::engine::sim::{
-    ActorId, CommandButtons, GameplayEvent, MatchWinner, PlayerCommand, PlayerId, SimRng,
+    ActorId, CommandButtons, GameplayEvent, MatchWinner, PlayerCommand, PlayerId,
 };
+#[cfg(feature = "frontend")]
+use crate::engine::sim::SimRng;
 use crate::frontend::map_view::{load_headless_map, MapWorld, PickupKind, PLAYER_EYE_HEIGHT};
 
 use super::state::{MatchState, PlayerState};
 use super::step::{step_match, MatchStepConfig};
-
-fn test_data_dir() -> Option<PathBuf> {
-    let dir = std::env::var_os("SHINE_TEST_DATA_DIRECTORY")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data"));
-    dir.join("Maps").is_dir().then_some(dir)
-}
+use super::test_data_dir;
 
 fn load_enter_headless() -> Option<(PathBuf, MapWorld)> {
     let data = test_data_dir()?;

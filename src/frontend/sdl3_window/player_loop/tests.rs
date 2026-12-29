@@ -12,16 +12,9 @@ use super::presentation::{
     apply_presentation_timers, consume_presentation_events, RecordingAudioSink,
 };
 use super::{begin_player_death, MatchStepConfig};
-use crate::frontend::match_sim::step_match;
+use crate::frontend::match_sim::{step_match, test_data_dir};
 use super::super::session::{LocalPresentationState, MatchState, PlayerState};
 use super::super::settings::{GameOptionsSettings, LocalizationTable};
-
-fn test_data_dir() -> Option<PathBuf> {
-    let dir = std::env::var_os("SHINE_TEST_DATA_DIRECTORY")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data"));
-    dir.join("Maps").is_dir().then_some(dir)
-}
 
 fn load_enter_headless() -> Option<(PathBuf, LoadedMap)> {
     let data = test_data_dir()?;
@@ -56,7 +49,7 @@ fn default_cfg(sim_time_sec: f32) -> MatchStepConfig {
 }
 
 fn step_gameplay(
-    map: &mut LoadedMap,
+    map: &mut crate::frontend::map_view::MapWorld,
     ms: &mut MatchState,
     pid: PlayerId,
     cmd: &PlayerCommand,
@@ -75,7 +68,7 @@ fn aim_at_bot(map: &LoadedMap, player: &PlayerState) -> (f32, f32) {
 }
 
 fn run_movement_sequence(
-    map: &mut LoadedMap,
+    map: &mut crate::frontend::map_view::MapWorld,
     ms: &mut MatchState,
     pid: PlayerId,
     collect_events: bool,
@@ -470,34 +463,8 @@ fn singleplayer_baseline_fixtures_and_team_scoring_via_match_runner() {
         bot.feet = [2000.0, 2000.0, 0.0];
         bot.velocity = [0.0; 3];
     }
-    let mut saw_jump = false;
-    let mut saw_airborne = false;
-    for tick in 0..140 {
-        let cmd = if tick < 15 {
-            PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() }
-        } else if tick < 35 {
-            PlayerCommand { forward_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }
-        } else if tick < 50 {
-            PlayerCommand { side_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }
-        } else if tick == 50 {
-            PlayerCommand {
-                forward_move: 1.0,
-                aim_yaw_deg: 180.0,
-                held_buttons: CommandButtons::JUMP,
-                pressed_buttons: CommandButtons::JUMP,
-                ..Default::default()
-            }
-        } else {
-            PlayerCommand { forward_move: 1.0, aim_yaw_deg: 180.0, ..Default::default() }
-        };
-        let ev = runner.step_tick(&[(pid, cmd)]);
-        if ev.iter().any(|e| matches!(e, GameplayEvent::PlayerJumped { .. })) {
-            saw_jump = true;
-        }
-        if !runner.match_state.players.get(pid).unwrap().on_ground {
-            saw_airborne = true;
-        }
-    }
+    let (saw_jump, saw_airborne, _) =
+        run_movement_sequence(&mut runner.world, &mut runner.match_state, pid, false);
     assert!(saw_jump && saw_airborne, "expected jump and airborne ticks through MatchRunner");
 
     // Firing + bot kill scores a frag through MatchRunner.
