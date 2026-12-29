@@ -40,7 +40,9 @@ Record the test or replay that verifies each completed item.
 - [x] Move sound, particles, camera kick and HUD feedback to event consumers.
   Verify that one shot produces one effect even when a frame spans several ticks.
   *(Implemented in `player_loop::presentation`; verified by
-  `player_loop::tests::single_shot_across_multi_tick_frame_produces_one_effect`.)*
+  `player_loop::tests::single_shot_across_multi_tick_frame_produces_one_effect`.
+  Presentation timers, `step_sound_cooldown`, `pain_sound_cooldown`, and ladder
+  footstep cooldown now live in presentation and decay once per frame.)*
 
 ## 3. Give the match ownership of gameplay
 
@@ -163,3 +165,18 @@ Observed in [render.rs](../src/frontend/sdl3_window/render.rs) and
   `enter-player` parity, `physics_pickups.rs` is left unchanged. The reproducer
   test is marked `#[ignore]` with this rationale until Section 4 decides whether
   to keep exact OG parity or diverge from it.
+
+### Section 1–2 implementation notes
+
+- `DeathCamera::advance` requires strict `elapsed > 2.0` before accepting
+  attack/force-respawn input (matching OG `ServerProcessClientMoveCommand`
+  `0x1004d940`).
+- Console `weapon`, `weapnext`, and `medipack` commands intentionally still
+  mutate the session directly; live key bindings (`1`–`9`, `h`, mouse wheel)
+  queue into `PlayerInputAccumulator`.
+- `step_sound_cooldown`, `pain_sound_cooldown`, and presentation timers decay
+  once per frame inside `apply_presentation_timers` rather than per simulation
+  tick.
+- Baseline fixture tests in `player_loop/tests.rs` load `Enter` headlessly
+  (no textures), use Rifle (slot 4, since Pistol has `ammo_per_shot: 0`), and
+  aim along the open `-Y` corridor (`yaw = 180°`) from `[-160, 64, 4.0125]`.

@@ -196,8 +196,14 @@ fn baseline_fixture_firing_and_bot_kill_scores_frag() {
     let roster = [BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap()];
     let _ = map.spawn_bot_previews(&data, &roster, false, |_| None);
     assert!(!map.bots.is_empty());
-    // Place target bot straight along +Y (yaw = 0 -> fwd = [0, 1]) at close range, low health for deterministic 1-shot kill.
-    map.bots[0].feet = [-160.0, 160.0, 4.0125];
+    // Place target bot straight along -Y (yaw = 180 -> fwd = [0, -1]) in the open corridor.
+    let target_pos = [-160.0, -16.0, 4.0125];
+    let eye = [start[0], start[1], start[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
+    assert!(
+        map.trace_ray(eye, [0.0, -1.0, 0.0], (start[1] - target_pos[1]).abs()).is_none(),
+        "expected clear line of sight along -Y from {eye:?} to {target_pos:?}"
+    );
+    map.bots[0].feet = target_pos;
     map.bots[0].velocity = [0.0; 3];
     map.bots[0].health = 10;
     map.bots[0].on_ground = true;
@@ -213,9 +219,15 @@ fn baseline_fixture_firing_and_bot_kill_scores_frag() {
     let dt = 1.0 / 60.0;
     let mut events = Vec::new();
     for tick in 0..30 {
+        let bf = map.bots[0].feet;
+        let dx = bf[0] - sess.feet_pos[0];
+        let dy = bf[1] - sess.feet_pos[1];
+        let dz = (bf[2] + 32.0) - (sess.feet_pos[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT);
+        let aim_yaw = (-dx).atan2(dy).to_degrees();
+        let aim_pitch = (-dz).atan2(dx.hypot(dy).max(1e-4)).to_degrees();
         let cmd = PlayerCommand {
-            aim_yaw_deg: 0.0,
-            aim_pitch_deg: 0.0,
+            aim_yaw_deg: aim_yaw,
+            aim_pitch_deg: aim_pitch,
             held_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
             pressed_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
             ..Default::default()
@@ -324,9 +336,10 @@ fn gameplay_consequences_apply_when_events_are_dropped() {
 
     // 2. Firing & bot kill
     let roster = [BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap()];
+    let target_pos = [-160.0, -16.0, 4.0125];
     for map in [&mut map_with_events, &mut map_dropped] {
         let _ = map.spawn_bot_previews(&data, &roster, false, |_| None);
-        map.bots[0].feet = [-160.0, 160.0, 4.0125];
+        map.bots[0].feet = target_pos;
         map.bots[0].velocity = [0.0; 3];
         map.bots[0].health = 10;
         map.bots[0].on_ground = true;
@@ -341,15 +354,33 @@ fn gameplay_consequences_apply_when_events_are_dropped() {
         s.weapon_rules.og_inaccuracy = false;
     }
     let dt = 1.0 / 60.0;
+    let aim_at = |map: &LoadedMap, sess: &ActiveGameSession| {
+        let bf = map.bots[0].feet;
+        let dx = bf[0] - sess.feet_pos[0];
+        let dy = bf[1] - sess.feet_pos[1];
+        let dz = (bf[2] + 32.0) - (sess.feet_pos[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT);
+        ((-dx).atan2(dy).to_degrees(), (-dz).atan2(dx.hypot(dy).max(1e-4)).to_degrees())
+    };
     for tick in 0..30 {
-        let cmd = PlayerCommand {
+        let (yaw_ev, pitch_ev) = aim_at(&map_with_events, &s_ev);
+        let cmd_ev = PlayerCommand {
+            aim_yaw_deg: yaw_ev,
+            aim_pitch_deg: pitch_ev,
             held_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
             pressed_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
             ..Default::default()
         };
-        let ev = step_gameplay(&mut map_with_events, &mut s_ev, &cmd, dt, default_cfg((tick + 1) as f32 * dt));
+        let ev = step_gameplay(&mut map_with_events, &mut s_ev, &cmd_ev, dt, default_cfg((tick + 1) as f32 * dt));
         assert!(!ev.is_empty());
-        let _ = step_gameplay(&mut map_dropped, &mut s_drop, &cmd, dt, default_cfg((tick + 1) as f32 * dt));
+        let (yaw_drop, pitch_drop) = aim_at(&map_dropped, &s_drop);
+        let cmd_drop = PlayerCommand {
+            aim_yaw_deg: yaw_drop,
+            aim_pitch_deg: pitch_drop,
+            held_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            pressed_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            ..Default::default()
+        };
+        let _ = step_gameplay(&mut map_dropped, &mut s_drop, &cmd_drop, dt, default_cfg((tick + 1) as f32 * dt));
     }
     assert_eq!(s_drop.ammo[4], 49);
     assert_eq!(s_drop.frags, 1);
