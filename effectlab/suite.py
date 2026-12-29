@@ -10,7 +10,7 @@ import threading
 import traceback
 from pathlib import Path
 
-from generate import generate, compile_map
+from generate import DATA, cases, generate, compile_map
 
 DEFAULT = ["Materials12", "Flags11", "Animation08", "Water02", "Fire01", "Lighting01",
            "Mirrors01", "Mirrors09", "Atmosphere01", "Atmosphere02", "Atmosphere05", "Particles07",
@@ -26,17 +26,46 @@ LIQUIDS = ["Acid01", "Heat09", "Heat10", "Heat11", "Floors02"] + [
 DYNAMIC = (
     [f"Blood{i:02}" for i in range(1, 6)]
     + [f"Projectiles{i:02}" for i in range(1, 11)]
-    + [f"Players{i:02}" for i in range(1, 7)]
+    + [f"Players{i:02}" for i in range(1, 24)]
 )
+
+MODELS = (
+    ["Materials44"]
+    + [f"Players{i:02}" for i in range(1, 24)]
+    + [f"Weapons{i:02}" for i in range(1, 10)]
+    + [f"Ammo{i:02}" for i in range(1, 8)]
+    + [f"Items{i:02}" for i in range(1, 11)]
+    + ["Mirrors09", "Mirrors10", "Mirrors11"]
+    + ["Projectiles01", "Projectiles02", "Projectiles05", "Projectiles06"]
+)
+
+
+def all_enabled_bays():
+    rooms, missing = cases(DATA)
+    missing_set = set(missing)
+    return [
+        f"{room}{i:02}"
+        for room, names in rooms.items()
+        if room != "Missing"
+        for i, name in enumerate(names, 1)
+        if name not in missing_set
+    ]
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--gallery", action="store_true", help="Include native gallery at Flags11")
     parser.add_argument("--reference", type=Path, help="Reuse compiled bays and original captures from a prior suite")
-    parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
-    parser.add_argument("--liquids", action="store_true", help="Compare the 25 liquid bays")
-    parser.add_argument("--dynamic", action="store_true", help="Compare the 21 blood, projectile, and player bays")
+    parser.add_argument("--resume", action="store_true",
+                        help="Reuse an existing output directory and skip bays with captures/report.json")
+    preset = parser.add_mutually_exclusive_group()
+    preset.add_argument("--all", action="store_true", help="Run all enabled non-missing bays in generator order")
+    preset.add_argument("--models", action="store_true",
+                        help="Run all 56 stencil-shadow model bays plus Materials44 console control")
+    preset.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
+    preset.add_argument("--liquids", action="store_true", help="Compare the 25 liquid bays")
+    preset.add_argument("--dynamic", action="store_true", help="Compare the 38 blood, projectile, and player bays")
     parser.add_argument("--enhanced-shadows", action="store_true",
                         help="Enable stencil shadow volumes (OG Shadows=1, Native --enhanced-shadows 1)")
     parser.add_argument("-j", "--jobs", type=int, default=max(1, min(8, (os.cpu_count() or 1) // 2)),
@@ -47,20 +76,21 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be >= 1")
-    if args.liquids and (args.dynamic or args.sky_panels or args.gallery or args.bays != DEFAULT):
-        parser.error("--liquids selects its own bays without a gallery")
-    if args.dynamic and (args.liquids or args.sky_panels or args.gallery or args.bays != DEFAULT):
-        parser.error("--dynamic selects its own bays without a gallery")
-    if args.liquids:
+    preset_selected = args.all or args.models or args.liquids or args.dynamic or args.sky_panels
+    if preset_selected and (args.bays != DEFAULT or args.gallery):
+        parser.error("Preset flags select their own bays without a gallery")
+    if args.all:
+        args.bays = all_enabled_bays()
+    elif args.models:
+        args.bays = MODELS
+    elif args.liquids:
         args.bays = LIQUIDS
     elif args.dynamic:
         args.bays = DYNAMIC
-    args.out.mkdir(parents=True)
+    args.out.mkdir(parents=True, exist_ok=args.resume)
     failed = []
     failed_lock = threading.Lock()
     skies = ("Atmosphere01", "Atmosphere02")
-    if args.sky_panels and (args.bays != DEFAULT or args.gallery):
-        parser.error("--sky-panels selects its own two bays without a gallery")
     for key in (skies if args.sky_panels else args.bays):
         if not key.isascii() or not key.isalnum():
             parser.error(f"Invalid bay {key}")
@@ -68,7 +98,20 @@ if __name__ == "__main__":
     import compare
 
     bays = list(skies if args.sky_panels else args.bays)
-    jobs = min(args.jobs, len(bays)) if bays else 1
+    if args.resume:
+        pending = []
+        for key in bays:
+            lab = args.out / key
+            if (lab / "captures/report.json").is_file():
+                continue
+            if lab.exists():
+                shutil.rmtree(lab)
+            pending.append(key)
+        skipped = len(bays) - len(pending)
+        if skipped:
+            print(f"Resuming: skipping {skipped} completed bay(s), running {len(pending)}")
+        bays = pending
+    jobs = max(1, min(args.jobs, len(bays)))
     label_cache = args.out / ".label-cache"
     shinemap_threads = 1 if jobs > 1 else 4
 

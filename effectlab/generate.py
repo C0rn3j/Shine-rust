@@ -478,6 +478,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         is_scenario = room in ("Blood", "Projectiles", "Players") and n in SCENARIOS
         shots[key] = dict(room=room, name=n, pose=[cx, ry+56, 100, 0, 0], times=[1, 1.15],
                           enabled=active and n not in missing, start=key == start,
+                          spawn_y=spawn_y, row_y=ry,
                           definitions=[] if (is_map_object or (is_scenario and n.lower() not in definitions)) else definitions.get(n.lower(), []),
                           missing=n in missing,
                           panel=f"labid/b{len(shots)//8:03}", row=len(shots)%8)

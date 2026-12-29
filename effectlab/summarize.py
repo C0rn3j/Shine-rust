@@ -50,13 +50,21 @@ def rows(root):
                     pose.extend(meta["forward"] + meta["up"])
                 if report["poses"][frame] != pose:
                     raise ValueError(f"Native replay differs from captured pose or clocks: {path} {frame}")
-            if key.startswith("Submerged") and not (112 < y < 248 and 0 < z < 112):
+            row_y = shot.get("row_y")
+            if row_y is None:
+                if key.startswith("Submerged") and "spawn_y" in shot:
+                    row_y = shot["spawn_y"] - 146
+                elif "emitter" in shot and "spawn_y" in shot:
+                    row_y = shot["spawn_y"] - 320
+                else:
+                    row_y = (int(shot["pose"][1]) // 512) * 512
+            if key.startswith("Submerged") and not (row_y + 112 < y < row_y + 248 and 0 < z < 112):
                 raise ValueError(f"Camera outside water: {path} {frame}")
             # Sonic knockback displaces and pitches the view after spawn.
             # Verify the spawn on the initial trace and bound the later motion.
             sonic = (shot.get("scenario") == report.get("scenario")
                      and (shot.get("scenario") or {}).get("kind") == "sonic_explode")
-            spawn_y = shot.get("spawn_y", 40)
+            spawn_y = shot.get("spawn_y", row_y + 40)
             if sonic:
                 sx, sy, _, syaw, spitch = report["poses"]["live0"][:5]
                 if (abs(sx - shot["pose"][0]) > 1 or abs(sy - spawn_y) > 1

@@ -118,8 +118,8 @@ their canonical items instead of having separate empty bays. The duplicate
 
 ### Blood, projectiles and player animations
 
-Three appended rooms add 21 dynamic visual-comparison bays without shifting
-any existing coordinates (`Blood01..05`, `Projectiles01..10`, `Players01..06`):
+Three dynamic rooms provide 38 visual-comparison bays (`Blood01..05`,
+`Projectiles01..10`, `Players01..23`):
 
 ```sh
 python3 effectlab/suite.py target/dynamic-runs --dynamic
@@ -296,6 +296,14 @@ cargo build --release --bin Shine --target i686-pc-windows-gnu
 cargo build --release --bin ShineNative
 python3 effectlab/compare.py target/effectlab target/flags-run --gallery
 python3 effectlab/suite.py target/room-runs --gallery
+# Run all 299 enabled bays (or the 56 stencil-shadow model bays + Materials44):
+python3 effectlab/suite.py target/all-std --all --resume
+python3 effectlab/suite.py target/all-enh --models --enhanced-shadows --resume
+# Score and sync docs/LAB_RENDERING.md:
+python3 effectlab/check_full_frame.py target/all-std --all --crops --stats --sheets-on-diff
+python3 effectlab/refresh_counts.py target/all-std docs/LAB_RENDERING.md
+python3 effectlab/refresh_counts.py target/all-enh docs/LAB_RENDERING.md --enhanced
+python3 effectlab/refresh_counts.py --verify-shots target/effectlab/shots.json docs/LAB_RENDERING.md
 # Replay the same SLVs, traces and original frames after a renderer change:
 python3 effectlab/suite.py target/replayed --reference target/room-runs
 python3 effectlab/summarize.py target/room-runs --sheet target/rooms.png --gallery target/gallery.png > target/room-runs.csv

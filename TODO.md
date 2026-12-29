@@ -8,6 +8,7 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
 - [ ] Test the easter egg mode implementation in shinenative
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
   - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.

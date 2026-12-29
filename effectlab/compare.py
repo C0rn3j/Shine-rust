@@ -241,9 +241,11 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
             if original.exists():
                 shutil.copyfile(original, target)
         digest = hashlib.sha256(level.read_bytes()).hexdigest()
-        start_key = next(k for k, s in shots.items() if s["start"])
-        scenario = shots[start_key].get("scenario")
-        mirror_trace = start_key.startswith("Mirrors") and not scenario
+        start_key = next((k for k, s in shots.items() if s["start"]), None)
+        if start_key is None and not args.native_only:
+            raise ValueError("No start bay set in shots.json")
+        scenario = shots[start_key].get("scenario") if start_key else None
+        mirror_trace = bool(start_key) and start_key.startswith("Mirrors") and not scenario
         cmd = "sv_GameType DM; lev EffectLab Deathmatch"
         if scenario:
             kind = scenario["kind"]
@@ -339,7 +341,7 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
                         shutil.copyfile(folder / name, out / name)
             lines = (out / "og-trace.txt").read_text().splitlines()
             # Adjacent bays can see particles crossing the dividers.
-            if start_key.startswith(("Particles", "Interactive", "Sprays", "Blood")) and sprays.exists() and max(frames) < 24:
+            if start_key and start_key.startswith(("Particles", "Sprays", "Blood")) and sprays.exists() and max(frames) < 24:
                 trace = (out / "shine-rust.log").read_text(errors="replace")
                 origin = shots[start_key].get("emitter")
                 starts = (emitter_draws(trace, max(frames) + 1, origin) if origin
@@ -358,7 +360,7 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
             key = f"live{n}"
             meta = live_metadata(lines[n], size)
             px, py = meta["projection_xy"]
-            submerged = report["start"].startswith("Submerged")
+            submerged = bool(report["start"]) and report["start"].startswith("Submerged")
             if abs(py / px - args.width / args.height) > (.12 if submerged else .001) or abs(meta["camera"][5]) > .01:
                 raise ValueError(f"Unsupported projection or roll: {meta}")
             live[key] = [*meta["camera"][:5], meta.get("scene_time", meta["time"]), meta["camera"][6]]
@@ -410,7 +412,7 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
                             stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
                     if kind in ("rocket_explode", "grenade_explode") and "explosion_spray " not in raw:
                         stream.writelines(explosion_spray_records(trace, event.groups(), kind == "rocket_explode"))
-        if (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
+        if start_key and (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:
                 stream.writelines(spawn_spray_records(trace, live["live0"][:2]))

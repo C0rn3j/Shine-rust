@@ -159,3 +159,50 @@ class LiveClocks(unittest.TestCase):
         for suffix in (" 1", " 1 nan", " inf 1", " 1 -1", " 1 2 3", " 1 2 0 0 nan"):
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                 live_metadata(self.trace + suffix, (640, 480))
+
+
+class SummarizeRows(unittest.TestCase):
+    def test_rows_accept_offset_rows_and_submerged_row_y(self):
+        import hashlib
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from summarize import rows
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for key, ry, spawn_y, cam_z in [
+                ("Acid01", 1536, 1576, 56),
+                ("Submerged01", 1024, 1170, 56),
+            ]:
+                lab = root / key
+                cap = lab / "captures"
+                cap.mkdir(parents=True)
+                slv = lab / "EffectLab.slv"
+                slv.write_bytes(b"SLV")
+                digest = hashlib.sha256(b"SLV").hexdigest()
+                (lab / "shots.json").write_text(json.dumps({
+                    key: {
+                        "name": key,
+                        "enabled": True,
+                        "pose": [88, ry + 56, 100, 0, 0],
+                        "row_y": ry,
+                        "spawn_y": spawn_y,
+                    }
+                }))
+                meta = lambda t: {
+                    "time": t,
+                    "camera": [88, spawn_y, cam_z, 0, 0, 0, 73.74],
+                }
+                (cap / "report.json").write_text(json.dumps({
+                    "start": key,
+                    "sha256": digest,
+                    "frames": {"live20": meta(1.0), "live23": meta(1.15)},
+                    "comparisons": {
+                        "legacy": {"live20": {"mean_absolute_error": 0}, "live23": {"mean_absolute_error": 0}},
+                        "modern": {"live20": {"mean_absolute_error": 0}, "live23": {"mean_absolute_error": 0}},
+                    },
+                }))
+            parsed = list(rows(root))
+            self.assertEqual(len(parsed), 4)
+            self.assertEqual({r[0] for r in parsed}, {"Acid01", "Submerged01"})

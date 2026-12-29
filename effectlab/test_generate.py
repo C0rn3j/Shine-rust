@@ -289,6 +289,17 @@ class Gallery(unittest.TestCase):
             # Waypoint signs written and referenced in map.
             self.assertTrue((out / "waypoints.json").exists())
             self.assertIn(" labid/w000 ", text)
+            # Every bay records row_y and spawn_y for summarize.py / visibility checks.
+            for key, shot in shots.items():
+                self.assertIn("row_y", shot, key)
+                self.assertIn("spawn_y", shot, key)
+                self.assertEqual(shot["row_y"] % ROW_PITCH, 0, key)
+                if shot["room"] == "Submerged":
+                    self.assertEqual(shot["spawn_y"], shot["row_y"] + 146, key)
+                elif "emitter" in shot:
+                    self.assertEqual(shot["spawn_y"], shot["row_y"] + 320, key)
+                else:
+                    self.assertEqual(shot["spawn_y"], shot["row_y"] + 40, key)
             # Explicit --start still spawns at the requested bay.
             generate(out, start="Flags11")
             explicit = json.loads((out / "shots.json").read_text())
