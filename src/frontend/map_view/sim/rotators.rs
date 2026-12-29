@@ -151,6 +151,54 @@ impl LoadedMap {
         self.choose_spawn(team_game, Some(b"1"), &occupied)
     }
 
+    /// Deterministic respawn selection backed by gameplay [`crate::engine::sim::SimRng`]
+    /// instead of render-clock `rotator_time`, accounting for all living players and bots.
+    pub fn select_player_respawn_with_rng(
+        &self,
+        team_game: bool,
+        team: Option<crate::engine::ctf::Team>,
+        occupied_players: &[[f32; 3]],
+        rng: &mut crate::engine::sim::SimRng,
+    ) -> ([f32; 3], f32) {
+        let team_index = if team_game {
+            match team {
+                Some(crate::engine::ctf::Team::Blue) => Some(0),
+                Some(crate::engine::ctf::Team::Red) => Some(1),
+                None => None,
+            }
+        } else {
+            None
+        };
+        let points = match team_index {
+            Some(i) if !self.team_spawns[i].is_empty() => &self.team_spawns[i],
+            _ => &self.bot_spawns,
+        };
+        if points.is_empty() {
+            return (self.spawn_pos, self.spawn_yaw);
+        }
+        let occupied: Vec<[f32; 3]> = occupied_players
+            .iter()
+            .copied()
+            .chain(self.bots.iter().filter(|b| b.health > 0).map(|b| b.feet))
+            .collect();
+        let clear: Vec<usize> = points
+            .iter()
+            .enumerate()
+            .filter(|(_, (p, _))| {
+                occupied.iter().all(|other| {
+                    (0..3).map(|axis| (p[axis] - other[axis]).powi(2)).sum::<f32>() > 32.0 * 32.0
+                })
+            })
+            .map(|(i, _)| i)
+            .collect();
+        let idx = if !clear.is_empty() {
+            clear[rng.next_index(clear.len())]
+        } else {
+            rng.next_index(points.len())
+        };
+        points[idx]
+    }
+
     /// Telefrags any alive bot or non-gibbed corpse overlapping a freshly spawned player at `feet`.
     /// Matches `KillEntitiesInTeleporterBox` (`0x10119ca0`): 1000 damage to any overlapping target
     /// with `flTakedamage != 0` (alive or `cDeadflag == 1`).

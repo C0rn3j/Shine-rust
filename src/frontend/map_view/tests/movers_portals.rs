@@ -390,6 +390,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
     let bot_pos = [map.spawn_pos[0], map.spawn_pos[1] + 128.0, map.spawn_pos[2]];
     let eye_pos = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + 32.0];
     let mk_bot = |health| BotActor {
+        entity_id: Default::default(),
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=baster s=5").unwrap(),
         logic: Vec::new(),
         ideal_profile: Default::default(),

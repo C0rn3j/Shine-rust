@@ -115,9 +115,11 @@ struct Lobe {
 
 #[derive(Debug)]
 pub(crate) struct SonicCloud {
+    pub(crate) id: crate::engine::sim::EntityId,
     pub(crate) slot: usize,
     skip_dispatch: bool,
     pub origin: V,
+    pub owner_actor: Option<crate::engine::sim::ActorId>,
     pub owner: Option<usize>,
     stage: SonicStage,
     age: f32,
@@ -146,9 +148,11 @@ impl SonicCloud {
 
     pub fn new(origin: V, owner: Option<usize>, rules: &WeaponRulesOverrides) -> Self {
         Self {
+            id: Default::default(),
             slot: 0,
             skip_dispatch: false,
             origin,
+            owner_actor: None,
             owner,
             stage: SonicStage::Damage,
             age: 0.,

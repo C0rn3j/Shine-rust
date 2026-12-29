@@ -144,7 +144,7 @@ fn staged_gallery() {
         assert_eq!(map.bots.len(), count);
     }
     for x in [29216.0, 29392.0, 29568.0, 30448.0] {
-        window.game_session.as_mut().unwrap().feet_pos = [x, 56.0, 1.0];
+        window.game_session.as_mut().unwrap().local_player_mut().feet_pos = [x, 56.0, 1.0];
         window.cam_yaw = 0.0;
         window.clear_and_swap();
         assert_eq!(window.active_map.as_ref().unwrap().bots.len(), count);
@@ -783,6 +783,7 @@ impl LabScenarioDriver {
                             [pitch, yaw]
                         });
                         projectiles.push(Projectile {
+                            id: Default::default(),
                             clock: Default::default(),
                             weapon_idx,
                             pos,
@@ -798,6 +799,7 @@ impl LabScenarioDriver {
                             in_water: false,
                             spawn_time: self.spawn_time,
                             next_trail_time: self.trail_next_time,
+                            owner_actor: None,
                             owner_bot: None,
                             launch_angles,
                         });
@@ -820,6 +822,7 @@ impl LabScenarioDriver {
                                 [pitch, yaw]
                             });
                             Projectile {
+                                id: Default::default(),
                                 clock: Default::default(),
                                 weapon_idx,
                                 pos,
@@ -835,6 +838,7 @@ impl LabScenarioDriver {
                                 in_water: false,
                                 spawn_time: time_sec,
                                 next_trail_time: time_sec,
+                                owner_actor: None,
                                 owner_bot: None,
                                 launch_angles,
                             }

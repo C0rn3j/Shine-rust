@@ -250,7 +250,7 @@ pub(in crate::frontend::sdl3_window) fn shotgun_reload_sound_crosses_boundary_on
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(in crate::frontend::sdl3_window) struct DeathCamera {
     pub elapsed: f64,
     pub yaw: f32,

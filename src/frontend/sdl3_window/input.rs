@@ -9,7 +9,7 @@ use super::*;
 impl Sdl3Window {
     pub(super) fn toggle_match_menu(&mut self, menu: &str) {
         let Some(session) = self.game_session.as_ref() else { return };
-        if menu == "botcommand" && !is_team_game(&session.task_type) {
+        if menu == "botcommand" && !is_team_game(&session.match_state.task_type) {
             self.push_console_line("Bot commands require a team match.");
             return;
         }
@@ -76,7 +76,7 @@ impl Sdl3Window {
                     }
                     continue;
                 }
-                if self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())
+                if self.game_session.as_ref().is_some_and(|s| s.match_result().is_some())
                     && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL)
                 {
                     if raw.r#type == SDL_EVENT_KEY_DOWN && matches!(raw.key.key, SDLK_RETURN | SDLK_ESCAPE) {
@@ -125,8 +125,8 @@ impl Sdl3Window {
                             (0.0, 0.0)
                         };
                         if dx != 0.0 || dy != 0.0 {
-                            let scale = self.game_session.as_ref().filter(|s| s.zoom.enabled)
-                                .map_or(1.0, |s| s.zoom.vertical_fov(
+                            let scale = self.game_session.as_ref().filter(|s| s.presentation.zoom.enabled)
+                                .map_or(1.0, |s| s.presentation.zoom.vertical_fov(
                                     self.display_settings.fov as f32, self.zoom_fov, self.width, self.height,
                                 ) / 75.0);
                             (self.cam_yaw, self.cam_pitch) = self.controls_settings.look(
@@ -212,11 +212,11 @@ impl Sdl3Window {
                     if key == SDLK_F6 && !self.console_open && !self.pause_menu_open
                         && let Some(sess) = &mut self.game_session
                     {
-                        sess.third_person = !sess.third_person;
+                        sess.presentation.third_person = !sess.presentation.third_person;
                         continue;
                     }
                     if key == SDLK_G && !self.console_open && !self.pause_menu_open
-                        && self.game_session.as_ref().is_some_and(|s| s.health > 0)
+                        && self.game_session.as_ref().is_some_and(|s| s.local_player().health > 0)
                     {
                         let msg = self.drop_weapon_command(None);
                         self.push_console_line(msg);
@@ -330,7 +330,7 @@ impl Sdl3Window {
                                     if self.sfx.has_sound(&taunt_wav) {
                                         self.sfx.play_with_gain(&taunt_wav, 0.9);
                                     } else {
-                                        self.sfx.play_player_model_sound(&sess.player_model, "pain100.wav", 0.9);
+                                        self.sfx.play_player_model_sound(&sess.local_player().player_model, "pain100.wav", 0.9);
                                     }
                                 }
                             }
@@ -357,7 +357,7 @@ impl Sdl3Window {
                                     self.radio_menu_stage = Some(2);
                                 }
                             } else {
-                                let orders = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
+                                let orders = match self.game_session.as_ref().map(|s| s.match_state.task_type.as_str()) {
                                     Some(t) if t.eq_ignore_ascii_case("CTF") => [
                                         "Defend the flag!",
                                         "Attack enemy flag!",
@@ -719,7 +719,7 @@ impl Sdl3Window {
         if dismiss_held {
             live_held.insert(CommandButtons::DISMISS_BRIEFING);
         }
-        if self.game_session.as_ref().is_some_and(|s| s.zoom.enabled) {
+        if self.game_session.as_ref().is_some_and(|s| s.presentation.zoom.enabled) {
             live_held.insert(CommandButtons::ZOOM);
         }
 

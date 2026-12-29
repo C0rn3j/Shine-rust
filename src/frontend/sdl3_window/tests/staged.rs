@@ -230,19 +230,19 @@ fn staged_console_rotation() {
         w.execute_console_line(&mut MainLoopState::default(), &mut engine);
     };
     run(&mut window, "lev enter");
-    assert_eq!(window.game_session.as_ref().unwrap().task_type, "SinglePlayer");
+    assert_eq!(window.game_session.as_ref().unwrap().match_state.task_type, "SinglePlayer");
     run(&mut window, "lev enter Team");
     run(&mut window, "restart");
-    assert_eq!(window.game_session.as_ref().unwrap().task_type, "Team");
+    assert_eq!(window.game_session.as_ref().unwrap().match_state.task_type, "Team");
     run(&mut window, "changelevel rng");
     assert_eq!(window.restart_source.as_ref().unwrap().name, "rng");
-    assert_eq!(window.game_session.as_ref().unwrap().task_type, "Team");
+    assert_eq!(window.game_session.as_ref().unwrap().match_state.task_type, "Team");
     std::fs::write("Data/Scripts/ConsoleRotation.txt",
         "Map = enter\nGameType = Deathmatch\nMap = rng\nGameType = Domination\nPointsOfVictory = 25\n").unwrap();
     run(&mut window, "mapsloop consolerotation");
     assert_eq!(window.restart_source.as_ref().unwrap().name, "enter");
     run(&mut window, "nextmap");
-    assert_eq!(window.game_session.as_ref().unwrap().score_limit, Some(25));
+    assert_eq!(window.game_session.as_ref().unwrap().match_state.score_limit, Some(25));
     run(&mut window, "nextmap");
     assert_eq!(window.restart_source.as_ref().unwrap().name, "enter");
     run(&mut window, "lev missing-no-such-map");
@@ -327,7 +327,7 @@ fn staged_console_commands() {
     }));
     run(&mut window, "map enter");
     let before = window.active_map.as_ref().unwrap().bots.len();
-    window.game_session.as_mut().unwrap().frags = 7;
+    window.game_session.as_mut().unwrap().local_player_mut().frags = 7;
     run(&mut window, "bot mario n=Alice; bornbot Gregor n=Bob; ai_botsdump");
     assert_eq!(window.active_map.as_ref().unwrap().bots.len(), before + 2, "{:?}", window.console_lines);
     assert!(window.console_lines.last().unwrap().windows(3).any(|s| s == b"Bob"));
@@ -335,9 +335,9 @@ fn staged_console_commands() {
     assert!(window.console_lines.last().unwrap().ends_with(b"waypoints."));
     run(&mut window, "removebot Alice; kick Bob");
     assert_eq!(window.active_map.as_ref().unwrap().bots.len(), before);
-    assert_eq!(window.game_session.as_ref().unwrap().frags, 7);
+    assert_eq!(window.game_session.as_ref().unwrap().local_player().frags, 7);
     run(&mut window, "give weapon_shotgun; statmem");
-    assert!(window.game_session.as_ref().unwrap().owned_weapons[2]);
+    assert!(window.game_session.as_ref().unwrap().local_player().owned_weapons[2]);
     assert!(window.console_lines.last().unwrap().starts_with(b"Sound cache:"));
     run(&mut window, "ClearCache");
     assert!(window.sfx.cache.is_empty());
@@ -367,20 +367,20 @@ fn staged_console_commands() {
     run(&mut window, "taunt");
     assert!(window.taunt_menu_open);
     run(&mut window, "taunt");
-    let task = std::mem::replace(&mut window.game_session.as_mut().unwrap().task_type, "CTF".into());
+    let task = std::mem::replace(&mut window.game_session.as_mut().unwrap().match_state.task_type, "CTF".into());
     run(&mut window, "botcommand");
     assert_eq!(window.radio_menu_stage, Some(1));
     run(&mut window, "botcommand");
     run(&mut window, "color 7; color");
     assert_eq!(window.console_lines.last().unwrap(), b"\"color\" is \"1\"");
-    window.game_session.as_mut().unwrap().task_type = task;
+    window.game_session.as_mut().unwrap().match_state.task_type = task;
     run(&mut window, "name \"Test Player\"; name");
     assert_eq!(window.console_lines.last().unwrap(), b"\"name\" is \"Test Player\"");
     run(&mut window, "message");
     assert_eq!(window.chat_prompt, Some(false));
     run(&mut window, "hello; kill");
     assert_eq!(window.hud_feed.last().unwrap().0, b"Test Player: hello; kill");
-    assert!(window.game_session.as_ref().unwrap().health > 0);
+    assert!(window.game_session.as_ref().unwrap().local_player().health > 0);
     run(&mut window, "teammessage");
     run(&mut window, "ready");
     assert_eq!(window.hud_feed.last().unwrap().0, b"[team] Test Player: ready");
@@ -415,7 +415,7 @@ fn staged_console_commands() {
     assert_eq!(window.zoom_fov, 22.0);
     run(&mut window, "ZOOMON");
     for _ in 0..4 { window.update_player_movement(0.05); }
-    assert_eq!(window.game_session.as_ref().unwrap().zoom.fraction, 1.0);
+    assert_eq!(window.game_session.as_ref().unwrap().presentation.zoom.fraction, 1.0);
     let shots = super::super::settings::native_progress_dir().unwrap().parent().unwrap().join("Screenshots");
     std::fs::create_dir_all(&shots).unwrap();
     std::fs::write(shots.join("Shine00.tga"), b"keep").unwrap();
@@ -430,43 +430,44 @@ fn staged_console_commands() {
     assert_eq!(unsafe { glGetError() }, 0);
     run(&mut window, "zoomoff");
     for _ in 0..4 { window.update_player_movement(0.05); }
-    assert_eq!(window.game_session.as_ref().unwrap().zoom.fraction, 0.0);
-    let s = window.game_session.as_mut().unwrap();
+    assert_eq!(window.game_session.as_ref().unwrap().presentation.zoom.fraction, 0.0);
+    let s = window.game_session.as_mut().unwrap().local_player_mut();
     s.active_weapon = 0;
     s.owned_weapons = [true, true, true, true, false, false, false, false, false];
     s.ammo = [0, 0, 20, 10, 0, 0, 0, 0, 0];
     s.weapon_switch = None;
     for cmd in ["weapon 8", "weapon 9", "weapon -1", "weapon 2 3", "weapon"] {
         run(&mut window, cmd);
-        assert_eq!(window.game_session.as_ref().unwrap().weapon_switch, None);
+        assert_eq!(window.game_session.as_ref().unwrap().local_player().weapon_switch, None);
     }
     for (cmd, target) in [("WEAPNEXT", 2), ("weapprev", 3), ("weapon \"1\"", 1)] {
         run(&mut window, cmd);
-        assert_eq!(window.game_session.as_ref().unwrap().weapon_switch,
+        assert_eq!(window.game_session.as_ref().unwrap().local_player().weapon_switch,
             Some(super::super::session::WeaponSwitchState::Holster { target, elapsed: 0.0 }));
     }
-    window.game_session.as_mut().unwrap().frags = 42;
+    window.game_session.as_mut().unwrap().local_player_mut().frags = 42;
     run(&mut window, "restart");
-    assert_eq!(window.game_session.as_ref().unwrap().frags, 0);
+    assert_eq!(window.game_session.as_ref().unwrap().local_player().frags, 0);
     assert_eq!(window.restart_source.as_ref().unwrap().name, "enter");
     run(&mut window, "god; fly; notarget");
-    let s = window.game_session.as_mut().unwrap();
+    let sess = window.game_session.as_mut().unwrap();
+    sess.match_state.weapon_rules.tactical_mode = true;
+    sess.match_state.weapon_rules.tct_critical_piersing = 0.0;
+    sess.match_state.weapon_rules.tct_piersing_damage = 20.0;
+    let s = sess.local_player_mut();
     assert!(s.god && s.fly && s.notarget && !s.noclip);
     let z = s.feet_pos[2];
     s.health = 10;
-    s.weapon_rules.tactical_mode = true;
-    s.weapon_rules.tct_critical_piersing = 0.0;
-    s.weapon_rules.tct_piersing_damage = 20.0;
     s.tactical_bleed = [1, 0, 0, 0];
     window.keys_held.insert(window.controls_settings.keys[4]);
     window.update_player_movement(0.0625);
     window.keys_held.clear();
-    let s = window.game_session.as_ref().unwrap();
+    let s = window.game_session.as_ref().unwrap().local_player();
     assert_eq!(s.health, 10);
     assert!(s.feet_pos[2] > z);
     run(&mut window, "god; notarget; noclip; noclip");
     window.update_player_movement(0.0625);
-    let s = window.game_session.as_ref().unwrap();
+    let s = window.game_session.as_ref().unwrap().local_player();
     assert!(!s.fly && !s.notarget && !s.god);
     assert!(s.health < 10);
     std::fs::create_dir_all("Data/Demos").unwrap();
@@ -500,33 +501,34 @@ fn staged_death_cooldown() {
     let mut window = Sdl3Window::open("Respawn", 800, 600, false, 24, 8).unwrap();
     window.load_map("enter", None, &mut engine);
     let bleed_out = |window: &mut Sdl3Window| {
-        let s = window.game_session.as_mut().unwrap();
+        let sess = window.game_session.as_mut().unwrap();
+        sess.match_state.weapon_rules.tactical_mode = true;
+        sess.match_state.weapon_rules.tct_critical_piersing = 0.0;
+        sess.match_state.weapon_rules.tct_piersing_damage = 20.0;
+        let s = sess.local_player_mut();
         s.health = 1;
-        s.weapon_rules.tactical_mode = true;
-        s.weapon_rules.tct_critical_piersing = 0.0;
-        s.weapon_rules.tct_piersing_damage = 20.0;
         s.tactical_bleed = [1, 0, 0, 0];
         window.update_player_movement(0.0625);
-        assert!(window.game_session.as_ref().unwrap().death_cam.is_some());
+        assert!(window.game_session.as_ref().unwrap().local_player().death_cam.is_some());
     };
     bleed_out(&mut window);
     window.mouse_left_held = true;
     for _ in 0..32 { window.update_player_movement(0.0625); }
-    let s = window.game_session.as_ref().unwrap();
+    let s = window.game_session.as_ref().unwrap().local_player();
     assert_eq!((s.health, s.deaths), (0, 1));
     window.mouse_left_held = false;
     window.keys_held.insert(window.controls_settings.keys[4]);
     for _ in 0..16 { window.update_player_movement(0.0625); }
-    assert_eq!(window.game_session.as_ref().unwrap().health, 0);
+    assert_eq!(window.game_session.as_ref().unwrap().local_player().health, 0);
     window.mouse_left_held = true;
     window.update_player_movement(0.0625);
-    assert_eq!(window.game_session.as_ref().unwrap().health, 100);
+    assert_eq!(window.game_session.as_ref().unwrap().local_player().health, 100);
     window.update_player_movement(0.0625);
-    assert!(window.game_session.as_ref().unwrap().weapon_fire_animation.is_none());
+    assert!(window.game_session.as_ref().unwrap().local_player().weapon_fire_animation.is_none());
     window.keys_held.clear();
     window.mouse_left_held = false;
     window.update_player_movement(0.0625);
-    assert!(!window.game_session.as_ref().unwrap().respawn_input_locked);
+    assert!(!window.game_session.as_ref().unwrap().local_player().respawn_input_locked);
     window.console_input = "g_forceRespawn 0.5".into();
     window.execute_console_line(&mut MainLoopState::default(), &mut engine);
     for cmd in ["kill", "kill", "give all", "respawn"] {
@@ -534,9 +536,9 @@ fn staged_death_cooldown() {
         window.execute_console_line(&mut MainLoopState::default(), &mut engine);
     }
     for _ in 0..40 { window.update_player_movement(0.0625); }
-    assert_eq!(window.game_session.as_ref().unwrap().health, 0);
+    assert_eq!(window.game_session.as_ref().unwrap().local_player().health, 0);
     window.update_player_movement(0.0625);
-    let s = window.game_session.as_ref().unwrap();
+    let s = window.game_session.as_ref().unwrap().local_player();
     assert_eq!((s.health, s.deaths), (100, 2));
 }
 
@@ -559,13 +561,13 @@ fn staged_domination_campaign() {
         window.load_map(name, Some(i), &mut engine);
         window.clear_and_swap();
         let s = window.game_session.as_ref().unwrap();
-        assert_eq!((s.score_limit, s.hud_clock()), (Some(target), seconds));
+        assert_eq!((s.match_state.score_limit, s.hud_clock()), (Some(target), seconds));
         let map = window.active_map.as_mut().unwrap();
         assert!(!map.dom_points.is_empty());
         let origin = map.dom_points[0].origin;
         map.step_domination(origin, true, 0.1);
         assert_eq!(map.dom_points[0].owner_team, 1);
-        window.game_session.as_mut().unwrap().match_elapsed = 65.2;
+        window.game_session.as_mut().unwrap().match_state.match_elapsed = 65.2;
         window.clear_and_swap();
         assert_eq!(window.game_session.as_ref().unwrap().hud_clock(), seconds - 65);
         if win {
@@ -575,27 +577,27 @@ fn staged_domination_campaign() {
             map.step_domination(origin, true, 30.0);
         } else {
             let s = window.game_session.as_mut().unwrap();
-            s.frags = 50;
-            s.match_elapsed = seconds as f32;
+            s.local_player_mut().frags = 50;
+            s.match_state.match_elapsed = seconds as f32;
             window.active_map.as_mut().unwrap().dom_scores = [1, 2];
         }
         window.clear_and_swap();
         let s = window.game_session.as_mut().unwrap();
-        assert_eq!(s.match_result, Some(if win { MatchResult::Win } else { MatchResult::Loss }));
-        assert_eq!(s.match_end_reason, Some(if win { "BlueHit" } else { "TimeLimitHit" }));
-        let end = s.match_elapsed;
-        s.announcement_remaining = 0.0;
+        assert_eq!(s.match_result(), Some(if win { MatchResult::Win } else { MatchResult::Loss }));
+        assert_eq!(s.match_end_reason(), Some(if win { "BlueHit" } else { "TimeLimitHit" }));
+        let end = s.match_state.match_elapsed;
+        s.presentation.announcement_remaining = 0.0;
         window.clear_and_swap();
-        assert_eq!(window.game_session.as_ref().unwrap().match_elapsed, end);
+        assert_eq!(window.game_session.as_ref().unwrap().match_state.match_elapsed, end);
         if win { assert!(window.sub_menu.unlocked_missions.contains(mission_progress_key(&window.sub_menu.missions[i+1]))); }
         window.exit_to_menu();
     }
     let unlocked = window.sub_menu.unlocked_missions.clone();
     window.load_map("rng", None, &mut engine);
-    let target = window.game_session.as_ref().unwrap().score_limit.unwrap();
+    let target = window.game_session.as_ref().unwrap().match_state.score_limit.unwrap();
     window.active_map.as_mut().unwrap().dom_scores = [target, 0];
     window.clear_and_swap();
-    assert_eq!(window.game_session.as_ref().unwrap().match_result, Some(MatchResult::Win));
+    assert_eq!(window.game_session.as_ref().unwrap().match_result(), Some(MatchResult::Win));
     assert_eq!(window.sub_menu.unlocked_missions, unlocked);
 }
 

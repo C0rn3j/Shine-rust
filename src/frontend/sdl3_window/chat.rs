@@ -5,7 +5,7 @@ impl Sdl3Window {
         let (Some(session), Some(map)) = (&self.game_session, &self.active_map) else {
             return Vec::new();
         };
-        let mut rows = vec![(self.player_setup.name.clone(), session.frags, session.deaths)];
+        let mut rows = vec![(self.player_setup.name.clone(), session.local_player().frags, session.local_player().deaths)];
         rows.extend(map.bots.iter().map(|bot| {
             let name = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);
             (String::from_utf8_lossy(name).into_owned(), bot.frags, bot.deaths)

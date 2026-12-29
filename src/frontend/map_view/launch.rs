@@ -12,6 +12,7 @@ impl Projectile {
     ) -> Self {
         let weapon = &WEAPONS[weapon_idx];
         Self {
+            id: Default::default(),
             clock: Default::default(),
             weapon_idx,
             pos,
@@ -23,6 +24,7 @@ impl Projectile {
             in_water: false,
             spawn_time,
             next_trail_time: spawn_time + 0.05,
+            owner_actor: None,
             owner_bot,
             launch_angles: None,
         }

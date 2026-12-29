@@ -675,7 +675,7 @@ impl Sdl3Window {
                 return;
             }
         };
-        let match_time = self.game_session.as_ref().map_or(0.0, |s| s.match_elapsed);
+        let match_time = self.game_session.as_ref().map_or(0.0, |s| s.match_state.match_elapsed);
         let cvar_val = |name: &str, default: &str| {
             let k = name.to_ascii_lowercase();
             self.cvar_store.get(&k).map(String::as_str).unwrap_or(default).to_string()
@@ -736,30 +736,31 @@ impl Sdl3Window {
             ],
         });
         if let Some(sess) = self.game_session.as_ref() {
-            let owned_mask = sess.owned_weapons.iter().enumerate().fold(0u32, |acc, (i, &own)| {
+            let p = sess.local_player();
+            let owned_mask = p.owned_weapons.iter().enumerate().fold(0u32, |acc, (i, &own)| {
                 acc | (u32::from(own) << i)
             });
-            let ammo_str = sess.ammo.iter().map(i32::to_string).collect::<Vec<_>>().join(" ");
+            let ammo_str = p.ammo.iter().map(i32::to_string).collect::<Vec<_>>().join(" ");
             blocks.push(ObjectBlock {
                 pairs: vec![
                     ("classname".into(), "player".into()),
                     ("ObjectType".into(), "1".into()),
                     ("ObjectSubType".into(), "0".into()),
-                    ("origin".into(), format!("{} {} {}", sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2])),
-                    ("velocity".into(), format!("{} {} {}", sess.velocity[0], sess.velocity[1], sess.velocity[2])),
+                    ("origin".into(), format!("{} {} {}", p.feet_pos[0], p.feet_pos[1], p.feet_pos[2])),
+                    ("velocity".into(), format!("{} {} {}", p.velocity[0], p.velocity[1], p.velocity[2])),
                     ("angles".into(), format!("{} {}", self.cam_yaw, self.cam_pitch)),
-                    ("health".into(), sess.health.to_string()),
-                    ("armor".into(), sess.armor.to_string()),
-                    ("frags".into(), sess.frags.to_string()),
-                    ("deaths".into(), sess.deaths.to_string()),
-                    ("active_weapon".into(), sess.active_weapon.to_string()),
+                    ("health".into(), p.health.to_string()),
+                    ("armor".into(), p.armor.to_string()),
+                    ("frags".into(), p.frags.to_string()),
+                    ("deaths".into(), p.deaths.to_string()),
+                    ("active_weapon".into(), p.active_weapon.to_string()),
                     ("owned_weapons".into(), owned_mask.to_string()),
                     ("ammo".into(), ammo_str),
-                    ("medipacks".into(), sess.medipacks.to_string()),
-                    ("god".into(), i32::from(sess.god).to_string()),
-                    ("noclip".into(), i32::from(sess.noclip).to_string()),
-                    ("notarget".into(), i32::from(sess.notarget).to_string()),
-                    ("fly".into(), i32::from(sess.fly).to_string()),
+                    ("medipacks".into(), p.medipacks.to_string()),
+                    ("god".into(), i32::from(p.god).to_string()),
+                    ("noclip".into(), i32::from(p.noclip).to_string()),
+                    ("notarget".into(), i32::from(p.notarget).to_string()),
+                    ("fly".into(), i32::from(p.fly).to_string()),
                 ],
             });
         }
@@ -807,7 +808,7 @@ impl Sdl3Window {
             map.sv_game_type = meta.sv_game_type;
         }
         if let Some(sess) = self.game_session.as_mut() {
-            sess.match_elapsed = meta.match_time;
+            sess.match_state.match_elapsed = meta.match_time;
         }
         let objects_path = dir.join("CSObjects.map");
         if let Ok(obj_text) = std::fs::read_to_string(&objects_path)
@@ -828,6 +829,7 @@ impl Sdl3Window {
         let Some(sess) = self.game_session.as_mut() else {
             return;
         };
+        let p = sess.local_player_mut();
         let parse_vec3 = |s: &str| -> Option<[f32; 3]> {
             let mut it = s.split_whitespace();
             Some([
@@ -837,7 +839,7 @@ impl Sdl3Window {
             ])
         };
         if let Some(origin) = player.get("origin").and_then(parse_vec3) {
-            sess.feet_pos = origin;
+            p.feet_pos = origin;
             self.cam_pos = [
                 origin[0],
                 origin[1],
@@ -845,39 +847,41 @@ impl Sdl3Window {
             ];
         }
         if let Some(vel) = player.get("velocity").and_then(parse_vec3) {
-            sess.velocity = vel;
+            p.velocity = vel;
         }
         if let Some(angles) = player.get("angles") {
             let mut it = angles.split_whitespace();
-            if let (Some(y), Some(p)) = (it.next().and_then(|v| v.parse::<f32>().ok()), it.next().and_then(|v| v.parse::<f32>().ok())) {
+            if let (Some(y), Some(p_ang)) = (it.next().and_then(|v| v.parse::<f32>().ok()), it.next().and_then(|v| v.parse::<f32>().ok())) {
                 self.cam_yaw = y;
-                self.cam_pitch = p;
+                self.cam_pitch = p_ang;
+                p.aim_yaw_deg = y;
+                p.aim_pitch_deg = p_ang;
             }
         }
-        if let Some(v) = player.get("health").and_then(|s| s.parse::<i32>().ok()) { sess.health = v; }
-        if let Some(v) = player.get("armor").and_then(|s| s.parse::<i32>().ok()) { sess.armor = v; }
-        if let Some(v) = player.get("frags").and_then(|s| s.parse::<i32>().ok()) { sess.frags = v; }
-        if let Some(v) = player.get("deaths").and_then(|s| s.parse::<u32>().ok()) { sess.deaths = v; }
+        if let Some(v) = player.get("health").and_then(|s| s.parse::<i32>().ok()) { p.health = v; }
+        if let Some(v) = player.get("armor").and_then(|s| s.parse::<i32>().ok()) { p.armor = v; }
+        if let Some(v) = player.get("frags").and_then(|s| s.parse::<i32>().ok()) { p.frags = v; }
+        if let Some(v) = player.get("deaths").and_then(|s| s.parse::<u32>().ok()) { p.deaths = v; }
         if let Some(v) = player.get("active_weapon").and_then(|s| s.parse::<usize>().ok()) {
-            sess.active_weapon = v.min(sess.owned_weapons.len() - 1);
+            p.active_weapon = v.min(p.owned_weapons.len() - 1);
         }
         if let Some(mask) = player.get("owned_weapons").and_then(|s| s.parse::<u32>().ok()) {
-            for (i, slot) in sess.owned_weapons.iter_mut().enumerate() {
+            for (i, slot) in p.owned_weapons.iter_mut().enumerate() {
                 *slot = (mask & (1 << i)) != 0;
             }
         }
         if let Some(ammo) = player.get("ammo") {
-            for (i, tok) in ammo.split_whitespace().take(sess.ammo.len()).enumerate() {
+            for (i, tok) in ammo.split_whitespace().take(p.ammo.len()).enumerate() {
                 if let Ok(v) = tok.parse::<i32>() {
-                    sess.ammo[i] = v;
+                    p.ammo[i] = v;
                 }
             }
         }
-        if let Some(v) = player.get("medipacks").and_then(|s| s.parse::<i32>().ok()) { sess.medipacks = v; }
-        if let Some(v) = player.get("god").and_then(|s| s.parse::<i32>().ok()) { sess.god = v != 0; }
-        if let Some(v) = player.get("noclip").and_then(|s| s.parse::<i32>().ok()) { sess.noclip = v != 0; }
-        if let Some(v) = player.get("notarget").and_then(|s| s.parse::<i32>().ok()) { sess.notarget = v != 0; }
-        if let Some(v) = player.get("fly").and_then(|s| s.parse::<i32>().ok()) { sess.fly = v != 0; }
+        if let Some(v) = player.get("medipacks").and_then(|s| s.parse::<i32>().ok()) { p.medipacks = v; }
+        if let Some(v) = player.get("god").and_then(|s| s.parse::<i32>().ok()) { p.god = v != 0; }
+        if let Some(v) = player.get("noclip").and_then(|s| s.parse::<i32>().ok()) { p.noclip = v != 0; }
+        if let Some(v) = player.get("notarget").and_then(|s| s.parse::<i32>().ok()) { p.notarget = v != 0; }
+        if let Some(v) = player.get("fly").and_then(|s| s.parse::<i32>().ok()) { p.fly = v != 0; }
     }
 
     pub(super) fn push_console_line(&mut self, line: impl Into<Vec<u8>>) {
@@ -903,7 +907,8 @@ impl Sdl3Window {
         let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) else {
             return "Not in a map.".to_string();
         };
-        if sess.health <= 0 {
+        let p = sess.local_player_mut();
+        if p.health <= 0 {
             return "Cannot drop weapon while dead.".to_string();
         }
         let (idx, switch_after) = if let Some(name) = arg {
@@ -913,30 +918,30 @@ impl Sdl3Window {
             }) else {
                 return format!("Unknown weapon: {name}");
             };
-            if idx == sess.active_weapon && sess.owned_weapons[idx] {
+            if idx == p.active_weapon && p.owned_weapons[idx] {
                 return "Can't drop - Weapon is in use".to_string();
             }
-            if idx == 0 || !sess.owned_weapons[idx] || sess.ammo[idx] <= 0 {
+            if idx == 0 || !p.owned_weapons[idx] || p.ammo[idx] <= 0 {
                 return format!("Cannot drop {}", crate::frontend::map_view::WEAPONS[idx].name);
             }
             (idx, false)
         } else {
-            let idx = sess.active_weapon;
-            if idx == 0 || !sess.owned_weapons[idx] || sess.ammo[idx] <= 0 {
+            let idx = p.active_weapon;
+            if idx == 0 || !p.owned_weapons[idx] || p.ammo[idx] <= 0 {
                 return "Can't drop - Weapon is in use".to_string();
             }
             (idx, true)
         };
-        map.drop_weapon_at(sess.feet_pos, idx, sess.ammo[idx]);
-        sess.owned_weapons[idx] = false;
-        sess.ammo[idx] = 0;
+        map.drop_weapon_at(p.feet_pos, idx, p.ammo[idx]);
+        p.owned_weapons[idx] = false;
+        p.ammo[idx] = 0;
         if switch_after {
-            let next = (1..9).rev().find(|&i| sess.owned_weapons[i]).unwrap_or(0);
-            sess.active_weapon = next;
-            sess.weapon_fire_animation = None;
-            sess.pending_weapon_switch = None;
-            sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
-            sess.weapon_bar_highlight_timer = 1.5;
+            let next = (1..9).rev().find(|&i| p.owned_weapons[i]).unwrap_or(0);
+            p.active_weapon = next;
+            p.weapon_fire_animation = None;
+            p.pending_weapon_switch = None;
+            p.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
+            sess.presentation.weapon_bar_highlight_timer = 1.5;
         }
         format!("Dropped {}", crate::frontend::map_view::WEAPONS[idx].name)
     }

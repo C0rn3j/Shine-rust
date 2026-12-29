@@ -131,8 +131,8 @@ impl Sdl3Window {
         } else if let Some(arg) = cmd_arg("loadgame") {
             self.handle_loadgame(arg, engine_state);
         } else if matches!(verb, "zoomon" | "zoomoff") {
-            if let Some(sess) = self.game_session.as_mut().filter(|s| s.health > 0) {
-                sess.zoom.enabled = verb == "zoomon";
+            if let Some(sess) = self.game_session.as_mut().filter(|s| s.local_player().health > 0) {
+                sess.presentation.zoom.enabled = verb == "zoomon";
             }
         } else if let Some(arg) = cmd_arg("v_zoomfov") {
             if !arg.is_empty() {
@@ -148,28 +148,30 @@ impl Sdl3Window {
                 self.push_console_line("Not in a map.");
                 return;
             };
-            if sess.health <= 0 {
+            let rules = sess.match_state.weapon_rules.clone();
+            let p = sess.local_player_mut();
+            if p.health <= 0 {
                 return;
             }
             let target = if verb == "weapon" {
                 let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
                 let id = args.get(1).and_then(|arg| std::str::from_utf8(arg).ok()?.parse::<usize>().ok());
-                if args.len() != 2 || !id.is_some_and(|i| i < sess.owned_weapons.len()) {
+                if args.len() != 2 || !id.is_some_and(|i| i < p.owned_weapons.len()) {
                     self.push_console_line("Usage: weapon <0-8>");
                     return;
                 }
                 id
             } else {
                 cycle_owned_weapon_with_ammo(
-                    &sess.owned_weapons, &sess.ammo, sess.active_weapon,
-                    verb == "weapnext", &sess.weapon_rules,
+                    &p.owned_weapons, &p.ammo, p.active_weapon,
+                    verb == "weapnext", &rules,
                 )
             };
             if let Some(target) = target {
                 let ft = self.active_map.as_ref()
-                    .map_or(0.033, |map| map.view_weapon_frame_time(sess.active_weapon));
-                if request_weapon_switch(sess, target, ft) {
-                    sess.weapon_bar_highlight_timer = 1.5;
+                    .map_or(0.033, |map| map.view_weapon_frame_time(p.active_weapon));
+                if request_weapon_switch(p, target, ft) {
+                    sess.presentation.weapon_bar_highlight_timer = 1.5;
                 }
             }
         } else if lower == "clear" {
@@ -177,7 +179,7 @@ impl Sdl3Window {
         } else if let Some(arg) = lower.strip_prefix("hand ") {
             if let Ok(h) = arg.trim().parse::<u8>() && h <= 2 {
                 if let Some(ref mut sess) = self.game_session {
-                    sess.weapon_hand = h;
+                    sess.local_player_mut().weapon_hand = h;
                 }
                 self.push_console_line(format!("weapon hand = {h}"));
             }
@@ -188,21 +190,23 @@ impl Sdl3Window {
         {
             if let Ok(val) = arg.trim().parse::<f32>() && val.is_finite() {
                 if let Some(ref mut sess) = self.game_session {
-                    sess.v_gun_offset[axis] = val;
+                    sess.presentation.v_gun_offset[axis] = val;
                 }
                 let name = ["v_Gun_X", "v_Gun_Y", "v_Gun_Z"][axis];
                 self.push_console_line(format!("{name} = {val}"));
             }
         } else if lower == "usemedipack" {
             if let Some(ref mut sess) = self.game_session {
-                if sess.medipacks > 0 && sess.health > 0 {
-                    sess.medipacks -= 1;
+                let rules = sess.match_state.weapon_rules.clone();
+                let p = sess.local_player_mut();
+                if p.medipacks > 0 && p.health > 0 {
+                    p.medipacks -= 1;
                     crate::frontend::map_view::apply_medipack_tactical_healing(
-                        &mut sess.health,
+                        &mut p.health,
                         100,
-                        &mut sess.tactical_organ_damage,
-                        &mut sess.tactical_bleed,
-                        &sess.weapon_rules,
+                        &mut p.tactical_organ_damage,
+                        &mut p.tactical_bleed,
+                        &rules,
                     );
                     self.sfx.play("items/m_use.wav");
                     self.push_console_line("Used Medipack.".to_string());
@@ -216,7 +220,7 @@ impl Sdl3Window {
             self.push_console_line("Hired Team OS v1.0g (ShineNative SDL3/OpenGL)".to_string());
         } else if lower == "status" {
             if let (Some(map), Some(sess)) = (&self.active_map, &self.game_session) {
-                self.push_console_line(format!("Map: {} ({})", map.name, sess.task_type));
+                self.push_console_line(format!("Map: {} ({})", map.name, sess.match_state.task_type));
                 self.show_scores("score", "");
             }
             self.push_console_line(format!(
@@ -275,7 +279,7 @@ impl Sdl3Window {
                 self.restart_source.clone(), self.active_data_layers.clone(), self.game_session.as_ref(),
             ) {
                 self.load_map_from_layers(
-                    &source.path, &source.name, layers, session.mission_index,
+                    &source.path, &source.name, layers, session.match_state.mission_index,
                     source.pack.as_ref(), source.level.as_ref(), engine_state,
                 );
             } else {
@@ -318,18 +322,19 @@ impl Sdl3Window {
             self.push_console_line("Disconnected from map.".to_string());
         } else if matches!(verb, "god" | "notarget" | "fly" | "noclip") {
             let toggled = if let Some(ref mut sess) = self.game_session {
+                let p = sess.local_player_mut();
                 let flag = match verb {
-                    "god" => &mut sess.god,
-                    "notarget" => &mut sess.notarget,
+                    "god" => &mut p.god,
+                    "notarget" => &mut p.notarget,
                     "fly" => {
-                        sess.noclip = false;
-                        sess.velocity = [0.0; 3];
-                        &mut sess.fly
+                        p.noclip = false;
+                        p.velocity = [0.0; 3];
+                        &mut p.fly
                     }
                     _ => {
-                        sess.fly = false;
-                        sess.velocity = [0.0; 3];
-                        &mut sess.noclip
+                        p.fly = false;
+                        p.velocity = [0.0; 3];
+                        &mut p.noclip
                     }
                 };
                 *flag = !*flag;
@@ -344,14 +349,19 @@ impl Sdl3Window {
             }
         } else if lower == "kill" {
             let events = if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session)
-                && sess.health > 0 && sess.briefing_text.is_none() && sess.match_result.is_none()
+                && sess.local_player().health > 0
+                && sess.match_state.briefing_text.is_none()
+                && sess.match_state.match_outcome.is_none()
             {
-                sess.frags = sess.frags.saturating_sub(1);
-                sess.health = 0;
+                let pid = sess.local_player_id;
+                let p = sess.match_state.players.get_mut(pid).unwrap();
+                p.frags = p.frags.saturating_sub(1);
+                p.health = 0;
                 let mut ev = Vec::new();
                 player_loop::begin_player_death(
                     map,
-                    sess,
+                    pid,
+                    p,
                     self.cam_yaw,
                     false,
                     "MOD1",
@@ -373,7 +383,7 @@ impl Sdl3Window {
             }
         } else if verb == "give" && lower != "give all" {
             use crate::frontend::map_view::{PickupKind::*, PowerupKind, pickup_spec_for_classname};
-            let Some(s) = self.game_session.as_mut().filter(|s| s.health > 0) else {
+            let Some(sess) = self.game_session.as_mut().filter(|s| s.local_player().health > 0) else {
                 self.push_console_line("Requires a living player.");
                 return;
             };
@@ -382,6 +392,8 @@ impl Sdl3Window {
                 self.push_console_line("Usage: give all|<pickup classname>");
                 return;
             };
+            let sonic_shot_size = sess.match_state.weapon_rules.sonic_shot_size;
+            let s = sess.local_player_mut();
             match item {
                 Health { amount, overheal } => {
                     s.health = s.health.max((s.health + amount).min(if overheal { 200 } else { 100 }));
@@ -391,7 +403,7 @@ impl Sdl3Window {
                     let weapon = matches!(item, Weapon { .. });
                     s.owned_weapons[weapon_idx] |= weapon;
                     let slot = weapon_ammo_slot(weapon_idx);
-                    let grant = if weapon && weapon_idx == 8 { s.weapon_rules.sonic_shot_size } else { amount };
+                    let grant = if weapon && weapon_idx == 8 { sonic_shot_size } else { amount };
                     let cap = crate::frontend::map_view::PickupKind::max_ammo_for_weapon(weapon_idx);
                     s.ammo[slot] = s.ammo[slot].max((s.ammo[slot] + grant).min(cap));
                 }
@@ -403,22 +415,23 @@ impl Sdl3Window {
                 }
                 Powerup(PowerupKind::Pack) | Medipack => s.medipacks = s.medipacks.saturating_add(1),
             }
-            s.pickup_hud.notify(item.simple_icon_name());
+            sess.presentation.pickup_hud.notify(item.simple_icon_name());
             self.push_console_line(format!("Granted {name}."));
         } else if lower == "give all" {
             if let Some(ref mut sess) = self.game_session {
-                if sess.death_cam.is_some() {
+                let p = sess.local_player_mut();
+                if p.death_cam.is_some() {
                     self.push_console_line("Cannot give items while dead.".to_string());
                     return;
                 }
-                sess.owned_weapons = [true; 9];
-                sess.ammo = [999, 200, 50, 50, 50, 50, 200, 100, 50];
-                sess.health = sess.health.max(200);
-                sess.armor = sess.armor.max(200);
-                sess.medipacks = sess.medipacks.max(1);
-                sess.tactical_organ_damage = [0; 4];
-                sess.tactical_bleed = [0; 4];
-                sess.tactical_bleed_accum = 0.0;
+                p.owned_weapons = [true; 9];
+                p.ammo = [999, 200, 50, 50, 50, 50, 200, 100, 50];
+                p.health = p.health.max(200);
+                p.armor = p.armor.max(200);
+                p.medipacks = p.medipacks.max(1);
+                p.tactical_organ_damage = [0; 4];
+                p.tactical_bleed = [0; 4];
+                p.tactical_bleed_accum = 0.0;
                 self.push_console_line("Granted all weapons, ammo, health, and armor.".to_string());
             } else {
                 self.push_console_line("Not in a map.".to_string());
@@ -436,17 +449,17 @@ impl Sdl3Window {
             let points = cmd_arg("pointsofvictory").is_some();
             let name = if points { "pointsofvictory" } else { "fraglimit" };
             let point_mode = self.game_session.as_ref().is_some_and(|s|
-                s.task_type.eq_ignore_ascii_case("Domination") || s.task_type.eq_ignore_ascii_case("Assault"));
+                s.match_state.task_type.eq_ignore_ascii_case("Domination") || s.match_state.task_type.eq_ignore_ascii_case("Assault"));
             if points != point_mode {
                 self.push_console_line(format!("{name} does not apply to the current mode"));
                 return;
             }
             if arg.is_empty() {
-                let cur = self.game_session.as_ref().and_then(|s| s.score_limit).unwrap_or(0);
+                let cur = self.game_session.as_ref().and_then(|s| s.match_state.score_limit).unwrap_or(0);
                 self.push_console_line(format!("{name} is {cur}"));
             } else if let Ok(v) = arg.parse::<i32>() {
                 if let Some(sess) = self.game_session.as_mut() {
-                    sess.score_limit = (v > 0).then_some(v);
+                    sess.match_state.score_limit = (v > 0).then_some(v);
                 }
                 self.push_console_line(format!("{name} set to {}", v.max(0)));
             } else {
@@ -457,12 +470,12 @@ impl Sdl3Window {
                 let cur = self
                     .game_session
                     .as_ref()
-                    .and_then(|s| s.time_limit_secs)
+                    .and_then(|s| s.match_state.time_limit_secs)
                     .map_or(0.0, |s| s / 60.0);
                 self.push_console_line(format!("timelimit is {cur:.1} min"));
             } else if let Ok(v) = arg.parse::<f32>() {
                 if let Some(sess) = self.game_session.as_mut() {
-                    sess.time_limit_secs = (v.is_finite() && v > 0.0).then_some(v * 60.0);
+                    sess.match_state.time_limit_secs = (v.is_finite() && v > 0.0).then_some(v * 60.0);
                 }
                 self.push_console_line(format!("timelimit set to {} min", v.max(0.0)));
             } else {
@@ -470,12 +483,12 @@ impl Sdl3Window {
             }
         } else if let Some(arg) = cmd_arg("og_inaccuracy") {
             if arg.is_empty() {
-                let cur = self.game_session.as_ref().is_none_or(|s| s.weapon_rules.og_inaccuracy);
+                let cur = self.game_session.as_ref().is_none_or(|s| s.match_state.weapon_rules.og_inaccuracy);
                 self.push_console_line(format!("og_inaccuracy is {}", u8::from(cur)));
             } else if let Ok(v) = arg.parse::<i32>() {
                 let on = v != 0;
                 if let Some(sess) = self.game_session.as_mut() {
-                    sess.weapon_rules.og_inaccuracy = on;
+                    sess.match_state.weapon_rules.og_inaccuracy = on;
                 }
                 self.push_console_line(format!("og_inaccuracy set to {}", u8::from(on)));
             } else {
@@ -486,7 +499,7 @@ impl Sdl3Window {
                 self.push_console_line(format!("\"{verb}\" is \"{}\"", self.player_setup.color));
             } else if let Ok(mut val) = arg.parse::<i32>() {
                 if verb == "color" && !matches!(val, 1 | 2)
-                    && self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type))
+                    && self.game_session.as_ref().is_some_and(|s| is_team_game(&s.match_state.task_type))
                 {
                     val = 1;
                 }
@@ -516,8 +529,8 @@ impl Sdl3Window {
                     .map(crate::engine::custom_maps::DataLayers::single)
             });
             if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
-                sess.player_model = model.clone();
-                let team_game = is_team_game(&sess.task_type);
+                sess.local_player_mut().player_model = model.clone();
+                let team_game = is_team_game(&sess.match_state.task_type);
                 if let Some(layers) = layers.as_ref() {
                     map.load_local_player_model_with_layers(
                         layers,
@@ -749,25 +762,28 @@ impl Sdl3Window {
             let msg = self.drop_weapon_command((!arg.is_empty()).then_some(arg));
             self.push_console_line(msg);
         } else if lower == "respawn" || lower == "spawn" {
-            if self.game_session.as_ref().is_some_and(|s| s.death_cam.is_some()) {
+            if self.game_session.as_ref().is_some_and(|s| s.local_player().death_cam.is_some()) {
                 self.push_console_line("Use attack to respawn after the cooldown.".to_string());
                 return;
             }
             if let (Some(map), Some(sess)) = (&self.active_map, &mut self.game_session) {
-                let team_game = is_team_game(&sess.task_type);
+                let team_game = is_team_game(&sess.match_state.task_type);
                 let (feet, yaw) = map.select_player_respawn(team_game);
-                sess.feet_pos = feet;
-                sess.velocity = [0.0; 3];
-                sess.on_ground = false;
-                sess.bob_cycle = 0.0;
-                sess.bob_xy_speed = 0.0;
-                sess.previous_view = Default::default();
-                sess.view_origin_spring.reset();
-                sess.view_origin_spring_offset = [0.0; 3];
+                {
+                    let p = sess.local_player_mut();
+                    p.feet_pos = feet;
+                    p.velocity = [0.0; 3];
+                    p.on_ground = false;
+                    p.bob_cycle = 0.0;
+                }
+                sess.presentation.bob_xy_speed = 0.0;
+                sess.presentation.previous_view = Default::default();
+                sess.presentation.view_origin_spring.reset();
+                sess.presentation.view_origin_spring_offset = [0.0; 3];
                 self.cam_pos = [
-                    sess.feet_pos[0],
-                    sess.feet_pos[1],
-                    sess.feet_pos[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT,
+                    feet[0],
+                    feet[1],
+                    feet[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT,
                 ];
                 self.cam_yaw = yaw - 90.0;
                 self.cam_pitch = 0.0;

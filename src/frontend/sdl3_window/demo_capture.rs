@@ -63,7 +63,7 @@ fn staged_player_spawn() {
             assert_eq!(window.active_map.as_ref().unwrap().player_burst_count(), 0);
             window.mouse_left_held = true;
             window.update_player_movement(0.016);
-            assert!(window.game_session.as_ref().unwrap().briefing_text.is_none());
+            assert!(window.game_session.as_ref().unwrap().match_state.briefing_text.is_none());
         }
         assert_eq!(window.active_map.as_ref().unwrap().player_burst_count(), 1);
         for n in 0..3 {

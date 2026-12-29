@@ -48,99 +48,15 @@ fn machinegun_and_elektra_release_wait_for_startup_completion() {
 }
 
 #[cfg(test)]
-fn test_player_session() -> ActiveGameSession {
-    ActiveGameSession {
-        mission_title: String::new(),
-        task_type: String::new(),
-        score_limit: None,
-        time_limit_secs: None,
-        mission_index: None,
-        briefing_text: None,
-        match_result: None,
-        match_end_reason: None,
-        announcement_remaining: 0.0,
-        ctf: None,
-        team_score_audio: crate::engine::ctf::TeamScoreAudio::default(),
-        deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio::default(),
-        bot_skill: 5,
-        feet_pos: [0.0; 3],
-        velocity: [0.0; 3],
-        on_ground: true,
-        knockback_time: 0.,
-        landing_time: 0.,
-        noclip: false,
-        god: false,
-        notarget: false,
-        fly: false,
-        health: 100,
-        deaths: 0,
-        frags: 0,
-        armor: 0,
-        active_weapon: 2,
-        owned_weapons: [true, true, true, true, false, false, true, true, false],
-        ammo: [999, 50, 10, 6, 0, 0, 50, 50, 0],
-        fire_cooldown: 0.5,
-        recoil_kick: 0.0,
-        weapon_fire_animation: Some((2, 0.1)),
-        elektra_release_elapsed: None,
-        machinegun_release_elapsed: None,
-        hyperblaster_release_elapsed: None,
-        hyperblaster_events: None,
-        machinegun_events: None,
-        elektra_events: None,
-        muzzle_flash_timer: 0.0,
-        last_hud_shot: None,
-        projectiles: Vec::new(),
-        impacts: Vec::new(),
-        hurt_cooldown: 0.0,
-        teleport_cooldown: 0.0,
-        jumppad_cooldown: 0.0,
-        player_model: Vec::new(),
-        water_level: 0,
-        underwater_sound_timer: 0.0,
-        air_deadline: 20.0,
-        liquid_pain_until: 0.0,
-        drown_damage: 2,
-        step_sound_cooldown: 0.0,
-        pain_sound_cooldown: 0.0,
-        brass_sound_timer: None,
-        weapon_rules: crate::frontend::map_view::WeaponRulesOverrides::default(),
-        sonic_clouds: Vec::new(),
-        weapon_switch: None,
-        pending_weapon_switch: None,
-        weapon_hand: 0,
-        v_gun_offset: [0.0; 3],
-        tactical_bleed: [0; 4],
-        tactical_bleed_accum: 0.0,
-        tactical_bleed_drop_timer: 0.0,
-        tactical_organ_damage: [0; 4],
-        body_group_damage: [0.0; 8],
-        body_group_levels: [0; 8],
-        view_weapon_spring: ViewWeaponSpring::default(),
-        medipacks: 0,
-        boomer_timer: 0.0,
-        protector_timer: 0.0,
-        protector_regen_timer: 0.0,
-        fatality_timer: 0.0,
-        target_player_hint: None,
-        damage_view_kick: (0.0, 0.0, 0.0),
-        damage_indicator: None,
-        weapon_bar_highlight_timer: 0.0,
-        pickup_hud: Default::default(),
-        zoom: ViewZoom::default(),
-        match_elapsed: 0.0,
-        third_person: false,
-        bob_cycle: 0.0,
-        bob_xy_speed: 0.0,
-        previous_view: Default::default(),
-        view_origin_spring: ViewOriginSpring::default(),
-        view_origin_spring_offset: [0.0; 3],
-        death_cam: None,
-        respawn_input_locked: false,
-        death_gibbed: false,
-        death_raw_health: 0,
-        spread_rng: 0x9e37_79b9,
-    }
+fn test_player_session() -> PlayerState {
+    let mut player = PlayerState::new_spawned([0.0; 3], Vec::new(), Some(crate::engine::ctf::Team::Blue), None);
+    player.on_ground = true;
+    player.active_weapon = 2;
+    player.owned_weapons = [true, true, true, true, false, false, true, true, false];
+    player.ammo = [999, 50, 10, 6, 0, 0, 50, 50, 0];
+    player.fire_cooldown = 0.5;
+    player.weapon_fire_animation = Some((2, 0.1));
+    player
 }
 
 #[cfg(test)]
@@ -160,15 +76,15 @@ fn mother_machine_pool_damage() {
         (100, 27.049873_f32, 501, (-2, 52)),
     ] {
         let mut s = test_player_session();
-        s.reset_death_loadout();
+        s.reset_death_loadout(0.0);
         s.armor = armor;
         s.air_deadline = now + 20.0;
         s.feet_pos = feet;
         s.water_level = map.player_water_level(feet);
         for tick in 1..=death {
             now += 0.05;
-            s.apply_hurt_trigger(&map, now);
-            s.apply_liquid_damage(&map, now);
+            s.apply_hurt_trigger(&map, now, false);
+            s.apply_liquid_damage(&map, now, false);
             if tick == 1 {
                 assert_eq!((s.health, s.armor), if armor == 0 { (95, 0) } else { (98, 98) });
                 assert_eq!(map.touch_hurt(feet, now, &mut 0, false), None);
@@ -190,7 +106,7 @@ fn original_tmm_damage_trace() {
     let mut rows = trace.lines();
     for (trial, armor) in [(58, 0), (59, 100)] {
         let mut s = test_player_session();
-        s.reset_death_loadout();
+        s.reset_death_loadout(0.0);
         s.armor = armor;
         let mut now = 0.0;
         for tick in 0.. {
@@ -203,8 +119,8 @@ fn original_tmm_damage_trace() {
             s.water_level = map.player_water_level(s.feet_pos);
             assert_eq!(s.water_level as f32, r[6]);
             assert_eq!(r[7], if tick == 0 { 0.0 } else { 32.0 });
-            s.apply_hurt_trigger(&map, now);
-            s.apply_liquid_damage(&map, now);
+            s.apply_hurt_trigger(&map, now, false);
+            s.apply_liquid_damage(&map, now, false);
             assert_eq!((s.health as f32, s.armor as f32), (r[8], r[12]), "trial {trial} tick {tick}");
             if s.health <= 0 {
                 println!("tmm_dom armor {armor}: death tick {tick}, HP {}, armor {}", s.health, s.armor);
@@ -234,7 +150,7 @@ fn original_liquid_damage_trace() {
         let level = match fields[2] { "112" => 3, "42" => 2, "12" => 1, _ => panic!("{case}") };
         let x: f32 = fields[3].parse().unwrap();
         let mut sess = test_player_session();
-        sess.reset_death_loadout();
+        sess.reset_death_loadout(0.0);
         let initial_armor = if trial < 29 { 0 } else { 100 };
         sess.armor = initial_armor;
         let mut hits = Vec::new();
@@ -260,7 +176,7 @@ fn original_liquid_damage_trace() {
             sess.water_level = map.player_water_level(sess.feet_pos);
             assert_eq!(sess.water_level as f32, r[6], "{case} immersion {tick}");
             assert_eq!((map.point_contents([r[3], r[4], r[5]+1.0]) & 56) as f32, r[7], "{case}");
-            if let Some((damage, _)) = sess.apply_liquid_damage(&map, now) {
+            if let Some((damage, _)) = sess.apply_liquid_damage(&map, now, false) {
                 hits.push((tick, damage));
             }
             if (sess.health as f32, sess.armor as f32) != (r[8], r[12]) && mismatch.is_none() {
@@ -333,7 +249,7 @@ fn original_weapon_fire_trace() {
         let label = format!("{} -> {} {}", source, target,
             ["tap", "short hold", "draw", "idle", "last holster", "hold"][case]);
         let mut sess = test_player_session();
-        sess.reset_death_loadout();
+        sess.reset_death_loadout(0.0);
         sess.active_weapon = source;
         sess.owned_weapons.fill(true);
         sess.ammo.fill(100);
@@ -428,7 +344,7 @@ fn original_weapon_switch_trace_handoffs() {
     let data = Path::new(&data);
     let map = crate::frontend::map_view::load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
     let mut sess = test_player_session();
-    sess.reset_death_loadout();
+    sess.reset_death_loadout(0.0);
     sess.owned_weapons.fill(true);
     let trace = std::fs::read_to_string("target/effectlab/weapon-switch/switch.txt").unwrap();
     let mut previous = 0.0;
@@ -494,7 +410,7 @@ fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw
     assert!(request_weapon_switch(&mut sess, 0, ft));
     assert_eq!(sess.pending_weapon_switch, Some(0));
     assert_eq!(sess.weapon_switch, None);
-    sess.reset_death_loadout();
+    sess.reset_death_loadout(0.0);
     assert_eq!(sess.active_weapon, 0);
     assert_eq!(sess.weapon_switch, Some(WeaponSwitchState::Draw { elapsed: 0.0 }));
     assert!(!is_weapon_busy(&sess, ft));

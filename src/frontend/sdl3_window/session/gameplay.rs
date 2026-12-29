@@ -1,4 +1,10 @@
-//! Active match session state, scoring/results, damage triggers, sounds, and viewport mapping.
+//! Active match session split into authoritative match state, per-player state,
+//! and local client presentation state.
+
+use crate::engine::ctf::Team;
+use crate::engine::sim::{
+    EntityIdAllocator, MatchWinner, PlayerId, PlayerSlots, SimRng, DEFAULT_GAMEPLAY_SEED,
+};
 
 use super::*;
 
@@ -112,28 +118,17 @@ pub(in crate::frontend::sdl3_window) fn deathmatch_result(limit: Option<i32>, pl
     })
 }
 
-pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
-    pub(in crate::frontend::sdl3_window) zoom: ViewZoom,
-    pub(in crate::frontend::sdl3_window) mission_title: String,
-    pub(in crate::frontend::sdl3_window) task_type: String,
-    pub(in crate::frontend::sdl3_window) score_limit: Option<i32>,
-    pub(in crate::frontend::sdl3_window) time_limit_secs: Option<f32>,
-    pub(in crate::frontend::sdl3_window) mission_index: Option<usize>,
-    /// Active SP mission-briefing overlay text (matches `g_szClient_center_status_text`
-    /// + `g_Server_instance.nTaskState == TASK_STATE_BRIEFING_SHOWN (2)` /
-    /// `CMF_SHOW_BRIEFING_TEXT | CMF_HIDE_HUD | CMF_TASK_BRIEFING_BIT_8 = 0x0e`).
-    /// While `Some`, world/bots are frozen, player moves in `PM_SPECTATOR` free-fly,
-    /// HUD/crosshair/viewmodel are hidden, and left-click or jump dismisses into active play.
-    pub(in crate::frontend::sdl3_window) briefing_text: Option<Vec<u8>>,
-    pub(in crate::frontend::sdl3_window) match_result: Option<MatchResult>,
-    pub(in crate::frontend::sdl3_window) match_end_reason: Option<&'static str>,
-    pub(in crate::frontend::sdl3_window) announcement_remaining: f32,
-    pub(in crate::frontend::sdl3_window) ctf: Option<crate::engine::ctf::CtfMatch>,
-    pub(in crate::frontend::sdl3_window) team_score_audio: crate::engine::ctf::TeamScoreAudio,
-    pub(in crate::frontend::sdl3_window) deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio,
-    pub(in crate::frontend::sdl3_window) bot_skill: usize,
+/// Authoritative per-player gameplay state (health, inventory, cooldowns, movement).
+#[derive(Debug)]
+pub(in crate::frontend::sdl3_window) struct PlayerState {
+    pub(in crate::frontend::sdl3_window) name: String,
+    pub(in crate::frontend::sdl3_window) team: Option<Team>,
+    pub(in crate::frontend::sdl3_window) player_model: Vec<u8>,
+    pub(in crate::frontend::sdl3_window) weapon_hand: u8,
     pub(in crate::frontend::sdl3_window) feet_pos: [f32; 3],
     pub(in crate::frontend::sdl3_window) velocity: [f32; 3],
+    pub(in crate::frontend::sdl3_window) aim_yaw_deg: f32,
+    pub(in crate::frontend::sdl3_window) aim_pitch_deg: f32,
     pub(in crate::frontend::sdl3_window) on_ground: bool,
     pub(in crate::frontend::sdl3_window) knockback_time: f32,
     pub(in crate::frontend::sdl3_window) landing_time: f32,
@@ -149,7 +144,6 @@ pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
     pub(in crate::frontend::sdl3_window) owned_weapons: [bool; 9],
     pub(in crate::frontend::sdl3_window) ammo: [i32; 9],
     pub(in crate::frontend::sdl3_window) fire_cooldown: f32,
-    pub(in crate::frontend::sdl3_window) recoil_kick: f32,
     pub(in crate::frontend::sdl3_window) weapon_fire_animation: Option<(usize, f32)>,
     pub(in crate::frontend::sdl3_window) elektra_release_elapsed: Option<f32>,
     pub(in crate::frontend::sdl3_window) machinegun_release_elapsed: Option<f32>,
@@ -157,28 +151,15 @@ pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
     pub(in crate::frontend::sdl3_window) hyperblaster_events: Option<HyperblasterEvents>,
     pub(in crate::frontend::sdl3_window) machinegun_events: Option<MachinegunEvents>,
     pub(in crate::frontend::sdl3_window) elektra_events: Option<ElektraEvents>,
-    pub(in crate::frontend::sdl3_window) muzzle_flash_timer: f32,
-    pub(in crate::frontend::sdl3_window) last_hud_shot: Option<(usize, f32)>,
-    pub(in crate::frontend::sdl3_window) projectiles: Vec<crate::frontend::map_view::Projectile>,
-    pub(in crate::frontend::sdl3_window) impacts: Vec<crate::frontend::map_view::ImpactEffect>,
     pub(in crate::frontend::sdl3_window) hurt_cooldown: f32,
     pub(in crate::frontend::sdl3_window) teleport_cooldown: f32,
     pub(in crate::frontend::sdl3_window) jumppad_cooldown: f32,
-    pub(in crate::frontend::sdl3_window) player_model: Vec<u8>,
     pub(in crate::frontend::sdl3_window) water_level: u8,
-    pub(in crate::frontend::sdl3_window) underwater_sound_timer: f32,
     pub(in crate::frontend::sdl3_window) air_deadline: f32,
     pub(in crate::frontend::sdl3_window) liquid_pain_until: f32,
     pub(in crate::frontend::sdl3_window) drown_damage: i32,
-    pub(in crate::frontend::sdl3_window) step_sound_cooldown: f32,
-    pub(in crate::frontend::sdl3_window) pain_sound_cooldown: f32,
-    pub(in crate::frontend::sdl3_window) brass_sound_timer: Option<f32>,
-    pub(in crate::frontend::sdl3_window) weapon_rules: crate::frontend::map_view::WeaponRulesOverrides,
-    pub(in crate::frontend::sdl3_window) sonic_clouds: Vec<crate::frontend::map_view::SonicCloud>,
     pub(in crate::frontend::sdl3_window) weapon_switch: Option<WeaponSwitchState>,
     pub(in crate::frontend::sdl3_window) pending_weapon_switch: Option<usize>,
-    pub(in crate::frontend::sdl3_window) weapon_hand: u8,
-    pub(in crate::frontend::sdl3_window) v_gun_offset: [f32; 3],
     pub(in crate::frontend::sdl3_window) tactical_bleed: [i8; 4],
     pub(in crate::frontend::sdl3_window) tactical_bleed_accum: f32,
     pub(in crate::frontend::sdl3_window) tactical_bleed_drop_timer: f32,
@@ -187,38 +168,95 @@ pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
     pub(in crate::frontend::sdl3_window) body_group_damage: [f32; 8],
     /// Per-alias-group progressive damage level (`CEntity + 0x334`: `0`, `1`, or `2`).
     pub(in crate::frontend::sdl3_window) body_group_levels: [u8; 8],
-    pub(in crate::frontend::sdl3_window) view_weapon_spring: ViewWeaponSpring,
     pub(in crate::frontend::sdl3_window) medipacks: i32,
     pub(in crate::frontend::sdl3_window) boomer_timer: f32,
     pub(in crate::frontend::sdl3_window) protector_timer: f32,
     pub(in crate::frontend::sdl3_window) protector_regen_timer: f32,
     pub(in crate::frontend::sdl3_window) fatality_timer: f32,
-    pub(in crate::frontend::sdl3_window) target_player_hint: Option<(String, u8, f32)>,
-    pub(in crate::frontend::sdl3_window) damage_view_kick: (f32, f32, f32),
-    pub(in crate::frontend::sdl3_window) damage_indicator: Option<(f32, f32, f32)>,
-    pub(in crate::frontend::sdl3_window) weapon_bar_highlight_timer: f32,
-    pub(in crate::frontend::sdl3_window) pickup_hud: super::super::pickup_hud::PickupHud,
-    pub(in crate::frontend::sdl3_window) match_elapsed: f32,
-    pub(in crate::frontend::sdl3_window) third_person: bool,
     pub(in crate::frontend::sdl3_window) bob_cycle: f32,
-    pub(in crate::frontend::sdl3_window) bob_xy_speed: f32,
-    pub(in crate::frontend::sdl3_window) previous_view: super::super::view_motion::ViewAxes,
-    pub(in crate::frontend::sdl3_window) view_origin_spring: ViewOriginSpring,
-    pub(in crate::frontend::sdl3_window) view_origin_spring_offset: [f32; 3],
     pub(in crate::frontend::sdl3_window) death_cam: Option<DeathCamera>,
     pub(in crate::frontend::sdl3_window) respawn_input_locked: bool,
     pub(in crate::frontend::sdl3_window) death_gibbed: bool,
     pub(in crate::frontend::sdl3_window) death_raw_health: i32,
-    /// Deterministic RNG state for hitscan spread inside `step_gameplay`.
-    pub(in crate::frontend::sdl3_window) spread_rng: u32,
+    pub(in crate::frontend::sdl3_window) last_cmd_seq: u32,
 }
 
+impl PlayerState {
+    pub(in crate::frontend::sdl3_window) fn new_spawned(
+        feet_pos: [f32; 3],
+        player_model: Vec<u8>,
+        team: Option<Team>,
+        weapon_switch: Option<WeaponSwitchState>,
+    ) -> Self {
+        Self {
+            name: "Player".to_string(),
+            team,
+            player_model,
+            weapon_hand: 0,
+            feet_pos,
+            velocity: [0.0; 3],
+            aim_yaw_deg: 0.0,
+            aim_pitch_deg: 0.0,
+            on_ground: false,
+            knockback_time: 0.0,
+            landing_time: 0.0,
+            noclip: false,
+            god: false,
+            notarget: false,
+            fly: false,
+            health: 100,
+            deaths: 0,
+            frags: 0,
+            armor: 0,
+            active_weapon: 0,
+            owned_weapons: [true, false, false, false, false, false, false, false, false],
+            ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0],
+            fire_cooldown: 0.0,
+            weapon_fire_animation: None,
+            elektra_release_elapsed: None,
+            machinegun_release_elapsed: None,
+            hyperblaster_release_elapsed: None,
+            hyperblaster_events: None,
+            machinegun_events: None,
+            elektra_events: None,
+            hurt_cooldown: 0.0,
+            teleport_cooldown: 0.0,
+            jumppad_cooldown: 0.0,
+            water_level: 0,
+            air_deadline: 20.0,
+            liquid_pain_until: 0.0,
+            drown_damage: 2,
+            weapon_switch,
+            pending_weapon_switch: None,
+            tactical_bleed: [0; 4],
+            tactical_bleed_accum: 0.0,
+            tactical_bleed_drop_timer: 0.0,
+            tactical_organ_damage: [0; 4],
+            body_group_damage: [0.0; 8],
+            body_group_levels: [0; 8],
+            medipacks: 0,
+            boomer_timer: 0.0,
+            protector_timer: 0.0,
+            protector_regen_timer: 0.0,
+            fatality_timer: 0.0,
+            bob_cycle: 0.0,
+            death_cam: None,
+            respawn_input_locked: false,
+            death_gibbed: false,
+            death_raw_health: 0,
+            last_cmd_seq: 0,
+        }
+    }
 
-impl ActiveGameSession {
-    pub(in crate::frontend::sdl3_window) fn apply_hurt_trigger(&mut self, map: &crate::frontend::map_view::LoadedMap, now: f32) -> Option<i32> {
+    pub(in crate::frontend::sdl3_window) fn apply_hurt_trigger(
+        &mut self,
+        map: &crate::frontend::map_view::LoadedMap,
+        now: f32,
+        tactical_mode: bool,
+    ) -> Option<i32> {
         if self.health <= 0 || self.hurt_cooldown > 0.0 || self.noclip { return None; }
         let mut armor = self.armor;
-        let dmg = map.touch_hurt(self.feet_pos, now, &mut armor, self.weapon_rules.tactical_mode)?;
+        let dmg = map.touch_hurt(self.feet_pos, now, &mut armor, tactical_mode)?;
         if dmg < 0 {
             self.health = (self.health - dmg).min(200);
             return None;
@@ -231,8 +269,12 @@ impl ActiveGameSession {
 
     // UpdatePlayerWaterAndHazardDamage (10117f90) uses absolute f32
     // deadlines. Drowning advances the previous deadline, not the hit time.
-    pub(in crate::frontend::sdl3_window) fn apply_liquid_damage(&mut self, map: &crate::frontend::map_view::LoadedMap,
-                                     now: f32) -> Option<(i32, bool)> {
+    pub(in crate::frontend::sdl3_window) fn apply_liquid_damage(
+        &mut self,
+        map: &crate::frontend::map_view::LoadedMap,
+        now: f32,
+        tactical_mode: bool,
+    ) -> Option<(i32, bool)> {
         if self.water_level != 3 || self.god || self.noclip {
             self.air_deadline = now + 20.0;
             self.drown_damage = 2;
@@ -250,7 +292,7 @@ impl ActiveGameSession {
             if amount == 0 { return None; }
             self.liquid_pain_until = now + 0.7;
             amount - crate::frontend::map_view::apply_armor_absorption(
-                amount, &mut self.armor, self.weapon_rules.tactical_mode, 0)
+                amount, &mut self.armor, tactical_mode, 0)
         };
         self.health -= damage;
         Some((damage, drowning))
@@ -284,7 +326,6 @@ impl ActiveGameSession {
                     self.weapon_fire_animation = None;
                     self.pending_weapon_switch = None;
                     self.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
-                    self.weapon_bar_highlight_timer = 1.5;
                     return true;
                 }
             }
@@ -299,22 +340,11 @@ impl ActiveGameSession {
         false
     }
 
-    pub(in crate::frontend::sdl3_window) fn signed_stride(&self) -> f32 {
-        stride_wave((self.bob_cycle * 256.) as u8)
-    }
-
-    pub(in crate::frontend::sdl3_window) fn hud_clock(&self) -> u32 {
-        let countdown = self.task_type.eq_ignore_ascii_case("Domination");
-        match_clock_seconds(if countdown { self.time_limit_secs } else { None }, self.match_elapsed)
-    }
-
-    pub(in crate::frontend::sdl3_window) fn reset_death_loadout(&mut self) {
-        self.zoom = ViewZoom::default();
+    pub(in crate::frontend::sdl3_window) fn reset_death_loadout(&mut self, match_elapsed: f32) {
         self.active_weapon = 0;
         self.owned_weapons = [true, false, false, false, false, false, false, false, false];
         self.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
         self.fire_cooldown = 0.0;
-        self.recoil_kick = 0.0;
         self.weapon_fire_animation = None;
         self.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
         self.pending_weapon_switch = None;
@@ -324,39 +354,254 @@ impl ActiveGameSession {
         self.hyperblaster_events = None;
         self.machinegun_events = None;
         self.elektra_events = None;
-        self.muzzle_flash_timer = 0.0;
-        self.last_hud_shot = None;
         self.water_level = 0;
-        self.underwater_sound_timer = 0.0;
-        self.air_deadline = self.match_elapsed + 20.0;
+        self.air_deadline = match_elapsed + 20.0;
         self.liquid_pain_until = 0.0;
         self.drown_damage = 2;
-        self.step_sound_cooldown = 0.0;
-        self.pain_sound_cooldown = 0.0;
-        self.brass_sound_timer = None;
         self.tactical_bleed = [0; 4];
         self.tactical_bleed_accum = 0.0;
         self.tactical_bleed_drop_timer = 0.0;
         self.tactical_organ_damage = [0; 4];
         self.body_group_damage = [0.0; 8];
         self.body_group_levels = [0; 8];
-        self.view_weapon_spring = ViewWeaponSpring::default();
         self.medipacks = 0;
         self.boomer_timer = 0.0;
         self.protector_timer = 0.0;
         self.protector_regen_timer = 0.0;
         self.fatality_timer = 0.0;
-        self.target_player_hint = None;
-        self.damage_view_kick = (0.0, 0.0, 0.0);
         self.bob_cycle = 0.0;
-        self.bob_xy_speed = 0.0;
-        self.previous_view = Default::default();
-        self.view_origin_spring.reset();
-        self.view_origin_spring_offset = [0.0; 3];
         self.death_cam = None;
         self.respawn_input_locked = true;
         self.death_gibbed = false;
         self.death_raw_health = 0;
+    }
+
+    pub(in crate::frontend::sdl3_window) fn signed_stride(&self) -> f32 {
+        stride_wave((self.bob_cycle * 256.) as u8)
+    }
+}
+
+/// Shared authoritative match state (rules, timers, players, dynamic entities, gameplay RNG).
+pub(in crate::frontend::sdl3_window) struct MatchState {
+    pub(in crate::frontend::sdl3_window) mission_title: String,
+    pub(in crate::frontend::sdl3_window) task_type: String,
+    pub(in crate::frontend::sdl3_window) score_limit: Option<i32>,
+    pub(in crate::frontend::sdl3_window) time_limit_secs: Option<f32>,
+    pub(in crate::frontend::sdl3_window) mission_index: Option<usize>,
+    /// Active SP mission-briefing overlay text. While `Some`, world/bots are frozen
+    /// and player moves in `PM_SPECTATOR` free-fly until dismissed.
+    pub(in crate::frontend::sdl3_window) briefing_text: Option<Vec<u8>>,
+    pub(in crate::frontend::sdl3_window) match_outcome: Option<(MatchWinner, &'static str)>,
+    pub(in crate::frontend::sdl3_window) ctf: Option<crate::engine::ctf::CtfMatch>,
+    pub(in crate::frontend::sdl3_window) team_score_audio: crate::engine::ctf::TeamScoreAudio,
+    pub(in crate::frontend::sdl3_window) deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio,
+    pub(in crate::frontend::sdl3_window) bot_skill: usize,
+    pub(in crate::frontend::sdl3_window) weapon_rules: crate::frontend::map_view::WeaponRulesOverrides,
+    pub(in crate::frontend::sdl3_window) match_elapsed: f32,
+    pub(in crate::frontend::sdl3_window) players: PlayerSlots<PlayerState>,
+    pub(in crate::frontend::sdl3_window) entity_ids: EntityIdAllocator,
+    pub(in crate::frontend::sdl3_window) projectiles: Vec<crate::frontend::map_view::Projectile>,
+    pub(in crate::frontend::sdl3_window) sonic_clouds: Vec<crate::frontend::map_view::SonicCloud>,
+    /// Deterministic RNG state for gameplay decisions (spread, respawns), separate from cosmetic RNG.
+    pub(in crate::frontend::sdl3_window) gameplay_rng: SimRng,
+}
+
+impl MatchState {
+    pub(in crate::frontend::sdl3_window) fn new(
+        mission_title: String,
+        task_type: String,
+        score_limit: Option<i32>,
+        time_limit_secs: Option<f32>,
+        mission_index: Option<usize>,
+        briefing_text: Option<Vec<u8>>,
+        ctf: Option<crate::engine::ctf::CtfMatch>,
+        bot_skill: usize,
+        weapon_rules: crate::frontend::map_view::WeaponRulesOverrides,
+    ) -> Self {
+        Self {
+            mission_title,
+            task_type,
+            score_limit,
+            time_limit_secs,
+            mission_index,
+            briefing_text,
+            match_outcome: None,
+            ctf,
+            team_score_audio: Default::default(),
+            deathmatch_score_audio: Default::default(),
+            bot_skill,
+            weapon_rules,
+            match_elapsed: 0.0,
+            players: PlayerSlots::new(),
+            entity_ids: EntityIdAllocator::new(),
+            projectiles: Vec::new(),
+            sonic_clouds: Vec::new(),
+            gameplay_rng: SimRng::new(DEFAULT_GAMEPLAY_SEED),
+        }
+    }
+
+    pub(in crate::frontend::sdl3_window) fn match_end_reason(&self) -> Option<&'static str> {
+        self.match_outcome.map(|(_, reason)| reason)
+    }
+
+    pub(in crate::frontend::sdl3_window) fn match_result_for(&self, observer: Option<PlayerId>) -> Option<MatchResult> {
+        let (winner, _) = self.match_outcome?;
+        Some(match winner {
+            MatchWinner::Draw => MatchResult::Draw,
+            MatchWinner::Player(pid) => {
+                if observer == Some(pid) { MatchResult::Win } else { MatchResult::Loss }
+            }
+            MatchWinner::Bot(_) => MatchResult::Loss,
+            MatchWinner::Team(team) => {
+                let observer_team = observer
+                    .and_then(|pid| self.players.get(pid))
+                    .and_then(|p| p.team)
+                    .unwrap_or(Team::Blue);
+                if observer_team == team { MatchResult::Win } else { MatchResult::Loss }
+            }
+        })
+    }
+
+    pub(in crate::frontend::sdl3_window) fn hud_clock(&self) -> u32 {
+        let countdown = self.task_type.eq_ignore_ascii_case("Domination");
+        match_clock_seconds(if countdown { self.time_limit_secs } else { None }, self.match_elapsed)
+    }
+}
+
+/// Local client-only presentation state (HUD timers, camera springs, audio cooldowns, decals).
+pub(in crate::frontend::sdl3_window) struct LocalPresentationState {
+    pub(in crate::frontend::sdl3_window) zoom: ViewZoom,
+    pub(in crate::frontend::sdl3_window) announcement_remaining: f32,
+    pub(in crate::frontend::sdl3_window) recoil_kick: f32,
+    pub(in crate::frontend::sdl3_window) muzzle_flash_timer: f32,
+    pub(in crate::frontend::sdl3_window) last_hud_shot: Option<(usize, f32)>,
+    pub(in crate::frontend::sdl3_window) impacts: Vec<crate::frontend::map_view::ImpactEffect>,
+    pub(in crate::frontend::sdl3_window) underwater_sound_timer: f32,
+    pub(in crate::frontend::sdl3_window) step_sound_cooldown: f32,
+    pub(in crate::frontend::sdl3_window) pain_sound_cooldown: f32,
+    pub(in crate::frontend::sdl3_window) brass_sound_timer: Option<f32>,
+    pub(in crate::frontend::sdl3_window) v_gun_offset: [f32; 3],
+    pub(in crate::frontend::sdl3_window) view_weapon_spring: ViewWeaponSpring,
+    pub(in crate::frontend::sdl3_window) target_player_hint: Option<(String, u8, f32)>,
+    pub(in crate::frontend::sdl3_window) damage_view_kick: (f32, f32, f32),
+    pub(in crate::frontend::sdl3_window) damage_indicator: Option<(f32, f32, f32)>,
+    pub(in crate::frontend::sdl3_window) weapon_bar_highlight_timer: f32,
+    pub(in crate::frontend::sdl3_window) pickup_hud: super::super::pickup_hud::PickupHud,
+    pub(in crate::frontend::sdl3_window) third_person: bool,
+    pub(in crate::frontend::sdl3_window) bob_xy_speed: f32,
+    pub(in crate::frontend::sdl3_window) previous_view: super::super::view_motion::ViewAxes,
+    pub(in crate::frontend::sdl3_window) view_origin_spring: ViewOriginSpring,
+    pub(in crate::frontend::sdl3_window) view_origin_spring_offset: [f32; 3],
+}
+
+impl Default for LocalPresentationState {
+    fn default() -> Self {
+        Self {
+            zoom: ViewZoom::default(),
+            announcement_remaining: 0.0,
+            recoil_kick: 0.0,
+            muzzle_flash_timer: 0.0,
+            last_hud_shot: None,
+            impacts: Vec::new(),
+            underwater_sound_timer: 0.0,
+            step_sound_cooldown: 0.0,
+            pain_sound_cooldown: 0.0,
+            brass_sound_timer: None,
+            v_gun_offset: [0.0; 3],
+            view_weapon_spring: ViewWeaponSpring::default(),
+            target_player_hint: None,
+            damage_view_kick: (0.0, 0.0, 0.0),
+            damage_indicator: None,
+            weapon_bar_highlight_timer: 0.0,
+            pickup_hud: Default::default(),
+            third_person: false,
+            bob_xy_speed: 0.0,
+            previous_view: Default::default(),
+            view_origin_spring: ViewOriginSpring::default(),
+            view_origin_spring_offset: [0.0; 3],
+        }
+    }
+}
+
+impl LocalPresentationState {
+    pub(in crate::frontend::sdl3_window) fn reset_for_respawn(&mut self) {
+        self.zoom = ViewZoom::default();
+        self.recoil_kick = 0.0;
+        self.muzzle_flash_timer = 0.0;
+        self.last_hud_shot = None;
+        self.underwater_sound_timer = 0.0;
+        self.step_sound_cooldown = 0.0;
+        self.pain_sound_cooldown = 0.0;
+        self.brass_sound_timer = None;
+        self.view_weapon_spring = ViewWeaponSpring::default();
+        self.target_player_hint = None;
+        self.damage_view_kick = (0.0, 0.0, 0.0);
+        self.bob_xy_speed = 0.0;
+        self.previous_view = Default::default();
+        self.view_origin_spring.reset();
+        self.view_origin_spring_offset = [0.0; 3];
+    }
+}
+
+/// Client container uniting the authoritative match state, the local player's handle,
+/// and local-only presentation state.
+pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
+    pub(in crate::frontend::sdl3_window) match_state: MatchState,
+    pub(in crate::frontend::sdl3_window) presentation: LocalPresentationState,
+    pub(in crate::frontend::sdl3_window) local_player_id: PlayerId,
+}
+
+impl ActiveGameSession {
+    pub(in crate::frontend::sdl3_window) fn new_local(
+        mut match_state: MatchState,
+        local_player: PlayerState,
+        presentation: LocalPresentationState,
+    ) -> Self {
+        let local_player_id = match_state.players.insert(local_player);
+        Self { match_state, presentation, local_player_id }
+    }
+
+    pub(in crate::frontend::sdl3_window) fn local_player(&self) -> &PlayerState {
+        self.match_state
+            .players
+            .get(self.local_player_id)
+            .expect("local player slot must stay live for active session")
+    }
+
+    pub(in crate::frontend::sdl3_window) fn local_player_mut(&mut self) -> &mut PlayerState {
+        self.match_state
+            .players
+            .get_mut(self.local_player_id)
+            .expect("local player slot must stay live for active session")
+    }
+
+    pub(in crate::frontend::sdl3_window) fn match_result(&self) -> Option<MatchResult> {
+        self.match_state.match_result_for(Some(self.local_player_id))
+    }
+
+    pub(in crate::frontend::sdl3_window) fn match_end_reason(&self) -> Option<&'static str> {
+        self.match_state.match_end_reason()
+    }
+
+    pub(in crate::frontend::sdl3_window) fn set_local_match_result(
+        &mut self,
+        result: MatchResult,
+        reason_key: &'static str,
+    ) {
+        let winner = match result {
+            MatchResult::Win => MatchWinner::Player(self.local_player_id),
+            MatchResult::Loss => MatchWinner::Bot(crate::engine::sim::EntityId::INVALID),
+            MatchResult::Draw => MatchWinner::Draw,
+        };
+        self.match_state.match_outcome = Some((winner, reason_key));
+    }
+
+    pub(in crate::frontend::sdl3_window) fn hud_clock(&self) -> u32 {
+        self.match_state.hud_clock()
+    }
+
+    pub(in crate::frontend::sdl3_window) fn signed_stride(&self) -> f32 {
+        self.local_player().signed_stride()
     }
 }
 
@@ -431,4 +676,3 @@ pub(in crate::frontend::sdl3_window) fn window_to_game_coords(x: f32, y: f32, wi
         (x, y)
     }
 }
-

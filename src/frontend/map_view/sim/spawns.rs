@@ -689,7 +689,8 @@ impl LoadedMap {
                 "[AI_SPAWN] bot={} name={bname} logic={blogic} team={bteam} skill={bskill} pos=({:.0},{:.0},{:.0})",
                 self.bots.len(), feet[0], feet[1], feet[2]
             ));
-            self.bots.push(BotActor { roster: entry.clone(), logic, ideal_profile, feet, yaw, health: 100, armor: 0,
+            let entity_id = self.bot_entity_ids.allocate();
+            self.bots.push(BotActor { entity_id, roster: entry.clone(), logic, ideal_profile, feet, yaw, health: 100, armor: 0,
                 knockback_time: 0.,
                 landing_time: 0.,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],

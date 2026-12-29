@@ -64,6 +64,7 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
 
     // Bot rocket jump conditions (CheckBotCanRocketJump 0x100e1a30).
     let mut bot = BotActor {
+        entity_id: Default::default(),
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
         logic: Vec::new(),
         ideal_profile: Default::default(),
@@ -271,6 +272,7 @@ fn sonic_shockwave_impulse_matches_og() {
     assert_eq!(rules.sonic_max_wind_speed, 800.0);
 
     let mut bot = BotActor {
+        entity_id: Default::default(),
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300 s=5").unwrap(),
         logic: Vec::new(),
         ideal_profile: Default::default(),
@@ -841,6 +843,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         has_intermission_candidates: false,
         spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
         spray_alpha: Default::default(),
+        bot_entity_ids: Default::default(),
         last_break_sound: None,
         target_speakers: Vec::new(),
         surface_materials: Vec::new(),

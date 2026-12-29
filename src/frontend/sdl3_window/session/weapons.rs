@@ -47,27 +47,27 @@ fn switch_progress_tracks_both_weapon_clips() {
 /// Returns whether the active weapon is in `WEAPON_STATE_BUSY (3)` (`ShineEng.dll` `ThinkWeapon*`),
 /// during which a weapon switch request is queued in `pending_weapon_switch` rather than
 /// immediately starting the holster animation.
-pub(in crate::frontend::sdl3_window) fn is_weapon_busy(sess: &ActiveGameSession, frame_time: f32) -> bool {
+pub(in crate::frontend::sdl3_window) fn is_weapon_busy(player: &PlayerState, frame_time: f32) -> bool {
     let ft = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
-    if matches!(sess.weapon_switch, Some(WeaponSwitchState::Holster { .. })) {
+    if matches!(player.weapon_switch, Some(WeaponSwitchState::Holster { .. })) {
         return true;
     }
-    match sess.active_weapon {
+    match player.active_weapon {
         1 => {
             // MachineGun: BUSY during 20..22 startup (until OnMachineGunReadyEvent sets state=2)
             // and during 24..30 StopMachineGunFireAnim (sets state=3).
-            sess.machinegun_release_elapsed.is_some()
-                || sess.weapon_fire_animation.is_some_and(|(w, e)| w == 1 && e < 2.0 * ft)
+            player.machinegun_release_elapsed.is_some()
+                || player.weapon_fire_animation.is_some_and(|(w, e)| w == 1 && e < 2.0 * ft)
         }
         6 => {
             // HyperBlaster: BUSY during 23..33 spin-up; READY during 170..200 spin-down.
-            sess.weapon_fire_animation.is_some_and(|(w, e)| w == 6 && e < 10.0 * ft)
+            player.weapon_fire_animation.is_some_and(|(w, e)| w == 6 && e < 10.0 * ft)
         }
         7 => {
             // Elektra: BUSY during 20..30 startup; READY during 50..60 stop.
-            sess.weapon_fire_animation.is_some_and(|(w, e)| w == 7 && e < 10.0 * ft)
+            player.weapon_fire_animation.is_some_and(|(w, e)| w == 7 && e < 10.0 * ft)
         }
-        _ => sess.fire_cooldown > 0.0,
+        _ => player.fire_cooldown > 0.0,
     }
 }
 
@@ -78,36 +78,36 @@ pub(in crate::frontend::sdl3_window) fn is_weapon_busy(sess: &ActiveGameSession,
 /// - If busy (`WEAPON_STATE_BUSY`), queues `pending_weapon_switch` until the current action ends.
 /// - Otherwise immediately cancels draw/loop/spindown animations and begins holstering.
 pub(in crate::frontend::sdl3_window) fn request_weapon_switch(
-    sess: &mut ActiveGameSession,
+    player: &mut PlayerState,
     target: usize,
     frame_time: f32,
 ) -> bool {
-    if target >= 9 || !sess.owned_weapons[target] || sess.active_weapon == target {
+    if target >= 9 || !player.owned_weapons[target] || player.active_weapon == target {
         return false;
     }
-    if let Some(WeaponSwitchState::Holster { target: cur_target, elapsed }) = sess.weapon_switch {
+    if let Some(WeaponSwitchState::Holster { target: cur_target, elapsed }) = player.weapon_switch {
         if cur_target == target {
             return false;
         }
-        sess.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed });
+        player.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed });
         return true;
     }
-    if is_weapon_busy(sess, frame_time) {
-        if sess.pending_weapon_switch == Some(target) {
+    if is_weapon_busy(player, frame_time) {
+        if player.pending_weapon_switch == Some(target) {
             return false;
         }
-        sess.pending_weapon_switch = Some(target);
+        player.pending_weapon_switch = Some(target);
         return true;
     }
-    sess.pending_weapon_switch = None;
-    sess.weapon_fire_animation = None;
-    sess.elektra_release_elapsed = None;
-    sess.machinegun_release_elapsed = None;
-    sess.hyperblaster_release_elapsed = None;
-    sess.hyperblaster_events = None;
-    sess.machinegun_events = None;
-    sess.elektra_events = None;
-    sess.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed: 0.0 });
+    player.pending_weapon_switch = None;
+    player.weapon_fire_animation = None;
+    player.elektra_release_elapsed = None;
+    player.machinegun_release_elapsed = None;
+    player.hyperblaster_release_elapsed = None;
+    player.hyperblaster_events = None;
+    player.machinegun_events = None;
+    player.elektra_events = None;
+    player.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed: 0.0 });
     true
 }
 

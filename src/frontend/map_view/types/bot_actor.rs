@@ -139,6 +139,7 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
 
 /// Approximate native actor; the original instruction graph is not executed.
 pub struct BotActor {
+    pub entity_id: crate::engine::sim::EntityId,
     pub roster: crate::engine::bot_logic::BotRosterEntry,
     pub logic: Vec<crate::engine::bot_logic::LogicEntity>,
     pub ideal_profile: crate::engine::bot_logic::BotIdealProfile,

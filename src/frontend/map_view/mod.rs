@@ -141,6 +141,7 @@ pub struct LoadedMap {
     fast_rand_idx: u8,
     pub surface_count: usize,
     pub triangle_count: usize,
+    pub(crate) bot_entity_ids: crate::engine::sim::EntityIdAllocator,
     pub jumppads: Vec<JumpPadTrigger>,
     pub teleports: Vec<TeleportTrigger>,
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,

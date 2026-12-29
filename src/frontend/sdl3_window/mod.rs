@@ -850,8 +850,8 @@ impl Sdl3Window {
                 .map(crate::engine::custom_maps::DataLayers::single)
         });
         if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
-            sess.player_model = model.clone();
-            let team_game = is_team_game(&sess.task_type);
+            sess.local_player_mut().player_model = model.clone();
+            let team_game = is_team_game(&sess.match_state.task_type);
             if let Some(layers) = layers.as_ref() {
                 map.load_local_player_model_with_layers(
                     layers,

@@ -97,8 +97,8 @@ impl Sdl3Window {
             ("changelevel", [name]) => {
                 let session = self.game_session.as_ref().ok_or("No active game.")?;
                 let level = Level {
-                    name: name.to_string(), mode: session.task_type.clone(),
-                    limit: session.score_limit, seconds: session.time_limit_secs,
+                    name: name.to_string(), mode: session.match_state.task_type.clone(),
+                    limit: session.match_state.score_limit, seconds: session.match_state.time_limit_secs,
                     ..Level::default()
                 };
                 self.start_console_level(&level, engine)?;

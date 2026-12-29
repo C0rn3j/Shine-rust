@@ -1,6 +1,15 @@
 //! Portable gameplay events emitted by the simulation step for client presentation.
 
-use crate::engine::ctf::CtfAudioEvent;
+use crate::engine::ctf::{CtfAudioEvent, Team};
+use crate::engine::sim::ids::{ActorId, EntityId, PlayerId};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MatchWinner {
+    Player(PlayerId),
+    Bot(EntityId),
+    Team(Team),
+    Draw,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum FootstepKind {
@@ -57,7 +66,7 @@ pub enum BotVoiceCue {
     Gurp,
 }
 
-/// One discrete gameplay occurrence produced by `step_gameplay`.
+/// One discrete gameplay occurrence produced by the simulation step.
 /// Presentation layers consume these to drive audio, particles, decals, camera kicks, and HUD feedback.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameplayEvent {
@@ -70,6 +79,7 @@ pub enum GameplayEvent {
         active_loops: Vec<(String, [f32; 3])>,
     },
     CameraSnap {
+        player_id: PlayerId,
         yaw_deg: f32,
         pitch_deg: Option<f32>,
         reset_origin_spring: bool,
@@ -79,9 +89,11 @@ pub enum GameplayEvent {
         spawn_pos: [f32; 3],
     },
     PlayerJumped {
+        player_id: PlayerId,
         pos: [f32; 3],
     },
     PlayerLanded {
+        player_id: PlayerId,
         pos: [f32; 3],
         fall_speed: f32,
         fall_damage: f32,
@@ -89,34 +101,43 @@ pub enum GameplayEvent {
         ground_jump_sound: Option<String>,
     },
     WaterLevelChanged {
+        player_id: PlayerId,
         old_level: u8,
         new_level: u8,
     },
     Footstep {
+        player_id: PlayerId,
         kind: FootstepKind,
     },
     PlayerTeleported {
+        player_id: PlayerId,
         from: [f32; 3],
         to: [f32; 3],
         dest_yaw_deg: f32,
     },
     JumppadLaunched {
+        player_id: PlayerId,
         pos: [f32; 3],
     },
     WeaponSwitchStarted {
+        player_id: PlayerId,
         target: usize,
     },
     WeaponSwitched {
+        player_id: PlayerId,
         weapon_idx: usize,
     },
     WeaponEmpty {
+        player_id: PlayerId,
         weapon_idx: usize,
     },
     WeaponAnimCue {
+        player_id: PlayerId,
         weapon_idx: usize,
         cue: WeaponAnimCueKind,
     },
     WeaponFired {
+        player_id: PlayerId,
         weapon_idx: usize,
         origin: [f32; 3],
         dir: [f32; 3],
@@ -126,6 +147,7 @@ pub enum GameplayEvent {
         is_projectile: bool,
     },
     HitscanHit {
+        shooter: PlayerId,
         weapon_idx: usize,
         eye: [f32; 3],
         dir: [f32; 3],
@@ -141,6 +163,7 @@ pub enum GameplayEvent {
         beam_start: Option<[f32; 3]>,
     },
     PulserSkyBeam {
+        shooter: PlayerId,
         barrel: [f32; 3],
         sky_end: [f32; 3],
     },
@@ -166,6 +189,7 @@ pub enum GameplayEvent {
         weapon_idx: usize,
         pos: [f32; 3],
         color: [f32; 3],
+        owner: Option<ActorId>,
         owner_bot: Option<usize>,
     },
     SonicCloudSpawned {
@@ -176,6 +200,7 @@ pub enum GameplayEvent {
         pos: [f32; 3],
     },
     SonicQuake {
+        player_id: PlayerId,
         quake: f32,
     },
     BreakableDestroyed {
@@ -183,12 +208,16 @@ pub enum GameplayEvent {
         custom_sound: Option<String>,
     },
     PickupCollected {
+        player_id: PlayerId,
         kind: PickupEventKind,
         icon_name: &'static str,
     },
     PowerupRespawned,
-    MedipackUsed,
+    MedipackUsed {
+        player_id: PlayerId,
+    },
     PlayerDamaged {
+        player_id: PlayerId,
         damage: i32,
         remaining_health: i32,
         hit_pos: Option<[f32; 3]>,
@@ -199,10 +228,12 @@ pub enum GameplayEvent {
         is_robot: bool,
     },
     TacticalBleedDrop {
+        player_id: PlayerId,
         pos: [f32; 3],
         is_robot: bool,
     },
     PlayerDied {
+        player_id: PlayerId,
         pos: [f32; 3],
         yaw_deg: f32,
         gibbed: bool,
@@ -214,14 +245,20 @@ pub enum GameplayEvent {
         attacker_name: Option<Vec<u8>>,
     },
     PlayerRespawned {
+        player_id: PlayerId,
         feet: [f32; 3],
         yaw_deg: f32,
         telefrag_victims: Vec<Vec<u8>>,
     },
     ScoreChanged {
+        actor: ActorId,
         delta: i32,
         new_frags: i32,
         reason: ScoreChangeReason,
+    },
+    MatchEnded {
+        winner: MatchWinner,
+        reason_key: &'static str,
     },
     BotFired {
         origin: [f32; 3],

@@ -23,7 +23,7 @@ impl Sdl3Window {
             unsafe { bg.update(menu_time); }
         }
         if let Some(sess) = &mut self.game_session {
-            sess.announcement_remaining = (sess.announcement_remaining - dt).max(0.0);
+            sess.presentation.announcement_remaining = (sess.presentation.announcement_remaining - dt).max(0.0);
         }
         if dt > 0.0001 {
             let inst_fps = 1.0 / dt;
@@ -51,14 +51,15 @@ impl Sdl3Window {
         };
         let elektra_ft = self.active_map.as_ref().map_or(0.033, |m| m.view_weapon_frame_time(7));
         let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
+            let p = s.local_player();
             elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
-                self.console_open, s.match_result.is_some(), s.noclip, s.active_weapon, s.ammo[7],
-                s.weapon_fire_animation, elektra_ft)
+                self.console_open, s.match_result().is_some(), p.noclip, p.active_weapon, p.ammo[7],
+                p.weapon_fire_animation, elektra_ft)
         });
         if let Some(map) = self.active_map.as_mut() {
             map.set_rotator_time(demo_time.unwrap_or_else(|| self.start_time.elapsed().as_secs_f32()));
         }
-        if demo_time.is_none() && !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
+        if demo_time.is_none() && !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result().is_some()) {
             self.update_player_movement(dt);
         }
         // Effects spawned during update_player_movement() timestamp with a newer elapsed clock.
@@ -66,48 +67,50 @@ impl Sdl3Window {
         #[cfg(test)]
         let time_sec = demo_capture::HUD_TIME.get().unwrap_or(time_sec);
         let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
-            if sess.match_result.is_none()
-                && (sess.mission_index.is_some() || sess.task_type.eq_ignore_ascii_case("Domination"))
+            let ms = &sess.match_state;
+            let p = sess.local_player();
+            if ms.match_outcome.is_none()
+                && (ms.mission_index.is_some() || ms.task_type.eq_ignore_ascii_case("Domination"))
             {
-                let mission_index = sess.mission_index;
-                let timed_out = sess.time_limit_secs.is_some_and(|tl| tl > 0.0 && sess.match_elapsed >= tl);
-                let points = if sess.task_type.eq_ignore_ascii_case("Domination") {
+                let mission_index = ms.mission_index;
+                let timed_out = ms.time_limit_secs.is_some_and(|tl| tl > 0.0 && ms.match_elapsed >= tl);
+                let points = if ms.task_type.eq_ignore_ascii_case("Domination") {
                     Some(map.dom_scores)
-                } else if sess.task_type.eq_ignore_ascii_case("Assault") {
-                    Some(sess.ctf.as_ref().map_or([0, 0], |game| game.captures))
+                } else if ms.task_type.eq_ignore_ascii_case("Assault") {
+                    Some(ms.ctf.as_ref().map_or([0, 0], |game| game.captures))
                 } else { None };
-                let limit_result = if is_tdm_task_type(&sess.task_type) {
+                let limit_result = if is_tdm_task_type(&ms.task_type) {
                     let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
-                    let (blue, red) = preview_team_scores(sess.frags, &bots);
-                    team_match_result(sess.score_limit, blue, red)
-                } else if is_dm_task_type(&sess.task_type) {
-                    deathmatch_result(sess.score_limit, sess.frags, map.bots.iter().map(|bot| bot.frags))
-                } else if sess.task_type.eq_ignore_ascii_case("CTF") {
-                    sess.ctf.as_ref().and_then(|ctf| team_match_result(sess.score_limit, ctf.captures[0], ctf.captures[1]))
+                    let (blue, red) = preview_team_scores(p.frags, &bots);
+                    team_match_result(ms.score_limit, blue, red)
+                } else if is_dm_task_type(&ms.task_type) {
+                    deathmatch_result(ms.score_limit, p.frags, map.bots.iter().map(|bot| bot.frags))
+                } else if ms.task_type.eq_ignore_ascii_case("CTF") {
+                    ms.ctf.as_ref().and_then(|ctf| team_match_result(ms.score_limit, ctf.captures[0], ctf.captures[1]))
                 } else { None };
                 if let Some(scores) = points {
-                    point_match_result(sess.score_limit, scores, timed_out)
+                    point_match_result(ms.score_limit, scores, timed_out)
                         .map(|(result, key)| (result, key, mission_index))
                 } else if let Some(res) = limit_result {
                     Some((res, "FragLimitHit", mission_index))
                 } else if timed_out {
-                    let res = if is_tdm_task_type(&sess.task_type) {
+                    let res = if is_tdm_task_type(&ms.task_type) {
                         let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
-                        let (blue, red) = preview_team_scores(sess.frags, &bots);
+                        let (blue, red) = preview_team_scores(p.frags, &bots);
                         match blue.cmp(&red) {
                             std::cmp::Ordering::Greater => MatchResult::Win,
                             std::cmp::Ordering::Less => MatchResult::Loss,
                             std::cmp::Ordering::Equal => MatchResult::Draw,
                         }
-                    } else if sess.task_type.eq_ignore_ascii_case("CTF") {
-                        sess.ctf.as_ref().map_or(MatchResult::Draw, |ctf| match ctf.captures[0].cmp(&ctf.captures[1]) {
+                    } else if ms.task_type.eq_ignore_ascii_case("CTF") {
+                        ms.ctf.as_ref().map_or(MatchResult::Draw, |ctf| match ctf.captures[0].cmp(&ctf.captures[1]) {
                             std::cmp::Ordering::Greater => MatchResult::Win,
                             std::cmp::Ordering::Less => MatchResult::Loss,
                             std::cmp::Ordering::Equal => MatchResult::Draw,
                         })
                     } else {
                         let best_bot = map.bots.iter().map(|bot| bot.frags).max().unwrap_or(i32::MIN);
-                        match sess.frags.cmp(&best_bot) {
+                        match p.frags.cmp(&best_bot) {
                             std::cmp::Ordering::Greater => MatchResult::Win,
                             std::cmp::Ordering::Less => MatchResult::Loss,
                             std::cmp::Ordering::Equal => MatchResult::Draw,
@@ -121,10 +124,9 @@ impl Sdl3Window {
         } else { None };
         if let Some((result, reason_key, mission)) = finished {
             let sess = self.game_session.as_mut().unwrap();
-            sess.match_result = Some(result);
-            sess.match_end_reason = Some(reason_key);
-            if sess.task_type.eq_ignore_ascii_case("Domination") {
-                sess.announcement_remaining = 1.0;
+            sess.set_local_match_result(result, reason_key);
+            if sess.match_state.task_type.eq_ignore_ascii_case("Domination") {
+                sess.presentation.announcement_remaining = 1.0;
             }
             self.keys_held.clear();
             self.input_accumulator.clear();
@@ -157,16 +159,17 @@ impl Sdl3Window {
             }
         }
         self.sfx.update_elektra_loop(elektra_firing && self.game_session.as_ref()
-            .is_some_and(|s| s.match_result.is_none() && s.active_weapon == 7));
+            .is_some_and(|s| s.match_result().is_none() && s.local_player().active_weapon == 7));
         let hyperblaster_firing = self.game_session.as_ref().is_some_and(|s| {
+            let p = s.local_player();
             hyperblaster_loop_should_play(self.active_map.is_some(), self.console_open,
-                s.match_result.is_some(), s.noclip, s.active_weapon, s.weapon_fire_animation,
-                s.hyperblaster_events.as_ref())
+                s.match_result().is_some(), p.noclip, p.active_weapon, p.weapon_fire_animation,
+                p.hyperblaster_events.as_ref())
         });
         self.sfx.update_hyperblaster_loop(hyperblaster_firing);
         self.sfx.set_listener(self.cam_pos, self.cam_yaw);
         let (rocket_pos, supersonic_pos) = self.game_session.as_ref()
-            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result.is_none())
+            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result().is_none())
             .map(|s| {
                 let listener = self.cam_pos;
                 let dist_sq = |p: [f32; 3]| -> f32 {
@@ -174,7 +177,7 @@ impl Sdl3Window {
                 };
                 let mut best_rocket: Option<(f32, [f32; 3])> = None;
                 let mut best_supersonic: Option<(f32, [f32; 3])> = None;
-                for p in &s.projectiles {
+                for p in &s.match_state.projectiles {
                     let d2 = dist_sq(p.pos);
                     if p.weapon_idx == 5 && best_rocket.is_none_or(|(bd, _)| d2 < bd) {
                         best_rocket = Some((d2, p.pos));
@@ -187,29 +190,31 @@ impl Sdl3Window {
             .unwrap_or((None, None));
         self.sfx.update_projectile_fly_loops(rocket_pos, supersonic_pos);
         let powerup_wav = self.game_session.as_ref()
-            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result.is_none() && s.health > 0)
+            .filter(|s| self.active_map.is_some() && !self.console_open && s.match_result().is_none() && s.local_player().health > 0)
             .and_then(|s| {
-                if s.protector_timer > 0.0 { Some("items/protector.wav") }
-                else if s.boomer_timer > 0.0 { Some("items/boomer.wav") }
-                else if s.fatality_timer > 0.0 { Some("items/fatality.wav") }
+                let p = s.local_player();
+                if p.protector_timer > 0.0 { Some("items/protector.wav") }
+                else if p.boomer_timer > 0.0 { Some("items/boomer.wav") }
+                else if p.fatality_timer > 0.0 { Some("items/fatality.wav") }
                 else { None }
             });
         self.sfx.update_powerup_loop(powerup_wav);
         let player_powerup_bits = self.game_session.as_ref().map_or(0, |s| {
-            (if s.fatality_timer > 0.0 { 0x40 } else { 0 })
-                | (if s.boomer_timer > 0.0 { 0x80 } else { 0 })
-                | (if s.protector_timer > 0.0 { 0x100 } else { 0 })
+            let p = s.local_player();
+            (if p.fatality_timer > 0.0 { 0x40 } else { 0 })
+                | (if p.boomer_timer > 0.0 { 0x80 } else { 0 })
+                | (if p.protector_timer > 0.0 { 0x100 } else { 0 })
         });
         if let Some(ref sess) = self.game_session
-            && sess.weapon_rules.tactical_mode
-            && sess.health > 0
-            && sess.tactical_organ_damage[3] >= 15
+            && sess.match_state.weapon_rules.tactical_mode
+            && sess.local_player().health > 0
+            && sess.local_player().tactical_organ_damage[3] >= 15
         {
             // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): head damage causes occasional view jitter.
             let tick = (time_sec * 60.0) as u32;
             let hash = tick.wrapping_mul(2654435761);
             if (hash & 0xff) < 8 {
-                let amp = if sess.tactical_organ_damage[3] >= 50 { 0.8 } else { 0.35 };
+                let amp = if sess.local_player().tactical_organ_damage[3] >= 50 { 0.8 } else { 0.35 };
                 let jx = (((hash >> 8) & 0xff) as f32 / 127.5 - 1.0) * amp;
                 let jy = (((hash >> 16) & 0xff) as f32 / 127.5 - 1.0) * amp;
                 self.cam_yaw += jx;
@@ -219,28 +224,29 @@ impl Sdl3Window {
 
         if let Some(ref mut sess) = self.game_session {
             let now_hud = self.start_time.elapsed().as_secs_f32();
-            if self.game_options.target_id && let Some(ref map) = self.active_map && sess.health > 0 {
+            if self.game_options.target_id && let Some(ref map) = self.active_map && sess.local_player().health > 0 {
                 let (cam_fwd, _, _) = crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch);
                 if let Some((_, name_bytes, team, health)) = map.aimed_bot_index(self.cam_pos, cam_fwd) {
                     let name = String::from_utf8_lossy(name_bytes).into_owned();
-                    sess.target_player_hint = Some((format!("{health} | {name}"), team, now_hud));
+                    sess.presentation.target_player_hint = Some((format!("{health} | {name}"), team, now_hud));
                 }
             } else if !self.game_options.target_id {
-                sess.target_player_hint = None;
+                sess.presentation.target_player_hint = None;
             }
-            if let Some((_, _, seen_at)) = &sess.target_player_hint
+            if let Some((_, _, seen_at)) = &sess.presentation.target_player_hint
                 && now_hud >= *seen_at + 1.0
             {
-                sess.target_player_hint = None;
+                sess.presentation.target_player_hint = None;
             }
         }
         if let Some((ref mut rec, rec_start)) = self.demo_recorder
             && let Some(ref sess) = self.game_session
         {
-            let vh = (self.cam_pos[2] - sess.feet_pos[2]).round() as i32;
+            let p = sess.local_player();
+            let vh = (self.cam_pos[2] - p.feet_pos[2]).round() as i32;
             let _ = rec.record_snapshot(
                 rec_start.elapsed().as_secs_f32(),
-                sess.feet_pos,
+                p.feet_pos,
                 [self.cam_pitch, self.cam_yaw + 90.0, 0.0],
                 vh,
             );
@@ -249,20 +255,22 @@ impl Sdl3Window {
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
             let (widx, recoil, dmg_pitch, dmg_roll, origin_spring, bob_pru, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
-                let factor = kick_factor(0.5 - sess.damage_view_kick.2);
-                let dp = sess.damage_view_kick.0 * factor;
-                let dr = sess.damage_view_kick.1 * factor;
-                let (bob_pru, rpr) = sess.previous_view.motion(
-                    sess.velocity, sess.bob_xy_speed, sess.signed_stride(), self.keys_held.contains(&SDLK_C),
+                let p = sess.local_player();
+                let pres = &sess.presentation;
+                let factor = kick_factor(0.5 - pres.damage_view_kick.2);
+                let dp = pres.damage_view_kick.0 * factor;
+                let dr = pres.damage_view_kick.1 * factor;
+                let (bob_pru, rpr) = pres.previous_view.motion(
+                    p.velocity, pres.bob_xy_speed, p.signed_stride(), self.keys_held.contains(&SDLK_C),
                 );
-                let tp = if let Some(cam) = sess.death_cam {
-                    Some((sess.feet_pos, cam.yaw, [0.0; 3], sess.active_weapon))
-                } else if sess.third_person {
-                    Some((sess.feet_pos, self.cam_yaw, sess.velocity, sess.active_weapon))
+                let tp = if let Some(cam) = p.death_cam {
+                    Some((p.feet_pos, cam.yaw, [0.0; 3], p.active_weapon))
+                } else if pres.third_person {
+                    Some((p.feet_pos, self.cam_yaw, p.velocity, p.active_weapon))
                 } else {
                     None
                 };
-                (sess.active_weapon, sess.recoil_kick, dp, dr, sess.view_origin_spring_offset, bob_pru, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
+                (p.active_weapon, pres.recoil_kick, dp, dr, pres.view_origin_spring_offset, bob_pru, rpr, tp, sess.match_state.projectiles.as_slice(), pres.impacts.as_slice())
             } else if let Some(snap) = &self.demo_last_snapshot {
                 let demo_widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
                 (demo_widx, 0.0, 0.0, self.demo_view.roll, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], self.demo_impacts.as_slice())
@@ -276,7 +284,7 @@ impl Sdl3Window {
                 self.cam_pos[2] + origin_spring[2],
             ];
             let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if let Some((_, tp_yaw, _, _)) = tp_player {
-                let tp_pitch = if self.game_session.as_ref().is_some_and(|s| s.death_cam.is_some()) { 20.0 } else { base_pitch };
+                let tp_pitch = if self.game_session.as_ref().is_some_and(|s| s.local_player().death_cam.is_some()) { 20.0 } else { base_pitch };
                 map.calculate_third_person_camera(base_eye, tp_yaw, tp_pitch, 50.0, 0.0)
             } else {
                 (base_eye, self.cam_yaw, base_pitch)
@@ -284,13 +292,13 @@ impl Sdl3Window {
             let gamma = brightness_to_gamma(self.display_settings.brightness);
             let render_fov = self.display_settings.fov as f32;
             let render_fov = self.game_session.as_ref().map_or(render_fov, |s| {
-                s.zoom.vertical_fov(render_fov, self.zoom_fov, self.width, self.height)
+                s.presentation.zoom.vertical_fov(render_fov, self.zoom_fov, self.width, self.height)
             });
             #[cfg(test)]
             let (render_fov, dmg_roll) = demo_capture::projection(render_fov, dmg_roll);
             let vp = unsafe { self.game_viewport_pixels() };
             let gamma_fbo_active = (gamma - 1.0).abs() > 1e-3 && unsafe { self.gamma_post.begin_scene(vp) };
-            let reduced = self.view_size < 100 && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some());
+            let reduced = self.view_size < 100 && !self.game_session.as_ref().is_some_and(|s| s.match_result().is_some());
             if reduced {
                 let (x, y, width, height) = world_viewport(vp, self.view_size);
                 unsafe { glViewport(x, y, width, height); }
@@ -333,10 +341,10 @@ impl Sdl3Window {
                     active_weapon: widx,
                     view_axes: None,
                     recoil_kick: recoil,
-                    fire_elapsed: self.game_session.as_ref().and_then(|s| s.weapon_fire_animation)
+                    fire_elapsed: self.game_session.as_ref().and_then(|s| s.local_player().weapon_fire_animation)
                         .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
                             if weapon == 6 {
-                                self.game_session.as_ref().and_then(|s| s.hyperblaster_events.as_ref())
+                                self.game_session.as_ref().and_then(|s| s.local_player().hyperblaster_events.as_ref())
                                     .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
                             } else { elapsed }
                         })).or_else(|| {
@@ -347,32 +355,33 @@ impl Sdl3Window {
                             }
                         }),
                     release_elapsed: self.game_session.as_ref().and_then(|s| match widx {
-                        1 => s.machinegun_release_elapsed,
-                        6 => s.hyperblaster_release_elapsed,
-                        7 => s.elektra_release_elapsed,
+                        1 => s.local_player().machinegun_release_elapsed,
+                        6 => s.local_player().hyperblaster_release_elapsed,
+                        7 => s.local_player().elektra_release_elapsed,
                         _ => None,
                     }).or_else(|| {
                         (self.demo_last_snapshot.is_some() && widx == 1)
                             .then_some(self.demo_view.mg_release)
                             .flatten()
                     }),
-                    switch: self.game_session.as_ref().and_then(|s| s.weapon_switch.map(|sw| match sw {
+                    switch: self.game_session.as_ref().and_then(|s| s.local_player().weapon_switch.map(|sw| match sw {
                         WeaponSwitchState::Holster { elapsed, .. } => (false, elapsed),
                         WeaponSwitchState::Draw { elapsed } => (true, elapsed),
                     })),
-                    hand: self.game_session.as_ref().map_or(0, |s| s.weapon_hand),
+                    hand: self.game_session.as_ref().map_or(0, |s| s.local_player().weapon_hand),
                     gun_offset: self.game_session.as_ref().map_or_else(|| self.demo_view.weapon_offset(render_cam_pitch), |s| [
-                        s.v_gun_offset[0] + s.view_weapon_spring.offset[0],
-                        s.v_gun_offset[1] + s.view_weapon_spring.offset[1],
-                        s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
+                        s.presentation.v_gun_offset[0] + s.presentation.view_weapon_spring.offset[0],
+                        s.presentation.v_gun_offset[1] + s.presentation.view_weapon_spring.offset[1],
+                        s.presentation.v_gun_offset[2] + s.presentation.view_weapon_spring.offset[2],
                     ]),
-                    shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0)
+                    shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.local_player().ammo[2] > 0)
                         || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.weapon_ammo(2) > 0),
-                    horizontal_speed: self.game_session.as_ref().map_or(self.demo_view.speed, |s| s.bob_xy_speed),
+                    horizontal_speed: self.game_session.as_ref().map_or(self.demo_view.speed, |s| s.presentation.bob_xy_speed),
                     signed_stride: self.game_session.as_ref().map_or(self.demo_view.stride, |s| {
-                        if s.on_ground && !s.noclip { s.signed_stride() } else { 0. }
+                        let p = s.local_player();
+                        if p.on_ground && !p.noclip { p.signed_stride() } else { 0. }
                     }),
-                    muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
+                    muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.presentation.muzzle_flash_timer > 0.0),
                     demo_muzzle_dlight: if self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.active_weapon() == 1) {
                         self.demo_view.mg_dlight_active
                     } else {
@@ -381,7 +390,7 @@ impl Sdl3Window {
                 },
                 projs,
                 imps,
-                self.game_session.as_ref().and_then(|s| s.ctf.as_ref()),
+                self.game_session.as_ref().and_then(|s| s.match_state.ctf.as_ref()),
                 crate::frontend::map_view::RenderOptions {
                     lightmaps: self.display_settings.lightmaps,
                     full_bright: self.full_bright,
@@ -431,7 +440,7 @@ impl Sdl3Window {
                     show_weapon: self.game_options.show_weapon
                         && !self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.is_dead())
                         && tp_player.is_none()
-                        && !self.game_session.as_ref().is_some_and(|s| s.briefing_text.is_some()),
+                        && !self.game_session.as_ref().is_some_and(|s| s.match_state.briefing_text.is_some()),
                     bullet_marks: self.game_options.bullet_marks,
                     simple_items: self.game_options.simple_items,
                     brass_trail: self.brass_trail,
@@ -442,23 +451,25 @@ impl Sdl3Window {
                     hw_lights: self.advanced_graphics.hw_lights,
                     smoke_trails: self.game_options.smoke_trails,
                     player_powerup_bits,
-                    team_game: self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type)),
-                    domination_active: self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination")),
+                    team_game: self.game_session.as_ref().is_some_and(|s| is_team_game(&s.match_state.task_type)),
+                    domination_active: self.game_session.as_ref().is_some_and(|s| s.match_state.task_type.eq_ignore_ascii_case("Domination")),
                     damage_roll_deg: dmg_roll,
                     view_bob_pitch_roll_up: bob_pru,
                     view_run_pitch_roll: run_pr,
                     third_person_player: tp_player,
                     third_person_player_death: self.game_session.as_ref().and_then(|s| {
-                        s.death_cam.map(|cam| (cam.elapsed as f32, (s.deaths as usize) % 6, s.death_gibbed))
+                        let p = s.local_player();
+                        p.death_cam.map(|cam| (cam.elapsed as f32, (p.deaths as usize) % 6, p.death_gibbed))
                     }),
                     third_person_player_damage_levels: self.demo_last_snapshot.as_ref().map_or_else(
-                        || self.game_session.as_ref().map_or([0; 8], |s| s.body_group_levels),
+                        || self.game_session.as_ref().map_or([0; 8], |s| s.local_player().body_group_levels),
                         |s| std::array::from_fn(|i| s.player.fields[36+i].min(2) as u8)),
                     mirror_player: self.game_session.as_ref().map(|s| {
-                        if let Some(cam) = s.death_cam {
-                            (s.feet_pos, cam.yaw, [0.0; 3], s.active_weapon)
+                        let p = s.local_player();
+                        if let Some(cam) = p.death_cam {
+                            (p.feet_pos, cam.yaw, [0.0; 3], p.active_weapon)
                         } else {
-                            (s.feet_pos, self.cam_yaw, s.velocity, s.active_weapon)
+                            (p.feet_pos, self.cam_yaw, p.velocity, p.active_weapon)
                         }
                     }).or_else(|| {
                         let snap = self.demo_last_snapshot.as_ref()?;
@@ -468,18 +479,22 @@ impl Sdl3Window {
                         Some((feet, angles[1]-90., frame.camera_motion().0, snap.player.active_weapon().max(0) as usize))
                     }),
                     mirror_player_fire_age: self.game_session.as_ref()
-                        .and_then(|s| s.weapon_fire_animation.filter(|(w, _)| *w == s.active_weapon).map(|(_, e)| e)),
-                    local_player_on_ground: self.game_session.as_ref().map_or(true, |s| s.on_ground),
+                        .and_then(|s| {
+                            let p = s.local_player();
+                            p.weapon_fire_animation.filter(|(w, _)| *w == p.active_weapon).map(|(_, e)| e)
+                        }),
+                    local_player_on_ground: self.game_session.as_ref().map_or(true, |s| s.local_player().on_ground),
                     local_player_crouching: self.keys_held.contains(&SDLK_C),
                     local_player_aim_pitch: if self.demo_player.is_some() { -base_pitch } else { base_pitch },
                     local_player_switch_progress: self.game_session.as_ref().and_then(|s| {
-                        s.weapon_switch.map(|sw| sw.upper_progress(s.active_weapon,
-                            map.view_weapon_frame_time(s.active_weapon)))
+                        let p = s.local_player();
+                        p.weapon_switch.map(|sw| sw.upper_progress(p.active_weapon,
+                            map.view_weapon_frame_time(p.active_weapon)))
                     }),
                 },
             );
             if let Some(sess) = &mut self.game_session {
-                sess.previous_view = view_motion::ViewAxes::new(render_cam_yaw,
+                sess.presentation.previous_view = view_motion::ViewAxes::new(render_cam_yaw,
                     render_cam_pitch + bob_pru[0] + run_pr[0], dmg_roll + bob_pru[1] + run_pr[1]);
             }
             if let Some(gallery) = &mut self.gallery {
@@ -511,11 +526,11 @@ impl Sdl3Window {
                     }
                 }
 
-                let briefing_active = self.game_session.as_ref().is_some_and(|s| s.briefing_text.is_some());
+                let briefing_active = self.game_session.as_ref().is_some_and(|s| s.match_state.briefing_text.is_some());
                 let cx = w * 0.5;
                 let cy = h * 0.5;
                 let target_bot = if !briefing_active && self.game_options.target_id
-                    && self.game_session.as_ref().is_some_and(|s| s.health > 0)
+                    && self.game_session.as_ref().is_some_and(|s| s.local_player().health > 0)
                 {
                     let (fwd, _, _) = crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch);
                     map.target_bot_under_crosshair(self.cam_pos, fwd, 2048.0)
@@ -525,7 +540,7 @@ impl Sdl3Window {
                 if !briefing_active {
                 glBlendFunc(GL_ONE, GL_ONE);
                 let (rifle, shot, rifle_delay) = if let Some(s) = &self.game_session {
-                    (s.active_weapon == 4, s.last_hud_shot, s.weapon_rules.rifle_delay)
+                    (s.local_player().active_weapon == 4, s.presentation.last_hud_shot, s.match_state.weapon_rules.rifle_delay)
                 } else {
                     let shot = self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
                         .and_then(|(p, snap)| p.local_shot().map(|s| (usize::from(s.weapon), s.age(p.presentation_time(snap)))));
@@ -570,7 +585,7 @@ impl Sdl3Window {
                 // Mission briefing overlay (`ClientDrawCenterStatusString` 0x1001fad0).
                 if let (Some(font), Some(text)) = (
                     &self.font,
-                    self.game_session.as_ref().and_then(|s| s.briefing_text.as_deref()),
+                    self.game_session.as_ref().and_then(|s| s.match_state.briefing_text.as_deref()),
                 ) {
                     let max_w = (w * 0.72).clamp(240.0, (w - 48.0).max(240.0));
                     let mut lines = Vec::new();
@@ -606,21 +621,22 @@ impl Sdl3Window {
                     }
                 }
 
-                let domination = self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination"));
+                let domination = self.game_session.as_ref().is_some_and(|s| s.match_state.task_type.eq_ignore_ascii_case("Domination"));
                 if !briefing_active && let Some(font) = &self.font {
                     let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt) = if let Some(ref sess) = self.game_session {
-                        let widx = sess.active_weapon.min(HUD_WEAPONS.len() - 1);
+                        let p = sess.local_player();
+                        let widx = p.active_weapon.min(HUD_WEAPONS.len() - 1);
                         (
-                            sess.mission_title.as_str(),
-                            sess.task_type.as_str(),
-                            sess.bot_skill,
+                            sess.match_state.mission_title.as_str(),
+                            sess.match_state.task_type.as_str(),
+                            sess.match_state.bot_skill,
                             map.bots.len(),
-                            sess.noclip,
-                            sess.health,
-                            sess.armor,
+                            p.noclip,
+                            p.health,
+                            p.armor,
                             widx,
                             // Weapon IDs 0 and 1 share HUD ammo tag 3 (machinegun rounds).
-                            sess.ammo[weapon_ammo_slot(widx.max(1))],
+                            p.ammo[weapon_ammo_slot(widx.max(1))],
                         )
                     } else if let Some(ref snap) = self.demo_last_snapshot {
                         let widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
@@ -685,20 +701,22 @@ impl Sdl3Window {
                     }
 
                     if let Some(sess) = &self.game_session {
+                        let ms = &sess.match_state;
+                        let p = sess.local_player();
                         let dom = domination;
-                        let assault = sess.task_type.eq_ignore_ascii_case("Assault");
-                        let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
-                        let tdm = is_tdm_task_type(&sess.task_type);
+                        let assault = ms.task_type.eq_ignore_ascii_case("Assault");
+                        let ctf = ms.task_type.eq_ignore_ascii_case("CTF");
+                        let tdm = is_tdm_task_type(&ms.task_type);
                         let flag_mode = ctf || assault;
                         let team_game = tdm || flag_mode || dom;
                         let (red, blue) = if flag_mode {
-                            sess.ctf.as_ref().map(|c| (c.captures[1].to_string(), c.captures[0].to_string()))
+                            ms.ctf.as_ref().map(|c| (c.captures[1].to_string(), c.captures[0].to_string()))
                                 .unwrap_or_else(|| ("--".to_string(), "--".to_string()))
                         } else if dom {
                             (map.dom_scores[1].to_string(), map.dom_scores[0].to_string())
                         } else if team_game {
                             let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
-                            let (one, two) = preview_team_scores(sess.frags, &bots);
+                            let (one, two) = preview_team_scores(p.frags, &bots);
                             (two.to_string(), one.to_string())
                         } else {
                             ("--".to_string(), "--".to_string())
@@ -713,7 +731,7 @@ impl Sdl3Window {
                                 draw_domination_hud_point_icon(iface, (w - 40.0 - idx as f32 * 30.0).max(0.0), 48.0, col);
                             }
                         }
-                        if let Some((ref target_name, target_team, seen_at)) = sess.target_player_hint {
+                        if let Some((ref target_name, target_team, seen_at)) = sess.presentation.target_player_hint {
                             let now_hud = self.start_time.elapsed().as_secs_f32();
                             let alpha = (1.0 - (now_hud - seen_at).max(0.0)).clamp(0.0, 1.0);
                             if alpha > 0.01 {
@@ -732,11 +750,11 @@ impl Sdl3Window {
                         let blue_col = [0.20, 0.45, 1.0, 1.0];
                         let red_col = [1.0, 0.20, 0.20, 1.0];
                         let green_col = [0.0, 1.0, 0.0, 1.0];
-                        let personal = sess.frags.to_string();
-                        let target_opt = sess.score_limit.filter(|&n| n > 0).map(|n| n.to_string());
+                        let personal = p.frags.to_string();
+                        let target_opt = ms.score_limit.filter(|&n| n > 0).map(|n| n.to_string());
                         let mut hud_slots: Vec<(String, [f32; 4])> = if !team_game {
                             // Mode 2 (DM): own frags (amber), leader frags / sv_DomPoints (amber), FragLimit (green).
-                            let leader = map.bots.iter().map(|b| b.frags).fold(sess.frags, i32::max).to_string();
+                            let leader = map.bots.iter().map(|b| b.frags).fold(p.frags, i32::max).to_string();
                             let mut v = vec![(personal, amber), (leader, amber)];
                             if let Some(t) = target_opt { v.push((t, green_col)); }
                             v
@@ -766,7 +784,7 @@ impl Sdl3Window {
                         let timer_str = format!("{mins}:{secs:02}");
                         let tw = measure_bitmap_text_width(font, timer_str.as_bytes(), 1.0);
                         draw_bitmap_text_colored(font, timer_str.as_bytes(), ((w - tw) * 0.5).max(8.0), 16.0, 1.0, 1.0, green_col);
-                        if let Some(game) = sess.ctf.as_ref() {
+                        if let Some(game) = ms.ctf.as_ref() {
                             if let Some(iface) = self.iface_tex {
                                 let blink_on = time_sec.fract() < 0.5;
                                 if let crate::engine::ctf::FlagState::Carried { actor, .. } = game.flags[1] {
@@ -788,7 +806,7 @@ impl Sdl3Window {
                         self.frame_time_samples.remove(0);
                     }
                     self.frame_time_samples.push(dt * 1000.0);
-                    let speed_ups = self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1]));
+                    let speed_ups = self.game_session.as_ref().map_or(0.0, |s| s.local_player().velocity[0].hypot(s.local_player().velocity[1]));
                     if self.velocity_samples.len() >= 256 {
                         self.velocity_samples.remove(0);
                     }
@@ -831,11 +849,11 @@ impl Sdl3Window {
                         }
                     }
                     // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
-                    if !self.console_open && !(domination && self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())) {
+                    if !self.console_open && !(domination && self.game_session.as_ref().is_some_and(|s| s.match_result().is_some())) {
                         if let Some(tid) = target_bot {
                                 let bot = &map.bots[tid];
                                 let bname = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);
-                                let is_team = self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type));
+                                let is_team = self.game_session.as_ref().is_some_and(|s| is_team_game(&s.match_state.task_type));
                                 let friendly = is_team && bot.roster.option(b"t") != Some(b"2");
                                 let label = if friendly {
                                     let hp_sfx = format!(" [{} HP]", bot.health);
@@ -925,7 +943,7 @@ impl Sdl3Window {
                             let title = format!("ORDER -> {}", self.radio_target_name);
                             draw_bitmap_text_colored(font, title.as_bytes(), mx + 12.0, my + 8.0, 1.0, 1.0, [0.4, 0.8, 1.0, 1.0]);
                             let loc = &self.sub_menu.localization;
-                            let orders: Vec<Vec<u8>> = match self.game_session.as_ref().map(|s| s.task_type.as_str()) {
+                            let orders: Vec<Vec<u8>> = match self.game_session.as_ref().map(|s| s.match_state.task_type.as_str()) {
                                 Some(t) if t.eq_ignore_ascii_case("CTF") => vec![
                                     [b"1. ".as_slice(), loc.get_or("CTF_COM_DefendFlag", b"Defend the flag!")].concat(),
                                     [b"2. ".as_slice(), loc.get_or("CTF_COM_GetFlag", b"Get enemy flag!")].concat(),
@@ -999,13 +1017,14 @@ impl Sdl3Window {
                     let blink_on = self.hud_blink_on;
                     if let Some(ref sess) = self.game_session {
                         if let Some(iface) = self.iface_tex {
+                            let p = sess.local_player();
                             let organ_bits = crate::frontend::map_view::tactical_organ_state_bits(
-                                sess.tactical_organ_damage,
-                                sess.tactical_bleed,
-                                sess.weapon_rules.tct_critical_piersing,
-                                sess.medipacks > 0,
+                                p.tactical_organ_damage,
+                                p.tactical_bleed,
+                                sess.match_state.weapon_rules.tct_critical_piersing,
+                                p.medipacks > 0,
                             );
-                            draw_tactical_body_diagram_hud(iface, w, h, organ_bits, sess.weapon_rules.tactical_mode, blink_on);
+                            draw_tactical_body_diagram_hud(iface, w, h, organ_bits, sess.match_state.weapon_rules.tactical_mode, blink_on);
                         }
                     }
                     let status_color = |value| {
@@ -1079,7 +1098,7 @@ impl Sdl3Window {
                         if health >= 25 || blink_on {
                             draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
                         }
-                        let weapons = self.game_session.as_ref().map(|s| s.owned_weapons)
+                        let weapons = self.game_session.as_ref().map(|s| s.local_player().owned_weapons)
                             .or_else(|| demo.filter(|s| s.player.active_weapon() >= 0)
                                 .map(|s| std::array::from_fn(|i| s.player.owned_weapons_mask() & (1 << i) != 0)));
                         if let Some(weapons) = weapons {
@@ -1116,11 +1135,12 @@ impl Sdl3Window {
 
                     // Right-side active powerup timers (`ClientDrawTimedHudAndTeamIndicators`)
                     if let Some(ref sess) = self.game_session {
+                        let p = sess.local_player();
                         let mut py = h * 0.5 + 20.0;
                         for (label, timer, col) in [
-                            ("FATALITY", sess.fatality_timer, [1.0, 0.35, 0.25, 1.0]),
-                            ("BOOMER", sess.boomer_timer, [0.35, 0.75, 1.0, 1.0]),
-                            ("PROTECT", sess.protector_timer, [0.35, 0.95, 0.45, 1.0]),
+                            ("FATALITY", p.fatality_timer, [1.0, 0.35, 0.25, 1.0]),
+                            ("BOOMER", p.boomer_timer, [0.35, 0.75, 1.0, 1.0]),
+                            ("PROTECT", p.protector_timer, [0.35, 0.95, 0.45, 1.0]),
                         ] {
                             if timer > 0.0 {
                                 draw_solid_rect(w - 132.0, py, 120.0, 24.0, 0.03, 0.05, 0.09, 0.75);
@@ -1134,7 +1154,7 @@ impl Sdl3Window {
                     // In-game Player Portrait & Team Frame (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20)
                     if self.game_session.is_some() || self.demo_last_snapshot.is_some() {
                         let demo = self.demo_last_snapshot.as_ref();
-                        let model_lc = self.game_session.as_ref().map(|s|String::from_utf8_lossy(&s.player_model).to_ascii_lowercase())
+                        let model_lc = self.game_session.as_ref().map(|s|String::from_utf8_lossy(&s.local_player().player_model).to_ascii_lowercase())
                             .or_else(|| self.demo_player.as_ref()?.model_name(demo?.player.model_index()).map(str::to_ascii_lowercase))
                             .unwrap_or_default();
                         let portrait = self.player_portraits.iter()
@@ -1150,7 +1170,7 @@ impl Sdl3Window {
                                 glBlendFunc(GL_ONE,GL_ONE);
                                 draw_tinted_textured_rect(iface,px-2.,py-2.,68.,68.,66./256.,70./256.,134./256.,138./256.,tint);
                                 glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
-                            } else if self.game_session.as_ref().is_some_and(|s|is_team_game(&s.task_type)) {
+                            } else if self.game_session.as_ref().is_some_and(|s|is_team_game(&s.match_state.task_type)) {
                                 draw_solid_rect(px - 2.0, py - 2.0, 68.0, 68.0, 0.15, 0.40, 1.0, 0.90);
                             }
                             draw_tinted_textured_rect(ptex, px, py, 64.0, 64.0, 0.0, 0.0, 1.0, 1.0, [0.988_235, 0.988_235, 0.988_235, 1.0]);
@@ -1181,7 +1201,7 @@ impl Sdl3Window {
 
                     // Recently picked-up item simple icon (`ClientDrawTimedHudAndTeamIndicators` 0x10023e20):
                     let pickup_state = if let Some(sess) = self.game_session.as_mut() {
-                        Some((&mut sess.pickup_hud, sess.match_elapsed))
+                        Some((&mut sess.presentation.pickup_hud, sess.match_state.match_elapsed))
                     } else {
                         self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
                             .map(|(player, snap)| (&mut self.demo_view.pickup_hud, player.presentation_time(snap) as f32))
@@ -1220,7 +1240,7 @@ impl Sdl3Window {
                     }
 
                     // Directional damage indicator flash
-                    if let Some((pk, rk, rem)) = self.game_session.as_ref().and_then(|s| s.damage_indicator) {
+                    if let Some((pk, rk, rem)) = self.game_session.as_ref().and_then(|s| s.presentation.damage_indicator) {
                         let alpha = (rem / 0.75).clamp(0.0, 1.0) * 0.45;
                         if rk < -0.5 {
                             draw_solid_rect(0.0, h * 0.2, 18.0, h * 0.6, 0.95, 0.08, 0.08, alpha);
@@ -1241,13 +1261,13 @@ impl Sdl3Window {
                         let bar_w = 9.0 * slot_w + 8.0 * gap;
                         let bar_x = (w - bar_w) * 0.5;
                         let bar_y = h - 42.0;
-                        let highlight_t = (sess.weapon_bar_highlight_timer / 1.5).clamp(0.0, 1.0);
+                        let highlight_t = (sess.presentation.weapon_bar_highlight_timer / 1.5).clamp(0.0, 1.0);
                         if highlight_t > 0.01 {
                             let label = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
                             let lw = measure_bitmap_text_width(font, label.as_bytes(), 1.0);
                             draw_bitmap_text_colored(font, label.as_bytes(), (w - lw) * 0.5, bar_y - 18.0, 1.0, 1.0, [1.0, 0.92, 0.40, highlight_t]);
                         }
-                        for (idx, &owned) in sess.owned_weapons.iter().enumerate() {
+                        for (idx, &owned) in sess.local_player().owned_weapons.iter().enumerate() {
                             let sx = bar_x + idx as f32 * (slot_w + gap);
                             let active = idx == weapon_idx;
                             let (bg, fg) = if active {
@@ -1268,7 +1288,7 @@ impl Sdl3Window {
                     }
                     let show_scoreboard = (self.keys_held.contains(&SDLK_TAB) && !self.console_open)
                         || self.demo_match_flags & 1 != 0
-                        || self.game_session.as_ref().is_some_and(|s| s.match_result.is_some() && s.announcement_remaining == 0.0);
+                        || self.game_session.as_ref().is_some_and(|s| s.match_result().is_some() && s.presentation.announcement_remaining == 0.0);
                     if show_scoreboard {
                         if let (Some(snap), Some(player)) = (&self.demo_last_snapshot, &self.demo_player) {
                             let now = player.presentation_time(snap);
@@ -1309,17 +1329,19 @@ impl Sdl3Window {
                             }
                         }
                         if let Some(sess) = &self.game_session {
-                            let team_game = is_team_game(&sess.task_type);
+                            let ms = &sess.match_state;
+                            let p = sess.local_player();
+                            let team_game = is_team_game(&ms.task_type);
                             let x = (w * 0.1).max(0.0);
                             let y = 64.0;
                             let width = w * 0.8;
                             let rows = ((h - y - 70.0).max(0.0) / 20.0) as usize;
                             draw_solid_rect(x, y, width, (h - y - 58.0).max(0.0), 0.03, 0.05, 0.09, 0.90);
-                            let mins = (sess.match_elapsed as u32) / 60;
-                            let secs = (sess.match_elapsed as u32) % 60;
+                            let mins = (ms.match_elapsed as u32) / 60;
+                            let secs = (ms.match_elapsed as u32) % 60;
                             let loc = &self.sub_menu.localization;
                             let mut header = Vec::with_capacity(72);
-                            let is_intermission = sess.match_result.is_some();
+                            let is_intermission = sess.match_result().is_some();
                             let last_col = if is_intermission {
                                 loc.get_or("SB_Status", b"STATUS")
                             } else {
@@ -1342,11 +1364,11 @@ impl Sdl3Window {
                             let clock = sess.hud_clock();
                             header.extend_from_slice(format!("({:02}:{:02})", clock / 60, clock % 60).as_bytes());
                             draw_bitmap_text_colored(font, &header, x + 12.0, y + 8.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
-                            let mut scores = vec![(sess.frags, sess.deaths)];
+                            let mut scores = vec![(p.frags, p.deaths)];
                             scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
                             let order = preview_standings(&scores);
-                            if let Some(result) = sess.match_result {
-                                let rkey = sess.match_end_reason.unwrap_or("FragLimitHit");
+                            if let Some(result) = sess.match_result() {
+                                let rkey = sess.match_end_reason().unwrap_or("FragLimitHit");
                                 let reason = loc.get_or(rkey, match_reason_fallback(rkey));
                                 let outcome = match result {
                                     MatchResult::Win => "VICTORY",
@@ -1356,12 +1378,12 @@ impl Sdl3Window {
                                 let banner = concat_bytes(&[reason, format!(" - {outcome} (ENTER / ESC: MENU)").as_bytes()]);
                                 draw_bitmap_text_colored(font, &banner, x + 12.0, y + 26.0, 1.0, 1.0, [0.30, 0.95, 0.45, 1.0]);
                             } else if team_game {
-                                let (blue_s, red_s) = if let Some(ctf) = &sess.ctf {
+                                let (blue_s, red_s) = if let Some(ctf) = &ms.ctf {
                                     (ctf.captures[0], ctf.captures[1])
-                                } else if sess.task_type.eq_ignore_ascii_case("Domination") {
+                                } else if ms.task_type.eq_ignore_ascii_case("Domination") {
                                     (map.dom_scores[0], map.dom_scores[1])
                                 } else {
-                                    let mut b = sess.frags;
+                                    let mut b = p.frags;
                                     let mut r = 0;
                                     for bot in &map.bots {
                                         if bot.roster.option(b"t") == Some(b"2") { r += bot.frags; } else { b += bot.frags; }
@@ -1413,7 +1435,7 @@ impl Sdl3Window {
                                 draw_solid_rect(x + 8.0, row_y - 2.0, width - 16.0, 18.0, bar_col[0], bar_col[1], bar_col[2], bar_col[3]);
                                 let mut line = Vec::new();
                                 if index == 0 {
-                                    line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", sess.frags, 0, mins, secs).as_bytes());
+                                    line.extend_from_slice(format!("{:<8} {:<6} {:02}:{:02}    ", p.frags, 0, mins, secs).as_bytes());
                                     line.extend_from_slice(self.player_setup.name.as_bytes());
                                     line.extend_from_slice(b"  | ");
                                     if is_intermission {
@@ -1431,7 +1453,7 @@ impl Sdl3Window {
                                         line.extend_from_slice(b" (Dead)");
                                     }
                                 }
-                                if let Some(game) = sess.ctf.as_ref() {
+                                if let Some(game) = ms.ctf.as_ref() {
                                     let carrying_red = matches!(game.flags[1], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
                                     let carrying_blue = matches!(game.flags[0], crate::engine::ctf::FlagState::Carried { actor, .. } if actor == index);
                                     if carrying_red || carrying_blue {
@@ -1452,13 +1474,13 @@ impl Sdl3Window {
                         }
                     }
                 }
-                if let Some(sess) = &self.game_session && sess.announcement_remaining > 0.0 {
-                    if let (Some(font), Some(key)) = (&self.font, sess.match_end_reason) {
+                if let Some(sess) = &self.game_session && sess.presentation.announcement_remaining > 0.0 {
+                    if let (Some(font), Some(key)) = (&self.font, sess.match_end_reason()) {
                         let message = self.sub_menu.localization.get_or(key, match_reason_fallback(key));
                         let x = (w - measure_bitmap_text_width(font, message, 1.0)) * 0.5;
                         draw_bitmap_text_colored(font, message, x, h * 0.3, 1.0, 1.0, [1.0, 0.95, 0.65, 1.0]);
                     }
-                } else if let Some(result) = self.game_session.as_ref().and_then(|s| s.match_result) {
+                } else if let Some(result) = self.game_session.as_ref().and_then(|s| s.match_result()) {
                     let x = w * 0.2;
                     let y = if domination { h - 152.0 } else { h * 0.3 };
                     draw_solid_rect(x, y, w * 0.6, 125.0, 0.03, 0.05, 0.09, 0.96);
@@ -1472,7 +1494,7 @@ impl Sdl3Window {
                         if result == MatchResult::Win && !self.sub_menu.status_line.is_empty() {
                             draw_bitmap_text(font, self.sub_menu.status_line.as_bytes(), x + 20.0, y + 48.0, 1.0, 1.0);
                         } else {
-                            let rkey = self.game_session.as_ref().and_then(|s| s.match_end_reason).unwrap_or("FragLimitHit");
+                            let rkey = self.game_session.as_ref().and_then(|s| s.match_end_reason()).unwrap_or("FragLimitHit");
                             let reason = self.sub_menu.localization.get_or(rkey, match_reason_fallback(rkey));
                             draw_bitmap_text(font, reason, x + 20.0, y + 48.0, 1.0, 1.0);
                         }

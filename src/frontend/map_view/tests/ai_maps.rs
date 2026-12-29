@@ -203,6 +203,7 @@ fn all_shipped_alphafunc_materials_classify_as_cutout() {
 #[test]
 fn bot_progressive_body_blood_thresholds_and_reset() {
     let mut bot = BotActor {
+        entity_id: Default::default(),
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Test m=baster s=3").unwrap(),
         logic: Vec::new(),
         ideal_profile: Default::default(),
@@ -681,6 +682,7 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
     // 7. Closest-hit priority: intact glass blocks hitscan from reaching a bot behind it;
     //    lead falloff also applies to bots once the glass is broken.
     let bot_template = BotActor {
+        entity_id: Default::default(),
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=baster s=5").unwrap(),
         logic: Vec::new(),
         ideal_profile: Default::default(),

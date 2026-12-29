@@ -50,7 +50,7 @@ impl Sdl3Window {
                     simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
                     compressed: self.advanced_graphics.compressed_textures,
                 };
-                let warnings = map.append_bots(layers, &[entry], is_team_game(&session.task_type), |name| {
+                let warnings = map.append_bots(layers, &[entry], is_team_game(&session.match_state.task_type), |name| {
                     if let Some((id, _, _)) = self.active_map_textures.iter()
                         .find(|(_, key, sky)| !sky && key.eq_ignore_ascii_case(name)) { return Some(*id); }
                     let tex = upload_rgba_texture_from_dirs(&dirs, name, true, opts)?;
@@ -61,21 +61,25 @@ impl Sdl3Window {
                 self.push_console_line("Bot spawned.");
             }
             "kick" | "removebot" => {
-                if session.ctf.is_some() { return Err("Cannot renumber flag carriers during a flag match.".into()); }
+                if session.match_state.ctf.is_some() { return Err("Cannot renumber flag carriers during a flag match.".into()); }
                 let name = arg.trim_matches('"');
                 let index = map.bots.iter().position(|b|
                     b.roster.option(b"n").unwrap_or(&b.roster.logic).eq_ignore_ascii_case(name.as_bytes()))
                     .ok_or("No matching local bot.")?;
+                let removed_id = map.bots[index].entity_id;
                 map.remove_local_bot(index);
-                let keep = |owner: &mut Option<usize>| {
+                let keep = |owner: &mut Option<usize>, owner_actor: &mut Option<crate::engine::sim::ActorId>| {
+                    if *owner_actor == Some(crate::engine::sim::ActorId::Bot(removed_id)) {
+                        return false;
+                    }
                     if let Some(i) = owner {
                         if *i == index { return false; }
                         if *i > index { *i -= 1; }
                     }
                     true
                 };
-                session.projectiles.retain_mut(|p| keep(&mut p.owner_bot));
-                session.sonic_clouds.retain_mut(|c| keep(&mut c.owner));
+                session.match_state.projectiles.retain_mut(|p| keep(&mut p.owner_bot, &mut p.owner_actor));
+                session.match_state.sonic_clouds.retain_mut(|c| keep(&mut c.owner, &mut c.owner_actor));
                 self.push_console_line(format!("Removed {name}."));
             }
             _ => return Err("Usage: loadrmap (current map only)".into()),

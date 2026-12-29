@@ -1054,6 +1054,7 @@ where
         })),
         spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
         spray_alpha: Default::default(),
+        bot_entity_ids: Default::default(),
         last_break_sound: None,
         target_speakers,
         surface_materials,

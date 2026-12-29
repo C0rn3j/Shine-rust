@@ -731,6 +731,7 @@ mod tests {
         let feet = bot.feet;
         let pos = advance(feet, [0.0, 0.0, 40.0], 1.0);
         let mut shot = Projectile {
+            id: Default::default(),
             clock: Default::default(),
             weapon_idx: 5,
             pos,
@@ -742,6 +743,7 @@ mod tests {
             in_water: false,
             spawn_time: 0.0,
             next_trail_time: 0.0,
+            owner_actor: None,
             owner_bot: None,
             launch_angles: None,
         };

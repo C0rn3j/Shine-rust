@@ -2,10 +2,11 @@
 //!
 //! Keeps audio, particles, decals, gibs, shell casings, camera kicks/springs,
 //! and HUD/console feedback strictly outside `step_gameplay`.
+//! Takes `&MatchState` (immutable) so presentation cannot mutate authoritative state.
 
 use crate::engine::ctf::{CtfAudioEvent, Team};
 use crate::engine::sim::{
-    BotVoiceCue, FootstepKind, GameplayEvent, PickupEventKind, PlayerCommand,
+    BotVoiceCue, FootstepKind, GameplayEvent, PickupEventKind, PlayerCommand, PlayerId,
     ProjectileImpactKind, ScoreChangeReason, WeaponAnimCueKind,
 };
 use crate::frontend::map_view::{
@@ -41,34 +42,23 @@ pub(super) trait GameplayAudioSink {
 }
 
 impl GameplayAudioSink for SfxPlayer {
-    fn play(&mut self, rel: &str) {
-        SfxPlayer::play(self, rel);
-    }
-
-    fn play_variant(&mut self, paths: &[&str]) {
-        SfxPlayer::play_variant(self, paths);
-    }
-
+    fn play(&mut self, rel: &str) { SfxPlayer::play(self, rel); }
+    fn play_variant(&mut self, paths: &[&str]) { SfxPlayer::play_variant(self, paths); }
     fn play_variant_with_gain(&mut self, paths: &[&str], gain: f32) {
         SfxPlayer::play_variant_with_gain(self, paths, gain);
     }
-
     fn play_variant_at(&mut self, paths: &[&str], pos: [f32; 3], gain: f32) {
         SfxPlayer::play_variant_at(self, paths, pos, gain);
     }
-
     fn play_at(&mut self, rel: &str, pos: [f32; 3], gain: f32) {
         SfxPlayer::play_at(self, rel, pos, gain);
     }
-
     fn play_with_gain(&mut self, rel: &str, gain: f32) {
         SfxPlayer::play_with_gain(self, rel, gain);
     }
-
     fn play_player_model_sound(&mut self, model: &[u8], filename: &str, gain: f32) {
         SfxPlayer::play_player_model_sound(self, model, filename, gain);
     }
-
     fn play_player_model_sound_panned(
         &mut self,
         model: &[u8],
@@ -78,19 +68,13 @@ impl GameplayAudioSink for SfxPlayer {
     ) {
         SfxPlayer::play_player_model_sound_panned(self, model, filename, gain, pan);
     }
-
     fn play_bot_voice_at(&mut self, model: &[u8], voice: BotVoice, pos: [f32; 3]) {
         SfxPlayer::play_bot_voice_at(self, model, voice, pos);
     }
-
     fn spatial_gains(&self, pos: [f32; 3], clip_dist: f32) -> (f32, f32) {
         SfxPlayer::spatial_gains(self, pos, clip_dist)
     }
-
-    fn stop_door_loop(&mut self) {
-        SfxPlayer::stop_door_loop(self);
-    }
-
+    fn stop_door_loop(&mut self) { SfxPlayer::stop_door_loop(self); }
     fn update_door_sounds(&mut self, sounds: crate::frontend::map_view::DoorSounds) {
         SfxPlayer::update_door_sounds(self, sounds);
     }
@@ -145,10 +129,15 @@ fn play_breakable_sound_sink(
     }
 }
 
-fn play_player_pain_sound_sink(audio: &mut impl GameplayAudioSink, sess: &mut ActiveGameSession) {
-    if sess.pain_sound_cooldown <= 0.0 {
-        audio.play_player_model_sound(&sess.player_model, player_pain_filename(sess.health), 1.0);
-        sess.pain_sound_cooldown = 0.5;
+fn play_player_pain_sound_sink(
+    audio: &mut impl GameplayAudioSink,
+    pres: &mut LocalPresentationState,
+    model: &[u8],
+    health: i32,
+) {
+    if pres.pain_sound_cooldown <= 0.0 {
+        audio.play_player_model_sound(model, player_pain_filename(health), 1.0);
+        pres.pain_sound_cooldown = 0.5;
     }
 }
 
@@ -190,70 +179,81 @@ fn mod_key_for_weapon(weapon_idx: usize) -> &'static str {
     }
 }
 
-/// Advances per-frame presentation timers, springs, and visual-only map effects ONCE per frame.
+/// Advances per-frame presentation timers, zoom, springs, and visual-only map effects ONCE per frame.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn apply_presentation_timers(
     map: &mut LoadedMap,
-    sess: &mut ActiveGameSession,
+    match_state: &MatchState,
+    pres: &mut LocalPresentationState,
+    local_player: Option<PlayerId>,
     cmd: &PlayerCommand,
     frame_dt: f32,
     options: &GameOptionsSettings,
     audio: &mut impl GameplayAudioSink,
     now_sec: f32,
 ) {
-    sess.recoil_kick = (sess.recoil_kick - frame_dt * 6.0).max(0.0);
-    sess.muzzle_flash_timer = (sess.muzzle_flash_timer - frame_dt).max(0.0);
-    if let Some((_, age)) = &mut sess.last_hud_shot {
+    let player = local_player.and_then(|pid| match_state.players.get(pid));
+    pres.recoil_kick = (pres.recoil_kick - frame_dt * 6.0).max(0.0);
+    pres.muzzle_flash_timer = (pres.muzzle_flash_timer - frame_dt).max(0.0);
+    if let Some((_, age)) = &mut pres.last_hud_shot {
         *age += frame_dt;
     }
-    if sess.weapon_bar_highlight_timer > 0.0 {
-        sess.weapon_bar_highlight_timer = (sess.weapon_bar_highlight_timer - frame_dt).max(0.0);
+    if pres.weapon_bar_highlight_timer > 0.0 {
+        pres.weapon_bar_highlight_timer = (pres.weapon_bar_highlight_timer - frame_dt).max(0.0);
     }
-    if let Some((_, _, ref mut rem)) = sess.damage_indicator {
+    if let Some((_, _, ref mut rem)) = pres.damage_indicator {
         *rem = (*rem - frame_dt).max(0.0);
         if *rem <= 0.0 {
-            sess.damage_indicator = None;
+            pres.damage_indicator = None;
         }
     }
-    if sess.damage_view_kick.2 > 0.0 {
-        sess.damage_view_kick.2 = (sess.damage_view_kick.2 - frame_dt).max(0.0);
+    if pres.damage_view_kick.2 > 0.0 {
+        pres.damage_view_kick.2 = (pres.damage_view_kick.2 - frame_dt).max(0.0);
     }
-    sess.step_sound_cooldown = (sess.step_sound_cooldown - frame_dt).max(0.0);
-    sess.pain_sound_cooldown = (sess.pain_sound_cooldown - frame_dt).max(0.0);
-    if let Some(t) = &mut sess.brass_sound_timer {
+    pres.step_sound_cooldown = (pres.step_sound_cooldown - frame_dt).max(0.0);
+    pres.pain_sound_cooldown = (pres.pain_sound_cooldown - frame_dt).max(0.0);
+    if let Some(t) = &mut pres.brass_sound_timer {
         *t -= frame_dt;
         if *t <= 0.0 {
-            sess.brass_sound_timer = None;
+            pres.brass_sound_timer = None;
             audio.play_with_gain("weapon/brass.wav", 0.25);
         }
     }
-    if map.player_eyes_in_water(sess.feet_pos) {
-        sess.underwater_sound_timer -= frame_dt;
-        if sess.underwater_sound_timer <= 0.0 {
-            audio.play("player/player_underwater.wav");
-            sess.underwater_sound_timer = 12.0;
+    if let Some(p) = player {
+        if p.health <= 0 {
+            pres.zoom = ViewZoom::default();
+        } else {
+            pres.zoom.advance(frame_dt);
         }
-    } else {
-        sess.underwater_sound_timer = 0.0;
+        if map.player_eyes_in_water(p.feet_pos) {
+            pres.underwater_sound_timer -= frame_dt;
+            if pres.underwater_sound_timer <= 0.0 {
+                audio.play("player/player_underwater.wav");
+                pres.underwater_sound_timer = 12.0;
+            }
+        } else {
+            pres.underwater_sound_timer = 0.0;
+        }
+        pres.view_weapon_spring.step(
+            cmd.aim_yaw_deg,
+            cmd.aim_pitch_deg,
+            p.velocity[2],
+            frame_dt,
+            match_state.weapon_rules.tactical_mode,
+            p.tactical_organ_damage[2],
+            p.tactical_organ_damage[1],
+            now_sec,
+        );
+        let xy_speed = p.velocity[0].hypot(p.velocity[1]);
+        pres.bob_xy_speed = (xy_speed + pres.bob_xy_speed) * 0.5;
+        pres.view_origin_spring_offset = if p.noclip || p.death_cam.is_some() {
+            pres.view_origin_spring.reset();
+            [0.0; 3]
+        } else {
+            pres.view_origin_spring.step(p.feet_pos, p.velocity, frame_dt)
+        };
     }
-    sess.view_weapon_spring.step(
-        cmd.aim_yaw_deg,
-        cmd.aim_pitch_deg,
-        sess.velocity[2],
-        frame_dt,
-        sess.weapon_rules.tactical_mode,
-        sess.tactical_organ_damage[2],
-        sess.tactical_organ_damage[1],
-        now_sec,
-    );
-    let xy_speed = sess.velocity[0].hypot(sess.velocity[1]);
-    sess.bob_xy_speed = (xy_speed + sess.bob_xy_speed) * 0.5;
-    sess.view_origin_spring_offset = if sess.noclip || sess.death_cam.is_some() {
-        sess.view_origin_spring.reset();
-        [0.0; 3]
-    } else {
-        sess.view_origin_spring.step(sess.feet_pos, sess.velocity, frame_dt)
-    };
-    sess.impacts.retain_mut(|imp| {
+    pres.impacts.retain_mut(|imp| {
         imp.ttl -= frame_dt;
         imp.ttl > 0.0
     });
@@ -265,7 +265,9 @@ pub(super) fn apply_presentation_timers(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn consume_presentation_events(
     map: &mut LoadedMap,
-    sess: &mut ActiveGameSession,
+    match_state: &MatchState,
+    pres: &mut LocalPresentationState,
+    local_player: Option<PlayerId>,
     events: &[GameplayEvent],
     options: &GameOptionsSettings,
     loc: &LocalizationTable,
@@ -276,6 +278,9 @@ pub(super) fn consume_presentation_events(
 ) -> PresentationOutput {
     let mut out = PresentationOutput::default();
     let mut pending_fall: Option<f32> = None;
+    let is_local = |pid: PlayerId| local_player == Some(pid);
+    let local_state = local_player.and_then(|pid| match_state.players.get(pid));
+    let local_model = local_state.map(|p| p.player_model.as_slice()).unwrap_or(b"baster");
 
     for ev in events {
         match ev {
@@ -299,14 +304,18 @@ pub(super) fn consume_presentation_events(
                 });
             }
             GameplayEvent::CameraSnap {
+                player_id,
                 yaw_deg,
                 pitch_deg,
                 reset_origin_spring,
                 clear_attack_input,
             } => {
+                if !is_local(*player_id) {
+                    continue;
+                }
                 if *reset_origin_spring {
-                    sess.view_origin_spring.reset();
-                    sess.view_origin_spring_offset = [0.0; 3];
+                    pres.view_origin_spring.reset();
+                    pres.view_origin_spring_offset = [0.0; 3];
                 }
                 out.camera_snap = Some((*yaw_deg, *pitch_deg, *clear_attack_input));
             }
@@ -315,16 +324,28 @@ pub(super) fn consume_presentation_events(
                 out.counts.world_effects_spawned += 1;
                 audio.play_variant(&["coment/fight.wav", "coment/start.wav", "coment/gamebegin.wav"]);
             }
-            GameplayEvent::PlayerJumped { .. } => {
-                audio.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
+            GameplayEvent::PlayerJumped { player_id, pos } => {
+                let model = match_state
+                    .players
+                    .get(*player_id)
+                    .map_or(local_model, |p| p.player_model.as_slice());
+                if is_local(*player_id) {
+                    audio.play_player_model_sound(model, "jump.wav", 1.0);
+                } else {
+                    audio.play_at("player/jump.wav", *pos, 0.8);
+                }
             }
             GameplayEvent::PlayerLanded {
+                player_id,
                 fall_speed,
                 fall_damage,
                 tactical_kick,
                 ground_jump_sound,
                 ..
             } => {
+                if !is_local(*player_id) {
+                    continue;
+                }
                 let dip = (*fall_speed * -0.01).max(-7.0);
                 pending_fall = Some(*fall_speed);
                 let dip_abs = dip.abs();
@@ -335,23 +356,26 @@ pub(super) fn consume_presentation_events(
                 } else {
                     0.0
                 };
-                sess.view_weapon_spring.vel[2] += w_dip;
-                if sess.view_weapon_spring.vel[2] < w_dip {
-                    sess.view_weapon_spring.vel[2] = w_dip;
+                pres.view_weapon_spring.vel[2] += w_dip;
+                if pres.view_weapon_spring.vel[2] < w_dip {
+                    pres.view_weapon_spring.vel[2] = w_dip;
                 }
                 if let Some((pk, rk)) = tactical_kick {
-                    sess.damage_view_kick = (*pk, *rk, 0.5);
+                    pres.damage_view_kick = (*pk, *rk, 0.5);
                 }
                 if *fall_damage > 10.0 {
-                    audio.play_player_model_sound(&sess.player_model, "pain_2.wav", 1.0);
+                    audio.play_player_model_sound(local_model, "pain_2.wav", 1.0);
                 } else if *fall_damage > 7.0 {
-                    audio.play_player_model_sound(&sess.player_model, "pain_1.wav", 1.0);
+                    audio.play_player_model_sound(local_model, "pain_1.wav", 1.0);
                 }
                 if let Some(snd) = ground_jump_sound {
                     audio.play(snd);
                 }
             }
-            GameplayEvent::WaterLevelChanged { old_level, new_level } => {
+            GameplayEvent::WaterLevelChanged { player_id, old_level, new_level } => {
+                if !is_local(*player_id) {
+                    continue;
+                }
                 if *old_level == 0 && *new_level > 0 {
                     audio.play("player/water_in.wav");
                 } else if *old_level > 0 && *new_level == 0 {
@@ -363,25 +387,30 @@ pub(super) fn consume_presentation_events(
                     audio.play("player/water_out.wav");
                 }
             }
-            GameplayEvent::Footstep { kind } => match kind {
-                FootstepKind::Ladder => {
-                    if sess.step_sound_cooldown <= 0.0 {
-                        audio.play("Player/StepLadder.wav");
-                        sess.step_sound_cooldown = 0.35;
+            GameplayEvent::Footstep { player_id, kind } => {
+                if !is_local(*player_id) {
+                    continue;
+                }
+                match kind {
+                    FootstepKind::Ladder => {
+                        if pres.step_sound_cooldown <= 0.0 {
+                            audio.play("Player/StepLadder.wav");
+                            pres.step_sound_cooldown = 0.35;
+                        }
+                    }
+                    FootstepKind::Wade => audio.play("player/stepwade.wav"),
+                    FootstepKind::RobotMetal => {
+                        audio.play_variant(SurfaceMaterial::Metal.footstep_sounds());
+                    }
+                    FootstepKind::Surface(pair) => {
+                        let refs = [pair[0].as_str(), pair[1].as_str()];
+                        audio.play_variant(&refs);
+                    }
+                    FootstepKind::Material(sounds) => {
+                        audio.play_variant(sounds);
                     }
                 }
-                FootstepKind::Wade => audio.play("player/stepwade.wav"),
-                FootstepKind::RobotMetal => {
-                    audio.play_variant(SurfaceMaterial::Metal.footstep_sounds());
-                }
-                FootstepKind::Surface(pair) => {
-                    let refs = [pair[0].as_str(), pair[1].as_str()];
-                    audio.play_variant(&refs);
-                }
-                FootstepKind::Material(sounds) => {
-                    audio.play_variant(sounds);
-                }
-            },
+            }
             GameplayEvent::PlayerTeleported { from, to, .. } => {
                 audio.play("misc/tele_in.wav");
                 audio.play("misc/tele_out.wav");
@@ -390,7 +419,7 @@ pub(super) fn consume_presentation_events(
                     [to[0], to[1], to[2] + 28.0],
                 ] {
                     map.spawn_world_effect(WorldEffectKind::TeleOut, pos, None, now_sec);
-                    sess.impacts.push(ImpactEffect {
+                    pres.impacts.push(ImpactEffect {
                         smoke_variant: None,
                         sprite: Default::default(),
                         pos,
@@ -406,32 +435,48 @@ pub(super) fn consume_presentation_events(
                     out.counts.impact_effects_added += 1;
                 }
             }
-            GameplayEvent::JumppadLaunched { .. } => {
-                audio.play("misc/jumppad_1.wav");
-            }
-            GameplayEvent::WeaponSwitchStarted { .. } => {
-                sess.weapon_bar_highlight_timer = 1.5;
-            }
-            GameplayEvent::WeaponSwitched { .. } => {
-                audio.play("weapon/change.wav");
-                sess.weapon_bar_highlight_timer = 1.5;
-            }
-            GameplayEvent::WeaponEmpty { .. } => {
-                audio.play("weapon/noammo.wav");
-            }
-            GameplayEvent::WeaponAnimCue { cue, .. } => match cue {
-                WeaponAnimCueKind::HyperblasterStart => audio.play("weapon/hyperblaster/start_1.wav"),
-                WeaponAnimCueKind::HyperblasterStop => audio.play("weapon/hyperblaster/stop.wav"),
-                WeaponAnimCueKind::ShotgunReload => audio.play("weapon/shotgun/shotgun_reload.wav"),
-                WeaponAnimCueKind::GrenadeReload => audio.play("weapon/gl/reload.wav"),
-                WeaponAnimCueKind::SonicPreshot => {
-                    map.trigger_sonic_preshot(now_sec);
-                    audio.play("weapon/supersonic/shot.wav");
-                    out.counts.weapon_fire_sounds += 1;
+            GameplayEvent::JumppadLaunched { player_id, pos } => {
+                if is_local(*player_id) {
+                    audio.play("misc/jumppad_1.wav");
+                } else {
+                    audio.play_at("misc/jumppad_1.wav", *pos, 0.8);
                 }
-                WeaponAnimCueKind::SonicFly => audio.play("weapon/supersonic/fly.wav"),
-            },
+            }
+            GameplayEvent::WeaponSwitchStarted { player_id, .. } => {
+                if is_local(*player_id) {
+                    pres.weapon_bar_highlight_timer = 1.5;
+                }
+            }
+            GameplayEvent::WeaponSwitched { player_id, .. } => {
+                if is_local(*player_id) {
+                    audio.play("weapon/change.wav");
+                    pres.weapon_bar_highlight_timer = 1.5;
+                }
+            }
+            GameplayEvent::WeaponEmpty { player_id, .. } => {
+                if is_local(*player_id) {
+                    audio.play("weapon/noammo.wav");
+                }
+            }
+            GameplayEvent::WeaponAnimCue { player_id, cue, .. } => {
+                if !is_local(*player_id) && !matches!(cue, WeaponAnimCueKind::SonicPreshot) {
+                    continue;
+                }
+                match cue {
+                    WeaponAnimCueKind::HyperblasterStart => audio.play("weapon/hyperblaster/start_1.wav"),
+                    WeaponAnimCueKind::HyperblasterStop => audio.play("weapon/hyperblaster/stop.wav"),
+                    WeaponAnimCueKind::ShotgunReload => audio.play("weapon/shotgun/shotgun_reload.wav"),
+                    WeaponAnimCueKind::GrenadeReload => audio.play("weapon/gl/reload.wav"),
+                    WeaponAnimCueKind::SonicPreshot => {
+                        map.trigger_sonic_preshot(now_sec);
+                        audio.play("weapon/supersonic/shot.wav");
+                        out.counts.weapon_fire_sounds += 1;
+                    }
+                    WeaponAnimCueKind::SonicFly => audio.play("weapon/supersonic/fly.wav"),
+                }
+            }
             GameplayEvent::WeaponFired {
+                player_id,
                 weapon_idx,
                 origin,
                 dir,
@@ -440,15 +485,21 @@ pub(super) fn consume_presentation_events(
                 hand_sign,
                 is_projectile,
             } => {
-                sess.recoil_kick = 1.0;
-                sess.muzzle_flash_timer = 0.06;
-                sess.last_hud_shot = Some((*weapon_idx, 0.0));
-                if *weapon_idx != 8 {
-                    play_weapon_fire_sound_sink(audio, *weapon_idx, None);
+                let local = is_local(*player_id);
+                if local {
+                    pres.recoil_kick = 1.0;
+                    pres.muzzle_flash_timer = 0.06;
+                    pres.last_hud_shot = Some((*weapon_idx, 0.0));
+                    if *weapon_idx != 8 {
+                        play_weapon_fire_sound_sink(audio, *weapon_idx, None);
+                        out.counts.weapon_fire_sounds += 1;
+                    }
+                    if options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
+                        pres.brass_sound_timer = Some(0.32);
+                    }
+                } else if *weapon_idx != 8 {
+                    play_weapon_fire_sound_sink(audio, *weapon_idx, Some(*origin));
                     out.counts.weapon_fire_sounds += 1;
-                }
-                if options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
-                    sess.brass_sound_timer = Some(0.32);
                 }
                 if !is_projectile && options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
                     let handed_right = right.map(|v| v * *hand_sign);
@@ -470,6 +521,7 @@ pub(super) fn consume_presentation_events(
                 hit_unbroken_breakable,
                 break_sound,
                 beam_start,
+                ..
             } => {
                 let mut smoke = None;
                 if *broke_now {
@@ -515,7 +567,7 @@ pub(super) fn consume_presentation_events(
                     out.counts.world_effects_spawned += 1;
                 }
                 let is_shotgun = *weapon_idx == 2;
-                sess.impacts.push(ImpactEffect {
+                pres.impacts.push(ImpactEffect {
                     smoke_variant: smoke.map(|s| s.1),
                     sprite: Default::default(),
                     pos: smoke.map_or(*hit_pos, |s| s.0),
@@ -535,7 +587,7 @@ pub(super) fn consume_presentation_events(
                 });
                 out.counts.impact_effects_added += 1;
             }
-            GameplayEvent::PulserSkyBeam { barrel, sky_end } => {
+            GameplayEvent::PulserSkyBeam { barrel, sky_end, .. } => {
                 map.spawn_world_effect(
                     WorldEffectKind::PulserRibbon,
                     *barrel,
@@ -569,7 +621,7 @@ pub(super) fn consume_presentation_events(
             GameplayEvent::ProjectileImpactVisual { weapon_idx, pos, normal, kind } => match kind {
                 ProjectileImpactKind::BotBlood | ProjectileImpactKind::BotOil => {
                     let robotic = *kind == ProjectileImpactKind::BotOil;
-                    sess.impacts.push(ImpactEffect {
+                    pres.impacts.push(ImpactEffect {
                         smoke_variant: None,
                         sprite: Default::default(),
                         pos: *pos,
@@ -615,7 +667,7 @@ pub(super) fn consume_presentation_events(
                 }
             },
             GameplayEvent::Explosion { weapon_idx, pos, color, .. } => {
-                sess.impacts.push(ImpactEffect {
+                pres.impacts.push(ImpactEffect {
                     smoke_variant: None,
                     sprite: Default::default(),
                     pos: *pos,
@@ -644,14 +696,18 @@ pub(super) fn consume_presentation_events(
                 audio.play_at("weapon/supersonic/expl.wav", *pos, 1.0);
                 out.counts.world_effects_spawned += 1;
             }
-            GameplayEvent::SonicQuake { quake } => {
-                // Approximate conversion from player-state flQuakeKick to native view recoil.
-                sess.recoil_kick = sess.recoil_kick.max((*quake / 400.0).min(8.0));
+            GameplayEvent::SonicQuake { player_id, quake } => {
+                if is_local(*player_id) {
+                    pres.recoil_kick = pres.recoil_kick.max((*quake / 400.0).min(8.0));
+                }
             }
             GameplayEvent::BreakableDestroyed { pos, custom_sound } => {
                 play_breakable_sound_sink(audio, *pos, custom_sound.as_deref());
             }
-            GameplayEvent::PickupCollected { kind, icon_name } => {
+            GameplayEvent::PickupCollected { player_id, kind, icon_name } => {
+                if !is_local(*player_id) {
+                    continue;
+                }
                 match kind {
                     PickupEventKind::Health { amount } => {
                         let wav = if *amount >= 100 {
@@ -670,52 +726,61 @@ pub(super) fn consume_presentation_events(
                     }
                     PickupEventKind::Powerup => {}
                 }
-                sess.pickup_hud.notify(icon_name);
+                pres.pickup_hud.notify(icon_name);
             }
             GameplayEvent::PowerupRespawned => {
                 audio.play_variant(&["items/poweruprespawn.wav", "items/poweruprespawn1.wav"]);
             }
-            GameplayEvent::MedipackUsed => {
-                audio.play("items/m_use.wav");
+            GameplayEvent::MedipackUsed { player_id } => {
+                if is_local(*player_id) {
+                    audio.play("items/m_use.wav");
+                }
             }
             GameplayEvent::PlayerDamaged {
+                player_id,
                 damage,
+                remaining_health,
                 hit_pos,
                 hit_dir,
                 directional_kick,
                 screen_blood,
                 drowned,
                 is_robot,
-                ..
             } => {
                 if options.show_blood && !drowned {
-                    if let Some((amt, dir)) = screen_blood {
-                        map.trigger_screen_blood_ex(now_sec, *amt, *dir);
-                    } else if *damage > 0 {
-                        map.trigger_screen_blood(now_sec);
+                    if is_local(*player_id) {
+                        if let Some((amt, dir)) = screen_blood {
+                            map.trigger_screen_blood_ex(now_sec, *amt, *dir);
+                        } else if *damage > 0 {
+                            map.trigger_screen_blood(now_sec);
+                        }
                     }
                     if let (Some(hp), Some(hd)) = (hit_pos, hit_dir) {
                         map.splatter_blood_nearby(*hp, *hd, *is_robot);
                     }
                 }
+                if !is_local(*player_id) {
+                    continue;
+                }
                 if let Some((pk, rk)) = directional_kick {
-                    sess.damage_view_kick = (*pk, *rk, 0.5);
-                    sess.damage_indicator = Some((*pk, *rk, 0.75));
+                    pres.damage_view_kick = (*pk, *rk, 0.5);
+                    pres.damage_indicator = Some((*pk, *rk, 0.75));
                 }
                 if *drowned {
                     let gurp = if (*damage / 2) % 2 == 0 { "gurp2.wav" } else { "gurp1.wav" };
-                    audio.play_player_model_sound(&sess.player_model, gurp, 1.0);
+                    audio.play_player_model_sound(local_model, gurp, 1.0);
                 } else {
-                    play_player_pain_sound_sink(audio, sess);
+                    play_player_pain_sound_sink(audio, pres, local_model, *remaining_health);
                 }
             }
-            GameplayEvent::TacticalBleedDrop { pos, is_robot } => {
+            GameplayEvent::TacticalBleedDrop { pos, is_robot, .. } => {
                 if options.show_blood {
                     let kind = if *is_robot { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
                     map.project_surface_mark(*pos, [0.0, 0.0, 1.0], 10.0, kind, [1.0; 4]);
                 }
             }
             GameplayEvent::PlayerDied {
+                player_id,
                 pos,
                 gibbed,
                 drowned,
@@ -732,10 +797,16 @@ pub(super) fn consume_presentation_events(
                 } else if options.show_blood && !drowned {
                     map.spawn_blood_flow(*pos, *is_robot);
                 }
-                if *drowned {
-                    audio.play_player_model_sound(&sess.player_model, "drown.wav", 1.0);
-                } else {
-                    play_player_death_sound_sink(audio, &sess.player_model, *gibbed, *deaths);
+                let model = match_state
+                    .players
+                    .get(*player_id)
+                    .map_or(local_model, |p| p.player_model.as_slice());
+                if is_local(*player_id) {
+                    if *drowned {
+                        audio.play_player_model_sound(model, "drown.wav", 1.0);
+                    } else {
+                        play_player_death_sound_sink(audio, model, *gibbed, *deaths);
+                    }
                 }
                 if !fallback_msg.is_empty() || attacker_name.is_some() {
                     let mod_txt = loc.get_or(mod_key, fallback_msg);
@@ -748,7 +819,7 @@ pub(super) fn consume_presentation_events(
                     out.counts.console_lines_pushed += 1;
                 }
             }
-            GameplayEvent::PlayerRespawned { feet, telefrag_victims, .. } => {
+            GameplayEvent::PlayerRespawned { player_id, feet, telefrag_victims, .. } => {
                 map.spawn_player_burst(*feet);
                 out.counts.world_effects_spawned += 1;
                 if !telefrag_victims.is_empty() {
@@ -758,14 +829,22 @@ pub(super) fn consume_presentation_events(
                         out.counts.hud_messages_pushed += 1;
                     }
                 }
-                audio.play("misc/spawn.wav");
+                if is_local(*player_id) {
+                    pres.reset_for_respawn();
+                    audio.play("misc/spawn.wav");
+                } else {
+                    audio.play_at("misc/spawn.wav", *feet, 0.8);
+                }
             }
-            GameplayEvent::ScoreChanged { reason, .. } => {
-                if let ScoreChangeReason::PlayerFrag { victim_name } = reason {
+            GameplayEvent::ScoreChanged { actor, reason, .. } => {
+                if let ScoreChangeReason::PlayerFrag { victim_name } = reason
+                    && local_player.is_some_and(|lp| *actor == crate::engine::sim::ActorId::Player(lp))
+                {
                     push_hud_feed(hud_feed, concat_bytes(&[b"You fragged ", victim_name]), scr_centertime);
                     out.counts.hud_messages_pushed += 1;
                 }
             }
+            GameplayEvent::MatchEnded { .. } => {}
             GameplayEvent::BotFired { origin, weapon_idx, yaw_deg } => {
                 play_weapon_fire_sound_sink(audio, *weapon_idx, Some(*origin));
                 if options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
@@ -867,8 +946,10 @@ pub(super) fn consume_presentation_events(
         }
     }
 
-    if let Some(speed) = pending_fall && !sess.noclip && sess.death_cam.is_none() {
-        sess.view_origin_spring.land(speed);
+    if let Some(speed) = pending_fall
+        && local_state.is_some_and(|p| !p.noclip && p.death_cam.is_none())
+    {
+        pres.view_origin_spring.land(speed);
     }
 
     out
@@ -889,7 +970,9 @@ impl Sdl3Window {
             if frame_dt > 0.0 {
                 apply_presentation_timers(
                     map,
-                    sess,
+                    &sess.match_state,
+                    &mut sess.presentation,
+                    Some(sess.local_player_id),
                     cmd,
                     frame_dt,
                     &self.game_options,
@@ -899,7 +982,9 @@ impl Sdl3Window {
             }
             let out = consume_presentation_events(
                 map,
-                sess,
+                &sess.match_state,
+                &mut sess.presentation,
+                Some(sess.local_player_id),
                 &events,
                 &self.game_options,
                 &self.sub_menu.localization,
@@ -926,17 +1011,18 @@ impl Sdl3Window {
         }
 
         if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+            let p = sess.local_player();
             self.cam_pos = [
-                sess.feet_pos[0],
-                sess.feet_pos[1],
-                sess.feet_pos[2] + PLAYER_EYE_HEIGHT,
+                p.feet_pos[0],
+                p.feet_pos[1],
+                p.feet_pos[2] + PLAYER_EYE_HEIGHT,
             ];
-            if frame_dt > 0.0 && sess.briefing_text.is_none() && (!sess.noclip || sess.death_cam.is_some()) {
+            if frame_dt > 0.0 && sess.match_state.briefing_text.is_none() && (!p.noclip || p.death_cam.is_some()) {
                 self.sfx.set_listener(self.cam_pos, self.cam_yaw);
                 let (ambient_one_shots, mut ambient_loops) =
                     map.step_target_speakers(self.cam_pos, frame_dt);
                 for (path, gain, pos) in ambient_one_shots {
-                    let pan = pos.map(|p| self.sfx.spatial_pan(p));
+                    let pan = pos.map(|pt| self.sfx.spatial_pan(pt));
                     self.sfx.play_with_gain_panned(&path, gain, pan);
                 }
                 let (rot_one_shots, rot_loops) = map.take_rotator_sounds();
@@ -993,40 +1079,21 @@ impl RecordingAudioSink {
 
 #[cfg(test)]
 impl GameplayAudioSink for RecordingAudioSink {
-    fn play(&mut self, rel: &str) {
-        self.record(rel);
-    }
-
+    fn play(&mut self, rel: &str) { self.record(rel); }
     fn play_variant(&mut self, paths: &[&str]) {
-        if let Some(first) = paths.first() {
-            self.record(first);
-        }
+        if let Some(first) = paths.first() { self.record(first); }
     }
-
     fn play_variant_with_gain(&mut self, paths: &[&str], _gain: f32) {
-        if let Some(first) = paths.first() {
-            self.record(first);
-        }
+        if let Some(first) = paths.first() { self.record(first); }
     }
-
     fn play_variant_at(&mut self, paths: &[&str], _pos: [f32; 3], _gain: f32) {
-        if let Some(first) = paths.first() {
-            self.record(first);
-        }
+        if let Some(first) = paths.first() { self.record(first); }
     }
-
-    fn play_at(&mut self, rel: &str, _pos: [f32; 3], _gain: f32) {
-        self.record(rel);
-    }
-
-    fn play_with_gain(&mut self, rel: &str, _gain: f32) {
-        self.record(rel);
-    }
-
+    fn play_at(&mut self, rel: &str, _pos: [f32; 3], _gain: f32) { self.record(rel); }
+    fn play_with_gain(&mut self, rel: &str, _gain: f32) { self.record(rel); }
     fn play_player_model_sound(&mut self, _model: &[u8], filename: &str, _gain: f32) {
         self.record(filename);
     }
-
     fn play_player_model_sound_panned(
         &mut self,
         _model: &[u8],
@@ -1036,18 +1103,10 @@ impl GameplayAudioSink for RecordingAudioSink {
     ) {
         self.record(filename);
     }
-
     fn play_bot_voice_at(&mut self, _model: &[u8], voice: BotVoice, _pos: [f32; 3]) {
         self.record(&format!("bot_voice:{voice:?}"));
     }
-
-    fn spatial_gains(&self, _pos: [f32; 3], _clip_dist: f32) -> (f32, f32) {
-        (1.0, 1.0)
-    }
-
-    fn stop_door_loop(&mut self) {
-        self.stop_door_calls += 1;
-    }
-
+    fn spatial_gains(&self, _pos: [f32; 3], _clip_dist: f32) -> (f32, f32) { (1.0, 1.0) }
+    fn stop_door_loop(&mut self) { self.stop_door_calls += 1; }
     fn update_door_sounds(&mut self, _sounds: crate::frontend::map_view::DoorSounds) {}
 }
