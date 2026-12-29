@@ -28,6 +28,26 @@ Use a change-specific validation matrix at the end of a run:
   historical observations and hypotheses, not current status; prefer the code,
   current documentation, and verified evidence when they disagree.
 
+## Documentation
+
+- **Read first:** Check [docs/README.md](docs/README.md) before starting RE or
+  implementation work to locate the relevant subsystem doc, file-format spec
+  (`docs/file-formats/`), or stub.
+- **Update as RE and implementation progress:** Record verified Ghidra findings
+  (VAs, structs, behavior, OG quirks, and open gaps) and native implementation
+  updates in the matching `docs/` file during the same work run.
+- **Populate stubs:** When working on a stubbed subsystem (`HUD-RE.md`,
+  `UI-MENUS-RE.md`, `GAME-MODES-RE.md`, `ENTITIES-AND-MOVERS-RE.md`,
+  `PORTALS-AND-PVS-RE.md`, `INPUT-AND-CAMERA-RE.md`, `WIN32-BRIDGE.md`), fill in
+  the `TBD` sections with verified evidence and remove the `Status: Stub` notice
+  (and `*(stub)*` marker in `docs/README.md`) once substantive coverage exists.
+- **Document current state only:** Keep docs concise and current. Do not add
+  chronological session logs, commit-by-commit progress tables, stale test counts,
+  or "was broken, fixed in `<commit>`" notes. Prefer updating the existing
+  subsystem doc over creating new `*-HANDOFF.md` files.
+- **Keep `docs/README.md` in sync:** Whenever adding, renaming, or removing a
+  doc, update [docs/README.md](docs/README.md) and verify relative links.
+
 ## Reverse engineering
 
 - The Ghidra project is the canonical source for analysis, names, comments,
@@ -244,16 +264,12 @@ current changes; portable long-list tests alone do not validate the bridge.
 
 ## Further references
 
+- `shine-rust/docs/README.md`: complete categorized index of all subsystem RE docs, stubs, file formats (`docs/file-formats/`), and tooling guides.
 - `shine-rust/docs/RE-IMPROVEMENT.md`: current RE database snapshot, known non-issues, MCP guardrails, and prioritized backlog.
 - `shine-rust/TODO.md` & `shine-rust/TODO_AI.md`: active `ShineNative` TODO list and 302-callback AI parity audit.
 - `shine-rust/docs/AI-DEBUGGING.md`: `Shine.exe -dedicated` headless mode, deterministic RNG/dt hooks, OG `ai_write_bot_log`/`ai_ophistory` logging, and `scripts/compare-ai.py` OG vs. `ShineNative` diff workflow.
 - `shine-rust/docs/PROFILING.md`: rendering profiler (`SHINE_GL_STATS=1`), safe headless Xvfb benchmarking (`timeout -s KILL`), `enter.SLV` baselines, and GL 3.3 Core / WebGL 2.0 optimization notes.
 - `shine-rust/README.md`: launcher behavior, current switches and testing.
-- `shine-rust/docs/STARTUP-RE.md`, `docs/AVI-RE.md`, `docs/NETWORK-RE.md`: subsystem findings
-  and limitations; paths are relative to `shine-rust/`.
-- `shine-rust/docs/MASTER-PROTOCOL.md` and `docs/MASTER-SERVER.md`: network protocol and
-  server implementation.
-- `docs/RESEARCH-HISTORY.md`: original research and chronological handoff, including
-  older source-search leads. Do not treat old build status as current.
+- `shine-rust/docs/RESEARCH-HISTORY.md`: chronological archive of early research. Do not treat old build status as current.
 
 The user requested commits between work runs. Preserve unrelated changes.
