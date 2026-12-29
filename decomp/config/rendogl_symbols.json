@@ -25,6 +25,31 @@
         { "name": "OGLVec3::SetThreeWordComponents",   "symbol": "?SetThreeWordComponents@OGLVec3@@QAEAAU1@MMM@Z", "va": "0x20002830", "end_va": "0x20002849" },
         { "name": "AnglesToDirectionVectors",          "va": "0x20002850", "end_va": "0x2000293d" }
       ]
+    },
+    {
+      "source": "src/RendOGL/proc_base.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "ClearProcedureRegistryTexturePointers",              "va": "0x20002ae0", "end_va": "0x20002b07" },
+        { "name": "OGLTextureProcedure::FormatTextureProcedureLabel",   "symbol": "?FormatTextureProcedureLabel@OGLTextureProcedure@@UAEXPAD@Z", "va": "0x20002b10", "end_va": "0x20002b7c" },
+        { "name": "UnregisterAndDeleteTextureProcedure",                "symbol": "@UnregisterAndDeleteTextureProcedure@4", "va": "0x20002f20", "end_va": "0x20002f3c" },
+        { "name": "OGLTextureProcedure::DestroyTextureProcedureBase",   "symbol": "?DestroyTextureProcedureBase@OGLTextureProcedure@@QAEPAU1@E@Z", "va": "0x20003170", "end_va": "0x20003190" },
+        { "name": "OGLTextureProcedure::InitTextureProcedureBase",      "symbol": "??0OGLTextureProcedure@@QAE@XZ", "va": "0x20003190", "end_va": "0x200031bc" },
+        { "name": "OGLTextureProcedure::InitTextureProcedureDimensions","symbol": "?InitTextureProcedureDimensions@OGLTextureProcedure@@UAEXXZ", "va": "0x20003400", "end_va": "0x2000349e" },
+        { "name": "OGLTextureProcedure::StepTextureProcedureOnSchedule","symbol": "?StepTextureProcedureOnSchedule@OGLTextureProcedure@@UAEXM@Z", "va": "0x20003580", "end_va": "0x200036c6" },
+        { "name": "IgnoreTextureProcedureCallbackStub",                 "symbol": "?IgnoreCallbackStub@OGLStubHelper@@QAEXH@Z", "va": "0x200036d0", "end_va": "0x200036d3" },
+        { "name": "OGLTextureProcedure::DeleteTextureProcedureBase",    "symbol": "?DeleteTextureProcedureBase@OGLTextureProcedure@@QAEPAXE@Z", "va": "0x20003760", "end_va": "0x2000377e" },
+        { "name": "OGLTextureProcedure::DestructTextureProcedureBase",  "symbol": "?DestructTextureProcedureBase@OGLTextureProcedure@@QAEXXZ", "va": "0x20003780", "end_va": "0x20003787" },
+        { "name": "IgnoreTextureProcedureUpdateStub",                   "symbol": "?IgnoreUpdateStub@OGLStubHelper@@QAEXHHH@Z", "va": "0x20003790", "end_va": "0x20003793" },
+        { "name": "InitProcedureSharedLookupTables",                    "va": "0x200037b0", "end_va": "0x20003876" },
+        { "name": "OGLWaterProcedure::WriteWaterProcedureHeightSample", "symbol": "?WriteWaterProcedureHeightSample@OGLWaterProcedure@@QAEXHHM@Z", "va": "0x200039c0", "end_va": "0x200039e6" },
+        { "name": "OGLWaterProcedure::ResetWaterSimulationState",       "symbol": "?ResetWaterSimulationState@OGLWaterProcedure@@QAEXE@Z", "va": "0x20003c70", "end_va": "0x20003cbd" },
+        { "name": "DispatchWaterSimulationKernel",                      "va": "0x20005990", "end_va": "0x200059ef" },
+        { "name": "IgnoreTextureProcedureResetStub",                    "symbol": "?IgnoreResetStub@OGLStubHelper@@QAEXHH@Z", "va": "0x20005aa0", "end_va": "0x20005aa3" },
+        { "name": "OGLSparksProcedure::WriteSparkProcedurePixel",       "symbol": "?WriteSparkProcedurePixel@OGLSparksProcedure@@QAEXHHM@Z", "va": "0x20007190", "end_va": "0x200071b8" },
+        { "name": "OGLSparksProcedure::ResetSparkProcedureFlag",        "symbol": "?ResetSparkProcedureFlag@OGLSparksProcedure@@QAEXE@Z", "va": "0x200071c0", "end_va": "0x200071d8" }
+      ]
     }
   ]
 }
