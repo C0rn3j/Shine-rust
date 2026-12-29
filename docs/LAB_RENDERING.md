@@ -1,21 +1,27 @@
 # EffectLab rendering: OG vs ShineNative
 
 **254 of 254 previously verified standard bays matched across both saved
-frames** (at `90937a8e`). The 6-row hub refresh in `6956ebc1` expanded
-`effectlab/generate.py` to **304 generated bays** (299 non-missing + 5 in the
-`Missing` room); the **45 newly added non-missing bays** (`Interactive06–09`,
-`Players07–14`, `Weapons01–11`, `Ammo01–08`, `Items01–14`) and the 5 `Missing`
-room bays are listed unchecked below pending fresh OG vs. Native captures.
+frames** (at `90937a8e`). The 6-row hub refresh in `6956ebc1` plus the 9
+animated weapon-holding player bays (`Players15–23`) expanded
+`effectlab/generate.py` to **313 generated bays** (308 non-missing + 5 in the
+`Missing` room).
+
+`target/new-bays-20261229b` captured all 54 new non-missing bays
+(`Interactive06–09`, `Players07–23`, `Weapons01–11`, `Ammo01–08`, `Items01–14`)
+with console mask `target/fresh157b/Materials44`: **32 of 54 matched exactly
+(`0/0 · 0/0`)** and Legacy == Modern on every bay. The remaining 22 bays
+exhibit real rendering/animation differences recorded below.
+
 The six enhanced stencil-shadow cases below are separate tests and all six
 matched in the saved replay and in fresh original captures.
 
-### Current 6-row hub layout (`6956ebc1`)
+### Current 6-row hub layout (`6956ebc1` + `Players15–23`)
 
 - **Row 1:** Materials (53)
 - **Row 2:** Flags (15), Animation (23), Displays (7), Mirrors (11)
 - **Row 3:** Water (4), Liquids (7), Pools (7), Acid (3), LiquidFog (8), Submerged (3), Atmosphere (18)
 - **Row 4:** Fire (17), Heat (11), Sparks (14), Floors (4), Lighting (3)
-- **Row 5:** Interactive (9), Physics (4), Gameplay (5), Players (14), Weapons (11), Ammo (8), Items (14)
+- **Row 5:** Interactive (9), Physics (4), Gameplay (5), Players (23), Weapons (11), Ammo (8), Items (14)
 - **Row 6:** Particles (8), Blood (5), Projectiles (10), Sprays (3), Missing (5)
 
 The frozen `target/verify186_{0..3}` sweep at `90937a8e` returned zero differing
@@ -606,10 +612,10 @@ earlier capture is unavailable, so the cause of the variation remains open.
 - [x] Interactive03 `lift` — 0/0 · 0/0 · 0
 - [x] Interactive04 `breakable` — 0/0 · 0/0 · 0
 - [x] Interactive05 `trigger` — 0/0 · 0/0 · 0
-- [ ] Interactive06 `rotating` — added in `6956ebc1`, uncaptured
-- [ ] Interactive07 `door_rotating` — added in `6956ebc1`, uncaptured
-- [ ] Interactive08 `hurt` — added in `6956ebc1`, uncaptured
-- [ ] Interactive09 `gravity` — added in `6956ebc1`, uncaptured
+- [x] Interactive06 `rotating` — 0/0 · 0/0
+- [x] Interactive07 `door_rotating` — 0/0 · 0/0
+- [x] Interactive08 `hurt` — 0/0 · 0/0
+- [x] Interactive09 `gravity` — 0/0 · 0/0
 
 ## Physics
 
@@ -941,14 +947,23 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [x] Players04 `BasterFire` — 0/0 · 0/0 · 0
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0
 - [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0
-- [ ] Players07 `FatmanIdle` — added in `6956ebc1`, uncaptured
-- [ ] Players08 `RonIdle` — added in `6956ebc1`, uncaptured
-- [ ] Players09 `CatIdle` — added in `6956ebc1`, uncaptured
-- [ ] Players10 `PaulIdle` — added in `6956ebc1`, uncaptured
-- [ ] Players11 `SoldierIdle` — added in `6956ebc1`, uncaptured
-- [ ] Players12 `KC301FIdle` — added in `6956ebc1`, uncaptured
-- [ ] Players13 `RD600MIdle` — added in `6956ebc1`, uncaptured
-- [ ] Players14 `RockRayIdle` — added in `6956ebc1`, uncaptured
+- [x] Players07 `FatmanIdle` — 0/0 · 0/0
+- [x] Players08 `RonIdle` — 0/0 · 0/0
+- [x] Players09 `CatIdle` — 0/0 · 0/0
+- [x] Players10 `PaulIdle` — 0/0 · 0/0
+- [x] Players11 `SoldierIdle` — 0/0 · 0/0
+- [x] Players12 `KC301FIdle` — 0/0 · 0/0
+- [x] Players13 `RD600MIdle` — 0/0 · 0/0
+- [x] Players14 `RockRayIdle` — 0/0 · 0/0
+- [x] Players15 `BasterPistol` (fire, animated) — 0/0 · 0/0
+- [x] Players16 `BasterMachineGun` (fire, animated) — 0/0 · 0/0
+- [x] Players17 `BasterShotgun` (fire, animated) — 0/0 · 0/0
+- [ ] Players18 `BasterGrenade` (fire, animated) — 0/161 · 0/161
+- [x] Players19 `BasterRifle` (fire, animated) — 0/0 · 0/0
+- [ ] Players20 `BasterRocket` (fire, animated) — 0/76 · 0/76
+- [x] Players21 `BasterHyperBlaster` (fire, animated) — 0/0 · 0/0
+- [x] Players22 `BasterElektra` (fire, animated) — 0/0 · 0/0
+- [x] Players23 `BasterSuperSonic` (fire, animated) — 0/0 · 0/0
 
 `target/q78` (spray66: 01, 03–06) and `target/q79` (spray68: 02,
 04–05) match both frames on both backends. Players03's last green
@@ -1002,51 +1017,51 @@ also matched a fresh Gameplay02 capture.
 
 ## Weapons
 
-Added in `6956ebc1`; not yet captured in OG vs. Native verification.
+Captured in `target/new-bays-20261229b` (console mask `target/fresh157b/Materials44`).
 
-- [ ] Weapons01 `weapon_pistol` — uncaptured
-- [ ] Weapons02 `weapon_machinegun` — uncaptured
-- [ ] Weapons03 `weapon_shotgun` — uncaptured
-- [ ] Weapons04 `weapon_grenadelauncher` — uncaptured
-- [ ] Weapons05 `weapon_rifle` — uncaptured
-- [ ] Weapons06 `weapon_rocketlauncher` — uncaptured
-- [ ] Weapons07 `weapon_hyperblaster` — uncaptured
-- [ ] Weapons08 `weapon_elektra` — uncaptured
-- [ ] Weapons09 `weapon_supersonic` — uncaptured
-- [ ] Weapons10 `weapon_railgun` — uncaptured
-- [ ] Weapons11 `weapon_bfg` — uncaptured
+- [ ] Weapons01 `weapon_pistol` — 2169/2000 · 2169/2000
+- [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0
+- [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0
+- [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0
+- [ ] Weapons05 `weapon_rifle` — 5434/4840 · 5434/4840
+- [ ] Weapons06 `weapon_rocketlauncher` — 521/965 · 521/965
+- [ ] Weapons07 `weapon_hyperblaster` — 1281/2098 · 1281/2098
+- [x] Weapons08 `weapon_elektra` — 0/0 · 0/0
+- [x] Weapons09 `weapon_supersonic` — 0/0 · 0/0
+- [ ] Weapons10 `weapon_railgun` — 37/0 · 37/0
+- [ ] Weapons11 `weapon_bfg` — 4406/4235 · 4406/4235
 
 ## Ammo
 
-Added in `6956ebc1`; not yet captured in OG vs. Native verification.
+Captured in `target/new-bays-20261229b` (console mask `target/fresh157b/Materials44`).
 
-- [ ] Ammo01 `ammo_bullets` — uncaptured
-- [ ] Ammo02 `ammo_shells` — uncaptured
-- [ ] Ammo03 `ammo_grenades` — uncaptured
-- [ ] Ammo04 `ammo_slugs` — uncaptured
-- [ ] Ammo05 `ammo_rockets` — uncaptured
-- [ ] Ammo06 `ammo_cells` — uncaptured
-- [ ] Ammo07 `ammo_elektra` — uncaptured
-- [ ] Ammo08 `ammo_nails` — uncaptured
+- [x] Ammo01 `ammo_bullets` — 0/0 · 0/0
+- [ ] Ammo02 `ammo_shells` — 1/0 · 1/0
+- [x] Ammo03 `ammo_grenades` — 0/0 · 0/0
+- [x] Ammo04 `ammo_slugs` — 0/0 · 0/0
+- [ ] Ammo05 `ammo_rockets` — 2/1 · 2/1
+- [x] Ammo06 `ammo_cells` — 0/0 · 0/0
+- [x] Ammo07 `ammo_elektra` — 0/0 · 0/0
+- [ ] Ammo08 `ammo_nails` — 585/582 · 585/582
 
 ## Items
 
-Added in `6956ebc1`; not yet captured in OG vs. Native verification.
+Captured in `target/new-bays-20261229b` (console mask `target/fresh157b/Materials44`).
 
-- [ ] Items01 `item_health_small` — uncaptured
-- [ ] Items02 `item_health` — uncaptured
-- [ ] Items03 `item_health_large` — uncaptured
-- [ ] Items04 `item_health_mega` — uncaptured
-- [ ] Items05 `item_medipack` — uncaptured
-- [ ] Items06 `item_armor_shard` — uncaptured
-- [ ] Items07 `item_armor_jacket` — uncaptured
-- [ ] Items08 `item_armor_combat` — uncaptured
-- [ ] Items09 `item_armor_body` — uncaptured
-- [ ] Items10 `item_fatality` — uncaptured
-- [ ] Items11 `item_protector` — uncaptured
-- [ ] Items12 `item_boomerang` — uncaptured
-- [ ] Items13 `item_pack` — uncaptured
-- [ ] Items14 `item_quad` — uncaptured
+- [x] Items01 `item_health_small` — 0/0 · 0/0
+- [x] Items02 `item_health` — 0/0 · 0/0
+- [x] Items03 `item_health_large` — 0/0 · 0/0
+- [ ] Items04 `item_health_mega` — 475/475 · 475/475
+- [ ] Items05 `item_medipack` — 13871/13890 · 13871/13890
+- [ ] Items06 `item_armor_shard` — 4251/4770 · 4251/4770
+- [ ] Items07 `item_armor_jacket` — 3800/4309 · 3800/4309
+- [ ] Items08 `item_armor_combat` — 3833/4335 · 3833/4335
+- [ ] Items09 `item_armor_body` — 3835/4336 · 3835/4336
+- [ ] Items10 `item_fatality` — 4234/5049 · 4234/5049
+- [ ] Items11 `item_protector` — 8431/8363 · 8431/8363
+- [ ] Items12 `item_boomerang` — 8780/8358 · 8780/8358
+- [ ] Items13 `item_pack` — 1122/1287 · 1122/1287
+- [ ] Items14 `item_quad` — 2681/3156 · 2681/3156
 
 ## Missing
 

@@ -436,7 +436,24 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                     ))?;
                 }
             }
-            "baster_idle" | "baster_run" | "baster_jump" | "baster_fire" | "baster_death" | "lr300_idle" => {
+            "baster_idle" | "baster_run" | "baster_jump" | "baster_fire" | "baster_death"
+            | "baster_pistol" | "baster_machinegun" | "baster_shotgun" | "baster_grenade"
+            | "baster_rifle" | "baster_rocket" | "baster_hyperblaster" | "baster_elektra"
+            | "baster_supersonic"
+            | "lr300_idle" | "fatman_idle" | "ron_idle" | "cat_idle" | "paul_idle"
+            | "soldier_idle" | "kc_301f_idle" | "rd_600m_idle" | "rock_ray_idle" => {
+                let weapon_sel: Option<u32> = match s.kind.as_str() {
+                    "baster_pistol" => Some(0),
+                    "baster_fire" | "baster_machinegun" => Some(1),
+                    "baster_shotgun" => Some(2),
+                    "baster_grenade" => Some(3),
+                    "baster_rifle" => Some(4),
+                    "baster_rocket" => Some(5),
+                    "baster_hyperblaster" => Some(6),
+                    "baster_elektra" => Some(7),
+                    "baster_supersonic" => Some(8),
+                    _ => None,
+                };
                 if s.bot_ent == 0 {
                     s.bot_ent = find_bot(engine);
                 }
@@ -499,29 +516,34 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                                 link_entity(local);
                             }
                         }
-                        let (pos, yaw) = match s.kind.as_str() {
-                            "baster_run" => ([cx - 64.0, 180.0, 1.0], 0.0),
-                            "baster_fire" => ([cx, 180.0, 1.0], 0.0),
-                            _ => ([cx, 180.0, 1.0], 270.0),
+                        let (pos, yaw) = if s.kind == "baster_run" {
+                            ([cx - 64.0, 180.0, 1.0], 0.0)
+                        } else if weapon_sel.is_some() {
+                            ([cx, 180.0, 1.0], 225.0)
+                        } else {
+                            ([cx, 180.0, 1.0], 270.0)
                         };
                         pose_bot(ent, pos, yaw);
-                        if s.kind == "baster_fire" {
+                        if let Some(wid) = weapon_sel {
                             *((ps + 0x172) as *mut u16) |= 0x1ff;
                             for i in 0..9 {
                                 *((ps + 0x1e4 + 2 * i) as *mut i16) = 100;
                             }
                             let select: unsafe extern "C" fn(usize, u32) -> u8 =
                                 std::mem::transmute(engine + FN_SELECT_WEAPON);
-                            let _ = select(ent, 1); // MachineGun
+                            let _ = select(ent, wid);
                             s.bot_weapon_selected = true;
                         }
                     }
 
                     // Keep the local player alive and unharmed.
                     let cmd = ent + 1300;
-                    let yaw_deg = match s.kind.as_str() {
-                        "baster_run" | "baster_fire" => 0.0f32,
-                        _ => 270.0f32,
+                    let yaw_deg = if s.kind == "baster_run" {
+                        0.0f32
+                    } else if weapon_sel.is_some() {
+                        225.0f32
+                    } else {
+                        270.0f32
                     };
                     let short_yaw = ((yaw_deg * (65536.0 / 360.0)) as i32) as i16;
                     *((cmd + 4) as *mut [i16; 3]) = [0, short_yaw, 0];
@@ -531,7 +553,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                     match s.kind.as_str() {
                         "baster_run" if frame >= 15 => fwd = 127,
                         "baster_jump" if frame >= 16 => buttons = 2, // BUTTON16_JUMP
-                        "baster_fire" if frame >= 16 => buttons = 1, // BUTTON16_ATTACK
+                        _ if weapon_sel.is_some() && frame >= 16 => buttons = 1, // BUTTON16_ATTACK
                         "baster_death" if !s.bot_killed && frame >= 10 => {
                             s.bot_killed = true;
                             *((ent + 0x4c) as *mut f32) = -10.0;

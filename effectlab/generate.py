@@ -103,6 +103,9 @@ def cases(data, definitions=None):
             "BasterIdle", "BasterRun", "BasterJump", "BasterFire", "BasterDeath", "LR300Idle",
             "FatmanIdle", "RonIdle", "CatIdle", "PaulIdle", "SoldierIdle",
             "KC301FIdle", "RD600MIdle", "RockRayIdle",
+            "BasterPistol", "BasterMachineGun", "BasterShotgun", "BasterGrenade",
+            "BasterRifle", "BasterRocket", "BasterHyperBlaster", "BasterElektra",
+            "BasterSuperSonic",
         ],
     }
     for name in standard:
@@ -193,7 +196,12 @@ CLASSES = dict(button="func_button", door="func_door", lift="func_plat",
                BasterFire="Baster fire (MG)", BasterDeath="Baster death", LR300Idle="LR300 idle",
                FatmanIdle="Fatman idle", RonIdle="Ron idle", CatIdle="Cat idle",
                PaulIdle="Paul idle", SoldierIdle="Soldier idle",
-               KC301FIdle="KC_301F idle", RD600MIdle="RD_600M idle", RockRayIdle="Rock_Ray idle")
+               KC301FIdle="KC_301F idle", RD600MIdle="RD_600M idle", RockRayIdle="Rock_Ray idle",
+               BasterPistol="Baster w/ Pistol (fire)", BasterMachineGun="Baster w/ MG (fire)",
+               BasterShotgun="Baster w/ Shotgun (fire)", BasterGrenade="Baster w/ Grenade (fire)",
+               BasterRifle="Baster w/ Rifle (fire)", BasterRocket="Baster w/ Rocket (fire)",
+               BasterHyperBlaster="Baster w/ HB (fire)", BasterElektra="Baster w/ Elektra (fire)",
+               BasterSuperSonic="Baster w/ Sonic (fire)")
 
 SCENARIOS = {
     "polyBloodExplode": "blood_explode",
@@ -224,6 +232,15 @@ SCENARIOS = {
     "KC301FIdle": "kc_301f_idle",
     "RD600MIdle": "rd_600m_idle",
     "RockRayIdle": "rock_ray_idle",
+    "BasterPistol": "baster_pistol",
+    "BasterMachineGun": "baster_machinegun",
+    "BasterShotgun": "baster_shotgun",
+    "BasterGrenade": "baster_grenade",
+    "BasterRifle": "baster_rifle",
+    "BasterRocket": "baster_rocket",
+    "BasterHyperBlaster": "baster_hyperblaster",
+    "BasterElektra": "baster_elektra",
+    "BasterSuperSonic": "baster_supersonic",
 }
 
 

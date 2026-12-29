@@ -958,6 +958,23 @@ impl LabScenarioDriver {
                                 active,
                                 100,
                             ),
+                            "baster_pistol" | "baster_machinegun" | "baster_shotgun"
+                            | "baster_grenade" | "baster_rifle" | "baster_rocket"
+                            | "baster_hyperblaster" | "baster_elektra" | "baster_supersonic" => {
+                                let w = match k {
+                                    "baster_pistol" => 0,
+                                    "baster_machinegun" => 1,
+                                    "baster_shotgun" => 2,
+                                    "baster_grenade" => 3,
+                                    "baster_rifle" => 4,
+                                    "baster_rocket" => 5,
+                                    "baster_hyperblaster" => 6,
+                                    "baster_elektra" => 7,
+                                    "baster_supersonic" => 8,
+                                    _ => 0,
+                                };
+                                ([cx, 180.0, 0.0], [0.0; 3], 225.0, w, true, active, 100)
+                            }
                             "baster_death" => {
                                 if active && !self.bot_flow_emitted {
                                     self.bot_flow_emitted = true;

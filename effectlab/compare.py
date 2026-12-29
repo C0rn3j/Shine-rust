@@ -236,8 +236,19 @@ def main(argv=None, *, replay_stage=None, log=None):
         cmd = "sv_GameType DM; lev EffectLab Deathmatch"
         if scenario:
             kind = scenario["kind"]
-            if kind == "lr300_idle":
-                cmd += "; bot LR300 t=1 s=0 n=LabBot"
+            player_models = {
+                "lr300_idle": "LR300",
+                "fatman_idle": "Fatman",
+                "ron_idle": "Ron",
+                "cat_idle": "Cat",
+                "paul_idle": "Paul",
+                "soldier_idle": "Soldier",
+                "kc_301f_idle": "KC_301F",
+                "rd_600m_idle": "RD_600M",
+                "rock_ray_idle": "Rock_Ray",
+            }
+            if kind in player_models:
+                cmd += f"; bot {player_models[kind]} t=1 s=0 n=LabBot"
             elif kind.startswith("baster_"):
                 cmd += "; bot Baster t=1 s=0 n=LabBot"
         frames = [] if args.native_only else [20, 23]
