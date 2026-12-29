@@ -203,8 +203,15 @@ mod lighting_tests {
         assert_eq!(packed_light_255(-4.0, 0.0, 1.0), 0.0);
         assert_eq!(packed_light_255(83.621124, 255.0, -0.25), 84.0 * (1.0 / 255.0));
         assert_eq!(packed_light_255(83.621124, 255.0, 0.5), 211.0 * (1.0 / 255.0));
+        // Inputs are f32, so 0.6_f32 and 0.8_f32 carry f32 rounding (~4.77e-8 in the sum of squares).
         let d = normal_light_dot([0.0, 0.6, 0.8], [0.0, 0.6, 0.8]);
-        assert!((d - 1.0).abs() < 1e-12);
+        let expected =
+            f64::from(0.8_f32) * f64::from(0.8_f32) + f64::from(0.6_f32) * f64::from(0.6_f32);
+        assert_eq!(d, expected);
+        assert!((d - 1.0).abs() < 1e-6);
+        // Exact dyadic f32 inputs give an exact f64 result, and f64 preserves terms f32 would drop.
+        assert_eq!(normal_light_dot([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]), 0.75);
+        assert!(normal_light_dot([1.0, 1e-4, 0.0], [1.0, 1e-4, 0.0]) > 1.0);
     }
 
     #[test]
