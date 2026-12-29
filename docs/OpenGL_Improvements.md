@@ -909,7 +909,7 @@ Follow `AGENTS.md` — build and test after each change, and **git commit betwee
 
 # Part 2: Future Modern Renderer Rewrite (`wgpu`, `SDL_GPU`, Native APIs & Retained GL)
 
-Once reverse-engineering parity is substantially complete and the single-file monoliths (`render.rs` at ~4,184 lines, `sdl3_window/render.rs` at ~1,823 lines) are ready to be restructured (as tracked in `docs/TODO.md`), moving **beyond** the GL 1.1 shim to a real retained, high-level renderer unlocks major architectural, performance, and visual improvements.
+Once reverse-engineering parity is substantially complete and the single-file monoliths (`render.rs` at ~4,184 lines, `sdl3_window/render.rs` at ~1,823 lines) are ready to be restructured (as tracked in `TODO.md`), moving **beyond** the GL 1.1 shim to a real retained, high-level renderer unlocks major architectural, performance, and visual improvements.
 
 ## 1. Prerequisite: High-Level `Renderer` Trait & Scene Split
 
@@ -1016,7 +1016,7 @@ Once you move past the GL 1.1 immediate-mode shim to a high-level `RenderBackend
    - Fixes subtle overdraw/z-fighting artifacts and cuts fragment bandwidth dramatically.
 2. **Real Offscreen FBO Portals, Mirrors & Screens:**
    - Render portals/mirrors to dedicated textures (or clean nested render passes) with proper clipping, eliminating stencil/depth buffer fights on complex maps.
-3. **Better Shadows (Addresses `docs/TODO.md`):**
+3. **Better Shadows (Addresses `TODO.md`):**
    - Replace or optionally upgrade the "hella fucky" OG shadows with clean shadow maps (or soft PCF shadow maps) while keeping OG shadows as a classic toggle.
 4. **Accurate & Optional Enhanced Water / Acid / Lava / Fire:**
    - Move ripple distortion, caustics, and procedural textures to shaders (optional toggle alongside exact CPU-procedural parity mode), fixing the Map 3 waterline pixels and Map 4 acid rendering issues cleanly.

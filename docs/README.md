@@ -14,7 +14,7 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 
 ## Project Status, Tooling & Architecture
 
-- [Project TODO](TODO.md) and [302-callback AI parity audit](../TODO_AI.md)
+- [Project TODO](../TODO.md) and [302-callback AI parity audit](../TODO_AI.md)
 - [RE database snapshot & backlog](RE-IMPROVEMENT.md)
 - [Performance optimization & code splitting](OPTIMIZATION.md)
 - [Rendering & performance profiling guide](PROFILING.md)

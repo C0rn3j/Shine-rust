@@ -64,10 +64,10 @@ Five of 2,416 literal map/type pairs have conflicting requests:
     `DepthMask = False` skies/lightning effectors.
   - The sole `ClampTexCoords` definition is `WakeMark` (both splash layers).
 
-## ShineNative bugs found and fixed
+## `ShineNative` Material Handling
 
-- **`NoMipmaps` cache aliasing & missing registrations (bug, fixed):**
-  `map_view/loader.rs` now uses a shared `load_cached_tex_mode` helper that keys
+- **`NoMipmaps` texture caching & registrations:**
+  `map_view/loader.rs` uses a shared `load_cached_tex_mode` helper that keys
   `NoMipmaps` requests separately with `:nomips` across world base/overlay/decal/extra
   layers, particle sprays (`CisternSnow`), `poly_blends`, `break_spray`, pickups,
   torches, `impact_anims`, `blood_overlay`, held/view weapons, muzzle flashes
@@ -81,19 +81,19 @@ Five of 2,416 literal map/type pairs have conflicting requests:
   Numbered `Sequence` frames intentionally stay at `no_mipmaps = false` to match
   OG `0x2003f840` (`ExpN01`). Skybox faces, sky clouds, and sky lightning bolts
   register in `no_mipmaps_textures` when required, and live/reload `sky_tex_opts`
-  in `sdl3_window/mod.rs` now set `generate_mipmaps: false`.
+  in `sdl3_window/mod.rs` set `generate_mipmaps: false`.
   `map_view/sim.rs` registers local player and bot skin textures in
   `no_mipmaps_textures` based on the effective player/team effector and forces
   anisotropy to `1.0` for `is_procedural` (including `no_mipmaps_textures`) in
   `set_texture_filter_options`.
-- **`ClampTexCoords` discarded (bug, fixed):**
-  `ParsedUiLayer` / `ParsedUiEffector` now retain `clamp_tex_coords` and call
+- **`ClampTexCoords`:**
+  `ParsedUiLayer` / `ParsedUiEffector` retain `clamp_tex_coords` and call
   `UiQuadGl::clamp_tex_coords` during `draw_ui_layer`. `wall_effect_spec` also
   retains `clamp_tex_coords`, and `map_view/render.rs` draws `WakeMark` with both
   layers, `GL_CLAMP_TO_EDGE` wrap (restored to `GL_REPEAT`), `tc_mods`, and
   `rgb_wave` brightness.
-- **11 missed `AlphaFunc = GE128` cutouts (bug, fixed):**
-  `wall_effect_spec` now retains `alpha_func`, `depth_mask`, and `depth_func`,
+- **`AlphaFunc = GE128` cutouts:**
+  `wall_effect_spec` retains `alpha_func`, `depth_mask`, and `depth_func`,
   and skips `TexType = Environment` layers alongside `TexType = Bump`.
   `classify_material` maps `WallEffectBlend::Opaque` with
   `WallAlphaFunc::Ge128` to `SurfaceBlend::Cutout`, covering 83 of 84 shipped
@@ -102,8 +102,8 @@ Five of 2,416 literal map/type pairs have conflicting requests:
   definition, `T00/PORTAL`, is intentionally omitted by `classify_material` as
   an editor utility texture, while remaining recognized by both
   `cutout_wall_script` and `wall_effect_spec`.
-- **`DepthMask` ignored on translucent wall surfaces (bug, fixed):**
-  `LoadedSurface` now stores `depth_write` from `wall_effect_spec().depth_mask`,
+- **`DepthMask` on translucent wall surfaces:**
+  `LoadedSurface` stores `depth_write` from `wall_effect_spec().depth_mask`,
   and the translucent passes in `map_view/render.rs` and
   `map_view/render_portals.rs` enable `glDepthMask(1)` for surfaces that
   request it (such as `OverFlareN01` and `OverFlareN02`) and restore

@@ -353,41 +353,33 @@ occur at 1.8, 1.5 and 1.4 seconds at 20, 60 and 120 Hz, with path counts
 3, 21 and 0 respectively. At 120 Hz the bot brakes with neutral axes.
 Sonic has 21 path entries at 1.4 seconds at all three rates.
 
-## What the comparison caught
+## Key Engine Mechanics & Harness Notes
 
-The original native motion failed 48 of the 84 standard comparisons. The
-five grenade and three rocket shots diverged at every tested rate. For
-example, at 20 Hz the first grenade fell from Z=100 to 98 in one step;
-the original reached 99. The horizontal rocket stopped at X=103 in native
-and X=123.9875 in the original.
-
-After correction, all 84 standard comparisons and 56 additional comparisons
-at 72, 125, 144 and 165 Hz passed. Across 13,455 samples the maximum position
-error was below 0.00044 units and the maximum velocity error was below
-0.00052 units/s. The additional rates require a live capture:
+All 84 standard comparisons pass, as do additional rates (`72`, `125`, `144`,
+`165` Hz; max position error `< 0.00044` units, max velocity error
+`< 0.00052` units/s). Additional rates require a live capture:
 
 ```sh
 python3 scripts/compare-projectiles.py --rates 72,125,144,165 \
     --out /tmp/physics-extra
 ```
 
-An initial Wine process reported a stack overflow during a concurrent run.
-Serial reruns completed, including the repeatability check. If a capture
-fails, inspect `og-HZ.log` and any `og-HZ.partial.csv` in the output directory.
+Run Wine captures serially (concurrent Wine runs can stack-overflow). If a
+capture fails, inspect `og-HZ.log` and any `og-HZ.partial.csv` in the output
+directory.
 
-- `ClientEvaluateTrajectory` (0x1000d8b0) evaluates a ballistic arc from its
-  launch or last bounce. `EntityMoveTrajectoryWithCollision` (0x1004bb30)
+- `ClientEvaluateTrajectory` (`0x1000d8b0`) evaluates a ballistic arc from its
+  launch or last bounce. `EntityMoveTrajectoryWithCollision` (`0x1004bb30`)
   reflects velocity evaluated at the fractional hit time, then starts the
   next arc at the end of the dispatch.
-- `GrenadeFuseThink` (0x1005ec70) reschedules at 0.1 s intervals. It checks
-  for time strictly beyond the delay. The original 20 Hz shots lasted
-  between 2.2 and 2.3 seconds. Settling skips that dispatch's think.
+- `GrenadeFuseThink` (`0x1005ec70`) reschedules at 0.1 s intervals. It checks
+  for time strictly beyond the delay (20 Hz shots last 2.2–2.3 s). Settling
+  skips that dispatch's think.
 - Rockets sweep a box with four-unit half-extents in the shipped DM profile.
-  `EntityTraceMoveAndDispatchTouches` (0x1004ad70) uses the trace endpoint
+  `EntityTraceMoveAndDispatchTouches` (`0x1004ad70`) uses the trace endpoint
   even on a start-solid touch.
-- `TraceBspNodeRecursive` (0x1012a5e0) uses hull extents at BSP partitions.
-  At 60 Hz the first grenade still clears the floor at dispatch 109
-  (Z=8.003658); entering a leaf early caused a premature bounce.
+- `TraceBspNodeRecursive` (`0x1012a5e0`) uses hull extents at BSP partitions.
+  At 60 Hz the first grenade clears the floor at dispatch 109 (`Z = 8.003658`).
 
 For controlled velocity scenarios alone the launcher uses a botless server,
 using worldspawn as owner and restoring the requested position and velocity

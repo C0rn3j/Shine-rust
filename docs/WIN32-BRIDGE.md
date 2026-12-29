@@ -28,4 +28,4 @@
 - *TBD:* Document exact RVA/VA hook sites, preserved register/stack contracts,
   and failure fallbacks for each active hook.
 - *TBD:* Missing `[Input]` section crash fix, OS-detected display resolutions
-  above `1600x1200`, and unified `Shine.log` logging (see [TODO.md](TODO.md)).
+  above `1600x1200`, and unified `Shine.log` logging (see [TODO.md](../TODO.md)).

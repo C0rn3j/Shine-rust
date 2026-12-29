@@ -4,7 +4,7 @@ Prioritized performance and build-time optimization opportunities for
 `ShineNative` / `ShineWeb`. For verified rendering benchmarks, the
 `SHINE_GL_STATS=1` profiler, and safe headless Xvfb benchmarking, see
 [PROFILING.md](PROFILING.md) and [OpenGL_Improvements.md](OpenGL_Improvements.md).
-For the broader roadmap, see [TODO.md](TODO.md).
+For the broader roadmap, see [TODO.md](../TODO.md).
 
 ---
 

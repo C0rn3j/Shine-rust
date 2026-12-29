@@ -2,7 +2,7 @@
 
 Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`), `progress/ShineEng.csv` (**302** `AICallback_*` functions), and `src/` (`bot_logic.rs`, `sim_bots.rs`, `deviation.rs`, `ctf.rs`).
 
-> Note: For the broader engine/renderer TODO list, see [docs/TODO.md](docs/TODO.md). For deterministic OG vs. `ShineNative` debugging, see [docs/AI-DEBUGGING.md](docs/AI-DEBUGGING.md).
+> Note: For the broader engine/renderer TODO list, see [TODO.md](TODO.md). For deterministic OG vs. `ShineNative` debugging, see [docs/AI-DEBUGGING.md](docs/AI-DEBUGGING.md).
 
 ## Summary
 

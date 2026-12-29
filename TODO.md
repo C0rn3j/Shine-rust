@@ -1,7 +1,7 @@
 # TODO
 
 # General
-- [ ] Things in [TODO_AI.md](../TODO_AI.md)
+- [ ] Things in [TODO_AI.md](TODO_AI.md)
 - [ ] Restructure/cleanup the codebase when things are relatively done to not have single-file behemots spanning XXk lines
 - [ ] Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
 - [ ] An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
@@ -10,11 +10,11 @@
 ## Bugs/Implementation
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
   - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.
-  - [x] Document the slot format and version checks in [SAVEGAME-RE.md](./SAVEGAME-RE.md). Static leads in `ShineEng.dll`: `ServerWriteSaveGameFiles` (`0x10058410`), `ServerLoadSaveGameFiles` (`0x10058730`), `slot%i`, `CServer.sve`, `EventHeap.sve`, and `CSObjects.map`.
+  - [x] Document the slot format and version checks in [SAVEGAME-RE.md](docs/SAVEGAME-RE.md). Static leads in `ShineEng.dll`: `ServerWriteSaveGameFiles` (`0x10058410`), `ServerLoadSaveGameFiles` (`0x10058730`), `slot%i`, `CServer.sve`, `EventHeap.sve`, and `CSObjects.map`.
   - [x] Complete `CSObjects.map` entity state and `EventHeap.sve` / `Events.map` serialization (`src/engine/savegame.rs` + `savegame`/`loadgame` player state round-tripping). Non-player world entities/movers/events remain future work.
 - [ ] Multiplayer
   - [ ] Dedicated headless server mode
-- [ ] Not all cvars are implemented, see [CONSOLE-COMMANDS.md](./CONSOLE-COMMANDS.md)
+- [ ] Not all cvars are implemented, see [CONSOLE-COMMANDS.md](docs/CONSOLE-COMMANDS.md)
 - [ ] ShineMap is the map compiler - Rust port has near-parity and already usable
 - [ ] TrenchBroom is a FOSS map editor - we should ship a config for HT:TG in it - opened over at https://github.com/TrenchBroom/TrenchBroom/pull/5679 - it also only supports .zip textures from the more normal formats and seemingly in a different folder structure than just a flat one
   - [ ] Port de_dust2 for fun
@@ -33,7 +33,7 @@
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
 - [ ] Grenade launcher projectile should generate smoke better
 - [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
-- [x] Match grenade free flight, static bounces, settling and fuse timing in the [projectile comparison suite](PROJECTILE-TESTING.md).
+- [x] Match grenade free flight, static bounces, settling and fuse timing in the [projectile comparison suite](docs/PROJECTILE-TESTING.md).
 - [ ] Extend projectile comparisons to firing offsets, moving platforms, actor hits, damage and knockback.
 - [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too - add player tests
 - [x] Elektra beam rendering is somewhat different from OG - maybe fixed

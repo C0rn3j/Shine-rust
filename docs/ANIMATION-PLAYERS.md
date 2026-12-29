@@ -95,10 +95,10 @@ In `PlayerAnim.sms`, upper-body actions (`firing_*`, `running_*`, `staying_*`) s
   - `BuildAndRenderStencilShadowVolume` (`0x200762a0`): classifies triangles by `dot(e1 x e2, aLocal_shadow_light_dir) > 0`, extrudes `-ldir * 512.0`, runs Pass 0 (`CULL_BACK` -> `glCullFace(GL_BACK)` via `SetCullModeCached` `0x20055a10`, `GL_INCR`) and Pass 1 (`CULL_FRONT` -> `glCullFace(GL_FRONT)`, `GL_DECR`).
   - `DrawStencilShadowSilhouetteQuads` (`0x200760e0`): emits `GL_TRIANGLE_STRIP(v_a, v_a + e, v_b, v_b + e)`, whose first triangle `(a, a+e, b)` has **outward** normal `e x (b - a)`.
   - `DrawStencilShadowFullscreenOverlay` (`0x20076670`): draws fullscreen quad `RGB(0.6, 0.6, 0.6)` with `GL_DST_COLOR, GL_ZERO` where `stencil != 0`.
-- **Bugs fixed in `ShineNative` (`render.rs`)**:
-  1. **Inverted quad winding**: previously emitted `GL_QUADS(a, b, b+e, a+e)` (inward normal `(b - a) x e`), swapping near/far stencil passes so shadows disappeared under bots and darkened distant geometry / screen blobs. Fixed to outward `GL_QUADS(a, a+e, b+e, b)`.
-  2. **Unwelded SMD bone seams**: previously matched edges by raw vertex index `(u16, u16)`, extruding ~250 internal bone/UV seam edges as open 512u curtains. Fixed in `collect_stencil_silhouette_edges` by welding vertices on a `0.5u` grid and emitting only true front/back shared silhouette edges (`front(u,v) && back(v,u)`).
-  3. **Wild horizontal/upward dlight extrusion & near-plane clipping**: switched stencil shadow direction to static light-grid sampling (`dlights = &[]`, immune to muzzle-flash whips), clamped `ldir[2] >= 0.55` via `clamp_shadow_light_dir`, bounded extrusion length to `(floor_dist + 48.0).clamp(64.0, 160.0)`, and skipped Z-pass volume emission when `cam_pos` is inside the padded volume AABB.
+- **`ShineNative` implementation (`render.rs`):**
+  1. **Outward quad winding:** emits `GL_QUADS(a, a+e, b+e, b)` so front/back stencil passes match `RendOGL.dll`.
+  2. **Welded SMD silhouette edges:** `collect_stencil_silhouette_edges` welds vertices on a `0.5u` grid and emits only true front/back shared silhouette edges (`front(u,v) && back(v,u)`), avoiding internal bone/UV seam curtains.
+  3. **Bounded static light-grid extrusion:** samples static light-grid direction (`dlights = &[]`), clamps `ldir[2] >= 0.55` via `clamp_shadow_light_dir`, bounds extrusion length to `(floor_dist + 48.0).clamp(64.0, 160.0)`, and skips Z-pass volume emission when `cam_pos` is inside the padded volume AABB.
 
 ---
 
@@ -107,6 +107,6 @@ In `PlayerAnim.sms`, upper-body actions (`firing_*`, `running_*`, `staying_*`) s
 - `src/renderer/formats/skeleton.rs`: `Skeleton::crossfaded_pose_matrices` (shortest-angle crossfading of lower-body base + additive upper-body clips + bone rotations) and `skinned_vertices_from_matrices` (`MJoints`/`MWeights`/`MDepends`).
 - `src/frontend/map_view/types.rs`: `PlayerAnimState`, `PlayerAnimInput`, `LegAnimState`, `UpperAnimState`, `weapon_*_anim_spec`, `bot_move_direction_and_hip_yaw`.
 - `src/frontend/map_view/sim_bots.rs`: per-tick `bot.anim.step(...)`, respawn `bot.anim.reset(...)`, facing-gated `bot.aiming = facing_dot > 0.25 || bot.fire_animation_remaining > 0.0`.
-- `src/frontend/map_view/render.rs` & `render_portals.rs`: `pose_bot_model_stateful`, `step_local_player_anim` (with `model_yaw = pyaw + 90.0`), `collect_stencil_silhouette_edges`, `clamp_shadow_light_dir`, fixed `ShadowMark` & stencil volume pass.
+- `src/frontend/map_view/render.rs` & `render_portals.rs`: `pose_bot_model_stateful`, `step_local_player_anim` (with `model_yaw = pyaw + 90.0`), `collect_stencil_silhouette_edges`, `clamp_shadow_light_dir`, `ShadowMark` & stencil volume pass.
 - `src/frontend/sdl3_window/render.rs`: forwards local player `on_ground`, `crouching`, `aim_pitch`, `switch_progress` on `RenderOptions`.
 - `src/frontend/map_view/tests.rs`: regression tests `player_anim_state_resists_knockback_flicker_and_crossfades_smoothly` and `stencil_shadow_edges_weld_seams_and_orient_quads_outward`.
