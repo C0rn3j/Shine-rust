@@ -410,8 +410,11 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
                             stream.writelines(sonic_cloud_records(trace, list(map(float, event.groups()[1:]))))
                         if "spawn_spray " not in raw:
                             stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
-                    if kind in ("rocket_explode", "grenade_explode") and "explosion_spray " not in raw:
-                        stream.writelines(explosion_spray_records(trace, event.groups(), kind == "rocket_explode"))
+                    if kind in ("rocket_explode", "grenade_explode"):
+                        if "explosion_spray " not in raw:
+                            stream.writelines(explosion_spray_records(trace, event.groups(), kind == "rocket_explode"))
+                        if "spawn_spray " not in raw:
+                            stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
         if start_key and (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:

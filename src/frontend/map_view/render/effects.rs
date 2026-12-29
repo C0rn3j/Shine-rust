@@ -92,6 +92,7 @@ impl LoadedMap {
         opts: &RenderOptions,
         dlights: &[([f32; 3], f32, [f32; 3])],
         captured_view: Option<[f32; 16]>,
+        batch_shadows: &mut bool,
     ) { unsafe {
         for proj in projectiles {
             let model_opt = match proj.weapon_idx {
@@ -135,6 +136,32 @@ impl LoadedMap {
                     Some((source, owners, worlds))
                 })
                 .flatten();
+            let is_lit = opts.model_lighting && model.lighting_diffuse;
+            let (amb, dir, ldir) = if is_lit {
+                self.sample_light_grid_and_dlights_scaled(
+                    proj.pos,
+                    dlights,
+                    opts.ambient_light_scale,
+                    opts.direct_light_scale,
+                )
+            } else {
+                ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+            };
+            let shadow_light = if opts.enhanced_shadows {
+                if opts.model_lighting && !model.lighting_diffuse {
+                    self.sample_light_grid_and_dlights_255(
+                        proj.pos,
+                        dlights,
+                        opts.ambient_light_scale,
+                        opts.direct_light_scale,
+                    )
+                    .2
+                } else {
+                    ldir
+                }
+            } else {
+                ldir
+            };
             glPushMatrix();
             if let Some((source, owners, worlds)) = grenade_bones {
                 glColor4f(1.0, 1.0, 1.0, 1.0);
@@ -149,6 +176,15 @@ impl LoadedMap {
                         glMultMatrixf(eye_m.as_ptr());
                     } else {
                         glMultMatrixf(bone_world.as_ptr());
+                    }
+                    if opts.enhanced_shadows {
+                        stencil_batch(
+                            source,
+                            model.mesh.faces.iter().copied().filter(|(v, _)| owners[v[0] as usize] == bone),
+                            bone_light(bone_world, shadow_light),
+                        );
+                        *batch_shadows = true;
+                        apply_cull_mode(model.cull_mode);
                     }
                     glBegin(GL_TRIANGLES);
                     for (verts, uvs) in model.mesh.faces.iter().filter(|(v, _)| owners[v[0] as usize] == bone) {
@@ -170,13 +206,16 @@ impl LoadedMap {
                 } else {
                     glMultMatrixf(world.as_ptr());
                 }
-                if opts.model_lighting && model.lighting_diffuse {
-                    let (amb, dir, ldir) = self.sample_light_grid_and_dlights_scaled(
-                        proj.pos,
-                        dlights,
-                        opts.ambient_light_scale,
-                        opts.direct_light_scale,
+                if opts.enhanced_shadows {
+                    stencil_batch(
+                        &model.mesh.vertices,
+                        model.mesh.faces.iter().copied(),
+                        bone_light(&world, shadow_light),
                     );
+                    *batch_shadows = true;
+                    apply_cull_mode(model.cull_mode);
+                }
+                if is_lit {
                     let local_ldir = bone_light(&world, ldir);
                     if opts.hw_lights {
                         draw_smd_triangles_lit(
@@ -208,6 +247,9 @@ impl LoadedMap {
             }
             glPopMatrix();
             glDisable(GL_CULL_FACE);
+            if opts.enhanced_shadows {
+                glDisable(GL_STENCIL_TEST);
+            }
         }
     }}
 
@@ -221,7 +263,8 @@ impl LoadedMap {
         time_sec: f32,
         opts: &RenderOptions,
     ) { unsafe {
-        self.render_projectile_models(projectiles, time_sec, opts, &[], None);
+        let mut portal_shadows = false;
+        self.render_projectile_models(projectiles, time_sec, opts, &[], None, &mut portal_shadows);
         self.draw_projectiles_and_effects_lit(
             projectiles,
             impacts,
@@ -1172,11 +1215,22 @@ impl LoadedMap {
                         glPushMatrix();
                         glLoadIdentity();
                         glMultMatrixf(eye_m.as_ptr());
+                        if frame.opts.enhanced_shadows {
+                            let light = self.sample_light_grid_and_dlights_255(
+                                [x, y, z], dlights, frame.opts.ambient_light_scale, frame.opts.direct_light_scale,
+                            ).2;
+                            stencil_batch(&model.mesh.vertices, model.mesh.faces.iter().copied(), bone_light(&world, light));
+                            *batch_shadows = true;
+                            apply_cull_mode(model.cull_mode);
+                        }
                         // GrenadeDebris uses RgbGen Identity.
                         glColor4f(1., 1., 1., 1.);
                         draw_smd_triangles(&model.mesh.vertices, &model.mesh);
                         glPopMatrix();
                         glDisable(GL_CULL_FACE);
+                        if frame.opts.enhanced_shadows {
+                            glDisable(GL_STENCIL_TEST);
+                        }
                         glColor4f(1., 1., 1., 1.);
                         continue;
                     }
