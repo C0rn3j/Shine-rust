@@ -1,11 +1,14 @@
 """Build a sealed, eastbound gallery. Run from the repository root."""
 import argparse
+import hashlib
 import json
+import os
 import re
 import shutil
 import struct
 import subprocess
 import tempfile
+import threading
 import zipfile
 from pathlib import Path
 
@@ -610,10 +613,33 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         (out / f"{name}.json").write_text(json.dumps(value, indent=2) + "\n")
 
 
-def compile_map(out):
+_LABEL_CACHE_LOCK = threading.Lock()
+
+
+def compile_map(out, *, package_zip=True, label_cache_dir=None, threads=4, log=None):
     if not (out / "shots.json").exists():
-        return compile_with_textures(out, DATA / "Textures")
-    pack_labels(out, json.loads((out / "shots.json").read_text()))
+        return compile_with_textures(out, DATA / "Textures", threads=threads, log=log)
+    shots = json.loads((out / "shots.json").read_text())
+    if label_cache_dir is not None:
+        # Key labid.stx strictly on the rendered panel/label payload so identical galleries share one pack.
+        payload = json.dumps(
+            [(k, s["panel"], s["label"]) for k, s in sorted(shots.items()) if "panel" in s],
+            separators=(",", ":"),
+        ).encode("utf-8")
+        cache_key = hashlib.sha256(payload).hexdigest()
+        cached = Path(label_cache_dir) / f"labid-{cache_key}.stx"
+        with _LABEL_CACHE_LOCK:
+            if not cached.exists():
+                cached.parent.mkdir(parents=True, exist_ok=True)
+                pack_labels(cached.parent, shots)
+                (cached.parent / "labid.stx").replace(cached)
+        dest = out / "labid.stx"
+        try:
+            os.link(cached, dest)
+        except OSError:
+            shutil.copyfile(cached, dest)
+    else:
+        pack_labels(out, shots)
     with tempfile.TemporaryDirectory() as tmp:
         textures = Path(tmp) / "Textures"
         textures.mkdir()
@@ -622,8 +648,9 @@ def compile_map(out):
         for path in (DATA / "Textures").iterdir():
             (textures / path.name).symlink_to(path)
         (textures / "labid.stx").symlink_to((out / "labid.stx").resolve())
-        compile_with_textures(out, textures)
-    package(out)
+        compile_with_textures(out, textures, threads=threads, log=log)
+    if package_zip:
+        package(out)
 
 
 def package(out):
@@ -635,11 +662,12 @@ def package(out):
                                 compress_type=zipfile.ZIP_DEFLATED)
 
 
-def compile_with_textures(out, textures):
+def compile_with_textures(out, textures, *, threads=4, log=None):
     subprocess.run([ROOT / "target/release/ShineMap", "--format", "51", "--textures",
                     textures, "--output", out / "EffectLab.slv",
-                    "+bsp", "+vis", "-fast", "+light", "-threads", "4",
-                    out / "EffectLab.map"], check=True)
+                    "+bsp", "+vis", "-fast", "+light", "-threads", str(threads),
+                    out / "EffectLab.map"], check=True,
+                   stdout=log, stderr=subprocess.STDOUT if log else None)
 
 
 if __name__ == "__main__":

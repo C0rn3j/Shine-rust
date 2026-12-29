@@ -1,5 +1,6 @@
 """Use the staged original DLLs as the camera and screenshot reference."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 import hashlib
 import importlib
@@ -216,31 +217,31 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
         if level.is_symlink():
             level.unlink()
         shutil.copyfile(slv, level)
-        # Older references can omit either generated asset. Never reuse
-        # a previous bay's overlay or leave it after a failed comparison.
-        if replay_stage:
-            for name in ("Textures/labid.stx", "Effectors/LabSprays.ses"):
-                target = stage / "Data" / name
-                target.unlink(missing_ok=True)
-                original = demo.GAME / "Data" / name
-                if original.exists():
-                    shutil.copyfile(original, target)
-            for name in ("shine-rust.log", "ShineLog.txt", "og-trace.txt", "lab-state.txt"):
-                (folder / name).unlink(missing_ok=True)
-            for old in folder.glob("og-*.rgba"):
-                old.unlink(missing_ok=True)
         labels = args.lab / "labid.stx"
+        labels_digest = hashlib.sha256(labels.read_bytes()).hexdigest() if labels.exists() else None
         if any("panel" in shot for shot in shots.values()):
             target = stage / "Data/Textures/labid.stx"
-            if target.is_symlink():
-                target.unlink()
-            shutil.copyfile(labels, target)
+            stamp = stage / "Data/Textures/.labid.sha256"
+            if target.is_symlink() or not target.exists() or not stamp.exists() or stamp.read_text() != labels_digest:
+                if target.is_symlink():
+                    target.unlink()
+                shutil.copyfile(labels, target)
+                stamp.write_text(labels_digest)
+        else:
+            (stage / "Data/Textures/labid.stx").unlink(missing_ok=True)
+            (stage / "Data/Textures/.labid.sha256").unlink(missing_ok=True)
         sprays = args.lab / "LabSprays.ses"
         if any(s["enabled"] and s["name"] in ("LabImpact", "LabBeam") for s in shots.values()):
             target = stage / "Data/Effectors/LabSprays.ses"
             if target.is_symlink():
                 target.unlink()
             shutil.copyfile(sprays, target)
+        elif replay_stage:
+            target = stage / "Data/Effectors/LabSprays.ses"
+            target.unlink(missing_ok=True)
+            original = demo.GAME / "Data/Effectors/LabSprays.ses"
+            if original.exists():
+                shutil.copyfile(original, target)
         digest = hashlib.sha256(level.read_bytes()).hexdigest()
         start_key = next(k for k, s in shots.items() if s["start"])
         scenario = shots[start_key].get("scenario")
@@ -284,8 +285,13 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
             report["scenario"] = scenario
         if appearance := mirror_player((folder / "Shine.ini").read_text("latin1")):
             report["mirror_player"] = appearance
-        if labels.exists():
-            report["labels_sha256"] = hashlib.sha256(labels.read_bytes()).hexdigest()
+        if replay_stage:
+            for name in ("shine-rust.log", "ShineLog.txt", "og-trace.txt", "lab-state.txt"):
+                (folder / name).unlink(missing_ok=True)
+            for old in folder.glob("og-*.rgba"):
+                old.unlink(missing_ok=True)
+        if labels_digest is not None:
+            report["labels_sha256"] = labels_digest
         if sprays.exists():
             report["sprays_sha256"] = hashlib.sha256(sprays.read_bytes()).hexdigest()
         if args.reference:
@@ -423,9 +429,8 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
             spawn_only = static_spawn_trace(args.reference or out, lab_trace, live["live0"][:2])
         backends = ("legacy", "modern") if args.backend == "both" else (args.backend,)
         native_extra = {"LP_NUM_THREADS": str(lp_num_threads)} if lp_num_threads is not None else {}
-        for backend in backends:
-            if hashlib.sha256(level.read_bytes()).hexdigest() != digest:
-                raise ValueError("SLV changed")
+
+        def run_backend(backend):
             dest = out / backend
             dest.mkdir()
             command = [ROOT / "target/release/ShineNative", "--render-snapshot",
@@ -466,11 +471,21 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
                     image = dest / f"{k}.png"
                     if not image.is_file():
                         raise ValueError(f"Missing {backend} screenshot: {k}")
-            report["comparisons"][backend] = {
+            return backend, {
                 k: demo.compare(Image.open(out / f"{k}.png").convert("RGB"),
                                 Image.open(dest / f"{k}.png").convert("RGB"), dest / f"{k}-diff.png")
                 for k in report["frames"]}
-            (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+
+        if hashlib.sha256(level.read_bytes()).hexdigest() != digest:
+            raise ValueError("SLV changed")
+        if len(backends) == 2:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                for backend, metrics in pool.map(run_backend, backends):
+                    report["comparisons"][backend] = metrics
+        else:
+            backend, metrics = run_backend(backends[0])
+            report["comparisons"][backend] = metrics
+        (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
 if __name__ == "__main__":

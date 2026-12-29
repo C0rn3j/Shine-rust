@@ -37,7 +37,7 @@ if __name__ == "__main__":
     parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
     parser.add_argument("--liquids", action="store_true", help="Compare the 25 liquid bays")
     parser.add_argument("--dynamic", action="store_true", help="Compare the 21 blood, projectile, and player bays")
-    parser.add_argument("-j", "--jobs", type=int, default=max(1, min(4, (os.cpu_count() or 1) // 4)),
+    parser.add_argument("-j", "--jobs", type=int, default=max(1, min(8, (os.cpu_count() or 1) // 2)),
                         help="Parallel worker count (each worker gets its own stage, Xvfb, Wine prefix, and UDP port)")
     parser.add_argument("--backend", choices=("legacy", "modern", "both"), default="both",
                         help="Native OpenGL backend(s) to compare")
@@ -65,6 +65,11 @@ if __name__ == "__main__":
 
     import compare
 
+    bays = list(skies if args.sky_panels else args.bays)
+    jobs = min(args.jobs, len(bays)) if bays else 1
+    label_cache = args.out / ".label-cache"
+    shinemap_threads = 1 if jobs > 1 else 4
+
     def run_bay(key, stage, display, udp_port, lp_num_threads):
         lab = args.out / key
         try:
@@ -79,10 +84,14 @@ if __name__ == "__main__":
                 sprays = args.reference / key / "LabSprays.ses"
                 if sprays.exists():
                     shutil.copyfile(sprays, lab / sprays.name)
+                log_mode = "w"
             else:
                 generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)
-                compile_map(lab)
-            with (lab / "run.log").open("w") as log:
+                with (lab / "run.log").open("w") as log:
+                    compile_map(lab, package_zip=False, label_cache_dir=label_cache,
+                                threads=shinemap_threads, log=log)
+                log_mode = "a"
+            with (lab / "run.log").open(log_mode) as log:
                 options = [str(lab), str(lab / "captures"), "--backend", args.backend]
                 if args.reference:
                     options.extend(["--reference", str(args.reference / key / "captures")])
@@ -110,13 +119,11 @@ if __name__ == "__main__":
                 failed.append(key)
             raise
 
-    bays = list(skies if args.sky_panels else args.bays)
-    jobs = min(args.jobs, len(bays)) if bays else 1
     work = queue.Queue()
     for key in bays:
         work.put(key)
     ports = compare.demo.reserve_udp_ports(jobs) if not args.reference else [None] * jobs
-    lp_threads = 1 if jobs > 1 else None
+    lp_threads = 1 if (jobs > 1 or args.backend == "both") else None
 
     def worker(udp_port):
         with compare.staged_game(args.out) as stage, compare.demo.persistent_xvfb(640, 480) as display:
@@ -131,9 +138,12 @@ if __name__ == "__main__":
                 if not args.reference:
                     compare.demo.kill_wineserver(stage)
 
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = [pool.submit(worker, port) for port in ports]
-        for fut in futures:
-            fut.result()
+    try:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = [pool.submit(worker, port) for port in ports]
+            for fut in futures:
+                fut.result()
+    finally:
+        shutil.rmtree(label_cache, ignore_errors=True)
     if failed:
         sys.exit(f"Failed: {failed}")
