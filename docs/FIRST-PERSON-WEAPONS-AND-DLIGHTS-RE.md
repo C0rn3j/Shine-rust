@@ -23,7 +23,7 @@ packing).
 ```text
 ClientUpdatePlayerModelAnimation (0x10011650)
   └─ if local player:
-       obj->bWeapon = g_bClient_predicted_weapon  (predicted_ps.nWeapon @ 0x101e7890)
+       obj->bWeapon = (uchar)predicted_ps.aStats[2]  (0x101e7898)
        CClientGame::ClientUpdateLocalPlayerWeaponModel (0x10016270)
          ├─ BuildTempClientPlayerModelState (0x10016190)
          ├─ DispatchPlayerWeaponAction(&g_Temp_weapon_predict_entity)
@@ -68,12 +68,14 @@ ClientQueueFirstPersonWeaponModel (0x10014a80)
   - `ShineNative` scans `range.1 == 0` bones in
     [models.rs](../src/frontend/map_view/loader/models.rs) and draws `view.flash`
     in eye space in [viewmodel.rs](../src/frontend/map_view/render/viewmodel.rs).
-- **Global `CPlayerState` layout (`g_ClientGame.predicted_ps`):**
-  - Base `0x101e7730` (`g_ClientGame` at `0x101a53d0`, offset `0x42360`).
+- **Global `CPlayerState` layout (`g_sClient_predicted_ps` = `g_ClientGame.predicted_ps`):**
+  - Base `0x101e7730` (`g_ClientGame` at `0x101a53d0`, offset `0x42360`, size `1660` bytes).
   - `0x101e77d4` = `aOrigin` (`+0xa4` / `164`)
+  - `0x101e7820` = `nMove_dir_index` (`+0xf0` / `240`)
   - `0x101e7854` = `aViewangles` (`+0x124` / `292`)
-  - `0x101e7890` = `nWeapon` (`+0x160` / `352`, alias `g_bClient_predicted_weapon`)
-  - `0x101e7894` = `aStats[16]` (`+0x164` / `356`, `aStats[0]` = health, `aStats[2]` = active weapon)
+  - `0x101e7894` = `aStats[16]` (`+0x164` / `356`, `aStats[0]` = health, `aStats[2]` at `0x101e7898` = active weapon, `aStats[9]` at `0x101e78a6` = intermission ready bitmask)
+  - `0x101e78b8` = `aPersistant[2]` (`+0x188` / `392`, local team: 1 blue, 2 red)
+  - `0x101e78bc` = `aPersistant[4]` (`+0x18c` / `396`, local frags)
   - `0x101e7914` = `aAmmo[16]` (`+0x1e4` / `484`)
 
 ### `ClientWeaponMediaEntry` (`0x101eb328`, stride `0x8c = 140` bytes)
