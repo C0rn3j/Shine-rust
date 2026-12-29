@@ -401,16 +401,55 @@ address,rva,name,type,size,xref_count,comment
 200a4fb0,a4fb0,g_cvar_r_MeasureOverdraw,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4fd8,a4fd8,g_cvar_r_QuantizeDither,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a5000,a5000,g_cvar_r_Texture_Filter_Anisotropic,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_Texture_Filter_Anisotropic (default ""0""; when nonzero and feature_flags & 0x100, sets GL_TEXTURE_MAX_ANISOTROPY_EXT to 2.0f else 1.0f)."
-200a5ee8,a5ee8,g_nGl_square_textures,/int,4,2,"Integer value (+0x10) of renderer cvar ""gl_SquareTextures"" (base 0x200a5ed8). When nonzero, forces non-square textures to be resampled square in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
-200a5f88,a5f88,g_nGl_round_down,/int,4,2,"Integer value (+0x10) of renderer cvar ""gl_Round_Down"" (base 0x200a5f78). Controls power-of-two rounding direction and square-texture clamping (min vs max) in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
-200a6000,a6000,g_nGl_mip_procedures,/int,4,5,"Integer value (+0x10) of renderer cvar ""gl_MipProcedures"" (base 0x200a5ff0). Enables mipmap generation for procedural/paletted textures in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
-200a60b8,a60b8,g_szCvar_gl_Primitives,/char *,4,1,"Renderer console variable descriptor for gl_Primitives (name ptr at +0x00, int value at 0x200a60c8)."
-200a60c8,a60c8,g_nGl_Primitives_value,/int,4,10,"Integer value field of gl_Primitives cvar (0x200a60b8), controlling indexed draw mode in EffectorDrawCb_20072800."
-200a6118,a6118,g_nCvar_gl_NoHWfog,/int,4,1,Value of gl_NoHWfog cvar.
-200a61d0,a61d0,g_szCvar_gl_BumpMode,/char *,4,1,"Renderer console variable descriptor for gl_BumpMode (name ptr at +0x00, default string at +0x04, integer value g_nGl_BumpMode_value at +0x10 = 0x200a61e0). Registered in OpenGLRegisterConfigurationVariables."
-200a61e0,a61e0,g_nGl_BumpMode_value,/int,4,1,"Integer value field of gl_BumpMode cvar (0x200a61d0), read by OpenGLRenderBumpMappedSurface (0x20075580). Value 1 enables per-dlight additive bump passes when renderer+0x18 != 0."
-200a61f8,a61f8,g_szCvar_gl_BumpShadowing,/char *,4,1,Renderer console variable descriptor for gl_BumpShadowing (name ptr at +0x00).
-200a6208,a6208,g_nGl_BumpShadowing_value,/int,4,1,"Integer value field of gl_BumpShadowing cvar (0x200a61f8), read by OpenGLRenderBumpMappedSurface (0x20075580)."
+200a5e88,a5e88,g_cvar_gl_AllowSoftware,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a5eb0,a5eb0,g_cvar_gl_TextureFilter,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable gl_TextureFilter (default GL_LINEAR_MIPMAP_NEAREST).
+200a5ed8,a5ed8,g_cvar_gl_SquareTextures,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable gl_SquareTextures. When nonzero, forces non-square textures to be resampled square in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
+200a5f00,a5f00,g_cvar_gl_Finish,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a5f28,a5f28,g_cvar_gl_Clear,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a5f50,a5f50,g_cvar_gl_Log,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable gl_Log (0=off, 1=frame/pass/RendEffector timing to OpenGL.log, 2=full GL/WGL call logging via SetOpenGLCallLoggingEnabled at 0x20067f10)."
+200a5f78,a5f78,g_cvar_gl_Round_Down,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable gl_Round_Down. Controls power-of-two rounding direction and square-texture clamping (min vs max) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
+200a5fa0,a5fa0,g_cvar_gl_Driver,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a5fc8,a5fc8,g_cvar_gl_DrawBuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a5ff0,a5ff0,g_cvar_gl_MipProcedures,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable gl_MipProcedures. Enables mipmap generation for procedural/paletted textures in CreateOrUpdateTextureFromPixels (0x2007d6a0).
+200a6018,a6018,g_cvar_gl_MaxTextureSize,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6040,a6040,g_cvar_gl_Ignore_Errors,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6068,a6068,g_cvar_gl_RB_Verts,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6090,a6090,g_cvar_gl_RB_Tris,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a60b8,a60b8,g_cvar_gl_Primitives,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable gl_Primitives, controlling indexed draw mode in EffectorDrawCb_20072800."
+200a60e0,a60e0,g_cvar_gl_Stereo,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6108,a6108,g_cvar_gl_NoHWfog,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable gl_NoHWfog (disables hardware OpenGL fog when nonzero).
+200a6130,a6130,g_cvar_gl_OffsetFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6158,a6158,g_cvar_gl_OffsetUnits,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6180,a6180,g_cvar_gl_PreBuildGeometry,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a61a8,a61a8,g_cvar_gl_SwapInterval,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a61d0,a61d0,g_cvar_gl_BumpMode,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable gl_BumpMode, read by OpenGLRenderBumpMappedSurface (0x20075580). Value 1 enables per-dlight additive bump passes when renderer->alpha_bits != 0. Registered in OpenGLRegisterConfigurationVariables."
+200a61f8,a61f8,g_cvar_gl_BumpShadowing,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable gl_BumpShadowing, read by OpenGLRenderBumpMappedSurface (0x20075580)."
+200a6220,a6220,g_cvar_gl_UseExtensions,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6248,a6248,g_cvar_GL_3DFX_gamma_control,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6270,a6270,g_cvar_GL_ARB_texture_compression,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6298,a6298,g_cvar_GL_ARB_multitexture,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a62c0,a62c0,g_cvar_GL_ARB_pbuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a62e8,a62e8,g_cvar_GL_ARB_pixel_format,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6310,a6310,g_cvar_GL_EXT_swapcontrol,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6338,a6338,g_cvar_GL_EXT_bgra,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6360,a6360,g_cvar_GL_EXT_Compiled_Vertex_Array,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6388,a6388,g_cvar_GL_EXT_texture_cube_map,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a63b0,a63b0,g_cvar_GL_EXT_separate_specular_color,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a63d8,a63d8,g_cvar_GL_EXT_secondary_color,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6400,a6400,g_cvar_GL_EXT_paletted_texture,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6428,a6428,g_cvar_GL_EXT_texture_filter_anisotropic,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6450,a6450,g_cvar_GL_EXT_texture_env_add,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6478,a6478,g_cvar_GL_NV_texture_env_combine4,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a64a0,a64a0,g_cvar_GL_NV_vertex_array_range,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a64c8,a64c8,g_cvar_GL_NV_fence,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a64f0,a64f0,g_cvar_GL_NV_register_combiners,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6518,a6518,g_cvar_GL_NV_texgen_reflection,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6540,a6540,g_cvar_GL_NV_texgen_emboss,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6568,a6568,g_cvar_GL_NV_vertex_program,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6590,a6590,g_cvar_GL_NV_texture_rectangle,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a65b8,a65b8,g_cvar_GL_NV_texture_shader,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a65e0,a65e0,g_cvar_GL_SGIX_depth_texture,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a6608,a6608,g_cvar_GL_SGIX_shadow,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
 200a6670,a6670,g_nGl_cull_face_mode,/ghidra-mcp/OGLEffectorCullMode,4,10,"Cached active OGLEffectorCullMode (0=CULL_FRONT, 1=CULL_BACK, 2=CULL_NONE) updated by SetCullModeCached (0x20055a10)."
 200ab2b4,ab2b4,g_aflBump_ambient_color0,/float[4],16,1,"Constant ambient RGBA color (0.5, 0.5, 0.5, 1.0) loaded into GL_CONSTANT_COLOR0_NV by OpenGLConfigureBumpCombinerPass."
@@ -584,10 +623,10 @@ address,rva,name,type,size,xref_count,comment
 204be498,4be498,g_pfnActiveGlAreProgramsResidentNV,/void *,4,5,
 204be49c,4be49c,g_bHasExtGL_NV_vertex_program,/uchar,1,65,
 204be4a0,4be4a0,g_pfnActiveGlGetCombinerStageParameterfvNV,/void *,4,5,
-204be4a4,4be4a4,g_pfnGlCombinerStageParameterfvNV,/void *,4,15,
+204be4a4,4be4a4,g_pfnActiveGlCombinerStageParameterfvNV,/void *,4,15,
 204be4a8,4be4a8,g_bHasExtGL_NV_register_combiners2,/uchar,1,4,
-204be4ac,4be4ac,g_pfnActiveGlGetFinalCombinerInputParameter,/void *,4,5,
-204be4b0,4be4b0,g_pfnActiveGlGetFinalCombinerInputParameter,/void *,4,5,
+204be4ac,4be4ac,g_pfnActiveGlGetFinalCombinerInputParameterivNV,/void *,4,5,
+204be4b0,4be4b0,g_pfnActiveGlGetFinalCombinerInputParameterfvNV,/void *,4,5,
 204be4b4,4be4b4,g_pfnActiveGlGetCombinerOutputParameterivNV,/void *,4,5,
 204be4b8,4be4b8,g_pfnActiveGlGetCombinerOutputParameterfvNV,/void *,4,5,
 204be4bc,4be4bc,g_pfnActiveGlGetCombinerInputParameterivNV,/void *,4,5,
@@ -659,8 +698,8 @@ address,rva,name,type,size,xref_count,comment
 204be59d,4be59d,g_bHasExtGL_SGIX_shadow,/uchar,1,3,
 204be59e,4be59e,g_bHasExtGL_SGIX_depth_texture,/uchar,1,3,
 204be59f,4be59f,g_bHasExtGL_WIN_swap_hint,/uchar,1,2,
-204be5a0,4be5a0,g_pfnWglSetDeviceGammaRamp3DFX,/ghidra-mcp/PFNWGLSETDEVICEGAMMARAMP3DFX *,4,8,Optional 3DFX WGL hardware gamma ramp setter function pointer (wglSetDeviceGammaRamp3DFX).
-204be5a4,4be5a4,g_pfnWglGetDeviceGammaRamp3DFX,/ghidra-mcp/PFNWGLGETDEVICEGAMMARAMP3DFX *,4,7,Optional 3DFX WGL hardware gamma ramp getter function pointer (wglGetDeviceGammaRamp3DFX).
+204be5a0,4be5a0,g_pfnActiveWglSetDeviceGammaRamp3DFX,/ghidra-mcp/PFNWGLSETDEVICEGAMMARAMP3DFX *,4,8,Optional 3DFX WGL hardware gamma ramp setter function pointer (wglSetDeviceGammaRamp3DFX).
+204be5a4,4be5a4,g_pfnActiveWglGetDeviceGammaRamp3DFX,/ghidra-mcp/PFNWGLGETDEVICEGAMMARAMP3DFX *,4,7,Optional 3DFX WGL hardware gamma ramp getter function pointer (wglGetDeviceGammaRamp3DFX).
 204be5a8,4be5a8,g_bHasExtWGL_3DFX_gamma_control,/uchar,1,5,
 204be5a9,4be5a9,g_bHasExtGL_EXT_texture_env_add,/uchar,1,3,
 204be5ac,4be5ac,g_pfnActiveWglQueryPbufferARB,/void *,4,8,
@@ -678,7 +717,7 @@ address,rva,name,type,size,xref_count,comment
 204be5dc,4be5dc,g_bHasExtWGL_ARB_pixel_format,/uchar,1,7,
 204be5e0,4be5e0,g_pfnActiveWglSwapIntervalEXT,/void *,4,7,
 204be5e4,4be5e4,g_bHasExtWGL_EXT_swap_control,/uchar,1,4,
-204be5e8,4be5e8,g_pfnGlUnlockArraysEXT,/void *,4,11,OpenGL glUnlockArraysEXT extension function pointer.
+204be5e8,4be5e8,g_pfnActiveGlUnlockArraysEXT,/void *,4,11,OpenGL glUnlockArraysEXT extension function pointer.
 204be5ec,4be5ec,g_bHasExtGL_EXT_compiled_vertex_array,/uchar,1,5,
 204be5ed,4be5ed,g_bHasExtGL_ARB_texture_cube_map,/uchar,1,2,
 204be5f0,4be5f0,g_pfnActiveGlGetCompressedTexImageARB,/void *,4,5,
@@ -696,6 +735,11 @@ address,rva,name,type,size,xref_count,comment
 204be620,4be620,g_pGlColorTableEXT,/void *,4,6,Resolved function pointer for glColorTableEXT. Called for paletted/indexed textures (EXT_paletted_texture) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
 204be624,4be624,g_bHasExtGL_EXT_paletted_texture,/uchar,1,8,
 204be625,4be625,g_bHasExtGL_EXT_bgra,/uchar,1,3,
+204be628,4be628,g_pfnActiveSwapBuffers,/void *,4,5,
+204be62c,4be62c,g_pfnActiveSetPixelFormat,/void *,4,5,
+204be630,4be630,g_pfnActiveGetPixelFormat,/void *,4,5,
+204be634,4be634,g_pfnActiveDescribePixelFormat,/void *,4,5,
+204be638,4be638,g_pfnActiveChoosePixelFormat,/void *,4,5,
 204be63c,4be63c,g_pfnActiveWglSwapBuffers,/void *,4,6,
 204be640,4be640,g_pfnActiveWglSetPixelFormat,/void *,4,6,
 204be644,4be644,g_pfnActiveWglDescribePixelFormat,/void *,4,8,
@@ -710,7 +754,7 @@ address,rva,name,type,size,xref_count,comment
 204be668,4be668,g_pfnActiveWglCreateContext,/void *,4,7,
 204be66c,4be66c,g_pfnActiveWglCopyContext,/void *,4,5,
 204be670,4be670,g_pfnActiveGlViewport,/void *,4,7,
-204be674,4be674,g_pfnGlVertexPointer,/void *,4,10,OpenGL glVertexPointer function pointer.
+204be674,4be674,g_pfnActiveGlVertexPointer,/void *,4,10,OpenGL glVertexPointer function pointer.
 204be678,4be678,g_pfnActiveGlVertex4sv,/void *,4,5,
 204be67c,4be67c,g_pfnActiveGlVertex4s,/void *,4,5,
 204be680,4be680,g_pfnActiveGlVertex4iv,/void *,4,5,
@@ -751,10 +795,10 @@ address,rva,name,type,size,xref_count,comment
 204be70c,4be70c,g_pfnActiveGlTexGendv,/void *,4,5,
 204be710,4be710,g_pfnActiveGlTexGend,/void *,4,5,
 204be714,4be714,g_pfnActiveGlTexEnviv,/void *,4,5,
-204be718,4be718,g_pfnGlTexEnvi,/void *,4,37,
-204be71c,4be71c,g_pfnGlTexEnvfv,/void *,4,15,
-204be720,4be720,g_pfnGlTexEnvf,/void *,4,33,
-204be724,4be724,g_pfnGlTexCoordPointer,/ghidra-mcp/PFN_glArrayPointer_stdcall *,4,25,"Resolved OpenGL function pointer for glTexCoordPointer(size, type, stride, pointer)."
+204be718,4be718,g_pfnActiveGlTexEnvi,/void *,4,37,
+204be71c,4be71c,g_pfnActiveGlTexEnvfv,/void *,4,15,
+204be720,4be720,g_pfnActiveGlTexEnvf,/void *,4,33,
+204be724,4be724,g_pfnActiveGlTexCoordPointer,/ghidra-mcp/PFN_glArrayPointer_stdcall *,4,25,"Resolved OpenGL function pointer for glTexCoordPointer(size, type, stride, pointer)."
 204be728,4be728,g_pfnActiveGlTexCoord4sv,/void *,4,5,
 204be72c,4be72c,g_pfnActiveGlTexCoord4s,/void *,4,5,
 204be730,4be730,g_pfnActiveGlTexCoord4iv,/void *,4,5,
@@ -787,9 +831,9 @@ address,rva,name,type,size,xref_count,comment
 204be79c,4be79c,g_pfnActiveGlTexCoord1f,/void *,4,5,
 204be7a0,4be7a0,g_pfnActiveGlTexCoord1dv,/void *,4,5,
 204be7a4,4be7a4,g_pfnActiveGlTexCoord1d,/void *,4,5,
-204be7a8,4be7a8,g_pfnGlStencilOp,/void *,4,9,OpenGL glStencilOp function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d290).
-204be7ac,4be7ac,g_pfnGlStencilMask,/void *,4,6,OpenGL glStencilMask function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d274).
-204be7b0,4be7b0,g_pfnGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
+204be7a8,4be7a8,g_pfnActiveGlStencilOp,/void *,4,9,OpenGL glStencilOp function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d290).
+204be7ac,4be7ac,g_pfnActiveGlStencilMask,/void *,4,6,OpenGL glStencilMask function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d274).
+204be7b0,4be7b0,g_pfnActiveGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
 204be7b4,4be7b4,g_pfnActiveGlShadeModel,/void *,4,7,
 204be7b8,4be7b8,g_pfnActiveGlSelectBuffer,/void *,4,5,
 204be7bc,4be7bc,g_pfnActiveGlScissor,/void *,4,6,
@@ -843,7 +887,7 @@ address,rva,name,type,size,xref_count,comment
 204be87c,4be87c,g_pfnActiveGlPopAttrib,/void *,4,5,
 204be880,4be880,g_pfnActiveGlPolygonStipple,/void *,4,5,
 204be884,4be884,g_pfnActiveGlPolygonOffset,/void *,4,7,
-204be888,4be888,g_pfnGlPolygonMode,/void *,4,7,OpenGL glPolygonMode function pointer resolved at startup and wrapped by logging.
+204be888,4be888,g_pfnActiveGlPolygonMode,/void *,4,7,OpenGL glPolygonMode function pointer resolved at startup and wrapped by logging.
 204be88c,4be88c,g_pfnActiveGlPointSize,/void *,4,8,
 204be890,4be890,g_pfnActiveGlPixelZoom,/void *,4,5,
 204be894,4be894,g_pfnActiveGlPixelTransferi,/void *,4,5,
@@ -855,7 +899,7 @@ address,rva,name,type,size,xref_count,comment
 204be8ac,4be8ac,g_pfnActiveGlPixelMapfv,/void *,4,5,
 204be8b0,4be8b0,g_pfnActiveGlPassThrough,/void *,4,5,
 204be8b4,4be8b4,g_pfnActiveGlOrtho,/void *,4,6,
-204be8b8,4be8b8,g_pfnGlNormalPointer,/void *,4,7,OpenGL glNormalPointer function pointer.
+204be8b8,4be8b8,g_pfnActiveGlNormalPointer,/void *,4,7,OpenGL glNormalPointer function pointer.
 204be8bc,4be8bc,g_pfnActiveGlNormal3sv,/void *,4,5,
 204be8c0,4be8c0,g_pfnActiveGlNormal3s,/void *,4,5,
 204be8c4,4be8c4,g_pfnActiveGlNormal3iv,/void *,4,5,
@@ -866,7 +910,7 @@ address,rva,name,type,size,xref_count,comment
 204be8d8,4be8d8,g_pfnActiveGlNormal3d,/void *,4,5,
 204be8dc,4be8dc,g_pfnActiveGlNormal3bv,/void *,4,5,
 204be8e0,4be8e0,g_pfnActiveGlNormal3b,/void *,4,5,
-204be8e4,4be8e4,g_pfnGlNewList,/void *,4,9,OpenGL glNewList function pointer.
+204be8e4,4be8e4,g_pfnActiveGlNewList,/void *,4,9,OpenGL glNewList function pointer.
 204be8e8,4be8e8,g_pfnActiveGlMultMatrixf,/void *,4,5,
 204be8ec,4be8ec,g_pfnActiveGlMultMatrixd,/void *,4,5,
 204be8f0,4be8f0,g_pfnActiveGlMatrixMode,/void *,4,11,
@@ -892,11 +936,11 @@ address,rva,name,type,size,xref_count,comment
 204be940,4be940,g_pfnActiveGlLineStipple,/void *,4,5,
 204be944,4be944,g_pfnActiveGlLightiv,/void *,4,5,
 204be948,4be948,g_pfnActiveGlLighti,/void *,4,5,
-204be94c,4be94c,g_pfnGlLightfv,/ghidra-mcp/PFNGLLIGHTFV *,4,8,OpenGL glLightfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
-204be950,4be950,g_pfnGlLightf,/ghidra-mcp/PFNGLLIGHTF *,4,8,OpenGL glLightf function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be94c,4be94c,g_pfnActiveGlLightfv,/ghidra-mcp/PFNGLLIGHTFV *,4,8,OpenGL glLightfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be950,4be950,g_pfnActiveGlLightf,/ghidra-mcp/PFNGLLIGHTF *,4,8,OpenGL glLightf function pointer used by ConfigureAndEnableGlLight (0x200604a0).
 204be954,4be954,g_pfnActiveGlLightModeliv,/void *,4,5,
-204be958,4be958,g_pfnGlLightModeli,/ghidra-mcp/PFNGLLIGHTMODELI *,4,8,OpenGL glLightModeli function pointer used by ConfigureAndEnableGlLight (0x200604a0).
-204be95c,4be95c,g_pfnGlLightModelfv,/ghidra-mcp/PFNGLLIGHTMODELFV *,4,6,OpenGL glLightModelfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be958,4be958,g_pfnActiveGlLightModeli,/ghidra-mcp/PFNGLLIGHTMODELI *,4,8,OpenGL glLightModeli function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be95c,4be95c,g_pfnActiveGlLightModelfv,/ghidra-mcp/PFNGLLIGHTMODELFV *,4,6,OpenGL glLightModelfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
 204be960,4be960,g_pfnActiveGlLightModelf,/void *,4,5,
 204be964,4be964,g_pfnActiveGlIsTexture,/void *,4,5,
 204be968,4be968,g_pfnActiveGlIsList,/void *,4,5,
@@ -926,7 +970,7 @@ address,rva,name,type,size,xref_count,comment
 204be9c8,4be9c8,g_pfnActiveGlGetTexGendv,/void *,4,5,
 204be9cc,4be9cc,g_pfnActiveGlGetTexEnviv,/void *,4,5,
 204be9d0,4be9d0,g_pfnActiveGlGetTexEnvfv,/void *,4,5,
-204be9d4,4be9d4,g_pfnGlGetString,/void *,4,11,OpenGL glGetString function pointer resolved at startup and wrapped by logging.
+204be9d4,4be9d4,g_pfnActiveGlGetString,/void *,4,11,OpenGL glGetString function pointer resolved at startup and wrapped by logging.
 204be9d8,4be9d8,g_pfnActiveGlGetPolygonStipple,/void *,4,5,
 204be9dc,4be9dc,g_pfnActiveGlGetPointerv,/void *,4,5,
 204be9e0,4be9e0,g_pfnActiveGlGetPixelMapusv,/void *,4,5,
@@ -945,7 +989,7 @@ address,rva,name,type,size,xref_count,comment
 204bea14,4bea14,g_pfnActiveGlGetClipPlane,/void *,4,5,
 204bea18,4bea18,g_pfnActiveGlGetBooleanv,/void *,4,6,
 204bea1c,4bea1c,g_pGlGenTextures,/void *,4,6,Resolved function pointer for glGenTextures.
-204bea20,4bea20,g_pfnGlGenLists,/void *,4,9,OpenGL glGenLists function pointer.
+204bea20,4bea20,g_pfnActiveGlGenLists,/void *,4,9,OpenGL glGenLists function pointer.
 204bea24,4bea24,g_pfnActiveGlFrustum,/void *,4,5,
 204bea28,4bea28,g_pfnActiveGlFrontFace,/void *,4,5,
 204bea2c,4bea2c,g_pfnActiveGlFogiv,/void *,4,5,
@@ -967,18 +1011,18 @@ address,rva,name,type,size,xref_count,comment
 204bea6c,4bea6c,g_pfnActiveGlEvalCoord1f,/void *,4,5,
 204bea70,4bea70,g_pfnActiveGlEvalCoord1dv,/void *,4,5,
 204bea74,4bea74,g_pfnActiveGlEvalCoord1d,/void *,4,5,
-204bea78,4bea78,g_pfnGlEndList,/void *,4,9,OpenGL glEndList function pointer.
+204bea78,4bea78,g_pfnActiveGlEndList,/void *,4,9,OpenGL glEndList function pointer.
 204bea7c,4bea7c,g_pfnActiveGlEnd,/void *,4,40,
-204bea80,4bea80,g_pfnGlEnableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,38,Resolved OpenGL function pointer for glEnableClientState(GLenum array).
+204bea80,4bea80,g_pfnActiveGlEnableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,38,Resolved OpenGL function pointer for glEnableClientState(GLenum array).
 204bea84,4bea84,g_pfnActiveGlEdgeFlagv,/void *,4,5,
 204bea88,4bea88,g_pfnActiveGlEdgeFlagPointer,/void *,4,5,
 204bea8c,4bea8c,g_pfnActiveGlEdgeFlag,/void *,4,5,
 204bea90,4bea90,g_pfnActiveGlDrawPixels,/void *,4,5,
-204bea94,4bea94,g_pfnGlDrawBuffer,/void *,4,6,OpenGL glDrawBuffer function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bdc8).
+204bea94,4bea94,g_pfnActiveGlDrawBuffer,/void *,4,6,OpenGL glDrawBuffer function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bdc8).
 204bea98,4bea98,g_pfnActiveGlDrawArrays,/void *,4,5,
 204bea9c,4bea9c,g_pfnActiveGlDepthRange,/void *,4,13,
-204beaa0,4beaa0,g_pfnGlDepthMask,/void *,4,7,OpenGL glDepthMask function pointer resolved at startup and wrapped by logging.
-204beaa4,4beaa4,g_pfnGlDepthFunc,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,10,Resolved OpenGL function pointer for glDepthFunc(GLenum func).
+204beaa0,4beaa0,g_pfnActiveGlDepthMask,/void *,4,7,OpenGL glDepthMask function pointer resolved at startup and wrapped by logging.
+204beaa4,4beaa4,g_pfnActiveGlDepthFunc,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,10,Resolved OpenGL function pointer for glDepthFunc(GLenum func).
 204beaa8,4beaa8,g_pGlDeleteTextures,/void *,4,8,Resolved function pointer for glDeleteTextures.
 204beaac,4beaac,g_pfnActiveGlDeleteLists,/void *,4,13,
 204beab0,4beab0,g_pfnActiveGlCullFace,/void *,4,8,
@@ -987,7 +1031,7 @@ address,rva,name,type,size,xref_count,comment
 204beabc,4beabc,g_pfnActiveGlCopyTexImage2D,/void *,4,5,
 204beac0,4beac0,g_pfnActiveGlCopyTexImage1D,/void *,4,5,
 204beac4,4beac4,g_pfnActiveGlCopyPixels,/void *,4,5,
-204beac8,4beac8,g_pfnGlColorPointer,/ghidra-mcp/PFN_glArrayPointer_stdcall *,4,14,"Resolved OpenGL function pointer for glColorPointer(size, type, stride, pointer)."
+204beac8,4beac8,g_pfnActiveGlColorPointer,/ghidra-mcp/PFN_glArrayPointer_stdcall *,4,14,"Resolved OpenGL function pointer for glColorPointer(size, type, stride, pointer)."
 204beacc,4beacc,g_pfnActiveGlColorMaterial,/void *,4,5,
 204bead0,4bead0,g_pfnActiveGlColorMask,/void *,4,7,
 204bead4,4bead4,g_pfnActiveGlColor4usv,/void *,4,5,
@@ -1023,33 +1067,33 @@ address,rva,name,type,size,xref_count,comment
 204beb4c,4beb4c,g_pfnActiveGlColor3bv,/void *,4,5,
 204beb50,4beb50,g_pfnActiveGlColor3b,/void *,4,5,
 204beb54,4beb54,g_pfnActiveGlClipPlane,/void *,4,6,
-204beb58,4beb58,g_pfnGlClearStencil,/void *,4,6,OpenGL glClearStencil function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b834).
+204beb58,4beb58,g_pfnActiveGlClearStencil,/void *,4,6,OpenGL glClearStencil function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b834).
 204beb5c,4beb5c,g_pfnActiveGlClearIndex,/void *,4,5,
 204beb60,4beb60,g_pfnActiveGlClearDepth,/void *,4,6,
 204beb64,4beb64,g_pfnActiveGlClearColor,/void *,4,8,
-204beb68,4beb68,g_pfnGlClearAccum,/void *,4,5,OpenGL glClearAccum function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7c4).
-204beb6c,4beb6c,g_pfnGlClear,/void *,4,8,OpenGL glClear function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7a8).
+204beb68,4beb68,g_pfnActiveGlClearAccum,/void *,4,5,OpenGL glClearAccum function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7c4).
+204beb6c,4beb6c,g_pfnActiveGlClear,/void *,4,8,OpenGL glClear function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7a8).
 204beb70,4beb70,g_pfnActiveGlCallLists,/void *,4,5,
-204beb74,4beb74,g_pfnGlCallList,/void *,4,10,OpenGL glCallList function pointer.
-204beb78,4beb78,g_pfnGlBlendFunc,/ghidra-mcp/PFN_glTwoUint_stdcall *,4,9,"Resolved OpenGL function pointer for glBlendFunc(GLenum sfactor, GLenum dfactor)."
+204beb74,4beb74,g_pfnActiveGlCallList,/void *,4,10,OpenGL glCallList function pointer.
+204beb78,4beb78,g_pfnActiveGlBlendFunc,/ghidra-mcp/PFN_glTwoUint_stdcall *,4,9,"Resolved OpenGL function pointer for glBlendFunc(GLenum sfactor, GLenum dfactor)."
 204beb7c,4beb7c,g_pfnActiveGlBitmap,/void *,4,5,
 204beb80,4beb80,g_pfnActiveGlBegin,/void *,4,40,
 204beb84,4beb84,g_pfnActiveGlAreTexturesResident,/void *,4,5,
-204beb88,4beb88,g_pfnGlAlphaFunc,/void *,4,8,OpenGL glAlphaFunc function pointer resolved at startup and wrapped by logging.
+204beb88,4beb88,g_pfnActiveGlAlphaFunc,/void *,4,8,OpenGL glAlphaFunc function pointer resolved at startup and wrapped by logging.
 204beb8c,4beb8c,g_pfnActiveGlAccum,/void *,4,5,
 204beb90,4beb90,g_bHasExtGL_CORE,/uchar,1,358,
 204beb94,4beb94,g_pfnActiveGlTexGeni,/void *,4,12,
-204beb98,4beb98,g_pfnGlDisableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,33,Resolved OpenGL function pointer for glDisableClientState(GLenum array).
+204beb98,4beb98,g_pfnActiveGlDisableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,33,Resolved OpenGL function pointer for glDisableClientState(GLenum array).
 204beb9c,4beb9c,g_pGlClientActiveTextureARB,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,37,Resolved OpenGL ARB_multitexture function pointer for glClientActiveTextureARB(GLenum texture).
 204beba0,4beba0,g_pGlActiveTextureARB,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,73,Resolved OpenGL ARB_multitexture function pointer for glActiveTextureARB(GLenum texture).
 204beba4,4beba4,g_pGlBindTexture,/ghidra-mcp/PFN_glTwoUint_stdcall *,4,46,"Resolved OpenGL function pointer for glBindTexture(GLenum target, GLuint texture)."
-204beba8,4beba8,g_pfnGlArrayElement,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,19,Resolved OpenGL function pointer for glArrayElement(GLint index).
-204bebac,4bebac,g_pfnGlDrawElements,/ghidra-mcp/PFN_glDrawElements_stdcall *,4,23,"Resolved OpenGL function pointer for glDrawElements(mode, count, type, indices)."
-204bebb0,4bebb0,g_pfnGlLockArraysEXT,/void *,4,22,OpenGL glLockArraysEXT extension function pointer.
+204beba8,4beba8,g_pfnActiveGlArrayElement,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,19,Resolved OpenGL function pointer for glArrayElement(GLint index).
+204bebac,4bebac,g_pfnActiveGlDrawElements,/ghidra-mcp/PFN_glDrawElements_stdcall *,4,23,"Resolved OpenGL function pointer for glDrawElements(mode, count, type, indices)."
+204bebb0,4bebb0,g_pfnActiveGlLockArraysEXT,/void *,4,22,OpenGL glLockArraysEXT extension function pointer.
 204bebb4,4bebb4,g_pfnActiveGlGenProgramsNV,/void *,4,8,
 204bebb8,4bebb8,g_pfnActiveGlDeleteProgramsNV,/void *,4,7,
-204bebbc,4bebbc,g_pfnGlDisable,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,62,Resolved OpenGL function pointer for glDisable(GLenum cap).
-204bebc0,4bebc0,g_pfnGlEnable,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,58,Resolved OpenGL function pointer for glEnable(GLenum cap).
+204bebbc,4bebbc,g_pfnActiveGlDisable,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,62,Resolved OpenGL function pointer for glDisable(GLenum cap).
+204bebc0,4bebc0,g_pfnActiveGlEnable,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,58,Resolved OpenGL function pointer for glEnable(GLenum cap).
 204bebc4,4bebc4,g_pfnActiveGlTrackMatrixNV,/void *,4,6,
 204bebc8,4bebc8,g_pfnActiveGlProgramParameter4fvNV,/void *,4,7,
 204bebcc,4bebcc,g_pfnActiveGlProgramParameter4fNV,/void *,4,5,
@@ -1124,8 +1168,8 @@ address,rva,name,type,size,xref_count,comment
 204fecd8,4fecd8,g_pfnGlAreProgramsResidentNV,/void *,4,3,
 204fecdc,4fecdc,g_pfnGlGetCombinerStageParameterfvNV,/void *,4,3,
 204fece0,4fece0,g_pfnGlCombinerStageParameterfvNV,/void *,4,3,
-204fece4,4fece4,g_pfnGlGetFinalCombinerInputParameter,/void *,4,3,
-204fece8,4fece8,g_pfnGlGetFinalCombinerInputParameter,/void *,4,3,
+204fece4,4fece4,g_pfnGlGetFinalCombinerInputParameterivNV,/void *,4,3,
+204fece8,4fece8,g_pfnGlGetFinalCombinerInputParameterfvNV,/void *,4,3,
 204fecec,4fecec,g_pfnGlGetCombinerOutputParameterivNV,/void *,4,3,
 204fecf0,4fecf0,g_pfnGlGetCombinerOutputParameterfvNV,/void *,4,3,
 204fecf4,4fecf4,g_pfnGlGetCombinerInputParameterivNV,/void *,4,3,
@@ -1154,6 +1198,7 @@ address,rva,name,type,size,xref_count,comment
 204fed50,4fed50,g_pfnGlSecondaryColor3dEXT,/void *,4,3,
 204fed54,4fed54,g_pfnGlSecondaryColor3bvEXT,/void *,4,3,
 204fed58,4fed58,g_pfnGlSecondaryColor3bEXT,/void *,4,3,
+204fed5c,4fed5c,g_pfnGlSetFenceNV,/void *,4,3,
 204fed60,4fed60,g_pfnGlFinishFenceNV,/void *,4,3,
 204fed64,4fed64,g_pfnGlGetFenceivNV,/void *,4,3,
 204fed68,4fed68,g_pfnGlTestFenceNV,/void *,4,3,
@@ -1168,6 +1213,7 @@ address,rva,name,type,size,xref_count,comment
 204fed8c,4fed8c,g_pfnGlCullParameterdvSGI,/void *,4,3,
 204fed90,4fed90,g_pfnGlPointParameterfvEXT,/void *,4,3,
 204fed94,4fed94,g_pfnGlPointParameterfEXT,/void *,4,3,
+204fed98,4fed98,g_pfnGlClientActiveTextureARB,/void *,4,3,
 204fed9c,4fed9c,g_pfnGlActiveTextureARB,/void *,4,3,
 204feda0,4feda0,g_pfnGlMultiTexCoord4fvARB,/void *,4,3,
 204feda4,4feda4,g_pfnGlMultiTexCoord3fvARB,/void *,4,3,
@@ -1191,6 +1237,7 @@ address,rva,name,type,size,xref_count,comment
 204fedec,4fedec,g_pfnWglGetPixelFormatAttribivARB,/void *,4,3,
 204fedf0,4fedf0,g_pfnWglSwapIntervalEXT,/void *,4,3,
 204fedf4,4fedf4,g_pfnGlUnlockArraysEXT,/void *,4,3,
+204fedf8,4fedf8,g_pfnGlLockArraysEXT,/void *,4,3,
 204fedfc,4fedfc,g_pfnGlGetCompressedTexImageARB,/void *,4,3,
 204fee00,4fee00,g_pfnGlCompressedTexSubImage1DARB,/void *,4,3,
 204fee04,4fee04,g_pfnGlCompressedTexSubImage2DARB,/void *,4,3,
@@ -1203,6 +1250,11 @@ address,rva,name,type,size,xref_count,comment
 204fee20,4fee20,g_pfnGlGetColorTableEXT,/void *,4,3,
 204fee24,4fee24,g_pfnGlColorSubTableEXT,/void *,4,3,
 204fee28,4fee28,g_pfnGlColorTableEXT,/void *,4,3,
+204fee2c,4fee2c,g_pfnSwapBuffers,/void *,4,3,
+204fee30,4fee30,g_pfnSetPixelFormat,/void *,4,3,
+204fee34,4fee34,g_pfnGetPixelFormat,/void *,4,3,
+204fee38,4fee38,g_pfnDescribePixelFormat,/void *,4,3,
+204fee3c,4fee3c,g_pfnChoosePixelFormat,/void *,4,3,
 204fee40,4fee40,g_pfnWglSwapBuffers,/void *,4,3,
 204fee44,4fee44,g_pfnWglSetPixelFormat,/void *,4,3,
 204fee48,4fee48,g_pfnWglDescribePixelFormat,/void *,4,3,
@@ -1216,6 +1268,8 @@ address,rva,name,type,size,xref_count,comment
 204fee68,4fee68,g_pfnWglCreateLayerContext,/void *,4,3,
 204fee6c,4fee6c,g_pfnWglCreateContext,/void *,4,3,
 204fee70,4fee70,g_pfnWglCopyContext,/void *,4,3,
+204fee74,4fee74,g_pfnGlViewport,/void *,4,3,
+204fee78,4fee78,g_pfnGlVertexPointer,/void *,4,3,
 204fee7c,4fee7c,g_pfnGlVertex4sv,/void *,4,3,
 204fee80,4fee80,g_pfnGlVertex4s,/void *,4,3,
 204fee84,4fee84,g_pfnGlVertex4iv,/void *,4,3,
@@ -1260,6 +1314,7 @@ address,rva,name,type,size,xref_count,comment
 204fef20,4fef20,g_pfnGlTexEnvi,/void *,4,3,
 204fef24,4fef24,g_pfnGlTexEnvfv,/void *,4,3,
 204fef28,4fef28,g_pfnGlTexEnvf,/void *,4,3,
+204fef2c,4fef2c,g_pfnGlTexCoordPointer,/void *,4,3,
 204fef30,4fef30,g_pfnGlTexCoord4sv,/void *,4,3,
 204fef34,4fef34,g_pfnGlTexCoord4s,/void *,4,3,
 204fef38,4fef38,g_pfnGlTexCoord4iv,/void *,4,3,
@@ -1292,9 +1347,12 @@ address,rva,name,type,size,xref_count,comment
 204fefa4,4fefa4,g_pfnGlTexCoord1f,/void *,4,3,
 204fefa8,4fefa8,g_pfnGlTexCoord1dv,/void *,4,3,
 204fefac,4fefac,g_pfnGlTexCoord1d,/void *,4,3,
+204fefb0,4fefb0,g_pfnGlStencilOp,/void *,4,3,
 204fefb4,4fefb4,g_pfnGlStencilMask,/void *,4,3,
+204fefb8,4fefb8,g_pfnGlStencilFunc,/void *,4,3,
 204fefbc,4fefbc,g_pfnGlShadeModel,/void *,4,3,
 204fefc0,4fefc0,g_pfnGlSelectBuffer,/void *,4,3,
+204fefc4,4fefc4,g_pfnGlScissor,/void *,4,3,
 204fefc8,4fefc8,g_pfnGlScalef,/void *,4,3,
 204fefcc,4fefcc,g_pfnGlScaled,/void *,4,3,
 204fefd0,4fefd0,g_pfnGlRotatef,/void *,4,3,
@@ -1357,6 +1415,7 @@ address,rva,name,type,size,xref_count,comment
 204ff0b4,4ff0b4,g_pfnGlPixelMapfv,/void *,4,3,
 204ff0b8,4ff0b8,g_pfnGlPassThrough,/void *,4,3,
 204ff0bc,4ff0bc,g_pfnGlOrtho,/void *,4,3,
+204ff0c0,4ff0c0,g_pfnGlNormalPointer,/void *,4,3,
 204ff0c4,4ff0c4,g_pfnGlNormal3sv,/void *,4,3,
 204ff0c8,4ff0c8,g_pfnGlNormal3s,/void *,4,3,
 204ff0cc,4ff0cc,g_pfnGlNormal3iv,/void *,4,3,
@@ -1477,10 +1536,12 @@ address,rva,name,type,size,xref_count,comment
 204ff298,4ff298,g_pfnGlEdgeFlagPointer,/void *,4,3,
 204ff29c,4ff29c,g_pfnGlEdgeFlag,/void *,4,3,
 204ff2a0,4ff2a0,g_pfnGlDrawPixels,/void *,4,3,
+204ff2a4,4ff2a4,g_pfnGlDrawElements,/void *,4,3,
 204ff2a8,4ff2a8,g_pfnGlDrawBuffer,/void *,4,3,
 204ff2ac,4ff2ac,g_pfnGlDrawArrays,/void *,4,3,
 204ff2b0,4ff2b0,g_pfnGlDisableClientState,/void *,4,3,
 204ff2b4,4ff2b4,g_pfnGlDisable,/void *,4,3,
+204ff2b8,4ff2b8,g_pfnGlDepthRange,/void *,4,3,
 204ff2bc,4ff2bc,g_pfnGlDepthMask,/void *,4,3,
 204ff2c0,4ff2c0,g_pfnGlDepthFunc,/void *,4,3,
 204ff2c4,4ff2c4,g_pfnGlDeleteTextures,/void *,4,3,
@@ -1491,7 +1552,9 @@ address,rva,name,type,size,xref_count,comment
 204ff2d8,4ff2d8,g_pfnGlCopyTexImage2D,/void *,4,3,
 204ff2dc,4ff2dc,g_pfnGlCopyTexImage1D,/void *,4,3,
 204ff2e0,4ff2e0,g_pfnGlCopyPixels,/void *,4,3,
+204ff2e4,4ff2e4,g_pfnGlColorPointer,/void *,4,3,
 204ff2e8,4ff2e8,g_pfnGlColorMaterial,/void *,4,3,
+204ff2ec,4ff2ec,g_pfnGlColorMask,/void *,4,3,
 204ff2f0,4ff2f0,g_pfnGlColor4usv,/void *,4,3,
 204ff2f4,4ff2f4,g_pfnGlColor4us,/void *,4,3,
 204ff2f8,4ff2f8,g_pfnGlColor4uiv,/void *,4,3,
@@ -1527,6 +1590,7 @@ address,rva,name,type,size,xref_count,comment
 204ff370,4ff370,g_pfnGlClipPlane,/void *,4,3,
 204ff374,4ff374,g_pfnGlClearStencil,/void *,4,3,
 204ff378,4ff378,g_pfnGlClearIndex,/void *,4,3,
+204ff37c,4ff37c,g_pfnGlClearDepth,/void *,4,3,
 204ff380,4ff380,g_pfnGlClearColor,/void *,4,3,
 204ff384,4ff384,g_pfnGlClearAccum,/void *,4,3,
 204ff388,4ff388,g_pfnGlClear,/void *,4,3,
@@ -1534,9 +1598,13 @@ address,rva,name,type,size,xref_count,comment
 204ff390,4ff390,g_pfnGlCallList,/void *,4,3,
 204ff394,4ff394,g_pfnGlBlendFunc,/void *,4,3,
 204ff398,4ff398,g_pfnGlBitmap,/void *,4,3,
+204ff39c,4ff39c,g_pfnGlBindTexture,/void *,4,3,
 204ff3a0,4ff3a0,g_pfnGlBegin,/void *,4,3,
 204ff3a4,4ff3a4,g_pfnGlArrayElement,/void *,4,3,
 204ff3a8,4ff3a8,g_pfnGlAreTexturesResident,/void *,4,3,
+204ff3ac,4ff3ac,g_pfnGlAlphaFunc,/void *,4,3,
+204ff3b0,4ff3b0,g_pfnGlAccum,/void *,4,3,
+204ff3b4,4ff3b4,g_bOpenGL_call_logging_enabled,/int,4,2,Nonzero while SetOpenGLCallLoggingEnabled (0x20067f10) has active GL/WGL dispatch pointers swapped to LogGl*/LogWgl* wrappers.
 204ff3d0,4ff3d0,g_nSun_flare_last_frame,/int,4,2,
 204ff3d4,4ff3d4,g_flSun_flare_intensity,/float,4,4,
 204ff3d8,4ff3d8,g_aflSky_lightning_dir,/float[3],12,3,"Normalized random 3D direction vector of the active sky lightning strike, generated in DrawSkyAndCloudLayers."

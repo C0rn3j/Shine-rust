@@ -99,7 +99,7 @@ logger controlled by the `gl_Log` cvar (`0x200a5f50`, default `"0"`, flags
   - **`gl_Log 2`:** opens `OpenGL.log` **and** calls
     `SetOpenGLCallLoggingEnabled(1)` (`0x20067f10`), saving the resolved driver
     function pointers and swapping 497 GL/WGL/extension dispatch slots to
-    `LogGl*` / `LogWgl*` wrappers (including `FormatGlBlendFactorName` at
+    `LogGl*` / `LogWgl*` wrappers (including `LogGlBlendFunc` at
     `0x20060d60` for `glBlendFunc`). 44 wrappers format arguments/enums (e.g.
     `glBindTexture`, `glBlendFunc`, `glDrawElements`, `glEnable`/`glDisable`,
     `glStencilFunc`/`glStencilOp`/`glStencilMask`,

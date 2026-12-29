@@ -1031,7 +1031,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20055d00,VisitRendererConfigurationWithLocalCallbacks,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20055d5d,Catch@20055d5d,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20055d71,Catch@20055d71,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20055da0,SetCombinerNodeFlag2,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20055da0,MarkConsoleVariableModified,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20055db0,VisitRendererConfigurationWithEngineCallbacks,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20055e0d,Catch@20055e0d,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20055e21,Catch@20055e21,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1148,7 +1148,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20060c20,LogGlBegin,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20060cd0,LogGlBindTexture,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20060d10,LogGlBitmap,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20060d60,FormatGlBlendFactorName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20060d60,LogGlBlendFunc,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20060ee0,LogGlCallList,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20060f10,LogGlCallLists,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20060f40,LogGlClear,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1764,7 +1764,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2007b0d0,OGLRenderer::InitializeRendererWithDriverFallback,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007b5d4,Catch@2007b5d4,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007b5e8,Catch@2007b5e8,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2007b610,InitializeWindowsOpenGLRenderer,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-32] local iVar15:/int@2007b7b6; local piVar16:/int *@2007b810""]",{}
+2007b610,InitializeWindowsOpenGLRenderer,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-32] local iVar15:/int@2007b7b6; local piVar16:/int *@2007b810""]",{}
 2007bf0c,Catch@2007bf0c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007bf20,Catch@2007bf20,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007bf50,OGLRenderer::ShutdownWindowsOpenGLRenderer,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

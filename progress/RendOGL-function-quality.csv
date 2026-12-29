@@ -1031,7 +1031,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20055d00,55d00,VisitRendererConfigurationWithLocalCallbacks,93,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 20055d5d,55d5d,Catch@20055d5d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20055d71,55d71,Catch@20055d71,33,unknown,False,True,decompiler-warning|undefined-return,
-20055da0,55da0,SetCombinerNodeFlag2,9,__cdecl,False,True,,
+20055da0,55da0,MarkConsoleVariableModified,9,__cdecl,False,True,,
 20055db0,55db0,VisitRendererConfigurationWithEngineCallbacks,93,__cdecl,False,True,,
 20055e0d,55e0d,Catch@20055e0d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20055e21,55e21,Catch@20055e21,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -1148,7 +1148,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20060c20,60c20,LogGlBegin,128,__stdcall,False,True,,
 20060cd0,60cd0,LogGlBindTexture,49,__stdcall,False,True,,
 20060d10,60d10,LogGlBitmap,68,__stdcall,False,True,,
-20060d60,60d60,FormatGlBlendFactorName,333,__stdcall,False,True,,
+20060d60,60d60,LogGlBlendFunc,333,__stdcall,False,True,,
 20060ee0,60ee0,LogGlCallList,41,__stdcall,False,True,,
 20060f10,60f10,LogGlCallLists,48,__stdcall,False,True,,
 20060f40,60f40,LogGlClear,41,__stdcall,False,True,,
@@ -1764,7 +1764,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2007b0d0,7b0d0,OGLRenderer::InitializeRendererWithDriverFallback,1284,__thiscall,False,True,decompiler-warning,
 2007b5d4,7b5d4,Catch@2007b5d4,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007b5e8,7b5e8,Catch@2007b5e8,33,unknown,False,True,decompiler-warning|undefined-return,
-2007b610,7b610,InitializeWindowsOpenGLRenderer,2300,__stdcall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,extraout_var unaff_FS_OFFSET
+2007b610,7b610,InitializeWindowsOpenGLRenderer,2300,__stdcall,False,True,register-or-stack|shared-stack-slot,extraout_var unaff_FS_OFFSET
 2007bf0c,7bf0c,Catch@2007bf0c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007bf20,7bf20,Catch@2007bf20,33,unknown,False,True,decompiler-warning|undefined-return,
 2007bf50,7bf50,OGLRenderer::ShutdownWindowsOpenGLRenderer,404,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET

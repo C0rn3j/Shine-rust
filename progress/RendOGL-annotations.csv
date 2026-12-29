@@ -372,7 +372,6 @@ decompiler-warning,20051be0,Subroutine does not return
 decompiler-warning,20052060,Subroutine does not return
 decompiler-warning,20055670,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,20055a80,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
-decompiler-warning,20055a80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20055d5d,Subroutine does not return
 decompiler-warning,20055d71,Subroutine does not return
 decompiler-warning,20055e0d,Subroutine does not return
@@ -542,7 +541,6 @@ decompiler-warning,2007b02e,Subroutine does not return
 decompiler-warning,2007b0d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2007b5d4,Subroutine does not return
 decompiler-warning,2007b5e8,Subroutine does not return
-decompiler-warning,2007b610,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2007bf0c,Subroutine does not return
 decompiler-warning,2007bf20,Subroutine does not return
 decompiler-warning,2007c0e4,Subroutine does not return
