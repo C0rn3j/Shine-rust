@@ -16,7 +16,7 @@
   - [ ] Dedicated headless server mode
 - [ ] Not all cvars are implemented, see [CONSOLE-COMMANDS.md](./CONSOLE-COMMANDS.md)
 - [ ] ShineMap is the map compiler - Rust port has near-parity and already usable
-- [ ] TrenchBroom is a FOSS map editor - we should ship a config for HT:TG in it - opened over at https://github.com/TrenchBroom/TrenchBroom/pull/5679
+- [ ] TrenchBroom is a FOSS map editor - we should ship a config for HT:TG in it - opened over at https://github.com/TrenchBroom/TrenchBroom/pull/5679 - it also only supports .zip textures from the more normal formats and seemingly in a different folder structure than just a flat one
   - [ ] Port de_dust2 for fun
 - [x] The view camera in first person is slightly off compared to OG by some degrees/positioning - maybe fixed
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
