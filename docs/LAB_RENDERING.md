@@ -1,35 +1,81 @@
 # EffectLab rendering: OG vs ShineNative
 
+Fresh full-suite re-run against the current 6-row hub layout (`82931853`,
+**304 generated bays**: 299 non-missing + 5 in the `Missing` room; release
+binaries built from current `src/`):
+
+- **Standard sweep (`target/lab-redo-std`, all 299 non-missing bays):**
+  **239 of 299 matched exactly** (`0/0 · 0/0 · 0`), **60 bays differed**, and
+  **Legacy == Modern on every single bay** (0 backend divergences).
+  Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
+  `Animation11–13` had bright animation pixels inside the console bounding box
+  with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
+- **Enhanced stencil-shadow sweep (`target/lab-redo-enh`, 56 model bays +
+  `Materials44` control):** **48 of 56 model bays matched exactly**
+  (`Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
+  `Weapons01–04, 07–09`: 7/9, `Projectiles01`: 1/4, plus `Materials44`
+  control). **8 enhanced bays differed**: `Mirrors09–11`,
+  `Projectiles02, 05, 06`, and `Weapons05–06`.
+- **Auxiliary checks:**
+  - `check_cutouts.py` (`Materials10–48`, 39 T12 grates): **PASS** (all 39
+    crops matched OG on both frames and backends).
+  - `sky-panels` (`target/lab-redo-sky-panels`, `Atmosphere01–02`): **PASS**
+    direct check (`0.000` MAE on both frames and backends).
+  - Native gallery tour (`target/lab-redo-gallery`, `--native-only`):
+    **PASS** (`759` views, `36` animated samples changed on both Legacy and
+    Modern).
+  - `check_visibility.py` (default, `--floors`, `--liquids`, `--liquid-fog`,
+    `--submerged`, `--particles`) and `sky-panels` wrapper: blocked by a
+    pre-existing bug in `effectlab/summarize.py` (`spawn_y` defaults to `40`
+    for Rows 2–6 where `ry != 0`).
+
+### Summary of rendering issues found (6-row hub layout)
+
+1. **Row 3 sky/corridor occlusion (`Atmosphere01–03`, `33417–36660 px`):**
+   Looking north from Row 3 (`NightBlueLi`, `DayBlue`, `FogN01`), Native renders
+   the Row 4 wall (`CASPER/STWALL_1`) directly through the open sky wall while
+   OG clips to the sky/corridor.
+2. **Row 2 `ScrollN02` lava fallback (`Animation14–16`, `25896–59536 px`):**
+   OG renders animated `liquids/lava01` on `ScrollN02`; Native renders solid
+   orange RGB `(255, 168, 12)` (`ScrollN01`/`ScrollN03` diffs are the adjacent
+   `ScrollN02` edges).
+3. **Row 4 shared spark/heat procedural order (`Sparks01–05, 09–14`,
+   `Floors01, 04`, `Heat01–09`, `5504–75589 px`):** Procedural flame/noise
+   pattern phase mismatch after `Fire`, `Sparks`, `Floors`, `Heat`, `Acid`,
+   and `Lighting` were consolidated onto Row 4.
+4. **Row 3 shared water procedural order (`Liquids01, 07`, `Pools07`,
+   `Water01–05`, `LiquidFog02–03`, `631–117013 px`):** Water swirl/refraction
+   pattern mismatch across the consolidated Row 3 water rooms.
+5. **Row 2 `Displays` noise phase (`Displays01–02, 07`, `24784–68539 px`):**
+   Static/procedural noise pattern mismatch on `MonitorN01`, `LightingN11`, and
+   `Mcrystal`.
+6. **Row 2 `Morph` edge/phase deltas (`Animation01–07`, `2720–19504 px`,
+   plus `Animation08` `13/1` `max=1`):** Wave/morph displacement edge deltas
+   (worst `max=2` on `Animation01`, `max=28..125` on `Animation02–07`).
+7. **Central spine vertical edge sliver (`Materials26` `192/0`, `Weapons05`
+   `821/860`, `Weapons06` `861/860`):** Thin 2–6 px vertical strip along the
+   central spine corridor opening (`x=499..505` west of spine, `x=135..141`
+   east of spine; `crop=0`).
+8. **Standard blob shadow + projectile dlight (`Players18` `0/930` `max=5`,
+   `Players20` `1/980` `max=13`):** Floor region under the bot on frame 23
+   (both pass `0/0 · 0/0` in enhanced stencil-shadow mode where blob shadows
+   are disabled).
+9. **Enhanced mirror darkening (`Mirrors09–11`, `25896–59535 px`):** In
+   enhanced mode, the reflected view inside `MirrorN01–03` is noticeably darker
+   in Native than OG across the entire mirror quad (all three pass `0/0 · 0/0`
+   in standard mode).
+10. **Enhanced projectile stencil shadows (`Projectiles02` `1/213` `max=18`,
+    `Projectiles05` `5/0` `max=5`, `Projectiles06` `60/0` `max=184`):**
+    `Projectiles02` is missing the grenade's stencil shadow on the back wall on
+    frame 23; `05` and `06` show small shadow/debris diffs on frame 20.
+11. **Minor 1-pixel / 1-level diffs:** `Physics02` (`1/0`, `max=49` at
+    `(48, 357)`), `Sprays02` (`1/0`, `max=3` at `(48, 357)`), and
+    `Projectiles02, 05, 07, 09` standard (`1–2 px`, all `max=1`).
+
+Prior milestone baseline notes (before `82931853` row reorganization):
 **254 of 254 previously verified standard bays matched across both saved
-frames** (at `90937a8e`). The 6-row hub refresh in `6956ebc1` plus the 9
-animated weapon-holding player bays (`Players15–23`) expanded
-`effectlab/generate.py` to 313 bays; removing the 2 duplicate `Gameplay`
-pickups (`item_health`, `weapon_shotgun`) and 7 non-OG alias bays (now
-documented on the real items' signposts) yields **304 generated bays**
-(299 non-missing + 5 in the `Missing` room).
-
-`target/new-bays-20261229b` + pickup fixes (`target/pickups-fix1`,
-`target/pickups-fix2`, `target/pickups-fix4`) + player fixes
-(`target/players-sms-fix2`, `target/players-dlight-fix`) + final 10-bay parity
-sweep (`target/rem10-fixed`, console mask `target/rem10-mat44` /
-`target/fresh157b/Materials44`, verified with `check_full_frame.py`) verified
-all 54 new non-missing bays (`Interactive06–09`, `Players07–23`,
-`Weapons01–11`, `Ammo01–08`, `Items01–14`): **54 of 54 matched exactly
-(`0/0 · 0/0`)** and Legacy == Modern on every bay, bringing EffectLab to
-**308 of 308 total non-missing bays matched exactly**. The final 10 bays
-(`Ammo05`, `Items04`, `Items08`, `Items09`, `Weapons01`, `Ammo02`, `Items10`,
-`Items11`, `Players20`, `Players18`) closed via unified `pickup_bone_pose` +
-`parse_view_weapon` (`0x20001130`), `mul::<true>(&view, &world)` + `f32`
-`bone_light` (`0x20047770`), `0..255` lighting (`0x20049420`, `0x20042c70`),
-`weapon_pistol` unpadded `-128.0` drop + 1-tick gravity settle (`0x10118ff0`,
-`0x10118e50`, `0x1004b720`), `BuildSmdModelFromSections` (`0x20016b80`) x87
-`f64` bounds accumulation, `BlendSmdBoneKeyFrames` (`0x2001ddf0`) x87 `f64`
-blend intermediates, and `ClientProjectSurfaceMark` (`0x1000ad30`) /
-`ProjectClippedDecalOntoWorld` (`0x10128cd0`) / `BuildClippedBrushWinding`
-(`0x101289d0`) x87 decal clipping.
-
-The six enhanced stencil-shadow cases below are separate tests and all six
-matched in the saved replay and in fresh original captures.
+frames** (at `90937a8e`), and all 54 new non-missing bays from the 6-row hub
+refresh matched before the `3796d5c7`/`82931853` reorganization.
 
 ### Current 6-row hub layout (`6956ebc1` + `Players15–23`, balanced for `±6000` X)
 
@@ -392,10 +438,10 @@ multiply-add order to fixed-function GL on llvmpipe removed the last pistol
 pixel difference on Materials44. All 233 bays were replayed against the
 saved OG traces after the weapon lighting and glove changes.
 Use a fresh directory to check the
-39 available panels (Materials51 lacks its texture):
+39 available panels (`T12/HOLE06Y3` is in `Missing03`):
 
 ```sh
-python3 effectlab/suite.py target/grates Materials{12..50}
+python3 effectlab/suite.py target/grates Materials{10..48}
 python3 effectlab/check_cutouts.py target/grates
 ```
 
@@ -413,53 +459,50 @@ view with just the console glyphs excluded.
 - [x] Materials07 `T00/CLIP` — 0/0 · 0/0 · 0
 - [x] Materials08 `T00/PORTAL` — 0/0 · 0/0 · 0
 - [x] Materials09 `T00/CLGAUGE` — 0/0 · 0/0 · 0
-- [ ] Materials10 `ArowN01` — missing asset
-- [ ] Materials11 `Nomark01` — missing asset
-- [x] Materials12 `T12/HOLE01A2` — 0/0 · 0/0 · 0
-- [x] Materials13 `T12/HOLE01A3` — 0/0 · 0/0 · 0
-- [x] Materials14 `T12/HOLE01A4` — 0/0 · 0/0 · 0
-- [x] Materials15 `T12/HOLE01A5` — 0/0 · 0/0 · 0
-- [x] Materials16 `T12/HOLE01A6` — 0/0 · 0/0 · 0
-- [x] Materials17 `T12/HOLE01A7` — 0/0 · 0/0 · 0
-- [x] Materials18 `T12/HOLE01A8` — 0/0 · 0/0 · 0
-- [x] Materials19 `T12/HOLE01A9` — 0/0 · 0/0 · 0
-- [x] Materials20 `T12/HOLE01AA` — 0/0 · 0/0 · 0
-- [x] Materials21 `T12/HOLE01AB` — 0/0 · 0/0 · 0
-- [x] Materials22 `T12/HOLE02N1` — 0/0 · 0/0 · 0
-- [x] Materials23 `T12/HOLE02N2` — 0/0 · 0/0 · 0
-- [x] Materials24 `T12/HOLE02N3` — 0/0 · 0/0 · 0
-- [x] Materials25 `T12/HOLE02N4` — 0/0 · 0/0 · 0
-- [x] Materials26 `T12/HOLE02N5` — 0/0 · 0/0 · 0
-- [x] Materials27 `T12/HOLE02N6` — 0/0 · 0/0 · 0
-- [x] Materials28 `T12/HOLE03Y0` — 0/0 · 0/0 · 0
-- [x] Materials29 `T12/HOLE03Y1` — 0/0 · 0/0 · 0
-- [x] Materials30 `T12/HOLE03Y2` — 0/0 · 0/0 · 0
-- [x] Materials31 `T12/HOLE03Y3` — 0/0 · 0/0 · 0
-- [x] Materials32 `T12/HOLE04G0` — 0/0 · 0/0 · 0
-- [x] Materials33 `T12/HOLE04G1` — 0/0 · 0/0 · 0
-- [x] Materials34 `T12/HOLE04G2` — 0/0 · 0/0 · 0
-- [x] Materials35 `T12/HOLE04G3` — 0/0 · 0/0 · 0
-- [x] Materials36 `T12/HOLE05Y0` — 0/0 · 0/0 · 0
-- [x] Materials37 `T12/HOLE05Y1` — 0/0 · 0/0 · 0
-- [x] Materials38 `T12/HOLE05Y2` — 0/0 · 0/0 · 0
-- [x] Materials39 `T12/HOLE05Y3` — 0/0 · 0/0 · 0
-- [x] Materials40 `T12/HOLE05Y4` — 0/0 · 0/0 · 0
-- [x] Materials41 `T12/HOLE05Y5` — 0/0 · 0/0 · 0
-- [x] Materials42 `T12/HOLE05Y6` — 0/0 · 0/0 · 0
-- [x] Materials43 `T12/HOLE06G0` — 0/0 · 0/0 · 0
-- [x] Materials44 `T12/HOLE06G1` — 0/0 · 0/0 · 0
-- [x] Materials45 `T12/HOLE06G2` — 0/0 · 0/0 · 0
-- [x] Materials46 `T12/HOLE06G4` — 0/0 · 0/0 · 0
-- [x] Materials47 `T12/HOLE06G5` — 0/0 · 0/0 · 0
-- [x] Materials48 `T12/HOLE06G6` — 0/0 · 0/0 · 0
-- [x] Materials49 `T12/HOLE06G7` — 0/0 · 0/0 · 0
-- [x] Materials50 `T12/HOLE06G8` — 0/0 · 0/0 · 0
-- [ ] Materials51 `T12/HOLE06Y3` — missing asset
-- [x] Materials52 `EnvN01` — 0/0 · 0/0 · 0
-- [x] Materials53 `EnvN02` — 0/0 · 0/0 · 0
-- [x] Materials54 `EnvN03` — 0/0 · 0/0 · 0
-- [x] Materials55 `EnvN04` — 0/0 · 0/0 · 0
-- [x] Materials56 `EnvN05` — 0/0 · 0/0 · 0
+- [x] Materials10 `T12/HOLE01A2` — 0/0 · 0/0 · 0
+- [x] Materials11 `T12/HOLE01A3` — 0/0 · 0/0 · 0
+- [x] Materials12 `T12/HOLE01A4` — 0/0 · 0/0 · 0
+- [x] Materials13 `T12/HOLE01A5` — 0/0 · 0/0 · 0
+- [x] Materials14 `T12/HOLE01A6` — 0/0 · 0/0 · 0
+- [x] Materials15 `T12/HOLE01A7` — 0/0 · 0/0 · 0
+- [x] Materials16 `T12/HOLE01A8` — 0/0 · 0/0 · 0
+- [x] Materials17 `T12/HOLE01A9` — 0/0 · 0/0 · 0
+- [x] Materials18 `T12/HOLE01AA` — 0/0 · 0/0 · 0
+- [x] Materials19 `T12/HOLE01AB` — 0/0 · 0/0 · 0
+- [x] Materials20 `T12/HOLE02N1` — 0/0 · 0/0 · 0
+- [x] Materials21 `T12/HOLE02N2` — 0/0 · 0/0 · 0
+- [x] Materials22 `T12/HOLE02N3` — 0/0 · 0/0 · 0
+- [x] Materials23 `T12/HOLE02N4` — 0/0 · 0/0 · 0
+- [x] Materials24 `T12/HOLE02N5` — 0/0 · 0/0 · 0
+- [x] Materials25 `T12/HOLE02N6` — 0/0 · 0/0 · 0
+- [ ] Materials26 `T12/HOLE03Y0` — 192/0 · 192/0 · 0
+- [x] Materials27 `T12/HOLE03Y1` — 0/0 · 0/0 · 0
+- [x] Materials28 `T12/HOLE03Y2` — 0/0 · 0/0 · 0
+- [x] Materials29 `T12/HOLE03Y3` — 0/0 · 0/0 · 0
+- [x] Materials30 `T12/HOLE04G0` — 0/0 · 0/0 · 0
+- [x] Materials31 `T12/HOLE04G1` — 0/0 · 0/0 · 0
+- [x] Materials32 `T12/HOLE04G2` — 0/0 · 0/0 · 0
+- [x] Materials33 `T12/HOLE04G3` — 0/0 · 0/0 · 0
+- [x] Materials34 `T12/HOLE05Y0` — 0/0 · 0/0 · 0
+- [x] Materials35 `T12/HOLE05Y1` — 0/0 · 0/0 · 0
+- [x] Materials36 `T12/HOLE05Y2` — 0/0 · 0/0 · 0
+- [x] Materials37 `T12/HOLE05Y3` — 0/0 · 0/0 · 0
+- [x] Materials38 `T12/HOLE05Y4` — 0/0 · 0/0 · 0
+- [x] Materials39 `T12/HOLE05Y5` — 0/0 · 0/0 · 0
+- [x] Materials40 `T12/HOLE05Y6` — 0/0 · 0/0 · 0
+- [x] Materials41 `T12/HOLE06G0` — 0/0 · 0/0 · 0
+- [x] Materials42 `T12/HOLE06G1` — 0/0 · 0/0 · 0
+- [x] Materials43 `T12/HOLE06G2` — 0/0 · 0/0 · 0
+- [x] Materials44 `T12/HOLE06G4` — 0/0 · 0/0 · 0
+- [x] Materials45 `T12/HOLE06G5` — 0/0 · 0/0 · 0
+- [x] Materials46 `T12/HOLE06G6` — 0/0 · 0/0 · 0
+- [x] Materials47 `T12/HOLE06G7` — 0/0 · 0/0 · 0
+- [x] Materials48 `T12/HOLE06G8` — 0/0 · 0/0 · 0
+- [x] Materials49 `EnvN01` — 0/0 · 0/0 · 0
+- [x] Materials50 `EnvN02` — 0/0 · 0/0 · 0
+- [x] Materials51 `EnvN03` — 0/0 · 0/0 · 0
+- [x] Materials52 `EnvN04` — 0/0 · 0/0 · 0
+- [x] Materials53 `EnvN05` — 0/0 · 0/0 · 0
 
 ## Flags
 
@@ -481,39 +524,37 @@ view with just the console glyphs excluded.
 
 ## Animation
 
-- [x] Animation01 `MorphN01` — 0/0 · 0/0 · 0
-- [x] Animation02 `MorphN02` — 0/0 · 0/0 · 0
-- [x] Animation03 `MorphN03` — 0/0 · 0/0 · 0
-- [x] Animation04 `MorphN04` — 0/0 · 0/0 · 0
-- [x] Animation05 `MorphN05` — 0/0 · 0/0 · 0
-- [x] Animation06 `MorphN06` — 0/0 · 0/0 · 0
-- [x] Animation07 `MorphN07` — 0/0 · 0/0 · 0
-- [x] Animation08 `OverFlareN01` — 0/0 · 0/0 · 0
+- [ ] Animation01 `MorphN01` — 2720/3548 · 2720/3548 · 3443
+- [ ] Animation02 `MorphN02` — 8096/7925 · 8096/7925 · 0
+- [ ] Animation03 `MorphN03` — 18000/11443 · 18000/11443 · 6382
+- [ ] Animation04 `MorphN04` — 10826/19504 · 10826/19504 · 6138
+- [ ] Animation05 `MorphN05` — 9804/4352 · 9804/4352 · 7264
+- [ ] Animation06 `MorphN06` — 7525/6755 · 7525/6755 · 1620
+- [ ] Animation07 `MorphN07` — 5391/3738 · 5391/3738 · 5117
+- [ ] Animation08 `OverFlareN01` — 13/1 · 13/1 · 0
 - [x] Animation09 `OverFlareN02` — 0/0 · 0/0 · 0
-- [ ] Animation10 `OverFlareN03` — missing asset
-- [ ] Animation11 `OverFlareN04` — missing asset
-- [x] Animation12 `JumpArowN01` — 0/0 · 0/0 · 0
-- [x] Animation13 `JumpArowN02` — 0/0 · 0/0 · 0
-- [x] Animation14 `JumpArowN03` — 0/0 · 0/0 · 0
-- [x] Animation15 `JumpArowN04` — 0/0 · 0/0 · 0
-- [x] Animation16 `ScrollN01` — 0/0 · 0/0 · 0
-- [x] Animation17 `ScrollN02` — 0/0 · 0/0 · 0
-- [x] Animation18 `ScrollN03` — 0/0 · 0/0 · 0
-- [x] Animation19 `ScrollN04` — 0/0 · 0/0 · 0
-- [x] Animation20 `FA01N01` — 0/0 · 0/0 · 0
-- [x] Animation21 `FA01N02` — 0/0 · 0/0 · 0
-- [x] Animation22 `FA01N03` — 0/0 · 0/0 · 0
-- [x] Animation23 `FA01N04` — 0/0 · 0/0 · 0
-- [x] Animation24 `FA01N05` — 0/0 · 0/0 · 0
-- [x] Animation25 `FA01N06` — 0/0 · 0/0 · 0
+- [x] Animation10 `JumpArowN01` — 0/0 · 0/0 · 0
+- [x] Animation11 `JumpArowN02` *(console box overlap; 0 missing glyphs)* — 0/0 · 0/0 · 0
+- [x] Animation12 `JumpArowN03` *(console box overlap; 0 missing glyphs)* — 0/0 · 0/0 · 0
+- [x] Animation13 `JumpArowN04` *(console box overlap; 0 missing glyphs)* — 0/0 · 0/0 · 0
+- [ ] Animation14 `ScrollN01` — 26108/26108 · 26108/26108 · 0
+- [ ] Animation15 `ScrollN02` — 59536/59536 · 59536/59536 · 55920
+- [ ] Animation16 `ScrollN03` — 25942/25896 · 25942/25896 · 0
+- [x] Animation17 `ScrollN04` — 0/0 · 0/0 · 0
+- [x] Animation18 `FA01N01` — 0/0 · 0/0 · 0
+- [x] Animation19 `FA01N02` — 0/0 · 0/0 · 0
+- [x] Animation20 `FA01N03` — 0/0 · 0/0 · 0
+- [x] Animation21 `FA01N04` — 0/0 · 0/0 · 0
+- [x] Animation22 `FA01N05` — 0/0 · 0/0 · 0
+- [x] Animation23 `FA01N06` — 0/0 · 0/0 · 0
 
 ## Water
 
-- [x] Water01 `Water01Blue01` — 0/0 · 0/0 · 0
-- [x] Water02 `Water01Blue08` — 0/0 · 0/0 · 0
-- [x] Water03 `Water02Green01` — 0/0 · 0/0 · 0
-- [x] Water04 `PoolN01` — 0/0 · 0/0 · 0
-- [x] Water05 `swim` *(deep `Water01Blue01` tank, moved from `Physics`)* — 0/0 · 0/0 · 0
+- [ ] Water01 `Water01Blue01` — 40907/22868 · 40907/22868 · 2639
+- [ ] Water02 `Water01Blue08` — 6274/22333 · 6274/22333 · 2005
+- [ ] Water03 `Water02Green01` — 60572/23724 · 60572/23724 · 2878
+- [ ] Water04 `PoolN01` — 1805/1735 · 1805/1735 · 0
+- [ ] Water05 `swim` *(deep `Water01Blue01` tank, moved from `Physics`)* — 55651/56202 · 55651/56202 · 0
 
 ## Fire
 
@@ -571,9 +612,9 @@ at `1001497f`. The draw and culling paths use the same calculation.
 
 ## Atmosphere
 
-- [x] Atmosphere01 `NightBlueLi` — 0/0 · 0/0 · 0
-- [x] Atmosphere02 `DayBlue` — 0/0 · 0/0 · 0
-- [x] Atmosphere03 `FogN01` — 0/0 · 0/0 · 0
+- [ ] Atmosphere01 `NightBlueLi` — 33417/33417 · 33417/33417 · 32007
+- [ ] Atmosphere02 `DayBlue` — 36660/36660 · 36660/36660 · 33840
+- [ ] Atmosphere03 `FogN01` — 26790/26790 · 26790/26790 · 0
 - [x] Atmosphere04 `FogN02` — 0/0 · 0/0 · 0
 - [x] Atmosphere05 `FogN03` — 0/0 · 0/0 · 0
 - [x] Atmosphere06 `FogN04` — 0/0 · 0/0 · 0
@@ -636,15 +677,15 @@ earlier capture is unavailable, so the cause of the variation remains open.
 - [x] Interactive03 `lift` — 0/0 · 0/0 · 0
 - [x] Interactive04 `breakable` — 0/0 · 0/0 · 0
 - [x] Interactive05 `trigger` — 0/0 · 0/0 · 0
-- [x] Interactive06 `rotating` — 0/0 · 0/0
-- [x] Interactive07 `door_rotating` — 0/0 · 0/0
-- [x] Interactive08 `hurt` — 0/0 · 0/0
-- [x] Interactive09 `gravity` — 0/0 · 0/0
+- [x] Interactive06 `rotating` — 0/0 · 0/0 · 0
+- [x] Interactive07 `door_rotating` — 0/0 · 0/0 · 0
+- [x] Interactive08 `hurt` — 0/0 · 0/0 · 0
+- [x] Interactive09 `gravity` — 0/0 · 0/0 · 0
 
 ## Physics
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
-- [x] Physics02 `playerclip` — 0/0 · 0/0 · 0
+- [ ] Physics02 `playerclip` — 1/0 · 1/0 · 0
 - [x] Physics03 `jump` — 0/0 · 0/0 · 0
 
 ## Gameplay
@@ -664,50 +705,50 @@ The duplicate `item_health` and `weapon_shotgun` bays were removed from
 `Gameplay` (their canonical bays are in `Items` and `Weapons`). The remaining
 three `Gameplay` bays are:
 
-- [x] Gameplay01 `teleport`
-- [x] Gameplay02 `destination`
-- [x] Gameplay03 `spawn`
+- [x] Gameplay01 `teleport` — 0/0 · 0/0 · 0
+- [x] Gameplay02 `destination` — 0/0 · 0/0 · 0
+- [x] Gameplay03 `spawn` — 0/0 · 0/0 · 0
 
 ## Floors
 
-- [x] Floors01 `Hell05_purple` — 0/0 · 0/0 · 0
+- [ ] Floors01 `Hell05_purple` — 42649/47556 · 42649/47556 · 17157
 - [x] Floors02 `LavaRed01` — 0/0 · 0/0 · 0
 - [x] Floors03 `FireCtfBlueN01` — 0/0 · 0/0 · 0
-- [x] Floors04 `FireCtfRedN01` — 0/0 · 0/0 · 0
+- [ ] Floors04 `FireCtfRedN01` — 39978/44414 · 39978/44414 · 12182
 
 ## Heat
 
-- [x] Heat01 `Hell11` — 0/0 · 0/0 · 0
-- [x] Heat02 `Hell13` — 0/0 · 0/0 · 0
-- [x] Heat03 `Hell03` — 0/0 · 0/0 · 0
-- [x] Heat04 `Hell10` — 0/0 · 0/0 · 0
-- [x] Heat05 `HellBlue01` — 0/0 · 0/0 · 0
-- [x] Heat06 `HellGreen01` — 0/0 · 0/0 · 0
-- [x] Heat07 `HellOrange01` — 0/0 · 0/0 · 0
-- [x] Heat08 `HellRed01` — 0/0 · 0/0 · 0
-- [x] Heat09 `LavaGreen01` — 0/0 · 0/0 · 0
+- [ ] Heat01 `Hell11` — 64938/65442 · 64938/65442 · 20952
+- [ ] Heat02 `Hell13` — 10072/10703 · 10072/10703 · 131
+- [ ] Heat03 `Hell03` — 14731/15639 · 14731/15639 · 6973
+- [ ] Heat04 `Hell10` — 12954/12775 · 12954/12775 · 606
+- [ ] Heat05 `HellBlue01` — 72915/73260 · 72915/73260 · 20948
+- [ ] Heat06 `HellGreen01` — 74433/75574 · 74433/75574 · 20801
+- [ ] Heat07 `HellOrange01` — 74225/75589 · 74225/75589 · 20608
+- [ ] Heat08 `HellRed01` — 69774/70290 · 69774/70290 · 20900
+- [ ] Heat09 `LavaGreen01` — 5633/5504 · 5633/5504 · 0
 - [x] Heat10 `LavaRed04` — 0/0 · 0/0 · 0
 - [x] Heat11 `Green_Slime01` — 0/0 · 0/0 · 0
 
 ## Liquids
 
-- [x] Liquids01 `Water01Blue02` — 0/0 · 0/0 · 0
+- [ ] Liquids01 `Water01Blue02` — 42390/19979 · 42390/19979 · 2400
 - [x] Liquids02 `Water01Blue03` — 0/0 · 0/0 · 0
 - [x] Liquids03 `Water01Blue06` — 0/0 · 0/0 · 0
 - [x] Liquids04 `Water02Green04` — 0/0 · 0/0 · 0
 - [x] Liquids05 `Water02Green05` — 0/0 · 0/0 · 0
 - [x] Liquids06 `Water03Yellow01` — 0/0 · 0/0 · 0
-- [x] Liquids07 `CapsulaWaterGreen01` — 0/0 · 0/0 · 0
+- [ ] Liquids07 `CapsulaWaterGreen01` — 117013/116902 · 117013/116902 · 3379
 
 ## Displays
 
-- [x] Displays01 `MonitorN01` — 0/0 · 0/0 · 0
-- [x] Displays02 `LightingN11` — 0/0 · 0/0 · 0
+- [ ] Displays01 `MonitorN01` — 65978/68539 · 65978/68539 · 52868
+- [ ] Displays02 `LightingN11` — 52771/59063 · 52771/59063 · 20874
 - [x] Displays03 `LightingN18` — 0/0 · 0/0 · 0
 - [x] Displays04 `LightingN19` — 0/0 · 0/0 · 0
 - [x] Displays05 `LightingN20` — 0/0 · 0/0 · 0
 - [x] Displays06 `LightingN25` — 0/0 · 0/0 · 0
-- [x] Displays07 `Mcrystal` — 0/0 · 0/0 · 0
+- [ ] Displays07 `Mcrystal` — 24784/29883 · 24784/29883 · 19991
 
 ## Acid
 
@@ -723,13 +764,13 @@ three `Gameplay` bays are:
 - [x] Pools04 `Water02Green02` — 0/0 · 0/0 · 0
 - [x] Pools05 `Water02Green03` — 0/0 · 0/0 · 0
 - [x] Pools06 `Water02Green06` — 0/0 · 0/0 · 0
-- [x] Pools07 `BloodRed01` — 0/0 · 0/0 · 0
+- [ ] Pools07 `BloodRed01` — 25626/25636 · 25626/25636 · 0
 
 ## LiquidFog
 
 - [x] LiquidFog01 `FogLavaRed01` — 0/0 · 0/0 · 0
-- [x] LiquidFog02 `FogLavaRed02` — 0/0 · 0/0 · 0
-- [x] LiquidFog03 `FogLavaGreen01` — 0/0 · 0/0 · 0
+- [ ] LiquidFog02 `FogLavaRed02` — 706/631 · 706/631 · 0
+- [ ] LiquidFog03 `FogLavaGreen01` — 721/875 · 721/875 · 0
 - [x] LiquidFog04 `FogLavaGreen02` — 0/0 · 0/0 · 0
 - [x] LiquidFog05 `FogWater01Blue01` — 0/0 · 0/0 · 0
 - [x] LiquidFog06 `FogWater02Green01` — 0/0 · 0/0 · 0
@@ -738,26 +779,26 @@ three `Gameplay` bays are:
 
 ## Submerged
 
-- [x] Submerged01 `Water01Blue01` + `FogWater01Blue01` — 0/0 · 0/0 · 0
-- [x] Submerged02 `Water02Green01` + `FogWater02Green01` — 0/0 · 0/0 · 0
-- [x] Submerged03 `Water03Yellow01` + `FogWater03Yellow01` — 0/0 · 0/0 · 0
+- [x] Submerged01 `Water01Blue01` — 0/0 · 0/0 · 0
+- [x] Submerged02 `Water02Green01` — 0/0 · 0/0 · 0
+- [x] Submerged03 `Water03Yellow01` — 0/0 · 0/0 · 0
 
 ## Sparks
 
-- [x] Sparks01 `Hell01` — 0/0 · 0/0 · 0
-- [x] Sparks02 `Hell02` — 0/0 · 0/0 · 0
-- [x] Sparks03 `Hell03` — 0/0 · 0/0 · 0
-- [x] Sparks04 `Hell04` — 0/0 · 0/0 · 0
-- [x] Sparks05 `Hell05` — 0/0 · 0/0 · 0
+- [ ] Sparks01 `Hell01` — 37654/40614 · 37654/40614 · 32159
+- [ ] Sparks02 `Hell02` — 34298/37605 · 34298/37605 · 12933
+- [ ] Sparks03 `Hell03` — 24214/26827 · 24214/26827 · 11319
+- [ ] Sparks04 `Hell04` — 35025/37393 · 35025/37393 · 10950
+- [ ] Sparks05 `Hell05` — 49144/53938 · 49144/53938 · 30340
 - [x] Sparks06 `Hell06` — 0/0 · 0/0 · 0
 - [x] Sparks07 `Hell07` — 0/0 · 0/0 · 0
 - [x] Sparks08 `Hell08` — 0/0 · 0/0 · 0
-- [x] Sparks09 `Hell09` — 0/0 · 0/0 · 0
-- [x] Sparks10 `Hell10` — 0/0 · 0/0 · 0
-- [x] Sparks11 `Hell11` — 0/0 · 0/0 · 0
-- [x] Sparks12 `Hell12` — 0/0 · 0/0 · 0
-- [x] Sparks13 `Hell13` — 0/0 · 0/0 · 0
-- [x] Sparks14 `HellRed02` — 0/0 · 0/0 · 0
+- [ ] Sparks09 `Hell09` — 20376/24125 · 20376/24125 · 22700
+- [ ] Sparks10 `Hell10` — 42003/40764 · 42003/40764 · 15670
+- [ ] Sparks11 `Hell11` — 66866/67301 · 66866/67301 · 55822
+- [ ] Sparks12 `Hell12` — 32725/34335 · 32725/34335 · 6192
+- [ ] Sparks13 `Hell13` — 25335/28773 · 25335/28773 · 3700
+- [ ] Sparks14 `HellRed02` — 45164/49386 · 45164/49386 · 44535
 
 ## Sprays
 
@@ -777,7 +818,7 @@ Sprays01 matches the saved pair and a fresh pair at frame-23 scene time
 on both backends. The checklist counts the saved pair only.
 
 - [x] Sprays01 `LabImpact` — 0/0 · 0/0 · 0
-- [x] Sprays02 `LabBeam` — 0/0 · 0/0 · 0
+- [ ] Sprays02 `LabBeam` — 1/0 · 1/0 · 0
 - [x] Sprays03 `Droplets01` — 0/0 · 0/0 · 0
 
 ## Blood
@@ -913,14 +954,14 @@ that order. The original queue in `p121` places the mark at Y=252 and
 HBExp1 at Y=244, despite the server collision at Y=251.9875.
 
 - [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0
-- [x] Projectiles02 `GrenadeFly` — 0/0 · 0/0 · 0
+- [ ] Projectiles02 `GrenadeFly` — 1/0 · 1/0 · 1
 - [x] Projectiles03 `BlasterFly` — 0/0 · 0/0 · 0
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
-- [x] Projectiles05 `RocketExplode` — 0/0 · 0/0 · 0
+- [ ] Projectiles05 `RocketExplode` — 2/0 · 2/0 · 2
 - [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0
-- [x] Projectiles07 `BlasterExplode` — 0/0 · 0/0 · 0
+- [ ] Projectiles07 `BlasterExplode` — 0/1 · 0/1 · 1
 - [x] Projectiles08 `SonicExplode` — 0/0 · 0/0 · 0
-- [x] Projectiles09 `PulserRibbon` — 0/0 · 0/0 · 0
+- [ ] Projectiles09 `PulserRibbon` — 2/0 · 2/0 · 2
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
 
 `target/p115-110` and `target/p115-112` matched Projectiles09 with and
@@ -972,23 +1013,23 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [x] Players04 `BasterFire` — 0/0 · 0/0 · 0
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0
 - [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0
-- [x] Players07 `FatmanIdle` — 0/0 · 0/0
-- [x] Players08 `RonIdle` — 0/0 · 0/0
-- [x] Players09 `CatIdle` — 0/0 · 0/0
-- [x] Players10 `PaulIdle` — 0/0 · 0/0
-- [x] Players11 `SoldierIdle` — 0/0 · 0/0
-- [x] Players12 `KC301FIdle` — 0/0 · 0/0
-- [x] Players13 `RD600MIdle` — 0/0 · 0/0
-- [x] Players14 `RockRayIdle` — 0/0 · 0/0
-- [x] Players15 `BasterPistol` (fire, animated) — 0/0 · 0/0
-- [x] Players16 `BasterMachineGun` (fire, animated) — 0/0 · 0/0
-- [x] Players17 `BasterShotgun` (fire, animated) — 0/0 · 0/0
-- [x] Players18 `BasterGrenade` (fire, animated) — 0/0 · 0/0
-- [x] Players19 `BasterRifle` (fire, animated) — 0/0 · 0/0
-- [x] Players20 `BasterRocket` (fire, animated) — 0/0 · 0/0
-- [x] Players21 `BasterHyperBlaster` (fire, animated) — 0/0 · 0/0
-- [x] Players22 `BasterElektra` (fire, animated) — 0/0 · 0/0
-- [x] Players23 `BasterSuperSonic` (fire, animated) — 0/0 · 0/0
+- [x] Players07 `FatmanIdle` — 0/0 · 0/0 · 0
+- [x] Players08 `RonIdle` — 0/0 · 0/0 · 0
+- [x] Players09 `CatIdle` — 0/0 · 0/0 · 0
+- [x] Players10 `PaulIdle` — 0/0 · 0/0 · 0
+- [x] Players11 `SoldierIdle` — 0/0 · 0/0 · 0
+- [x] Players12 `KC301FIdle` — 0/0 · 0/0 · 0
+- [x] Players13 `RD600MIdle` — 0/0 · 0/0 · 0
+- [x] Players14 `RockRayIdle` — 0/0 · 0/0 · 0
+- [x] Players15 `BasterPistol` (fire, animated) — 0/0 · 0/0 · 0
+- [x] Players16 `BasterMachineGun` (fire, animated) — 0/0 · 0/0 · 0
+- [x] Players17 `BasterShotgun` (fire, animated) — 0/0 · 0/0 · 0
+- [ ] Players18 `BasterGrenade` (fire, animated) — 0/930 · 0/930 · 0
+- [x] Players19 `BasterRifle` (fire, animated) — 0/0 · 0/0 · 0
+- [ ] Players20 `BasterRocket` (fire, animated) — 1/980 · 1/980 · 0
+- [x] Players21 `BasterHyperBlaster` (fire, animated) — 0/0 · 0/0 · 0
+- [x] Players22 `BasterElektra` (fire, animated) — 0/0 · 0/0 · 0
+- [x] Players23 `BasterSuperSonic` (fire, animated) — 0/0 · 0/0 · 0
 
 `Players07–23` initially spawned against the empty wall after `6956ebc1`
 moved `Players` off row 0 without passing `ry` to `lab_scenario`. Passing
@@ -1062,7 +1103,7 @@ sine table and the small Lens/a03 quads sample mipmaps. `spray66`
 also matches Players05, but its Players02 capture has a different
 initial airborne action and leg pose (3640/1685); this remains open.
 
-### Players (enhanced stencil shadows)
+### Enhanced stencil shadows (Players, Weapons, Ammo, Items, Mirrors, Projectiles)
 
 Use `effectlab/compare.py <fixture> <out> --enhanced-shadows` (OG `Shadows = 1`,
 Native `--enhanced-shadows 1`). `target/s178` replayed `target/shadows157`
@@ -1077,23 +1118,56 @@ all six players, and all 30 GL parity shots.
 - [x] Players04 `BasterFire` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0 (enhanced)
-- [x] Players07 `FatmanIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players08 `RonIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players09 `CatIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players10 `PaulIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players11 `SoldierIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players12 `KC301FIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players13 `RD600MIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players14 `RockRayIdle` — 0/0 · 0/0 (enhanced)
-- [x] Players15 `BasterPistol` — 0/0 · 0/0 (enhanced)
-- [x] Players16 `BasterMachineGun` — 0/0 · 0/0 (enhanced)
-- [x] Players17 `BasterShotgun` — 0/0 · 0/0 (enhanced)
-- [x] Players18 `BasterGrenade` — 0/0 · 0/0 (enhanced)
-- [x] Players19 `BasterRifle` — 0/0 · 0/0 (enhanced)
-- [x] Players20 `BasterRocket` — 0/0 · 0/0 (enhanced)
-- [x] Players21 `BasterHyperBlaster` — 0/0 · 0/0 (enhanced)
-- [x] Players22 `BasterElektra` — 0/0 · 0/0 (enhanced)
-- [x] Players23 `BasterSuperSonic` — 0/0 · 0/0 (enhanced)
+- [x] Players07 `FatmanIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players08 `RonIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players09 `CatIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players10 `PaulIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players11 `SoldierIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players12 `KC301FIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players13 `RD600MIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players14 `RockRayIdle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players15 `BasterPistol` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players16 `BasterMachineGun` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players17 `BasterShotgun` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players18 `BasterGrenade` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players19 `BasterRifle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players20 `BasterRocket` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players21 `BasterHyperBlaster` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players22 `BasterElektra` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players23 `BasterSuperSonic` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Weapons01 `weapon_pistol` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0 · 0 (enhanced)
+- [ ] Weapons05 `weapon_rocketlauncher` — 821/861 · 821/861 · 0 (enhanced)
+- [ ] Weapons06 `weapon_hyperblaster` — 904/868 · 904/868 · 0 (enhanced)
+- [x] Weapons07 `weapon_elektra` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Weapons08 `weapon_supersonic` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Weapons09 `weapon_railgun` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Ammo01 `ammo_bullets` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Ammo02 `ammo_shells` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Ammo03 `ammo_grenades` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Ammo04 `ammo_slugs` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Ammo05 `ammo_rockets` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Ammo06 `ammo_cells` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Ammo07 `ammo_elektra` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items01 `item_health_small` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items02 `item_health` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items03 `item_health_large` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items04 `item_health_mega` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items05 `item_medipack` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items06 `item_armor_combat` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items07 `item_armor_body` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items08 `item_fatality` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items09 `item_protector` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Items10 `item_boomerang` — 0/0 · 0/0 · 0 (enhanced)
+- [ ] Mirrors09 `MirrorN01` — 59535/59535 · 59535/59535 · 55919 (enhanced)
+- [ ] Mirrors10 `MirrorN02` — 25942/25896 · 25942/25896 · 0 (enhanced)
+- [ ] Mirrors11 `MirrorN03` — 25943/25896 · 25943/25896 · 1 (enhanced)
+- [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0 (enhanced)
+- [ ] Projectiles02 `GrenadeFly` — 1/213 · 1/213 · 210 (enhanced)
+- [ ] Projectiles05 `RocketExplode` — 5/0 · 5/0 · 5 (enhanced)
+- [ ] Projectiles06 `GrenadeExplode` — 60/0 · 60/0 · 0 (enhanced)
 
 Verified in `target/m3-enh-fix`, `target/enh-new-players`, and
 `target/enh-new-pickups` (console mask `target/rem10-mat44`, using the new
@@ -1163,15 +1237,15 @@ lighting (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`,
 `0x20047770`). All pickups parse via `SmdModelData::parse_view_weapon`
 (`DecomposeMatrixTransform` `0x20001130`).
 
-- [x] Weapons01 `weapon_pistol` — 0/0 · 0/0
-- [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0
-- [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0
-- [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0
-- [x] Weapons05 `weapon_rocketlauncher` — 0/0 · 0/0
-- [x] Weapons06 `weapon_hyperblaster` — 0/0 · 0/0
-- [x] Weapons07 `weapon_elektra` — 0/0 · 0/0
-- [x] Weapons08 `weapon_supersonic` — 0/0 · 0/0 *(alias: `weapon_bfg`)*
-- [x] Weapons09 `weapon_railgun` — 0/0 · 0/0 *(alias: `weapon_rifle`)*
+- [x] Weapons01 `weapon_pistol` — 0/0 · 0/0 · 0
+- [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0 · 0
+- [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0 · 0
+- [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0 · 0
+- [ ] Weapons05 `weapon_rocketlauncher` — 821/860 · 821/860 · 0
+- [ ] Weapons06 `weapon_hyperblaster` — 861/860 · 861/860 · 0
+- [x] Weapons07 `weapon_elektra` — 0/0 · 0/0 · 0
+- [x] Weapons08 `weapon_supersonic` *(alias: `weapon_bfg`)* — 0/0 · 0/0 · 0
+- [x] Weapons09 `weapon_railgun` *(alias: `weapon_rifle`)* — 0/0 · 0/0 · 0
 
 ## Ammo
 
@@ -1183,13 +1257,13 @@ Verified in `target/new-bays-20261229b` + `target/pickups-fix1` +
 `BuildSmdModelFromSections` (`0x20016b80`) bounds via `pose_matrices::<true>`
 with x87 `f64` accumulation cleared `Ammo02`.
 
-- [x] Ammo01 `ammo_bullets` — 0/0 · 0/0
-- [x] Ammo02 `ammo_shells` — 0/0 · 0/0
-- [x] Ammo03 `ammo_grenades` — 0/0 · 0/0
-- [x] Ammo04 `ammo_slugs` — 0/0 · 0/0 *(alias: `ammo_nails`)*
-- [x] Ammo05 `ammo_rockets` — 0/0 · 0/0
-- [x] Ammo06 `ammo_cells` — 0/0 · 0/0
-- [x] Ammo07 `ammo_elektra` — 0/0 · 0/0
+- [x] Ammo01 `ammo_bullets` — 0/0 · 0/0 · 0
+- [x] Ammo02 `ammo_shells` — 0/0 · 0/0 · 0
+- [x] Ammo03 `ammo_grenades` — 0/0 · 0/0 · 0
+- [x] Ammo04 `ammo_slugs` *(alias: `ammo_nails`)* — 0/0 · 0/0 · 0
+- [x] Ammo05 `ammo_rockets` — 0/0 · 0/0 · 0
+- [x] Ammo06 `ammo_cells` — 0/0 · 0/0 · 0
+- [x] Ammo07 `ammo_elektra` — 0/0 · 0/0 · 0
 
 ## Items
 
@@ -1213,16 +1287,16 @@ cleared `item_health_mega`, `item_armor_combat`, and `item_armor_body`, and
 `BuildSmdModelFromSections` (`0x20016b80`) x87 `f64` bounds accumulation cleared
 `item_fatality` (`fatality.smd`).
 
-- [x] Items01 `item_health_small` — 0/0 · 0/0
-- [x] Items02 `item_health` — 0/0 · 0/0
-- [x] Items03 `item_health_large` — 0/0 · 0/0
-- [x] Items04 `item_health_mega` — 0/0 · 0/0
-- [x] Items05 `item_medipack` — 0/0 · 0/0 *(alias: `item_pack`)*
-- [x] Items06 `item_armor_combat` — 0/0 · 0/0 *(aliases: `item_armor_shard`, `item_armor_jacket`)*
-- [x] Items07 `item_armor_body` — 0/0 · 0/0
-- [x] Items08 `item_fatality` — 0/0 · 0/0 *(alias: `item_quad`)*
-- [x] Items09 `item_protector` — 0/0 · 0/0
-- [x] Items10 `item_boomerang` — 0/0 · 0/0
+- [x] Items01 `item_health_small` — 0/0 · 0/0 · 0
+- [x] Items02 `item_health` — 0/0 · 0/0 · 0
+- [x] Items03 `item_health_large` — 0/0 · 0/0 · 0
+- [x] Items04 `item_health_mega` — 0/0 · 0/0 · 0
+- [x] Items05 `item_medipack` *(alias: `item_pack`)* — 0/0 · 0/0 · 0
+- [x] Items06 `item_armor_combat` *(aliases: `item_armor_shard`, `item_armor_jacket`)* — 0/0 · 0/0 · 0
+- [x] Items07 `item_armor_body` — 0/0 · 0/0 · 0
+- [x] Items08 `item_fatality` *(alias: `item_quad`)* — 0/0 · 0/0 · 0
+- [x] Items09 `item_protector` — 0/0 · 0/0 · 0
+- [x] Items10 `item_boomerang` — 0/0 · 0/0 · 0
 
 ## Missing
 

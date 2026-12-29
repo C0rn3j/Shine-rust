@@ -1,4 +1,4 @@
-"""Verify exact RGB on the grates captured by suite.py (Materials12–50)."""
+"""Verify exact RGB on the grates captured by suite.py (Materials10–48)."""
 import argparse
 import json
 from pathlib import Path
@@ -29,7 +29,7 @@ def check_bay(bay):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("bays", nargs="*", default=[f"Materials{i}" for i in range(12, 51)])
+    parser.add_argument("bays", nargs="*", default=[f"Materials{i:02}" for i in range(10, 49)])
     args = parser.parse_args()
     errors = [error for key in args.bays for error in check_bay(args.root / key)]
     if errors:
