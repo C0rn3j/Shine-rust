@@ -4,9 +4,9 @@ Fresh full-suite re-run against the current 6-row hub layout (`82931853`,
 **304 generated bays**: 299 non-missing + 5 in the `Missing` room; release
 binaries built from current `src/`):
 
-- **Standard sweep (`target/lab-redo-std`, refreshed via
-  `target/lab-verified-std`, `target/lab-verified-proc`, and
-  `target/lab-final-spot`):**
+- **Standard sweep (`target/lab-shadow-std` replaying `target/lab-redo-std`,
+  plus spine-fixed `target/lab-shadow-spine-std` replaying
+  `target/lab-spine-fix`):**
   **276 of 299 matched exactly** (`0/0 · 0/0 · 0`), **23 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
@@ -17,14 +17,15 @@ binaries built from current `src/`):
   (`Liquids01`, `Pools07`, `Water01–05`), 1 `Displays07` (`portal_camera`
   pre-bind), and 7 1–2 px residuals (`Physics02`, `Players20`, `Sprays02`,
   `Projectiles02, 05, 07, 09`).
-- **Enhanced stencil-shadow sweep (`target/lab-redo-enh`, refreshed via
-  `target/lab-p1-enh`, `target/lab-p2-enh`, and `target/lab-spine-fix-enh`,
-  56 model bays + `Materials44` control):** **51 of 56 model bays matched
-  exactly** (`Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
-  `Weapons01–04, 07–09`: 7/9, `Mirrors09–10`: 2/3, `Projectiles01, 06`: 2/4,
-  plus `Materials44` control). **5 enhanced bays differed**: `Weapons05–06`
-  (`49/1`, `87/8`, exact `0.600` stencil ratio) and three 1 px residuals
-  (`Mirrors11`, `Projectiles02`, `Projectiles05`).
+- **Enhanced stencil-shadow sweep (`target/lab-shadow-enh` replaying
+  `target/lab-redo-enh`, plus spine-fixed `target/lab-shadow-spine-enh`
+  replaying `target/lab-spine-fix-enh`, 56 model bays + `Materials44`
+  control):** **53 of 56 model bays matched exactly** (`Players01–23`: 23/23,
+  `Ammo01–07`: 7/7, `Items01–10`: 10/10, `Weapons01–09`: 9/9,
+  `Mirrors09–10`: 2/3, `Projectiles01, 06`: 2/4, plus `Materials44` control),
+  and **Legacy == Modern on every single bay** (0 backend divergences).
+  **3 enhanced bays differed**: three 1 px residuals (`Mirrors11`,
+  `Projectiles02`, `Projectiles05`).
 - **Auxiliary checks:**
   - `check_cutouts.py` (`Materials10–48`, 39 T12 grates): **PASS** (all 39
     crops matched OG on both frames and backends).
@@ -99,17 +100,20 @@ binaries built from current `src/`):
    `DeformVerticesAlongNormalsWave` (`0x200432f0`). `MorphN02` (no
    `NoDeformEdges`) matches `0/0` in crop. `ShineNative` does not imitate this
    UB; see [OPENGL-STRUCT-RE.md](OPENGL-STRUCT-RE.md).
-7. **Central spine vertical edge sliver (`Materials26`, `Weapons05`, `Weapons06`
-   — resolved in standard mode; `Weapons05–06` enhanced open):** Trimming the
-   overlapping inter-row corridor walls flush cleared `Materials26`
-   (`192/0 -> 0/0`), `Weapons05` (`821/860 -> 0/0`), and `Weapons06`
-   (`861/860 -> 0/0`) in standard mode (`target/lab-spine-fix`, re-verified in
-   `target/lab-final-spot`). In enhanced mode (`target/lab-spine-fix-enh`),
-   `only_og = 0` and every differing pixel (`Weapons05` `49/1` at
-   `x=289..304, y=347..350` / `(390, 337)`; `Weapons06` `87/8` at
-   `x=309..323, y=343..350` + `x=391..403, y=347..354` / `x=391..394,
-   y=340..342`) has exact RGB ratio `0.600` (Native stencil non-zero where OG
-   is zero); see
+7. **Central spine vertical edge sliver & viewmodel stencil overlay
+   (`Materials26`, `Weapons05`, `Weapons06` — resolved in both standard and
+   enhanced modes):** Trimming the overlapping inter-row corridor walls flush
+   cleared `Materials26` (`192/0 -> 0/0`), `Weapons05` (`821/860 -> 0/0`), and
+   `Weapons06` (`861/860 -> 0/0`) in standard mode
+   (`target/lab-shadow-spine-std`). In enhanced mode, matching RendOGL's
+   viewmodel `glDepthRange(0.0, 0.3)` (restored to `[0.0, 1.0]` before
+   `finish_stencil_shadows` only when post-viewmodel world effectors such as
+   `Sort >= 9` sprays or visible poly-blends draw), keeping `GL_DEPTH_TEST`
+   enabled / `glDepthMask(1)` at eye-space `z = -10.0` in
+   `DrawStencilShadowFullscreenOverlay` (`0x20076670`), and enabling stencil
+   `GL_DECR` around `Sort >= 9` sprays (`fe7b7029`) cleared `Weapons05`
+   (`49/1 -> 0/0 · 0/0 · 0`) and `Weapons06` (`87/8 -> 0/0 · 0/0 · 0`) in
+   `target/lab-shadow-spine-enh`. See
    [SMD-ANIMATION-AND-MARKS-RE.md](SMD-ANIMATION-AND-MARKS-RE.md).
 8. **Standard blob shadow + projectile dlight (`Players18`, `Players20` —
    resolved):** Moving `render_shadow_and_wake_marks` ahead of
@@ -1199,8 +1203,8 @@ all six players, and all 30 GL parity shots.
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0 · 0 (enhanced)
-- [ ] Weapons05 `weapon_rocketlauncher` — 49/1 · 49/1 · 0 (enhanced)
-- [ ] Weapons06 `weapon_hyperblaster` — 87/8 · 87/8 · 0 (enhanced)
+- [x] Weapons05 `weapon_rocketlauncher` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Weapons06 `weapon_hyperblaster` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons07 `weapon_elektra` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons08 `weapon_supersonic` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons09 `weapon_railgun` — 0/0 · 0/0 · 0 (enhanced)
