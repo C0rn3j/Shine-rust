@@ -33,17 +33,19 @@ matched in the saved replay and in fresh original captures.
 
 ### Current 6-row hub layout (`6956ebc1` + `Players15–23`, balanced for `±6000` X)
 
-Default hub spawn is in the central spine lobby of Row 1 (`0 128 32`, facing
-north). Empty north–south perimeter corridors along both the west (`X = -5192..-5016`)
-and east (`X = +5192..+5368`) ends connect all 6 rows (with empty horizontal
-connectors from shorter rows), eliminating row dead ends.
+Default hub spawn is in the central spine lobby of Row 1 (`0 64 32`, facing
+north). Each row uses a distinct wall texture (`ROW_WALLS`) while the central
+spine, west/east perimeter corridors (`X = -5192..-5016` and `X = +5016..+5192`),
+and shorter-row extensions use `Tech_1/T1_128_0` (`CORRIDOR_WALL`). Double-sided
+hanging ceiling waypoint signs (`labid/w*`) mark every row at the west, center,
+and east corridors and guide players left/right at each end-corridor threshold.
 
-- **Row 1:** Materials (53)
-- **Row 2:** Flags (15), Animation (23), Displays (7), Mirrors (11)
-- **Row 3:** Water (4), Liquids (7), Pools (7), Acid (3), LiquidFog (8), Submerged (3), Atmosphere (18)
-- **Row 4:** Fire (17), Heat (11), Sparks (14), Floors (4), Lighting (3)
-- **Row 5:** Interactive (9), Physics (4), Gameplay (3), Players (23)
-- **Row 6:** Particles (8), Blood (5), Projectiles (10), Sprays (3), Missing (5), Weapons (9), Ammo (7), Items (10)
+- **Row 1 (`T05/FLOR03G0`):** Materials (53)
+- **Row 2 (`T01/CONC07C0`):** Flags (15), Animation (23), Displays (7), Mirrors (11)
+- **Row 3 (`Conc_1/C1_128_1`):** Liquids (7), Pools (7), Water (5, incl. `swim`), Submerged (3), LiquidFog (8), Atmosphere (18)
+- **Row 4 (`CASPER/STWALL_1`):** Fire (17), Sparks (14), Floors (4), Heat (11), Acid (3), Lighting (3)
+- **Row 5 (`Tech_2/T2_1A1`):** Interactive (9), Physics (3), Gameplay (3), Weapons (9), Ammo (7), Items (10)
+- **Row 6 (`PROBE/METWALL_001`):** Particles (8), Blood (5), Sprays (3), Projectiles (10), Players (23), Missing (5)
 
 The frozen `target/verify186_{0..3}` sweep at `90937a8e` returned zero differing
 RGB pixels in all 1,016 full-frame comparisons (254 bays × two frames ×
@@ -511,6 +513,7 @@ view with just the console glyphs excluded.
 - [x] Water02 `Water01Blue08` — 0/0 · 0/0 · 0
 - [x] Water03 `Water02Green01` — 0/0 · 0/0 · 0
 - [x] Water04 `PoolN01` — 0/0 · 0/0 · 0
+- [x] Water05 `swim` *(deep `Water01Blue01` tank, moved from `Physics`)* — 0/0 · 0/0 · 0
 
 ## Fire
 
@@ -642,8 +645,7 @@ earlier capture is unavailable, so the cause of the variation remains open.
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
 - [x] Physics02 `playerclip` — 0/0 · 0/0 · 0
-- [x] Physics03 `swim` — 0/0 · 0/0 · 0
-- [x] Physics04 `jump` — 0/0 · 0/0 · 0
+- [x] Physics03 `jump` — 0/0 · 0/0 · 0
 
 ## Gameplay
 

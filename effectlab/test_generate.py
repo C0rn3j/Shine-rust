@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from generate import box, generate, cases, DATA, PICKUP_ALIASES, CORRIDOR_W, ROW_PITCH, ROWS
+from generate import box, generate, cases, DATA, PICKUP_ALIASES, CORRIDOR_W, CORRIDOR_WALL, ROW_INFO, ROW_PITCH, ROWS, ROW_WALLS, WALL
 
 
 class Gallery(unittest.TestCase):
@@ -119,7 +119,11 @@ class Gallery(unittest.TestCase):
             self.assertEqual(shots["Materials07"]["label"][2], "Technical.ses")
             self.assertTrue(shots["Missing01"]["label"][2].startswith("MISSING"))
             self.assertFalse(any(s["missing"] for k, s in shots.items() if not k.startswith("Missing")))
-            self.assertEqual((out / "EffectLab.map").read_text().count(" labid/"), len(shots))
+            self.assertEqual((out / "EffectLab.map").read_text().count(" labid/"), len(shots) + len(ROWS) * 10)
+            wps = json.loads((out / "waypoints.json").read_text())
+            self.assertEqual(len(wps), len(ROWS) * 3)
+            self.assertEqual(len({(w["panel"], w["row"]) for w in wps}), len(wps))
+            self.assertTrue(all(w["panel"].startswith("labid/w") for w in wps))
 
     def test_liquid_suite_covers_shipped_basic_script_and_acid(self):
         rooms, missing = cases(DATA)
@@ -202,7 +206,7 @@ class Gallery(unittest.TestCase):
                 self.assertIn(f'"origin" "{x} {y} {z}"', text)
                 self.assertLessEqual(abs(shot["approach"][0] - x) + 72, 352)
                 self.assertGreater(y - shot["spawn_y"], 352)
-                self.assertIn(box(x-352, y+352, 0, 704, 16, fall+80), text)
+                self.assertIn(box(x-352, y+352, 0, 704, 16, fall+80, ROW_WALLS[5]), text)
                 spans.append((x-368, x+368))
             for a, b in zip(spans, spans[1:]):
                 self.assertLessEqual(a[1], b[0])
@@ -215,7 +219,7 @@ class Gallery(unittest.TestCase):
             self.assertIn("NIGHT: SEPARATE MAP", shots["Atmosphere01"]["label"][1])
             ry = shots["Atmosphere02"]["pose"][1] - 56
             divider = box(shots["Atmosphere02"]["pose"][0]-96, ry+232, 0, 16, 24, 208,
-                          contents=0x08000000)
+                          ROW_WALLS[2], contents=0x08000000)
             self.assertIn(divider, (out / "EffectLab.map").read_text())
             for key, name in [("Atmosphere01", "NightBlueLi"), ("Atmosphere02", "DayBlue")]:
                 generate(out, only=key, start=key)
@@ -256,23 +260,35 @@ class Gallery(unittest.TestCase):
             for cls in ("info_player_start", "info_player_deathmatch", "info_player_intermission"):
                 self.assertRegex(
                     text,
-                    rf'"classname" "{cls}"\n"origin" "0 128 32"\n"angle" "90"',
+                    rf'"classname" "{cls}"\n"origin" "0 64 32"\n"angle" "90"',
                 )
             xs = [s["pose"][0] for s in shots.values() if s["pose"][1] < len(ROWS) * ROW_PITCH]
             min_x = min(xs) - 88
             max_x = max(xs) + 88
             west_x = min_x - CORRIDOR_W
             east_x = max_x
+            # Each row uses a distinct opaque wall texture; corridors use CORRIDOR_WALL.
+            self.assertEqual(len(set(ROW_WALLS)), len(ROWS))
+            for tex in (*ROW_WALLS, CORRIDOR_WALL):
+                self.assertIn(f" {tex} ", text)
+            # swim moved into Water (Water05); Acid sits on Row 4 with Floors and Heat.
+            self.assertEqual(shots["Water05"]["name"], "swim")
+            self.assertNotIn("swim", [s["name"] for s in shots.values() if s["room"] == "Physics"])
+            acid_ys = {s["pose"][1] - 64 for s in shots.values() if s["room"] == "Acid"}
+            self.assertEqual(acid_ys, {3 * ROW_PITCH})
             # Outer perimeter walls present on every row; no dead-end caps at row ends.
             for row_idx in range(len(ROWS)):
                 ry = row_idx * ROW_PITCH
-                self.assertIn(box(west_x - 16, ry, 0, 16, 256, 208), text)
-                self.assertIn(box(east_x + CORRIDOR_W, ry, 0, 16, 256, 208), text)
+                self.assertIn(box(west_x - 16, ry, 0, 16, 256, 208, CORRIDOR_WALL), text)
+                self.assertIn(box(east_x + CORRIDOR_W, ry, 0, 16, 256, 208, CORRIDOR_WALL), text)
                 if row_idx < len(ROWS) - 1:
                     gap_y = ry + 256
                     gap_d = ROW_PITCH - 256
-                    self.assertIn(box(west_x, gap_y, -16, CORRIDOR_W, gap_d, 16), text)
-                    self.assertIn(box(east_x, gap_y, -16, CORRIDOR_W, gap_d, 16), text)
+                    self.assertIn(box(west_x, gap_y, -16, CORRIDOR_W, gap_d, 16, CORRIDOR_WALL), text)
+                    self.assertIn(box(east_x, gap_y, -16, CORRIDOR_W, gap_d, 16, CORRIDOR_WALL), text)
+            # Waypoint signs written and referenced in map.
+            self.assertTrue((out / "waypoints.json").exists())
+            self.assertIn(" labid/w000 ", text)
             # Explicit --start still spawns at the requested bay.
             generate(out, start="Flags11")
             explicit = json.loads((out / "shots.json").read_text())

@@ -102,12 +102,16 @@ extract `EffectLab.zip` beside the staged game's `Data` directory, or copy
 `EffectLab.slv` to `Data/Maps/`, `labid.stx` to `Data/Textures/` and
 `LabSprays.ses` (when generated) to `Data/Effectors/` in the same staged
 game. `compare.py` stages these files and checks their hashes on replay.
-From west to east the room order is arranged in a 6-row hub connected by a
+From west to east the gallery is arranged in a 6-row hub connected by a
 central north–south spine (`X = -88..88`) and matching west and east end
-corridors. The default DM start spawns in the Row 1 center corridor (`0 128 32`,
-facing north). The team 1 start is in Gameplay.
+corridors (`Tech_1/T1_128_0`). Each row uses its own wall texture and groups
+related rooms (with `swim` moved into `Water` as `Water05`, and `Acid` beside
+`Heat` and `Floors` in Row 4). Double-sided hanging ceiling waypoint signs
+identify each row and point left/right along the end corridors. The default DM
+start spawns in the Row 1 center corridor (`0 64 32`, facing north). The team 1
+start is in Gameplay.
 
-The pickup wing in Row 6 has 26 labeled OG entities: Weapons01–09, Ammo01–07
+The pickup wing in Row 5 has 26 labeled OG entities: Weapons01–09, Ammo01–07
 and Items01–10. Non-OG convenience aliases are documented on the signposts of
 their canonical items instead of having separate empty bays. The duplicate
 `item_health` and `weapon_shotgun` bays were removed from Gameplay.

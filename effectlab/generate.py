@@ -91,7 +91,7 @@ def cases(data, definitions=None):
         "Atmosphere": ["NightBlueLi", "DayBlue"],
         "Particles": "SparkN01 SparkN02 SparkN03 RainN01 SmokeN01 BubbleN01 SnowN01 SnowN02".split(),
         "Interactive": "button door lift breakable trigger rotating door_rotating hurt gravity".split(),
-        "Physics": "ladder playerclip swim jump".split(),
+        "Physics": "ladder playerclip jump".split(),
         "Gameplay": "teleport destination spawn".split(),
         # Append to preserve the positions of all existing camera and gameplay tests.
         "Floors": ["Hell05_purple", "LavaRed01", "FireCtfBlueN01", "FireCtfRedN01"],
@@ -128,11 +128,12 @@ def cases(data, definitions=None):
             if name.startswith(prefix):
                 rooms[room].append(name)
                 break
+    rooms["Water"].append("swim")
     rooms.update(PICKUPS)
     missing = [n for room, names in rooms.items()
                if room not in PICKUPS
                if room not in ("Interactive", "Physics", "Gameplay", "Blood", "Projectiles", "Players")
-               for n in names if n not in ("colored", "style") and n.lower() not in scripts
+               for n in names if n not in ("colored", "style", "swim") and n.lower() not in scripts
                and not n.startswith("T00/")]
     if "sonicprojectile" not in scripts:
         missing.append("SonicProjectile")
@@ -265,38 +266,100 @@ SPRAY_ROOMS = {
 
 
 ROWS = [
-    ["Materials"],
-    ["Flags", "Animation", "Displays", "Mirrors"],
-    ["Water", "Liquids", "Pools", "Acid", "LiquidFog", "Submerged", "Atmosphere"],
-    ["Fire", "Heat", "Sparks", "Floors", "Lighting"],
-    ["Interactive", "Physics", "Gameplay", "Players"],
-    ["Particles", "Blood", "Projectiles", "Sprays", "Missing", "Weapons", "Ammo", "Items"],
+    ["Materials"],                                                              # Row 1: 53 bays
+    ["Flags", "Animation", "Displays", "Mirrors"],                              # Row 2: 56 bays
+    ["Liquids", "Pools", "Water", "Submerged", "LiquidFog", "Atmosphere"],      # Row 3: 48 bays
+    ["Fire", "Sparks", "Floors", "Heat", "Acid", "Lighting"],                   # Row 4: 52 bays
+    ["Interactive", "Physics", "Gameplay", "Weapons", "Ammo", "Items"],         # Row 5: 41 bays
+    ["Particles", "Blood", "Sprays", "Projectiles", "Players", "Missing"],      # Row 6: 54 bays
+]
+CORRIDOR_WALL = "Tech_1/T1_128_0"
+ROW_WALLS = [
+    "T05/FLOR03G0",       # Row 1: Materials (dark metal mesh)
+    "T01/CONC07C0",       # Row 2: Panels & Mirrors (cool slate-blue concrete)
+    "Conc_1/C1_128_1",    # Row 3: Water & Atmosphere (sea-green concrete)
+    "CASPER/STWALL_1",    # Row 4: Fire, Lava & Lights (warm rust brick stone)
+    "Tech_2/T2_1A1",      # Row 5: Mechanics & Pickups (warm tan/gold tech panels)
+    "PROBE/METWALL_001",  # Row 6: FX, Players & Missing (deep navy metallic panels)
+]
+ROW_INFO = [
+    ("ROW 1: MATERIALS",           "Shaders · Utility · T12 Grates · Env Maps"),
+    ("ROW 2: PANELS & MIRRORS",    "Flags · Animation · Displays · Mirrors"),
+    ("ROW 3: WATER & ATMOSPHERE",  "Liquids · Pools · Water · Submerged · Fog"),
+    ("ROW 4: FIRE, LAVA & LIGHTS", "Fire · Sparks · Floors · Heat · Acid · Light"),
+    ("ROW 5: MECHANICS & PICKUPS", "Interactive · Physics · Weapons · Ammo · Items"),
+    ("ROW 6: FX, PLAYERS & MISSING", "Particles · Blood · Sprays · Projectiles · Players"),
 ]
 ROW_PITCH = 512
 SPINE_HALF = 88
 CORRIDOR_W = 176
 
 
-def spray_room(world, door, center, y, fall, ry=0):
+def sign_box(x, y, z, w, d, h, faces, frame_tex=CORRIDOR_WALL):
+    lines = ["{"]
+    for axis, length in enumerate((w, d, h)):
+        for side in range(2):
+            face_idx = axis * 2 + side
+            p = [x, y, z]
+            p[axis] += side * length
+            a, b = p.copy(), p.copy()
+            a[(axis + 1 + side) % 3] += 64
+            b[(axis + 2 - side) % 3] += 64
+            points = " ".join("( %d %d %d )" % tuple(v) for v in (p, a, b))
+            if face_idx in faces:
+                tex, row = faces[face_idx]
+                if face_idx == 2:
+                    u, sx = round(-x / 0.625) % 256, 0.625
+                elif face_idx == 3:
+                    u, sx = round((x + w) / 0.625) % 256, -0.625
+                elif face_idx == 0:
+                    u, sx = round((y + d) / 0.625) % 256, -0.625
+                elif face_idx == 1:
+                    u, sx = round(-y / 0.625) % 256, 0.625
+                else:
+                    raise ValueError(f"Unsupported vertical sign face {face_idx}")
+                v = round((z + h) / 0.625 + row * 32) % 256
+                uv = f"{u} {v} 0 {sx:g} 0.625"
+                material = tex
+            else:
+                uv = "0 0 0 1 1"
+                material = frame_tex
+            lines.append(f"{points} {material} {uv} {DETAIL} 0 0")
+    return "\n".join(lines + ["}"])
+
+
+def hanging_sign(world, x, y, w, d, faces):
+    world.append(sign_box(x, y, 180, w, d, 20, faces))
+    if w >= d:
+        cy = y + (d - 4) // 2
+        world.append(box(x + 12, cy, 200, 4, 4, 8, CORRIDOR_WALL, DETAIL))
+        world.append(box(x + w - 16, cy, 200, 4, 4, 8, CORRIDOR_WALL, DETAIL))
+    else:
+        cx = x + (w - 4) // 2
+        world.append(box(cx, y + 12, 200, 4, 4, 8, CORRIDOR_WALL, DETAIL))
+        world.append(box(cx, y + d - 16, 200, 4, 4, 8, CORRIDOR_WALL, DETAIL))
+
+
+def spray_room(world, door, center, y, fall, ry=0, wall=WALL):
     # 704 clear units plus two 16-unit walls. The adjacent snow rooms
     # meet at their outside edges. Leave a 144-wide opening under the sign.
     left, right = center - 352, center + 352
     depth, height = y + 352 - 288, fall + 80
     if left < door-72:
-        world.append(box(left, ry+272, 0, door-72-left, 16, height))
+        world.append(box(left, ry+272, 0, door-72-left, 16, height, wall))
     if right > door+72:
-        world.append(box(door+72, ry+272, 0, right-door-72, 16, height))
+        world.append(box(door+72, ry+272, 0, right-door-72, 16, height, wall))
     world.extend([
-        box(door-88, ry+256, 0, 16, 16, 208),
-        box(door+72, ry+256, 0, 16, 16, 208),
-        box(door-72, ry+256, 160, 144, 16, 48),
-        box(door-72, ry+272, 160, 144, 16, height-160),
-        box(left-16, ry+272, 0, 16, depth+32, height),
-        box(right, ry+272, 0, 16, depth+32, height),
-        box(left, ry+y+352, 0, 704, 16, height),
-        box(door-88, ry+256, -16, 176, 16, 16),
-        box(left, ry+272, -16, 704, depth+16, 16),
-        box(left, ry+288, height, 704, depth, 16),
+        box(door-88, ry+256, 0, 16, 16, 208, wall),
+        box(door+72, ry+256, 0, 16, 16, 208, wall),
+        box(door-72, ry+256, 160, 144, 16, 48, wall),
+        box(door-72, ry+272, 160, 144, 16, height-160, wall),
+        box(left-16, ry+272, 0, 16, depth+32, height, wall),
+        box(right, ry+272, 0, 16, depth+32, height, wall),
+        box(left, ry+y+352, 0, 704, 16, height, wall),
+        box(door-88, ry+256, -16, 176, 16, 16, wall),
+        box(left, ry+272, -16, 704, depth+16, 16, wall),
+        box(left, ry+288, height, 704, depth, 16, wall),
     ])
 
 
@@ -323,7 +386,7 @@ def label(key, shot):
     return [key, title, source]
 
 
-def pack_labels(out, shots):
+def pack_labels(out, shots, waypoints=()):
     with tempfile.TemporaryDirectory() as tmp:
         # Square pages avoid the engine's power-of-two expansion and mip blur.
         pages = {}
@@ -342,6 +405,21 @@ def pack_labels(out, shots):
                         break
                     size -= 1
                 draw.text((128, shot["row"] * 32 + y), text, font=font, fill=color, anchor="mm", stroke_width=0.3)
+        for wp in waypoints:
+            page = wp["panel"]
+            if page not in pages:
+                pages[page] = Image.new("RGB", (256, 256), "#142638")
+            image = pages[page]
+            draw = ImageDraw.Draw(image)
+            title, sub = wp["label"]
+            for text, y, size, color in [(title, 9, 16, "white"),
+                                         (sub, 24, 12, "#7ce8ff")]:
+                while True:
+                    font = ImageFont.load_default(size=size)
+                    if font.getlength(text) <= 248:
+                        break
+                    size -= 1
+                draw.text((128, wp["row"] * 32 + y), text, font=font, fill=color, anchor="mm", stroke_width=0.3)
         for page, image in pages.items():
             image.save(Path(tmp) / (page.split("/")[1] + ".tga"))
         subprocess.run([ROOT / "target/release/stxtool", "pack", tmp, out / "labid.stx"], check=True)
@@ -350,7 +428,7 @@ def pack_labels(out, shots):
 def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=None):
     definitions = sources(data)
     rooms, missing = cases(data, definitions)
-    world, objects, shots, actions = [], [], {}, {}
+    world, objects, shots, actions, waypoints = [], [], {}, {}, []
     if section is not None:
         # Stock ShineMap can recurse indefinitely on TessSize faces far
         # from zero. Keep whole rooms (including portal pairs) together.
@@ -372,11 +450,11 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
     if start is None and section is not None:
         start = next(iter(rooms)) + "01"
     if start is None:
-        objects.append(entity("info_player_start", origin="0 128 32", angle=90))
-        objects.append(entity("info_player_deathmatch", origin="0 128 32", angle=90))
-        objects.append(entity("info_player_intermission", origin="0 128 32", angle=90))
+        objects.append(entity("info_player_start", origin="0 64 32", angle=90))
+        objects.append(entity("info_player_deathmatch", origin="0 64 32", angle=90))
+        objects.append(entity("info_player_intermission", origin="0 64 32", angle=90))
 
-    def emit_bay(x, ry, room, i, n, names, portal_target_x=None):
+    def emit_bay(x, ry, room, i, n, names, portal_target_x=None, wall=WALL, skip_divider=False):
         cx = x + 88
         key = f"{room}{i:02}"
         active = not only or key == only or (
@@ -396,7 +474,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                 objects.append(entity("info_player_deathmatch", origin=f"{cx} {ry+180} 1", angle=270))
             objects.append(entity("info_player_deathmatch", origin=f"{spawn_x} {spawn_y} 32", angle=90))
             objects.append(entity("info_player_intermission", origin=f"{spawn_x} {spawn_y} 32", angle=90))
-        is_map_object = room in PICKUPS or room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored")
+        is_map_object = room in PICKUPS or room in ("Interactive", "Physics", "Gameplay") or n in ("style", "colored", "swim")
         is_scenario = room in ("Blood", "Projectiles", "Players") and n in SCENARIOS
         shots[key] = dict(room=room, name=n, pose=[cx, ry+56, 100, 0, 0], times=[1, 1.15],
                           enabled=active and n not in missing, start=key == start,
@@ -420,7 +498,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             shots[key]["pose"] = [cx, ry+48, 72, 0, 8]
         if room == "Projectiles" and n == "SonicProjectile":
             shots[key]["times"] = [1, 1.15, 1.3]
-        if room in PICKUPS or room in ("Gameplay", "Interactive", "Physics"):
+        if room in PICKUPS or room in ("Gameplay", "Interactive", "Physics") or n == "swim":
             shots[key]["approach"] = [cx, ry+56, 64, 0, 14]
         if n.startswith("Morph"):
             shots[key]["times"].append(1.65)
@@ -430,7 +508,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             shots[key]["back"] = [cx, ry+234, 98, 180, 0]
         if n.startswith("Fog"):
             shots[key]["inside"] = [cx, ry+172, 88, 180, 0]
-        if room in ("Water", "Liquids", "Pools"):
+        if room in ("Water", "Liquids", "Pools") and n != "swim":
             shots[key]["surface"] = [cx, ry+72, 152, 0, 42]
         if room in ("Floors", "Heat", "Acid"):
             shots[key]["pose"] = [cx, ry+64, 112, 0, 45]
@@ -440,19 +518,19 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                               surface=[cx, ry+80, 174, 0, 40], fog=SUBMERGED[n])
         world.append(f"// {key}: {n}")
         sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
-        world.extend([box(x, ry, -16, 176, 256, 16), box(x, ry-16, 0, 176, 16, 208)])
+        world.extend([box(x, ry, -16, 176, 256, 16, wall), box(x, ry-16, 0, 176, 16, 208, wall)])
         if chamber:
-            spray_room(world, cx, spawn_x, spray_y, fall, ry)
+            spray_room(world, cx, spawn_x, spray_y, fall, ry, wall=wall)
             for ly in (ry+spawn_y-ry+80, ry+spray_y, ry+spray_y+264):
                 objects.append(entity("light", origin=f"{spawn_x} {ly} 128", light=650))
             if fall > 256:
                 objects.append(entity("light", origin=f"{spawn_x} {ry+spray_y+264} {fall}", light=650))
         else:
             world.append(box(x, ry+256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall and not sky_panel else
-                         box(x, ry+256, 0, 176, 16, 208))
-        world.append(box(x, ry, 208, 176, 256, 16))
-        if i == 1:
-            world.append(box(x, ry+128, 0, 16, 128, 208))
+                         box(x, ry+256, 0, 176, 16, 208, wall))
+        world.append(box(x, ry, 208, 176, 256, 16, wall))
+        if i == 1 and not skip_divider:
+            world.append(box(x, ry+128, 0, 16, 128, 208, wall))
         world.append(box(cx-80, ry+244, 187, 160, 2, 20, shots[key]["panel"], DETAIL, face=2,
                          row=shots[key]["row"]))
         objects.append(entity("light", origin=f"{cx} {ry+120} 148", light=540))
@@ -461,14 +539,14 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         def point(kind, z=48, **kw):
             objects.append(entity(kind, origin=f"{cx} {ry+180} {z}", **kw))
 
-        def solid(kind, height, texture=WALL, **kw):
+        def solid(kind, height, texture=wall, **kw):
             objects.append(entity(kind, box(cx-40, ry+148, 0, 80, 64, height, texture), **kw))
 
         if room in PICKUPS:
             actions[key] = dict(name=n, original=None, native=None,
                                 steps=["start fresh", "approach from south",
                                        "collect; check inventory and respawn"])
-        if room in ("Interactive", "Physics", "Gameplay"):
+        if room in ("Interactive", "Physics", "Gameplay") or n == "swim":
             if n in ("trigger", "hurt", "gravity", "teleport", "destination", "spawn", "playerclip", "jump"):
                 for dx in (-48, 44):
                     world.append(box(cx+dx, ry+144, 0, 4, 72, 1, GOLD, DETAIL, face=5))
@@ -493,7 +571,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             objects.append(entity("func_rotating", box(cx-36, ry+148, 24, 72, 16, 72, GOLD),
                                   speed=90, origin=f"{cx} {ry+156} 60"))
         elif n == "door_rotating":
-            objects.append(entity("func_door_rotating", box(cx-40, ry+148, 0, 80, 12, 112, WALL),
+            objects.append(entity("func_door_rotating", box(cx-40, ry+148, 0, 80, 12, 112, wall),
                                   angle=90, speed=90, origin=f"{cx-40} {ry+154} 0"))
         elif n == "hurt":
             solid("trigger_hurt", 80, "T00/TRIGGER", dmg=10)
@@ -526,7 +604,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         elif room in ("Particles", "Sprays"):
             point("client_effect", 120, clefname=n, angle=270)
             if n == "LabImpact":
-                world.append(box(cx-48, ry+160, 0, 96, 40, 56, WALL, DETAIL))
+                world.append(box(cx-48, ry+160, 0, 96, 40, 56, wall, DETAIL))
         elif room == "Projectiles" and n == "SonicProjectile":
             point("client_effect", 108, clefname=n, angle=270)
         elif room in ("Blood", "Projectiles", "Players"):
@@ -535,23 +613,23 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
         elif sky_wall:
             if n == "DayBlue" and not only:
-                world.append(box(cx-96, ry+232, 0, 16, 24, 208, WALL, DETAIL))
+                world.append(box(cx-96, ry+232, 0, 16, 24, 208, wall, DETAIL))
             if sky_panel:
                 world.append(box(cx-72, ry+232, 24, 144, 8, 128, n, DETAIL, 4, 2))
             return
         elif room == "Submerged":
             world.append(box(cx-72, ry+112, 0, 144, 136, 112, n, TRANS | 32))
             world.append(box(cx-72, ry+112, 0, 144, 136, 112, SUBMERGED[n], TRANS | 0x80, 0x400, 2))
-            world.append(box(cx-64, ry+234, 0, 128, 8, 108, WALL, DETAIL))
+            world.append(box(cx-64, ry+234, 0, 128, 8, 108, wall, DETAIL))
             world.append(box(cx-32, ry+206, 0, 12, 12, 96, GOLD, DETAIL))
         elif n.startswith("Fog"):
             world.append(box(cx-72, ry+144, 0, 144, 100, 144, n, TRANS | 0x80, 0x400, 2))
-            world.append(box(cx-64, ry+230, 4, 128, 8, 132, WALL, DETAIL))
+            world.append(box(cx-64, ry+230, 4, 128, 8, 132, wall, DETAIL))
             world.append(box(cx-40, ry+190, 0, 20, 20, 100, GOLD, DETAIL))
         elif room in ("Floors", "Heat", "Acid"):
             world.append(box(cx-72, ry+96, 0, 144, 148, 8, n, DETAIL, 0, 5))
         elif room in ("Water", "Liquids", "Pools") or n == "swim":
-            if room in ("Water", "Liquids", "Pools"):
+            if room in ("Water", "Liquids", "Pools") and n != "swim":
                 for dx in (-48, 0, 48):
                     world.append(box(cx+dx-6, ry+116, 0, 12, 132, 4, GOLD, DETAIL))
                 if n == "Water01Blue08":
@@ -593,15 +671,24 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
     west_x = min_x - CORRIDOR_W
     east_x = max_x
 
+    def add_waypoint(title, sub):
+        idx = len(waypoints)
+        entry = dict(panel=f"labid/w{idx // 8:03}", row=idx % 8, label=[title, sub])
+        waypoints.append(entry)
+        return (entry["panel"], entry["row"])
+
+    def row_range(lo, hi):
+        return f"R{lo}" if lo == hi else f"R{lo}-R{hi}"
+
     def emit_row_connector(ex0, ex1, ry):
         ext_w = ex1 - ex0
         if ext_w <= 0:
             return
         world.extend([
-            box(ex0, ry, -16, ext_w, 256, 16),
-            box(ex0, ry, 208, ext_w, 256, 16),
-            box(ex0, ry - 16, 0, ext_w, 16, 208),
-            box(ex0, ry + 256, 0, ext_w, 16, 208),
+            box(ex0, ry, -16, ext_w, 256, 16, CORRIDOR_WALL),
+            box(ex0, ry, 208, ext_w, 256, 16, CORRIDOR_WALL),
+            box(ex0, ry - 16, 0, ext_w, 16, 208, CORRIDOR_WALL),
+            box(ex0, ry + 256, 0, ext_w, 16, 208, CORRIDOR_WALL),
         ])
         if ext_w <= 352:
             objects.append(entity("light", origin=f"{ex0 + ext_w // 2} {ry + 128} 148", light=480))
@@ -612,25 +699,26 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                 objects.append(entity("light", origin=f"{lx} {ry + 128} 148", light=480))
 
     for row_idx, (ry, has_spine, row_rooms, bays, bay_xs) in enumerate(prepared_rows):
+        row_wall = ROW_WALLS[row_idx] if has_spine else WALL
         if has_spine:
             # Central spine lobby connecting west and east halves of this row
             world.extend([
-                box(-SPINE_HALF, ry, -16, SPINE_HALF * 2, 256, 16),
-                box(-SPINE_HALF, ry, 208, SPINE_HALF * 2, 256, 16),
+                box(-SPINE_HALF, ry, -16, SPINE_HALF * 2, 256, 16, CORRIDOR_WALL),
+                box(-SPINE_HALF, ry, 208, SPINE_HALF * 2, 256, 16, CORRIDOR_WALL),
             ])
             objects.append(entity("light", origin=f"0 {ry+128} 148", light=520))
             if row_idx == 0:
-                world.append(box(-SPINE_HALF, ry-16, 0, SPINE_HALF * 2, 16, 208))
+                world.append(box(-SPINE_HALF, ry-16, 0, SPINE_HALF * 2, 16, 208, CORRIDOR_WALL))
             if row_idx == len(prepared_rows) - 1:
-                world.append(box(-SPINE_HALF, ry+256, 0, SPINE_HALF * 2, 16, 208))
+                world.append(box(-SPINE_HALF, ry+256, 0, SPINE_HALF * 2, 16, 208, CORRIDOR_WALL))
             else:
                 gap_y = ry + 256
                 gap_d = ROW_PITCH - 256
                 world.extend([
-                    box(-SPINE_HALF, gap_y, -16, SPINE_HALF * 2, gap_d, 16),
-                    box(-SPINE_HALF, gap_y, 208, SPINE_HALF * 2, gap_d, 16),
-                    box(-SPINE_HALF-16, gap_y, 0, 16, gap_d, 208),
-                    box(SPINE_HALF, gap_y, 0, 16, gap_d, 208),
+                    box(-SPINE_HALF, gap_y, -16, SPINE_HALF * 2, gap_d, 16, CORRIDOR_WALL),
+                    box(-SPINE_HALF, gap_y, 208, SPINE_HALF * 2, gap_d, 16, CORRIDOR_WALL),
+                    box(-SPINE_HALF-16, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
+                    box(SPINE_HALF, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
                 ])
                 objects.append(entity("light", origin=f"0 {gap_y + gap_d // 2} 148", light=480))
             # Empty horizontal connectors from shorter rows to the west/east end corridors
@@ -639,32 +727,55 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             # West and east perimeter corridor lobbies and north-south connectors
             for cx0, outer_x in ((west_x, west_x - 16), (east_x, east_x + CORRIDOR_W)):
                 world.extend([
-                    box(cx0, ry, -16, CORRIDOR_W, 256, 16),
-                    box(cx0, ry, 208, CORRIDOR_W, 256, 16),
-                    box(outer_x, ry, 0, 16, 256, 208),
+                    box(cx0, ry, -16, CORRIDOR_W, 256, 16, CORRIDOR_WALL),
+                    box(cx0, ry, 208, CORRIDOR_W, 256, 16, CORRIDOR_WALL),
+                    box(outer_x, ry, 0, 16, 256, 208, CORRIDOR_WALL),
                 ])
                 if row_idx == 0:
-                    world.append(box(cx0, ry - 16, 0, CORRIDOR_W, 16, 208))
+                    world.append(box(cx0, ry - 16, 0, CORRIDOR_W, 16, 208, CORRIDOR_WALL))
                 if row_idx == len(prepared_rows) - 1:
-                    world.append(box(cx0, ry + 256, 0, CORRIDOR_W, 16, 208))
+                    world.append(box(cx0, ry + 256, 0, CORRIDOR_W, 16, 208, CORRIDOR_WALL))
                 else:
                     gap_y = ry + 256
                     gap_d = ROW_PITCH - 256
                     world.extend([
-                        box(cx0, gap_y, -16, CORRIDOR_W, gap_d, 16),
-                        box(cx0, gap_y, 208, CORRIDOR_W, gap_d, 16),
-                        box(cx0 - 16, gap_y, 0, 16, gap_d, 208),
-                        box(cx0 + CORRIDOR_W, gap_y, 0, 16, gap_d, 208),
+                        box(cx0, gap_y, -16, CORRIDOR_W, gap_d, 16, CORRIDOR_WALL),
+                        box(cx0, gap_y, 208, CORRIDOR_W, gap_d, 16, CORRIDOR_WALL),
+                        box(cx0 - 16, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
+                        box(cx0 + CORRIDOR_W, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
                     ])
                     objects.append(entity("light", origin=f"{cx0 + CORRIDOR_W // 2} {gap_y + gap_d // 2} 148", light=480))
                 objects.append(entity("light", origin=f"{cx0 + CORRIDOR_W // 2} {ry + 128} 148", light=520))
+            # Double-sided hanging ceiling waypoint signs
+            row_title, row_sub = ROW_INFO[row_idx]
+            row_sign = add_waypoint(row_title, row_sub)
+            n_rows = len(prepared_rows)
+            if row_idx == 0:
+                west_sub = f"Right -> Rows 2-{n_rows}"
+                east_sub = f"<- Left: Rows 2-{n_rows}"
+            elif row_idx == n_rows - 1:
+                west_sub = f"<- Left: Rows 1-{n_rows - 1}"
+                east_sub = f"Right -> Rows 1-{n_rows - 1}"
+            else:
+                south_r = row_range(1, row_idx)
+                north_r = row_range(row_idx + 2, n_rows)
+                west_sub = f"<- Left: {south_r}  |  Right: {north_r} ->"
+                east_sub = f"<- Left: {north_r}  |  Right: {south_r} ->"
+            west_dir_sign = add_waypoint("WEST CORRIDOR", west_sub)
+            east_dir_sign = add_waypoint("EAST CORRIDOR", east_sub)
+            hanging_sign(world, west_x + 8, ry + 126, 160, 4, {2: row_sign, 3: row_sign})
+            hanging_sign(world, -80, ry + 126, 160, 4, {2: row_sign, 3: row_sign})
+            hanging_sign(world, east_x + 8, ry + 126, 160, 4, {2: row_sign, 3: row_sign})
+            hanging_sign(world, min_x + 8, ry + 48, 4, 160, {0: row_sign, 1: west_dir_sign})
+            hanging_sign(world, max_x - 12, ry + 48, 4, 160, {0: east_dir_sign, 1: row_sign})
         else:
-            world.append(box(bay_xs[0] - 16, ry, 0, 16, 256, 208))
-            world.append(box(bay_xs[-1] + 176, ry, 0, 16, 256, 208))
+            world.append(box(bay_xs[0] - 16, ry, 0, 16, 256, 208, row_wall))
+            world.append(box(bay_xs[-1] + 176, ry, 0, 16, 256, 208, row_wall))
         cx_by_name = {(r, n): bx + 88 for (r, _, n, _), bx in zip(bays, bay_xs)}
         for (room, i, n, names), bx in zip(bays, bay_xs):
             target_x = cx_by_name.get((room, "TlN07")) if n == "PortalN01" else None
-            emit_bay(bx, ry, room, i, n, names, portal_target_x=target_x)
+            emit_bay(bx, ry, room, i, n, names, portal_target_x=target_x, wall=row_wall,
+                     skip_divider=(has_spine and bx == min_x))
 
     if (start is not None and start not in shots) or (only and only not in shots):
         raise ValueError((start, only))
@@ -679,7 +790,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
     sky = entries(data, "t99.stx")
     if "Atmosphere" in rooms:
         missing.extend(f"T99/{n}" for n in ("SKY03_UP", "SKY01_UP") if n.lower().encode() not in sky)
-    for name, value in dict(shots=shots, missing_assets=missing, gameplay=actions).items():
+    for name, value in dict(shots=shots, missing_assets=missing, gameplay=actions, waypoints=waypoints).items():
         (out / f"{name}.json").write_text(json.dumps(value, indent=2) + "\n")
 
 
@@ -690,10 +801,15 @@ def compile_map(out, *, package_zip=True, label_cache_dir=None, threads=4, log=N
     if not (out / "shots.json").exists():
         return compile_with_textures(out, DATA / "Textures", threads=threads, log=log)
     shots = json.loads((out / "shots.json").read_text())
+    wp_path = out / "waypoints.json"
+    waypoints = json.loads(wp_path.read_text()) if wp_path.exists() else []
     if label_cache_dir is not None:
         # Key labid.stx strictly on the rendered panel/label payload so identical galleries share one pack.
         payload = json.dumps(
-            [(k, s["panel"], s["label"]) for k, s in sorted(shots.items()) if "panel" in s],
+            dict(
+                shots=[(k, s["panel"], s["label"]) for k, s in sorted(shots.items()) if "panel" in s],
+                waypoints=[(w["panel"], w["row"], w["label"]) for w in waypoints],
+            ),
             separators=(",", ":"),
         ).encode("utf-8")
         cache_key = hashlib.sha256(payload).hexdigest()
@@ -701,7 +817,7 @@ def compile_map(out, *, package_zip=True, label_cache_dir=None, threads=4, log=N
         with _LABEL_CACHE_LOCK:
             if not cached.exists():
                 cached.parent.mkdir(parents=True, exist_ok=True)
-                pack_labels(cached.parent, shots)
+                pack_labels(cached.parent, shots, waypoints)
                 (cached.parent / "labid.stx").replace(cached)
         dest = out / "labid.stx"
         try:
@@ -709,7 +825,7 @@ def compile_map(out, *, package_zip=True, label_cache_dir=None, threads=4, log=N
         except OSError:
             shutil.copyfile(cached, dest)
     else:
-        pack_labels(out, shots)
+        pack_labels(out, shots, waypoints)
     with tempfile.TemporaryDirectory() as tmp:
         textures = Path(tmp) / "Textures"
         textures.mkdir()
