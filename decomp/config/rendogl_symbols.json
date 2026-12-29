@@ -10,14 +10,20 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5"],
       "functions": [
-        { "name": "FindBestNormalTableIndex",        "va": "0x20001a20", "end_va": "0x20001a79" },
-        { "name": "SubtractScaledAxisComponent",     "va": "0x20001cf0", "end_va": "0x20001d79" },
-        { "name": "BuildPerpendicularVectorCandidate","va": "0x20001d80", "end_va": "0x20001e45" },
-        { "name": "MultiplyMatrix3x3",               "va": "0x20001e50", "end_va": "0x20001f37" },
-        { "name": "ClassifyBoundsAgainstPlane",      "va": "0x20001f40", "end_va": "0x20002148" },
-        { "name": "FindPositiveUnitNormalAxis",      "va": "0x20002170", "end_va": "0x200021b7" },
-        { "name": "SetPlaneNormalSignBits",          "va": "0x200021c0", "end_va": "0x200021f3" },
-        { "name": "RoundUpPowerOfTwoPositive",       "va": "0x20002200", "end_va": "0x20002229" }
+        { "name": "ExtractMatrixTransformComponents",  "va": "0x20001970", "end_va": "0x20001a18" },
+        { "name": "FindBestNormalTableIndex",          "va": "0x20001a20", "end_va": "0x20001a79" },
+        { "name": "RotateVectorAroundAxis",            "va": "0x20001a80", "end_va": "0x20001ce1" },
+        { "name": "SubtractScaledAxisComponent",       "va": "0x20001cf0", "end_va": "0x20001d79" },
+        { "name": "BuildPerpendicularVectorCandidate", "va": "0x20001d80", "end_va": "0x20001e45" },
+        { "name": "MultiplyMatrix3x3",                 "va": "0x20001e50", "end_va": "0x20001f37" },
+        { "name": "ClassifyBoundsAgainstPlane",        "va": "0x20001f40", "end_va": "0x20002168" },
+        { "name": "FindPositiveUnitNormalAxis",        "va": "0x20002170", "end_va": "0x200021b7" },
+        { "name": "SetPlaneNormalSignBits",            "va": "0x200021c0", "end_va": "0x200021f3" },
+        { "name": "RoundUpPowerOfTwoPositive",         "va": "0x20002200", "end_va": "0x20002229" },
+        { "name": "InvertMatrix4x4",                   "va": "0x20002230", "end_va": "0x2000277a" },
+        { "name": "MultiplyMatrix4x4",                 "va": "0x20002780", "end_va": "0x20002828" },
+        { "name": "OGLVec3::SetThreeWordComponents",   "symbol": "?SetThreeWordComponents@OGLVec3@@QAEAAU1@MMM@Z", "va": "0x20002830", "end_va": "0x20002849" },
+        { "name": "AnglesToDirectionVectors",          "va": "0x20002850", "end_va": "0x2000293d" }
       ]
     }
   ]

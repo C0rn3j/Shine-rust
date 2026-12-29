@@ -16,4 +16,24 @@ struct OGLPlane {
 // VC6-compatible compile-time size check for OGLPlane (20 bytes).
 typedef char OGLPlane_size_check[(sizeof(OGLPlane) == 20) ? 1 : -1];
 
+struct OGLVec3 {
+    float flX;
+    float flY;
+    float flZ;
+
+    OGLVec3& SetThreeWordComponents(float x, float y, float z);
+};
+
+typedef char OGLVec3_size_check[(sizeof(OGLVec3) == 12) ? 1 : -1];
+
+struct OGLTransformDecomposition {
+    float translation[3];
+    float scale[3];
+    float euler[3];
+    float quaternion_wxyz[4];
+    float basis[9];
+};
+
+typedef char OGLTransformDecomposition_size_check[(sizeof(OGLTransformDecomposition) == 88) ? 1 : -1];
+
 #endif

@@ -17,7 +17,7 @@ DEFAULT_PROGRESS_PATH = DECOMP_ROOT / "progress.json"
 
 def parse_obj_functions(obj_path: Path) -> tuple[dict[str, bytes], dict[str, set[int]]]:
     out = subprocess.check_output(
-        ["objdump", "-d", "-r", "-M", "intel", str(obj_path)],
+        ["objdump", "-d", "-z", "-r", "-M", "intel", str(obj_path)],
         text=True,
     )
     raw_funcs: dict[str, bytearray] = {}
