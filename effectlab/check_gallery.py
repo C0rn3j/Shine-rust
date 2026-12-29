@@ -7,7 +7,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 
 TOUR = """Materials12 Flags11 Animation08 Water02 Fire01 Lighting01 Mirrors01 Atmosphere01
-          Particles07 Interactive03 Physics04 Gameplay02 Sprays01 Sprays02 Sparks10 Lighting03""".split()
+          Particles07 Interactive03 Physics04 Gameplay01 Weapons03 Sprays01 Sprays02 Sparks10 Lighting03""".split()
 
 
 def check(lab):

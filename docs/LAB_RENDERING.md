@@ -3,8 +3,10 @@
 **254 of 254 previously verified standard bays matched across both saved
 frames** (at `90937a8e`). The 6-row hub refresh in `6956ebc1` plus the 9
 animated weapon-holding player bays (`Players15–23`) expanded
-`effectlab/generate.py` to **313 generated bays** (308 non-missing + 5 in the
-`Missing` room).
+`effectlab/generate.py` to 313 bays; removing the 2 duplicate `Gameplay`
+pickups (`item_health`, `weapon_shotgun`) and 7 non-OG alias bays (now
+documented on the real items' signposts) yields **304 generated bays**
+(299 non-missing + 5 in the `Missing` room).
 
 `target/new-bays-20261229b` + pickup fixes (`target/pickups-fix1`,
 `target/pickups-fix2`, `target/pickups-fix4`) + player fixes
@@ -31,12 +33,17 @@ matched in the saved replay and in fresh original captures.
 
 ### Current 6-row hub layout (`6956ebc1` + `Players15–23`, balanced for `±6000` X)
 
+Default hub spawn is in the central spine lobby of Row 1 (`0 128 32`, facing
+north). Empty north–south perimeter corridors along both the west (`X = -5192..-5016`)
+and east (`X = +5192..+5368`) ends connect all 6 rows (with empty horizontal
+connectors from shorter rows), eliminating row dead ends.
+
 - **Row 1:** Materials (53)
 - **Row 2:** Flags (15), Animation (23), Displays (7), Mirrors (11)
 - **Row 3:** Water (4), Liquids (7), Pools (7), Acid (3), LiquidFog (8), Submerged (3), Atmosphere (18)
 - **Row 4:** Fire (17), Heat (11), Sparks (14), Floors (4), Lighting (3)
-- **Row 5:** Interactive (9), Physics (4), Gameplay (5), Players (23)
-- **Row 6:** Particles (8), Blood (5), Projectiles (10), Sprays (3), Missing (5), Weapons (11), Ammo (8), Items (14)
+- **Row 5:** Interactive (9), Physics (4), Gameplay (3), Players (23)
+- **Row 6:** Particles (8), Blood (5), Projectiles (10), Sprays (3), Missing (5), Weapons (9), Ammo (7), Items (10)
 
 The frozen `target/verify186_{0..3}` sweep at `90937a8e` returned zero differing
 RGB pixels in all 1,016 full-frame comparisons (254 bays × two frames ×
@@ -651,11 +658,13 @@ Computing pickup yaw in double precision before storing the rotation axes
 cleared another Gameplay02 pixel on frame 20. Retaining the shotgun bind
 rotation cleared the remaining differences in the standard views.
 
-- [x] Gameplay01 `item_health` — 0/0 · 0/0 · 0
-- [x] Gameplay02 `weapon_shotgun` — 0/0 · 0/0 · 0
-- [x] Gameplay03 `teleport` — 0/0 · 0/0 · 0
-- [x] Gameplay04 `destination` — 0/0 · 0/0 · 0
-- [x] Gameplay05 `spawn` — 0/0 · 0/0 · 0
+The duplicate `item_health` and `weapon_shotgun` bays were removed from
+`Gameplay` (their canonical bays are in `Items` and `Weapons`). The remaining
+three `Gameplay` bays are:
+
+- [x] Gameplay01 `teleport`
+- [x] Gameplay02 `destination`
+- [x] Gameplay03 `spawn`
 
 ## Floors
 
@@ -1140,7 +1149,9 @@ also matched a fresh Gameplay02 capture.
 Verified in `target/new-bays-20261229b` + `target/pickups-fix1`/`pickups-fix2`
 + `target/rem10-fixed` (console mask `target/rem10-mat44` /
 `target/fresh157b/Materials44`). Non-OG map pickup aliases (`weapon_rifle`,
-`weapon_bfg`) are skipped in `loader/models.rs`; `weapon_pistol` is restored
+`weapon_bfg`) are skipped in `loader/models.rs` and no longer have separate
+bays; they are documented on the signposts for `weapon_railgun` and
+`weapon_supersonic`. `weapon_pistol` is restored
 (`0x1902a0` in `ShineEng.dll`) using `drop_unregistered_item_to_floor`
 (unpadded bounds, `-128.0` sweep + 1-tick gravity `0.00093` settle matching
 `FinishSpawnItemEntity` `0x10118ff0`, `DropItemToFloorAndLink` `0x10118e50`,
@@ -1154,31 +1165,29 @@ lighting (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`,
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0
-- [x] Weapons05 `weapon_rifle` — 0/0 · 0/0
-- [x] Weapons06 `weapon_rocketlauncher` — 0/0 · 0/0
-- [x] Weapons07 `weapon_hyperblaster` — 0/0 · 0/0
-- [x] Weapons08 `weapon_elektra` — 0/0 · 0/0
-- [x] Weapons09 `weapon_supersonic` — 0/0 · 0/0
-- [x] Weapons10 `weapon_railgun` — 0/0 · 0/0
-- [x] Weapons11 `weapon_bfg` — 0/0 · 0/0
+- [x] Weapons05 `weapon_rocketlauncher` — 0/0 · 0/0
+- [x] Weapons06 `weapon_hyperblaster` — 0/0 · 0/0
+- [x] Weapons07 `weapon_elektra` — 0/0 · 0/0
+- [x] Weapons08 `weapon_supersonic` — 0/0 · 0/0 *(alias: `weapon_bfg`)*
+- [x] Weapons09 `weapon_railgun` — 0/0 · 0/0 *(alias: `weapon_rifle`)*
 
 ## Ammo
 
 Verified in `target/new-bays-20261229b` + `target/pickups-fix1` +
 `target/rem10-fixed` (console mask `target/rem10-mat44` /
 `target/fresh157b/Materials44`). Non-OG alias `ammo_nails` is skipped in
-`loader/models.rs`. Unified `pickup_bone_pose` + `parse_view_weapon`
-(`0x20001130`) cleared `Ammo05`, and `BuildSmdModelFromSections` (`0x20016b80`)
-bounds via `pose_matrices::<true>` with x87 `f64` accumulation cleared `Ammo02`.
+`loader/models.rs` and documented on the signpost for `ammo_slugs`. Unified
+`pickup_bone_pose` + `parse_view_weapon` (`0x20001130`) cleared `Ammo05`, and
+`BuildSmdModelFromSections` (`0x20016b80`) bounds via `pose_matrices::<true>`
+with x87 `f64` accumulation cleared `Ammo02`.
 
 - [x] Ammo01 `ammo_bullets` — 0/0 · 0/0
 - [x] Ammo02 `ammo_shells` — 0/0 · 0/0
 - [x] Ammo03 `ammo_grenades` — 0/0 · 0/0
-- [x] Ammo04 `ammo_slugs` — 0/0 · 0/0
+- [x] Ammo04 `ammo_slugs` — 0/0 · 0/0 *(alias: `ammo_nails`)*
 - [x] Ammo05 `ammo_rockets` — 0/0 · 0/0
 - [x] Ammo06 `ammo_cells` — 0/0 · 0/0
 - [x] Ammo07 `ammo_elektra` — 0/0 · 0/0
-- [x] Ammo08 `ammo_nails` — 0/0 · 0/0
 
 ## Items
 
@@ -1188,31 +1197,30 @@ Verified in `target/pickups-final`, `target/pickups-final2`,
 `pickup_visual_yaw` uses `spinning_item_yaw` for armor and powerups,
 `snapshot.rs` calls `apply_mode_pickup_rules` (hiding `item_medipack` in
 Arcade), non-OG aliases (`item_armor_shard`, `item_armor_jacket`, `item_quad`,
-`item_pack`) are skipped in `loader/models.rs`, and powerups use `[10, 10, 0]`
-drop padding. Also fixed a `2f4bf51a` regression where `render_pickups` tested
-`p.origin` (`z = 0.0`) directly against the PVS leaf and culled floor-seated
-pickups (`Items08`, `Items09`, `Items10`) into the solid floor brush; testing
-the model's vertical midpoint (`p.origin[2] + mid_z`) restores them all.
+`item_pack`) are skipped in `loader/models.rs` and documented on the signposts
+for `item_armor_combat`, `item_fatality`, and `item_medipack`, and powerups use
+`[10, 10, 0]` drop padding. Also fixed a `2f4bf51a` regression where
+`render_pickups` tested `p.origin` (`z = 0.0`) directly against the PVS leaf
+and culled floor-seated pickups (`item_armor_combat`, `item_armor_body`,
+`item_fatality`) into the solid floor brush; testing the model's vertical
+midpoint (`p.origin[2] + mid_z`) restores them all.
 Finally, unified `pickup_bone_pose` (generalized for multi-bone rigid pickups
-like `protector.smd` bones 0 and 2, fixing `Items11`) + `parse_view_weapon`
-(`0x20001130`) + `mul::<true>(&view, &world)` (`0x20047770`) cleared `Items04`,
-`Items08`, and `Items09`, and `BuildSmdModelFromSections` (`0x20016b80`) x87
-`f64` bounds accumulation cleared `Items10` (`fatality.smd`).
+like `protector.smd` bones 0 and 2, fixing `item_protector`) +
+`parse_view_weapon` (`0x20001130`) + `mul::<true>(&view, &world)` (`0x20047770`)
+cleared `item_health_mega`, `item_armor_combat`, and `item_armor_body`, and
+`BuildSmdModelFromSections` (`0x20016b80`) x87 `f64` bounds accumulation cleared
+`item_fatality` (`fatality.smd`).
 
 - [x] Items01 `item_health_small` — 0/0 · 0/0
 - [x] Items02 `item_health` — 0/0 · 0/0
 - [x] Items03 `item_health_large` — 0/0 · 0/0
 - [x] Items04 `item_health_mega` — 0/0 · 0/0
-- [x] Items05 `item_medipack` — 0/0 · 0/0
-- [x] Items06 `item_armor_shard` — 0/0 · 0/0
-- [x] Items07 `item_armor_jacket` — 0/0 · 0/0
-- [x] Items08 `item_armor_combat` — 0/0 · 0/0
-- [x] Items09 `item_armor_body` — 0/0 · 0/0
-- [x] Items10 `item_fatality` — 0/0 · 0/0
-- [x] Items11 `item_protector` — 0/0 · 0/0
-- [x] Items12 `item_boomerang` — 0/0 · 0/0
-- [x] Items13 `item_pack` — 0/0 · 0/0
-- [x] Items14 `item_quad` — 0/0 · 0/0
+- [x] Items05 `item_medipack` — 0/0 · 0/0 *(alias: `item_pack`)*
+- [x] Items06 `item_armor_combat` — 0/0 · 0/0 *(aliases: `item_armor_shard`, `item_armor_jacket`)*
+- [x] Items07 `item_armor_body` — 0/0 · 0/0
+- [x] Items08 `item_fatality` — 0/0 · 0/0 *(alias: `item_quad`)*
+- [x] Items09 `item_protector` — 0/0 · 0/0
+- [x] Items10 `item_boomerang` — 0/0 · 0/0
 
 ## Missing
 

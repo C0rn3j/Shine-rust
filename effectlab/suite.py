@@ -14,7 +14,7 @@ from generate import generate, compile_map
 
 DEFAULT = ["Materials12", "Flags11", "Animation08", "Water02", "Fire01", "Lighting01",
            "Mirrors01", "Mirrors09", "Atmosphere01", "Atmosphere02", "Atmosphere05", "Particles07",
-           "Interactive02", "Physics02", "Gameplay02", "Sprays01", "Sparks10",
+           "Interactive02", "Physics02", "Gameplay01", "Weapons03", "Sprays01", "Sparks10",
            "Floors01", "Floors02", "Floors03", "Floors04",
            "Heat01", "Heat02", "Liquids01", "Displays01", "Displays02", "Displays07"]
 

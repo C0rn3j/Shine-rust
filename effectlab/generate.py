@@ -20,13 +20,21 @@ WALL, GOLD = "T05/FLOR03G0", "T22/GOLD01Y1"
 DETAIL, TRANS = 0x08000000, 0x10000000
 PICKUPS = {
     "Weapons": """weapon_pistol weapon_machinegun weapon_shotgun weapon_grenadelauncher
-                  weapon_rifle weapon_rocketlauncher weapon_hyperblaster weapon_elektra
-                  weapon_supersonic weapon_railgun weapon_bfg""".split(),
+                  weapon_rocketlauncher weapon_hyperblaster weapon_elektra
+                  weapon_supersonic weapon_railgun""".split(),
     "Ammo": """ammo_bullets ammo_shells ammo_grenades ammo_slugs ammo_rockets
-               ammo_cells ammo_elektra ammo_nails""".split(),
+               ammo_cells ammo_elektra""".split(),
     "Items": """item_health_small item_health item_health_large item_health_mega
-                item_medipack item_armor_shard item_armor_jacket item_armor_combat
-                item_armor_body item_fatality item_protector item_boomerang item_pack item_quad""".split(),
+                item_medipack item_armor_combat item_armor_body
+                item_fatality item_protector item_boomerang""".split(),
+}
+PICKUP_ALIASES = {
+    "weapon_railgun": ["weapon_rifle"],
+    "weapon_supersonic": ["weapon_bfg"],
+    "ammo_slugs": ["ammo_nails"],
+    "item_armor_combat": ["item_armor_shard", "item_armor_jacket"],
+    "item_fatality": ["item_quad"],
+    "item_medipack": ["item_pack"],
 }
 SUBMERGED = {"Water01Blue01": "FogWater01Blue01", "Water02Green01": "FogWater02Green01",
              "Water03Yellow01": "FogWater03Yellow01"}
@@ -84,7 +92,7 @@ def cases(data, definitions=None):
         "Particles": "SparkN01 SparkN02 SparkN03 RainN01 SmokeN01 BubbleN01 SnowN01 SnowN02".split(),
         "Interactive": "button door lift breakable trigger rotating door_rotating hurt gravity".split(),
         "Physics": "ladder playerclip swim jump".split(),
-        "Gameplay": "item_health weapon_shotgun teleport destination spawn".split(),
+        "Gameplay": "teleport destination spawn".split(),
         # Append to preserve the positions of all existing camera and gameplay tests.
         "Floors": ["Hell05_purple", "LavaRed01", "FireCtfBlueN01", "FireCtfRedN01"],
         "Heat": "Hell11 Hell13 Hell03 Hell10 HellBlue01 HellGreen01 HellOrange01 HellRed01 LavaGreen01 LavaRed04 Green_Slime01".split(),
@@ -266,6 +274,7 @@ ROWS = [
 ]
 ROW_PITCH = 512
 SPINE_HALF = 88
+CORRIDOR_W = 176
 
 
 def spray_room(world, door, center, y, fall, ry=0):
@@ -296,6 +305,10 @@ def label(key, shot):
     files = sorted({Path(d["file"]).name for d in shot["definitions"]}, key=str.lower)
     if shot["missing"]:
         source = "MISSING " + (name.split("/")[0] + ".stx" if "/" in name else "effect")
+    elif name in PICKUP_ALIASES:
+        aliases = PICKUP_ALIASES[name]
+        prefix = "alias: " if len(aliases) == 1 else "aliases: "
+        source = prefix + ", ".join(aliases)
     elif files:
         source = " + ".join(files)
     elif "/" in name:
@@ -356,8 +369,12 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         assigned = [r for row in ROWS for r in row]
         assert set(assigned) == set(rooms), (set(assigned) ^ set(rooms))
         layout_rows = [(idx * ROW_PITCH, True, row) for idx, row in enumerate(ROWS)]
+    if start is None and section is not None:
+        start = next(iter(rooms)) + "01"
     if start is None:
-        start = next(iter(rooms)) + "01" if section else "Flags11"
+        objects.append(entity("info_player_start", origin="0 128 32", angle=90))
+        objects.append(entity("info_player_deathmatch", origin="0 128 32", angle=90))
+        objects.append(entity("info_player_intermission", origin="0 128 32", angle=90))
 
     def emit_bay(x, ry, room, i, n, names, portal_target_x=None):
         cx = x + 88
@@ -464,8 +481,8 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                 "hurt": "enter; observe periodic damage",
                 "gravity": "jump inside low-gravity volume",
                 "ladder": "hold forward and look up", "playerclip": "walk then shoot through",
-                "swim": "enter and submerge", "jump": "step on pad", "item_health": "take damage then collect",
-                "weapon_shotgun": "collect and fire", "teleport": "enter; check destination",
+                "swim": "enter and submerge", "jump": "step on pad",
+                "teleport": "enter; check destination",
                 "destination": "check arrival facing", "spawn": "die and respawn",
             }[n]])
         if n == "button":
@@ -559,12 +576,43 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             world.append(box(cx-64, ry+208, 32, 128, 2, 128, n, DETAIL | TRANS,
                              0x800 if mirror else 0, 2))
 
-    for row_idx, (ry, has_spine, row_rooms) in enumerate(layout_rows):
+    prepared_rows = []
+    for ry, has_spine, row_rooms in layout_rows:
         bays = [(room, i, n, rooms[room]) for room in row_rooms for i, n in enumerate(rooms[room], 1)]
         if has_spine:
             split = len(bays) // 2
             bay_xs = [(-SPINE_HALF - (split - idx) * 176) if idx < split else (SPINE_HALF + (idx - split) * 176)
                       for idx in range(len(bays))]
+        else:
+            bay_xs = [start_x + idx * 176 for idx in range(len(bays))]
+        prepared_rows.append((ry, has_spine, row_rooms, bays, bay_xs))
+
+    hub_rows = [r for r in prepared_rows if r[1]]
+    min_x = min((bay_xs[0] for _, _, _, _, bay_xs in hub_rows), default=0)
+    max_x = max((bay_xs[-1] + 176 for _, _, _, _, bay_xs in hub_rows), default=0)
+    west_x = min_x - CORRIDOR_W
+    east_x = max_x
+
+    def emit_row_connector(ex0, ex1, ry):
+        ext_w = ex1 - ex0
+        if ext_w <= 0:
+            return
+        world.extend([
+            box(ex0, ry, -16, ext_w, 256, 16),
+            box(ex0, ry, 208, ext_w, 256, 16),
+            box(ex0, ry - 16, 0, ext_w, 16, 208),
+            box(ex0, ry + 256, 0, ext_w, 16, 208),
+        ])
+        if ext_w <= 352:
+            objects.append(entity("light", origin=f"{ex0 + ext_w // 2} {ry + 128} 148", light=480))
+        else:
+            count = max(1, (ext_w + 175) // 352)
+            for li in range(count):
+                lx = ex0 + int((li + 0.5) * ext_w / count)
+                objects.append(entity("light", origin=f"{lx} {ry + 128} 148", light=480))
+
+    for row_idx, (ry, has_spine, row_rooms, bays, bay_xs) in enumerate(prepared_rows):
+        if has_spine:
             # Central spine lobby connecting west and east halves of this row
             world.extend([
                 box(-SPINE_HALF, ry, -16, SPINE_HALF * 2, 256, 16),
@@ -573,7 +621,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             objects.append(entity("light", origin=f"0 {ry+128} 148", light=520))
             if row_idx == 0:
                 world.append(box(-SPINE_HALF, ry-16, 0, SPINE_HALF * 2, 16, 208))
-            if row_idx == len(layout_rows) - 1:
+            if row_idx == len(prepared_rows) - 1:
                 world.append(box(-SPINE_HALF, ry+256, 0, SPINE_HALF * 2, 16, 208))
             else:
                 gap_y = ry + 256
@@ -585,10 +633,32 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                     box(SPINE_HALF, gap_y, 0, 16, gap_d, 208),
                 ])
                 objects.append(entity("light", origin=f"0 {gap_y + gap_d // 2} 148", light=480))
-            world.append(box(bay_xs[0] - 16, ry, 0, 16, 256, 208))
-            world.append(box(bay_xs[-1] + 176, ry, 0, 16, 256, 208))
+            # Empty horizontal connectors from shorter rows to the west/east end corridors
+            emit_row_connector(min_x, bay_xs[0], ry)
+            emit_row_connector(bay_xs[-1] + 176, max_x, ry)
+            # West and east perimeter corridor lobbies and north-south connectors
+            for cx0, outer_x in ((west_x, west_x - 16), (east_x, east_x + CORRIDOR_W)):
+                world.extend([
+                    box(cx0, ry, -16, CORRIDOR_W, 256, 16),
+                    box(cx0, ry, 208, CORRIDOR_W, 256, 16),
+                    box(outer_x, ry, 0, 16, 256, 208),
+                ])
+                if row_idx == 0:
+                    world.append(box(cx0, ry - 16, 0, CORRIDOR_W, 16, 208))
+                if row_idx == len(prepared_rows) - 1:
+                    world.append(box(cx0, ry + 256, 0, CORRIDOR_W, 16, 208))
+                else:
+                    gap_y = ry + 256
+                    gap_d = ROW_PITCH - 256
+                    world.extend([
+                        box(cx0, gap_y, -16, CORRIDOR_W, gap_d, 16),
+                        box(cx0, gap_y, 208, CORRIDOR_W, gap_d, 16),
+                        box(cx0 - 16, gap_y, 0, 16, gap_d, 208),
+                        box(cx0 + CORRIDOR_W, gap_y, 0, 16, gap_d, 208),
+                    ])
+                    objects.append(entity("light", origin=f"{cx0 + CORRIDOR_W // 2} {gap_y + gap_d // 2} 148", light=480))
+                objects.append(entity("light", origin=f"{cx0 + CORRIDOR_W // 2} {ry + 128} 148", light=520))
         else:
-            bay_xs = [start_x + idx * 176 for idx in range(len(bays))]
             world.append(box(bay_xs[0] - 16, ry, 0, 16, 256, 208))
             world.append(box(bay_xs[-1] + 176, ry, 0, 16, 256, 208))
         cx_by_name = {(r, n): bx + 88 for (r, _, n, _), bx in zip(bays, bay_xs)}
@@ -596,7 +666,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
             target_x = cx_by_name.get((room, "TlN07")) if n == "PortalN01" else None
             emit_bay(bx, ry, room, i, n, names, portal_target_x=target_x)
 
-    if start not in shots or (only and only not in shots):
+    if (start is not None and start not in shots) or (only and only not in shots):
         raise ValueError((start, only))
     out.mkdir(parents=True, exist_ok=True)
     if any(s["enabled"] and s["name"].startswith("Lab") for s in shots.values()):

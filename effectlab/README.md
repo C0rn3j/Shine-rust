@@ -102,18 +102,15 @@ extract `EffectLab.zip` beside the staged game's `Data` directory, or copy
 `EffectLab.slv` to `Data/Maps/`, `labid.stx` to `Data/Textures/` and
 `LabSprays.ses` (when generated) to `Data/Effectors/` in the same staged
 game. `compare.py` stages these files and checks their hashes on replay.
-From west to east the room order is Weapons, Ammo, Items, Materials, Flags, Animation,
-Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
-Gameplay, Floors, Heat, Liquids, Displays, Acid, Pools, LiquidFog, Submerged,
-Sparks, Sprays, Blood, Projectiles and Players. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
-gold. The team 1 start is in Gameplay.
+From west to east the room order is arranged in a 6-row hub connected by a
+central north–south spine (`X = -88..88`) and matching west and east end
+corridors. The default DM start spawns in the Row 1 center corridor (`0 128 32`,
+facing north). The team 1 start is in Gameplay.
 
-Head west (left when facing the signs) past Materials to reach the pickup
-wing. It has 33 labeled, collectible entities: Weapons01–11, Ammo01–08 and
-Items01–14. Aliases have their own signs, so some models repeat. In live
-ShineNative play both health kits and the Tactical medipack are present
-regardless of profile. Take damage before testing ordinary health pickups.
-The original Gameplay health and shotgun remain in place.
+The pickup wing in Row 6 has 26 labeled OG entities: Weapons01–09, Ammo01–07
+and Items01–10. Non-OG convenience aliases are documented on the signposts of
+their canonical items instead of having separate empty bays. The duplicate
+`item_health` and `weapon_shotgun` bays were removed from Gameplay.
 
 ### Blood, projectiles and player animations
 

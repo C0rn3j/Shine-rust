@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from generate import box, generate, cases, DATA
+from generate import box, generate, cases, DATA, PICKUP_ALIASES, CORRIDOR_W, ROW_PITCH, ROWS
 
 
 class Gallery(unittest.TestCase):
@@ -43,21 +43,35 @@ class Gallery(unittest.TestCase):
             self.assertEqual(tokens[4:15:5], [")"] * 3)
 
     def test_pickups_cover_native_classes(self):
-        source = (Path(__file__).resolve().parents[1] /
-                  "src/frontend/map_view/loader_materials.rs").read_text()
+        repo = Path(__file__).resolve().parents[1]
+        source = (repo / "src/frontend/map_view/loader_materials.rs").read_text()
         table = source.split("fn pickup_spec_for_classname(", 1)[1].split("\n}", 1)[0]
         classes = set(re.findall(r'"((?:weapon|ammo|item)_\w+)"', table))
+        models_src = (repo / "src/frontend/map_view/loader/models.rs").read_text()
+        skip_block = models_src.split("// Skip aliases not registered", 1)[1].split("continue;", 1)[0]
+        skipped = set(re.findall(r'"((?:weapon|ammo|item)_\w+)"', skip_block))
+        documented = {a for aliases in PICKUP_ALIASES.values() for a in aliases}
+        self.assertEqual(documented, skipped)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             generate(out)
             shots = json.loads((out / "shots.json").read_text())
             text = (out / "EffectLab.map").read_text()
             pickups = [s for s in shots.values() if s["room"] in ("Weapons", "Ammo", "Items")]
-            self.assertCountEqual([s["name"] for s in pickups], classes)
+            self.assertCountEqual([s["name"] for s in pickups], classes - skipped)
+            by_name = {s["name"]: s for s in pickups}
             for shot in pickups:
                 self.assertTrue(shot["enabled"])
                 self.assertLess(abs(shot["pose"][0]), 6000)
                 self.assertIn(f'"classname" "{shot["name"]}"', text)
+            for alias in skipped:
+                self.assertNotIn(f'"classname" "{alias}"', text)
+            for real_name, aliases in PICKUP_ALIASES.items():
+                for alias in aliases:
+                    self.assertIn(alias, by_name[real_name]["label"][2])
+            gameplay = [s["name"] for s in shots.values() if s["room"] == "Gameplay"]
+            self.assertNotIn("item_health", gameplay)
+            self.assertNotIn("weapon_shotgun", gameplay)
 
     def test_gallery_feature_bindings(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -152,7 +166,7 @@ class Gallery(unittest.TestCase):
             generate(out)
             self.assertEqual(text, (out / "EffectLab.map").read_bytes())
             self.assertEqual(len({(s["pose"][0], s["pose"][1]) for s in shots.values()}), len(shots))
-            self.assertEqual(len(json.loads((out / "gameplay.json").read_text())), 51)
+            self.assertEqual(len(json.loads((out / "gameplay.json").read_text())), 42)
             generate(out, only="Flags11")
             focused = json.loads((out / "shots.json").read_text())
             self.assertEqual([k for k, s in focused.items() if s["enabled"]], ["Flags11"])
@@ -231,6 +245,41 @@ class Gallery(unittest.TestCase):
             self.assertEqual(shots["Projectiles01"]["scenario"]["kind"], "rocket_fly")
             self.assertEqual(shots["Players04"]["scenario"]["kind"], "baster_fire")
             self.assertNotIn("scenario", shots["Projectiles10"])
+
+    def test_hub_default_spawn_and_perimeter_corridors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            text = (out / "EffectLab.map").read_text()
+            self.assertEqual(sum(s["start"] for s in shots.values()), 0)
+            for cls in ("info_player_start", "info_player_deathmatch", "info_player_intermission"):
+                self.assertRegex(
+                    text,
+                    rf'"classname" "{cls}"\n"origin" "0 128 32"\n"angle" "90"',
+                )
+            xs = [s["pose"][0] for s in shots.values() if s["pose"][1] < len(ROWS) * ROW_PITCH]
+            min_x = min(xs) - 88
+            max_x = max(xs) + 88
+            west_x = min_x - CORRIDOR_W
+            east_x = max_x
+            # Outer perimeter walls present on every row; no dead-end caps at row ends.
+            for row_idx in range(len(ROWS)):
+                ry = row_idx * ROW_PITCH
+                self.assertIn(box(west_x - 16, ry, 0, 16, 256, 208), text)
+                self.assertIn(box(east_x + CORRIDOR_W, ry, 0, 16, 256, 208), text)
+                if row_idx < len(ROWS) - 1:
+                    gap_y = ry + 256
+                    gap_d = ROW_PITCH - 256
+                    self.assertIn(box(west_x, gap_y, -16, CORRIDOR_W, gap_d, 16), text)
+                    self.assertIn(box(east_x, gap_y, -16, CORRIDOR_W, gap_d, 16), text)
+            # Explicit --start still spawns at the requested bay.
+            generate(out, start="Flags11")
+            explicit = json.loads((out / "shots.json").read_text())
+            self.assertEqual([k for k, s in explicit.items() if s["start"]], ["Flags11"])
+            # All map coordinates stay well inside ±6000 X.
+            all_xs = [int(x) for x in re.findall(r"\( (-?\d+) ", text)]
+            self.assertLess(max(map(abs, all_xs)), 6000)
 
     def test_isolated_portal_keeps_target(self):
         with tempfile.TemporaryDirectory() as tmp:
