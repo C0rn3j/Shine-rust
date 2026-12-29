@@ -18,9 +18,12 @@ decomp/
 ├── config/
 │   └── rendogl_symbols.json    # target binary, units, compiler flags, VA ranges
 ├── include/
-│   └── ogl_types.h             # typedefs & OGLPlane (with VC6 size check)
+│   ├── ogl_proc.h              # texture procedure structs & vtable (VC6 size checks)
+│   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
-│   └── math_util.cpp           # initial math/plane helper unit (8 functions)
+│   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
+│   └── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
+├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
 │   └── diff_func.py            # relocation-masked byte matcher (dir32/REL32/DISP32)
@@ -49,17 +52,48 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 > Note: `build.py` redirects `wineserver -p` stdio to `DEVNULL` and enforces a 30s timeout on `wine CL.EXE` so headless runs cannot hang on inherited pipes. Pass `--no-warm` for single-unit compiles if you don't want a persistent `wineserver`.
 
-## Current Status (`src/RendOGL/math_util.cpp`, `/nologo /c /O2 /G5`)
+## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
+
+**Total:** **29 / 32** tracked functions matched | **2,668 / 5,183** exact bytes (51.5%) | **3,238 / 5,183** masked bytes (62.5%) | **0.49%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions).
+
+### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
-| `FindBestNormalTableIndex` | `0x20001a20` | 89 B | 85/89 B (95.5%) — 1 operand-order swap on Y multiply |
+| `ExtractMatrixTransformComponents` | `0x20001970` | 168 B | **MATCH** (168/168 masked, 8B reloc) |
+| `FindBestNormalTableIndex` | `0x20001a20` | 89 B | **MATCH** (89/89 masked, 8B reloc) |
+| `RotateVectorAroundAxis` | `0x20001a80` | 609 B | 345/609 B (56.5%) — cross-product / matrix layout WIP |
 | `SubtractScaledAxisComponent` | `0x20001cf0` | 137 B | **MATCH** (137/137 masked, 4B `dir32` reloc) |
 | `BuildPerpendicularVectorCandidate` | `0x20001d80` | 197 B | **MATCH** (197/197 masked, 12B `dir32`/`REL32` relocs) |
 | `MultiplyMatrix3x3` | `0x20001e50` | 231 B | **MATCH** (231/231 raw!) |
-| `ClassifyBoundsAgainstPlane` | `0x20001f40` | 520 B | 59/520 B (11.3%) — switch case / branch layout WIP |
+| `ClassifyBoundsAgainstPlane` | `0x20001f40` | 552 B | 132/552 B (23.9%) — switch body matches 0 diffs; axial `return 2;` tail-merge WIP |
 | `FindPositiveUnitNormalAxis` | `0x20002170` | 71 B | **MATCH** (71/71 masked, 12B `dir32` relocs) |
 | `SetPlaneNormalSignBits` | `0x200021c0` | 51 B | **MATCH** (51/51 masked, 4B `dir32` reloc) |
 | `RoundUpPowerOfTwoPositive` | `0x20002200` | 41 B | **MATCH** (41/41 raw!) |
+| `InvertMatrix4x4` | `0x20002230` | 1354 B | 93/1354 B (6.9%) — WIP |
+| `MultiplyMatrix4x4` | `0x20002780` | 168 B | **MATCH** (168/168 raw!) |
+| `OGLVec3::SetThreeWordComponents` | `0x20002830` | 25 B | **MATCH** (25/25 raw!) |
+| `AnglesToDirectionVectors` | `0x20002850` | 237 B | **MATCH** (237/237 masked, 20B reloc) |
 
-**Total:** 6 / 8 functions matched (872 / 1337 bytes, 65.2%).
+### `src/RendOGL/proc_base.cpp` (18 / 18 matched — 1,253 / 1,253 B exact)
+
+| Function | VA | Size | Result |
+|---|---:|---:|---|
+| `ClearProcedureRegistryTexturePointers` | `0x20002ae0` | 39 B | **MATCH** (39/39 masked, 12B reloc) |
+| `OGLTextureProcedure::FormatTextureProcedureLabel` | `0x20002b10` | 108 B | **MATCH** (108/108 masked, 56B reloc) |
+| `UnregisterAndDeleteTextureProcedure` | `0x20002f20` | 28 B | **MATCH** (28/28 masked, 4B reloc) |
+| `OGLTextureProcedure::DestroyTextureProcedureBase` | `0x20003170` | 32 B | **MATCH** (32/32 masked, 8B reloc) |
+| `OGLTextureProcedure::InitTextureProcedureBase` | `0x20003190` | 44 B | **MATCH** (44/44 masked, 4B reloc) |
+| `OGLTextureProcedure::InitTextureProcedureDimensions` | `0x20003400` | 158 B | **MATCH** (158/158 masked, 8B reloc) |
+| `OGLTextureProcedure::StepTextureProcedureOnSchedule` | `0x20003580` | 326 B | **MATCH** (326/326 masked, 48B reloc) |
+| `IgnoreTextureProcedureCallbackStub` | `0x200036d0` | 3 B | **MATCH** (3/3 raw!) |
+| `OGLTextureProcedure::DeleteTextureProcedureBase` | `0x20003760` | 30 B | **MATCH** (30/30 masked, 8B reloc) |
+| `OGLTextureProcedure::DestructTextureProcedureBase` | `0x20003780` | 7 B | **MATCH** (7/7 masked, 4B reloc) |
+| `IgnoreTextureProcedureUpdateStub` | `0x20003790` | 3 B | **MATCH** (3/3 raw!) |
+| `InitProcedureSharedLookupTables` | `0x200037b0` | 198 B | **MATCH** (198/198 masked, 68B reloc) |
+| `OGLWaterProcedure::WriteWaterProcedureHeightSample` | `0x200039c0` | 38 B | **MATCH** (38/38 masked, 4B reloc) |
+| `OGLWaterProcedure::ResetWaterSimulationState` | `0x20003c70` | 77 B | **MATCH** (77/77 raw!) |
+| `DispatchWaterSimulationKernel` | `0x20005990` | 95 B | **MATCH** (95/95 masked, 40B reloc) |
+| `IgnoreTextureProcedureResetStub` | `0x20005aa0` | 3 B | **MATCH** (3/3 raw!) |
+| `OGLSparksProcedure::WriteSparkProcedurePixel` | `0x20007190` | 40 B | **MATCH** (40/40 masked, 4B reloc) |
+| `OGLSparksProcedure::ResetSparkProcedureFlag` | `0x200071c0` | 24 B | **MATCH** (24/24 raw!) |
