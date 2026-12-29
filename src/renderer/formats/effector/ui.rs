@@ -205,8 +205,10 @@ pub fn parse_ui_effector_body(tokens: &[String]) -> Result<ParsedUiEffector, &'s
                                 "additive" => 9,
                                 "fogonly" => 12,
                                 "nearest" => 15,
+                                // RendOGL 0x2003ab10: numeric Sort adds SORT_BANNER (6), valid in 1..=15.
                                 _ => val.parse::<i32>().ok()
-                                    .filter(|&n| (0..=15).contains(&n))
+                                    .and_then(|n| (n >= 0).then_some(n + 6))
+                                    .filter(|&n| (1..=15).contains(&n))
                                     .ok_or("unsupported Sort value")?,
                             };
                             j += 3;

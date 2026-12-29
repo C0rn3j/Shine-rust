@@ -10,7 +10,7 @@ use super::shadows::{
 };
 use super::RenderFrame;
 
-fn pickup_bone_pose(
+pub(super) fn pickup_bone_pose(
     mesh: &crate::renderer::formats::smd::SmdModelData,
     origin: [f32; 3],
     spin: f32,

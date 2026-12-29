@@ -4,28 +4,27 @@ Fresh full-suite re-run against the current 6-row hub layout (`82931853`,
 **304 generated bays**: 299 non-missing + 5 in the `Missing` room; release
 binaries built from current `src/`):
 
-- **Standard sweep (`target/lab-shadow-std` replaying `target/lab-redo-std`,
-  plus spine-fixed `target/lab-shadow-spine-std` replaying
+- **Standard sweep (`target/lab-water-std` replaying `target/lab-redo-std`,
+  plus spine-fixed `target/lab-water-spine-std` replaying
   `target/lab-spine-fix`):**
-  **276 of 299 matched exactly** (`0/0 · 0/0 · 0`), **23 bays differed**, and
+  **283 of 299 matched exactly** (`0/0 · 0/0 · 0`), **16 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
   with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
-  Breakdown of the 23 differing standard bays: 8 `Animation01–08` (`Morph`
-  `NoDeformEdges` OG UB / `max=1`), 7 `water_order.rs` queue entries
-  (`Liquids01`, `Pools07`, `Water01–05`), 1 `Displays07` (`portal_camera`
+  Breakdown of the 16 differing standard bays: 8 `Animation01–08` (`Morph`
+  `NoDeformEdges` OG UB / `max=1`), 1 `Displays07` (`portal_camera`
   pre-bind), and 7 1–2 px residuals (`Physics02`, `Players20`, `Sprays02`,
   `Projectiles02, 05, 07, 09`).
 - **Enhanced stencil-shadow sweep (`target/lab-shadow-enh` replaying
-  `target/lab-redo-enh`, plus spine-fixed `target/lab-shadow-spine-enh`
-  replaying `target/lab-spine-fix-enh`, 56 model bays + `Materials44`
-  control):** **53 of 56 model bays matched exactly** (`Players01–23`: 23/23,
-  `Ammo01–07`: 7/7, `Items01–10`: 10/10, `Weapons01–09`: 9/9,
-  `Mirrors09–10`: 2/3, `Projectiles01, 06`: 2/4, plus `Materials44` control),
-  and **Legacy == Modern on every single bay** (0 backend divergences).
-  **3 enhanced bays differed**: three 1 px residuals (`Mirrors11`,
-  `Projectiles02`, `Projectiles05`).
+  `target/lab-redo-enh`, plus spine-fixed `target/lab-shadow-spine-enh` /
+  `target/lab-water-enh-spot` replaying `target/lab-spine-fix-enh`, 56 model
+  bays + `Materials44` control):** **53 of 56 model bays matched exactly**
+  (`Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
+  `Weapons01–09`: 9/9, `Mirrors09–10`: 2/3, `Projectiles01, 06`: 2/4, plus
+  `Materials44` control), and **Legacy == Modern on every single bay** (0
+  backend divergences). **3 enhanced bays differed**: three 1 px residuals
+  (`Mirrors11`, `Projectiles02`, `Projectiles05`).
 - **Auxiliary checks:**
   - `check_cutouts.py` (`Materials10–48`, 39 T12 grates): **PASS** (all 39
     crops matched OG on both frames and backends).
@@ -63,23 +62,23 @@ binaries built from current `src/`):
    `src/frontend/map_view/render/procedures.rs` (`8c48f04d`) cleared all
    `Sparks01–14`, `Floors01–04`, `Heat01–11`, `Displays01–06`,
    `LiquidFog01–08`, and `Submerged01–03` bays to **`0/0 · 0/0`**.
-4. **Row 3 shared water procedural order (`Liquids02–07`, `Pools01–06`
-   resolved; `Liquids01`, `Pools07`, `Water01–05` open):**
+4. **Row 3 shared water procedural order (`Liquids01–07`, `Pools01–07`,
+   `Water01–05`, `Submerged01–03` — all resolved to `0/0 · 0/0 · 0`):**
    - `Liquids07` (`CapsulaWaterGreen01`, `117013/116902 → 0/0 · 0/0`):
-     `bind_water_procedures_filtered` now preserves distinct
-     `(rank, texture_id)` binds while skipping consecutive duplicates via
-     per-group `last_tex_id`, keeping the rank-117 rebind/rewarp shared with
-     `Water02Green06` (rank 110).
-   - `Liquids01`, `Pools07`, `Water01–05` (open): `water_order.rs` still omits
-     `Sky` skipping, `Additive` = `sort 9`, and visible snapshot pickups /
-     `client_effect` sprays before `spawn_spray` and the view weapon. Partial
-     changes (`Sky + Additive` alone, or with pickups/sprays) shift the
-     unstable quicksort (`0x2004c860`): adding `client_effect` sprays cleared
-     `Water01`'s exhibit crop (`3358 → 0`) and improved `Water04` frame 23
-     (`30982 → 175`) and `Liquids01` (`42390/19979 → 31444/11380`), while
-     regressing `Liquids02–07` / `Pools01–06` (`0/0 → 11k–56k`), so
-     `water_order.rs` was kept at baseline until the exact `0x2004c860` entry
-     list is matched. See
+     `bind_water_procedures_filtered` preserves distinct `(rank, texture_id)`
+     binds while skipping consecutive duplicates via per-group `last_tex_id`,
+     keeping the rank-117 rebind/rewarp shared with `Water02Green06` (rank 110).
+   - `Liquids01`, `Pools07`, `Water01–05` (`0/0 · 0/0 · 0` in
+     `target/lab-water-std`): fixed numeric `Sort = N` parsing to add
+     `SORT_BANNER` (`6`, `RendOGL` `0x2003ab10`) in
+     `src/renderer/formats/effector/ui.rs`; ran non-`lava01` water binds
+     immediately in `bind_visible_procedures` so opaque `PoolN01` and mirror
+     passes see the current frame's textures (deferring only `water::lava01`);
+     moved `step_particle_sprays` before `render_translucent_surfaces`; and
+     completed `water_order.rs` (skip `Sky`, `Additive`/`AdditiveAlpha` = `9`,
+     `player_spawn` using `!spray.particles.is_empty()` ahead of snapshot
+     pickups per visible bone and PVS/frustum-culled `client_effect` sprays
+     with `Beam` double-origin AABB per `0x2002d4a0` + `0x2002caa0`). See
      [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md) and
      [RENDER-PIPELINE-AND-SORT-QUEUE-RE.md](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md).
 5. **Row 2 `Displays07` (`Mcrystal`, `24784/29883 px` open):**
@@ -614,11 +613,11 @@ view with just the console glyphs excluded.
 
 ## Water
 
-- [ ] Water01 `Water01Blue01` — 41854/23822 · 41854/23822 · 2639
-- [ ] Water02 `Water01Blue08` — 8174/24599 · 8174/24599 · 2072
-- [ ] Water03 `Water02Green01` — 60771/23916 · 60771/23916 · 2878
-- [ ] Water04 `PoolN01` — 1908/1910 · 1908/1910 · 52
-- [ ] Water05 `swim` *(deep `Water01Blue01` tank, moved from `Physics`)* — 55691/56229 · 55691/56229 · 0
+- [x] Water01 `Water01Blue01` — 0/0 · 0/0 · 0
+- [x] Water02 `Water01Blue08` — 0/0 · 0/0 · 0
+- [x] Water03 `Water02Green01` — 0/0 · 0/0 · 0
+- [x] Water04 `PoolN01` — 0/0 · 0/0 · 0
+- [x] Water05 `swim` *(deep `Water01Blue01` tank, moved from `Physics`)* — 0/0 · 0/0 · 0
 
 ## Fire
 
@@ -796,7 +795,7 @@ three `Gameplay` bays are:
 
 ## Liquids
 
-- [ ] Liquids01 `Water01Blue02` — 42390/19979 · 42390/19979 · 2400
+- [x] Liquids01 `Water01Blue02` — 0/0 · 0/0 · 0
 - [x] Liquids02 `Water01Blue03` — 0/0 · 0/0 · 0
 - [x] Liquids03 `Water01Blue06` — 0/0 · 0/0 · 0
 - [x] Liquids04 `Water02Green04` — 0/0 · 0/0 · 0
@@ -828,7 +827,7 @@ three `Gameplay` bays are:
 - [x] Pools04 `Water02Green02` — 0/0 · 0/0 · 0
 - [x] Pools05 `Water02Green03` — 0/0 · 0/0 · 0
 - [x] Pools06 `Water02Green06` — 0/0 · 0/0 · 0
-- [ ] Pools07 `BloodRed01` — 25626/25636 · 25626/25636 · 0
+- [x] Pools07 `BloodRed01` — 0/0 · 0/0 · 0
 
 ## LiquidFog
 

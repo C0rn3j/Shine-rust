@@ -147,33 +147,37 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
 
 ## 3. Verified Additions & Remaining Gaps
 
-- **Resolved — `ScrollN02` `Sort = 6` vs `Sort = 8` bind order (`Animation14–16` → `0/0 · 0/0`):**
+- **Resolved — `ScrollN02` `Sort = 6` vs `Sort = 8` bind order (`Animation14–16`, `Water01–05` → `0/0 · 0/0`):**
   `ScrollN02` (`Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA'`) sits in
   `translucent_surfaces` rather than `opaque_surfaces`.
-  `render/procedures.rs` (`bind_deferred_water` / `bind_all_deferred_water` /
+  `render/procedures.rs` (`bind_visible_procedures` / `bind_deferred_water` /
   `bind_water_procedures_filtered`) and `render/world.rs`
-  (`render_translucent_surfaces`) run non-`lava01` water binds before
-  `water_order`'s reflected `rebind_source` and defer `water::lava01` until
-  after `shared_lava_source` surfaces draw.
+  (`render_translucent_surfaces`) run non-`lava01` water binds immediately
+  before opaque `PoolN01` and mirror passes, deferring only `water::lava01`
+  until after `shared_lava_source` surfaces draw.
 - **Resolved — Duplicate `(rank, texture_id)` water rebind (`Liquids07` → `0/0 · 0/0`):**
   `bind_water_procedures_filtered` preserves distinct `(rank, texture_id)`
   binds and tracks per-group `last_tex_id`, keeping the rank-117 rebind/rewarp
   shared between `Water02Green06` (rank 110) and `CapsulaWaterGreen01` (rank
   117) while skipping consecutive duplicates (`0x200032f0`).
-- **Open — Equal-key water face queue (`src/frontend/map_view/water_order.rs` vs `0x2004c860`):**
-  Three gaps permute equal-key water faces on `Liquids01`, `Pools07`, and
-  `Water01–05`:
-  1. `SurfaceBlend::Sky` must be skipped (`0x200483b0`).
-  2. `SurfaceBlend::Additive` / `AdditiveAlpha` must use `sort = 9` instead of `3`.
-  3. Visible snapshot objects from `ClientProcessVisibleSnapshotObjects`
-     (`0x1000a4d0`) — pickups (`Sort = 3`, one entry per visible geometry bone
-     via `0x2001a6e0`) and `client_effect` particle sprays (`Sort = 7` / `9`) —
-     must be queued before `spawn_spray` and the view weapon.
-  Partial updates shift the unstable quicksort pivot (`Sky + Additive` alone
-  regresses `Pools07` and `Water01–05`; adding un-PVS-culled `client_effect`
-  sprays cleared `Water01`'s crop `3358 → 0` and improved `Water04` frame 23
-  `30982 → 175` and `Liquids01` `42390/19979 → 31444/11380` while regressing
-  `Liquids02–07` / `Pools01–06`).
+- **Resolved — Equal-key water face queue (`Liquids01`, `Pools07`, `Water01–05` → `0/0 · 0/0`):**
+  1. `src/renderer/formats/effector/ui.rs` adds `SORT_BANNER` (`6`) to numeric
+     `Sort = N` values (`RendOGL` `0x2003ab10`, so `Sort = 7` for `BubbleN01` /
+     `RainN01` / `SparkN02–03` becomes `13`, above `SORT_ADDITIVE = 9`).
+  2. `water_order.rs` skips `SurfaceBlend::Sky` (`0x200483b0`), assigns
+     `Additive`/`AdditiveAlpha` to `sort = 9`, queues `player_spawn`
+     (`!spray.particles.is_empty()` for post-step `waves`) before snapshot
+     objects, and queues visible pickups (`Sort = 3`, per visible geometry bone
+     via `pickup_bone_pose`) and PVS/frustum-culled `client_effect` sprays
+     (`0x2002caa0`) before the view weapon.
+  3. For `ParticleSprayMode::Beam`, `SpawnParticleFromPool` (`0x2002d4a0`)
+     stores `entity.aOrigin` directly in `p->origin`, and
+     `UpdateAndCullParticleSpray` (`0x2002caa0`) adds `entity.aOrigin` a second
+     time when `(render_reference & 1) != 0`; `water_order.rs` applies
+     `origin_scale = 2.0` to match.
+  4. `render.rs` runs `step_particle_sprays` before
+     `render_translucent_surfaces` so `water_order.rs` observes current-frame
+     spray bounds.
 - `Collide 'World'` (`nCollision_mode == 1` in `UpdateParticleAndHandleCollision`
   `0x2002ccb0`) is not yet implemented in `ParticleSprayInstance`.
 - Multi-layer `liquids_bump.ses` shaders using `TexType = Bump`,

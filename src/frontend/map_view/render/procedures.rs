@@ -405,27 +405,17 @@ impl LoadedMap {
         self.bind_inline_procedures(frame,&planes);
     }
 
-    /// Runs main-view `Sort = 8` water procedure binds. When `lava_only` is
-    /// false, runs non-`lava01` procedures before `water_order`'s `rebind_source`;
-    /// when `lava_only` is true, runs `water::lava01` after `Sort = 6`
+    /// Runs deferred main-view `water::lava01` procedure binds after `Sort = 6`
     /// `shared_lava_source` surfaces (e.g. `ScrollN02`) so they sample the prior
-    /// frame's texture (`RendOGL` `0x20074ca0`).
+    /// frame's texture (`RendOGL` `0x20074ca0`). Non-`lava01` water procedures run
+    /// immediately in `bind_visible_procedures` so opaque `PoolN01` and mirror
+    /// passes see the current frame's textures.
     pub(super) fn bind_deferred_water(&self, frame: &RenderFrame<'_>, lava_only: bool) {
         let Some((water_entries, clock)) = self.deferred_water_binds.borrow_mut().take() else { return; };
         if !frame.opts.tex_procedures || frame.opts.no_bind_textures { return; }
         let mut rng = self.live_spark_rng.borrow_mut();
         let Some(rng) = rng.as_mut() else { return; };
         self.bind_water_procedures_filtered(&water_entries, clock, rng, false, Some(lava_only));
-    }
-
-    /// Runs all deferred main-view `Sort = 8` water procedures at once when no
-    /// `shared_lava_source` surface is visible.
-    pub(super) fn bind_all_deferred_water(&self, frame: &RenderFrame<'_>) {
-        let Some((water_entries, clock)) = self.deferred_water_binds.borrow_mut().take() else { return; };
-        if !frame.opts.tex_procedures || frame.opts.no_bind_textures { return; }
-        let mut rng = self.live_spark_rng.borrow_mut();
-        let Some(rng) = rng.as_mut() else { return; };
-        self.bind_water_procedures_filtered(&water_entries, clock, rng, false, None);
     }
 
     fn bind_water_procedures(
@@ -603,6 +593,7 @@ impl LoadedMap {
                     }
                 }
                 if defer_water && step_idx == 2 {
+                    self.bind_water_procedures_filtered(&water_entries, clock, rng, false, Some(false));
                     *self.deferred_water_binds.borrow_mut() = Some((water_entries, clock));
                     break;
                 }

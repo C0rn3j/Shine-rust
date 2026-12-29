@@ -359,12 +359,6 @@ impl LoadedMap {
             self.render_dynamic_lights(&frame, &dlights);
             self.render_fog_only_volumes(&frame);
 
-            let mut view = [0.0f32; 16];
-            glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
-            let (waves, wave_order, wave_normals) = self.render_translucent_surfaces(&frame, &view);
-
-            self.render_simple_items(&frame, &view);
-
             let prev_flare_time = self.last_flare_time.get();
             let flare_dt = if time_sec > prev_flare_time {
                 (time_sec - prev_flare_time).clamp(0.0, 0.1)
@@ -372,6 +366,14 @@ impl LoadedMap {
                 0.016
             };
             self.last_flare_time.set(time_sec);
+            self.step_particle_sprays(&frame, flare_dt);
+
+            let mut view = [0.0f32; 16];
+            glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
+            let (waves, wave_order, wave_normals) = self.render_translucent_surfaces(&frame, &view);
+
+            self.render_simple_items(&frame, &view);
+
             let right_axis = [view[0], view[4], view[8]];
             let up_axis = [view[1], view[5], view[9]];
 
@@ -382,7 +384,6 @@ impl LoadedMap {
             self.render_surface_marks_and_waves(&frame, &wave_order, &wave_normals);
             self.render_shadow_and_wake_marks(&frame);
             self.render_projectile_models(projectiles, time_sec, &opts, &dlights, captured_view, &mut batch_shadows);
-            self.step_particle_sprays(&frame, flare_dt);
             self.render_particle_sprays_range(&frame, right_axis, up_axis, i32::MIN, 9);
             self.render_smoke_puffs(&frame, flare_dt, right_axis, up_axis, batch_shadows);
             if opts.enhanced_shadows && batch_shadows {

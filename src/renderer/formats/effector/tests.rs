@@ -114,6 +114,21 @@
     }
 
     #[test]
+    fn parses_numeric_sort_with_banner_offset() {
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(b"
+            .Effector 'S6' ( Params ( Sort = 6 ) Layer '0' ( Map = $whiteimage ) )
+            .Effector 'S7' ( Params ( Sort = 7 ) Layer '0' ( Map = $whiteimage ) )
+            .Effector 'S9' ( Params ( Sort = 9 ) Layer '0' ( Map = $whiteimage ) )
+            .Effector 'S10' ( Params ( Sort = 10 ) Layer '0' ( Map = $whiteimage ) )
+        ").unwrap();
+        assert_eq!(parse_ui_effector_body(index.get("s6").unwrap()).unwrap().sort_order, 12);
+        assert_eq!(parse_ui_effector_body(index.get("s7").unwrap()).unwrap().sort_order, 13);
+        assert_eq!(parse_ui_effector_body(index.get("s9").unwrap()).unwrap().sort_order, 15);
+        assert!(parse_ui_effector_body(index.get("s10").unwrap()).is_err());
+    }
+
+    #[test]
     fn parses_fixed_gen_with_equals_and_parens() {
         let script = b".Effector 'CTF_redflag' (
             Params ( Cull = TwoSided NoSpots )

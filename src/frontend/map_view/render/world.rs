@@ -1043,18 +1043,12 @@ impl LoadedMap {
     }
     // Draw Sort = 6 shared_lava_source surfaces (e.g. ScrollN02) before
     // running deferred water::lava01 binds so they sample the prior frame's
-    // texture (RendOGL 0x20074ca0), while keeping non-lava01 water binds ahead
-    // of water_order's reflected rebind_source.
+    // texture (RendOGL 0x20074ca0). Non-lava01 water procedures already ran in
+    // bind_visible_procedures before opaque PoolN01 and mirror passes.
     let defer_after_lava = self.deferred_water_binds.borrow().is_some()
         && translucent.iter().any(|(_, (s, _, _))| s.shared_lava_source);
     if !defer_after_lava {
-        self.bind_all_deferred_water(frame);
-    } else if let Some((entries, clock)) = self.deferred_water_binds.borrow().clone() {
-        if frame.opts.tex_procedures && !frame.opts.no_bind_textures
-            && let Some(rng) = self.live_spark_rng.borrow_mut().as_mut()
-        {
-            self.bind_water_procedures_filtered(&entries, clock, rng, false, Some(false));
-        }
+        self.bind_deferred_water(frame, true);
     }
     sort_back_to_front(&mut translucent);
     let mut wave_order = Vec::new();

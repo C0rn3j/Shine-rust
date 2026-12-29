@@ -82,10 +82,14 @@ impl LoadedMap {
                 let sort = if s.is_portal_surface() && opts.portals {
                     reflected = true;
                     1
+                } else if matches!(s.blend, SurfaceBlend::Sky) {
+                    continue;
                 } else if water {
                     8
                 } else if matches!(s.blend, SurfaceBlend::FogOnly) {
                     12
+                } else if matches!(s.blend, SurfaceBlend::Additive | SurfaceBlend::AdditiveAlpha) {
+                    9
                 } else if matches!(s.blend, SurfaceBlend::Alpha(_) | SurfaceBlend::VertDecay(_)) {
                     6
                 } else {
@@ -102,11 +106,14 @@ impl LoadedMap {
         if !waves && !queue.iter().any(|(k, _)| k >> 28 == 8) {
             return HashMap::new();
         }
-        // A spawn spray precedes the first-person model. Snapshot replay
-        // approximates its lifetime from emission time and particle ticks.
+        // A spawn spray precedes map snapshot objects and the first-person model
+        // (attached to local player entity #1). Snapshot replay approximates its
+        // lifetime from emission time and particle ticks.
         if waves {
             for spray in self.particle_sprays.borrow().iter() {
-                if spray.player_spawn && spray.particles.iter().any(|p| p.life_remaining > 0) {
+                // step_with_time advances life_remaining before water_order runs, so
+                // particles on their final rendered frame have life_remaining == 0.
+                if spray.player_spawn && !spray.particles.is_empty() {
                     queue.push((0x90010000, usize::MAX));
                 }
                 if spray.client_effect.as_deref() == Some(b"SonicCloud") {
@@ -118,6 +125,103 @@ impl LoadedMap {
                 + (cfg.life + cfg.var_life) as f32 * 0.05;
             if time < duration + 0.1 {
                 queue.push((0x90000000, usize::MAX));
+            }
+        }
+        // Snapshot scene objects (ClientProcessVisibleSnapshotObjects 0x1000a4d0)
+        // are queued before the view weapon, with entity_index >= 1.
+        let mut obj_slot: u32 = 1;
+        if !opts.no_mesh_model && !opts.simple_items {
+            for p in &self.pickups {
+                if p.respawn_timer > 0.0 {
+                    continue;
+                }
+                let Some(model) = self.pickup_models.get(p.model_index) else {
+                    continue;
+                };
+                let (bmin, bmax) = model.mesh.render_bounds();
+                if !opts.no_vis {
+                    let mid_z = ((bmin[2] + bmax[2]) * 0.5).max(1.0);
+                    let pvs_pos = [p.origin[0], p.origin[1], p.origin[2] + mid_z];
+                    if !self.point_visible_from_raw_leaf(pvs, pvs_pos, opts.portals) {
+                        continue;
+                    }
+                }
+                let spin = pickup_visual_yaw(p.kind, p.yaw, time);
+                if let Some((_, _, owners, worlds)) = super::actors::pickup_bone_pose(&model.mesh, p.origin, spin) {
+                    let bone_bounds = model.mesh.skeleton.as_ref().map(|s| s.bone_bounds.as_slice());
+                    let mut seen_bones = vec![false; worlds.len()];
+                    for (verts, _) in &model.mesh.faces {
+                        let bone = owners[verts[0] as usize];
+                        if let Some(slot) = seen_bones.get_mut(bone) {
+                            *slot = true;
+                        }
+                    }
+                    for (bone, &used) in seen_bones.iter().enumerate() {
+                        if !used {
+                            continue;
+                        }
+                        let vis = opts.no_cull
+                            || bone_bounds
+                                .and_then(|bb| bb.get(bone))
+                                .is_none_or(|bounds| super::render::bone_visible(planes, &worlds[bone], bounds));
+                        if vis {
+                            queue.push(((3u32 << 28) | (obj_slot << 18), usize::MAX));
+                            obj_slot += 1;
+                        }
+                    }
+                } else {
+                    let lo = std::array::from_fn(|j| p.origin[j] + bmin[j]);
+                    let hi = std::array::from_fn(|j| p.origin[j] + bmax[j]);
+                    if opts.no_cull || !aabb_outside_frustum(planes, lo, hi) {
+                        queue.push(((3u32 << 28) | (obj_slot << 18), usize::MAX));
+                        obj_slot += 1;
+                    }
+                }
+            }
+        }
+        if opts.particles {
+            for spray in self.particle_sprays.borrow().iter() {
+                if !spray.enabled || spray.player_spawn || spray.client_effect.is_none() {
+                    continue;
+                }
+                if waves && spray.client_effect.as_deref() == Some(b"SonicCloud") {
+                    continue;
+                }
+                if !opts.no_vis
+                    && !self.point_visible_from_raw_leaf(pvs, spray.emitter_origin, opts.portals)
+                {
+                    continue;
+                }
+                if !opts.no_cull && !spray.particles.is_empty() {
+                    let mut lo = [f32::INFINITY; 3];
+                    let mut hi = [f32::NEG_INFINITY; 3];
+                    let include_history = !matches!(
+                        spray.config.mode,
+                        ParticleSprayMode::Polygons | ParticleSprayMode::Points | ParticleSprayMode::Beam
+                    );
+                    for p in &spray.particles {
+                        for j in 0..3 {
+                            lo[j] = lo[j].min(p.origin[j]);
+                            hi[j] = hi[j].max(p.origin[j]);
+                            if include_history {
+                                lo[j] = lo[j].min(p.history[0][j]);
+                                hi[j] = hi[j].max(p.history[0][j]);
+                            }
+                        }
+                    }
+                    // RendOGL 0x2002d4a0 + 0x2002caa0: Beam spawns at aOrigin and
+                    // UpdateAndCullParticleSpray adds aOrigin again for entity-local sprays.
+                    let origin_scale = if spray.config.mode == ParticleSprayMode::Beam { 2.0 } else { 1.0 };
+                    for j in 0..3 {
+                        lo[j] += origin_scale * spray.emitter_origin[j];
+                        hi[j] += origin_scale * spray.emitter_origin[j];
+                    }
+                    if aabb_outside_frustum(planes, lo, hi) {
+                        continue;
+                    }
+                }
+                queue.push((((spray.config.sort_order as u32).clamp(1, 15) << 28) | (obj_slot << 18), usize::MAX));
+                obj_slot += 1;
             }
         }
         if opts.show_weapon
