@@ -8,6 +8,7 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] Test the easter egg mode implementation in shinenative
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
   - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.
   - [x] Document the slot format and version checks in [SAVEGAME-RE.md](docs/SAVEGAME-RE.md). Static leads in `ShineEng.dll`: `ServerWriteSaveGameFiles` (`0x10058410`), `ServerLoadSaveGameFiles` (`0x10058730`), `slot%i`, `CServer.sve`, `EventHeap.sve`, and `CSObjects.map`.
