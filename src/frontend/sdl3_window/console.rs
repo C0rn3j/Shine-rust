@@ -193,6 +193,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("kill", ConsoleItemKind::Command),
     ("lev", ConsoleItemKind::Command),
     ("load", ConsoleItemKind::Command),
+    ("loadgame", ConsoleItemKind::Command),
     ("map", ConsoleItemKind::Command),
     ("map_noareas", ConsoleItemKind::ClientCvar),
     ("maps", ConsoleItemKind::Command),
@@ -237,6 +238,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_zfar", ConsoleItemKind::ClientCvar),
     ("r_znear", ConsoleItemKind::ClientCvar),
     ("save", ConsoleItemKind::Command),
+    ("savegame", ConsoleItemKind::Command),
     ("say", ConsoleItemKind::Command),
     ("say_team", ConsoleItemKind::Command),
     ("score", ConsoleItemKind::Command),
@@ -535,10 +537,78 @@ impl Sdl3Window {
         Some(format!("\"{canonical}\" is \"{val}\""))
     }
 
-    /// Formats all OG `CVAR_SAVEGAME` (`0x1000`) cvars in `CServer.sve` `name value` order.
-    #[cfg(test)]
-    pub(super) fn savegame_cvar_lines(&self) -> Vec<String> {
-        let mut lines = Vec::with_capacity(OG_SAVEGAME_CVARS.len() + 23);
+    fn apply_savegame_cvar(&mut self, name: &str, val: &str) {
+        let lower = name.to_ascii_lowercase();
+        let as_bool = || val.parse::<i32>().ok().map(|v| v != 0);
+        match lower.as_str() {
+            "fov" => {
+                if let Ok(v) = val.parse::<i32>() && (50..=120).contains(&v) {
+                    self.display_settings.fov = v;
+                }
+            }
+            "viewsize" => {
+                if let Ok(v) = val.parse::<i32>() {
+                    self.view_size = v.clamp(30, 100);
+                }
+            }
+            "scr_drawfps" => {
+                if let Some(on) = as_bool() {
+                    self.scr_drawfps = on;
+                    self.game_options.show_fps = on;
+                }
+            }
+            "cg_brasstrail" => {
+                if let Some(on) = as_bool() {
+                    self.game_options.shell_ejection = on;
+                }
+            }
+            "cg_cartridgecasetime" => {
+                if let Ok(v) = val.parse::<f32>() && v.is_finite() && v >= 0.0 {
+                    self.cartridge_case_time = v;
+                    self.game_options.shell_ejection = v > 0.0;
+                }
+            }
+            "cg_iconitems" => { if let Some(on) = as_bool() { self.game_options.simple_items = on; } }
+            "cg_noshadows" => { if let Some(on) = as_bool() { self.game_options.show_shadows = !on; } }
+            "cg_nosplash" => { if let Some(on) = as_bool() { self.game_options.water_splashes = !on; } }
+            "cg_smoketrail" => { if let Some(on) = as_bool() { self.game_options.smoke_trails = on; } }
+            "cl_alwaysrun" => { if let Some(on) = as_bool() { self.game_options.always_run = on; } }
+            "cl_autoswitch" => { if let Some(on) = as_bool() { self.game_options.auto_switch_weapon = on; } }
+            "cl_color" => { if let Ok(v) = val.parse::<i32>() { self.player_setup.color = v; } }
+            "cl_crosshairetype" => {
+                if let Ok(v) = val.parse::<u8>() && (0..=12).contains(&v) {
+                    self.player_setup.crosshair_type = v;
+                }
+            }
+            "cl_identitytarget" => { if let Some(on) = as_bool() { self.game_options.target_id = on; } }
+            "cl_model" if !val.trim().is_empty() => {
+                self.player_setup.model = normalize_player_model_name(Some(val.trim().as_bytes()));
+                self.preferred_player_model = self.player_setup.model.clone();
+            }
+            "cl_name" if !val.trim().is_empty() => {
+                self.player_setup.name = val.trim().to_string();
+            }
+            "g_forcerespawn" => {
+                if let Ok(v) = val.parse::<f32>() && v.is_finite() {
+                    self.force_respawn_delay = v;
+                }
+            }
+            "v_drawgun" => { if let Some(on) = as_bool() { self.game_options.show_weapon = on; } }
+            "v_zoomfov" => {
+                if let Ok(v) = val.parse::<f32>() && v.is_finite() {
+                    self.zoom_fov = v.clamp(1.0, 160.0);
+                }
+            }
+            _ => {
+                let line = format!("{name} {val}");
+                let _ = self.try_handle_savegame_cvar(&line);
+            }
+        }
+    }
+
+    /// Collects all OG `CVAR_SAVEGAME` (`0x1000`) cvars for `CServer.sve`.
+    pub(super) fn savegame_cvar_pairs(&self) -> Vec<(String, String)> {
+        let mut pairs = Vec::with_capacity(OG_SAVEGAME_CVARS.len() + 23);
         let b = |v: bool| i32::from(v).to_string();
         for (name, val) in [
             ("fov", self.display_settings.fov.to_string()),
@@ -561,14 +631,125 @@ impl Sdl3Window {
             ("v_DrawGun", b(self.game_options.show_weapon)),
             ("v_zoomfov", self.zoom_fov.to_string()),
         ] {
-            lines.push(format!("{name} {val}"));
+            pairs.push((name.to_string(), val));
         }
         for &(canonical, default) in OG_SAVEGAME_CVARS {
             let key = canonical.to_ascii_lowercase();
             let val = self.cvar_store.get(&key).map(String::as_str).unwrap_or(default);
-            lines.push(format!("{canonical} {val}"));
+            pairs.push((canonical.to_string(), val.to_string()));
         }
-        lines
+        pairs
+    }
+
+    pub(super) fn savegame_slot_dir(&self, slot: u32, user: Option<&str>) -> Result<PathBuf, String> {
+        let base = native_progress_dir()
+            .and_then(|p| p.parent().map(|d| d.join("Save")))
+            .ok_or_else(|| "No user data directory.".to_string())?;
+        let user_dir = user.unwrap_or_else(|| {
+            let raw = self.player_setup.name.trim();
+            if raw.is_empty() || raw.contains(['/', '\\', ':', '.']) {
+                "Player"
+            } else {
+                raw
+            }
+        });
+        Ok(base.join(user_dir).join(format!("slot{slot}")))
+    }
+
+    pub(super) fn handle_savegame(&mut self, args: &str) {
+        let Some(map_name) = self
+            .restart_source
+            .as_ref()
+            .map(|s| s.name.clone())
+            .filter(|_| self.active_map.is_some())
+        else {
+            self.push_console_line("The server is not active...");
+            return;
+        };
+        let (slot_opt, user) = crate::engine::savegame::parse_savegame_args(args, false);
+        let slot = slot_opt.unwrap_or(0);
+        let dir = match self.savegame_slot_dir(slot, user.as_deref()) {
+            Ok(d) => d,
+            Err(e) => {
+                self.push_console_line(e);
+                return;
+            }
+        };
+        let match_time = self.game_session.as_ref().map_or(0.0, |s| s.match_elapsed);
+        let cvar_val = |name: &str, default: &str| {
+            let k = name.to_ascii_lowercase();
+            self.cvar_store.get(&k).map(String::as_str).unwrap_or(default).to_string()
+        };
+        let meta = crate::engine::savegame::SaveGameMeta {
+            version: crate::engine::savegame::SAVEGAME_VERSION,
+            sv_rule_profile: cvar_val("sv_RuleProfile", "Custom"),
+            sv_game_type: self.sv_game_type.clone(),
+            sv_rule_task: cvar_val("sv_RuleTask", "None"),
+            sv_rule_task_num: cvar_val("sv_RuleTaskNum", "0").parse::<f32>().unwrap_or(0.0),
+            map_name,
+            area_count: 0,
+            area_connections: Vec::new(),
+            match_time,
+            server_game_time: match_time,
+            interned_strings: Vec::new(),
+            reload_waypoints: false,
+            cvars: self.savegame_cvar_pairs(),
+        };
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            self.push_console_line(format!("savegame failed: {e}"));
+            return;
+        }
+        let path = dir.join("CServer.sve");
+        if let Err(e) = std::fs::write(&path, meta.serialize()) {
+            self.push_console_line(format!("savegame failed: {e}"));
+            return;
+        }
+        self.push_console_line(format!("game saved on the directory {}", dir.display()));
+    }
+
+    pub(super) fn handle_loadgame(&mut self, args: &str, engine_state: &mut EngineFrameState) {
+        let (slot_opt, user) = crate::engine::savegame::parse_savegame_args(args, true);
+        let Some(slot) = slot_opt else {
+            self.push_console_line("Usage: loadgame <slot|s=slot> [u=user]");
+            return;
+        };
+        let dir = match self.savegame_slot_dir(slot, user.as_deref()) {
+            Ok(d) => d,
+            Err(e) => {
+                self.push_console_line(e);
+                return;
+            }
+        };
+        let path = dir.join("CServer.sve");
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => {
+                self.push_console_line(format!("loadgame failed ({}): {e}", path.display()));
+                return;
+            }
+        };
+        let meta = match crate::engine::savegame::SaveGameMeta::parse(&text) {
+            Ok(m) => m,
+            Err(e) => {
+                self.push_console_line(e);
+                return;
+            }
+        };
+        self.cvar_store.insert("sv_ruleprofile".into(), meta.sv_rule_profile.clone());
+        self.sv_game_type = meta.sv_game_type.clone();
+        self.cvar_store.insert("sv_ruletask".into(), meta.sv_rule_task.clone());
+        self.cvar_store.insert("sv_ruletasknum".into(), format!("{:.0}", meta.sv_rule_task_num));
+        for (name, val) in &meta.cvars {
+            self.apply_savegame_cvar(name, val);
+        }
+        self.push_console_line(format!("game load from the directory {}", dir.display()));
+        self.load_map(&meta.map_name, None, engine_state);
+        if let Some(map) = self.active_map.as_mut() {
+            map.sv_game_type = meta.sv_game_type;
+        }
+        if let Some(sess) = self.game_session.as_mut() {
+            sess.match_elapsed = meta.match_time;
+        }
     }
 
     pub(super) fn push_console_line(&mut self, line: impl Into<Vec<u8>>) {

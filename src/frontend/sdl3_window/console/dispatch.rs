@@ -126,6 +126,10 @@ impl Sdl3Window {
         } else if matches!(verb, "path" | "load" | "save") {
             // All three original registrations share the empty callback at 0x100041f0.
             return;
+        } else if let Some(arg) = cmd_arg("savegame") {
+            self.handle_savegame(arg);
+        } else if let Some(arg) = cmd_arg("loadgame") {
+            self.handle_loadgame(arg, engine_state);
         } else if matches!(verb, "zoomon" | "zoomoff") {
             if let Some(sess) = self.game_session.as_mut().filter(|s| s.health > 0) {
                 sess.zoom.enabled = verb == "zoomon";

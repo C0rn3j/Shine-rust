@@ -1,0 +1,51 @@
+# Savegame & Loadgame Reverse Engineering (`ShineEng.dll`)
+
+Static findings verified against `Bin/ShineEng.dll`
+(`SHA-256: 0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`).
+
+## Console Commands
+
+| Command | Address | Behavior |
+|---|---|---|
+| `save` / `load` | `0x100041f0` | Empty stubs (`SPI_jnmInit`) — do nothing in OG. |
+| `savegame [s=<slot>] [u=<user>]` | `0x101442e0` | Requires active server (`g_nServer_active != 0`). If `s=` is omitted, cycles a 16-slot counter (`0..15`, `_DAT_10460af8`). Creates `<SavePath><user>/slot<slot>/` (deleting any existing contents recursively), then calls `CServer::ServerWriteSaveGameFiles` (`0x10058410`). |
+| `loadgame [s=<slot>\|<slot>] [u=<user>]` | `0x101445b0` | Requires `g_nNetworkMode == 1` (singleplayer/local server) and at least one argument. Resolves `<SavePath><user>/slot<slot>/`, calls `CServer::ServerLoadSaveGameFiles` (`0x10058730`), and on active client issues `connect 127.0.0.1`. |
+
+## Slot Directory Files
+
+Each `slot<N>/` directory contains:
+
+1. **`CSObjects.map`** — Text block list of serialized server entities.
+   - Written by `CEntity::ServerObjectWriteSaveRecord` (`0x1005c530`): skips entities where `nRemoved_or_invalid != 0` or vtable `+0x20` returns `false`, otherwise emits `{\n`, calls vtable `+0x5c`, and emits `}\n`.
+   - Loaded by `CServer::ServerLoadSerializedObjects` (`0x10058c20`): parses key/value blocks (`ObjectType`, `ObjectSubType`), allocates via `ServerCreateAndLinkObjectByNameAndType`, applies fields, runs post-load vtable hooks `+0x70`, `+0x98`, and `+0x18`, and rebuilds the free entity list.
+2. **`EventHeap.sve`** (plus map file from `SaveEventHeapMapFile`) — Written by `CWorldEventHeap::SaveEventHeapFile` (`0x100fb070`):
+   - 4 integer lines: `nTotalAllocated`, `nMaxUsedIndex`, `nPoolCapacity`, `nFreeStackTop`.
+3. **`CServer.sve`** — Versioned text metadata file (`version == 2`):
+   - On version mismatch, `ServerLoadSaveGameFiles` closes the file and prints `"Savegame is version %i, not %i\n"`.
+   - Sequential fields:
+     1. Version integer (`2`)
+     2. `sv_RuleProfile` string
+     3. `sv_gametype` string
+     4. `sv_ruletask` string
+     5. `sv_ruletasknum` float formatted as `%.0f`
+     6. Map name string (copied into `CServer::aMap_name`, max 63 bytes)
+     7. `area_count` integer (must match loaded BSP `area_count` on load)
+     8. `area_count * area_count` space-separated integers (`area_connections` matrix)
+     9. `flMatch_time` float
+     10. `g_flServer_game_time` float
+     11. Interned string table count (`0..=256`), followed by that many string lines
+     12. Waypoint-map reload flag integer (if nonzero, loads `<map>_rmp.map`)
+     13. Zero or more `<cvar_name> <cvar_value>` lines for **every registered cvar with flag bit `0x1000` (`CVAR_SAVEGAME`)**.
+
+## `CVAR_SAVEGAME` (`0x1000`) Flag Parity
+
+Static scan of `.data` found:
+- **`RendOGL.dll`:** `0` of `131` cvars carry `0x1000`.
+- **`ShineEng.dll`:** `63` of `332` cvars carry `0x1000` (all 63 are tagged in `src/engine/runtime/config_vars.rs`), plus the 4 explicit header cvars above (`SAVEGAME_EXPLICIT_CVARS`).
+
+`ServerWriteSaveGameFiles` (`0x10058410`) is the only function in `ShineEng.dll` that tests `flags & 0x1000`. `CVAR_SAVEGAME` is defined in Rust (`src/engine/runtime/config_vars.rs`); Ghidra's `ECvarFlags` enum is not deleted/recreated in place to avoid `-BAD-` reference regressions.
+
+## Runtime Verification Status
+
+- Static analysis only; a live round-trip test in a staged copy of the original game has not yet been recorded.
+- `ShineNative` currently implements `CServer.sve` v2 read/write (`src/engine/savegame.rs`), `CVAR_SAVEGAME` console get/set parity, and `savegame`/`loadgame` slot commands (metadata + cvars + map reload). Full `CSObjects.map` entity state and `EventHeap.sve` round-tripping remain future work.

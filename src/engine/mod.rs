@@ -11,5 +11,6 @@ pub mod music;
 pub mod network;
 pub mod record;
 pub mod runtime;
+pub mod savegame;
 pub mod startup;
 pub mod webm;
