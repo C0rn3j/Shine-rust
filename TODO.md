@@ -8,6 +8,7 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] SnowNO1/2 have a box around them and it seems that's an OG bug
 - [ ] arm64 builds for Windows & Linux for everything
 - [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
 - [ ] Test the easter egg mode implementation in shinenative
