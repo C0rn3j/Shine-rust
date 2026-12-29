@@ -29,8 +29,13 @@ completed checks and historical measurements.
   leaving the same unchanged input. Its log ended at the portal count;
   the cause is unknown. A headless Wine control in a dedicated prefix
   matched all 15 **fast** entries and 1,339 PVS/PHS pairs. The headless
-  serial exact run uses the same verified PRT1 and records stderr and
-  timing separately. Require `SVisibility` before comparing.
+  serial exact run exited 1 after 48,248.90 s with empty stderr and the
+  unchanged 449,108-byte BSP. A traced `+vis -threads 1 -v` control on
+  a 13-portal room matched all 15 decoded entries and all 26 `cansee`
+  counts against Rust checkpoint bit counts by directed portal ID.
+  On `konst`, the first 1,083 verbose counts matched out of 11,470
+  directed portals. Counts alone cannot verify which bits were set.
+  Require `SVisibility` before comparing complete PVS/PHS rows.
   The original engine matched both grazing
   rays; see [Compiler fixtures](#compiler-fixtures).
 - [x] Reconstruct the ordinary v50 `konst` VIS inputs from the shipped
