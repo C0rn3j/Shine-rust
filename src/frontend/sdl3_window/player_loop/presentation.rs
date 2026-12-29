@@ -212,6 +212,18 @@ pub(super) fn apply_presentation_timers(
     }
     pres.step_sound_cooldown = (pres.step_sound_cooldown - frame_dt).max(0.0);
     pres.pain_sound_cooldown = (pres.pain_sound_cooldown - frame_dt).max(0.0);
+    if let Some(gain) = map.take_due_thunder(now_sec) {
+        audio.play_variant_with_gain(
+            &["ambient/dsthund1.wav", "ambient/dsthund2.wav", "ambient/dsthund3.wav"],
+            gain,
+        );
+    }
+    for pos in map.take_brass_sounds() {
+        audio.play_at("weapon/brass.wav", pos, 0.7);
+    }
+    for pos in map.take_gib_sounds() {
+        audio.play_at("misc/gib_sound.wav", pos, 1.0);
+    }
     if let Some(t) = &mut pres.brass_sound_timer {
         *t -= frame_dt;
         if *t <= 0.0 {
@@ -508,6 +520,7 @@ pub(super) fn consume_presentation_events(
                 }
             }
             GameplayEvent::HitscanHit {
+                shooter,
                 weapon_idx,
                 eye,
                 dir,
@@ -521,8 +534,31 @@ pub(super) fn consume_presentation_events(
                 hit_unbroken_breakable,
                 break_sound,
                 beam_start,
-                ..
             } => {
+                let resolved_beam_start = if beam_start.is_some() {
+                    *beam_start
+                } else if matches!(weapon_idx, 1 | 7)
+                    && let Some(p) = match_state.players.get(*shooter)
+                {
+                    let (fwd, basis_right, up) = crate::frontend::map_view::camera_axes(p.aim_yaw_deg, p.aim_pitch_deg);
+                    let fire_elapsed = p.weapon_fire_animation.and_then(|(w, e)| (w == *weapon_idx).then_some(e));
+                    let release_elapsed = match weapon_idx {
+                        1 => p.machinegun_release_elapsed,
+                        7 => p.elektra_release_elapsed,
+                        _ => None,
+                    };
+                    Some(map.view_weapon_barrel_world_pos(
+                        *weapon_idx,
+                        crate::frontend::map_view::CameraBasis {
+                            eye: *eye, fwd, right: basis_right, up, fov: 90.0, aspect: 4.0 / 3.0,
+                        },
+                        crate::frontend::map_view::ViewWeaponPose {
+                            fire_elapsed, release_elapsed, shotgun_reload: p.ammo[2] > 0,
+                        },
+                    ))
+                } else {
+                    None
+                };
                 let mut smoke = None;
                 if *broke_now {
                     play_breakable_sound_sink(audio, *hit_pos, break_sound.as_deref());
@@ -562,8 +598,8 @@ pub(super) fn consume_presentation_events(
                 } else if (*blood || *oil) && !broke_now && options.show_blood {
                     map.splatter_blood_nearby(*hit_pos, *dir, *oil);
                 }
-                if *weapon_idx == 7 && let Some(start) = beam_start {
-                    map.spawn_pulser_ribbon_and_mark(*start, *hit_pos, *hit_normal, now_sec);
+                if *weapon_idx == 7 && let Some(start) = resolved_beam_start {
+                    map.spawn_pulser_ribbon_and_mark(start, *hit_pos, *hit_normal, now_sec);
                     out.counts.world_effects_spawned += 1;
                 }
                 let is_shotgun = *weapon_idx == 2;
@@ -571,7 +607,7 @@ pub(super) fn consume_presentation_events(
                     smoke_variant: smoke.map(|s| s.1),
                     sprite: Default::default(),
                     pos: smoke.map_or(*hit_pos, |s| s.0),
-                    beam_start: if *weapon_idx == 7 { None } else { *beam_start },
+                    beam_start: if *weapon_idx == 7 { None } else { resolved_beam_start },
                     color: *color,
                     ttl: if *blood || *oil || smoke.is_some() { 1.0 } else { 0.35 },
                     size: if *blood || *oil {
@@ -587,10 +623,27 @@ pub(super) fn consume_presentation_events(
                 });
                 out.counts.impact_effects_added += 1;
             }
-            GameplayEvent::PulserSkyBeam { barrel, sky_end, .. } => {
+            GameplayEvent::PulserSkyBeam { shooter, barrel, sky_end } => {
+                let resolved_barrel = match_state
+                    .players
+                    .get(*shooter)
+                    .map(|p| {
+                        let (fwd, basis_right, up) = crate::frontend::map_view::camera_axes(p.aim_yaw_deg, p.aim_pitch_deg);
+                        let fire_elapsed = p.weapon_fire_animation.and_then(|(w, e)| (w == 7).then_some(e));
+                        map.view_weapon_barrel_world_pos(
+                            7,
+                            crate::frontend::map_view::CameraBasis {
+                                eye: *barrel, fwd, right: basis_right, up, fov: 90.0, aspect: 4.0 / 3.0,
+                            },
+                            crate::frontend::map_view::ViewWeaponPose {
+                                fire_elapsed, release_elapsed: p.elektra_release_elapsed, shotgun_reload: p.ammo[2] > 0,
+                            },
+                        )
+                    })
+                    .unwrap_or(*barrel);
                 map.spawn_world_effect(
                     WorldEffectKind::PulserRibbon,
-                    *barrel,
+                    resolved_barrel,
                     Some(*sky_end),
                     now_sec,
                 );

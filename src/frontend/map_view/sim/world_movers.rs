@@ -4,7 +4,7 @@ use super::*;
 use super::super::types::*;
 use super::super::*;
 
-impl LoadedMap {
+impl MapWorld {
 
     pub fn point_contents(&self, point: [f32; 3]) -> u32 {
         let contents_at = |p, node| self.collision.find_point_leaf(p, node).ok()
@@ -60,7 +60,9 @@ impl LoadedMap {
     pub fn take_powerup_respawned(&mut self) -> bool {
         std::mem::take(&mut self.powerup_respawned)
     }
+}
 
+impl LoadedMap {
     pub fn take_due_thunder(&self, time: f32) -> Option<f32> {
         let lightning = self.sky.as_ref()?.lightning.as_ref()?;
         let mut rt = lightning.borrow_mut();
@@ -222,6 +224,9 @@ impl LoadedMap {
         self.sonic_preshot_start.set(Some(time_sec));
     }
 
+}
+
+impl MapWorld {
     /// Toggle `client_effect` / `map_effect` instances matching `targetname` (`TriggerTargetEntitiesUse` `0x10112500`).
     pub fn trigger_targets(&mut self, target: &str) {
         self.trigger_targets_depth(target, 0);
@@ -232,28 +237,7 @@ impl LoadedMap {
             return;
         }
         let key = target.to_ascii_lowercase();
-        for pb in &mut self.poly_blends {
-            if pb.targetname.as_deref() == Some(key.as_str()) {
-                pb.enabled = !pb.enabled;
-            }
-        }
-        for flare in &mut self.map_effect_flares {
-            if flare.targetname.as_deref() == Some(key.as_str()) {
-                flare.enabled = !flare.enabled;
-            }
-        }
-        for spray in self.particle_sprays.borrow_mut().iter_mut() {
-            if spray.targetname.as_deref() == Some(key.as_str()) {
-                spray.enabled = !spray.enabled;
-            }
-        }
-        let mut toggled_light = false;
-        for style in &mut self.light_styles {
-            if style.targetname.as_deref() == Some(key.as_str()) {
-                style.on = !style.on;
-                toggled_light = true;
-            }
-        }
+        self.pending_triggered_targets.push(key.clone());
         for hurt in &mut self.hurts {
             if hurt.targetname.as_deref() == Some(key.as_str()) {
                 hurt.active = !hurt.active;
@@ -302,9 +286,6 @@ impl LoadedMap {
                 }
             }
         }
-        if toggled_light {
-            self.lightmaps_dirty.set(true);
-        }
         for spk in &mut self.target_speakers {
             if spk.targetname.as_deref() == Some(key.as_str()) {
                 // `SoundEmitterPlayOrToggle` (0x1014b460):
@@ -317,7 +298,7 @@ impl LoadedMap {
                 }
             }
         }
-        let mut relay_targets = Vec::new();
+        let mut relay_targets: Vec<String> = Vec::new();
         for relay in &self.trigger_relays {
             if relay.targetname == key {
                 if relay.delay > 0.0 {
@@ -334,7 +315,9 @@ impl LoadedMap {
             self.trigger_targets_depth(&next, depth + 1);
         }
     }
+}
 
+impl LoadedMap {
     /// Sample `SLightGrid` + active `dlights` in `0..255` float space matching
     /// `SampleWorldAndDynamicLightingAtPoint` (`0x20049420`). Ambient is clamped to
     /// `nIdentity_light_byte` (`255.0`); direct stays unclamped for per-vertex shading.
@@ -497,6 +480,9 @@ impl LoadedMap {
         (amb.map(|v| (v / 255.0).max(0.0)), dir_col.map(|v| (v / 255.0).max(0.0)), ldir)
     }
 
+}
+
+impl MapWorld {
     pub fn gravity(&self) -> f32 {
         self.gravity
     }
@@ -1386,7 +1372,7 @@ impl LoadedMap {
                 center
             };
             // ClientSpawnRandomizedModelFragments (0x100178f0) + ClientSpawnType6ModelFragment (0x100176b0).
-            self.spawn_randomized_fragments(spawn_origin, debris_count, |_| DebrisKind::Debris);
+            self.pending_breakable_debris.push((spawn_origin, debris_count));
         }
         if let Some(target) = break_target {
             self.trigger_targets(&target);
@@ -1671,6 +1657,24 @@ impl LoadedMap {
         self.apply_button_damage(idx, damage as f32);
     }
 
+    pub fn step_breakables(&mut self, dt: f32) {
+        if !dt.is_finite() || dt <= 0.0 {
+            return;
+        }
+        for brk in &mut self.breakables {
+            if brk.broken && brk.respawn_time > 0.0 {
+                brk.respawn_timer -= dt;
+                if brk.respawn_timer <= 0.0 {
+                    brk.broken = false;
+                    brk.health = brk.max_health;
+                    brk.respawn_timer = 0.0;
+                }
+            }
+        }
+    }
+}
+
+impl LoadedMap {
     /// World-space `BarrelEnd` tag origin on the active first-person viewmodel (`0x26`/`0x53`),
     /// falling back to the standard forward-and-down muzzle offset if no `BarrelEnd` bone exists.
     pub fn view_weapon_barrel_world_pos(
@@ -1714,22 +1718,6 @@ impl LoadedMap {
         ]
     }
 
-    pub fn step_breakables(&mut self, dt: f32) {
-        if !dt.is_finite() || dt <= 0.0 {
-            return;
-        }
-        for brk in &mut self.breakables {
-            if brk.broken && brk.respawn_time > 0.0 {
-                brk.respawn_timer -= dt;
-                if brk.respawn_timer <= 0.0 {
-                    brk.broken = false;
-                    brk.health = brk.max_health;
-                    brk.respawn_timer = 0.0;
-                }
-            }
-        }
-    }
-
     /// Break a shootable flare surface near `hit_pos` for 20 seconds, matching
     /// `ClientTriggerSurfaceEffectAtPoint` (`0x1000ab60`).
     pub fn trigger_surface_flare_at_point(&mut self, hit_pos: [f32; 3], radius: f32, time_sec: f32) -> bool {
@@ -1738,9 +1726,10 @@ impl LoadedMap {
         }
         let max_dist_sq = (radius * 2.0) * (radius * 2.0);
         let mut hit_any = false;
+        let breakables = &self.world.breakables;
         for (surf_idx, surf) in self.surfaces.iter_mut().enumerate() {
             let _ = surf_idx;
-            if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
+            if surf.breakable.is_some_and(|i| breakables.get(i).is_some_and(|b| b.broken)) {
                 continue;
             }
             let Some(flare) = &mut surf.flare else { continue };

@@ -5,7 +5,7 @@ use crate::engine::sim::{
 };
 use crate::frontend::map_view::{
     apply_armor_absorption, apply_body_group_damage, is_robotic_player_model, BotStepResult,
-    LoadedMap, PickupKind, PowerupKind, WeaponRulesOverrides, PLAYER_EYE_HEIGHT, PLAYER_HEIGHT,
+    MapWorld, PickupKind, PowerupKind, WeaponRulesOverrides, PLAYER_EYE_HEIGHT, PLAYER_HEIGHT,
     PLAYER_RADIUS,
 };
 
@@ -80,7 +80,7 @@ pub(super) fn apply_player_damage_raw(
 /// Transitions a player into the dead state and emits [`GameplayEvent::PlayerDied`].
 #[allow(clippy::too_many_arguments)]
 pub fn begin_player_death(
-    map: &mut LoadedMap,
+    map: &mut MapWorld,
     player_id: PlayerId,
     player: &mut PlayerState,
     yaw: f32,
@@ -122,7 +122,7 @@ pub fn begin_player_death(
 
 /// Applies respawn telefrags against both bots AND other living human players.
 pub(super) fn apply_player_respawn_telefrags(
-    map: &mut LoadedMap,
+    map: &mut MapWorld,
     match_state: &mut MatchState,
     respawner_id: PlayerId,
     feet: [f32; 3],
@@ -198,7 +198,7 @@ pub(super) fn apply_player_respawn_telefrags(
 
 /// Applies a single pickup to a player and emits [`GameplayEvent::PickupCollected`].
 pub(super) fn apply_pickup_to_player(
-    map: &LoadedMap,
+    map: &MapWorld,
     player_id: PlayerId,
     player: &mut PlayerState,
     item: PickupKind,
@@ -317,7 +317,7 @@ pub(super) fn apply_pickup_to_player(
 
 /// Applies bot projectiles, kills, shots, spawns, and bot-to-human damage routed by `PlayerId`.
 pub(super) fn apply_bot_results_to_match(
-    map: &mut LoadedMap,
+    map: &mut MapWorld,
     match_state: &mut MatchState,
     bot_attacks: BotStepResult,
     events: &mut Vec<GameplayEvent>,
@@ -488,7 +488,7 @@ pub(super) fn apply_bot_results_to_match(
 
 /// Applies tactical bleeding, hurt triggers, and liquid/drowning hazards to one player.
 pub(super) fn step_player_hazards(
-    map: &mut LoadedMap,
+    map: &mut MapWorld,
     player_id: PlayerId,
     p: &mut PlayerState,
     rules: &WeaponRulesOverrides,

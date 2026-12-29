@@ -81,7 +81,7 @@ pub(super) struct BotObjectiveState {
     pub(super) trace_target: Option<[f32; 3]>,
 }
 
-impl LoadedMap {
+impl MapWorld {
     pub(crate) fn step_bots_with_player_aim(
         &mut self,
         player_feet: [f32; 3],
@@ -306,14 +306,10 @@ impl LoadedMap {
                 if bleed_dmg > 0.0 {
                     bot.bleed_drop_timer = (bot.bleed_drop_timer + bleed_dmg).min(rules.tct_drop_of_blood);
                     if bot.on_ground && bot.bleed_drop_timer >= rules.tct_drop_of_blood {
-                        let kind = if bot.is_robotic() { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
-                        self.project_surface_mark(
+                        self.pending_bleed_marks.push((
                             [bot.feet[0], bot.feet[1], bot.feet[2] + 4.0],
-                            [0.0, 0.0, 1.0],
-                            10.0,
-                            kind,
-                            [1.0; 4],
-                        );
+                            bot.is_robotic(),
+                        ));
                         bot.bleed_drop_timer = 0.0;
                     }
                     bot.bleed_accum += bleed_dmg;
@@ -517,7 +513,7 @@ impl LoadedMap {
             );
         }
         for (feet, robotic) in death_splatters {
-            self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic);
+            self.pending_blood_splatters.push(([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic));
         }
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);

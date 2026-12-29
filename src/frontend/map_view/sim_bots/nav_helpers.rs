@@ -5,7 +5,7 @@ use super::super::sim::{
 use super::super::types::*;
 use super::super::*;
 
-impl LoadedMap {
+impl MapWorld {
     /// Apply the same approximate trigger rules used by the local player.
     pub(in crate::frontend::map_view) fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32, tactical: bool) -> Vec<(&'static str, [f32; 3])> {
         let mut sounds = Vec::new();

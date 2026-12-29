@@ -1,6 +1,7 @@
 //! Map simulation facade: hitscan result, AABB helpers, and cohesive `LoadedMap` submodules.
 
 mod combat;
+mod corpses;
 mod nav_paths;
 mod physics_pickups;
 mod rotators;

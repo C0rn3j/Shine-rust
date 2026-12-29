@@ -4,7 +4,7 @@ use super::*;
 use super::super::types::*;
 use super::super::*;
 
-impl LoadedMap {
+impl MapWorld {
     /// Approximate bot/player hitscan collision, including BSP occlusion.
     pub fn damage_bot_ray(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32) -> Option<[f32; 3]> {
         self.damage_bot_ray_kind(start, dir, max, damage).map(|(p, _)| p)
@@ -130,9 +130,9 @@ impl LoadedMap {
         if was_alive && bot.health == 0 {
             bot.respawn_timer = BOT_RESPAWN_DELAY;
             bot.deaths = bot.deaths.saturating_add(1);
-            self.splatter_blood_nearby(hit_pos, dir, robotic);
+            self.pending_blood_splatters.push((hit_pos, dir, robotic));
         } else if !was_alive && bot.gibbed_now {
-            self.splatter_blood_nearby(hit_pos, dir, robotic);
+            self.pending_blood_splatters.push((hit_pos, dir, robotic));
         }
         robotic
     }
@@ -268,7 +268,7 @@ impl LoadedMap {
         let died = was_alive && bot.health == 0;
         if died { bot.respawn_timer = BOT_RESPAWN_DELAY; bot.deaths = bot.deaths.saturating_add(1); }
         if died || (!was_alive && bot.gibbed_now) {
-            self.splatter_blood_nearby(hit_pos, dir, robotic);
+            self.pending_blood_splatters.push((hit_pos, dir, robotic));
         }
         Some((hit_pos, robotic))
     }
@@ -387,7 +387,7 @@ impl LoadedMap {
             }
         }
         for (feet, dir, robotic) in splatters {
-            self.splatter_blood_nearby([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], dir, robotic);
+            self.pending_blood_splatters.push(([feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5], dir, robotic));
         }
         bot_kills
     }
@@ -541,9 +541,8 @@ impl LoadedMap {
         let mut captured_now = false;
         for i in 0..self.dom_points.len() {
             let pt = self.dom_points[i];
-            let (mins, maxs) = self.dom_mark_models.get(pt.owner_team as usize)
-                .and_then(Option::as_ref).or(self.dom_mark_models[0].as_ref())
-                .map(|model| model.mesh.render_bounds())
+            let (mins, maxs) = self.dom_mark_bounds.get(pt.owner_team as usize)
+                .copied().flatten().or(self.dom_mark_bounds[0])
                 .unwrap_or(([-16.0; 3], [16.0; 3]));
             let min = std::array::from_fn(|axis| pt.origin[axis] + mins[axis]);
             let max = std::array::from_fn(|axis| pt.origin[axis] + maxs[axis]);

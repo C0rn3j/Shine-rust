@@ -1,5 +1,5 @@
 //! Bot movement overrides. Keep the underlying objective and aim intact.
-use super::LoadedMap;
+use super::MapWorld;
 use super::types::*;
 use std::array::from_fn;
 
@@ -92,7 +92,7 @@ pub(super) struct Threat {
     age: f32,
 }
 
-impl LoadedMap {
+impl MapWorld {
     // Predict once per simulation tick, shared by every bot and candidate.
     // Rockets stop at first impact; grenades can settle before their fuse expires.
     pub(super) fn predict_threats(&self, shots: &[Projectile], now_sec: f32) -> Vec<Threat> {
@@ -230,7 +230,7 @@ fn weighted_choice(weights: [f32; 11], sample: f32) -> usize {
     0
 }
 
-impl LoadedMap {
+impl MapWorld {
     pub(super) fn bot_deviation<'a>(
         &self,
         bot: &mut BotActor,
@@ -485,7 +485,7 @@ fn eval_minima(minima: [(f32, f32); 2]) -> (f32, f32, f32) {
     (total, min_path, min_blast)
 }
 
-impl LoadedMap {
+impl MapWorld {
     fn projectile_dodge(&self, bot: &mut BotActor, threats: &[Threat], wish: Dir) -> Option<(Dir, bool)> {
         if !bot.on_ground {
             bot.deviation.remaining = TICK;

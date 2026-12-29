@@ -1,4 +1,4 @@
-use super::{FlightSegment, LoadedMap, Projectile, scenario};
+use super::{FlightSegment, MapWorld, Projectile, scenario};
 use super::super::weapon_rules::{WeaponRulesOverrides, parse_weapon_rules_from_script};
 use std::{fs::File, io::Write, path::Path};
 
@@ -6,7 +6,7 @@ impl FlightSegment {
     /// Sweep the projectile hull against actors before resolving any damage.
     /// Return the nearest impact and bot index (None for the local player).
     pub(crate) fn actor_contact(
-        &self, map: &LoadedMap, shot: &mut Projectile, player: Option<([f32; 3], [f32; 3])>,
+        &self, map: &MapWorld, shot: &mut Projectile, player: Option<([f32; 3], [f32; 3])>,
     ) -> Option<(Option<usize>, [f32; 3])> {
         let humans: Vec<_> = player
             .into_iter()
@@ -20,7 +20,7 @@ impl FlightSegment {
     /// Returns `(hit_bot_index, hit_human_id, impact_pos)`.
     pub(crate) fn actor_contact_multi(
         &self,
-        map: &LoadedMap,
+        map: &MapWorld,
         shot: &mut Projectile,
         humans: &[(crate::engine::sim::PlayerId, [f32; 3], [f32; 3])],
     ) -> Option<(Option<usize>, Option<crate::engine::sim::PlayerId>, [f32; 3])> {
@@ -158,7 +158,7 @@ struct BotCommands {
 }
 
 impl BotCommands {
-    fn advance(&mut self, map: &mut LoadedMap, now: f32, pinned: bool) -> std::io::Result<()> {
+    fn advance(&mut self, map: &mut MapWorld, now: f32, pinned: bool) -> std::io::Result<()> {
         while self.queue.front().is_some_and(|c| c[0] <= now + 0.0001) {
             let [time, forward, right, _, yaw, brakes] = self.queue.pop_front().unwrap();
             let dt = time - self.previous;
@@ -239,7 +239,7 @@ impl Targets {
 
     pub(super) fn prepare(
         &mut self,
-        map: &mut LoadedMap,
+        map: &mut MapWorld,
         data: &Path,
         target: Option<&Target>,
         spawn_time: f32,
@@ -260,7 +260,7 @@ impl Targets {
                 crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Shooter").unwrap(),
                 crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap(),
             ];
-            map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+            map.spawn_bots_og_rules_headless(data, &roster, false, false);
             self.target_idx = 1;
             let target_spawn = map.bots.get(self.target_idx).map(|b| b.feet);
             let mut pre_t = 1.0f32;
@@ -297,7 +297,7 @@ impl Targets {
             if map.bots.is_empty() {
                 let logic: &[u8] = if target.steering >= 4 { b"LR300 t=2 s=0 n=Target" } else { b"Mario m=lr300" };
                 let roster = [crate::engine::bot_logic::BotRosterEntry::parse(logic).unwrap()];
-                map.spawn_bot_previews(data, &roster, false, |_| None);
+                map.spawn_bots_headless(data, &roster, false);
             }
         }
         let bot = map.bots.get_mut(self.target_idx).ok_or("could not create target bot")?;
@@ -311,21 +311,21 @@ impl Targets {
         Ok(())
     }
 
-    pub(super) fn drift(&self, map: &mut LoadedMap, dt: f32) {
+    pub(super) fn drift(&self, map: &mut MapWorld, dt: f32) {
         if self.moving {
             let bot = &mut map.bots[self.target_idx];
             for i in 0..3 { bot.feet[i] += bot.velocity[i] * dt; }
         }
     }
 
-    fn motion(&self, map: &LoadedMap) -> String {
+    fn motion(&self, map: &MapWorld) -> String {
         if !self.moving { return String::new(); }
         let bot = &map.bots[self.target_idx];
         let [x,y,z] = bot.feet;
         format!(",{x},{y},{z},{}", bot.on_ground as u8)
     }
 
-    pub(super) fn follow(&mut self, map: &mut LoadedMap, id: i64, tick: u64, target: &Target, dt: f32, mut now: f32) -> std::io::Result<()> {
+    pub(super) fn follow(&mut self, map: &mut MapWorld, id: i64, tick: u64, target: &Target, dt: f32, mut now: f32) -> std::io::Result<()> {
         let bot = &map.bots[self.target_idx];
         let (mut feet, mut velocity, mut ground) = (bot.feet, bot.velocity, bot.on_ground);
         let mut timer = bot.knockback_time;
@@ -391,7 +391,7 @@ impl Targets {
         Ok(())
     }
 
-    pub(super) fn record(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, event: &str) -> std::io::Result<()> {
+    pub(super) fn record(&mut self, map: &mut MapWorld, shot: &Projectile, id: i64, tick: u64, event: &str) -> std::io::Result<()> {
         if event == "explode" {
             let radius = match shot.weapon_idx {
                 3 => self.rules.grenade_radius,
@@ -404,7 +404,7 @@ impl Targets {
         self.sample(map, id, tick, "")
     }
 
-    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, projectile: usize, target: &Target) -> std::io::Result<usize> {
+    pub(super) fn cloud(&mut self, map: &mut MapWorld, shot: &Projectile, id: i64, tick: u64, dt: f32, projectile: usize, target: &Target) -> std::io::Result<usize> {
         use super::super::{SonicCloud, SonicStage};
         let mut cloud = SonicCloud::spawn(&mut map.entity_slots, projectile, shot.clock.now, shot.pos, None, &self.rules)
             .ok_or_else(|| std::io::Error::other("no Sonic cloud slot"))?;
@@ -462,7 +462,7 @@ impl Targets {
         Err(std::io::Error::other("Sonic cloud exceeded trace limit"))
     }
 
-    fn sample(&mut self, map: &LoadedMap, id: i64, tick: u64, suffix: &str) -> std::io::Result<()> {
+    fn sample(&mut self, map: &MapWorld, id: i64, tick: u64, suffix: &str) -> std::io::Result<()> {
         let bot = &map.bots[self.target_idx];
         let [vx, vy, vz] = bot.velocity;
         let motion = self.motion(map);

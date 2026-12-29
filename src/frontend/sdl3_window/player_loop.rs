@@ -35,7 +35,9 @@ impl Sdl3Window {
         };
         let events = if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session)
         {
-            step_match(map, &mut sess.match_state, &[(sess.local_player_id, cmd)], dt, cfg)
+            let ev = step_match(map, &mut sess.match_state, &[(sess.local_player_id, cmd)], dt, cfg);
+            map.flush_world_visual_events();
+            ev
         } else {
             return;
         };

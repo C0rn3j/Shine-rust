@@ -2,7 +2,7 @@
 
 use crate::engine::sim::{ActorId, GameplayEvent, PlayerId, ProjectileImpactKind, ScoreChangeReason};
 use crate::frontend::map_view::{
-    apply_armor_absorption, apply_body_group_damage, is_robotic_player_model, LoadedMap,
+    apply_armor_absorption, apply_body_group_damage, is_robotic_player_model, MapWorld,
     Projectile, SonicCloud, SonicStage, PLAYER_EYE_HEIGHT,
 };
 
@@ -16,7 +16,7 @@ fn owner_has_boomer(
     owner_actor: Option<ActorId>,
     owner_bot: Option<usize>,
     match_state: &MatchState,
-    map: &LoadedMap,
+    map: &MapWorld,
 ) -> bool {
     match owner_actor {
         Some(ActorId::Player(pid)) => match_state
@@ -36,7 +36,7 @@ fn owner_has_boomer(
 
 /// Steps all in-flight projectiles and active `SonicCloud`s once against all living humans and bots.
 pub(super) fn step_projectiles_and_explosions(
-    map: &mut LoadedMap,
+    map: &mut MapWorld,
     match_state: &mut MatchState,
     dt: f32,
     cfg: MatchStepConfig,
@@ -284,12 +284,6 @@ pub(super) fn step_projectiles_and_explosions(
         }
     }
     match_state.projectiles = next_projectiles;
-    for pos in map.take_brass_sounds() {
-        events.push(GameplayEvent::BrassBounceSound { pos });
-    }
-    for pos in map.take_gib_sounds() {
-        events.push(GameplayEvent::GibBounceSound { pos });
-    }
 
     let all_player_ids = match_state.players.ids();
     for (exp_idx, (widx, exp_pos, color, owner_actor, owner_bot)) in

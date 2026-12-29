@@ -25,6 +25,7 @@ mod sky;
 mod types;
 mod view_weapon;
 mod weapon_rules;
+mod world;
 #[cfg(test)]
 mod shinemap_audit;
 #[cfg(test)]
@@ -44,6 +45,7 @@ pub use loader::{
 };
 pub use types::*;
 pub use sim::{HitscanHit, MultiHitscanHit};
+pub use world::{load_headless_map, load_headless_map_with_layers, MapWorld};
 
 /// Kept outside the match roster except during the world draw.
 pub(crate) struct LabActor(BotActor, Option<LoadedBotModel>);
@@ -72,10 +74,7 @@ impl LoadedMap {
 }
 
 pub struct LoadedMap {
-    pub name: String,
-    /// Worldspawn's initial sv_gravity; dynamic cvar changes are not yet modeled.
-    pub gravity: f32,
-    movement: MovementSettings,
+    pub world: MapWorld,
     surfaces: Vec<LoadedSurface>,
     // Stable BSP order within each depth pass. Breakage and LOD remain dynamic.
     fog_equal: Vec<usize>,
@@ -107,50 +106,20 @@ pub struct LoadedMap {
     deferred_water_binds: std::cell::RefCell<Option<(Vec<(u32, u32)>, f32)>>,
     lava_source_updated: std::cell::Cell<bool>,
     lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
-    collision: CollisionData,
-    patch_collision: Vec<crate::renderer::formats::patch_collision::PatchCollision>,
-    first_node: i32,
-    pub spawn_pos: [f32; 3],
     load_view: [f32; 3],
     demo_procedures: bool,
     world_procedure_ids: Vec<u32>,
     inline_procedures: Vec<InlineProcedure>,
     pub(crate) demo_mirror_model: Option<String>,
     pub(crate) demo_brush_models: Vec<usize>,
-    brush_radii: Vec<f32>,
-    pub spawn_yaw: f32,
-    pub bot_spawns: Vec<([f32; 3], f32)>,
-    team_spawns: [Vec<([f32; 3], f32)>; 2],
-    pub(crate) og_dm_spawns: Vec<([f32; 3], f32)>,
-    pub(crate) og_team_spawns: [Vec<([f32; 3], f32)>; 2],
-    spawn_cursors: [std::cell::Cell<usize>; 3],
-    pub ctf_bases: Option<[[f32; 3]; 2]>,
-    pub dom_points: Vec<DominationPoint>,
-    pub dom_scores: [i32; 2],
-    dom_clock: DominationClock,
-    dom_commander: crate::engine::bot_logic::DomCommanderState,
-    /// Dynamic `sv_GameType` cvar (used by `EE_Main_Think` `0x100a1c00`, `"sex"`).
-    pub sv_game_type: String,
-    /// Dynamic `Developer` cvar (used by `EE_Main_Think` `0x100a1c00`, `|val - PI| < 0.0001`).
-    pub developer_cvar: f32,
-    /// Queued inter-bot `EE_*` events delivered across ticks.
-    ee_event_queue: Vec<crate::engine::ee_logic::EeEvent>,
-    bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
-    bot_refpoint_clusters: Vec<crate::engine::bot_logic::RefPointCluster>,
-    /// Persistent `g_byFastRandIndex` (`0x1046cc40`) index for `SearchReachableWaypointGraph`.
-    fast_rand_idx: u8,
     pub surface_count: usize,
     pub triangle_count: usize,
-    pub(crate) bot_entity_ids: crate::engine::sim::EntityIdAllocator,
-    pub jumppads: Vec<JumpPadTrigger>,
-    pub teleports: Vec<TeleportTrigger>,
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
     demo_spray_templates: std::collections::HashMap<Vec<u8>, (ParticleSprayConfig, u32)>,
     poly_blends: Vec<PolyBlendInstance>,
     sky_planets: Vec<PolyBlendInstance>,
     sun_dir: [f32; 3],
     sun_flare: Vec<SunFlareRenderEntry>,
-    sky_texture_infos: Vec<bool>,
     world_detail: u8,
     impact_anims: ImpactAnimSet,
     map_effect_flares: Vec<SurfaceFlare>,
@@ -161,20 +130,6 @@ pub struct LoadedMap {
     // Shared by scripted sprays and the recorded demo startup sequence.
     spray_rng: std::cell::RefCell<crate::engine::runtime::MsvcrtRandom>,
     spray_alpha: std::cell::RefCell<Vec<f32>>,
-    pub hurts: Vec<HurtTrigger>,
-    hurt_clock: f32,
-    gravity_triggers: Vec<GravityTrigger>,
-    gravity_controls: Vec<RotatorTrigger>,
-    lifts: Vec<Lift>,
-    rotators: Vec<RotatingBrush>,
-    rotator_time: f32,
-    rotator_triggers: Vec<RotatorTrigger>,
-    effect_triggers: Vec<EffectTrigger>,
-    trigger_relays: Vec<TriggerRelay>,
-    pending_triggers: Vec<PendingTrigger>,
-    rotator_damage_cooldown: f32,
-    rotator_one_shots: Vec<(String, [f32; 3])>,
-    area_portals: AreaPortalGraph,
     locked_pvs_pos: std::cell::Cell<Option<[f32; 3]>>,
     sonic_preshot_start: std::cell::Cell<Option<f32>>,
     light_styles: Vec<LightStyleState>,
@@ -189,13 +144,6 @@ pub struct LoadedMap {
     lightmaps_dirty: std::cell::Cell<bool>,
     last_light_styles_opt: std::cell::Cell<[bool; 2]>,
     last_lightstyle_tick: std::cell::Cell<i64>,
-    breakables: Vec<BreakableBrush>,
-    target_speakers: Vec<TargetSpeaker>,
-    surface_materials: Vec<Option<SurfaceMaterial>>,
-    surface_material_sounds: Vec<Option<SurfaceMaterialSounds>>,
-    surface_flags: Vec<u32>,
-    last_break_sound: Option<String>,
-    powerup_respawned: bool,
     debris_model: Option<LoadedPickupModel>,
     gib_models: Vec<LoadedPickupModel>,
     robot_gib_models: Vec<LoadedPickupModel>,
@@ -222,8 +170,6 @@ pub struct LoadedMap {
     corona_frame: std::cell::Cell<u64>,
     pickup_models: Vec<LoadedPickupModel>,
     pickup_simple_icons: std::collections::HashMap<&'static str, u32>,
-    pub pickups: Vec<PickupItem>,
-    pub(crate) entity_slots: EntitySlots,
     torch_model: Option<LoadedPickupModel>,
     torches: Vec<([f32; 3], f32, f32)>,
     trees: Vec<TreeMesh>,
@@ -234,17 +180,28 @@ pub struct LoadedMap {
     local_player_anim: std::cell::RefCell<PlayerAnimState>,
     local_player_anim_time: std::cell::Cell<f32>,
     local_player_prev_fire_age: std::cell::Cell<Option<f32>>,
-    player_corpses: Vec<PlayerCorpse>,
-    player_corpse_cursor: usize,
     bot_models: Vec<Option<LoadedBotModel>>,
-    pub bots: Vec<BotActor>,
     visibility: Option<crate::renderer::formats::slv::BspVisibility>,
     light_grid: Option<crate::renderer::formats::slv::BspLightGrid>,
     surface_marks: std::cell::RefCell<Vec<SurfaceMark>>,
     hb_waves: std::cell::RefCell<Vec<ExpandingSurfaceWave>>,
-    last_time: std::cell::Cell<f32>,
     demo_smd_models: std::collections::HashMap<String, Option<DemoModel>>,
     pub demo_entities: Vec<DemoRenderEntity>,
+}
+
+impl std::ops::Deref for LoadedMap {
+    type Target = MapWorld;
+    #[inline]
+    fn deref(&self) -> &Self::Target {
+        &self.world
+    }
+}
+
+impl std::ops::DerefMut for LoadedMap {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.world
+    }
 }
 
 enum DemoModel {
@@ -459,10 +416,175 @@ pub struct ViewWeaponPose {
     pub shotgun_reload: bool,
 }
 
-impl LoadedMap {
+impl MapWorld {
     /// Exact OG `AICallback_EE_Main_Think` (`0x100a1c00`) activation gate.
     pub fn ee_mode_active(&self) -> bool {
         crate::engine::ee_logic::ee_is_active(&self.sv_game_type, self.developer_cvar)
+    }
+}
+
+impl LoadedMap {
+    /// Drains pending gameplay-queued visual side effects (blood splatters, toggled
+    /// light styles/flares/sprays/poly-blends, and breakable debris) into client state.
+    pub fn flush_world_visual_events(&mut self) {
+        let splatters = std::mem::take(&mut self.world.pending_blood_splatters);
+        for (pos, dir, robotic) in splatters {
+            self.splatter_blood_nearby(pos, dir, robotic);
+        }
+        let bleed_marks = std::mem::take(&mut self.world.pending_bleed_marks);
+        for (pos, is_robot) in bleed_marks {
+            let kind = if is_robot { SurfaceMarkKind::Oil } else { SurfaceMarkKind::Blood };
+            self.project_surface_mark(pos, [0.0, 0.0, 1.0], 10.0, kind, [1.0; 4]);
+        }
+        let targets = std::mem::take(&mut self.world.pending_triggered_targets);
+        if !targets.is_empty() {
+            let mut toggled_light = false;
+            for key in targets {
+                for pb in &mut self.poly_blends {
+                    if pb.targetname.as_deref() == Some(key.as_str()) {
+                        pb.enabled = !pb.enabled;
+                    }
+                }
+                for flare in &mut self.map_effect_flares {
+                    if flare.targetname.as_deref() == Some(key.as_str()) {
+                        flare.enabled = !flare.enabled;
+                    }
+                }
+                for spray in self.particle_sprays.borrow_mut().iter_mut() {
+                    if spray.targetname.as_deref() == Some(key.as_str()) {
+                        spray.enabled = !spray.enabled;
+                    }
+                }
+                for style in &mut self.light_styles {
+                    if style.targetname.as_deref() == Some(key.as_str()) {
+                        style.on = !style.on;
+                        toggled_light = true;
+                    }
+                }
+            }
+            if toggled_light {
+                self.lightmaps_dirty.set(true);
+            }
+        }
+        let debris = std::mem::take(&mut self.world.pending_breakable_debris);
+        for (origin, count) in debris {
+            self.spawn_randomized_fragments(origin, count, |_| DebrisKind::Debris);
+        }
+    }
+
+    /// Change the filtering of textures owned by this map, without affecting UI textures.
+    pub fn set_texture_filter(&self, linear: bool) {
+        self.set_texture_filter_options(linear, false, false, false);
+    }
+
+    /// Apply texture filtering, mipmap mode, and anisotropic filtering to map-owned textures,
+    /// matching OG `SetTextureFilterByName` (`0x200805e0`).
+    pub fn set_texture_filter_options(
+        &self,
+        linear: bool,
+        mip_mapping: bool,
+        trilinear: bool,
+        anisotropic: bool,
+    ) {
+        const GL_NEAREST: c_int = 0x2600;
+        const GL_NEAREST_MIPMAP_NEAREST: c_int = 0x2700;
+        const GL_LINEAR_MIPMAP_NEAREST: c_int = 0x2701;
+        const GL_LINEAR_MIPMAP_LINEAR: c_int = 0x2703;
+        const GL_TEXTURE_MAX_ANISOTROPY_EXT: u32 = 0x84FE;
+        let min_filter = if mip_mapping {
+            if trilinear {
+                GL_LINEAR_MIPMAP_LINEAR
+            } else if linear {
+                GL_LINEAR_MIPMAP_NEAREST
+            } else {
+                GL_NEAREST_MIPMAP_NEAREST
+            }
+        } else if linear {
+            GL_LINEAR
+        } else {
+            GL_NEAREST
+        };
+        let mag_filter = if linear || trilinear { GL_LINEAR } else { GL_NEAREST };
+        let aniso = if anisotropic { 2.0f32 } else { 1.0f32 };
+        let supports_aniso = unsafe {
+            crate::frontend::gl_backend::has_extension("GL_EXT_texture_filter_anisotropic")
+        };
+        let lava_id = self.lava.as_ref().map(|c| c.borrow().0);
+        let purple_id = self.purple_fire.as_ref().map(|c| c.borrow().0);
+        let blue_id = self.blue_fire.as_ref().map(|c| c.borrow().0);
+        let red_id = self.red_fire.as_ref().map(|c| c.borrow().0);
+        let sparks = self.spark_procedures.borrow();
+        let waters = self.water_procedures.borrow();
+        unsafe {
+            for &id in &self.owned_textures {
+                if self.lightmap_ids.contains(&id) {
+                    continue;
+                }
+                let is_procedural = lava_id == Some(id)
+                    || purple_id == Some(id)
+                    || blue_id == Some(id)
+                    || red_id == Some(id)
+                    || sparks.iter().any(|(pid, _)| *pid == id)
+                    || waters.iter().any(|(pid, _)| *pid == id)
+                    || self.no_mipmaps_textures.contains(&id);
+                glBindTexture(GL_TEXTURE_2D, id);
+                let effective_min = if is_procedural {
+                    mag_filter
+                } else {
+                    let has_mips = {
+                        let mut mip1_w: c_int = 0;
+                        glGetTexLevelParameteriv(GL_TEXTURE_2D, 1, 0x1000, &mut mip1_w);
+                        mip1_w > 0
+                    };
+                    if has_mips { min_filter } else { mag_filter }
+                };
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, effective_min);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
+                if supports_aniso {
+                    glTexParameterf(
+                        GL_TEXTURE_2D,
+                        GL_TEXTURE_MAX_ANISOTROPY_EXT,
+                        if is_procedural { 1.0 } else { aniso },
+                    );
+                }
+            }
+        }
+    }
+
+    /// Rebuild curved Bezier patch meshes when `world_detail` (`0`=High, `1`=Medium, `2`=Low) changes.
+    pub fn set_world_detail(&mut self, world_detail: u8) {
+        if self.world_detail == world_detail {
+            return;
+        }
+        self.world_detail = world_detail;
+        let threshold = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_subdivisions(world_detail);
+        for surf in &mut self.surfaces {
+            let Some(src) = &mut surf.patch_source else {
+                continue;
+            };
+            if let Ok(mesh) = crate::renderer::formats::slv_geometry::Geometry::tessellate_patch_grid_adaptive(
+                src.width,
+                src.height,
+                &src.control,
+                threshold,
+            ) {
+                src.grid_width = mesh.grid_width;
+                src.grid_height = mesh.grid_height;
+                src.row_lod_errors = mesh.row_lod_errors;
+                src.col_lod_errors = mesh.col_lod_errors;
+                surf.vertices = mesh.vertices;
+                surf.indices = mesh.indices;
+            }
+        }
+    }
+
+    /// Recorded players use the same standing bounds and world occlusion as live targets.
+    pub(crate) fn demo_target_under_crosshair(&self, start: [f32; 3], dir: [f32; 3]) -> bool {
+        let nearest = self.demo_entities.iter()
+            .filter(|ent| ent.animation.is_some() && ent.death.is_none())
+            .filter_map(|ent| player_ray_distance(start, dir, ent.origin, 2048.0))
+            .min_by(f32::total_cmp);
+        nearest.is_some_and(|distance| self.trace_ray(start, dir, distance).is_none())
     }
 
     #[cfg(test)]

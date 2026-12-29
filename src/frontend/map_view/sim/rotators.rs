@@ -1,123 +1,16 @@
-//! Texture filter settings, world detail, spawn selection, telefrag, and brush rotators.
+//! Spawn selection, telefrag, and brush rotators (pure gameplay; zero OpenGL).
 
-use std::os::raw::c_int;
-use super::super::gl::*;
 use super::super::types::*;
+use super::super::world::MapWorld;
 use super::super::*;
 
-impl LoadedMap {
+impl MapWorld {
     pub(crate) fn view_weapon_frame_time(&self, weapon: usize) -> f32 {
-        self.hand_models.get(weapon).and_then(Option::as_ref)
-            .and_then(|hand| hand.view.as_ref())
-            .and_then(|view| view.action.as_ref())
-            .and_then(|action| action.frame_time)
+        self.view_weapon_frame_times
+            .get(weapon)
+            .copied()
             .filter(|time| time.is_finite() && *time > 0.0)
             .unwrap_or(0.033)
-    }
-    /// Change the filtering of textures owned by this map, without affecting UI textures.
-    pub fn set_texture_filter(&self, linear: bool) {
-        self.set_texture_filter_options(linear, false, false, false);
-    }
-
-    /// Apply texture filtering, mipmap mode, and anisotropic filtering to map-owned textures,
-    /// matching OG `SetTextureFilterByName` (`0x200805e0`).
-    pub fn set_texture_filter_options(
-        &self,
-        linear: bool,
-        mip_mapping: bool,
-        trilinear: bool,
-        anisotropic: bool,
-    ) {
-        const GL_NEAREST: c_int = 0x2600;
-        const GL_NEAREST_MIPMAP_NEAREST: c_int = 0x2700;
-        const GL_LINEAR_MIPMAP_NEAREST: c_int = 0x2701;
-        const GL_LINEAR_MIPMAP_LINEAR: c_int = 0x2703;
-        const GL_TEXTURE_MAX_ANISOTROPY_EXT: u32 = 0x84FE;
-        let min_filter = if mip_mapping {
-            if trilinear {
-                GL_LINEAR_MIPMAP_LINEAR
-            } else if linear {
-                GL_LINEAR_MIPMAP_NEAREST
-            } else {
-                GL_NEAREST_MIPMAP_NEAREST
-            }
-        } else if linear {
-            GL_LINEAR
-        } else {
-            GL_NEAREST
-        };
-        let mag_filter = if linear || trilinear { GL_LINEAR } else { GL_NEAREST };
-        let aniso = if anisotropic { 2.0f32 } else { 1.0f32 };
-        let supports_aniso = unsafe {
-            crate::frontend::gl_backend::has_extension("GL_EXT_texture_filter_anisotropic")
-        };
-        let lava_id = self.lava.as_ref().map(|c| c.borrow().0);
-        let purple_id = self.purple_fire.as_ref().map(|c| c.borrow().0);
-        let blue_id = self.blue_fire.as_ref().map(|c| c.borrow().0);
-        let red_id = self.red_fire.as_ref().map(|c| c.borrow().0);
-        let sparks = self.spark_procedures.borrow();
-        let waters = self.water_procedures.borrow();
-        unsafe {
-            for &id in &self.owned_textures {
-                if self.lightmap_ids.contains(&id) {
-                    continue;
-                }
-                let is_procedural = lava_id == Some(id)
-                    || purple_id == Some(id)
-                    || blue_id == Some(id)
-                    || red_id == Some(id)
-                    || sparks.iter().any(|(pid, _)| *pid == id)
-                    || waters.iter().any(|(pid, _)| *pid == id)
-                    || self.no_mipmaps_textures.contains(&id);
-                glBindTexture(GL_TEXTURE_2D, id);
-                let effective_min = if is_procedural {
-                    mag_filter
-                } else {
-                    let has_mips = {
-                        let mut mip1_w: c_int = 0;
-                        glGetTexLevelParameteriv(GL_TEXTURE_2D, 1, 0x1000, &mut mip1_w);
-                        mip1_w > 0
-                    };
-                    if has_mips { min_filter } else { mag_filter }
-                };
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, effective_min);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag_filter);
-                if supports_aniso {
-                    glTexParameterf(
-                        GL_TEXTURE_2D,
-                        GL_TEXTURE_MAX_ANISOTROPY_EXT,
-                        if is_procedural { 1.0 } else { aniso },
-                    );
-                }
-            }
-        }
-    }
-
-    /// Rebuild curved Bezier patch meshes when `world_detail` (`0`=High, `1`=Medium, `2`=Low) changes.
-    pub fn set_world_detail(&mut self, world_detail: u8) {
-        if self.world_detail == world_detail {
-            return;
-        }
-        self.world_detail = world_detail;
-        let threshold = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_subdivisions(world_detail);
-        for surf in &mut self.surfaces {
-            let Some(src) = &mut surf.patch_source else {
-                continue;
-            };
-            if let Ok(mesh) = crate::renderer::formats::slv_geometry::Geometry::tessellate_patch_grid_adaptive(
-                src.width,
-                src.height,
-                &src.control,
-                threshold,
-            ) {
-                src.grid_width = mesh.grid_width;
-                src.grid_height = mesh.grid_height;
-                src.row_lod_errors = mesh.row_lod_errors;
-                src.col_lod_errors = mesh.col_lod_errors;
-                surf.vertices = mesh.vertices;
-                surf.indices = mesh.indices;
-            }
-        }
     }
 
     /// Native preview assumes the local player is blue (team 1).
@@ -296,19 +189,10 @@ impl LoadedMap {
             }
         }
         for (bfeet, robotic) in splatters {
-            self.splatter_blood_nearby([bfeet[0], bfeet[1], bfeet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic);
+            self.pending_blood_splatters.push(([bfeet[0], bfeet[1], bfeet[2] + PLAYER_HEIGHT * 0.5], [0.0, 0.0, -1.0], robotic));
         }
         self.telefrag_player_corpses_at(feet);
         killed
-    }
-
-    /// Recorded players use the same standing bounds and world occlusion as live targets.
-    pub(crate) fn demo_target_under_crosshair(&self, start: [f32; 3], dir: [f32; 3]) -> bool {
-        let nearest = self.demo_entities.iter()
-            .filter(|ent| ent.animation.is_some() && ent.death.is_none())
-            .filter_map(|ent| player_ray_distance(start, dir, ent.origin, 2048.0))
-            .min_by(f32::total_cmp);
-        nearest.is_some_and(|distance| self.trace_ray(start, dir, distance).is_none())
     }
 
     /// Returns the index of the nearest alive bot under the given view ray.

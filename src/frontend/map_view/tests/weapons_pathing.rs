@@ -585,8 +585,9 @@ fn ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck() {
         println!("bot[{i}] team={team} start={:?}", b.feet);
     }
     // Step 15 seconds (450 ticks at 30 Hz) with player parked far from combat.
+    let spawn = map.spawn_pos;
     for _ in 0..450 {
-        map.step_bots(map.spawn_pos, true, false, 1.0 / 30.0, Some(&ctf));
+        map.step_bots(spawn, true, false, 1.0 / 30.0, Some(&ctf));
         let actors: Vec<_> = map.bots.iter().enumerate().map(|(i, b)| {
             let team = if b.roster.option(b"t") == Some(b"2") { crate::engine::ctf::Team::Red } else { crate::engine::ctf::Team::Blue };
             crate::engine::ctf::Actor { id: i + 1, team, position: b.feet, alive: b.health > 0, deaths: b.deaths }
@@ -1331,9 +1332,10 @@ fn enter_loads_first_mission_bot_previews() {
     let eye = [map.spawn_pos[0], map.spawn_pos[1], map.spawn_pos[2] + PLAYER_EYE_HEIGHT];
     assert!(map.damage_bot_ray(eye, [1.0, 0.0, 0.0], 100.0, 100).is_some());
     assert_eq!(map.bots[0].health, 0);
-    map.step_bots(map.spawn_pos, true, false, 2.0, None);
+    let spawn = map.spawn_pos;
+    map.step_bots(spawn, true, false, 2.0, None);
     assert_eq!(map.bots[0].health, 0, "deadline is strictly after death + 2 seconds");
-    map.step_bots(map.spawn_pos, true, false, 0.01, None);
+    map.step_bots(spawn, true, false, 0.01, None);
     assert_eq!(map.bots[0].health, 100);
     assert!(map.bot_spawns.iter().any(|spawn| spawn.0 == map.bots[0].feet)
         || map.team_spawns[0].iter().any(|spawn| spawn.0 == map.bots[0].feet));

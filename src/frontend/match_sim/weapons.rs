@@ -6,7 +6,7 @@ use crate::engine::sim::{
 };
 use crate::frontend::map_view::{
     camera_axes, grenade_cycle_times, hitscan_max_distance,
-    hitscan_tactical_spread, lcg_unit_f32, shotgun_cycle_times, LoadedMap, MultiHitscanHit,
+    hitscan_tactical_spread, lcg_unit_f32, shotgun_cycle_times, MapWorld, MultiHitscanHit,
     Projectile, WeaponRulesOverrides, PLAYER_EYE_HEIGHT, WEAPONS,
 };
 
@@ -384,7 +384,7 @@ fn trigger_empty_weapon_switch(
 /// Steps a single player's weapon state machine, powerup timers, and firing (PvP + PvE).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn step_player_weapon_and_fire(
-    map: &mut LoadedMap,
+    map: &mut MapWorld,
     match_state: &mut MatchState,
     player_id: PlayerId,
     cmd: &PlayerCommand,
@@ -394,7 +394,6 @@ pub(super) fn step_player_weapon_and_fire(
 ) {
     let cam_yaw = cmd.aim_yaw_deg;
     let cam_pitch = cmd.aim_pitch_deg;
-    let yaw_rad = cam_yaw.to_radians();
     let rules = match_state.weapon_rules.clone();
     let team_game = is_team_game(&match_state.task_type);
     let mut new_projectiles: Vec<Projectile> = Vec::new();
@@ -756,37 +755,7 @@ pub(super) fn step_player_weapon_and_fire(
                     eye_pos, dir, max_dist, dmg, rules.kicks[widx], widx, &rules,
                     Some(player_id), &living_targets,
                 ) {
-                    let beam_start = if matches!(widx, 1 | 7) {
-                        let basis_right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
-                        let fire_elapsed = p.weapon_fire_animation.and_then(|(weapon, elapsed)| {
-                            (weapon == widx).then(|| {
-                                if weapon == 6 {
-                                    p.hyperblaster_events.as_ref().map_or(elapsed, |ev| {
-                                        ev.pose_elapsed(elapsed, map.view_weapon_frame_time(6))
-                                    })
-                                } else {
-                                    elapsed
-                                }
-                            })
-                        });
-                        let release_elapsed = match widx {
-                            1 => p.machinegun_release_elapsed,
-                            6 => p.hyperblaster_release_elapsed,
-                            7 => p.elektra_release_elapsed,
-                            _ => None,
-                        };
-                        Some(map.view_weapon_barrel_world_pos(
-                            widx,
-                            crate::frontend::map_view::CameraBasis {
-                                eye: eye_pos, fwd: dir, right: basis_right, up, fov: 90.0, aspect: 4.0 / 3.0,
-                            },
-                            crate::frontend::map_view::ViewWeaponPose {
-                                fire_elapsed, release_elapsed, shotgun_reload: p.ammo[2] > 0,
-                            },
-                        ))
-                    } else {
-                        None
-                    };
+                    let beam_start = None;
                     match hit {
                         MultiHitscanHit::World(res) => {
                             let break_sound = if res.broke_now { map.take_last_break_sound() } else { None };
@@ -833,23 +802,12 @@ pub(super) fn step_player_weapon_and_fire(
                         }
                     }
                 } else if widx == 7 {
-                    let basis_right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
-                    let fire_elapsed = p.weapon_fire_animation.and_then(|(w, e)| (w == 7).then_some(e));
-                    let barrel = map.view_weapon_barrel_world_pos(
-                        7,
-                        crate::frontend::map_view::CameraBasis {
-                            eye: eye_pos, fwd: dir, right: basis_right, up, fov: 90.0, aspect: 4.0 / 3.0,
-                        },
-                        crate::frontend::map_view::ViewWeaponPose {
-                            fire_elapsed, release_elapsed: p.elektra_release_elapsed, shotgun_reload: p.ammo[2] > 0,
-                        },
-                    );
                     let sky_end = [
                         eye_pos[0] + dir[0] * 4096.0,
                         eye_pos[1] + dir[1] * 4096.0,
                         eye_pos[2] + dir[2] * 4096.0,
                     ];
-                    events.push(GameplayEvent::PulserSkyBeam { shooter: player_id, barrel, sky_end });
+                    events.push(GameplayEvent::PulserSkyBeam { shooter: player_id, barrel: eye_pos, sky_end });
                 }
             }
         } else if cost > 0 && p.ammo[slot] < cost {

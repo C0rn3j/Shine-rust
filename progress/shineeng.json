@@ -2335,7 +2335,7 @@
         "src/frontend/map_view/sim/combat.rs::damage_bots_splash_with_rules",
         "src/frontend/map_view/sim/world_movers.rs::damage_breakables_splash",
         "src/frontend/map_view/sim/world_movers.rs::damage_buttons_splash",
-        "src/frontend/map_view/sim_effects.rs::damage_player_corpses_splash"
+        "src/frontend/map_view/sim/corpses.rs::damage_player_corpses_splash"
       ],
       "evidence": [
         "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"

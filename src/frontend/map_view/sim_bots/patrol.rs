@@ -3,7 +3,7 @@ use super::super::*;
 use super::helpers::{bot_turn_toward_yaw, maybe_bot_rocket_jump};
 use super::{BotCombatOutcome, BotObjectiveState, BotTickCtx, BotTickOut};
 
-impl LoadedMap {
+impl MapWorld {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn step_bot_dom_and_patrol(
         &mut self,

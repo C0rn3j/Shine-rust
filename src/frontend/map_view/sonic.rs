@@ -1,5 +1,5 @@
 //! Native VolumeBuhh simulation. See docs/SONIC-EXPLOSION.md.
-use super::{LoadedMap, types::*};
+use super::{MapWorld, types::*};
 
 /// CServer::ServerAllocateObjectIndex (10056920). The cursor advances
 /// after swapping the selected entry with the head of the free list.
@@ -78,7 +78,7 @@ impl EntitySlots {
 }
 
 type V = [f32; 3];
-fn clear_path(map: &LoadedMap, a: V, b: V) -> bool {
+fn clear_path(map: &MapWorld, a: V, b: V) -> bool {
     map.trace_box_mask(a, b, [-1.; 3], [1.; 3], 0x103)
         .is_ok_and(|(hit, _)| hit.fraction == 1.)
 }
@@ -229,7 +229,7 @@ impl SonicCloud {
         }
     }
 
-    pub fn trace(&mut self, map: &LoadedMap) {
+    pub fn trace(&mut self, map: &MapWorld) {
         let origin = self.origin;
         self.prepare(|end| {
             let (hit, sky) = map
@@ -356,7 +356,7 @@ impl SonicCloud {
     /// buoyancy and cloud damage use the native entity origin at the feet.
     pub fn affect(
         &mut self,
-        map: &LoadedMap,
+        map: &MapWorld,
         event: SonicStage,
         slot: usize,
         feet: V,
@@ -423,7 +423,7 @@ impl SonicCloud {
     // They receive the full wind response, even on the ground.
     pub fn grenades(
         &self,
-        map: &LoadedMap,
+        map: &MapWorld,
         event: SonicStage,
         dt: f32,
         rules: &WeaponRulesOverrides,
@@ -457,7 +457,7 @@ impl SonicCloud {
 
     /// Apply `VolumeBuhhApplyDamageToObjects` (`0x10061ee0`) shockwave damage to unbroken
     /// `func_breakable` brushes and shootable `func_button`s. Returns broken brush centers.
-    pub fn objects(&self, map: &mut LoadedMap, event: SonicStage, rules: &WeaponRulesOverrides) -> Vec<V> {
+    pub fn objects(&self, map: &mut MapWorld, event: SonicStage, rules: &WeaponRulesOverrides) -> Vec<V> {
         if event != SonicStage::Damage {
             return Vec::new();
         }
@@ -500,7 +500,7 @@ impl SonicCloud {
 
     pub fn bots(
         &mut self,
-        map: &mut LoadedMap,
+        map: &mut MapWorld,
         event: SonicStage,
         dt: f32,
         rules: &WeaponRulesOverrides,
@@ -551,17 +551,17 @@ impl SonicCloud {
                                 .saturating_add(if owner == i { -1 } else { 1 });
                     }
                 }
-                map.splatter_blood_nearby(
+                map.pending_blood_splatters.push((
                     [feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5],
                     unit(sub(feet, self.origin)),
                     robotic,
-                );
+                ));
             }
         }
     }
 }
 
-impl LoadedMap {
+impl MapWorld {
     pub(crate) fn sonic_actor_hit_multi(
         &self,
         start: V,

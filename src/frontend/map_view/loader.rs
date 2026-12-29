@@ -167,8 +167,8 @@ where
     let first_node = metadata.submodels.first().map_or(0, |m| m.source_words[0]);
     let lit = LitGeometry::parse(&bytes, lightmap_shift, false)
         .map_err(|e| format!("SLV geometry error: {e:?}"))?;
-    let mut parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
-    let mut parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
+    let parsed_lifts = parse_lifts(&metadata.objects, &metadata.submodels);
+    let parsed_rotators = parse_rotating_brushes(&metadata.objects, &metadata.submodels);
     let rotator_triggers = parse_rotator_triggers(&metadata.objects, &metadata.submodels, &parsed_rotators);
     let object_text = String::from_utf8_lossy(&metadata.objects);
     let entities = parse_entities(&object_text);
@@ -593,90 +593,7 @@ where
     map_effect_flares.extend(world_flares.into_values());
     assign_decay_group_maxima(&mut surfaces);
 
-    let fallback_pos = if min_pt[0].is_finite() {
-        [
-            (min_pt[0] + max_pt[0]) * 0.5,
-            (min_pt[1] + max_pt[1]) * 0.5,
-            (min_pt[2] + max_pt[2]) * 0.5,
-        ]
-    } else {
-        [0.0, 64.0, 0.0]
-    };
-    let (raw_spawn, spawn_yaw) = parse_spawn_point(&metadata.objects)
-        .unwrap_or((fallback_pos, 0.0));
-    let bot_spawns = entities.iter().filter_map(|ent| {
-        let classname = ent.get("classname")?;
-        if !classname.eq_ignore_ascii_case("info_player_deathmatch")
-            && !classname.eq_ignore_ascii_case("info_player_start") { return None; }
-        let position = ent.get("origin").and_then(parse_vec3)?;
-        let angle = ent.get("angle").and_then(|a| a.parse::<f32>().ok())
-            .filter(|a| a.is_finite()).unwrap_or(0.0);
-        Some((position, angle))
-    }).collect();
-    let team_spawns: [Vec<([f32; 3], f32)>; 2] = std::array::from_fn(|team| {
-        let wanted = format!("info_player_team{}", team + 1);
-        entities.iter().filter_map(|ent| {
-            if !ent.get("classname")?.eq_ignore_ascii_case(&wanted) { return None; }
-            let position = ent.get("origin").and_then(parse_vec3)?;
-            let yaw = ent.get("angle").and_then(|a| a.parse::<f32>().ok())
-                .filter(|a| a.is_finite()).unwrap_or(0.0);
-            Some((position, yaw))
-        }).collect()
-    });
-    // Exact OG `SelectFallbackPlayerSpawnPoint` (`0x10114790`) + `RespawnClientEntity`
-    // (`0x10117a80`: `ent->aOrigin[2] += 1.0`, no floor snapping) spawn lists in map entity order.
-    let og_dm_spawns: Vec<([f32; 3], f32)> = [
-        "testplayerstart",
-        "info_player_deathmatch",
-        "info_player_start",
-        "player_start",
-        "info_player_team1",
-        "info_player_team2",
-    ]
-    .into_iter()
-    .find_map(|wanted| {
-        let list: Vec<_> = entities
-            .iter()
-            .filter_map(|ent| {
-                if !ent.get("classname")?.eq_ignore_ascii_case(wanted) {
-                    return None;
-                }
-                let p = ent.get("origin").and_then(parse_vec3)?;
-                let angle = ent
-                    .get("angle")
-                    .and_then(|a| a.parse::<f32>().ok())
-                    .filter(|a| a.is_finite())
-                    .unwrap_or(0.0);
-                Some(([p[0], p[1], p[2] + 1.0], angle))
-            })
-            .collect();
-        (!list.is_empty()).then_some(list)
-    })
-    .unwrap_or_default();
-    let og_team_spawns: [Vec<([f32; 3], f32)>; 2] = std::array::from_fn(|team| {
-        team_spawns[team]
-            .iter()
-            .map(|&(p, yaw)| ([p[0], p[1], p[2] + 1.0], yaw))
-            .collect()
-    });
-    let flag_ent = |name: &str| entities.iter().find_map(|ent| {
-        if !ent.get("classname")?.eq_ignore_ascii_case(name) { return None; }
-        let origin = ent.get("origin").and_then(parse_vec3)?;
-        let spawnflags = ent.get("spawnflags").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
-        Some((origin, spawnflags))
-    });
-    let blue_flag_ent = flag_ent("team_CTF_blueflag");
-    let red_flag_ent = flag_ent("team_CTF_redflag");
-    let ctf_bases = blue_flag_ent.zip(red_flag_ent).map(|((b, _), (r, _))| [b, r]);
-    let ctf_base_spawnflags = blue_flag_ent.zip(red_flag_ent).map(|((_, bs), (_, rs))| [bs, rs]);
-    let dom_points: Vec<DominationPoint> = entities.iter().filter_map(|ent| {
-        if !ent.get("classname")?.eq_ignore_ascii_case("team_cpoint") { return None; }
-        let origin = ent.get("origin").and_then(parse_vec3)?;
-        Some(DominationPoint { origin, owner_team: 0 })
-    }).collect();
-    let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
-    let gravity_triggers = parse_gravity_triggers(&metadata.objects, &metadata.submodels);
-    let gravity_controls = parse_gravity_controls(&metadata.objects, &metadata.submodels, &gravity_triggers);
+    let _ = (min_pt, max_pt);
 
     let models::LoadedPickupsAndTorches {
         pickup_models,
@@ -704,7 +621,6 @@ where
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| map_name.to_string());
-    let patch_collision = world_patch_collision(&lit.geometry, &collision, first_node, &metadata.submodels);
     let models::LoadedHandAndLevelModels {
         hand_models,
         debris_model,
@@ -774,27 +690,8 @@ where
         id
     };
 
-    let mut area_portals = AreaPortalGraph::from_leaves(&collision.leaves);
-    for (_, lift) in &mut parsed_lifts {
-        if lift.waypoints.is_empty() {
-            let bmin = [lift.bounds_min[0] - 1.0, lift.bounds_min[1] - 1.0, lift.bounds_min[2] - 1.0];
-            let bmax = [lift.bounds_max[0] + 1.0, lift.bounds_max[1] + 1.0, lift.bounds_max[2] + 1.0];
-            lift.portal_areas = collect_box_areas(&collision, first_node, bmin, bmax);
-            if lift.portal_open && let Some((a1, a2)) = lift.portal_areas {
-                area_portals.set_portal(a1, a2, true);
-            }
-        }
-    }
-    for (_, rot) in &mut parsed_rotators {
-        if rot.door_target_angle.is_some() {
-            let bmin = [rot.bounds_min[0] - 1.0, rot.bounds_min[1] - 1.0, rot.bounds_min[2] - 1.0];
-            let bmax = [rot.bounds_max[0] + 1.0, rot.bounds_max[1] + 1.0, rot.bounds_max[2] + 1.0];
-            rot.portal_areas = collect_box_areas(&collision, first_node, bmin, bmax);
-            if rot.portal_open && let Some((a1, a2)) = rot.portal_areas {
-                area_portals.set_portal(a1, a2, true);
-            }
-        }
-    }
+    let mut area_portals_dummy = ();
+    let _ = &mut area_portals_dummy;
 
     // Sample each shared source once, before procedural displacement.
     // Keep a stable owner for the shared simulation even when only a
@@ -962,10 +859,60 @@ where
     procedural_texture_ids.sort_unstable();
     procedural_texture_ids.dedup();
     let _ = tex;
-    let mut map = LoadedMap {
-        name: display_name,
-        gravity: worldspawn_gravity(&entities),
-        movement: MovementSettings::from_worldspawn(&entities),
+    let sky_texture_infos = lit
+        .geometry
+        .texture_info
+        .iter()
+        .enumerate()
+        .map(|(i, info)| (info.flags & 4) != 0 || sky_materials.get(i).copied().unwrap_or(false))
+        .collect();
+    let pickup_bounds: Vec<([f32; 3], [f32; 3])> = pickup_models
+        .iter()
+        .map(|m| m.mesh.render_bounds())
+        .collect();
+    let view_weapon_frame_times: [f32; 9] = std::array::from_fn(|w| {
+        hand_models
+            .get(w)
+            .and_then(Option::as_ref)
+            .and_then(|hand| hand.view.as_ref())
+            .and_then(|view| view.action.as_ref())
+            .and_then(|action| action.frame_time)
+            .filter(|time| time.is_finite() && *time > 0.0)
+            .unwrap_or(0.033)
+    });
+    let dom_mark_bounds: [Option<([f32; 3], [f32; 3])>; 3] = std::array::from_fn(|i| {
+        dom_mark_models[i]
+            .as_ref()
+            .map(|model| model.mesh.render_bounds())
+    });
+    let world = super::world::build_map_world(
+        display_name,
+        &metadata,
+        collision,
+        &lit.geometry,
+        layers,
+        scripts.as_ref(),
+        Some(super::world::WorldAssetHints {
+            sky_texture_infos,
+            surface_materials,
+            surface_material_sounds,
+            surface_flags,
+            pickups,
+            pickup_bounds,
+            view_weapon_frame_times,
+            dom_mark_bounds,
+            target_speakers,
+            parsed_lifts,
+            parsed_rotators,
+            rotator_triggers,
+            effect_triggers,
+            trigger_relays,
+            breakables,
+        }),
+    );
+    let load_view = world.spawn_pos;
+    let map = LoadedMap {
+        world,
         surface_count: surfaces.len(),
         fog_equal,
         overlay_surfaces,
@@ -998,50 +945,19 @@ where
         deferred_water_binds: Default::default(),
         lava_source_updated: Default::default(),
         lava: lava_procedure.map(std::cell::RefCell::new),
-        collision,
-        patch_collision,
-        first_node,
-        spawn_pos: raw_spawn,
-        load_view: raw_spawn,
+        load_view,
         demo_procedures: false,
         world_procedure_ids: Vec::new(),
         inline_procedures,
         demo_mirror_model: None,
         demo_brush_models: Vec::new(),
-        brush_radii: metadata.submodels.iter().map(|m| m.radius).collect(),
-        spawn_yaw,
-        bot_spawns,
-        team_spawns,
-        og_dm_spawns,
-        og_team_spawns,
-        spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
-        ctf_bases,
-        dom_points,
-        dom_scores: [0, 0],
-        dom_clock: Default::default(),
-        dom_commander: Default::default(),
-        sv_game_type: "DM".to_string(),
-        developer_cvar: 0.0,
-        ee_event_queue: Vec::new(),
-        bot_patrol_graph: Vec::new(),
-        bot_refpoint_clusters: Vec::new(),
-        fast_rand_idx: 0,
         triangle_count,
-        jumppads,
-        teleports: Vec::new(),
         particle_sprays: std::cell::RefCell::new(particle_sprays),
         demo_spray_templates: Default::default(),
         poly_blends,
         sky_planets,
         sun_dir,
         sun_flare,
-        sky_texture_infos: lit
-            .geometry
-            .texture_info
-            .iter()
-            .enumerate()
-            .map(|(i, info)| (info.flags & 4) != 0 || sky_materials.get(i).copied().unwrap_or(false))
-            .collect(),
         world_detail,
         impact_anims,
         map_effect_flares,
@@ -1054,27 +970,6 @@ where
         })),
         spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
         spray_alpha: Default::default(),
-        bot_entity_ids: Default::default(),
-        last_break_sound: None,
-        target_speakers,
-        surface_materials,
-        surface_material_sounds,
-        surface_flags,
-        powerup_respawned: false,
-        hurts,
-        hurt_clock: 0.0,
-        gravity_triggers,
-        gravity_controls,
-        lifts: parsed_lifts.into_iter().map(|(_, lift)| lift).collect(),
-        rotators: parsed_rotators.into_iter().map(|(_, rotator)| rotator).collect(),
-        rotator_time: 0.0,
-        rotator_triggers,
-        effect_triggers,
-        trigger_relays,
-        pending_triggers: Vec::new(),
-        rotator_damage_cooldown: 0.0,
-        rotator_one_shots: Vec::new(),
-        area_portals,
         locked_pvs_pos: std::cell::Cell::new(None),
         sonic_preshot_start: std::cell::Cell::new(None),
         light_styles,
@@ -1089,7 +984,6 @@ where
         lightmaps_dirty: std::cell::Cell::new(false),
         last_light_styles_opt: std::cell::Cell::new([true, false]),
         last_lightstyle_tick: std::cell::Cell::new(0),
-        breakables,
         debris_model,
         gib_models,
         robot_gib_models,
@@ -1116,8 +1010,6 @@ where
         corona_frame: Default::default(),
         pickup_models,
         pickup_simple_icons,
-        pickups,
-        entity_slots: Default::default(),
         torch_model,
         torches,
         trees,
@@ -1128,78 +1020,13 @@ where
         local_player_anim: std::cell::RefCell::new(PlayerAnimState::default()),
         local_player_anim_time: std::cell::Cell::new(-1.0),
         local_player_prev_fire_age: std::cell::Cell::new(None),
-        player_corpses: Vec::new(),
-        player_corpse_cursor: 0,
         bot_models: Vec::new(),
-        bots: Vec::new(),
         visibility,
         light_grid,
         surface_marks: std::cell::RefCell::new(Vec::new()),
         hb_waves: std::cell::RefCell::new(Vec::new()),
-        last_time: std::cell::Cell::new(0.0),
         demo_smd_models: HashMap::new(),
         demo_entities: Vec::new(),
     };
-    for i in 0..map.pickups.len() {
-        let (origin, kind, model_index, drop_to_floor) = {
-            let pickup = &map.pickups[i];
-            (pickup.origin, pickup.kind, pickup.model_index, pickup.drop_to_floor)
-        };
-        let mesh = &map.pickup_models[model_index].mesh;
-        let (mut min, mut max) = mesh.render_bounds();
-        let is_unregistered_item = matches!(kind, PickupKind::Weapon { weapon_idx: 0, .. });
-        if !is_unregistered_item {
-            let padding = match kind {
-                PickupKind::Health { .. }
-                | PickupKind::Ammo { .. }
-                | PickupKind::Powerup(PowerupKind::Fatality | PowerupKind::Boomer | PowerupKind::Protector) => [10.0, 10.0, 0.0],
-                _ => [16.0; 3],
-            };
-            for axis in 0..3 {
-                min[axis] -= padding[axis];
-                max[axis] += padding[axis];
-            }
-            if matches!(kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
-        }
-        map.pickups[i].mins = min;
-        map.pickups[i].maxs = max;
-        if drop_to_floor {
-            map.pickups[i].origin = if is_unregistered_item {
-                map.drop_unregistered_item_to_floor(origin, min, max)
-            } else {
-                map.drop_pickup_to_world_and_objects(origin, min, max)
-            };
-        }
-    }
-    if let (Some(mut bases), Some(flags)) = (map.ctf_bases, ctf_base_spawnflags) {
-        for i in 0..2 {
-            // `CEntity::ItemDropToWorld` (0x100646a0) drops `CSFlagObject` bounds [-16..16]^3
-            // 2000 units down via `ServerTraceBoxWorldAndObjects` unless spawnflag 0x1000 is set.
-            if (flags[i] & 0x1000) == 0 {
-                if let Ok(hit) = map.trace_world_box(
-                    bases[i],
-                    [bases[i][0], bases[i][1], bases[i][2] - 2000.0],
-                    [-16.0; 3],
-                    [16.0; 3],
-                ) {
-                    if !hit.start_solid && hit.fraction < 1.0 {
-                        bases[i][2] -= 2000.0 * hit.fraction;
-                    }
-                }
-            }
-        }
-        map.ctf_bases = Some(bases);
-    }
-    map.spawn_pos = map.resolve_spawn_feet(raw_spawn);
-    map.bot_spawns = map.bot_spawns.iter().map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect();
-    map.team_spawns = std::array::from_fn(|team| map.team_spawns[team].iter()
-        .map(|&(p, yaw)| (map.resolve_spawn_feet(p), yaw)).collect());
-    map.teleports = teleports
-        .into_iter()
-        .map(|mut tp| {
-            tp.dest_origin = map.resolve_spawn_feet(tp.dest_origin);
-            tp
-        })
-        .collect();
     Ok(map)
 }

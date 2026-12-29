@@ -8,7 +8,7 @@ use crate::engine::ctf::Team;
 use crate::engine::sim::{
     ActorId, CommandButtons, GameplayEvent, MatchWinner, PlayerCommand, PlayerId, SimRng,
 };
-use crate::frontend::map_view::{load_slv_map, LoadedMap, PickupKind, PLAYER_EYE_HEIGHT};
+use crate::frontend::map_view::{load_headless_map, MapWorld, PickupKind, PLAYER_EYE_HEIGHT};
 
 use super::state::{MatchState, PlayerState};
 use super::step::{step_match, MatchStepConfig};
@@ -20,10 +20,10 @@ fn test_data_dir() -> Option<PathBuf> {
     dir.join("Maps").is_dir().then_some(dir)
 }
 
-fn load_enter_headless() -> Option<(PathBuf, LoadedMap)> {
+fn load_enter_headless() -> Option<(PathBuf, MapWorld)> {
     let data = test_data_dir()?;
-    let map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).ok()?;
-    Some((data, map))
+    let world = load_headless_map("Enter", &data.join("Maps"), Some(&data)).ok()?;
+    Some((data, world))
 }
 
 fn make_dm_match(score_limit: Option<i32>, time_limit_secs: Option<f32>) -> MatchState {
@@ -66,7 +66,7 @@ fn aim_angles(from_feet: [f32; 3], to_feet: [f32; 3], target_height: f32) -> (f3
 fn stale_player_id_projectile_and_delayed_event_do_not_affect_slot_reuse() {
     let Some((data, mut map)) = load_enter_headless() else { return };
     let roster = [BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap()];
-    let _ = map.spawn_bot_previews(&data, &roster, false, |_| None);
+    let _ = map.spawn_bots_headless(&data, &roster, false);
     assert!(!map.bots.is_empty());
 
     let shooter_pos = [-160.0, 64.0, 4.0125];
@@ -327,7 +327,7 @@ fn two_humans_and_a_bot_combat_telefrag_contested_pickup_and_frag_limit() {
     // 4. Bot targets and damages living humans in a 2-human + 1-bot match.
     let (_, mut bot_map) = load_enter_headless().unwrap();
     let roster = [BotRosterEntry::parse(b"LR300 t=2 s=3 n=Hunter").unwrap()];
-    let _ = bot_map.spawn_bot_previews(&data, &roster, false, |_| None);
+    let _ = bot_map.spawn_bots_headless(&data, &roster, false);
     let mut bot_ms = make_dm_match(Some(50), None);
     let h1 = spawn_player(&mut bot_ms, "H1", [-160.0, -16.0, 4.0125], None);
     let h2 = spawn_player(&mut bot_ms, "H2", [-160.0, -48.0, 4.0125], None);
@@ -366,7 +366,7 @@ fn zero_human_match_runs_bots_and_finishes_cleanly() {
         BotRosterEntry::parse(b"LR300 t=2 s=2 n=BotA").unwrap(),
         BotRosterEntry::parse(b"LR300 t=2 s=2 n=BotB").unwrap(),
     ];
-    let _ = map.spawn_bot_previews(&data, &roster, false, |_| None);
+    let _ = map.spawn_bots_headless(&data, &roster, false);
     assert!(map.bots.len() >= 2);
 
     let mut ms = make_dm_match(Some(5), Some(0.5));
@@ -394,7 +394,8 @@ fn zero_human_match_runs_bots_and_finishes_cleanly() {
 #[test]
 fn gameplay_rng_isolated_from_cosmetic_rng_and_presentation() {
     let Some((_, mut map_a)) = load_enter_headless() else { return };
-    let Some((_, mut map_b)) = load_enter_headless() else { return };
+    let data = test_data_dir().unwrap();
+    let Ok(mut map_b) = crate::frontend::map_view::load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None) else { return };
 
     let start = [-160.0, 64.0, 4.0125];
     let mut ms_a = make_dm_match(Some(20), None);
@@ -427,6 +428,7 @@ fn gameplay_rng_isolated_from_cosmetic_rng_and_presentation() {
         // Perturb cosmetic RNG aggressively on map_b and drop all events.
         map_b.advance_effect_rng(999);
         let _ = step_match(&mut map_b, &mut ms_b, &[(pid_b, cmd)], dt, default_cfg((tick + 1) as f32 * dt));
+        map_b.flush_world_visual_events();
     }
     assert!(!events_a.is_empty());
 
@@ -446,4 +448,67 @@ fn gameplay_rng_isolated_from_cosmetic_rng_and_presentation() {
     assert_eq!(resp_a, resp_b);
     assert_eq!(yaw_a, yaw_b);
     assert_eq!(ms_a.gameplay_rng.seed(), ms_b.gameplay_rng.seed());
+}
+
+#[test]
+fn headless_map_load_retains_gameplay_data_without_gpu_uploads() {
+    let Some((_, world)) = load_enter_headless() else { return };
+    assert!(!world.name.is_empty());
+    assert!(world.gravity > 0.0);
+    assert!(!world.bot_spawns.is_empty(), "expected DM spawns");
+    assert!(!world.pickups.is_empty(), "expected pickups");
+    assert!(
+        world.pickups.iter().all(|p| p.mins != p.maxs),
+        "expected SMD pickup bounds computed without GPU uploads"
+    );
+    assert!(!world.surface_flags().is_empty(), "expected surface flags");
+    assert!(!world.surface_materials().is_empty(), "expected surface materials");
+    assert!(!world.bot_patrol_graph().is_empty(), "expected bot patrol graph");
+    assert!(world.mover_count() > 0, "expected map movers");
+    assert!(world.view_weapon_frame_times().iter().all(|&ft| ft.is_finite() && ft > 0.0));
+}
+
+#[test]
+fn headless_world_steps_movers_pickups_projectiles_and_bots_without_renderer() {
+    let Some((data, mut world)) = load_enter_headless() else { return };
+    let roster = [BotRosterEntry::parse(b"LR300 t=2 s=1 n=HeadlessBot").unwrap()];
+    let _ = world.spawn_bots_headless(&data, &roster, false);
+    assert!(!world.bots.is_empty());
+
+    let mut ms = make_dm_match(Some(10), None);
+    let pid = spawn_player(&mut ms, "Runner", [-160.0, 64.0, 4.0125], None);
+    {
+        let p = ms.players.get_mut(pid).unwrap();
+        p.active_weapon = 5;
+        p.owned_weapons[5] = true;
+        p.ammo[5] = 5;
+    }
+
+    let dt = 1.0 / 60.0;
+    let mut saw_proj = false;
+    let mut saw_explosion = false;
+    let bot_start = world.bots[0].feet;
+    for tick in 0..90 {
+        let cmd = PlayerCommand {
+            aim_yaw_deg: 180.0,
+            forward_move: if tick < 20 { 1.0 } else { 0.0 },
+            held_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            pressed_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            ..Default::default()
+        };
+        let events = step_match(&mut world, &mut ms, &[(pid, cmd)], dt, default_cfg((tick + 1) as f32 * dt));
+        if !ms.projectiles.is_empty() {
+            saw_proj = true;
+        }
+        if events.iter().any(|e| matches!(e, GameplayEvent::Explosion { weapon_idx: 5, .. })) {
+            saw_explosion = true;
+        }
+    }
+    assert!(saw_proj, "expected rocket launched on headless MapWorld");
+    assert!(saw_explosion, "expected rocket detonation on headless MapWorld");
+    assert!(ms.match_elapsed > 1.0);
+    assert!(
+        world.bots[0].feet != bot_start || world.bots[0].health != 100 || world.bots[0].fire_cooldown != 0.5,
+        "expected bot AI to update on headless MapWorld"
+    );
 }

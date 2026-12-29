@@ -4,7 +4,7 @@ use crate::engine::ctf::Team;
 use crate::engine::sim::{
     EntityIdAllocator, MatchWinner, PlayerId, PlayerSlots, SimRng, DEFAULT_GAMEPLAY_SEED,
 };
-use crate::frontend::map_view::{apply_armor_absorption, LoadedMap, WeaponRulesOverrides};
+use crate::frontend::map_view::{apply_armor_absorption, MapWorld, WeaponRulesOverrides};
 
 use super::weapons::{hyperblaster_fire_gate, HyperblasterEvents, HyperblasterFireGate, ElektraEvents, MachinegunEvents, WeaponSwitchState};
 
@@ -293,7 +293,7 @@ impl PlayerState {
         }
     }
 
-    pub fn apply_hurt_trigger(&mut self, map: &LoadedMap, now: f32, tactical_mode: bool) -> Option<i32> {
+    pub fn apply_hurt_trigger(&mut self, map: &MapWorld, now: f32, tactical_mode: bool) -> Option<i32> {
         if self.health <= 0 || self.hurt_cooldown > 0.0 || self.noclip { return None; }
         let mut armor = self.armor;
         let dmg = map.touch_hurt(self.feet_pos, now, &mut armor, tactical_mode)?;
@@ -309,7 +309,7 @@ impl PlayerState {
 
     pub fn apply_liquid_damage(
         &mut self,
-        map: &LoadedMap,
+        map: &MapWorld,
         now: f32,
         tactical_mode: bool,
     ) -> Option<(i32, bool)> {
@@ -503,7 +503,7 @@ impl MatchState {
 
     /// Evaluates match win/time-limit conditions across 0, 1, or N humans plus bots.
     /// Stores and returns `Some((winner, reason_key))` on transition from active to ended.
-    pub fn evaluate_match_result(&mut self, map: &LoadedMap) -> Option<(MatchWinner, &'static str)> {
+    pub fn evaluate_match_result(&mut self, map: &MapWorld) -> Option<(MatchWinner, &'static str)> {
         if self.match_outcome.is_some() {
             return None;
         }

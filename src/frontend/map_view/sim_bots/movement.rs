@@ -3,7 +3,7 @@ use super::super::*;
 use super::helpers::{ai_trace_step_sec, write_ai_trace_line};
 use super::{BotCombatOutcome, BotTickCtx, BotTickOut};
 
-impl LoadedMap {
+impl MapWorld {
     pub(super) fn step_ee_bots(&mut self, bots: &mut [BotActor]) -> Vec<crate::engine::ee_logic::EeBotOutput> {
         let ee_active = self.ee_mode_active();
         let any_ee_state = ee_active

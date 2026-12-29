@@ -7,7 +7,7 @@ use super::helpers::{
 };
 use super::{BotCombatOutcome, BotObjectiveState, BotTickCtx, BotTickOut};
 
-impl LoadedMap {
+impl MapWorld {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn step_bot_item_and_ctf_objectives(
         &mut self,

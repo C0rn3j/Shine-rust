@@ -135,12 +135,13 @@ fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() 
     map.set_rotator_time(5.0);
 
     // Not yet respawned: corpse remains on bot entity, not yet in bodyque.
-    map.step_bots(map.spawn_pos, false, false, 0.02, None);
+    let spawn = map.spawn_pos;
+    map.step_bots(spawn, false, false, 0.02, None);
     assert!(map.player_corpses.is_empty());
 
     // Respawn triggers CopyPlayerToBodyQue: corpse enters bodyque with +10.0s despawn_time,
     // preserving death_variant (bDeath_type) and raw_health + 60.
-    map.step_bots(map.spawn_pos, false, false, 0.1, None);
+    map.step_bots(spawn, false, false, 0.1, None);
     assert_eq!(map.player_corpses.len(), 1);
     assert_eq!(map.player_corpses[0].bot_model_index, Some(0));
     assert_eq!(map.player_corpses[0].death_variant, 4);
@@ -159,7 +160,7 @@ fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() 
     map.bots[0].health = 0;
     map.bots[0].gibbed = true;
     map.bots[0].respawn_timer = 0.01;
-    map.step_bots(map.spawn_pos, false, false, 0.1, None);
+    map.step_bots(spawn, false, false, 0.1, None);
     assert!(map.player_corpses.is_empty());
 
     // Dead non-gibbed bots and mid-air bodyque corpses fall under gravity and settle on ground.
@@ -170,7 +171,7 @@ fn bot_corpse_transfers_to_bodyque_on_respawn_and_despawns_after_bodyque_time() 
     map.bots[0].health = 0;
     map.bots[0].gibbed = false;
     map.bots[0].respawn_timer = 1.0;
-    map.step_bots(map.spawn_pos, false, false, 0.1, None);
+    map.step_bots(spawn, false, false, 0.1, None);
     assert!(map.bots[0].feet[2] < air_pos[2], "dead mid-air bot should fall under gravity");
 
     map.player_corpses.clear();

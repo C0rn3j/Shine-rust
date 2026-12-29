@@ -3,7 +3,7 @@
 use super::super::types::*;
 use super::super::*;
 
-impl LoadedMap {
+impl MapWorld {
     /// Raycast against solid world geometry (BSP brushes, curved patches, lifts, and rotators),
     /// returning the first impact point if hit.
     pub fn trace_ray(&self, start: [f32; 3], dir: [f32; 3], max_dist: f32) -> Option<[f32; 3]> {
@@ -987,6 +987,9 @@ impl LoadedMap {
         })
     }
 
+}
+
+impl LoadedMap {
     /// Computes CTF flag placement, rotation, first-person visibility, and dynamic light
     /// matching `CSFlagObject::InitializeFlagOnSpawn` (0x10064df0),
     /// `ClientEmitPlayerFlagTrailEffects` (0x1000efe0), and
@@ -1081,7 +1084,7 @@ impl LoadedMap {
         death_age: f32,
         dt: f32,
     ) {
-        let Some(bot) = self.bots.get_mut(index) else { return; };
+        let Some(bot) = self.world.bots.get_mut(index) else { return; };
         bot.anim.replay_slots = action_state.and_then(|state| {
             let model = self.bot_models.get(index)?.as_ref()?;
             crate::renderer::formats::sma::parse_pose_slots(state, model.actions.len()).ok()

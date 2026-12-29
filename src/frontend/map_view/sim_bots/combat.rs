@@ -8,7 +8,7 @@ use super::helpers::{
 };
 use super::{BotCombatOutcome, BotTickCtx, BotTickOut};
 
-impl LoadedMap {
+impl MapWorld {
     pub(super) fn step_bot_combat(
         &self,
         index: usize,

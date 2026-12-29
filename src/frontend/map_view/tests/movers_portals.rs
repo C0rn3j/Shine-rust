@@ -295,9 +295,11 @@ fn dropped_weapon_slots_survive_frame_cleanup_and_cool_down_after_collection() {
     let mut map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
     map.pickups.clear();
     map.entity_slots.time = 4.;
-    map.drop_weapon_at(map.spawn_pos, 5, 10);
+    let spawn = map.spawn_pos;
+    map.drop_weapon_at(spawn, 5, 10);
     let slot = map.pickups[0].entity_slot.unwrap();
-    map.entity_slots.finish_frame(4., map.pickups.iter().filter_map(|p| p.entity_slot));
+    let slots: Vec<_> = map.pickups.iter().filter_map(|p| p.entity_slot).collect();
+    map.entity_slots.finish_frame(4., slots.into_iter());
     map.entity_slots.time = 7.;
     let other = map.entity_slots.allocate(7.).unwrap();
     assert_ne!(other, slot);
@@ -314,9 +316,10 @@ fn drop_weapon_at_spawns_one_shot_pickup_and_despawns_after_45s() {
     let maps_dir = data_dir.join("Maps");
     let Ok(mut map) = super::super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
     let before = map.pickups.len();
-    map.drop_weapon_at(map.spawn_pos, 0, 99);
+    let spawn = map.spawn_pos;
+    map.drop_weapon_at(spawn, 0, 99);
     assert_eq!(map.pickups.len(), before);
-    map.drop_weapon_at(map.spawn_pos, 2, 10);
+    map.drop_weapon_at(spawn, 2, 10);
     assert_eq!(map.pickups.len(), before + 1);
     assert!(matches!(map.pickups.last().unwrap().kind, super::super::PickupKind::Weapon { weapon_idx: 2, ammo_amount: 10 }));
     assert!(map.step_pickups([0.0; 3], 100, 0, 45.0).is_empty());

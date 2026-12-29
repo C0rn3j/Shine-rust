@@ -1,4 +1,4 @@
-use super::{LoadedMap, Projectile, launch::scenario, load_slv_map};
+use super::{MapWorld, Projectile, launch::scenario, load_slv_map};
 use ProjectileStep::*;
 use std::{
     ffi::OsString,
@@ -9,7 +9,7 @@ use std::{
 #[path = "projectile_target.rs"]
 mod target;
 
-fn trace_step(map: &mut LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'static str> {
+fn trace_step(map: &mut MapWorld, proj: &mut Projectile, dt: f32) -> Option<&'static str> {
     match begin_step(map, proj, dt) {
         Fuse => Some("explode"),
         Teleport => Some("move"),
@@ -153,7 +153,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             if continuous && (!(0.002..=0.1).contains(&frame_dt) || !(4.0..=3600.).contains(&setup)) {
                 return Err("invalid continuous churn clock".into());
             }
-            let advance = |map: &mut LoadedMap, until: f32, events: &mut std::collections::VecDeque<f32>| {
+            let advance = |map: &mut MapWorld, until: f32, events: &mut std::collections::VecDeque<f32>| {
                 let pool = &mut map.entity_slots;
                 while pool.time + frame_dt * 0.5 < until {
                     pool.time += frame_dt;
@@ -329,7 +329,7 @@ pub(crate) enum Contact {
 type BrushHit = Option<(usize, f32, [f32; 3])>;
 
 // Actors can intercept the segment before world contact is resolved.
-pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> ProjectileStep {
+pub(crate) fn begin_step(map: &MapWorld, proj: &mut Projectile, dt: f32) -> ProjectileStep {
     let (step_dt, blaster_expired) = if matches!(proj.weapon_idx, 6 | 8) {
         proj.blaster_step_time(dt)
     } else {
@@ -443,7 +443,7 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
     })
 }
 impl FlightSegment {
-    pub(crate) fn brushes(&self, map: &LoadedMap, proj: &Projectile) -> (BrushHit, BrushHit) {
+    pub(crate) fn brushes(&self, map: &MapWorld, proj: &Projectile) -> (BrushHit, BrushHit) {
         let Self {
             proj_dir,
             bot_distance,
@@ -458,14 +458,14 @@ impl FlightSegment {
         };
         if brk_first { (brk, None) } else { (None, btn) }
     }
-    pub(crate) fn finish(&self, map: &LoadedMap, proj: &mut Projectile) -> Contact {
+    pub(crate) fn finish(&self, map: &MapWorld, proj: &mut Projectile) -> Contact {
         let contact = self.resolve(map, proj);
         if proj.bounce && matches!(contact, Contact::Move | Contact::Bounce) && proj.think() {
             return Contact::Expired;
         }
         contact
     }
-    fn resolve(&self, map: &LoadedMap, proj: &mut Projectile) -> Contact {
+    fn resolve(&self, map: &MapWorld, proj: &mut Projectile) -> Contact {
         use Contact::*;
         let Self {
             next_pos,

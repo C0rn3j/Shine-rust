@@ -12,7 +12,7 @@ use crate::engine::sim::{
 use crate::frontend::map_view::{
     apply_armor_absorption, apply_body_group_damage, apply_medipack_tactical_healing,
     calculate_fall_damage_from_speed, camera_axes, compute_fall_impact_speed,
-    is_robotic_player_model, tactical_jump_speed, BotVoice, HumanBotTarget, LoadedMap,
+    is_robotic_player_model, tactical_jump_speed, BotVoice, HumanBotTarget, MapWorld,
     SurfaceMaterial, PLAYER_EYE_HEIGHT,
 };
 
@@ -36,7 +36,7 @@ pub struct MatchStepConfig {
 ///
 /// Gameplay consequences always apply even if the caller discards the returned events.
 pub fn step_match(
-    map: &mut LoadedMap,
+    map: &mut MapWorld,
     match_state: &mut MatchState,
     commands: &[(PlayerId, PlayerCommand)],
     dt: f32,
@@ -551,10 +551,6 @@ pub fn step_match(
         if let Some(p) = match_state.players.get_mut(pid) {
             step_player_hazards(map, pid, p, &rules, match_elapsed + dt, dt, &mut events);
         }
-    }
-
-    if let Some(gain) = map.take_due_thunder(cfg.sim_time_sec) {
-        events.push(GameplayEvent::ThunderSound { gain });
     }
 
     // 6. Step pickups ONCE across all living players + bots so contested pickups award at most once.
