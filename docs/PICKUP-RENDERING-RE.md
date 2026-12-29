@@ -69,12 +69,16 @@ of `Bin/ShineEng.dll`:
   - Computes `ambient_rgb + max(0, dot(local_dir, normal)) * direct_rgb` in
     `0..255` space, rounds via `g_flFloat_to_int_bias` (round-ties-even),
     clamps `0..255`, packs RGBA8 with alpha `0xff`.
-  - **Empirical caveat (EffectLab):** switching `render_pickups` to
-    `draw_lit_mesh::<true>` (packed) or accumulating `dlights` in `0..255`
-    inside `sample_light_grid_and_dlights_scaled` flipped `Items08`, `Items09`,
-    and `Items10` from `1/0`–`5/4` to `~3000–4400` px due to a rounding tie on
-    those meshes. Keep `draw_smd_triangles_lit` (`PACKED = false`) on pickups
-    until the exact x87 spill sequence is traced.
+  - **Correction (2026-12-29):** An earlier EffectLab test blamed
+    `draw_lit_mesh::<true>` for hiding `Items08`, `Items09`, and `Items10`
+    (`~3000–4400` px). The real cause was commit `2f4bf51a` testing `p.origin`
+    (`z = 0.0`) directly against the PVS leaf, which hit the solid floor brush
+    and culled all three pickups completely. `weapon_pistol` (`Weapons01`) is
+    the only `RgbGen = DynLightingDiffuse` pickup in the shipped game; testing
+    PVS at the pickup's vertical midpoint (`p.origin[2] + mid_z`) restores
+    `Items08` (`1/0`), `Items09` (`1/0`), and `Items10` (`5/4`), and
+    `draw_lit_mesh::<true>` + `pickup_weapon_pose` + `bone_light` drops
+    `Weapons01` from `230/224` to `166/156`.
 
 ## Debugging Workflow
 

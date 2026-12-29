@@ -839,14 +839,17 @@ impl LoadedMap {
         if p.respawn_timer > 0.0 || frame.opts.no_mesh_model {
             continue;
         }
-        if !frame.opts.no_vis
-            && !self.point_visible_from_raw_leaf(frame.raw_pvs_cam_leaf, p.origin, frame.opts.portals)
-        {
-            continue;
-        }
         let Some(model) = self.pickup_models.get(p.model_index) else {
             continue;
         };
+        if !frame.opts.no_vis {
+            let (bmin, bmax) = model.mesh.render_bounds();
+            let mid_z = ((bmin[2] + bmax[2]) * 0.5).max(1.0);
+            let pvs_pos = [p.origin[0], p.origin[1], p.origin[2] + mid_z];
+            if !self.point_visible_from_raw_leaf(frame.raw_pvs_cam_leaf, pvs_pos, frame.opts.portals) {
+                continue;
+            }
+        }
         if frame.opts.simple_items {
             continue;
         }
@@ -865,9 +868,7 @@ impl LoadedMap {
             ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
         };
         let rotation = pickup_yaw_matrix(spin);
-        if frame.opts.enhanced_shadows
-            && (frame.opts.no_vis || self.point_visible_from_raw_leaf(frame.raw_pvs_cam_leaf, p.origin, frame.opts.portals))
-        {
+        if frame.opts.enhanced_shadows {
             let light = if frame.opts.model_lighting && !model.lighting_diffuse {
                 self.sample_light_grid_and_dlights_scaled(p.origin, &dlights,
                     frame.opts.ambient_light_scale, frame.opts.direct_light_scale).2
@@ -895,10 +896,12 @@ impl LoadedMap {
         ];
         glPushMatrix();
         apply_cull_mode(model.cull_mode);
-        let vertices = if matches!(p.kind, PickupKind::Weapon { .. })
-            && !model.lighting_diffuse
-            && let Some((source, world)) = pickup_weapon_pose(&model.mesh, p.origin, spin)
-        {
+        let weapon_pose = if matches!(p.kind, PickupKind::Weapon { .. }) {
+            pickup_weapon_pose(&model.mesh, p.origin, spin)
+        } else {
+            None
+        };
+        let (vertices, normals, lit_ldir) = if let Some((source, world)) = weapon_pose {
             if !frame.opts.no_cull
                 && model
                     .mesh
@@ -911,20 +914,25 @@ impl LoadedMap {
                 continue;
             }
             glMultMatrixf(world.as_ptr());
-            source
+            let normals = model
+                .mesh
+                .rigid_source_normals
+                .as_deref()
+                .unwrap_or(&model.mesh.normals);
+            (source, normals, bone_light(&world, ldir))
         } else {
             glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
             glMultMatrixf(rotation.as_ptr());
-            &model.mesh.vertices
+            (&model.mesh.vertices[..], &model.mesh.normals[..], local_ldir)
         };
         if frame.opts.model_lighting && model.lighting_diffuse {
-            draw_smd_triangles_lit(
-                &model.mesh.vertices,
-                &model.mesh.normals,
+            draw_lit_mesh::<true>(
+                vertices,
+                normals,
                 &model.mesh,
                 amb,
                 dir_col,
-                local_ldir,
+                lit_ldir,
                 base_tint,
                 false,
             );

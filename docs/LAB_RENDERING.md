@@ -12,9 +12,11 @@ animated weapon-holding player bays (`Players15–23`) expanded
 non-missing bays (`Interactive06–09`, `Players07–23`, `Weapons01–11`,
 `Ammo01–08`, `Items01–14`) with console mask `target/fresh157b/Materials44`:
 **44 of 54 matched exactly (`0/0 · 0/0`)** and Legacy == Modern on every bay.
-All 10 remaining bays differ only by `MaxD = 1` LSB rounding (`Players18`:
-`0/1 · 0/1`, `Players20`: `0/4 · 0/4`, `Weapons01`, `Ammo02`, `Ammo05`,
-`Items04`, `Items08`, `Items09`, `Items10`, `Items11`).
+All 10 remaining bays differ only by `MaxD <= 1` (except `Weapons01` frame 20
+`MaxD = 2`): `Players18` (`0/1 · 0/1`), `Players20` (`0/4 · 0/4`),
+`Weapons01` (`166/156`, down from `230/224`), `Ammo02` (`1/0`), `Ammo05`
+(`2/1`), `Items04` (`14/13`), `Items08` (`1/0`), `Items09` (`1/0`), `Items10`
+(`5/4`), and `Items11` (`0/1`).
 
 The six enhanced stencil-shadow cases below are separate tests and all six
 matched in the saved replay and in fresh original captures.
@@ -1062,7 +1064,7 @@ Verified in `target/new-bays-20261229b` + `target/pickups-fix1`/`pickups-fix2`
 `weapon_pistol` is restored (`0x1902a0` in `ShineEng.dll`) with `[10, 10, 0]`
 drop padding.
 
-- [ ] Weapons01 `weapon_pistol` — 230/224 · 230/224 (`MaxD = 1`)
+- [ ] Weapons01 `weapon_pistol` — 166/156 · 166/156 (`MaxD = 2` f20, `MaxD = 1` f23)
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0
@@ -1091,12 +1093,18 @@ skipped in `loader/models.rs`.
 
 ## Items
 
-Verified in `target/new-bays-20261229b` + `target/pickups-fix1`/`pickups-fix2`
-(console mask `target/fresh157b/Materials44`). Fixed: `pickup_visual_yaw` uses
-`spinning_item_yaw` for armor and powerups, `snapshot.rs` calls
-`apply_mode_pickup_rules` (hiding `item_medipack` in Arcade), non-OG aliases
-(`item_armor_shard`, `item_armor_jacket`, `item_quad`, `item_pack`) are skipped
-in `loader/models.rs`, and powerups use `[10, 10, 0]` drop padding.
+Verified in `target/pickups-final`, `target/pickups-final2`, and
+`target/pickups-final3` (console mask `target/fresh157b/Materials44`). Fixed:
+`pickup_visual_yaw` uses `spinning_item_yaw` for armor and powerups,
+`snapshot.rs` calls `apply_mode_pickup_rules` (hiding `item_medipack` in
+Arcade), non-OG aliases (`item_armor_shard`, `item_armor_jacket`, `item_quad`,
+`item_pack`) are skipped in `loader/models.rs`, and powerups use `[10, 10, 0]`
+drop padding. Also fixed a `2f4bf51a` regression where `render_pickups` tested
+`p.origin` (`z = 0.0`) directly against the PVS leaf and culled floor-seated
+pickups (`Items08`, `Items09`, `Items10`) into the solid floor brush; testing
+the model's vertical midpoint (`p.origin[2] + mid_z`) restores them all, and
+`draw_lit_mesh::<true>` + `pickup_weapon_pose` + `bone_light` drops
+`Weapons01` from `230/224` to `166/156`.
 
 - [x] Items01 `item_health_small` — 0/0 · 0/0
 - [x] Items02 `item_health` — 0/0 · 0/0
