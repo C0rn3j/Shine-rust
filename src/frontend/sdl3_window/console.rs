@@ -520,7 +520,7 @@ impl Sdl3Window {
         let b = |v: bool| i32::from(v).to_string();
         let (canonical, val) = match lower.as_str() {
             "cg_blood" => ("cg_Blood", b(self.game_options.show_blood)),
-            "cg_brasstrail" => ("cg_BrassTrail", b(self.game_options.shell_ejection)),
+            "cg_brasstrail" => ("cg_BrassTrail", b(self.brass_trail)),
             "cg_gibs" => ("cg_Gibs", b(self.game_options.gibs)),
             "cg_iconitems" => ("cg_IconItems", b(self.game_options.simple_items)),
             "cg_nomarks" => ("cg_NoMarks", b(!self.game_options.bullet_marks)),
@@ -559,7 +559,7 @@ impl Sdl3Window {
             }
             "cg_brasstrail" => {
                 if let Some(on) = as_bool() {
-                    self.game_options.shell_ejection = on;
+                    self.brass_trail = on;
                 }
             }
             "cg_cartridgecasetime" => {
@@ -614,7 +614,7 @@ impl Sdl3Window {
             ("fov", self.display_settings.fov.to_string()),
             ("viewsize", self.view_size.to_string()),
             ("scr_drawfps", b(self.scr_drawfps)),
-            ("cg_BrassTrail", b(self.game_options.shell_ejection)),
+            ("cg_BrassTrail", b(self.brass_trail)),
             ("cg_cartridgeCaseTime", self.cartridge_case_time.to_string()),
             ("cg_IconItems", b(self.game_options.simple_items)),
             ("cg_NoShadows", b(!self.game_options.show_shadows)),

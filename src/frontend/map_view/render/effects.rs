@@ -829,6 +829,11 @@ impl LoadedMap {
             let step_dt = flare_dt.min(0.05);
             let mut i = 0;
             while i < frags.len() {
+                if matches!(frags[i].kind, DebrisKind::DemoCartridge { .. }) {
+                    // Demo casings step on the demo clock via LoadedMap::step_demo_casings.
+                    i += 1;
+                    continue;
+                }
                 frags[i].ttl -= step_dt;
                 if frags[i].ttl <= 0.0 {
                     frags.swap_remove(i);
@@ -959,10 +964,39 @@ impl LoadedMap {
                 }
                 i += 1;
             }
+            let mut drew_demo_cartridge = false;
             for f in frags.iter() {
+                if matches!(f.kind, DebrisKind::DemoCartridge { .. }) {
+                    if let Some(model) = self.cartridge_model.as_ref() {
+                        let ([a, b, c], [d, e, g], [h, i, j]) = portal_angles_to_basis(f.angles);
+                        let [x, y, z] = f.pos;
+                        let world = [a, b, c, 0., -d, -e, -g, 0., h, i, j, 0., x, y, z, 1.];
+                        let basis = [frame.cam_right, frame.cam_up, frame.cam_forward.map(|v| -v)];
+                        glEnable(GL_TEXTURE_2D);
+                        glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                        apply_cull_mode(model.cull_mode);
+                        glPushMatrix();
+                        glLoadIdentity();
+                        glMultMatrixf(weapon_world_to_eye(world, basis, frame.eff_cam_pos).as_ptr());
+                        let (amb, direct, light) = self.sample_light_grid_and_dlights_scaled(
+                            [x, y, z], &dlights, frame.opts.ambient_light_scale, frame.opts.direct_light_scale);
+                        if frame.opts.enhanced_shadows {
+                            stencil_batch(&model.mesh.vertices, model.mesh.faces.iter().copied(), bone_light(&world, light));
+                            apply_cull_mode(model.cull_mode);
+                            *batch_shadows = true;
+                        }
+                        draw_lit_mesh::<true>(&model.mesh.vertices, &model.mesh.normals, &model.mesh,
+                            amb, direct, bone_light(&world, light), [1.; 3], false);
+                        glPopMatrix();
+                        glDisable(GL_CULL_FACE);
+                        glColor4f(1., 1., 1., 1.);
+                        drew_demo_cartridge = true;
+                    }
+                    continue;
+                }
                 let frag_model = match f.kind {
                     DebrisKind::Debris | DebrisKind::Explosion { .. } => self.debris_model.as_ref(),
-                    DebrisKind::Cartridge => self.cartridge_model.as_ref(),
+                    DebrisKind::Cartridge | DebrisKind::DemoCartridge { .. } => self.cartridge_model.as_ref(),
                     DebrisKind::Gib(idx) => self.gib_models.get(idx),
                     DebrisKind::RobotGib(idx) => self.robot_gib_models.get(idx).or_else(|| self.gib_models.get(idx)),
                 };
@@ -1017,6 +1051,9 @@ impl LoadedMap {
                     glEnd();
                     glPopMatrix();
                 }
+            }
+            if drew_demo_cartridge && frame.opts.enhanced_shadows {
+                glDisable(GL_STENCIL_TEST);
             }
             glDisable(GL_BLEND);
             glDepthMask(1);

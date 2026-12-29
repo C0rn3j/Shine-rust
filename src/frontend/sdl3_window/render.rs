@@ -414,7 +414,7 @@ impl Sdl3Window {
                         && !self.game_session.as_ref().is_some_and(|s| s.briefing_text.is_some()),
                     bullet_marks: self.game_options.bullet_marks,
                     simple_items: self.game_options.simple_items,
-                    brass_trail: true,
+                    brass_trail: self.brass_trail,
                     water_splashes: self.game_options.water_splashes,
                     show_shadows: self.game_options.show_shadows,
                     enhanced_shadows: self.advanced_graphics.enhanced_shadows,

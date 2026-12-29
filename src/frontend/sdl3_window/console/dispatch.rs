@@ -630,10 +630,7 @@ impl Sdl3Window {
                     "cg_noshadows" => self.game_options.show_shadows = !on,
                     "cg_nosplash" => self.game_options.water_splashes = !on,
                     "cg_smoketrail" => self.game_options.smoke_trails = on,
-                    "cg_brasstrail" => {
-                        self.game_options.shell_ejection = on;
-                        self.cartridge_case_time = if on { 3.5 } else { 0.0 };
-                    }
+                    "cg_brasstrail" => self.brass_trail = on,
                     "cg_iconitems" => self.game_options.simple_items = on,
                     "cl_alwaysrun" => self.game_options.always_run = on,
                     "cl_autoswitch" => self.game_options.auto_switch_weapon = on,

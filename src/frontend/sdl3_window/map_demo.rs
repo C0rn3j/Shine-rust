@@ -634,15 +634,57 @@ impl Sdl3Window {
                 blood: matches!(hit.kind, Kind::Spray { oil: false }),
             });
         }
-        if matches!(snap.player.active_weapon(), 0 | 1) && snap.player.external_event() & 255 == 72
+        let weapon = snap.player.active_weapon();
+        if matches!(weapon, 0 | 1 | 2 | 4) && snap.player.external_event() & 255 == 72
             && self.demo_last_snapshot.as_ref().is_none_or(|s| s.player.external_event() != snap.player.external_event())
         {
-            // Fire sound (160a5), ejection (16810), cartridge model,
-            // six tumble rolls and another media selection (16b9d..16c28).
+            // ClientPlayWeaponFireEffects (10015fb0) selects a fire sound variant (1 draw),
+            // then calls ClientEjectBulletShellCasing (10016810, 11 draws) for 0|1|4 or
+            // ClientEjectShotgunShellCasing (100163d0, 8 draws) for 2 when cg_cartridgeCaseTime > 0.
             map.advance_effect_rng(1);
-            self.demo_view.casings.push(super::view_motion::DemoCasing::eject(
-                now as f32, snap.player.pose(), map.effect_rolls()));
-            map.advance_effect_rng(8);
+            if self.cartridge_case_time > 0.0 && self.game_options.shell_ejection {
+                let pose = snap.player.pose();
+                map.spawn_demo_shell_casing(
+                    pose.origin,
+                    pose.view_angles,
+                    spawn,
+                    self.cartridge_case_time,
+                    weapon == 2,
+                    true,
+                );
+            }
+        }
+        let local_ent = snap.player.client_entity_index();
+        let frame = player.frame(snap);
+        for (&num, obj) in &snap.objects {
+            if num == local_ent || obj.entity_type() != 2 || obj.is_dead() {
+                continue;
+            }
+            let actor_weapon = i16::from(obj.weapon());
+            if !matches!(actor_weapon, 0 | 1 | 2 | 4) {
+                continue;
+            }
+            let ev = obj.event_id() as u16;
+            let prev_ev = self.demo_last_snapshot.as_ref()
+                .and_then(|s| s.objects.get(&num))
+                .filter(|o| o.entity_type() == 2 && o.model_index() == obj.model_index() && o.spawn_count() == obj.spawn_count())
+                .map(|o| o.event_id() as u16);
+            if ev & 0xff == 72 && prev_ev != Some(ev) {
+                map.advance_effect_rng(1);
+                if self.cartridge_case_time > 0.0 && self.game_options.shell_ejection {
+                    let (origin, yaw) = frame.entity_pose(obj);
+                    if origin.iter().all(|v| v.is_finite()) && yaw.is_finite() {
+                        map.spawn_demo_shell_casing(
+                            origin,
+                            [0.0, yaw, 0.0],
+                            spawn,
+                            self.cartridge_case_time,
+                            actor_weapon == 2,
+                            true,
+                        );
+                    }
+                }
+            }
         }
     }
 
@@ -819,7 +861,11 @@ impl Sdl3Window {
                 let eye = frame.camera().0;
                 let mut feet = eye;
                 feet[2] -= last.player.pose().view_height as f32;
-                self.demo_view.casings.retain_mut(|case| case.flying(now as f32, map));
+                let scene_now = player.scene_time(last);
+                map.step_demo_casings(scene_now, elapsed, self.brass_trail, self.game_options.smoke_trails);
+                for pos in map.take_brass_sounds() {
+                    self.sfx.play_at("weapon/brass.wav", pos, 0.7);
+                }
                 map.move_demo_burst(feet);
                 map.update_demo_sprays(last.objects.values().filter_map(|obj| {
                     // ClientUpdateAndQueueSnapshotObject (1000ec40) skips RF_NODRAW.

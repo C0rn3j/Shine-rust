@@ -401,6 +401,160 @@ fn weapon_effect_debris_smoke_growth_and_grenade_speed_match_og() {
 }
 
 #[test]
+fn demo_shell_casings_match_og_rng_physics_and_trails() {
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(map) = super::super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+
+    let rng_pos = |map: &LoadedMap| {
+        let probe = map.effect_rolls::<1>()[0];
+        let mut ref_rng = crate::engine::runtime::MsvcrtRandom::seeded(1);
+        for i in 0..200 {
+            if ref_rng.next_value() == probe {
+                // Reset to right before the probe draw so callers stay exact.
+                *map.spray_rng.borrow_mut() = {
+                    let mut r = crate::engine::runtime::MsvcrtRandom::seeded(1);
+                    for _ in 0..i { r.next_value(); }
+                    r
+                };
+                return i;
+            }
+        }
+        panic!("spray_rng probe not found");
+    };
+
+    // case_time <= 0 is a no-op with 0 RNG draws.
+    map.debris_fragments.borrow_mut().clear();
+    let seed_before = map.break_seed.get();
+    map.spawn_demo_shell_casing([0.0, 0.0, 32.0], [0.0, 90.0, 0.0], 1.0, 0.0, false, true);
+    assert!(map.debris_fragments.borrow().is_empty());
+    assert_eq!(rng_pos(&map), 0);
+    assert_eq!(map.break_seed.get(), seed_before);
+
+    // Bullet casing (0x10016810): 11 spray_rng draws, +fwd*8 +right*4 +up*42, restitution 0.4, break_seed untouched.
+    map.spawn_demo_shell_casing([10.0, 20.0, 30.0], [0.0, 90.0, 0.0], 1.0, 3.5, false, true);
+    assert_eq!(rng_pos(&map), 11);
+    assert_eq!(map.break_seed.get(), seed_before);
+    {
+        let frags = map.debris_fragments.borrow();
+        assert_eq!(frags.len(), 1);
+        let f = &frags[0];
+        assert!((f.pos[0] - 14.0).abs() < 1e-4);
+        assert!((f.pos[1] - 28.0).abs() < 1e-4);
+        assert!((f.pos[2] - 72.0).abs() < 1e-4);
+        assert!((f.restitution - 0.4).abs() < 1e-6);
+        let DebrisKind::DemoCartridge { born, end, settled, sound_pending, advance_rng_on_bounce, .. } = f.kind else {
+            panic!("expected DemoCartridge");
+        };
+        assert_eq!(born, 1.0);
+        assert!(end >= 4.5 && end <= 5.375 + 1e-4);
+        assert!(!settled && sound_pending && advance_rng_on_bounce);
+    }
+
+    // Shotgun casing (0x100163d0): 8 spray_rng draws, no lateral offset, avel=[30,5,0], restitution 0.6, life 3x..4x.
+    map.debris_fragments.borrow_mut().clear();
+    map.spawn_demo_shell_casing([10.0, 20.0, 30.0], [0.0, 90.0, 0.0], 2.0, 3.5, true, false);
+    assert_eq!(rng_pos(&map), 19);
+    {
+        let frags = map.debris_fragments.borrow();
+        assert_eq!(frags.len(), 1);
+        let f = &frags[0];
+        assert!((f.pos[0] - 10.0).abs() < 1e-4);
+        assert!((f.pos[1] - 28.0).abs() < 1e-4);
+        assert!((f.pos[2] - 72.0).abs() < 1e-4);
+        assert_eq!(f.avel, [30.0, 5.0, 0.0]);
+        assert!((f.restitution - 0.6).abs() < 1e-6);
+        let DebrisKind::DemoCartridge { start, end, advance_rng_on_bounce, .. } = f.kind else {
+            panic!("expected DemoCartridge");
+        };
+        assert_eq!(start, 2.0);
+        assert!(end >= 12.5 && end <= 16.0 + 1e-4);
+        assert!(!advance_rng_on_bounce);
+    }
+
+    // Trail emission respects brass_trail and smoke_trails independently of shell ejection.
+    map.debris_fragments.borrow_mut().clear();
+    map.smoke_puffs.borrow_mut().clear();
+    let origin = map.spawn_pos;
+    map.spawn_demo_shell_casing(origin, [0.0, 0.0, 0.0], 5.0, 3.5, false, true);
+    let draw_after_spawn = rng_pos(&map);
+    map.step_demo_casings(5.06, 0.05, false, true);
+    assert!(map.smoke_puffs.borrow().is_empty(), "brass_trail=false must suppress puffs");
+    map.step_demo_casings(5.12, 0.05, true, false);
+    assert!(map.smoke_puffs.borrow().is_empty(), "smoke_trails=false must suppress puffs");
+    map.step_demo_casings(5.18, 0.05, true, true);
+    let puffs = map.smoke_puffs.borrow();
+    assert!(!puffs.is_empty(), "expected SmokeGrey0_sp trail puff");
+    assert_eq!(puffs[0].radius, 5.0);
+    assert_eq!(puffs[0].grow_per_frame, 1.0);
+    assert!((puffs[0].alpha - 0.4).abs() < 1e-6);
+    assert!((puffs[0].end_time - puffs[0].start_time - 0.5).abs() < 1e-5);
+    drop(puffs);
+    assert_eq!(rng_pos(&map), draw_after_spawn, "trail puffs must not consume spray_rng");
+
+    // Step until expiry and verify cleanup + sink behavior on a floor-seated settled casing.
+    let end = {
+        let frags = map.debris_fragments.borrow();
+        let DebrisKind::DemoCartridge { end, .. } = frags[0].kind else { panic!() };
+        end
+    };
+    {
+        let mut frags = map.debris_fragments.borrow_mut();
+        if let DebrisKind::DemoCartridge { base, settled, .. } = &mut frags[0].kind {
+            *base = [0.0, 0.0, 100.0];
+            *settled = true;
+        }
+    }
+    map.step_demo_casings(end - 0.5, 0.05, true, true);
+    assert!((map.debris_fragments.borrow()[0].pos[2] - 92.0).abs() < 1e-4, "must sink 8 units at 0.5s remaining");
+    map.step_demo_casings(end, 0.05, true, true);
+    assert!(map.debris_fragments.borrow().is_empty(), "must expire at end");
+
+    // Bounce sound gate: collision within 0.2s must not play sound or consume RNG; after 0.2s plays once and consumes 1 draw.
+    map.pending_brass_sounds.borrow_mut().clear();
+    let mut frags = map.debris_fragments.borrow_mut();
+    frags.push(DebrisFragment {
+        kind: DebrisKind::DemoCartridge {
+            base: [origin[0], origin[1], origin[2] - 10.0],
+            start: 10.0,
+            born: 10.0,
+            end: 13.5,
+            base_angles: [0.0; 3],
+            trail_time: 10.0,
+            settled: false,
+            sound_pending: true,
+            advance_rng_on_bounce: true,
+        },
+        pos: [origin[0], origin[1], origin[2] + 5.0],
+        vel: [0.0, 0.0, -5000.0],
+        angles: [0.0; 3],
+        avel: [0.0; 3],
+        ttl: 3.5,
+        trail_accum: 0.0,
+        bounced_once: false,
+        restitution: 0.4,
+    });
+    drop(frags);
+    let before_bounce = rng_pos(&map);
+    map.step_demo_casings(10.1, 0.05, true, true);
+    assert!(map.take_brass_sounds().is_empty(), "collision within 0.2s must stay silent");
+    assert_eq!(rng_pos(&map), before_bounce, "collision within 0.2s must not consume spray_rng");
+    if let DebrisKind::DemoCartridge { base, start, settled, .. } = &mut map.debris_fragments.borrow_mut()[0].kind {
+        *base = [origin[0], origin[1], origin[2] + 5.0];
+        *start = 10.25;
+        *settled = false;
+    }
+    map.debris_fragments.borrow_mut()[0].pos = [origin[0], origin[1], origin[2] + 5.0];
+    map.debris_fragments.borrow_mut()[0].vel = [0.0, 0.0, -5000.0];
+    map.step_demo_casings(10.35, 0.05, true, true);
+    assert_eq!(map.take_brass_sounds().len(), 1, "first collision after 0.2s must queue brass sound");
+    assert_eq!(rng_pos(&map), before_bounce + 1, "first collision after 0.2s must consume 1 spray_rng draw");
+    map.step_demo_casings(10.45, 0.05, true, true);
+    assert!(map.take_brass_sounds().is_empty(), "brass sound must only play once");
+    assert_eq!(rng_pos(&map), before_bounce + 1);
+}
+
+#[test]
 fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
     let mut rules = WeaponRulesOverrides::default();
     rules.max_lead_dist = 1800.0;

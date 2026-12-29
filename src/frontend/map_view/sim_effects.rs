@@ -353,6 +353,188 @@ impl LoadedMap {
 
     /// Eject a `Cartridge.smd` (`0x42`) shell casing (`ClientMuzzleFlashShotgun` `0x100163d0`,
     /// `ClientMuzzleFlashBulletWeapon` `0x10016810`).
+    /// Eject a `Cartridge.smd` (`0x42`) shell casing during demo playback,
+    /// matching `ClientEjectBulletShellCasing` (`0x10016810`, weapons `0 | 1 | 4`)
+    /// and `ClientEjectShotgunShellCasing` (`0x100163d0`, weapon `2`).
+    /// Draws directly from `spray_rng` (11 draws for bullet, 8 for shotgun) and
+    /// does not mutate `break_seed`.
+    pub fn spawn_demo_shell_casing(
+        &self,
+        owner_origin: [f32; 3],
+        owner_angles: [f32; 3],
+        now: f32,
+        case_time: f32,
+        is_shotgun: bool,
+        advance_rng_on_bounce: bool,
+    ) {
+        if case_time <= 0.0 || !owner_origin.iter().chain(owner_angles.iter()).all(|v| v.is_finite()) {
+            return;
+        }
+        let mut rng = self.spray_rng.borrow_mut();
+        let unit = |v: u32| (v & 0x7fff) as f32 * 3.051851e-5;
+        let signed = |v: u32| {
+            let f = unit(v) - 0.5;
+            f + f
+        };
+        let (fwd, right, up) = crate::frontend::map_view::render_surfaces::portal_angles_to_basis(owner_angles);
+        let neg_right = right.map(|v| -v);
+        let (pos, vel, start, end, base_angles, avel, restitution) = if is_shotgun {
+            let fwd_spd = (signed(rng.next_value()) + 1.0) * 60.0;
+            let lat_spd = signed(rng.next_value()) * 10.0 + 40.0;
+            let up_spd = signed(rng.next_value()) * 50.0 + 100.0;
+            let end = now + case_time * 3.0 + unit(rng.next_value()) * case_time;
+            let pos = std::array::from_fn(|k| owner_origin[k] + fwd[k] * 8.0 + up[k] * 42.0);
+            let water_scale = if (self.point_contents(pos) & CONTENTS_WATER) != 0 { 0.1 } else { 1.0 };
+            let vel = std::array::from_fn(|k| {
+                (fwd[k] * fwd_spd + neg_right[k] * lat_spd + up[k] * up_spd) * water_scale
+            });
+            let _media = rng.next_value();
+            let base_angles = std::array::from_fn(|_| (rng.next_value() & 0x1f) as f32);
+            (pos, vel, now, end, base_angles, [30.0, 5.0, 0.0], 0.6)
+        } else {
+            let lat_spd = signed(rng.next_value()) * 40.0 - 50.0;
+            let up_spd = signed(rng.next_value()) * 50.0 + 100.0;
+            let end = now + case_time + case_time * 0.25 * unit(rng.next_value());
+            let start = now - (rng.next_value() & 0xf) as f32 * 0.001;
+            let pos = std::array::from_fn(|k| {
+                owner_origin[k] + fwd[k] * 8.0 + up[k] * 42.0 - neg_right[k] * 4.0
+            });
+            let water_scale = if (self.point_contents(pos) & CONTENTS_WATER) != 0 { 0.1 } else { 1.0 };
+            let vel = std::array::from_fn(|k| (neg_right[k] * lat_spd + up[k] * up_spd) * water_scale);
+            let _media = rng.next_value();
+            let base_angles = std::array::from_fn(|_| (rng.next_value() & 0x1f) as f32);
+            let avel = [
+                signed(rng.next_value()) * 180.0 + 40.0,
+                signed(rng.next_value()) * 180.0 + 20.0,
+                signed(rng.next_value()) * 180.0 + 150.0,
+            ];
+            (pos, vel, start, end, base_angles, avel, 0.4 * water_scale)
+        };
+        drop(rng);
+        let mut frags = self.debris_fragments.borrow_mut();
+        push_capped(&mut frags, 128, DebrisFragment {
+            kind: DebrisKind::DemoCartridge {
+                base: pos,
+                start,
+                born: now,
+                end,
+                base_angles,
+                trail_time: now,
+                settled: false,
+                sound_pending: true,
+                advance_rng_on_bounce,
+            },
+            pos,
+            vel,
+            angles: base_angles,
+            avel,
+            ttl: (end - now).max(0.0),
+            trail_accum: 0.0,
+            bounced_once: false,
+            restitution,
+        });
+    }
+
+    /// Advance demo shell casings matching `ClientUpdateBouncingModelObject` (`0x10017480`),
+    /// `ClientReflectObjectTrajectoryOnCollision` (`0x1000dad0`),
+    /// `ClientPlayObjectCollisionSound` (`0x100173d0`), and
+    /// `ClientUpdateTrajectoryTrailEffects` (`0x10007f60`).
+    pub fn step_demo_casings(&self, now: f32, dt: f32, brass_trail: bool, smoke_trails: bool) {
+        let mut frags = self.debris_fragments.borrow_mut();
+        let mut i = 0;
+        while i < frags.len() {
+            let frag = &mut frags[i];
+            let DebrisKind::DemoCartridge {
+                base,
+                start,
+                born,
+                end,
+                base_angles,
+                trail_time,
+                settled,
+                sound_pending,
+                advance_rng_on_bounce,
+            } = &mut frag.kind
+            else {
+                i += 1;
+                continue;
+            };
+            if now >= *end {
+                frags.swap_remove(i);
+                continue;
+            }
+            if *settled {
+                let rem = *end - now;
+                if rem < 1.0 {
+                    frag.pos[2] = base[2] - (1.0 - rem) * 16.0;
+                }
+                i += 1;
+                continue;
+            }
+            let age = now - *start;
+            let mut next = std::array::from_fn(|k| base[k] + age * frag.vel[k]);
+            next[2] -= 0.5 * self.gravity * age * age;
+            let hit = self.trace_world_box(frag.pos, next, [-2.0; 3], [2.0; 3]);
+            if let Ok(hit) = hit && hit.fraction < 1.0 {
+                if now - *born > 0.2 && *sound_pending {
+                    *sound_pending = false;
+                    let hit_pos = std::array::from_fn(|k| frag.pos[k] + (next[k] - frag.pos[k]) * hit.fraction);
+                    self.pending_brass_sounds.borrow_mut().push(hit_pos);
+                    if *advance_rng_on_bounce {
+                        self.advance_effect_rng(1);
+                    }
+                }
+                let step_dt = dt.max(0.0);
+                let hit_t = (age - step_dt + hit.fraction * step_dt).max(0.0);
+                let mut hit_vel = frag.vel;
+                hit_vel[2] -= self.gravity * hit_t;
+                let dot = dot3(hit_vel, hit.normal);
+                let restitution = frag.restitution;
+                for k in 0..3 {
+                    base[k] = frag.pos[k] + (next[k] - frag.pos[k]) * hit.fraction;
+                    frag.vel[k] = (hit_vel[k] - 2.0 * dot * hit.normal[k]) * restitution;
+                }
+                *start = now;
+                if hit.all_solid || (hit.normal[2] > 0.0 && frag.vel[2] < 40.0) {
+                    *settled = true;
+                    *base = frag.pos;
+                    frag.vel = [0.0; 3];
+                }
+            } else {
+                frag.pos = next;
+                let tumble_age = now - *born;
+                frag.angles = std::array::from_fn(|k| base_angles[k] + tumble_age * frag.avel[k]);
+                if *sound_pending && brass_trail && *trail_time <= now {
+                    let mut puffs = self.smoke_puffs.borrow_mut();
+                    let mut seed = self.break_seed.get();
+                    let mut t = *trail_time;
+                    while t <= now {
+                        if smoke_trails {
+                            let ta = t - *start;
+                            let mut p = std::array::from_fn(|k| base[k] + ta * frag.vel[k]);
+                            p[2] -= 0.5 * self.gravity * ta * ta;
+                            let angle_deg = (lcg_unit_f32(&mut seed) - 0.5) * 720.0;
+                            puffs.push(SmokeTrailPuff {
+                                pos: p,
+                                radius: 5.0,
+                                grow_per_frame: 1.0,
+                                angle_rad: angle_deg.to_radians(),
+                                start_time: t,
+                                end_time: t + 0.5,
+                                alpha: 0.4,
+                                is_bubble: false,
+                            });
+                        }
+                        t += 0.06;
+                    }
+                    self.break_seed.set(seed);
+                    *trail_time = t;
+                }
+            }
+            i += 1;
+        }
+    }
+
     pub fn spawn_shell_casing(
         &self,
         origin: [f32; 3],
