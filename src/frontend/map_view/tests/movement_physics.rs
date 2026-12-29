@@ -1271,10 +1271,10 @@ fn pickup_visual_rotation_distinguishes_weapons_and_ammo() {
     assert_eq!(pickup_visual_yaw(weapon, 0.0, 2.03833), 358.2421875);
     assert_eq!(pickup_visual_yaw(weapon, 0.0, 2.1884766), 24.609375);
     assert_eq!(pickup_visual_yaw(weapon, 30.0, 2.048), 30.0);
-    assert_eq!(pickup_visual_yaw(armor, 30.0, 1.0), 120.0);
-    assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Fatality), 30.0, 1.0), 120.0);
-    assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Boomer), 30.0, 1.0), 120.0);
-    assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Protector), 30.0, 1.0), 120.0);
+    assert_eq!(pickup_visual_yaw(armor, 30.0, 1.0), 205.78125);
+    assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Fatality), 30.0, 1.0), 205.78125);
+    assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Boomer), 30.0, 1.0), 205.78125);
+    assert_eq!(pickup_visual_yaw(PickupKind::Powerup(PowerupKind::Protector), 30.0, 1.0), 205.78125);
     assert_eq!(pickup_visual_yaw(ammo, 30.0, 1.0), 30.0);
     assert_eq!(pickup_visual_yaw(health, 30.0, 1.0), 30.0);
 }

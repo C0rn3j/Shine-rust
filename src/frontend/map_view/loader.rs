@@ -1106,7 +1106,10 @@ where
         let mesh = &map.pickup_models[model_index].mesh;
         let (mut min, mut max) = mesh.render_bounds();
         let padding = match kind {
-            PickupKind::Health { .. } | PickupKind::Ammo { .. } => [10.0, 10.0, 0.0],
+            PickupKind::Health { .. }
+            | PickupKind::Ammo { .. }
+            | PickupKind::Powerup(PowerupKind::Fatality | PowerupKind::Boomer | PowerupKind::Protector)
+            | PickupKind::Weapon { weapon_idx: 0, .. } => [10.0, 10.0, 0.0],
             _ => [16.0; 3],
         };
         for axis in 0..3 {

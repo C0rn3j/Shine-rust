@@ -595,16 +595,14 @@ pub(in crate::frontend::map_view) fn spinning_item_yaw(yaw: f32, time_sec: f32) 
 }
 
 pub(in crate::frontend::map_view) fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f32 {
-    if matches!(kind, PickupKind::Weapon { .. }) {
-        // EffectLab shotgun: 2038 ms -> 358.2421875°, 2188 ms -> 24.609375°.
-        return spinning_item_yaw(yaw, time_sec);
-    }
     if matches!(
         kind,
-        PickupKind::Armor { .. }
+        PickupKind::Weapon { .. }
+            | PickupKind::Armor { .. }
             | PickupKind::Powerup(PowerupKind::Fatality | PowerupKind::Boomer | PowerupKind::Protector)
     ) {
-        (yaw + time_sec * 90.0) % 360.0
+        // EffectLab shotgun: 2038 ms -> 358.2421875°, 2188 ms -> 24.609375°.
+        spinning_item_yaw(yaw, time_sec)
     } else {
         yaw
     }

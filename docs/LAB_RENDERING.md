@@ -6,11 +6,13 @@ animated weapon-holding player bays (`Players15–23`) expanded
 `effectlab/generate.py` to **313 generated bays** (308 non-missing + 5 in the
 `Missing` room).
 
-`target/new-bays-20261229b` captured all 54 new non-missing bays
+`target/new-bays-20261229b` + pickup fixes (`target/pickups-fix1`,
+`target/pickups-fix2`) verified all 54 new non-missing bays
 (`Interactive06–09`, `Players07–23`, `Weapons01–11`, `Ammo01–08`, `Items01–14`)
-with console mask `target/fresh157b/Materials44`: **32 of 54 matched exactly
-(`0/0 · 0/0`)** and Legacy == Modern on every bay. The remaining 22 bays
-exhibit real rendering/animation differences recorded below.
+with console mask `target/fresh157b/Materials44`: **43 of 54 matched exactly
+(`0/0 · 0/0`)** and Legacy == Modern on every bay. Seven of the remaining 11
+bays differ only by `MaxD = 1` rounding (`Players18`, `Players20`, `Ammo02`,
+`Ammo05`, `Items04`, `Items08`, `Items09`).
 
 The six enhanced stencil-shadow cases below are separate tests and all six
 matched in the saved replay and in fresh original captures.
@@ -1017,51 +1019,62 @@ also matched a fresh Gameplay02 capture.
 
 ## Weapons
 
-Captured in `target/new-bays-20261229b` (console mask `target/fresh157b/Materials44`).
+Verified in `target/new-bays-20261229b` + `target/pickups-fix1`/`pickups-fix2`
+(console mask `target/fresh157b/Materials44`). Non-OG map pickup aliases
+(`weapon_rifle`, `weapon_bfg`) are skipped in `loader/models.rs`;
+`weapon_pistol` is restored (`0x1902a0` in `ShineEng.dll`) with `[10, 10, 0]`
+drop padding.
 
-- [ ] Weapons01 `weapon_pistol` — 2169/2000 · 2169/2000
+- [ ] Weapons01 `weapon_pistol` — 230/224 · 230/224
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0
-- [ ] Weapons05 `weapon_rifle` — 5434/4840 · 5434/4840
-- [ ] Weapons06 `weapon_rocketlauncher` — 521/965 · 521/965
-- [ ] Weapons07 `weapon_hyperblaster` — 1281/2098 · 1281/2098
+- [x] Weapons05 `weapon_rifle` — 0/0 · 0/0
+- [x] Weapons06 `weapon_rocketlauncher` — 0/0 · 0/0
+- [ ] Weapons07 `weapon_hyperblaster` — 1281/2098 · 1281/2098 (left neighbor `Weapons06` cull)
 - [x] Weapons08 `weapon_elektra` — 0/0 · 0/0
 - [x] Weapons09 `weapon_supersonic` — 0/0 · 0/0
-- [ ] Weapons10 `weapon_railgun` — 37/0 · 37/0
-- [ ] Weapons11 `weapon_bfg` — 4406/4235 · 4406/4235
+- [x] Weapons10 `weapon_railgun` — 0/0 · 0/0
+- [x] Weapons11 `weapon_bfg` — 0/0 · 0/0
 
 ## Ammo
 
-Captured in `target/new-bays-20261229b` (console mask `target/fresh157b/Materials44`).
+Verified in `target/new-bays-20261229b` + `target/pickups-fix1`
+(console mask `target/fresh157b/Materials44`). Non-OG alias `ammo_nails` is
+skipped in `loader/models.rs`.
 
 - [x] Ammo01 `ammo_bullets` — 0/0 · 0/0
-- [ ] Ammo02 `ammo_shells` — 1/0 · 1/0
+- [ ] Ammo02 `ammo_shells` — 1/0 · 1/0 (`MaxD = 1`)
 - [x] Ammo03 `ammo_grenades` — 0/0 · 0/0
 - [x] Ammo04 `ammo_slugs` — 0/0 · 0/0
-- [ ] Ammo05 `ammo_rockets` — 2/1 · 2/1
+- [ ] Ammo05 `ammo_rockets` — 2/1 · 2/1 (`MaxD = 1`)
 - [x] Ammo06 `ammo_cells` — 0/0 · 0/0
 - [x] Ammo07 `ammo_elektra` — 0/0 · 0/0
-- [ ] Ammo08 `ammo_nails` — 585/582 · 585/582
+- [x] Ammo08 `ammo_nails` — 0/0 · 0/0
 
 ## Items
 
-Captured in `target/new-bays-20261229b` (console mask `target/fresh157b/Materials44`).
+Verified in `target/new-bays-20261229b` + `target/pickups-fix1`/`pickups-fix2`
+(console mask `target/fresh157b/Materials44`). Fixed: `pickup_visual_yaw` uses
+`spinning_item_yaw` for armor and powerups, `snapshot.rs` calls
+`apply_mode_pickup_rules` (hiding `item_medipack` in Arcade), non-OG aliases
+(`item_armor_shard`, `item_armor_jacket`, `item_quad`, `item_pack`) are skipped
+in `loader/models.rs`, and powerups use `[10, 10, 0]` drop padding.
 
 - [x] Items01 `item_health_small` — 0/0 · 0/0
 - [x] Items02 `item_health` — 0/0 · 0/0
 - [x] Items03 `item_health_large` — 0/0 · 0/0
-- [ ] Items04 `item_health_mega` — 475/475 · 475/475
-- [ ] Items05 `item_medipack` — 13871/13890 · 13871/13890
-- [ ] Items06 `item_armor_shard` — 4251/4770 · 4251/4770
-- [ ] Items07 `item_armor_jacket` — 3800/4309 · 3800/4309
-- [ ] Items08 `item_armor_combat` — 3833/4335 · 3833/4335
-- [ ] Items09 `item_armor_body` — 3835/4336 · 3835/4336
-- [ ] Items10 `item_fatality` — 4234/5049 · 4234/5049
-- [ ] Items11 `item_protector` — 8431/8363 · 8431/8363
-- [ ] Items12 `item_boomerang` — 8780/8358 · 8780/8358
-- [ ] Items13 `item_pack` — 1122/1287 · 1122/1287
-- [ ] Items14 `item_quad` — 2681/3156 · 2681/3156
+- [ ] Items04 `item_health_mega` — 14/13 · 14/13 (`MaxD = 1`)
+- [x] Items05 `item_medipack` — 0/0 · 0/0
+- [x] Items06 `item_armor_shard` — 0/0 · 0/0
+- [x] Items07 `item_armor_jacket` — 0/0 · 0/0
+- [ ] Items08 `item_armor_combat` — 1/0 · 1/0 (`MaxD = 1`)
+- [ ] Items09 `item_armor_body` — 1/0 · 1/0 (`MaxD = 1`)
+- [ ] Items10 `item_fatality` — 5/4 · 5/4
+- [ ] Items11 `item_protector` — 0/1 · 0/1
+- [x] Items12 `item_boomerang` — 0/0 · 0/0
+- [x] Items13 `item_pack` — 0/0 · 0/0
+- [x] Items14 `item_quad` — 0/0 · 0/0
 
 ## Missing
 

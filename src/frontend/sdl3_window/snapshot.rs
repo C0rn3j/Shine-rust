@@ -162,6 +162,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     return Err(format!("Could not load mirror player {model}"));
                 }
             }
+            map.apply_mode_pickup_rules(&crate::frontend::map_view::WeaponRulesOverrides::default());
             map.set_texture_filter_options(true, cfg.mip_mapping, false, false);
 
             // Drain any benign startup query errors before rendering shots.

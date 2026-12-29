@@ -42,6 +42,19 @@ where
             let Some(classname) = ent.get("classname") else {
                 continue;
             };
+            // Skip aliases not registered as map pickup entities in OG ShineEng.dll.
+            if matches!(
+                classname.to_ascii_lowercase().as_str(),
+                "weapon_rifle"
+                    | "weapon_bfg"
+                    | "ammo_nails"
+                    | "item_armor_shard"
+                    | "item_armor_jacket"
+                    | "item_quad"
+                    | "item_pack"
+            ) {
+                continue;
+            }
             let Some((smd_rel, kind)) = pickup_spec_for_classname(classname) else {
                 continue;
             };
