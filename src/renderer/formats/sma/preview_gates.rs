@@ -523,6 +523,16 @@ impl KeyFrame {
 pub fn sample_track(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f32, scale: f32)
     -> Option<([f32; 3], [f32; 3])>
 {
+    let (rotation, translation) = sample_track_f64(track, frame, next_frame, fraction, scale)?;
+    Some((rotation.map(|v| v as f32), translation.map(|v| v as f32)))
+}
+
+/// Evaluate keyframe interpolation keeping x87-precision (`f64`) intermediates
+/// before storing into `pBone->animated_rotation` / `animated_translation`,
+/// matching `RendOGL.dll` `BlendSmdBoneKeyFrames` (`0x2001ddf0`).
+pub(crate) fn sample_track_f64(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f32, scale: f32)
+    -> Option<([f64; 3], [f64; 3])>
+{
     if !fraction.is_finite() || !(0.0..=1.0).contains(&fraction) || !scale.is_finite() || track.keys.is_empty() {
         return None;
     }
@@ -549,14 +559,18 @@ pub fn sample_track(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f3
     };
     let (a_rot, a_pos) = slot(current)?;
     let (b_rot, b_pos) = slot(next)?;
-    let mut rotation = [0.0; 3];
-    let mut translation = [0.0; 3];
+    let frac = f64::from(fraction);
+    let mut rotation = [0.0f64; 3];
+    let mut translation = [0.0f64; 3];
     for i in 0..3 {
-        let mut b = b_rot[i];
-        if b - a_rot[i] > 120.0 { b -= 360.0; }
-        if b - a_rot[i] < -120.0 { b += 360.0; }
-        rotation[i] = a_rot[i] + (b - a_rot[i]) * fraction;
-        translation[i] = a_pos[i] + (b_pos[i] - a_pos[i]) * fraction;
+        let a = f64::from(a_rot[i]);
+        let mut b = f64::from(b_rot[i]);
+        if b - a > 120.0 { b -= 360.0; }
+        if b - a < -120.0 { b += 360.0; }
+        rotation[i] = a + (b - a) * frac;
+        let ap = f64::from(a_pos[i]);
+        let bp = f64::from(b_pos[i]);
+        translation[i] = ap + (bp - ap) * frac;
     }
     if rotation.iter().chain(translation.iter()).all(|v| v.is_finite()) {
         Some((rotation, translation))

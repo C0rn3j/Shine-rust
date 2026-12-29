@@ -60,10 +60,39 @@ impl SmdModelData {
         let Some(skeleton) = &self.skeleton else { return false; };
         let Ok(vertices) = skeleton.rigid_vertices(&self.vertices) else { return false; };
         if vertices.is_empty() { return false; }
+        // RendOGL BuildSmdModelFromSections (20016b80) computes model bounds from
+        // UpdateSmdBoneHierarchyTransforms (pose_matrices::<true>) with x87
+        // extended-precision accumulation before rounding each coordinate to f32.
+        let bounds_vertices = skeleton
+            .pose_bones
+            .as_deref()
+            .and_then(|bones| {
+                let zero = vec![([0.0f32; 3], [0.0f32; 3]); bones.len()];
+                super::skeleton::smd_pose::pose_matrices::<true>(bones, &zero).ok()
+            })
+            .and_then(|mats| {
+                if mats.len() != skeleton.vertex_ranges.len() {
+                    return None;
+                }
+                let mut out = self.vertices.clone();
+                for (m, &(first, count)) in mats.iter().zip(&skeleton.vertex_ranges) {
+                    let end = first.checked_add(count).filter(|&n| n <= out.len())?;
+                    for i in first..end {
+                        let p = self.vertices[i];
+                        out[i] = std::array::from_fn(|axis| {
+                            (f64::from(p[0]) * f64::from(m[axis])
+                                + f64::from(p[1]) * f64::from(m[4 + axis])
+                                + f64::from(p[2]) * f64::from(m[8 + axis])
+                                + f64::from(m[12 + axis])) as f32
+                        });
+                    }
+                }
+                Some(out)
+            });
         let mut min = [f32::INFINITY; 3];
         let mut max = [f32::NEG_INFINITY; 3];
         let mut radius_sq = 0.0f32;
-        for p in &vertices {
+        for p in bounds_vertices.as_deref().unwrap_or(&vertices) {
             for axis in 0..3 {
                 min[axis] = min[axis].min(p[axis]);
                 max[axis] = max[axis].max(p[axis]);
@@ -338,5 +367,37 @@ mod tests {
         }
         assert_eq!(model.render_bounds(), (model.bounds_min, model.bounds_max));
         assert!(model.bounds_max[2] - model.bounds_min[2] > model.bounds_max[1] - model.bounds_min[1]);
+    }
+
+    #[test]
+    fn fatality_pickup_bounds_use_x87_pose_accumulation() {
+        let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+            return;
+        };
+        let path = std::path::PathBuf::from(data_dir).join("models/level/fatality.smd");
+        let bytes = std::fs::read(&path).expect("read fatality.smd");
+        let mut model = SmdModelData::parse_view_weapon(&bytes).expect("parse fatality.smd");
+        assert!(model.prepare_rigid_player_preview());
+        let skel = model.skeleton.as_ref().unwrap();
+        let bones = skel.pose_bones.as_deref().unwrap();
+        let zero = vec![([0.0f32; 3], [0.0f32; 3]); bones.len()];
+        let mats = super::super::skeleton::smd_pose::pose_matrices::<true>(bones, &zero).unwrap();
+        let src = model.rigid_source_vertices.as_deref().unwrap();
+        let mut exp_min = [f32::INFINITY; 3];
+        let mut exp_max = [f32::NEG_INFINITY; 3];
+        for (m, &(first, count)) in mats.iter().zip(&skel.vertex_ranges) {
+            for &p in &src[first..first + count] {
+                for axis in 0..3 {
+                    let v = (f64::from(p[0]) * f64::from(m[axis])
+                        + f64::from(p[1]) * f64::from(m[4 + axis])
+                        + f64::from(p[2]) * f64::from(m[8 + axis])
+                        + f64::from(m[12 + axis])) as f32;
+                    exp_min[axis] = exp_min[axis].min(v);
+                    exp_max[axis] = exp_max[axis].max(v);
+                }
+            }
+        }
+        assert_eq!(model.bounds_min, exp_min);
+        assert_eq!(model.bounds_max, exp_max);
     }
 }

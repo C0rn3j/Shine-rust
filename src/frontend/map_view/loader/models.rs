@@ -79,12 +79,7 @@ where
                     continue;
                 };
                 use crate::renderer::formats::smd::SmdModelData;
-                let parse = if matches!(kind, PickupKind::Weapon { .. }) {
-                    SmdModelData::parse_view_weapon
-                } else {
-                    SmdModelData::parse
-                };
-                let Ok(mut mesh) = parse(&smd_bytes) else {
+                let Ok(mut mesh) = SmdModelData::parse_view_weapon(&smd_bytes) else {
                     continue;
                 };
                 let pickup_nomip = effector_has_nomipmaps(&mesh.default_effector, scripts);

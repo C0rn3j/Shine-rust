@@ -655,16 +655,14 @@ impl LoadedMap {
         velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
     }
 
-    /// Matches OG `CEntity::ItemDropToWorld` (`0x100646a0`): sweeps the item bounds
-    /// 2000 units downward against world brushes, curved patches, lifts (doors/plats),
-    /// and rotating brushes. Only moves if not start-solid and the trace hits.
-    pub(in crate::frontend::map_view) fn drop_pickup_to_world_and_objects(
+    fn drop_pickup_sweep_distance(
         &self,
         origin: [f32; 3],
         mins: [f32; 3],
         maxs: [f32; 3],
-    ) -> [f32; 3] {
-        let end = [origin[0], origin[1], origin[2] - 2000.0];
+        dist: f32,
+    ) -> ([f32; 3], bool) {
+        let end = [origin[0], origin[1], origin[2] - dist];
         // PrepareSweptBoxTraceBounds (0x1012af20) centers asymmetric boxes
         // before storing the trace coordinates and extents as floats.
         let center: [f32; 3] = std::array::from_fn(|i| (mins[i] + maxs[i]) * 0.5);
@@ -677,9 +675,41 @@ impl LoadedMap {
             // TraceWorldAndObjectSweep (0x1012a9b0) interpolates the
             // original endpoints, rounding once after the multiply-add.
             let z = (end[2] - origin[2]).mul_add(hit.fraction, origin[2]);
-            return [origin[0], origin[1], z];
+            return ([origin[0], origin[1], z], true);
         }
-        origin
+        (origin, false)
+    }
+
+    /// Matches OG `CEntity::ItemDropToWorld` (`0x100646a0`): sweeps the item bounds
+    /// 2000 units downward against world brushes, curved patches, lifts (doors/plats),
+    /// and rotating brushes. Only moves if not start-solid and the trace hits.
+    pub(in crate::frontend::map_view) fn drop_pickup_to_world_and_objects(
+        &self,
+        origin: [f32; 3],
+        mins: [f32; 3],
+        maxs: [f32; 3],
+    ) -> [f32; 3] {
+        self.drop_pickup_sweep_distance(origin, mins, maxs, 2000.0).0
+    }
+
+    /// Matches OG unregistered item spawn (`FinishSpawnItemEntity` `0x10118ff0` ->
+    /// `DropItemToFloorAndLink` `0x10118e50` -> first `MOVETYPE_TOSS` tick in
+    /// `EntityMoveWithGravityAndCollision` `0x1004b720`). Sweeps `-128.0` units down
+    /// using unpadded model bounds, then runs one gravity settle sweep
+    /// (`dz = -0.5 * gravity * 0.05^2`) where `WorldClipBoxTraceToBrush` clamps
+    /// negative entry fractions (`d1 < 0.0125`) to `0.00093`.
+    pub(in crate::frontend::map_view) fn drop_unregistered_item_to_floor(
+        &self,
+        origin: [f32; 3],
+        mins: [f32; 3],
+        maxs: [f32; 3],
+    ) -> [f32; 3] {
+        let (dropped, hit) = self.drop_pickup_sweep_distance(origin, mins, maxs, 128.0);
+        if !hit {
+            return dropped;
+        }
+        let settle_dz = 0.5 * self.gravity * 0.05 * 0.05;
+        self.drop_pickup_sweep_distance(dropped, mins, maxs, settle_dz).0
     }
 
     /// Drops an active non-pistol weapon pickup on death (`DropPlayerActiveWeaponOnDeath` `0x10116b90`,
@@ -1085,4 +1115,52 @@ impl LoadedMap {
         }
     }
 
+}
+
+#[cfg(test)]
+mod pickup_drop_tests {
+    use super::*;
+    use crate::renderer::formats::slv::{BrushSide, Leaf, Plane};
+
+    #[test]
+    fn unregistered_item_drop_applies_one_tick_gravity_settle() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.is_dir() {
+            return;
+        }
+        let mut map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
+        map.collision = CollisionData {
+            planes: vec![Plane { normal: [0., 0., 1.], distance: 0., source_type: 2, sign_bits: 0 }],
+            brush_sides: vec![BrushSide { plane: 0, texture_info: -1, surface_flags: 0 }],
+            brushes: vec![[0, 1, 1]],
+            leaf_brushes: vec![0],
+            leaves: vec![Leaf {
+                cluster: 0,
+                area: 0,
+                bounds_min: [-2000; 3],
+                bounds_max: [2000; 3],
+                first_leaf_face: 0,
+                leaf_face_count: 0,
+                source_28: 0,
+                source_2a: 1,
+                source_2c: 0,
+            }],
+            nodes: vec![],
+        };
+        map.first_node = !0;
+        map.patch_collision.clear();
+        map.lifts.clear();
+        map.rotators.clear();
+        let origin = [-176.0, 2740.0, 48.0];
+        let mins = [-10.0, -10.0, -12.077116];
+        let maxs = [10.0, 10.0, 4.623761];
+        let (sweep_only, hit) = map.drop_pickup_sweep_distance(origin, mins, maxs, 128.0);
+        assert!(hit);
+        let settled = map.drop_unregistered_item_to_floor(origin, mins, maxs);
+        assert_eq!(settled[0], origin[0]);
+        assert_eq!(settled[1], origin[1]);
+        assert!(settled[2] < sweep_only[2], "expected gravity settle: {settled:?} vs {sweep_only:?}");
+        assert!((sweep_only[2] - settled[2] - 0.00093).abs() < 2e-5, "{sweep_only:?} -> {settled:?}");
+        assert!((settled[2] - 12.088685).abs() < 2e-3, "unexpected settled Z: {}", settled[2]);
+    }
 }

@@ -4,7 +4,6 @@ use super::super::gl::*;
 use super::super::render_surfaces::*;
 use super::super::types::*;
 use super::super::*;
-use super::math::packed_light;
 use super::{RenderFrame, Z_UP_TO_Y_UP};
 
 impl LoadedMap {
@@ -120,9 +119,9 @@ impl LoadedMap {
                     (v.as_slice(), n.as_slice())
                 });
             let (vm_amb, vm_dir, vm_ldir) = if frame.opts.model_lighting {
-                self.sample_light_grid_and_dlights_scaled(frame.camera.pos, &dlights, frame.opts.ambient_light_scale, frame.opts.direct_light_scale)
+                self.sample_light_grid_and_dlights_255(frame.camera.pos, &dlights, frame.opts.ambient_light_scale, frame.opts.direct_light_scale)
             } else {
-                ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                ([255.0, 255.0, 255.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
             };
             // Transform world light direction into Z-up camera/viewmodel coordinates
             // where viewmodel vertices are emitted as (-y * x_scale, x, z).
@@ -239,8 +238,7 @@ impl LoadedMap {
                             // RendOGL 20042c70 packs vertex lighting into
                             // bytes before interpolation across the face.
                             let lit = |i: usize| {
-                                let value = (vm_amb[i] + dot * vm_dir[i]) * base_tint[i];
-                                packed_light(value)
+                                super::math::packed_light_255(vm_amb[i] * base_tint[i], vm_dir[i] * base_tint[i], dot)
                             };
                             glColor4f(lit(0), lit(1), lit(2), 1.0);
                             let [x, y, z] = position(vi);

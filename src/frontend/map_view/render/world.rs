@@ -909,9 +909,9 @@ impl LoadedMap {
                         }
                         for ((v, uv), a) in vs.into_iter().zip(uvs).zip(z_attens) {
                             // RenderDynamicLightPassesForCurrentMesh (0x20073200): IEEE round-to-nearest-even (+ 4.5036e15).
-                            let r = (lcol[0] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) / 255.0;
-                            let g = (lcol[1] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) / 255.0;
-                            let b = (lcol[2] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) / 255.0;
+                            let r = (lcol[0] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0);
+                            let g = (lcol[1] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0);
+                            let b = (lcol[2] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0);
                             glColor4f(r, g, b, 1.0);
                             glTexCoord2f(uv[0], uv[1]);
                             glVertex3f(v.position[0], v.position[1], v.position[2]);

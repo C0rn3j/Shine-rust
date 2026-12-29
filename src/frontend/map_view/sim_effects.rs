@@ -48,11 +48,133 @@ fn mark_axes_from_rotation(n: [f32; 3], (s, c): (f32, f32)) -> ([f32; 3], [f32; 
     (cross3(n, v), v)
 }
 
+fn mark_clip_planes(
+    origin: [f32; 3],
+    n: [f32; 3],
+    radius: f32,
+    right: [f32; 3],
+    up: [f32; 3],
+) -> [([f32; 3], f32); 6] {
+    let mut quad = [[0.0f32; 3]; 4];
+    let r = f64::from(radius);
+    for i in 0..3 {
+        let o = f64::from(origin[i]);
+        let u = f64::from(right[i]);
+        let v = f64::from(up[i]);
+        let ru = r * u;
+        let f15 = f64::from((o - ru) as f32);
+        let f18 = f64::from((r * v) as f32);
+        quad[0][i] = (f15 - f18) as f32;
+        quad[1][i] = ((ru + o) - f18) as f32;
+        quad[2][i] = ((u + v) * r + o) as f32;
+        quad[3][i] = (f18 + f15) as f32;
+    }
+    let proj_dir = n.map(|v| v * -20.0);
+    let side_plane = |a: [f32; 3], b: [f32; 3]| -> ([f32; 3], f32) {
+        let e: [f64; 3] = std::array::from_fn(|k| f64::from(b[k]) - f64::from(a[k]));
+        let neg_p: [f64; 3] = std::array::from_fn(|k| {
+            let ak = f64::from(a[k]);
+            ak - (ak + f64::from(proj_dir[k]))
+        });
+        let raw = [
+            (e[1] * neg_p[2] - e[2] * neg_p[1]) as f32,
+            (e[2] * neg_p[0] - e[0] * neg_p[2]) as f32,
+            (e[0] * neg_p[1] - e[1] * neg_p[0]) as f32,
+        ];
+        let len = (f64::from(raw[0]).powi(2) + f64::from(raw[1]).powi(2) + f64::from(raw[2]).powi(2))
+            .sqrt() as f32;
+        let pn = if len != 0.0 {
+            let inv = (1.0 / f64::from(len)) as f32;
+            raw.map(|x| (f64::from(x) * f64::from(inv)) as f32)
+        } else {
+            raw
+        };
+        let pd = (f64::from(pn[0]) * f64::from(a[0])
+            + f64::from(pn[1]) * f64::from(a[1])
+            + f64::from(pn[2]) * f64::from(a[2])) as f32;
+        (pn, pd)
+    };
+    let nn = [-n[0], -n[1], -n[2]];
+    [
+        side_plane(quad[0], quad[1]),
+        side_plane(quad[1], quad[2]),
+        side_plane(quad[2], quad[3]),
+        side_plane(quad[3], quad[0]),
+        (n, dot3(n, quad[0]) - 32.0),
+        (nn, dot3(nn, quad[0]) - 20.0),
+    ]
+}
+
+fn clip_mark_poly_x87(poly: Vec<[f32; 3]>, pn: [f32; 3], pd: f32) -> Vec<[f32; 3]> {
+    let mut out = Vec::new();
+    let count = poly.len();
+    if count < 3 { return out; }
+    let dists: Vec<f32> = poly
+        .iter()
+        .map(|p| {
+            (f64::from(p[0]) * f64::from(pn[0])
+                + f64::from(p[1]) * f64::from(pn[1])
+                + f64::from(p[2]) * f64::from(pn[2])
+                - f64::from(pd)) as f32
+        })
+        .collect();
+    for i in 0..count {
+        let j = (i + 1) % count;
+        let a = poly[i];
+        let b = poly[j];
+        let da = dists[i];
+        let db = dists[j];
+        if da >= 0.0 {
+            out.push(a);
+        }
+        if (da >= 0.0) != (db >= 0.0) {
+            let denom = f64::from(da) - f64::from(db);
+            let t = if denom == 0.0 { 0.0 } else { f64::from(da) / denom };
+            out.push(std::array::from_fn(|k| {
+                ((f64::from(b[k]) - f64::from(a[k])) * t + f64::from(a[k])) as f32
+            }));
+        }
+    }
+    out
+}
+
 #[test]
 fn zero_angle_mark_uses_first_perpendicular_axis_for_v() {
     let x = [1.0, 0.0, 0.0];
     assert_eq!(mark_axes([0.0, -1.0, 0.0], 0.0), ([0.0, 0.0, 1.0], x));
     assert_eq!(mark_axes([0.0, 0.0, 1.0], 0.0), ([0.0, 1.0, 0.0], x));
+}
+
+#[test]
+fn mark_clip_planes_and_x87_clip_produce_consistent_quad_winding() {
+    let origin = [2850.0, 2210.0, 0.0];
+    let n = [0.0, 0.0, 1.0];
+    let radius = 34.0;
+    let (u, v) = mark_axes(n, 0.6);
+    let planes = mark_clip_planes(origin, n, radius, u, v);
+    // Side planes should be unit length and parallel to Z=0; top/bottom planes face +/-n.
+    for &(pn, _) in &planes[..4] {
+        let len = (pn[0] * pn[0] + pn[1] * pn[1] + pn[2] * pn[2]).sqrt();
+        assert!((len - 1.0).abs() < 1e-5, "non-unit side normal {pn:?}");
+        assert!(pn[2].abs() < 1e-5, "expected vertical side plane {pn:?}");
+    }
+    assert_eq!(planes[4].0, n);
+    assert_eq!(planes[5].0, [-0.0, -0.0, -1.0]);
+    let mut poly = vec![
+        [2800.0, 2150.0, 0.0],
+        [2900.0, 2150.0, 0.0],
+        [2900.0, 2260.0, 0.0],
+        [2800.0, 2260.0, 0.0],
+    ];
+    for (pn, pd) in planes {
+        poly = clip_mark_poly_x87(poly, pn, pd);
+    }
+    assert_eq!(poly.len(), 4);
+    for p in &poly {
+        assert_eq!(p[2], 0.0);
+        assert!(p[0] > 2800.0 && p[0] < 2900.0);
+        assert!(p[1] > 2150.0 && p[1] < 2260.0);
+    }
 }
 
 impl LoadedMap {
@@ -1450,37 +1572,14 @@ impl LoadedMap {
         ];
         let box_min = [origin[0] - extent[0], origin[1] - extent[1], origin[2] - extent[2]];
         let box_max = [origin[0] + extent[0], origin[1] + extent[1], origin[2] + extent[2]];
-        // Follow the projected quad from (-U,-V) to (+U,-V) and around.
-        // Changing the clipping order can change the resulting triangle fan.
-        let planes: [([f32; 3], f32); 6] = [
-            (up, dot3(up, origin) - radius),
-            ([-right[0], -right[1], -right[2]], -dot3(right, origin) - radius),
-            ([-up[0], -up[1], -up[2]], -dot3(up, origin) - radius),
-            (right, dot3(right, origin) - radius),
-            (n, dot3(n, origin) - 32.0),
-            ([-n[0], -n[1], -n[2]], -dot3(n, origin) - 20.0),
-        ];
+        // ClientProjectSurfaceMark (1000ae99..1000aeea) builds the 4 quad corners
+        // from (-U,-V), (+U,-V), (+U,+V), (-U,+V), keeping r*U[i] on the x87 stack
+        // for corner 1. ProjectClippedDecalOntoWorld (10128cd0) derives each side
+        // plane via cross(edge, -proj_dir) with x87 intermediates spilled to f32,
+        // and BuildClippedBrushWinding (10128a50..10128bbe) clips with x87 dot/t.
+        let planes = mark_clip_planes(origin, n, radius, right, up);
         let clip_poly = |poly: Vec<[f32; 3]>, pn: [f32; 3], pd: f32| -> Vec<[f32; 3]> {
-            let mut out = Vec::new();
-            let count = poly.len();
-            if count < 3 { return out; }
-            for i in 0..count {
-                let a = poly[i];
-                let b = poly[(i + 1) % count];
-                let da = dot3(pn, a) - pd;
-                let db = dot3(pn, b) - pd;
-                if da >= 0.0 {
-                    out.push(a);
-                }
-                if (da >= 0.0) != (db >= 0.0) {
-                    let t = f64::from(da) / (f64::from(da) - f64::from(db));
-                    out.push(std::array::from_fn(|i| {
-                        let start = f64::from(a[i]);
-                        (start + (f64::from(b[i]) - start) * t) as f32
-                    }));
-                }
-            }
-            out
+            clip_mark_poly_x87(poly, pn, pd)
         };
         let inv_2r = 0.5 / radius;
         let mut polygons: Vec<SurfaceMarkPoly> = Vec::new();

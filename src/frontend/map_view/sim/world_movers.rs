@@ -335,8 +335,10 @@ impl LoadedMap {
         }
     }
 
-    /// Sample `SLightGrid` + active `dlights` (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`).
-    pub(in crate::frontend::map_view) fn sample_light_grid_and_dlights_scaled(
+    /// Sample `SLightGrid` + active `dlights` in `0..255` float space matching
+    /// `SampleWorldAndDynamicLightingAtPoint` (`0x20049420`). Ambient is clamped to
+    /// `nIdentity_light_byte` (`255.0`); direct stays unclamped for per-vertex shading.
+    pub(in crate::frontend::map_view) fn sample_light_grid_and_dlights_255(
         &self,
         pos: [f32; 3],
         dlights: &[([f32; 3], f32, [f32; 3])],
@@ -383,17 +385,20 @@ impl LoadedMap {
                 {
                     total_w += w;
                     for k in 0..3 {
-                        a[k] += (p[k] as f32) * w;
-                        d[k] += (p[k + 3] as f32) * w;
+                        a[k] = (p[k] as f32) * w + a[k];
+                        d[k] = (p[k + 3] as f32) * w + d[k];
                     }
                     // SampleWorldAndDynamicLightingAtPoint (20049420) advances
                     // 256 slots for cosine, wrapping at the table boundary.
                     let lat = usize::from(p[6]) * 4;
                     let lng = usize::from(p[7]) * 4;
                     let sin = &super::super::WAVE_SINE;
-                    dv[0] += sin[(lng + 256) & 1023] * sin[lat] * w;
-                    dv[1] += sin[lng] * sin[lat] * w;
-                    dv[2] += sin[(lat + 256) & 1023] * w;
+                    let dx = sin[(lng + 256) & 1023] * sin[lat];
+                    let dy = sin[lng] * sin[lat];
+                    let dz = sin[(lat + 256) & 1023];
+                    dv[0] = dx * w + dv[0];
+                    dv[1] = dy * w + dv[1];
+                    dv[2] = dz * w + dv[2];
                 }
             }
             if total_w > 0.0 && total_w < 0.99 {
@@ -403,46 +408,76 @@ impl LoadedMap {
                     d[k] *= inv;
                 }
             }
-            // r_AmbientLightScale, r_DirectLightScale + 32.0 * flIdentity_light ambient floor.
+            // r_AmbientLightScale, r_DirectLightScale.
             for k in 0..3 {
-                a[k] = (a[k] * ambient_scale + 32.0) / 255.0;
-                d[k] = (d[k] * direct_scale) / 255.0;
+                a[k] *= ambient_scale;
+                d[k] *= direct_scale;
             }
-            let dir_n = normalize3_or(dv, self.sun_dir);
+            let dv_len = (dv[2] * dv[2] + dv[1] * dv[1] + dv[0] * dv[0]).sqrt();
+            let dir_n = if dv_len == 0.0 {
+                [0.0; 3]
+            } else {
+                let inv = 1.0 / dv_len;
+                [inv * dv[0], inv * dv[1], inv * dv[2]]
+            };
             (a, d, dir_n)
         } else {
             // SampleWorldAndDynamicLightingAtPoint (0x20049420) fallback when nLight_grid_point_count == 0:
-            // ambient = (150.0 + 32.0) * flIdentity_light, direct = 150.0 * flIdentity_light.
-            ([(150.0 + 32.0) / 255.0; 3], [150.0 / 255.0; 3], self.sun_dir)
+            // ambient = 150.0 * flIdentity_light (+ 32.0 floor below), direct = 150.0 * flIdentity_light.
+            ([150.0; 3], [150.0; 3], self.sun_dir)
         };
-        let d_mag = len3(dir_col);
-        let mut weighted_dir = [ldir[0] * d_mag, ldir[1] * d_mag, ldir[2] * d_mag];
+        for k in 0..3 {
+            amb[k] += 32.0;
+        }
+        let d_mag = (dir_col[2] * dir_col[2] + dir_col[1] * dir_col[1] + dir_col[0] * dir_col[0]).sqrt();
+        let mut weighted_dir = [d_mag * ldir[0], d_mag * ldir[1], d_mag * ldir[2]];
         for &(lpos, lrad, lcol) in dlights {
-            let d = [lpos[0] - pos[0], lpos[1] - pos[1], lpos[2] - pos[2]];
-            let dist = len3(d);
-            let clamped = dist.max(16.0);
-            let contrib = (lrad * lrad * 16.0) / (clamped * clamped) / 255.0;
-            for k in 0..3 {
-                dir_col[k] += lcol[k] * contrib;
-            }
-            if dist > 1e-4 {
+            let mut dx = lpos[0] - pos[0];
+            let mut dy = lpos[1] - pos[1];
+            let mut dz = lpos[2] - pos[2];
+            let mut dist = (dx * dx + dy * dy + dz * dz).sqrt();
+            if dist != 0.0 {
                 let inv_dist = 1.0 / dist;
-                for k in 0..3 {
-                    weighted_dir[k] += (d[k] * inv_dist) * contrib;
-                }
+                dx *= inv_dist;
+                dy *= inv_dist;
+                dz *= inv_dist;
             }
+            if dist < 16.0 {
+                dist = 16.0;
+            }
+            let contrib = (lrad * lrad * 16.0) / (dist * dist);
+            dir_col[0] = contrib * lcol[0] + dir_col[0];
+            dir_col[1] = contrib * lcol[1] + dir_col[1];
+            dir_col[2] = contrib * lcol[2] + dir_col[2];
+            weighted_dir[0] = dx * contrib + weighted_dir[0];
+            weighted_dir[1] = dy * contrib + weighted_dir[1];
+            weighted_dir[2] = dz * contrib + weighted_dir[2];
         }
-        let wlen = (weighted_dir[0] * weighted_dir[0] + weighted_dir[1] * weighted_dir[1] + weighted_dir[2] * weighted_dir[2]).sqrt();
-        if wlen > 1e-4 {
-            ldir = [weighted_dir[0] / wlen, weighted_dir[1] / wlen, weighted_dir[2] / wlen];
-        }
-        // OG clamps only ambient to nIdentity_light_byte (255 -> 1.0); direct stays unclamped
+        // OG clamps only ambient to nIdentity_light_byte (255); direct stays unclamped
         // until ambient + max(0, dot(N, L)) * direct is clamped per vertex in ComputeDirectionalVertexColor.
         for k in 0..3 {
-            amb[k] = amb[k].clamp(0.0, 1.0);
-            dir_col[k] = dir_col[k].max(0.0);
+            amb[k] = amb[k].min(255.0);
         }
+        let wlen = (weighted_dir[0] * weighted_dir[0] + weighted_dir[1] * weighted_dir[1] + weighted_dir[2] * weighted_dir[2]).sqrt();
+        ldir = if wlen == 0.0 {
+            [0.0; 3]
+        } else {
+            let inv = 1.0 / wlen;
+            [inv * weighted_dir[0], weighted_dir[1] * inv, weighted_dir[2] * inv]
+        };
         (amb, dir_col, ldir)
+    }
+
+    /// Sample `SLightGrid` + active `dlights` (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`).
+    pub(in crate::frontend::map_view) fn sample_light_grid_and_dlights_scaled(
+        &self,
+        pos: [f32; 3],
+        dlights: &[([f32; 3], f32, [f32; 3])],
+        ambient_scale: f32,
+        direct_scale: f32,
+    ) -> ([f32; 3], [f32; 3], [f32; 3]) {
+        let (amb, dir_col, ldir) = self.sample_light_grid_and_dlights_255(pos, dlights, ambient_scale, direct_scale);
+        (amb.map(|v| (v / 255.0).max(0.0)), dir_col.map(|v| (v / 255.0).max(0.0)), ldir)
     }
 
     pub fn gravity(&self) -> f32 {

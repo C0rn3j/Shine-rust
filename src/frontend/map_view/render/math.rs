@@ -163,10 +163,46 @@ pub(super) fn packed_light(value: f32) -> f32 {
     (value.clamp(0.0, 1.0) * 255.0).round_ties_even() * (1.0 / 255.0)
 }
 
+/// `ComputeDirectionalVertexColor` (`0x20042c70`): evaluate `dot * dir + amb` in `0..255`
+/// space, round ties-to-even, clamp to `0..255`, then convert to GL byte-normalized float.
+pub(super) fn packed_light_255(amb: f32, dir: f32, dot: f32) -> f32 {
+    let value = if dot >= 0.0 { dot * dir + amb } else { amb };
+    value.round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0)
+}
+
 // 20047770 stores the world light projected onto each object basis.
 pub(super) fn bone_light(m: &[f32; 16], light: [f32; 3]) -> [f32; 3] {
-    std::array::from_fn(|axis| (0..3).map(|i|
-        f64::from(m[axis * 4 + i]) * f64::from(light[i])).sum::<f64>() as f32)
+    std::array::from_fn(|axis| {
+        let base = axis * 4;
+        light[2] * m[base + 2] + light[1] * m[base + 1] + light[0] * m[base]
+    })
+}
+
+#[cfg(test)]
+mod lighting_tests {
+    use super::{bone_light, packed_light_255};
+
+    #[test]
+    fn packed_light_255_uses_ties_to_even_clamp_and_non_negative_dot() {
+        assert_eq!(packed_light_255(83.5, 0.0, 1.0), 84.0 * (1.0 / 255.0));
+        assert_eq!(packed_light_255(84.5, 0.0, 1.0), 84.0 * (1.0 / 255.0));
+        assert_eq!(packed_light_255(250.0, 20.0, 1.0), 1.0);
+        assert_eq!(packed_light_255(-4.0, 0.0, 1.0), 0.0);
+        assert_eq!(packed_light_255(83.621124, 255.0, -0.25), 84.0 * (1.0 / 255.0));
+        assert_eq!(packed_light_255(83.621124, 255.0, 0.5), 211.0 * (1.0 / 255.0));
+    }
+
+    #[test]
+    fn bone_light_projects_world_direction_onto_basis_columns() {
+        // 90-degree yaw rotation: X->Y, Y->-X, Z->Z
+        let m = [
+            0.0, 1.0, 0.0, 0.0,
+            -1.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            10.0, 20.0, 30.0, 1.0,
+        ];
+        assert_eq!(bone_light(&m, [0.4, -0.3, 0.8]), [-0.3, -0.4, 0.8]);
+    }
 }
 
 /// Draw in bone coordinates, rounding translations in world space before

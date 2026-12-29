@@ -8,15 +8,23 @@ animated weapon-holding player bays (`Players15–23`) expanded
 
 `target/new-bays-20261229b` + pickup fixes (`target/pickups-fix1`,
 `target/pickups-fix2`, `target/pickups-fix4`) + player fixes
-(`target/players-sms-fix2`, `target/players-dlight-fix`) verified all 54 new
-non-missing bays (`Interactive06–09`, `Players07–23`, `Weapons01–11`,
-`Ammo01–08`, `Items01–14`) with console mask `target/fresh157b/Materials44`:
-**44 of 54 matched exactly (`0/0 · 0/0`)** and Legacy == Modern on every bay.
-All 10 remaining bays differ only by `MaxD <= 1` (except `Weapons01` frame 20
-`MaxD = 2`): `Players18` (`0/1 · 0/1`), `Players20` (`0/4 · 0/4`),
-`Weapons01` (`166/156`, down from `230/224`), `Ammo02` (`1/0`), `Ammo05`
-(`2/1`), `Items04` (`14/13`), `Items08` (`1/0`), `Items09` (`1/0`), `Items10`
-(`5/4`), and `Items11` (`0/1`).
+(`target/players-sms-fix2`, `target/players-dlight-fix`) + final 10-bay parity
+sweep (`target/rem10-fixed`, console mask `target/rem10-mat44` /
+`target/fresh157b/Materials44`, verified with `check_full_frame.py`) verified
+all 54 new non-missing bays (`Interactive06–09`, `Players07–23`,
+`Weapons01–11`, `Ammo01–08`, `Items01–14`): **54 of 54 matched exactly
+(`0/0 · 0/0`)** and Legacy == Modern on every bay, bringing EffectLab to
+**308 of 308 total non-missing bays matched exactly**. The final 10 bays
+(`Ammo05`, `Items04`, `Items08`, `Items09`, `Weapons01`, `Ammo02`, `Items10`,
+`Items11`, `Players20`, `Players18`) closed via unified `pickup_bone_pose` +
+`parse_view_weapon` (`0x20001130`), `mul::<true>(&view, &world)` + `f32`
+`bone_light` (`0x20047770`), `0..255` lighting (`0x20049420`, `0x20042c70`),
+`weapon_pistol` unpadded `-128.0` drop + 1-tick gravity settle (`0x10118ff0`,
+`0x10118e50`, `0x1004b720`), `BuildSmdModelFromSections` (`0x20016b80`) x87
+`f64` bounds accumulation, `BlendSmdBoneKeyFrames` (`0x2001ddf0`) x87 `f64`
+blend intermediates, and `ClientProjectSurfaceMark` (`0x1000ad30`) /
+`ProjectClippedDecalOntoWorld` (`0x10128cd0`) / `BuildClippedBrushWinding`
+(`0x101289d0`) x87 decal clipping.
 
 The six enhanced stencil-shadow cases below are separate tests and all six
 matched in the saved replay and in fresh original captures.
@@ -964,9 +972,9 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [x] Players15 `BasterPistol` (fire, animated) — 0/0 · 0/0
 - [x] Players16 `BasterMachineGun` (fire, animated) — 0/0 · 0/0
 - [x] Players17 `BasterShotgun` (fire, animated) — 0/0 · 0/0
-- [ ] Players18 `BasterGrenade` (fire, animated) — 0/1 · 0/1 (`MaxD = 1`)
+- [x] Players18 `BasterGrenade` (fire, animated) — 0/0 · 0/0
 - [x] Players19 `BasterRifle` (fire, animated) — 0/0 · 0/0
-- [ ] Players20 `BasterRocket` (fire, animated) — 0/4 · 0/4 (`MaxD = 1`)
+- [x] Players20 `BasterRocket` (fire, animated) — 0/0 · 0/0
 - [x] Players21 `BasterHyperBlaster` (fire, animated) — 0/0 · 0/0
 - [x] Players22 `BasterElektra` (fire, animated) — 0/0 · 0/0
 - [x] Players23 `BasterSuperSonic` (fire, animated) — 0/0 · 0/0
@@ -1005,6 +1013,22 @@ moved `Players` off row 0 without passing `ry` to `lab_scenario`. Passing
    from `frame.camera.pos` as well as `surf.center` dropped `Projectiles01` to
    **`0/0 · 0/1` (`MaxD = 1`)** (`target/proj01-dlight-fix2`) and `Players18`
    from `0/3` to **`0/1` (`MaxD = 1`)**.
+4. **x87 `f64` action-blend intermediates (`Players20`, `0/4 -> 0/0`):**
+   `BlendSmdBoneKeyFrames` (`0x2001ddf0`) interpolates keyframes and evaluates
+   blend modes `0/1/5/6/7` in x87 `f64` before storing `f32`. Rounding
+   `sample_track` to `f32` first shifted `Spine` (`bone[10]`) by `9.537e-7°`,
+   cascading `-1 ULP` onto `R_shoulder` and attached `hands/rlauncher.smd`.
+   Adding `sample_track_f64` in `sma/preview_gates.rs` and evaluating modes
+   `0/1/5/6/7` in `f64` in `skinning.rs` cleared `Players20` (`target/rem10-fixed`).
+5. **x87 decal quad & clip rounding (`Players18`, `0/1 -> 0/0`):**
+   `ClientProjectSurfaceMark` (`0x1000ad30`, `0x1000ae99..0x1000aeea`) builds
+   quad corners `(-U,-V), (+U,-V), (+U,+V), (-U,+V)` keeping `r * U[i]` on x87
+   for corner 1; `ProjectClippedDecalOntoWorld` (`0x10128cd0`) builds side
+   planes from `cross(edge, -proj_dir)` with x87 intermediates spilled to `f32`;
+   `BuildClippedBrushWinding` (`0x101289d0`) clips with x87 dot/`t`. Matching
+   these via `mark_clip_planes` and `clip_mark_poly_x87` in `sim_effects.rs`
+   reproduced the `ShadowMark` fan vertices bit-for-bit and cleared `Players18`
+   at `(395, 381)` (`target/rem10-fixed`).
 
 `target/q78` (spray66: 01, 03–06) and `target/q79` (spray68: 02,
 04–05) match both frames on both backends. Players03's last green
@@ -1059,12 +1083,19 @@ also matched a fresh Gameplay02 capture.
 ## Weapons
 
 Verified in `target/new-bays-20261229b` + `target/pickups-fix1`/`pickups-fix2`
-(console mask `target/fresh157b/Materials44`). Non-OG map pickup aliases
-(`weapon_rifle`, `weapon_bfg`) are skipped in `loader/models.rs`;
-`weapon_pistol` is restored (`0x1902a0` in `ShineEng.dll`) with `[10, 10, 0]`
-drop padding.
++ `target/rem10-fixed` (console mask `target/rem10-mat44` /
+`target/fresh157b/Materials44`). Non-OG map pickup aliases (`weapon_rifle`,
+`weapon_bfg`) are skipped in `loader/models.rs`; `weapon_pistol` is restored
+(`0x1902a0` in `ShineEng.dll`) using `drop_unregistered_item_to_floor`
+(unpadded bounds, `-128.0` sweep + 1-tick gravity `0.00093` settle matching
+`FinishSpawnItemEntity` `0x10118ff0`, `DropItemToFloorAndLink` `0x10118e50`,
+and `EntityMoveWithGravityAndCollision` `0x1004b720`) plus `0..255` vertex
+lighting (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`,
+`ComputeDirectionalVertexColor` `0x20042c70`, `SetObjectTransformAndLocalView`
+`0x20047770`). All pickups parse via `SmdModelData::parse_view_weapon`
+(`DecomposeMatrixTransform` `0x20001130`).
 
-- [ ] Weapons01 `weapon_pistol` — 166/156 · 166/156 (`MaxD = 2` f20, `MaxD = 1` f23)
+- [x] Weapons01 `weapon_pistol` — 0/0 · 0/0
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0
@@ -1078,23 +1109,27 @@ drop padding.
 
 ## Ammo
 
-Verified in `target/new-bays-20261229b` + `target/pickups-fix1`
-(console mask `target/fresh157b/Materials44`). Non-OG alias `ammo_nails` is
-skipped in `loader/models.rs`.
+Verified in `target/new-bays-20261229b` + `target/pickups-fix1` +
+`target/rem10-fixed` (console mask `target/rem10-mat44` /
+`target/fresh157b/Materials44`). Non-OG alias `ammo_nails` is skipped in
+`loader/models.rs`. Unified `pickup_bone_pose` + `parse_view_weapon`
+(`0x20001130`) cleared `Ammo05`, and `BuildSmdModelFromSections` (`0x20016b80`)
+bounds via `pose_matrices::<true>` with x87 `f64` accumulation cleared `Ammo02`.
 
 - [x] Ammo01 `ammo_bullets` — 0/0 · 0/0
-- [ ] Ammo02 `ammo_shells` — 1/0 · 1/0 (`MaxD = 1`)
+- [x] Ammo02 `ammo_shells` — 0/0 · 0/0
 - [x] Ammo03 `ammo_grenades` — 0/0 · 0/0
 - [x] Ammo04 `ammo_slugs` — 0/0 · 0/0
-- [ ] Ammo05 `ammo_rockets` — 2/1 · 2/1 (`MaxD = 1`)
+- [x] Ammo05 `ammo_rockets` — 0/0 · 0/0
 - [x] Ammo06 `ammo_cells` — 0/0 · 0/0
 - [x] Ammo07 `ammo_elektra` — 0/0 · 0/0
 - [x] Ammo08 `ammo_nails` — 0/0 · 0/0
 
 ## Items
 
-Verified in `target/pickups-final`, `target/pickups-final2`, and
-`target/pickups-final3` (console mask `target/fresh157b/Materials44`). Fixed:
+Verified in `target/pickups-final`, `target/pickups-final2`,
+`target/pickups-final3`, and `target/rem10-fixed` (console mask
+`target/rem10-mat44` / `target/fresh157b/Materials44`). Fixed:
 `pickup_visual_yaw` uses `spinning_item_yaw` for armor and powerups,
 `snapshot.rs` calls `apply_mode_pickup_rules` (hiding `item_medipack` in
 Arcade), non-OG aliases (`item_armor_shard`, `item_armor_jacket`, `item_quad`,
@@ -1102,21 +1137,24 @@ Arcade), non-OG aliases (`item_armor_shard`, `item_armor_jacket`, `item_quad`,
 drop padding. Also fixed a `2f4bf51a` regression where `render_pickups` tested
 `p.origin` (`z = 0.0`) directly against the PVS leaf and culled floor-seated
 pickups (`Items08`, `Items09`, `Items10`) into the solid floor brush; testing
-the model's vertical midpoint (`p.origin[2] + mid_z`) restores them all, and
-`draw_lit_mesh::<true>` + `pickup_weapon_pose` + `bone_light` drops
-`Weapons01` from `230/224` to `166/156`.
+the model's vertical midpoint (`p.origin[2] + mid_z`) restores them all.
+Finally, unified `pickup_bone_pose` (generalized for multi-bone rigid pickups
+like `protector.smd` bones 0 and 2, fixing `Items11`) + `parse_view_weapon`
+(`0x20001130`) + `mul::<true>(&view, &world)` (`0x20047770`) cleared `Items04`,
+`Items08`, and `Items09`, and `BuildSmdModelFromSections` (`0x20016b80`) x87
+`f64` bounds accumulation cleared `Items10` (`fatality.smd`).
 
 - [x] Items01 `item_health_small` — 0/0 · 0/0
 - [x] Items02 `item_health` — 0/0 · 0/0
 - [x] Items03 `item_health_large` — 0/0 · 0/0
-- [ ] Items04 `item_health_mega` — 14/13 · 14/13 (`MaxD = 1`)
+- [x] Items04 `item_health_mega` — 0/0 · 0/0
 - [x] Items05 `item_medipack` — 0/0 · 0/0
 - [x] Items06 `item_armor_shard` — 0/0 · 0/0
 - [x] Items07 `item_armor_jacket` — 0/0 · 0/0
-- [ ] Items08 `item_armor_combat` — 1/0 · 1/0 (`MaxD = 1`)
-- [ ] Items09 `item_armor_body` — 1/0 · 1/0 (`MaxD = 1`)
-- [ ] Items10 `item_fatality` — 5/4 · 5/4 (`MaxD = 1`)
-- [ ] Items11 `item_protector` — 0/1 · 0/1 (`MaxD = 1`)
+- [x] Items08 `item_armor_combat` — 0/0 · 0/0
+- [x] Items09 `item_armor_body` — 0/0 · 0/0
+- [x] Items10 `item_fatality` — 0/0 · 0/0
+- [x] Items11 `item_protector` — 0/0 · 0/0
 - [x] Items12 `item_boomerang` — 0/0 · 0/0
 - [x] Items13 `item_pack` — 0/0 · 0/0
 - [x] Items14 `item_quad` — 0/0 · 0/0

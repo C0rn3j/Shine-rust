@@ -83,16 +83,28 @@ impl Skeleton {
                     blend_mode_six(&mut animated[index], target, progress, index == 0);
                     continue;
                 }
-                let sample = super::super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, anim_scale)
+                let sample = super::super::sma::sample_track_f64(track, slot.frame, slot.next_frame, slot.fraction, anim_scale)
                     .ok_or("unsupported animation track")?;
                 if mode == 5 {
-                    blend_mode_five(&mut animated[index], sample, ordinal, index == 0);
+                    let factor = f64::from(1.0 / ordinal as f32);
+                    for axis in 0..3 {
+                        let old = f64::from(animated[index].0[axis]);
+                        let mut target = sample.0[axis];
+                        if target - old > 120.0 { target -= 360.0; }
+                        if target - old < -120.0 { target += 360.0; }
+                        animated[index].0[axis] = (old + (target - old) * factor) as f32;
+                        if index != 0 {
+                            animated[index].1[axis] = ((f64::from(animated[index].1[axis]) + sample.1[axis]) * factor) as f32;
+                        }
+                    }
                     continue;
                 }
                 if mode == 1 {
                     for axis in 0..3 {
-                        animated[index].0[axis] += sample.0[axis];
-                        if index != 0 { animated[index].1[axis] += sample.1[axis]; }
+                        animated[index].0[axis] = (sample.0[axis] + f64::from(animated[index].0[axis])) as f32;
+                        if index != 0 {
+                            animated[index].1[axis] = (sample.1[axis] + f64::from(animated[index].1[axis])) as f32;
+                        }
                     }
                     continue;
                 }
@@ -101,18 +113,20 @@ impl Skeleton {
                         .ok_or("unsupported animation track")?;
                     if current == ([0.; 3], [0.; 3]) { continue; }
                     if progress < 1. {
+                        let prog = f64::from(progress);
                         for axis in 0..3 {
-                            let old = animated[index].0[axis];
+                            let old = f64::from(animated[index].0[axis]);
                             let mut target = sample.0[axis];
                             if target - old > 120. { target -= 360.; }
                             if target - old < -120. { target += 360.; }
-                            animated[index].0[axis] = old + (target - old) * progress;
-                            animated[index].1[axis] += (sample.1[axis] - animated[index].1[axis]) * progress;
+                            animated[index].0[axis] = (old + (target - old) * prog) as f32;
+                            let old_t = f64::from(animated[index].1[axis]);
+                            animated[index].1[axis] = (old_t + (sample.1[axis] - old_t) * prog) as f32;
                         }
                         continue;
                     }
                 }
-                animated[index] = sample;
+                animated[index] = (sample.0.map(|v| v as f32), sample.1.map(|v| v as f32));
             }
         }
         for &(index, rotation) in rotations {
@@ -238,7 +252,7 @@ impl Skeleton {
             root.1[0] = 0.;
             root.1[1] = 0.;
         }
-        pose_matrices(bones, &animated)
+        smd_pose::pose_matrices::<true>(bones, &animated)
     }
 
     pub fn rigid_vertices_from_matrices(&self, vertices: &[[f32; 3]], matrices: &[[f32; 16]])
@@ -604,6 +618,7 @@ impl Skeleton {
 
 /// Mode 5 uses the number of already-applied slots as its divisor. Root
 /// translation is not modified; non-root translation divides the sum.
+#[cfg(test)]
 fn blend_mode_five(current: &mut ([f32; 3], [f32; 3]),
     sample: ([f32; 3], [f32; 3]), ordinal: usize, root: bool)
 {
@@ -663,3 +678,80 @@ fn mode_five_uses_slot_ordinal_and_preserves_root_translation() {
     assert_eq!(root.1, [2.0, 4.0, 6.0]);
 }
 
+#[cfg(test)]
+#[test]
+fn mode_seven_keeps_f64_interpolation_before_final_store() {
+    use super::super::sma::{Action, BoneTrack, KeyFrame, PoseSlot};
+    let identity = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
+    let bones = vec![
+        PoseBone {
+            parent: None,
+            flags: 0x0c,
+            base_rotation: [0.0; 3],
+            base_translation: [0.0; 3],
+        },
+        PoseBone {
+            parent: Some(0),
+            flags: 0x0c,
+            base_rotation: [0.0; 3],
+            base_translation: [0.0; 3],
+        },
+    ];
+    let sk = Skeleton {
+        positions: vec![[0.0; 3]; 2],
+        edges: vec![],
+        scale: 1.0,
+        bone_names: vec![b"root".to_vec(), b"spine".to_vec()],
+        matrices: vec![identity, identity],
+        pose_bones: Some(bones.clone()),
+        vertex_ranges: vec![(0, 0), (0, 0)],
+        bone_bounds: vec![[[0.0; 3]; 2]; 2],
+        first_material: None,
+        common_materials: vec![],
+        bone_materials: vec![None; 2],
+        bone_joint_influences: vec![vec![], vec![]],
+        bone_depend_groups: vec![vec![], vec![]],
+    };
+    let a0 = 1.1_f32;
+    let a1 = 1.2_f32;
+    let frac = 0.1_f32;
+    let base_a = 0.0_f32;
+    let prog = 0.75_f32;
+    let base_action = Action {
+        name: b"base".to_vec(),
+        track_count: 1,
+        frame_time: None,
+        tracks: vec![BoneTrack {
+            bone_name: b"spine".to_vec(),
+            keys: vec![KeyFrame { frame: 0, flags: 0, rotation: [base_a, 0.0, 0.0], translation: [0.0; 3] }],
+        }],
+    };
+    let trans_track = BoneTrack {
+        bone_name: b"spine".to_vec(),
+        keys: vec![
+            KeyFrame { frame: 0, flags: 0, rotation: [a0, 0.0, 0.0], translation: [0.0; 3] },
+            KeyFrame { frame: 3, flags: 0, rotation: [a0, 0.0, 0.0], translation: [0.0; 3] },
+            KeyFrame { frame: 4, flags: 0, rotation: [a1, 0.0, 0.0], translation: [0.0; 3] },
+        ],
+    };
+    let trans_action = Action {
+        name: b"trans".to_vec(),
+        track_count: 1,
+        frame_time: None,
+        tracks: vec![trans_track.clone()],
+    };
+    let slots = [
+        PoseSlot { action_index: 0, frame: 0, next_frame: 0, flags: 8, blend_mode: 0, fraction: 0.0, first: 0, last: 0, mode6_progress: None },
+        PoseSlot { action_index: 1, frame: 3, next_frame: 4, flags: 8, blend_mode: 7, fraction: frac, first: 0, last: 4, mode6_progress: None },
+    ];
+    let mats = sk.layered_pose_matrices_with_rotations_and_scale(&[base_action, trans_action], &slots, false, &[], 1.0).unwrap();
+    let sample_f64 = super::super::sma::sample_track_f64(&trans_track, 3, 4, frac, 1.0).unwrap();
+    let sample_f32 = super::super::sma::sample_track(&trans_track, 3, 4, frac, 1.0).unwrap();
+    let exp_rot_f64: [f32; 3] = std::array::from_fn(|axis| (sample_f64.0[axis] * f64::from(prog)) as f32);
+    let exp_rot_f32: [f32; 3] = std::array::from_fn(|axis| sample_f32.0[axis] * prog);
+    assert_ne!(exp_rot_f64, exp_rot_f32, "witness should distinguish f64 vs f32 intermediate rounding");
+    let expected_f64 = smd_pose::pose_matrices::<true>(&bones, &[([0.0; 3], [0.0; 3]), (exp_rot_f64, [0.0; 3])]).unwrap();
+    let expected_f32 = smd_pose::pose_matrices::<true>(&bones, &[([0.0; 3], [0.0; 3]), (exp_rot_f32, [0.0; 3])]).unwrap();
+    assert_ne!(mats[1], expected_f32[1]);
+    assert_eq!(mats[1], expected_f64[1]);
+}

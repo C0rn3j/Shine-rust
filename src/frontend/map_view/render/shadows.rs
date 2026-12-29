@@ -47,7 +47,7 @@ pub(super) fn trace_actor_shadow(
         (hit, hit.fraction)
     };
     if fraction >= 1.0 { return None; }
-    let brightness = f32::from(((1.0 - fraction) * 255.0) as u8) / 255.0;
+    let brightness = f32::from(((1.0 - fraction) * 255.0) as u8) * (1.0 / 255.0);
     Some(([x, y, z - 128.0 * fraction], hit.normal, brightness))
 }
 
@@ -62,7 +62,7 @@ fn actor_shadow_recovers_floor_contact_and_preserves_fade() {
     assert!(pos[2].abs() < 0.1);
     assert_eq!(normal, floor[0].normal);
     assert_eq!(brightness, 1.);
-    assert_eq!(project(64.).unwrap().2, 127. / 255.);
+    assert_eq!(project(64.).unwrap().2, 127. * (1.0 / 255.0));
     assert!(project(130.).is_none());
 }
 

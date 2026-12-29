@@ -1106,23 +1106,28 @@ where
         };
         let mesh = &map.pickup_models[model_index].mesh;
         let (mut min, mut max) = mesh.render_bounds();
-        let padding = match kind {
-            PickupKind::Health { .. }
-            | PickupKind::Ammo { .. }
-            | PickupKind::Powerup(PowerupKind::Fatality | PowerupKind::Boomer | PowerupKind::Protector)
-            | PickupKind::Weapon { weapon_idx: 0, .. } => [10.0, 10.0, 0.0],
-            _ => [16.0; 3],
-        };
-        for axis in 0..3 {
-            min[axis] -= padding[axis];
-            max[axis] += padding[axis];
+        let is_unregistered_item = matches!(kind, PickupKind::Weapon { weapon_idx: 0, .. });
+        if !is_unregistered_item {
+            let padding = match kind {
+                PickupKind::Health { .. }
+                | PickupKind::Ammo { .. }
+                | PickupKind::Powerup(PowerupKind::Fatality | PowerupKind::Boomer | PowerupKind::Protector) => [10.0, 10.0, 0.0],
+                _ => [16.0; 3],
+            };
+            for axis in 0..3 {
+                min[axis] -= padding[axis];
+                max[axis] += padding[axis];
+            }
+            if matches!(kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
         }
-        if matches!(kind, PickupKind::Ammo { .. }) { max[2] = 16.0; }
         map.pickups[i].mins = min;
         map.pickups[i].maxs = max;
         if drop_to_floor {
-            let dropped = map.drop_pickup_to_world_and_objects(origin, min, max);
-            map.pickups[i].origin = dropped;
+            map.pickups[i].origin = if is_unregistered_item {
+                map.drop_unregistered_item_to_floor(origin, min, max)
+            } else {
+                map.drop_pickup_to_world_and_objects(origin, min, max)
+            };
         }
     }
     if let (Some(mut bases), Some(flags)) = (map.ctf_bases, ctf_base_spawnflags) {
