@@ -5799,7 +5799,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10144140,144140,HandleVrResetTrackersCommand,66,__cdecl,False,True,decompiler-warning,
 10144190,144190,DeleteDirectoryRecursive,324,__cdecl,False,True,,
 101442e0,1442e0,HandleSaveGameCommand,708,__cdecl,False,True,decompiler-warning,
-101445b0,1445b0,HandleLoadGameCommand,713,__cdecl,False,True,comment-arguments,
+101445b0,1445b0,HandleLoadGameCommand,713,__cdecl,False,True,,
 10144880,144880,HandleClearCacheCommand,51,__cdecl,False,True,,
 101448c0,1448c0,HandlePlayIntroCommand,53,__cdecl,False,True,,
 10144900,144900,RegisterGameCommands,1481,__cdecl,False,True,,
