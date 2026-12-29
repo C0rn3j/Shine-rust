@@ -33,9 +33,17 @@ Use a change-specific validation matrix at the end of a run:
 - **Read first:** Check [docs/README.md](docs/README.md) before starting RE or
   implementation work to locate the relevant subsystem doc, file-format spec
   (`docs/file-formats/`), or stub.
-- **Update as RE and implementation progress:** Record verified Ghidra findings
-  (VAs, structs, behavior, OG quirks, and open gaps) and native implementation
-  updates in the matching `docs/` file during the same work run.
+- **Keep `docs/` complementary to Ghidra and `progress/*.csv`:** The live Ghidra
+  DB (via `ghidra-htt` MCP) and its exported `progress/<Binary>-*.csv` files
+  (`ShineEng`, `RendOGL`, `RendD3D8`, `ShineMap_v50`, `ShineMap_v51`,
+  `ShineRadiant` — functions, `*-structs.csv`, `*-enums.csv`, `*-globals.csv`,
+  `*-vtables.csv`, `*-classes.csv`, `*-typedefs.csv`) are the canonical source
+  for exact struct layouts, field offsets, enums, globals, and signatures. Do
+  not copy full struct layouts or exhaustive symbol dumps into `docs/`.
+- **Update as RE and implementation progress:** Record subsystem architecture,
+  control flow, algorithms, OG quirks/bugs, native implementation mapping, and
+  open gaps in the matching `docs/` file during the same work run, referencing
+  Ghidra symbol names and key entry-point VAs.
 - **Populate stubs:** When working on a stubbed subsystem (`HUD-RE.md`,
   `UI-MENUS-RE.md`, `GAME-MODES-RE.md`, `ENTITIES-AND-MOVERS-RE.md`,
   `PORTALS-AND-PVS-RE.md`, `INPUT-AND-CAMERA-RE.md`, `WIN32-BRIDGE.md`), fill in
