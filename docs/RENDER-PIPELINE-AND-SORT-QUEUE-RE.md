@@ -47,9 +47,14 @@ renderer. For subsystem specifics see:
    `g_aRender_key_queue`. Because it is unstable, unrelated entries sharing a
    frame queue (opaque models, sprites, fog volumes, `spawn_spray`, view
    weapon) can permute equal-key `Sort = Water` faces.
-4. `OGLRenderer::RenderSortedSurfaceRangeWithTimingLog` (`0x20074ca0`) draws
-   every item in sorted order, updating procedural textures on bind via
-   `UpdateAndApplyTextureProcedure` (`0x200032f0`).
+4. `RenderSortedSurfaceRange` (`0x200747d0`) draws every item in sorted order,
+   updating procedural textures on bind via `UpdateAndApplyTextureProcedure`
+   (`0x200032f0`). When `gl_Log` is enabled (`opengl_log_file != NULL`), it
+   dispatches to `OGLRenderer::RenderSortedSurfaceRangeWithTimingLog`
+   (`0x20074ca0`). Use `gl_Log 1` (timing, portal boundaries, and
+   `RendEffector` order) or `gl_Log 2` (full GL/WGL call trace) to capture
+   OG's exact sorted draw stream to `Bin/OpenGL.log` under Wine — see
+   [WIN32-BRIDGE.md](WIN32-BRIDGE.md).
 
 ### Relative `Sort` Buckets
 

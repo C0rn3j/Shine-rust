@@ -265,6 +265,11 @@ on disk. Document switches, prerequisites, coverage, and limitations.
   Set `DISPLAY` to the Xvfb display for X11 commands.
 - The game cursor uses relative motion: inspect captures, move with
   `xdotool mousemove_relative -- DX DY`, then `xdotool click 1`.
+- **OG OpenGL logging (`gl_Log`):** `RendOGL.dll` has a built-in logger writing
+  `Bin/OpenGL.log` (`gl_Log 1` for frame/pass/`RendEffector` timing and portal
+  boundaries; `gl_Log 2` adds wrapped GL/WGL call logging). Enable via console,
+  `[OpenGL] Log = 1|2` in `Shine.ini`, or `SHINE_STARTUP_CMDS`; see
+  `docs/WIN32-BRIDGE.md`.
 
 ### `ShineNative` and asset conventions
 

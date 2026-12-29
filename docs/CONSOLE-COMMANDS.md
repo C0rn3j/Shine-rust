@@ -727,3 +727,66 @@ Extracted from `0x200a4358..0x200a5028` in `Bin/RendOGL.dll` (SHA-256 `24aea8b78
 | `r_WaveScale` | `0x200a47e0` | `1` | `0x0` |
 | `r_ZFar` | `0x200a4f38` | `8192` | `0x0` |
 | `r_ZNear` | `0x200a4f10` | `4` | `0x0` |
+
+---
+
+## Original OpenGL CVars (`RendOGL.dll` — 49 CVars)
+
+Decoded from `OpenGLRegisterConfigurationVariables` (`0x20055e50`, descriptor
+range `0x200a5e88..0x200a6608`) in `Bin/RendOGL.dll` (SHA-256
+`24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`).
+`ConsoleVariableRegister` (`0x10125bb0` in `ShineEng.dll`) splits the `gl_`
+prefix to `[OpenGL]` in `Shine.ini`. For `gl_Log` usage, modes, and quirks, see
+[WIN32-BRIDGE.md](WIN32-BRIDGE.md).
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `GL_3DFX_gamma_control` | `0x200a6248` | `1` | `0x20` |
+| `gl_AllowSoftware` | `0x200a5e88` | `0` | `0x20` |
+| `GL_ARB_multitexture` | `0x200a6298` | `1` | `0x20` |
+| `GL_ARB_pbuffer` | `0x200a62c0` | `1` | `0x20` |
+| `GL_ARB_pixel_format` | `0x200a62e8` | `1` | `0x20` |
+| `GL_ARB_texture_compression` | `0x200a6270` | `1` | `0x20` |
+| `gl_BumpMode` | `0x200a61d0` | `1` | `0x0` |
+| `gl_BumpShadowing` | `0x200a61f8` | `0` | `0x0` |
+| `gl_Clear` | `0x200a5f28` | `0` | `0x0` |
+| `gl_DrawBuffer` | `0x200a5fc8` | `GL_BACK` | `0x0` |
+| `gl_Driver` | `0x200a5fa0` | `opengl32` | `0x20` |
+| `GL_EXT_bgra` | `0x200a6338` | `1` | `0x20` |
+| `GL_EXT_Compiled_Vertex_Array` | `0x200a6360` | `1` | `0x20` |
+| `GL_EXT_paletted_texture` | `0x200a6400` | `1` | `0x20` |
+| `GL_EXT_secondary_color` | `0x200a63d8` | `1` | `0x20` |
+| `GL_EXT_separate_specular_color` | `0x200a63b0` | `1` | `0x20` |
+| `GL_EXT_swapcontrol` | `0x200a6310` | `1` | `0x20` |
+| `GL_EXT_texture_cube_map` | `0x200a6388` | `1` | `0x20` |
+| `GL_EXT_texture_env_add` | `0x200a6450` | `1` | `0x20` |
+| `GL_EXT_texture_filter_anisotropic` | `0x200a6428` | `0` | `0x20` |
+| `gl_Finish` | `0x200a5f00` | `1` | `0x0` |
+| `gl_Ignore_Errors` | `0x200a6040` | `0` | `0x0` |
+| `gl_Log` | `0x200a5f50` | `0` | `0x0` |
+| `gl_MaxTextureSize` | `0x200a6018` | `0` | `0x20` |
+| `gl_MipProcedures` | `0x200a5ff0` | `0` | `0x0` |
+| `gl_NoHWfog` | `0x200a6108` | `0` | `0x0` |
+| `GL_NV_fence` | `0x200a64c8` | `0` | `0x20` |
+| `GL_NV_register_combiners` | `0x200a64f0` | `1` | `0x20` |
+| `GL_NV_texgen_emboss` | `0x200a6540` | `0` | `0x20` |
+| `GL_NV_texgen_reflection` | `0x200a6518` | `1` | `0x20` |
+| `GL_NV_texture_env_combine4` | `0x200a6478` | `1` | `0x20` |
+| `GL_NV_texture_rectangle` | `0x200a6590` | `0` | `0x20` |
+| `GL_NV_texture_shader` | `0x200a65b8` | `0` | `0x20` |
+| `GL_NV_vertex_array_range` | `0x200a64a0` | `1` | `0x20` |
+| `GL_NV_vertex_program` | `0x200a6568` | `1` | `0x20` |
+| `gl_OffsetFactor` | `0x200a6130` | `-1` | `0x0` |
+| `gl_OffsetUnits` | `0x200a6158` | `-2` | `0x0` |
+| `gl_PreBuildGeometry` | `0x200a6180` | `1` | `0x0` |
+| `gl_Primitives` | `0x200a60b8` | `0` | `0x0` |
+| `gl_RB_Tris` | `0x200a6090` | `2048` | `0x20` |
+| `gl_RB_Verts` | `0x200a6068` | `1024` | `0x20` |
+| `gl_Round_Down` | `0x200a5f78` | `0` | `0x10` |
+| `GL_SGIX_depth_texture` | `0x200a65e0` | `1` | `0x20` |
+| `GL_SGIX_shadow` | `0x200a6608` | `1` | `0x20` |
+| `gl_SquareTextures` | `0x200a5ed8` | `1` | `0x10` |
+| `gl_Stereo` | `0x200a60e0` | `0` | `0x20` |
+| `gl_SwapInterval` | `0x200a61a8` | `0` | `0x0` |
+| `gl_TextureFilter` | `0x200a5eb0` | `GL_LINEAR_MIPMAP_NEAREST` | `0x0` |
+| `gl_UseExtensions` | `0x200a6220` | `1` | `0x20` |

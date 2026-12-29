@@ -44,13 +44,84 @@ Test only on a **separate staged copy** of the game installation and an isolated
 
 ---
 
-## 2. Logging (`shine-rust.log`)
+## 2. Logging (`shine-rust.log` & `OpenGL.log`)
 
 `Shine.exe` appends `shine-rust.log` in the current working directory (recording
 PID, local timestamps, executable/DLL paths, module bases, WinMain command-line
 bytes, hook installation status, and callback counts). If the working directory
 is not writable, logging silently fails. Review logs for sensitive paths or
 command-line arguments before sharing.
+
+### Built-In `RendOGL.dll` OpenGL Logging (`gl_Log` → `OpenGL.log`)
+
+Original `RendOGL.dll` (`GLLog.cpp`) includes a built-in frame/pass and GL-call
+logger controlled by the `gl_Log` cvar (`0x200a5f50`, default `"0"`, flags
+`0x0`), registered in `OpenGLRegisterConfigurationVariables` (`0x20055e50`).
+
+- **How to enable:**
+  1. **Console:** run `gl_Log 1`, `gl_Log 2`, or `gl_Log 0` (applied on the next
+     frame in `BeginOpenGLFrame` `0x20057200`).
+  2. **`Bin/Shine.ini`:** set `Log = 1` or `Log = 2` under `[OpenGL]` (active
+     from frame 1). `ConsoleVariableRegister` (`0x10125bb0` in `ShineEng.dll`)
+     maps the `gl_` prefix to `[OpenGL]` and sets `CVAR_MODIFIED` (`0x2`).
+  3. **Automated Wine runs (`Shine.exe`):** pass `SHINE_STARTUP_CMDS="gl_Log 2; ..."`
+     (or patch the staged `Bin/Shine.ini`) and copy `Bin/OpenGL.log` out of the
+     disposable stage before cleanup. Using `SHINE_STARTUP_CMDS` begins logging
+     once the map starts rendering.
+
+- **Modes (`BeginOpenGLFrame` `0x20057200`):**
+  - **`gl_Log 0`:** calls `SetOpenGLCallLoggingEnabled(0)` (`0x20067f10`),
+    writes `OpenGL Log file close: MM/DD/YY (HH:MM:SS)`, and closes
+    `OGLRenderer::opengl_log_file`.
+  - **`gl_Log 1`** (or any nonzero value other than `2`): opens `OpenGL.log` in
+    the current working directory (typically `Bin/OpenGL.log`) without swapping
+    GL dispatch pointers, recording high-level markers via
+    `WriteRendererLogIfEnabled` (`0x2004ca30`):
+    - `BeginFrame` / `EndFrame` banners (`BeginOpenGLFrame` `0x20057200`,
+      `EndOpenGLFrameAndSwapBuffers` `0x20057900`).
+    - `--Start Render frame %i`, `TotalTime 'RenderWorld': %d ms`, and
+      `--End Render frame` (`OGLRenderer::RenderWorldFrame` `0x20058370`).
+    - `Time 'OccludeBspWorld': %d ms (%d RendItems)`
+      (`OGLRenderer::OccludeBspWorld` `0x200489f0`).
+    - `Time 'OccludeObjects': %d ms (%d RendItems)`
+      (`OccludeAndQueueSceneObjects` `0x20047ca0`).
+    - `RenderSortedSurfaceRange` (`0x200747d0`) diverts to
+      `OGLRenderer::RenderSortedSurfaceRangeWithTimingLog` (`0x20074ca0`),
+      emitting `Time 'RenderSky': %d ms` and `Time 'RenderEffectors': %d ms`.
+    - `Start Render Portal` / `End Render Portal` banners
+      (`OGLRenderer::RenderPortalViewAndSurfaces` `0x20075380`).
+    - `RendEffector '%s', ID: %d, LM: %d, Obj: 0x%x, Fog: %d (%d verts, %d inds)`
+      for every drawn effector batch (`EndEffectorRenderBuffers` `0x20074260`,
+      `EndEffectorRenderBuffersWithHardwarePasses` `0x20073ce0`).
+    - `Update %d LightStyles for %d LM (%d x %d)`
+      (`CLightOGL::UpdateLightmapTextureStyles` `0x2005fbe0`, both pbuffer and
+      CPU paths).
+  - **`gl_Log 2`:** opens `OpenGL.log` **and** calls
+    `SetOpenGLCallLoggingEnabled(1)` (`0x20067f10`), saving the resolved driver
+    function pointers and swapping 497 GL/WGL/extension dispatch slots to
+    `LogGl*` / `LogWgl*` wrappers (including `FormatGlBlendFactorName` at
+    `0x20060d60` for `glBlendFunc`). 44 wrappers format arguments/enums (e.g.
+    `glBindTexture`, `glBlendFunc`, `glDrawElements`, `glEnable`/`glDisable`,
+    `glStencilFunc`/`glStencilOp`/`glStencilMask`,
+    `glVertexPointer`/`glColorPointer`/`glTexCoordPointer`, `glLockArraysEXT`,
+    `glActiveTextureARB`/`glClientActiveTextureARB`, `glViewport`, `glScissor`,
+    `glDepthRange`, `glDepthFunc`, `glDepthMask`, `glCullFace`, `glAlphaFunc`,
+    `glClear`, `glMatrixMode`, `glColor4f`, `wglSwapIntervalEXT`); 453 log the
+    function name only.
+
+- **File lifecycle & quirks:**
+  - Opens `OpenGL.log` with `"a+"`; if the existing file exceeds `0x10000`
+    bytes (64 KiB), it closes and reopens with `"w"`, truncating prior runs.
+  - Calls `fflush` at the end of every frame in `EndOpenGLFrameAndSwapBuffers`
+    (`0x20057900`), so completed frames survive abrupt exits (e.g.
+    `SHINE_CAPTURE_DEMO_FRAMES`, `SHINE_STOP_AT_TIME`, or `SIGKILL`), missing
+    only the close banner written by `ShutdownWindowsOpenGLRenderer`
+    (`0x2007bf50`).
+  - **`2 → 1` quirk:** `BeginOpenGLFrame` only enables call logging when
+    `gl_Log == 2` and only disables it when `gl_Log == 0`. Switching directly
+    from `2` to `1` leaves the GL call wrappers active until `gl_Log 0` runs.
+  - `RendD3D8.dll` contains a sibling `Direct3D.log` logger (strings
+    `Direct3D Log file open/close`, `Direct3D.log`).
 
 ---
 
