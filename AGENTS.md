@@ -52,7 +52,7 @@ Use a change-specific validation matrix at the end of a run:
   Ghidra symbol names and key entry-point VAs.
 - **Populate stubs:** When working on a stubbed subsystem (`HUD-RE.md`,
   `UI-MENUS-RE.md`, `GAME-MODES-RE.md`, `ENTITIES-AND-MOVERS-RE.md`,
-  `PORTALS-AND-PVS-RE.md`, `INPUT-AND-CAMERA-RE.md`, `WIN32-BRIDGE.md`), fill in
+  `PORTALS-AND-PVS-RE.md`, `INPUT-AND-CAMERA-RE.md`), fill in
   the `TBD` sections with verified evidence and remove the `Status: Stub` notice
   (and `*(stub)*` marker in `docs/README.md`) once substantive coverage exists.
 - **Document current state only:** Keep docs concise and current. Do not add
@@ -217,10 +217,10 @@ In this workspace, the extracted game data directory is `../NMG/HTT/Data` (relat
 The Windows builds need the matching Rust targets and MinGW GCC toolchains (`i686` for `Shine.exe`, `x86_64` for `ShineNative.exe`). If the
 active toolchain lacks the target, check whether an existing isolated toolchain
 is available; do not claim a cross-build or runtime test passed if it was not
-run. See `shine-rust/README.md` for exports, environment switches, staged Wine
-tests, and the full build procedure. `scripts/test-default-hooks.py` checks
-default hook installation and opt-outs in a disposable Wine process; it needs
-the release executable, Wine, and the game test assets.
+run. See `docs/WIN32-BRIDGE.md` for `Shine.exe` exports, environment switches,
+staged Wine/GDB tests, and the full build procedure. `scripts/test-default-hooks.py`
+checks default hook installation and opt-outs in a disposable Wine process; it
+needs the release executable, Wine, and the game test assets.
 
 Prefer portable Rust logic in `src/engine/`, `src/renderer/`, and `src/frontend/` modules, with 32-bit Windows ABI and hook bridges isolated in `src/win32_bridge/`. For binary-specific hooks, check the exact DLL hash
 and expected in-memory bytes, preserve the original ABI and state, provide a
@@ -285,5 +285,6 @@ DLL does.
 - `shine-rust/TODO.md` & `shine-rust/TODO_AI.md`: active `ShineNative` TODO list and 302-callback AI parity audit.
 - `shine-rust/docs/AI-DEBUGGING.md`: `Shine.exe -dedicated` headless mode, deterministic RNG/dt hooks, OG `ai_write_bot_log`/`ai_ophistory` logging, and `scripts/compare-ai.py` OG vs. `ShineNative` diff workflow.
 - `shine-rust/docs/PROFILING.md`: rendering profiler (`SHINE_GL_STATS=1`), safe headless Xvfb benchmarking (`timeout -s KILL`), `enter.SLV` baselines, and GL 3.3 Core / WebGL 2.0 optimization notes.
-- `shine-rust/README.md`: launcher behavior, current switches and testing.
+- `shine-rust/docs/WIN32-BRIDGE.md`: 32-bit `Shine.exe` launcher exports, `SHINE_*` environment switches, DLL hooks, Wine/GDB harnesses, and build variants.
+- `shine-rust/README.md`: project overview, user-facing feature list, and liberties taken.
 - `shine-rust/docs/RESEARCH-HISTORY.md`: chronological archive of early research. Do not treat old build status as current.

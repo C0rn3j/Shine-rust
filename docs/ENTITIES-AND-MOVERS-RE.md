@@ -18,6 +18,12 @@
 
 - *TBD:* Document `CEntity` / `CSObject` class hierarchy, vtables, think/touch/use/blocked
   callbacks, and complete entity classname registry.
+- **Door sounds (`func_door`):** Static analysis of `ShineEng.dll` shows the
+  same start and run sound fields used for both directions (`0x10070330`,
+  `0x10070500`) and the same stop sound field at both endpoints (`0x100706e0`,
+  `0x10070850`). With default `g_usedefaultMGMsounds = 1`, initialization
+  (`0x1006f970`) selects `fast_platf_start.wav`, `fast_platf_go.wav`, and
+  `fast_platf_end.wav` when a map entity specifies no overrides.
 
 ## `ShineNative` Implementation
 

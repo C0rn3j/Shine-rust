@@ -401,7 +401,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 
 Current checklist for `ShineNative` (64-bit Linux) and `ShineNative.exe` (64-bit Windows) parity with the original C++ `Shine.exe` + `ShineEng.dll` + `RendOGL.dll` + `Bass.dll`.
 
-> Updated against the live `src/` tree (HEAD `225d8639`). For active top-level items see [TODO.md](./TODO.md), and for detailed bot AI notes see [AI-BEHAVIOR-RE.md](./AI-BEHAVIOR-RE.md).
+> Updated against the live `src/` tree (HEAD `225d8639`). For active top-level items see [TODO.md](./TODO.md), and for detailed bot AI notes see [AI-BEHAVIOR-RE.md](docs/AI-BEHAVIOR-RE.md).
 
 ---
 
@@ -423,7 +423,7 @@ Current checklist for `ShineNative` (64-bit Linux) and `ShineNative.exe` (64-bit
 
 - [x] **Command execution loop**: queued command dispatch in `frontend/sdl3_window/console/dispatch.rs` (`playdemo`, `screenshot`, `say`/`say_team`, etc.).
 - [x] **Tab completion & chat**: `frontend/sdl3_window/console.rs`, `frontend/sdl3_window/input.rs`, `frontend/sdl3_window/chat.rs`.
-- [ ] **Remaining console parity**: command history (`Up`/`Down`), `cmdlist` / `cvarlist` commands, remaining unimplemented cvars (see [CONSOLE-COMMANDS.md](./CONSOLE-COMMANDS.md)).
+- [ ] **Remaining console parity**: command history (`Up`/`Down`), `cmdlist` / `cvarlist` commands, remaining unimplemented cvars (see [CONSOLE-COMMANDS.md](docs/CONSOLE-COMMANDS.md)).
 - [ ] **Full config persistence**: `settings/options.rs` saves Display/Audio/Controls settings, but full `Shine.ini` / `Profiles.ini` round-trip parity (all keys, fullscreen/resolution persistence) remains incomplete.
 - [ ] **Dedicated server mode (`-dedicated`)**: headless main loop without SDL3/OpenGL window, stdin/stdout console commands, server tick loop.
 - [ ] **Save/Load (`savegame` / `loadgame`)**: original `save`/`load` are no-ops; `ServerWriteSaveGameFiles` (`0x10058410`) / `ServerLoadSaveGameFiles` (`0x10058730`) round-trip and slot format still need research & implementation.
@@ -472,7 +472,7 @@ Current checklist for `ShineNative` (64-bit Linux) and `ShineNative.exe` (64-bit
 - [x] **Grenade flight & bounce parity**: free flight, static bounces, settling, and fuse timing matched in projectile comparison suite.
 - [ ] **Remaining gameplay & AI parity**:
   - [ ] Extend projectile comparisons to firing offsets, moving platforms, actor hits, damage, and knockback.
-  - [ ] Wire live AI instruction callbacks (`S_Respawn` `0x100c45b0` deadline + attack-bit hold, etc.) and compare live deviation decisions, projectile memory, waypoint costs, and RNG order against `ShineEng.dll` (see [AI-BEHAVIOR-RE.md](./AI-BEHAVIOR-RE.md)).
+  - [ ] Wire live AI instruction callbacks (`S_Respawn` `0x100c45b0` deadline + attack-bit hold, etc.) and compare live deviation decisions, projectile memory, waypoint costs, and RNG order against `ShineEng.dll` (see [AI-BEHAVIOR-RE.md](docs/AI-BEHAVIOR-RE.md)).
   - [ ] Complete CTF rules, timing, flag models, and full bot navigation parity; evaluate Dijkstra pathing once OG AI parity is complete.
   - [ ] Bot shotgun reload sound/cadence mismatch (currently spam-fires without reload).
 

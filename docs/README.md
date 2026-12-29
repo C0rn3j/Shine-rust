@@ -18,7 +18,7 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 - [RE database snapshot & backlog](RE-IMPROVEMENT.md)
 - [Performance optimization & code splitting](OPTIMIZATION.md)
 - [Rendering & performance profiling guide](PROFILING.md)
-- [32-bit Windows launcher & DLL bridge (`Shine.exe`)](WIN32-BRIDGE.md) *(stub)*
+- [32-bit Windows launcher & DLL bridge (`Shine.exe`)](WIN32-BRIDGE.md)
 - [Browser prototype (`ShineWeb`)](WEB-PORT.md)
 - [Headless gameplay simulation checklist](HEADLESS-SIMULATION.md)
 - [Research history (chronological archive)](RESEARCH-HISTORY.md)
