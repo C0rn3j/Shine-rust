@@ -45,6 +45,7 @@ const MEDIA_OIL_EXPLODE: i32 = 0x62;
 struct LabState {
     kind: String,
     cx: f32,
+    ry: f32,
     spawned: bool,
     proj_ent: usize,
     proj_exploded: bool,
@@ -58,15 +59,26 @@ struct LabState {
 static STATE: OnceLock<Mutex<LabState>> = OnceLock::new();
 
 pub(super) unsafe fn install(engine: usize, spec: &str) -> Result<(), String> {
-    let (kind, cx_str) = spec
-        .split_once(':')
-        .ok_or_else(|| format!("SHINE_LAB_SCENARIO must be <kind>:<cx>, got {spec:?}"))?;
+    let mut parts = spec.split(':');
+    let kind = parts
+        .next()
+        .ok_or_else(|| format!("SHINE_LAB_SCENARIO must be <kind>:<cx>[:<ry>], got {spec:?}"))?;
+    let cx_str = parts
+        .next()
+        .ok_or_else(|| format!("SHINE_LAB_SCENARIO must be <kind>:<cx>[:<ry>], got {spec:?}"))?;
     let cx: f32 = cx_str
         .trim()
         .parse()
         .map_err(|_| format!("invalid cx in SHINE_LAB_SCENARIO: {cx_str:?}"))?;
-    if !cx.is_finite() {
-        return Err("non-finite cx in SHINE_LAB_SCENARIO".into());
+    let ry: f32 = match parts.next() {
+        Some(ry_str) => ry_str
+            .trim()
+            .parse()
+            .map_err(|_| format!("invalid ry in SHINE_LAB_SCENARIO: {ry_str:?}"))?,
+        None => 0.0,
+    };
+    if !cx.is_finite() || !ry.is_finite() {
+        return Err("non-finite coordinate in SHINE_LAB_SCENARIO".into());
     }
 
     // Verify a few key prologues on the baseline DLL before calling any RVAs.
@@ -88,6 +100,7 @@ pub(super) unsafe fn install(engine: usize, spec: &str) -> Result<(), String> {
         .set(Mutex::new(LabState {
             kind: kind.trim().to_ascii_lowercase(),
             cx,
+            ry,
             spawned: false,
             proj_ent: 0,
             proj_exploded: false,
@@ -100,7 +113,7 @@ pub(super) unsafe fn install(engine: usize, spec: &str) -> Result<(), String> {
         .map_err(|_| "lab_scenario already installed".to_string())?;
 
     let _ = std::fs::File::create("lab-state.txt");
-    super::log(&format!("Lab scenario installed: kind={kind} cx={cx}"));
+    super::log(&format!("Lab scenario installed: kind={kind} cx={cx} ry={ry}"));
     Ok(())
 }
 
@@ -229,6 +242,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
         let _server_time = f32::from_bits(ptr::read_volatile((engine + SERVER_TIME_RVA) as *const u32));
         let cg = engine + CLIENT_GAME_RVA;
         let cx = s.cx;
+        let ry = s.ry;
 
         match s.kind.as_str() {
             "mirror_player" => {
@@ -238,7 +252,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
             "blood_explode" | "oil_explode" => {
                 if !s.spawned && frame >= 14 {
                     s.spawned = true;
-                    let origin = [cx, 180.0f32, 108.0];
+                    let origin = [cx, ry + 180.0f32, 108.0];
                     let delta = [0.0f32; 3];
                     let color = [0.988_235f32, 0.988_235, 0.988_235, 1.0];
                     let media = if s.kind == "oil_explode" {
@@ -273,7 +287,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
             "blood_trail" => {
                 if !s.spawned && frame >= 14 {
                     s.spawned = true;
-                    let origin = [cx, 180.0f32, 108.0];
+                    let origin = [cx, ry + 180.0f32, 108.0];
                     let delta = [0.0f32; 3];
                     let color = [0.988_235f32, 0.988_235, 0.988_235, 1.0];
                     let create: unsafe extern "thiscall" fn(
@@ -308,7 +322,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                     let variant = get_var(cg, MEDIA_BLOOD_MARK, 0, 1, 1);
                     if variant != 0 {
                         let handle = *((variant + 4) as *const i32);
-                        let origin = [cx, 256.0f32, 96.0];
+                        let origin = [cx, ry + 256.0f32, 96.0];
                         let normal = [0.0f32, -1.0, 0.0];
                         let color = [1.0f32; 4];
                         let project: unsafe extern "thiscall" fn(
@@ -333,7 +347,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
             "blood_flow" => {
                 if !s.spawned && frame >= 9 {
                     s.spawned = true;
-                    let origin = [cx, 192.0f32, 0.0];
+                    let origin = [cx, ry + 192.0f32, 0.0];
                     let normal = [0.0f32, 0.0, 1.0];
                     let spawn: unsafe extern "thiscall" fn(usize, *const f32, *const f32, i32) =
                         std::mem::transmute(engine + FN_CLIENT_SPAWN_VECTOR_SPRITE);
@@ -348,10 +362,10 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                 if !s.spawned && frame >= 14 {
                     s.spawned = true;
                     let (kind_id, init_rva, pos, vel) = match s.kind.as_str() {
-                        "rocket_fly" => (11, FN_INIT_ROCKET, [cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0]),
-                        "grenade_fly" => (12, FN_INIT_GRENADE, [cx - 56.0, 180.0, 112.0], [180.0, 0.0, 120.0]),
-                        "blaster_fly" => (15, FN_INIT_BLASTER, [cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0]),
-                        _ => (16, FN_INIT_SONIC, [cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0]),
+                        "rocket_fly" => (11, FN_INIT_ROCKET, [cx - 60.0, ry + 180.0, 96.0], [200.0, 0.0, 0.0]),
+                        "grenade_fly" => (12, FN_INIT_GRENADE, [cx - 56.0, ry + 180.0, 112.0], [180.0, 0.0, 120.0]),
+                        "blaster_fly" => (15, FN_INIT_BLASTER, [cx - 60.0, ry + 180.0, 96.0], [200.0, 0.0, 0.0]),
+                        _ => (16, FN_INIT_SONIC, [cx - 60.0, ry + 180.0, 96.0], [200.0, 0.0, 0.0]),
                     };
                     s.proj_ent = spawn_projectile(engine, kind_id, init_rva, pos, vel);
                 }
@@ -385,7 +399,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                         "blaster_explode" => (15, FN_INIT_BLASTER),
                         _ => (16, FN_INIT_SONIC),
                     };
-                    s.proj_ent = spawn_projectile(engine, kind_id, init_rva, [cx, 210.0, 96.0], [0.0, 1000.0, 0.0]);
+                    s.proj_ent = spawn_projectile(engine, kind_id, init_rva, [cx, ry + 210.0, 96.0], [0.0, 1000.0, 0.0]);
                 }
                 if s.spawned && s.proj_ent != 0 && !s.proj_exploded {
                     let removed = *((s.proj_ent + 0x39c) as *const i32) != 0;
@@ -399,7 +413,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
             "grenade_explode" => {
                 if !s.spawned && frame >= 17 {
                     s.spawned = true;
-                    let origin = [cx, 240.0f32, 96.0];
+                    let origin = [cx, ry + 240.0f32, 96.0];
                     with_server_predict_disabled(engine, || {
                         let spawn_te: unsafe extern "C" fn(i32, *const f32, i32) -> usize =
                             std::mem::transmute(engine + FN_SERVER_SPAWN_TEMP_EVENT);
@@ -419,8 +433,8 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                 };
                 if bit != 0 && (s.pulser_frames & bit) == 0 {
                     s.pulser_frames |= bit;
-                    let start = [cx - 60.0f32, 180.0, 96.0];
-                    let end = [cx + 60.0f32, 254.0, 96.0];
+                    let start = [cx - 60.0f32, ry + 180.0, 96.0];
+                    let end = [cx + 60.0f32, ry + 254.0, 96.0];
                     let normal = [0.0f32, -1.0, 0.0];
                     let spawn: unsafe extern "thiscall" fn(usize, *const f32, *const f32, *const f32) =
                         std::mem::transmute(engine + FN_CLIENT_SPAWN_CURVED_SPRITE);
@@ -485,6 +499,21 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                             break;
                         }
                     }
+                    // Record active client dynamic lights (projectile glow, muzzle flash, etc.)
+                    // emitted during this frame (`CClientGame` +0x11a4 pDlights, +0x11a8 nNum_dlights).
+                    let dlights = *((cg + 0x11a4) as *const usize);
+                    let num_dlights = *((cg + 0x11a8) as *const i32);
+                    if dlights != 0 && (1..=32).contains(&num_dlights) {
+                        for i in 0..num_dlights as usize {
+                            let dl = dlights + i * 0x38;
+                            let [ox, oy, oz] = *(dl as *const [f32; 3]);
+                            let [r, g, b] = *((dl + 0x0c) as *const [f32; 3]);
+                            let rad = *((dl + 0x18) as *const f32);
+                            if [ox, oy, oz, r, g, b, rad].iter().all(|v| v.is_finite()) && rad > 0.0 {
+                                log_state(&format!("dlight {frame} {ox} {oy} {oz} {rad} {r} {g} {b}"))?;
+                            }
+                        }
+                    }
                     // Disable AI think so our deterministic CUserCmd owns the bot.
                     *((ent + 0x34) as *mut f32) = 0.0;
                     *((ent + 12208) as *mut usize) = 0;
@@ -500,7 +529,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                             let local = if !table.is_null() && count > 1 { *table.add(1) } else { 0 };
                             let saved_origin = if local != 0 && local != ent {
                                 let orig = *((local + 0x1c) as *const [f32; 3]);
-                                *((local + 0x1c) as *mut [f32; 3]) = [cx, 200.0, 96.0];
+                                *((local + 0x1c) as *mut [f32; 3]) = [cx, ry + 200.0, 96.0];
                                 link_entity(local);
                                 Some(orig)
                             } else {
@@ -517,11 +546,11 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
                             }
                         }
                         let (pos, yaw) = if s.kind == "baster_run" {
-                            ([cx - 64.0, 180.0, 1.0], 0.0)
+                            ([cx - 64.0, ry + 180.0, 1.0], 0.0)
                         } else if weapon_sel.is_some() {
-                            ([cx, 180.0, 1.0], 225.0)
+                            ([cx, ry + 180.0, 1.0], 225.0)
                         } else {
-                            ([cx, 180.0, 1.0], 270.0)
+                            ([cx, ry + 180.0, 1.0], 270.0)
                         };
                         pose_bot(ent, pos, yaw);
                         if let Some(wid) = weapon_sel {

@@ -248,7 +248,11 @@ def main(argv=None, *, replay_stage=None, log=None):
                 "rock_ray_idle": "Rock_Ray",
             }
             if kind in player_models:
-                cmd += f"; bot {player_models[kind]} t=1 s=0 n=LabBot"
+                model = player_models[kind]
+                if model in ("LR300", "Ron"):
+                    cmd += f"; bot {model} t=1 s=0 n=LabBot"
+                else:
+                    cmd += f"; bot Baster t=1 s=0 m={model.lower()} n=LabBot"
             elif kind.startswith("baster_"):
                 cmd += "; bot Baster t=1 s=0 n=LabBot"
         frames = [] if args.native_only else [20, 23]
@@ -297,7 +301,7 @@ def main(argv=None, *, replay_stage=None, log=None):
         elif frames:
             extra_env = {}
             if scenario:
-                extra_env["SHINE_LAB_SCENARIO"] = f"{scenario['kind']}:{scenario['cx']}"
+                extra_env["SHINE_LAB_SCENARIO"] = f"{scenario['kind']}:{scenario['cx']}:{scenario.get('ry', 0)}"
             elif mirror_trace:
                 extra_env["SHINE_LAB_SCENARIO"] = "mirror_player:0"
             try:
@@ -431,7 +435,7 @@ def main(argv=None, *, replay_stage=None, log=None):
                 elif poses is live and "rng_draws" in report:
                     lab_args.extend(["--lab-spray-draws", "LabImpact:" + ",".join(map(str, spray_draws))])
                 if poses is live and scenario:
-                    lab_args.extend(["--lab-scenario", f"{scenario['kind']}:{scenario['cx']}"])
+                    lab_args.extend(["--lab-scenario", f"{scenario['kind']}:{scenario['cx']}:{scenario.get('ry', 0)}"])
                     if lab_trace.exists():
                         lab_args.extend(["--lab-trace", str(lab_trace)])
                 demo.run(stage, args, [*command, "--replay-frames", live_flag,

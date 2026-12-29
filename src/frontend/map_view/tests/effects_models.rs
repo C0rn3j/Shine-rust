@@ -1240,6 +1240,7 @@ fn player_anim_state_resists_knockback_flicker_and_crossfades_smoothly() {
             lods: Vec::new(),
             model: LoadedPickupModel { mesh, texture_id: 0, lighting_diffuse: true, cull_mode: 2 },
             actions,
+            anim_scale: None,
             weapon_bone: None,
             vertex_group: Vec::new(),
             is_robotic: name == "lr300",

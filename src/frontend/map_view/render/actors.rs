@@ -136,12 +136,13 @@ pub(in crate::frontend::map_view) fn pose_bot_model(
 ) -> Option<PosedBotGeometry> {
     let skeleton = model.model.mesh.skeleton.as_ref()?;
     let source = model.model.mesh.rigid_source_vertices.as_deref()?;
+    let anim_scale = model.anim_scale.unwrap_or(skeleton.scale);
     let matrices = skeleton
-        .layered_pose_matrices_with_rotations(&model.actions, slots, true, rotations)
+        .layered_pose_matrices_with_rotations_and_scale(&model.actions, slots, true, rotations, anim_scale)
         .ok()
         .or_else(|| {
             skeleton
-                .layered_pose_matrices_with_rotations(&model.actions, &slots[..1], true, rotations)
+                .layered_pose_matrices_with_rotations_and_scale(&model.actions, &slots[..1], true, rotations, anim_scale)
                 .ok()
         })?;
     let vertices = skeleton.skinned_vertices_from_matrices(source, &matrices).ok()?;
@@ -215,12 +216,13 @@ pub(in crate::frontend::map_view) fn pose_bot_model_stateful(
         return pose_bot_model(model, slots, &rotations);
     }
     let (legs_cur, legs_prev, upper_cur, upper_prev) = anim.pose_slots(&model.actions)?;
+    let anim_scale = model.anim_scale.unwrap_or(skeleton.scale);
     let matrices = skeleton
-        .crossfaded_pose_matrices(&model.actions, legs_cur, legs_prev, upper_cur, upper_prev, true, &rotations)
+        .crossfaded_pose_matrices_with_scale(&model.actions, legs_cur, legs_prev, upper_cur, upper_prev, true, &rotations, anim_scale)
         .ok()
         .or_else(|| {
             skeleton
-                .layered_pose_matrices_with_rotations(&model.actions, &[legs_cur], true, &rotations)
+                .layered_pose_matrices_with_rotations_and_scale(&model.actions, &[legs_cur], true, &rotations, anim_scale)
                 .ok()
         })?;
     let vertices = skeleton.skinned_vertices_from_matrices(source, &matrices).ok()?;

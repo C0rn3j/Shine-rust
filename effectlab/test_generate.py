@@ -65,7 +65,7 @@ class Gallery(unittest.TestCase):
             generate(out)
             shots = json.loads((out / "shots.json").read_text())
             self.assertEqual(Path(__file__).with_name("live-bays.txt").read_text().splitlines(),
-                             [f"{s['kind']}:{s['cx']}" for shot in shots.values()
+                             [f"{s['kind']}:{s['cx']}:{s['ry']}" for shot in shots.values()
                               if (s := shot.get("scenario"))])
             text = (out / "EffectLab.map").read_text()
             for key, shot in shots.items():
@@ -123,7 +123,7 @@ class Gallery(unittest.TestCase):
         self.assertEqual(len(rooms["Missing"]), 5)
         self.assertEqual(len(rooms["Blood"]), 5)
         self.assertEqual(len(rooms["Projectiles"]), 10)
-        self.assertEqual(len(rooms["Players"]), 14)
+        self.assertEqual(len(rooms["Players"]), 23)
         self.assertNotIn("SonicProjectile", missing)
         script = (DATA / "Effectors/basic/liquid_fog.ses").read_text("latin1")
         self.assertEqual(rooms["LiquidFog"], re.findall(r"(?im)^\s*\.effector\s+'([^']+)'", script))

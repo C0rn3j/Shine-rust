@@ -22,6 +22,12 @@ pub(in crate::frontend::map_view) struct LoadedBotModel {
     pub(in crate::frontend::map_view) lods: Vec<(LoadedBotModel, crate::renderer::formats::skeleton::Skeleton)>,
     pub(in crate::frontend::map_view) model: LoadedPickupModel,
     pub(in crate::frontend::map_view) actions: Vec<crate::renderer::formats::sma::Action>,
+    /// Override scale for shared `FileAnim` SMS keyframe translations.
+    /// Mirrors `RendOGL`'s `OGLSmdAnimationResource::flOwnerScale`
+    /// (`LoadSmdAnimationScript` `0x20015d30` / `ParseSmdBoneKeyFrame` `0x2001d000`),
+    /// which caches translations scaled by the first model loading the script
+    /// (for shipped player models sharing `PlayerAnim`, `baster.smd` = `1.2`).
+    pub(in crate::frontend::map_view) anim_scale: Option<f32>,
     pub(in crate::frontend::map_view) weapon_bone: Option<usize>,
     /// Per-vertex alias group index (`0..8`) from the model's `FileAlias` SMS `Group`/`Bone` declarations.
     pub(in crate::frontend::map_view) vertex_group: Vec<Option<usize>>,
@@ -123,10 +129,17 @@ pub(in crate::frontend::map_view) fn player_animation_actions_layered(
     layers: &crate::engine::custom_maps::DataLayers,
     model: &[u8],
 ) -> Vec<crate::renderer::formats::sma::Action> {
+    player_animation_actions_and_scale_layered(layers, model).0
+}
+
+pub(in crate::frontend::map_view) fn player_animation_actions_and_scale_layered(
+    layers: &crate::engine::custom_maps::DataLayers,
+    model: &[u8],
+) -> (Vec<crate::renderer::formats::sma::Action>, Option<f32>) {
     use crate::renderer::formats::{sma::parse_actions, sms_animation::{animation_basename, parse_player_actions}};
-    let Ok(name) = std::str::from_utf8(model) else { return Vec::new() };
+    let Ok(name) = std::str::from_utf8(model) else { return (Vec::new(), None) };
     if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-        return Vec::new();
+        return (Vec::new(), None);
     }
     let compiled = format!("{name}.sma");
     if let Some(actions) = layers.find_relative_file_ci(&["models", "players", &compiled])
@@ -134,17 +147,29 @@ pub(in crate::frontend::map_view) fn player_animation_actions_layered(
         .and_then(|bytes| parse_actions(&bytes).ok())
         .filter(|actions| !actions.is_empty())
     {
-        return actions;
+        return (actions, None);
     }
     let descriptor = format!("{name}.txt");
     let Some(text) = layers.find_relative_file_ci(&["models", "players", &descriptor])
-        .and_then(|path| std::fs::read_to_string(path).ok()) else { return Vec::new() };
-    let Some(basename) = animation_basename(&text) else { return Vec::new() };
+        .and_then(|path| std::fs::read_to_string(path).ok()) else { return (Vec::new(), None) };
+    let Some(basename) = animation_basename(&text) else { return (Vec::new(), None) };
     let script = format!("{basename}.sms");
-    layers.find_relative_file_ci(&["models", "players", &script])
+    let actions = layers.find_relative_file_ci(&["models", "players", &script])
         .and_then(|path| std::fs::read_to_string(path).ok())
         .and_then(|text| parse_player_actions(&text).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    // OG caches `PlayerAnim.sms` with `flOwnerScale` from the first player model
+    // that references it (`baster.smd` = 1.2 in shipped DM / EffectLab).
+    let shared_scale = if basename.eq_ignore_ascii_case("PlayerAnim") && !actions.is_empty() {
+        layers.find_relative_file_ci(&["models", "players", "baster.smd"])
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
+            .map(|mesh| mesh.scale)
+            .filter(|s| s.is_finite() && *s > 0.0)
+    } else {
+        None
+    };
+    (actions, shared_scale)
 }
 
 #[cfg(test)]

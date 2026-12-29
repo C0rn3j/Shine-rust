@@ -7,25 +7,26 @@ animated weapon-holding player bays (`Players15–23`) expanded
 `Missing` room).
 
 `target/new-bays-20261229b` + pickup fixes (`target/pickups-fix1`,
-`target/pickups-fix2`, `target/pickups-fix4`) verified all 54 new non-missing
-bays (`Interactive06–09`, `Players07–23`, `Weapons01–11`, `Ammo01–08`,
-`Items01–14`) with console mask `target/fresh157b/Materials44`: **44 of 54
-matched exactly (`0/0 · 0/0`)** and Legacy == Modern on every bay. All 10
-remaining bays differ only by `MaxD = 1` LSB rounding (`Players18`, `Players20`,
-`Weapons01`, `Ammo02`, `Ammo05`, `Items04`, `Items08`, `Items09`, `Items10`,
-`Items11`).
+`target/pickups-fix2`, `target/pickups-fix4`) + player fixes
+(`target/players-sms-fix2`, `target/players-dlight-fix`) verified all 54 new
+non-missing bays (`Interactive06–09`, `Players07–23`, `Weapons01–11`,
+`Ammo01–08`, `Items01–14`) with console mask `target/fresh157b/Materials44`:
+**44 of 54 matched exactly (`0/0 · 0/0`)** and Legacy == Modern on every bay.
+All 10 remaining bays differ only by `MaxD = 1` LSB rounding (`Players18`:
+`0/1 · 0/1`, `Players20`: `0/4 · 0/4`, `Weapons01`, `Ammo02`, `Ammo05`,
+`Items04`, `Items08`, `Items09`, `Items10`, `Items11`).
 
 The six enhanced stencil-shadow cases below are separate tests and all six
 matched in the saved replay and in fresh original captures.
 
-### Current 6-row hub layout (`6956ebc1` + `Players15–23`)
+### Current 6-row hub layout (`6956ebc1` + `Players15–23`, balanced for `±6000` X)
 
 - **Row 1:** Materials (53)
 - **Row 2:** Flags (15), Animation (23), Displays (7), Mirrors (11)
 - **Row 3:** Water (4), Liquids (7), Pools (7), Acid (3), LiquidFog (8), Submerged (3), Atmosphere (18)
 - **Row 4:** Fire (17), Heat (11), Sparks (14), Floors (4), Lighting (3)
-- **Row 5:** Interactive (9), Physics (4), Gameplay (5), Players (23), Weapons (11), Ammo (8), Items (14)
-- **Row 6:** Particles (8), Blood (5), Projectiles (10), Sprays (3), Missing (5)
+- **Row 5:** Interactive (9), Physics (4), Gameplay (5), Players (23)
+- **Row 6:** Particles (8), Blood (5), Projectiles (10), Sprays (3), Missing (5), Weapons (11), Ammo (8), Items (14)
 
 The frozen `target/verify186_{0..3}` sweep at `90937a8e` returned zero differing
 RGB pixels in all 1,016 full-frame comparisons (254 bays × two frames ×
@@ -961,12 +962,47 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [x] Players15 `BasterPistol` (fire, animated) — 0/0 · 0/0
 - [x] Players16 `BasterMachineGun` (fire, animated) — 0/0 · 0/0
 - [x] Players17 `BasterShotgun` (fire, animated) — 0/0 · 0/0
-- [ ] Players18 `BasterGrenade` (fire, animated) — 0/161 · 0/161
+- [ ] Players18 `BasterGrenade` (fire, animated) — 0/1 · 0/1 (`MaxD = 1`)
 - [x] Players19 `BasterRifle` (fire, animated) — 0/0 · 0/0
-- [ ] Players20 `BasterRocket` (fire, animated) — 0/76 · 0/76
+- [ ] Players20 `BasterRocket` (fire, animated) — 0/4 · 0/4 (`MaxD = 1`)
 - [x] Players21 `BasterHyperBlaster` (fire, animated) — 0/0 · 0/0
 - [x] Players22 `BasterElektra` (fire, animated) — 0/0 · 0/0
 - [x] Players23 `BasterSuperSonic` (fire, animated) — 0/0 · 0/0
+
+`Players07–23` initially spawned against the empty wall after `6956ebc1`
+moved `Players` off row 0 without passing `ry` to `lab_scenario`. Passing
+`<kind>:<cx>:<ry>` and spawning non-AI-scripted player models with
+`bot Baster t=1 s=0 m=<model> n=LabBot` (`target/players-real-20261229`,
+`target/players-models-20261229`) uncovered two real parity bugs:
+
+1. **Shared `PlayerAnim.sms` models (`Players07, 10, 12, 13, 14` — `fatman`,
+   `paul`, `kc_301f`, `RD_600M`, `Rock_Ray`, all `flScale = 1.0` without a
+   `.sma`):** initially differed by `3744–4716` px (`dy = -0.90`). In
+   `RendOGL.dll`, `LoadSmdAnimationScript` (`0x20015d30`) caches a single
+   `PlayerAnim` resource whose `flOwnerScale` is captured from the first
+   player model that loads it (`baster.smd` = `1.2`), and
+   `ParseSmdBoneKeyFrame` (`0x2001d000`) scales keyframe translations by that
+   owner scale. `ApplySmdActionTracks` (`0x2001fbe0`) also indexes tracks by
+   the owner model's bone ordinals (`27..32` swap `R_thumb1..3` and
+   `R_finger1..3` in those five SMDs). Passing `anim_scale` (`baster.smd`'s
+   scale) and rebinding full-skeleton tracks by ordinal dropped all five bays
+   to **`0/0 · 0/0`** (`target/players-sms-fix2`).
+2. **Projectile dynamic lights (`Players18` grenade `0/81478`, `Players20`
+   rocket `0/40038`):** on frame 21 the bot fired a live grenade/rocket whose
+   frame 23 dynamic light (`300`, `(1, 0.498039, 0)` and `200`, `(1, 0.75, 0)`)
+   was not recorded by `lab_scenario`. Recording active `CClientGame` dlights
+   (`+0x11a4`/`+0x11a8`) and replaying them via `replay_dlights` dropped
+   `Players18` to **`0/1 · 0/1` (`MaxD = 1`)**, `Players19` to **`0/0 · 0/0`**,
+   and `Players20` to **`0/4 · 0/4` (`MaxD = 1`)** (`target/players-dlight-fix`,
+   `target/players18-recheck2`).
+3. **Dynamic-light PVS culling on wide surfaces (`Projectiles01` Row 6 spot
+   check):** `render_dynamic_lights` (`src/frontend/map_view/render/world.rs`)
+   previously culled a surface whenever `surf.center` was outside the light's
+   PVS leaf, dropping the rocket's dlight from the wide Row 6 back wall
+   (`76,217 px`, `maxD = 13`). Allowing projection when `lpos_leaf` is visible
+   from `frame.camera.pos` as well as `surf.center` dropped `Projectiles01` to
+   **`0/0 · 0/1` (`MaxD = 1`)** (`target/proj01-dlight-fix2`) and `Players18`
+   from `0/3` to **`0/1` (`MaxD = 1`)**.
 
 `target/q78` (spray66: 01, 03–06) and `target/q79` (spray68: 02,
 04–05) match both frames on both backends. Players03's last green

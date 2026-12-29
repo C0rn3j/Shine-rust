@@ -28,7 +28,7 @@ fn lab_actor_slot(kind: &str) -> Option<usize> {
 }
 
 pub(super) struct Gallery {
-    bays: Vec<(&'static str, f32)>,
+    bays: Vec<(&'static str, f32, f32)>,
     current: Option<(usize, f32, LabScenarioDriver)>,
     actors: Vec<Option<LabActor>>,
     attached: Option<usize>,
@@ -38,23 +38,31 @@ impl Gallery {
     pub(super) fn load(map: &mut LoadedMap, layers: &DataLayers,
         mut upload: impl FnMut(&[u8]) -> Option<u32>) -> Self {
         let actors = LAB_ACTOR_MODELS.iter().map(|name| {
-            let entry = BotRosterEntry::parse(format!("{name} t=1 s=0 n=LabBot").as_bytes())?;
+            let spec = if matches!(*name, "Baster" | "LR300" | "Ron") {
+                format!("{name} t=1 s=0 n=LabBot")
+            } else {
+                format!("Baster t=1 s=0 m={} n=LabBot", name.to_ascii_lowercase())
+            };
+            let entry = BotRosterEntry::parse(spec.as_bytes())?;
             map.load_lab_actor(layers, &entry, &mut upload)
         }).collect();
         let bays = LIVE_BAYS.lines().map(|spec| {
-            let (_, x) = spec.split_once(':').unwrap();
-            (spec, x.parse().unwrap())
+            let mut parts = spec.split(':');
+            let _kind = parts.next().unwrap();
+            let x: f32 = parts.next().unwrap().parse().unwrap();
+            let ry: f32 = parts.next().map_or(0.0, |s| s.parse().unwrap());
+            (spec, x, ry)
         }).collect();
         Self { bays, current: None, actors, attached: None }
     }
 
     pub(super) fn begin_draw(&mut self, map: &mut LoadedMap, eye: [f32; 3], now: f32)
         -> (Vec<Projectile>, Vec<ImpactEffect>) {
-        let Some(i) = self.bays.iter().position(|&(_, x)| in_bay(eye, x)) else {
+        let Some(i) = self.bays.iter().position(|&(_, x, ry)| in_bay(eye, x, ry)) else {
             self.current = None;
             return Default::default();
         };
-        let (spec, _) = self.bays[i];
+        let (spec, _, _) = self.bays[i];
         let period = if spec.contains("_fly:") { 0.6 }
             else if spec.starts_with("pulser_ribbon:") { 0.4 }
             else if spec.starts_with("blood_flow:") || spec.starts_with("blood_mark:") { 8.0 }
@@ -83,15 +91,17 @@ impl Gallery {
     }
 }
 
-fn in_bay([x, y, z]: [f32; 3], center: f32) -> bool {
-    (x - center).abs() <= 88.0 && (-32.0..=256.0).contains(&y) && (0.0..=208.0).contains(&z)
+fn in_bay([x, y, z]: [f32; 3], center: f32, ry: f32) -> bool {
+    (x - center).abs() <= 88.0 && (ry - 32.0..=ry + 256.0).contains(&y) && (0.0..=208.0).contains(&z)
 }
 
 #[test]
 fn gallery_leaves_static_sonic_bay_alone() {
-    assert!(in_bay([29216.0, 40.0, 64.0], 29216.0));
-    assert!(!in_bay([29392.0, 40.0, 64.0], 29216.0));
-    assert!(!in_bay([29216.0, 400.0, 64.0], 29216.0));
+    assert!(in_bay([29216.0, 40.0, 64.0], 29216.0, 0.0));
+    assert!(!in_bay([29392.0, 40.0, 64.0], 29216.0, 0.0));
+    assert!(!in_bay([29216.0, 400.0, 64.0], 29216.0, 0.0));
+    assert!(in_bay([1232.0, 2600.0, 64.0], 1232.0, 2560.0));
+    assert!(!in_bay([1232.0, 40.0, 64.0], 1232.0, 2560.0));
 }
 
 #[cfg(target_os = "linux")]
@@ -116,8 +126,8 @@ fn staged_gallery() {
     }
     assert!(gallery.actors.iter().all(Option::is_some));
     let count = map.bots.len();
-    for (spec, x) in gallery.bays.clone() {
-        let eye = [x, 56.0, 72.0];
+    for (spec, x, ry) in gallery.bays.clone() {
+        let eye = [x, ry + 56.0, 72.0];
         let before = map.curved_effect_count();
         let (p, impacts) = gallery.begin_draw(map, eye, 10.0);
         if spec.contains("_fly:") { assert_eq!(p.len(), 1, "{spec}"); }
@@ -186,6 +196,7 @@ struct ParsedTrace {
     bot: HashMap<usize, BotSample>,
     bot_client: HashMap<usize, BotClientSample>,
     brass: HashMap<usize, Vec<[f32; 12]>>,
+    dlights: HashMap<usize, Vec<([f32; 3], f32, [f32; 3])>>,
     spawn_spray: HashMap<usize, ([f32; 3], u32)>,
     bot_actions: HashMap<usize, [u8; 0x114]>,
 }
@@ -296,6 +307,15 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
                     trace.pulsers.push((frame, t, [sx, sy, sz], [ex, ey, ez], rolls));
                 } else {
                     return Err(format!("invalid pulser record: {line}"));
+                }
+            }
+            "dlight" => {
+                if let (Some(frame), Some(x), Some(y), Some(z), Some(rad), Some(r), Some(g), Some(b)) =
+                    (pu(1), pf(2), pf(3), pf(4), pf(5), pf(6), pf(7), pf(8))
+                {
+                    if p.len() == 9 && [x, y, z, rad, r, g, b].iter().all(|v| v.is_finite()) && rad > 0.0 {
+                        trace.dlights.entry(frame).or_default().push(([x, y, z], rad, [r, g, b]));
+                    }
                 }
             }
             "proj" => {
@@ -432,6 +452,7 @@ fn bot_client_events_are_independent_of_server_commands() {
 pub(super) struct LabScenarioDriver {
     kind: String,
     cx: f32,
+    ry: f32,
     trace: Option<ParsedTrace>,
     spawned: bool,
     spawn_time: f32,
@@ -461,24 +482,36 @@ impl LabScenarioDriver {
     }
 
     pub(super) fn new(spec: &str, trace_path: Option<&Path>) -> Result<Self, String> {
-        let (kind, cx_str) = spec
-            .split_once(':')
-            .ok_or_else(|| format!("--lab-scenario must be <kind>:<cx>, got {spec:?}"))?;
+        let mut parts = spec.split(':');
+        let kind = parts
+            .next()
+            .ok_or_else(|| format!("--lab-scenario must be <kind>:<cx>[:<ry>], got {spec:?}"))?;
+        let cx_str = parts
+            .next()
+            .ok_or_else(|| format!("--lab-scenario must be <kind>:<cx>[:<ry>], got {spec:?}"))?;
         let cx: f32 = cx_str
             .trim()
             .parse()
             .map_err(|_| format!("invalid cx in --lab-scenario: {cx_str:?}"))?;
-        if !cx.is_finite() {
-            return Err("non-finite cx in --lab-scenario".into());
+        let ry: f32 = match parts.next() {
+            Some(ry_str) => ry_str
+                .trim()
+                .parse()
+                .map_err(|_| format!("invalid ry in --lab-scenario: {ry_str:?}"))?,
+            None => 0.0,
+        };
+        if !cx.is_finite() || !ry.is_finite() {
+            return Err("non-finite coordinate in --lab-scenario".into());
         }
         let trace = trace_path.map(parse_trace).transpose()?;
         Ok(Self {
             kind: kind.trim().to_ascii_lowercase(),
             cx,
+            ry,
             trace,
             spawned: false,
             spawn_time: 0.0,
-            spawn_pos: [cx, 180.0, 108.0],
+            spawn_pos: [cx, ry + 180.0, 108.0],
             blood_sprite: Default::default(),
             pulsers_done: 0,
             shock_wave_spawned: false,
@@ -503,15 +536,19 @@ impl LabScenarioDriver {
     ) where
         F: FnMut(&[u8]) -> Option<u32>,
     {
-        if let Some(slot) = lab_actor_slot(&self.kind)
-            && let Some(roster) = BotRosterEntry::parse(
-                format!("{} t=1 s=0 n=LabBot", LAB_ACTOR_MODELS[slot]).as_bytes(),
-            )
-        {
-            let warnings = map.spawn_bots_og_rules_with_layers(layers, &[roster], false, false, upload_tex);
-            self.bot_loaded = !map.bots.is_empty();
-            if !self.bot_loaded {
-                eprintln!("Shine: lab_scenario failed to spawn bot for '{}': {warnings:?}", self.kind);
+        if let Some(slot) = lab_actor_slot(&self.kind) {
+            let model = LAB_ACTOR_MODELS[slot];
+            let spec = if matches!(model, "Baster" | "LR300" | "Ron") {
+                format!("{model} t=1 s=0 n=LabBot")
+            } else {
+                format!("Baster t=1 s=0 m={} n=LabBot", model.to_ascii_lowercase())
+            };
+            if let Some(roster) = BotRosterEntry::parse(spec.as_bytes()) {
+                let warnings = map.spawn_bots_og_rules_with_layers(layers, &[roster], false, false, upload_tex);
+                self.bot_loaded = !map.bots.is_empty();
+                if !self.bot_loaded {
+                    eprintln!("Shine: lab_scenario failed to spawn bot for '{}': {warnings:?}", self.kind);
+                }
             }
         }
     }
@@ -531,6 +568,7 @@ impl LabScenarioDriver {
         };
         self.last_time = Some(time_sec);
         let cx = self.cx;
+        let ry = self.ry;
         let mut projectiles = Vec::new();
         let mut impacts = Vec::new();
 
@@ -549,7 +587,7 @@ impl LabScenarioDriver {
                     if ready {
                         self.spawned = true;
                         self.spawn_time = trigger.map_or(time_sec, |(_, t, _)| t);
-                        self.spawn_pos = trigger.map_or([cx, 180.0, 108.0], |(_, _, p)| p);
+                        self.spawn_pos = trigger.map_or([cx, ry + 180.0, 108.0], |(_, _, p)| p);
                         self.blood_sprite.angle_deg = self.trace.as_ref().and_then(|t| t.blood_angle_deg);
                     }
                 }
@@ -584,7 +622,7 @@ impl LabScenarioDriver {
                     };
                     if ready {
                         self.spawned = true;
-                        let pos = trigger.map_or([cx, 180.0, 108.0], |(_, _, p)| p);
+                        let pos = trigger.map_or([cx, ry + 180.0, 108.0], |(_, _, p)| p);
                         let t0 = trigger.map_or(time_sec, |(_, t, _)| t);
                         map.spawn_blood_trail(pos, t0, false, self.trace.as_ref().and_then(|t| t.blood_angle_deg));
                     }
@@ -600,7 +638,7 @@ impl LabScenarioDriver {
                     if ready {
                         self.spawned = true;
                         let (pos, normal, radius) = trigger.map_or(
-                            ([cx, 256.0, 96.0], [0.0, -1.0, 0.0], 28.0),
+                            ([cx, ry + 256.0, 96.0], [0.0, -1.0, 0.0], 28.0),
                             |(_, _, p, n, r)| (p, n, r),
                         );
                         map.project_blood_mark(pos, normal, radius, 0, 0.0);
@@ -616,7 +654,7 @@ impl LabScenarioDriver {
                     };
                     if ready {
                         self.spawned = true;
-                        let pos = trigger.map_or([cx, 192.0, 0.0], |(_, _, p)| p);
+                        let pos = trigger.map_or([cx, ry + 192.0, 0.0], |(_, _, p)| p);
                         if let Some(roll) = self.trace.as_ref().and_then(|t| t.pool_roll) {
                             map.project_blood_pool(pos, roll);
                         } else {
@@ -717,8 +755,8 @@ impl LabScenarioDriver {
                             self.spawn_time = time_sec;
                             self.trail_next_time = time_sec;
                             let (pos, vel, gravity, bounce): ([f32; 3], [f32; 3], f32, bool) = match weapon_idx {
-                                3 => ([cx - 56.0, 180.0, 112.0], [180.0, 0.0, 120.0], 800.0, true),
-                                _ => ([cx - 60.0, 180.0, 96.0], [200.0, 0.0, 0.0], 0.0, false),
+                                3 => ([cx - 56.0, ry + 180.0, 112.0], [180.0, 0.0, 120.0], 800.0, true),
+                                _ => ([cx - 60.0, ry + 180.0, 96.0], [200.0, 0.0, 0.0], 0.0, false),
                             };
                             let launch_angles = (weapon_idx == 3).then(|| {
                                 let horiz = (vel[0] * vel[0] + vel[1] * vel[1]).sqrt();
@@ -778,7 +816,7 @@ impl LabScenarioDriver {
                         self.spawned = true;
                         // Rocket and blaster events snap the server collision
                         // point. SonicCloud retains its fractional position.
-                        let pos = trigger.map_or([cx, 240.0, 96.0], |(_, _, p)| {
+                        let pos = trigger.map_or([cx, ry + 240.0, 96.0], |(_, _, p)| {
                             if matches!(weapon_idx, 5 | 6) { p.map(f32::round) } else { p }
                         });
                         // Client arrival occurs on frame_idx > f; HBExp1 (0x1000a280, dwEffects=0x10000)
@@ -879,8 +917,8 @@ impl LabScenarioDriver {
                 {
                     self.spawned = true;
                     map.spawn_pulser_ribbon_and_mark(
-                        [cx - 60.0, 180.0, 96.0],
-                        [cx + 60.0, 254.0, 96.0],
+                        [cx - 60.0, ry + 180.0, 96.0],
+                        [cx + 60.0, ry + 254.0, 96.0],
                         [0.0, -1.0, 0.0],
                         time_sec,
                     );
@@ -890,6 +928,10 @@ impl LabScenarioDriver {
                 map.replay_brass.clear();
                 if let Some(poses) = self.trace.as_ref().and_then(|t| t.brass.get(&frame_idx)) {
                     map.replay_brass.extend_from_slice(poses);
+                }
+                map.replay_dlights.clear();
+                if let Some(dlights) = self.trace.as_ref().and_then(|t| t.dlights.get(&frame_idx)) {
+                    map.replay_dlights.extend_from_slice(dlights);
                 }
                 if self.bot_loaded {
                     if let Some(sample) = self.trace.as_ref().and_then(|t| t.bot.get(&frame_idx)) {
@@ -932,7 +974,7 @@ impl LabScenarioDriver {
                         let elapsed = if active { (time_sec - start).max(0.0) } else { 0.0 };
                         let (mut pos, mut vel, yaw, weapon, mut on_ground, mut fired, health) = match k {
                             "baster_run" => (
-                                [cx - 64.0 + (elapsed * 220.0).min(128.0), 180.0, 0.0],
+                                [cx - 64.0 + (elapsed * 220.0).min(128.0), ry + 180.0, 0.0],
                                 if active { [220.0, 0.0, 0.0] } else { [0.0; 3] },
                                 0.0,
                                 0,
@@ -941,7 +983,7 @@ impl LabScenarioDriver {
                                 100,
                             ),
                             "baster_jump" => (
-                                [cx, 180.0, if active { 32.0 } else { 0.0 }],
+                                [cx, ry + 180.0, if active { 32.0 } else { 0.0 }],
                                 if active { [0.0, 0.0, 200.0] } else { [0.0; 3] },
                                 270.0,
                                 0,
@@ -950,7 +992,7 @@ impl LabScenarioDriver {
                                 100,
                             ),
                             "baster_fire" => (
-                                [cx, 180.0, 0.0],
+                                [cx, ry + 180.0, 0.0],
                                 [0.0; 3],
                                 0.0,
                                 1,
@@ -973,17 +1015,17 @@ impl LabScenarioDriver {
                                     "baster_supersonic" => 8,
                                     _ => 0,
                                 };
-                                ([cx, 180.0, 0.0], [0.0; 3], 225.0, w, true, active, 100)
+                                ([cx, ry + 180.0, 0.0], [0.0; 3], 225.0, w, true, active, 100)
                             }
                             "baster_death" => {
                                 if active && !self.bot_flow_emitted {
                                     self.bot_flow_emitted = true;
                                     self.bot_death_time = Some(time_sec);
-                                    map.spawn_blood_flow([cx, 180.0, 0.0], false);
+                                    map.spawn_blood_flow([cx, ry + 180.0, 0.0], false);
                                 }
-                                ([cx, 180.0, 0.0], [0.0; 3], 270.0, 0, true, false, if active { -10 } else { 100 })
+                                ([cx, ry + 180.0, 0.0], [0.0; 3], 270.0, 0, true, false, if active { -10 } else { 100 })
                             }
-                            _ => ([cx, 180.0, 0.0], [0.0; 3], 270.0, 0, true, false, 100),
+                            _ => ([cx, ry + 180.0, 0.0], [0.0; 3], 270.0, 0, true, false, 100),
                         };
                         if self.preview_start.is_some() && active {
                             match k {

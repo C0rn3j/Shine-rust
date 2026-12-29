@@ -478,6 +478,7 @@ impl LoadedMap {
         // the predicted player's view weapon. Remote players instead
         // toggle the flash faces on their attached weapon (10011650).
         // CClientGame::ClientAddDynamicLight (0x100078a0) caps active dlights at 32.
+        list.extend_from_slice(&self.replay_dlights);
         list.truncate(32);
         list
     } else {

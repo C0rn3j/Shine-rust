@@ -54,6 +54,14 @@ impl Skeleton {
         slots: &[super::super::sma::PoseSlot], world: bool, rotations: &[(usize, [f32; 3])])
         -> Result<Vec<[f32; 16]>, &'static str>
     {
+        self.layered_pose_matrices_with_rotations_and_scale(actions, slots, world, rotations, self.scale)
+    }
+
+    pub fn layered_pose_matrices_with_rotations_and_scale(&self, actions: &[super::super::sma::Action],
+        slots: &[super::super::sma::PoseSlot], world: bool, rotations: &[(usize, [f32; 3])],
+        anim_scale: f32)
+        -> Result<Vec<[f32; 16]>, &'static str>
+    {
         let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
         if slots.is_empty() { return Err("no action slots"); }
         let mut animated = vec![([0.;3], [0.;3]); bones.len()];
@@ -70,12 +78,12 @@ impl Skeleton {
                 if mode == 6 {
                     let first = u16::try_from(slot.first).map_err(|_| "invalid mode 6 first frame")?;
                     let progress = slot.mode6_progress.ok_or("invalid mode 6 timing")?;
-                    let target = super::super::sma::sample_track(track, first, first, 0., self.scale)
+                    let target = super::super::sma::sample_track(track, first, first, 0., anim_scale)
                         .ok_or("unsupported animation track")?;
                     blend_mode_six(&mut animated[index], target, progress, index == 0);
                     continue;
                 }
-                let sample = super::super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, self.scale)
+                let sample = super::super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, anim_scale)
                     .ok_or("unsupported animation track")?;
                 if mode == 5 {
                     blend_mode_five(&mut animated[index], sample, ordinal, index == 0);
@@ -135,13 +143,29 @@ impl Skeleton {
         world: bool,
         rotations: &[(usize, [f32; 3])],
     ) -> Result<Vec<[f32; 16]>, &'static str> {
+        self.crossfaded_pose_matrices_with_scale(
+            actions, legs_cur, legs_prev, upper_cur, upper_prev, world, rotations, self.scale,
+        )
+    }
+
+    pub fn crossfaded_pose_matrices_with_scale(
+        &self,
+        actions: &[super::super::sma::Action],
+        legs_cur: super::super::sma::PoseSlot,
+        legs_prev: Option<(super::super::sma::PoseSlot, f32)>,
+        upper_cur: Option<super::super::sma::PoseSlot>,
+        upper_prev: Option<(super::super::sma::PoseSlot, f32)>,
+        world: bool,
+        rotations: &[(usize, [f32; 3])],
+        anim_scale: f32,
+    ) -> Result<Vec<[f32; 16]>, &'static str> {
         let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
         let bone_count = bones.len();
         let sample_slot = |slot: super::super::sma::PoseSlot| -> Result<Vec<([f32; 3], [f32; 3])>, &'static str> {
             let action = actions.get(slot.action_index).ok_or("invalid action index")?;
             let mut out = vec![([0.0f32; 3], [0.0f32; 3]); bone_count];
             for (track, index) in action.tracks.iter().zip(super::super::sma::bind_tracks(action, &self.bone_names)?) {
-                out[index] = super::super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, self.scale)
+                out[index] = super::super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, anim_scale)
                     .ok_or("unsupported animation track")?;
             }
             Ok(out)

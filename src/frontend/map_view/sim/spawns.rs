@@ -55,6 +55,7 @@ where
     type ModelTemplate = (
         crate::renderer::formats::smd::SmdModelData,
         Vec<crate::renderer::formats::sma::Action>,
+        Option<f32>,
         Option<usize>,
         Vec<Option<usize>>,
         bool,
@@ -92,14 +93,30 @@ where
             }
         }
         let is_robotic = is_robotic_player_model(model);
-        let actions = player_animation_actions_layered(layers, model);
-        let arc = std::sync::Arc::new((mesh, actions, weapon_bone, vertex_group, is_robotic));
+        let (mut actions, anim_scale) = player_animation_actions_and_scale_layered(layers, model);
+        // OG `ApplySmdActionTracks` (`0x2001fbe0`) indexes tracks by the bone
+        // ordinal resolved against `pOwner_model` (`baster.smd`), not by name.
+        // Shipped player models without a `.sma` (`fatman`, `paul`, `kc_301f`,
+        // `RD_600M`, `Rock_Ray`) swap `R_thumb1..3` and `R_finger1..3` names at
+        // ordinals `27..32`.
+        if anim_scale.is_some()
+            && let Some(sk) = mesh.skeleton.as_ref()
+        {
+            for action in &mut actions {
+                if action.tracks.len() + 1 == sk.bone_names.len() {
+                    for (track, name) in action.tracks.iter_mut().zip(&sk.bone_names) {
+                        track.bone_name.clone_from(name);
+                    }
+                }
+            }
+        }
+        let arc = std::sync::Arc::new((mesh, actions, anim_scale, weapon_bone, vertex_group, is_robotic));
         if let Ok(mut guard) = cache.lock() {
             guard.insert(cache_key, std::sync::Arc::clone(&arc));
         }
         arc
     };
-    let (mesh, actions, weapon_bone, vertex_group, is_robotic) = (*template).clone();
+    let (mesh, actions, anim_scale, weapon_bone, vertex_group, is_robotic) = (*template).clone();
     let cull_mode = scripts.and_then(|index| index.get(std::str::from_utf8(&mesh.default_effector).ok()?))
         .and_then(|tokens| super::super::loader_materials::effector_cull_mode(tokens)).unwrap_or(2);
     let texture_id = player_team_texture_name(&mesh.default_effector, team_game, team, scripts)
@@ -113,6 +130,7 @@ where
             lods: Vec::new(),
             model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true, cull_mode },
             actions,
+            anim_scale,
             weapon_bone,
             vertex_group,
             is_robotic,
@@ -204,7 +222,7 @@ impl LoadedMap {
             }
             loaded_model.lods.push((LoadedBotModel {
                 model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true, cull_mode: loaded_model.model.cull_mode },
-                actions, weapon_bone: loaded_model.weapon_bone, vertex_group: Vec::new(),
+                actions, anim_scale: loaded_model.anim_scale, weapon_bone: loaded_model.weapon_bone, vertex_group: Vec::new(),
                 is_robotic: loaded_model.is_robotic, lods: Vec::new(),
             }, skin));
         }

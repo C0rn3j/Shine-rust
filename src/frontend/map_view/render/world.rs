@@ -849,7 +849,9 @@ impl LoadedMap {
                     if lpos[0] + lrad < surf.bounds_min[0] || lpos[0] - lrad > surf.bounds_max[0]
                         || lpos[1] + lrad < surf.bounds_min[1] || lpos[1] - lrad > surf.bounds_max[1]
                         || lpos[2] + lrad < surf.bounds_min[2] || lpos[2] - lrad > surf.bounds_max[2]
-                        || !self.point_visible_from_raw_leaf(lpos_leaf, surf.center, frame.opts.portals)
+                        || (lpos_leaf.is_some()
+                            && !self.point_visible_from_raw_leaf(lpos_leaf, frame.camera.pos, frame.opts.portals)
+                            && !self.point_visible_from_raw_leaf(lpos_leaf, surf.center, frame.opts.portals))
                     {
                         continue;
                     }

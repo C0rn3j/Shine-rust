@@ -258,8 +258,8 @@ ROWS = [
     ["Flags", "Animation", "Displays", "Mirrors"],
     ["Water", "Liquids", "Pools", "Acid", "LiquidFog", "Submerged", "Atmosphere"],
     ["Fire", "Heat", "Sparks", "Floors", "Lighting"],
-    ["Interactive", "Physics", "Gameplay", "Players", "Weapons", "Ammo", "Items"],
-    ["Particles", "Blood", "Projectiles", "Sprays", "Missing"],
+    ["Interactive", "Physics", "Gameplay", "Players"],
+    ["Particles", "Blood", "Projectiles", "Sprays", "Missing", "Weapons", "Ammo", "Items"],
 ]
 ROW_PITCH = 512
 SPINE_HALF = 88
@@ -339,7 +339,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         # Stock ShineMap can recurse indefinitely on TessSize faces far
         # from zero. Keep whole rooms (including portal pairs) together.
         names = list(rooms)
-        cuts = [0, names.index("Water"), names.index("Displays"), len(names)]
+        cuts = [0, names.index("Water"), names.index("Pools"), len(names)]
         if section not in (1, 2, 3):
             raise ValueError(section)
         rooms = {k: rooms[k] for k in names[cuts[section-1]:cuts[section]]}
@@ -384,7 +384,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                           missing=n in missing,
                           panel=f"labid/b{len(shots)//8:03}", row=len(shots)%8)
         if is_scenario:
-            shots[key]["scenario"] = dict(kind=SCENARIOS[n], cx=cx)
+            shots[key]["scenario"] = dict(kind=SCENARIOS[n], cx=cx, ry=ry)
         shots[key]["label"] = label(key, shots[key])
         if n == "NightBlueLi" and not only:
             shots[key]["label"][1] += " - NIGHT: SEPARATE MAP"
