@@ -108,6 +108,80 @@ demo RNG frame=1"""
                          ["spawn_spray 0 100.0 40.0 29.0 17\n"])
         self.assertEqual(list(spawn_spray_records("spray RNG draws=17\ndemo RNG frame=0", [100, 40])), [])
 
+    def test_compare_emits_spawn_spray_for_non_explode_scenarios(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import compare
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lab = root / "lab"
+            ref = root / "ref"
+            out = root / "out"
+            stage = root / "stage"
+            (stage / "Bin").mkdir(parents=True)
+            (stage / "Bin/Shine.ini").write_text("")
+            (stage / "Data/Maps").mkdir(parents=True)
+            (stage / "Data/Textures").mkdir(parents=True)
+            (stage / "Data/Effectors").mkdir(parents=True)
+            lab.mkdir()
+            ref.mkdir()
+            slv = lab / "EffectLab.slv"
+            slv.write_bytes(b"SLV")
+            import hashlib
+            digest = hashlib.sha256(b"SLV").hexdigest()
+            (lab / "shots.json").write_text(json.dumps({
+                "Projectiles01": {
+                    "name": "RocketFly",
+                    "enabled": True,
+                    "start": True,
+                    "scenario": {"kind": "rocket_fly", "cx": -100, "ry": 200},
+                }
+            }))
+            (ref / "og-trace.txt").write_text(
+                "".join(
+                    f"640 480 0 {1.0 + i * 0.05:.6f} {i} {1.0 + i * 0.05:.6f} -100 200 56 0 1 0 0 0 1 1 1.3333334\n"
+                    for i in range(24)
+                )
+            )
+            (ref / "lab-state.txt").write_text("rocket_fly 0\n")
+            (ref / "shine-rust.log").write_text(
+                "spray RNG draws=1033 origin=Some([-100.0, 200.0, 29.0])\ndemo RNG frame=0 draws=2000\n"
+            )
+            (ref / "report.json").write_text(json.dumps({
+                "sha256": digest,
+                "start": "Projectiles01",
+                "size": [640, 480],
+                "original_graphics": {**compare.demo.settings("medium")[1], "DrawInterface": 0, "smoketrail": 1, "BrassTrail": 1},
+                "commands": "sv_GameType DM; lev EffectLab Deathmatch",
+                "fixed_dt": 0.05,
+                "gamma": 1,
+                "inputs": [],
+                "scenario": {"kind": "rocket_fly", "cx": -100, "ry": 200},
+                "frames": {
+                    k: compare.live_metadata(line, (640, 480))
+                    for k, line in [("live20", (ref / "og-trace.txt").read_text().splitlines()[20]),
+                                    ("live23", (ref / "og-trace.txt").read_text().splitlines()[23])]
+                },
+            }))
+            from PIL import Image
+            for k in ("live20", "live23"):
+                Image.new("RGB", (640, 480)).save(ref / f"{k}.png")
+
+            def fake_run(_stage, _args, cmd, _cwd, **_env):
+                if "--out-dir" in cmd:
+                    dest = Path(cmd[cmd.index("--out-dir") + 1])
+                    for k in ("live20", "live23"):
+                        Image.new("RGB", (640, 480)).save(dest / f"{k}.png")
+
+            with patch.object(compare.demo, "run", side_effect=fake_run):
+                compare.main([str(lab), str(out), "--reference", str(ref), "--backend", "legacy"], replay_stage=stage)
+
+            state = (out / "lab-state.txt").read_text()
+            self.assertIn("spawn_spray 0 -100.0 200.0 29.0 1033\n", state)
+
     def test_map_sprays_follow_optional_spawn_burst(self):
         def frame(i, draws):
             return "".join(f"spray RNG draws={d}\n" for d in draws) + f"demo RNG frame={i}\n"
@@ -123,6 +197,9 @@ demo RNG frame=1"""
         self.assertEqual(replay, trace.rstrip() + " 19598\n")
         self.assertEqual(draws[-1], 15932 - 78)
         self.assertEqual(counts[-1], 15933)
+        multi = trace + "spawn_spray 0 27632.0 192.0 29.0 1033\n"
+        _, replay_multi = spray_replay(counts, multi)
+        self.assertEqual(replay_multi, "blood_flow 9 1.4887695 27632 192 0 19598\nspawn_spray 0 27632.0 192.0 29.0 1033\n")
 
     def test_draw_count_before_each_line_pair(self):
         self.assertEqual(spray_replay([78, 156], ""), ([0, 78], ""))

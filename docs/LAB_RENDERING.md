@@ -1,30 +1,26 @@
 # EffectLab rendering: OG vs ShineNative
 
-Fresh full-suite re-run against the current 6-row hub layout (`82931853`,
-**304 generated bays**: 299 non-missing + 5 in the `Missing` room; release
-binaries built from current `src/`):
+Fresh full-suite re-run against the current 871 KB spine/z-fighting-fixed
+`EffectLab.slv` (**304 generated bays**: 299 non-missing + 5 in the `Missing`
+room; release binaries built from current `src/`):
 
-- **Standard sweep (`target/lab-water-std` replaying `target/lab-redo-std`,
-  plus spine-fixed `target/lab-water-spine-std` replaying
-  `target/lab-spine-fix`):**
+- **Standard sweep (`target/lab-verify-std` replaying `target/lab-full-std`):**
   **283 of 299 matched exactly** (`0/0 · 0/0 · 0`), **16 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
   with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
   Breakdown of the 16 differing standard bays: 8 `Animation01–08` (`Morph`
-  `NoDeformEdges` OG UB / `max=1`), 1 `Displays07` (`portal_camera`
-  pre-bind), and 7 1–2 px residuals (`Physics02`, `Players20`, `Sprays02`,
-  `Projectiles02, 05, 07, 09`).
-- **Enhanced stencil-shadow sweep (`target/lab-shadow-enh` replaying
-  `target/lab-redo-enh`, plus spine-fixed `target/lab-shadow-spine-enh` /
-  `target/lab-water-enh-spot` replaying `target/lab-spine-fix-enh`, 56 model
-  bays + `Materials44` control):** **53 of 56 model bays matched exactly**
-  (`Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
-  `Weapons01–09`: 9/9, `Mirrors09–10`: 2/3, `Projectiles01, 06`: 2/4, plus
-  `Materials44` control), and **Legacy == Modern on every single bay** (0
-  backend divergences). **3 enhanced bays differed**: three 1 px residuals
-  (`Mirrors11`, `Projectiles02`, `Projectiles05`).
+  `NoDeformEdges` OG UB / `max=1`) and 8 1–3 px residuals (`Particles07`,
+  `Physics02`, `Players20`, `Sprays02`, `Projectiles02, 05, 07, 09`).
+- **Enhanced stencil-shadow sweep (`target/lab-verify-enh` replaying
+  `target/lab-full-enh`, 56 model bays + `Materials44` control = 57 bays):**
+  **53 of 57 matched exactly** (**52 of 56 model bays** + `Materials44`
+  control: `Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
+  `Weapons01–09`: 9/9, `Mirrors09`: 1/3, `Projectiles01, 06`: 2/4), and
+  **Legacy == Modern on every single bay** (0 backend divergences). **4
+  enhanced bays differed**: four 1 px residuals (`Mirrors10`, `Mirrors11`,
+  `Projectiles02`, `Projectiles05`).
 - **Auxiliary checks:**
   - `check_cutouts.py` (`Materials10–48`, 39 T12 grates): **PASS** (all 39
     crops matched OG on both frames and backends).
@@ -40,12 +36,16 @@ binaries built from current `src/`):
 
 ### Summary of rendering issues found (6-row hub layout)
 
-1. **Row 3 sky/corridor occlusion & `FogOnly` (`Atmosphere01–03` —
-   resolved):** Main-pass static world PVS culling (`is_world_leaf_surface` +
-   `visible_world_surfaces`) cleared `Atmosphere01` (`33417 → 0/0`) and
-   `Atmosphere02` (`36660 → 0/0`), and splitting `render_fog_only_volumes`
-   (`Sort = 12`) to run after `render_dynamic_lights` cleared `Atmosphere03`
-   (`26790 → 35/35 → 0/0`). See [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
+1. **Row 3 sky/corridor occlusion, `FogOnly` & spray `Nomipmaps` reuse
+   (`Atmosphere01–03` — resolved):** Main-pass static world PVS culling
+   (`is_world_leaf_surface` + `visible_world_surfaces`) cleared `Atmosphere01`
+   and `Atmosphere02`, splitting `render_fog_only_volumes` (`Sort = 12`) to run
+   after `render_dynamic_lights` cleared `Atmosphere03` (`0/0`), and checking
+   `!tex.cache.contains_key(&lower)` in `load_spray` (`impact_anims.rs`,
+   matching `RendOGL` `0x2007ee90` first-loader-wins texture cache) cleared
+   `Atmosphere02` on the current `.slv` (`308/0 → 0/0 · 0/0`). See
+   [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md) and
+   [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md).
 2. **Row 2 `ScrollN02` lava fallback (`Animation14–16` — resolved):**
    Linking non-procedural `liquids/lava01` consumers to the shared
    `water::lava01` handle with `lava_source_updated` replaced the solid
@@ -78,18 +78,23 @@ binaries built from current `src/`):
      completed `water_order.rs` (skip `Sky`, `Additive`/`AdditiveAlpha` = `9`,
      `player_spawn` using `!spray.particles.is_empty()` ahead of snapshot
      pickups per visible bone and PVS/frustum-culled `client_effect` sprays
-     with `Beam` double-origin AABB per `0x2002d4a0` + `0x2002caa0`). See
+     with `Beam` double-origin AABB per `0x2002d4a0` + `0x2002caa0`, plus
+     enabled non-sky `self.poly_blends` using `PolyBlendSpec::sort_order`, PVS
+     check, and 100-unit sphere frustum cull for `is_anim` per `0x20030540`).
+     The `poly_blends` sort-queue entry cleared `Pools06–07` and `Water02–05`
+     on the current `.slv` (`0/0 · 0/0 · 0`). See
      [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md) and
      [RENDER-PIPELINE-AND-SORT-QUEUE-RE.md](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md).
-5. **Row 2 `Displays07` (`Mcrystal`, `24784/29883 px` open):**
-   `advance_live_procedures` only pre-binds rotating demo mirrors, omitting
-   static `portal_camera` surfaces (`Mirrors01` `PortalN01` targeting
-   `target_portal "glass"` at `(4224, 692, 96)`). Prototype pre-binds in
-   `advance_live_procedures` saw `water::lava01`, `water::lightrain01`, and
-   `Heat03, 05, 07, 08, 10, 11` in the target frustum and shifted `Displays06`
-   (`x=0..107`) / `Mcrystal` (`Water::Pattern01`) worse (`30591–33628`), so
-   the speculative change was reverted pending exact `0x2004aa00` child-view
-   culling/startup verification. See
+5. **Row 2 `Displays07` (`Mcrystal` — resolved to `0/0 · 0/0 · 0`):**
+   `advance_live_procedures` pre-binds static `portal_camera` surfaces
+   (`Mirrors01` `PortalN01` targeting `target_portal "glass"` at
+   `(4224, 692, 96)`), using an unresolved `(0, 0, 0)` target for
+   `time_sec < 1.125` per `ShineEng` `SpawnMiscPortalEntity` (`0x1011e500`) /
+   `ResolveTargetPortalDestination` (`0x1011e430`). Persisting
+   `WaterProcedure::last_tex_id` via `bind_live_for_texture` /
+   `rebind_source_for_texture` (`RendOGL` `0x200032f0` + `0x200034a0`) prevents
+   spurious cross-pass re-stepping/rewarping of shared `Water::Pattern01`
+   (`T50/WYell01`) at the same material timestamp. See
    [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
 6. **Row 2 `Morph` edge/phase deltas (`Animation01–07`, `2720–19504 px`,
    plus `Animation08` `13/1` `max=1` — OG UB):** `MorphN01, 03–07` set
@@ -124,16 +129,21 @@ binaries built from current `src/`):
    `opts.enhanced_shadows` is set cleared `Mirrors09` (`59535 -> 0/0`),
    `Mirrors10` (`25942 -> 0/0`), and `Mirrors11` (`25943 -> 1/0 · 1/0`; 1 px
    faint green spawn particle residual at `(332, 245)`).
-10. **Enhanced projectile stencil shadows (`Projectiles02, 05, 06` —
+10. **Enhanced projectile stencil shadows (`Projectiles01–02, 05, 06` —
     resolved):** Adding `stencil_batch` to `render_projectile_models` and
-    `DebrisKind::Explosion`, plus replaying `spawn_spray` for explosions in
-    `effectlab/compare.py`, cleared `Projectiles02` (`1/213 -> 1/0 · 1/0`, same
-    `max=1` std rounding), `Projectiles05` (`5/0 -> 1/0 · 1/0`, 1 px at
-    `(386, 171)`), and `Projectiles06` (`60/0 -> 0/0 · 0/0`).
-11. **Minor 1-pixel / 1-level diffs:** `Physics02` (`1/0`, `max=49` at
-    `(48, 357)`), `Sprays02` (`1/0`, `max=3` at `(48, 357)`), `Players20` std
-    (`1/0` at `(248, 385)`), `Mirrors11` enh (`1/0` at `(332, 245)`), and
-    `Projectiles02, 05, 07, 09` standard (`1–2 px`, all `max=1`).
+    `DebrisKind::Explosion`, plus emitting `spawn_spray` for all scenarios
+    (including non-explode `rocket_fly` / `grenade_fly`) in
+    `effectlab/compare.py` while keeping `blood_flow` RNG seed attachment on
+    line 0 of `lab-state.txt`, cleared `Projectiles01` (`75/0 -> 0/0 · 0/0`),
+    `Projectiles02` (`55/0 -> 1/0 · 1/0`, same `max=1` std rounding),
+    `Projectiles05` (`5/0 -> 1/0 · 1/0`, 1 px at `(386, 171)`), and
+    `Projectiles06` (`60/0 -> 0/0 · 0/0`).
+11. **Minor 1–3 px residuals:** `Particles07` (`0/1`, `max=1` at `(296, 75)`),
+    `Physics02` (`1/0`, `max=49` at `(48, 357)`), `Sprays02` (`1/0`, `max=3` at
+    `(48, 357)`), `Players20` std (`1/0`, `max=1` at `(248, 385)`),
+    `Projectiles02, 05, 07, 09` std (`1–3 px`, all `max=1`), `Mirrors10` enh
+    (`1/0`, `max=3` at `(336, 245)`), `Mirrors11` enh (`1/0`, `max=6` at
+    `(303, 245)`), and `Projectiles02, 05` enh (`1/0`, `max=1`).
 
 Prior milestone baseline notes (before `82931853` row reorganization):
 **254 of 254 previously verified standard bays matched across both saved
@@ -588,13 +598,13 @@ view with just the console glyphs excluded.
 ## Animation
 
 - [ ] Animation01 `MorphN01` — 2720/3548 · 2720/3548 · 3443
-- [ ] Animation02 `MorphN02` — 8096/7925 · 8096/7925 · 0
-- [ ] Animation03 `MorphN03` — 18000/11443 · 18000/11443 · 6382
-- [ ] Animation04 `MorphN04` — 10826/19504 · 10826/19504 · 6138
-- [ ] Animation05 `MorphN05` — 9804/4352 · 9804/4352 · 7264
-- [ ] Animation06 `MorphN06` — 7525/6755 · 7525/6755 · 1620
-- [ ] Animation07 `MorphN07` — 5391/3738 · 5391/3738 · 5117
-- [ ] Animation08 `OverFlareN01` — 13/1 · 13/1 · 0
+- [ ] Animation02 `MorphN02` — 8004/6823 · 8004/6823 · 0
+- [ ] Animation03 `MorphN03` — 18939/18253 · 18939/18253 · 6468
+- [ ] Animation04 `MorphN04` — 12066/22057 · 12066/22057 · 7826
+- [ ] Animation05 `MorphN05` — 16030/15701 · 16030/15701 · 13508
+- [ ] Animation06 `MorphN06` — 8194/9997 · 8194/9997 · 1898
+- [ ] Animation07 `MorphN07` — 5705/5457 · 5705/5457 · 5379
+- [ ] Animation08 `OverFlareN01` — 7/12 · 7/12 · 0
 - [x] Animation09 `OverFlareN02` — 0/0 · 0/0 · 0
 - [x] Animation10 `JumpArowN01` — 0/0 · 0/0 · 0
 - [x] Animation11 `JumpArowN02` *(console box overlap; 0 missing glyphs)* — 0/0 · 0/0 · 0
@@ -722,7 +732,7 @@ beam endpoint, so its center should stay clear of neighboring droplets.
 - [x] Particles04 `RainN01` — 0/0 · 0/0 · 0
 - [x] Particles05 `SmokeN01` — 0/0 · 0/0 · 0
 - [x] Particles06 `BubbleN01` — 0/0 · 0/0 · 0
-- [x] Particles07 `SnowN01` — 0/0 · 0/0 · 0
+- [ ] Particles07 `SnowN01` — 0/1 · 0/1 · 1
 - [x] Particles08 `SnowN02` — 0/0 · 0/0 · 0
 
 Explicit billboard triangles and higher precision for initial offsets and
@@ -811,7 +821,7 @@ three `Gameplay` bays are:
 - [x] Displays04 `LightingN19` — 0/0 · 0/0 · 0
 - [x] Displays05 `LightingN20` — 0/0 · 0/0 · 0
 - [x] Displays06 `LightingN25` — 0/0 · 0/0 · 0
-- [ ] Displays07 `Mcrystal` — 24784/29883 · 24784/29883 · 19991
+- [x] Displays07 `Mcrystal` — 0/0 · 0/0 · 0
 
 ## Acid
 
@@ -1024,7 +1034,7 @@ HBExp1 at Y=244, despite the server collision at Y=251.9875.
 - [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0
 - [ ] Projectiles07 `BlasterExplode` — 0/1 · 0/1 · 1
 - [x] Projectiles08 `SonicExplode` — 0/0 · 0/0 · 0
-- [ ] Projectiles09 `PulserRibbon` — 2/0 · 2/0 · 2
+- [ ] Projectiles09 `PulserRibbon` — 3/0 · 3/0 · 3
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
 
 `target/p115-110` and `target/p115-112` matched Projectiles09 with and
@@ -1225,7 +1235,7 @@ all six players, and all 30 GL parity shots.
 - [x] Items09 `item_protector` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Items10 `item_boomerang` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Mirrors09 `MirrorN01` — 0/0 · 0/0 · 0 (enhanced)
-- [x] Mirrors10 `MirrorN02` — 0/0 · 0/0 · 0 (enhanced)
+- [ ] Mirrors10 `MirrorN02` — 1/0 · 1/0 · 1 (enhanced)
 - [ ] Mirrors11 `MirrorN03` — 1/0 · 1/0 · 1 (enhanced)
 - [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0 (enhanced)
 - [ ] Projectiles02 `GrenadeFly` — 1/0 · 1/0 · 1 (enhanced)

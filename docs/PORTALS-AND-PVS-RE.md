@@ -57,7 +57,7 @@ BSP/PVS/lightmap lumps.
   mirror/portal recursion, stencil aperture masking, oblique clip planes, and
   child PVS visibility.
 - [`src/frontend/map_view/render/procedures.rs`](../src/frontend/map_view/render/procedures.rs) —
-  live procedural texture updates and demo rotating-mirror pre-binds.
+  live procedural texture updates and mirror / static `portal_camera` pre-binds.
 - [`src/frontend/map_view/water_order.rs`](../src/frontend/map_view/water_order.rs) —
   relative render-key queue reconstruction for equal-key water ordering.
 - [`src/frontend/map_view/render_surfaces.rs`](../src/frontend/map_view/render_surfaces.rs) —
@@ -88,6 +88,15 @@ BSP/PVS/lightmap lumps.
   separates standalone `FogOnly` (`Sort = 12`) faces from `fog_equal`
   (`GL_EQUAL`), fogging distant opaque pickups such as `Ammo01` and clearing
   `Atmosphere03` (`35/35 → 0/0 · 0/0`).
+- **Static camera portal procedure pre-binds (`Displays07` `Mcrystal`):**
+  `advance_live_procedures` (`render/procedures.rs`) pre-binds static
+  `portal_camera` surfaces (`func_portal` / `PortalN01`) using the
+  `0x2004aa00` basis transform, applying an unresolved `(0, 0, 0)` target
+  origin/angles for `time_sec < 1.125` before `ResolveTargetPortalDestination`
+  (`0x1011e430`, scheduled by `SpawnMiscPortalEntity` `0x1011e500` at
+  `level.time + 0.1`) links to `target_portal "glass"` at `(4224, 692, 96)`.
+  Paired with persisted `WaterProcedure::last_tex_id` same-timestamp no-op
+  handling (`0x200032f0` + `0x200034a0`), `Displays07` matches `0/0 · 0/0`.
 - **Enhanced stencil-shadow portal interaction:**
   `render_portal_surfaces_recursive` leaves non-zero stencil mask values
   (`1..depth`) on rendered mirror and portal quads. When
@@ -95,34 +104,10 @@ BSP/PVS/lightmap lumps.
   (`glStencilMask(0xFF); glClearStencil(0); glClear(GL_STENCIL_BUFFER_BIT)`)
   immediately after the portal pass so `DrawStencilShadowFullscreenOverlay`
   (`0x20076670`, `GL_NOTEQUAL 0`) does not darken mirrors by `0.6×`
-  (`Mirrors09–11`: `59535/25942/25943 → 0/0, 0/0, 1/0`).
+  (`Mirrors09–11`: `0/0, 1/0, 1/0`).
 
 ## Open Gaps
 
-- **Static camera portal procedure pre-binds (`Displays07` `Mcrystal`):**
-  `advance_live_procedures` (`render/procedures.rs`) only runs portal
-  pre-binds for `demo_procedures` rotating mirrors (`rotator.is_some()`),
-  omitting static `portal_camera` surfaces (`func_portal` / `PortalN01`
-  targeting `target_portal "glass"` at `(4224, 692, 96)`). OG `gl_Log 1`
-  `OpenGL.log` + `ShineEng` `ResolveTargetPortalDestination` (`0x1011e430`)
-  show a frame-by-frame transition:
-  - Pre-portal frames (through `Render frame 28`): no `Start Render Portal`
-    child view.
-  - First two live portal frames (`Render frame 29–30`): before `func_portal`
-    links to `target_portal "glass"`, `PortalN01` renders an `880`-item BSP /
-    `33`-item object child view (`lightingn25`, `lightingn11`,
-    `hellred01..hell05_purple`, `mcrystal`, `monitorn01`, `lavared01..04`,
-    `green_slime01`, `lavagreen01`, `fog*`).
-  - Subsequent live frames (`Render frame 31+`): switches to a `512`-item BSP
-    (briefly `515` on `Render frame 34–36`) / `8`-item object `target_portal
-    "glass"` view (`hellred01`, `hellorange01`, `hellgreen01`, `hellblue01`,
-    `hell10`, `hell03`, `acid1`, `lavared03`, `lavared02`, `green_slime01`,
-    `lavared04`, `lavagreen01`, `fogn10..13/50..52`).
-  Prototype pre-binds saw `water::lava01`, `water::lightrain01`, and
-  `Heat03, 05, 07, 08, 10, 11` through the pulled-back frustum and worsened
-  `Displays07` (`24784 → 30591–33628`) regardless of startup interleaving or
-  skipping portal sparks; exact `0x2004aa00` child-view culling and RNG order
-  remain open.
 - **Moving-portal depth intervals:** Native estimates `split_depth`
   (`[0, 0.5]`) from visible static portal surfaces only; moving portals and
   per-reflection depth intervals remain unverified.

@@ -89,6 +89,7 @@ pub struct WaterProcedure {
     pub(crate) name: String,
     pub(crate) source_name: Vec<u8>,
     live_time: Option<f32>,
+    last_tex_id: Option<u32>,
     pending: f32,
     indexed: Vec<u8>,
     warped_indices: Vec<u8>,
@@ -453,6 +454,7 @@ impl WaterProcedure {
             name: proc_name.to_ascii_lowercase(),
             source_name: Vec::new(),
             live_time: None,
+            last_tex_id: None,
             pending: 0.0,
             indexed: Vec::new(),
             warped_indices: vec![0; usize_tex * vsize_tex],
@@ -828,9 +830,34 @@ impl WaterProcedure {
         }
     }
 
+    /// RendOGL 200032f0 + 200034a0: binding the same texture handle at the same
+    /// material timestamp is a no-op (neither steps the simulation nor rewarps).
+    pub(crate) fn bind_live_for_texture(
+        &mut self,
+        time: f32,
+        tex_id: u32,
+        rng: &mut ProcedureRandom,
+    ) -> bool {
+        if self.live_time == Some(time) && self.last_tex_id == Some(tex_id) {
+            return false;
+        }
+        self.last_tex_id = Some(tex_id);
+        self.bind_live(time, rng);
+        true
+    }
+
     pub(crate) fn rebind_source(&mut self, other: Option<&mut Self>) -> &[[u8; 4]] {
         self.rewarp = true;
         self.warp_live(other)
+    }
+
+    pub(crate) fn rebind_source_for_texture(
+        &mut self,
+        tex_id: u32,
+        other: Option<&mut Self>,
+    ) -> &[[u8; 4]] {
+        self.last_tex_id = Some(tex_id);
+        self.rebind_source(other)
     }
 
     pub(crate) fn warp_live(&mut self, other: Option<&mut Self>) -> &[[u8; 4]] {
@@ -997,6 +1024,31 @@ mod tests {
         assert_eq!(a.rebind_source(None)[7], [7; 4]);
         assert_eq!(a.rebind_source(Some(&mut b))[7], [2; 4]);
         assert!(a.parity);
+    }
+
+    #[test]
+    fn bind_live_for_texture_skips_same_texture_at_same_timestamp() {
+        let script = b"TexProcedure 'Water::Test' ( USize = 8 VSize = 8 FrameRate = 30 Drop 'RandomMover' ( X = 4 Y = 4 Speed = 1 Depth = 3 ) )";
+        let make = || WaterProcedure::from_named_script(script, "water::test", 8, 8, &[[0; 4]; 64]).unwrap();
+        let mut p = make();
+        let mut control = make();
+        let mut rng = ProcedureRandom::live();
+        let mut control_rng = ProcedureRandom::live();
+
+        assert!(p.bind_live_for_texture(1.0, 10, &mut rng));
+        assert!(p.bind_live_for_texture(1.05, 10, &mut rng));
+        assert!(control.bind_live_for_texture(1.0, 10, &mut control_rng));
+        assert!(control.bind_live_for_texture(1.05, 10, &mut control_rng));
+
+        let parity_before = p.parity;
+        assert!(!p.bind_live_for_texture(1.05, 10, &mut rng));
+        assert_eq!(p.parity, parity_before);
+        assert!(!p.rewarp);
+        assert_eq!(rng.next_word(), control_rng.next_word());
+
+        assert!(p.bind_live_for_texture(1.05, 20, &mut rng));
+        assert_ne!(p.parity, parity_before);
+        assert!(!p.rewarp);
     }
 
     #[test]

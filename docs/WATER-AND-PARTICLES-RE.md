@@ -155,21 +155,36 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
   (`render_translucent_surfaces`) run non-`lava01` water binds immediately
   before opaque `PoolN01` and mirror passes, deferring only `water::lava01`
   until after `shared_lava_source` surfaces draw.
+- **Resolved — Persisted `WaterProcedure::last_tex_id` across passes (`Displays07` → `0/0 · 0/0`):**
+  `WaterProcedure::bind_live_for_texture` and `rebind_source_for_texture`
+  persist `last_tex_id` on the procedure (`0x200032f0` + `0x200034a0`) so
+  binding the same texture handle at the same material timestamp across portal
+  and main passes is a no-op (no extra `step_simulation()` or rewarp).
 - **Resolved — Duplicate `(rank, texture_id)` water rebind (`Liquids07` → `0/0 · 0/0`):**
   `bind_water_procedures_filtered` preserves distinct `(rank, texture_id)`
-  binds and tracks per-group `last_tex_id`, keeping the rank-117 rebind/rewarp
-  shared between `Water02Green06` (rank 110) and `CapsulaWaterGreen01` (rank
-  117) while skipping consecutive duplicates (`0x200032f0`).
-- **Resolved — Equal-key water face queue (`Liquids01`, `Pools07`, `Water01–05` → `0/0 · 0/0`):**
+  binds across interleaved sources, keeping the rank-117 rebind/rewarp shared
+  between `Water02Green06` (rank 110) and `CapsulaWaterGreen01` (rank 117)
+  while skipping same-texture/same-clock binds via `bind_live_for_texture`
+  (`0x200032f0` + `0x200034a0`).
+- **Resolved — Spray `Nomipmaps` texture-cache reuse (`Atmosphere02` → `0/0 · 0/0`):**
+  `load_spray` (`src/frontend/map_view/loader/impact_anims.rs`) checks
+  `!tex.cache.contains_key(&lower)` before applying `Nomipmaps` (`0x2007ee90`
+  first-loader-wins cache): maps containing `BubbleN01` (`LENS/A0#3_5`) keep
+  mipmapped `lens/a03` for `player_spawn`, while maps without it honor
+  `Nomipmaps`.
+- **Resolved — Equal-key water face queue (`Liquids01`, `Pools06–07`, `Water01–05` → `0/0 · 0/0`):**
   1. `src/renderer/formats/effector/ui.rs` adds `SORT_BANNER` (`6`) to numeric
      `Sort = N` values (`RendOGL` `0x2003ab10`, so `Sort = 7` for `BubbleN01` /
      `RainN01` / `SparkN02–03` becomes `13`, above `SORT_ADDITIVE = 9`).
   2. `water_order.rs` skips `SurfaceBlend::Sky` (`0x200483b0`), assigns
      `Additive`/`AdditiveAlpha` to `sort = 9`, queues `player_spawn`
      (`!spray.particles.is_empty()` for post-step `waves`) before snapshot
-     objects, and queues visible pickups (`Sort = 3`, per visible geometry bone
-     via `pickup_bone_pose`) and PVS/frustum-culled `client_effect` sprays
-     (`0x2002caa0`) before the view weapon.
+     objects, queues visible pickups (`Sort = 3`, per visible geometry bone
+     via `pickup_bone_pose`), PVS/frustum-culled `client_effect` sprays
+     (`0x2002caa0`), and enabled non-sky `poly_blends` (`PolyBlendSpec::sort_order`
+     parsing `Params ( Sort = ... )` with `0x200371c0` defaults, PVS check, and
+     100-unit sphere frustum cull for `is_anim` per `0x20030540`) before the
+     view weapon.
   3. For `ParticleSprayMode::Beam`, `SpawnParticleFromPool` (`0x2002d4a0`)
      stores `entity.aOrigin` directly in `p->origin`, and
      `UpdateAndCullParticleSpray` (`0x2002caa0`) adds `entity.aOrigin` a second

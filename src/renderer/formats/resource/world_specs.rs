@@ -84,6 +84,7 @@ pub fn parse_orient_table(tokens: &[String]) -> Vec<OrientBasis> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PolyBlendSpec {
     pub is_anim: bool,
+    pub sort_order: i32,
     pub width: f32,
     pub height: f32,
     pub is_beam: bool,
@@ -120,6 +121,7 @@ fn parse_poly_blend_spec_inner(
 ) -> Option<PolyBlendSpec> {
     let mut i = 0;
     let mut is_anim = false;
+    let mut explicit_sort: Option<i32> = None;
     let mut saw_ce = false;
     let mut width = 10.0f32;
     let mut height = 10.0f32;
@@ -132,6 +134,8 @@ fn parse_poly_blend_spec_inner(
     let mut frames = Vec::new();
     let mut frame_seconds = 0.1f32;
     let mut loop_anim = true;
+    let mut has_blend = false;
+    let mut depth_write = false;
     let mut blend_src = 0x0302u32; // GL_SRC_ALPHA
     let mut blend_dst = 0x0303u32; // GL_ONE_MINUS_SRC_ALPHA
     let mut tint = [1.0f32; 4];
@@ -140,8 +144,46 @@ fn parse_poly_blend_spec_inner(
 
     while i < tokens.len() {
         match tokens[i].as_str() {
-            "shinemap" | "params" => {
+            "shinemap" => {
                 let end = find_matching_paren(tokens, i + 1)?;
+                i = end + 1;
+            }
+            "params" => {
+                let end = find_matching_paren(tokens, i + 1)?;
+                let body = &tokens[i + 2..end];
+                let mut j = 0;
+                while j < body.len() {
+                    if body[j] == "sort" && body.get(j + 1).map(String::as_str) == Some("=") {
+                        if let Some(val) = body.get(j + 2).map(String::as_str) {
+                            explicit_sort = match val {
+                                "portal" => Some(1),
+                                "sky" => Some(2),
+                                "opaque" => Some(3),
+                                "decal" => Some(4),
+                                "seethrough" => Some(5),
+                                "banner" => Some(6),
+                                "underwater" => Some(7),
+                                "water" => Some(8),
+                                "additive" => Some(9),
+                                "fogonly" => Some(12),
+                                "nearest" => Some(15),
+                                // RendOGL 0x2003ab10: numeric Sort adds SORT_BANNER (6), valid in 1..=15.
+                                _ => val
+                                    .parse::<i32>()
+                                    .ok()
+                                    .and_then(|n| (n >= 0).then_some(n + 6))
+                                    .filter(|&n| (1..=15).contains(&n)),
+                            };
+                        }
+                        j += 3;
+                    } else if body.get(j + 1).map(String::as_str) == Some("(")
+                        && let Some(sub_end) = find_matching_paren(body, j + 1)
+                    {
+                        j = sub_end + 1;
+                    } else {
+                        j += 1;
+                    }
+                }
                 i = end + 1;
             }
             "curflare" => {
@@ -254,11 +296,11 @@ fn parse_poly_blend_spec_inner(
                             let b = body.get(j + 1)?;
                             let parts: Vec<&str> = b.split_whitespace().collect();
                             match parts.as_slice() {
-                                ["one", "one"] => { blend_src = 1; blend_dst = 1; }
-                                ["src_alpha", "one"] => { blend_src = 0x0302; blend_dst = 1; }
-                                ["src_alpha", "one_minus_src_alpha"] => { blend_src = 0x0302; blend_dst = 0x0303; }
-                                ["one", "zero"] => { blend_src = 1; blend_dst = 0; }
-                                _ => {}
+                                ["one", "one"] => { blend_src = 1; blend_dst = 1; has_blend = true; }
+                                ["src_alpha", "one"] => { blend_src = 0x0302; blend_dst = 1; has_blend = true; }
+                                ["src_alpha", "one_minus_src_alpha"] => { blend_src = 0x0302; blend_dst = 0x0303; has_blend = true; }
+                                ["one", "zero"] => { blend_src = 1; blend_dst = 0; has_blend = false; }
+                                _ => { has_blend = true; }
                             }
                             j += 2;
                         }
@@ -284,6 +326,25 @@ fn parse_poly_blend_spec_inner(
                         "nodepthtest" => {
                             no_depth_test = true;
                             j += 1;
+                        }
+                        "depthmask" => {
+                            if let Some(v) = body.get(j + 1) {
+                                if v == "=" {
+                                    if let Some(val) = body.get(j + 2) {
+                                        depth_write = matches!(val.as_str(), "1" | "on" | "true");
+                                    }
+                                    j += 3;
+                                } else if matches!(v.as_str(), "0" | "1" | "off" | "on" | "false" | "true") {
+                                    depth_write = matches!(v.as_str(), "1" | "on" | "true");
+                                    j += 2;
+                                } else {
+                                    depth_write = true;
+                                    j += 1;
+                                }
+                            } else {
+                                depth_write = true;
+                                j += 1;
+                            }
                         }
                         _ => {
                             if body.get(j + 1).map(String::as_str) == Some("(")
@@ -318,8 +379,19 @@ fn parse_poly_blend_spec_inner(
     if orients.is_empty() {
         orients.push(OrientBasis::default());
     }
+    // RendOGL FinalizeEffectorRenderLayers (0x200371c0): opaque=3, blended+depth_write=5, blended=6.
+    let sort_order = explicit_sort.unwrap_or_else(|| {
+        if !has_blend || (blend_src == 1 && blend_dst == 0) {
+            3
+        } else if depth_write {
+            5
+        } else {
+            6
+        }
+    });
     Some(PolyBlendSpec {
         is_anim,
+        sort_order,
         width,
         height,
         is_beam,
@@ -552,4 +624,66 @@ pub fn parse_tree_spec(
     spec.bark_texture = resolve_layer_map(bark_ef);
     spec.leaf_texture = resolve_layer_map(leaf_ef);
     Some(spec)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::renderer::formats::effector::EffectorScriptIndex;
+
+    fn parse_body(src: &str) -> PolyBlendSpec {
+        let mut index = EffectorScriptIndex::default();
+        index.add_script_bytes(src.as_bytes()).expect("parse effector script");
+        let tokens = index.get("Test").expect("Test effector");
+        parse_poly_blend_spec(tokens, &[OrientBasis::default()]).expect("poly blend spec")
+    }
+
+    #[test]
+    fn poly_blend_sort_order_matches_rendogl_defaults_and_params() {
+        let sonic = parse_body(
+            r#".Effector 'Test' (
+                Params ( Cull = None )
+                ClientEffect 'AnimPolyBlend' ( Orients (0) Scale = 64 )
+                Layer '0' ( Blend 'ONE ONE' Sequence ( Maps = gfx/scloud#1_8 Time = 0.05 Loop ) )
+            )"#,
+        );
+        assert!(sonic.is_anim);
+        assert_eq!(sonic.sort_order, 6);
+
+        let additive = parse_body(
+            r#".Effector 'Test' (
+                Params ( Sort = Additive )
+                ClientEffect 'PolyBlend' ( Scale = 10 )
+                Layer '0' ( Map = gfx/foo Blend 'ONE ONE' )
+            )"#,
+        );
+        assert_eq!(additive.sort_order, 9);
+
+        let numeric = parse_body(
+            r#".Effector 'Test' (
+                Params ( Sort = 1 )
+                ClientEffect 'PolyBlend' ( Scale = 10 )
+                Layer '0' ( Map = gfx/foo Blend 'ONE ONE' )
+            )"#,
+        );
+        assert_eq!(numeric.sort_order, 7);
+
+        let opaque = parse_body(
+            r#".Effector 'Test' (
+                Params ( Cull = None )
+                ClientEffect 'PolyBlend' ( Scale = 10 )
+                Layer '0' ( Map = gfx/foo )
+            )"#,
+        );
+        assert_eq!(opaque.sort_order, 3);
+
+        let seethrough = parse_body(
+            r#".Effector 'Test' (
+                Params ( Cull = None )
+                ClientEffect 'PolyBlend' ( Scale = 10 )
+                Layer '0' ( Map = gfx/foo Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA' DepthMask 1 )
+            )"#,
+        );
+        assert_eq!(seethrough.sort_order, 5);
+    }
 }

@@ -114,6 +114,7 @@ where
                 tex.cache.insert(b"gfx/pulser_ribbon".to_vec(), tex_id);
                 let spec = PolyBlendSpec {
                     is_anim: false,
+                    sort_order: 6,
                     width: 1.5,
                     height: 1.5,
                     is_beam: false,
@@ -141,9 +142,12 @@ where
                 cfg.var_emits = 15;
             }
             let tex_id = if let Some(tex_name) = &cfg.texture_name {
-                // The original spawn burst samples mipmapped Lens/a03 despite
-                // the script's Nomipmaps flag (visible on the last small quads).
-                let nomip = cfg.no_mipmaps && !name.eq_ignore_ascii_case("player_spawn");
+                // RendOGL 0x2007ee90 caches textures by normalized path alone (first loader
+                // wins mipmap mode): when a map contains BubbleN01 (LENS/A0#3_5 sequence,
+                // loaded earlier in load_world_effects with mipmaps), player_spawn inherits
+                // that mipmapped Lens/a03; maps without it (e.g. Atmosphere02) honor Nomipmaps.
+                let lower = tex_name.to_ascii_lowercase();
+                let nomip = cfg.no_mipmaps && !tex.cache.contains_key(&lower);
                 tex.load_cached_mode(tex_name, nomip)
             } else {
                 0

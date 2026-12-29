@@ -81,32 +81,21 @@ requirements discovered during EffectLab parity work:
 | Clear stencil mask after portal pass in enhanced mode | `0x20076670` (`GL_NOTEQUAL 0`) | `render.rs` (after `render_portal_surfaces_recursive`) | Implemented | `Mirrors09–11` |
 | Main-pass static world PVS culling | `0x200483b0` | `types/surface.rs` (`is_world_leaf_surface`), `loader.rs`, `render.rs` (`visible_world_surfaces`), `render/world.rs` | Implemented | `Atmosphere01–02` (`0/0`), `Atmosphere03` (`35/35`) |
 | `ShadowMark` drawn before smoke puffs and particle sprays | `Sort = Decal` < `Sort = Nearest` | `render.rs` (`render_shadow_and_wake_marks` before `render_projectile_models`, `render_particle_sprays_range`, `render_smoke_puffs`) | Implemented | `Players18`, `Players20` |
-| Shared `liquids/lava01` handle for non-procedural `ScrollN02` | `0x2007ee90`, `0x2007d6a0`, `0x20081360` | `loader/demo_models.rs` (`link_shared_lava_sources`), `loader/materials.rs`, `types/surface.rs` (`shared_lava_source`), `mod.rs` (`lava_source_updated`), `render/world.rs` | Implemented (1-frame phase open) | `Animation14–16` |
-| Projectile & explosion-debris stencil shadows | `0x200762a0`, `0x20076670` | `render/effects.rs` (`render_projectile_models`, `DebrisKind::Explosion`), `effectlab/compare.py` (`spawn_spray` replay) | Implemented | `Projectiles02, 05, 06` |
+| Shared `liquids/lava01` handle for non-procedural `ScrollN02` | `0x2007ee90`, `0x2007d6a0`, `0x20081360` | `loader/demo_models.rs` (`link_shared_lava_sources`), `loader/materials.rs`, `types/surface.rs` (`shared_lava_source`), `mod.rs` (`lava_source_updated`), `render/world.rs` | Implemented | `Animation14–16` |
+| Projectile & explosion-debris stencil shadows | `0x200762a0`, `0x20076670` | `render/effects.rs` (`render_projectile_models`, `DebrisKind::Explosion`), `effectlab/compare.py` (`spawn_spray` replay) | Implemented | `Projectiles01–02, 05–06` |
 | Unified `procedure_planes`, per-face culling, and `queue_faces` rank sort for live procedures | `0x20048dd0`, `0x20012600`, `0x200032f0` | `src/frontend/map_view/render/procedures.rs` (`8c48f04d`) | Implemented | `Sparks01–14`, `Floors01–04`, `Heat01–11`, `Displays01–06`, `LiquidFog01–08` (`0/0`) |
-| Static `func_portal` / `target_portal` child-view procedural pre-bind | `0x2004aa00`, `0x200032f0` | `render/procedures.rs` (`advance_live_procedures` checks `rotator.is_some()` only) | Open | `Displays07` (`Mcrystal` next to `Mirrors01` `PortalN01`) |
+| Static `func_portal` / `target_portal` child-view procedural pre-bind & persisted `WaterProcedure::last_tex_id` | `0x1011e500`, `0x1011e430`, `0x2004aa00`, `0x200032f0`, `0x200034a0` | `render/procedures.rs` (`advance_live_procedures`, `bind_water_procedures_filtered`), `src/renderer/water.rs` (`bind_live_for_texture`), `water_order.rs` (`rebind_source_for_texture`) | Implemented | `Displays07` (`0/0`) |
 | `Sort = 6` `ScrollN02` vs `Sort = 8` `water::lava01` bind timing | `0x20074ca0` (`Sort = 6` < `Sort = 8`) | `render/procedures.rs` (`bind_visible_procedures` runs non-`lava01` immediately; `bind_deferred_water` defers `lava01`), `render/world.rs` (`render_translucent_surfaces` draws `shared_lava_source` before `lava01`) | Implemented | `Animation14–16`, `Water01–05` (`0/0`) |
-| Duplicate `(rank, texture_id)` water rebind / rewarp | `0x200032f0`, `0x200058b0` | `render/procedures.rs` (`bind_water_procedures_filtered` keeps distinct `(rank, texture_id)` with per-group `last_tex_id`) | Implemented | `Liquids07` (`0/0`) |
-| Complete `water_order.rs` queue (skip `Sky`, `Additive` = `9`, numeric `Sort = N + 6`, `player_spawn` before snapshot pickups & `client_effect` sprays, `Beam` double-origin AABB, `step_particle_sprays` before sort) | `0x1000a4d0`, `0x2002caa0`, `0x2002d4a0`, `0x2003ab10`, `0x200483b0`, `0x2004c860` | `src/renderer/formats/effector/ui.rs`, `src/frontend/map_view/render.rs`, `src/frontend/map_view/water_order.rs` | Implemented | `Liquids01`, `Pools07`, `Water01–05` (`0/0`) |
+| Duplicate `(rank, texture_id)` water rebind / rewarp | `0x200032f0`, `0x200034a0`, `0x200058b0` | `render/procedures.rs` (`bind_water_procedures_filtered` + persisted `WaterProcedure::last_tex_id`) | Implemented | `Liquids07`, `Displays07` (`0/0`) |
+| Complete `water_order.rs` queue (skip `Sky`, `Additive` = `9`, numeric `Sort = N + 6`, `player_spawn` before snapshot pickups, `client_effect` sprays, and `PolyBlend`/`AnimPolyBlend`, `Beam` double-origin AABB, `step_particle_sprays` before sort) | `0x1000a4d0`, `0x2002caa0`, `0x2002d4a0`, `0x20030540`, `0x200371c0`, `0x2003ab10`, `0x200483b0`, `0x2004c860` | `src/renderer/formats/effector/ui.rs`, `src/renderer/formats/resource/world_specs.rs`, `src/frontend/map_view/render.rs`, `src/frontend/map_view/water_order.rs` | Implemented | `Liquids01`, `Pools06–07`, `Water01–05` (`0/0`) |
 | Standalone `FogOnly` drawn after opaque pickups/actors/dlights | `Sort = 12` | `render/world.rs` (`render_fog_only_volumes`), `render.rs` (after `render_dynamic_lights`) | Implemented | `Atmosphere03` (`0/0`) |
 
 ## 3. Remaining EffectLab Parity Follow-Up
 
-Remaining work when resuming rendering parity (`283/299` standard, `53/56`
-enhanced verified exact):
-
-1. **Fix static `portal_camera` (`Mirrors01` `PortalN01`) procedure pre-bind**
-   for `Displays07` (`24784/29883`). OG `gl_Log 1` `OpenGL.log` shows a
-   `ResolveTargetPortalDestination` (`0x1011e430`) transition from an
-   `880`-item pre-link child view on the first two live portal frames
-   (`Render frame 29–30`) to a `512`-item `target_portal "glass"` view on
-   subsequent frames (`Render frame 31+`; see
-   [PORTALS-AND-PVS-RE.md](./PORTALS-AND-PVS-RE.md)). In live tests, pulling
-   main-view planes back through `portal_camera` included `water::lava01`,
-   `water::lightrain01`, and `Heat03, 05, 07, 08, 10, 11` and shifted
-   `Displays06` / `Mcrystal` (`Water::Pattern01`) worse (`30591–33628`)
-   regardless of startup interleaving or skipping portal sparks; verify the
-   exact `0x2004aa00` child-view frustum/aperture culling and RNG draw sequence
-   in OG.
-2. **Inspect minor 1–2 px residuals** (`Physics02`/`Sprays02`, `Players20` std,
-   `Mirrors11` enh, `Projectiles02, 05` enh, `Projectiles02, 05, 07, 09` std).
+Verified against the current 871 KB spine/z-fighting-fixed `EffectLab.slv`:
+**283/299** standard bays and **53/57** enhanced bays (**52/56** model bays +
+`Materials44` control) match exactly with 0 backend divergences. Remaining
+diffs are limited to the known `Animation01–08` OG `NoDeformEdges` UB and minor
+1–3 px residuals (`Particles07`, `Physics02`, `Players20`, `Sprays02`,
+`Projectiles02, 05, 07, 09` standard; `Mirrors10`, `Mirrors11`,
+`Projectiles02, 05` enhanced).

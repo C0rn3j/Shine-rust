@@ -346,15 +346,26 @@ impl LoadedMap {
     pub(super) fn advance_live_procedures(&self, frame: &RenderFrame<'_>) {
         self.deferred_water_binds.borrow_mut().take();
         if self.live_spark_rng.borrow().is_none() || !frame.opts.tex_procedures || frame.opts.no_bind_textures { return; }
-        if self.demo_procedures && self.live_spark_start.replace(false) {
-            // The loading views share a material timestamp, so they consume
-            // one simulation step at the unresolved map spawn.
-            let planes = super::math::frustum_planes_world(self.load_view,
-                self.spawn_yaw - 90., 0., 0., frame.fov, frame.aspect as f32);
-            self.bind_visible_procedures(frame, self.pvs_source_leaf(self.load_view), &planes,
-                crate::engine::demo::LOAD_MATERIAL_TIME as f32, self.load_view, false);
-        }
         let planes = frame.procedure_planes();
+        if self.live_spark_start.replace(false) {
+            if self.demo_procedures {
+                // The loading views share a material timestamp, so they consume
+                // one simulation step at the unresolved map spawn.
+                let load_planes = super::math::frustum_planes_world(self.load_view,
+                    self.spawn_yaw - 90., 0., 0., frame.fov, frame.aspect as f32);
+                self.bind_visible_procedures(frame, self.pvs_source_leaf(self.load_view), &load_planes,
+                    &[(frame.time_sec, crate::engine::demo::LOAD_MATERIAL_TIME as f32)], self.load_view, false);
+            } else {
+                // Two level-start renders each saturate the schedule on the main view
+                // before any portal pre-bind executes (OG Render frame 1..28).
+                self.bind_visible_procedures(frame, frame.pvs_src, &planes,
+                    &[(frame.time_sec - 0.1, frame.material_time - 0.8),
+                      (frame.time_sec - 0.05, frame.material_time - 0.4)],
+                    frame.eff_cam_pos, false);
+            }
+        }
+        let step = [(frame.time_sec, frame.material_time)];
+        let mut handled_portal = false;
         if self.demo_procedures && frame.opts.portals {
             for &idx in &self.portal_surfaces {
                 let mirror = &self.surfaces[idx];
@@ -376,7 +387,7 @@ impl LoadedMap {
                 let child = super::math::reflect_frustum_planes(&planes,n,reflected);
                 // PVS is sampled just on the viewer's side of the mirror.
                 let pvs = if frame.opts.no_vis { None } else { self.pvs_source_leaf(vis) };
-                self.bind_visible_procedures(frame, pvs, &child, frame.material_time, reflected, false);
+                self.bind_visible_procedures(frame, pvs, &child, &step, reflected, false);
                 self.bind_inline_procedures(frame,&child);
                 if !frame.opts.no_mesh_model && frame.opts.third_person_player_damage_levels != [0; 8]
                     && let Some((origin,yaw,_,_)) = frame.opts.mirror_player
@@ -398,10 +409,76 @@ impl LoadedMap {
                         }
                     }
                 }
+                handled_portal = true;
                 break;
             }
         }
-        self.bind_visible_procedures(frame, frame.pvs_src, &planes, frame.material_time, frame.eff_cam_pos, true);
+        if !handled_portal && frame.opts.portals {
+            let eye = frame.eff_cam_pos;
+            for &idx in &self.portal_surfaces {
+                let mirror = &self.surfaces[idx];
+                if mirror.rotator.is_some() { continue; }
+                let Some(pc) = mirror.portal_camera.as_ref() else { continue };
+                let Some(v) = mirror.vertices.first() else { continue };
+                let n = v.normal;
+                let d = dot3(n, eye) - dot3(n, v.position);
+                if d <= 0.1 { continue; }
+                let pvs_probe = [mirror.center[0] + n[0], mirror.center[1] + n[1], mirror.center[2] + n[2]];
+                if !frame.opts.no_vis
+                    && !self.point_visible_from_raw_leaf(frame.pvs_src, pvs_probe, frame.opts.portals)
+                {
+                    continue;
+                }
+                if !frame.opts.no_cull && aabb_outside_frustum(&planes, mirror.bounds_min, mirror.bounds_max) {
+                    continue;
+                }
+                // SpawnMiscPortalEntity (0x1011e500) schedules ResolveTargetPortalDestination
+                // (0x1011e430) at level.time + 0.1 (1.10s); before then origin/angles remain zero.
+                let (target_origin, target_angles, rotate_speed) =
+                    if !self.demo_procedures && frame.time_sec < 1.125 {
+                        ([0.0; 3], [0.0; 3], 0.0)
+                    } else {
+                        (pc.target_origin, pc.target_angles, pc.rotate_speed)
+                    };
+                let (fwd, mut right, mut up) =
+                    super::super::render_surfaces::portal_angles_to_basis(target_angles);
+                if rotate_speed != 0.0 {
+                    let ang = (rotate_speed * frame.time_sec).to_radians();
+                    let (s, c) = ang.sin_cos();
+                    let new_r = [
+                        right[0] * c + up[0] * s,
+                        right[1] * c + up[1] * s,
+                        right[2] * c + up[2] * s,
+                    ];
+                    let new_u = [
+                        up[0] * c - right[0] * s,
+                        up[1] * c - right[1] * s,
+                        up[2] * c - right[2] * s,
+                    ];
+                    right = new_r;
+                    up = new_u;
+                }
+                let (src_u, src_v) = super::super::render_surfaces::build_perp_basis(n);
+                let dst_z = [-fwd[0], -fwd[1], -fwd[2]];
+                let map_vec = |vec: [f32; 3]| -> [f32; 3] {
+                    let u = dot3(vec, src_u);
+                    let v = dot3(vec, src_v);
+                    let w = dot3(vec, n);
+                    std::array::from_fn(|k| u * right[k] + v * up[k] + w * dst_z[k])
+                };
+                let rel = std::array::from_fn(|k| eye[k] - mirror.center[k]);
+                let mapped_rel = map_vec(rel);
+                let child_eye = std::array::from_fn(|k| target_origin[k] + mapped_rel[k]);
+                let child_planes = std::array::from_fn(|pi| {
+                    let cn = map_vec([planes[pi][0], planes[pi][1], planes[pi][2]]);
+                    [cn[0], cn[1], cn[2], dot3(cn, child_eye)]
+                });
+                let child_pvs = if frame.opts.no_vis { None } else { self.pvs_source_leaf(target_origin) };
+                self.bind_visible_procedures(frame, child_pvs, &child_planes, &step, child_eye, false);
+                break;
+            }
+        }
+        self.bind_visible_procedures(frame, frame.pvs_src, &planes, &step, frame.eff_cam_pos, true);
         self.bind_inline_procedures(frame,&planes);
     }
 
@@ -469,10 +546,8 @@ impl LoadedMap {
                 glBindTexture(GL_TEXTURE_2D, tex);
                 glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
             };
-            // Preserve distinct (rank, texture_id) binds so interleaved sources
-            // rebind/rewarp in place (0x200032f0), while skipping consecutive
-            // duplicates of the same texture handle.
-            let mut last_tex_id: Option<u32> = None;
+            // Persist last_tex_id across passes on the procedure (0x200032f0 + 0x200034a0)
+            // so binding the same texture handle at the same clock is a no-op.
             for &(_, tex_id) in water_entries {
                 let which = if tex_id == *primary_id {
                     None
@@ -481,9 +556,9 @@ impl LoadedMap {
                 } else {
                     continue;
                 };
-                if last_tex_id == Some(tex_id) { continue; }
-                last_tex_id = Some(tex_id);
-                primary.bind_live(clock, rng);
+                if !primary.bind_live_for_texture(clock, tex_id, rng) {
+                    continue;
+                }
                 if is_lava {
                     self.lava_source_updated.set(true);
                 }
@@ -512,7 +587,7 @@ impl LoadedMap {
         }
     }
 
-    fn bind_visible_procedures(&self, frame: &RenderFrame<'_>, pvs: Option<(i32,i32)>, planes: &[[f32;4];4], material: f32, eye: [f32;3], defer_water: bool) {
+    fn bind_visible_procedures(&self, frame: &RenderFrame<'_>, pvs: Option<(i32,i32)>, planes: &[[f32;4];4], steps: &[(f32, f32)], eye: [f32;3], defer_water: bool) {
 
         // A visible leaf may submit a spark face outside the view. Its RNG
         // draws still affect the next face. Use the first registered variant.
@@ -555,12 +630,7 @@ impl LoadedMap {
             visible.sort_by_key(|(id, _)| ranks.get(id).copied().unwrap_or(u32::MAX));
             let mut rng = self.live_spark_rng.borrow_mut();
             let rng = rng.as_mut().unwrap();
-            let startup = self.live_spark_start.replace(false);
-            // Two level-start renders each saturate the schedule. Keep
-            // water and spark RNG draws interleaved across those renders.
-            for (step_idx, (t, clock)) in [(frame.time_sec - 0.1, frame.material_time - 0.8),
-                (frame.time_sec - 0.05, frame.material_time - 0.4), (frame.time_sec, material)]
-                .into_iter().enumerate().skip(if startup { 0 } else { 2 }) {
+            for (step_idx, &(t, clock)) in steps.iter().enumerate() {
                 let t = if self.demo_procedures {clock} else {t};
                 self.bind_water_procedures(&water_entries, clock, rng, true);
                 let mut owners: HashMap<usize, usize> = HashMap::new();
@@ -592,7 +662,7 @@ impl LoadedMap {
                         }
                     }
                 }
-                if defer_water && step_idx == 2 {
+                if defer_water && step_idx + 1 == steps.len() {
                     self.bind_water_procedures_filtered(&water_entries, clock, rng, false, Some(false));
                     *self.deferred_water_binds.borrow_mut() = Some((water_entries, clock));
                     break;

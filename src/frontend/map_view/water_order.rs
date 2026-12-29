@@ -224,6 +224,43 @@ impl LoadedMap {
                 obj_slot += 1;
             }
         }
+        for pb in &self.poly_blends {
+            if !pb.enabled || pb.is_sky {
+                continue;
+            }
+            let live_origin = if pb.attached_lift.is_some() || pb.attached_rotator.is_some() {
+                let mut origin = pb.origin;
+                if let Some(lift) = pb.attached_lift.and_then(|i| self.lifts.get(i)) {
+                    for k in 0..3 {
+                        origin[k] += lift.displacement()[k];
+                    }
+                }
+                if let Some(rot) = pb.attached_rotator.and_then(|i| self.rotators.get(i)) {
+                    origin = rot.transform_point(origin, time);
+                }
+                origin
+            } else {
+                pb.origin
+            };
+            if !opts.no_vis
+                && !self.point_visible_from_raw_leaf(pvs, live_origin, opts.portals)
+            {
+                continue;
+            }
+            // RendOGL 0x20030540 / 0x20048f50: AnimPolyBlend culls against a 100-unit sphere;
+            // non-animated PolyBlend uses CountOccludingPolyBlendAndReturnZero (0x2002f6c0).
+            if pb.spec.is_anim && !opts.no_cull {
+                let outside = planes.iter().any(|p| {
+                    p[0] * live_origin[0] + p[1] * live_origin[1] + p[2] * live_origin[2] - p[3]
+                        < -100.0
+                });
+                if outside {
+                    continue;
+                }
+            }
+            queue.push((((pb.spec.sort_order as u32).clamp(1, 15) << 28) | (obj_slot << 18), usize::MAX));
+            obj_slot += 1;
+        }
         if opts.show_weapon
             && !opts.no_mesh_model
             && let Some(view) = self
@@ -337,7 +374,7 @@ impl LoadedMap {
                     };
                     let (w, h) = (procedure.width(), procedure.height());
                     let is_lava = procedure.name.eq_ignore_ascii_case("water::lava01");
-                    let pixels = procedure.rebind_source(source);
+                    let pixels = procedure.rebind_source_for_texture(id, source);
                     if is_lava {
                         self.lava_source_updated.set(true);
                     }

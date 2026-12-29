@@ -87,7 +87,9 @@ def spray_replay(draws, trace):
         counts[frame] -= 1
         if fields[0] == "blood_flow":
             state = next(crt_states([draws[frame]]))
-            trace = f"{trace.strip()} {(state >> 16) & 0x7fff}\n"
+            lines = trace.splitlines()
+            lines[0] = f"{lines[0].rstrip()} {(state >> 16) & 0x7fff}"
+            trace = "\n".join(lines) + "\n"
     # The last three emitters each roll their count once. LabImpact emits
     # two lines, LabBeam one beam (no position/yaw/pitch rolls), Droplets01
     # one drop. No drops reach their collision plane within 24 frames.
@@ -394,27 +396,24 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
                         gallery[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
         report["poses"] = {**live, **gallery}
         lab_trace = out / "lab-state.txt"
-        if scenario and scenario["kind"].endswith("_explode") and lab_trace.exists():
+        if scenario and lab_trace.exists():
             log_path = (args.reference or out) / "shine-rust.log"
             raw = lab_trace.read_text()
-            event = re.search(r"^explode (\d+) \S+ (\S+) (\S+) (\S+)", raw, re.M)
-            if log_path.exists() and event:
+            if log_path.exists():
                 trace = log_path.read_text(errors="replace")
                 kind = scenario["kind"]
+                event = re.search(r"^explode (\d+) \S+ (\S+) (\S+) (\S+)", raw, re.M)
                 with lab_trace.open("a") as stream:
-                    if kind == "blaster_explode" and "explode_rng " not in raw:
-                        if match := re.search(rf"demo RNG frame={event[1]} draws=(\d+)", trace):
-                            stream.write(f"explode_rng {match[1]}\n")
-                    if kind == "sonic_explode":
-                        if "sonic_cloud " not in raw:
+                    if event:
+                        if kind == "blaster_explode" and "explode_rng " not in raw:
+                            if match := re.search(rf"demo RNG frame={event[1]} draws=(\d+)", trace):
+                                stream.write(f"explode_rng {match[1]}\n")
+                        if kind == "sonic_explode" and "sonic_cloud " not in raw:
                             stream.writelines(sonic_cloud_records(trace, list(map(float, event.groups()[1:]))))
-                        if "spawn_spray " not in raw:
-                            stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
-                    if kind in ("rocket_explode", "grenade_explode"):
-                        if "explosion_spray " not in raw:
+                        if kind in ("rocket_explode", "grenade_explode") and "explosion_spray " not in raw:
                             stream.writelines(explosion_spray_records(trace, event.groups(), kind == "rocket_explode"))
-                        if "spawn_spray " not in raw:
-                            stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
+                    if "spawn_spray " not in raw:
+                        stream.writelines(spawn_spray_records(trace, live["live0"][:2]))
         if start_key and (start_key.startswith("Players") or mirror_trace) and not args.reference and lab_trace.exists():
             trace = (out / "shine-rust.log").read_text(errors="replace")
             with lab_trace.open("a") as stream:
