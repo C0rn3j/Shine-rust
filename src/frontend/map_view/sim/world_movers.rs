@@ -367,17 +367,17 @@ impl LoadedMap {
             let sz = grid.dims[0] * grid.dims[1];
             let mut a = [0.0f32; 3];
             let mut d = [0.0f32; 3];
-            let mut dv = [0.0f32; 3];
-            let mut total_w = 0.0f32;
+            let mut dv = [0.0f64; 3];
+            let mut total_w = 0.0f64;
             for corner in 0..8usize {
-                let mut w = 1.0f32;
+                let mut w = 1.0f64;
                 let mut ci = idx[0] + idx[1] * sy + idx[2] * sz;
                 for (axis, &f) in frac.iter().enumerate() {
                     if (corner & (1 << axis)) != 0 {
-                        w *= f;
+                        w *= f64::from(f);
                         ci += match axis { 0 => step[0], 1 => step[1] * sy, _ => step[2] * sz };
                     } else {
-                        w *= 1.0 - f;
+                        w *= 1.0_f64 - f64::from(f);
                     }
                 }
                 if let Some(p) = grid.points.get(ci)
@@ -385,27 +385,28 @@ impl LoadedMap {
                 {
                     total_w += w;
                     for k in 0..3 {
-                        a[k] = (p[k] as f32) * w + a[k];
-                        d[k] = (p[k + 3] as f32) * w + d[k];
+                        a[k] = (f64::from(p[k]) * w + f64::from(a[k])) as f32;
+                        d[k] = (f64::from(p[k + 3]) * w + f64::from(d[k])) as f32;
                     }
                     // SampleWorldAndDynamicLightingAtPoint (20049420) advances
                     // 256 slots for cosine, wrapping at the table boundary.
+                    // Keep dx on x87 f64 while spilling dy to f32 (0x200496a2..0x200496dc).
                     let lat = usize::from(p[6]) * 4;
                     let lng = usize::from(p[7]) * 4;
                     let sin = &super::super::WAVE_SINE;
-                    let dx = sin[(lng + 256) & 1023] * sin[lat];
-                    let dy = sin[lng] * sin[lat];
+                    let dx = f64::from(sin[(lng + 256) & 1023]) * f64::from(sin[lat]);
+                    let dy = (f64::from(sin[lng]) * f64::from(sin[lat])) as f32;
                     let dz = sin[(lat + 256) & 1023];
-                    dv[0] = dx * w + dv[0];
-                    dv[1] = dy * w + dv[1];
-                    dv[2] = dz * w + dv[2];
+                    dv[0] += dx * w;
+                    dv[1] += f64::from(dy) * w;
+                    dv[2] += f64::from(dz) * w;
                 }
             }
             if total_w > 0.0 && total_w < 0.99 {
-                let inv = 1.0 / total_w;
+                let inv = 1.0_f64 / total_w;
                 for k in 0..3 {
-                    a[k] *= inv;
-                    d[k] *= inv;
+                    a[k] = (inv * f64::from(a[k])) as f32;
+                    d[k] = (inv * f64::from(d[k])) as f32;
                 }
             }
             // r_AmbientLightScale, r_DirectLightScale.
@@ -413,12 +414,18 @@ impl LoadedMap {
                 a[k] *= ambient_scale;
                 d[k] *= direct_scale;
             }
-            let dv_len = (dv[2] * dv[2] + dv[1] * dv[1] + dv[0] * dv[0]).sqrt();
+            let dv_len = ((dv[0] * dv[0] + dv[1] * dv[1]) + dv[2] * dv[2]).sqrt();
             let dir_n = if dv_len == 0.0 {
                 [0.0; 3]
             } else {
-                let inv = 1.0 / dv_len;
-                [inv * dv[0], inv * dv[1], inv * dv[2]]
+                // 0x20049802..0x20049823: spill inv to f32 without rounding st(0).
+                let inv_f64 = 1.0_f64 / dv_len;
+                let inv_f32 = inv_f64 as f32;
+                [
+                    (inv_f64 * dv[0]) as f32,
+                    (f64::from(inv_f32) * dv[1]) as f32,
+                    (f64::from(inv_f32) * dv[2]) as f32,
+                ]
             };
             (a, d, dir_n)
         } else {
@@ -429,8 +436,13 @@ impl LoadedMap {
         for k in 0..3 {
             amb[k] += 32.0;
         }
-        let d_mag = (dir_col[2] * dir_col[2] + dir_col[1] * dir_col[1] + dir_col[0] * dir_col[0]).sqrt();
-        let mut weighted_dir = [d_mag * ldir[0], d_mag * ldir[1], d_mag * ldir[2]];
+        let d_mag = ((f64::from(dir_col[0]) * f64::from(dir_col[0])
+            + f64::from(dir_col[1]) * f64::from(dir_col[1]))
+            + f64::from(dir_col[2]) * f64::from(dir_col[2]))
+            .sqrt();
+        let mut w0 = (d_mag * f64::from(ldir[0])) as f32;
+        let mut w1 = (d_mag * f64::from(ldir[1])) as f32;
+        let mut w2 = d_mag * f64::from(ldir[2]);
         for &(lpos, lrad, lcol) in dlights {
             let mut dx = lpos[0] - pos[0];
             let mut dy = lpos[1] - pos[1];
@@ -449,21 +461,26 @@ impl LoadedMap {
             dir_col[0] = contrib * lcol[0] + dir_col[0];
             dir_col[1] = contrib * lcol[1] + dir_col[1];
             dir_col[2] = contrib * lcol[2] + dir_col[2];
-            weighted_dir[0] = dx * contrib + weighted_dir[0];
-            weighted_dir[1] = dy * contrib + weighted_dir[1];
-            weighted_dir[2] = dz * contrib + weighted_dir[2];
+            w0 = dx * contrib + w0;
+            w1 = dy * contrib + w1;
+            w2 = f64::from(dz * contrib + w2 as f32);
         }
         // OG clamps only ambient to nIdentity_light_byte (255); direct stays unclamped
         // until ambient + max(0, dot(N, L)) * direct is clamped per vertex in ComputeDirectionalVertexColor.
         for k in 0..3 {
             amb[k] = amb[k].min(255.0);
         }
-        let wlen = (weighted_dir[0] * weighted_dir[0] + weighted_dir[1] * weighted_dir[1] + weighted_dir[2] * weighted_dir[2]).sqrt();
+        // SampleWorldAndDynamicLightingAtPoint (0x20049bc2..0x20049c24): keep w2 and inv_f64 on x87.
+        let wlen = (w2 * w2 + f64::from(w1) * f64::from(w1) + f64::from(w0) * f64::from(w0)).sqrt();
         ldir = if wlen == 0.0 {
             [0.0; 3]
         } else {
-            let inv = 1.0 / wlen;
-            [inv * weighted_dir[0], weighted_dir[1] * inv, weighted_dir[2] * inv]
+            let inv = 1.0_f64 / wlen;
+            [
+                (inv * f64::from(w0)) as f32,
+                (inv * f64::from(w1)) as f32,
+                (inv * w2) as f32,
+            ]
         };
         (amb, dir_col, ldir)
     }

@@ -459,7 +459,7 @@ where
         let d = layers?;
         let smd_path = d.find_relative_file_ci(rel)?;
         let smd_bytes = std::fs::read(&smd_path).ok()?;
-        let mut mesh = if rel.last() == Some(&"rocket.smd") {
+        let mut mesh = if matches!(rel.last(), Some(&"rocket.smd" | &"grenade.smd")) {
             SmdModelData::parse_view_weapon(&smd_bytes)
         } else {
             SmdModelData::parse(&smd_bytes)

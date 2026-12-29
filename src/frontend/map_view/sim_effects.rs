@@ -372,19 +372,34 @@ impl LoadedMap {
         self.particle_sprays.borrow_mut().push(inst);
     }
 
-    /// Emit a `SmokeGrey0_sp` / `smtrail1_sp` trail puff (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`).
+    /// Random base angle from `ClientCreateTimedMediaEffect` (`0x10007bb0`, `0x10007bf3..0x10007c1a`).
+    pub(in crate::frontend::map_view) fn timed_media_random_angle_deg(rand_val: u32) -> f32 {
+        let f = f64::from((rand_val & 0x7fff) as i32) * f64::from(3.051_851e-5_f32) - 0.5_f64;
+        ((f + f) * 360.0_f64) as f32
+    }
+
+    pub(in crate::frontend::map_view) fn smoke_inv_duration(start_time: f32, lifetime: f32) -> (f32, f32) {
+        let end_time = start_time + lifetime;
+        let inv_duration = (1.0_f64 / f64::from(end_time - start_time)) as f32;
+        (end_time, inv_duration)
+    }
+
+    /// Emit a `SmokeGrey0_sp..7_sp` (`media 1`) trail puff (`ClientSpawnProjectileSmokeTrail` `0x10007ce0`).
     pub fn spawn_smoke_puff(&self, pos: [f32; 3], radius: f32, start_time: f32, lifetime: f32) {
         let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
-        let angle_rad = ((seed & 0xfff) as f32 / 4096.0) * std::f32::consts::TAU;
+        let angle_deg = Self::timed_media_random_angle_deg(seed);
+        let (end_time, inv_duration) = Self::smoke_inv_duration(start_time, lifetime);
         push_capped(&mut self.smoke_puffs.borrow_mut(), 256, SmokeTrailPuff {
             pos,
             radius,
             grow_per_frame: 1.0, // flags = 0x212: growth nibble 1
-            angle_rad,
+            angle_deg,
             start_time,
-            end_time: start_time + lifetime,
-            alpha: 0.55,
-            is_bubble: false,
+            end_time,
+            inv_duration,
+            alpha: 1.0, // ClientSpawnProjectileSmokeTrail (0x10007ce0): color = [1, 1, 1, 1]
+            kind: SmokePuffKind::SmokeGrey,
+            last_step_time: None,
         });
     }
 
@@ -392,15 +407,19 @@ impl LoadedMap {
     pub fn spawn_bubble_puff(&self, pos: [f32; 3], start_time: f32) {
         let seed = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ start_time.to_bits();
         let unit = ((seed & 0x7fff) as f32) * (1.0 / 32767.0);
+        let lifetime = (unit + 0.2) * 1.2;
+        let (end_time, inv_duration) = Self::smoke_inv_duration(start_time, lifetime);
         push_capped(&mut self.smoke_puffs.borrow_mut(), 256, SmokeTrailPuff {
             pos,
             radius: 3.0,
             grow_per_frame: 0.0, // flags = 0xa00: growth nibble 0
-            angle_rad: 0.0,
+            angle_deg: 0.0,
             start_time,
-            end_time: start_time + (unit + 0.2) * 1.2,
+            end_time,
+            inv_duration,
             alpha: 0.85,
-            is_bubble: true,
+            kind: SmokePuffKind::Bubble,
+            last_step_time: None,
         });
     }
 
@@ -628,28 +647,30 @@ impl LoadedMap {
                 frag.angles = std::array::from_fn(|k| base_angles[k] + tumble_age * frag.avel[k]);
                 if *sound_pending && brass_trail && *trail_time <= now {
                     let mut puffs = self.smoke_puffs.borrow_mut();
-                    let mut seed = self.break_seed.get();
                     let mut t = *trail_time;
                     while t <= now {
                         if smoke_trails {
                             let ta = t - *start;
                             let mut p = std::array::from_fn(|k| base[k] + ta * frag.vel[k]);
                             p[2] -= 0.5 * self.gravity * ta * ta;
-                            let angle_deg = (lcg_unit_f32(&mut seed) - 0.5) * 720.0;
+                            // ClientCreateTimedMediaEffect (0x10007bb0) with flags=0x212 draws rand() for base angle.
+                            let angle_deg = Self::timed_media_random_angle_deg(self.spray_rng.borrow_mut().next_value());
+                            let (end_time, inv_duration) = Self::smoke_inv_duration(t, 0.5);
                             puffs.push(SmokeTrailPuff {
                                 pos: p,
                                 radius: 5.0,
                                 grow_per_frame: 1.0,
-                                angle_rad: angle_deg.to_radians(),
+                                angle_deg,
                                 start_time: t,
-                                end_time: t + 0.5,
+                                end_time,
+                                inv_duration,
                                 alpha: 0.4,
-                                is_bubble: false,
+                                kind: SmokePuffKind::SmokeGrey,
+                                last_step_time: None,
                             });
                         }
                         t += 0.06;
                     }
-                    self.break_seed.set(seed);
                     *trail_time = t;
                 }
             }

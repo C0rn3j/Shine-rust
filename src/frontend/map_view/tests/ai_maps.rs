@@ -386,8 +386,11 @@ fn weapon_effect_debris_smoke_growth_and_grenade_speed_match_og() {
     map.spawn_bubble_puff([0.0; 3], 0.0);
     let puffs = map.smoke_puffs.borrow();
     assert_eq!(puffs.len(), 2);
-    assert!(!puffs[0].is_bubble && (puffs[0].grow_per_frame - 1.0).abs() < 1e-6);
-    assert!(puffs[1].is_bubble && (puffs[1].grow_per_frame - 0.0).abs() < 1e-6);
+    assert_eq!(puffs[0].kind, SmokePuffKind::SmokeGrey);
+    assert!((puffs[0].grow_per_frame - 1.0).abs() < 1e-6);
+    assert!((puffs[0].alpha - 1.0).abs() < 1e-6);
+    assert_eq!(puffs[1].kind, SmokePuffKind::Bubble);
+    assert!((puffs[1].grow_per_frame - 0.0).abs() < 1e-6);
     drop(puffs);
 
     // Shell casing bounce restitution: 0.4 for bullets (0x10016810), 0.6 for shotgun (0x100163d0).
@@ -480,17 +483,22 @@ fn demo_shell_casings_match_og_rng_physics_and_trails() {
     let draw_after_spawn = rng_pos(&map);
     map.step_demo_casings(5.06, 0.05, false, true);
     assert!(map.smoke_puffs.borrow().is_empty(), "brass_trail=false must suppress puffs");
+    assert_eq!(rng_pos(&map), draw_after_spawn, "suppressed brass puffs must not consume spray_rng");
     map.step_demo_casings(5.12, 0.05, true, false);
     assert!(map.smoke_puffs.borrow().is_empty(), "smoke_trails=false must suppress puffs");
+    assert_eq!(rng_pos(&map), draw_after_spawn, "suppressed smoke puffs must not consume spray_rng");
     map.step_demo_casings(5.18, 0.05, true, true);
-    let puffs = map.smoke_puffs.borrow();
-    assert!(!puffs.is_empty(), "expected SmokeGrey0_sp trail puff");
-    assert_eq!(puffs[0].radius, 5.0);
-    assert_eq!(puffs[0].grow_per_frame, 1.0);
-    assert!((puffs[0].alpha - 0.4).abs() < 1e-6);
-    assert!((puffs[0].end_time - puffs[0].start_time - 0.5).abs() < 1e-5);
-    drop(puffs);
-    assert_eq!(rng_pos(&map), draw_after_spawn, "trail puffs must not consume spray_rng");
+    let emitted = {
+        let puffs = map.smoke_puffs.borrow();
+        assert!(!puffs.is_empty(), "expected SmokeGrey0_sp trail puff");
+        assert_eq!(puffs[0].kind, SmokePuffKind::SmokeGrey);
+        assert_eq!(puffs[0].radius, 5.0);
+        assert_eq!(puffs[0].grow_per_frame, 1.0);
+        assert!((puffs[0].alpha - 0.4).abs() < 1e-6);
+        assert!((puffs[0].end_time - puffs[0].start_time - 0.5).abs() < 1e-5);
+        puffs.len()
+    };
+    assert_eq!(rng_pos(&map), draw_after_spawn + emitted, "each flags=0x212 trail puff must consume 1 spray_rng draw");
 
     // Step until expiry and verify cleanup + sink behavior on a floor-seated settled casing.
     let end = {

@@ -478,7 +478,7 @@ impl LiveClip {
             next_frame: next,
             flags: 8,
             blend_mode,
-            fraction: frac,
+            fraction: f64::from(frac),
             first: i32::from(clamped_start),
             last: i32::from(max_end),
             mode6_progress: None,
@@ -983,7 +983,7 @@ pub(in crate::frontend::map_view) fn bot_animation_slots_full(
         (cur, cur + 1, f.fract() as f32)
     };
     let mut slots = vec![PoseSlot {
-        action_index: base_index, frame, next_frame, fraction,
+        action_index: base_index, frame, next_frame, fraction: f64::from(fraction),
         flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None,
     }];
     let firing = params.fire_age.is_some_and(|age| age.is_finite() && age >= 0.0);
@@ -1024,7 +1024,7 @@ pub(in crate::frontend::map_view) fn bot_animation_slots_full(
             let current = frame.floor() as u16;
             slots.push(PoseSlot {
                 action_index, frame: current, next_frame: (current + 1).min(max_key),
-                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
+                fraction: frame.fract(), flags: 8, blend_mode: 1,
                 first: 0, last: i32::from(last), mode6_progress: None,
             });
         }
@@ -1039,7 +1039,7 @@ pub(in crate::frontend::map_view) fn bot_animation_slots(actions: &[crate::rende
     use crate::renderer::formats::sma::PoseSlot;
     let (base, frame, next_frame, fraction) = bot_animation_sample(actions, velocity, time)?;
     let base_index = actions.iter().position(|a| std::ptr::eq(a, base))?;
-    let mut slots = vec![PoseSlot { action_index: base_index, frame, next_frame, fraction,
+    let mut slots = vec![PoseSlot { action_index: base_index, frame, next_frame, fraction: f64::from(fraction),
         flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None }];
     let moving = velocity[0].hypot(velocity[1]) >= 10.0;
     let firing = fire_age.is_some_and(|age| age.is_finite() && age >= 0.0);
@@ -1089,7 +1089,7 @@ pub(in crate::frontend::map_view) fn bot_animation_slots(actions: &[crate::rende
             };
             let current = frame.floor() as u16;
             slots.push(PoseSlot { action_index, frame: current, next_frame: current + 1,
-                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
+                fraction: frame.fract(), flags: 8, blend_mode: 1,
                 first: 0, last: i32::from(last), mode6_progress: None });
         }
     }
@@ -1104,7 +1104,7 @@ pub(in crate::frontend::map_view) fn bot_animation_slots(actions: &[crate::rende
             let frame = (f64::from(pain_age) / f64::from(frame_time)).min(f64::from(last) - 0.000001);
             let current = frame.floor() as u16;
             slots.push(PoseSlot { action_index, frame: current, next_frame: current + 1,
-                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
+                fraction: frame.fract(), flags: 8, blend_mode: 1,
                 first: 0, last: i32::from(last), mode6_progress: None });
         }
     }
@@ -1138,7 +1138,7 @@ pub(in crate::frontend::map_view) fn bot_death_slot(actions: &[crate::renderer::
     let frame = (f64::from(age) / f64::from(frame_time)).min(f64::from(last));
     let current = frame.floor() as u16;
     Some(PoseSlot { action_index, frame: current, next_frame: (current + 1).min(last),
-        fraction: frame.fract() as f32, flags: 8, blend_mode: 0,
+        fraction: frame.fract(), flags: 8, blend_mode: 0,
         first: 0, last: i32::from(last), mode6_progress: None })
 }
 

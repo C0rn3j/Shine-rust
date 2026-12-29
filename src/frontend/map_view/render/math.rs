@@ -163,24 +163,37 @@ pub(super) fn packed_light(value: f32) -> f32 {
     (value.clamp(0.0, 1.0) * 255.0).round_ties_even() * (1.0 / 255.0)
 }
 
-/// `ComputeDirectionalVertexColor` (`0x20042c70`): evaluate `dot * dir + amb` in `0..255`
-/// space, round ties-to-even, clamp to `0..255`, then convert to GL byte-normalized float.
-pub(super) fn packed_light_255(amb: f32, dir: f32, dot: f32) -> f32 {
-    let value = if dot >= 0.0 { dot * dir + amb } else { amb };
-    value.round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0)
+/// `ComputeDirectionalVertexColor` (`0x20042c70`, `0x20042d0d..0x20042d20`):
+/// `(l.z * n.z + l.y * n.y) + l.x * n.x` kept on the x87 stack.
+pub(super) fn normal_light_dot(n: [f32; 3], l: [f32; 3]) -> f64 {
+    (f64::from(l[2]) * f64::from(n[2]) + f64::from(l[1]) * f64::from(n[1]))
+        + f64::from(l[0]) * f64::from(n[0])
 }
 
-// 20047770 stores the world light projected onto each object basis.
+/// `ComputeDirectionalVertexColor` (`0x20042c70`): evaluate `dot * dir + amb` in x87 `f64`
+/// `0..255` space, round ties-to-even, clamp to `0..255`, then expand via `* (1.0 / 255.0)`.
+pub(super) fn packed_light_255(amb: f32, dir: f32, dot: f64) -> f32 {
+    let value = if dot >= 0.0 {
+        dot * f64::from(dir) + f64::from(amb)
+    } else {
+        f64::from(amb)
+    };
+    value.round_ties_even().clamp(0.0, 255.0) as f32 * (1.0 / 255.0)
+}
+
+// 20047770 stores the world light projected onto each object basis (x87 f64 dot before f32 store).
 pub(super) fn bone_light(m: &[f32; 16], light: [f32; 3]) -> [f32; 3] {
     std::array::from_fn(|axis| {
         let base = axis * 4;
-        light[2] * m[base + 2] + light[1] * m[base + 1] + light[0] * m[base]
+        ((f64::from(light[0]) * f64::from(m[base])
+            + f64::from(light[1]) * f64::from(m[base + 1]))
+            + f64::from(light[2]) * f64::from(m[base + 2])) as f32
     })
 }
 
 #[cfg(test)]
 mod lighting_tests {
-    use super::{bone_light, packed_light_255};
+    use super::{bone_light, normal_light_dot, packed_light_255};
 
     #[test]
     fn packed_light_255_uses_ties_to_even_clamp_and_non_negative_dot() {
@@ -190,6 +203,8 @@ mod lighting_tests {
         assert_eq!(packed_light_255(-4.0, 0.0, 1.0), 0.0);
         assert_eq!(packed_light_255(83.621124, 255.0, -0.25), 84.0 * (1.0 / 255.0));
         assert_eq!(packed_light_255(83.621124, 255.0, 0.5), 211.0 * (1.0 / 255.0));
+        let d = normal_light_dot([0.0, 0.6, 0.8], [0.0, 0.6, 0.8]);
+        assert!((d - 1.0).abs() < 1e-12);
     }
 
     #[test]

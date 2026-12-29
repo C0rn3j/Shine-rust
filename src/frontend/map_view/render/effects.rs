@@ -11,7 +11,206 @@ use super::math::{aabb_behind_clip_plane, aabb_outside_frustum, billboard_corner
 use super::shadows::stencil_batch;
 use super::RenderFrame;
 
+/// Matches `ClientUpdateAndQueueSpriteEffects` (`0x10014010`, `0x1001414d..0x10014195`)
+/// when `flFrame_rate < 0.0`: `clamp(ftol(frac * count), 0, count - 1)`.
+fn select_smoke_variant(textures: &[u32], frac: f32) -> u32 {
+    if textures.is_empty() {
+        return 0;
+    }
+    let idx = (frac * textures.len() as f32).trunc() as isize;
+    let clamped = idx.clamp(0, textures.len() as isize - 1) as usize;
+    textures[clamped]
+}
+
+/// Matches `ClientUpdateAndQueueSpriteEffects` (`0x10014010`, `0x10014295..0x1001436d`)
+/// two-step `ftol` byte truncation with `flags & 0x200` (`SPRITE_FLAG_FADE_ALPHA`).
+fn smoke_puff_rgba(alpha: f32, frac: f32) -> [u8; 4] {
+    let a0 = (alpha * 255.0).trunc().clamp(0.0, 255.0) as u8;
+    let a = (f32::from(a0) * (1.0 - frac)).trunc().clamp(0.0, 255.0) as u8;
+    [255, 255, 255, a]
+}
+
+#[cfg(test)]
+mod smoke_tests {
+    use super::{select_smoke_variant, smoke_puff_rgba};
+
+    #[test]
+    fn smoke_variant_and_alpha_match_shine_eng() {
+        let tex = [10, 11, 12, 13, 14, 15, 16, 17];
+        assert_eq!(select_smoke_variant(&[], 0.5), 0);
+        assert_eq!(select_smoke_variant(&tex, 0.0), 10);
+        assert_eq!(select_smoke_variant(&tex, 0.124), 10);
+        assert_eq!(select_smoke_variant(&tex, 0.125), 11);
+        assert_eq!(select_smoke_variant(&tex, 0.999), 17);
+        assert_eq!(select_smoke_variant(&tex, 1.0), 17);
+        assert_eq!(select_smoke_variant(&tex, -0.5), 10);
+
+        // Two-step truncation: 0.4 * 255.0 = 102.0; 102 * 0.5 = 51.0.
+        assert_eq!(smoke_puff_rgba(0.4, 0.0), [255, 255, 255, 102]);
+        assert_eq!(smoke_puff_rgba(0.4, 0.5), [255, 255, 255, 51]);
+        assert_eq!(smoke_puff_rgba(1.0, 0.25), [255, 255, 255, 191]);
+        assert_eq!(smoke_puff_rgba(1.0, 1.0), [255, 255, 255, 0]);
+    }
+}
+
+fn projectile_basis(proj: &Projectile, time_sec: f32) -> ([f32; 3], [f32; 3], [f32; 3]) {
+    let (yaw_deg, pitch_deg, roll_deg) = if proj.weapon_idx == 3 {
+        // InitializeGrenadeProjectile (0x1005e9e0) fixes pitch/yaw to rounded launch
+        // velocity angles and spins roll at 300 deg/s from spawn time (UpdateAndQueueSmdModel 0x2001ac40).
+        let (pitch, yaw) = if let Some([p, y]) = proj.launch_angles {
+            (p, y)
+        } else {
+            let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
+            ((-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(), proj.vel[1].atan2(proj.vel[0]).to_degrees())
+        };
+        (yaw, pitch, (time_sec - proj.spawn_time).max(0.0) * 300.0)
+    } else {
+        let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
+        (
+            proj.vel[1].atan2(proj.vel[0]).to_degrees(),
+            (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(),
+            0.0,
+        )
+    };
+    let (sy, cy) = axis_sin_cos(yaw_deg);
+    let (sp, cp) = axis_sin_cos(pitch_deg);
+    let (sr, cr) = axis_sin_cos(roll_deg);
+    // Basis columns matching glRotatef(yaw, Z) * glRotatef(pitch, Y) * glRotatef(roll, X).
+    let bx = [cy * cp, sy * cp, -sp];
+    let by = [cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr];
+    let bz = [cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr];
+    (bx, by, bz)
+}
+
 impl LoadedMap {
+    /// Draw opaque `rocket.smd` / `grenade.smd` projectile models before translucent smoke puffs
+    /// and additive glows so smoke blends over the rocket body instead of being overwritten by depth.
+    pub(in crate::frontend::map_view) unsafe fn render_projectile_models(
+        &self,
+        projectiles: &[Projectile],
+        time_sec: f32,
+        opts: &RenderOptions,
+        dlights: &[([f32; 3], f32, [f32; 3])],
+        captured_view: Option<[f32; 16]>,
+    ) { unsafe {
+        for proj in projectiles {
+            let model_opt = match proj.weapon_idx {
+                3 => self.grenade_model.as_ref(),
+                5 => self.rocket_model.as_ref(),
+                _ => None,
+            };
+            let Some(model) = model_opt else { continue; };
+            apply_cull_mode(model.cull_mode);
+            if model.texture_id != 0 {
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, model.texture_id);
+            } else {
+                glDisable(GL_TEXTURE_2D);
+            }
+            let (bx, by, bz) = projectile_basis(proj, time_sec);
+            let world = [
+                bx[0], bx[1], bx[2], 0.,
+                by[0], by[1], by[2], 0.,
+                bz[0], bz[1], bz[2], 0.,
+                proj.pos[0], proj.pos[1], proj.pos[2], 1.,
+            ];
+            let grenade_bones = (proj.weapon_idx == 3 && !(opts.model_lighting && model.lighting_diffuse))
+                .then(|| {
+                    use crate::renderer::formats::skeleton::smd_pose::{mul, pose_matrices};
+                    let skel = model.mesh.skeleton.as_ref()?;
+                    let bones = skel.pose_bones.as_deref()?;
+                    let source = model.mesh.rigid_source_vertices.as_deref()?;
+                    let bind = pose_matrices::<true>(bones, &vec![([0.; 3], [0.; 3]); bones.len()]).ok()?;
+                    let mut owners = vec![usize::MAX; source.len()];
+                    for (bone, &(first, count)) in skel.vertex_ranges.iter().enumerate() {
+                        owners.get_mut(first..first.checked_add(count)?)?.fill(bone);
+                    }
+                    for (face, _) in &model.mesh.faces {
+                        let [a, b, c] = face.map(|i| owners.get(i as usize).copied().unwrap_or(usize::MAX));
+                        if a >= bind.len() || a != b || a != c {
+                            return None;
+                        }
+                    }
+                    let worlds: Vec<[f32; 16]> = bind.iter().map(|m| mul::<true>(&world, m)).collect();
+                    Some((source, owners, worlds))
+                })
+                .flatten();
+            glPushMatrix();
+            if let Some((source, owners, worlds)) = grenade_bones {
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                for (bone, bone_world) in worlds.iter().enumerate() {
+                    if !model.mesh.faces.iter().any(|(v, _)| owners[v[0] as usize] == bone) {
+                        continue;
+                    }
+                    glPushMatrix();
+                    if let Some(view) = captured_view {
+                        let eye_m = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&view, bone_world);
+                        glLoadIdentity();
+                        glMultMatrixf(eye_m.as_ptr());
+                    } else {
+                        glMultMatrixf(bone_world.as_ptr());
+                    }
+                    glBegin(GL_TRIANGLES);
+                    for (verts, uvs) in model.mesh.faces.iter().filter(|(v, _)| owners[v[0] as usize] == bone) {
+                        for k in 0..3 {
+                            let [x, y, z] = source[verts[k] as usize];
+                            let uv = model.mesh.texcoords[uvs[k] as usize];
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(x, y, z);
+                        }
+                    }
+                    glEnd();
+                    glPopMatrix();
+                }
+            } else {
+                if let Some(view) = captured_view {
+                    let eye_m = crate::renderer::formats::skeleton::smd_pose::mul::<true>(&view, &world);
+                    glLoadIdentity();
+                    glMultMatrixf(eye_m.as_ptr());
+                } else {
+                    glMultMatrixf(world.as_ptr());
+                }
+                if opts.model_lighting && model.lighting_diffuse {
+                    let (amb, dir, ldir) = self.sample_light_grid_and_dlights_scaled(
+                        proj.pos,
+                        dlights,
+                        opts.ambient_light_scale,
+                        opts.direct_light_scale,
+                    );
+                    let local_ldir = bone_light(&world, ldir);
+                    if opts.hw_lights {
+                        draw_smd_triangles_lit(
+                            &model.mesh.vertices,
+                            &model.mesh.normals,
+                            &model.mesh,
+                            amb,
+                            dir,
+                            local_ldir,
+                            [1.0, 1.0, 1.0],
+                            true,
+                        );
+                    } else {
+                        draw_lit_mesh::<true>(
+                            &model.mesh.vertices,
+                            &model.mesh.normals,
+                            &model.mesh,
+                            amb,
+                            dir,
+                            local_ldir,
+                            [1.0, 1.0, 1.0],
+                            false,
+                        );
+                    }
+                } else {
+                    glColor4f(1.0, 1.0, 1.0, 1.0);
+                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                }
+            }
+            glPopMatrix();
+            glDisable(GL_CULL_FACE);
+        }
+    }}
+
     pub(in crate::frontend::map_view) unsafe fn draw_projectiles_and_effects(
         &self,
         projectiles: &[Projectile],
@@ -22,6 +221,7 @@ impl LoadedMap {
         time_sec: f32,
         opts: &RenderOptions,
     ) { unsafe {
+        self.render_projectile_models(projectiles, time_sec, opts, &[], None);
         self.draw_projectiles_and_effects_lit(
             projectiles,
             impacts,
@@ -46,7 +246,7 @@ impl LoadedMap {
         cam_up: [f32; 3],
         time_sec: f32,
         opts: &RenderOptions,
-        dlights: &[([f32; 3], f32, [f32; 3])],
+        _dlights: &[([f32; 3], f32, [f32; 3])],
         hand_view: Option<&ViewWeaponModel>,
         waves_drawn: bool,
     ) { unsafe {
@@ -70,84 +270,15 @@ impl LoadedMap {
             glEnd();
         };
         for proj in projectiles {
-            let model_opt = match proj.weapon_idx {
-                3 => self.grenade_model.as_ref(),
-                5 => self.rocket_model.as_ref(),
-                _ => None,
-            };
-            if let Some(model) = model_opt {
-                apply_cull_mode(model.cull_mode);
-                if model.texture_id != 0 {
-                    glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                } else {
-                    glDisable(GL_TEXTURE_2D);
-                }
-                let (yaw_deg, pitch_deg, roll_deg) = if proj.weapon_idx == 3 {
-                    // InitializeGrenadeProjectile (0x1005e9e0) fixes pitch/yaw to rounded launch
-                    // velocity angles and spins roll at 300 deg/s from spawn time (UpdateAndQueueSmdModel 0x2001ac40).
-                    let (pitch, yaw) = if let Some([p, y]) = proj.launch_angles {
-                        (p, y)
-                    } else {
-                        let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
-                        ((-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(), proj.vel[1].atan2(proj.vel[0]).to_degrees())
-                    };
-                    (yaw, pitch, (time_sec - proj.spawn_time).max(0.0) * 300.0)
-                } else {
-                    let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
-                    (
-                        proj.vel[1].atan2(proj.vel[0]).to_degrees(),
-                        (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(),
-                        0.0,
-                    )
-                };
-                let (sy, cy) = axis_sin_cos(yaw_deg);
-                let (sp, cp) = axis_sin_cos(pitch_deg);
-                let (sr, cr) = axis_sin_cos(roll_deg);
-                // Basis columns matching glRotatef(yaw, Z) * glRotatef(pitch, Y) * glRotatef(roll, X).
-                let bx = [cy * cp, sy * cp, -sp];
-                let by = [cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr];
-                let bz = [cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr];
-                glPushMatrix();
-                glTranslatef(proj.pos[0], proj.pos[1], proj.pos[2]);
-                let rotation = [
-                    bx[0], bx[1], bx[2], 0.,
-                    by[0], by[1], by[2], 0.,
-                    bz[0], bz[1], bz[2], 0.,
-                    0., 0., 0., 1.,
-                ];
-                glMultMatrixf(rotation.as_ptr());
-                if opts.model_lighting && model.lighting_diffuse {
-                    let (amb, dir, ldir) = self.sample_light_grid_and_dlights_scaled(
-                        proj.pos,
-                        dlights,
-                        opts.ambient_light_scale,
-                        opts.direct_light_scale,
-                    );
-                    let local_ldir = [
-                        ldir[0] * bx[0] + ldir[1] * bx[1] + ldir[2] * bx[2],
-                        ldir[0] * by[0] + ldir[1] * by[1] + ldir[2] * by[2],
-                        ldir[0] * bz[0] + ldir[1] * bz[1] + ldir[2] * bz[2],
-                    ];
-                    draw_smd_triangles_lit(
-                        &model.mesh.vertices,
-                        &model.mesh.normals,
-                        &model.mesh,
-                        amb,
-                        dir,
-                        local_ldir,
-                        [1.0, 1.0, 1.0],
-                        opts.hw_lights,
-                    );
-                } else {
-                    glColor4f(1.0, 1.0, 1.0, 1.0);
-                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
-                }
-                glPopMatrix();
-                glDisable(GL_CULL_FACE);
+            if matches!(proj.weapon_idx, 3 | 5) && match proj.weapon_idx {
+                3 => self.grenade_model.is_some(),
+                5 => self.rocket_model.is_some(),
+                _ => false,
+            } {
                 if proj.weapon_idx == 5
                     && let Some((spec, frames)) = self.impact_anims.rocket_glow.as_ref()
                 {
+                    let (bx, by, bz) = projectile_basis(proj, time_sec);
                     let off = self.impact_anims.rocket_glow_offset;
                     let glow_pos = [
                         proj.pos[0] + bx[0] * off[0] + by[0] * off[1] + bz[0] * off[2],
@@ -813,9 +944,14 @@ impl LoadedMap {
         glPushMatrix();
         for &[x,y,z,a,b,c,d,e,f,g,h,i] in &self.replay_brass {
             let world = [a,b,c,0., d,e,f,0., g,h,i,0., x,y,z,1.];
-            let basis = [frame.cam_right, frame.cam_up, frame.cam_forward.map(|v| -v)];
+            let eye_m = if let Some(view) = frame.captured_view {
+                crate::renderer::formats::skeleton::smd_pose::mul::<true>(&view, &world)
+            } else {
+                let basis = [frame.cam_right, frame.cam_up, frame.cam_forward.map(|v| -v)];
+                weapon_world_to_eye(world, basis, frame.eff_cam_pos)
+            };
             glLoadIdentity();
-            glMultMatrixf(weapon_world_to_eye(world, basis, frame.eff_cam_pos).as_ptr());
+            glMultMatrixf(eye_m.as_ptr());
             let (amb, direct, light) = self.sample_light_grid_and_dlights_scaled(
                 [x,y,z], &dlights, frame.opts.ambient_light_scale, frame.opts.direct_light_scale);
             if frame.opts.enhanced_shadows {
@@ -951,24 +1087,27 @@ impl LoadedMap {
                         if frags[i].trail_accum >= 0.06 {
                             frags[i].trail_accum -= 0.06;
                             let mut seed = self.break_seed.get();
-                            let angle_deg = (lcg_unit_f32(&mut seed) - 0.5) * 720.0;
+                            let angle_deg = Self::timed_media_random_angle_deg(lcg_next(&mut seed) >> 16);
                             self.break_seed.set(seed);
                             // ClientUpdateTrajectoryTrailEffects (0x10007f60):
-                            // brass uses flags=0x212 (growth nibble 1), debris uses 0x242 (growth nibble 4).
-                            let (radius, grow_per_frame, life) = if emit_cartridge {
-                                (5.0, 1.0, 0.5)
+                            // brass uses media 1 flags=0x212 (growth nibble 1), debris uses media 0x22 flags=0x242 (growth nibble 4).
+                            let (kind, radius, grow_per_frame, life) = if emit_cartridge {
+                                (SmokePuffKind::SmokeGrey, 5.0, 1.0, 0.5)
                             } else {
-                                (30.0, 4.0, 0.4)
+                                (SmokePuffKind::DebrisTrail, 30.0, 4.0, 0.4)
                             };
+                            let (end_time, inv_duration) = Self::smoke_inv_duration(frame.time_sec, life);
                             self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
                                 pos: frags[i].pos,
                                 radius,
                                 grow_per_frame,
-                                angle_rad: angle_deg.to_radians(),
+                                angle_deg,
                                 start_time: frame.time_sec,
-                                end_time: frame.time_sec + life,
+                                end_time,
+                                inv_duration,
                                 alpha: 0.4,
-                                is_bubble: false,
+                                kind,
+                                last_step_time: None,
                             });
                         }
                     }
@@ -982,13 +1121,18 @@ impl LoadedMap {
                         let ([a, b, c], [d, e, g], [h, i, j]) = portal_angles_to_basis(f.angles);
                         let [x, y, z] = f.pos;
                         let world = [a, b, c, 0., -d, -e, -g, 0., h, i, j, 0., x, y, z, 1.];
-                        let basis = [frame.cam_right, frame.cam_up, frame.cam_forward.map(|v| -v)];
+                        let eye_m = if let Some(view) = frame.captured_view {
+                            crate::renderer::formats::skeleton::smd_pose::mul::<true>(&view, &world)
+                        } else {
+                            let basis = [frame.cam_right, frame.cam_up, frame.cam_forward.map(|v| -v)];
+                            weapon_world_to_eye(world, basis, frame.eff_cam_pos)
+                        };
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, model.texture_id);
                         apply_cull_mode(model.cull_mode);
                         glPushMatrix();
                         glLoadIdentity();
-                        glMultMatrixf(weapon_world_to_eye(world, basis, frame.eff_cam_pos).as_ptr());
+                        glMultMatrixf(eye_m.as_ptr());
                         let (amb, direct, light) = self.sample_light_grid_and_dlights_scaled(
                             [x, y, z], &dlights, frame.opts.ambient_light_scale, frame.opts.direct_light_scale);
                         if frame.opts.enhanced_shadows {
@@ -1016,13 +1160,18 @@ impl LoadedMap {
                         let ([a,b,c], [d,e,g], [h,i,j]) = portal_angles_to_basis(f.angles);
                         let [x,y,z] = f.pos;
                         let world = [a,b,c,0., -d,-e,-g,0., h,i,j,0., x,y,z,1.];
-                        let basis = [frame.cam_right, frame.cam_up, frame.cam_forward.map(|v| -v)];
+                        let eye_m = if let Some(view) = frame.captured_view {
+                            crate::renderer::formats::skeleton::smd_pose::mul::<true>(&view, &world)
+                        } else {
+                            let basis = [frame.cam_right, frame.cam_up, frame.cam_forward.map(|v| -v)];
+                            weapon_world_to_eye(world, basis, frame.eff_cam_pos)
+                        };
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, model.texture_id);
                         apply_cull_mode(model.cull_mode);
                         glPushMatrix();
                         glLoadIdentity();
-                        glMultMatrixf(weapon_world_to_eye(world, basis, frame.eff_cam_pos).as_ptr());
+                        glMultMatrixf(eye_m.as_ptr());
                         // GrenadeDebris uses RgbGen Identity.
                         glColor4f(1., 1., 1., 1.);
                         draw_smd_triangles(&model.mesh.vertices, &model.mesh);
@@ -1203,9 +1352,8 @@ impl LoadedMap {
 
     }}
 
-    pub(super) unsafe fn render_particle_sprays(&self, frame: &RenderFrame<'_>, flare_dt: f32, right: [f32; 3], up: [f32; 3]) { unsafe {
-    // Recorded effectors still advance on Low (cg_NoParticles=1).
-    {
+    pub(super) fn step_particle_sprays(&self, frame: &RenderFrame<'_>, flare_dt: f32) {
+        // Recorded effectors still advance on Low (cg_NoParticles=1).
         let mut sprays = self.particle_sprays.borrow_mut();
         sprays.retain(|s| !s.finished());
         let advance_sprays = frame.opts.particles || frame.weapon.demo_time.is_some();
@@ -1228,7 +1376,30 @@ impl LoadedMap {
                 }
                 spray.step_with_time(flare_dt, frame.material_time, &mut self.spray_rng.borrow_mut());
             }
-            let mut order: Vec<usize> = (0..sprays.len()).collect();
+        }
+    }
+
+    pub(super) unsafe fn render_particle_sprays_range(
+        &self,
+        frame: &RenderFrame<'_>,
+        right: [f32; 3],
+        up: [f32; 3],
+        min_sort: i32,
+        max_sort_exclusive: i32,
+    ) { unsafe {
+    {
+        let sprays = self.particle_sprays.borrow();
+        let advance_sprays = frame.opts.particles || frame.weapon.demo_time.is_some();
+        if !sprays.is_empty() && (advance_sprays || sprays.iter().any(|s| s.player_spawn)) {
+            let mut order: Vec<usize> = (0..sprays.len())
+                .filter(|&i| {
+                    let s = sprays[i].config.sort_order;
+                    s >= min_sort && s < max_sort_exclusive
+                })
+                .collect();
+            if order.is_empty() {
+                return;
+            }
             order.sort_by_key(|&i| sprays[i].config.sort_order);
             glEnable(GL_BLEND);
             glDepthMask(0);
@@ -1389,61 +1560,120 @@ impl LoadedMap {
 
     }}
 
-    pub(super) unsafe fn render_smoke_puffs(&self, frame: &RenderFrame<'_>, flare_dt: f32, right: [f32; 3], up: [f32; 3]) { unsafe {
-    // Debris smoke trail puffs (smtrail1_sp) + underwater bubbles (waterBubble0.ses 0x27)
-    if frame.opts.particles {
-        let mut puffs = self.smoke_puffs.borrow_mut();
-        puffs.retain(|p| frame.time_sec >= p.start_time && frame.time_sec < p.end_time);
-        if !puffs.is_empty() {
-            let step_dt = flare_dt.min(0.05);
-            for p in puffs.iter_mut() {
-                if p.is_bubble {
-                    p.pos[2] += 6.0 * step_dt;
-                } else {
-                    p.radius += p.grow_per_frame * (step_dt * 60.0);
-                }
-            }
-            let bubble_tex = self.impact_anims.water_bubble.as_ref().and_then(|(_, f)| f.first().copied()).unwrap_or(0);
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glDepthMask(0);
-            for draw_bubbles in [false, true] {
-                let tex = if draw_bubbles { bubble_tex } else { self.smoke_trail_texture };
-                if tex != 0 {
-                    glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, tex);
-                } else {
-                    glDisable(GL_TEXTURE_2D);
-                }
-                glBegin(GL_QUADS);
-                for p in puffs.iter().filter(|p| p.is_bubble == draw_bubbles) {
-                    let t = ((frame.time_sec - p.start_time) / (p.end_time - p.start_time)).clamp(0.0, 1.0);
-                    let a = p.alpha * (1.0 - t);
-                    if a <= 0.001 { continue; }
-                    glColor4f(1.0, 1.0, 1.0, a);
-                    let (s, c) = p.angle_rad.sin_cos();
-                    // RenderQueuedBillboardsAndBeamQuads (0x20046ca0): flRadius is quad half-extent.
-                    let half = p.radius;
-                    for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                        let lx = (u * 2.0 - 1.0) * half;
-                        let ly = (v * 2.0 - 1.0) * half;
-                        let rx = lx * c - ly * s;
-                        let ry = lx * s + ly * c;
-                        glTexCoord2f(u, v);
-                        glVertex3f(
-                            p.pos[0] + right[0] * rx + up[0] * ry,
-                            p.pos[1] + right[1] * rx + up[1] * ry,
-                            p.pos[2] + right[2] * rx + up[2] * ry,
-                        );
-                    }
-                }
-                glEnd();
-            }
-            glDepthMask(1);
-            glDisable(GL_BLEND);
+    pub(super) unsafe fn render_smoke_puffs(
+        &self,
+        frame: &RenderFrame<'_>,
+        flare_dt: f32,
+        right: [f32; 3],
+        up: [f32; 3],
+        batch_shadows: bool,
+    ) { unsafe {
+        if !frame.opts.particles {
+            return;
         }
-    }
+        let has_live = !self.smoke_puffs.borrow().is_empty();
+        let has_replay = !self.replay_smoke.is_empty();
+        if !has_live && !has_replay {
+            return;
+        }
 
+        // Match RenderQueuedBillboardsAndBeamQuads (0x20046ca0) billboard corner & basis path.
+        let draw_smoke_billboard = |pos: [f32; 3], radius: f32, angle_deg: f32, rgba: [u8; 4], tex: u32| {
+            if tex != 0 {
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, tex);
+            } else {
+                glDisable(GL_TEXTURE_2D);
+            }
+            glColor4f(
+                f32::from(rgba[0]) * (1.0 / 255.0),
+                f32::from(rgba[1]) * (1.0 / 255.0),
+                f32::from(rgba[2]) * (1.0 / 255.0),
+                f32::from(rgba[3]) * (1.0 / 255.0),
+            );
+            let (br, bu) = if angle_deg == 0.0 {
+                // Zero angle uses the view's lateral (left) axis (0x20046d3d).
+                (right.map(|v| -v * radius), up.map(|v| v * radius))
+            } else {
+                let (s, c) = axis_sin_cos(-angle_deg);
+                (
+                    std::array::from_fn(|i| (right[i] * c + up[i] * s) * radius),
+                    std::array::from_fn(|i| (up[i] * c - right[i] * s) * radius),
+                )
+            };
+            let uvs = [(0.0f32, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+            let corners = uvs.map(|(u, v)| billboard_corner(pos, br, bu, u, v));
+            glBegin(GL_TRIANGLES);
+            for i in [0, 1, 2, 0, 2, 3] {
+                let (u, v) = uvs[i];
+                let [x, y, z] = corners[i];
+                glTexCoord2f(u, v);
+                glVertex3f(x, y, z);
+            }
+            glEnd();
+        };
+
+        // RendOGL 0x200762a0 leaves GL_STENCIL_TEST (GL_ALWAYS/1, GL_DECR) active until
+        // DrawStencilShadowFullscreenOverlay (0x20076670), so smoke sprites decrement stencil.
+        if frame.opts.enhanced_shadows && batch_shadows {
+            glEnable(GL_STENCIL_TEST);
+            glStencilFunc(GL_ALWAYS, 1, 0xff);
+            glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
+        }
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(0);
+
+        if has_live {
+            let mut puffs = self.smoke_puffs.borrow_mut();
+            // ClientUpdateAndQueueSpriteEffects (0x10014063): expire at end_time <= now or radius == 0.
+            puffs.retain(|p| p.end_time > frame.time_sec && p.radius != 0.0);
+            let step_dt = flare_dt.min(0.05);
+            let bubble_tex = self.impact_anims.water_bubble.as_ref().and_then(|(_, f)| f.first().copied()).unwrap_or(0);
+            for p in puffs.iter_mut() {
+                if p.kind == SmokePuffKind::Bubble {
+                    p.pos[2] += 6.0 * step_dt;
+                } else if p.last_step_time != Some(frame.time_sec) {
+                    // ClientUpdateAndQueueSpriteEffects (0x10014201): +growth_nibble per client frame.
+                    p.radius += p.grow_per_frame;
+                    p.last_step_time = Some(frame.time_sec);
+                }
+                let frac = ((frame.time_sec - p.start_time) * p.inv_duration).clamp(0.0, 1.0);
+                let tex = match p.kind {
+                    SmokePuffKind::SmokeGrey => {
+                        select_smoke_variant(&self.smoke_grey_sp_textures, frac)
+                    }
+                    SmokePuffKind::DebrisTrail => {
+                        select_smoke_variant(&self.smoke_debris_sp_textures, frac)
+                    }
+                    SmokePuffKind::Bubble => bubble_tex,
+                };
+                let rgba = smoke_puff_rgba(p.alpha, frac);
+                if rgba[3] == 0 {
+                    continue;
+                }
+                draw_smoke_billboard(p.pos, p.radius, p.angle_deg, rgba, tex);
+            }
+        }
+
+        if has_replay {
+            for s in &self.replay_smoke {
+                let list = if s.is_debris {
+                    &self.smoke_debris_sp_textures
+                } else {
+                    &self.smoke_grey_sp_textures
+                };
+                let tex = list.get(s.variant).copied().unwrap_or(0);
+                draw_smoke_billboard(s.pos, s.radius, s.angle_deg, s.rgba, tex);
+            }
+        }
+
+        glDepthMask(1);
+        glDisable(GL_BLEND);
+        glColor4f(1.0, 1.0, 1.0, 1.0);
+        if frame.opts.enhanced_shadows && batch_shadows {
+            glDisable(GL_STENCIL_TEST);
+        }
     }}
 
     pub(super) unsafe fn render_shadow_and_wake_marks(&self, frame: &RenderFrame<'_>) { unsafe {

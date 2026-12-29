@@ -58,6 +58,12 @@ pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
         {
             lab_scenario::install(engine, &spec)?;
         }
+        let hook_flush = std::env::var("SHINE_CAPTURE_LIVE").as_deref() == Ok("1")
+            && std::env::var("SHINE_LAB_SCENARIO").is_ok_and(|s| !s.trim().is_empty());
+        let flush_slot = (renderer + 0x95170) as *mut usize;
+        if hook_flush && ptr::read_volatile(flush_slot) != renderer + 0x4b640 {
+            return Err("unexpected renderer reset-and-flush slot".into());
+        }
         CAPTURE
             .set(Capture {
                 liquid_range: match std::env::var("SHINE_TEST_LIQUID_DAMAGE").as_deref() {
@@ -85,8 +91,30 @@ pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
         if VirtualProtect(slot.cast(), 4, old, &mut ignored) == 0 {
             return Err("cannot restore slot protection".into());
         }
+        if hook_flush {
+            let mut old_flush = 0;
+            if VirtualProtect(flush_slot.cast(), 4, 4, &mut old_flush) == 0 {
+                return Err("cannot write reset-and-flush slot".into());
+            }
+            ptr::write_volatile(flush_slot, reset_and_flush_hook as *const () as usize);
+            let mut ignored_flush = 0;
+            if VirtualProtect(flush_slot.cast(), 4, old_flush, &mut ignored_flush) == 0 {
+                return Err("cannot restore reset-and-flush slot protection".into());
+            }
+        }
         log("Demo capture installed");
         Ok(())
+    }
+}
+
+unsafe extern "thiscall" fn reset_and_flush_hook(this: *mut c_void) {
+    let c = CAPTURE.get().unwrap();
+    // SAFETY: installed only on the verified renderer's vtable +0xa0 slot.
+    unsafe {
+        lab_scenario::capture_sorted_3d_fans(c.renderer);
+        let original: unsafe extern "thiscall" fn(*mut c_void) =
+            std::mem::transmute(c.renderer + 0x4b640);
+        original(this);
     }
 }
 

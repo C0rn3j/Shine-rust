@@ -227,13 +227,13 @@ impl LoadedMap {
                         for &(vert_idx, uv_idx) in tri {
                             let vi = vert_idx as usize;
                             let dot = if let Some((dir, normals)) = bone_light {
-                                dot3(dir, normals[vi]).max(0.0)
+                                super::math::normal_light_dot(normals[vi], dir)
                             } else if use_smooth {
                                 let n = normals[vi];
                                 let vn = [-n[1] * x_scale, n[0], n[2]];
-                                (vn[0] * local_ldir[0] + vn[1] * local_ldir[1] + vn[2] * local_ldir[2]).max(0.0)
+                                super::math::normal_light_dot(vn, local_ldir)
                             } else {
-                                face_dot
+                                f64::from(face_dot)
                             };
                             // RendOGL 20042c70 packs vertex lighting into
                             // bytes before interpolation across the face.

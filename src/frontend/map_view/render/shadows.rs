@@ -84,13 +84,18 @@ fn batch_silhouette(
     let mut seen = std::collections::HashSet::new();
     for (v, uv) in faces {
         let [a, b, c] = v.map(|i| vertices[i as usize]);
-        // Match BuildAndRenderStencilShadowVolume (0x200762a0): evaluate cross/dot
-        // in x87 extended precision before comparing against 0.0.
-        let ab: [f64; 3] = std::array::from_fn(|i| f64::from(b[i] - a[i]));
-        let ac: [f64; 3] = std::array::from_fn(|i| f64::from(c[i] - a[i]));
-        let dot = f64::from(light[0]) * (ac[2] * ab[1] - ac[1] * ab[2])
-            + f64::from(light[1]) * (ac[0] * ab[2] - ac[2] * ab[0])
-            + f64::from(light[2]) * (ac[1] * ab[0] - ac[0] * ab[1]);
+        // Match BuildAndRenderStencilShadowVolume (0x200762a0, 0x200763df..0x20076465):
+        // keep ab and ac2 on x87, spill ac0/ac1 and cross_x/cross_y to f32, keep cross_z on x87.
+        let ab: [f64; 3] = std::array::from_fn(|i| f64::from(b[i]) - f64::from(a[i]));
+        let ac0 = (f64::from(c[0]) - f64::from(a[0])) as f32;
+        let ac1 = (f64::from(c[1]) - f64::from(a[1])) as f32;
+        let ac2 = f64::from(c[2]) - f64::from(a[2]);
+        let cross_x = (ac2 * ab[1] - f64::from(ac1) * ab[2]) as f32;
+        let cross_y = (f64::from(ac0) * ab[2] - ac2 * ab[0]) as f32;
+        let cross_z = f64::from(ac1) * ab[0] - f64::from(ac0) * ab[1];
+        let dot = f64::from(light[2]) * cross_z
+            + f64::from(light[1]) * f64::from(cross_y)
+            + f64::from(light[0]) * f64::from(cross_x);
         if dot <= 0.0 { continue; }
         for i in 0..3 {
             let j = (i + 1) % 3;

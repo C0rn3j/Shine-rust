@@ -232,6 +232,112 @@ unsafe fn pose_bot(ent: usize, origin: [f32; 3], yaw: f32) {
     }
 }
 
+static SORTED_3D_FANS: Mutex<(usize, Vec<usize>)> = Mutex::new((0, Vec::new()));
+
+pub(super) unsafe fn capture_sorted_3d_fans(renderer: usize) {
+    unsafe {
+        let fan_count = *((renderer + 0x2fa6b8) as *const usize);
+        let queue_count = *((renderer + 0x440770) as *const usize);
+        if fan_count == 0 || fan_count > 0x800 || queue_count == 0 || queue_count > 0x10000 {
+            return;
+        }
+        let fans_base = renderer + 0x2146b8;
+        let stride = 0x1ccusize;
+        let fans_end = fans_base + fan_count * stride;
+        let queue = (renderer + 0x3c0770) as *const [u32; 2];
+        let mut indices = Vec::new();
+        for i in 0..queue_count {
+            let ptr = (*queue.add(i))[1] as usize;
+            if ptr >= fans_base && ptr < fans_end && (ptr - fans_base) % stride == 0 {
+                indices.push((ptr - fans_base) / stride);
+            }
+        }
+        if !indices.is_empty() {
+            *SORTED_3D_FANS.lock().unwrap() = (fan_count, indices);
+        }
+    }
+}
+
+unsafe fn log_smoke_sprites(engine: usize, frame: u32) -> std::io::Result<()> {
+    struct SmokeEntry {
+        fan_offset: usize,
+        kind: u8,
+        variant: usize,
+        pos: [f32; 3],
+        radius: f32,
+        angle_deg: f32,
+        rgba: [u8; 4],
+    }
+    let mut entries = Vec::new();
+    let mut fan_cursor = 0usize;
+    unsafe {
+        // CClientGame (0x1a53d0) + 0x429f0 = ppRender_sprites, +0x429f4 = nNum_sprites (cap 0x180).
+        let sprites = *((engine + 0x1e7dc0) as *const *const usize);
+        let count = *((engine + 0x1e7dc4) as *const usize);
+        if sprites.is_null() || count > 0x180 {
+            return Ok(());
+        }
+        for i in 0..count {
+            let rs = *sprites.add(i);
+            if rs <= 0xac {
+                continue;
+            }
+            let sprite_kind = *((rs + 0x30) as *const i32);
+            let fan_offset = fan_cursor;
+            fan_cursor += if sprite_kind == 0 { 1 } else { 3 };
+            let flags = *(rs as *const u32);
+            if (flags != 0x212 && flags != 0x242) || sprite_kind != 0 {
+                continue;
+            }
+            let base = rs - 0xac;
+            let variant_count = *((base + 0x18) as *const i32);
+            if variant_count != 8 {
+                continue;
+            }
+            let active_handle = *((rs + 0x2c) as *const i16);
+            let handles = *((base + 0x1c) as *const [i16; 8]);
+            let variant = handles.iter().position(|&h| h == active_handle).unwrap_or(0);
+            let angle_deg = *((rs + 0x04) as *const f32);
+            let radius = *((rs + 0x08) as *const f32);
+            let pos = *((rs + 0x0c) as *const [f32; 3]);
+            let rgba = *((rs + 0x24) as *const [u8; 4]);
+            let kind = u8::from(flags == 0x242);
+            entries.push(SmokeEntry { fan_offset, kind, variant, pos, radius, angle_deg, rgba });
+        }
+    }
+    if entries.is_empty() {
+        return Ok(());
+    }
+    let (fan_count, sorted_fans) = {
+        let guard = SORTED_3D_FANS.lock().unwrap();
+        (guard.0, guard.1.clone())
+    };
+    let mut emitted = false;
+    if fan_count >= fan_cursor && !sorted_fans.is_empty() {
+        let sprite_fan_base = fan_count - fan_cursor;
+        for fan_idx in &sorted_fans {
+            if let Some(e) = entries.iter().find(|e| sprite_fan_base + e.fan_offset == *fan_idx) {
+                log_state(&format!(
+                    "smoke {frame} {} {} {} {} {} {} {} {} {} {} {}",
+                    e.kind, e.variant, e.pos[0], e.pos[1], e.pos[2], e.radius, e.angle_deg,
+                    e.rgba[0], e.rgba[1], e.rgba[2], e.rgba[3]
+                ))?;
+                emitted = true;
+            }
+        }
+    }
+    if !emitted {
+        for e in &entries {
+            log_state(&format!(
+                "smoke {frame} {} {} {} {} {} {} {} {} {} {} {}",
+                e.kind, e.variant, e.pos[0], e.pos[1], e.pos[2], e.radius, e.angle_deg,
+                e.rgba[0], e.rgba[1], e.rgba[2], e.rgba[3]
+            ))?;
+        }
+    }
+    Ok(())
+}
+
 pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
     let Some(cell) = STATE.get() else {
         return Ok(());
@@ -243,6 +349,7 @@ pub(super) unsafe fn tick(engine: usize, frame: u32) -> std::io::Result<()> {
         let cg = engine + CLIENT_GAME_RVA;
         let cx = s.cx;
         let ry = s.ry;
+        log_smoke_sprites(engine, frame)?;
 
         match s.kind.as_str() {
             "mirror_player" => {

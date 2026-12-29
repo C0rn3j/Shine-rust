@@ -1030,16 +1030,35 @@ pub(in crate::frontend::map_view) struct DebrisFragment {
     pub(in crate::frontend::map_view) restitution: f32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::frontend::map_view) enum SmokePuffKind {
+    SmokeGrey,    // media 1: smokeGrey0_sp..7_sp (rockets, grenades, brass)
+    DebrisTrail,  // media 0x22: smtrail1_sp..8_sp (explosion/breakable debris)
+    Bubble,       // media 0x27: waterBubble0
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ReplaySmokeSprite {
+    pub(crate) is_debris: bool, // false = media 1 (smokeGrey), true = media 0x22 (smtrail)
+    pub(crate) variant: usize,  // 0..7
+    pub(crate) pos: [f32; 3],
+    pub(crate) radius: f32,
+    pub(crate) angle_deg: f32,
+    pub(crate) rgba: [u8; 4],
+}
+
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct SmokeTrailPuff {
     pub(in crate::frontend::map_view) pos: [f32; 3],
     pub(in crate::frontend::map_view) radius: f32,
     pub(in crate::frontend::map_view) grow_per_frame: f32,
-    pub(in crate::frontend::map_view) angle_rad: f32,
+    pub(in crate::frontend::map_view) angle_deg: f32,
     pub(in crate::frontend::map_view) start_time: f32,
     pub(in crate::frontend::map_view) end_time: f32,
+    pub(in crate::frontend::map_view) inv_duration: f32,
     pub(in crate::frontend::map_view) alpha: f32,
-    pub(in crate::frontend::map_view) is_bubble: bool,
+    pub(in crate::frontend::map_view) kind: SmokePuffKind,
+    pub(in crate::frontend::map_view) last_step_time: Option<f32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -87,7 +87,7 @@ pub struct PoseSlot {
     pub next_frame: u16,
     pub flags: u32,
     pub blend_mode: u32,
-    pub fraction: f32,
+    pub fraction: f64,
     pub first: i32,
     pub last: i32,
     pub mode6_progress: Option<f32>,
@@ -466,12 +466,16 @@ fn player_preview_prefers_only_supported_running_transition() {
 }
 
 /// Invalid or unavailable timing deliberately falls back to the current frame.
-pub fn pose_fraction(current: f32, next: f32, now: f32) -> f32 {
+pub fn pose_fraction_f64(current: f32, next: f32, now: f32) -> f64 {
     if !current.is_finite() || !next.is_finite() || !now.is_finite() || next <= current {
         return 0.0;
     }
-    let fraction = (now - current) / (next - current);
+    let fraction = (f64::from(now) - f64::from(current)) / (f64::from(next) - f64::from(current));
     if fraction.is_finite() { fraction.clamp(0.0, 1.0) } else { 0.0 }
+}
+
+pub fn pose_fraction(current: f32, next: f32, now: f32) -> f32 {
+    pose_fraction_f64(current, next, now) as f32
 }
 
 pub fn parse_pose_slots(state: &[u8], action_count: usize) -> Result<Vec<PoseSlot>, &'static str> {
@@ -499,7 +503,7 @@ pub fn parse_pose_slots_at(state: &[u8], action_count: usize, render_time: Optio
         slots.push(PoseSlot { action_index: index, frame: frame as u16, first: word(0x10) as i32, last: word(0x14) as i32,
             next_frame: next as u16, flags: word(12), blend_mode: word(0x3c),
             mode6_progress: progress.is_finite().then_some(progress),
-            fraction: pose_fraction(f32::from_bits(word(0x28)), f32::from_bits(word(0x2c)),
+            fraction: pose_fraction_f64(f32::from_bits(word(0x28)), f32::from_bits(word(0x2c)),
                 render_time.filter(|v| v.is_finite()).unwrap_or_else(|| f32::from_bits(word(0x30)))) });
     }
     Ok(slots)
@@ -523,14 +527,14 @@ impl KeyFrame {
 pub fn sample_track(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f32, scale: f32)
     -> Option<([f32; 3], [f32; 3])>
 {
-    let (rotation, translation) = sample_track_f64(track, frame, next_frame, fraction, scale)?;
+    let (rotation, translation) = sample_track_f64(track, frame, next_frame, f64::from(fraction), scale)?;
     Some((rotation.map(|v| v as f32), translation.map(|v| v as f32)))
 }
 
 /// Evaluate keyframe interpolation keeping x87-precision (`f64`) intermediates
 /// before storing into `pBone->animated_rotation` / `animated_translation`,
 /// matching `RendOGL.dll` `BlendSmdBoneKeyFrames` (`0x2001ddf0`).
-pub(crate) fn sample_track_f64(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f32, scale: f32)
+pub(crate) fn sample_track_f64(track: &BoneTrack, frame: u16, next_frame: u16, fraction: f64, scale: f32)
     -> Option<([f64; 3], [f64; 3])>
 {
     if !fraction.is_finite() || !(0.0..=1.0).contains(&fraction) || !scale.is_finite() || track.keys.is_empty() {
@@ -559,7 +563,7 @@ pub(crate) fn sample_track_f64(track: &BoneTrack, frame: u16, next_frame: u16, f
     };
     let (a_rot, a_pos) = slot(current)?;
     let (b_rot, b_pos) = slot(next)?;
-    let frac = f64::from(fraction);
+    let frac = fraction;
     let mut rotation = [0.0f64; 3];
     let mut translation = [0.0f64; 3];
     for i in 0..3 {

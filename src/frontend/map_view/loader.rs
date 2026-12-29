@@ -718,12 +718,33 @@ where
         &mut impact_anims,
         &mut tex,
     );
-    let smoke_trail_nomip = effector_has_nomipmaps(b"smtrail1_sp", scripts.as_ref());
-    let smoke_trail_texture = resolve_smd_texture_name(b"smtrail1_sp", scripts.as_ref())
-        .map(|tex_name| {
-            tex.load_cached_mode(&tex_name, smoke_trail_nomip)
-        })
-        .unwrap_or(0);
+    let load_smoke_variants = |names: &[&[u8]], tex: &mut TextureLoader<'_, _>| -> Vec<u32> {
+        names
+            .iter()
+            .map(|name| {
+                let nomip = effector_has_nomipmaps(name, scripts.as_ref());
+                resolve_smd_texture_name(name, scripts.as_ref())
+                    .map(|tex_name| tex.load_cached_mode(&tex_name, nomip))
+                    .unwrap_or(0)
+            })
+            .collect()
+    };
+    // ClientPrecacheGameMedia (0x1000b770): media 1 @ 0x1016a8f0 (8 variants),
+    // media 0x22 @ 0x1016af80 (8 variants).
+    let smoke_grey_sp_textures = load_smoke_variants(
+        &[
+            b"smokeGrey0_sp", b"smokeGrey1_sp", b"smokeGrey2_sp", b"smokeGrey3_sp",
+            b"smokeGrey4_sp", b"smokeGrey5_sp", b"smokeGrey6_sp", b"smokeGrey7_sp",
+        ],
+        &mut tex,
+    );
+    let smoke_debris_sp_textures = load_smoke_variants(
+        &[
+            b"smtrail1_sp", b"smtrail2_sp", b"smtrail3_sp", b"smtrail4_sp",
+            b"smtrail5_sp", b"smtrail6_sp", b"smtrail7_sp", b"smtrail8_sp",
+        ],
+        &mut tex,
+    );
 
     // RendOGL 20080ad0: startup texture slot 1, flags 0x104000.
     let detail_mask = (tex.upload)(b"Lens/dot_r").unwrap_or(0);
@@ -1060,6 +1081,7 @@ where
         debris_fragments: std::cell::RefCell::new(Vec::new()),
         replay_brass: Vec::new(),
         replay_dlights: Vec::new(),
+        replay_smoke: Vec::new(),
         pending_brass_sounds: std::cell::RefCell::new(Vec::new()),
         pending_gib_sounds: std::cell::RefCell::new(Vec::new()),
         world_effects: std::cell::RefCell::new(Vec::new()),
@@ -1067,7 +1089,8 @@ where
         screen_blood_until: std::cell::Cell::new(0.0),
         screen_blood_amount: std::cell::Cell::new(5.0),
         screen_blood_offset: std::cell::Cell::new([0.0, 0.0]),
-        smoke_trail_texture,
+        smoke_grey_sp_textures,
+        smoke_debris_sp_textures,
         dlight_spot_texture,
         detail_mask,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),

@@ -4,7 +4,7 @@ use super::super::gl::*;
 use super::super::render_surfaces::*;
 use super::super::types::*;
 use super::super::*;
-use super::math::{bone_light, bone_visible, packed_light, packed_light_255, sphere_map_entity_axis_uv};
+use super::math::{bone_light, bone_visible, normal_light_dot, packed_light, packed_light_255, sphere_map_entity_axis_uv};
 use super::shadows::{
     draw_deferred_stencil_volumes, stencil_batch, StencilShadowVolume,
 };
@@ -630,7 +630,7 @@ impl LoadedMap {
                         let (n, bone_ldir) = if let Some((_, normals, _, transforms)) = &batches {
                             (normals[vi], transforms[last].1.unwrap_or(bone_ldir))
                         } else { (mesh.normals.get(vi).copied().unwrap_or([0.0, 0.0, 1.0]), bone_ldir) };
-                        let dot = (n[0] * bone_ldir[0] + n[1] * bone_ldir[1] + n[2] * bone_ldir[2]).max(0.0);
+                        let dot = normal_light_dot(n, bone_ldir);
                         glColor4f(
                             packed_light_255(amb[0] * base_tint[0], dir_col[0] * base_tint[0], dot),
                             packed_light_255(amb[1] * base_tint[1], dir_col[1] * base_tint[1], dot),
@@ -1483,14 +1483,19 @@ impl LoadedMap {
                     .zip(model.mesh.rigid_source_normals.as_ref()) {
                     let light = transforms[last_bone].1;
                     let n = src[vi];
-                    (light[0] * n[0] + light[1] * n[1] + light[2] * n[2]).max(0.0)
+                    normal_light_dot(n, light)
                 } else if use_smooth {
                     let n = normals[vi];
-                    (n[0] * local_ldir[0] + n[1] * local_ldir[1] + n[2] * local_ldir[2]).max(0.0)
+                    normal_light_dot(n, local_ldir)
                 } else {
-                    face_dot
+                    f64::from(face_dot)
                 };
-                let dot = if frame.opts.hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
+                let dot = if frame.opts.hw_lights {
+                    let d = raw_dot.max(0.0);
+                    d * 1.15 + d * d * 0.25
+                } else {
+                    raw_dot
+                };
                 let lit = |i: usize| packed_light_255(amb255[i] * base_tint[i], dir255[i] * base_tint[i], dot);
                 glColor4f(lit(0), lit(1), lit(2), 1.0);
                 let v = local_pose.as_ref().map_or(vertices[vi], |p| p.0[vi]);

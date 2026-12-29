@@ -434,12 +434,12 @@ fn shipped_gun_actions_sample_interpolated_rigid_vertices_when_available() {
         assert_eq!(slots.len(), 1, "{weapon}");
         let slot = slots[0];
         assert_eq!(slot.blend_mode, 0, "{weapon}");
-        assert_eq!(render(slot.frame, slot.next_frame, slot.fraction), middle, "{weapon}");
+        assert_eq!(render(slot.frame, slot.next_frame, slot.fraction as f32), middle, "{weapon}");
         for mode in [1u32, 5, 6, 7] {
             state[0x50..0x54].copy_from_slice(&mode.to_le_bytes());
             let slots = super::super::sma::parse_pose_slots_at(&state, actions.len(), Some(1.5)).unwrap();
             let slot = super::super::sma::single_weapon_preview_slot(&slots).unwrap();
-            assert_eq!(render(slot.frame, slot.next_frame, slot.fraction), middle, "{weapon}");
+            assert_eq!(render(slot.frame, slot.next_frame, slot.fraction as f32), middle, "{weapon}");
         }
         let base = slots[0];
         let layer = super::super::sma::PoseSlot { frame: 10, next_frame: 11,

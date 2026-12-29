@@ -202,6 +202,7 @@ pub struct LoadedMap {
     debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
     pub(crate) replay_brass: Vec<[f32; 12]>,
     pub(crate) replay_dlights: Vec<([f32; 3], f32, [f32; 3])>,
+    pub(crate) replay_smoke: Vec<ReplaySmokeSprite>,
     pending_brass_sounds: std::cell::RefCell<Vec<[f32; 3]>>,
     pending_gib_sounds: std::cell::RefCell<Vec<[f32; 3]>>,
     world_effects: std::cell::RefCell<Vec<MovingWorldEffect>>,
@@ -209,7 +210,8 @@ pub struct LoadedMap {
     screen_blood_until: std::cell::Cell<f32>,
     screen_blood_amount: std::cell::Cell<f32>,
     screen_blood_offset: std::cell::Cell<[f32; 2]>,
-    smoke_trail_texture: u32,
+    smoke_grey_sp_textures: Vec<u32>,
+    smoke_debris_sp_textures: Vec<u32>,
     dlight_spot_texture: u32,
     detail_mask: u32,
     smoke_puffs: std::cell::RefCell<Vec<SmokeTrailPuff>>,
@@ -700,4 +702,3 @@ impl Default for RenderOptions {
         }
     }
 }
-

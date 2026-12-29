@@ -837,7 +837,8 @@ impl LoadedMap {
                 if lrad <= 0.0 {
                     continue;
                 }
-                let inv_rad = 1.0 / lrad;
+                let inv_rad = (1.0_f64 / f64::from(lrad)) as f32;
+                let col255 = [lcol[0] * 255.0, lcol[1] * 255.0, lcol[2] * 255.0];
                 let lpos_leaf = self.raw_point_leaf(lpos);
                 for &surf_idx in &self.opaque_surfaces {
                     let surf = &self.surfaces[surf_idx];
@@ -886,32 +887,38 @@ impl LoadedMap {
                         ];
                         let mut out_mask = 0x0fu8;
                         let mut uvs = [[0.0f32; 2]; 3];
-                        let mut z_attens = [0.0f32; 3];
+                        let mut z_attens = [0.0f64; 3];
                         for (i, v) in vs.iter().enumerate() {
-                            let u = (local_lpos[0] - v.position[0]) * inv_rad + 0.5;
-                            let vt = (local_lpos[1] - v.position[1]) * inv_rad + 0.5;
+                            // RenderDynamicLightPassesForCurrentMesh (0x20073200):
+                            // keep dx on x87 f64, spill dy to f32 before scaling, and keep z_atten in f64.
+                            let u = ((f64::from(local_lpos[0]) - f64::from(v.position[0]))
+                                * f64::from(inv_rad)
+                                + 0.5_f64) as f32;
+                            let dy = local_lpos[1] - v.position[1];
+                            let vt = (f64::from(dy) * f64::from(inv_rad) + 0.5_f64) as f32;
                             uvs[i] = [u, vt];
                             let mut mask = 0u8;
                             if u < 0.0 { mask |= 1; } else if u > 1.0 { mask |= 2; }
                             if vt < 0.0 { mask |= 4; } else if vt > 1.0 { mask |= 8; }
                             out_mask &= mask;
                             let dz = (local_lpos[2] - v.position[2]).abs();
-                            z_attens[i] = if dz >= lrad {
+                            z_attens[i] = if dz > lrad {
                                 0.0
-                            } else if dz >= lrad * 0.5 {
-                                ((lrad - dz) * inv_rad) * 2.0
+                            } else if f64::from(dz) >= f64::from(lrad) * 0.5 {
+                                let t = (f64::from(lrad) - f64::from(dz)) * f64::from(inv_rad);
+                                t + t
                             } else {
                                 1.0
                             };
                         }
-                        if out_mask != 0 || (z_attens[0] <= 0.0 && z_attens[1] <= 0.0 && z_attens[2] <= 0.0) {
+                        if out_mask != 0 {
                             continue;
                         }
                         for ((v, uv), a) in vs.into_iter().zip(uvs).zip(z_attens) {
                             // RenderDynamicLightPassesForCurrentMesh (0x20073200): IEEE round-to-nearest-even (+ 4.5036e15).
-                            let r = (lcol[0] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0);
-                            let g = (lcol[1] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0);
-                            let b = (lcol[2] * 255.0 * a).round_ties_even().clamp(0.0, 255.0) * (1.0 / 255.0);
+                            let r = (f64::from(col255[0]) * a).round_ties_even().clamp(0.0, 255.0) as f32 * (1.0 / 255.0);
+                            let g = (f64::from(col255[1]) * a).round_ties_even().clamp(0.0, 255.0) as f32 * (1.0 / 255.0);
+                            let b = (f64::from(col255[2]) * a).round_ties_even().clamp(0.0, 255.0) as f32 * (1.0 / 255.0);
                             glColor4f(r, g, b, 1.0);
                             glTexCoord2f(uv[0], uv[1]);
                             glVertex3f(v.position[0], v.position[1], v.position[2]);
@@ -1219,4 +1226,19 @@ impl LoadedMap {
         }
         (waves, wave_order, wave_normals)
     }}
+}
+
+#[cfg(test)]
+mod dlight_math_tests {
+    #[test]
+    fn dlight_uv_matches_x87_precision() {
+        let lrad = 200.0_f32;
+        let inv_rad = (1.0_f64 / f64::from(lrad)) as f32;
+        let lx = -3306.3046875_f32;
+        let vx = -3432.0_f32;
+        let u_x87 = ((f64::from(lx) - f64::from(vx)) * f64::from(inv_rad) + 0.5_f64) as f32;
+        let u_f32 = (lx - vx) * inv_rad + 0.5_f32;
+        assert_eq!(u_x87, 1.128_476_5_f32);
+        assert_eq!(u_f32, 1.128_476_6_f32);
+    }
 }

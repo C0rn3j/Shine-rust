@@ -307,7 +307,7 @@ use super::protocol::MAX_ASSEMBLED;
         let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
         let mut player = DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
         let mut snapshots = 0;
-        let mut current = None;
+        let mut current: Option<snapshot::Snapshot> = None;
         let mut shots = [0; 4];
         let mut previous_token = 0;
         // First presentation 1.0666672, last snapshot 398.56296.
@@ -368,6 +368,38 @@ use super::protocol::MAX_ASSEMBLED;
         assert_eq!(snapshots, 27533);
         assert_eq!(current.unwrap().server_time, 398.56296);
         assert_eq!(shots, [245, 114, 11, 2]);
+    }
+
+    #[test]
+    fn diag_frames_450_476() {
+        let path = std::path::Path::new("demos/enter-sp-2bots.sdm");
+        if !path.is_file() { return; }
+        let mut player = DemoPlayer::new(std::io::BufReader::new(std::fs::File::open(path).unwrap())).unwrap();
+        let mut current: Option<snapshot::Snapshot> = None;
+        for frame in 0..=476 {
+            let (events, _) = player.advance_timedemo(frame).unwrap();
+            let mut fired = Vec::new();
+            for event in events {
+                if let PlaybackEvent::Snapshot(s) = event {
+                    if let Some(old) = &current {
+                        if s.player.external_event() != old.player.external_event() && s.player.external_event() & 255 == 72 {
+                            fired.push(format!("LOCAL w={} ev={} t={:.4}", s.player.active_weapon(), s.player.external_event(), s.server_time));
+                        }
+                    }
+                    current = Some(s);
+                }
+            }
+            if frame >= 455 && frame <= 475 {
+                let s = current.as_ref().unwrap();
+                let now = player.presentation_time(s);
+                let shot = player.local_shot();
+                let (v, cyc) = player.frame(s).camera_motion();
+                let horiz = v[0].hypot(v[1]);
+                let f_nonzero: Vec<_> = (0..52).filter(|&i| s.player.fields[i] != 0 && !matches!(i, 6..=11 | 24..=26 | 32..=34)).map(|i| (i, s.player.fields[i])).collect();
+                eprintln!("f={frame} w={} ammo={} ev={} v={horiz:.1} cyc={cyc:.2} shot={:?} age={:.4} ve={:?} f={f_nonzero:?}",
+                    s.player.active_weapon(), s.player.weapon_ammo(1), s.player.external_event(), shot.map(|x| x.time), shot.map_or(-1.0, |x| x.age(now)), shot.and_then(|x| x.view_elapsed(now)));
+            }
+        }
     }
 
     #[test]

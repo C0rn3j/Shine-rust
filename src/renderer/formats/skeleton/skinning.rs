@@ -26,7 +26,7 @@ impl Skeleton {
         action: &super::super::sma::Action, frame: u16, next_frame: u16, fraction: f32, world: bool)
         -> Result<Vec<[f32; 3]>, &'static str>
     {
-        let slot = super::super::sma::PoseSlot { action_index: 0, frame, next_frame, fraction,
+        let slot = super::super::sma::PoseSlot { action_index: 0, frame, next_frame, fraction: f64::from(fraction),
             flags: 8, blend_mode: 0, first: 0, last: 0, mode6_progress: None };
         self.layered_rigid_vertices(vertices, std::slice::from_ref(action), &[slot], world)
     }
@@ -72,7 +72,7 @@ impl Skeleton {
             let progress = if mode == 7 {
                 let span = slot.last as i64 - slot.first as i64;
                 if span == 0 { return Err("zero transition range"); }
-                (slot.frame as i64 - slot.first as i64) as f32 / span as f32
+                (slot.frame as i64 - slot.first as i64) as f64 / span as f64
             } else { 1. };
             for (track, index) in action.tracks.iter().zip(super::super::sma::bind_tracks(action, &self.bone_names)?) {
                 if mode == 6 {
@@ -86,7 +86,7 @@ impl Skeleton {
                 let sample = super::super::sma::sample_track_f64(track, slot.frame, slot.next_frame, slot.fraction, anim_scale)
                     .ok_or("unsupported animation track")?;
                 if mode == 5 {
-                    let factor = f64::from(1.0 / ordinal as f32);
+                    let factor = 1.0_f64 / ordinal as f64;
                     for axis in 0..3 {
                         let old = f64::from(animated[index].0[axis]);
                         let mut target = sample.0[axis];
@@ -113,7 +113,7 @@ impl Skeleton {
                         .ok_or("unsupported animation track")?;
                     if current == ([0.; 3], [0.; 3]) { continue; }
                     if progress < 1. {
-                        let prog = f64::from(progress);
+                        let prog = progress;
                         for axis in 0..3 {
                             let old = f64::from(animated[index].0[axis]);
                             let mut target = sample.0[axis];
@@ -179,7 +179,7 @@ impl Skeleton {
             let action = actions.get(slot.action_index).ok_or("invalid action index")?;
             let mut out = vec![([0.0f32; 3], [0.0f32; 3]); bone_count];
             for (track, index) in action.tracks.iter().zip(super::super::sma::bind_tracks(action, &self.bone_names)?) {
-                out[index] = super::super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, anim_scale)
+                out[index] = super::super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction as f32, anim_scale)
                     .ok_or("unsupported animation track")?;
             }
             Ok(out)
@@ -742,10 +742,10 @@ fn mode_seven_keeps_f64_interpolation_before_final_store() {
     };
     let slots = [
         PoseSlot { action_index: 0, frame: 0, next_frame: 0, flags: 8, blend_mode: 0, fraction: 0.0, first: 0, last: 0, mode6_progress: None },
-        PoseSlot { action_index: 1, frame: 3, next_frame: 4, flags: 8, blend_mode: 7, fraction: frac, first: 0, last: 4, mode6_progress: None },
+        PoseSlot { action_index: 1, frame: 3, next_frame: 4, flags: 8, blend_mode: 7, fraction: f64::from(frac), first: 0, last: 4, mode6_progress: None },
     ];
     let mats = sk.layered_pose_matrices_with_rotations_and_scale(&[base_action, trans_action], &slots, false, &[], 1.0).unwrap();
-    let sample_f64 = super::super::sma::sample_track_f64(&trans_track, 3, 4, frac, 1.0).unwrap();
+    let sample_f64 = super::super::sma::sample_track_f64(&trans_track, 3, 4, f64::from(frac), 1.0).unwrap();
     let sample_f32 = super::super::sma::sample_track(&trans_track, 3, 4, frac, 1.0).unwrap();
     let exp_rot_f64: [f32; 3] = std::array::from_fn(|axis| (sample_f64.0[axis] * f64::from(prog)) as f32);
     let exp_rot_f32: [f32; 3] = std::array::from_fn(|axis| sample_f32.0[axis] * prog);

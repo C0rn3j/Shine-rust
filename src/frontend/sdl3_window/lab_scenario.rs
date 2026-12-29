@@ -10,7 +10,8 @@ use std::path::Path;
 use crate::engine::bot_logic::BotRosterEntry;
 use crate::engine::custom_maps::DataLayers;
 use crate::frontend::map_view::{
-    ImpactEffect, LabActor, LoadedMap, Projectile, SurfaceMarkKind, WorldEffectKind,
+    ImpactEffect, LabActor, LoadedMap, Projectile, ReplaySmokeSprite, SurfaceMarkKind,
+    WorldEffectKind,
 };
 
 const LIVE_BAYS: &str = include_str!("../../../effectlab/live-bays.txt");
@@ -198,6 +199,7 @@ struct ParsedTrace {
     bot_client: HashMap<usize, BotClientSample>,
     brass: HashMap<usize, Vec<[f32; 12]>>,
     dlights: HashMap<usize, Vec<([f32; 3], f32, [f32; 3])>>,
+    smoke: HashMap<usize, Vec<ReplaySmokeSprite>>,
     spawn_spray: HashMap<usize, ([f32; 3], u32)>,
     bot_actions: HashMap<usize, [u8; 0x114]>,
 }
@@ -250,6 +252,29 @@ fn parse_trace_text(text: &str) -> Result<ParsedTrace, String> {
                     return Err(format!("invalid spawn_spray pose: {line}"));
                 }
                 trace.spawn_spray.insert(frame, ([x, y, z], draws as u32));
+            }
+            "smoke" => {
+                let invalid = || format!("invalid smoke record: {line}");
+                let frame = pu(1).filter(|_| p.len() == 13).ok_or_else(invalid)?;
+                let kind = pu(2).filter(|&k| k <= 1).ok_or_else(invalid)?;
+                let variant = pu(3).filter(|&v| v < 8).ok_or_else(invalid)?;
+                let x = pf(4).filter(|v| v.is_finite()).ok_or_else(invalid)?;
+                let y = pf(5).filter(|v| v.is_finite()).ok_or_else(invalid)?;
+                let z = pf(6).filter(|v| v.is_finite()).ok_or_else(invalid)?;
+                let radius = pf(7).filter(|v| v.is_finite()).ok_or_else(invalid)?;
+                let angle_deg = pf(8).filter(|v| v.is_finite()).ok_or_else(invalid)?;
+                let mut rgba = [0u8; 4];
+                for (i, c) in rgba.iter_mut().enumerate() {
+                    *c = p.get(9 + i).and_then(|s| s.parse::<u8>().ok()).ok_or_else(invalid)?;
+                }
+                trace.smoke.entry(frame).or_default().push(ReplaySmokeSprite {
+                    is_debris: kind == 1,
+                    variant,
+                    pos: [x, y, z],
+                    radius,
+                    angle_deg,
+                    rgba,
+                });
             }
             "brass" => {
                 let invalid = || format!("invalid brass record: {line}");
@@ -419,6 +444,31 @@ fn pulser_records_accept_legacy_and_bounded_rng_counts() {
 }
 
 #[test]
+fn smoke_records_parse_and_validate() {
+    let line = "smoke 20 0 3 10 20 30 64.5 -12.25 255 255 255 180";
+    let debris = "smoke 20 1 7 1 2 3 34 0 255 255 255 102";
+    let trace = parse_trace_text(&format!("{line}\n{debris}")).unwrap();
+    assert_eq!(trace.smoke[&20].len(), 2);
+    assert!(!trace.smoke[&20][0].is_debris);
+    assert_eq!(trace.smoke[&20][0].variant, 3);
+    assert_eq!(trace.smoke[&20][0].pos, [10., 20., 30.]);
+    assert_eq!(trace.smoke[&20][0].radius, 64.5);
+    assert_eq!(trace.smoke[&20][0].angle_deg, -12.25);
+    assert_eq!(trace.smoke[&20][0].rgba, [255, 255, 255, 180]);
+    assert!(trace.smoke[&20][1].is_debris);
+    assert_eq!(trace.smoke[&20][1].variant, 7);
+    for bad in [
+        "smoke 20 0 3 10 20 30",
+        "smoke 20 2 3 10 20 30 64 0 255 255 255 180",
+        "smoke 20 0 8 10 20 30 64 0 255 255 255 180",
+        "smoke 20 0 3 NaN 20 30 64 0 255 255 255 180",
+        "smoke 20 0 3 10 20 30 64 0 255 255 255 256",
+    ] {
+        assert!(parse_trace_text(bad).is_err(), "expected error for {bad}");
+    }
+}
+
+#[test]
 fn brass_records_keep_multiple_client_poses_per_frame() {
     let pose = "brass 23 10 20 30 1 0 0 0 1 0 0 0 1";
     let trace = parse_trace_text(&format!("{pose}\n{pose}")).unwrap();
@@ -577,6 +627,10 @@ impl LabScenarioDriver {
         if let Some(&(origin, draws)) = self.trace.as_ref().and_then(|t| t.spawn_spray.get(&frame_idx)) {
             map.replay_spawn_spray(origin, draws, frame_idx == 0);
         }
+        map.replay_smoke.clear();
+        if smoke_trails && let Some(sprites) = self.trace.as_ref().and_then(|t| t.smoke.get(&frame_idx)) {
+            map.replay_smoke.extend_from_slice(sprites);
+        }
         match self.kind.as_str() {
             "blood_explode" | "oil_explode" => {
                 let oil = self.kind == "oil_explode";
@@ -712,14 +766,14 @@ impl LabScenarioDriver {
                                 self.proj_spawn_vel,
                             )
                         };
-                        if smoke_trails && (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
+                        if smoke_trails && self.trace.is_none() && (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
                             map.spawn_smoke_puff(
                                 pos,
-                                if weapon_idx == 5 { 30.0 } else { 18.0 },
+                                if weapon_idx == 5 { 64.0 } else { 50.0 },
                                 time_sec,
-                                0.4,
+                                if weapon_idx == 5 { 2.0 } else { 1.5 },
                             );
-                            self.trail_next_time = time_sec + 0.06;
+                            self.trail_next_time = time_sec + 0.05;
                         }
                         let launch_angles = (weapon_idx == 3).then(|| {
                             let v = self.proj_spawn_vel;
@@ -790,8 +844,13 @@ impl LabScenarioDriver {
                             p.pos[k] += p.vel[k] * dt;
                         }
                         if smoke_trails && (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
-                            map.spawn_smoke_puff(p.pos, if weapon_idx == 5 { 30.0 } else { 18.0 }, time_sec, 0.4);
-                            self.trail_next_time = time_sec + 0.06;
+                            map.spawn_smoke_puff(
+                                p.pos,
+                                if weapon_idx == 5 { 64.0 } else { 50.0 },
+                                time_sec,
+                                if weapon_idx == 5 { 2.0 } else { 1.5 },
+                            );
+                            self.trail_next_time = time_sec + 0.05;
                         }
                         projectiles.push(p.clone());
                     }

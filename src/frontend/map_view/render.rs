@@ -339,8 +339,11 @@ impl LoadedMap {
             self.render_break_flashes(&frame, right_axis, up_axis);
             self.render_debris_and_brass(&frame, &dlights, flare_dt, &mut batch_shadows);
             self.render_surface_marks_and_waves(&frame, &wave_order, &wave_normals);
-            self.render_particle_sprays(&frame, flare_dt, right_axis, up_axis);
-            self.render_smoke_puffs(&frame, flare_dt, right_axis, up_axis);
+            self.render_projectile_models(projectiles, time_sec, &opts, &dlights, captured_view);
+            self.step_particle_sprays(&frame, flare_dt);
+            self.render_particle_sprays_range(&frame, right_axis, up_axis, i32::MIN, 9);
+            self.render_smoke_puffs(&frame, flare_dt, right_axis, up_axis, batch_shadows);
+            self.render_particle_sprays_range(&frame, right_axis, up_axis, 9, i32::MAX);
             self.render_shadow_and_wake_marks(&frame);
 
             // Pass 5: Projectiles and impact sparks
