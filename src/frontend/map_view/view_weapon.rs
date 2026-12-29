@@ -18,10 +18,17 @@ pub(super) struct HeldWeaponModel {
     pub(super) lighting_diffuse: bool,
 }
 
+pub(super) struct ViewWeaponFlash {
+    pub(super) bone: usize,
+    pub(super) spec: crate::renderer::formats::resource::PolyBlendSpec,
+    pub(super) texture: u32,
+}
+
 pub(super) struct ViewWeaponModel {
     pub(super) mesh: crate::renderer::formats::smd::SmdModelData,
     pub(super) action: Option<crate::renderer::formats::sma::Action>,
     pub(super) groups: Vec<ViewWeaponGroup>,
+    pub(super) flash: Option<ViewWeaponFlash>,
     pub(super) batch_normals: std::sync::OnceLock<Vec<[f32; 3]>>,
 }
 

@@ -349,8 +349,28 @@ where
                 if view.prepare_rigid_player_preview() {
                     let skeleton = view.skeleton.as_ref().unwrap();
                     let mut groups = Vec::new();
+                    let orient_table: Vec<OrientBasis> = scripts
+                        .and_then(|s| s.get("orients"))
+                        .map(parse_orient_table)
+                        .unwrap_or_default();
+                    let mut flash = None;
                     for (bone, &range) in skeleton.vertex_ranges.iter().enumerate() {
-                        if range.1 == 0 { continue; }
+                        if range.1 == 0 {
+                            if flash.is_none()
+                                && let Some(material) = skeleton.bone_materials.get(bone).and_then(Option::as_deref)
+                                && let Some(tokens) = std::str::from_utf8(material).ok().and_then(|n| scripts?.get(n))
+                                && let Some(spec) = parse_poly_blend_spec(tokens, &orient_table)
+                            {
+                                let mat_nomip = effector_has_nomipmaps(material, scripts);
+                                let texture = resolve_smd_texture_name(material, scripts)
+                                    .map(|name| tex.load_cached_mode(&name, mat_nomip))
+                                    .unwrap_or(0);
+                                if texture != 0 {
+                                    flash = Some(ViewWeaponFlash { bone, spec, texture });
+                                }
+                            }
+                            continue;
+                        }
                         let material = skeleton.bone_materials.get(bone).and_then(Option::as_deref)
                             .unwrap_or(&view.default_effector);
                         let mat_nomip = effector_has_nomipmaps(material, scripts);
@@ -401,7 +421,7 @@ where
                             .and_then(|path| std::fs::read_to_string(path).ok())
                             .and_then(|text| crate::renderer::formats::sms_animation::parse_player_actions(&text).ok()))
                         .and_then(|actions| actions.into_iter().next());
-                    if !groups.is_empty() { view_model = Some(ViewWeaponModel { mesh: view, action, groups, batch_normals: Default::default() }); }
+                    if !groups.is_empty() { view_model = Some(ViewWeaponModel { mesh: view, action, groups, flash, batch_normals: Default::default() }); }
                 }
             }
             let flash_bone_name: &[u8] = if wdef.hand_smd.to_ascii_lowercase().ends_with("machinegun.smd") {

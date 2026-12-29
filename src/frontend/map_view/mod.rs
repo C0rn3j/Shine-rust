@@ -544,6 +544,9 @@ pub struct ViewWeaponFrame {
     pub horizontal_speed: f32,
     pub signed_stride: f32,
     pub muzzle_flash: bool,
+    /// Demo-only override matching `ClientQueueWeaponModelAndEffect` (0x100149b0):
+    /// `flTime - player_obj->flFire_time <= 0.02`, independent of `ThinkWeaponMachineGun`.
+    pub demo_muzzle_dlight: bool,
 }
 
 #[derive(Clone, Copy, Debug)]

@@ -153,6 +153,12 @@ pub(super) struct DemoView {
     spring: ViewOriginSpring,
     pending_fall: Option<f32>,
     pub(super) roll: f32,
+    pub(super) mg_fire: Option<(usize, f32)>,
+    pub(super) mg_release: Option<f32>,
+    pub(super) mg_in_loop: bool,
+    pub(super) mg_pending_attack: bool,
+    pub(super) mg_dlight_active: bool,
+    pub(super) mg_flash_remaining: f32,
 }
 
 // Only the vertical velocity receives impulses (ShineEng 1001c770).
@@ -214,6 +220,50 @@ fn weapon_landing_is_vertical_and_weapon_five_limits_travel() {
     assert_eq!(light.velocity, -0.625);
 }
 
+#[test]
+fn demo_machinegun_ignores_mid_stop_shots_and_flashes_three_frames() {
+    let mut view = DemoView::default();
+    let ft = 0.033;
+    // Frame 456: shot starts FireStart (20..23) and 0.132s flash.
+    view.mg_pending_attack = true;
+    view.step_machinegun(1, 148, 0.05, ft);
+    assert_eq!(view.mg_fire, Some((1, 0.0)));
+    assert!(view.mg_dlight_active);
+    assert!(view.mg_flash_remaining > 0.0);
+    // Frame 457: FireStart advancing, flash ON, dlight OFF (past 20ms).
+    view.step_machinegun(1, 148, 0.05, ft);
+    assert_eq!(view.mg_fire, Some((1, 0.05)));
+    assert!(!view.mg_dlight_active);
+    assert!(view.mg_flash_remaining > 0.0);
+    // Frame 458: FireStart hits 3*ft and enters FireLoop first, flash ON.
+    view.step_machinegun(1, 148, 0.05, ft);
+    assert!(view.mg_in_loop && view.mg_release.is_none());
+    assert!(view.mg_flash_remaining > 0.0);
+    // Frame 459: released -> StopMachineGunFireAnim (24..30) starts, flash OFF.
+    view.step_machinegun(1, 148, 0.05, ft);
+    assert_eq!((view.mg_fire, view.mg_release), (None, Some(0.0)));
+    assert_eq!(view.mg_flash_remaining, 0.0);
+    // Frames 460-461: Stop progressing.
+    view.step_machinegun(1, 148, 0.05, ft);
+    view.step_machinegun(1, 148, 0.05, ft);
+    // Frame 462: shot arrives while Stop is still BUSY (0.15 < 0.198) -> ignored, no flash,
+    // but ClientQueueWeaponModelAndEffect (0x100149b0) still fires the muzzle dlight.
+    view.mg_pending_attack = true;
+    view.step_machinegun(1, 147, 0.05, ft);
+    assert!(view.mg_fire.is_none() && view.mg_release.is_some());
+    assert!(view.mg_dlight_active);
+    assert_eq!(view.mg_flash_remaining, 0.0);
+    // Frame 463: Stop completes back to idle.
+    view.step_machinegun(1, 147, 0.05, ft);
+    assert_eq!((view.mg_fire, view.mg_release), (None, None));
+    assert!(!view.mg_dlight_active);
+    // Frame 468: next shot starts cleanly.
+    view.mg_pending_attack = true;
+    view.step_machinegun(1, 146, 0.05, ft);
+    assert_eq!(view.mg_fire, Some((1, 0.0)));
+    assert!(view.mg_flash_remaining > 0.0);
+}
+
 // ClientStartPlayerDeathAnimation saves the last rendered view. The model
 // callback (10011490) changes it once per animation frame, up to 21 times.
 struct DeathView {
@@ -240,6 +290,51 @@ impl DeathView {
 }
 
 impl DemoView {
+    pub(super) fn step_machinegun(&mut self, active: usize, ammo: i32, dt: f32, frame_time: f32) {
+        let ft = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+        let dt = dt.max(0.0);
+        let held = std::mem::take(&mut self.mg_pending_attack);
+        self.mg_dlight_active = active == 1 && held;
+        if active != 1 {
+            self.mg_fire = None;
+            self.mg_release = None;
+            self.mg_in_loop = false;
+            self.mg_flash_remaining = 0.0;
+            return;
+        }
+        self.mg_flash_remaining = (self.mg_flash_remaining - dt).max(0.0);
+        if let Some(elapsed) = &mut self.mg_release {
+            *elapsed += dt;
+            if *elapsed >= 6.0 * ft {
+                self.mg_release = None;
+            }
+        } else if let Some((_, elapsed)) = &mut self.mg_fire {
+            *elapsed += dt;
+            if ammo <= 0 {
+                self.mg_fire = None;
+                self.mg_in_loop = false;
+                self.mg_release = Some(0.0);
+            } else if self.mg_in_loop {
+                if !held {
+                    self.mg_fire = None;
+                    self.mg_in_loop = false;
+                    self.mg_release = Some(0.0);
+                }
+            } else if *elapsed >= 3.0 * ft {
+                // FireStart (20..23) completes by dispatching FireLoop (31..45) first;
+                // StopMachineGunFireAnim (24..30) triggers on the following tick if released.
+                self.mg_in_loop = true;
+            }
+        }
+        // BuildTempClientPlayerModelState (0x10016190) + ThinkWeaponMachineGun (0x1011c0e0):
+        // in demo playback BUTTON_ATTACK is only set on the exact frame SNAP_EVENT_WEAPON_FIRE
+        // arrives, and FireStart is ignored while BUSY (FireStart 20..23 or Stop 24..30).
+        if held && ammo > 0 && self.mg_fire.is_none() && self.mg_release.is_none() {
+            self.mg_fire = Some((1, 0.0));
+            self.mg_flash_remaining = 0.132;
+        }
+    }
+
     pub(super) fn weapon_offset(&self, pitch: f32) -> [f32; 3] {
         // Project world Z onto the rolled forward/right/up axes. Gun cvars
         // and the FOV adjustment are applied in that local space (10014a80).

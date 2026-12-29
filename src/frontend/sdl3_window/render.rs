@@ -44,7 +44,11 @@ impl Sdl3Window {
             (snap.player.active_weapon() == i16::from(shot.weapon) && shot.weapon < 9)
                 .then(|| (shot, player.presentation_time(snap)))
         });
-        let demo_flash = demo_shot.is_some_and(|(shot, now)| shot.age(now) < 0.06);
+        let demo_flash = if self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.active_weapon() == 1) {
+            self.demo_view.mg_flash_remaining > 0.0
+        } else {
+            demo_shot.is_some_and(|(shot, now)| shot.age(now) < 0.06)
+        };
         let elektra_ft = self.active_map.as_ref().map_or(0.033, |m| m.view_weapon_frame_time(7));
         let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
             elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
@@ -334,12 +338,22 @@ impl Sdl3Window {
                                 self.game_session.as_ref().and_then(|s| s.hyperblaster_events.as_ref())
                                     .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
                             } else { elapsed }
-                        })).or_else(|| demo_shot.and_then(|(shot, now)| shot.view_elapsed(now))),
+                        })).or_else(|| {
+                            if self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.active_weapon() == 1) {
+                                self.demo_view.mg_fire.map(|(_, e)| e)
+                            } else {
+                                demo_shot.and_then(|(shot, now)| shot.view_elapsed(now))
+                            }
+                        }),
                     release_elapsed: self.game_session.as_ref().and_then(|s| match widx {
                         1 => s.machinegun_release_elapsed,
                         6 => s.hyperblaster_release_elapsed,
                         7 => s.elektra_release_elapsed,
                         _ => None,
+                    }).or_else(|| {
+                        (self.demo_last_snapshot.is_some() && widx == 1)
+                            .then_some(self.demo_view.mg_release)
+                            .flatten()
                     }),
                     switch: self.game_session.as_ref().and_then(|s| s.weapon_switch.map(|sw| match sw {
                         WeaponSwitchState::Holster { elapsed, .. } => (false, elapsed),
@@ -358,6 +372,11 @@ impl Sdl3Window {
                         if s.on_ground && !s.noclip { s.signed_stride() } else { 0. }
                     }),
                     muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
+                    demo_muzzle_dlight: if self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.active_weapon() == 1) {
+                        self.demo_view.mg_dlight_active
+                    } else {
+                        demo_shot.is_some_and(|(shot, now)| shot.age(now) <= 0.02)
+                    },
                 },
                 projs,
                 imps,

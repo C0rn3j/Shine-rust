@@ -97,10 +97,23 @@ replace map preview bots and pickups.
   The elevator (`*13`) rises 182 units and is at the top at frame 740.
   The map defines this elevator as a vertically moving `func_door`.
 - **Combat:** Recorded fire events drive local weapon animations, remote
-  firing poses and muzzle flashes. The native flash windows are 60 ms
-  locally and 132 ms remotely. Fire events do not generate extra shots,
-  sounds or ammo changes. `PM_DEAD` hides the local weapon. Dead actors
-  can play a death action; separate bodies hold a final pose.
+  firing poses and muzzle flashes. Dedicated first-person viewmodels render
+  their zero-vertex `PolyBlend` flash bone effector (e.g. `machinegunFlash`)
+  while the flash is active. Local MachineGun demo playback mirrors
+  `BuildTempClientPlayerModelState` / `ThinkWeaponMachineGun` (`0x10016190` /
+  `0x1011c0e0`): attack input pulses only on the frame `SNAP_EVENT_WEAPON_FIRE`
+  (`72`) arrives, `FireStart` transitions through `FireLoop` before
+  `StopMachineGunFireAnim`, mid-`Stop` shots are ignored for the viewmodel and
+  132 ms flash window, and `ClientQueueWeaponModelAndEffect` (`0x100149b0`)
+  still emits the muzzle dlight at the view origin on the arrival frame
+  (other weapons keep the 60 ms local flash window; remote actors use 132 ms).
+  Fire events do not generate extra shots, sounds or ammo changes. `PM_DEAD`
+  hides the local weapon. Dead actors can play a death action; separate bodies
+  hold a final pose. Note: on `enter-sp-2bots` frames 462 and 468, the floor
+  dlight pass in `render_dynamic_lights` is still brighter than the original
+  even when the gun lighting matches (`462` gun MAE 0.251 vs floor MAE 7.869);
+  the muzzle dlight radius also still uses a time-based pulse instead of
+  `rand() & 0x31`.
 - **Impacts:** Recorded bullet and machine-gun hits share gameplay's
   decal rotation and `smokeGrey` / `partGrey` selection. Smoke and sparks
   start 0.2 units above the surface even when marks are off.

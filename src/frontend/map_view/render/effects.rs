@@ -444,15 +444,26 @@ impl LoadedMap {
             5..=8 => [1.0, 0.75, 0.0],
             _ => [1.0, 0.9, 0.7],
         };
-        if frame.opts.show_weapon && (frame.weapon.muzzle_flash || frame.weapon.fire_elapsed.is_some_and(|e| e <= 0.02)) {
+        let muzzle_dlight_on = if frame.weapon.demo_time.is_some() {
+            // ClientQueueWeaponModelAndEffect (0x100149b0): dlight fires within 20 ms of flFire_time
+            // even when ThinkWeaponMachineGun ignores the shot during Stop.
+            frame.weapon.demo_muzzle_dlight
+        } else {
+            frame.weapon.muzzle_flash || frame.weapon.fire_elapsed.is_some_and(|e| e <= 0.02)
+        };
+        if frame.opts.show_weapon && muzzle_dlight_on {
             let muzzle_col = muzzle_flash_color(frame.weapon.active_weapon);
             let (fwd, right, up) = (frame.cam_forward, frame.cam_right, frame.cam_up);
             let hand_sign = match frame.weapon.hand { 1 => -1.0, 2 => 0.0, _ => 1.0 };
-            let mpos = [
-                frame.camera.pos[0] + fwd[0] * 16.0 + right[0] * (6.0 * hand_sign) + up[0] * -4.0,
-                frame.camera.pos[1] + fwd[1] * 16.0 + right[1] * (6.0 * hand_sign) + up[1] * -4.0,
-                frame.camera.pos[2] + fwd[2] * 16.0 + right[2] * (6.0 * hand_sign) + up[2] * -4.0,
-            ];
+            let mpos = if frame.weapon.demo_time.is_some() {
+                frame.eff_cam_pos
+            } else {
+                [
+                    frame.camera.pos[0] + fwd[0] * 16.0 + right[0] * (6.0 * hand_sign) + up[0] * -4.0,
+                    frame.camera.pos[1] + fwd[1] * 16.0 + right[1] * (6.0 * hand_sign) + up[1] * -4.0,
+                    frame.camera.pos[2] + fwd[2] * 16.0 + right[2] * (6.0 * hand_sign) + up[2] * -4.0,
+                ]
+            };
             let pulse = ((frame.time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
             list.push((mpos, pulse, muzzle_col));
         }

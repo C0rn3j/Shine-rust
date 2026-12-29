@@ -28,6 +28,7 @@ impl LoadedMap {
             horizontal_speed,
             signed_stride,
             muzzle_flash,
+            demo_muzzle_dlight: _,
         } = frame.weapon;
     if !frame.opts.no_mesh_model && frame.opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
         glClear(GL_DEPTH_BUFFER_BIT);
@@ -292,6 +293,27 @@ impl LoadedMap {
                 fog_weapon(&mut group.corners.iter().map(|&(idx, _)| position(idx as usize)));
             }
             glDisable(GL_CULL_FACE);
+            if muzzle_flash && let Some(flash) = &view.flash {
+                let bone = posed.as_ref().filter(|_| bone_local).and_then(|p| p.2.get(flash.bone));
+                if let Some(m) = bone {
+                    let world_bone = entity.as_ref().map(|e| smd_pose::mul::<true>(e, m));
+                    let mv = match world_bone {
+                        Some(world) => match frame.captured_view {
+                            Some(v) => smd_pose::mul::<true>(&v, &world),
+                            None => weapon_world_to_eye(world, camera_basis, frame.eff_cam_pos),
+                        },
+                        None => weapon_bone_modelview(&weapon_mv, *m, x_scale, camera_basis, frame.eff_cam_pos),
+                    };
+                    let origin = [mv[12], mv[13], mv[14]];
+                    let inst = PolyBlendInstance::simple(origin, flash.spec.clone(), vec![flash.texture], frame.time_sec);
+                    glLoadIdentity();
+                    glEnable(GL_BLEND);
+                    glDepthMask(0);
+                    draw_poly_blend_instance(&inst, [0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], self.sun_dir, frame.time_sec);
+                    glDepthMask(1);
+                    glDisable(GL_BLEND);
+                }
+            }
             glLoadIdentity();
             glMultMatrixf(weapon_mv.as_ptr());
         } else {

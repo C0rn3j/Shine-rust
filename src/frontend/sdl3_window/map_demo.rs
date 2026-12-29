@@ -641,6 +641,9 @@ impl Sdl3Window {
             // ClientPlayWeaponFireEffects (10015fb0) selects a fire sound variant (1 draw),
             // then calls ClientEjectBulletShellCasing (10016810, 11 draws) for 0|1|4 or
             // ClientEjectShotgunShellCasing (100163d0, 8 draws) for 2 when cg_cartridgeCaseTime > 0.
+            if weapon == 1 {
+                self.demo_view.mg_pending_attack = true;
+            }
             map.advance_effect_rng(1);
             if self.cartridge_case_time > 0.0 && self.game_options.shell_ejection {
                 let pose = snap.player.pose();
@@ -877,6 +880,15 @@ impl Sdl3Window {
                 }));
             }
             let (origin, view_angles) = self.demo_view.present(&frame, last, now as f32);
+            let active_weapon = last.player.active_weapon().max(0) as usize;
+            let mg_ft = self.active_map.as_ref().map_or(0.033, |m| m.view_weapon_frame_time(1));
+            let mg_ammo = if last.player.is_dead() { 0 } else { i32::from(last.player.weapon_ammo(1)) };
+            self.demo_view.step_machinegun(
+                if last.player.is_dead() { usize::MAX } else { active_weapon },
+                mg_ammo,
+                self.demo_view.frame_delta,
+                mg_ft,
+            );
             if origin.iter().chain(view_angles.iter()).all(|v| v.is_finite()) {
                 self.cam_pos = origin;
                 self.cam_yaw = view_angles[1] - 90.0;
