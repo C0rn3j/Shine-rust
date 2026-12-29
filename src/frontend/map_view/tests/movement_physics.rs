@@ -532,6 +532,7 @@ fn enter_live_swept_movement_walks_and_stays_grounded() {
 }
 
 #[test]
+#[ignore = "reproduces verified OG PlayerWalkMoveCandidate (0x10121200) 0.75s landing overbounce at 20/60/120 Hz (matches og-{20,60,120}.actor.csv.gz Case 3); kept for OG parity until movement/tick divergence is decided"]
 fn enter_released_strafe_tap_does_not_accelerate_on_landing() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }

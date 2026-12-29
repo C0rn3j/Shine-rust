@@ -1,6 +1,5 @@
 //! Active match session state, scoring/results, damage triggers, sounds, and viewport mapping.
 
-use super::super::audio::*;
 use super::*;
 
 #[cfg(test)]
@@ -210,6 +209,8 @@ pub(in crate::frontend::sdl3_window) struct ActiveGameSession {
     pub(in crate::frontend::sdl3_window) respawn_input_locked: bool,
     pub(in crate::frontend::sdl3_window) death_gibbed: bool,
     pub(in crate::frontend::sdl3_window) death_raw_health: i32,
+    /// Deterministic RNG state for hitscan spread inside `step_gameplay`.
+    pub(in crate::frontend::sdl3_window) spread_rng: u32,
 }
 
 
@@ -373,35 +374,6 @@ pub(in crate::frontend::sdl3_window) fn weapon_fire_sound_candidates(weapon_idx:
     }
 }
 
-pub(in crate::frontend::sdl3_window) fn play_weapon_fire_sound(sfx: &mut SfxPlayer, weapon_idx: usize, source: Option<[f32; 3]>) {
-    if weapon_idx == 7 && source.is_none() {
-        return;
-    }
-    let candidates = weapon_fire_sound_candidates(weapon_idx);
-    match source {
-        Some(pos) => {
-            let gain = if weapon_idx == 7 { 0.8 } else { 1.0 };
-            sfx.play_variant_at(candidates, pos, gain);
-        }
-        None => sfx.play_variant(candidates),
-    }
-}
-
-pub(in crate::frontend::sdl3_window) fn play_breakable_sound(sfx: &mut SfxPlayer, map: &mut crate::frontend::map_view::LoadedMap, pos: [f32; 3]) {
-    if let Some(custom) = map.take_last_break_sound() {
-        sfx.play_at(&custom, pos, 1.0);
-    } else {
-        sfx.play_variant_at(&["misc/glass_1.wav", "misc/glass_2.wav"], pos, 1.0);
-    }
-}
-
-pub(in crate::frontend::sdl3_window) fn play_player_pain_sound(sfx: &mut SfxPlayer, sess: &mut ActiveGameSession) {
-    if sess.pain_sound_cooldown <= 0.0 {
-        sfx.play_player_model_sound(&sess.player_model, player_pain_filename(sess.health), 1.0);
-        sess.pain_sound_cooldown = 0.5;
-    }
-}
-
 pub(in crate::frontend::sdl3_window) fn normalize_player_model_name(raw: Option<&[u8]>) -> Vec<u8> {
     let Some(raw) = raw else { return b"baster".to_vec(); };
     let text = String::from_utf8_lossy(raw);
@@ -438,22 +410,6 @@ pub(in crate::frontend::sdl3_window) fn is_team_game(task_type: &str) -> bool {
         || task_type.eq_ignore_ascii_case("CTF")
         || task_type.eq_ignore_ascii_case("Domination")
         || task_type.eq_ignore_ascii_case("Assault")
-}
-
-pub(in crate::frontend::sdl3_window) fn play_player_death_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
-    // PlayerDie (0x10116d40) with flGib_health = -50.0:
-    // - Gib death emits event 0x2f -> 0x56: media 0x61 (gurp1.wav) for lr300, 0x60 (drown.wav) otherwise.
-    // - Non-gib death emits event 0x43: death1..3.wav.
-    // Per-fragment Misc/gib_sound.wav plays on first bounce via `map.take_gib_sounds()`.
-    if sess.health <= -50 {
-        let is_robot = sess.player_model.eq_ignore_ascii_case(b"lr300");
-        let sound = if is_robot { "gurp1.wav" } else { "drown.wav" };
-        sfx.play_player_model_sound(&sess.player_model, sound, 1.0);
-        return;
-    }
-    let variants = ["death1.wav", "death2.wav", "death3.wav"];
-    let idx = (sess.deaths as usize) % variants.len();
-    sfx.play_player_model_sound(&sess.player_model, variants[idx], 1.0);
 }
 
 // Always stretch the rendered game frame to cover the entire OpenGL framebuffer

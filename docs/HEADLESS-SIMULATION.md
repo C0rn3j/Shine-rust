@@ -10,25 +10,37 @@ Record the test or replay that verifies each completed item.
 
 ## 1. Capture current behavior
 
-- [ ] Trace one frame from [render.rs](../src/frontend/sdl3_window/render.rs)
+- [x] Trace one frame from [render.rs](../src/frontend/sdl3_window/render.rs)
   through [player_loop.rs](../src/frontend/sdl3_window/player_loop.rs). Record
   the order of movement, world updates, firing, damage, bot decisions and scoring.
-- [ ] Capture short input sequences and expected positions, velocities, ammo,
+  *(See [Baseline notes](#baseline-notes) below.)*
+- [x] Capture short input sequences and expected positions, velocities, ammo,
   health and scores for movement, firing, pickups, death and respawn.
-- [ ] Recheck `enter_released_strafe_tap_does_not_accelerate_on_landing` at
+  *(Verified by `player_loop::tests::baseline_fixture_*`.)*
+- [x] Recheck `enter_released_strafe_tap_does_not_accelerate_on_landing` at
   20 Hz. Resolve or document the baseline failure before changing timing.
+  *(Verified against OG `PlayerWalkMoveCandidate` `0x10121200` and `og-20.actor.csv.gz`;
+  see [Baseline notes](#baseline-notes) below.)*
 
 ## 2. Separate input and presentation
 
-- [ ] Convert SDL key, mouse and binding state into per-player commands with
+- [x] Convert SDL key, mouse and binding state into per-player commands with
   a sequence number, movement axes, aim, held buttons, button presses and
   weapon selection. Test a short tap across zero and multiple ticks per frame.
-- [ ] Make the gameplay step accept commands without reading `Sdl3Window`.
+  *(Implemented in `src/engine/sim/command.rs` and `Sdl3Window::sample_local_command`;
+  verified by `engine::sim::command::tests::*`.)*
+- [x] Make the gameplay step accept commands without reading `Sdl3Window`.
   Keep key bindings, sensitivity, camera smoothing and UI focus in the client.
-- [ ] Return gameplay events for shots, hits, explosions, pickups, deaths and
+  *(Implemented as `player_loop::step_gameplay` taking `PlayerCommand` and
+  `GameplayStepConfig`.)*
+- [x] Return gameplay events for shots, hits, explosions, pickups, deaths and
   score changes. Apply gameplay consequences even when no client consumes events.
-- [ ] Move sound, particles, camera kick and HUD feedback to event consumers.
+  *(Defined in `src/engine/sim/events.rs`; verified by
+  `player_loop::tests::gameplay_consequences_apply_when_events_are_dropped`.)*
+- [x] Move sound, particles, camera kick and HUD feedback to event consumers.
   Verify that one shot produces one effect even when a frame spans several ticks.
+  *(Implemented in `player_loop::presentation`; verified by
+  `player_loop::tests::single_shot_across_multi_tick_frame_produces_one_effect`.)*
 
 ## 3. Give the match ownership of gameplay
 
@@ -87,3 +99,67 @@ Record the test or replay that verifies each completed item.
 - [ ] Exercise dropped, delayed, duplicated and reordered messages before
   relying on a particular transport. Keep native and browser adapters outside
   the simulation.
+
+## Baseline notes
+
+### Frame execution order
+
+Observed in [render.rs](../src/frontend/sdl3_window/render.rs) and
+[player_loop.rs](../src/frontend/sdl3_window/player_loop.rs) (with
+`bot_events.rs`, `combat_weapons.rs`, and `projectiles_explosions.rs`):
+
+1. `Sdl3Window::clear_and_swap`: computes frame `dt` (clamped to `0.1s`), updates
+   menu background, announcement timer, smoothed FPS, and rotator time, then
+   calls `update_player_movement(dt)` unless demo playback, pause menu, or a
+   finished match is active.
+2. `Sdl3Window::update_player_movement(dt)`: returns early if no map is loaded
+   or `console_open` (pausing gameplay); otherwise runs `step_player_and_bots(dt)`:
+   1. Arrow-key turning & sprint flag; early-exit branches for briefing
+      free-fly/dismiss, noclip free-fly, or death-camera countdown/respawn
+      (including corpse spawn and respawn telefrags).
+   2. Movement wish vector & `respawn_input_locked` clear.
+   3. World movers: `step_brush_frame` (doors/lifts + crush), `step_rotators`
+      (rotators + corpses + gravity controls), `step_breakables`,
+      `step_surface_flares`.
+   4. Player physics: `step_flying_player` or `step_player_timed`, jump cue /
+      tactical leg jump reduction, landing fall-impact damage & death.
+   5. Cooldowns, water immersion transitions, footsteps / `bob_cycle`,
+      teleporters, jumppads, rotator/door crush damage.
+   6. Bot AI (`step_bots_with_player_aim`), then
+      `bot_events::process_bot_attacks_and_pickups` (bot projectiles, shots,
+      spawns, killfeed, bot-to-player damage & death, tactical bleed, hurt
+      triggers, liquid/drowning damage, thunder, `step_pickups_with_ammo`).
+   7. `combat_weapons::step_combat_and_player_fire` (bot alive snapshot,
+      cooldown/powerup timers, weapon switch/pending switch, continuous weapon
+      release, fire animation events, attack start, shot attempts: ammo,
+      projectiles, hitscan rays).
+   8. `projectiles_explosions::step_projectiles_and_explosions` (entity slot
+      allocation/sort, projectile flight/bounce/teleport/contact, explosions +
+      splash/direct BSP/player damage, sonic clouds, `entity_slots.finish_frame`).
+   9. Player frag crediting (alive-to-dead bot diff), CTF step, Team/CTF/DM
+      score audio, impact TTL retain, camera/spring/spatial SFX/corpse/gib tail.
+3. Post-`step_player_and_bots` in `update_player_movement`: advances
+   `match_elapsed += dt`, `zoom.advance(dt)`, Domination capture/score step, and
+   delayed lead audio (still executes on briefing/noclip/death-cam early returns).
+4. Back in `clear_and_swap`: checks match win/time-limit conditions
+   (`match_result` & mission unlock), updates continuous SFX loops, tactical
+   head-damage view jitter, target-ID hint, demo recorder snapshot,
+   `map.render(...)`, and HUD/menu overlays.
+
+### `enter_released_strafe_tap_does_not_accelerate_on_landing` baseline (20/60/120 Hz)
+
+- Verified against Ghidra (`PlayerWalkMoveCandidate` `0x10121200`,
+  `PlayerApplyMovementFriction` `0x1011f9f0`) and
+  `tests/physics/enter-player-reference/og-{20,60,120}.actor.csv.gz` (Case 3:
+  `vy -320 -> -438.63` at 20 Hz tick 21, 60 Hz tick 61, and 120 Hz tick 121).
+- Because the jump arc period (`2 * 300 / 800 = 0.75s`) is an exact integer
+  multiple of `1/20s`, `1/60s`, and `1/120s`, the player lands inside the
+  `0.25u` ground probe with `vz = -300` unclipped at **20 Hz (tick 15), 60 Hz
+  (tick 45), and 120 Hz (tick 90)**. On the next tick, `PlayerWalkMoveCandidate`
+  clips `[-2, 0, -300]` against `[0, 0, 1]` with `1.001` overbounce and
+  rescales to 3D speed (`~300.007`), producing a horizontal burst across all
+  three rates.
+- Because this is authentic OG `ShineEng.dll` behavior required for 18/18
+  `enter-player` parity, `physics_pickups.rs` is left unchanged. The reproducer
+  test is marked `#[ignore]` with this rationale until Section 4 decides whether
+  to keep exact OG parity or diverge from it.

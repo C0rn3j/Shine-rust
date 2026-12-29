@@ -289,6 +289,7 @@ impl Sdl3Window {
                 self.cam_yaw = loaded.spawn_yaw - 90.0;
                 self.cam_pitch = 0.0;
                 self.keys_held.clear();
+                self.input_accumulator.clear();
                 self.mouse_look_dragging = false;
                 self.mouse_left_held = false;
                 self.selected_button = None;
@@ -376,6 +377,7 @@ impl Sdl3Window {
                     respawn_input_locked: false,
                     death_gibbed: false,
                     death_raw_health: 0,
+                    spread_rng: 0x9e37_79b9,
                     hurt_cooldown: 0.0,
                     teleport_cooldown: 0.0,
                     jumppad_cooldown: 0.0,

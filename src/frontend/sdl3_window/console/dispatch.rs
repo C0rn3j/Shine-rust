@@ -343,12 +343,33 @@ impl Sdl3Window {
                 self.push_console_line("Not in a map.".to_string());
             }
         } else if lower == "kill" {
-            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session)
+            let events = if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session)
                 && sess.health > 0 && sess.briefing_text.is_none() && sess.match_result.is_none()
             {
                 sess.frags = sess.frags.saturating_sub(1);
                 sess.health = 0;
-                player_loop::begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                let mut ev = Vec::new();
+                player_loop::begin_player_death(
+                    map,
+                    sess,
+                    self.cam_yaw,
+                    false,
+                    "MOD1",
+                    b"",
+                    None,
+                    &mut ev,
+                );
+                Some(ev)
+            } else {
+                None
+            };
+            if let Some(ev) = events {
+                let cmd = crate::engine::sim::PlayerCommand {
+                    aim_yaw_deg: self.cam_yaw,
+                    aim_pitch_deg: self.cam_pitch,
+                    ..Default::default()
+                };
+                self.consume_gameplay_events(ev, 0.0, &cmd);
             }
         } else if verb == "give" && lower != "give all" {
             use crate::frontend::map_view::{PickupKind::*, PowerupKind, pickup_spec_for_classname};

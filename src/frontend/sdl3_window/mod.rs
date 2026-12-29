@@ -244,6 +244,7 @@ pub struct Sdl3Window {
     cam_yaw: f32,
     cam_pitch: f32,
     keys_held: std::collections::HashSet<u32>,
+    input_accumulator: crate::engine::sim::PlayerInputAccumulator,
     mouse_look_dragging: bool,
     mouse_left_held: bool,
     force_respawn_delay: f32,
@@ -714,6 +715,7 @@ impl Sdl3Window {
                 cam_yaw: 0.0,
                 cam_pitch: 0.0,
                 keys_held: std::collections::HashSet::new(),
+                input_accumulator: crate::engine::sim::PlayerInputAccumulator::new(),
                 mouse_look_dragging: false,
                 mouse_left_held: false,
                 force_respawn_delay: 0.0,
@@ -944,6 +946,7 @@ impl Sdl3Window {
         self.demo_timedemo = None;
         self.game_session = None;
         self.keys_held.clear();
+        self.input_accumulator.clear();
         self.mouse_look_dragging = false;
         self.mouse_left_held = false;
         self.ui_drag = None;

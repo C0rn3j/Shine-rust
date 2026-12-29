@@ -127,6 +127,7 @@ impl Sdl3Window {
                 sess.announcement_remaining = 1.0;
             }
             self.keys_held.clear();
+            self.input_accumulator.clear();
             self.mouse_left_held = false;
             self.mouse_look_dragging = false;
             self.console_open = false;

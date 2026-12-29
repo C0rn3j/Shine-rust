@@ -32,6 +32,7 @@ impl Sdl3Window {
         self.bindings_open = false;
         self.sub_menu.status_line.clear();
         self.keys_held.clear();
+        self.input_accumulator.clear();
         self.mouse_look_dragging = false;
         self.mouse_left_held = false;
         self.ui_drag = None;
@@ -138,7 +139,22 @@ impl Sdl3Window {
                     self.mouse_vx = gx;
                     self.mouse_vy = gy;
                 } else if raw.r#type == SDL_EVENT_KEY_UP {
-                    self.keys_held.remove(&raw.key.key);
+                    let key = raw.key.key;
+                    self.keys_held.remove(&key);
+                    if key == self.controls_settings.keys[4] {
+                        self.input_accumulator.release(crate::engine::sim::CommandButtons::JUMP);
+                    }
+                    if key == SDLK_SPACE || key == self.controls_settings.keys[4] {
+                        if !self.mouse_left_held
+                            && !self.keys_held.contains(&SDLK_SPACE)
+                            && !self.keys_held.contains(&self.controls_settings.keys[4])
+                        {
+                            self.input_accumulator.release(crate::engine::sim::CommandButtons::DISMISS_BRIEFING);
+                        }
+                    }
+                    if key == SDLK_C {
+                        self.input_accumulator.release(crate::engine::sim::CommandButtons::CROUCH);
+                    }
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
                     let key = raw.key.key;
                     if let Some(action) = self.binding_wait {
@@ -173,6 +189,7 @@ impl Sdl3Window {
                         self.res_scrollbar_drag = None;
                         self.active_slider = None;
                         self.keys_held.clear();
+                        self.input_accumulator.clear();
                         self.mouse_look_dragging = false;
                         self.ui_drag = None;
                         if self.active_map.is_some() {
@@ -373,24 +390,23 @@ impl Sdl3Window {
                             }
                             continue;
                         }
-                        if let Some(ref mut sess) = self.game_session {
+                        if self.game_session.is_some() {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
-                                let idx = (key - b'1' as u32) as usize;
-                                let ft = self.active_map.as_ref()
-                                    .map_or(0.033, |m| m.view_weapon_frame_time(sess.active_weapon));
-                                if request_weapon_switch(sess, idx, ft) {
-                                    sess.weapon_bar_highlight_timer = 1.5;
-                                }
-                            } else if key == b'h' as u32 && sess.medipacks > 0 && sess.health > 0 {
-                                sess.medipacks -= 1;
-                                crate::frontend::map_view::apply_medipack_tactical_healing(
-                                    &mut sess.health,
-                                    100,
-                                    &mut sess.tactical_organ_damage,
-                                    &mut sess.tactical_bleed,
-                                    &sess.weapon_rules,
-                                );
-                                self.sfx.play("items/m_use.wav");
+                                let idx = (key - b'1' as u32) as u8;
+                                self.input_accumulator.request_weapon(crate::engine::sim::WeaponSelect::Slot(idx));
+                            } else if key == b'h' as u32 && !raw.key.repeat {
+                                self.input_accumulator.tap(crate::engine::sim::CommandButtons::USE_MEDIPACK);
+                            }
+                        }
+                        if !raw.key.repeat {
+                            if key == self.controls_settings.keys[4] {
+                                self.input_accumulator.press(crate::engine::sim::CommandButtons::JUMP);
+                            }
+                            if key == SDLK_SPACE || key == self.controls_settings.keys[4] {
+                                self.input_accumulator.press(crate::engine::sim::CommandButtons::DISMISS_BRIEFING);
+                            }
+                            if key == SDLK_C {
+                                self.input_accumulator.press(crate::engine::sim::CommandButtons::CROUCH);
                             }
                         }
                         self.keys_held.insert(key);
@@ -466,22 +482,9 @@ impl Sdl3Window {
                         continue;
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
-                    if let Some(ref mut sess) = self.game_session {
-                        if raw.wheel.y != 0.0 {
-                            if let Some(cand) = cycle_owned_weapon_with_ammo(
-                                &sess.owned_weapons,
-                                &sess.ammo,
-                                sess.active_weapon,
-                                raw.wheel.y > 0.0,
-                                &sess.weapon_rules,
-                            ) {
-                                let ft = self.active_map.as_ref()
-                                    .map_or(0.033, |m| m.view_weapon_frame_time(sess.active_weapon));
-                                if request_weapon_switch(sess, cand, ft) {
-                                    sess.weapon_bar_highlight_timer = 1.5;
-                                }
-                            }
-                        }
+                    if self.game_session.is_some() && raw.wheel.y != 0.0 {
+                        let delta = if raw.wheel.y > 0.0 { 1 } else { -1 };
+                        self.input_accumulator.request_weapon(crate::engine::sim::WeaponSelect::Cycle(delta));
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(2) && self.settings_sub == Some(2) && self.resolution_dropdown_open {
                     let total = self.available_resolutions.len();
@@ -542,6 +545,12 @@ impl Sdl3Window {
                         self.mouse_look_dragging = false;
                         if raw.button.button == 1 {
                             self.mouse_left_held = false;
+                            self.input_accumulator.release(crate::engine::sim::CommandButtons::ATTACK);
+                            if !self.keys_held.contains(&SDLK_SPACE)
+                                && !self.keys_held.contains(&self.controls_settings.keys[4])
+                            {
+                                self.input_accumulator.release(crate::engine::sim::CommandButtons::DISMISS_BRIEFING);
+                            }
                         }
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && self.pause_menu_open && !self.console_open && raw.button.button == 1 {
@@ -588,6 +597,8 @@ impl Sdl3Window {
                     self.mouse_look_dragging = true;
                     if raw.button.button == 1 {
                         self.mouse_left_held = true;
+                        self.input_accumulator.press(crate::engine::sim::CommandButtons::ATTACK);
+                        self.input_accumulator.press(crate::engine::sim::CommandButtons::DISMISS_BRIEFING);
                     }
                     self.last_mouse_x = raw.button.x;
                     self.last_mouse_y = raw.button.y;
@@ -658,4 +669,63 @@ impl Sdl3Window {
         }
     }
 
+    /// Converts live SDL key/mouse state and latched event taps into a sequenced
+    /// [`crate::engine::sim::PlayerCommand`], keeping client-side arrow turning in the client.
+    pub(super) fn sample_local_command(&mut self, dt: f32) -> crate::engine::sim::PlayerCommand {
+        use crate::engine::sim::CommandButtons;
+
+        let turn_speed = 90.0f32 * dt;
+        if self.keys_held.contains(&SDLK_LEFT) {
+            self.cam_yaw = (self.cam_yaw + turn_speed) % 360.0;
+        }
+        if self.keys_held.contains(&SDLK_RIGHT) {
+            self.cam_yaw = (self.cam_yaw - turn_speed) % 360.0;
+        }
+        if self.keys_held.contains(&SDLK_UP) {
+            self.cam_pitch = (self.cam_pitch - turn_speed).clamp(-89.0, 89.0);
+        }
+        if self.keys_held.contains(&SDLK_DOWN) {
+            self.cam_pitch = (self.cam_pitch + turn_speed).clamp(-89.0, 89.0);
+        }
+
+        let held_axis = |pos_idx: usize, neg_idx: usize| -> f32 {
+            let pos = i32::from(self.keys_held.contains(&self.controls_settings.keys[pos_idx]));
+            let neg = i32::from(self.keys_held.contains(&self.controls_settings.keys[neg_idx]));
+            (pos - neg) as f32
+        };
+        let forward = held_axis(0, 1);
+        let side = held_axis(3, 2);
+        let up = held_axis(4, 5);
+
+        let shift_held = self.keys_held.contains(&SDLK_LSHIFT) || self.keys_held.contains(&SDLK_RSHIFT);
+        let sprint = self.game_options.always_run ^ shift_held;
+        let jump_held = self.keys_held.contains(&self.controls_settings.keys[4]);
+        let dismiss_held = self.mouse_left_held
+            || self.keys_held.contains(&SDLK_SPACE)
+            || jump_held;
+        let mut live_held = CommandButtons::empty();
+        if self.mouse_left_held {
+            live_held.insert(CommandButtons::ATTACK);
+        }
+        if jump_held {
+            live_held.insert(CommandButtons::JUMP);
+        }
+        if self.keys_held.contains(&SDLK_C) {
+            live_held.insert(CommandButtons::CROUCH);
+        }
+        if sprint {
+            live_held.insert(CommandButtons::SPRINT);
+        }
+        if dismiss_held {
+            live_held.insert(CommandButtons::DISMISS_BRIEFING);
+        }
+        if self.game_session.as_ref().is_some_and(|s| s.zoom.enabled) {
+            live_held.insert(CommandButtons::ZOOM);
+        }
+
+        self.input_accumulator.sync_held(live_held);
+        self.input_accumulator.set_axes(forward, side, up);
+        self.input_accumulator.set_aim(self.cam_yaw, self.cam_pitch);
+        self.input_accumulator.consume_tick()
+    }
 }

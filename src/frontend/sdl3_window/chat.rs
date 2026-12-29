@@ -48,6 +48,7 @@ impl Sdl3Window {
             self.console_cursor = 0;
             self.console_ac_dismissed = true;
             self.keys_held.clear();
+            self.input_accumulator.clear();
             self.mouse_left_held = false;
             self.set_relative_mouse(false);
             return;

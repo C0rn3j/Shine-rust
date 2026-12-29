@@ -139,6 +139,7 @@ fn test_player_session() -> ActiveGameSession {
         respawn_input_locked: false,
         death_gibbed: false,
         death_raw_health: 0,
+        spread_rng: 0x9e37_79b9,
     }
 }
 
