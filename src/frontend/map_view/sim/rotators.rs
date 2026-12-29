@@ -199,6 +199,149 @@ impl LoadedMap {
         points[idx]
     }
 
+    /// Multi-player rotator/trigger/corpse pass: checks all living human actors plus bots in
+    /// triggers, advances rotators/corpses once, and returns per-actor crush damage.
+    pub fn step_rotators_multi(&mut self, actors: &mut [([f32; 3], bool)], dt: f32) -> Vec<i32> {
+        let mut damages = vec![0i32; actors.len()];
+        if !dt.is_finite() || dt <= 0.0 {
+            return damages;
+        }
+        // Trigger pass across all living humans + bots.
+        let living_feet: Vec<[f32; 3]> = actors
+            .iter()
+            .filter(|(_, alive)| *alive)
+            .map(|(f, _)| *f)
+            .collect();
+        let actor_in_box = |p: [f32; 3], bmin: [f32; 3], bmax: [f32; 3]| {
+            (0..2).all(|i| p[i] + PLAYER_RADIUS >= bmin[i] && p[i] - PLAYER_RADIUS <= bmax[i])
+                && p[2] + PLAYER_HEIGHT >= bmin[2]
+                && p[2] <= bmax[2]
+        };
+        let any_actor_in_box = |bmin: [f32; 3], bmax: [f32; 3]| {
+            living_feet.iter().any(|&f| actor_in_box(f, bmin, bmax))
+                || self.bots.iter().any(|b| b.health > 0 && actor_in_box(b.feet, bmin, bmax))
+        };
+        for trigger in &mut self.rotator_triggers {
+            let inside = any_actor_in_box(trigger.bounds_min, trigger.bounds_max);
+            if inside && !trigger.inside {
+                for &index in &trigger.targets {
+                    if let Some(rot) = self.rotators.get_mut(index) {
+                        rot.toggle(self.rotator_time);
+                        let event_sound = if rot.active {
+                            rot.sounds.sound_start.as_ref()
+                        } else {
+                            rot.sounds.sound_stop.as_ref()
+                        };
+                        if let Some(path) = event_sound {
+                            self.rotator_one_shots.push((path.clone(), rot.origin));
+                        }
+                    }
+                }
+            }
+            trigger.inside = inside;
+        }
+        let now = self.rotator_time;
+        let mut to_fire: Vec<String> = Vec::new();
+        self.pending_triggers.retain(|pending| {
+            if now >= pending.fire_time {
+                to_fire.push(pending.target.clone());
+                false
+            } else {
+                true
+            }
+        });
+        let mut button_lifts_to_press: Vec<usize> = Vec::new();
+        for trigger in &mut self.effect_triggers {
+            let inside = any_actor_in_box(trigger.bounds_min, trigger.bounds_max);
+            let ready = if trigger.once {
+                !trigger.fired
+            } else {
+                !trigger.inside || trigger.wait > 0.0
+            };
+            if inside && ready && now >= trigger.next_fire_time {
+                trigger.fired = true;
+                if trigger.wait > 0.0 {
+                    trigger.next_fire_time = now + trigger.wait;
+                }
+                if let Some(lift_idx) = trigger.button_lift {
+                    button_lifts_to_press.push(lift_idx);
+                }
+                if trigger.delay > 0.0 {
+                    self.pending_triggers.push(PendingTrigger {
+                        target: trigger.target.clone(),
+                        fire_time: now + trigger.delay,
+                    });
+                } else {
+                    to_fire.push(trigger.target.clone());
+                }
+            }
+            trigger.inside = inside;
+        }
+        for lift_idx in button_lifts_to_press {
+            if let Some(lift) = self.lifts.get_mut(lift_idx)
+                && matches!(lift.phase, LiftPhase::Bottom | LiftPhase::Down)
+            {
+                lift.phase = LiftPhase::Up;
+            }
+        }
+        for target in to_fire {
+            self.trigger_targets(&target);
+        }
+
+        // Motion pass: run once for the first living human (or sentinel when 0 humans exist).
+        if let Some(first_idx) = actors.iter().position(|(_, alive)| *alive) {
+            let mut f0 = actors[first_idx].0;
+            damages[first_idx] = self.step_rotators_og_motion(&mut f0, dt);
+            actors[first_idx].0 = f0;
+            // Push/check remaining living humans against active rotators without re-advancing clocks.
+            let time = self.rotator_time;
+            for (idx, (feet, alive)) in actors.iter_mut().enumerate() {
+                if !*alive || idx == first_idx {
+                    continue;
+                }
+                for rot_index in 0..self.rotators.len() {
+                    let (prev_angle, curr_angle, damage) = {
+                        let rot = &self.rotators[rot_index];
+                        if !rot.active {
+                            continue;
+                        }
+                        let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2] + 1.0];
+                        let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT - 1.0];
+                        if rotator_box_contents(&self.collision, rot, min, max, time) & CONTENTS_SOLID_MASK == 0 {
+                            continue;
+                        }
+                        let previous = (rot.simulation_time.unwrap_or(time) - dt).max(rot.changed_at);
+                        let (prev_a, curr_a) = if rot.door_target_angle.is_some() {
+                            (rot.door_angle - rot.speed * dt, rot.door_angle)
+                        } else {
+                            (rot.angle_at(previous), rot.angle(time))
+                        };
+                        (prev_a, curr_a, rot.damage)
+                    };
+                    let delta_angle = curr_angle - prev_angle;
+                    let mut pushed = false;
+                    if delta_angle.abs() > 1e-4 {
+                        let rotated = self.rotators[rot_index].rotate_point_by_delta(*feet, delta_angle);
+                        if self.box_contents_except_rotator(rotated, PLAYER_RADIUS, PLAYER_HEIGHT, Some(rot_index))
+                            & CONTENTS_SOLID_MASK == 0
+                            && !self.box_solid(rotated, PLAYER_RADIUS, PLAYER_HEIGHT)
+                        {
+                            *feet = rotated;
+                            pushed = true;
+                        }
+                    }
+                    if !pushed && damage > 0 && self.box_solid(*feet, PLAYER_RADIUS, PLAYER_HEIGHT) {
+                        damages[idx] = damages[idx].max(damage);
+                    }
+                }
+            }
+        } else {
+            let mut sentinel = [1e9f32; 3];
+            let _ = self.step_rotators_og_motion(&mut sentinel, dt);
+        }
+        damages
+    }
+
     /// Telefrags any alive bot or non-gibbed corpse overlapping a freshly spawned player at `feet`.
     /// Matches `KillEntitiesInTeleporterBox` (`0x10119ca0`): 1000 damage to any overlapping target
     /// with `flTakedamage != 0` (alive or `cDeadflag == 1`).

@@ -874,6 +874,118 @@ impl LoadedMap {
         collected
     }
 
+    /// Multi-player pickup step: ticks pickup timers once and awards each available pickup
+    /// to at most one eligible overlapping player (in deterministic slice order) or bot.
+    pub fn step_pickups_multi(
+        &mut self,
+        players: &mut [(crate::engine::sim::PlayerId, [f32; 3], i32, i32, [i32; 9])],
+        dt: f32,
+    ) -> Vec<(crate::engine::sim::PlayerId, PickupKind)> {
+        let mut collected = Vec::new();
+        for p in &mut self.pickups {
+            if let Some(ref mut despawn) = p.despawn_timer {
+                *despawn = (*despawn - dt).max(0.0);
+                if *despawn <= 0.0 {
+                    continue;
+                }
+            }
+            if p.respawn_timer > 0.0 {
+                p.respawn_timer = (p.respawn_timer - dt).max(0.0);
+                if p.respawn_timer == 0.0 && matches!(p.kind, PickupKind::Powerup(_)) {
+                    self.powerup_respawned = true;
+                }
+                continue;
+            }
+            let p_min = [
+                p.origin[0] + p.mins[0],
+                p.origin[1] + p.mins[1],
+                p.origin[2] + p.mins[2],
+            ];
+            let p_max = [
+                p.origin[0] + p.maxs[0],
+                p.origin[1] + p.maxs[1],
+                p.origin[2] + p.maxs[2],
+            ];
+            let overlaps = |feet: [f32; 3]| {
+                let actor_min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
+                let actor_max = [
+                    feet[0] + PLAYER_RADIUS,
+                    feet[1] + PLAYER_RADIUS,
+                    feet[2] + PLAYER_HEIGHT,
+                ];
+                p_min[0] <= actor_max[0]
+                    && actor_min[0] <= p_max[0]
+                    && p_min[1] <= actor_max[1]
+                    && actor_min[1] <= p_max[1]
+                    && p_min[2] <= actor_max[2]
+                    && actor_min[2] <= p_max[2]
+            };
+            let can_take = |health: i32, armor: i32, ammo: &[i32; 9]| match p.kind {
+                PickupKind::Health { overheal, .. } => health < if overheal { 200 } else { 100 },
+                PickupKind::Armor { max_armor, .. } => armor < max_armor,
+                PickupKind::Ammo { weapon_idx, .. } if weapon_idx < 9 => {
+                    let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                    ammo[slot] < PickupKind::max_ammo_for_weapon(weapon_idx)
+                }
+                PickupKind::Weapon { .. }
+                | PickupKind::Ammo { .. }
+                | PickupKind::Powerup(_)
+                | PickupKind::Medipack => true,
+            };
+            if let Some((pid, _, ph, pa, pammo)) = players
+                .iter_mut()
+                .find(|(_, feet, health, armor, ammo)| *health > 0 && overlaps(*feet) && can_take(*health, *armor, ammo))
+            {
+                match p.kind {
+                    PickupKind::Health { amount, overheal } => {
+                        *ph = (*ph + amount).min(if overheal { 200 } else { 100 });
+                    }
+                    PickupKind::Armor { amount, max_armor } => {
+                        *pa = (*pa + amount).min(max_armor);
+                    }
+                    PickupKind::Ammo { weapon_idx, amount } if weapon_idx < 9 => {
+                        let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                        pammo[slot] = (pammo[slot] + amount).min(PickupKind::max_ammo_for_weapon(weapon_idx));
+                    }
+                    _ => {}
+                }
+                if p.despawn_timer.is_some() {
+                    p.despawn_timer = Some(0.0);
+                } else {
+                    p.respawn_timer = p.kind.respawn_delay();
+                }
+                collected.push((*pid, p.kind));
+            } else if let Some(bot) = self.bots.iter_mut().find(|bot| {
+                bot.health > 0 && overlaps(bot.feet) && can_take(bot.health, bot.armor, &bot.ammo)
+            }) {
+                bot.take_pickup(p.kind);
+                let st = bot.item_states.entry(item_state_key(p.origin)).or_default();
+                st.last_visited = self.rotator_time;
+                st.fail_count = 0;
+                if bot.active_pickup_target == Some(p.origin) {
+                    bot.active_pickup_target = None;
+                    bot.find_item_think_timer = 0.0;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
+                    bot.combat_target = None;
+                    bot.combat_target_elapsed = 2.0;
+                }
+                if p.despawn_timer.is_some() {
+                    p.despawn_timer = Some(0.0);
+                } else {
+                    p.respawn_timer = p.kind.respawn_delay();
+                }
+            }
+        }
+        self.pickups.retain(|p| {
+            if !matches!(p.despawn_timer, Some(t) if t <= 0.0) { return true; }
+            if let Some(slot) = p.entity_slot { self.entity_slots.release(slot); }
+            false
+        });
+        collected
+    }
+
     pub fn player_overlaps(&self, feet: [f32; 3], b_min: [f32; 3], b_max: [f32; 3]) -> bool {
         let p_min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
         let p_max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];

@@ -50,13 +50,50 @@ pub(in crate::frontend::map_view) fn item_state_key(origin: [f32; 3]) -> [i32; 3
 }
 
 /// Per-enemy belief state mirroring OG `C_EnemyState` (`0x100a4ba0`/`0x100a50e0`/`0x100a5210`).
+/// Unified enemy target identity for bot AI across human players and bots.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BotTarget {
+    Human(crate::engine::sim::PlayerId),
+    Bot(usize),
+}
+
+impl BotTarget {
+    #[inline]
+    pub const fn bot_index(self) -> Option<usize> {
+        match self {
+            Self::Bot(idx) => Some(idx),
+            Self::Human(_) => None,
+        }
+    }
+
+    #[inline]
+    pub const fn human_id(self) -> Option<crate::engine::sim::PlayerId> {
+        match self {
+            Self::Human(id) => Some(id),
+            Self::Bot(_) => None,
+        }
+    }
+}
+
+/// Read-only snapshot of a connected human player passed into `LoadedMap::step_bots_multi`.
+#[derive(Clone, Copy, Debug)]
+pub struct HumanBotTarget {
+    pub id: crate::engine::sim::PlayerId,
+    pub feet: [f32; 3],
+    pub health: f32,
+    pub team: Option<crate::engine::ctf::Team>,
+    pub active_weapon: usize,
+    pub aimed_bot: Option<usize>,
+    pub notarget: bool,
+}
+
 #[derive(Clone, Debug)]
 pub(in crate::frontend::map_view) struct BotEnemyState {
     pub(in crate::frontend::map_view) last_seen_pos: [f32; 3],
     pub(in crate::frontend::map_view) last_visible_time: f32,
     pub(in crate::frontend::map_view) visible_now: bool,
     pub(in crate::frontend::map_view) estimated_hp: f32,
-    pub(in crate::frontend::map_view) attacker_target: Option<Option<usize>>,
+    pub(in crate::frontend::map_view) attacker_target: Option<BotTarget>,
     pub(in crate::frontend::map_view) attacker_expire_time: f32,
 }
 
@@ -103,8 +140,8 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
     pub(in crate::frontend::map_view) combat_evas_active: bool,
     pub(in crate::frontend::map_view) combat_strafe_flip_timer: f32,
     pub(in crate::frontend::map_view) combat_pros_staleness: f32,
-    /// `C_EnemyState` belief memory keyed by enemy ID (`None` = human player).
-    pub(in crate::frontend::map_view) enemy_states: std::collections::HashMap<Option<usize>, BotEnemyState>,
+    /// `C_EnemyState` belief memory keyed by enemy target.
+    pub(in crate::frontend::map_view) enemy_states: std::collections::HashMap<BotTarget, BotEnemyState>,
     /// `CTF_Carrier_Check` (`0x10094650`) / `ASS_Carrier_Check` (`0x1009d3d0`) nav-stuck counter (`0..=20`).
     pub(in crate::frontend::map_view) carrier_stuck_count: i32,
     /// `C_EnemyState` timestamp for current pending `S_CheckAttack` turn target.
@@ -228,7 +265,7 @@ pub struct BotActor {
     /// OG `AICallback_S_Walk` (`0x100c5be0`) `15.0s` objective timeout.
     pub(in crate::frontend::map_view) walk_timeout: f32,
     /// OG `AICallback_R_Fighting` (`0x100c26d0`) committed enemy target and time since switch.
-    pub(in crate::frontend::map_view) combat_target: Option<Option<usize>>,
+    pub(in crate::frontend::map_view) combat_target: Option<BotTarget>,
     pub(in crate::frontend::map_view) combat_target_elapsed: f32,
     /// OG `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`) cached tactical waypoint and
     /// remaining hold time so 30 Hz stepping does not oscillate across a Voronoi midpoint
@@ -283,6 +320,7 @@ pub fn is_robotic_player_model(model: &[u8]) -> bool {
 pub struct BotStepResult {
     pub player_damage: Vec<(usize, i32)>,
     pub player_damage_hits: Vec<[f32; 3]>,
+    pub human_damage: Vec<(usize, crate::engine::sim::PlayerId, i32, [f32; 3])>,
     pub shots: Vec<([f32; 3], usize)>,
     pub shot_yaws: Vec<f32>,
     pub spawns: Vec<[f32; 3]>,

@@ -89,7 +89,7 @@ impl LoadedMap {
         out: &mut BotTickOut,
     ) {
         let dt = ctx.dt;
-        let player_feet = ctx.player_feet;
+        let humans = ctx.humans;
         let team_game = ctx.team_game;
         let bot_damage = &mut out.bot_damage;
         let surface_sounds = &mut out.surface_sounds;
@@ -140,7 +140,7 @@ impl LoadedMap {
                             bot.active_weapon,
                         ));
                     }
-                    let mut occupied = vec![player_feet];
+                    let mut occupied: Vec<[f32; 3]> = humans.iter().filter(|h| h.health > 0.0).map(|h| h.feet).collect();
                     occupied.extend(snapshot.iter().filter(|(_, alive, _)| *alive).map(|(feet, _, _)| *feet));
                     (bot.feet, bot.yaw) = self.choose_spawn(team_game, bot.roster.option(b"t"), &occupied);
                     for (other_idx, (ofeet, oalive, _)) in snapshot.iter().enumerate() {
@@ -242,7 +242,7 @@ impl LoadedMap {
             None => return false,
         };
         let dt = ctx.dt;
-        let player_feet = ctx.player_feet;
+        let humans = ctx.humans;
         let death_splatters = &mut out.death_splatters;
         let surface_sounds = &mut out.surface_sounds;
         let bot_chat = &mut out.bot_chat;
@@ -386,7 +386,10 @@ impl LoadedMap {
                         // `EE_*` bots to stand within `20u` without `PLAYER_RADIUS=16` blocking.
                         Vec::new()
                     } else {
-                        std::iter::once(player_feet)
+                        humans
+                            .iter()
+                            .filter(|h| h.health > 0.0)
+                            .map(|h| h.feet)
                             .chain(
                                 snapshot
                                     .iter()
@@ -436,12 +439,10 @@ impl LoadedMap {
         out: &mut BotTickOut,
     ) {
         let dt = ctx.dt;
-        let player_feet = ctx.player_feet;
-        let player_health = ctx.player_health;
+        let humans = ctx.humans;
         let ctf = ctx.ctf;
         let rules = ctx.rules;
         let active_projectiles = ctx.active_projectiles;
-        let player_aim = ctx.player_aim;
         let ladder_nodes = &ctx.ladder_nodes;
         let threats = &ctx.threats;
         let snapshot_weapons = &ctx.snapshot_weapons;
@@ -460,13 +461,11 @@ impl LoadedMap {
                 bot.deviation.prune_expired_attackers(now_sec);
                 let danger = visible_enemies.iter().map(|&(id, _, dist)| {
                     let (targeting, weapon) = match id {
-                        // OG `OTHER_Deviation_Think` (`0x100ac8a0:210`) reads `C_EnemyState` slot 8,
-                        // written only by `AICallback_S_CheckAttack` (`0x100c56c0`) on weapon-fire
-                        // event `0x16` (`Fire/*`) and cleared after `5.0s` (`0x100a50e0`).
-                        Some(j) => (bot.deviation.is_attacked_by(j, now_sec), Some(snapshot_weapons[j].0)),
-                        None if player_health > 0.0 => player_aim.map_or((false, None),
-                            |(weapon, target)| (target == Some(index), Some(weapon))),
-                        None => return 0.0,
+                        BotTarget::Bot(j) => (bot.deviation.is_attacked_by(j, now_sec), Some(snapshot_weapons[j].0)),
+                        BotTarget::Human(pid) => match humans.iter().find(|h| h.id == pid && h.health > 0.0) {
+                            Some(h) => (h.aimed_bot == Some(index), Some(h.active_weapon)),
+                            None => return 0.0,
+                        },
                     };
                     bot.ideal_profile.deviation_danger(dist, targeting, weapon)
                 }).sum();
@@ -563,7 +562,7 @@ impl LoadedMap {
             let was_on_ground = bot.on_ground;
             let pre_step_vel = bot.velocity;
             let pre_step_water = bot.water_level;
-            let mut solid_actors = vec![player_feet];
+            let mut solid_actors: Vec<[f32; 3]> = humans.iter().filter(|h| h.health > 0.0).map(|h| h.feet).collect();
             solid_actors.extend(snapshot.iter().enumerate()
                 .filter(|(other, (_, alive, _))| *other != index && *alive)
                 .map(|(_, (feet, _, _))| *feet));

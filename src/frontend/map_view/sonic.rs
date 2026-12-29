@@ -562,6 +562,7 @@ impl SonicCloud {
 }
 
 impl LoadedMap {
+    #[allow(dead_code)]
     pub(crate) fn sonic_actor_hit(
         &self,
         start: V,
@@ -577,6 +578,48 @@ impl LoadedMap {
             .filter(|(i, b)| Some(*i) != owner && b.health > 0)
             .map(|(i, b)| (i, b.feet));
         let targets = bots.chain(player.map(|feet| (usize::MAX, feet)));
+        nearest_projectile_actor(start, end, limit, targets)
+            .map(|(_, f)| add_scaled(start, sub(end, start), f))
+    }
+
+    pub(crate) fn sonic_actor_hit_multi(
+        &self,
+        start: V,
+        end: V,
+        limit: f32,
+        owner_actor: Option<crate::engine::sim::ActorId>,
+        owner_bot: Option<usize>,
+        humans: &[(crate::engine::sim::PlayerId, V)],
+    ) -> Option<V> {
+        let bot_count = self.bots.len();
+        let owner_player = match owner_actor {
+            Some(crate::engine::sim::ActorId::Player(pid)) => Some(pid),
+            _ => None,
+        };
+        let owner_bot_id = match owner_actor {
+            Some(crate::engine::sim::ActorId::Bot(eid)) => Some(eid),
+            _ => None,
+        };
+        let bots = self
+            .bots
+            .iter()
+            .enumerate()
+            .filter(|(i, b)| {
+                b.health > 0
+                    && if let Some(eid) = owner_bot_id {
+                        b.entity_id != eid
+                    } else {
+                        Some(*i) != owner_bot
+                    }
+            })
+            .map(|(i, b)| (i, b.feet));
+        let targets = bots.chain(
+            humans
+                .iter()
+                .enumerate()
+                .filter(|(_, (pid, _))| Some(*pid) != owner_player)
+                .map(|(hi, (_, feet))| (bot_count + hi, *feet)),
+        );
         nearest_projectile_actor(start, end, limit, targets)
             .map(|(_, f)| add_scaled(start, sub(end, start), f))
     }

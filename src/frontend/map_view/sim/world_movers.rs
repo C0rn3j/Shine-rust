@@ -624,6 +624,137 @@ impl LoadedMap {
         self.advance_lifts(feet, velocity, dt, elapsed)
     }
 
+    /// Multi-player lift/door/train step: advances each mover once across all living human
+    /// actors (`(feet, velocity, alive)`) plus bots. Returns `(DoorSounds, per_actor_crush_damage)`.
+    pub fn step_brush_frame_multi(
+        &mut self,
+        actors: &mut [([f32; 3], [f32; 3], bool)],
+        time: f32,
+        dt: f32,
+    ) -> (DoorSounds, Vec<i32>) {
+        self.set_brush_server_time(time);
+        let elapsed = (time - 1.2).clamp(0.0, dt);
+        let elapsed = if elapsed > dt - 1e-5 { dt } else { elapsed };
+        if !dt.is_finite() || dt <= 0.0 {
+            return (DoorSounds::default(), vec![0; actors.len()]);
+        }
+        // Trigger pass checks all living actors and bots.
+        let living_feet: Vec<[f32; 3]> = actors
+            .iter()
+            .filter(|(_, _, alive)| *alive)
+            .map(|(f, _, _)| *f)
+            .collect();
+        self.activate_lift_triggers_multi(&living_feet);
+
+        // Motion pass: advance once with a representative slice of living actors.
+        let mut per_actor = vec![0i32; actors.len()];
+        let sounds = if let Some(first_idx) = actors.iter().position(|(_, _, alive)| *alive) {
+            let (mut f0, mut v0, _) = actors[first_idx];
+            // Step once using the first living actor to preserve exact single-player lift dynamics,
+            // then apply carry/crush checks to any additional living actors.
+            let prev_offsets: Vec<f32> = self.lifts.iter().map(|l| l.offset).collect();
+            let prev_phases: Vec<LiftPhase> = self.lifts.iter().map(|l| l.phase).collect();
+            let s = self.advance_lifts_motion(&mut f0, &mut v0, dt, elapsed, true);
+            actors[first_idx].0 = f0;
+            actors[first_idx].1 = v0;
+            if s.crush_damage > 0 {
+                per_actor[first_idx] = s.crush_damage;
+            }
+            for (idx, (feet, vel, alive)) in actors.iter_mut().enumerate() {
+                if !*alive || idx == first_idx {
+                    continue;
+                }
+                for (li, lift) in self.lifts.iter().enumerate() {
+                    if !lift.waypoints.is_empty() {
+                        continue;
+                    }
+                    let delta_off = lift.offset - prev_offsets[li];
+                    if delta_off.abs() <= 1e-5 && lift.phase == prev_phases[li] {
+                        continue;
+                    }
+                    let prev_top = lift.bounds_max[2] - 1.0 + prev_offsets[li];
+                    let new_top = lift.bounds_max[2] - 1.0 + lift.offset;
+                    let overlaps_xy = feet[0] + PLAYER_RADIUS > lift.bounds_min[0]
+                        && feet[0] - PLAYER_RADIUS < lift.bounds_max[0]
+                        && feet[1] + PLAYER_RADIUS > lift.bounds_min[1]
+                        && feet[1] - PLAYER_RADIUS < lift.bounds_max[1];
+                    if overlaps_xy && vel[2] <= 0.0 && feet[2] >= prev_top - 2.0 && feet[2] <= prev_top + 1.0 {
+                        feet[2] = new_top;
+                    } else if overlaps_xy
+                        && feet[2] < lift.bounds_max[2] + lift.offset
+                        && feet[2] + PLAYER_HEIGHT > lift.bounds_min[2] + lift.offset
+                        && lift.damage > 0.0
+                    {
+                        per_actor[idx] = per_actor[idx].max(lift.damage.round() as i32);
+                    }
+                }
+            }
+            s
+        } else {
+            // Zero living human actors: still advance lifts/trains/doors and bots once!
+            let mut sentinel_feet = [1e9f32; 3];
+            let mut sentinel_vel = [0.0f32; 3];
+            self.advance_lifts_motion(&mut sentinel_feet, &mut sentinel_vel, dt, elapsed, true)
+        };
+        (sounds, per_actor)
+    }
+
+    fn activate_lift_triggers_multi(&mut self, human_feet: &[[f32; 3]]) {
+        const ABSBOX_PAD: f32 = 2.0;
+        let in_box = |feet: [f32; 3], tmin: [f32; 3], tmax: [f32; 3]| {
+            feet[0] + PLAYER_RADIUS + ABSBOX_PAD >= tmin[0]
+                && feet[0] - PLAYER_RADIUS - ABSBOX_PAD <= tmax[0]
+                && feet[1] + PLAYER_RADIUS + ABSBOX_PAD >= tmin[1]
+                && feet[1] - PLAYER_RADIUS - ABSBOX_PAD <= tmax[1]
+                && feet[2] - ABSBOX_PAD <= tmax[2]
+                && feet[2] + PLAYER_HEIGHT + ABSBOX_PAD >= tmin[2]
+        };
+        let bot_positions: Vec<[f32; 3]> = self.bots.iter()
+            .filter(|b| b.health > 0)
+            .map(|b| b.feet)
+            .collect();
+        for lift in &mut self.lifts {
+            if !lift.waypoints.is_empty() {
+                continue;
+            }
+            let now = lift.door_time;
+            if now + 1e-5 < lift.trigger_cooldown_until {
+                continue;
+            }
+            let triggered = human_feet
+                .iter()
+                .copied()
+                .chain(bot_positions.iter().copied())
+                .any(|f| {
+                    in_box(f, lift.trigger_min, lift.trigger_max)
+                        || lift.extra_triggers.iter().any(|&(tmin, tmax)| in_box(f, tmin, tmax))
+                });
+            if !triggered {
+                continue;
+            }
+            lift.trigger_cooldown_until = now + lift.trigger_cooldown_sec;
+            let wait_time = if lift.wait < 0.0 || (lift.spawnflags & 0x20 != 0) {
+                f32::INFINITY
+            } else {
+                lift.wait
+            };
+            match lift.phase {
+                LiftPhase::Bottom | LiftPhase::Down => {
+                    lift.phase = LiftPhase::Up;
+                    lift.door_correction = None;
+                    lift.door_leg = Some((now + (lift.distance - lift.offset) / lift.speed, lift.offset));
+                }
+                LiftPhase::Waiting(_) => {
+                    if wait_time.is_finite() {
+                        lift.phase = LiftPhase::Waiting(wait_time);
+                        lift.door_leg = Some((now + wait_time, lift.distance));
+                    }
+                }
+                LiftPhase::Up => {}
+            }
+        }
+    }
+
     /// Advance each lift once, triggered by and carrying all living actors.
     pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
         self.activate_lift_triggers(*feet);

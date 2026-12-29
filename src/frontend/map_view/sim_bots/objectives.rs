@@ -19,13 +19,11 @@ impl LoadedMap {
         combat: &mut BotCombatOutcome,
         out: &mut BotTickOut,
     ) -> BotObjectiveState {
-        let player_feet = ctx.player_feet;
-        let player_health = ctx.player_health;
+        let humans = ctx.humans;
         let team_game = ctx.team_game;
         let dt = ctx.dt;
         let ctf = ctx.ctf;
         let rules = ctx.rules;
-        let player_notarget = ctx.player_notarget;
         let snapshot_combat = &ctx.snapshot_combat;
         let now_es = self.last_time.get();
         let ctf_actors = &ctx.ctf_actors;
@@ -38,7 +36,7 @@ impl LoadedMap {
         let dom_is_other_attacker = combat.dom_is_other_attacker;
         let dom_is_attack_enemy_points = combat.dom_is_attack_enemy_points;
         let bot_landing_active = combat.bot_landing_active;
-        let player_targeting_me = combat.player_targeting_me;
+        let _player_targeting_me = combat.player_targeting_me;
         let selected = combat.selected;
         let mut wish = combat.wish;
         let mut trace_wp = combat.trace_wp;
@@ -341,20 +339,26 @@ impl LoadedMap {
                                             && (!team_game || o.2.as_deref() != own_team)
                                     })
                                     .map(|(oi, o)| {
-                                        let is_cur = b.combat_target == Some(Some(oi));
-                                        let targets_me = snapshot_combat[oi].1 == Some(Some(index));
+                                        let is_cur = b.combat_target == Some(BotTarget::Bot(oi));
+                                        let targets_me = snapshot_combat[oi].1 == Some(BotTarget::Bot(index));
                                         (o.0, is_cur, targets_me)
                                     })
                                     .collect();
-                                if !player_notarget
-                                    && player_health > 0.0
-                                    && (!team_game || own_team != Some(&b"1"[..]))
-                                {
-                                    enemies_prox.push((
-                                        player_feet,
-                                        b.combat_target == Some(None),
-                                        player_targeting_me,
-                                    ));
+                                for h in humans {
+                                    let h_team = h.team.unwrap_or(crate::engine::ctf::Team::Blue);
+                                    if !h.notarget
+                                        && h.health > 0.0
+                                        && (!team_game || own_team != Some(match h_team {
+                                            crate::engine::ctf::Team::Blue => &b"1"[..],
+                                            crate::engine::ctf::Team::Red => &b"2"[..],
+                                        }))
+                                    {
+                                        enemies_prox.push((
+                                            h.feet,
+                                            b.combat_target == Some(BotTarget::Human(h.id)),
+                                            h.aimed_bot == Some(index),
+                                        ));
+                                    }
                                 }
                                 score_init += crate::engine::bot_logic::find_item_enemy_proximity_score(
                                     b.ideal_profile.find_item_think_proc,
@@ -526,9 +530,10 @@ impl LoadedMap {
                                 )
                             };
                             let active_enemy_ctx = if let Some((target_id, enemy_delta, _)) = selected {
-                                let enemy_hp = target_id
-                                    .and_then(|id| snapshot_combat.get(id))
-                                    .map_or(player_health, |c| c.0 as f32);
+                                let enemy_hp = match target_id {
+                                    BotTarget::Bot(id) => snapshot_combat.get(id).map_or(0.0, |c| c.0 as f32),
+                                    BotTarget::Human(pid) => humans.iter().find(|h| h.id == pid).map_or(0.0, |h| h.health),
+                                };
                                 let st_opt = b.ai.enemy_states.get(&target_id);
                                 let vis_now = st_opt.map_or(true, |st| st.visible_now);
                                 let dt_vis = st_opt.map_or(0.0, |st| (now_es - st.last_visible_time).max(0.0));

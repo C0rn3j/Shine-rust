@@ -18,15 +18,12 @@ impl LoadedMap {
         snapshot: &[([f32; 3], bool, Option<Vec<u8>>)],
         out: &mut BotTickOut,
     ) -> BotCombatOutcome {
-        let player_feet = ctx.player_feet;
-        let player_health = ctx.player_health;
+        let humans = ctx.humans;
         let team_game = ctx.team_game;
         let impossible = ctx.impossible;
         let dt = ctx.dt;
         let ctf = ctx.ctf;
         let rules = ctx.rules;
-        let player_aim = ctx.player_aim;
-        let player_notarget = ctx.player_notarget;
         let snapshot_vel = &ctx.snapshot_vel;
         let snapshot_yaw = &ctx.snapshot_yaw;
         let snapshot_combat = &ctx.snapshot_combat;
@@ -35,23 +32,31 @@ impl LoadedMap {
         let bot_damage = &mut out.bot_damage;
         let breakable_damage = &mut out.breakable_damage;
         let button_damage = &mut out.button_damage;
-        let player_damage = &mut out.player_damage;
-        let player_damage_hits = &mut out.player_damage_hits;
+        let human_damage = &mut out.human_damage;
         let shots = &mut out.shots;
         let shot_yaws = &mut out.shot_yaws;
         let tick_fire_events = &mut out.tick_fire_events;
         let projectiles = &mut out.projectiles;
         let surface_sounds = &mut out.surface_sounds;
         let own_team = snapshot[index].2.as_deref();
-            // None target means the player; Some(i) selects another bot.
-            let mut candidates = Vec::new();
-            if !player_notarget && (!team_game || own_team != Some(&b"1"[..])) {
-                candidates.push((None, player_feet));
+        let own_team_enum = match own_team {
+            Some(b"1") => Some(crate::engine::ctf::Team::Blue),
+            Some(b"2") => Some(crate::engine::ctf::Team::Red),
+            _ => None,
+        };
+        let find_human = |pid: crate::engine::sim::PlayerId| humans.iter().find(|h| h.id == pid);
+            // Collect living enemy humans + bots.
+            let mut candidates: Vec<(BotTarget, [f32; 3])> = Vec::new();
+            for h in humans {
+                if h.notarget || h.health <= 0.0 { continue; }
+                let h_team = h.team.unwrap_or(crate::engine::ctf::Team::Blue);
+                if team_game && own_team_enum == Some(h_team) { continue; }
+                candidates.push((BotTarget::Human(h.id), h.feet));
             }
             for (other, (feet, alive, team)) in snapshot.iter().enumerate() {
                 if other == index || !alive { continue; }
                 if team_game && own_team.is_some() && own_team == team.as_deref() { continue; }
-                candidates.push((Some(other), *feet));
+                candidates.push((BotTarget::Bot(other), *feet));
             }
             // Compute DOM escort/role flags from stateful `DOM_Commander_Think` (`0x100983e0`).
             let bot_dom_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
@@ -134,14 +139,10 @@ impl LoadedMap {
                     })
             };
             bot.combat_target_elapsed = (bot.combat_target_elapsed + dt).min(10.0);
-            let player_targeting_me = player_health > 0.0
-                && player_aim.is_some_and(|(_, target)| target == Some(index));
-            let player_target_entity: Option<Option<usize>> = if player_health > 0.0 {
-                player_aim.and_then(|(_, target)| target.map(Some))
-            } else {
-                None
-            };
-            let visible_enemies: Vec<(Option<usize>, [f32; 3], f32)> = candidates
+            let player_targeting_me = humans
+                .iter()
+                .any(|h| h.health > 0.0 && h.aimed_bot == Some(index));
+            let visible_enemies: Vec<(BotTarget, [f32; 3], f32)> = candidates
                 .into_iter()
                 .filter_map(|(id, feet)| {
                     let target = [feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT];
@@ -166,8 +167,12 @@ impl LoadedMap {
             for &(eid, edelta, _edist) in &visible_enemies {
                 let epos = [start[0] + edelta[0], start[1] + edelta[1], start[2] + edelta[2]];
                 let (ehp, e_tgt) = match eid {
-                    Some(oidx) => (snapshot_combat[oidx].0 as f32, snapshot_combat[oidx].1),
-                    None => (player_health, player_target_entity),
+                    BotTarget::Bot(oidx) => (snapshot_combat[oidx].0 as f32, snapshot_combat[oidx].1),
+                    BotTarget::Human(pid) => match find_human(pid) {
+                        Some(h) if h.health > 0.0 => (h.health, h.aimed_bot.map(BotTarget::Bot)),
+                        Some(h) => (h.health, None),
+                        None => (0.0, None),
+                    },
                 };
                 let st = bot.ai.enemy_states.entry(eid).or_default();
                 st.last_seen_pos = epos;
@@ -186,14 +191,14 @@ impl LoadedMap {
                     if oidx == index || !*oalive || (team_game && oteam.as_deref() == own_team) {
                         continue;
                     }
-                    if snapshot_combat[oidx].1 == Some(Some(index)) {
+                    if snapshot_combat[oidx].1 == Some(BotTarget::Bot(index)) {
                         let dx = ofeet[0] - bot.feet[0];
                         let dy = ofeet[1] - bot.feet[1];
                         let dist = dx.hypot(dy);
                         let dot = if dist > 1e-3 { (dx * cy + dy * sy) / dist } else { 1.0 };
                         if crate::engine::bot_logic::check_attack_awareness(dist, dot) {
                             bot.ai.last_attacker_alert_pos = Some(*ofeet);
-                            let st = bot.ai.enemy_states.entry(Some(oidx)).or_default();
+                            let st = bot.ai.enemy_states.entry(BotTarget::Bot(oidx)).or_default();
                             st.last_seen_pos = *ofeet;
                             break;
                         }
@@ -209,7 +214,7 @@ impl LoadedMap {
             let selected = visible_enemies
                 .iter().copied()
                 .max_by(|a, b| {
-                    let score = |cand: &(Option<usize>, [f32; 3], f32)| -> f32 {
+                    let score = |cand: &(BotTarget, [f32; 3], f32)| -> f32 {
                         let same_target = Some(cand.0) == bot.combat_target;
                         let mut s = match bot.ideal_profile.fighting_proc {
                             crate::engine::bot_logic::BotItemPersona::Generic => {
@@ -234,14 +239,15 @@ impl LoadedMap {
                             }
                             _ => -200.0,
                         };
-                        // Per-bot `R_*_Fighting_Control`: `Baster`/`Lr300`/`Ron`/`Gregor` shared
-                        // (`0x1007a380`), `Mario` (`0x10080850`), fallback generic (`0x100c3170`).
                         let (targeting_me, enemy_hp, enemy_frags) = match cand.0 {
-                            Some(oidx) => {
+                            BotTarget::Bot(oidx) => {
                                 let (ehp, etgt, efrags) = snapshot_combat[oidx];
-                                (etgt == Some(Some(index)), ehp as f32, efrags as i32)
+                                (etgt == Some(BotTarget::Bot(index)), ehp as f32, efrags as i32)
                             }
-                            None => (player_targeting_me, player_health, 0),
+                            BotTarget::Human(pid) => match find_human(pid) {
+                                Some(h) => (h.health > 0.0 && h.aimed_bot == Some(index), h.health, 0),
+                                None => (false, 0.0, 0),
+                            },
                         };
                         let cand_visible = bot
                             .ai
@@ -252,7 +258,7 @@ impl LoadedMap {
                             && cand.0 != curr_id
                         {
                             // Exact OG `R_*_Fighting`: penalize/weight switching FROM bot TO human.
-                            if curr_id.is_some() && cand.0.is_none() {
+                            if matches!((curr_id, cand.0), (BotTarget::Bot(_), BotTarget::Human(_))) {
                                 let d1 = bot
                                     .roster
                                     .option(b"s")
@@ -270,11 +276,14 @@ impl LoadedMap {
                                 };
                             }
                             let (curr_targeting_me, curr_frags) = match curr_id {
-                                Some(oidx) => {
+                                BotTarget::Bot(oidx) => {
                                     let (_, etgt, efrags) = snapshot_combat[oidx];
-                                    (etgt == Some(Some(index)), efrags as i32)
+                                    (etgt == Some(BotTarget::Bot(index)), efrags as i32)
                                 }
-                                None => (player_targeting_me, 0),
+                                BotTarget::Human(pid) => {
+                                    let tgt = find_human(pid).is_some_and(|h| h.health > 0.0 && h.aimed_bot == Some(index));
+                                    (tgt, 0)
+                                }
                             };
                             let curr_d2 = curr_d * curr_d;
                             let cand_d2 = cand.2 * cand.2;
@@ -289,11 +298,11 @@ impl LoadedMap {
                                 curr_frags,
                                 enemy_frags,
                             );
-                            let resolve_weapons = |eid: Option<usize>| -> (usize, [bool; 9], [i32; 9]) {
+                            let resolve_weapons = |eid: BotTarget| -> (usize, [bool; 9], [i32; 9]) {
                                 match eid {
-                                    Some(idx) => snapshot_weapons[idx],
-                                    None => {
-                                        let w = player_aim.map_or(0, |(w, _)| w).min(8);
+                                    BotTarget::Bot(idx) => snapshot_weapons[idx],
+                                    BotTarget::Human(pid) => {
+                                        let w = find_human(pid).map_or(0, |h| h.active_weapon).min(8);
                                         let mut ow = [false; 9];
                                         let mut am = [0i32; 9];
                                         ow[w] = true;
@@ -343,8 +352,8 @@ impl LoadedMap {
                                     cand_st.visible_now,
                                 );
                                 if bot.ideal_profile.fighting_proc == crate::engine::bot_logic::BotItemPersona::Lr300
-                                    && let Some(cand_idx) = cand.0
-                                    && let Some(Some(tidx)) = snapshot_combat[cand_idx].1
+                                    && let BotTarget::Bot(cand_idx) = cand.0
+                                    && let Some(BotTarget::Bot(tidx)) = snapshot_combat[cand_idx].1
                                     && tidx != index
                                 {
                                     let cand_pos = snapshot[cand_idx].0;
@@ -373,14 +382,14 @@ impl LoadedMap {
                         );
                         if let Some(owner_idx) = dom_escort_owner {
                             let (targeting_teammate, targeting_owner) = match cand.0 {
-                                Some(oidx) => match snapshot_combat[oidx].1 {
-                                    Some(Some(tidx)) => {
+                                BotTarget::Bot(oidx) => match snapshot_combat[oidx].1 {
+                                    Some(BotTarget::Bot(tidx)) => {
                                         let same_team = snapshot[tidx].2.as_deref() == own_team;
                                         (same_team, tidx == owner_idx)
                                     }
                                     _ => (false, false),
                                 },
-                                None => (false, false),
+                                BotTarget::Human(_) => (false, false),
                             };
                             s += crate::engine::bot_logic::dom_owner_defender_enemy_score_delta(
                                 targeting_teammate,
@@ -390,11 +399,11 @@ impl LoadedMap {
                         }
                         if dom_is_other_attacker {
                             let targeting_teammate = match cand.0 {
-                                Some(oidx) => matches!(
+                                BotTarget::Bot(oidx) => matches!(
                                     snapshot_combat[oidx].1,
-                                    Some(Some(tidx)) if snapshot[tidx].2.as_deref() == own_team
+                                    Some(BotTarget::Bot(tidx)) if snapshot[tidx].2.as_deref() == own_team
                                 ),
-                                None => false,
+                                BotTarget::Human(_) => false,
                             };
                             s += crate::engine::bot_logic::dom_other_attacker_score_delta(
                                 1,
@@ -422,7 +431,7 @@ impl LoadedMap {
                             let enemy_carries_own = matches!(
                                 ctf_ref.flags[team.index()],
                                 crate::engine::ctf::FlagState::Carried { actor: id, .. }
-                                    if cand.0.is_some_and(|oidx| id == oidx + 1)
+                                    if cand.0.bot_index().is_some_and(|oidx| id == oidx + 1)
                             );
                             let bot_carries_enemy = matches!(
                                 ctf_ref.flags[enemy_idx],
@@ -503,15 +512,15 @@ impl LoadedMap {
                                         crate::engine::ctf::FlagState::Carried { actor: id, .. } => Some(id),
                                         _ => None,
                                     };
-                                    let enemy_target_id = cand.0.and_then(|oidx| snapshot_combat[oidx].1);
+                                    let enemy_target_id = cand.0.bot_index().and_then(|oidx| snapshot_combat[oidx].1);
                                     let (tgt_teammate, tgt_carrying_enemy_flag, tgt_matches_carrier) =
                                         match enemy_target_id {
-                                            Some(Some(tidx)) => {
+                                            Some(BotTarget::Bot(tidx)) => {
                                                 let is_tm = snapshot[tidx].2.as_deref() == own_team;
                                                 let is_carrier = friendly_carrier_id == Some(tidx + 1);
                                                 (is_tm, is_carrier, is_carrier)
                                             }
-                                            Some(None) => {
+                                            Some(BotTarget::Human(_)) => {
                                                 let is_tm = own_team == Some(b"1");
                                                 let is_carrier = friendly_carrier_id == Some(0);
                                                 (is_tm, is_carrier, is_carrier)
@@ -543,7 +552,7 @@ impl LoadedMap {
                     };
                     score(a)
                         .total_cmp(&score(b))
-                        .then_with(|| b.0.is_some().cmp(&a.0.is_some()))
+                        .then_with(|| b.0.bot_index().is_some().cmp(&a.0.bot_index().is_some()))
                 });
             if let Some((new_id, _, _)) = selected {
                 if bot.combat_target != Some(new_id) {
@@ -666,9 +675,10 @@ impl LoadedMap {
                     let skill_for_combat = skill;
                     {
                         let usable_mask = bot_usable_weapons_mask(bot, rules.sonic_shot_size);
-                        let enemy_hp = target_id
-                            .and_then(|id| snapshot_combat.get(id))
-                            .map_or(player_health, |c| c.0 as f32);
+                        let enemy_hp = match target_id {
+                            BotTarget::Bot(id) => snapshot_combat.get(id).map_or(0.0, |c| c.0 as f32),
+                            BotTarget::Human(pid) => find_human(pid).map_or(0.0, |h| h.health),
+                        };
                         let submode_bias = crate::engine::bot_logic::base_get_item_combat_score_delta(
                             bot.ideal_profile.base_get_item_proc,
                             2,
@@ -714,14 +724,17 @@ impl LoadedMap {
                     if combat_move_penalty >= -70.0 {
                         let prof = &bot.ideal_profile;
                         let active_mode = bot.ai.combat_submode.unwrap_or(eval_combat.selected_profile);
-                        let enemy_feet = target_id.map_or(player_feet, |tid| snapshot[tid].0);
+                        let enemy_feet = match target_id {
+                            BotTarget::Bot(tid) => snapshot[tid].0,
+                            BotTarget::Human(pid) => find_human(pid).map_or([0.0; 3], |h| h.feet),
+                        };
                         let enemy_pos_30 = [enemy_feet[0], enemy_feet[1], enemy_feet[2] + 30.0];
                         let enemy_fwd = match target_id {
-                            Some(tid) => {
+                            BotTarget::Bot(tid) => {
                                 let (sy, cy) = snapshot_yaw[tid].to_radians().sin_cos();
                                 [cy, sy, 0.0]
                             }
-                            None => if target_dist > 1e-4 {
+                            BotTarget::Human(_) => if target_dist > 1e-4 {
                                 [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist]
                             } else { [1.0, 0.0, 0.0] },
                         };
@@ -962,6 +975,7 @@ impl LoadedMap {
                     let fire_variant = bot.ideal_profile.weapon_fire_variant(weapon_idx, skill);
                     let base_dir = if wdef.is_projectile && target_dist > 1e-4 {
                         let (tvel, ton_ground) = target_id
+                            .bot_index()
                             .map(|tid| snapshot_vel[tid])
                             .unwrap_or(([0.0; 3], true));
                         let jitter = if skill < 9 { bot_random_aim_offset(shot_seed) } else { [0.0; 3] };
@@ -998,9 +1012,11 @@ impl LoadedMap {
                             target_eye[2] += 10.0;
                         }
                         let ground_vel = if ton_ground {
-                            target_id
-                                .map(|tid| self.lift_ground_vel(snapshot[tid].0))
-                                .unwrap_or_else(|| self.lift_ground_vel(player_feet))
+                            match target_id {
+                                BotTarget::Bot(tid) => self.lift_ground_vel(snapshot[tid].0),
+                                BotTarget::Human(pid) => find_human(pid)
+                                    .map_or([0.0; 3], |h| self.lift_ground_vel(h.feet)),
+                            }
                         } else {
                             [0.0; 3]
                         };
@@ -1090,10 +1106,13 @@ impl LoadedMap {
                         let max_dist = hitscan_max_distance(weapon_idx, rules);
                         let brk_hit = self.trace_breakable_ray(start, spread_dir, max_dist);
                         let btn_hit = self.trace_button_ray(start, spread_dir, max_dist);
-                        let actor_hit_dist = if let Some(target) = target_id {
-                            player_ray_distance(start, spread_dir, snapshot[target].0, (target_dist + 48.0).min(max_dist))
-                        } else {
-                            player_ray_distance(start, spread_dir, player_feet, (target_dist + 48.0).min(max_dist))
+                        let actor_hit_dist = match target_id {
+                            BotTarget::Bot(target) => {
+                                player_ray_distance(start, spread_dir, snapshot[target].0, (target_dist + 48.0).min(max_dist))
+                            }
+                            BotTarget::Human(pid) => find_human(pid).and_then(|h| {
+                                player_ray_distance(start, spread_dir, h.feet, (target_dist + 48.0).min(max_dist))
+                            }),
                         };
                         let obj_dist = match (brk_hit, btn_hit) {
                             (Some((_, d1, _)), Some((_, d2, _))) => Some(d1.min(d2)),
@@ -1119,15 +1138,22 @@ impl LoadedMap {
                         } else if let Some(hit_dist) = actor_hit_dist {
                             let (scaled, _) = hitscan_damage_and_knockback(weapon_idx, hit_dist, damage, 0, rules);
                             if scaled > 0 {
-                                if let Some(target) = target_id {
-                                    bot_damage.push((index, target, scaled));
-                                } else {
-                                    player_damage.push((index, scaled));
-                                    player_damage_hits.push([
-                                        start[0] + spread_dir[0] * hit_dist,
-                                        start[1] + spread_dir[1] * hit_dist,
-                                        start[2] + spread_dir[2] * hit_dist,
-                                    ]);
+                                match target_id {
+                                    BotTarget::Bot(target) => {
+                                        bot_damage.push((index, target, scaled));
+                                    }
+                                    BotTarget::Human(pid) => {
+                                        human_damage.push((
+                                            index,
+                                            pid,
+                                            scaled,
+                                            [
+                                                start[0] + spread_dir[0] * hit_dist,
+                                                start[1] + spread_dir[1] * hit_dist,
+                                                start[2] + spread_dir[2] * hit_dist,
+                                            ],
+                                        ));
+                                    }
                                 }
                             }
                         }

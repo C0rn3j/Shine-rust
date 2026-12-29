@@ -23,6 +23,19 @@ pub struct HitscanHit {
     pub hit_unbroken_breakable: bool,
 }
 
+/// Result of a multi-player closest-hit hitscan trace (either world/bot/corpse/brush or another human player).
+#[derive(Clone, Copy, Debug)]
+pub enum MultiHitscanHit {
+    World(HitscanHit),
+    Player {
+        target: crate::engine::sim::PlayerId,
+        damage: i32,
+        kick: i32,
+        hit_pos: [f32; 3],
+        hit_normal: [f32; 3],
+    },
+}
+
 /// Closest-point squared distance from `origin` to axis-aligned box `[mins, maxs]`
 /// (`ApplyRadiusDamageToEntities` `0x10113e50`). Returns `(center, closest_point, dist_sq)`.
 pub(super) fn aabb_closest_point(origin: [f32; 3], mins: [f32; 3], maxs: [f32; 3]) -> ([f32; 3], [f32; 3], f32) {

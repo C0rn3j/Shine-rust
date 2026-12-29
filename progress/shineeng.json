@@ -1269,9 +1269,9 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/session/springs.rs::advance",
-        "src/frontend/sdl3_window/player_loop.rs::begin_player_death",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/state.rs::DeathCamera::advance",
+        "src/frontend/match_sim/combat.rs::begin_player_death",
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "src/frontend/sdl3_window/session/springs.rs::death_cooldown_checks_current_attack_and_extra_force_delay",
@@ -1347,9 +1347,9 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/engine/runtime/game_loop.rs::update_match_state_and_limits",
-        "src/frontend/sdl3_window/session/gameplay.rs::team_match_result",
-        "src/frontend/sdl3_window/session/gameplay.rs::point_match_result",
-        "src/frontend/sdl3_window/session/gameplay.rs::deathmatch_result",
+        "src/frontend/match_sim/state.rs::team_match_result",
+        "src/frontend/match_sim/state.rs::point_match_result",
+        "src/frontend/match_sim/state.rs::deathmatch_result",
         "src/engine/ctf.rs::step"
       ],
       "evidence": [
@@ -1535,7 +1535,7 @@
       "rust": [
         "src/frontend/map_view/sim/world_movers.rs::damage_breakable_direct_if_alive",
         "src/frontend/map_view/sim/world_movers.rs::damage_button_direct_if_alive",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
@@ -1549,7 +1549,7 @@
       "rust": [
         "src/frontend/map_view/sim/world_movers.rs::damage_breakables_splash",
         "src/frontend/map_view/sim/world_movers.rs::damage_buttons_splash",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
@@ -1589,7 +1589,7 @@
       "rust": [
         "src/frontend/map_view/sim/world_movers.rs::damage_breakable_direct_if_alive",
         "src/frontend/map_view/sim/world_movers.rs::damage_button_direct_if_alive",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "src/frontend/map_view/tests/ai_maps.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
@@ -1601,7 +1601,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "docs/SONIC-EXPLOSION.md",
@@ -1614,7 +1614,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "docs/SONIC-EXPLOSION.md",
@@ -1718,7 +1718,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "docs/SONIC-EXPLOSION.md",
@@ -3239,7 +3239,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/sdl3_window/console/dispatch.rs::dispatch_console_command",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+        "src/frontend/match_sim/step.rs::step_match"
       ],
       "evidence": [
         "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
@@ -3614,7 +3614,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/sdl3_window/console.rs::execute_console_line",
-        "src/frontend/sdl3_window/session/weapons.rs::request_weapon_switch"
+        "src/frontend/match_sim/weapons.rs::request_weapon_switch"
       ],
       "evidence": [
         "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
@@ -3627,7 +3627,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/sdl3_window/console.rs::execute_console_line",
-        "src/frontend/sdl3_window/session/weapons.rs::cycle_owned_weapon_with_ammo"
+        "src/frontend/match_sim/weapons.rs::cycle_owned_weapon_with_ammo"
       ],
       "evidence": [
         "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"
@@ -3640,7 +3640,7 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/sdl3_window/console.rs::execute_console_line",
-        "src/frontend/sdl3_window/session/weapons.rs::cycle_owned_weapon_with_ammo"
+        "src/frontend/match_sim/weapons.rs::cycle_owned_weapon_with_ammo"
       ],
       "evidence": [
         "src/frontend/sdl3_window/tests/staged.rs::staged_console_commands"

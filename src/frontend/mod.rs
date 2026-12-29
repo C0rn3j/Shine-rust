@@ -3,6 +3,8 @@
 pub(crate) mod gl_backend;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", target_os = "emscripten"))]
 pub mod map_view;
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", target_os = "emscripten"))]
+pub mod match_sim;
 pub mod sdl3_window;
 
 /// Writes a line to stderr and appends it to `shine-native.log` (except on emscripten).

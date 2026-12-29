@@ -16,12 +16,10 @@ impl LoadedMap {
         obj: &mut BotObjectiveState,
         out: &mut BotTickOut,
     ) {
-        let player_feet = ctx.player_feet;
-        let player_health = ctx.player_health;
+        let humans = ctx.humans;
         let team_game = ctx.team_game;
         let dt = ctx.dt;
         let rules = ctx.rules;
-        let player_notarget = ctx.player_notarget;
         let projectiles = &mut out.projectiles;
         let shots = &mut out.shots;
         let shot_yaws = &mut out.shot_yaws;
@@ -45,11 +43,10 @@ impl LoadedMap {
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
                 let escort_pos = dom_escort_owner_id.and_then(|id| {
                     if id == 0 {
-                        if !player_notarget && player_health > 0.0 {
-                            Some(player_feet)
-                        } else {
-                            None
-                        }
+                        humans
+                            .first()
+                            .filter(|h| !h.notarget && h.health > 0.0)
+                            .map(|h| h.feet)
                     } else {
                         snapshot.get(id - 1).filter(|(_, alive, _)| *alive).map(|(f, _, _)| *f)
                     }

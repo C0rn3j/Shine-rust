@@ -45,6 +45,94 @@ impl FlightSegment {
         }
         Some(((index != usize::MAX).then_some(index), hit))
     }
+
+    /// Multi-player projectile contact sweep across all living non-owner bots and human players.
+    /// Returns `(hit_bot_index, hit_human_id, impact_pos)`.
+    pub(crate) fn actor_contact_multi(
+        &self,
+        map: &LoadedMap,
+        shot: &mut Projectile,
+        humans: &[(crate::engine::sim::PlayerId, [f32; 3], [f32; 3])],
+    ) -> Option<(Option<usize>, Option<crate::engine::sim::PlayerId>, [f32; 3])> {
+        let mut limit = if self.wall_hit.is_some() {
+            self.bot_distance / self.distance.max(1e-6)
+        } else {
+            1.0
+        };
+        if shot.bounce
+            && let Ok((wall, _)) =
+                map.trace_box_mask(shot.pos, self.next_pos, [-4.0; 3], [4.0; 3], super::PROJECTILE_MASK)
+        {
+            limit = wall.fraction;
+        }
+        let bot_count = map.bots.len();
+        let owner_player = match shot.owner_actor {
+            Some(crate::engine::sim::ActorId::Player(pid)) => Some(pid),
+            _ => None,
+        };
+        let owner_bot_id = match shot.owner_actor {
+            Some(crate::engine::sim::ActorId::Bot(eid)) => Some(eid),
+            _ => None,
+        };
+        let actors = map
+            .bots
+            .iter()
+            .enumerate()
+            .filter(|(index, bot)| {
+                bot.health > 0
+                    && if let Some(eid) = owner_bot_id {
+                        bot.entity_id != eid
+                    } else {
+                        Some(*index) != shot.owner_bot
+                    }
+            })
+            .map(|(index, bot)| (index, bot.feet))
+            .chain(
+                humans
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (pid, _, _))| Some(*pid) != owner_player)
+                    .map(|(hi, (_, feet, _))| (bot_count + hi, *feet)),
+            );
+        let (index, f) = super::super::nearest_projectile_actor(shot.pos, self.next_pos, limit, actors)?;
+        let (brush, button) = self.brushes(map, shot);
+        if brush.or(button).is_some_and(|(_, dist, _)| dist <= f * self.distance) {
+            return None;
+        }
+        let mut hit: [f32; 3] = std::array::from_fn(|i| shot.pos[i] + self.delta[i] * f);
+        let is_human = index >= bot_count;
+        if shot.bounce {
+            let (feet, velocity) = if is_human {
+                let (_, f, v) = humans[index - bot_count];
+                (f, v)
+            } else {
+                (map.bots[index].feet, map.bots[index].velocity)
+            };
+            let n = super::super::trace_box_against_actor(
+                shot.pos,
+                self.next_pos,
+                feet,
+                [-4.0; 3],
+                [4.0; 3],
+            )?
+            .normal;
+            let c = &shot.clock;
+            let impact = c.previous + (c.now - c.previous) * f;
+            shot.vel[2] = c.velocity[2] - (impact - c.epoch) * shot.gravity;
+            let speed = velocity.iter().zip(n).map(|(v, axis)| v * axis).sum::<f32>();
+            for (v, axis) in shot.vel.iter_mut().zip(n) {
+                *v -= 2.0 * speed * axis;
+            }
+            if !Projectile::bounce_grenade(&mut shot.vel, n) {
+                hit = std::array::from_fn(|i| hit[i] + n[i]);
+            }
+        }
+        if is_human {
+            Some((None, Some(humans[index - bot_count].0), hit))
+        } else {
+            Some((Some(index), None, hit))
+        }
+    }
 }
 
 pub(super) struct Target {

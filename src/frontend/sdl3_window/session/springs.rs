@@ -1,9 +1,14 @@
-//! View-weapon and eye-origin springs, reload crossings, death camera, and zoom FOV.
+//! View-weapon and eye-origin springs and zoom FOV; `DeathCamera` and reload
+//! crossings are re-exported from `match_sim`.
 
 #[cfg(test)]
 use std::path::Path;
 #[cfg(test)]
 use super::super::audio::SfxPlayer;
+#[cfg(test)]
+pub(in crate::frontend::sdl3_window) use crate::frontend::match_sim::{
+    grenade_reload_event_crossed, shotgun_reload_event_crossed, single_shot_time, DeathCamera,
+};
 
 #[derive(Clone, Copy, Default)]
 pub(in crate::frontend::sdl3_window) struct ViewWeaponSpring {
@@ -47,10 +52,6 @@ impl ViewWeaponSpring {
         self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
 
         let mut remaining = dt.clamp(0.001, 0.25);
-        // `ClientUpdateViewBobAndAngles` (`0x1001cd60`): Tactical leg damage softens view_spring_3.
-        // lvl 0: impulse 1.0, damping 0.04, stiffness 5.95
-        // lvl 1 (15..49): impulse 0.8, damping 0.015, stiffness 4.2
-        // lvl 2 (>=50): impulse 0.6, damping 0.015, stiffness 3.8
         let (impulse_scale, damping, base_stiffness) = if tactical_mode && leg_damage >= 50 {
             (2.5 * 0.6, 0.015f32, 3.8f32)
         } else if tactical_mode && leg_damage >= 15 {
@@ -115,8 +116,6 @@ impl ViewOriginSpring {
         *self = Self::default();
     }
 
-    /// Damped 3-axis view-origin spring matching `g_Client_view_origin_spring` in
-    /// `ClientApplyFirstPersonViewOffsets` (`0x10015030`) and `StepDampedSpringVector3` (`0x1001bdc0`).
     pub(in crate::frontend::sdl3_window) fn step(&mut self, origin: [f32; 3], vel: [f32; 3], dt: f32) -> [f32; 3] {
         if !self.initialized || dt <= 0.0 {
             self.prev_origin = origin;
@@ -157,8 +156,6 @@ impl ViewOriginSpring {
         self.integrate(dt)
     }
 
-    // Recorded movement is already interpolated. Only live prediction
-    // contributes position corrections before the shared spring step.
     pub(in crate::frontend::sdl3_window) fn integrate(&mut self, dt: f32) -> [f32; 3] {
         if dt <= 0. { return self.offset; }
         self.offset[0] = self.offset[0].clamp(-10.0, 10.0);
@@ -205,7 +202,6 @@ impl ViewOriginSpring {
 pub(in crate::frontend::sdl3_window) fn view_origin_spring_smooths_step_up_and_decays_to_zero() {
     let mut spring = ViewOriginSpring::default();
     assert_eq!(spring.step([0.0, 0.0, 50.0], [0.0, 0.0, 0.0], 1.0 / 60.0), [0.0; 3]);
-    // Sudden +16 unit step-up produces a negative Z offset that pulls the eye down toward the old height.
     let off = spring.step([0.0, 0.0, 66.0], [0.0, 0.0, 0.0], 1.0 / 60.0);
     assert!(off[2] < -10.0 && off[2] >= -25.0, "unexpected step-up offset: {off:?}");
     let mut settled = off;
@@ -213,16 +209,6 @@ pub(in crate::frontend::sdl3_window) fn view_origin_spring_smooths_step_up_and_d
         settled = spring.step([0.0, 0.0, 66.0], [0.0, 0.0, 0.0], 1.0 / 60.0);
     }
     assert!(settled[2].abs() < 0.01, "spring did not settle: {settled:?}");
-}
-
-pub(in crate::frontend::sdl3_window) fn shotgun_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
-    let (fire_end, _) = crate::frontend::map_view::shotgun_cycle_times(frame_time);
-    previous < fire_end && current >= fire_end
-}
-
-pub(in crate::frontend::sdl3_window) fn grenade_reload_event_crossed(previous: f32, current: f32, frame_time: f32) -> bool {
-    let (fire_end, _) = crate::frontend::map_view::grenade_cycle_times(frame_time);
-    previous < fire_end && current >= fire_end
 }
 
 #[test]
@@ -247,22 +233,6 @@ pub(in crate::frontend::sdl3_window) fn shotgun_reload_sound_crosses_boundary_on
         let sounds = Path::new(&data).join("Sounds");
         let wav = SfxPlayer::load_wav(&sounds, "weapon/shotgun/shotgun_reload.wav").unwrap();
         assert!(!wav.pcm.is_empty());
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(in crate::frontend::sdl3_window) struct DeathCamera {
-    pub elapsed: f64,
-    pub yaw: f32,
-}
-
-impl DeathCamera {
-    // PlayerDie (10116d40) sets the deadline. ServerProcessClientMoveCommand
-    // (1004d940) checks the current attack bit and uses strict comparisons.
-    pub(in crate::frontend::sdl3_window) fn advance(&mut self, dt: f32, attack: bool, force_delay: f32) -> bool {
-        self.elapsed += f64::from(dt);
-        let overdue = self.elapsed as f32 - 2.0;
-        overdue > 0.0 && (attack || (force_delay > 0.0 && overdue > force_delay))
     }
 }
 
@@ -301,13 +271,3 @@ impl ViewZoom {
         2.0 * ((horizontal * 0.5).to_radians().tan() / aspect).atan().to_degrees()
     }
 }
-
-pub(in crate::frontend::sdl3_window) fn single_shot_time(weapon: usize, ft: f32) -> Option<f32> {
-    match weapon {
-        0 | 3 | 4 | 5 => Some(ft),
-        2 => Some(2.0 * ft),
-        8 => Some(crate::frontend::map_view::sonic_cycle_times(ft).0),
-        _ => None,
-    }
-}
-

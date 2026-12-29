@@ -46,19 +46,38 @@ Record the test or replay that verifies each completed item.
 
 ## 3. Give the match ownership of gameplay
 
-- [ ] Split [ActiveGameSession](../src/frontend/sdl3_window/session/gameplay.rs)
+- [x] Split [ActiveGameSession](../src/frontend/sdl3_window/session/gameplay.rs)
   into per-player state, shared match state and local presentation state.
   Keep health, inventory, cooldowns and movement on each player; keep time,
   rules, projectiles and team scores on the match.
-- [ ] Give players and dynamic entities stable IDs. Test that a stale projectile
+  *(Implemented as `PlayerState`, `MatchState` in `src/frontend/match_sim/state.rs`,
+  and `LocalPresentationState` in `session/gameplay.rs`; presentation takes
+  immutable `&MatchState`.)*
+- [x] Give players and dynamic entities stable IDs. Test that a stale projectile
   owner or delayed event cannot refer to a new player reusing a vacant slot.
-- [ ] Replace local-player-versus-bots assumptions in damage, telefrags,
+  *(Implemented in `src/engine/sim/ids.rs` (`PlayerId`, `EntityId`, `ActorId`,
+  `PlayerSlots`, `EntityIdAllocator`); verified by
+  `engine::sim::ids::tests::*` and
+  `match_sim::tests::stale_player_id_projectile_and_delayed_event_do_not_affect_slot_reuse`.)*
+- [x] Replace local-player-versus-bots assumptions in damage, telefrags,
   targeting, scoring and win conditions. Test two humans and a bot, including
   a match with no local player.
-- [ ] Extract weapon and projectile rules from [player_loop/](../src/frontend/sdl3_window/player_loop/).
+  *(Multi-player hooks added to `map_view` and `sim_bots` (`step_bots_multi`,
+  `step_brush_frame_multi`, `step_rotators_multi`, `step_pickups_multi`,
+  `apply_hitscan_ray_weapon_multi`, `actor_contact_multi`, `sonic_actor_hit_multi`,
+  `step_domination_multi`) plus `MatchState::evaluate_match_result`; verified by
+  `match_sim::tests::two_humans_and_a_bot_combat_telefrag_contested_pickup_and_frag_limit`
+  and `match_sim::tests::zero_human_match_runs_bots_and_finishes_cleanly`.)*
+- [x] Extract weapon and projectile rules from [player_loop/](../src/frontend/sdl3_window/player_loop/).
   Process each player's commands once and advance the shared world once per tick.
-- [ ] Separate gameplay randomness from cosmetic randomness. Record seeds for
+  *(Extracted into `src/frontend/match_sim/{state,weapons,combat,projectiles,step}.rs`
+  with zero `sdl3_window`/SDL3/OpenGL/audio imports; `player_loop.rs` is now a
+  thin adapter calling `match_sim::step_match`.)*
+- [x] Separate gameplay randomness from cosmetic randomness. Record seeds for
   repeatable tests and verify that disabling effects leaves outcomes unchanged.
+  *(Implemented `SimRng` in `src/engine/sim/rng.rs` stored on
+  `MatchState::gameplay_rng` for spread and `select_player_respawn_with_rng`;
+  verified by `match_sim::tests::gameplay_rng_isolated_from_cosmetic_rng_and_presentation`.)*
 
 ## 4. Load and step a world without the frontend
 

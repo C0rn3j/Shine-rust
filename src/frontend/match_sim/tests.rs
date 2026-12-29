@@ -1,0 +1,449 @@
+//! Headless multi-player match simulation tests verifying generational IDs,
+//! multi-human + bot interactions, zero-human matches, and RNG isolation.
+
+use std::path::PathBuf;
+
+use crate::engine::bot_logic::BotRosterEntry;
+use crate::engine::ctf::Team;
+use crate::engine::sim::{
+    ActorId, CommandButtons, GameplayEvent, MatchWinner, PlayerCommand, PlayerId, SimRng,
+};
+use crate::frontend::map_view::{load_slv_map, LoadedMap, PickupKind, PLAYER_EYE_HEIGHT};
+
+use super::state::{MatchState, PlayerState};
+use super::step::{step_match, MatchStepConfig};
+
+fn test_data_dir() -> Option<PathBuf> {
+    let dir = std::env::var_os("SHINE_TEST_DATA_DIRECTORY")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data"));
+    dir.join("Maps").is_dir().then_some(dir)
+}
+
+fn load_enter_headless() -> Option<(PathBuf, LoadedMap)> {
+    let data = test_data_dir()?;
+    let map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).ok()?;
+    Some((data, map))
+}
+
+fn make_dm_match(score_limit: Option<i32>, time_limit_secs: Option<f32>) -> MatchState {
+    MatchState::new(
+        "Enter".into(),
+        "Deathmatch".into(),
+        score_limit,
+        time_limit_secs,
+        None,
+        None,
+        None,
+        1,
+        Default::default(),
+    )
+}
+
+fn spawn_player(ms: &mut MatchState, name: &str, feet: [f32; 3], team: Option<Team>) -> PlayerId {
+    let mut player = PlayerState::new_spawned(feet, b"baster".to_vec(), team, None);
+    player.name = name.to_string();
+    player.on_ground = true;
+    ms.players.insert(player)
+}
+
+fn default_cfg(sim_time_sec: f32) -> MatchStepConfig {
+    MatchStepConfig {
+        force_respawn_delay: 0.0,
+        auto_switch_weapon: false,
+        sim_time_sec,
+    }
+}
+
+fn aim_angles(from_feet: [f32; 3], to_feet: [f32; 3], target_height: f32) -> (f32, f32) {
+    let dx = to_feet[0] - from_feet[0];
+    let dy = to_feet[1] - from_feet[1];
+    let dz = (to_feet[2] + target_height) - (from_feet[2] + PLAYER_EYE_HEIGHT);
+    ((-dx).atan2(dy).to_degrees(), (-dz).atan2(dx.hypot(dy).max(1e-4)).to_degrees())
+}
+
+#[test]
+fn stale_player_id_projectile_and_delayed_event_do_not_affect_slot_reuse() {
+    let Some((data, mut map)) = load_enter_headless() else { return };
+    let roster = [BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap()];
+    let _ = map.spawn_bot_previews(&data, &roster, false, |_| None);
+    assert!(!map.bots.is_empty());
+
+    let shooter_pos = [-160.0, 64.0, 4.0125];
+    let target_pos = [-160.0, -48.0, 4.0125];
+    map.bots[0].feet = target_pos;
+    map.bots[0].velocity = [0.0; 3];
+    map.bots[0].on_ground = true;
+    map.bots[0].fire_cooldown = 999.0;
+
+    let mut ms = make_dm_match(Some(20), None);
+    ms.weapon_rules.og_inaccuracy = false;
+    let base_missile_dmg = ms.weapon_rules.damages[5];
+    // Bot survives a normal rocket (base_missile_dmg), but dies if 4x boomer amplification leaks.
+    map.bots[0].health = base_missile_dmg + 40;
+
+    let pid_a = spawn_player(&mut ms, "Alice", shooter_pos, None);
+    {
+        let a = ms.players.get_mut(pid_a).unwrap();
+        a.active_weapon = 5; // Rocket Launcher
+        a.owned_weapons[5] = true;
+        a.ammo[5] = 10;
+    }
+
+    let dt = 1.0 / 60.0;
+    let (yaw, pitch) = aim_angles(shooter_pos, target_pos, 32.0);
+    let mut fired_proj = false;
+    for tick in 0..10 {
+        let cmd = PlayerCommand {
+            aim_yaw_deg: yaw,
+            aim_pitch_deg: pitch,
+            held_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            pressed_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            ..Default::default()
+        };
+        let _ = step_match(&mut map, &mut ms, &[(pid_a, cmd)], dt, default_cfg((tick + 1) as f32 * dt));
+        if !ms.projectiles.is_empty() {
+            fired_proj = true;
+            break;
+        }
+    }
+    assert!(fired_proj, "expected Player A to launch a rocket");
+    assert_eq!(ms.projectiles[0].owner_actor, Some(ActorId::Player(pid_a)));
+
+    // Remove Player A and immediately spawn Player B reusing slot 0 with a new generation + boomer.
+    assert!(ms.players.remove(pid_a).is_some());
+    assert!(ms.players.get(pid_a).is_none(), "stale PlayerId must resolve to None");
+
+    let pid_b = spawn_player(&mut ms, "Bob", [-160.0, 120.0, 4.0125], None);
+    assert_eq!(pid_b.slot(), pid_a.slot(), "expected slot index reuse");
+    assert_ne!(pid_b.generation(), pid_a.generation(), "expected bumped generation");
+    assert!(ms.players.get(pid_a).is_none(), "stale PlayerId must never alias Player B");
+    ms.players.get_mut(pid_b).unwrap().boomer_timer = 20.0;
+
+    // Advance until Player A's rocket hits the bot.
+    let mut saw_explosion = false;
+    let mut bob_scored = false;
+    for tick in 0..90 {
+        let b_cmd = PlayerCommand { aim_yaw_deg: 180.0, ..Default::default() };
+        let events = step_match(
+            &mut map,
+            &mut ms,
+            &[(pid_b, b_cmd)],
+            dt,
+            default_cfg(0.5 + (tick + 1) as f32 * dt),
+        );
+        if events.iter().any(|e| matches!(e, GameplayEvent::Explosion { weapon_idx: 5, .. })) {
+            saw_explosion = true;
+        }
+        if events.iter().any(|e| matches!(e, GameplayEvent::ScoreChanged { actor: ActorId::Player(id), .. } if *id == pid_b)) {
+            bob_scored = true;
+        }
+        if saw_explosion {
+            break;
+        }
+    }
+    assert!(saw_explosion, "expected stale-owner rocket to detonate");
+    assert!(!bob_scored, "Player B must not receive credit for Player A's rocket");
+    assert_eq!(ms.players.get(pid_b).unwrap().frags, 0);
+    assert!(
+        map.bots[0].health > 0,
+        "Player B's boomer_timer must not amplify Player A's rocket (bot hp={})",
+        map.bots[0].health
+    );
+
+    // Also verify a stale-owner rocket detonating next to Player B is NOT treated as self-damage.
+    let b_pos = ms.players.get(pid_b).unwrap().feet_pos;
+    let b_health_before = ms.players.get(pid_b).unwrap().health;
+    ms.projectiles.push(crate::frontend::map_view::Projectile {
+        id: ms.entity_ids.allocate(),
+        owner_actor: Some(ActorId::Player(pid_a)),
+        ..crate::frontend::map_view::Projectile::fire_player(
+            5,
+            [b_pos[0], b_pos[1], b_pos[2] + 8.0],
+            ([0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),
+            0.0,
+            1000.0,
+            2.0,
+        )
+    });
+    let mut b_death_mod = None;
+    for tick in 0..10 {
+        let ev = step_match(
+            &mut map,
+            &mut ms,
+            &[(pid_b, PlayerCommand::default())],
+            dt,
+            default_cfg(2.0 + (tick + 1) as f32 * dt),
+        );
+        for e in ev {
+            if let GameplayEvent::PlayerDied { player_id, mod_key, .. } = e && player_id == pid_b {
+                b_death_mod = Some(mod_key);
+            }
+        }
+    }
+    let b_after = ms.players.get(pid_b).unwrap();
+    if b_after.death_cam.is_some() {
+        assert_ne!(b_death_mod, Some("MOD19"), "stale-owner explosion must not count as Player B suicide");
+        assert_eq!(b_after.frags, 0, "stale-owner kill must not decrement Player B frags");
+    } else {
+        assert!(b_after.health < b_health_before, "expected Player B to take splash damage from stale-owner rocket");
+    }
+}
+
+#[test]
+fn two_humans_and_a_bot_combat_telefrag_contested_pickup_and_frag_limit() {
+    let Some((data, mut map)) = load_enter_headless() else { return };
+    let pickup_idx = map
+        .pickups
+        .iter()
+        .position(|p| p.respawn_timer <= 0.0 && matches!(p.kind, PickupKind::Health { .. } | PickupKind::Armor { .. } | PickupKind::Weapon { .. }))
+        .expect("Enter should have at least one active pickup");
+    let pickup_pos = map.pickups[pickup_idx].origin;
+
+    // 1. Contested pickup awarded exactly once.
+    let mut ms = make_dm_match(Some(2), None);
+    ms.weapon_rules.og_inaccuracy = false;
+    let pid_a = spawn_player(&mut ms, "Alice", pickup_pos, None);
+    let pid_b = spawn_player(&mut ms, "Bob", pickup_pos, None);
+    for pid in [pid_a, pid_b] {
+        let p = ms.players.get_mut(pid).unwrap();
+        p.health = 50;
+        p.armor = 0;
+        p.owned_weapons = [true, false, false, false, false, false, false, false, false];
+        p.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
+    }
+    let dt = 1.0 / 60.0;
+    let pickup_events = step_match(
+        &mut map,
+        &mut ms,
+        &[(pid_a, PlayerCommand::default()), (pid_b, PlayerCommand::default())],
+        dt,
+        default_cfg(dt),
+    );
+    let collected = pickup_events
+        .iter()
+        .filter(|e| matches!(e, GameplayEvent::PickupCollected { .. }))
+        .count();
+    assert_eq!(collected, 1, "contested pickup must be awarded exactly once, got {collected}");
+
+    // 2. Human A shoots Human B with Rifle -> B dies, A gets +1 frag.
+    let pos_a = [-160.0, 64.0, 4.0125];
+    let pos_b = [-160.0, -16.0, 4.0125];
+    {
+        let a = ms.players.get_mut(pid_a).unwrap();
+        a.feet_pos = pos_a;
+        a.velocity = [0.0; 3];
+        a.on_ground = true;
+        a.health = 100;
+        a.active_weapon = 4;
+        a.owned_weapons[4] = true;
+        a.ammo[4] = 50;
+        a.fire_cooldown = 0.0;
+        a.weapon_fire_animation = None;
+        a.weapon_switch = None;
+
+        let b = ms.players.get_mut(pid_b).unwrap();
+        b.feet_pos = pos_b;
+        b.velocity = [0.0; 3];
+        b.on_ground = true;
+        b.health = 10;
+        b.armor = 0;
+    }
+    let mut combat_events = Vec::new();
+    for tick in 0..30 {
+        let (yaw, pitch) = aim_angles(ms.players.get(pid_a).unwrap().feet_pos, ms.players.get(pid_b).unwrap().feet_pos, 32.0);
+        let cmd_a = PlayerCommand {
+            aim_yaw_deg: yaw,
+            aim_pitch_deg: pitch,
+            held_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            pressed_buttons: if tick == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            ..Default::default()
+        };
+        combat_events.extend(step_match(
+            &mut map,
+            &mut ms,
+            &[(pid_a, cmd_a), (pid_b, PlayerCommand::default())],
+            dt,
+            default_cfg((tick + 2) as f32 * dt),
+        ));
+        if ms.players.get(pid_b).unwrap().death_cam.is_some() {
+            break;
+        }
+    }
+    assert_eq!(ms.players.get(pid_a).unwrap().frags, 1, "expected A to gain 1 frag from killing B");
+    assert!(ms.players.get(pid_b).unwrap().death_cam.is_some(), "expected B to die from rifle shot");
+    assert!(combat_events.iter().any(|e| matches!(
+        e,
+        GameplayEvent::ScoreChanged { actor: ActorId::Player(id), delta: 1, new_frags: 1, .. } if *id == pid_a
+    )));
+
+    // 3. Respawn telefrag: constrain to a single spawn point where B is standing so A must
+    //    telefrag B on respawn -> B dies gibbed and A reaches frag limit 2 (MatchEnded).
+    let a_spawn = map.bot_spawns.first().copied().unwrap_or((map.spawn_pos, map.spawn_yaw));
+    map.bot_spawns = vec![a_spawn];
+    let a_spawn = a_spawn.0;
+    {
+        let a = ms.players.get_mut(pid_a).unwrap();
+        a.health = 0;
+        a.death_cam = Some(super::state::DeathCamera { elapsed: 2.1, yaw: 0.0 });
+        a.velocity = [0.0; 3];
+        a.death_gibbed = false;
+
+        let b = ms.players.get_mut(pid_b).unwrap();
+        b.death_cam = None;
+        b.health = 100;
+        b.armor = 0;
+        b.feet_pos = a_spawn;
+        b.velocity = [0.0; 3];
+        b.on_ground = true;
+    }
+    let tele_events = step_match(
+        &mut map,
+        &mut ms,
+        &[
+            (
+                pid_a,
+                PlayerCommand {
+                    held_buttons: CommandButtons::ATTACK,
+                    pressed_buttons: CommandButtons::ATTACK,
+                    ..Default::default()
+                },
+            ),
+            (pid_b, PlayerCommand::default()),
+        ],
+        dt,
+        default_cfg(2.0),
+    );
+    assert!(
+        tele_events.iter().any(|e| matches!(e, GameplayEvent::PlayerDied { player_id, gibbed: true, .. } if *player_id == pid_b)),
+        "expected B to die gibbed from respawn telefrag: {tele_events:?}"
+    );
+    assert_eq!(ms.players.get(pid_a).unwrap().frags, 2, "expected A to reach frag limit via telefrag");
+    assert!(
+        tele_events.iter().any(|e| matches!(e, GameplayEvent::MatchEnded { winner: MatchWinner::Player(id), .. } if *id == pid_a)),
+        "expected MatchEnded with winner Player(a): {tele_events:?}"
+    );
+
+    // 4. Bot targets and damages living humans in a 2-human + 1-bot match.
+    let (_, mut bot_map) = load_enter_headless().unwrap();
+    let roster = [BotRosterEntry::parse(b"LR300 t=2 s=3 n=Hunter").unwrap()];
+    let _ = bot_map.spawn_bot_previews(&data, &roster, false, |_| None);
+    let mut bot_ms = make_dm_match(Some(50), None);
+    let h1 = spawn_player(&mut bot_ms, "H1", [-160.0, -16.0, 4.0125], None);
+    let h2 = spawn_player(&mut bot_ms, "H2", [-160.0, -48.0, 4.0125], None);
+    bot_map.bots[0].feet = [-160.0, 64.0, 4.0125];
+    bot_map.bots[0].velocity = [0.0; 3];
+    bot_map.bots[0].health = 100;
+    bot_map.bots[0].on_ground = true;
+    bot_map.bots[0].fire_cooldown = 0.0;
+
+    let mut any_human_damaged = false;
+    for tick in 0..180 {
+        let ev = step_match(
+            &mut bot_map,
+            &mut bot_ms,
+            &[(h1, PlayerCommand::default()), (h2, PlayerCommand::default())],
+            dt,
+            default_cfg((tick + 1) as f32 * dt),
+        );
+        if ev.iter().any(|e| matches!(e, GameplayEvent::PlayerDamaged { player_id, .. } if *player_id == h1 || *player_id == h2)) {
+            any_human_damaged = true;
+            break;
+        }
+    }
+    let h1_hp = bot_ms.players.get(h1).unwrap().health;
+    let h2_hp = bot_ms.players.get(h2).unwrap().health;
+    assert!(
+        any_human_damaged || h1_hp < 100 || h2_hp < 100,
+        "expected bot to damage at least one human in 2-human + 1-bot match (h1={h1_hp}, h2={h2_hp})"
+    );
+}
+
+#[test]
+fn zero_human_match_runs_bots_and_finishes_cleanly() {
+    let Some((data, mut map)) = load_enter_headless() else { return };
+    let roster = [
+        BotRosterEntry::parse(b"LR300 t=2 s=2 n=BotA").unwrap(),
+        BotRosterEntry::parse(b"LR300 t=2 s=2 n=BotB").unwrap(),
+    ];
+    let _ = map.spawn_bot_previews(&data, &roster, false, |_| None);
+    assert!(map.bots.len() >= 2);
+
+    let mut ms = make_dm_match(Some(5), Some(0.5));
+    let dt = 1.0 / 60.0;
+    let mut ended_event = None;
+    for tick in 0..60 {
+        let ev = step_match(&mut map, &mut ms, &[], dt, default_cfg((tick + 1) as f32 * dt));
+        for e in ev {
+            if let GameplayEvent::MatchEnded { winner, reason_key } = e {
+                ended_event = Some((winner, reason_key));
+            }
+        }
+        if ended_event.is_some() {
+            break;
+        }
+    }
+    assert!(ms.match_elapsed >= 0.5, "expected match clock to advance in 0-human match");
+    let (winner, _) = ended_event.expect("expected 0-human match to reach time limit and emit MatchEnded");
+    assert!(
+        matches!(winner, MatchWinner::Bot(_) | MatchWinner::Draw),
+        "expected Bot or Draw winner in 0-human match, got {winner:?}"
+    );
+}
+
+#[test]
+fn gameplay_rng_isolated_from_cosmetic_rng_and_presentation() {
+    let Some((_, mut map_a)) = load_enter_headless() else { return };
+    let Some((_, mut map_b)) = load_enter_headless() else { return };
+
+    let start = [-160.0, 64.0, 4.0125];
+    let mut ms_a = make_dm_match(Some(20), None);
+    let mut ms_b = make_dm_match(Some(20), None);
+    ms_a.gameplay_rng = SimRng::new(0xCAFE_BABE);
+    ms_b.gameplay_rng = SimRng::new(0xCAFE_BABE);
+    ms_a.weapon_rules.og_inaccuracy = true;
+    ms_b.weapon_rules.og_inaccuracy = true;
+
+    let pid_a = spawn_player(&mut ms_a, "P", start, None);
+    let pid_b = spawn_player(&mut ms_b, "P", start, None);
+    for (ms, pid) in [(&mut ms_a, pid_a), (&mut ms_b, pid_b)] {
+        let p = ms.players.get_mut(pid).unwrap();
+        p.active_weapon = 2; // Shotgun (uses gameplay_rng for pellet spread)
+        p.owned_weapons[2] = true;
+        p.ammo[2] = 50;
+    }
+
+    let dt = 1.0 / 60.0;
+    let mut events_a = Vec::new();
+    for tick in 0..90 {
+        let cmd = PlayerCommand {
+            aim_yaw_deg: 180.0,
+            forward_move: if tick >= 10 && tick < 30 { 1.0 } else { 0.0 },
+            held_buttons: if tick % 25 == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            pressed_buttons: if tick % 25 == 0 { CommandButtons::ATTACK } else { CommandButtons::empty() },
+            ..Default::default()
+        };
+        events_a.extend(step_match(&mut map_a, &mut ms_a, &[(pid_a, cmd)], dt, default_cfg((tick + 1) as f32 * dt)));
+        // Perturb cosmetic RNG aggressively on map_b and drop all events.
+        map_b.advance_effect_rng(999);
+        let _ = step_match(&mut map_b, &mut ms_b, &[(pid_b, cmd)], dt, default_cfg((tick + 1) as f32 * dt));
+    }
+    assert!(!events_a.is_empty());
+
+    let pa = ms_a.players.get(pid_a).unwrap();
+    let pb = ms_b.players.get(pid_b).unwrap();
+    assert_eq!(pa.feet_pos, pb.feet_pos);
+    assert_eq!(pa.velocity, pb.velocity);
+    assert_eq!(pa.health, pb.health);
+    assert_eq!(pa.ammo, pb.ammo);
+    assert_eq!(pa.frags, pb.frags);
+    assert_eq!(ms_a.gameplay_rng.seed(), ms_b.gameplay_rng.seed());
+
+    // Verify deterministic respawn selection is also isolated from cosmetic RNG.
+    let (resp_a, yaw_a) = map_a.select_player_respawn_with_rng(false, None, &[], &mut ms_a.gameplay_rng);
+    map_b.advance_effect_rng(4242);
+    let (resp_b, yaw_b) = map_b.select_player_respawn_with_rng(false, None, &[], &mut ms_b.gameplay_rng);
+    assert_eq!(resp_a, resp_b);
+    assert_eq!(yaw_a, yaw_b);
+    assert_eq!(ms_a.gameplay_rng.seed(), ms_b.gameplay_rng.seed());
+}

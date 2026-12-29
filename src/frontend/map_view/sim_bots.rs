@@ -13,23 +13,20 @@ use super::types::*;
 use super::*;
 
 pub(super) struct BotTickCtx<'a> {
-    pub(super) player_feet: [f32; 3],
-    pub(super) player_health: f32,
+    pub(super) humans: &'a [HumanBotTarget],
     pub(super) team_game: bool,
     pub(super) impossible: bool,
     pub(super) dt: f32,
     pub(super) ctf: Option<&'a crate::engine::ctf::CtfMatch>,
     pub(super) rules: &'a WeaponRulesOverrides,
     pub(super) active_projectiles: &'a [Projectile],
-    pub(super) player_aim: Option<(usize, Option<usize>)>,
-    pub(super) player_notarget: bool,
     #[allow(dead_code)]
     pub(super) now: f32,
     pub(super) ladder_nodes: Vec<usize>,
     pub(super) threats: std::cell::OnceCell<Vec<super::deviation::Threat>>,
     pub(super) snapshot_vel: Vec<([f32; 3], bool)>,
     pub(super) snapshot_yaw: Vec<f32>,
-    pub(super) snapshot_combat: Vec<(i32, Option<Option<usize>>, i32)>,
+    pub(super) snapshot_combat: Vec<(i32, Option<BotTarget>, i32)>,
     pub(super) snapshot_weapons: Vec<(usize, [bool; 9], [i32; 9])>,
     pub(super) ctf_actors: Vec<crate::engine::ctf::Actor>,
     pub(super) ee_outputs: Vec<crate::engine::ee_logic::EeBotOutput>,
@@ -40,8 +37,7 @@ pub(super) struct BotTickOut {
     pub(super) bot_damage: Vec<(usize, usize, i32)>,
     pub(super) breakable_damage: Vec<(usize, [f32; 3], [f32; 3], f32)>,
     pub(super) button_damage: Vec<(usize, f32)>,
-    pub(super) player_damage: Vec<(usize, i32)>,
-    pub(super) player_damage_hits: Vec<[f32; 3]>,
+    pub(super) human_damage: Vec<(usize, crate::engine::sim::PlayerId, i32, [f32; 3])>,
     pub(super) shots: Vec<([f32; 3], usize)>,
     pub(super) shot_yaws: Vec<f32>,
     pub(super) tick_fire_events: Vec<(usize, [f32; 3], [f32; 3])>,
@@ -66,8 +62,8 @@ pub(super) struct BotCombatOutcome {
     pub(super) bot_landing_active: bool,
     pub(super) bot_ctf_role_info: Option<(crate::engine::ctf::Team, crate::engine::ctf::CtfRole, [f32; 3])>,
     pub(super) player_targeting_me: bool,
-    pub(super) visible_enemies: Vec<(Option<usize>, [f32; 3], f32)>,
-    pub(super) selected: Option<(Option<usize>, [f32; 3], f32)>,
+    pub(super) visible_enemies: Vec<(BotTarget, [f32; 3], f32)>,
+    pub(super) selected: Option<(BotTarget, [f32; 3], f32)>,
     pub(super) wish: [f32; 2],
     pub(super) trace_wp: Option<[f32; 3]>,
 }
@@ -98,6 +94,44 @@ impl LoadedMap {
         active_projectiles: &[Projectile],
         player_aim: Option<(usize, Option<usize>)>,
         player_notarget: bool,
+        now: f32,
+    ) -> BotStepResult {
+        let single_id = crate::engine::sim::PlayerId::from_raw(0, 1);
+        let human = HumanBotTarget {
+            id: single_id,
+            feet: player_feet,
+            health: player_health,
+            team: Some(crate::engine::ctf::Team::Blue),
+            active_weapon: player_aim.map_or(0, |(w, _)| w),
+            aimed_bot: player_aim.and_then(|(_, b)| b),
+            notarget: player_notarget,
+        };
+        let mut res = self.step_bots_multi(
+            std::slice::from_ref(&human),
+            team_game,
+            impossible,
+            dt,
+            ctf,
+            rules,
+            active_projectiles,
+            now,
+        );
+        for &(attacker, _pid, dmg, hit_pos) in &res.human_damage {
+            res.player_damage.push((attacker, dmg));
+            res.player_damage_hits.push(hit_pos);
+        }
+        res
+    }
+
+    pub(crate) fn step_bots_multi(
+        &mut self,
+        humans: &[HumanBotTarget],
+        team_game: bool,
+        impossible: bool,
+        dt: f32,
+        ctf: Option<&crate::engine::ctf::CtfMatch>,
+        rules: &WeaponRulesOverrides,
+        active_projectiles: &[Projectile],
         now: f32,
     ) -> BotStepResult {
         if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
@@ -134,31 +168,40 @@ impl LoadedMap {
                 })
             })
             .collect();
-        // OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) counts all alive `entity_type == 0x29`
-        // teammates (including human players). Skip far-off synthetic test positions (`> 4000u`).
-        if team_game && ctf.is_some() && player_feet.iter().all(|v| v.is_finite() && v.abs() < 4000.0) {
-            ctf_actors.push(crate::engine::ctf::Actor {
-                id: 0,
-                team: crate::engine::ctf::Team::Blue,
-                position: player_feet,
-                alive: true,
-                deaths: 0,
-            });
+        // Include living connected humans (skip far-off synthetic test positions > 4000u).
+        if team_game && ctf.is_some() {
+            for (hi, h) in humans.iter().enumerate() {
+                if h.feet.iter().all(|v| v.is_finite() && v.abs() < 4000.0) {
+                    ctf_actors.push(crate::engine::ctf::Actor {
+                        id: if hi == 0 { 0 } else { bots.len() + 1 + hi },
+                        team: h.team.unwrap_or(crate::engine::ctf::Team::Blue),
+                        position: h.feet,
+                        alive: h.health > 0.0,
+                        deaths: 0,
+                    });
+                }
+            }
         }
         // OG `AICallback_DOM_Commander_Think` (`0x100983e0`) stateful team role machine.
         if team_game && !self.dom_points.is_empty() {
             for team_num in [1u8, 2u8] {
                 let team_bytes = if team_num == 1 { b"1" } else { b"2" };
                 let mut dom_actors = Vec::new();
-                if team_num == 1 && !player_notarget && player_feet.iter().all(|v| v.is_finite() && v.abs() < 4000.0) {
-                    dom_actors.push(crate::engine::bot_logic::DomActorSnapshot {
-                        id: 0,
-                        team: 1,
-                        alive: player_health > 0.0,
-                        health: player_health,
-                        armor: 0,
-                        has_usable_weapon: true,
-                    });
+                for (hi, h) in humans.iter().enumerate() {
+                    let hteam = match h.team {
+                        Some(crate::engine::ctf::Team::Red) => 2u8,
+                        _ => 1u8,
+                    };
+                    if hteam == team_num && !h.notarget && h.feet.iter().all(|v| v.is_finite() && v.abs() < 4000.0) {
+                        dom_actors.push(crate::engine::bot_logic::DomActorSnapshot {
+                            id: if hi == 0 { 0 } else { bots.len() + 1 + hi },
+                            team: team_num,
+                            alive: h.health > 0.0,
+                            health: h.health,
+                            armor: 0,
+                            has_usable_weapon: true,
+                        });
+                    }
                 }
                 for (i, b) in bots.iter().enumerate() {
                     if snapshot[i].2.as_deref() == Some(&team_bytes[..]) {
@@ -186,16 +229,13 @@ impl LoadedMap {
         }
         let ee_outputs = self.step_ee_bots(&mut bots);
         let ctx = BotTickCtx {
-            player_feet,
-            player_health,
+            humans,
             team_game,
             impossible,
             dt,
             ctf,
             rules,
             active_projectiles,
-            player_aim,
-            player_notarget,
             now,
             ladder_nodes,
             threats,
@@ -357,8 +397,7 @@ impl LoadedMap {
             bot_damage,
             breakable_damage,
             button_damage,
-            player_damage,
-            player_damage_hits,
+            human_damage,
             shots,
             shot_yaws,
             tick_fire_events,
@@ -483,7 +522,19 @@ impl LoadedMap {
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);
         }
-        BotStepResult { player_damage, player_damage_hits, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills, bot_env_deaths, bot_chat }
+        BotStepResult {
+            player_damage: Vec::new(),
+            player_damage_hits: Vec::new(),
+            human_damage,
+            shots,
+            shot_yaws,
+            spawns,
+            projectiles,
+            surface_sounds,
+            bot_kills,
+            bot_env_deaths,
+            bot_chat,
+        }
     }
 
 }

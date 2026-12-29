@@ -1,0 +1,25 @@
+//! Headless multi-player match simulation with zero `sdl3_window`, OpenGL, or audio dependencies.
+
+pub mod combat;
+pub mod projectiles;
+pub mod state;
+pub mod step;
+#[cfg(test)]
+mod tests;
+pub mod weapons;
+
+pub use combat::begin_player_death;
+pub use state::{
+    deathmatch_result, is_dm_task_type, is_tdm_task_type, is_team_game, match_clock_seconds,
+    match_reason_fallback, normalize_player_model_name, player_frag_delta, point_match_result,
+    preview_standings, preview_team_scores, team_match_result, visible_standings, DeathCamera,
+    MatchResult, MatchState, PlayerState,
+};
+pub use step::{step_match, MatchStepConfig};
+pub use weapons::{
+    advance_elektra_release, advance_hyperblaster_release, advance_machinegun_release,
+    best_available_weapon_on_empty, cycle_owned_weapon_with_ammo, grenade_reload_event_crossed,
+    handed_right_sign, hyperblaster_fire_gate, is_weapon_busy, request_weapon_switch,
+    shotgun_reload_event_crossed, single_shot_time, weapon_ammo_cost, weapon_ammo_slot,
+    ElektraEvents, HyperblasterEvents, HyperblasterFireGate, MachinegunEvents, WeaponSwitchState,
+};

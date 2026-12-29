@@ -11,7 +11,7 @@ use crate::frontend::map_view::{load_slv_map, LoadedMap, PickupKind};
 use super::presentation::{
     apply_presentation_timers, consume_presentation_events, RecordingAudioSink,
 };
-use super::{step_gameplay, GameplayStepConfig};
+use super::{step_match, MatchStepConfig};
 use super::super::session::{LocalPresentationState, MatchState, PlayerState};
 use super::super::settings::{GameOptionsSettings, LocalizationTable};
 
@@ -46,12 +46,23 @@ fn make_test_match(feet: [f32; 3]) -> (MatchState, PlayerId) {
     (ms, pid)
 }
 
-fn default_cfg(sim_time_sec: f32) -> GameplayStepConfig {
-    GameplayStepConfig {
+fn default_cfg(sim_time_sec: f32) -> MatchStepConfig {
+    MatchStepConfig {
         force_respawn_delay: 0.0,
         auto_switch_weapon: false,
         sim_time_sec,
     }
+}
+
+fn step_gameplay(
+    map: &mut LoadedMap,
+    ms: &mut MatchState,
+    pid: PlayerId,
+    cmd: &PlayerCommand,
+    dt: f32,
+    cfg: MatchStepConfig,
+) -> Vec<GameplayEvent> {
+    step_match(map, ms, &[(pid, *cmd)], dt, cfg)
 }
 
 fn aim_at_bot(map: &LoadedMap, player: &PlayerState) -> (f32, f32) {

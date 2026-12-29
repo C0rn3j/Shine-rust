@@ -59,72 +59,27 @@ impl Sdl3Window {
         if let Some(map) = self.active_map.as_mut() {
             map.set_rotator_time(demo_time.unwrap_or_else(|| self.start_time.elapsed().as_secs_f32()));
         }
-        if demo_time.is_none() && !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result().is_some()) {
+        let was_finished = self.game_session.as_ref().is_some_and(|s| s.match_state.match_outcome.is_some());
+        if demo_time.is_none() && !self.pause_menu_open && !was_finished {
             self.update_player_movement(dt);
         }
         // Effects spawned during update_player_movement() timestamp with a newer elapsed clock.
         let time_sec = self.start_time.elapsed().as_secs_f32();
         #[cfg(test)]
         let time_sec = demo_capture::HUD_TIME.get().unwrap_or(time_sec);
-        let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
-            let ms = &sess.match_state;
-            let p = sess.local_player();
-            if ms.match_outcome.is_none()
-                && (ms.mission_index.is_some() || ms.task_type.eq_ignore_ascii_case("Domination"))
-            {
-                let mission_index = ms.mission_index;
-                let timed_out = ms.time_limit_secs.is_some_and(|tl| tl > 0.0 && ms.match_elapsed >= tl);
-                let points = if ms.task_type.eq_ignore_ascii_case("Domination") {
-                    Some(map.dom_scores)
-                } else if ms.task_type.eq_ignore_ascii_case("Assault") {
-                    Some(ms.ctf.as_ref().map_or([0, 0], |game| game.captures))
-                } else { None };
-                let limit_result = if is_tdm_task_type(&ms.task_type) {
-                    let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
-                    let (blue, red) = preview_team_scores(p.frags, &bots);
-                    team_match_result(ms.score_limit, blue, red)
-                } else if is_dm_task_type(&ms.task_type) {
-                    deathmatch_result(ms.score_limit, p.frags, map.bots.iter().map(|bot| bot.frags))
-                } else if ms.task_type.eq_ignore_ascii_case("CTF") {
-                    ms.ctf.as_ref().and_then(|ctf| team_match_result(ms.score_limit, ctf.captures[0], ctf.captures[1]))
-                } else { None };
-                if let Some(scores) = points {
-                    point_match_result(ms.score_limit, scores, timed_out)
-                        .map(|(result, key)| (result, key, mission_index))
-                } else if let Some(res) = limit_result {
-                    Some((res, "FragLimitHit", mission_index))
-                } else if timed_out {
-                    let res = if is_tdm_task_type(&ms.task_type) {
-                        let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
-                        let (blue, red) = preview_team_scores(p.frags, &bots);
-                        match blue.cmp(&red) {
-                            std::cmp::Ordering::Greater => MatchResult::Win,
-                            std::cmp::Ordering::Less => MatchResult::Loss,
-                            std::cmp::Ordering::Equal => MatchResult::Draw,
-                        }
-                    } else if ms.task_type.eq_ignore_ascii_case("CTF") {
-                        ms.ctf.as_ref().map_or(MatchResult::Draw, |ctf| match ctf.captures[0].cmp(&ctf.captures[1]) {
-                            std::cmp::Ordering::Greater => MatchResult::Win,
-                            std::cmp::Ordering::Less => MatchResult::Loss,
-                            std::cmp::Ordering::Equal => MatchResult::Draw,
-                        })
-                    } else {
-                        let best_bot = map.bots.iter().map(|bot| bot.frags).max().unwrap_or(i32::MIN);
-                        match p.frags.cmp(&best_bot) {
-                            std::cmp::Ordering::Greater => MatchResult::Win,
-                            std::cmp::Ordering::Less => MatchResult::Loss,
-                            std::cmp::Ordering::Equal => MatchResult::Draw,
-                        }
-                    };
-                    Some((res, "TimeLimitHit", mission_index))
-                } else {
-                    None
-                }
-            } else { None }
-        } else { None };
-        if let Some((result, reason_key, mission)) = finished {
+        let finished = if !was_finished
+            && let (Some(sess), Some(map)) = (&mut self.game_session, &self.active_map)
+        {
+            if sess.match_state.match_outcome.is_none() {
+                let _ = sess.match_state.evaluate_match_result(map);
+            }
+            sess.match_result()
+                .map(|result| (result, sess.match_state.mission_index))
+        } else {
+            None
+        };
+        if let Some((result, mission)) = finished {
             let sess = self.game_session.as_mut().unwrap();
-            sess.set_local_match_result(result, reason_key);
             if sess.match_state.task_type.eq_ignore_ascii_case("Domination") {
                 sess.presentation.announcement_remaining = 1.0;
             }
@@ -261,7 +216,7 @@ impl Sdl3Window {
                 let dp = pres.damage_view_kick.0 * factor;
                 let dr = pres.damage_view_kick.1 * factor;
                 let (bob_pru, rpr) = pres.previous_view.motion(
-                    p.velocity, pres.bob_xy_speed, p.signed_stride(), self.keys_held.contains(&SDLK_C),
+                    p.velocity, pres.bob_xy_speed, stride_wave(p.bob_phase_byte()), self.keys_held.contains(&SDLK_C),
                 );
                 let tp = if let Some(cam) = p.death_cam {
                     Some((p.feet_pos, cam.yaw, [0.0; 3], p.active_weapon))
@@ -379,7 +334,7 @@ impl Sdl3Window {
                     horizontal_speed: self.game_session.as_ref().map_or(self.demo_view.speed, |s| s.presentation.bob_xy_speed),
                     signed_stride: self.game_session.as_ref().map_or(self.demo_view.stride, |s| {
                         let p = s.local_player();
-                        if p.on_ground && !p.noclip { p.signed_stride() } else { 0. }
+                        if p.on_ground && !p.noclip { stride_wave(p.bob_phase_byte()) } else { 0. }
                     }),
                     muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.presentation.muzzle_flash_timer > 0.0),
                     demo_muzzle_dlight: if self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.active_weapon() == 1) {
