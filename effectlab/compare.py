@@ -55,7 +55,7 @@ def staged_game(parent, enhanced_shadows=False):
         empty = stage / "empty"
         empty.touch()
         demo.stage_files(stage, empty, 640, 480, ROOT / "target/i686-pc-windows-gnu/release/Shine.exe",
-                         preset="medium")
+                         preset="medium", symlink_data=True)
         ini = stage / "Bin/Shine.ini"
         text = re.sub(rb"(?im)^DrawInterface *= *1", b"DrawInterface = 0", ini.read_bytes())
         if enhanced_shadows:
@@ -190,19 +190,20 @@ def explosion_spray_records(log, event, rocket):
                 yield f"explosion_spray {tick[0]+1} {tick[1]} {m[1]}\n"
 
 
-def main(argv=None, *, replay_stage=None, log=None):
+def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
+         keep_wineserver=False, lp_num_threads=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--gallery", action="store_true")
     parser.add_argument("--enhanced-shadows", action="store_true",
                         help="Enable stencil shadow volumes (OG Shadows=1, Native --enhanced-shadows 1)")
+    parser.add_argument("--backend", choices=("legacy", "modern", "both"), default="both",
+                        help="Native OpenGL backend(s) to compare")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--native-only", action="store_true", help="Render gallery without Wine")
     source.add_argument("--reference", type=Path, help="Reuse a matching original captures directory")
     args = parser.parse_args(argv)
-    if replay_stage is not None and not args.reference:
-        parser.error("Shared staging requires --reference")
     args.width, args.height, args.timeout = 640, 480, 90
     size = args.width, args.height
     out = args.output.resolve()
@@ -212,23 +213,34 @@ def main(argv=None, *, replay_stage=None, log=None):
     with (nullcontext(replay_stage) if replay_stage else staged_game(out, enhanced_shadows=args.enhanced_shadows)) as stage:
         folder = stage / "Bin"
         level = stage / "Data/Maps/EffectLab.slv"
+        if level.is_symlink():
+            level.unlink()
         shutil.copyfile(slv, level)
         # Older references can omit either generated asset. Never reuse
         # a previous bay's overlay or leave it after a failed comparison.
         if replay_stage:
             for name in ("Textures/labid.stx", "Effectors/LabSprays.ses"):
                 target = stage / "Data" / name
+                target.unlink(missing_ok=True)
                 original = demo.GAME / "Data" / name
                 if original.exists():
                     shutil.copyfile(original, target)
-                else:
-                    target.unlink(missing_ok=True)
+            for name in ("shine-rust.log", "ShineLog.txt", "og-trace.txt", "lab-state.txt"):
+                (folder / name).unlink(missing_ok=True)
+            for old in folder.glob("og-*.rgba"):
+                old.unlink(missing_ok=True)
         labels = args.lab / "labid.stx"
         if any("panel" in shot for shot in shots.values()):
-            shutil.copyfile(labels, stage / "Data/Textures/labid.stx")
+            target = stage / "Data/Textures/labid.stx"
+            if target.is_symlink():
+                target.unlink()
+            shutil.copyfile(labels, target)
         sprays = args.lab / "LabSprays.ses"
         if any(s["enabled"] and s["name"] in ("LabImpact", "LabBeam") for s in shots.values()):
-            shutil.copyfile(sprays, stage / "Data/Effectors/LabSprays.ses")
+            target = stage / "Data/Effectors/LabSprays.ses"
+            if target.is_symlink():
+                target.unlink()
+            shutil.copyfile(sprays, target)
         digest = hashlib.sha256(level.read_bytes()).hexdigest()
         start_key = next(k for k, s in shots.items() if s["start"])
         scenario = shots[start_key].get("scenario")
@@ -305,7 +317,14 @@ def main(argv=None, *, replay_stage=None, log=None):
             elif mirror_trace:
                 extra_env["SHINE_LAB_SCENARIO"] = "mirror_player:0"
             try:
-                demo.run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS=cmd,
+                wine_cmd = ["wine", "Shine.exe"]
+                if udp_port is not None:
+                    wine_cmd.extend(["-udpport", str(udp_port)])
+                if lp_num_threads is not None:
+                    extra_env["LP_NUM_THREADS"] = str(lp_num_threads)
+                demo.run(stage, args, wine_cmd, folder, log=log, display=display,
+                         keep_wineserver=keep_wineserver,
+                         SHINE_STARTUP_CMDS=cmd,
                          SHINE_FIXED_DT="0.05", SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
                          SHINE_TRACE_DEMO_RNG="1",
                          SHINE_CAPTURE_LIVE="1", SHINE_CAPTURE_DEMO_FRAMES=",".join(map(str, frames)),
@@ -402,7 +421,9 @@ def main(argv=None, *, replay_stage=None, log=None):
         spawn_only = False
         if live and not scenario and not mirror_trace:
             spawn_only = static_spawn_trace(args.reference or out, lab_trace, live["live0"][:2])
-        for backend in ("legacy", "modern"):
+        backends = ("legacy", "modern") if args.backend == "both" else (args.backend,)
+        native_extra = {"LP_NUM_THREADS": str(lp_num_threads)} if lp_num_threads is not None else {}
+        for backend in backends:
             if hashlib.sha256(level.read_bytes()).hexdigest() != digest:
                 raise ValueError("SLV changed")
             dest = out / backend
@@ -439,7 +460,8 @@ def main(argv=None, *, replay_stage=None, log=None):
                     if lab_trace.exists():
                         lab_args.extend(["--lab-trace", str(lab_trace)])
                 demo.run(stage, args, [*command, "--replay-frames", live_flag,
-                         "--spawn-draw", live_flag, "--shots", spec, *selection, *lab_args], stage, log=log)
+                         "--spawn-draw", live_flag, "--shots", spec, *selection, *lab_args],
+                         stage, log=log, display=display, **native_extra)
                 for k in saved:
                     image = dest / f"{k}.png"
                     if not image.is_file():

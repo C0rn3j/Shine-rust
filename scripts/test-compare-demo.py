@@ -41,6 +41,24 @@ class Comparison(unittest.TestCase):
                     self.assertEqual(cfg["trilinear_filter"], ini["texturefilter"] == "GL_LINEAR_MIPMAP_LINEAR")
                     self.assertEqual(cfg["bump_mapping"], preset == "high")
 
+    def test_symlink_staging_excludes_overlay_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            game = root / "game"
+            for sub, name in (("Maps", "EffectLab.slv"), ("Maps", "enter.slv"),
+                              ("Textures", "labid.stx"), ("Textures", "wall.stx"),
+                              ("Effectors", "LabSprays.ses"), ("Effectors", "main.ses"),
+                              ("Models", "a.smd")):
+                p = game / "Data" / sub / name
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text("orig")
+            dest = root / "stage/Data"
+            tool["link_data_tree"](game / "Data", dest)
+            for rel in ("Maps/EffectLab.slv", "Textures/labid.stx", "Effectors/LabSprays.ses"):
+                self.assertFalse((dest / rel).exists())
+            for rel in ("Maps/enter.slv", "Textures/wall.stx", "Effectors/main.ses", "Models"):
+                self.assertTrue((dest / rel).is_symlink())
+
     def test_projection_and_axes(self):
         line = "800 600 1 1.0666672 4 1.0500017 -160 64 88 0 -1 0 0 0 1 1 1.3333334"
         row = tool["og_metadata"](line, (800, 600))

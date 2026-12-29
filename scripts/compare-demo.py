@@ -1,5 +1,6 @@
 """Compare original and native SDM playback in an isolated Wine/Xvfb stage."""
 import argparse
+from contextlib import contextmanager
 from functools import cache
 import hashlib
 import json
@@ -8,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import struct
 import subprocess
 import sys
@@ -21,7 +23,33 @@ GAME = ROOT.parent / "NMG/HTT"
 TARGET = "i686-pc-windows-gnu"
 
 
-def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None):
+OVERLAY_FILES = {
+    ("Maps", "EffectLab.slv"),
+    ("Textures", "labid.stx"),
+    ("Effectors", "LabSprays.ses"),
+}
+
+
+def link_data_tree(source, dest):
+    """Mirror GAME/Data using symlinks while keeping overlay files safely isolated."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for entry in source.iterdir():
+        if entry.name in ("Demos", "Cache", "Save"):
+            continue
+        target = dest / entry.name
+        if entry.is_dir() and entry.name in ("Maps", "Textures", "Effectors"):
+            target.mkdir(exist_ok=True)
+            for child in entry.iterdir():
+                if (entry.name, child.name) in OVERLAY_FILES:
+                    continue
+                (target / child.name).symlink_to(child.resolve())
+        else:
+            target.symlink_to(entry.resolve())
+    for sub in ("Demos", "Cache", "Save"):
+        (dest / sub).mkdir(exist_ok=True)
+
+
+def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None, *, symlink_data=False):
     dest = stage / "Bin"
     shutil.copytree(GAME / "Bin", dest)
     for dll in ("ShineEng.dll", "RendOGL.dll"):
@@ -44,9 +72,12 @@ def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None):
         if not count:
             raise ValueError(f"Missing Shine.ini key {key}")
     ini.write_bytes(text.encode("latin1"))
-    shutil.copytree(GAME / "Data", stage / "Data", ignore=shutil.ignore_patterns("Demos", "Cache", "Save"))
-    for sub in ("Demos", "Cache", "Save"):
-        (stage / "Data" / sub).mkdir(exist_ok=True)
+    if symlink_data:
+        link_data_tree(GAME / "Data", stage / "Data")
+    else:
+        shutil.copytree(GAME / "Data", stage / "Data", ignore=shutil.ignore_patterns("Demos", "Cache", "Save"))
+        for sub in ("Demos", "Cache", "Save"):
+            (stage / "Data" / sub).mkdir(exist_ok=True)
     shutil.copyfile(demo, stage / "Data/Demos/compare.sdm")
 
 
@@ -61,19 +92,84 @@ def xvfb_options():
     return ["-a"]
 
 
-def run(stage, args, command, cwd, *, log=None, **settings):
+def reserve_udp_ports(count):
+    """Reserve `count` distinct ephemeral UDP ports for parallel OG Wine workers."""
+    sockets = []
+    ports = []
+    try:
+        for _ in range(count):
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.bind(("0.0.0.0", 0))
+            sockets.append(sock)
+            ports.append(sock.getsockname()[1])
+    finally:
+        for sock in sockets:
+            sock.close()
+    return ports
+
+
+@contextmanager
+def persistent_xvfb(width, height):
+    """Run one Xvfb display for a worker instead of invoking xvfb-run per command."""
+    screen = f"{max(1920, width + 256)}x{max(1080, height + 256)}x24"
+    rfd, wfd = os.pipe()
+    proc = None
+    try:
+        proc = subprocess.Popen(
+            ["Xvfb", "-displayfd", str(wfd), "-screen", "0", screen, "-nolisten", "tcp"],
+            pass_fds=(wfd,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        os.close(wfd)
+        wfd = -1
+        data = b""
+        while not data.endswith(b"\n"):
+            chunk = os.read(rfd, 64)
+            if not chunk:
+                raise RuntimeError("Xvfb exited before reporting a display number")
+            data += chunk
+        display = f":{data.decode().strip()}"
+        yield display
+    finally:
+        if wfd != -1:
+            os.close(wfd)
+        os.close(rfd)
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+
+
+def run_env(stage, **settings):
     env = {k: v for k, v in os.environ.items() if not k.startswith("SHINE_") and k != "WAYLAND_DISPLAY"}
     env.update(HOME=str(stage), XDG_CONFIG_HOME=str(stage / "config"), XDG_DATA_HOME=str(stage / "local"),
                XDG_CACHE_HOME=str(stage / "cache"), LIBGL_ALWAYS_SOFTWARE="1", SDL_VIDEO_DRIVER="x11",
                SDL_AUDIO_DRIVER="dummy", WINEPREFIX=str(stage / "prefix"), WINEDEBUG="-all",
                WINEDLLOVERRIDES="mscoree,mshtml=", **settings)
-    screen = f"-screen 0 {max(1920,args.width+256)}x{max(1080,args.height+256)}x24 -nolisten tcp"
+    return env
+
+
+def kill_wineserver(stage):
+    subprocess.run(["wineserver", "-k"], env=run_env(stage), timeout=10,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def run(stage, args, command, cwd, *, log=None, display=None, keep_wineserver=False, **settings):
+    env = run_env(stage, **settings)
     try:
-        subprocess.run(["xvfb-run", *xvfb_options(), "-s", screen, "timeout", "-k", "5", str(args.timeout), *command],
-                       env=env, cwd=cwd, check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
+        if display:
+            env["DISPLAY"] = display
+            subprocess.run(["timeout", "-k", "5", str(args.timeout), *command],
+                           env=env, cwd=cwd, check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
+        else:
+            screen = f"-screen 0 {max(1920,args.width+256)}x{max(1080,args.height+256)}x24 -nolisten tcp"
+            subprocess.run(["xvfb-run", *xvfb_options(), "-s", screen, "timeout", "-k", "5", str(args.timeout), *command],
+                           env=env, cwd=cwd, check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
     finally:
-        if command[0] == "wine":
-            subprocess.run(["wineserver", "-k"], env=env, timeout=10)
+        if command[0] == "wine" and not keep_wineserver:
+            kill_wineserver(stage)
 
 
 def original(stage, args):

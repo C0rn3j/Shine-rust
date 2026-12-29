@@ -1,9 +1,13 @@
-"""Collect original and native comparisons at selected bays, serially."""
+"""Collect original and native comparisons at selected bays, optionally in parallel."""
 import argparse
-import traceback
+from concurrent.futures import ThreadPoolExecutor
+import os
+import queue
 import shutil
 import subprocess
 import sys
+import threading
+import traceback
 from pathlib import Path
 
 from generate import generate, compile_map
@@ -33,8 +37,14 @@ if __name__ == "__main__":
     parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
     parser.add_argument("--liquids", action="store_true", help="Compare the 25 liquid bays")
     parser.add_argument("--dynamic", action="store_true", help="Compare the 21 blood, projectile, and player bays")
+    parser.add_argument("-j", "--jobs", type=int, default=max(1, min(4, (os.cpu_count() or 1) // 4)),
+                        help="Parallel worker count (each worker gets its own stage, Xvfb, Wine prefix, and UDP port)")
+    parser.add_argument("--backend", choices=("legacy", "modern", "both"), default="both",
+                        help="Native OpenGL backend(s) to compare")
     parser.add_argument("bays", nargs="*", default=DEFAULT)
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs must be >= 1")
     if args.liquids and (args.dynamic or args.sky_panels or args.gallery or args.bays != DEFAULT):
         parser.error("--liquids selects its own bays without a gallery")
     if args.dynamic and (args.liquids or args.sky_panels or args.gallery or args.bays != DEFAULT):
@@ -45,12 +55,17 @@ if __name__ == "__main__":
         args.bays = DYNAMIC
     args.out.mkdir(parents=True)
     failed = []
+    failed_lock = threading.Lock()
     skies = ("Atmosphere01", "Atmosphere02")
     if args.sky_panels and (args.bays != DEFAULT or args.gallery):
         parser.error("--sky-panels selects its own two bays without a gallery")
-    def run_bay(key, stage=None):
+    for key in (skies if args.sky_panels else args.bays):
         if not key.isascii() or not key.isalnum():
             parser.error(f"Invalid bay {key}")
+
+    import compare
+
+    def run_bay(key, stage, display, udp_port, lp_num_threads):
         lab = args.out / key
         try:
             # The engine supports one sky effector per map.
@@ -68,30 +83,57 @@ if __name__ == "__main__":
                 generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)
                 compile_map(lab)
             with (lab / "run.log").open("w") as log:
-                options = [str(lab), str(lab / "captures")]
+                options = [str(lab), str(lab / "captures"), "--backend", args.backend]
                 if args.reference:
                     options.extend(["--reference", str(args.reference / key / "captures")])
                 if key == "Flags11" and args.gallery:
                     options.append("--gallery")
-                if stage:
-                    try:
-                        compare.main(options, replay_stage=stage, log=log)
-                    except Exception:
-                        traceback.print_exc(file=log)
+                try:
+                    compare.main(
+                        options,
+                        replay_stage=stage,
+                        log=log,
+                        display=display,
+                        udp_port=udp_port,
+                        keep_wineserver=True,
+                        lp_num_threads=lp_num_threads,
+                    )
+                except Exception:
+                    traceback.print_exc(file=log)
+                    with failed_lock:
                         failed.append(key)
-                else:
-                    command = [sys.executable, Path(__file__).with_name("compare.py"), *options]
-                    subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
         except subprocess.CalledProcessError:
-            failed.append(key)
-    bays = skies if args.sky_panels else args.bays
-    if args.reference:
-        import compare
-        with compare.staged_game(args.out) as stage:
-            for key in bays:
-                run_bay(key, stage)
-    else:
-        for key in bays:
-            run_bay(key)
+            with failed_lock:
+                failed.append(key)
+        except Exception:
+            with failed_lock:
+                failed.append(key)
+            raise
+
+    bays = list(skies if args.sky_panels else args.bays)
+    jobs = min(args.jobs, len(bays)) if bays else 1
+    work = queue.Queue()
+    for key in bays:
+        work.put(key)
+    ports = compare.demo.reserve_udp_ports(jobs) if not args.reference else [None] * jobs
+    lp_threads = 1 if jobs > 1 else None
+
+    def worker(udp_port):
+        with compare.staged_game(args.out) as stage, compare.demo.persistent_xvfb(640, 480) as display:
+            try:
+                while True:
+                    try:
+                        key = work.get_nowait()
+                    except queue.Empty:
+                        return
+                    run_bay(key, stage, display, udp_port, lp_threads)
+            finally:
+                if not args.reference:
+                    compare.demo.kill_wineserver(stage)
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = [pool.submit(worker, port) for port in ports]
+        for fut in futures:
+            fut.result()
     if failed:
         sys.exit(f"Failed: {failed}")
