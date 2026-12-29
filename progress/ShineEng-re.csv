@@ -5799,7 +5799,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10144140,HandleVrResetTrackersCommand,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10144190,DeleteDirectoryRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101442e0,HandleSaveGameCommand,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-101445b0,HandleLoadGameCommand,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+101445b0,HandleLoadGameCommand,unclassified,False,unknown,high,comment-arguments,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10144880,HandleClearCacheCommand,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101448c0,HandlePlayIntroCommand,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10144900,RegisterGameCommands,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
