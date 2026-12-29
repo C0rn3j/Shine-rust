@@ -269,9 +269,9 @@ and HUD. No packets are sent and bots do not process chat.
 
 ---
 
-## Original Engine CVars (`ShineEng.dll` — 316 CVars)
+## Original Engine CVars (`ShineEng.dll` — 329 CVars)
 
-Extracted from `ConsoleVariableRegister` (`0x10125bb0`) call sites in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`). All entries are named in Ghidra as `g_cvar_<name>`.
+Verified against both static `ConsoleVariableRegister` (`0x10125bb0`) call sites in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) and live OG `Shine.exe` Wine/GDB walks of `g_pRegisteredCvarListLink1` (`0x103a98d4`) and `g_command_list_head` (`0x10348f08`) under both `RendOGL.dll` (`94` commands, `429` live cvars with `NoSound=1`) and `RendD3D8.dll` (`94` commands, `407` live cvars with `NoSound=1`). The remaining `31` audio-backend cvars (`a3d_*`, `ds3d_*`, `ds_*`, `swave_*`) are registered when sound is enabled. Most entries are named in Ghidra as `g_cvar_<name>` or `g_Cvar_<name>`; 7 descriptors remain untyped (`ai_besttrace`, `cg_NoStepSounds`, `con_predict`, `in_InitJoystick`, `in_initmouse`, `sv_ambient_volume`, `sv_GameType`).
 
 Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game mode (for example `w_hyperblaster_damage` is `8` in DLL, `17` in Arcade `.scr`, `75` in Tactical `.scr`).
 
@@ -402,8 +402,10 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `pl_WaterFriction` | `0x101915c8` | `1` | `0x4` |
 | `pl_waterjump_factor` | `0x101917f8` | `0.1` | `0x0` |
 | `sv_DomPoints` | `0x10173930` | `0` | `0x1244` |
+| `sv_ambient_volume` | `0x1019ad10` | `0.5` | `0x10` |
 | `sv_DomStat` | `0x10173908` | `0` | `0x1244` |
 | `sv_floor_stopvelocity` | `0x101734b0` | `100` | `0x0` |
+| `sv_GameType` | `0x101737f0` | `DM` | `0x40` |
 | `sv_gravity` | `0x10173410` | `800` | `0x204` |
 | `sv_Inactivity` | `0x101735d0` | `0` | `0x0` |
 | `sv_laddercontrol` | `0x10173488` | `0.33` | `0x0` |
@@ -442,6 +444,7 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `cg_NoShadows` | `0x1016c7c0` | `0` | `0x1000` |
 | `cg_NoSound` | `0x1016c3a8` | `0` | `0x0` |
 | `cg_NoSplash` | `0x1016c798` | `0` | `0x1000` |
+| `cg_NoStepSounds` | `0x1016c358` | `0` | `0x1000` |
 | `cg_ShowEvents` | `0x10169fd8` | `0` | `0x0` |
 | `cg_ShowInfo` | `0x1016c380` | `0` | `0x1000` |
 | `cg_SmokeTrail` | `0x10169ec0` | `1` | `0x1000` |
@@ -486,6 +489,7 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `v_fov` | `0x1016dd68` | `90` | `0x1000` |
 | `v_Gun_X` | `0x1016ddb8` | `0` | `0x1000` |
 | `v_Gun_Y` | `0x1016dde0` | `0` | `0x1000` |
+| `v_Gun_Z` | `0x1016de08` | `0` | `0x1000` |
 | `v_mViewKolbasa_a_deccel` | `0x1016df70` | `4.95` | `0x1000` |
 | `v_mViewKolbasa_aconst_deccel` | `0x1016df48` | `0.0002` | `0x1000` |
 | `v_mViewKolbasa_aphases_accel` | `0x1016def8` | `0.7` | `0x1000` |
@@ -498,12 +502,13 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `v_writeavi` | `0x1016dd40` | `0` | `0x0` |
 | `v_zoomfov` | `0x1016dd90` | `22` | `0x1000` |
 
-### Audio (`s_*`, `ds_*`, `ds3d_*`, `a3d_*`)
+### Audio (`s_*`, `ds_*`, `ds3d_*`, `a3d_*`, `swave_*`)
 
 | Name | Address | Default | Flags |
 | --- | --- | --- | --- |
 | `a3d_Bloat` | `0x10196398` | `2` | `0x0` |
 | `a3d_Distance` | `0x101963c0` | `100` | `0x0` |
+| `a3d_DopplerFactor` | `0x101962a8` | `1` | `0x0` |
 | `a3d_FogEq` | `0x10196550` | `0.8` | `0x0` |
 | `a3d_Geometry` | `0x101963e8` | `1` | `0x0` |
 | `a3d_HardwareOnly` | `0x101965a0` | `1` | `0x0` |
@@ -522,11 +527,13 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `a3d_UseReflections` | `0x101962f8` | `1` | `0x0` |
 | `a3d_WaterEq` | `0x10196578` | `0.2` | `0x0` |
 | `ds3d_DistanceFactor` | `0x10194870` | `0.5` | `0x0` |
+| `ds3d_DopplerFactor` | `0x10194848` | `1` | `0x0` |
 | `ds3d_EAXEnvironment` | `0x10194910` | `1` | `0x0` |
 | `ds3d_MaxDistance` | `0x101948e8` | `1000` | `0x0` |
 | `ds3d_MinDistance` | `0x101948c0` | `400` | `0x0` |
 | `ds3d_RolloffFactor` | `0x10194898` | `1` | `0x0` |
 | `ds3d_UseEAX` | `0x10194938` | `1` | `0x20` |
+| `ds_MixAhead` | `0x10194340` | `0.1` | `0x0` |
 | `ds_OnlyHW` | `0x10194390` | `1` | `0x0` |
 | `ds_PrimaryBuffer` | `0x10194368` | `1` | `0x0` |
 | `s_Bits` | `0x10172d40` | `16` | `0x0` |
@@ -540,11 +547,14 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `s_NoSound` | `0x10172ca0` | `0` | `0x0` |
 | `s_SfxVolume` | `0x10172d90` | `0.8` | `0x0` |
 | `s_StereoMusic` | `0x10172e58` | `1` | `0x0` |
+| `swave_MixAhead` | `0x10192ed0` | `0.1` | `0x0` |
 
-### Input & VR (`joy_*`, `vr_*`, `VirtuSphere*`, `m_*`)
+### Input & VR (`in_*`, `joy_*`, `vr_*`, `VirtuSphere*`, `m_*`)
 
 | Name | Address | Default | Flags |
 | --- | --- | --- | --- |
+| `in_InitJoystick` | `0x10193560` | `1` | `0x0` |
+| `in_initmouse` | `0x101930c8` | `1` | `0x0` |
 | `joy_Advanced` | `0x101935d8` | `0` | `0x0` |
 | `joy_advaxisr` | `0x10193678` | `0` | `0x0` |
 | `joy_advaxisu` | `0x101936a0` | `0` | `0x0` |
@@ -567,6 +577,7 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `VirtuSphere` | `0x10191528` | `0` | `0x0` |
 | `VirtuSphere_go_forward` | `0x10191578` | `0` | `0x0` |
 | `VirtuSphere_smooth_move` | `0x10191550` | `1` | `0x0` |
+| `vr_InitTracker` | `0x10193b50` | `0` | `0x0` |
 | `vr_tracker_dll_name` | `0x10193ba0` | `Interrack` | `0x0` |
 | `vr_tracker_head_port_name` | `0x10193bf0` | `COM1` | `0x0` |
 | `vr_tracker_server_name` | `0x10193bc8` | `InterSrv` | `0x0` |
@@ -598,6 +609,7 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `bodyque_time` | `0x10188aa0` | `10` | `0x0` |
 | `CaptureLimit` | `0x10197210` | `0` | `0x4` |
 | `con_Enable` | `0x10198dc0` | `0` | `0x0` |
+| `con_predict` | `0x10198d70` | `2` | `0x0` |
 | `con_ScreenStatFont` | `0x10198d98` | `0` | `0x0` |
 | `Developer` | `0x10197328` | `0` | `0x0` |
 | `FilterTime` | `0x101970f8` | `0` | `0x0` |
@@ -607,6 +619,7 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 | `hostname` | `0x10168798` | `UNNAMED` | `0x0` |
 | `Intro_played` | `0x101973f0` | `0` | `0x0` |
 | `Log` | `0x10197120` | `0` | `0x0` |
+| `map_noareas` | `0x10192398` | `0` | `0x1000` |
 | `maxFPS` | `0x101971c0` | `90` | `0x0` |
 | `net_crypt` | `0x10168810` | `1` | `0x888` |
 | `net_publishmystatus` | `0x101687e8` | `1` | `0x0` |
@@ -639,9 +652,9 @@ Note: `Data/Scripts/*.scr` overrides several weapon/tactical defaults per game m
 
 ---
 
-## Original Renderer CVars (`RendOGL.dll` — 82 CVars)
+## Original Renderer CVars (`RendOGL.dll` & `RendD3D8.dll` — 82 Shared CVars)
 
-Extracted from `0x200a4358..0x200a5028` in `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`). All entries are named in Ghidra as `g_cvar_<name>`.
+Extracted from `0x200a4358..0x200a5028` in `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`). `RendD3D8.dll` registers the exact same 82 `r_*` cvars with identical names, defaults, and static flags (verified live under both backends). All `RendOGL.dll` entries are named in Ghidra as `g_cvar_<name>`.
 
 | Name | Address | Default | Flags |
 | --- | --- | --- | --- |
@@ -790,3 +803,39 @@ prefix to `[OpenGL]` in `Shine.ini`. For `gl_Log` usage, modes, and quirks, see
 | `gl_SwapInterval` | `0x200a61a8` | `0` | `0x0` |
 | `gl_TextureFilter` | `0x200a5eb0` | `GL_LINEAR_MIPMAP_NEAREST` | `0x0` |
 | `gl_UseExtensions` | `0x200a6220` | `1` | `0x20` |
+
+---
+
+## Original Direct3D 8 CVars (`RendD3D8.dll` — 27 CVars)
+
+Decoded from `RegisterD3D8Cvars` (`0x200673d0`, descriptor range `0x20098260..0x20098670`) in `NMG/HTT/Bin/RendD3D8.dll` (SHA-256 `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06`) and verified live under Wine. `ConsoleVariableRegister` (`0x10125bb0` in `ShineEng.dll`) maps the `d3d8_` prefix to `[Direct3D8]` in `Shine.ini` (while legacy Direct3D 7 `RendD3D.dll` maps `d3d_` to `[Direct3D]`).
+
+| Name | Address | Default | Flags |
+| --- | --- | --- | --- |
+| `d3d8_3DFXAllowWindow` | `0x20098468` | `1` | `0x0` |
+| `d3d8_AllowSoftware` | `0x20098260` | `0` | `0x20` |
+| `d3d8_BumpMode` | `0x200983f0` | `2` | `0x0` |
+| `d3d8_BumpType` | `0x20098418` | `0` | `0x20` |
+| `d3d8_Certified` | `0x20098490` | `1` | `0x0` |
+| `d3d8_Clear` | `0x200982b0` | `0` | `0x0` |
+| `d3d8_DecalOffset` | `0x20098670` | `15` | `0x0` |
+| `d3d8_DeviceIID` | `0x200983c8` | `HAL` | `0x20` |
+| `d3d8_ForceSoftwareVP` | `0x200985a8` | `0` | `0x0` |
+| `d3d8_LightmapOnly` | `0x20098300` | `0` | `0x0` |
+| `d3d8_Log` | `0x200982d8` | `0` | `0x0` |
+| `d3d8_LowDetailSkins` | `0x200984e0` | `0` | `0x0` |
+| `d3d8_LowDetailWorld` | `0x200984b8` | `0` | `0x0` |
+| `d3d8_MaxTextureSize` | `0x200983a0` | `0` | `0x20` |
+| `d3d8_MipBump` | `0x20098378` | `0` | `0x0` |
+| `d3d8_MipProcedures` | `0x20098350` | `0` | `0x0` |
+| `d3d8_NoDeviceID` | `0x20098558` | `0` | `0x0` |
+| `d3d8_NoHWfog` | `0x20098620` | `0` | `0x0` |
+| `d3d8_PrebuildGeometry` | `0x20098648` | `1` | `0x0` |
+| `d3d8_RB_Tris` | `0x200985f8` | `2048` | `0x20` |
+| `d3d8_RB_Verts` | `0x200985d0` | `1024` | `0x20` |
+| `d3d8_Round_Down` | `0x20098328` | `0` | `0x10` |
+| `d3d8_SquareTextures` | `0x20098288` | `1` | `0x10` |
+| `d3d8_UseMipmapping` | `0x20098580` | `1` | `0x0` |
+| `d3d8_UseTrilinear` | `0x20098530` | `0` | `0x0` |
+| `d3d8_UseTriplebuffering` | `0x20098508` | `0` | `0x0` |
+| `d3d8_UseVSync` | `0x20098440` | `0` | `0x0` |

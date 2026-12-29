@@ -36,6 +36,8 @@ Absent from `RendOGL.dll`; both use static D3D8 vertex/index buffers:
 `CRender3DD3D::mfCreateVideoTexture` (unwind handler `Catch@200637e1`) is present only in `RendD3D8.dll`.
 
 ## 5. D3D8-Specific Cvars
+See [CONSOLE-COMMANDS.md](CONSOLE-COMMANDS.md#original-direct3d-8-cvars-rendd3d8dll--27-cvars) for the complete 27-cvar table decoded from `RegisterD3D8Cvars` (`0x200673d0`) and verified live under Wine.
+
 | Cvar | Value VA | Verified Usage |
 |---|---|---|
 | `d3d8_DecalOffset` | `0x20098680` | Written to `D3DRS_ZBIAS` (`0x2f`) when effector flag `0x800000` is set (`0x20054340`, `0x200548b0`). |
