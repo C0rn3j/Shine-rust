@@ -375,7 +375,7 @@ impl LoadedMap {
             let right_axis = [view[0], view[4], view[8]];
             let up_axis = [view[1], view[5], view[9]];
 
-            self.render_coronas_and_sprites(&frame, &view, flare_dt, right_axis, up_axis);
+            let drew_post_vm_poly = self.render_coronas_and_sprites(&frame, &view, flare_dt, right_axis, up_axis);
             let sun_flare_dot = self.render_sun_flares(&frame);
             self.render_break_flashes(&frame, right_axis, up_axis);
             self.render_debris_and_brass(&frame, &dlights, flare_dt, &mut batch_shadows);
@@ -385,7 +385,15 @@ impl LoadedMap {
             self.step_particle_sprays(&frame, flare_dt);
             self.render_particle_sprays_range(&frame, right_axis, up_axis, i32::MIN, 9);
             self.render_smoke_puffs(&frame, flare_dt, right_axis, up_axis, batch_shadows);
-            self.render_particle_sprays_range(&frame, right_axis, up_axis, 9, i32::MAX);
+            if opts.enhanced_shadows && batch_shadows {
+                glEnable(GL_STENCIL_TEST);
+                glStencilFunc(GL_ALWAYS, 1, 0xff);
+                glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
+            }
+            let drew_post_vm_spray = self.render_particle_sprays_range(&frame, right_axis, up_axis, 9, i32::MAX);
+            if opts.enhanced_shadows && batch_shadows {
+                glDisable(GL_STENCIL_TEST);
+            }
 
             // Pass 5: Projectiles and impact sparks
             self.draw_projectiles_and_effects_lit(
@@ -424,9 +432,19 @@ impl LoadedMap {
             }
             // Pass 6: First-person weapon viewmodel
             if split_depth { crate::frontend::gl_backend::glDepthRange(0.0, 1.0); }
-            self.render_viewmodel(&frame, &dlights, submerged);
+            let drew_vm = self.render_viewmodel(&frame, &dlights, submerged);
+            let drew_post_vm_world = drew_post_vm_spray || drew_post_vm_poly;
+            if drew_vm && drew_post_vm_world {
+                // Match RendOGL cached glDepthRange: world effectors drawn after the
+                // viewmodel (e.g. player_spawn, SonicProjectile) restore [0, 1] before
+                // DrawStencilShadowFullscreenOverlay (z = -10.0), skipping the weapon.
+                crate::frontend::gl_backend::glDepthRange(0.0, 1.0);
+            }
             if opts.enhanced_shadows && (batch_shadows || !stencil_shadow_volumes.is_empty()) {
                 shadows::finish_stencil_shadows();
+            }
+            if drew_vm && !drew_post_vm_world {
+                crate::frontend::gl_backend::glDepthRange(0.0, 1.0);
             }
             // The liquid tint covers the weapon as well as the world.
             if submerged {

@@ -319,36 +319,30 @@ pub(in crate::frontend::map_view) unsafe fn draw_deferred_stencil_volumes(
 
 pub(in crate::frontend::map_view) unsafe fn finish_stencil_shadows() {
     unsafe {
+        // Match DrawStencilShadowFullscreenOverlay (0x20076670): packed state 0x113 keeps
+        // GL_DEPTH_TEST enabled with glDepthMask(1) and draws at eye-space z = -10.0 under
+        // the active projection, so the viewmodel in depth range [0, 0.3] is never shadowed.
         glEnable(GL_STENCIL_TEST);
         glDisable(GL_TEXTURE_2D);
-        glDepthMask(0);
         glStencilFunc(GL_NOTEQUAL, 0, 0xff);
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-        glDisable(GL_DEPTH_TEST);
+        glEnable(GL_DEPTH_TEST);
         glEnable(GL_BLEND);
         glBlendFunc(GL_DST_COLOR, GL_ZERO);
-        glMatrixMode(GL_PROJECTION);
-        glPushMatrix();
-        glLoadIdentity();
-        glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+        glDepthMask(1);
         glMatrixMode(GL_MODELVIEW);
         glPushMatrix();
         glLoadIdentity();
         glColor4f(0.6, 0.6, 0.6, 1.0);
         glBegin(GL_QUADS);
-        glVertex3f(0.0, 0.0, 0.0);
-        glVertex3f(1.0, 0.0, 0.0);
-        glVertex3f(1.0, 1.0, 0.0);
-        glVertex3f(0.0, 1.0, 0.0);
+        glVertex3f(-100.0, 100.0, -10.0);
+        glVertex3f(100.0, 100.0, -10.0);
+        glVertex3f(100.0, -100.0, -10.0);
+        glVertex3f(-100.0, -100.0, -10.0);
         glEnd();
         glPopMatrix();
-        glMatrixMode(GL_PROJECTION);
-        glPopMatrix();
-        glMatrixMode(GL_MODELVIEW);
         glDisable(GL_BLEND);
         glDisable(GL_STENCIL_TEST);
-        glEnable(GL_DEPTH_TEST);
-        glDepthMask(1);
         glColor4f(1.0, 1.0, 1.0, 1.0);
     }
 }

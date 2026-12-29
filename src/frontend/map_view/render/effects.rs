@@ -679,7 +679,8 @@ impl LoadedMap {
         flare_dt: f32,
         right: [f32; 3],
         up: [f32; 3],
-    ) { unsafe {
+    ) -> bool { unsafe {
+        let mut drew_poly_blend = false;
         let opts = frame.opts;
         let cam_pos = frame.camera.pos;
         let time_sec = frame.time_sec;
@@ -834,6 +835,14 @@ impl LoadedMap {
                 {
                     continue;
                 }
+                let r = pb.spec.width.max(pb.spec.height).max(8.0);
+                let lo = live_origin.map(|v| v - r);
+                let hi = live_origin.map(|v| v + r);
+                let pvs_ok = frame.opts.no_vis
+                    || self.point_visible_from_raw_leaf(frame.pvs_src, live_origin, frame.opts.portals);
+                if pvs_ok && (frame.opts.no_cull || !aabb_outside_frustum(&frame.frustum_planes, lo, hi)) {
+                    drew_poly_blend = true;
+                }
                 if attached {
                     let mut live = pb.clone();
                     live.origin = live_origin;
@@ -845,6 +854,7 @@ impl LoadedMap {
             glDepthMask(1);
             glDisable(GL_BLEND);
         }
+        drew_poly_blend
     }}
 
     pub(super) unsafe fn render_sun_flares(&self, frame: &RenderFrame<'_>) -> f32 { unsafe {
@@ -1440,7 +1450,8 @@ impl LoadedMap {
         up: [f32; 3],
         min_sort: i32,
         max_sort_exclusive: i32,
-    ) { unsafe {
+    ) -> bool { unsafe {
+        let mut drew_any = false;
     {
         let sprays = self.particle_sprays.borrow();
         let advance_sprays = frame.opts.particles || frame.weapon.demo_time.is_some();
@@ -1452,7 +1463,7 @@ impl LoadedMap {
                 })
                 .collect();
             if order.is_empty() {
-                return;
+                return false;
             }
             order.sort_by_key(|&i| sprays[i].config.sort_order);
             glEnable(GL_BLEND);
@@ -1602,6 +1613,7 @@ impl LoadedMap {
                     }
                 };
                 let cfg = &spray.config;
+                drew_any = true;
                 render_stage(false, cfg.mode, cfg.smooth, cfg.size, cfg.segm_offs, cfg.segms_max);
                 if separate && let Some(s) = secondary {
                     render_stage(true, s.mode, s.smooth, s.size, s.segm_offs, s.segms_max);
@@ -1610,6 +1622,7 @@ impl LoadedMap {
             glDepthMask(1);
             glDisable(GL_BLEND);
         }
+        drew_any
     }
 
     }}

@@ -12,7 +12,8 @@ impl LoadedMap {
         frame: &RenderFrame<'_>,
         dlights: &[([f32; 3], f32, [f32; 3])],
         submerged: bool,
-    ) { unsafe {
+    ) -> bool { unsafe {
+        let mut drew = false;
         let ViewWeaponFrame {
             demo_time,
             view_axes,
@@ -30,7 +31,11 @@ impl LoadedMap {
             demo_muzzle_dlight: _,
         } = frame.weapon;
     if !frame.opts.no_mesh_model && frame.opts.show_weapon && let Some(Some(hand)) = self.hand_models.get(active_weapon) {
-        glClear(GL_DEPTH_BUFFER_BIT);
+        // RendOGL maps the first-person weapon to depth range [0, 0.3] without clearing depth,
+        // and leaves that range active for the stencil shadow overlay unless a later world
+        // effector (such as a Sort >= 9 spray) restores [0, 1].
+        drew = true;
+        crate::frontend::gl_backend::glDepthRange(0.0, 0.3);
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
         glMultMatrixf(Z_UP_TO_Y_UP.as_ptr());
@@ -414,5 +419,6 @@ impl LoadedMap {
             }
         }
     }
+    drew
     }}
 }
