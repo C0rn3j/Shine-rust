@@ -704,7 +704,66 @@ impl Sdl3Window {
             self.push_console_line(format!("savegame failed: {e}"));
             return;
         }
+        let heap = crate::engine::savegame::EventHeapMeta::default();
+        if let Err(e) = std::fs::write(dir.join("EventHeap.sve"), heap.serialize()) {
+            self.push_console_line(format!("savegame failed (EventHeap.sve): {e}"));
+            return;
+        }
+        if let Err(e) = std::fs::write(dir.join("Events.map"), "") {
+            self.push_console_line(format!("savegame failed (Events.map): {e}"));
+            return;
+        }
+        let objects = self.build_savegame_object_blocks(&meta.map_name);
+        if let Err(e) = std::fs::write(
+            dir.join("CSObjects.map"),
+            crate::engine::savegame::serialize_object_blocks(&objects),
+        ) {
+            self.push_console_line(format!("savegame failed (CSObjects.map): {e}"));
+            return;
+        }
         self.push_console_line(format!("game saved on the directory {}", dir.display()));
+    }
+
+    fn build_savegame_object_blocks(&self, map_name: &str) -> Vec<crate::engine::savegame::ObjectBlock> {
+        use crate::engine::savegame::ObjectBlock;
+        let mut blocks = Vec::new();
+        blocks.push(ObjectBlock {
+            pairs: vec![
+                ("classname".into(), "worldspawn".into()),
+                ("ObjectType".into(), "0".into()),
+                ("ObjectSubType".into(), "0".into()),
+                ("map".into(), map_name.to_string()),
+            ],
+        });
+        if let Some(sess) = self.game_session.as_ref() {
+            let owned_mask = sess.owned_weapons.iter().enumerate().fold(0u32, |acc, (i, &own)| {
+                acc | (u32::from(own) << i)
+            });
+            let ammo_str = sess.ammo.iter().map(i32::to_string).collect::<Vec<_>>().join(" ");
+            blocks.push(ObjectBlock {
+                pairs: vec![
+                    ("classname".into(), "player".into()),
+                    ("ObjectType".into(), "1".into()),
+                    ("ObjectSubType".into(), "0".into()),
+                    ("origin".into(), format!("{} {} {}", sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2])),
+                    ("velocity".into(), format!("{} {} {}", sess.velocity[0], sess.velocity[1], sess.velocity[2])),
+                    ("angles".into(), format!("{} {}", self.cam_yaw, self.cam_pitch)),
+                    ("health".into(), sess.health.to_string()),
+                    ("armor".into(), sess.armor.to_string()),
+                    ("frags".into(), sess.frags.to_string()),
+                    ("deaths".into(), sess.deaths.to_string()),
+                    ("active_weapon".into(), sess.active_weapon.to_string()),
+                    ("owned_weapons".into(), owned_mask.to_string()),
+                    ("ammo".into(), ammo_str),
+                    ("medipacks".into(), sess.medipacks.to_string()),
+                    ("god".into(), i32::from(sess.god).to_string()),
+                    ("noclip".into(), i32::from(sess.noclip).to_string()),
+                    ("notarget".into(), i32::from(sess.notarget).to_string()),
+                    ("fly".into(), i32::from(sess.fly).to_string()),
+                ],
+            });
+        }
+        blocks
     }
 
     pub(super) fn handle_loadgame(&mut self, args: &str, engine_state: &mut EngineFrameState) {
@@ -750,6 +809,75 @@ impl Sdl3Window {
         if let Some(sess) = self.game_session.as_mut() {
             sess.match_elapsed = meta.match_time;
         }
+        let objects_path = dir.join("CSObjects.map");
+        if let Ok(obj_text) = std::fs::read_to_string(&objects_path)
+            && let Ok(blocks) = crate::engine::savegame::parse_object_blocks(&obj_text)
+        {
+            self.apply_savegame_object_blocks(&blocks);
+        }
+        let heap_path = dir.join("EventHeap.sve");
+        if let Ok(heap_text) = std::fs::read_to_string(&heap_path) {
+            let _ = crate::engine::savegame::EventHeapMeta::parse(&heap_text);
+        }
+    }
+
+    fn apply_savegame_object_blocks(&mut self, blocks: &[crate::engine::savegame::ObjectBlock]) {
+        let Some(player) = blocks.iter().find(|b| b.classname() == Some("player")) else {
+            return;
+        };
+        let Some(sess) = self.game_session.as_mut() else {
+            return;
+        };
+        let parse_vec3 = |s: &str| -> Option<[f32; 3]> {
+            let mut it = s.split_whitespace();
+            Some([
+                it.next()?.parse().ok()?,
+                it.next()?.parse().ok()?,
+                it.next()?.parse().ok()?,
+            ])
+        };
+        if let Some(origin) = player.get("origin").and_then(parse_vec3) {
+            sess.feet_pos = origin;
+            self.cam_pos = [
+                origin[0],
+                origin[1],
+                origin[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT,
+            ];
+        }
+        if let Some(vel) = player.get("velocity").and_then(parse_vec3) {
+            sess.velocity = vel;
+        }
+        if let Some(angles) = player.get("angles") {
+            let mut it = angles.split_whitespace();
+            if let (Some(y), Some(p)) = (it.next().and_then(|v| v.parse::<f32>().ok()), it.next().and_then(|v| v.parse::<f32>().ok())) {
+                self.cam_yaw = y;
+                self.cam_pitch = p;
+            }
+        }
+        if let Some(v) = player.get("health").and_then(|s| s.parse::<i32>().ok()) { sess.health = v; }
+        if let Some(v) = player.get("armor").and_then(|s| s.parse::<i32>().ok()) { sess.armor = v; }
+        if let Some(v) = player.get("frags").and_then(|s| s.parse::<i32>().ok()) { sess.frags = v; }
+        if let Some(v) = player.get("deaths").and_then(|s| s.parse::<u32>().ok()) { sess.deaths = v; }
+        if let Some(v) = player.get("active_weapon").and_then(|s| s.parse::<usize>().ok()) {
+            sess.active_weapon = v.min(sess.owned_weapons.len() - 1);
+        }
+        if let Some(mask) = player.get("owned_weapons").and_then(|s| s.parse::<u32>().ok()) {
+            for (i, slot) in sess.owned_weapons.iter_mut().enumerate() {
+                *slot = (mask & (1 << i)) != 0;
+            }
+        }
+        if let Some(ammo) = player.get("ammo") {
+            for (i, tok) in ammo.split_whitespace().take(sess.ammo.len()).enumerate() {
+                if let Ok(v) = tok.parse::<i32>() {
+                    sess.ammo[i] = v;
+                }
+            }
+        }
+        if let Some(v) = player.get("medipacks").and_then(|s| s.parse::<i32>().ok()) { sess.medipacks = v; }
+        if let Some(v) = player.get("god").and_then(|s| s.parse::<i32>().ok()) { sess.god = v != 0; }
+        if let Some(v) = player.get("noclip").and_then(|s| s.parse::<i32>().ok()) { sess.noclip = v != 0; }
+        if let Some(v) = player.get("notarget").and_then(|s| s.parse::<i32>().ok()) { sess.notarget = v != 0; }
+        if let Some(v) = player.get("fly").and_then(|s| s.parse::<i32>().ok()) { sess.fly = v != 0; }
     }
 
     pub(super) fn push_console_line(&mut self, line: impl Into<Vec<u8>>) {

@@ -11,7 +11,7 @@
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
   - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.
   - [x] Document the slot format and version checks in [SAVEGAME-RE.md](./SAVEGAME-RE.md). Static leads in `ShineEng.dll`: `ServerWriteSaveGameFiles` (`0x10058410`), `ServerLoadSaveGameFiles` (`0x10058730`), `slot%i`, `CServer.sve`, `EventHeap.sve`, and `CSObjects.map`.
-  - [ ] Complete `CSObjects.map` entity state and `EventHeap.sve` serialization (`CServer.sve` v2 metadata + `CVAR_SAVEGAME` cvar round-tripping implemented in `src/engine/savegame.rs`).
+  - [x] Complete `CSObjects.map` entity state and `EventHeap.sve` / `Events.map` serialization (`src/engine/savegame.rs` + `savegame`/`loadgame` player state round-tripping). Non-player world entities/movers/events remain future work.
 - [ ] Multiplayer
   - [ ] Dedicated headless server mode
 - [ ] Not all cvars are implemented, see [CONSOLE-COMMANDS.md](./CONSOLE-COMMANDS.md)

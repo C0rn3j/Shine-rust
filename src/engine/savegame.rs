@@ -184,6 +184,152 @@ pub fn parse_savegame_args(args: &str, allow_bare_slot: bool) -> (Option<u32>, O
     (slot, user)
 }
 
+/// Parsed contents of a `slot<N>/EventHeap.sve` file
+/// (`CWorldEventHeap::SaveEventHeapFile` `0x100fb070` / `LoadEventHeapSaveFile` `0x100fb140`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EventHeapMeta {
+    pub total_allocated: i32,
+    pub max_used_index: i32,
+    pub pool_capacity: i32,
+    pub free_stack_top: i32,
+}
+
+impl EventHeapMeta {
+    pub fn serialize(self) -> String {
+        format!(
+            "{}\n{}\n{}\n{}\n",
+            self.total_allocated, self.max_used_index, self.pool_capacity, self.free_stack_top
+        )
+    }
+
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let mut lines = text.lines();
+        fn next_i32(ls: &mut std::str::Lines<'_>, field: &str) -> Result<i32, String> {
+            ls.next()
+                .map(str::trim)
+                .ok_or_else(|| format!("missing {field}"))?
+                .parse::<i32>()
+                .map_err(|e| format!("invalid {field}: {e}"))
+        }
+        Ok(Self {
+            total_allocated: next_i32(&mut lines, "total_allocated")?,
+            max_used_index: next_i32(&mut lines, "max_used_index")?,
+            pool_capacity: next_i32(&mut lines, "pool_capacity")?,
+            free_stack_top: next_i32(&mut lines, "free_stack_top")?,
+        })
+    }
+}
+
+/// Key/value entity or event block matching `CSObjects.map` / `Events.map`
+/// (`CSObjectParser::ParseCSObjectKeyValueBlock` `0x1011e5a0`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ObjectBlock {
+    pub pairs: Vec<(String, String)>,
+}
+
+impl ObjectBlock {
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.pairs
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(key))
+            .map(|(_, v)| v.as_str())
+    }
+
+    pub fn classname(&self) -> Option<&str> {
+        self.get("classname")
+    }
+
+    pub fn serialize(&self) -> String {
+        let mut out = String::from("{\n");
+        for (k, v) in &self.pairs {
+            let esc = v.replace('\\', "\\\\").replace('"', "\\\"");
+            let _ = writeln!(out, "\"{k}\" \"{esc}\"");
+        }
+        out.push_str("}\n");
+        out
+    }
+}
+
+/// Serializes a list of `ObjectBlock` records in `CSObjects.map` / `Events.map` format.
+pub fn serialize_object_blocks(blocks: &[ObjectBlock]) -> String {
+    let mut out = String::new();
+    for block in blocks {
+        out.push_str(&block.serialize());
+    }
+    out
+}
+
+fn next_token(bytes: &[u8], cursor: &mut usize) -> Option<String> {
+    let len = bytes.len();
+    loop {
+        while *cursor < len && bytes[*cursor].is_ascii_whitespace() {
+            *cursor += 1;
+        }
+        if *cursor + 1 < len && bytes[*cursor] == b'/' && bytes[*cursor + 1] == b'/' {
+            *cursor += 2;
+            while *cursor < len && bytes[*cursor] != b'\n' {
+                *cursor += 1;
+            }
+            continue;
+        }
+        break;
+    }
+    if *cursor >= len {
+        return None;
+    }
+    if bytes[*cursor] == b'"' {
+        *cursor += 1;
+        let mut buf = Vec::new();
+        while *cursor < len && bytes[*cursor] != b'"' {
+            if bytes[*cursor] == b'\\' && *cursor + 1 < len {
+                *cursor += 1;
+            }
+            buf.push(bytes[*cursor]);
+            *cursor += 1;
+        }
+        if *cursor < len && bytes[*cursor] == b'"' {
+            *cursor += 1;
+        }
+        return Some(String::from_utf8_lossy(&buf).into_owned());
+    }
+    let start = *cursor;
+    while *cursor < len && !bytes[*cursor].is_ascii_whitespace() {
+        *cursor += 1;
+    }
+    Some(String::from_utf8_lossy(&bytes[start..*cursor]).into_owned())
+}
+
+/// Parses `CSObjects.map` / `Events.map` `{ key value ... }` blocks,
+/// skipping keys starting with `_` just like `ParseCSObjectKeyValueBlock` (`0x1011e5a0`).
+pub fn parse_object_blocks(text: &str) -> Result<Vec<ObjectBlock>, String> {
+    let bytes = text.as_bytes();
+    let mut cursor = 0usize;
+    let mut blocks = Vec::new();
+    while let Some(tok) = next_token(bytes, &mut cursor) {
+        if tok != "{" {
+            return Err(format!("expected '{{' in object stream, found '{tok}'"));
+        }
+        let mut pairs = Vec::new();
+        loop {
+            let key = next_token(bytes, &mut cursor)
+                .ok_or_else(|| "EOF without closing '}' in object block".to_string())?;
+            if key == "}" {
+                break;
+            }
+            let val = next_token(bytes, &mut cursor)
+                .ok_or_else(|| "EOF without value in object block".to_string())?;
+            if val == "}" {
+                return Err("unexpected closing '}' where value expected".to_string());
+            }
+            if !key.starts_with('_') {
+                pairs.push((key, val));
+            }
+        }
+        blocks.push(ObjectBlock { pairs });
+    }
+    Ok(blocks)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -225,5 +371,35 @@ mod tests {
         assert_eq!(parse_savegame_args("7", true), (Some(7), None));
         assert_eq!(parse_savegame_args("7", false), (None, None));
         assert_eq!(parse_savegame_args("s=2 u=../evil", false), (Some(2), None));
+    }
+
+    #[test]
+    fn event_heap_meta_and_object_blocks_round_trip() {
+        let heap = EventHeapMeta {
+            total_allocated: 12,
+            max_used_index: 5,
+            pool_capacity: 64,
+            free_stack_top: 3,
+        };
+        assert_eq!(EventHeapMeta::parse(&heap.serialize()).unwrap(), heap);
+
+        let blocks = vec![ObjectBlock {
+            pairs: vec![
+                ("classname".into(), "info_player_start".into()),
+                ("ObjectType".into(), "1".into()),
+                ("ObjectSubType".into(), "0".into()),
+                ("origin".into(), "10 20 30".into()),
+            ],
+        }];
+        let text = serialize_object_blocks(&blocks);
+        let parsed = parse_object_blocks(&text).unwrap();
+        assert_eq!(parsed, blocks);
+        assert_eq!(parsed[0].classname(), Some("info_player_start"));
+
+        // Underscore-prefixed keys are skipped by OG ParseCSObjectKeyValueBlock.
+        let with_private = "{\n\"_editor\" \"ignored\"\n\"classname\" \"worldspawn\"\n}\n";
+        let parsed_priv = parse_object_blocks(with_private).unwrap();
+        assert_eq!(parsed_priv.len(), 1);
+        assert_eq!(parsed_priv[0].pairs.len(), 1);
     }
 }

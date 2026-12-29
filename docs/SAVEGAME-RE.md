@@ -18,8 +18,9 @@ Each `slot<N>/` directory contains:
 1. **`CSObjects.map`** — Text block list of serialized server entities.
    - Written by `CEntity::ServerObjectWriteSaveRecord` (`0x1005c530`): skips entities where `nRemoved_or_invalid != 0` or vtable `+0x20` returns `false`, otherwise emits `{\n`, calls vtable `+0x5c`, and emits `}\n`.
    - Loaded by `CServer::ServerLoadSerializedObjects` (`0x10058c20`): parses key/value blocks (`ObjectType`, `ObjectSubType`), allocates via `ServerCreateAndLinkObjectByNameAndType`, applies fields, runs post-load vtable hooks `+0x70`, `+0x98`, and `+0x18`, and rebuilds the free entity list.
-2. **`EventHeap.sve`** (plus map file from `SaveEventHeapMapFile`) — Written by `CWorldEventHeap::SaveEventHeapFile` (`0x100fb070`):
-   - 4 integer lines: `nTotalAllocated`, `nMaxUsedIndex`, `nPoolCapacity`, `nFreeStackTop`.
+2. **`EventHeap.sve` + `Events.map`** — Written by `CWorldEventHeap::SaveEventHeapFile` (`0x100fb070`) / `SaveEventHeapMapFile` (`0x100fb260`):
+   - `EventHeap.sve`: 4 integer lines (`nTotalAllocated`, `nMaxUsedIndex`, `nPoolCapacity`, `nFreeStackTop`).
+   - `Events.map`: `{ ... }` block records for active event heap entries (`IdealEventRecord::WriteIdealMapHeaderFile`).
 3. **`CServer.sve`** — Versioned text metadata file (`version == 2`):
    - On version mismatch, `ServerLoadSaveGameFiles` closes the file and prints `"Savegame is version %i, not %i\n"`.
    - Sequential fields:
@@ -48,4 +49,4 @@ Static scan of `.data` found:
 ## Runtime Verification Status
 
 - Static analysis only; a live round-trip test in a staged copy of the original game has not yet been recorded.
-- `ShineNative` currently implements `CServer.sve` v2 read/write (`src/engine/savegame.rs`), `CVAR_SAVEGAME` console get/set parity, and `savegame`/`loadgame` slot commands (metadata + cvars + map reload). Full `CSObjects.map` entity state and `EventHeap.sve` round-tripping remain future work.
+- `ShineNative` implements `CServer.sve` v2, `EventHeap.sve`, `Events.map`, and `CSObjects.map` block serialization (`src/engine/savegame.rs`), `CVAR_SAVEGAME` console get/set parity, and `savegame`/`loadgame` slot commands (metadata, cvars, map reload, and player entity state). Full world-entity/event-heap restoration (non-player entities, movers, active events) remains future work.
