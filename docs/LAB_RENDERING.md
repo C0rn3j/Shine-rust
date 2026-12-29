@@ -32,48 +32,79 @@ binaries built from current `src/`):
 
 ### Summary of rendering issues found (6-row hub layout)
 
-1. **Row 3 sky/corridor occlusion (`Atmosphere01–03`, `33417–36660 px`):**
-   Looking north from Row 3 (`NightBlueLi`, `DayBlue`, `FogN01`), Native renders
-   the Row 4 wall (`CASPER/STWALL_1`) directly through the open sky wall while
-   OG clips to the sky/corridor.
-2. **Row 2 `ScrollN02` lava fallback (`Animation14–16`, `25896–59536 px`):**
-   OG renders animated `liquids/lava01` on `ScrollN02`; Native renders solid
-   orange RGB `(255, 168, 12)` (`ScrollN01`/`ScrollN03` diffs are the adjacent
-   `ScrollN02` edges).
-3. **Row 4 shared spark/heat procedural order (`Sparks01–05, 09–14`,
-   `Floors01, 04`, `Heat01–09`, `5504–75589 px`):** Procedural flame/noise
-   pattern phase mismatch after `Fire`, `Sparks`, `Floors`, `Heat`, `Acid`,
-   and `Lighting` were consolidated onto Row 4.
+1. **Row 3 sky/corridor occlusion (`Atmosphere01–02` resolved; `Atmosphere03`
+   `35/35 px` open):** Main-pass static world PVS culling
+   (`is_world_leaf_surface` + `visible_world_surfaces`) cleared `Atmosphere01`
+   (`33417 → 0/0`) and `Atmosphere02` (`36660 → 0/0`), and reduced
+   `Atmosphere03` (`26790 → 35/35`). The remaining 35 px sit on distant `Ammo01`
+   (`ammo_bullets`, `x=122..130, y=250..254`) because `render_fog_volumes` draws `fog_only` (`Sort = 12`) before
+   `render_pickups`. See [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
+2. **Row 2 `ScrollN02` lava fallback (`Animation14–16`, partial):** Linking
+   non-procedural `liquids/lava01` consumers to the shared `water::lava01`
+   handle with `lava_source_updated` replaced the solid `(255, 168, 12)`
+   fallback (`Animation15`: `59536 → 11243/12217`, sample centers exact RGB).
+   Remaining ripple delta is a 1-frame phase lead because `advance_live_procedures`
+   runs `bind_water(..., false)` before `render_opaque_surfaces` (`Sort = 3`
+   `ScrollN02` < `Sort = 8` `water::lava01`). See
+   [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md).
+3. **Row 4 shared spark/heat procedural order (`Sparks01–14`, `Floors01–04`,
+   `Heat01–11`, `Displays01–02`, `LiquidFog02` — partial fix uncommitted):**
+   An uncommitted change in `src/frontend/map_view/render/procedures.rs` unifies
+   `procedure_planes`, per-face culling, and `queue_faces` rank sorting with
+   non-adjacent spark heat-field ownership. A 20-bay sample cleared
+   `Displays01–02`, `Sparks01`, `Floors01, 04`, `Heat01`, and `LiquidFog02` to
+   `0/0 · 0/0` (full Row 2/3/4 procedural replay still pending).
 4. **Row 3 shared water procedural order (`Liquids01, 07`, `Pools07`,
-   `Water01–05`, `LiquidFog02–03`, `631–117013 px`):** Water swirl/refraction
-   pattern mismatch across the consolidated Row 3 water rooms.
-5. **Row 2 `Displays` noise phase (`Displays01–02, 07`, `24784–68539 px`):**
-   Static/procedural noise pattern mismatch on `MonitorN01`, `LightingN11`, and
-   `Mcrystal`.
+   `Water01–05`, open):** Two verified gaps remain (see
+   [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md) and
+   [RENDER-PIPELINE-AND-SORT-QUEUE-RE.md](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md)):
+   - `Liquids07` (`CapsulaWaterGreen01`): `render/procedures.rs` deduplicates
+     water sources by `texture_id`, dropping the rank-117 rebind/rewarp shared
+     with `Water02Green06` (rank 110).
+   - `Liquids01`, `Pools07`, `Water01–05`: `water_order.rs` still omits `Sky`
+     skipping, `Additive` = `sort 9`, and visible snapshot pickups /
+     `client_effect` sprays before `spawn_spray` and the view weapon.
+5. **Row 2 `Displays07` (`Mcrystal`, `24784/29883 px` open):**
+   `advance_live_procedures` only pre-binds rotating demo mirrors, omitting
+   static `portal_camera` surfaces (`Mirrors01` `PortalN01` targeting
+   `target_portal "glass"` at `(4224, 692, 96)`, which sees `Green_Slime01` /
+   `Water::LightRain01` and advances shared `ProcedureRandom` before
+   `Water::Pattern01`). See [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
 6. **Row 2 `Morph` edge/phase deltas (`Animation01–07`, `2720–19504 px`,
-   plus `Animation08` `13/1` `max=1`):** Wave/morph displacement edge deltas
-   (worst `max=2` on `Animation01`, `max=28..125` on `Animation02–07`).
+   plus `Animation08` `13/1` `max=1` — OG UB):** `MorphN01, 03–07` set
+   `NoDeformEdges` (`EF_NO_DEFORM_EDGES = 0x8000`); OG leaves
+   `g_pBatch_vertex_buffer_base[i][3]` uninitialized in `0x200314f0`, reading
+   stale bucket headers from `EffectorDrawCb_20072930` (`0x20072930`) in
+   `DeformVerticesAlongNormalsWave` (`0x200432f0`). `MorphN02` (no
+   `NoDeformEdges`) matches `0/0` in crop. `ShineNative` does not imitate this
+   UB; see [OPENGL-STRUCT-RE.md](OPENGL-STRUCT-RE.md).
 7. **Central spine vertical edge sliver (`Materials26`, `Weapons05`, `Weapons06`
-   — resolved in standard mode):** Trimming the overlapping inter-row corridor
-   walls flush (enforced by ShineMap's new coplanar overlap check) cleared
-   `Materials26` (`192/0 -> 0/0`), `Weapons05` (`821/860 -> 0/0`), and
-   `Weapons06` (`861/860 -> 0/0`) in standard mode (`target/lab-spine-fix`).
-   In enhanced mode (`target/lab-spine-fix-enh`), `Weapons05` dropped to
-   `49/1 · 49/1 · 0` and `Weapons06` dropped to `87/8 · 87/8 · 0`.
-8. **Standard blob shadow + projectile dlight (`Players18` `0/930` `max=5`,
-   `Players20` `1/980` `max=13`):** Floor region under the bot on frame 23
-   (both pass `0/0 · 0/0` in enhanced stencil-shadow mode where blob shadows
-   are disabled).
-9. **Enhanced mirror darkening (`Mirrors09–11`, `25896–59535 px`):** In
-   enhanced mode, the reflected view inside `MirrorN01–03` is noticeably darker
-   in Native than OG across the entire mirror quad (all three pass `0/0 · 0/0`
-   in standard mode).
-10. **Enhanced projectile stencil shadows (`Projectiles02` `1/213` `max=18`,
-    `Projectiles05` `5/0` `max=5`, `Projectiles06` `60/0` `max=184`):**
-    `Projectiles02` is missing the grenade's stencil shadow on the back wall on
-    frame 23; `05` and `06` show small shadow/debris diffs on frame 20.
+   — resolved in standard mode; `Weapons05–06` enhanced open):** Trimming the
+   overlapping inter-row corridor walls flush cleared `Materials26`
+   (`192/0 -> 0/0`), `Weapons05` (`821/860 -> 0/0`), and `Weapons06`
+   (`861/860 -> 0/0`) in standard mode (`target/lab-spine-fix`). In enhanced
+   mode (`target/lab-spine-fix-enh`), `only_og = 0` while Native darkens a small
+   interior patch on `Weapons05 live20` (`49/1`) and `Weapons06 live20`
+   (`87/8`); see [SMD-ANIMATION-AND-MARKS-RE.md](SMD-ANIMATION-AND-MARKS-RE.md).
+8. **Standard blob shadow + projectile dlight (`Players18`, `Players20` —
+   resolved):** Moving `render_shadow_and_wake_marks` ahead of
+   `render_projectile_models`, `render_particle_sprays_range`, and
+   `render_smoke_puffs` cleared `Players18` (`0/930 -> 0/0 · 0/0`) and
+   `Players20` frame 23 (`1/980 -> 1/0 · 1/0`; 1 px residual at `(248, 385)`).
+9. **Enhanced mirror darkening (`Mirrors09–11` — resolved):** Clearing the
+   stencil buffer after `render_portal_surfaces_recursive` when
+   `opts.enhanced_shadows` is set cleared `Mirrors09` (`59535 -> 0/0`),
+   `Mirrors10` (`25942 -> 0/0`), and `Mirrors11` (`25943 -> 1/0 · 1/0`; 1 px
+   faint green spawn particle residual at `(332, 245)`).
+10. **Enhanced projectile stencil shadows (`Projectiles02, 05, 06` —
+    resolved):** Adding `stencil_batch` to `render_projectile_models` and
+    `DebrisKind::Explosion`, plus replaying `spawn_spray` for explosions in
+    `effectlab/compare.py`, cleared `Projectiles02` (`1/213 -> 1/0 · 1/0`, same
+    `max=1` std rounding), `Projectiles05` (`5/0 -> 1/0 · 1/0`, 1 px at
+    `(386, 171)`), and `Projectiles06` (`60/0 -> 0/0 · 0/0`).
 11. **Minor 1-pixel / 1-level diffs:** `Physics02` (`1/0`, `max=49` at
-    `(48, 357)`), `Sprays02` (`1/0`, `max=3` at `(48, 357)`), and
+    `(48, 357)`), `Sprays02` (`1/0`, `max=3` at `(48, 357)`), `Players20` std
+    (`1/0` at `(248, 385)`), `Mirrors11` enh (`1/0` at `(332, 245)`), and
     `Projectiles02, 05, 07, 09` standard (`1–2 px`, all `max=1`).
 
 Prior milestone baseline notes (before `82931853` row reorganization):

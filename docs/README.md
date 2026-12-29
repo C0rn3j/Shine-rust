@@ -53,7 +53,8 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 
 - [RendOGL structure reconstruction](OPENGL-STRUCT-RE.md)
 - [OpenGL improvements & modern GL 3.3 / WebGL 2.0 architecture](OpenGL_Improvements.md)
-- [Portals, PVS, sky, fog & lightmaps](PORTALS-AND-PVS-RE.md) *(stub)*
+- [Render pipeline, sort queue & procedural bind order](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md)
+- [Portals, PVS, sky, fog & lightmaps](PORTALS-AND-PVS-RE.md)
 - [Bump mapping (`RendD3D8.dll` EMBM & `RendOGL.dll` DOT3)](BUMP_MAPPING.md)
 - [`RendD3D8.dll` vs `RendOGL.dll` differences](D3D8-DIFFERENCES.md)
 - [Material settings audit](material-settings-audit.md)

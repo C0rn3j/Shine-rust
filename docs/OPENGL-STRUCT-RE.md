@@ -1231,6 +1231,21 @@ zero sets 100 and logs an error. `0x200432f0` applies the varying wave along
 normals using the vertex coordinate sum. Not every waveform kind is accepted
 by that deformation implementation, and x87 behavior remains to be tested.
 
+**`NoDeformEdges` (`EF_NO_DEFORM_EDGES = 0x8000`) stale-buffer UB in OG:**
+`AllocateBspFaceVertexAuxiliaryArrays` (`0x20012c20`) allocates a zeroed
+per-vertex `pVertex_aux_array` at `+0x3c` on type-1 faces whose effector sets
+`0x8000`, but `EmitFaceRenderElementBatch` (`0x200314f0`) only copies the
+3-float plane normal (`+0x18..+0x20`) into
+`g_pBatch_vertex_buffer_base[i][0..2]` and never writes slot `[3]` (`+0x0c`).
+`EffectorDrawCb_20072930` (`0x20072930`, `AnimPolyBlend` / particle sprays)
+reuses `g_pBatch_vertex_buffer_base` as 64-byte linked-list bucket headers,
+leaving non-zero words at `+0x0c/+0x1c/+0x2c/+0x3c`. Consequently,
+`DeformVerticesAlongNormalsWave` (`0x200432f0`, `if (pfVar4[3] == 0.0)`) skips
+deforming the leading vertices of `NoDeformEdges` faces, matching EffectLab's
+bottom-left tile deltas on `MorphN01, 03–07` (`Animation01, 03–07`) while
+`MorphN02` (which comments out `NoDeformEdges`) matches `0/0` in crop.
+`ShineNative` intentionally does not imitate this UB.
+
 `OGLTextureLayerPartial` owns its modifier pointer array, modifier objects,
 animation record and animation map-name storage; current texture and sequence
 texture pointers refer to shared registry objects. `CopyTextureLayerDeep`

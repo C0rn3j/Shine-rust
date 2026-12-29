@@ -228,6 +228,12 @@ matches `RendOGL.dll` exactly.
 - **`EndEffectorRenderBuffersWithHardwarePasses` (`0x20073ce0`, `__fastcall`):**
   When `EF_POLYGON_OFFSET` is set, enables `GL_POLYGON_OFFSET_FILL` (`0x8037`)
   with `glPolygonOffset(-1, -2)` (`DAT_200a613c`, `DAT_200a6164`).
+- **Draw ordering relative to smoke and sprays:** `ShadowMark` uses
+  `Sort = Decal` (`< Sort = Nearest` for `SmokePuff` / `smokeGrey*_sp` and
+  `ParticleSpray`). `ShineNative` calls `render_shadow_and_wake_marks` in
+  `src/frontend/map_view/render.rs` ahead of `render_projectile_models`,
+  `render_particle_sprays_range`, and `render_smoke_puffs` (`Players18`,
+  `Players20`).
 - **`RenderDynamicLightPassesForCurrentMesh` (`0x20073200`, `__thiscall`):**
   Projects dynamic lights using `Lens/dot_r` with `GL_CLAMP` (`0x2900`)
   half-border blending and x87 `FISTP` round-ties-even vertex colors.
@@ -270,6 +276,21 @@ matches `RendOGL.dll` exactly.
   `g_nLast_stencil_shadow_frame == g_nRender_frame_counter`, draws a fullscreen
   quad at `RGB (0.6, 0.6, 0.6)` with `GL_NOTEQUAL 0 0xff` and packed state
   `0x113`, then disables `GL_STENCIL_TEST`.
+- **Projectiles & explosion debris (`src/frontend/map_view/render/effects.rs`):**
+  `render_projectile_models` (e.g., `GrenadeFly` `Projectiles02`) and
+  `DebrisKind::Explosion` in `render_debris_and_brass` (e.g., `RocketExplode`
+  `Projectiles05`) emit stencil shadow volumes via `stencil_batch` (sampling
+  `sample_light_grid_and_dlights_255` when `!model.lighting_diffuse`) and
+  disable `GL_STENCIL_TEST` afterward.
+- **Open enhanced-mode finding (`Weapons05–06`):** Both
+  `level/rlauncher.smd` (`Weapons05`) and `level/hyperblaster.smd`
+  (`Weapons06`) have 3 bones (`_joint1`, `Joint2`, `Body`) with all vertices
+  assigned to `_joint1`, `dup_dir_edges = 0`, no duplicate XYZ vertices,
+  `Sort = Opaque`, `Cull = Back`, and `RgbGen = DynLightingDiffuse`. Both pass
+  `0/0` in standard mode. In enhanced mode (`target/lab-spine-fix-enh`),
+  `only_og = 0` on both while Native darkens a small interior patch
+  (`only_nat = 49` on `Weapons05 live20`, `76` on `Weapons06 live20`); the root
+  cause against `0x200762a0` / `0x20047770` remains open.
 
 ---
 

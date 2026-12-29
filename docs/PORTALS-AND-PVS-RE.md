@@ -1,36 +1,115 @@
 # Portals, PVS, Sky, Fog & Lightmaps (`RendOGL.dll` & `ShineNative`)
 
-> **Status: Stub.** Populate with verified Ghidra findings from `/RendOGL.dll`
-> as visibility, portal, and world-lighting RE progresses. See
-> [OPENGL-STRUCT-RE.md](OPENGL-STRUCT-RE.md) for renderer structs and
-> [SLV format](file-formats/SLV.md) for BSP/PVS/lightmap lumps.
+Reference for visibility traversal, PVS/area-portal culling, mirror/portal
+passes, skybox, standalone fog volumes, and lightmap handling across
+`RendOGL.dll`, `ShineEng.dll`, and `ShineNative`. See
+[OPENGL-STRUCT-RE.md](OPENGL-STRUCT-RE.md) for renderer structs,
+[RENDER-PIPELINE-AND-SORT-QUEUE-RE.md](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md)
+for full frame pass ordering, and [SLV format](file-formats/SLV.md) for
+BSP/PVS/lightmap lumps.
 
-## Scope
+## Verified Binary Baselines
 
-- BSP cluster lookup, PVS visibility bitsets, and area-portal open/close state
-- Mirror and camera portals (stencil masking, oblique clip planes, recursive pass state)
-- Skybox and animated cloud layers (`sky.rs`)
-- BSP fog volumes, fog grids, and quantized fog colors
-- Static lightmaps, lightmap atlas packing, overbright/gamma scaling, and animated lightstyles
-- Dynamic lights (see [FIRST-PERSON-WEAPONS-AND-DLIGHTS-RE.md](FIRST-PERSON-WEAPONS-AND-DLIGHTS-RE.md)) and surface sorting/occlusion
+- `Bin/ShineEng.dll`: `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`
+- `Bin/RendOGL.dll`: `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`
 
 ## Original Engine (`RendOGL.dll`)
 
-- *TBD:* Document `RenderWorldFrame` (`0x20058370`) pass order, PVS/frustum
-  culling, portal recursion limits and clip-plane math, fog grid sampling, and
-  lightstyle evaluation.
+- **Frame collection & dispatch:** `RenderViewAndCollectVisibleScene`
+  (`0x20057030`) copies the view state, bumps `g_nView_vis_stamp` and
+  `g_nView_leaf_stamp`, builds frustum planes, calls
+  `CollectVisibleWorldAndSceneItems` (`0x20048c40`), optionally invokes
+  `RenderSecondaryViewWithSavedState` (`0x20056f20`) for sky-portal passes
+  (`VIEW_FLAG_SKY_PORTAL_PASS`) when sky surfaces were encountered
+  (`DAT_204bd5e4 != 0`), and dispatches the sorted queue via
+  `OGLRenderer::RenderSortedSurfaceRangeWithTimingLog` (`0x20074ca0`).
+- **BSP traversal & sky detection:** `TraverseVisibleBspWithoutDynamicLights`
+  (`0x200483b0`) walks `child0` before `child1`, culls nodes and leaves by PVS
+  cluster stamp (`g_nBsp_pvs_cluster_stamp`) and 4 frustum planes, deduplicates
+  surfaces with `g_nView_vis_stamp`, and treats surfaces with a null effector
+  pointer (`piVar2[3] == 0`) as sky — setting `DAT_204bd5e4 = 1` without
+  enqueuing them into `g_aRender_key_queue`.
+- **Scene objects & sorting:** `CollectVisibleWorldAndSceneItems` (`0x20048c40`)
+  runs `OccludeBspWorld`, `OccludeAndQueueSceneObjects` (`0x20047ca0`),
+  `RenderQueuedBillboardsAndBeamQuads` (`0x20046ca0`), and 3D triangle-fan
+  culling before `SortRenderKeyPointerPairs` (`0x2004c860`).
+- **Portals & mirrors (`Sort = 1`):** `BuildPortalOrMirrorCoordinateFrames`
+  (`0x2004aa00`) constructs either a reflection matrix (mirrors) or a camera
+  transform from `target_origin` and rotated camera axes (camera portals such
+  as `func_portal` / `target_portal`). `BeginViewDepthAndClear` (`0x200563b0`)
+  reserves `[0, 0.5]` depth for the main view when portals are active.
+  Portal/mirror child views render before main-view `Sort >= 3` geometry, so
+  any procedural textures visible from a mirror or `target_portal` origin (and
+  their shared `ProcedureRandom` stream) advance before the main view binds its
+  own procedures.
+- **Standalone fog volumes (`Sort = 12`):** `FogOnly` brush surfaces sort after
+  opaque world geometry, opaque pickups/actors (`Sort = 3`), and translucent
+  `Sort = 8` water surfaces.
 
 ## `ShineNative` Implementation
 
-- [`src/frontend/map_view/render.rs`](../src/frontend/map_view/render.rs) — main world render passes
-- [`src/frontend/map_view/render_portals.rs`](../src/frontend/map_view/render_portals.rs) — mirror/portal recursion and PVS visibility
-- [`src/frontend/map_view/render_surfaces.rs`](../src/frontend/map_view/render_surfaces.rs) — surface batches, fog, lens flares, and depth visibility
-- [`src/frontend/map_view/sky.rs`](../src/frontend/map_view/sky.rs) — skybox and animated clouds
-- [`src/renderer/fog.rs`](../src/renderer/fog.rs) — fog volume calculations
-- [`src/renderer/formats/lightmap.rs`](../src/renderer/formats/lightmap.rs) — lightmap decoding and lightstyles
+- [`src/frontend/map_view/render.rs`](../src/frontend/map_view/render.rs) —
+  main world render passes, per-frame `RenderFrame::visible_world_surfaces`
+  PVS mask, and enhanced-shadow stencil clear after the portal pass.
+- [`src/frontend/map_view/render/world.rs`](../src/frontend/map_view/render/world.rs) —
+  opaque, overlay, detail, fog-volume, and translucent surface passes.
+- [`src/frontend/map_view/render_portals.rs`](../src/frontend/map_view/render_portals.rs) —
+  mirror/portal recursion, stencil aperture masking, oblique clip planes, and
+  child PVS visibility.
+- [`src/frontend/map_view/render/procedures.rs`](../src/frontend/map_view/render/procedures.rs) —
+  live procedural texture updates and demo rotating-mirror pre-binds.
+- [`src/frontend/map_view/water_order.rs`](../src/frontend/map_view/water_order.rs) —
+  relative render-key queue reconstruction for equal-key water ordering.
+- [`src/frontend/map_view/render_surfaces.rs`](../src/frontend/map_view/render_surfaces.rs) —
+  surface batches, fog passes, lens flares, and depth visibility.
+- [`src/frontend/map_view/loader.rs`](../src/frontend/map_view/loader.rs) &
+  [`src/frontend/map_view/types/surface.rs`](../src/frontend/map_view/types/surface.rs) —
+  `LoadedSurface::is_world_leaf_surface` populated from `SLeafFaces` for static
+  world surfaces (`mover`, `rotator`, and `breakable` all `None`).
+- [`src/frontend/map_view/sky.rs`](../src/frontend/map_view/sky.rs) — skybox
+  and animated cloud layers.
+- [`src/renderer/fog.rs`](../src/renderer/fog.rs) — fog volume lookup and
+  calculations.
+- [`src/renderer/formats/lightmap.rs`](../src/renderer/formats/lightmap.rs) —
+  lightmap decoding and lightstyles.
 
-## Open Questions & Gaps
+### Verified Parity Details
 
-- *TBD:* Enabling verified PVS culling in main Pass 1 without breaking area portals or breakables (see [OPTIMIZATION.md](OPTIMIZATION.md)).
-- *TBD:* Mirror reflection parity for rotating brushes and dynamic effects.
-- *TBD:* Hardware/shader gamma ramp parity across legacy and modern backends.
+- **Main-pass PVS culling:** `LoadedSurface::is_world_leaf_surface` combined
+  with per-frame `RenderFrame::visible_world_surfaces` (computed from
+  `collision.leaves`, `SVisibility`, `area_portals`, and `queue_faces` in
+  `render.rs`) gates `render_opaque_surfaces`, `draw_overlays`,
+  `render_detail_textures`, and `render_translucent_surfaces`
+  (`render/world.rs`). This prevents distant rooms behind open sky surfaces
+  from bleeding through (cleared `Atmosphere01–02` `33417–36660 px → 0/0 · 0/0`
+  and dropped `Atmosphere03` `26790 → 35/35`).
+- **Enhanced stencil-shadow portal interaction:**
+  `render_portal_surfaces_recursive` leaves non-zero stencil mask values
+  (`1..depth`) on rendered mirror and portal quads. When
+  `opts.enhanced_shadows` is enabled, `render.rs` clears the stencil buffer
+  (`glStencilMask(0xFF); glClearStencil(0); glClear(GL_STENCIL_BUFFER_BIT)`)
+  immediately after the portal pass so `DrawStencilShadowFullscreenOverlay`
+  (`0x20076670`, `GL_NOTEQUAL 0`) does not darken mirrors by `0.6×`
+  (`Mirrors09–11`: `59535/25942/25943 → 0/0, 0/0, 1/0`).
+
+## Open Gaps
+
+- **`FogOnly` pass placement (`Atmosphere03`, `35/35 px`):**
+  `render_fog_volumes` (`render/world.rs`) currently draws both `fog_equal`
+  (`GL_EQUAL`) and `fog_only` (`GL_LEQUAL`, `Sort = 12`) before
+  `render_pickups`, `render_world_props`, `render_bots`, and
+  `render_dynamic_lights`. Opaque pickups seen behind a `FogOnly` box (e.g.
+  distant `Ammo01` bullets pickup at `x=122..130, y=250..254` in `Atmosphere03`) remain unfogged until `fog_only` is split
+  to draw after opaque actors/dlights (or after translucent surfaces).
+- **Static camera portal procedure pre-binds (`Displays07` `Mcrystal`):**
+  `advance_live_procedures` (`render/procedures.rs`) only runs portal
+  pre-binds for `demo_procedures` rotating mirrors (`rotator.is_some()`),
+  omitting static `portal_camera` surfaces (`func_portal` / `PortalN01`
+  targeting `target_portal "glass"` at `(4224, 692, 96)`, which sees
+  `Green_Slime01` / `Water::LightRain01` and advances shared `ProcedureRandom`
+  before `Displays07` binds `Water::Pattern01`).
+- **Moving-portal depth intervals:** Native estimates `split_depth`
+  (`[0, 0.5]`) from visible static portal surfaces only; moving portals and
+  per-reflection depth intervals remain unverified.
+- **Gamma ramp parity:** Hardware/shader gamma ramp parity across legacy and
+  modern backends remains open.

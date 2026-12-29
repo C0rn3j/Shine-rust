@@ -59,7 +59,43 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
 - `ApplyPositionWaveToTexcoords` (`0x20043ec0`) evaluates `Turbulence` using
   `g_flRender_frame_delta * Freq + Start`.
 
-### 1.4 `OGLParticleSpray` (`FontainBlue90` in `Prayer`)
+### 1.4 Shared Texture Handles & `gl_MipProcedures == 0`
+- `LoadIndexedTextureFromArchive` (`0x2007ee90`) caches `OGLTextureInfo` by
+  archive texture path alone, so a non-procedural material such as `ScrollN02`
+  shares the exact same texture record and GL handle for `liquids/lava01` as
+  procedural consumers (`LavaRed01`, `LavaGreen01`, `Green_Slime01`).
+- When `gl_MipProcedures == 0`, `CreateOrUpdateTextureFromPixels`
+  (`0x2007d6a0`) uploads only mip level 0 while leaving minification at
+  `GL_LINEAR_MIPMAP_NEAREST`, making the texture incomplete (solid fixed tint,
+  e.g. `(255, 168, 12)` on `ScrollN02`) until a procedural face renders and
+  `OGLRenderer::UpdateTextureRecordPixelsVirtual` (`0x20081360`) calls
+  `glTexSubImage2D` and switches minification to `GL_LINEAR`.
+
+### 1.5 Multi-Source Scheduling, RNG Streams & Bind Order
+- `OGLTextureProcedure::UpdateAndApplyTextureProcedure` (`0x200032f0`) ->
+  `UpdateTextureProcedureTime` (`0x200034a0`) ->
+  `StepTextureProcedureOnSchedule` (`0x20003580`) ->
+  `OGLWaterProcedure::StepAndWarpWaterProcedure` (`0x200058b0`):
+  - If called again at the same clock with the **same** texture pointer
+    (`texture == prev_texture`), it returns immediately.
+  - If called at the same clock with a **different** source texture
+    (`texture != prev_texture`), it calls `StepAndWarpWaterProcedure` with
+    `skip_step = 1` (in-place rewarp using the previous source's
+    `warped_indices`), advancing the wave simulation (`skip_step = 0`) only if
+    `accumulated_time >= interval`.
+- **Deterministic vs RNG-consuming drops:** `Water::Pacific01`
+  (`HorizontalLine`), `Water::Pacific02` (`Whirly`), and `Water::lava01`
+  (`PhaseSpot`, `ShallowSpot`) consume **zero** RNG draws. `Water::Pattern01`
+  (`RandomMover`), `Water::LightRain01` / `HeavyRain01` / `ProForPool01`
+  (`RainDrops`), and `Sparks::*` all share the single live `ProcedureRandom`
+  stream.
+- **Registration rank order:** `OGLBspModel::ResolveBspSurfaceMaterials`
+  (`0x20012600`) groups faces by first encounter of each effector name,
+  determining both `queue_faces` rank order and shared spark heat-field
+  ownership (first visible source owns the heat field; subsequent sources
+  recolor it without consuming RNG).
+
+### 1.6 `OGLParticleSpray` (`FontainBlue90` in `Prayer`)
 - `prayer.slv` places two `client_effect` `"fontainblue90"` entities
   (`angle = 270`, `origin = (-188, 538, -284)` and `(188, 538, -284)`) above
   `water01blue06` (`Water::HeavyRain01`) pools.
@@ -92,8 +128,15 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
   `Procedure = <name>`.
 - **[`src/frontend/map_view/loader/`](../src/frontend/map_view/loader/):**
   Resolves `water::*` and `waterphong::*` (including `lava01` and `pattern01`),
-  skips `$lightmap` layers (e.g. `PoolN01`), and routes `LavaRed*`/`LavaGreen*`
-  through `Water::lava01`.
+  skips `$lightmap` layers (e.g. `PoolN01`), routes `LavaRed*`/`LavaGreen*`
+  through `Water::lava01`, and links non-procedural `liquids/lava01` consumers
+  (`ScrollN02`) via `link_shared_lava_sources`
+  (`src/frontend/map_view/loader/demo_models.rs`, `loader/materials.rs`) with
+  `LoadedSurface::shared_lava_source` and `LoadedMap::lava_source_updated`
+  (`src/frontend/map_view/types/surface.rs`, `mod.rs`, `render/world.rs`).
+- **[`src/frontend/map_view/render/procedures.rs`](../src/frontend/map_view/render/procedures.rs) & [`water_order.rs`](../src/frontend/map_view/water_order.rs):**
+  Live procedural updates (`advance_live_procedures`) and relative render-key
+  queue reconstruction for equal-key water face ordering.
 - **[`src/frontend/map_view/particles/`](../src/frontend/map_view/particles/) & [`render.rs`](../src/frontend/map_view/render.rs):**
   Rotates `StartPos + rand * VarStartPos` by entity basis/yaw, simulates
   `Collide 'Plane'` (`PlaneAxis`, `PlaneOffs`, `NumSparks`, `Sparks`), and
@@ -104,6 +147,27 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
 
 ## 3. Remaining Gaps
 
+- **`ScrollN02` `Sort = 3` vs `Sort = 8` 1-frame phase (`Animation14–16`):**
+  `advance_live_procedures` updates `bind_water(..., false)` before
+  `render_opaque_surfaces`, placing `ScrollN02` 1 ripple step ahead of OG.
+  Deferring non-startup `bind_water(..., false)` until after
+  `render_opaque_surfaces` (while preserving startup interleaving) matches OG.
+- **Duplicate `(rank, texture_id)` water rebind (`Liquids07` `CapsulaWaterGreen01`):**
+  `Water02Green06` (`face_rank = 110`) and `CapsulaWaterGreen01`
+  (`face_rank = 117`) share `(liquids/W02green04, Water::Pacific01)` with
+  `Water01Blue07` (`114`) and `Water01Blue05` (`115`) in between. Deduplicating
+  water sources solely by `texture_id` in `render/procedures.rs` drops the
+  rank-117 rebind/rewarp. Keying water binds by distinct `(rank, texture_id)`
+  and tracking `last_tex_id` per procedure group matches `0x200032f0`.
+- **Equal-key water face queue (`src/frontend/map_view/water_order.rs` vs `0x2004c860`):**
+  Three gaps permute equal-key water faces on `Liquids01`, `Pools07`, and
+  `Water01–05`:
+  1. `SurfaceBlend::Sky` must be skipped (`0x200483b0`).
+  2. `SurfaceBlend::Additive` / `AdditiveAlpha` must use `sort = 9` instead of `3`.
+  3. Visible snapshot objects from `ClientProcessVisibleSnapshotObjects`
+     (`0x1000a4d0`) — pickups (`Sort = 3`, one entry per visible geometry bone
+     via `0x2001a6e0`) and `client_effect` particle sprays (`Sort = 7` / `9`) —
+     must be queued before `spawn_spray` and the view weapon.
 - `Collide 'World'` (`nCollision_mode == 1` in `UpdateParticleAndHandleCollision`
   `0x2002ccb0`) is not yet implemented in `ParticleSprayInstance`.
 - Multi-layer `liquids_bump.ses` shaders using `TexType = Bump`,
