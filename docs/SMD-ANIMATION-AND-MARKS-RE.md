@@ -135,7 +135,8 @@ matches `RendOGL.dll` exactly.
   `MultiplyMatrix4x4` (`0x20002780`).
 - `SetObjectTransformAndLocalView(float *origin, float *basis)` (`0x20047770`)
   multiplies `view * world` via `MultiplyMatrix4x4` (`mul::<true>(&view, &world)`)
-  and projects `aWorld_shadow_light_dir` onto the bone basis columns in `f32`.
+  and projects `aWorld_shadow_light_dir` onto the bone basis columns in **x87
+  `f64`** before storing to `f32` (`0x20047908..0x2004795c`).
 
 ---
 
@@ -249,13 +250,19 @@ matches `RendOGL.dll` exactly.
     adjacency list to `0x20` entries (`g_aShadow_vertex_adj`).
   - Extrudes every batch vertex by `-aLocal_shadow_light_dir * 512.0`.
   - Classifies triangles as lit when `dot(cross(v1-v0, v2-v0), local_light) > 0.0`
-    (x87 extended precision).
+    with asymmetric x87 spills (`0x200763df..0x20076465`): `ab` (`v1-v0`) and
+    `ac2` (`v2.z-v0.z`) stay in `f64`, `ac0`/`ac1` and `cross_x`/`cross_y` spill
+    to `f32`, and `cross_z` stays in `f64`.
   - Applies packed state `0x12` via `OpenGLApplyPackedRenderState` (`0x20055670`:
     `GL_LEQUAL`, `glDepthMask(0)`), disables color write, enables
     `GL_STENCIL_TEST` (`GL_ALWAYS, 1, 0xff`), runs `GL_INCR` on `GL_BACK` (or
     `GL_FRONT` when `VIEW_FLAG_PORTAL_CLIP_PLANE` is set) then `GL_DECR` on the
     opposite cull face, re-enables color write, and **leaves `GL_STENCIL_TEST`
-    + `GL_DECR` active** for the immediately following bone mesh.
+    + `GL_DECR` active** for the immediately following bone mesh and any
+    subsequent translucent smoke billboards drawn before
+    `DrawStencilShadowFullscreenOverlay` (`0x20076670`, clearing `Players15`
+    enhanced `50/122 → 0/0`). See
+    [SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md](./SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md).
 - **`DrawStencilShadowSilhouetteQuads` (`0x200760e0`, `__cdecl`):** Iterates
   directed adjacency edges with `nFace_lit != 0`, skips any edge whose reverse
   edge also has `nFace_lit != 0`, and emits `GL_TRIANGLE_STRIP(v, v-ext, w, w-ext)`.

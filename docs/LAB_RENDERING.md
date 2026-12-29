@@ -1067,12 +1067,12 @@ all six players, and all 30 GL parity shots.
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Players07 `FatmanIdle` — 0/0 · 0/0 (enhanced)
-- [ ] Players08 `RonIdle` — 1/0 · 1/0 (enhanced, `live20` `(327, 285)`: `OG=(26,26,18)` vs `NAT=(43,43,30)`, exact `0.6x` stencil shadow toggle)
+- [x] Players08 `RonIdle` — 0/0 · 0/0 (enhanced)
 - [x] Players09 `CatIdle` — 0/0 · 0/0 (enhanced)
 - [x] Players10 `PaulIdle` — 0/0 · 0/0 (enhanced)
 - [x] Players11 `SoldierIdle` — 0/0 · 0/0 (enhanced)
 - [x] Players12 `KC301FIdle` — 0/0 · 0/0 (enhanced)
-- [ ] Players13 `RD600MIdle` — 1/0 · 1/0 (enhanced, `live20` `(330, 300)`: `OG=(35,45,46)` vs `NAT=(59,75,77)`, exact `0.6x` stencil shadow toggle)
+- [x] Players13 `RD600MIdle` — 0/0 · 0/0 (enhanced)
 - [x] Players14 `RockRayIdle` — 0/0 · 0/0 (enhanced)
 - [x] Players15 `BasterPistol` — 0/0 · 0/0 (enhanced)
 - [x] Players16 `BasterMachineGun` — 0/0 · 0/0 (enhanced)
@@ -1100,13 +1100,27 @@ which stayed `1/0`). Standard regression check `target/m3-std-check`
 confirmed all 10 newly closed standard bays stayed `0/0 · 0/0` after the
 `render_pickups` fix.
 
-Open handoff items:
-- `Players08` (`RonIdle` ENH `live20` `(327, 285)`) and `Players13`
-  (`RD600MIdle` ENH `live20` `(330, 300)`): each has 1 exact `0.6x` stencil
-  shadow toggle pixel.
-- `Projectiles01` Row 6 standard recheck (`target/m3-probe/proj01`): still
-  `0/1 · 0/1` (`live23` `(174, 313)`: `OG=(21,21,21)` vs `NAT=(22,21,21)`
-  under rocket orange dynamic light `(1, 0.75, 0)`).
+Update under commit `d1ef9284` (`smoketrail=1, BrassTrail=1`, `smoke-trails=1`;
+see [SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md](./SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md)):
+- `target/verify-smoke-enh2` (replaying `target/verify-smoke-enh` with the
+  `vtable +0xa0` sorted 3D fan hook, `media 1`/`0x22` variants, and stencil
+  `GL_DECR` active during smoke): `Players08`, `Players13`, and
+  `Players15..20` enhanced all verified at **`0/0 · 0/0`**.
+- `target/verify-smoke-std2` (replaying `target/verify-smoke-std` with the
+  spray/smoke sort split at `SORT_ADDITIVE = 9` and `GL_TRIANGLES`
+  `[0, 1, 2, 0, 2, 3]` smoke quads): `Projectiles01`, `Projectiles05`, and
+  `Projectiles06` all verified at **`0/0 · 0/0`**.
+- `target/check-b01`: `Blood01` verified at **`0/0 · 0/0`**.
+
+Open handoff items (both persist identically with `smoketrail=0, BrassTrail=0`,
+unrelated to smoke trails; full 35 enhanced + 308 standard sweeps follow once
+closed):
+- `Projectiles02` (`GrenadeFly`): `Legacy 1/1 · Modern 1/1` (`live20`
+  `(325, 99)`: `OG=(172,214,245)` vs `NAT=(173,214,245)`; `live23` `(361, 164)`:
+  `OG=(196,226,244)` vs `NAT=(197,226,244)`).
+- `Players04` (`BasterFire`, standard & enhanced): `Legacy 0/1 · Modern 0/1`
+  (`live23` `(269, 255)`: `OG=(255,255,158)` vs `NAT=(255,255,159)`, on
+  `FlashGun` edge outside all smoke puff bounds).
 
 The original GL trace (`target/og168`, `target/og171`) shows each bone's
 silhouette immediately before its mesh. RendOGL extrudes edges 512 units

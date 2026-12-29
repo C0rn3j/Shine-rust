@@ -99,13 +99,21 @@ of `Bin/ShineEng.dll`:
   Copies the entity origin and 3×3 basis into `g_OGLObjectTransformState`,
   computes `aModelview_matrix` via `MultiplyMatrix4x4` (`0x20002780`, `__cdecl`,
   `mul::<true>(&view, &world)`), and projects `aWorld_shadow_light_dir` onto
-  each bone basis column in `f32` (`bone_light` in
+  each bone basis column in **x87 `f64`** before storing to `f32`
+  (`0x20047908..0x2004795c`, `bone_light` in
   `src/frontend/map_view/render/math.rs`).
 - **`SampleWorldAndDynamicLightingAtPoint` (`0x20049420`, `__thiscall`):**
   - Samples the 8-byte `SLightGrid` across up to 8 corners, interpolates
     ambient/direct RGB and `WAVE_SINE` light direction, scales by
     `r_AmbientLightScale`/`r_DirectLightScale`, adds `32.0 * flIdentity_light`
     ambient floor.
+  - Preserves exact x87 spills: `dx` stays in `f64` while `dy` spills to `f32`
+    (`0x200496a2..0x200496dc`); `total_w` and `dv` accumulate in `f64`;
+    `inv_f64 = 1.0 / dv_len` stays on x87 for `dir_n.x` while the spilled
+    `inv_f32` is reloaded for `dir_n.y` and `dir_n.z` (`0x20049802..0x20049823`);
+    `d_mag`, `w2`, `wlen`, and final `inv` stay in `f64` (`0x20049bc2..0x20049c24`).
+    Matching these spills cleared `Players08` and `Players13` enhanced
+    (`1/0 → 0/0`).
   - Accumulates non-detail `dlights` in `0..255` space with
     `contrib = (radius * radius * 16.0) / max(dist, 16.0)^2`.
   - Clamps only ambient to `nIdentity_light_byte` (`255`).

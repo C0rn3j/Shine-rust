@@ -135,6 +135,11 @@ Initialized lazily by `ClientInitializeWeaponMediaEntry` (`0x10016c80`):
    - Collision mark (`0x100172b0`) and sound (`0x100173d0`) only trigger after
      `0.2s` flight time; when settled (`TRAJ_INTERPOLATE`), sinks `16.0` units
      over the final `1.0s`.
+   - When `BrassTrail != 0`, `ClientUpdateTrajectoryTrailEffects` (`0x10007f60`)
+     emits `media 1` (`smokeGrey0_sp..7_sp`, `flags = 0x212`, `r = 5.0`,
+     `life = 0.5s`, `alpha = 0.4`) puffs every `0.06s`, consuming **1** `rand()`
+     draw per puff via `ClientCreateTimedMediaEffect` (`0x10007bb0`). See
+     [SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md](./SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md).
 
 ### Assert-Verified `EClientMediaType` Values
 
@@ -163,8 +168,10 @@ EndEffectorRenderBuffers (0x20074260)
          ├─ skips dlight if (dlight.flags & DLIGHT_FLAG_DETAIL_TEXTURE) != 0
          ├─ skips when (feature_flags & OGL_FEATURE_BUMP_DOT3) != 0 (detail path instead)
          ├─ UV = (local_pos.xy - v.xy) * (1 / radius) + 0.5  (texture: Lens/dot_r, GL_CLAMP)
-         ├─ Z falloff: 1.0 if |dz| < r/2, 2*(r-|dz|)/r if |dz| < r, else 0.0
-         ├─ RGB rounded via x87 FISTP (+4.503602e15, round-ties-even) to u8
+         │    x87 precision: inv_rad = (1.0_f64 / radius) as f32;
+         │    u keeps (local_pos.x - v.x) in f64; dy = local_pos.y - v.y spills to f32 before scaling
+         ├─ Z falloff (f64): 1.0 if |dz| < r/2, t + t where t = (r - |dz|) * inv_rad if |dz| <= r, else 0.0
+         ├─ RGB rounded via x87 FISTP (+4.503602e15, round-ties-even) in f64 from (col * 255.0) * z_atten to u8
          └─ packed render state 0x100023 (GL_DST_COLOR, GL_ONE)
 ```
 
