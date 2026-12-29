@@ -8,6 +8,7 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] git filter out the mess out of the history when the project stabilizes
 - [ ] Landing a jump bugs out the weapon animation for a frame or so
 - [ ] SnowNO1/2 have a box around them and it seems that's an OG bug
 - [ ] arm64 builds for Windows & Linux for everything
