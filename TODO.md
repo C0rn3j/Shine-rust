@@ -8,6 +8,7 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] arm64 builds for Windows & Linux for everything
 - [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
 - [ ] Test the easter egg mode implementation in shinenative
 - [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
