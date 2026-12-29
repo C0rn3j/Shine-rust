@@ -56,7 +56,7 @@ impl Gallery {
         Self { bays, current: None, actors, attached: None }
     }
 
-    pub(super) fn begin_draw(&mut self, map: &mut LoadedMap, eye: [f32; 3], now: f32)
+    pub(super) fn begin_draw(&mut self, map: &mut LoadedMap, eye: [f32; 3], now: f32, smoke_trails: bool)
         -> (Vec<Projectile>, Vec<ImpactEffect>) {
         let Some(i) = self.bays.iter().position(|&(_, x, ry)| in_bay(eye, x, ry)) else {
             self.current = None;
@@ -81,7 +81,7 @@ impl Gallery {
             driver.bot_loaded = self.attached.is_some();
         }
         // World particles and decals share the live renderer's clock.
-        driver.step(map, 0, now, false)
+        driver.step(map, 0, now, false, smoke_trails)
     }
 
     pub(super) fn end_draw(&mut self, map: &mut LoadedMap) {
@@ -112,6 +112,7 @@ fn staged_gallery() {
     let mut engine = super::tests::staged_engine();
     let mut window = super::Sdl3Window::open("Gallery", 800, 600, false, 24, 8).unwrap();
     window.sub_menu.custom_maps = crate::engine::custom_maps::discover_custom_maps(&[root.into()]);
+    window.game_options.smoke_trails = true;
     window.load_custom_map(0, &mut engine);
     window.start_time = std::time::Instant::now() - std::time::Duration::from_secs(10);
     let gallery = window.gallery.as_mut().unwrap();
@@ -129,14 +130,14 @@ fn staged_gallery() {
     for (spec, x, ry) in gallery.bays.clone() {
         let eye = [x, ry + 56.0, 72.0];
         let before = map.curved_effect_count();
-        let (p, impacts) = gallery.begin_draw(map, eye, 10.0);
+        let (p, impacts) = gallery.begin_draw(map, eye, 10.0, true);
         if spec.contains("_fly:") { assert_eq!(p.len(), 1, "{spec}"); }
         if spec.starts_with("blood_explode:") { assert_eq!(impacts.len(), 1); }
         if spec.starts_with("baster_") || spec.starts_with("lr300_") {
             assert_eq!(map.bots.len(), count + 1);
         }
         gallery.end_draw(map);
-        gallery.begin_draw(map, eye, 10.5);
+        gallery.begin_draw(map, eye, 10.5, true);
         gallery.end_draw(map);
         if spec.starts_with("pulser_ribbon:") { assert_eq!(map.curved_effect_count(), before + 2); }
         assert_eq!(map.bots.len(), count);
@@ -561,6 +562,7 @@ impl LabScenarioDriver {
         frame_idx: usize,
         time_sec: f32,
         replay_frames: bool,
+        smoke_trails: bool,
     ) -> (Vec<Projectile>, Vec<ImpactEffect>) {
         let dt = match self.last_time {
             Some(prev) if time_sec >= prev => (time_sec - prev).min(0.1),
@@ -710,8 +712,7 @@ impl LabScenarioDriver {
                                 self.proj_spawn_vel,
                             )
                         };
-                        // NMG/HTT/Bin/Shine.ini sets smoketrail = 0.000000, so OG replays have no smoke puffs.
-                        if !replay_frames && (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
+                        if smoke_trails && (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
                             map.spawn_smoke_puff(
                                 pos,
                                 if weapon_idx == 5 { 30.0 } else { 18.0 },
@@ -788,7 +789,7 @@ impl LabScenarioDriver {
                         for k in 0..3 {
                             p.pos[k] += p.vel[k] * dt;
                         }
-                        if (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
+                        if smoke_trails && (weapon_idx == 5 || weapon_idx == 3) && time_sec >= self.trail_next_time {
                             map.spawn_smoke_puff(p.pos, if weapon_idx == 5 { 30.0 } else { 18.0 }, time_sec, 0.4);
                             self.trail_next_time = time_sec + 0.06;
                         }

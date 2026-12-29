@@ -1,6 +1,39 @@
 import unittest
 
-from compare import live_metadata, map_spray_draws, mirror_player, spray_replay, spawn_spray_records, sonic_cloud_records
+from compare import live_metadata, map_spray_draws, mirror_player, spray_replay, spawn_spray_records, sonic_cloud_records, staged_game
+
+
+class StagedSettings(unittest.TestCase):
+    def test_staged_game_enables_smoke_and_brass_trails(self):
+        import tomllib
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import compare
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            game = root / "game"
+            (game / "Bin").mkdir(parents=True)
+            (game / "Data").mkdir()
+            (root / "Bin").mkdir()
+            for name in ("ShineEng.dll", "RendOGL.dll"):
+                (root / "Bin" / name).touch()
+            launcher = root / "repo/target/i686-pc-windows-gnu/release/Shine.exe"
+            launcher.parent.mkdir(parents=True)
+            launcher.touch()
+            keys = "width height fullscreen colordepth Intro_played WelcomeWin drawfps NoSound gamma CoronaFade smoketrail BrassTrail DrawInterface"
+            (game / "Bin/Shine.ini").write_text(
+                "".join(f"{k} = 0\n" for k in [*keys.split(), *compare.demo.settings("medium")[1]])
+            )
+            with patch.dict(compare.demo.stage_files.__globals__, GAME=game, ROOT=root / "repo"), \
+                 patch.object(compare, "ROOT", root / "repo"):
+                with staged_game(root) as stage:
+                    ini = dict(line.split(" = ") for line in (stage / "Bin/Shine.ini").read_text().splitlines())
+                    toml_cfg = tomllib.loads((stage / "local/ShineNative/Shine.toml").read_text())
+                    self.assertEqual(ini["smoketrail"], "1")
+                    self.assertEqual(ini["BrassTrail"], "1")
+                    self.assertIs(toml_cfg["game_options"]["smoke_trails"], True)
 
 
 class ExplosionReplay(unittest.TestCase):

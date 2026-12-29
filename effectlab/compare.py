@@ -267,10 +267,10 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
             elif kind.startswith("baster_"):
                 cmd += "; bot Baster t=1 s=0 n=LabBot"
         frames = [] if args.native_only else [20, 23]
-        graphics = dict(detail=0, bump=0, portals=1, fog=1, coronas=1, sky=1, lightmaps=1, mipmaps=1)
+        graphics = {"detail": 0, "bump": 0, "portals": 1, "fog": 1, "coronas": 1, "sky": 1, "lightmaps": 1, "mipmaps": 1, "smoke-trails": 1}
         if args.enhanced_shadows:
             graphics["enhanced-shadows"] = 1
-        orig_gfx = dict(demo.settings("medium")[1], DrawInterface=0)
+        orig_gfx = dict(demo.settings("medium")[1], DrawInterface=0, smoketrail=1, BrassTrail=1)
         graphics["sky-quality"] = orig_gfx["SkyQuality"]
         if args.enhanced_shadows:
             orig_gfx["Shadows"] = 1

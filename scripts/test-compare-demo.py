@@ -24,7 +24,7 @@ class Comparison(unittest.TestCase):
             for name in ("ShineEng.dll", "RendOGL.dll"):
                 (root / "Bin" / name).touch()
             source = game / "Bin/Shine.ini"
-            keys = "width height fullscreen colordepth Intro_played WelcomeWin drawfps NoSound gamma CoronaFade"
+            keys = "width height fullscreen colordepth Intro_played WelcomeWin drawfps NoSound gamma CoronaFade smoketrail BrassTrail"
             source.write_text("".join(f"{key} = -1\n" for key in [*keys.split(), *tool["settings"]("low")[1]]))
             stage_files = tool["stage_files"]
             with patch.dict(stage_files.__globals__, GAME=game, ROOT=root / "repo"):
@@ -32,7 +32,8 @@ class Comparison(unittest.TestCase):
                     stage = root / preset
                     stage_files(stage, source, 1280, 720, source, preset=preset)
                     ini = dict(line.split(" = ") for line in (stage / "Bin/Shine.ini").read_text().splitlines())
-                    cfg = tomllib.loads((stage / "local/ShineNative/Shine.toml").read_text())["advanced_graphics"]
+                    toml_cfg = tomllib.loads((stage / "local/ShineNative/Shine.toml").read_text())
+                    cfg = toml_cfg["advanced_graphics"]
                     self.assertEqual(len(cfg), 24)
                     self.assertEqual(cfg["world_detail"], 2 - level)
                     self.assertEqual(int(ini["CurveSubdivisions"]), 6 - 2 * level)
@@ -40,6 +41,16 @@ class Comparison(unittest.TestCase):
                     self.assertEqual(cfg["coronas"], ini["Coronas"] == "1")
                     self.assertEqual(cfg["trilinear_filter"], ini["texturefilter"] == "GL_LINEAR_MIPMAP_LINEAR")
                     self.assertEqual(cfg["bump_mapping"], preset == "high")
+                    self.assertEqual(ini["smoketrail"], "1")
+                    self.assertEqual(ini["BrassTrail"], "1")
+                    self.assertIs(toml_cfg["game_options"]["smoke_trails"], True)
+                stage = root / "no-preset"
+                stage_files(stage, source, 1280, 720, source, preset=None)
+                ini = dict(line.split(" = ") for line in (stage / "Bin/Shine.ini").read_text().splitlines())
+                toml_cfg = tomllib.loads((stage / "local/ShineNative/Shine.toml").read_text())
+                self.assertEqual(ini["smoketrail"], "1")
+                self.assertEqual(ini["BrassTrail"], "1")
+                self.assertIs(toml_cfg["game_options"]["smoke_trails"], True)
 
     def test_symlink_staging_excludes_overlay_files(self):
         with tempfile.TemporaryDirectory() as tmp:

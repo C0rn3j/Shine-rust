@@ -28,6 +28,9 @@ def main():
         demos = stage / "Data/Demos"
         demos.mkdir()
         shutil.copyfile(ROOT / "demos/enter-sp-2bots.sdm", demos / "enter-sp-2bots.sdm")
+        config = stage / "local/ShineNative/Shine.toml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text("[game_options]\nsmoke_trails = true\n")
         env = dict(os.environ, HOME=str(stage), XDG_CONFIG_HOME=str(stage / "config"),
                    XDG_DATA_HOME=str(stage / "local"), XDG_CACHE_HOME=str(stage / "cache"),
                    SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1")

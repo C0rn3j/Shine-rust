@@ -86,14 +86,17 @@ def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None, *,
     text = ini.read_bytes().decode("latin1")
     options = dict(width=width, height=height, fullscreen=0, colordepth=32,
                            Intro_played=1, WelcomeWin=0, drawfps=0, NoSound=1, gamma="1.0",
-                           Coronas=coronas, CoronaFade=8)
+                           Coronas=coronas, CoronaFade=8, smoketrail=1, BrassTrail=1)
+    toml_sections = []
     if preset:
         native_options, ini_options = settings(preset)
         options.update(ini_options)
-        config = stage / "local/ShineNative/Shine.toml"
-        config.parent.mkdir(parents=True, exist_ok=True)
-        config.write_text("[advanced_graphics]\n" + "".join(
+        toml_sections.append("[advanced_graphics]\n" + "".join(
             f"{k} = {json.dumps(v)}\n" for k, v in native_options.items()))
+    toml_sections.append("[game_options]\nsmoke_trails = true\n")
+    config = stage / "local/ShineNative/Shine.toml"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text("\n".join(toml_sections))
     for key, value in options.items():
         text, count = re.subn(rf"(?im)^({key}[ \t]*=[ \t]*)[^\r\n]*", rf"\g<1>{value}", text)
         if not count:
@@ -332,7 +335,8 @@ def report(args, records):
     preset = args.preset
     (args.out / "report.json").write_text(json.dumps(dict(
         demo=args.demo, sha256=args.digest, backend=args.backend, width=args.width, height=args.height,
-        original_rng="lcg:1", coronas=args.coronas, preset=preset, settings=settings(preset)[0] if preset else {},
+        original_rng="lcg:1", coronas=args.coronas, smoke_trails=True, preset=preset,
+        settings=settings(preset)[0] if preset else {},
         frames=records), indent=2, allow_nan=False))
     print(args.out / "report.html")
     for mode in ("playback", "render"):

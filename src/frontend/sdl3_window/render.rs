@@ -296,7 +296,7 @@ impl Sdl3Window {
             }
             let map = self.active_map.as_mut().unwrap();
             let (mut preview_projs, mut preview_imps) = self.gallery.as_mut()
-                .map(|gallery| gallery.begin_draw(map, self.cam_pos, time_sec))
+                .map(|gallery| gallery.begin_draw(map, self.cam_pos, time_sec, self.game_options.smoke_trails))
                 .unwrap_or_default();
             let projs = if preview_projs.is_empty() { projs } else {
                 preview_projs.extend_from_slice(projs);

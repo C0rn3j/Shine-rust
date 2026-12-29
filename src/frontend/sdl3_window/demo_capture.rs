@@ -88,6 +88,8 @@ fn capture_timedemo() {
         8,
     )
     .unwrap();
+    assert!(window.game_options.smoke_trails, "timedemo capture expects smoke trails enabled");
+    assert!(window.brass_trail, "timedemo capture expects brass trail enabled");
     window.display_settings.brightness = 100;
     window.advanced_graphics.coronas = size("SHINE_CAPTURE_CORONAS") != 0;
     window.corona_fade = 8.0;

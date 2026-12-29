@@ -16,6 +16,8 @@ fn staged_demo_playback() {
     let mut engine = super::staged_engine();
     let mut state = MainLoopState::default();
     let mut window = Sdl3Window::open("Demo playback", 800, 600, false, 24, 8).unwrap();
+    assert!(window.game_options.smoke_trails, "demo playback test expects smoke trails enabled");
+    assert!(window.brass_trail, "demo playback test expects brass trail enabled");
     assert_eq!(active_backend(), requested_backend_with_setting(GlBackendKind::Legacy));
     let render = |window: &mut Sdl3Window| {
         window.clear_and_swap();

@@ -53,6 +53,7 @@ pub struct RenderSnapshotConfig {
     pub sky_quality_high: bool,
     pub bump_mapping: bool,
     pub enhanced_shadows: bool,
+    pub smoke_trails: bool,
     pub show_weapon: bool,
     pub gamma: f32,
 }
@@ -204,7 +205,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 }
                 let (lab_projectiles, lab_impacts) = lab_driver
                     .as_mut()
-                    .map(|d| d.step(&mut map, shot_idx, shot.time_sec, cfg.replay_frames))
+                    .map(|d| d.step(&mut map, shot_idx, shot.time_sec, cfg.replay_frames, cfg.smoke_trails))
                     .unwrap_or_default();
                 // Sparse gallery shots need warmup. A complete live trace already
                 // includes every presented frame, including the first after load.
@@ -267,6 +268,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     detail_nums: 2,
                     show_fog: cfg.show_fog,
                     enhanced_shadows: cfg.enhanced_shadows,
+                    smoke_trails: cfg.smoke_trails,
                     show_weapon: cfg.show_weapon,
                     tex_procedures: true,
                     ..Default::default()
