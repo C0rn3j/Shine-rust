@@ -37,6 +37,8 @@ if __name__ == "__main__":
     parser.add_argument("--sky-panels", action="store_true", help="Run interior sky occlusion cases only")
     parser.add_argument("--liquids", action="store_true", help="Compare the 25 liquid bays")
     parser.add_argument("--dynamic", action="store_true", help="Compare the 21 blood, projectile, and player bays")
+    parser.add_argument("--enhanced-shadows", action="store_true",
+                        help="Enable stencil shadow volumes (OG Shadows=1, Native --enhanced-shadows 1)")
     parser.add_argument("-j", "--jobs", type=int, default=max(1, min(8, (os.cpu_count() or 1) // 2)),
                         help="Parallel worker count (each worker gets its own stage, Xvfb, Wine prefix, and UDP port)")
     parser.add_argument("--backend", choices=("legacy", "modern", "both"), default="both",
@@ -93,6 +95,8 @@ if __name__ == "__main__":
                 log_mode = "a"
             with (lab / "run.log").open(log_mode) as log:
                 options = [str(lab), str(lab / "captures"), "--backend", args.backend]
+                if args.enhanced_shadows:
+                    options.append("--enhanced-shadows")
                 if args.reference:
                     options.extend(["--reference", str(args.reference / key / "captures")])
                 if key == "Flags11" and args.gallery:
@@ -126,7 +130,7 @@ if __name__ == "__main__":
     lp_threads = 1 if (jobs > 1 or args.backend == "both") else None
 
     def worker(udp_port):
-        with compare.staged_game(args.out) as stage, compare.demo.persistent_xvfb(640, 480) as display:
+        with compare.staged_game(args.out, enhanced_shadows=args.enhanced_shadows) as stage, compare.demo.persistent_xvfb(640, 480) as display:
             try:
                 while True:
                     try:

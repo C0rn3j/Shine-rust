@@ -14,6 +14,7 @@ surface marks (including `ShadowMark`) across `ShineEng.dll` and `RendOGL.dll`.
 | `RendOGL.dll` | `0x20002780` | `MultiplyMatrix4x4` | 4×4 matrix multiplication (`mul::<true>`) |
 | `RendOGL.dll` | `0x20015d30` | `LoadSmdAnimationScript` | Shared `.sms`/`.sma` caching & owner scale capture |
 | `RendOGL.dll` | `0x200186e0` | `UpdateSmdBoneHierarchyTransforms` | Recursive bone transform propagation |
+| `RendOGL.dll` | `0x2001a6e0` | `QueueSmdBoneRenderElements` | Per-bone (`0..nCount`) render & shadow-volume queueing |
 | `RendOGL.dll` | `0x2001ac40` | `UpdateAndQueueSmdModel` | Per-entity pose update, root X/Y zeroing, attachments |
 | `RendOGL.dll` | `0x2001d000` | `ParseSmdBoneKeyFrame` | Keyframe record parsing & owner scale application |
 | `RendOGL.dll` | `0x2001ddf0` | `BlendSmdBoneKeyFrames` | Action blend modes `0/1/5/6/7` in x87 `f64` |
@@ -24,6 +25,11 @@ surface marks (including `ShadowMark`) across `ShineEng.dll` and `RendOGL.dll`.
 | `RendOGL.dll` | `0x200492a0` | `QueueIndexedEffectorTriangleFan` | `IRender3D` vtable `+0x108` 3D fan queue (`0x800` cap) |
 | `RendOGL.dll` | `0x20073200` | `RenderDynamicLightPassesForCurrentMesh` | Additive dlight pass (`Lens/dot_r`, `GL_CLAMP`) |
 | `RendOGL.dll` | `0x20073ce0` | `EndEffectorRenderBuffersWithHardwarePasses` | Effector batch submission & `EF_POLYGON_OFFSET` |
+| `RendOGL.dll` | `0x20055670` | `OpenGLApplyPackedRenderState` | Cached GL packed state word (`0x12`, `0x113`, etc.) |
+| `RendOGL.dll` | `0x20074260` | `EndEffectorRenderBuffers` | Dispatches `g_pShadow_volume_effector` batches |
+| `RendOGL.dll` | `0x200760e0` | `DrawStencilShadowSilhouetteQuads` | `GL_TRIANGLE_STRIP` silhouette quad emission |
+| `RendOGL.dll` | `0x200762a0` | `BuildAndRenderStencilShadowVolume` | Front/back face test, adjacency & stencil passes |
+| `RendOGL.dll` | `0x20076670` | `DrawStencilShadowFullscreenOverlay` | Fullscreen `0.6` RGB darkening quad (`GL_NOTEQUAL 0`) |
 | `ShineEng.dll` | `0x1000ad30` | `ClientProjectSurfaceMark` | Decal quad build (`0x1000ae99..0x1000aeea`) & emit |
 | `ShineEng.dll` | `0x1000f5d0` | `ClientProjectObjectShadowMark` | `MEDIA_SHADOW_MARK` (`0x40`) ground projection |
 | `ShineEng.dll` | `0x101289d0` | `BuildClippedBrushWinding` | Plane-by-plane winding clip (`±0.5` tolerance) |
@@ -227,6 +233,39 @@ matches `RendOGL.dll` exactly.
 
 ---
 
+## Part 3 — Enhanced Stencil Shadow Volumes (`RendOGL.dll`)
+
+- **`QueueSmdBoneRenderElements` (`0x2001a6e0`, `__thiscall`):** Iterates bones
+  in `0..bone_count` index order. When `r_Shadows != 0`, `stencil_bits >= 5`,
+  `RFI_NOWORLDMODEL == 0`, and `RF_FIRST_PERSON_HAND` is clear, it enqueues
+  `g_pShadow_volume_effector` immediately before that bone's mesh so each bone
+  writes depth and decrements stencil (`GL_DECR`) before the next bone runs.
+- **`EndEffectorRenderBuffers` (`0x20074260`, `__fastcall`):** Checks
+  `pOVar3 == g_pShadow_volume_effector` and dispatches directly to
+  `BuildAndRenderStencilShadowVolume`.
+- **`BuildAndRenderStencilShadowVolume` (`0x200762a0`, `__fastcall`):**
+  - Requires `r_Shadows != 0` and `stencil_bits > 3`.
+  - Clamps vertex count to `0x400`, index count to `0x1800`, and per-vertex
+    adjacency list to `0x20` entries (`g_aShadow_vertex_adj`).
+  - Extrudes every batch vertex by `-aLocal_shadow_light_dir * 512.0`.
+  - Classifies triangles as lit when `dot(cross(v1-v0, v2-v0), local_light) > 0.0`
+    (x87 extended precision).
+  - Applies packed state `0x12` via `OpenGLApplyPackedRenderState` (`0x20055670`:
+    `GL_LEQUAL`, `glDepthMask(0)`), disables color write, enables
+    `GL_STENCIL_TEST` (`GL_ALWAYS, 1, 0xff`), runs `GL_INCR` on `GL_BACK` (or
+    `GL_FRONT` when `VIEW_FLAG_PORTAL_CLIP_PLANE` is set) then `GL_DECR` on the
+    opposite cull face, re-enables color write, and **leaves `GL_STENCIL_TEST`
+    + `GL_DECR` active** for the immediately following bone mesh.
+- **`DrawStencilShadowSilhouetteQuads` (`0x200760e0`, `__cdecl`):** Iterates
+  directed adjacency edges with `nFace_lit != 0`, skips any edge whose reverse
+  edge also has `nFace_lit != 0`, and emits `GL_TRIANGLE_STRIP(v, v-ext, w, w-ext)`.
+- **`DrawStencilShadowFullscreenOverlay` (`0x20076670`, `__fastcall`):** When
+  `g_nLast_stencil_shadow_frame == g_nRender_frame_counter`, draws a fullscreen
+  quad at `RGB (0.6, 0.6, 0.6)` with `GL_NOTEQUAL 0 0xff` and packed state
+  `0x113`, then disables `GL_STENCIL_TEST`.
+
+---
+
 ## Rust Implementation Cross-Reference
 
 | Subsystem | Original VA | Rust File & Symbol |
@@ -238,3 +277,4 @@ matches `RendOGL.dll` exactly.
 | Attached weapon rendering & `0..255` light | `0x2001ac40`, `0x20047770`, `0x20049420`, `0x20042c70` | `src/frontend/map_view/render/actors.rs` (`draw_attachment_lit`), `src/frontend/map_view/sim/world_movers.rs` (`sample_light_grid_and_dlights_255`), `src/frontend/map_view/render/math.rs` (`bone_light`, `packed_light_255`) |
 | Decal quad build & x87 side planes / clipping | `0x1000ad30`, `0x10128cd0`, `0x101289d0` | `src/frontend/map_view/sim_effects.rs` (`mark_clip_planes`, `clip_mark_poly_x87`, `clip_mark_in_basis`) |
 | Actor shadow mark trace & byte expansion | `0x1000f5d0`, `0x10129c00` | `src/frontend/map_view/render/shadows.rs` (`trace_actor_shadow`) |
+| Enhanced stencil shadow volumes & strips | `0x2001a6e0`, `0x20074260`, `0x200760e0`, `0x200762a0`, `0x20076670` | `src/frontend/map_view/render/shadows.rs` (`batch_silhouette`, `stencil_batch`, `finish_stencil_shadows`), `src/frontend/map_view/render/actors.rs` (`render_pickups`, `render_bots`) |

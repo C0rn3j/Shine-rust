@@ -936,39 +936,21 @@ impl LoadedMap {
         };
         let rotation = pickup_yaw_matrix(spin);
         let pose = pickup_bone_pose(&model.mesh, p.origin, spin);
-        if frame.opts.enhanced_shadows {
-            let light = if frame.opts.model_lighting && !model.lighting_diffuse {
-                self.sample_light_grid_and_dlights_scaled(p.origin, &dlights,
-                    frame.opts.ambient_light_scale, frame.opts.direct_light_scale).2
-            } else { ldir };
-            if let Some((source, _, ref owners, ref worlds)) = pose {
-                let bone_bounds = model.mesh.skeleton.as_ref().map(|s| s.bone_bounds.as_slice());
-                for (bone, world) in worlds.iter().enumerate() {
-                    if !model.mesh.faces.iter().any(|(v, _)| owners[v[0] as usize] == bone) {
-                        continue;
-                    }
-                    let bounds = bone_bounds.and_then(|bb| bb.get(bone));
-                    if !frame.opts.no_cull && bounds.is_some_and(|b| !bone_visible(&frame.frustum_planes, world, b)) {
-                        continue;
-                    }
-                    glPushMatrix();
-                    glMultMatrixf(world.as_ptr());
-                    stencil_batch(
-                        source,
-                        model.mesh.faces.iter().copied().filter(|(v, _)| owners[v[0] as usize] == bone),
-                        bone_light(world, light),
-                    );
-                    glPopMatrix();
-                }
+        let shadow_light = if frame.opts.enhanced_shadows {
+            if frame.opts.model_lighting && !model.lighting_diffuse {
+                self.sample_light_grid_and_dlights_255(
+                    p.origin,
+                    &dlights,
+                    frame.opts.ambient_light_scale,
+                    frame.opts.direct_light_scale,
+                )
+                .2
             } else {
-                glPushMatrix();
-                glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
-                glMultMatrixf(rotation.as_ptr());
-                stencil_batch(&model.mesh.vertices, model.mesh.faces.iter().copied(), bone_light(&rotation, light));
-                glPopMatrix();
+                ldir
             }
-            *batch_shadows = true;
-        }
+        } else {
+            ldir
+        };
         let (cy, sy) = (rotation[0], rotation[1]);
         let local_ldir = [
             ldir[0] * cy + ldir[1] * sy,
@@ -995,7 +977,6 @@ impl LoadedMap {
                     last_bone = bone;
                     let world = &worlds[bone];
                     skip_bone = !frame.opts.no_cull
-                        && matches!(p.kind, PickupKind::Weapon { .. })
                         && bone_bounds
                             .and_then(|bb| bb.get(bone))
                             .is_some_and(|b| !bone_visible(&frame.frustum_planes, world, b));
@@ -1008,6 +989,15 @@ impl LoadedMap {
                         glMultMatrixf(crate::renderer::formats::skeleton::smd_pose::mul::<true>(&view, world).as_ptr());
                     } else {
                         glMultMatrixf(world.as_ptr());
+                    }
+                    if frame.opts.enhanced_shadows {
+                        stencil_batch(
+                            source,
+                            model.mesh.faces.iter().copied().filter(|(v, _)| owners[v[0] as usize] == bone),
+                            bone_light(world, shadow_light),
+                        );
+                        *batch_shadows = true;
+                        apply_cull_mode(model.cull_mode);
                     }
                     cur_ldir = bone_light(world, ldir);
                     glBegin(GL_TRIANGLES);
@@ -1041,6 +1031,11 @@ impl LoadedMap {
             glPushMatrix();
             glTranslatef(p.origin[0], p.origin[1], p.origin[2]);
             glMultMatrixf(rotation.as_ptr());
+            if frame.opts.enhanced_shadows {
+                stencil_batch(&model.mesh.vertices, model.mesh.faces.iter().copied(), bone_light(&rotation, shadow_light));
+                *batch_shadows = true;
+                apply_cull_mode(model.cull_mode);
+            }
             if is_lit {
                 draw_lit_mesh::<true>(
                     &model.mesh.vertices,
@@ -1059,6 +1054,9 @@ impl LoadedMap {
             glPopMatrix();
         }
         glDisable(GL_CULL_FACE);
+        if frame.opts.enhanced_shadows {
+            glDisable(GL_STENCIL_TEST);
+        }
     }
     }}
 

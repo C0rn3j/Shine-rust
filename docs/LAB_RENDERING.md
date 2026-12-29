@@ -1066,6 +1066,47 @@ all six players, and all 30 GL parity shots.
 - [x] Players04 `BasterFire` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Players05 `BasterDeath` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Players06 `LR300Idle` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Players07 `FatmanIdle` — 0/0 · 0/0 (enhanced)
+- [ ] Players08 `RonIdle` — 1/0 · 1/0 (enhanced, `live20` `(327, 285)`: `OG=(26,26,18)` vs `NAT=(43,43,30)`, exact `0.6x` stencil shadow toggle)
+- [x] Players09 `CatIdle` — 0/0 · 0/0 (enhanced)
+- [x] Players10 `PaulIdle` — 0/0 · 0/0 (enhanced)
+- [x] Players11 `SoldierIdle` — 0/0 · 0/0 (enhanced)
+- [x] Players12 `KC301FIdle` — 0/0 · 0/0 (enhanced)
+- [ ] Players13 `RD600MIdle` — 1/0 · 1/0 (enhanced, `live20` `(330, 300)`: `OG=(35,45,46)` vs `NAT=(59,75,77)`, exact `0.6x` stencil shadow toggle)
+- [x] Players14 `RockRayIdle` — 0/0 · 0/0 (enhanced)
+- [x] Players15 `BasterPistol` — 0/0 · 0/0 (enhanced)
+- [x] Players16 `BasterMachineGun` — 0/0 · 0/0 (enhanced)
+- [x] Players17 `BasterShotgun` — 0/0 · 0/0 (enhanced)
+- [x] Players18 `BasterGrenade` — 0/0 · 0/0 (enhanced)
+- [x] Players19 `BasterRifle` — 0/0 · 0/0 (enhanced)
+- [x] Players20 `BasterRocket` — 0/0 · 0/0 (enhanced)
+- [x] Players21 `BasterHyperBlaster` — 0/0 · 0/0 (enhanced)
+- [x] Players22 `BasterElektra` — 0/0 · 0/0 (enhanced)
+- [x] Players23 `BasterSuperSonic` — 0/0 · 0/0 (enhanced)
+
+Verified in `target/m3-enh-fix`, `target/enh-new-players`, and
+`target/enh-new-pickups` (console mask `target/rem10-mat44`, using the new
+`effectlab/suite.py --enhanced-shadows` flag): **21 of 23** enhanced player
+bays matched (`0/0 · 0/0`), and **12 of 12** tested enhanced pickup bays
+matched (`0/0 · 0/0`: `Weapons01, 02, 03, 06`, `Ammo02, 05`,
+`Items04, 08, 09, 10, 11, 12`). Moving `stencil_batch` inside the per-bone
+loop in `render_pickups` (with `captured_view` `mul::<true>(&view, world)`,
+uniform `bone_visible` frustum culling, and `glDisable(GL_STENCIL_TEST)`)
+cleared `Items11` ENH from `17/0` to `0/0 · 0/0` (note: after that fix,
+`shadows.rs` was also updated to emit `GL_TRIANGLE_STRIP` and x87 `f64`
+cross/dot matching `0x200760e0`/`0x200762a0`; the 29-bay enhanced suite was
+not yet re-run on the final `shadows.rs` edit, only `Players08`/`Players13`
+which stayed `1/0`). Standard regression check `target/m3-std-check`
+confirmed all 10 newly closed standard bays stayed `0/0 · 0/0` after the
+`render_pickups` fix.
+
+Open handoff items:
+- `Players08` (`RonIdle` ENH `live20` `(327, 285)`) and `Players13`
+  (`RD600MIdle` ENH `live20` `(330, 300)`): each has 1 exact `0.6x` stencil
+  shadow toggle pixel.
+- `Projectiles01` Row 6 standard recheck (`target/m3-probe/proj01`): still
+  `0/1 · 0/1` (`live23` `(174, 313)`: `OG=(21,21,21)` vs `NAT=(22,21,21)`
+  under rocket orange dynamic light `(1, 0.75, 0)`).
 
 The original GL trace (`target/og168`, `target/og171`) shows each bone's
 silhouette immediately before its mesh. RendOGL extrudes edges 512 units

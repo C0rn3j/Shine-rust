@@ -84,9 +84,14 @@ fn batch_silhouette(
     let mut seen = std::collections::HashSet::new();
     for (v, uv) in faces {
         let [a, b, c] = v.map(|i| vertices[i as usize]);
-        let ab = std::array::from_fn(|i| b[i] - a[i]);
-        let ac = std::array::from_fn(|i| c[i] - a[i]);
-        if dot3(cross3(ab, ac), light) <= 0. { continue; }
+        // Match BuildAndRenderStencilShadowVolume (0x200762a0): evaluate cross/dot
+        // in x87 extended precision before comparing against 0.0.
+        let ab: [f64; 3] = std::array::from_fn(|i| f64::from(b[i] - a[i]));
+        let ac: [f64; 3] = std::array::from_fn(|i| f64::from(c[i] - a[i]));
+        let dot = f64::from(light[0]) * (ac[2] * ab[1] - ac[1] * ab[2])
+            + f64::from(light[1]) * (ac[0] * ab[2] - ac[2] * ab[0])
+            + f64::from(light[2]) * (ac[1] * ab[0] - ac[0] * ab[1]);
+        if dot <= 0.0 { continue; }
         for i in 0..3 {
             let j = (i + 1) % 3;
             let edge = ((v[i], uv[i]), (v[j], uv[j]));
@@ -122,19 +127,21 @@ pub(super) unsafe fn stencil_batch(
         glStencilMask(0xff);
         glStencilFunc(GL_ALWAYS, 1, 0xff);
         glEnable(GL_CULL_FACE);
+        let ext = light.map(|v| v * 512.0);
         for (face, op) in [(GL_BACK, GL_INCR), (GL_FRONT, GL_DECR)] {
             glCullFace(face);
             glStencilOp(GL_KEEP, GL_KEEP, op);
-            glBegin(GL_TRIANGLES);
             for &(i, j) in &edges {
                 let a = vertices[i as usize];
                 let b = vertices[j as usize];
-                let extrude = |v: [f32; 3]| -> [f32; 3] { std::array::from_fn(|k| v[k] - light[k] * 512.) };
-                for [x, y, z] in [a, extrude(a), b, b, extrude(a), extrude(b)] {
+                let ea = std::array::from_fn(|k| a[k] - ext[k]);
+                let eb = std::array::from_fn(|k| b[k] - ext[k]);
+                glBegin(GL_TRIANGLE_STRIP);
+                for [x, y, z] in [a, ea, b, eb] {
                     glVertex3f(x, y, z);
                 }
+                glEnd();
             }
-            glEnd();
         }
         glDisable(GL_CULL_FACE);
         // RendOGL 20076636 leaves GL_DECR active for the following mesh.
