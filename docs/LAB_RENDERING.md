@@ -7,12 +7,13 @@ animated weapon-holding player bays (`Players15–23`) expanded
 `Missing` room).
 
 `target/new-bays-20261229b` + pickup fixes (`target/pickups-fix1`,
-`target/pickups-fix2`) verified all 54 new non-missing bays
-(`Interactive06–09`, `Players07–23`, `Weapons01–11`, `Ammo01–08`, `Items01–14`)
-with console mask `target/fresh157b/Materials44`: **43 of 54 matched exactly
-(`0/0 · 0/0`)** and Legacy == Modern on every bay. Seven of the remaining 11
-bays differ only by `MaxD = 1` rounding (`Players18`, `Players20`, `Ammo02`,
-`Ammo05`, `Items04`, `Items08`, `Items09`).
+`target/pickups-fix2`, `target/pickups-fix4`) verified all 54 new non-missing
+bays (`Interactive06–09`, `Players07–23`, `Weapons01–11`, `Ammo01–08`,
+`Items01–14`) with console mask `target/fresh157b/Materials44`: **44 of 54
+matched exactly (`0/0 · 0/0`)** and Legacy == Modern on every bay. All 10
+remaining bays differ only by `MaxD = 1` LSB rounding (`Players18`, `Players20`,
+`Weapons01`, `Ammo02`, `Ammo05`, `Items04`, `Items08`, `Items09`, `Items10`,
+`Items11`).
 
 The six enhanced stencil-shadow cases below are separate tests and all six
 matched in the saved replay and in fresh original captures.
@@ -1025,13 +1026,13 @@ Verified in `target/new-bays-20261229b` + `target/pickups-fix1`/`pickups-fix2`
 `weapon_pistol` is restored (`0x1902a0` in `ShineEng.dll`) with `[10, 10, 0]`
 drop padding.
 
-- [ ] Weapons01 `weapon_pistol` — 230/224 · 230/224
+- [ ] Weapons01 `weapon_pistol` — 230/224 · 230/224 (`MaxD = 1`)
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0
 - [x] Weapons05 `weapon_rifle` — 0/0 · 0/0
 - [x] Weapons06 `weapon_rocketlauncher` — 0/0 · 0/0
-- [ ] Weapons07 `weapon_hyperblaster` — 1281/2098 · 1281/2098 (left neighbor `Weapons06` cull)
+- [x] Weapons07 `weapon_hyperblaster` — 0/0 · 0/0
 - [x] Weapons08 `weapon_elektra` — 0/0 · 0/0
 - [x] Weapons09 `weapon_supersonic` — 0/0 · 0/0
 - [x] Weapons10 `weapon_railgun` — 0/0 · 0/0
@@ -1070,8 +1071,8 @@ in `loader/models.rs`, and powerups use `[10, 10, 0]` drop padding.
 - [x] Items07 `item_armor_jacket` — 0/0 · 0/0
 - [ ] Items08 `item_armor_combat` — 1/0 · 1/0 (`MaxD = 1`)
 - [ ] Items09 `item_armor_body` — 1/0 · 1/0 (`MaxD = 1`)
-- [ ] Items10 `item_fatality` — 5/4 · 5/4
-- [ ] Items11 `item_protector` — 0/1 · 0/1
+- [ ] Items10 `item_fatality` — 5/4 · 5/4 (`MaxD = 1`)
+- [ ] Items11 `item_protector` — 0/1 · 0/1 (`MaxD = 1`)
 - [x] Items12 `item_boomerang` — 0/0 · 0/0
 - [x] Items13 `item_pack` — 0/0 · 0/0
 - [x] Items14 `item_quad` — 0/0 · 0/0

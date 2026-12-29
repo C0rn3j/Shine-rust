@@ -837,6 +837,11 @@ impl LoadedMap {
         if p.respawn_timer > 0.0 || frame.opts.no_mesh_model {
             continue;
         }
+        if !frame.opts.no_vis
+            && !self.point_visible_from_raw_leaf(frame.raw_pvs_cam_leaf, p.origin, frame.opts.portals)
+        {
+            continue;
+        }
         let Some(model) = self.pickup_models.get(p.model_index) else {
             continue;
         };
@@ -892,6 +897,17 @@ impl LoadedMap {
             && !model.lighting_diffuse
             && let Some((source, world)) = pickup_weapon_pose(&model.mesh, p.origin, spin)
         {
+            if !frame.opts.no_cull
+                && model
+                    .mesh
+                    .skeleton
+                    .as_ref()
+                    .and_then(|s| s.bone_bounds.first())
+                    .is_some_and(|b| !bone_visible(&frame.frustum_planes, &world, b))
+            {
+                glPopMatrix();
+                continue;
+            }
             glMultMatrixf(world.as_ptr());
             source
         } else {
