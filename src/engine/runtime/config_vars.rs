@@ -472,7 +472,6 @@ pub const CVAR_MODIFIED: u32 = 0x0002;
 pub const CVAR_USERINFO: u32 = 0x0008;
 pub const CVAR_SNAPSHOT_INFO: u32 = 0x0400;
 /// Persisted in `CServer.sve` by `CServer::ServerWriteSaveGameFiles` (`0x10058410`).
-/// Not yet named in Ghidra's `ECvarFlags` enum (avoiding delete+recreate #722 risk).
 pub const CVAR_SAVEGAME: u32 = 0x1000;
 
 /// Four cvars written unconditionally in `CServer.sve` header (`0x10058410` / `0x10058730`).

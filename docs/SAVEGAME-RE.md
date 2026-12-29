@@ -43,7 +43,7 @@ Static scan of `.data` found:
 - **`RendOGL.dll`:** `0` of `131` cvars carry `0x1000`.
 - **`ShineEng.dll`:** `63` of `332` cvars carry `0x1000` (all 63 are tagged in `src/engine/runtime/config_vars.rs`), plus the 4 explicit header cvars above (`SAVEGAME_EXPLICIT_CVARS`).
 
-`ServerWriteSaveGameFiles` (`0x10058410`) is the only function in `ShineEng.dll` that tests `flags & 0x1000`. `CVAR_SAVEGAME` is defined in Rust (`src/engine/runtime/config_vars.rs`); Ghidra's `ECvarFlags` enum is not deleted/recreated in place to avoid `-BAD-` reference regressions.
+`ServerWriteSaveGameFiles` (`0x10058410`) is the only function in `ShineEng.dll` that tests `flags & 0x1000`. `CVAR_SAVEGAME = 0x1000` is recorded in both Ghidra's `/ghidra-mcp/ECvarFlags` enum (added in place) and `src/engine/runtime/config_vars.rs`.
 
 ## Runtime Verification Status
 
