@@ -7,6 +7,11 @@ permissions:
   contents: read
 
 jobs:
+  macos:
+    uses: ./.github/workflows/macos.yaml
+    with:
+      binary: stxtool
+
   build:
     name: stxtool (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
@@ -22,9 +27,6 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             binary: stxtool.exe
-          - os: macos-latest
-            platform: macos-arm64
-            binary: stxtool
     steps:
       - uses: actions/checkout@v7
 
@@ -33,12 +35,6 @@ jobs:
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: pacman -Syu --noconfirm --needed rust sdl3 dav1d opus
-
-      - name: Install macOS build dependencies
-        if: runner.os == 'macOS'
-        run: |
-          brew install sdl3 dav1d opus
-          echo "RUSTFLAGS=-L /opt/homebrew/lib -C link-arg=-Wl,-dead_strip_dylibs" >> "$GITHUB_ENV"
 
       - name: Build release executable
         run: cargo build --locked --release --bin stxtool

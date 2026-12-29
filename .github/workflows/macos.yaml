@@ -1,0 +1,40 @@
+name: Cross-compile for macOS
+
+on:
+  workflow_call:
+    inputs:
+      binary:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux/archlinux:base-devel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            platform: macos-arm64
+          - target: x86_64-apple-darwin
+            platform: macos-x64
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Darwin cross toolchain
+        run: |
+          pacman -Syu --noconfirm --needed clang lld llvm rustup
+          rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - name: Build and verify Mach-O files
+        env:
+          BINARY: ${{ inputs.binary }}
+          RUSTUP_TOOLCHAIN: stable
+        run: bash scripts/build-macos.sh "$BINARY" ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.binary }}-${{ inputs.binary == 'ShineMap' && matrix.target || matrix.platform }}
+          path: target/${{ matrix.target }}/dist/${{ inputs.binary }}/
+          if-no-files-found: error

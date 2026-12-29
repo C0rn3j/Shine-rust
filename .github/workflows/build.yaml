@@ -34,52 +34,9 @@ jobs:
           if-no-files-found: error
 
   macos-native:
-    runs-on: macos-latest
-    env:
-      RUSTFLAGS: -L /opt/homebrew/lib
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Install native dependencies
-        run: brew install sdl3 dav1d opus
-
-      - name: Test portable library
-        run: cargo test --locked -p shine-launcher --lib
-
-      - name: Build macOS native executable
-        run: cargo build --locked --release --target aarch64-apple-darwin --bin ShineNative
-
-      - name: Stage macOS artifact
-        run: |
-          mkdir -p dist
-          cp target/aarch64-apple-darwin/release/ShineNative dist/
-          bundle_dylib() {
-            local formula="$1"
-            local pattern="$2"
-            local link name src
-            link="$(otool -L dist/ShineNative | awk -v pat="$pattern" '$1 ~ pat {print $1; exit}')"
-            test -n "$link"
-            name="$(basename "$link")"
-            src="$(brew --prefix "$formula")/lib/$name"
-            cp -L "$src" "dist/$name"
-            chmod u+w "dist/$name"
-            install_name_tool -change "$link" "@executable_path/$name" dist/ShineNative
-            install_name_tool -id "@executable_path/$name" "dist/$name"
-            codesign --force --sign - "dist/$name"
-          }
-          bundle_dylib sdl3 'libSDL3'
-          bundle_dylib dav1d 'libdav1d'
-          bundle_dylib opus 'libopus'
-          codesign --force --sign - dist/ShineNative
-          otool -L dist/ShineNative
-
-      - name: Upload macOS executable
-        uses: actions/upload-artifact@v7
-        with:
-          name: ShineNative-macos-arm64
-          path: dist/
-          if-no-files-found: error
+    uses: ./.github/workflows/macos.yaml
+    with:
+      binary: ShineNative
 
   windows:
     runs-on: ubuntu-latest
