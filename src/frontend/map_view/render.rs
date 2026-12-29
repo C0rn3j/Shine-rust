@@ -63,6 +63,7 @@ pub(super) struct RenderFrame<'a> {
     pub(super) walls: Option<WallOccluders>,
     pub(super) pvs_src: Option<(i32, i32)>,
     pub(super) raw_pvs_cam_leaf: Option<(i32, i32)>,
+    pub(super) visible_world_surfaces: Option<Vec<bool>>,
     pub(super) time_sec: f32,
     pub(super) material_time: f32,
     pub(super) lightmaps: bool,
@@ -72,6 +73,16 @@ pub(super) struct RenderFrame<'a> {
 }
 
 impl RenderFrame<'_> {
+    #[inline]
+    pub(super) fn is_pvs_visible(&self, surf_idx: usize, surf: &LoadedSurface) -> bool {
+        if !surf.is_world_leaf_surface {
+            return true;
+        }
+        self.visible_world_surfaces
+            .as_ref()
+            .is_none_or(|vis| vis.get(surf_idx).copied().unwrap_or(true))
+    }
+
     #[inline]
     pub(super) fn is_hidden(&self, surf: &LoadedSurface) -> bool {
         !self.opts.no_cull
@@ -123,6 +134,29 @@ impl LoadedMap {
         };
         let pvs_src = if opts.no_vis { None } else { self.pvs_source_leaf(pvs_cam_pos) };
         let raw_pvs_cam_leaf = if opts.no_vis { None } else { self.raw_point_leaf(pvs_cam_pos) };
+        let visible_world_surfaces = if !opts.no_vis
+            && let (Some((src_cluster, src_area)), Some(vis)) = (pvs_src, self.visibility.as_ref())
+        {
+            let mut mask = vec![false; self.surfaces.len()];
+            for leaf in &self.collision.leaves {
+                if leaf.cluster >= 0
+                    && vis.is_visible(src_cluster, leaf.cluster)
+                    && (!opts.portals || self.area_portals.areas_connected(src_area, leaf.area))
+                    && let Ok(start) = usize::try_from(leaf.first_leaf_face)
+                    && let Ok(count) = usize::try_from(leaf.leaf_face_count)
+                    && let Some(faces) = self.queue_faces.get(start..start.saturating_add(count))
+                {
+                    for &(surf_idx, _, _, _) in faces {
+                        if let Some(slot) = mask.get_mut(surf_idx) {
+                            *slot = true;
+                        }
+                    }
+                }
+            }
+            Some(mask)
+        } else {
+            None
+        };
         // RendOGL 2054287c drives material layers independently of scene motion.
         let material_time = opts.material_time.unwrap_or(time_sec);
         let lightmaps = opts.lightmaps && !opts.full_bright;
@@ -207,6 +241,7 @@ impl LoadedMap {
             walls,
             pvs_src,
             raw_pvs_cam_leaf,
+            visible_world_surfaces,
             time_sec,
             material_time,
             lightmaps,
@@ -294,6 +329,11 @@ impl LoadedMap {
                     None,
                     Some(&frame.frustum_planes),
                 );
+                if opts.enhanced_shadows {
+                    glStencilMask(0xFF);
+                    glClearStencil(0);
+                    glClear(GL_STENCIL_BUFFER_BIT);
+                }
             }
             glDepthMask(1);
             glDisable(GL_BLEND);
@@ -339,12 +379,12 @@ impl LoadedMap {
             self.render_break_flashes(&frame, right_axis, up_axis);
             self.render_debris_and_brass(&frame, &dlights, flare_dt, &mut batch_shadows);
             self.render_surface_marks_and_waves(&frame, &wave_order, &wave_normals);
+            self.render_shadow_and_wake_marks(&frame);
             self.render_projectile_models(projectiles, time_sec, &opts, &dlights, captured_view);
             self.step_particle_sprays(&frame, flare_dt);
             self.render_particle_sprays_range(&frame, right_axis, up_axis, i32::MIN, 9);
             self.render_smoke_puffs(&frame, flare_dt, right_axis, up_axis, batch_shadows);
             self.render_particle_sprays_range(&frame, right_axis, up_axis, 9, i32::MAX);
-            self.render_shadow_and_wake_marks(&frame);
 
             // Pass 5: Projectiles and impact sparks
             self.draw_projectiles_and_effects_lit(

@@ -232,7 +232,11 @@ impl LoadedMap {
                         continue;
                     };
                     let (w, h) = (procedure.width(), procedure.height());
+                    let is_lava = procedure.name.eq_ignore_ascii_case("water::lava01");
                     let pixels = procedure.rebind_source(source);
+                    if is_lava {
+                        self.lava_source_updated.set(true);
+                    }
                     unsafe {
                         glBindTexture(GL_TEXTURE_2D, id);
                         glTexSubImage2D(

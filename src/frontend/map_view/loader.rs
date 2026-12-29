@@ -225,6 +225,7 @@ where
         mut spark_procedures,
         mut water_procedures,
         lava_procedure,
+        shared_lava_sources,
         sky,
         sky_materials,
         fog_only_materials,
@@ -579,6 +580,8 @@ where
             }),
             breakable,
             is_mirror,
+            is_world_leaf_surface: false,
+            shared_lava_source: shared_lava_sources.get(mesh.texture_info).copied().unwrap_or(false),
             portal_camera: portal_cameras.iter().find_map(|(model, cam)| {
                 let words = metadata.submodels[*model].source_words;
                 let Ok(start) = usize::try_from(words[1]) else { return None };
@@ -838,9 +841,10 @@ where
     let mut inline_procedures = Vec::new();
     for (model, sub) in metadata.submodels.iter().enumerate().skip(1) {
         let [_, start, count] = sub.source_words;
-        let Some(faces) = face_textures.get(start as usize..start.saturating_add(count) as usize) else { continue };
-        for &id in faces {
-            if procedure_ids.contains(&id) {
+        for face in start as usize..start.saturating_add(count) as usize {
+            let Some(&id) = face_textures.get(face) else { continue };
+            let ti = lit.geometry.surfaces.get(face).map(|s| s.texture_info as usize).unwrap_or(usize::MAX);
+            if procedure_ids.contains(&id) && !shared_lava_sources.get(ti).copied().unwrap_or(false) {
                 inline_procedures.push(InlineProcedure { model, id, lo: sub.bounds_min, hi: sub.bounds_max, translation: None });
             }
         }
@@ -851,7 +855,8 @@ where
         let mut ids = Vec::new();
         for &face in lit.geometry.leaf_faces.get(start..end)? {
             let Some(&id) = face_textures.get(face) else { continue };
-            if procedure_ids.contains(&id) && !ids.contains(&id) {
+            let ti = lit.geometry.surfaces.get(face).map(|s| s.texture_info as usize).unwrap_or(usize::MAX);
+            if procedure_ids.contains(&id) && !shared_lava_sources.get(ti).copied().unwrap_or(false) && !ids.contains(&id) {
                 ids.push(id);
             }
         }
@@ -862,6 +867,16 @@ where
         let (id, _) = m.as_ref()?;
         Some((i, *colors.get(id)?))
     }).collect();
+    for &raw_face in &lit.geometry.leaf_faces {
+        if let Some(&(surf_idx, _, _, _)) = queue_faces.get(raw_face)
+            && let Some(s) = surfaces.get_mut(surf_idx)
+            && s.mover.is_none()
+            && s.rotator.is_none()
+            && s.breakable.is_none()
+        {
+            s.is_world_leaf_surface = true;
+        }
+    }
     let mut fog_equal = Vec::new();
     let mut overlay_surfaces = Vec::new();
     let mut detail_surfaces = Vec::new();
@@ -980,6 +995,7 @@ where
             queue_faces.get(i).copied().unwrap_or((usize::MAX, 0, 0, false))).collect(),
         live_spark_start: Default::default(),
         water_procedures: std::cell::RefCell::new(water_procedures),
+        lava_source_updated: Default::default(),
         lava: lava_procedure.map(std::cell::RefCell::new),
         collision,
         patch_collision,

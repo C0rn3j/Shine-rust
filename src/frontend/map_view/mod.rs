@@ -104,6 +104,7 @@ pub struct LoadedMap {
     queue_faces: Vec<(usize, u32, i32, bool)>,
     live_spark_start: std::cell::Cell<bool>,
     water_procedures: std::cell::RefCell<Vec<(u32, crate::renderer::water::WaterProcedure)>>,
+    lava_source_updated: std::cell::Cell<bool>,
     lava: Option<std::cell::RefCell<(u32, crate::renderer::lava::LavaPreview)>>,
     collision: CollisionData,
     patch_collision: Vec<crate::renderer::formats::patch_collision::PatchCollision>,

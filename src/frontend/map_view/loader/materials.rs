@@ -12,7 +12,7 @@ use crate::renderer::formats::slv_geometry::LitGeometry;
 
 use super::super::types::*;
 use super::super::*;
-use super::demo_models::{unbind_lava_sources, wall_tint};
+use super::demo_models::{link_shared_lava_sources, wall_tint};
 use super::TextureLoader;
 
 pub(super) struct LoadedMapMaterials {
@@ -44,6 +44,7 @@ pub(super) struct LoadedMapMaterials {
     pub(super) spark_procedures: Vec<(u32, crate::renderer::fire::GenericSparkFire)>,
     pub(super) water_procedures: Vec<(u32, crate::renderer::water::WaterProcedure)>,
     pub(super) lava_procedure: Option<(u32, crate::renderer::lava::LavaPreview)>,
+    pub(super) shared_lava_sources: Vec<bool>,
     pub(super) sky: Option<SkyPreview>,
     pub(super) sky_materials: Vec<bool>,
     pub(super) fog_only_materials: Vec<bool>,
@@ -573,10 +574,11 @@ where
         detail_textures.push(detail_id);
     }
 
-    // In OG, loading a lava procedure leaves its shared source indexed.
-    // Ordinary layers then draw only their tint. Resolve after all materials
-    // so a later procedure also affects earlier references (ScrollN02).
-    unbind_lava_sources(&mut materials, &tex.cache, &water_proc_cache);
+    // In OG (0x2007ee90 / 0x2007d6a0 / 0x20081360), ScrollN02 shares the exact
+    // same liquids/lava01 GL handle as water::lava01. Until a procedural lava
+    // face updates and switches MIN_FILTER to GL_LINEAR, mipmap incompleteness
+    // makes ScrollN02 draw only its tint; afterward it scrolls the warped image.
+    let shared_lava_sources = link_shared_lava_sources(&mut materials, &tex.cache, &water_proc_cache);
 
     LoadedMapMaterials {
         materials,
@@ -607,6 +609,7 @@ where
         spark_procedures,
         water_procedures,
         lava_procedure,
+        shared_lava_sources,
         sky,
         sky_materials,
         fog_only_materials,

@@ -99,6 +99,8 @@ pub(in crate::frontend::map_view) struct LoadedSurface {
     pub(in crate::frontend::map_view) cull_mode: u8,
     pub(in crate::frontend::map_view) texture_info: usize,
     pub(in crate::frontend::map_view) is_mirror: bool,
+    pub(in crate::frontend::map_view) is_world_leaf_surface: bool,
+    pub(in crate::frontend::map_view) shared_lava_source: bool,
     pub(in crate::frontend::map_view) portal_camera: Option<PortalCamera>,
 }
 

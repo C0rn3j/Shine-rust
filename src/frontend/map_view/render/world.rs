@@ -107,6 +107,9 @@ impl LoadedMap {
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
             continue;
         }
+        if !frame.is_pvs_visible(surf_idx, surf) {
+            continue;
+        }
         if !frame.opts.no_cull
             && surf.mover.is_none()
             && surf.rotator.is_none()
@@ -134,6 +137,7 @@ impl LoadedMap {
             && surf.blend == SurfaceBlend::Opaque
             && has_lightmap
             && !has_decal
+            && !surf.shared_lava_source
             && texture_id != 0
             && !frame.opts.no_bind_textures;
         if use_inline_lm
@@ -177,7 +181,10 @@ impl LoadedMap {
         } else {
             glDisable(GL_ALPHA_TEST);
         }
-        if texture_id != 0 && !frame.opts.no_bind_textures {
+        if surf.shared_lava_source && !self.lava_source_updated.get() {
+            glDisable(GL_TEXTURE_2D);
+            glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+        } else if texture_id != 0 && !frame.opts.no_bind_textures {
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, texture_id);
             glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
@@ -478,6 +485,7 @@ impl LoadedMap {
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
             continue;
         }
+        if !frame.is_pvs_visible(index, surf) { continue; }
         let Some(overlay) = surf.overlay else { continue };
         if frame.is_hidden_layer(surf) { continue; }
         let lift = surf.mover.and_then(|i| self.lifts.get(i));
@@ -617,7 +625,8 @@ impl LoadedMap {
             detail_batch.clear();
             for &surf_idx in surfaces {
                 let surf = &self.surfaces[surf_idx];
-                if frame.is_hidden(surf)
+                if !frame.is_pvs_visible(surf_idx, surf)
+                    || frame.is_hidden(surf)
                     || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
                 {
                     continue;
@@ -986,6 +995,9 @@ impl LoadedMap {
         if surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken)) {
             continue;
         }
+        if !frame.is_pvs_visible(surf_idx, surf) {
+            continue;
+        }
         // Keep procedural updates in depth order. Legacy liquid layers
         // depend on fixed-function state from the preceding draws.
         let skip_draw = frame.is_hidden_layer(surf);
@@ -1067,7 +1079,9 @@ impl LoadedMap {
             }
         };
         apply_cull_mode(surf.cull_mode);
-        if texture_id != 0 && !frame.opts.no_bind_textures {
+        if surf.shared_lava_source && !self.lava_source_updated.get() {
+            glDisable(GL_TEXTURE_2D);
+        } else if texture_id != 0 && !frame.opts.no_bind_textures {
             self.advance_surface_procedural_texture(surf, texture_id, frame.pvs_src, frame.time_sec, frame.opts);
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, texture_id);

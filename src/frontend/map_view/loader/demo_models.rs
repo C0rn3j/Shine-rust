@@ -143,30 +143,39 @@ fn fixed_wall_rgb_truncates_before_modulation() {
     assert_eq!(wall_tint(tint, Identity, Fixed), [0.1, 0.5, 0.07, 191.0 / 255.0]);
 }
 
-pub(super) fn unbind_lava_sources(
+pub(super) fn link_shared_lava_sources(
     materials: &mut [Option<(u32, SurfaceBlend)>],
     textures: &HashMap<Vec<u8>, u32>,
     procedures: &HashMap<(Vec<u8>, &'static str), u32>,
-) {
+) -> Vec<bool> {
+    let mut shared = vec![false; materials.len()];
     for ((source, procedure), &id) in procedures {
         if *procedure != "water::lava01" || id == 0 { continue; }
         let Some(&ordinary) = textures.get(source) else { continue };
         if ordinary == id { continue; }
-        for (texture, _) in materials.iter_mut().flatten() {
-            if *texture == ordinary { *texture = 0; }
+        for (i, entry) in materials.iter_mut().enumerate() {
+            let Some((texture, _)) = entry else { continue };
+            if *texture == ordinary {
+                *texture = id;
+                shared[i] = true;
+            }
         }
     }
+    shared
 }
 
 #[test]
 fn shared_lava_source_keeps_procedure_and_blend() {
-    let mut materials = [Some((7, SurfaceBlend::Alpha(1.0))), None, Some((8, SurfaceBlend::Opaque))];
     let textures = HashMap::from([(b"liquids/lava01".to_vec(), 7)]);
     let mut procedures = HashMap::new();
-    unbind_lava_sources(&mut materials, &textures, &procedures);
+    let mut materials = [Some((7, SurfaceBlend::Alpha(1.0))), None, Some((8, SurfaceBlend::Opaque))];
+    let shared = link_shared_lava_sources(&mut materials, &textures, &procedures);
     assert_eq!(materials[0], Some((7, SurfaceBlend::Alpha(1.0))));
+    assert_eq!(shared, vec![false, false, false]);
+
     procedures.insert((b"liquids/lava01".to_vec(), "water::lava01"), 8);
-    unbind_lava_sources(&mut materials, &textures, &procedures);
-    assert_eq!(materials, [Some((0, SurfaceBlend::Alpha(1.0))), None, Some((8, SurfaceBlend::Opaque))]);
+    let shared = link_shared_lava_sources(&mut materials, &textures, &procedures);
+    assert_eq!(materials, [Some((8, SurfaceBlend::Alpha(1.0))), None, Some((8, SurfaceBlend::Opaque))]);
+    assert_eq!(shared, vec![true, false, false]);
 }
 

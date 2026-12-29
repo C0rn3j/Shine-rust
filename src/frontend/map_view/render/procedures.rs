@@ -60,7 +60,7 @@ impl LoadedMap {
         time_sec: f32,
         opts: &RenderOptions,
     ) {
-        if !opts.tex_procedures || opts.no_bind_textures || !self.is_procedural_texture(texture_id) {
+        if !opts.tex_procedures || opts.no_bind_textures || surf.shared_lava_source || !self.is_procedural_texture(texture_id) {
             return;
         }
         if self.demo_procedures && self.inline_procedures.iter().any(|p| p.id == texture_id) { return; }
@@ -135,7 +135,11 @@ impl LoadedMap {
                 if self.live_spark_rng.borrow().is_some() { return; }
                 let w = procedure.width() as c_int;
                 let h = procedure.height() as c_int;
+                let is_lava = procedure.name.eq_ignore_ascii_case("water::lava01");
                 if let Some(pixels) = procedure.advance(time_sec) {
+                    if is_lava {
+                        self.lava_source_updated.set(true);
+                    }
                     glBindTexture(GL_TEXTURE_2D, tex_id);
                     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
                         GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
@@ -468,11 +472,17 @@ impl LoadedMap {
                 };
                 if ids.contains(id) {
                     primary.bind_live(clock, rng);
+                    if primary.name.eq_ignore_ascii_case("water::lava01") {
+                        self.lava_source_updated.set(true);
+                    }
                     upload(*id, primary.warp_live(None));
                 }
                 for (id, source) in rest {
                     if ids.contains(id) {
                         primary.bind_live(clock, rng);
+                        if primary.name.eq_ignore_ascii_case("water::lava01") {
+                            self.lava_source_updated.set(true);
+                        }
                         upload(*id, primary.warp_live(Some(source)));
                     }
                 }
