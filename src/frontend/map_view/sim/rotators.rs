@@ -212,81 +212,7 @@ impl LoadedMap {
             .filter(|(_, alive)| *alive)
             .map(|(f, _)| *f)
             .collect();
-        let actor_in_box = |p: [f32; 3], bmin: [f32; 3], bmax: [f32; 3]| {
-            (0..2).all(|i| p[i] + PLAYER_RADIUS >= bmin[i] && p[i] - PLAYER_RADIUS <= bmax[i])
-                && p[2] + PLAYER_HEIGHT >= bmin[2]
-                && p[2] <= bmax[2]
-        };
-        let any_actor_in_box = |bmin: [f32; 3], bmax: [f32; 3]| {
-            living_feet.iter().any(|&f| actor_in_box(f, bmin, bmax))
-                || self.bots.iter().any(|b| b.health > 0 && actor_in_box(b.feet, bmin, bmax))
-        };
-        for trigger in &mut self.rotator_triggers {
-            let inside = any_actor_in_box(trigger.bounds_min, trigger.bounds_max);
-            if inside && !trigger.inside {
-                for &index in &trigger.targets {
-                    if let Some(rot) = self.rotators.get_mut(index) {
-                        rot.toggle(self.rotator_time);
-                        let event_sound = if rot.active {
-                            rot.sounds.sound_start.as_ref()
-                        } else {
-                            rot.sounds.sound_stop.as_ref()
-                        };
-                        if let Some(path) = event_sound {
-                            self.rotator_one_shots.push((path.clone(), rot.origin));
-                        }
-                    }
-                }
-            }
-            trigger.inside = inside;
-        }
-        let now = self.rotator_time;
-        let mut to_fire: Vec<String> = Vec::new();
-        self.pending_triggers.retain(|pending| {
-            if now >= pending.fire_time {
-                to_fire.push(pending.target.clone());
-                false
-            } else {
-                true
-            }
-        });
-        let mut button_lifts_to_press: Vec<usize> = Vec::new();
-        for trigger in &mut self.effect_triggers {
-            let inside = any_actor_in_box(trigger.bounds_min, trigger.bounds_max);
-            let ready = if trigger.once {
-                !trigger.fired
-            } else {
-                !trigger.inside || trigger.wait > 0.0
-            };
-            if inside && ready && now >= trigger.next_fire_time {
-                trigger.fired = true;
-                if trigger.wait > 0.0 {
-                    trigger.next_fire_time = now + trigger.wait;
-                }
-                if let Some(lift_idx) = trigger.button_lift {
-                    button_lifts_to_press.push(lift_idx);
-                }
-                if trigger.delay > 0.0 {
-                    self.pending_triggers.push(PendingTrigger {
-                        target: trigger.target.clone(),
-                        fire_time: now + trigger.delay,
-                    });
-                } else {
-                    to_fire.push(trigger.target.clone());
-                }
-            }
-            trigger.inside = inside;
-        }
-        for lift_idx in button_lifts_to_press {
-            if let Some(lift) = self.lifts.get_mut(lift_idx)
-                && matches!(lift.phase, LiftPhase::Bottom | LiftPhase::Down)
-            {
-                lift.phase = LiftPhase::Up;
-            }
-        }
-        for target in to_fire {
-            self.trigger_targets(&target);
-        }
+        self.step_rotators_og_triggers_multi(&living_feet);
 
         // Motion pass: run once for the first living human (or sentinel when 0 humans exist).
         if let Some(first_idx) = actors.iter().position(|(_, alive)| *alive) {
@@ -420,21 +346,26 @@ impl LoadedMap {
     /// Approximate player touch dispatch and moving-brush contact. Returns
     /// damage for an unresolved push, rate-limited independently of hazards.
     pub fn step_rotators(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
-        if !dt.is_finite() || dt <= 0.0 { return 0; }
-        self.step_rotators_og_triggers(*feet);
-        self.step_rotators_og_motion(feet, dt)
+        let mut actors = [(*feet, true)];
+        let damages = self.step_rotators_multi(&mut actors, dt);
+        *feet = actors[0].0;
+        damages[0]
     }
 
     /// OG frame-order trigger pass for `rotator_triggers` / `pending_triggers` / `effect_triggers`
     /// (runs after player movement, matching `TriggerEntityAreaTouches`).
     pub fn step_rotators_og_triggers(&mut self, feet: [f32; 3]) {
+        self.step_rotators_og_triggers_multi(&[feet]);
+    }
+
+    fn step_rotators_og_triggers_multi(&mut self, human_feet: &[[f32; 3]]) {
         let actor_in_box = |p: [f32; 3], bmin: [f32; 3], bmax: [f32; 3]| {
             (0..2).all(|i| p[i] + PLAYER_RADIUS >= bmin[i] && p[i] - PLAYER_RADIUS <= bmax[i])
                 && p[2] + PLAYER_HEIGHT >= bmin[2]
                 && p[2] <= bmax[2]
         };
         let any_actor_in_box = |bmin: [f32; 3], bmax: [f32; 3]| {
-            actor_in_box(feet, bmin, bmax)
+            human_feet.iter().any(|&f| actor_in_box(f, bmin, bmax))
                 || self.bots.iter().any(|b| b.health > 0 && actor_in_box(b.feet, bmin, bmax))
         };
         for trigger in &mut self.rotator_triggers {

@@ -562,26 +562,6 @@ impl SonicCloud {
 }
 
 impl LoadedMap {
-    #[allow(dead_code)]
-    pub(crate) fn sonic_actor_hit(
-        &self,
-        start: V,
-        end: V,
-        limit: f32,
-        owner: Option<usize>,
-        player: Option<V>,
-    ) -> Option<V> {
-        let bots = self
-            .bots
-            .iter()
-            .enumerate()
-            .filter(|(i, b)| Some(*i) != owner && b.health > 0)
-            .map(|(i, b)| (i, b.feet));
-        let targets = bots.chain(player.map(|feet| (usize::MAX, feet)));
-        nearest_projectile_actor(start, end, limit, targets)
-            .map(|(_, f)| add_scaled(start, sub(end, start), f))
-    }
-
     pub(crate) fn sonic_actor_hit_multi(
         &self,
         start: V,

@@ -66,109 +66,11 @@ impl LoadedMap {
         weapon_idx: usize,
         rules: &WeaponRulesOverrides,
     ) -> Option<HitscanHit> {
-        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
-        if !len.is_finite() || len < 1e-6 || !max_dist.is_finite() || max_dist <= 0.0 || base_damage < 0 {
-            return None;
-        }
-        let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
-        let wall_pos = self.trace_ray(start, ndir, max_dist);
-        let wall_dist = wall_pos
-            .map(|p| ((p[0] - start[0]).powi(2) + (p[1] - start[1]).powi(2) + (p[2] - start[2]).powi(2)).sqrt())
-            .unwrap_or(max_dist);
-
-        enum HitTarget {
-            World([f32; 3]),
-            Bot(usize),
-            Corpse(usize),
-            Breakable(usize, [f32; 3]),
-            Button(usize, [f32; 3]),
-        }
-
-        let mut best: Option<(f32, HitTarget)> = wall_pos.map(|p| (wall_dist, HitTarget::World(p)));
-        let update_best = |best: &mut Option<(f32, HitTarget)>, dist: f32, target: HitTarget| {
-            if best.as_ref().is_none_or(|(bd, _)| dist < *bd) {
-                *best = Some((dist, target));
-            }
-        };
-
-        for (i, bot) in self.bots.iter().enumerate() {
-            if bot.health > 0 || !bot.gibbed {
-                if let Some(d) = player_ray_distance(start, ndir, bot.feet, wall_dist) {
-                    update_best(&mut best, d, HitTarget::Bot(i));
-                }
-            }
-        }
-        for (i, corpse) in self.player_corpses.iter().enumerate() {
-            if corpse.health > 0 {
-                if let Some(d) = player_ray_distance(start, ndir, corpse.feet, wall_dist) {
-                    update_best(&mut best, d, HitTarget::Corpse(i));
-                }
-            }
-        }
-        if let Some((idx, d, pos)) = self.trace_breakable_ray(start, ndir, wall_dist) {
-            update_best(&mut best, d, HitTarget::Breakable(idx, pos));
-        }
-        if let Some((idx, d, pos)) = self.trace_button_ray(start, ndir, wall_dist) {
-            update_best(&mut best, d, HitTarget::Button(idx, pos));
-        }
-
-        let (dist, target) = best?;
-        let (dmg, kick) = hitscan_damage_and_knockback(weapon_idx, dist, base_damage, base_kick, rules);
-        let eff_dmg = if dmg == 0 { 0.1 } else { dmg as f32 };
-        let hit_pos = [start[0] + ndir[0] * dist, start[1] + ndir[1] * dist, start[2] + ndir[2] * dist];
-        match target {
-            HitTarget::World(p) => Some(HitscanHit {
-                pos: p,
-                blood: false,
-                oil: false,
-                hit_actor: false,
-                broke_now: false,
-                hit_unbroken_breakable: false,
-            }),
-            HitTarget::Bot(index) => {
-                let robotic = self.apply_bot_ray_damage(index, hit_pos, ndir, dmg, kick, Some(rules));
-                Some(HitscanHit {
-                    pos: hit_pos,
-                    blood: !robotic,
-                    oil: robotic,
-                    hit_actor: true,
-                    broke_now: false,
-                    hit_unbroken_breakable: false,
-                })
-            }
-            HitTarget::Corpse(index) => {
-                let (is_robot, gibbed) = self.apply_corpse_ray_damage(index, hit_pos, ndir, dmg.max(1));
-                Some(HitscanHit {
-                    pos: hit_pos,
-                    blood: gibbed && !is_robot,
-                    oil: gibbed && is_robot,
-                    hit_actor: true,
-                    broke_now: false,
-                    hit_unbroken_breakable: false,
-                })
-            }
-            HitTarget::Breakable(idx, pos) => {
-                let broke_now = self.apply_breakable_damage(idx, pos, ndir, eff_dmg);
-                Some(HitscanHit {
-                    pos,
-                    blood: false,
-                    oil: false,
-                    hit_actor: false,
-                    broke_now,
-                    hit_unbroken_breakable: !broke_now,
-                })
-            }
-            HitTarget::Button(idx, pos) => {
-                self.apply_button_damage(idx, eff_dmg);
-                Some(HitscanHit {
-                    pos,
-                    blood: false,
-                    oil: false,
-                    hit_actor: false,
-                    broke_now: false,
-                    hit_unbroken_breakable: false,
-                })
-            }
+        match self.apply_hitscan_ray_weapon_multi(
+            start, dir, max_dist, base_damage, base_kick, weapon_idx, rules, None, &[],
+        )? {
+            MultiHitscanHit::World(hit) => Some(hit),
+            MultiHitscanHit::Player { .. } => unreachable!("no human targets passed"),
         }
     }
 

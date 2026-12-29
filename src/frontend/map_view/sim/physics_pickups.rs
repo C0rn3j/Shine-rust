@@ -773,105 +773,11 @@ impl LoadedMap {
         ammo: &[i32; 9],
         dt: f32,
     ) -> Vec<PickupKind> {
-        let mut collected = Vec::new();
-        let (mut player_health, mut player_armor, mut player_ammo) = (health, armor, *ammo);
-        for p in &mut self.pickups {
-            if let Some(ref mut despawn) = p.despawn_timer {
-                *despawn = (*despawn - dt).max(0.0);
-                if *despawn <= 0.0 {
-                    continue;
-                }
-            }
-            if p.respawn_timer > 0.0 {
-                p.respawn_timer = (p.respawn_timer - dt).max(0.0);
-                if p.respawn_timer == 0.0 && matches!(p.kind, PickupKind::Powerup(_)) {
-                    self.powerup_respawned = true;
-                }
-                continue;
-            }
-            // Match OG `CWorld::ServerWorldQueryAreaObjects` (`0x10059360`) /
-            // `ServerWorldCollectAreaObjectsRecursive` (`0x10059230`) inclusive 3D AABB
-            // overlap against the item's `aMins`/`aMaxs` set on spawn (`0x10064440`).
-            let p_min = [
-                p.origin[0] + p.mins[0],
-                p.origin[1] + p.mins[1],
-                p.origin[2] + p.mins[2],
-            ];
-            let p_max = [
-                p.origin[0] + p.maxs[0],
-                p.origin[1] + p.maxs[1],
-                p.origin[2] + p.maxs[2],
-            ];
-            let overlaps = |feet: [f32; 3]| {
-                let actor_min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
-                let actor_max = [
-                    feet[0] + PLAYER_RADIUS,
-                    feet[1] + PLAYER_RADIUS,
-                    feet[2] + PLAYER_HEIGHT,
-                ];
-                p_min[0] <= actor_max[0]
-                    && actor_min[0] <= p_max[0]
-                    && p_min[1] <= actor_max[1]
-                    && actor_min[1] <= p_max[1]
-                    && p_min[2] <= actor_max[2]
-                    && actor_min[2] <= p_max[2]
-            };
-            let can_take = |health: i32, armor: i32, ammo: &[i32; 9]| match p.kind {
-                PickupKind::Health { overheal, .. } => {
-                    let cap = if overheal { 200 } else { 100 };
-                    health < cap
-                }
-                PickupKind::Armor { max_armor, .. } => armor < max_armor,
-                PickupKind::Ammo { weapon_idx, .. } if weapon_idx < 9 => {
-                    let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
-                    ammo[slot] < PickupKind::max_ammo_for_weapon(weapon_idx)
-                }
-                PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup(_) | PickupKind::Medipack => true,
-            };
-            if player_health > 0 && overlaps(feet) && can_take(player_health, player_armor, &player_ammo) {
-                match p.kind {
-                    PickupKind::Health { amount, overheal } => player_health = (player_health + amount).min(if overheal { 200 } else { 100 }),
-                    PickupKind::Armor { amount, max_armor } => player_armor = (player_armor + amount).min(max_armor),
-                    PickupKind::Ammo { weapon_idx, amount } if weapon_idx < 9 => {
-                        let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
-                        player_ammo[slot] = (player_ammo[slot] + amount).min(PickupKind::max_ammo_for_weapon(weapon_idx));
-                    }
-                    _ => {}
-                }
-                if p.despawn_timer.is_some() {
-                    p.despawn_timer = Some(0.0);
-                } else {
-                    p.respawn_timer = p.kind.respawn_delay();
-                }
-                collected.push(p.kind);
-            } else if let Some(bot) = self.bots.iter_mut().find(|bot|
-                bot.health > 0 && overlaps(bot.feet) && can_take(bot.health, bot.armor, &bot.ammo)) {
-                bot.take_pickup(p.kind);
-                let st = bot.item_states.entry(item_state_key(p.origin)).or_default();
-                st.last_visited = self.rotator_time;
-                st.fail_count = 0;
-                if bot.active_pickup_target == Some(p.origin) {
-                    bot.active_pickup_target = None;
-                    bot.find_item_think_timer = 0.0;
-                    bot.active_nav_path.clear();
-                    bot.nav_path_cursor = 0;
-                    bot.nav_path_target = None;
-                    bot.combat_target = None;
-                    bot.combat_target_elapsed = 2.0;
-                }
-                if p.despawn_timer.is_some() {
-                    p.despawn_timer = Some(0.0);
-                } else {
-                    p.respawn_timer = p.kind.respawn_delay();
-                }
-            }
-        }
-        self.pickups.retain(|p| {
-            if !matches!(p.despawn_timer, Some(t) if t <= 0.0) { return true; }
-            if let Some(slot) = p.entity_slot { self.entity_slots.release(slot); }
-            false
-        });
-        collected
+        let mut players = [(crate::engine::sim::PlayerId::INVALID, feet, health, armor, *ammo)];
+        self.step_pickups_multi(&mut players, dt)
+            .into_iter()
+            .map(|(_, kind)| kind)
+            .collect()
     }
 
     /// Multi-player pickup step: ticks pickup timers once and awards each available pickup

@@ -618,10 +618,11 @@ impl LoadedMap {
 
     pub fn step_brush_frame(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3],
         time: f32, dt: f32) -> DoorSounds {
-        self.set_brush_server_time(time);
-        let elapsed = (time - 1.2).clamp(0.0, dt);
-        let elapsed = if elapsed > dt - 1e-5 { dt } else { elapsed };
-        self.advance_lifts(feet, velocity, dt, elapsed)
+        let mut actors = [(*feet, *velocity, true)];
+        let (sounds, _) = self.step_brush_frame_multi(&mut actors, time, dt);
+        *feet = actors[0].0;
+        *velocity = actors[0].1;
+        sounds
     }
 
     /// Multi-player lift/door/train step: advances each mover once across all living human
@@ -652,40 +653,51 @@ impl LoadedMap {
             let (mut f0, mut v0, _) = actors[first_idx];
             // Step once using the first living actor to preserve exact single-player lift dynamics,
             // then apply carry/crush checks to any additional living actors.
-            let prev_offsets: Vec<f32> = self.lifts.iter().map(|l| l.offset).collect();
-            let prev_phases: Vec<LiftPhase> = self.lifts.iter().map(|l| l.phase).collect();
+            let need_extra = actors.len() > 1;
+            let prev_offsets: Vec<f32> = if need_extra {
+                self.lifts.iter().map(|l| l.offset).collect()
+            } else {
+                Vec::new()
+            };
+            let prev_phases: Vec<LiftPhase> = if need_extra {
+                self.lifts.iter().map(|l| l.phase).collect()
+            } else {
+                Vec::new()
+            };
             let s = self.advance_lifts_motion(&mut f0, &mut v0, dt, elapsed, true);
             actors[first_idx].0 = f0;
             actors[first_idx].1 = v0;
             if s.crush_damage > 0 {
                 per_actor[first_idx] = s.crush_damage;
             }
-            for (idx, (feet, vel, alive)) in actors.iter_mut().enumerate() {
-                if !*alive || idx == first_idx {
-                    continue;
-                }
-                for (li, lift) in self.lifts.iter().enumerate() {
-                    if !lift.waypoints.is_empty() {
+            if need_extra {
+                for (idx, (feet, vel, alive)) in actors.iter_mut().enumerate() {
+                    if !*alive || idx == first_idx {
                         continue;
                     }
-                    let delta_off = lift.offset - prev_offsets[li];
-                    if delta_off.abs() <= 1e-5 && lift.phase == prev_phases[li] {
-                        continue;
-                    }
-                    let prev_top = lift.bounds_max[2] - 1.0 + prev_offsets[li];
-                    let new_top = lift.bounds_max[2] - 1.0 + lift.offset;
-                    let overlaps_xy = feet[0] + PLAYER_RADIUS > lift.bounds_min[0]
-                        && feet[0] - PLAYER_RADIUS < lift.bounds_max[0]
-                        && feet[1] + PLAYER_RADIUS > lift.bounds_min[1]
-                        && feet[1] - PLAYER_RADIUS < lift.bounds_max[1];
-                    if overlaps_xy && vel[2] <= 0.0 && feet[2] >= prev_top - 2.0 && feet[2] <= prev_top + 1.0 {
-                        feet[2] = new_top;
-                    } else if overlaps_xy
-                        && feet[2] < lift.bounds_max[2] + lift.offset
-                        && feet[2] + PLAYER_HEIGHT > lift.bounds_min[2] + lift.offset
-                        && lift.damage > 0.0
-                    {
-                        per_actor[idx] = per_actor[idx].max(lift.damage.round() as i32);
+                    for (li, lift) in self.lifts.iter().enumerate() {
+                        if !lift.waypoints.is_empty() {
+                            continue;
+                        }
+                        let delta_off = lift.offset - prev_offsets[li];
+                        if delta_off.abs() <= 1e-5 && lift.phase == prev_phases[li] {
+                            continue;
+                        }
+                        let prev_top = lift.bounds_max[2] - 1.0 + prev_offsets[li];
+                        let new_top = lift.bounds_max[2] - 1.0 + lift.offset;
+                        let overlaps_xy = feet[0] + PLAYER_RADIUS > lift.bounds_min[0]
+                            && feet[0] - PLAYER_RADIUS < lift.bounds_max[0]
+                            && feet[1] + PLAYER_RADIUS > lift.bounds_min[1]
+                            && feet[1] - PLAYER_RADIUS < lift.bounds_max[1];
+                        if overlaps_xy && vel[2] <= 0.0 && feet[2] >= prev_top - 2.0 && feet[2] <= prev_top + 1.0 {
+                            feet[2] = new_top;
+                        } else if overlaps_xy
+                            && feet[2] < lift.bounds_max[2] + lift.offset
+                            && feet[2] + PLAYER_HEIGHT > lift.bounds_min[2] + lift.offset
+                            && lift.damage > 0.0
+                        {
+                            per_actor[idx] = per_actor[idx].max(lift.damage.round() as i32);
+                        }
                     }
                 }
             }
@@ -700,6 +712,9 @@ impl LoadedMap {
     }
 
     fn activate_lift_triggers_multi(&mut self, human_feet: &[[f32; 3]]) {
+        // ServerWorldLinkObject (0x10059c40) expands every entity's absbox by ±1.0, and
+        // ServerWorldCollectAreaObjectsRecursive (0x10059230) compares both expanded boxes
+        // inclusively (2.0 total padding per axis).
         const ABSBOX_PAD: f32 = 2.0;
         let in_box = |feet: [f32; 3], tmin: [f32; 3], tmax: [f32; 3]| {
             feet[0] + PLAYER_RADIUS + ABSBOX_PAD >= tmin[0]
@@ -781,66 +796,7 @@ impl LoadedMap {
     }
 
     fn activate_lift_triggers(&mut self, player_feet: [f32; 3]) {
-        // ServerWorldLinkObject (0x10059c40) expands every entity's absbox by ±1.0, and
-        // ServerWorldCollectAreaObjectsRecursive (0x10059230) compares both expanded boxes
-        // inclusively (2.0 total padding per axis).
-        const ABSBOX_PAD: f32 = 2.0;
-        let in_box = |feet: [f32; 3], tmin: [f32; 3], tmax: [f32; 3]| {
-            feet[0] + PLAYER_RADIUS + ABSBOX_PAD >= tmin[0]
-                && feet[0] - PLAYER_RADIUS - ABSBOX_PAD <= tmax[0]
-                && feet[1] + PLAYER_RADIUS + ABSBOX_PAD >= tmin[1]
-                && feet[1] - PLAYER_RADIUS - ABSBOX_PAD <= tmax[1]
-                && feet[2] - ABSBOX_PAD <= tmax[2]
-                && feet[2] + PLAYER_HEIGHT + ABSBOX_PAD >= tmin[2]
-        };
-        let bot_positions: Vec<[f32; 3]> = self.bots.iter()
-            .filter(|b| b.health > 0)
-            .map(|b| b.feet)
-            .collect();
-        for lift in &mut self.lifts {
-            if !lift.waypoints.is_empty() {
-                continue;
-            }
-            let now = lift.door_time;
-            if now + 1e-5 < lift.trigger_cooldown_until {
-                continue;
-            }
-            let triggered = std::iter::once(player_feet)
-                .chain(bot_positions.iter().copied())
-                .any(|f| {
-                    in_box(f, lift.trigger_min, lift.trigger_max)
-                        || lift.extra_triggers.iter().any(|&(tmin, tmax)| in_box(f, tmin, tmax))
-                });
-            if !triggered {
-                continue;
-            }
-            lift.trigger_cooldown_until = now + lift.trigger_cooldown_sec;
-            let wait_time = if lift.wait < 0.0 || (lift.spawnflags & 0x20 != 0) {
-                f32::INFINITY
-            } else {
-                lift.wait
-            };
-            // DoorOnUse (0x10070260) -> StartDoorMotionTowardSecondEndpoint (0x10070500).
-            match lift.phase {
-                LiftPhase::Bottom | LiftPhase::Down => {
-                    lift.phase = LiftPhase::Up;
-                    lift.door_correction = None;
-                    lift.door_leg = Some((now + (lift.distance - lift.offset) / lift.speed, lift.offset));
-                }
-                LiftPhase::Waiting(_) => {
-                    if wait_time.is_finite() {
-                        lift.phase = LiftPhase::Waiting(wait_time);
-                        lift.door_leg = Some((now + wait_time, lift.distance));
-                    }
-                }
-                LiftPhase::Up => {}
-            }
-        }
-    }
-
-    fn advance_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, train_dt: f32) -> DoorSounds {
-        self.activate_lift_triggers(*feet);
-        self.advance_lifts_motion(feet, velocity, dt, train_dt, true)
+        self.activate_lift_triggers_multi(&[player_feet]);
     }
 
     fn advance_lifts_motion(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, train_dt: f32, _pre_triggered: bool) -> DoorSounds {

@@ -8,42 +8,12 @@ impl FlightSegment {
     pub(crate) fn actor_contact(
         &self, map: &LoadedMap, shot: &mut Projectile, player: Option<([f32; 3], [f32; 3])>,
     ) -> Option<(Option<usize>, [f32; 3])> {
-        let mut limit = if self.wall_hit.is_some() {
-            self.bot_distance / self.distance.max(1e-6)
-        } else { 1. };
-        if shot.bounce {
-            if let Ok((wall, _)) = map.trace_box_mask(shot.pos, self.next_pos, [-4.; 3], [4.; 3], super::PROJECTILE_MASK) {
-                limit = wall.fraction;
-            }
-        }
-        let actors = map.bots.iter().enumerate()
-            .filter(|(index, bot)| bot.health > 0 && Some(*index) != shot.owner_bot)
-            .map(|(index, bot)| (index, bot.feet))
-            .chain(player.map(|(feet, _)| (usize::MAX, feet)));
-        let (index, f) = super::super::nearest_projectile_actor(shot.pos, self.next_pos, limit, actors)?;
-        let (brush, button) = self.brushes(map, shot);
-        if brush.or(button).is_some_and(|(_, dist, _)| dist <= f * self.distance) {
-            return None;
-        }
-        let mut hit: [f32; 3] = std::array::from_fn(|i| shot.pos[i] + self.delta[i] * f);
-        if shot.bounce {
-            // Ballistic movement reflects and backs off before the actor touch detonates.
-            let (feet, velocity) = if index == usize::MAX { player? } else {
-                (map.bots[index].feet, map.bots[index].velocity)
-            };
-            let n = super::super::trace_box_against_actor(
-                shot.pos, self.next_pos, feet, [-4.; 3], [4.; 3],
-            )?.normal;
-            let c = &shot.clock;
-            let impact = c.previous + (c.now - c.previous) * f;
-            shot.vel[2] = c.velocity[2] - (impact - c.epoch) * shot.gravity;
-            let speed = velocity.iter().zip(n).map(|(v, axis)| v * axis).sum::<f32>();
-            for (v, axis) in shot.vel.iter_mut().zip(n) { *v -= 2. * speed * axis; }
-            if !Projectile::bounce_grenade(&mut shot.vel, n) {
-                hit = std::array::from_fn(|i| hit[i] + n[i]);
-            }
-        }
-        Some(((index != usize::MAX).then_some(index), hit))
+        let humans: Vec<_> = player
+            .into_iter()
+            .map(|(feet, vel)| (crate::engine::sim::PlayerId::INVALID, feet, vel))
+            .collect();
+        self.actor_contact_multi(map, shot, &humans)
+            .map(|(bot, _, hit)| (bot, hit))
     }
 
     /// Multi-player projectile contact sweep across all living non-owner bots and human players.
