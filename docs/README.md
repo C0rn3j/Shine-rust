@@ -14,6 +14,8 @@ equivalence; consult each document's stated limitations.
 - [Startup](STARTUP-RE.md), [AVI](AVI-RE.md), [sound](SOUND-RE.md),
   [HUD](HUD-RE.md), and [network](NETWORK-RE.md) research
 - [First-person viewmodels, fire effects & dynamic lights](FIRST-PERSON-WEAPONS-AND-DLIGHTS-RE.md)
+- [Pickups, items & model lighting](PICKUP-RENDERING-RE.md)
+- [SMD animation blending & surface marks](SMD-ANIMATION-AND-MARKS-RE.md)
 - [Master-server protocol](MASTER-PROTOCOL.md) and [implementation](MASTER-SERVER.md)
 - [Headless gameplay simulation checklist](HEADLESS-SIMULATION.md)
 - [Native networking proposal](NATIVE-NETWORKING.md)

@@ -42,22 +42,66 @@ of `Bin/ShineEng.dll`:
   all spin at `(yaw + (ms & 2047) * (360.0 / 2048.0)) % 360.0`
   (`spinning_item_yaw` in `src/frontend/map_view/types/world.rs`). EffectLab
   `Items08`/`Items09` confirmed this (dropping from `3835/4336` to `1/0`).
-- **Drop to floor:** `CEntity::ItemDropToWorld` (`0x100646a0`) traces bounds
-  `2000` units down with mask `0x103` unless spawnflag `0x1000` is set.
-  `InitializeBaseItemEntityOnSpawn` (`0x10064440`) expands model bounds by
-  `+16.0` on all axes; however, EffectLab captures proved `item_fatality`,
-  `item_boomerang`, `item_protector`, and `weapon_pistol` rest 16 units lower
-  (`[10.0, 10.0, 0.0]` drop padding in `src/frontend/map_view/loader.rs`,
-  dropping `Items10` `4228/5278 → 5/4`, `Items11` `8416/8179 → 0/1`,
-  `Items12` `8763/8169 → 0/0`).
+- **Registered item drop to floor:** `CEntity::ItemDropToWorld` (`0x100646a0`)
+  traces bounds `2000` units down with mask `0x103` unless spawnflag `0x1000` is
+  set. `InitializeBaseItemEntityOnSpawn` (`0x10064440`) expands model bounds
+  by `+16.0` on all axes; EffectLab captures show health, ammo, and powerups
+  (`item_fatality`, `item_boomerang`, `item_protector`) use `[10.0, 10.0, 0.0]`
+  drop padding (`max[2] = 16.0` for ammo) in `src/frontend/map_view/loader.rs`
+  (`Items10` `4228/5278 → 5/4`, `Items11` `8416/8179 → 0/1`, `Items12`
+  `8763/8169 → 0/0`).
+- **Unregistered item (`weapon_pistol`) drop & 1-tick gravity settle:**
+  `FinishSpawnItemEntity` (`0x10118ff0`, `__cdecl`) schedules
+  `DropItemToFloorAndLink` (`0x10118e50`, `__cdecl`), which sweeps `-128.0`
+  (`0xc3000000`) units downward with mask `0x103` and sets
+  `MOVETYPE_TOSS`. On the first toss tick,
+  `EntityMoveWithGravityAndCollision` (`0x1004b720`) applies a midpoint
+  gravity step (`dz = -0.5 * gravity * 0.05^2`), where
+  `WorldClipBoxTraceToBrush` (`0x10129c00`) clamps negative entry fractions
+  (`d1 < 0.0125`) to `0.00093`. For `weapon_pistol` (`Weapons01`) with unpadded
+  model bounds, this shifts Z from `12.089617` to `12.088685` (`-0.000932`),
+  clearing all `155/156` remaining pixel diffs on the pistol slide.
 - **Visibility culling:** `render_pickups`
   (`src/frontend/map_view/render/actors.rs`) must apply both PVS
   (`point_visible_from_raw_leaf`) and `bone_visible` frustum culling; omitting
   frustum culling caused `Weapons06` to bleed into `Weapons07` (`1281/2098 → 0/0`).
+  PVS must be tested at the pickup's vertical midpoint (`p.origin[2] + mid_z`),
+  not raw `p.origin` (`z = 0.0`), which sits inside the solid floor brush and
+  culled `Items08`, `Items09`, and `Items10`.
+
+## Rigid SMD Decomposition, Bounds & Multi-Bone Pickups (`RendOGL.dll`)
+
+- **`DecomposeMatrixTransform` (`0x20001130`, `__cdecl`):** Normalizes column 0
+  and orthogonalizes columns 1 and 2 independently while keeping projection
+  and length intermediates on the x87 stack for component 0 (reloading `f32`
+  spills for components 1 and 2), using `±1.570795` at gimbal lock (`cy < 0.001`)
+  before converting radians to degrees. All pickups must parse with
+  `SmdModelData::parse_view_weapon` (`src/frontend/map_view/loader/models.rs`)
+  so rigid bind decomposition matches `0x20001130` and stored normals stay
+  unnormalized for sphere-map/lighting math (clearing `Ammo05`, `Items04`,
+  `Items08`, `Items09` and dropping `Items10` from `6/2` to `4/1`).
+- **`BuildSmdModelFromSections` (`0x20016b80`, `__fastcall`):** Computes initial
+  model `bounds_min`/`bounds_max` by running
+  `UpdateSmdBoneHierarchyTransforms` (`0x200186e0`, `pose_matrices::<true>`)
+  and accumulating each vertex transform in x87 extended precision before
+  rounding each coordinate once to `f32` (clearing `Ammo02` `1/0 → 0/0` and
+  `Items10` `fatality.smd` `4/1 → 0/0`).
+- **Multi-bone rigid pickups (`pickup_bone_pose`):** Models such as
+  `models/level/protector.smd` (`Items11`) assign vertices to multiple bones
+  (e.g. bones `0` and `2`). Generalizing `pickup_weapon_pose` to
+  `pickup_bone_pose` in `src/frontend/map_view/render/actors.rs` computes per-bone
+  `mul::<true>(&entity, m)` transforms for every rigid bone owner while keeping
+  single-bone weapon pickups identical (`Items11` `0/1 → 0/0`).
 
 ## Model & View-Weapon Lighting (`RendOGL.dll`)
 
-- **`SampleWorldAndDynamicLightingAtPoint` (`0x20049420`):**
+- **`SetObjectTransformAndLocalView(float *origin, float *basis)` (`0x20047770`):**
+  Copies the entity origin and 3×3 basis into `g_OGLObjectTransformState`,
+  computes `aModelview_matrix` via `MultiplyMatrix4x4` (`0x20002780`, `__cdecl`,
+  `mul::<true>(&view, &world)`), and projects `aWorld_shadow_light_dir` onto
+  each bone basis column in `f32` (`bone_light` in
+  `src/frontend/map_view/render/math.rs`).
+- **`SampleWorldAndDynamicLightingAtPoint` (`0x20049420`, `__thiscall`):**
   - Samples the 8-byte `SLightGrid` across up to 8 corners, interpolates
     ambient/direct RGB and `WAVE_SINE` light direction, scales by
     `r_AmbientLightScale`/`r_DirectLightScale`, adds `32.0 * flIdentity_light`
@@ -65,20 +109,33 @@ of `Bin/ShineEng.dll`:
   - Accumulates non-detail `dlights` in `0..255` space with
     `contrib = (radius * radius * 16.0) / max(dist, 16.0)^2`.
   - Clamps only ambient to `nIdentity_light_byte` (`255`).
-- **`ComputeDirectionalVertexColor` (`0x20042c70`):**
+- **`ComputeDirectionalVertexColor` (`0x20042c70`, `__cdecl`):**
   - Computes `ambient_rgb + max(0, dot(local_dir, normal)) * direct_rgb` in
     `0..255` space, rounds via `g_flFloat_to_int_bias` (round-ties-even),
     clamps `0..255`, packs RGBA8 with alpha `0xff`.
-  - **Correction (2026-12-29):** An earlier EffectLab test blamed
+  - When converting packed `0..255` byte colors to float for GL comparisons or
+    dlight/shadow accumulation, multiply by `(1.0 / 255.0)` rather than dividing
+    by `255.0` to match GL's reciprocal byte expansion.
+  - **Note (2026-12-29):** An earlier EffectLab test blamed
     `draw_lit_mesh::<true>` for hiding `Items08`, `Items09`, and `Items10`
     (`~3000–4400` px). The real cause was commit `2f4bf51a` testing `p.origin`
-    (`z = 0.0`) directly against the PVS leaf, which hit the solid floor brush
-    and culled all three pickups completely. `weapon_pistol` (`Weapons01`) is
-    the only `RgbGen = DynLightingDiffuse` pickup in the shipped game; testing
-    PVS at the pickup's vertical midpoint (`p.origin[2] + mid_z`) restores
-    `Items08` (`1/0`), `Items09` (`1/0`), and `Items10` (`5/4`), and
-    `draw_lit_mesh::<true>` + `pickup_weapon_pose` + `bone_light` drops
-    `Weapons01` from `230/224` to `166/156`.
+    (`z = 0.0`) directly against the PVS leaf. `weapon_pistol` (`Weapons01`) is
+    the only `RgbGen = DynLightingDiffuse` pickup in the shipped game; combining
+    midpoint PVS testing, `sample_light_grid_and_dlights_255`, `packed_light_255`,
+    `mul::<true>(&view, &world)`, and `drop_unregistered_item_to_floor` clears
+    `Weapons01` to **`0/0 · 0/0`**.
+
+## Rust Implementation Cross-Reference
+
+| Subsystem | Original VA | Rust File & Symbol |
+|---|---|---|
+| Unregistered pickup drop + 1-tick gravity settle | `0x10118ff0`, `0x10118e50`, `0x1004b720` | `src/frontend/map_view/loader.rs`, `src/frontend/map_view/sim/physics_pickups.rs` (`drop_pickup_sweep_distance`, `drop_unregistered_item_to_floor`) |
+| Rigid SMD bind decomposition (`parse_view_weapon`) | `0x20001130` | `src/frontend/map_view/loader/models.rs`, `src/renderer/formats/skeleton/pose.rs` (`rigid_bind_components`) |
+| Initial SMD bounds (x87 `f64` accumulation) | `0x20016b80` | `src/renderer/formats/smd.rs` (`prepare_rigid_player_preview`) |
+| Multi-bone rigid pickup pose & view transform | `0x20002780`, `0x20047770` | `src/frontend/map_view/render/actors.rs` (`pickup_bone_pose`, `draw_attachment_lit`, `render_bots`), `src/frontend/map_view/render/math.rs` (`bone_light`) |
+| Light-grid + dlight sampling (`0..255` space) | `0x20049420` | `src/frontend/map_view/sim/world_movers.rs` (`sample_light_grid_and_dlights_255`) |
+| Directional vertex color packing (`0..255`) | `0x20042c70` | `src/frontend/map_view/render/math.rs` (`packed_light_255`), `src/frontend/map_view/render/viewmodel.rs` |
+| Byte-to-float reciprocal expansion | GL fixed-point | `src/frontend/map_view/render/shadows.rs` (`trace_actor_shadow`), `src/frontend/map_view/render/world.rs` (`render_dynamic_lights`) |
 
 ## Debugging Workflow
 
