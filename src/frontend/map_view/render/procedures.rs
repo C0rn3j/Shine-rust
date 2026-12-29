@@ -353,9 +353,7 @@ impl LoadedMap {
             self.bind_visible_procedures(frame, self.pvs_source_leaf(self.load_view), &planes,
                 crate::engine::demo::LOAD_MATERIAL_TIME as f32, self.load_view);
         }
-        let planes = if self.demo_procedures {
-            frame.procedure_planes()
-        } else { frame.frustum_planes };
+        let planes = frame.procedure_planes();
         if self.demo_procedures && frame.opts.portals {
             for &idx in &self.portal_surfaces {
                 let mirror = &self.surfaces[idx];
@@ -428,7 +426,7 @@ impl LoadedMap {
         let mut ranks = HashMap::new();
         for (i, textures) in &self.procedure_leaves {
             let leaf = &self.collision.leaves[*i];
-            if self.demo_procedures && leaf.bounds_min == leaf.bounds_max { continue; }
+            if leaf.bounds_min == leaf.bounds_max { continue; }
             if let (Some((cluster, area)), Some(vis)) = (pvs, self.visibility.as_ref())
                 && (!vis.is_visible(cluster, leaf.cluster)
                     || frame.opts.portals && !self.area_portals.areas_connected(area, leaf.area)) {
@@ -436,54 +434,75 @@ impl LoadedMap {
             }
             if !frame.opts.no_cull && aabb_outside_frustum(planes,
                 leaf.bounds_min.map(|x| x as f32), leaf.bounds_max.map(|x| x as f32)) { continue; }
-            if self.demo_procedures {
-                let start = leaf.first_leaf_face as usize;
-                for &(idx, rank, _, _) in &self.queue_faces[start..start + leaf.leaf_face_count as usize] {
-                    if let Some(s) = self.surfaces.get(idx) && textures.contains(&s.texture_id) {
-                        let Some(v) = s.vertices.first() else {continue};
-                        let d: f32 = (0..3).map(|j|(eye[j]-v.position[j])*v.normal[j]).sum();
-                        if let Some(patch) = &s.patch_source {
-                            if !frame.opts.no_cull && curve_outside_view(planes, s.bounds_min, s.bounds_max, patch.radius) {
-                                continue;
-                            }
-                        } else if (s.cull_mode == 0 && d < -8.) || (s.cull_mode == 1 && d > 8.) {continue}
-                        ids.push(s.texture_id);
-                        ranks.entry(s.texture_id).and_modify(|r: &mut u32| *r = (*r).min(rank)).or_insert(rank);
-                    }
+            let start = leaf.first_leaf_face as usize;
+            for &(idx, rank, _, _) in &self.queue_faces[start..start + leaf.leaf_face_count as usize] {
+                if let Some(s) = self.surfaces.get(idx) && textures.contains(&s.texture_id) {
+                    let Some(v) = s.vertices.first() else {continue};
+                    let d: f32 = (0..3).map(|j|(eye[j]-v.position[j])*v.normal[j]).sum();
+                    if let Some(patch) = &s.patch_source {
+                        if !frame.opts.no_cull && curve_outside_view(planes, s.bounds_min, s.bounds_max, patch.radius) {
+                            continue;
+                        }
+                    } else if (s.cull_mode == 0 && d < -8.) || (s.cull_mode == 1 && d > 8.) {continue}
+                    ids.push(s.texture_id);
+                    ranks.entry(s.texture_id).and_modify(|r: &mut u32| *r = (*r).min(rank)).or_insert(rank);
                 }
-            } else {
-                ids.extend_from_slice(textures);
             }
         }
         ids.sort_unstable();
         ids.dedup();
         let bind_water = |clock, rng: &mut crate::renderer::fire::ProcedureRandom, opaque: bool| {
             let mut waters = self.water_procedures.borrow_mut();
-            for group in waters.chunk_by_mut(|a, b| a.1.name == b.1.name) {
-                // The Pattern01 display layer precedes MonitorNoise;
-                // sorted liquid layers follow the opaque pass.
-                if group[0].1.name.ends_with("pattern01") != opaque { continue; }
-                if !group.iter().any(|(id, _)| ids.contains(id)) { continue; }
-                let ((id, primary), rest) = group.split_first_mut().unwrap();
-                let (w,h) = (primary.width() as c_int, primary.height() as c_int);
-                let upload = |tex, pixels: &[[u8;4]]| unsafe {
+            let mut group_order: Vec<(u32, std::ops::Range<usize>)> = Vec::new();
+            let mut start = 0usize;
+            while start < waters.len() {
+                let mut end = start + 1;
+                while end < waters.len() && waters[end].1.name == waters[start].1.name {
+                    end += 1;
+                }
+                if waters[start].1.name.ends_with("pattern01") == opaque {
+                    let min_rank = waters[start..end]
+                        .iter()
+                        .filter(|(id, _)| ids.contains(id))
+                        .map(|(id, _)| ranks.get(id).copied().unwrap_or(u32::MAX))
+                        .min();
+                    if let Some(min_rank) = min_rank {
+                        group_order.push((min_rank, start..end));
+                    }
+                }
+                start = end;
+            }
+            group_order.sort_by_key(|(r, _)| *r);
+            for (_, range) in group_order {
+                let group = &mut waters[range];
+                let ((primary_id, primary), rest) = group.split_first_mut().unwrap();
+                let (w, h) = (primary.width() as c_int, primary.height() as c_int);
+                let is_lava = primary.name.eq_ignore_ascii_case("water::lava01");
+                let mut order: Vec<(u32, Option<usize>)> = Vec::new();
+                if ids.contains(primary_id) {
+                    order.push((ranks.get(primary_id).copied().unwrap_or(u32::MAX), None));
+                }
+                for (idx, (id, _)) in rest.iter().enumerate() {
+                    if ids.contains(id) {
+                        order.push((ranks.get(id).copied().unwrap_or(u32::MAX), Some(idx)));
+                    }
+                }
+                order.sort_by_key(|(r, _)| *r);
+                let upload = |tex, pixels: &[[u8; 4]]| unsafe {
                     glBindTexture(GL_TEXTURE_2D, tex);
                     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
                 };
-                if ids.contains(id) {
+                for (_, which) in order {
                     primary.bind_live(clock, rng);
-                    if primary.name.eq_ignore_ascii_case("water::lava01") {
+                    if is_lava {
                         self.lava_source_updated.set(true);
                     }
-                    upload(*id, primary.warp_live(None));
-                }
-                for (id, source) in rest {
-                    if ids.contains(id) {
-                        primary.bind_live(clock, rng);
-                        if primary.name.eq_ignore_ascii_case("water::lava01") {
-                            self.lava_source_updated.set(true);
+                    match which {
+                        None => upload(*primary_id, primary.warp_live(None)),
+                        Some(idx) => {
+                            let (id, source) = &mut rest[idx];
+                            upload(*id, primary.warp_live(Some(source)));
                         }
-                        upload(*id, primary.warp_live(Some(source)));
                     }
                 }
             }
@@ -491,23 +510,8 @@ impl LoadedMap {
         if !ids.is_empty() {
             let mut fires = self.spark_procedures.borrow_mut();
             let mut visible: Vec<_> = fires.iter_mut().filter(|(id, _)| ids.contains(id)).collect();
-            // Approximate the bind order observed in target/proc2. The
-            // first source owns the heat, subsequent sources recolor it
-            // without consuming RNG (RendOGL 200032f0).
-            let mut uses = std::collections::HashMap::new();
-            for (_, p) in &visible { *uses.entry(p.script_order).or_insert(0) += 1; }
-            visible.sort_by(|(_, a), (_, b)| {
-                let key = |p: &crate::renderer::fire::GenericSparkFire| {
-                    if p.alternate_palette { (2, p.script_order) }
-                    else if uses[&p.script_order] > 1 { (1, p.script_order) }
-                    else { (0, usize::MAX - p.script_order) }
-                };
-                key(a).cmp(&key(b)).then_with(|| b.source_name.cmp(&a.source_name))
-            });
+            visible.sort_by_key(|(id, _)| ranks.get(id).copied().unwrap_or(u32::MAX));
             let mut rng = self.live_spark_rng.borrow_mut();
-            if self.demo_procedures {
-                visible.sort_by_key(|(id,_)| ranks.get(id).copied().unwrap_or(u32::MAX));
-            }
             let rng = rng.as_mut().unwrap();
             let startup = self.live_spark_start.replace(false);
             // Two level-start renders each saturate the schedule. Keep
@@ -517,20 +521,31 @@ impl LoadedMap {
                 .into_iter().skip(if startup { 0 } else { 2 }) {
                 let t = if self.demo_procedures {clock} else {t};
                 bind_water(clock, rng, true);
-                for group in visible.chunk_by_mut(|a, b| a.1.script_order == b.1.script_order) {
-                    let (first, rest) = group.split_first_mut().unwrap();
-                    let (id, fire) = &mut **first;
-                    let (w, h) = (fire.width() as c_int, fire.height() as c_int);
-                    let upload = |tex, pixels: &[u8]| unsafe {
-                        glBindTexture(GL_TEXTURE_2D, tex);
-                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
-                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
-                    };
-                    if let Some(pixels) = fire.advance_live(t, rng) {
-                        upload(*id, pixels);
-                        for (tex, other) in rest {
-                            if let Some(pixels) = other.apply_shared_indices(fire) {
-                                upload(*tex, pixels);
+                let mut owners: HashMap<usize, usize> = HashMap::new();
+                for i in 0..visible.len() {
+                    let script_order = visible[i].1.script_order;
+                    if let Some(&owner_idx) = owners.get(&script_order) {
+                        let (left, right) = visible.split_at_mut(i);
+                        let (tex, other) = &mut right[0];
+                        let w = other.width() as c_int;
+                        let h = other.height() as c_int;
+                        if let Some(pixels) = other.apply_shared_indices(&left[owner_idx].1) {
+                            unsafe {
+                                glBindTexture(GL_TEXTURE_2D, *tex);
+                                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
+                                    GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                            }
+                        }
+                    } else {
+                        owners.insert(script_order, i);
+                        let (id, fire) = &mut visible[i];
+                        let w = fire.width() as c_int;
+                        let h = fire.height() as c_int;
+                        if let Some(pixels) = fire.advance_live(t, rng) {
+                            unsafe {
+                                glBindTexture(GL_TEXTURE_2D, *id);
+                                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
+                                    GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
                             }
                         }
                     }
