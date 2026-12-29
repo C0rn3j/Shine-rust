@@ -58,6 +58,15 @@ class Comparison(unittest.TestCase):
                 self.assertFalse((dest / rel).exists())
             for rel in ("Maps/enter.slv", "Textures/wall.stx", "Effectors/main.ses", "Models"):
                 self.assertTrue((dest / rel).is_symlink())
+            bin_src = game / "Bin"
+            bin_src.mkdir()
+            for name in ("Shine.ini", "ShineEng.dll", "RendOGL.dll", "Shine.exe", "Zlib.dll"):
+                (bin_src / name).write_text("orig")
+            bin_dst = root / "stage/Bin"
+            tool["link_bin_tree"](bin_src, bin_dst)
+            for name in ("Shine.ini", "ShineEng.dll", "RendOGL.dll", "Shine.exe"):
+                self.assertFalse((bin_dst / name).exists())
+            self.assertTrue((bin_dst / "Zlib.dll").is_symlink())
 
     def test_projection_and_axes(self):
         line = "800 600 1 1.0666672 4 1.0500017 -160 64 88 0 -1 0 0 0 1 1 1.3333334"

@@ -223,9 +223,7 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
             target = stage / "Data/Textures/labid.stx"
             stamp = stage / "Data/Textures/.labid.sha256"
             if target.is_symlink() or not target.exists() or not stamp.exists() or stamp.read_text() != labels_digest:
-                if target.is_symlink():
-                    target.unlink()
-                shutil.copyfile(labels, target)
+                demo.link_or_copy(labels, target)
                 stamp.write_text(labels_digest)
         else:
             (stage / "Data/Textures/labid.stx").unlink(missing_ok=True)
@@ -312,7 +310,7 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
                 report["rng_draws"] = previous["rng_draws"]
             if "map_spray_draws" in previous:
                 report["map_spray_draws"] = previous["map_spray_draws"]
-            shutil.copyfile(args.reference / "og-trace.txt", out / "og-trace.txt")
+            demo.link_or_copy(args.reference / "og-trace.txt", out / "og-trace.txt")
             if (args.reference / "lab-state.txt").exists():
                 shutil.copyfile(args.reference / "lab-state.txt", out / "lab-state.txt")
             lines = (out / "og-trace.txt").read_text().splitlines()
@@ -380,7 +378,7 @@ def main(argv=None, *, replay_stage=None, log=None, display=None, udp_port=None,
             if args.reference:
                 if previous["frames"][key] != json.loads(json.dumps(meta)):
                     raise ValueError(f"Reference trace mismatch: {key}")
-                shutil.copyfile(args.reference / f"{key}.png", out / f"{key}.png")
+                demo.link_or_copy(args.reference / f"{key}.png", out / f"{key}.png")
             else:
                 demo.image(folder / f"og-{n}.rgba", size).save(out / f"{key}.png")
         if args.gallery or args.native_only:

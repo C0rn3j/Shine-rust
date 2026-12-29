@@ -77,13 +77,13 @@ if __name__ == "__main__":
             if args.reference:
                 lab.mkdir()
                 for name in ("shots.json", "EffectLab.slv"):
-                    shutil.copyfile(args.reference / key / name, lab / name)
+                    compare.demo.link_or_copy(args.reference / key / name, lab / name)
                 labels = args.reference / key / "labid.stx"
                 if labels.exists():
-                    shutil.copyfile(labels, lab / labels.name)
+                    compare.demo.link_or_copy(labels, lab / labels.name)
                 sprays = args.reference / key / "LabSprays.ses"
                 if sprays.exists():
-                    shutil.copyfile(sprays, lab / sprays.name)
+                    compare.demo.link_or_copy(sprays, lab / sprays.name)
                 log_mode = "w"
             else:
                 generate(lab, start=key, only=key if key in skies else None, sky_panel=args.sky_panels)

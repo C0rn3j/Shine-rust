@@ -49,12 +49,39 @@ def link_data_tree(source, dest):
         (dest / sub).mkdir(exist_ok=True)
 
 
-def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None, *, symlink_data=False):
+WRITABLE_BIN_FILES = {"shine.ini", "shineeng.dll", "rendogl.dll", "shine.exe",
+                       "shinelog.txt", "og-trace.txt", "shine-rust.log"}
+
+
+def link_or_copy(source, dest):
+    """Hardlink when on the same filesystem, otherwise copy."""
+    source, dest = Path(source), Path(dest)
+    dest.unlink(missing_ok=True)
+    try:
+        os.link(source, dest)
+    except OSError:
+        shutil.copyfile(source, dest)
+
+
+def link_bin_tree(source, dest):
+    """Mirror GAME/Bin with symlinks, skipping files overwritten or written per stage."""
+    dest.mkdir(parents=True, exist_ok=True)
+    for entry in source.iterdir():
+        if entry.name.lower() in WRITABLE_BIN_FILES:
+            continue
+        (dest / entry.name).symlink_to(entry.resolve())
+
+
+def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None, *, symlink_data=True):
     dest = stage / "Bin"
-    shutil.copytree(GAME / "Bin", dest)
+    if symlink_data:
+        link_bin_tree(GAME / "Bin", dest)
+        shutil.copyfile(GAME / "Bin/Shine.ini", dest / "Shine.ini")
+    else:
+        shutil.copytree(GAME / "Bin", dest)
     for dll in ("ShineEng.dll", "RendOGL.dll"):
-        shutil.copyfile(ROOT.parent / "Bin" / dll, dest / dll)
-    shutil.copyfile(launcher, dest / "Shine.exe")
+        link_or_copy(ROOT.parent / "Bin" / dll, dest / dll)
+    link_or_copy(launcher, dest / "Shine.exe")
     ini = dest / "Shine.ini"
     text = ini.read_bytes().decode("latin1")
     options = dict(width=width, height=height, fullscreen=0, colordepth=32,
