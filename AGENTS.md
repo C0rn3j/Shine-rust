@@ -4,6 +4,8 @@
 
 Git commit your work in between milestones. If commit fails due to signing, set `gpgsign = false` in `~/.gitconfig`.
 
+Preserve unrelated changes as they may have been made by the user or another AI running concurrently.
+
 Use a change-specific validation matrix at the end of a run:
 - **Docs only:** check links, exact paths, and consistency with the live files.
 - **Python scripts / tooling:** run the matching `scripts/test-*.py` suite(s).
@@ -244,18 +246,14 @@ on disk. Document switches, prerequisites, coverage, and limitations.
 - In the staged `Bin/Shine.ini`, use `width = 1024`, `height = 768`,
   `fullscreen = 0`, `[Player] Intro_played = 1` and `WelcomeWin = 0`.
 - Run Wine on an isolated Xvfb display with `WAYLAND_DISPLAY` unset,
-  `LIBGL_ALWAYS_SOFTWARE=1` and `WINEDLLOVERRIDES='mscoree,mshtml='`. Xvfb is
-  available at `/tmp/opencode/htt-xvfb/usr/bin/Xvfb` while the temporary files
-  persist; the Arch package is `xorg-server-xvfb`. Disable TCP and use X
-  authentication to protect the display from other local users.
+  `LIBGL_ALWAYS_SOFTWARE=1` and `WINEDLLOVERRIDES='mscoree,mshtml='`.
+  Disable TCP and use X authentication to protect the display from other local users.
 - Use `xdotool search --name 'Shine-2'` to find and focus the window. Capture
   with `xwd -silent -id WINDOW_ID -out /tmp/opencode/game.xwd` and convert with
   `ffmpeg -i /tmp/opencode/game.xwd -frames:v 1 /tmp/opencode/game.png`.
   Set `DISPLAY` to the Xvfb display for X11 commands.
 - The game cursor uses relative motion: inspect captures, move with
-  `xdotool mousemove_relative -- DX DY`, then `xdotool click 1`. A click
-  dismissed the welcome dialog; match navigation and gameplay inputs remain
-  unverified.
+  `xdotool mousemove_relative -- DX DY`, then `xdotool click 1`.
 
 ### `ShineNative` and asset conventions
 
@@ -267,8 +265,7 @@ on disk. Document switches, prerequisites, coverage, and limitations.
 The default-on OpenGL extension fix loads and patches the selected renderer in
 memory; `SHINE_FIX_GL_EXTENSIONS=0` disables it. It replaces the fixed-buffer
 logging loop rather than dropping the extension list as the supplied bugfix
-DLL does. Its Windows build and in-game behavior require verification for the
-current changes; portable long-list tests alone do not validate the bridge.
+DLL does.
 
 ## Further references
 
@@ -279,5 +276,3 @@ current changes; portable long-list tests alone do not validate the bridge.
 - `shine-rust/docs/PROFILING.md`: rendering profiler (`SHINE_GL_STATS=1`), safe headless Xvfb benchmarking (`timeout -s KILL`), `enter.SLV` baselines, and GL 3.3 Core / WebGL 2.0 optimization notes.
 - `shine-rust/README.md`: launcher behavior, current switches and testing.
 - `shine-rust/docs/RESEARCH-HISTORY.md`: chronological archive of early research. Do not treat old build status as current.
-
-The user requested commits between work runs. Preserve unrelated changes.
