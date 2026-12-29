@@ -103,11 +103,26 @@ BSP/PVS/lightmap lumps.
   `advance_live_procedures` (`render/procedures.rs`) only runs portal
   pre-binds for `demo_procedures` rotating mirrors (`rotator.is_some()`),
   omitting static `portal_camera` surfaces (`func_portal` / `PortalN01`
-  targeting `target_portal "glass"` at `(4224, 692, 96)`). Prototype pre-binds
-  saw `water::lava01`, `water::lightrain01`, and `Heat03, 05, 07, 08, 10, 11`
-  through the pulled-back frustum and worsened `Displays07` (`24784 →
-  30591–33628`) regardless of startup interleaving or skipping portal sparks;
-  exact `0x2004aa00` child-view culling and RNG order remain open.
+  targeting `target_portal "glass"` at `(4224, 692, 96)`). OG `gl_Log 1`
+  `OpenGL.log` + `ShineEng` `ResolveTargetPortalDestination` (`0x1011e430`)
+  show a frame-by-frame transition:
+  - Pre-portal frames (through `Render frame 28`): no `Start Render Portal`
+    child view.
+  - First two live portal frames (`Render frame 29–30`): before `func_portal`
+    links to `target_portal "glass"`, `PortalN01` renders an `880`-item BSP /
+    `33`-item object child view (`lightingn25`, `lightingn11`,
+    `hellred01..hell05_purple`, `mcrystal`, `monitorn01`, `lavared01..04`,
+    `green_slime01`, `lavagreen01`, `fog*`).
+  - Subsequent live frames (`Render frame 31+`): switches to a `512`-item BSP
+    (briefly `515` on `Render frame 34–36`) / `8`-item object `target_portal
+    "glass"` view (`hellred01`, `hellorange01`, `hellgreen01`, `hellblue01`,
+    `hell10`, `hell03`, `acid1`, `lavared03`, `lavared02`, `green_slime01`,
+    `lavared04`, `lavagreen01`, `fogn10..13/50..52`).
+  Prototype pre-binds saw `water::lava01`, `water::lightrain01`, and
+  `Heat03, 05, 07, 08, 10, 11` through the pulled-back frustum and worsened
+  `Displays07` (`24784 → 30591–33628`) regardless of startup interleaving or
+  skipping portal sparks; exact `0x2004aa00` child-view culling and RNG order
+  remain open.
 - **Moving-portal depth intervals:** Native estimates `split_depth`
   (`[0, 0.5]`) from visible static portal surfaces only; moving portals and
   per-reflection depth intervals remain unverified.

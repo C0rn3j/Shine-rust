@@ -275,26 +275,32 @@ matches `RendOGL.dll` exactly.
 - **`DrawStencilShadowFullscreenOverlay` (`0x20076670`, `__fastcall`):** When
   `g_nLast_stencil_shadow_frame == g_nRender_frame_counter`, draws a fullscreen
   quad at `RGB (0.6, 0.6, 0.6)` with `GL_NOTEQUAL 0 0xff` and packed state
-  `0x113`, then disables `GL_STENCIL_TEST`.
+  `0x113` (keeps `GL_DEPTH_TEST` enabled and `glDepthMask(1)`) at eye-space
+  `z = -10.0` under the active projection, then disables `GL_STENCIL_TEST`.
+  Because the viewmodel renders in `glDepthRange(0.0, 0.3)` (restored to
+  `[0.0, 1.0]` before the overlay only when post-viewmodel world effectors
+  draw), the overlay depth-rejects the viewmodel instead of darkening it.
 - **Projectiles & explosion debris (`src/frontend/map_view/render/effects.rs`):**
   `render_projectile_models` (e.g., `GrenadeFly` `Projectiles02`) and
   `DebrisKind::Explosion` in `render_debris_and_brass` (e.g., `RocketExplode`
   `Projectiles05`) emit stencil shadow volumes via `stencil_batch` (sampling
   `sample_light_grid_and_dlights_255` when `!model.lighting_diffuse`) and
   disable `GL_STENCIL_TEST` afterward.
-- **Open enhanced-mode finding (`Weapons05–06`):** Both
-  `level/rlauncher.smd` (`Weapons05`) and `level/hyperblaster.smd`
-  (`Weapons06`) have 3 bones (`_joint1`, `Joint2`, `Body`) with all vertices
-  assigned to `_joint1`, `dup_dir_edges = 0`, no duplicate XYZ vertices,
-  `Sort = Opaque`, `Cull = Back`, and `RgbGen = DynLightingDiffuse`. Both pass
-  `0/0` in standard mode. In enhanced mode (`target/lab-spine-fix-enh`),
-  `only_og = 0` on both, and every differing pixel has exact RGB ratio
-  **`0.600`** (Native stencil buffer non-zero where OG is zero): `Weapons05`
-  `live20` `49` px (`x=289..304, y=347..350`), `live23` `1` px (`(390, 337)`);
-  `Weapons06` `live20` `87` px (`x=309..323, y=343..350` and `x=391..403,
-  y=347..354`), `live23` `8` px (`x=391..394, y=340..342`). The root cause in
-  `batch_silhouette` / `0x200762a0` (e.g. `g_anShadow_vertex_adj_counts == 0x20`
-  cap or index vs `(v, uv)` edge pairing) remains open.
+- **Resolved — Viewmodel depth range, overlay depth test & `Sort >= 9` spray
+  `GL_DECR` (`Weapons05–06` → `0/0 · 0/0`):** Commit `fe7b7029` matched
+  `RendOGL` in four files (`src/frontend/map_view/render.rs`,
+  `src/frontend/map_view/render/viewmodel.rs`,
+  `src/frontend/map_view/render/effects.rs`, and
+  `src/frontend/map_view/render/shadows.rs`): `DrawStencilShadowFullscreenOverlay`
+  keeps `GL_DEPTH_TEST` enabled with `glDepthMask(1)` at eye-space `z = -10.0`,
+  the viewmodel uses `glDepthRange(0.0, 0.3)` instead of clearing the depth
+  buffer (restoring `[0.0, 1.0]` before `finish_stencil_shadows()` only when
+  post-viewmodel world effectors draw, otherwise after), and `Sort >= 9`
+  sprays run with stencil `GL_DECR` active when
+  `opts.enhanced_shadows && batch_shadows`. This cleared both enhanced
+  `Weapons05` (`49/1 → 0/0`) and `Weapons06` (`87/8 → 0/0`), bringing enhanced
+  parity to `53/56` model bays (only 1 px residuals remain on `Mirrors11`,
+  `Projectiles02`, and `Projectiles05`).
 
 ---
 
@@ -304,9 +310,9 @@ matches `RendOGL.dll` exactly.
 |---|---|---|
 | Sparse keyframe `f64` sampling | `0x2001d000`, `0x2001ddf0` | `src/renderer/formats/sma/preview_gates.rs` (`sample_track_f64`) |
 | Layered blend modes `0/1/5/6/7` in `f64` | `0x2001ddf0` | `src/renderer/formats/skeleton/skinning.rs` (`layered_pose_matrices_with_rotations_and_scale`) |
-| Bone hierarchy propagation | `0x200186e0`, `0x20002780` | `src/renderer/formats/skeleton/smd_pose.rs` (`pose_matrices::<true>`, `mul::<true>`) |
+| Bone hierarchy propagation | `0x200186e0`, `0x20002780` | `shared/smd_pose.rs` (`pose_matrices::<true>`, `mul::<true>`) |
 | Shared `PlayerAnim.sms` scale & ordinals | `0x20015d30`, `0x2001fbe0` | `src/frontend/map_view/render/actors.rs` (`render_bots`) |
 | Attached weapon rendering & `0..255` light | `0x2001ac40`, `0x20047770`, `0x20049420`, `0x20042c70` | `src/frontend/map_view/render/actors.rs` (`draw_attachment_lit`), `src/frontend/map_view/sim/world_movers.rs` (`sample_light_grid_and_dlights_255`), `src/frontend/map_view/render/math.rs` (`bone_light`, `packed_light_255`) |
 | Decal quad build & x87 side planes / clipping | `0x1000ad30`, `0x10128cd0`, `0x101289d0` | `src/frontend/map_view/sim_effects.rs` (`mark_clip_planes`, `clip_mark_poly_x87`, `clip_mark_in_basis`) |
 | Actor shadow mark trace & byte expansion | `0x1000f5d0`, `0x10129c00` | `src/frontend/map_view/render/shadows.rs` (`trace_actor_shadow`) |
-| Enhanced stencil shadow volumes & strips | `0x2001a6e0`, `0x20074260`, `0x200760e0`, `0x200762a0`, `0x20076670` | `src/frontend/map_view/render/shadows.rs` (`batch_silhouette`, `stencil_batch`, `finish_stencil_shadows`), `src/frontend/map_view/render/actors.rs` (`render_pickups`, `render_bots`) |
+| Enhanced stencil shadow volumes & strips | `0x2001a6e0`, `0x20074260`, `0x200760e0`, `0x200762a0`, `0x20076670` | `src/frontend/map_view/render.rs`, `src/frontend/map_view/render/viewmodel.rs`, `src/frontend/map_view/render/effects.rs`, `src/frontend/map_view/render/shadows.rs` (`batch_silhouette`, `stencil_batch`, `finish_stencil_shadows`), `src/frontend/map_view/render/actors.rs` (`render_pickups`, `render_bots`) |

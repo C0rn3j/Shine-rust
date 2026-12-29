@@ -96,11 +96,17 @@ Remaining work when resuming rendering parity (`283/299` standard, `53/56`
 enhanced verified exact):
 
 1. **Fix static `portal_camera` (`Mirrors01` `PortalN01`) procedure pre-bind**
-   for `Displays07` (`24784/29883`). In live tests, pulling main-view planes
-   back through `portal_camera` included `water::lava01`, `water::lightrain01`,
-   and `Heat03, 05, 07, 08, 10, 11` and shifted `Displays06` / `Mcrystal`
-   (`Water::Pattern01`) worse (`30591–33628`) regardless of startup
-   interleaving or skipping portal sparks; verify the exact `0x2004aa00`
-   child-view frustum/aperture culling and RNG draw sequence in OG.
+   for `Displays07` (`24784/29883`). OG `gl_Log 1` `OpenGL.log` shows a
+   `ResolveTargetPortalDestination` (`0x1011e430`) transition from an
+   `880`-item pre-link child view on the first two live portal frames
+   (`Render frame 29–30`) to a `512`-item `target_portal "glass"` view on
+   subsequent frames (`Render frame 31+`; see
+   [PORTALS-AND-PVS-RE.md](./PORTALS-AND-PVS-RE.md)). In live tests, pulling
+   main-view planes back through `portal_camera` included `water::lava01`,
+   `water::lightrain01`, and `Heat03, 05, 07, 08, 10, 11` and shifted
+   `Displays06` / `Mcrystal` (`Water::Pattern01`) worse (`30591–33628`)
+   regardless of startup interleaving or skipping portal sparks; verify the
+   exact `0x2004aa00` child-view frustum/aperture culling and RNG draw sequence
+   in OG.
 2. **Inspect minor 1–2 px residuals** (`Physics02`/`Sprays02`, `Players20` std,
    `Mirrors11` enh, `Projectiles02, 05` enh, `Projectiles02, 05, 07, 09` std).
