@@ -17,8 +17,10 @@ from demo_presets import PRESETS, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRESS = ROOT / "progress"
+DECOMP_PROGRESS = ROOT / "decomp/progress.json"
 REPO = "https://github.com/C0rn3j/Shine-rust"
 MODES = {"playback": "Native playback", "render": "Original camera", "repeat": "Original repeat"}
+DECOMP_STATUS_LABELS = {"match": "MATCH", "diff": "DIFF", "missing": "MISSING"}
 
 
 def snapshot(report, revision):
@@ -167,8 +169,9 @@ def table(headers, rows):
     return f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
-def render(data, results, modules):
+def render(data, results, modules, has_decomp=False):
     revision = data["revision"]
+    decomp_nav = ' · <a href="decomp/progress.html">Decomp progress</a>' if has_decomp else ""
     parts = [f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shine Rust · Progress</title>
@@ -182,7 +185,7 @@ td,th{{text-align:right;padding:.45rem .6rem;border-bottom:1px solid #8885;white
 th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;accent-color:var(--accent)}}
 @media(max-width:680px){{progress{{display:none}}td,th{{padding:.4rem;font-size:.88rem}}}}
 </style><body><main>
-<a href="{REPO}">Shine Rust</a> · <a href="progress.json">Raw data</a>
+<a href="{REPO}">Shine Rust</a>{decomp_nav} · <a href="progress.json">Raw data</a>
 <h1>Project progress</h1>
 <img src="progress.svg" width="780" style="max-width:100%" alt="Summary of screenshot and naming metrics below">
 <h2>Demo screenshot match</h2>
@@ -246,6 +249,325 @@ These counts cover the engine, renderer, map compilers and editor and cannot mea
     return "\n".join(parts)
 
 
+def code_inventory(dll, directory=PROGRESS):
+    def read(suffix):
+        with (directory / f"{dll}{suffix}.csv").open(encoding="utf-8", newline="") as stream:
+            return list(csv.DictReader(stream))
+
+    quality = read("-function-quality")
+    reviews = read("-re")
+    if not quality or Counter(r["address"] for r in quality) != Counter(r["address"] for r in reviews):
+        raise ValueError(f"{dll}: refresh mismatched function-quality and review inventories")
+    categories = {r["address"]: r["category"] for r in reviews}
+    all_bytes = 0
+    code_funcs = 0
+    code_bytes = 0
+    for row in quality:
+        size = int(row["body_size"])
+        if size < 0:
+            raise ValueError(f"{dll}: negative body_size for {row['address']}")
+        all_bytes += size
+        if categories[row["address"]] == "unclassified":
+            code_funcs += 1
+            code_bytes += size
+    return {
+        "all_functions": len(quality),
+        "all_bytes": all_bytes,
+        "code_functions": code_funcs,
+        "code_bytes": code_bytes,
+    }
+
+
+def _require_int(obj, key, minimum=0):
+    value = obj.get(key)
+    if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
+        raise ValueError(f"Invalid integer field {key!r}: {value!r}")
+    return value
+
+
+def load_decomp_progress(path, progress_dir=PROGRESS):
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if raw.get("schema_version") != 1:
+        raise ValueError(f"Unsupported decomp schema_version: {raw.get('schema_version')!r}")
+    revision = raw.get("revision", "")
+    if not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{40}", revision):
+        raise ValueError("Decomp progress revision must be a 40-char lowercase hex commit hash")
+    raw_targets = raw.get("targets")
+    if not isinstance(raw_targets, list) or not raw_targets:
+        raise ValueError("Decomp progress must contain a non-empty targets list")
+
+    targets = []
+    totals = {
+        "all_functions": 0,
+        "all_bytes": 0,
+        "code_functions": 0,
+        "code_bytes": 0,
+        "tracked_funcs": 0,
+        "exact_funcs": 0,
+        "tracked_bytes": 0,
+        "exact_bytes": 0,
+        "masked_bytes": 0,
+        "unit_count": 0,
+    }
+    for target in raw_targets:
+        sha256 = target.get("sha256", "")
+        if not isinstance(sha256, str) or not re.fullmatch("[0-9a-f]{64}", sha256):
+            raise ValueError(f"Invalid sha256 for target {target.get('name')!r}")
+        inv_name = target.get("inventory") or target["name"]
+        inv = code_inventory(inv_name, progress_dir)
+        units = []
+        t_tracked_funcs = 0
+        t_exact_funcs = 0
+        t_tracked_bytes = 0
+        t_exact_bytes = 0
+        t_masked_bytes = 0
+        for unit in target.get("units", []):
+            funcs = []
+            u_exact_funcs = 0
+            u_tracked_bytes = 0
+            u_exact_bytes = 0
+            u_masked_bytes = 0
+            for fn in unit.get("functions", []):
+                orig_bytes = _require_int(fn, "orig_bytes", 0)
+                comp_bytes = _require_int(fn, "comp_bytes", 0)
+                raw_matched = _require_int(fn, "raw_matched_bytes", 0)
+                masked_matched = _require_int(fn, "masked_matched_bytes", 0)
+                reloc_bytes = _require_int(fn, "reloc_bytes", 0)
+                if masked_matched > orig_bytes or raw_matched > orig_bytes:
+                    raise ValueError(f"Matched bytes exceed orig_bytes for {fn.get('name')!r}")
+                status = fn.get("status")
+                if status not in DECOMP_STATUS_LABELS:
+                    raise ValueError(f"Invalid status {status!r} for {fn.get('name')!r}")
+                exact = bool(fn.get("exact"))
+                if exact and status != "match":
+                    raise ValueError(f"Inconsistent exact/status for {fn.get('name')!r}")
+                u_tracked_bytes += orig_bytes
+                u_masked_bytes += masked_matched
+                if exact:
+                    u_exact_funcs += 1
+                    u_exact_bytes += orig_bytes
+                funcs.append({
+                    **fn,
+                    "orig_bytes": orig_bytes,
+                    "comp_bytes": comp_bytes,
+                    "raw_matched_bytes": raw_matched,
+                    "masked_matched_bytes": masked_matched,
+                    "reloc_bytes": reloc_bytes,
+                    "exact": exact,
+                    "status": status,
+                })
+            u_tracked_funcs = len(funcs)
+            t_tracked_funcs += u_tracked_funcs
+            t_exact_funcs += u_exact_funcs
+            t_tracked_bytes += u_tracked_bytes
+            t_exact_bytes += u_exact_bytes
+            t_masked_bytes += u_masked_bytes
+            units.append({
+                "source": unit["source"],
+                "compiler": unit.get("compiler", "msvc6.4"),
+                "flags": list(unit.get("flags", [])),
+                "functions": funcs,
+                "tracked_funcs": u_tracked_funcs,
+                "exact_funcs": u_exact_funcs,
+                "tracked_bytes": u_tracked_bytes,
+                "exact_bytes": u_exact_bytes,
+                "masked_bytes": u_masked_bytes,
+                "exact_byte_pct": 100.0 * u_exact_bytes / u_tracked_bytes if u_tracked_bytes else 0.0,
+                "masked_byte_pct": 100.0 * u_masked_bytes / u_tracked_bytes if u_tracked_bytes else 0.0,
+            })
+
+        t_entry = {
+            "name": target["name"],
+            "binary": target["binary"],
+            "sha256": sha256,
+            "image_base": target.get("image_base", ""),
+            "config": target.get("config", ""),
+            "inventory": inv_name,
+            "inventory_totals": inv,
+            "units": units,
+            "unit_count": len(units),
+            "tracked_funcs": t_tracked_funcs,
+            "exact_funcs": t_exact_funcs,
+            "tracked_bytes": t_tracked_bytes,
+            "exact_bytes": t_exact_bytes,
+            "masked_bytes": t_masked_bytes,
+            "exact_code_pct": 100.0 * t_exact_bytes / inv["code_bytes"] if inv["code_bytes"] else 0.0,
+            "exact_func_pct": 100.0 * t_exact_funcs / inv["code_functions"] if inv["code_functions"] else 0.0,
+            "tracked_byte_pct": 100.0 * t_exact_bytes / t_tracked_bytes if t_tracked_bytes else 0.0,
+        }
+        targets.append(t_entry)
+        totals["all_functions"] += inv["all_functions"]
+        totals["all_bytes"] += inv["all_bytes"]
+        totals["code_functions"] += inv["code_functions"]
+        totals["code_bytes"] += inv["code_bytes"]
+        totals["tracked_funcs"] += t_tracked_funcs
+        totals["exact_funcs"] += t_exact_funcs
+        totals["tracked_bytes"] += t_tracked_bytes
+        totals["exact_bytes"] += t_exact_bytes
+        totals["masked_bytes"] += t_masked_bytes
+        totals["unit_count"] += len(units)
+
+    totals["exact_code_pct"] = (
+        100.0 * totals["exact_bytes"] / totals["code_bytes"] if totals["code_bytes"] else 0.0
+    )
+    totals["exact_func_pct"] = (
+        100.0 * totals["exact_funcs"] / totals["code_functions"] if totals["code_functions"] else 0.0
+    )
+    totals["tracked_byte_pct"] = (
+        100.0 * totals["exact_bytes"] / totals["tracked_bytes"] if totals["tracked_bytes"] else 0.0
+    )
+    return {
+        "schema_version": 1,
+        "revision": revision,
+        "targets": targets,
+        "totals": totals,
+    }
+
+
+def decomp_summary_svg(summary):
+    totals = summary["totals"]
+    metrics = [
+        (
+            "Matched code (bytes)",
+            totals["exact_code_pct"],
+            f'{totals["exact_bytes"]:,} / {totals["code_bytes"]:,} B',
+        ),
+        (
+            "Matched functions",
+            totals["exact_func_pct"],
+            f'{totals["exact_funcs"]:,} / {totals["code_functions"]:,} code funcs',
+        ),
+        (
+            "Tracked units",
+            totals["tracked_byte_pct"],
+            f'{totals["exact_funcs"]} / {totals["tracked_funcs"]} funcs · {totals["unit_count"]} unit'
+            + ("s" if totals["unit_count"] != 1 else ""),
+        ),
+    ]
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="780" height="124" viewBox="0 0 780 124">',
+        '<rect width="780" height="124" rx="10" fill="#17232d"/>',
+        '<g font-family="sans-serif" fill="#eaf4fa">',
+    ]
+    for i, (label, value, caption) in enumerate(metrics):
+        x = i * 260 + 18
+        fill_w = max(0.0, min(224.0, 2.24 * value))
+        parts.append(
+            f'<text x="{x}" y="27" font-size="16">{escape(label)}</text>'
+            f'<text x="{x}" y="65" font-size="30" font-weight="bold">{percent(value)}</text>'
+            f'<rect x="{x}" y="82" width="224" height="6" rx="3" fill="#465867"/>'
+            f'<rect x="{x}" y="82" width="{fill_w:.2f}" height="6" rx="3" fill="#5ce0bc"/>'
+            f'<text x="{x}" y="108" font-size="12" fill="#9cb3c4">{escape(caption)}</text>'
+        )
+    return "\n".join(parts + ["</g></svg>"])
+
+
+def render_decomp(summary):
+    revision = summary["revision"]
+    targets = summary["targets"]
+    compilers = sorted({u["compiler"] for t in targets for u in t["units"]})
+    compiler_label = " / ".join(compilers) if compilers else "MSVC 6.0"
+    sha_summary = ", ".join(f'{escape(t["binary"])} <code>{t["sha256"][:12]}</code>' for t in targets)
+    parts = [f"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shine Rust · Decompilation Progress</title>
+<style>
+:root{{color-scheme:light dark;--accent:light-dark(#007562,#5ce0bc);--muted:light-dark(#55636e,#9cb3c4)}}
+body{{font:16px/1.5 system-ui;margin:auto;max-width:960px;padding:2rem 1rem}}
+a,summary{{color:var(--accent)}}summary{{cursor:pointer;font-weight:bold;padding:.65rem 0}}
+h1,h2{{line-height:1.2}}h2{{margin-top:2rem}}.scroll{{overflow:auto}}
+table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}
+td,th{{text-align:right;padding:.45rem .6rem;border-bottom:1px solid #8885;white-space:nowrap}}
+th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;accent-color:var(--accent)}}
+.muted{{color:var(--muted)}}.badge-match{{color:var(--accent);font-weight:bold}}.badge-diff{{color:light-dark(#9a5b00,#f0b95b);font-weight:bold}}.badge-missing{{color:light-dark(#b02a2a,#f07a7a);font-weight:bold}}
+@media(max-width:680px){{progress{{display:none}}td,th{{padding:.4rem;font-size:.88rem}}}}
+</style><body><main>
+<a href="{REPO}">Shine Rust</a> · <a href="../progress.html">Project progress</a> · <a href="progress.json">Raw data</a>
+<h1>Matching C++ decompilation progress</h1>
+<img src="progress.svg" width="780" style="max-width:100%" alt="Summary of matched C++ decompilation progress">
+<p>Toolchain: {escape(compiler_label)} · targets: {sha_summary} · measurement baseline
+<a href="{REPO}/commit/{revision}">{revision[:7]}</a></p>"""]
+
+    parts.append("<h2>Targets</h2>")
+    parts.append(table(
+        ["Binary", "Matched / code funcs", "Matched / code bytes", "Tracked funcs", "Tracked bytes", "Units"],
+        [
+            (
+                escape(t["binary"]),
+                f'{t["exact_funcs"]:,} / {t["inventory_totals"]["code_functions"]:,} · {bar(t["exact_func_pct"])}',
+                f'{t["exact_bytes"]:,} / {t["inventory_totals"]["code_bytes"]:,} B · {bar(t["exact_code_pct"])}',
+                f'{t["tracked_funcs"]:,}',
+                f'{t["tracked_bytes"]:,} B',
+                f'{t["unit_count"]}',
+            )
+            for t in targets
+        ],
+    ))
+    inv_notes = ", ".join(
+        f'{escape(t["binary"])}: {t["inventory_totals"]["all_functions"]:,} total funcs / '
+        f'{t["inventory_totals"]["all_bytes"]:,} total B'
+        for t in targets
+    )
+    parts.append(
+        "<p class=\"muted\">Code totals come from <code>progress/&lt;DLL&gt;-function-quality.csv</code> "
+        "excluding compiler-generated helpers (<code>catch</code>, <code>unwind</code>, <code>thunk</code>, "
+        f"<code>crt-*</code>, <code>stack-probe</code>). Full inventory counts: {inv_notes}.</p>"
+    )
+
+    parts.append("<h2>Translation units</h2>")
+    unit_rows = []
+    for t in targets:
+        for u in t["units"]:
+            src_url = f'{REPO}/blob/main/decomp/{u["source"]}'
+            flags_str = " ".join(u["flags"])
+            unit_rows.append((
+                f'<a href="{escape(src_url)}"><code>{escape(u["source"])}</code></a>',
+                f'<code>{escape(u["compiler"])}</code> <span class="muted">{escape(flags_str)}</span>',
+                f'{u["exact_funcs"]} / {u["tracked_funcs"]}',
+                f'{u["exact_bytes"]:,} / {u["tracked_bytes"]:,} B · {bar(u["exact_byte_pct"])}',
+                percent(u["masked_byte_pct"]),
+            ))
+    parts.append(table(
+        ["Source", "Compiler & flags", "Matched funcs", "Exact bytes", "Masked accuracy"],
+        unit_rows,
+    ))
+
+    parts.append("<h2>Functions by unit</h2>")
+    for t in targets:
+        for u in t["units"]:
+            summary_label = (
+                f'{escape(t["binary"])} · {escape(u["source"])} '
+                f'({u["exact_funcs"]}/{u["tracked_funcs"]} matched, '
+                f'{u["exact_bytes"]:,}/{u["tracked_bytes"]:,} B)'
+            )
+            rows = []
+            for fn in u["functions"]:
+                orig = fn["orig_bytes"]
+                masked_pct = 100.0 * fn["masked_matched_bytes"] / orig if orig else 100.0
+                status = fn["status"]
+                badge = f'<span class="badge-{status}">{DECOMP_STATUS_LABELS[status]}</span>'
+                rows.append((
+                    f'<code>{escape(fn["name"])}</code>',
+                    f'<code>{escape(fn["va"])}</code>',
+                    f'{orig:,}',
+                    f'{fn["comp_bytes"]:,}',
+                    bar(masked_pct),
+                    f'{fn["reloc_bytes"]:,}',
+                    badge,
+                ))
+            parts.append(
+                f'<details open><summary>{summary_label}</summary>'
+                + table(["Function", "VA", "Orig B", "Comp B", "Masked match", "Reloc B", "Status"], rows)
+                + "</details>"
+            )
+
+    parts.append(
+        f'<p><a href="{REPO}/tree/main/decomp">Decomp harness</a> · '
+        f'<a href="{REPO}/tree/main/progress">Inventories and counting rules</a></p></main></body></html>'
+    )
+    return "\n".join(parts)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "target/progress")
@@ -253,6 +575,7 @@ def main():
     source.add_argument("--record", type=Path, help="import a --preset all --mode both --repeat output directory")
     source.add_argument("--capture", action="store_true", help="run compare-demo.py and refresh the snapshot")
     parser.add_argument("--progress-dir", type=Path, default=PROGRESS, help="inventory and demo measurement directory")
+    parser.add_argument("--decomp-progress", type=Path, default=DECOMP_PROGRESS, help="decomp progress JSON path")
     parser.add_argument("--revision", help="full commit hash used to capture --record")
     args = parser.parse_args()
     if bool(args.record) != bool(args.revision):
@@ -271,13 +594,25 @@ def main():
                "ShineMap_v50": inventory("ShineMap_v50", "shinemap_v50.json", args.progress_dir),
                "ShineMap_v51": inventory("ShineMap_v51", "shinemap_v51.json", args.progress_dir),
                "ShineRadiant": inventory("ShineRadiant", "shineradiant.json", args.progress_dir)}
-    html = render(data, results, modules)
+    has_decomp = args.decomp_progress.exists()
+    html = render(data, results, modules, has_decomp=has_decomp)
     args.out.mkdir(parents=True, exist_ok=True)
     for filename in ("index.html", "progress.html"):
         (args.out / filename).write_text(html, encoding="utf-8")
     (args.out / "progress.svg").write_text(summary_svg(results, modules), encoding="utf-8")
     (args.out / "progress.json").write_text(json.dumps(
         dict(capture=data, comparisons=results, libraries=modules), indent=2, allow_nan=False) + "\n")
+    if has_decomp:
+        decomp_summary = load_decomp_progress(args.decomp_progress, args.progress_dir)
+        decomp_out = args.out / "decomp"
+        decomp_out.mkdir(parents=True, exist_ok=True)
+        decomp_html = render_decomp(decomp_summary)
+        for filename in ("index.html", "progress.html"):
+            (decomp_out / filename).write_text(decomp_html, encoding="utf-8")
+        (decomp_out / "progress.svg").write_text(decomp_summary_svg(decomp_summary), encoding="utf-8")
+        (decomp_out / "progress.json").write_text(
+            json.dumps(decomp_summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
     if args.record or args.capture:
         measurement.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
         print(f"Updated {measurement}")

@@ -1,5 +1,12 @@
 # RendOGL.dll Matching Decompilation (`shine-rust/decomp/`)
 
+<p align="center">
+	<a href="https://c0rn3j.github.io/Shine-rust/decomp/progress.html">
+		<img src="https://c0rn3j.github.io/Shine-rust/decomp/progress.svg" alt="Matching C++ decompilation progress"><br>
+		Decompilation progress: matched functions, code bytes, and translation units
+	</a>
+</p>
+
 Experimental 1:1 matching C++ reconstruction harness targeting `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`).
 
 ## Layout
@@ -35,9 +42,10 @@ From `shine-rust/decomp/`:
 ```sh
 python3 scripts/build.py --no-warm
 python3 scripts/diff_func.py
+python3 scripts/diff_func.py --write-progress
 ```
 
-Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches.
+Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--write-progress` updates `decomp/progress.json` (used to generate `decomp/progress.html` and `decomp/progress.svg`).
 
 > Note: `build.py` redirects `wineserver -p` stdio to `DEVNULL` and enforces a 30s timeout on `wine CL.EXE` so headless runs cannot hang on inherited pipes. Pass `--no-warm` for single-unit compiles if you don't want a persistent `wineserver`.
 

@@ -6,6 +6,8 @@ on:
     paths:
       - 'progress/**'
       - 'demos/**'
+      - 'decomp/progress.json'
+      - 'decomp/config/**'
       - 'scripts/progress_page.py'
       - 'scripts/demo_presets.py'
       - 'scripts/test-progress-page.py'

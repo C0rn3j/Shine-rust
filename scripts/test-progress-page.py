@@ -2,6 +2,8 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -78,6 +80,128 @@ class ProgressPageTests(unittest.TestCase):
         data["sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "Demo differs"):
             page.comparisons(data)
+
+    def test_code_inventory_rendogl(self):
+        inv = page.code_inventory("RendOGL")
+        self.assertGreater(inv["all_functions"], inv["code_functions"])
+        self.assertGreater(inv["all_bytes"], inv["code_bytes"])
+        self.assertGreater(inv["code_functions"], 0)
+        self.assertGreater(inv["code_bytes"], 0)
+
+    def test_decomp_progress_validation_and_render(self):
+        inv = page.code_inventory("RendOGL")
+        sample = {
+            "schema_version": 1,
+            "revision": "c" * 40,
+            "targets": [
+                {
+                    "name": "RendOGL",
+                    "binary": "RendOGL.dll",
+                    "sha256": "d" * 64,
+                    "image_base": "0x20000000",
+                    "config": "config/rendogl_symbols.json",
+                    "inventory": "RendOGL",
+                    "units": [
+                        {
+                            "source": "src/RendOGL/math_util.cpp",
+                            "compiler": "msvc6.4",
+                            "flags": ["/nologo", "/c", "/O2", "/G5"],
+                            "functions": [
+                                {
+                                    "name": "MultiplyMatrix3x3",
+                                    "va": "0x20001e50",
+                                    "end_va": "0x20001f37",
+                                    "orig_bytes": 231,
+                                    "comp_bytes": 231,
+                                    "raw_matched_bytes": 231,
+                                    "masked_matched_bytes": 231,
+                                    "reloc_bytes": 0,
+                                    "exact": True,
+                                    "status": "match",
+                                },
+                                {
+                                    "name": "FindBestNormalTableIndex",
+                                    "va": "0x20001a20",
+                                    "end_va": "0x20001a79",
+                                    "orig_bytes": 89,
+                                    "comp_bytes": 89,
+                                    "raw_matched_bytes": 77,
+                                    "masked_matched_bytes": 85,
+                                    "reloc_bytes": 8,
+                                    "exact": False,
+                                    "status": "diff",
+                                },
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            decomp_json = tmp_path / "decomp.json"
+            decomp_json.write_text(json.dumps(sample), encoding="utf-8")
+            summary = page.load_decomp_progress(decomp_json)
+            self.assertEqual(summary["totals"]["exact_funcs"], 1)
+            self.assertEqual(summary["totals"]["tracked_funcs"], 2)
+            self.assertEqual(summary["totals"]["exact_bytes"], 231)
+            self.assertEqual(summary["totals"]["tracked_bytes"], 320)
+            self.assertEqual(summary["totals"]["code_bytes"], inv["code_bytes"])
+
+            svg = page.decomp_summary_svg(summary)
+            labels = list(ElementTree.fromstring(svg).itertext())
+            self.assertIn("Matched code (bytes)", labels)
+            self.assertIn("Matched functions", labels)
+            self.assertIn("Tracked units", labels)
+            self.assertIn(f'231 / {inv["code_bytes"]:,} B', labels)
+            self.assertIn("1 / 2 funcs · 1 unit", labels)
+
+            html = page.render_decomp(summary)
+            self.assertIn("../progress.html", html)
+            self.assertIn("src/RendOGL/math_util.cpp", html)
+            self.assertIn("MultiplyMatrix3x3", html)
+            self.assertIn("FindBestNormalTableIndex", html)
+            self.assertIn("MATCH", html)
+            self.assertIn("DIFF", html)
+
+            out_dir = tmp_path / "site"
+            with patch.object(
+                sys,
+                "argv",
+                ["progress_page.py", "--out", str(out_dir), "--decomp-progress", str(decomp_json)],
+            ):
+                page.main()
+            for rel in (
+                "index.html",
+                "progress.html",
+                "progress.svg",
+                "progress.json",
+                "decomp/index.html",
+                "decomp/progress.html",
+                "decomp/progress.svg",
+                "decomp/progress.json",
+            ):
+                self.assertTrue((out_dir / rel).is_file(), f"Missing {rel}")
+            self.assertIn("decomp/progress.html", (out_dir / "progress.html").read_text(encoding="utf-8"))
+
+            # Reject unsupported schema version.
+            decomp_json.write_text(json.dumps({**sample, "schema_version": 2}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "schema_version"):
+                page.load_decomp_progress(decomp_json)
+
+            # Reject matched bytes > orig_bytes.
+            bad = json.loads(json.dumps(sample))
+            bad["targets"][0]["units"][0]["functions"][0]["masked_matched_bytes"] = 999
+            decomp_json.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "exceed orig_bytes"):
+                page.load_decomp_progress(decomp_json)
+
+            # Reject inconsistent exact/status.
+            bad2 = json.loads(json.dumps(sample))
+            bad2["targets"][0]["units"][0]["functions"][1]["exact"] = True
+            decomp_json.write_text(json.dumps(bad2), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Inconsistent exact/status"):
+                page.load_decomp_progress(decomp_json)
 
 
 if __name__ == "__main__":

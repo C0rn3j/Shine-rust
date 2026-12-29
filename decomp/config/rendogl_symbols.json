@@ -1,4 +1,6 @@
 {
+  "name": "RendOGL",
+  "inventory": "RendOGL",
   "binary": "../../Bin/RendOGL.dll",
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "image_base": "0x20000000",

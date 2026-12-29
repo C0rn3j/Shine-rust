@@ -13,6 +13,13 @@
 	</a>
 </p>
 
+<p align="center">
+	<a href="https://c0rn3j.github.io/Shine-rust/decomp/progress.html">
+		<img src="https://c0rn3j.github.io/Shine-rust/decomp/progress.svg" alt="Matching C++ decompilation progress"><br>
+		Decompilation progress: matched functions, code bytes, and translation units
+	</a>
+</p>
+
 # About
 
 Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.

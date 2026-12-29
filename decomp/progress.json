@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "revision": "b0534564fd69bb83ac4d8dee06badcff4bcae6cc",
+  "targets": [
+    {
+      "name": "RendOGL",
+      "binary": "RendOGL.dll",
+      "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
+      "image_base": "0x20000000",
+      "config": "config/rendogl_symbols.json",
+      "inventory": "RendOGL",
+      "units": [
+        {
+          "source": "src/RendOGL/math_util.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "FindBestNormalTableIndex",
+              "va": "0x20001a20",
+              "end_va": "0x20001a79",
+              "orig_bytes": 89,
+              "comp_bytes": 89,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 85,
+              "reloc_bytes": 8,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "SubtractScaledAxisComponent",
+              "va": "0x20001cf0",
+              "end_va": "0x20001d79",
+              "orig_bytes": 137,
+              "comp_bytes": 137,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 137,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildPerpendicularVectorCandidate",
+              "va": "0x20001d80",
+              "end_va": "0x20001e45",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 185,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix3x3",
+              "va": "0x20001e50",
+              "end_va": "0x20001f37",
+              "orig_bytes": 231,
+              "comp_bytes": 231,
+              "raw_matched_bytes": 231,
+              "masked_matched_bytes": 231,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClassifyBoundsAgainstPlane",
+              "va": "0x20001f40",
+              "end_va": "0x20002148",
+              "orig_bytes": 520,
+              "comp_bytes": 504,
+              "raw_matched_bytes": 52,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 40,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "FindPositiveUnitNormalAxis",
+              "va": "0x20002170",
+              "end_va": "0x200021b7",
+              "orig_bytes": 71,
+              "comp_bytes": 71,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 71,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetPlaneNormalSignBits",
+              "va": "0x200021c0",
+              "end_va": "0x200021f3",
+              "orig_bytes": 51,
+              "comp_bytes": 51,
+              "raw_matched_bytes": 47,
+              "masked_matched_bytes": 51,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RoundUpPowerOfTwoPositive",
+              "va": "0x20002200",
+              "end_va": "0x20002229",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
