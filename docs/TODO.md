@@ -1,7 +1,7 @@
 # TODO
 
 # General
-- [ ] Things in [TODO_AI.md](./TODO_AI.md)
+- [ ] Things in [TODO_AI.md](../TODO_AI.md)
 - [ ] Restructure/cleanup the codebase when things are relatively done to not have single-file behemots spanning XXk lines
 - [ ] Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
 - [ ] An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.

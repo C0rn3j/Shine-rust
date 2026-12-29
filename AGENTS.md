@@ -245,7 +245,7 @@ current changes; portable long-list tests alone do not validate the bridge.
 ## Further references
 
 - `shine-rust/docs/RE-IMPROVEMENT.md`: current RE database snapshot, known non-issues, MCP guardrails, and prioritized backlog.
-- `shine-rust/docs/TODO_AI.md`: live `ShineNative` runtime parity checklist.
+- `shine-rust/docs/TODO.md` & `shine-rust/TODO_AI.md`: active `ShineNative` TODO list and 302-callback AI parity audit.
 - `shine-rust/docs/AI-DEBUGGING.md`: `Shine.exe -dedicated` headless mode, deterministic RNG/dt hooks, OG `ai_write_bot_log`/`ai_ophistory` logging, and `scripts/compare-ai.py` OG vs. `ShineNative` diff workflow.
 - `shine-rust/docs/PROFILING.md`: rendering profiler (`SHINE_GL_STATS=1`), safe headless Xvfb benchmarking (`timeout -s KILL`), `enter.SLV` baselines, and GL 3.3 Core / WebGL 2.0 optimization notes.
 - `shine-rust/README.md`: launcher behavior, current switches and testing.

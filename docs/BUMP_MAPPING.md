@@ -19,7 +19,7 @@ by which renderer DLL is loaded:
 `RendD3D8.dll` SHA-256: `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06` (base `0x20000000`).  
 `RendOGL.dll` SHA-256: `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493` (base `0x20000000`).
 
-See also [D3D8-BUMP-RE.md](D3D8-BUMP-RE.md) and [OpenGL_Improvements.md](OpenGL_Improvements.md).
+See also [OpenGL_Improvements.md](OpenGL_Improvements.md).
 
 ---
 
@@ -53,7 +53,7 @@ nor EMBM (`0x4`) is active, `_bump` scripts are skipped completely.
 ### Procedural Water (`WaterPhong`, `FUN_20005c70`)
 `BumpMapLight`, `BumpMapAngle`, and `BumpOnly` are separate software-water
 parameters used by `WaterPhong::*_bump` procedures, unrelated to hardware
-EMBM/DOT3 surface passes. See [WATER-ANIMATION-AND-FOUNTAIN-HANDOFF.md](WATER-ANIMATION-AND-FOUNTAIN-HANDOFF.md).
+EMBM/DOT3 surface passes. See [WATER-AND-PARTICLES-RE.md](WATER-AND-PARTICLES-RE.md).
 
 ---
 
