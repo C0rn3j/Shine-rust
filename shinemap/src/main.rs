@@ -77,6 +77,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
   --keep-v50-contents         Preserve recovered v50 collision on translucent brushes
   --replay-textures           With --legacy-bugs +bsp -onlyobjs, append original duplicate texture records
+  --allow-overlapping-faces   Skip the coplanar overlapping world-face check during +bsp
   --vis-checkpoint <file>     Save or resume exact +vis rows using a trusted local file
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
@@ -488,6 +489,7 @@ fn main() -> ExitCode {
     let mut legacy_bugs = false;
     let mut keep_v50_contents = false;
     let mut replay_textures = false;
+    let mut allow_overlapping_faces = false;
     let mut padding = None;
     let mut checkpoint = None;
     let mut ini = None;
@@ -545,6 +547,8 @@ fn main() -> ExitCode {
             keep_v50_contents = true;
         } else if arg == "--replay-textures" {
             replay_textures = true;
+        } else if arg == "--allow-overlapping-faces" {
+            allow_overlapping_faces = true;
         } else {
             let takes_path = matches!(arg.to_str(), Some("--textures" | "--from" | "--output"));
             rest.push(arg);
@@ -606,6 +610,10 @@ fn main() -> ExitCode {
         );
     }
     let build = bsp_selected && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
+    if allow_overlapping_faces && !build {
+        eprintln!("--allow-overlapping-faces requires a new BSP (+bsp without -onlyobjs)");
+        return ExitCode::from(2);
+    }
     if !build && padding.is_some() {
         eprintln!("--padding-from requires a new BSP");
         return ExitCode::from(2);
@@ -1033,6 +1041,7 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
         options.keep_v50_contents = keep_v50_contents;
+        options.allow_overlapping_faces = allow_overlapping_faces;
         options.format = format;
         options.legacy_bugs = legacy_bugs;
     }

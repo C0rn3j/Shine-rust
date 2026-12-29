@@ -631,7 +631,7 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
         elif room in ("Water", "Liquids", "Pools") or n == "swim":
             if room in ("Water", "Liquids", "Pools") and n != "swim":
                 for dx in (-48, 0, 48):
-                    world.append(box(cx+dx-6, ry+116, 0, 12, 132, 4, GOLD, DETAIL))
+                    world.append(box(cx+dx-6, ry+117, 0, 12, 130, 4, GOLD, DETAIL))
                 if n == "Water01Blue08":
                     world.append(box(cx-72, ry+116, 46, 144, 132, 1, "MirrorN01",
                                      DETAIL | TRANS, 0x800, 5))
@@ -717,15 +717,18 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                 world.extend([
                     box(-SPINE_HALF, gap_y, -16, SPINE_HALF * 2, gap_d, 16, CORRIDOR_WALL),
                     box(-SPINE_HALF, gap_y, 208, SPINE_HALF * 2, gap_d, 16, CORRIDOR_WALL),
-                    box(-SPINE_HALF-16, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
-                    box(SPINE_HALF, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
+                    box(-SPINE_HALF-16, gap_y + 16, 0, 16, gap_d - 32, 208, CORRIDOR_WALL),
+                    box(SPINE_HALF, gap_y + 16, 0, 16, gap_d - 32, 208, CORRIDOR_WALL),
                 ])
                 objects.append(entity("light", origin=f"0 {gap_y + gap_d // 2} 148", light=480))
             # Empty horizontal connectors from shorter rows to the west/east end corridors
             emit_row_connector(min_x, bay_xs[0], ry)
             emit_row_connector(bay_xs[-1] + 176, max_x, ry)
             # West and east perimeter corridor lobbies and north-south connectors
-            for cx0, outer_x in ((west_x, west_x - 16), (east_x, east_x + CORRIDOR_W)):
+            for cx0, outer_x, inner_x in (
+                (west_x, west_x - 16, west_x + CORRIDOR_W),
+                (east_x, east_x + CORRIDOR_W, east_x - 16),
+            ):
                 world.extend([
                     box(cx0, ry, -16, CORRIDOR_W, 256, 16, CORRIDOR_WALL),
                     box(cx0, ry, 208, CORRIDOR_W, 256, 16, CORRIDOR_WALL),
@@ -741,8 +744,8 @@ def generate(out, data=DATA, only=None, start=None, sky_panel=False, section=Non
                     world.extend([
                         box(cx0, gap_y, -16, CORRIDOR_W, gap_d, 16, CORRIDOR_WALL),
                         box(cx0, gap_y, 208, CORRIDOR_W, gap_d, 16, CORRIDOR_WALL),
-                        box(cx0 - 16, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
-                        box(cx0 + CORRIDOR_W, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
+                        box(outer_x, gap_y, 0, 16, gap_d, 208, CORRIDOR_WALL),
+                        box(inner_x, gap_y + 16, 0, 16, gap_d - 32, 208, CORRIDOR_WALL),
                     ])
                     objects.append(entity("light", origin=f"{cx0 + CORRIDOR_W // 2} {gap_y + gap_d // 2} 148", light=480))
                 objects.append(entity("light", origin=f"{cx0 + CORRIDOR_W // 2} {ry + 128} 148", light=520))

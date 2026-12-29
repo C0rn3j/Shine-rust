@@ -4,8 +4,9 @@ Fresh full-suite re-run against the current 6-row hub layout (`82931853`,
 **304 generated bays**: 299 non-missing + 5 in the `Missing` room; release
 binaries built from current `src/`):
 
-- **Standard sweep (`target/lab-redo-std`, all 299 non-missing bays):**
-  **239 of 299 matched exactly** (`0/0 · 0/0 · 0`), **60 bays differed**, and
+- **Standard sweep (`target/lab-redo-std`, all 299 non-missing bays, plus
+  `target/lab-spine-fix` after fixing the overlapping corridor corners):**
+  **242 of 299 matched exactly** (`0/0 · 0/0 · 0`), **57 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
@@ -52,10 +53,13 @@ binaries built from current `src/`):
 6. **Row 2 `Morph` edge/phase deltas (`Animation01–07`, `2720–19504 px`,
    plus `Animation08` `13/1` `max=1`):** Wave/morph displacement edge deltas
    (worst `max=2` on `Animation01`, `max=28..125` on `Animation02–07`).
-7. **Central spine vertical edge sliver (`Materials26` `192/0`, `Weapons05`
-   `821/860`, `Weapons06` `861/860`):** Thin 2–6 px vertical strip along the
-   central spine corridor opening (`x=499..505` west of spine, `x=135..141`
-   east of spine; `crop=0`).
+7. **Central spine vertical edge sliver (`Materials26`, `Weapons05`, `Weapons06`
+   — resolved in standard mode):** Trimming the overlapping inter-row corridor
+   walls flush (enforced by ShineMap's new coplanar overlap check) cleared
+   `Materials26` (`192/0 -> 0/0`), `Weapons05` (`821/860 -> 0/0`), and
+   `Weapons06` (`861/860 -> 0/0`) in standard mode (`target/lab-spine-fix`).
+   In enhanced mode (`target/lab-spine-fix-enh`), `Weapons05` dropped to
+   `49/1 · 49/1 · 0` and `Weapons06` dropped to `87/8 · 87/8 · 0`.
 8. **Standard blob shadow + projectile dlight (`Players18` `0/930` `max=5`,
    `Players20` `1/980` `max=13`):** Floor region under the bot on frame 23
    (both pass `0/0 · 0/0` in enhanced stencil-shadow mode where blob shadows
@@ -475,7 +479,7 @@ view with just the console glyphs excluded.
 - [x] Materials23 `T12/HOLE02N4` — 0/0 · 0/0 · 0
 - [x] Materials24 `T12/HOLE02N5` — 0/0 · 0/0 · 0
 - [x] Materials25 `T12/HOLE02N6` — 0/0 · 0/0 · 0
-- [ ] Materials26 `T12/HOLE03Y0` — 192/0 · 192/0 · 0
+- [x] Materials26 `T12/HOLE03Y0` — 0/0 · 0/0 · 0
 - [x] Materials27 `T12/HOLE03Y1` — 0/0 · 0/0 · 0
 - [x] Materials28 `T12/HOLE03Y2` — 0/0 · 0/0 · 0
 - [x] Materials29 `T12/HOLE03Y3` — 0/0 · 0/0 · 0
@@ -1139,8 +1143,8 @@ all six players, and all 30 GL parity shots.
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0 · 0 (enhanced)
-- [ ] Weapons05 `weapon_rocketlauncher` — 821/861 · 821/861 · 0 (enhanced)
-- [ ] Weapons06 `weapon_hyperblaster` — 904/868 · 904/868 · 0 (enhanced)
+- [ ] Weapons05 `weapon_rocketlauncher` — 49/1 · 49/1 · 0 (enhanced)
+- [ ] Weapons06 `weapon_hyperblaster` — 87/8 · 87/8 · 0 (enhanced)
 - [x] Weapons07 `weapon_elektra` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons08 `weapon_supersonic` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Weapons09 `weapon_railgun` — 0/0 · 0/0 · 0 (enhanced)
@@ -1241,8 +1245,8 @@ lighting (`SampleWorldAndDynamicLightingAtPoint` `0x20049420`,
 - [x] Weapons02 `weapon_machinegun` — 0/0 · 0/0 · 0
 - [x] Weapons03 `weapon_shotgun` — 0/0 · 0/0 · 0
 - [x] Weapons04 `weapon_grenadelauncher` — 0/0 · 0/0 · 0
-- [ ] Weapons05 `weapon_rocketlauncher` — 821/860 · 821/860 · 0
-- [ ] Weapons06 `weapon_hyperblaster` — 861/860 · 861/860 · 0
+- [x] Weapons05 `weapon_rocketlauncher` — 0/0 · 0/0 · 0
+- [x] Weapons06 `weapon_hyperblaster` — 0/0 · 0/0 · 0
 - [x] Weapons07 `weapon_elektra` — 0/0 · 0/0 · 0
 - [x] Weapons08 `weapon_supersonic` *(alias: `weapon_bfg`)* — 0/0 · 0/0 · 0
 - [x] Weapons09 `weapon_railgun` *(alias: `weapon_rifle`)* — 0/0 · 0/0 · 0

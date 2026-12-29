@@ -5,7 +5,7 @@ use crate::{
     bsp::visible::RebuiltWorld,
     map::Face,
 };
-use std::{array::from_fn, collections::HashMap};
+use std::{array::from_fn, collections::{BTreeMap, HashMap}};
 
 #[derive(Default)]
 pub(super) struct Draw {
@@ -405,6 +405,8 @@ impl Draw {
             }
         }
         edges.finish()?;
+        let check_overlaps = !options.allow_overlapping_faces && !options.legacy_bugs;
+        let mut emitted_by_plane: BTreeMap<u16, Vec<EmittedFace>> = BTreeMap::new();
         for surface in parts {
             let visible = match surface {
                 Surface::Objects => {
@@ -463,8 +465,32 @@ impl Draw {
                 0
             };
             draw.emit(side, texture, &points, materials, fog_grid)?;
+            if check_overlaps
+                && let Some(record) = draw
+                    .textures
+                    .as_chunks::<{ super::TEX_SIZE }>()
+                    .0
+                    .get(texture as usize)
+            {
+                let flags = crate::spck::word(record, 32);
+                let material = record[40..].split(|&b| b == 0).next().unwrap();
+                let is_fog = world.contents[visible.brush] & 0x80 != 0 || flags & 0x400 != 0;
+                if flags & 0x80 == 0 && !is_fog && !is_utility_texture(material) {
+                    emitted_by_plane
+                        .entry(side.plane_index)
+                        .or_default()
+                        .push(EmittedFace {
+                            brush: visible.brush,
+                            material: String::from_utf8_lossy(material).into_owned(),
+                            points: points.iter().map(|v| v.position).collect(),
+                        });
+                }
+            }
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
+        }
+        if check_overlaps {
+            check_overlapping_faces(&emitted_by_plane, &world.planes)?;
         }
         edges.write_patch_edges(&mut draw.vertices);
         super::effect::append_flares(&mut draw, materials, 0, Some(level))?;
@@ -599,6 +625,191 @@ impl Draw {
         words(&mut self.surfaces, surface);
         Ok(())
     }
+}
+
+struct EmittedFace {
+    brush: usize,
+    material: String,
+    points: Vec<Point>,
+}
+
+fn is_utility_texture(material: &[u8]) -> bool {
+    const UTILITY: &[&[u8]] = &[
+        b"t00/clip",
+        b"t00/trigger",
+        b"t00/origin",
+        b"t00/clgauge",
+        b"t00/hint",
+        b"t00/skip",
+        b"t00/portal",
+    ];
+    UTILITY.iter().any(|u| material.eq_ignore_ascii_case(u))
+}
+
+fn signed_area_2d(poly: &[[f64; 2]]) -> f64 {
+    let mut sum = 0.0;
+    for i in 0..poly.len() {
+        let a = poly[i];
+        let b = poly[(i + 1) % poly.len()];
+        sum += a[0] * b[1] - b[0] * a[1];
+    }
+    sum * 0.5
+}
+
+fn clip_convex_2d(subject: &[[f64; 2]], clipper: &[[f64; 2]]) -> Vec<[f64; 2]> {
+    let mut poly = subject.to_vec();
+    for i in 0..clipper.len() {
+        if poly.is_empty() {
+            return poly;
+        }
+        let a = clipper[i];
+        let b = clipper[(i + 1) % clipper.len()];
+        let edge = |p: [f64; 2]| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+        let mut next = Vec::with_capacity(poly.len() + 1);
+        for j in 0..poly.len() {
+            let p = poly[j];
+            let q = poly[(j + 1) % poly.len()];
+            let dp = edge(p);
+            let dq = edge(q);
+            if dp >= -1e-6 {
+                next.push(p);
+                if dq < -1e-6 {
+                    let t = dp / (dp - dq);
+                    next.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+                }
+            } else if dq >= -1e-6 {
+                let t = dp / (dp - dq);
+                next.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+            }
+        }
+        poly = next;
+    }
+    poly
+}
+
+fn polygon_centroid_2d(poly: &[[f64; 2]]) -> [f64; 2] {
+    let twice_area = signed_area_2d(poly) * 2.0;
+    if twice_area.abs() < 1e-9 {
+        let inv = 1.0 / poly.len() as f64;
+        return [
+            poly.iter().map(|p| p[0]).sum::<f64>() * inv,
+            poly.iter().map(|p| p[1]).sum::<f64>() * inv,
+        ];
+    }
+    let mut cx = 0.0;
+    let mut cy = 0.0;
+    for i in 0..poly.len() {
+        let a = poly[i];
+        let b = poly[(i + 1) % poly.len()];
+        let cross = a[0] * b[1] - b[0] * a[1];
+        cx += (a[0] + b[0]) * cross;
+        cy += (a[1] + b[1]) * cross;
+    }
+    let scale = 1.0 / (3.0 * twice_area);
+    [cx * scale, cy * scale]
+}
+
+fn check_overlapping_faces(
+    emitted_by_plane: &BTreeMap<u16, Vec<EmittedFace>>,
+    planes: &crate::brush::PlaneTable,
+) -> Result<(), String> {
+    let mut overlaps = Vec::new();
+    for (&plane_index, group) in emitted_by_plane {
+        if group.len() < 2 {
+            continue;
+        }
+        let plane = planes.planes()[plane_index as usize];
+        let ax = (0..3)
+            .max_by(|&a, &b| plane.normal[a].abs().total_cmp(&plane.normal[b].abs()))
+            .unwrap();
+        let axes: Vec<usize> = (0..3).filter(|&k| k != ax).collect();
+        let (u, v) = (axes[0], axes[1]);
+        let inv_n = 1.0 / plane.normal[ax].abs();
+        let projected: Vec<(Vec<[f64; 2]>, [f64; 4])> = group
+            .iter()
+            .map(|face| {
+                let mut poly: Vec<[f64; 2]> = face.points.iter().map(|p| [p[u], p[v]]).collect();
+                if signed_area_2d(&poly) < 0.0 {
+                    poly.reverse();
+                }
+                let mut bb = [
+                    f64::INFINITY,
+                    f64::NEG_INFINITY,
+                    f64::INFINITY,
+                    f64::NEG_INFINITY,
+                ];
+                for p in &poly {
+                    bb[0] = bb[0].min(p[0]);
+                    bb[1] = bb[1].max(p[0]);
+                    bb[2] = bb[2].min(p[1]);
+                    bb[3] = bb[3].max(p[1]);
+                }
+                (poly, bb)
+            })
+            .collect();
+        for i in 0..group.len() {
+            let (poly_a, bb_a) = &projected[i];
+            if poly_a.len() < 3 {
+                continue;
+            }
+            for j in i + 1..group.len() {
+                if group[i].brush == group[j].brush {
+                    continue;
+                }
+                let (poly_b, bb_b) = &projected[j];
+                if poly_b.len() < 3
+                    || bb_a[1] <= bb_b[0] + 0.05
+                    || bb_b[1] <= bb_a[0] + 0.05
+                    || bb_a[3] <= bb_b[2] + 0.05
+                    || bb_b[3] <= bb_a[2] + 0.05
+                {
+                    continue;
+                }
+                let clipped = clip_convex_2d(poly_a, poly_b);
+                if clipped.len() < 3 {
+                    continue;
+                }
+                let area = signed_area_2d(&clipped).abs() * inv_n;
+                if area <= 0.5 {
+                    continue;
+                }
+                let [cu, cv] = polygon_centroid_2d(&clipped);
+                let mut centroid = [0.0; 3];
+                centroid[u] = cu;
+                centroid[v] = cv;
+                centroid[ax] = (plane.distance - plane.normal[u] * cu - plane.normal[v] * cv)
+                    / plane.normal[ax];
+                overlaps.push((
+                    centroid,
+                    group[i].brush,
+                    group[i].material.as_str(),
+                    group[j].brush,
+                    group[j].material.as_str(),
+                    area,
+                ));
+            }
+        }
+    }
+    if overlaps.is_empty() {
+        return Ok(());
+    }
+    use std::fmt::Write;
+    let mut msg = format!(
+        "found {} overlapping coplanar world face pair(s); use --allow-overlapping-faces to skip",
+        overlaps.len()
+    );
+    for (c, ba, ma, bb, mb, area) in overlaps.iter().take(10) {
+        write!(
+            msg,
+            "\n  at ({:.1}, {:.1}, {:.1}): brush {ba} ({ma}) vs brush {bb} ({mb}), area {area:.1}",
+            c[0], c[1], c[2]
+        )
+        .unwrap();
+    }
+    if overlaps.len() > 10 {
+        write!(msg, "\n  ... and {} more", overlaps.len() - 10).unwrap();
+    }
+    Err(msg)
 }
 
 #[cfg(test)]
@@ -736,5 +947,50 @@ mod tests {
             [4, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0]
         );
         assert_eq!(points[4], [0.5, 0.5, 0.]);
+    }
+
+    #[test]
+    fn overlapping_coplanar_faces_detected_and_edge_sharing_allowed() {
+        use crate::brush::{Plane, PlaneTable};
+        let mut planes = PlaneTable::default();
+        let (pi, _) = planes
+            .intern(Plane {
+                normal: [0., 1., 0.],
+                distance: 256.,
+            })
+            .unwrap();
+        let quad = |x0, x1, z0, z1| vec![[x0, 256., z0], [x1, 256., z0], [x1, 256., z1], [x0, 256., z1]];
+
+        // Edge-sharing adjacent faces pass.
+        let mut map = BTreeMap::new();
+        map.insert(
+            pi,
+            vec![
+                EmittedFace { brush: 0, material: "a".into(), points: quad(0., 16., 0., 16.) },
+                EmittedFace { brush: 1, material: "b".into(), points: quad(16., 32., 0., 16.) },
+            ],
+        );
+        assert!(check_overlapping_faces(&map, &planes).is_ok());
+
+        // Same-brush faces pass.
+        map.get_mut(&pi).unwrap()[1].brush = 0;
+        map.get_mut(&pi).unwrap()[1].points = quad(8., 24., 0., 16.);
+        assert!(check_overlapping_faces(&map, &planes).is_ok());
+
+        // Overlapping faces from distinct brushes fail with centroid, brushes, materials, and flag hint.
+        map.get_mut(&pi).unwrap()[1].brush = 1;
+        let err = check_overlapping_faces(&map, &planes).unwrap_err();
+        assert!(err.contains("overlapping coplanar"), "{err}");
+        assert!(err.contains("--allow-overlapping-faces"), "{err}");
+        assert!(err.contains("at (12.0, 256.0, 8.0)"), "{err}");
+        assert!(err.contains("area 128.0"), "{err}");
+    }
+
+    #[test]
+    fn utility_texture_filter_is_case_insensitive() {
+        assert!(is_utility_texture(b"T00/CLIP"));
+        assert!(is_utility_texture(b"t00/trigger"));
+        assert!(is_utility_texture(b"T00/Portal"));
+        assert!(!is_utility_texture(b"T05/FLOR03G0"));
     }
 }

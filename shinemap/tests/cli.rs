@@ -191,3 +191,113 @@ fn object_update_reports_only_the_conflicting_option() {
         assert!(!diagnostic.contains("--legacy-bugs"));
     }
 }
+
+fn box_brush(x0: i32, y0: i32, z0: i32, x1: i32, y1: i32, z1: i32, tex: &str, ct: i32, fl: i32) -> String {
+    let mut s = String::from("{\n");
+    let min = [x0, y0, z0];
+    let max = [x1, y1, z1];
+    for axis in 0..3 {
+        for side in 0..2 {
+            let mut p = min;
+            p[axis] = if side == 0 { min[axis] } else { max[axis] };
+            let mut a = p;
+            let mut b = p;
+            a[(axis + 1 + side) % 3] += 64;
+            b[(axis + 2 - side) % 3] += 64;
+            s.push_str(&format!(
+                "( {} {} {} ) ( {} {} {} ) ( {} {} {} ) {} 0 0 0 1 1 {} {} 0\n",
+                p[0], p[1], p[2], a[0], a[1], a[2], b[0], b[1], b[2], tex, ct, fl
+            ));
+        }
+    }
+    s.push_str("}\n");
+    s
+}
+
+#[test]
+fn overlapping_coplanar_faces_halt_bsp_unless_skipped() {
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("shinemap-overlap-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir(&dir).unwrap();
+    let base_room = include_str!("fixtures/room.map").replace("\r\n", "\n");
+    let insert_at = base_room.find("\n}\n").unwrap() + 3;
+
+    // Two overlapping detail brushes inside the sealed room (16..144^3) share y = 32 (facing -Y) and other faces.
+    let mut overlap = base_room.clone();
+    let extra = format!(
+        "{}{}",
+        box_brush(32, 32, 32, 96, 64, 96, "probe/wall_a", 0x0800_0000, 0),
+        box_brush(64, 32, 32, 128, 64, 96, "probe/wall_b", 0x0800_0000, 0),
+    );
+    overlap.insert_str(insert_at, &extra);
+    let overlap_map = dir.join("overlap.map");
+    fs::write(&overlap_map, overlap).unwrap();
+
+    let strict_out = dir.join("strict.slv");
+    let strict = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .args(["--format", "51", "--output"])
+        .arg(&strict_out)
+        .args(["+bsp"])
+        .arg(&overlap_map)
+        .output()
+        .unwrap();
+    assert!(!strict.status.success());
+    let stderr = String::from_utf8_lossy(&strict.stderr);
+    assert!(stderr.contains("overlapping coplanar"), "{stderr}");
+    assert!(stderr.contains("--allow-overlapping-faces"), "{stderr}");
+    assert!(!strict_out.exists());
+
+    let skipped_out = dir.join("skipped.slv");
+    let skipped = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .args(["--format", "51", "--allow-overlapping-faces", "--output"])
+        .arg(&skipped_out)
+        .args(["+bsp"])
+        .arg(&overlap_map)
+        .output()
+        .unwrap();
+    assert!(skipped.status.success(), "{:?}", String::from_utf8_lossy(&skipped.stderr));
+    assert!(skipped_out.exists());
+
+    let legacy_out = dir.join("legacy.slv");
+    let legacy = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .args(["--format", "51", "--legacy-bugs", "--output"])
+        .arg(&legacy_out)
+        .args(["+bsp"])
+        .arg(&overlap_map)
+        .output()
+        .unwrap();
+    assert!(legacy.status.success(), "{:?}", String::from_utf8_lossy(&legacy.stderr));
+    assert!(legacy_out.exists());
+
+    // Same overlapping pair where the second brush is a fog volume (SURF_FOG = 0x400 / CONTENTS_FOG = 0x80) passes.
+    let mut fog_ok = base_room;
+    let fog_extra = format!(
+        "{}{}",
+        box_brush(32, 32, 32, 96, 64, 96, "probe/water", 0x1000_0020, 0),
+        box_brush(32, 32, 32, 96, 64, 96, "probe/fog", 0x1000_0080, 0x400),
+    );
+    fog_ok.insert_str(insert_at, &fog_extra);
+    let fog_map = dir.join("fog_ok.map");
+    let fog_out = dir.join("fog_ok.slv");
+    fs::write(&fog_map, fog_ok).unwrap();
+    let fog_res = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .args(["--format", "51", "--output"])
+        .arg(&fog_out)
+        .args(["+bsp"])
+        .arg(&fog_map)
+        .output()
+        .unwrap();
+    assert!(fog_res.status.success(), "{:?}", String::from_utf8_lossy(&fog_res.stderr));
+    assert!(fog_out.exists());
+
+    // --allow-overlapping-faces requires a new BSP (not -onlyobjs).
+    let bad = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .args(["--allow-overlapping-faces", "--from", "base.slv", "--output", "new.slv", "+bsp", "-onlyobjs", "edited.map"])
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("--allow-overlapping-faces requires a new BSP"));
+
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -332,6 +332,8 @@ pub struct BspOptions {
     pub no_tjunctions: bool,
     /// Highlight terrain windings spanning more than two layers.
     pub show_seams: bool,
+    /// Skip the coplanar overlapping world-face (z-fighting) check during +bsp.
+    pub allow_overlapping_faces: bool,
 }
 
 impl BspOptions {
