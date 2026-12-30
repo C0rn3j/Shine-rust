@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "55d85bba05706b0250a2d6417196a80b4718cbce",
+  "revision": "c8faa4901adbf7d18ea18cc7f8f69ed13f8884f6",
   "targets": [
     {
       "name": "RendOGL",
@@ -92189,6 +92189,18 @@
           ],
           "functions": [
             {
+              "name": "CReferenceMap::SearchIdealWaypointGraph",
+              "va": "0x100ff270",
+              "end_va": "0x100ffe3c",
+              "orig_bytes": 3020,
+              "comp_bytes": 3020,
+              "raw_matched_bytes": 2878,
+              "masked_matched_bytes": 3020,
+              "reloc_bytes": 200,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CWaypointNode::ReconstructReachableWaypointPath",
               "va": "0x1010e1a0",
               "end_va": "0x1010e2dc",
@@ -92535,6 +92547,31 @@
               "raw_matched_bytes": 3268,
               "masked_matched_bytes": 3650,
               "reloc_bytes": 396,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_bot_obstacle.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::CheckBotNavigationObstacleAndTrace",
+              "va": "0x100e3760",
+              "end_va": "0x100e4238",
+              "orig_bytes": 2776,
+              "comp_bytes": 2776,
+              "raw_matched_bytes": 2584,
+              "masked_matched_bytes": 2776,
+              "reloc_bytes": 204,
               "exact": true,
               "status": "match"
             }

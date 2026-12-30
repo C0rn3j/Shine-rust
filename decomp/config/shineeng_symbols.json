@@ -96065,10 +96065,28 @@
       ],
       "functions": [
         {
+          "name": "CReferenceMap::SearchIdealWaypointGraph",
+          "va": "0x100ff270",
+          "end_va": "0x100ffe3c",
+          "symbol": "?SearchIdealWaypointGraph@CReferenceMap@@QAEPAUCWaypointNode@@PAMPAU2@PAUCEntity@@PAED@Z"
+        },
+        {
           "name": "CWaypointNode::ReconstructReachableWaypointPath",
           "va": "0x1010e1a0",
           "end_va": "0x1010e2dc",
           "symbol": "?ReconstructReachableWaypointPath@CWaypointNode@@QAE_NPAUCNavPathState@@@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
         }
       ]
     },
@@ -97420,6 +97438,127 @@
           "symbol": "__real@8@4005f000000000000000",
           "va": "0x1015abd0",
           "size": 8
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_bot_obstacle.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealWorld::CheckBotNavigationObstacleAndTrace",
+          "va": "0x100e3760",
+          "end_va": "0x100e4238",
+          "symbol": "?CheckBotNavigationObstacleAndTrace@CIdealWorld@@QAE_NPAMHD@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002c000000000000000",
+          "va": "0x101565c8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004a000000000000000",
+          "va": "0x101565d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40008000000000000000",
+          "va": "0x10156690",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c0048000000000000000",
+          "va": "0x10156758",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40038000000000000000",
+          "va": "0x101567f0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40078000000000000000",
+          "va": "0x101569fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003c000000000000000",
+          "va": "0x10157e60",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40039000000000000000",
+          "va": "0x10157e8c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400e9000000000000000",
+          "va": "0x1015ab60",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40089000000000000000",
+          "va": "0x1015ab8c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c003c000000000000000",
+          "va": "0x1015abf0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c0048ccccd0000000000",
+          "va": "0x1015abf4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048ccccd0000000000",
+          "va": "0x1015abf8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40099ae1481eb8520000",
+          "va": "0x1015abfc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40048ccccd0000000000",
+          "va": "0x1015ac00",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0GC@KDKN@F?3?2prejects?2shine2?2ShineDll?2Engi@",
+          "va": "0x1017eda8",
+          "size": 98
         }
       ]
     }
