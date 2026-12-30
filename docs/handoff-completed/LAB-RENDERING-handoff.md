@@ -1,7 +1,7 @@
 # EffectLab rendering handoff — resolved projectile and pedestal cases
 
 Current results and remaining intentional Morph differences are maintained in
-[LAB_RENDERING.md](LAB_RENDERING.md). The instructions below describe the
+[LAB_RENDERING.md](../LAB_RENDERING.md). The instructions below describe the
 original investigation and are superseded. Do not reapply the proposed fixes.
 
 - `Projectiles02`: the shared SMD matrix and the measured trace gravity resolve
