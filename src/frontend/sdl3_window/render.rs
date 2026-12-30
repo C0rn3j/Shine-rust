@@ -451,8 +451,26 @@ impl Sdl3Window {
                 self.cam_pos[2] + origin_spring[2] + eye_height_offset,
             ];
             let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if let Some((_, tp_yaw, _, _)) = tp_player {
-                let tp_pitch = if self.game_session.as_ref().is_some_and(|s| s.local_player().death_cam.is_some()) { 20.0 } else { base_pitch };
-                map.calculate_third_person_camera(base_eye, tp_yaw, tp_pitch, 50.0, 0.0)
+                let is_death_cam = self.game_session.as_ref().is_some_and(|s| s.local_player().death_cam.is_some());
+                let tp_pitch = if is_death_cam { 20.0 } else { base_pitch };
+                let (tp_range, tp_angle) = if is_death_cam {
+                    (50.0, 0.0)
+                } else {
+                    let range = self
+                        .cvar_store
+                        .get("v_thirdpersonrange")
+                        .and_then(|s| s.parse::<f32>().ok())
+                        .filter(|v| v.is_finite())
+                        .map_or(50.0, |v| v.clamp(10.0, 500.0));
+                    let angle = self
+                        .cvar_store
+                        .get("v_thirdpersonangle")
+                        .and_then(|s| s.parse::<f32>().ok())
+                        .filter(|v| v.is_finite())
+                        .unwrap_or(0.0);
+                    (range, angle)
+                };
+                map.calculate_third_person_camera(base_eye, tp_yaw, tp_pitch, tp_range, tp_angle)
             } else {
                 (base_eye, self.cam_yaw, base_pitch)
             };

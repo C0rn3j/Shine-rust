@@ -268,6 +268,8 @@ impl Sdl3Window {
                     {
                         if !raw.key.repeat {
                             sess.presentation.third_person = !sess.presentation.third_person;
+                            let val = i32::from(sess.presentation.third_person).to_string();
+                            self.cvar_store.insert("v_thirdperson".into(), val);
                         }
                         continue;
                     }

@@ -694,4 +694,317 @@ pub fn weapon_switch_duration(weapon: usize, is_draw: bool, frame_time: f32) -> 
     }
 }
 
+/// All 56 lowercase OG `ShineEng.dll` cvar names backed directly by [`WeaponRulesOverrides`].
+pub const WEAPON_RULE_CVAR_NAMES: &[&str] = &[
+    "pl_maxspeed",
+    "tct_buhhh_kick_factor",
+    "tct_critical_piersing",
+    "tct_drop_of_blood",
+    "tct_healthitem_in_tactical",
+    "tct_knockback_factor",
+    "tct_max_leg_damage",
+    "tct_max_organ_damage",
+    "tct_max_organ_piersing",
+    "tct_medipack_damage_factor",
+    "tct_medipack_piersing_factor",
+    "tct_medipack_power",
+    "tct_min_jump_speed",
+    "tct_min_leg_damage",
+    "tct_piersing_damage",
+    "tct_piersing_factor",
+    "tct_self_radius_damage_factor",
+    "w_grenade_damage",
+    "w_grenade_damage_radius",
+    "w_hyperblaster_damage",
+    "w_hyperblaster_kick",
+    "w_lead_dist_factor",
+    "w_machinegun_damage",
+    "w_machinegun_hspread",
+    "w_machinegun_kick",
+    "w_machinegun_vspread",
+    "w_max_lead_dist",
+    "w_missile_damage",
+    "w_missile_damage_radius",
+    "w_pistol_damage",
+    "w_pistol_hspread",
+    "w_pistol_kick",
+    "w_pistol_vspread",
+    "w_rifle_damage",
+    "w_rifle_delay",
+    "w_rifle_kick",
+    "w_run_spread",
+    "w_shotgun_damage",
+    "w_shotgun_hspread",
+    "w_shotgun_kick",
+    "w_shotgun_nlead",
+    "w_shotgun_vspread",
+    "w_sonic_gamma_of_wind",
+    "w_sonic_life_time",
+    "w_sonic_shot_size",
+    "w_soniccloudmaxdamage",
+    "w_sonicdamagecloudradius",
+    "w_sonicinitdamageradius",
+    "w_sonicmaxdamage",
+    "w_sonicmaxquakeamplitude",
+    "w_sonicmaxshockwavedamage",
+    "w_sonicmaxwindspeed",
+    "w_sonicpreparebuhhhtime",
+    "w_sonicquake_h_waveamplitude",
+    "w_sonicquakewavelength",
+    "w_ssonic_speed",
+];
+
+impl WeaponRulesOverrides {
+    /// Returns `(canonical_og_name, current_value, og_default)` for a cvar backed by
+    /// `WeaponRulesOverrides`, matching defaults in `decomp/src/ShineEng/cvar_defs.cpp`.
+    pub fn query_cvar(&self, name: &str) -> Option<(&'static str, String, &'static str)> {
+        let lower = name.to_ascii_lowercase();
+        let (canonical, value, default) = match lower.as_str() {
+            // Pistol
+            "w_pistol_damage" => ("w_pistol_damage", self.damages[0].to_string(), "8"),
+            "w_pistol_kick" => ("w_pistol_kick", self.kicks[0].to_string(), "8"),
+            "w_pistol_hspread" => ("w_pistol_hspread", self.pistol_hspread.to_string(), "600"),
+            "w_pistol_vspread" => ("w_pistol_vspread", self.pistol_vspread.to_string(), "600"),
+            // Machinegun
+            "w_machinegun_damage" => ("w_machinegun_damage", self.damages[1].to_string(), "8"),
+            "w_machinegun_kick" => ("w_machinegun_kick", self.kicks[1].to_string(), "8"),
+            "w_machinegun_hspread" => ("w_machinegun_hspread", self.machinegun_hspread.to_string(), "350"),
+            "w_machinegun_vspread" => ("w_machinegun_vspread", self.machinegun_vspread.to_string(), "350"),
+            // Shotgun
+            "w_shotgun_damage" => ("w_shotgun_damage", self.damages[2].to_string(), "6"),
+            "w_shotgun_kick" => ("w_shotgun_kick", self.kicks[2].to_string(), "8"),
+            "w_shotgun_nlead" => ("w_shotgun_nlead", self.shotgun_pellets.to_string(), "12"),
+            "w_shotgun_hspread" => ("w_shotgun_hspread", self.shotgun_hspread.to_string(), "500"),
+            "w_shotgun_vspread" => ("w_shotgun_vspread", self.shotgun_vspread.to_string(), "500"),
+            // Grenade
+            "w_grenade_damage" => ("w_grenade_damage", self.damages[3].to_string(), "120"),
+            "w_grenade_damage_radius" => ("w_grenade_damage_radius", self.grenade_radius.to_string(), "120"),
+            // Rifle
+            "w_rifle_damage" => ("w_rifle_damage", self.damages[4].to_string(), "65"),
+            "w_rifle_kick" => ("w_rifle_kick", self.kicks[4].to_string(), "20"),
+            "w_rifle_delay" => ("w_rifle_delay", self.rifle_delay.to_string(), "2.12"),
+            // Missile
+            "w_missile_damage" => ("w_missile_damage", self.damages[5].to_string(), "90"),
+            "w_missile_damage_radius" => ("w_missile_damage_radius", self.missile_radius.to_string(), "120"),
+            // Hyperblaster
+            "w_hyperblaster_damage" => ("w_hyperblaster_damage", self.damages[6].to_string(), "8"),
+            "w_hyperblaster_kick" => ("w_hyperblaster_kick", self.kicks[6].to_string(), "4"),
+            // Sonic
+            "w_sonicmaxdamage" => ("w_sonicmaxdamage", self.sonic_damage.to_string(), "20"),
+            "w_sonic_shot_size" => ("w_sonic_shot_size", self.sonic_shot_size.to_string(), "20"),
+            "w_ssonic_speed" => ("w_ssonic_speed", self.sonic_speed.to_string(), "500"),
+            "w_sonic_life_time" => ("w_sonic_life_time", self.sonic_life_time.to_string(), "3"),
+            "w_sonicpreparebuhhhtime" => ("w_sonicpreparebuhhhtime", self.sonic_prepare_buhhh_time.to_string(), "0.7"),
+            "w_sonicinitdamageradius" => ("w_sonicinitdamageradius", self.sonic_init_damage_radius.to_string(), "256"),
+            "w_sonicmaxshockwavedamage" => ("w_sonicmaxshockwavedamage", self.sonic_max_shockwave_damage.to_string(), "150"),
+            "w_sonic_gamma_of_wind" => ("w_sonic_gamma_of_wind", self.sonic_gamma_of_wind.to_string(), "0.95"),
+            "w_sonicdamagecloudradius" => ("w_sonicdamagecloudradius", self.sonic_cloud_radius.to_string(), "160"),
+            "w_soniccloudmaxdamage" => ("w_soniccloudmaxdamage", self.sonic_cloud_max_damage.to_string(), "50"),
+            "w_sonicmaxwindspeed" => ("w_sonicmaxwindspeed", self.sonic_max_wind_speed.to_string(), "2000"),
+            "w_sonicmaxquakeamplitude" => ("w_sonicmaxquakeamplitude", self.sonic_max_quake_amplitude.to_string(), "500"),
+            "w_sonicquakewavelength" => ("w_sonicquakewavelength", self.sonic_quake_wavelength.to_string(), "256"),
+            "w_sonicquake_h_waveamplitude" => ("w_sonicquake_h_waveamplitude", self.sonic_quake_h_wave_amplitude.to_string(), "0.8"),
+            // Spread / lead / speed
+            "w_max_lead_dist" => ("w_max_lead_dist", self.max_lead_dist.to_string(), "1800"),
+            "w_lead_dist_factor" => ("w_lead_dist_factor", self.lead_dist_factor.to_string(), "2"),
+            "w_run_spread" => ("w_run_spread", self.run_spread.to_string(), "0"),
+            "pl_maxspeed" => ("pl_maxspeed", self.max_speed.to_string(), "320"),
+            // Tactical
+            "tct_critical_piersing" => ("tct_critical_piersing", self.tct_critical_piersing.to_string(), "20"),
+            "tct_piersing_damage" => ("tct_piersing_damage", self.tct_piersing_damage.to_string(), "1"),
+            "tct_piersing_factor" => ("tct_piersing_factor", self.tct_piersing_factor.to_string(), "0.03"),
+            "tct_drop_of_blood" => ("tct_drop_of_blood", self.tct_drop_of_blood.to_string(), "1"),
+            "tct_max_organ_damage" => ("tct_max_organ_damage", self.tct_max_organ_damage.to_string(), "100"),
+            "tct_max_organ_piersing" => ("tct_max_organ_piersing", self.tct_max_organ_piersing.to_string(), "100"),
+            "tct_medipack_power" => ("tct_medipack_power", self.tct_medipack_power.to_string(), "100"),
+            "tct_medipack_piersing_factor" => ("tct_medipack_piersing_factor", self.tct_medipack_piersing_factor.to_string(), "0.1"),
+            "tct_medipack_damage_factor" => ("tct_medipack_damage_factor", self.tct_medipack_damage_factor.to_string(), "0.2"),
+            "tct_min_leg_damage" => ("tct_min_leg_damage", self.tct_min_leg_damage.to_string(), "30"),
+            "tct_max_leg_damage" => ("tct_max_leg_damage", self.tct_max_leg_damage.to_string(), "100"),
+            "tct_min_jump_speed" => ("tct_min_jump_speed", self.tct_min_jump_speed.to_string(), "120"),
+            "tct_healthitem_in_tactical" => ("tct_healthitem_in_tactical", i32::from(self.tct_healthitem_in_tactical).to_string(), "0"),
+            "tct_knockback_factor" => ("tct_knockback_factor", self.tct_knockback_factor.to_string(), "1.0"),
+            "tct_self_radius_damage_factor" => ("tct_self_radius_damage_factor", self.tct_self_radius_damage_factor.to_string(), "0.5"),
+            "tct_buhhh_kick_factor" => ("tct_buhhh_kick_factor", self.tct_buhhh_kick_factor.to_string(), "0.5"),
+            _ => return None,
+        };
+        Some((canonical, value, default))
+    }
+
+    /// Updates a cvar backed by `WeaponRulesOverrides`. Returns `None` if `name` is unknown,
+    /// `Some(Ok((canonical, value)))` on success, or `Some(Err(usage))` on invalid input.
+    pub fn set_cvar(&mut self, name: &str, raw: &str) -> Option<Result<(&'static str, String), &'static str>> {
+        let lower = name.to_ascii_lowercase();
+        let trimmed = raw.trim();
+        let parse_i32_any = || trimmed.parse::<i32>().ok();
+        let parse_i32_nonneg = || trimmed.parse::<i32>().ok().filter(|&v| v >= 0);
+        let parse_i32_pos = || trimmed.parse::<i32>().ok().filter(|&v| v > 0);
+        let parse_f32_nonneg = || trimmed.parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0);
+        let parse_f32_pos = || trimmed.parse::<f32>().ok().filter(|v| v.is_finite() && *v > 0.0);
+
+        macro_rules! set_i32 {
+            ($canonical:expr, $field:expr, $parser:expr, $usage:expr) => {{
+                match $parser() {
+                    Some(v) => {
+                        $field = v;
+                        return Some(Ok(($canonical, v.to_string())));
+                    }
+                    None => return Some(Err($usage)),
+                }
+            }};
+        }
+        macro_rules! set_f32 {
+            ($canonical:expr, $field:expr, $parser:expr, $usage:expr) => {{
+                match $parser() {
+                    Some(v) => {
+                        $field = v;
+                        return Some(Ok(($canonical, v.to_string())));
+                    }
+                    None => return Some(Err($usage)),
+                }
+            }};
+        }
+
+        match lower.as_str() {
+            // Pistol
+            "w_pistol_damage" => set_i32!("w_pistol_damage", self.damages[0], parse_i32_nonneg, "Usage: w_pistol_damage <int >= 0>"),
+            "w_pistol_kick" => set_i32!("w_pistol_kick", self.kicks[0], parse_i32_any, "Usage: w_pistol_kick <int>"),
+            "w_pistol_hspread" => set_i32!("w_pistol_hspread", self.pistol_hspread, parse_i32_nonneg, "Usage: w_pistol_hspread <int >= 0>"),
+            "w_pistol_vspread" => set_i32!("w_pistol_vspread", self.pistol_vspread, parse_i32_nonneg, "Usage: w_pistol_vspread <int >= 0>"),
+            // Machinegun
+            "w_machinegun_damage" => set_i32!("w_machinegun_damage", self.damages[1], parse_i32_nonneg, "Usage: w_machinegun_damage <int >= 0>"),
+            "w_machinegun_kick" => set_i32!("w_machinegun_kick", self.kicks[1], parse_i32_any, "Usage: w_machinegun_kick <int>"),
+            "w_machinegun_hspread" => set_i32!("w_machinegun_hspread", self.machinegun_hspread, parse_i32_nonneg, "Usage: w_machinegun_hspread <int >= 0>"),
+            "w_machinegun_vspread" => set_i32!("w_machinegun_vspread", self.machinegun_vspread, parse_i32_nonneg, "Usage: w_machinegun_vspread <int >= 0>"),
+            // Shotgun
+            "w_shotgun_damage" => set_i32!("w_shotgun_damage", self.damages[2], parse_i32_nonneg, "Usage: w_shotgun_damage <int >= 0>"),
+            "w_shotgun_kick" => set_i32!("w_shotgun_kick", self.kicks[2], parse_i32_any, "Usage: w_shotgun_kick <int>"),
+            "w_shotgun_nlead" => match parse_i32_pos() {
+                Some(v) => {
+                    self.shotgun_pellets = v as usize;
+                    Some(Ok(("w_shotgun_nlead", v.to_string())))
+                }
+                None => Some(Err("Usage: w_shotgun_nlead <int > 0>")),
+            },
+            "w_shotgun_hspread" => set_i32!("w_shotgun_hspread", self.shotgun_hspread, parse_i32_nonneg, "Usage: w_shotgun_hspread <int >= 0>"),
+            "w_shotgun_vspread" => set_i32!("w_shotgun_vspread", self.shotgun_vspread, parse_i32_nonneg, "Usage: w_shotgun_vspread <int >= 0>"),
+            // Grenade
+            "w_grenade_damage" => set_i32!("w_grenade_damage", self.damages[3], parse_i32_nonneg, "Usage: w_grenade_damage <int >= 0>"),
+            "w_grenade_damage_radius" => set_f32!("w_grenade_damage_radius", self.grenade_radius, parse_f32_pos, "Usage: w_grenade_damage_radius <float > 0>"),
+            // Rifle
+            "w_rifle_damage" => set_i32!("w_rifle_damage", self.damages[4], parse_i32_nonneg, "Usage: w_rifle_damage <int >= 0>"),
+            "w_rifle_kick" => set_i32!("w_rifle_kick", self.kicks[4], parse_i32_any, "Usage: w_rifle_kick <int>"),
+            "w_rifle_delay" => set_f32!("w_rifle_delay", self.rifle_delay, parse_f32_pos, "Usage: w_rifle_delay <float > 0>"),
+            // Missile
+            "w_missile_damage" => set_i32!("w_missile_damage", self.damages[5], parse_i32_nonneg, "Usage: w_missile_damage <int >= 0>"),
+            "w_missile_damage_radius" => set_f32!("w_missile_damage_radius", self.missile_radius, parse_f32_pos, "Usage: w_missile_damage_radius <float > 0>"),
+            // Hyperblaster
+            "w_hyperblaster_damage" => set_i32!("w_hyperblaster_damage", self.damages[6], parse_i32_nonneg, "Usage: w_hyperblaster_damage <int >= 0>"),
+            "w_hyperblaster_kick" => set_i32!("w_hyperblaster_kick", self.kicks[6], parse_i32_any, "Usage: w_hyperblaster_kick <int>"),
+            // Sonic
+            "w_sonicmaxdamage" => match parse_f32_nonneg() {
+                Some(v) => {
+                    self.sonic_damage = v;
+                    self.damages[8] = v.round() as i32;
+                    Some(Ok(("w_sonicmaxdamage", v.to_string())))
+                }
+                None => Some(Err("Usage: w_sonicmaxdamage <float >= 0>")),
+            },
+            "w_sonic_shot_size" => set_i32!("w_sonic_shot_size", self.sonic_shot_size, parse_i32_pos, "Usage: w_sonic_shot_size <int > 0>"),
+            "w_ssonic_speed" => set_f32!("w_ssonic_speed", self.sonic_speed, parse_f32_pos, "Usage: w_ssonic_speed <float > 0>"),
+            "w_sonic_life_time" => set_f32!("w_sonic_life_time", self.sonic_life_time, parse_f32_pos, "Usage: w_sonic_life_time <float > 0>"),
+            "w_sonicpreparebuhhhtime" => set_f32!("w_sonicpreparebuhhhtime", self.sonic_prepare_buhhh_time, parse_f32_nonneg, "Usage: w_sonicpreparebuhhhtime <float >= 0>"),
+            "w_sonicinitdamageradius" => set_f32!("w_sonicinitdamageradius", self.sonic_init_damage_radius, parse_f32_pos, "Usage: w_sonicinitdamageradius <float > 0>"),
+            "w_sonicmaxshockwavedamage" => set_f32!("w_sonicmaxshockwavedamage", self.sonic_max_shockwave_damage, parse_f32_nonneg, "Usage: w_sonicmaxshockwavedamage <float >= 0>"),
+            "w_sonic_gamma_of_wind" => set_f32!("w_sonic_gamma_of_wind", self.sonic_gamma_of_wind, parse_f32_nonneg, "Usage: w_sonic_gamma_of_wind <float >= 0>"),
+            "w_sonicdamagecloudradius" => set_f32!("w_sonicdamagecloudradius", self.sonic_cloud_radius, parse_f32_pos, "Usage: w_sonicdamagecloudradius <float > 0>"),
+            "w_soniccloudmaxdamage" => set_f32!("w_soniccloudmaxdamage", self.sonic_cloud_max_damage, parse_f32_nonneg, "Usage: w_soniccloudmaxdamage <float >= 0>"),
+            "w_sonicmaxwindspeed" => set_f32!("w_sonicmaxwindspeed", self.sonic_max_wind_speed, parse_f32_nonneg, "Usage: w_sonicmaxwindspeed <float >= 0>"),
+            "w_sonicmaxquakeamplitude" => set_f32!("w_sonicmaxquakeamplitude", self.sonic_max_quake_amplitude, parse_f32_nonneg, "Usage: w_sonicmaxquakeamplitude <float >= 0>"),
+            "w_sonicquakewavelength" => set_f32!("w_sonicquakewavelength", self.sonic_quake_wavelength, parse_f32_pos, "Usage: w_sonicquakewavelength <float > 0>"),
+            "w_sonicquake_h_waveamplitude" => set_f32!("w_sonicquake_h_waveamplitude", self.sonic_quake_h_wave_amplitude, parse_f32_nonneg, "Usage: w_sonicquake_h_waveamplitude <float >= 0>"),
+            // Spread / lead / speed
+            "w_max_lead_dist" => set_f32!("w_max_lead_dist", self.max_lead_dist, parse_f32_pos, "Usage: w_max_lead_dist <float > 0>"),
+            "w_lead_dist_factor" => set_i32!("w_lead_dist_factor", self.lead_dist_factor, parse_i32_any, "Usage: w_lead_dist_factor <int>"),
+            "w_run_spread" => set_f32!("w_run_spread", self.run_spread, parse_f32_nonneg, "Usage: w_run_spread <float >= 0>"),
+            "pl_maxspeed" => set_f32!("pl_maxspeed", self.max_speed, parse_f32_pos, "Usage: pl_maxspeed <float > 0>"),
+            // Tactical
+            "tct_critical_piersing" => set_f32!("tct_critical_piersing", self.tct_critical_piersing, parse_f32_nonneg, "Usage: tct_critical_piersing <float >= 0>"),
+            "tct_piersing_damage" => set_f32!("tct_piersing_damage", self.tct_piersing_damage, parse_f32_nonneg, "Usage: tct_piersing_damage <float >= 0>"),
+            "tct_piersing_factor" => set_f32!("tct_piersing_factor", self.tct_piersing_factor, parse_f32_nonneg, "Usage: tct_piersing_factor <float >= 0>"),
+            "tct_drop_of_blood" => set_f32!("tct_drop_of_blood", self.tct_drop_of_blood, parse_f32_pos, "Usage: tct_drop_of_blood <float > 0>"),
+            "tct_max_organ_damage" => set_f32!("tct_max_organ_damage", self.tct_max_organ_damage, parse_f32_pos, "Usage: tct_max_organ_damage <float > 0>"),
+            "tct_max_organ_piersing" => set_f32!("tct_max_organ_piersing", self.tct_max_organ_piersing, parse_f32_pos, "Usage: tct_max_organ_piersing <float > 0>"),
+            "tct_medipack_power" => set_f32!("tct_medipack_power", self.tct_medipack_power, parse_f32_pos, "Usage: tct_medipack_power <float > 0>"),
+            "tct_medipack_piersing_factor" => set_f32!("tct_medipack_piersing_factor", self.tct_medipack_piersing_factor, parse_f32_nonneg, "Usage: tct_medipack_piersing_factor <float >= 0>"),
+            "tct_medipack_damage_factor" => set_f32!("tct_medipack_damage_factor", self.tct_medipack_damage_factor, parse_f32_nonneg, "Usage: tct_medipack_damage_factor <float >= 0>"),
+            "tct_min_leg_damage" => set_f32!("tct_min_leg_damage", self.tct_min_leg_damage, parse_f32_nonneg, "Usage: tct_min_leg_damage <float >= 0>"),
+            "tct_max_leg_damage" => set_f32!("tct_max_leg_damage", self.tct_max_leg_damage, parse_f32_pos, "Usage: tct_max_leg_damage <float > 0>"),
+            "tct_min_jump_speed" => set_f32!("tct_min_jump_speed", self.tct_min_jump_speed, parse_f32_nonneg, "Usage: tct_min_jump_speed <float >= 0>"),
+            "tct_healthitem_in_tactical" => match parse_i32_any() {
+                Some(v) => {
+                    let on = v != 0;
+                    self.tct_healthitem_in_tactical = on;
+                    Some(Ok(("tct_healthitem_in_tactical", i32::from(on).to_string())))
+                }
+                None => Some(Err("Usage: tct_healthitem_in_tactical <0|1>")),
+            },
+            "tct_knockback_factor" => set_f32!("tct_knockback_factor", self.tct_knockback_factor, parse_f32_nonneg, "Usage: tct_knockback_factor <float >= 0>"),
+            "tct_self_radius_damage_factor" => set_f32!("tct_self_radius_damage_factor", self.tct_self_radius_damage_factor, parse_f32_nonneg, "Usage: tct_self_radius_damage_factor <float >= 0>"),
+            "tct_buhhh_kick_factor" => set_f32!("tct_buhhh_kick_factor", self.tct_buhhh_kick_factor, parse_f32_nonneg, "Usage: tct_buhhh_kick_factor <float >= 0>"),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod cvar_tests {
+    use super::*;
+
+    #[test]
+    fn all_weapon_rule_cvar_names_are_queryable_and_settable() {
+        assert_eq!(WEAPON_RULE_CVAR_NAMES.len(), 56);
+        let mut seen = std::collections::BTreeSet::new();
+        for &name in WEAPON_RULE_CVAR_NAMES {
+            assert!(seen.insert(name), "duplicate weapon rule cvar {name}");
+            let mut rules = WeaponRulesOverrides::default();
+            let (canonical, cur, _default) = rules
+                .query_cvar(name)
+                .unwrap_or_else(|| panic!("query_cvar missing {name}"));
+            assert!(canonical.eq_ignore_ascii_case(name), "canonical mismatch for {name}: {canonical}");
+            let upper = name.to_ascii_uppercase();
+            assert!(rules.query_cvar(&upper).is_some(), "case-insensitive query failed for {name}");
+            let set_res = rules
+                .set_cvar(name, "1")
+                .unwrap_or_else(|| panic!("set_cvar missing {name}"));
+            assert!(set_res.is_ok(), "set_cvar {name} 1 failed: {set_res:?}");
+            // Invalid values must return Err without mutating.
+            let after_one = rules.query_cvar(name).unwrap().1;
+            for bad in ["NaN", "-5", "abc"] {
+                if matches!(name, "w_pistol_kick" | "w_machinegun_kick" | "w_shotgun_kick" | "w_rifle_kick" | "w_hyperblaster_kick" | "w_lead_dist_factor" | "tct_healthitem_in_tactical") && bad == "-5" {
+                    continue;
+                }
+                assert!(
+                    rules.set_cvar(name, bad).unwrap().is_err(),
+                    "expected Err for {name} = {bad}, got Ok"
+                );
+                assert_eq!(rules.query_cvar(name).unwrap().1, after_one, "{name} mutated on {bad}");
+            }
+            let _ = cur;
+        }
+    }
+
+    #[test]
+    fn sonic_damage_updates_both_fields_and_defaults_match_og() {
+        let mut rules = WeaponRulesOverrides::default();
+        assert_eq!(rules.query_cvar("w_pistol_damage").unwrap().2, "8");
+        assert_eq!(rules.query_cvar("w_shotgun_nlead").unwrap().2, "12");
+        assert_eq!(rules.query_cvar("tct_medipack_power").unwrap().2, "100");
+        assert_eq!(rules.query_cvar("pl_maxspeed").unwrap().2, "320");
+        assert_eq!(rules.set_cvar("w_sonicmaxdamage", "42.6").unwrap(), Ok(("w_sonicmaxdamage", "42.6".to_string())));
+        assert_eq!(rules.sonic_damage, 42.6);
+        assert_eq!(rules.damages[8], 43);
+    }
+}
+
 

@@ -1,3 +1,4 @@
+mod cvars;
 mod dispatch;
 
 use std::path::{Path, PathBuf};
@@ -124,6 +125,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("aviplay", ConsoleItemKind::Command),
     ("bind", ConsoleItemKind::Command),
     ("botcommand", ConsoleItemKind::Command),
+    ("capturelimit", ConsoleItemKind::ClientCvar),
     ("ai_botsdump", ConsoleItemKind::Command),
     ("bot", ConsoleItemKind::Command),
     ("bornbot", ConsoleItemKind::Command),
@@ -187,9 +189,12 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("g_samemap", ConsoleItemKind::ClientCvar),
     ("g_weaponsstay", ConsoleItemKind::ClientCvar),
     ("give", ConsoleItemKind::Command),
+    ("gl_ext_swapcontrol", ConsoleItemKind::ClientCvar),
+    ("gl_swapinterval", ConsoleItemKind::ClientCvar),
     ("getscore", ConsoleItemKind::Command),
     ("god", ConsoleItemKind::Command),
     ("help", ConsoleItemKind::Command),
+    ("intro_played", ConsoleItemKind::ClientCvar),
     ("isbinded", ConsoleItemKind::Command),
     ("kill", ConsoleItemKind::Command),
     ("lev", ConsoleItemKind::Command),
@@ -217,44 +222,82 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("record", ConsoleItemKind::Command),
     ("restart", ConsoleItemKind::Command),
     ("r_ambient_light_scale", ConsoleItemKind::ClientCvar),
+    ("r_compresstextures", ConsoleItemKind::ClientCvar),
+    ("r_coronas", ConsoleItemKind::ClientCvar),
+    ("r_curvesubdivisions", ConsoleItemKind::ClientCvar),
     ("r_detail_distance", ConsoleItemKind::ClientCvar),
     ("r_detail_nums", ConsoleItemKind::ClientCvar),
     ("r_detail_scale", ConsoleItemKind::ClientCvar),
+    ("r_detailnums", ConsoleItemKind::ClientCvar),
+    ("r_detailtextures", ConsoleItemKind::ClientCvar),
     ("r_direct_light_scale", ConsoleItemKind::ClientCvar),
     ("r_draw_world", ConsoleItemKind::ClientCvar),
     ("r_drawworld", ConsoleItemKind::ClientCvar),
+    ("r_dynamiclights", ConsoleItemKind::ClientCvar),
+    ("r_fognotess", ConsoleItemKind::ClientCvar),
     ("r_fullbright", ConsoleItemKind::ClientCvar),
+    ("r_hand", ConsoleItemKind::ClientCvar),
+    ("r_hwlights", ConsoleItemKind::ClientCvar),
     ("r_lockpvs", ConsoleItemKind::ClientCvar),
+    ("r_mapoverbrightbits", ConsoleItemKind::ClientCvar),
     ("r_nobindtextures", ConsoleItemKind::ClientCvar),
     ("r_nocull", ConsoleItemKind::ClientCvar),
     ("r_nodraw", ConsoleItemKind::ClientCvar),
+    ("r_nofog", ConsoleItemKind::ClientCvar),
+    ("r_nolightcalc", ConsoleItemKind::ClientCvar),
+    ("r_nolightstyles", ConsoleItemKind::ClientCvar),
     ("r_nomeshmodel", ConsoleItemKind::ClientCvar),
+    ("r_noparticles", ConsoleItemKind::ClientCvar),
+    ("r_noportals", ConsoleItemKind::ClientCvar),
+    ("r_novis", ConsoleItemKind::ClientCvar),
     ("r_portalsrecursive", ConsoleItemKind::ArchiveCvar),
+    ("r_shadows", ConsoleItemKind::ClientCvar),
     ("r_showlines", ConsoleItemKind::ClientCvar),
     ("r_shownormals", ConsoleItemKind::ClientCvar),
+    ("r_simplemipmaps", ConsoleItemKind::ClientCvar),
     ("r_skyalways", ConsoleItemKind::ClientCvar),
+    ("r_skyflat", ConsoleItemKind::ClientCvar),
+    ("r_skyquality", ConsoleItemKind::ClientCvar),
+    ("r_skyrendtype", ConsoleItemKind::ClientCvar),
     ("r_smoothdlights", ConsoleItemKind::ClientCvar),
+    ("r_sunflares", ConsoleItemKind::ClientCvar),
+    ("r_texprocedures", ConsoleItemKind::ClientCvar),
+    ("r_texresolution", ConsoleItemKind::ClientCvar),
+    ("r_texture_filter_anisotropic", ConsoleItemKind::ClientCvar),
+    ("r_trees", ConsoleItemKind::ClientCvar),
     ("r_twopartfog", ConsoleItemKind::ClientCvar),
+    ("r_usebumpmap", ConsoleItemKind::ClientCvar),
     ("r_wave_scale", ConsoleItemKind::ClientCvar),
     ("r_zfar", ConsoleItemKind::ClientCvar),
     ("r_znear", ConsoleItemKind::ClientCvar),
+    ("s_cdvolume", ConsoleItemKind::ClientCvar),
+    ("s_musvolume", ConsoleItemKind::ClientCvar),
+    ("s_nomusic", ConsoleItemKind::ClientCvar),
+    ("s_nosound", ConsoleItemKind::ClientCvar),
+    ("s_sfxvolume", ConsoleItemKind::ClientCvar),
     ("save", ConsoleItemKind::Command),
     ("savegame", ConsoleItemKind::Command),
     ("say", ConsoleItemKind::Command),
     ("say_team", ConsoleItemKind::Command),
     ("score", ConsoleItemKind::Command),
+    ("scr_centertime", ConsoleItemKind::ClientCvar),
     ("scr_drawfps", ConsoleItemKind::ArchiveCvar),
     ("scr_drawinterface", ConsoleItemKind::ClientCvar),
+    ("scr_graphframetime", ConsoleItemKind::ClientCvar),
+    ("scr_graphvelocity", ConsoleItemKind::ClientCvar),
+    ("scr_printspeed", ConsoleItemKind::ClientCvar),
     ("scr_showpause", ConsoleItemKind::ClientCvar),
     ("screenshot", ConsoleItemKind::Command),
     ("sizedown", ConsoleItemKind::Command),
     ("sizeup", ConsoleItemKind::Command),
+    ("skill", ConsoleItemKind::ClientCvar),
     ("startdemos", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
     ("stopdemo", ConsoleItemKind::Command),
     ("sv_dompoints", ConsoleItemKind::ClientCvar),
     ("sv_domstat", ConsoleItemKind::ClientCvar),
     ("sv_gametype", ConsoleItemKind::ClientCvar),
+    ("sv_gravity", ConsoleItemKind::ClientCvar),
     ("sv_ruleprofile", ConsoleItemKind::ClientCvar),
     ("sv_ruletask", ConsoleItemKind::ClientCvar),
     ("sv_ruletasknum", ConsoleItemKind::ClientCvar),
@@ -285,6 +328,10 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("v_thirdpersonangle", ConsoleItemKind::ClientCvar),
     ("v_thirdpersonrange", ConsoleItemKind::ClientCvar),
     ("v_zoomfov", ConsoleItemKind::ClientCvar),
+    ("vid_fullscreen", ConsoleItemKind::ClientCvar),
+    ("vid_gamma", ConsoleItemKind::ClientCvar),
+    ("vid_height", ConsoleItemKind::ClientCvar),
+    ("vid_width", ConsoleItemKind::ClientCvar),
     ("viewsize", ConsoleItemKind::ClientCvar),
     ("wait", ConsoleItemKind::Command),
     ("weapnext", ConsoleItemKind::Command),
@@ -305,6 +352,12 @@ pub(super) fn console_autocomplete_matches(input: &str) -> Vec<(&'static str, Co
         .iter()
         .copied()
         .filter(|(name, _)| name.starts_with(&lower))
+        .chain(
+            crate::frontend::map_view::WEAPON_RULE_CVAR_NAMES
+                .iter()
+                .filter(|name| name.starts_with(&lower))
+                .map(|&name| (name, ConsoleItemKind::ClientCvar)),
+        )
         .collect()
 }
 
@@ -510,6 +563,27 @@ impl Sdl3Window {
             .find(|&&(n, _)| n.eq_ignore_ascii_case(name))
         {
             let key = canonical.to_ascii_lowercase();
+            if key == "v_thirdperson" {
+                if let Some(val) = arg.filter(|v| !v.is_empty()) {
+                    if let Ok(parsed) = val.parse::<i32>() {
+                        let on = parsed != 0;
+                        let normalized = i32::from(on).to_string();
+                        self.cvar_store.insert(key, normalized.clone());
+                        if let Some(sess) = self.game_session.as_mut() {
+                            sess.presentation.third_person = on;
+                        }
+                        return Some(format!("\"{canonical}\" is \"{normalized}\""));
+                    }
+                    return Some("Usage: v_ThirdPerson <0|1>".to_string());
+                }
+                let cur = self
+                    .game_session
+                    .as_ref()
+                    .map(|sess| if sess.presentation.third_person { "1" } else { "0" })
+                    .or_else(|| self.cvar_store.get(&key).map(String::as_str))
+                    .unwrap_or(default);
+                return Some(format_cvar_query(canonical, cur, default));
+            }
             if let Some(val) = arg.filter(|v| !v.is_empty()) {
                 self.cvar_store.insert(key.clone(), val.to_string());
                 return Some(format!("\"{canonical}\" is \"{val}\""));
@@ -1357,6 +1431,51 @@ mod savegame_cvar_tests {
         for &(name, _key, default, _, _) in BOOL_RENDER_CVARS {
             let expected = if name == "r_drawworld" { "1" } else { "0" };
             assert_eq!(default, expected, "unexpected OG default for {name}");
+        }
+    }
+
+    #[test]
+    fn autocomplete_items_have_no_duplicates_or_weapon_overlap() {
+        let mut seen = std::collections::BTreeSet::new();
+        for &(name, _) in CONSOLE_AUTOCOMPLETE_ITEMS {
+            assert!(seen.insert(name), "duplicate autocomplete item: {name}");
+        }
+        for &wname in crate::frontend::map_view::WEAPON_RULE_CVAR_NAMES {
+            assert!(
+                !seen.contains(wname),
+                "weapon rule cvar {wname} should not duplicate CONSOLE_AUTOCOMPLETE_ITEMS"
+            );
+        }
+    }
+
+    #[test]
+    fn console_autocomplete_includes_extended_cvars() {
+        for name in [
+            "sv_gravity",
+            "vid_gamma",
+            "s_sfxvolume",
+            "r_coronas",
+            "w_pistol_damage",
+            "tct_medipack_power",
+            "capturelimit",
+        ] {
+            assert!(
+                console_autocomplete_matches(name)
+                    .iter()
+                    .any(|&(n, _)| n == name),
+                "missing autocomplete match for {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn gamma_brightness_round_trip() {
+        for b in 50..=150 {
+            assert_eq!(
+                gamma_to_brightness(brightness_to_gamma(b)),
+                b,
+                "gamma round-trip mismatch at brightness {b}"
+            );
         }
     }
 }

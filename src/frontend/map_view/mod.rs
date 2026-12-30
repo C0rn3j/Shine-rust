@@ -65,6 +65,7 @@ pub use loader::{
     load_slv_map_with_sky_uploader_and_shift,
 };
 pub use types::*;
+pub use weapon_rules::WEAPON_RULE_CVAR_NAMES;
 pub use sim::{HitscanHit, MultiHitscanHit};
 pub use world::{load_headless_map, load_headless_map_with_layers, MapWorld};
 

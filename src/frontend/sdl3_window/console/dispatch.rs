@@ -456,22 +456,37 @@ impl Sdl3Window {
                 self.persist_player_setup();
                 self.push_console_line(format!("Player name set to {}", self.player_setup.name));
             }
-        } else if let Some(arg) = cmd_arg("fraglimit").or_else(|| cmd_arg("pointsofvictory")) {
+        } else if let Some(arg) = cmd_arg("fraglimit")
+            .or_else(|| cmd_arg("pointsofvictory"))
+            .or_else(|| cmd_arg("capturelimit"))
+        {
             let points = cmd_arg("pointsofvictory").is_some();
-            let name = if points { "pointsofvictory" } else { "fraglimit" };
-            let point_mode = self.game_session.as_ref().is_some_and(|s|
-                s.match_state.task_type.eq_ignore_ascii_case("Domination") || s.match_state.task_type.eq_ignore_ascii_case("Assault"));
-            if points != point_mode {
+            let capture = cmd_arg("capturelimit").is_some();
+            let (name, canonical, default) = if points {
+                ("pointsofvictory", "PointsOfVictory", "100")
+            } else if capture {
+                ("capturelimit", "CaptureLimit", "0")
+            } else {
+                ("fraglimit", "FragLimit", "0")
+            };
+            let task = self.game_session.as_ref().map(|s| s.match_state.task_type.as_str());
+            let point_mode = task.is_some_and(|t| {
+                t.eq_ignore_ascii_case("Domination") || t.eq_ignore_ascii_case("Assault")
+            });
+            let ctf_mode = task.is_some_and(|t| t.eq_ignore_ascii_case("CTF"));
+            let applies = if points {
+                point_mode
+            } else if capture {
+                ctf_mode
+            } else {
+                !point_mode && !ctf_mode
+            };
+            if !applies {
                 self.push_console_line(format!("{name} does not apply to the current mode"));
                 return;
             }
             if arg.is_empty() {
                 let cur = self.game_session.as_ref().and_then(|s| s.match_state.score_limit).unwrap_or(0);
-                let (canonical, default) = if points {
-                    ("PointsOfVictory", "100")
-                } else {
-                    ("FragLimit", "0")
-                };
                 self.push_console_line(format_cvar_query(canonical, cur, default));
             } else if let Ok(v) = arg.parse::<i32>() {
                 if let Some(sess) = self.game_session.as_mut() {
@@ -917,6 +932,7 @@ impl Sdl3Window {
                 Ok(path) => format!("Wrote config to '{}'.", path.display()),
                 Err(e) => format!("writeconfig failed: {e}"),
             });
+        } else if self.try_handle_extended_cvar(cmd, engine_state) {
         } else if let Some(line) = self.query_renderer_cvar(&lower) {
             self.push_console_line(line);
         } else if let Some(canonical) = self.try_handle_savegame_cvar(cmd) {

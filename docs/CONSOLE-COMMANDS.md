@@ -264,7 +264,12 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `name [string]`: Show or set the local player name. Quotes around names with spaces are optional.
 - `color [index]`: Show or set the local profile color and refresh the preview. Team modes default invalid colors to 1 (valid: 1 or 2).
 - `hand <0|1|2>`, `v_Gun_X`, `v_Gun_Y`, `v_Gun_Z`: Set weapon hand and view offsets.
-- `pointsofvictory [n]`: Gets or sets the points limit.
+- `pointsofvictory [n]`: Gets or sets the points limit (Domination / Assault).
+- `CaptureLimit [n]`: Gets or sets the capture limit (CTF).
+- `Skill [0-3]`: Gets or sets bot skill level (default `1`).
+- `sv_gravity [float]`: Gets or sets live map gravity (default `800`).
+- `Intro_played [0|1]`: Gets or sets whether the startup intro has played (default `0`, persists to `Shine.toml`).
+- `v_ThirdPerson [0|1]`, `v_ThirdPersonRange [10-500]`, `v_ThirdPersonAngle [deg]`: Live third-person camera toggle (synced with F6), distance, and yaw offset.
 - `scr_drawfps`, `scr_graphframetime`, `scr_graphvelocity`, `scr_printspeed`, `scr_centertime`: Screen diagnostics and center-message duration.
 - `cg_blood`, `cg_gibs`, `cg_nomarks`, `cg_noshadows`, `cg_nosplash`, `cg_smoketrail`, `cl_autoswitch`, `cl_identitytarget`: Gameplay and effects switches. `cg_brasstrail` is parsed but has no setter.
 - `model <name>`: Sets the local player model (e.g. `Mario`, `lr300`, `ron`, `baster`, `Gregor`).
@@ -275,13 +280,26 @@ Querying any cvar without an argument prints `"<name>" is "<value>" default is "
 - `timelimit [minutes]`: Gets or sets the match time limit in minutes (`0` = unlimited).
 - `og_inaccuracy [0|1]`: Toggles original `ServerFireHitscanAndSpawnImpact` weapon spread (`1` = OG spread, `0` = pinpoint accuracy).
 
-## Renderer Debug Cvars
+## Audio, Video & OpenGL Cvars
+- Audio: `s_NoSound [0|1]`, `s_NoMusic [0|1]`, `s_SfxVolume [0-1]`, `s_MusVolume [0-1]`, `s_CDVolume [0-1]` (all persist to `Shine.toml` and update live volume).
+- Video: `vid_Gamma [0.5-3.0]`, `vid_FullScreen [0|1]`, `vid_Width [640-7680]`, `vid_Height [480-4320]`.
+- OpenGL VSync: `gl_SwapInterval [0|1]`, `GL_EXT_swapcontrol [0|1]` (both control `SDL_GL_SetSwapInterval` and persist to `Shine.toml`).
+
+## Live Weapon, Sonic & Tactical Cvars (56 Cvars)
+Backed directly by `WeaponRulesOverrides` (`query_cvar` / `set_cvar`, also exposed in autocomplete):
+- Weapons: `w_pistol_*`, `w_machinegun_*`, `w_shotgun_*`, `w_grenade_damage`, `w_grenade_damage_radius`, `w_rifle_*`, `w_missile_damage`, `w_missile_damage_radius`, `w_hyperblaster_*`, `w_max_lead_dist`, `w_lead_dist_factor`, `w_run_spread`, `pl_maxspeed`.
+- Sonic: `w_sonicmaxdamage`, `w_sonic_shot_size`, `w_ssonic_speed`, `w_sonic_life_time`, `w_sonicpreparebuhhhtime`, `w_sonicinitdamageradius`, `w_sonicmaxshockwavedamage`, `w_sonic_gamma_of_wind`, `w_sonicdamagecloudradius`, `w_soniccloudmaxdamage`, `w_sonicmaxwindspeed`, `w_sonicmaxquakeamplitude`, `w_sonicquakewavelength`, `w_sonicquake_h_waveamplitude`.
+- Tactical: `tct_critical_piersing`, `tct_piersing_damage`, `tct_piersing_factor`, `tct_drop_of_blood`, `tct_max_organ_damage`, `tct_max_organ_piersing`, `tct_medipack_power`, `tct_medipack_piersing_factor`, `tct_medipack_damage_factor`, `tct_min_leg_damage`, `tct_max_leg_damage`, `tct_min_jump_speed`, `tct_healthitem_in_tactical`, `tct_knockback_factor`, `tct_self_radius_damage_factor`, `tct_buhhh_kick_factor`.
+
+## Renderer Debug & Advanced Graphics Cvars
 - `r_nolightstylesflare`, `r_coronafade`, `r_meshmodellodbias`
 - `r_fullbright`, `r_ambientlightscale`, `r_directlightscale`, `r_smoothdlights`
 - `r_drawworld`, `r_nodraw`, `r_nocull`, `r_lockpvs`, `r_nomeshmodel`, `r_nobindtextures`
 - `r_portalsrecursive`, `r_skyalways`, `r_twopartfog`, `r_wavescale`
-- `r_detaildistance`, `r_detailscale`
+- `r_detaildistance`, `r_detailscale`, `r_DetailNums`
 - `r_showlines`, `r_shownormals`, `r_znear`, `r_zfar`
+- `r_NoVis`, `r_SkyRendType`, `r_MapOverbrightBits`, `r_Hand`, `r_CurveSubdivisions`
+- `r_SkyFlat`, `r_SunFlares`, `r_Coronas`, `r_UseBumpmap`, `r_NoPortals`, `r_NoLightStyles`, `r_TexProcedures`, `r_NoFog`, `r_DetailTextures`, `r_DynamicLights`, `r_NoLightCalc`, `r_CompressTextures`, `r_Shadows`, `r_Texture_Filter_Anisotropic`, `r_NoParticles`, `r_Trees`, `r_HWLights`, `r_SimpleMipmaps`, `r_TexResolution`, `r_FogNoTess`, `r_SkyQuality`
 
 ---
 

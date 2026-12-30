@@ -42,6 +42,18 @@ pub(in crate::frontend::sdl3_window) fn brightness_to_gamma(brightness: i32) -> 
     }
 }
 
+/// Exact inverse of [`brightness_to_gamma`]: converts `vid_gamma` (`0.5..=3.0`)
+/// back to the UI brightness percentage (`50..=150`).
+pub(in crate::frontend::sdl3_window) fn gamma_to_brightness(gamma: f32) -> i32 {
+    let g = gamma.clamp(0.5, 3.0);
+    let pct = if g < 1.0 {
+        (50.0 + (g - 0.5) * 100.0).round() as i32
+    } else {
+        (100.0 + (g - 1.0) * 25.0).round() as i32
+    };
+    pct.clamp(50, 150)
+}
+
 impl DisplaySettings {
     #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn from_shine_ini(cfg: &Config) -> Self {
@@ -64,13 +76,7 @@ impl DisplaySettings {
             && let Ok(g) = s.trim().parse::<f32>()
             && g.is_finite()
         {
-            // Exact inverse of brightness_to_gamma: 0.5..1.0 -> 50..100%, 1.0..3.0 -> 100..150%.
-            let pct = if g < 1.0 {
-                (50.0 + (g - 0.5) * 100.0).round() as i32
-            } else {
-                (100.0 + (g - 1.0) * 25.0).round() as i32
-            };
-            settings.brightness = pct.clamp(50, 150);
+            settings.brightness = gamma_to_brightness(g);
         }
         settings
     }
