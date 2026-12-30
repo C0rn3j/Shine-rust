@@ -3,8 +3,12 @@
 
 #include "registry.h"
 #include "shine_object.h"
+#include "ideal_subscriptions.h"
 
 struct CIdealObject;
+struct CIdealObjective;
+struct CEntity;
+struct CIdealOperationEntry;
 struct CIdealExtendedData : CShineObject {
     virtual void ResolveReferences();
     virtual void Load(char*);
@@ -27,7 +31,9 @@ struct CIdealWorld {
     char field2c8[0x140c - 0x2c8];
     ShineIntrusiveLink buckets[11];
     ShineIntrusiveLink templates[11];
-    char field14bc[0x14f8 - 0x14bc];
+    CIdealObjective* mainObjective;
+    char field14c0[0x14f0 - 0x14c0];
+    ShineIntrusiveLink pendingOps;
     ShineIntrusiveLink pending;
     char field1500[0x558];
     unsigned short* freeIndices;
@@ -41,12 +47,26 @@ struct CIdealWorld {
     short freeTemplateCount;
     short secondaryCount;
     CIdealObject** secondary;
+    char field1a88[0x1aac - 0x1a88];
+    CIdealWorldBuckets events;
+    CIdealBucketTable sentences;
+    char field1c64[0x2280 - 0x1c64];
+    char* strings[512];
+    _iobuf *log, *log2;
+    int field2a88;
 
     void InsertIdealObjectThinkNodeSorted(CIdealObject*);
     bool IsIdealObjectActiveInBucket(CIdealObject*, int);
     char* InternIdealStringWithEscapes(char*);
     CIdealObject* FindIdealObjectByUniqueId(int);
     CIdealObject* ResolveIdealObjectClassOrTemplate(char*);
+    void UnlinkDestroyedBotObjective(CIdealObjective*);
+    CIdealObject* FindOrCreateNamedAIProcedure(char*, CIdealObject*);
+    CIdealObject* AllocateIdealObjectIndexedSlot(unsigned);
+    bool InitializeIdealObjectFromTemplate(CIdealObject*);
+    CIdealObject* FindIdealObjectByName(char*, CEntity*, int);
+    CIdealOperationEntry* CreateIdealOperationEntry(void*, CIdealObject*, CIdealObject*,
+                                                   unsigned, CEntity*, int, int, int, int);
 };
 
 struct IdealNamedFloatEntry {
@@ -144,6 +164,14 @@ struct CIdealObject : CShineObject {
     virtual int SerializedSize();
 
     void ScheduleNextThink(float);
+    void AllocateStorage();
+    void Init();
+    void RunThink();
+    void __cdecl DebugMessage(const char*, ...);
+    float ReadFloat(int);
+    unsigned ReadDword(int);
+    bool WriteFloat(int, float);
+    bool WriteDword(int, unsigned);
     bool DetachAndDestroy(CIdealObject**);
     bool FormatDebugDescription(char*);
     float GetIndexedFloat(int);
@@ -172,6 +200,7 @@ struct CIdealObject : CShineObject {
 };
 
 typedef char CheckIdealObject[sizeof(CIdealObject) == 0x6c ? 1 : -1];
+typedef char CheckIdealWorld[sizeof(CIdealWorld) == 0x2a8c ? 1 : -1];
 typedef char CheckIdealStorageBlock[sizeof(IdealStorageBlock) == 16 ? 1 : -1];
 typedef char CheckIdealNamedFloat[sizeof(IdealNamedFloatEntry) == 16 ? 1 : -1];
 

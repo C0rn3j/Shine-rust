@@ -28,10 +28,10 @@ int CConsole::IsActive() {
 CConsole::~CConsole() {}
 
 EngineObjectTable::EngineObjectTable() {
-    field04 = field08 = 0;
-    field1410 = 0;
-    memset(entries, 0, sizeof(entries));
-    memset(slots, 0, sizeof(slots));
+    writeIndex = readIndex = 0;
+    lastKey = 0;
+    memset(events, 0, sizeof(events));
+    memset(keyDown, 0, sizeof(keyDown));
     field1414 = field1418 = 0;
 }
 

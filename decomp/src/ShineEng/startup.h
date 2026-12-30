@@ -61,7 +61,8 @@ struct ClientEffectGroup {
 struct ClientRuntime {
     ClientRuntime();
     ~ClientRuntime();
-    unsigned char state[0x92cb4];
+    int enabled;
+    unsigned char state[0x92cb4 - 4];
     ClientEffectGroup effects;
     unsigned char snapshots[0xa41f8 - 0x935b0];
     RenderEffectParams fourth, fifth;
@@ -86,6 +87,12 @@ typedef char CheckUiContainerSize[sizeof(UiContainer) == 0x224 ? 1 : -1];
 struct UiComposite {
     UiComposite();
     virtual ~UiComposite();
+    void UiSetMenuState(int state);
+    void UIMenuDispatchKey(int key, int modifiers);
+    void UIMenuDispatchCharacter(int key);
+    void UIMenuDispatchPointerMove(int x, int y);
+    void UIMenuDispatchPointerPress(int x, int y, int button);
+    void UIMenuDispatchPointerRelease(int x, int y, int button);
     int fields04[3];
     UiContainer first, second;
     int field458, field45c;
@@ -138,15 +145,36 @@ struct RuleCvarList : ShineArray {
     ~RuleCvarList();
 };
 
+struct InputBinding;
+struct InputButton;
+struct InputEvent {
+    int x, y, button, modifiers; // Key events use the first two words for key and modifiers.
+};
+
 struct EngineObjectTable : EngineObjectBase {
     EngineObjectTable();
     virtual ~EngineObjectTable();
-    int field04, field08;
-    unsigned char fields0c[0x400];
-    void* slots[1024];
-    int field140c, field1410, field1414, field1418;
-    void* entries[1024];
+
+    int InputLookupKeyName(char* name);
+    void InputRegisterKeyBinding(int key, int flags, char* name, float scale, char* command);
+    void InputClearKeyBindingChain(int key);
+    void ClearObjectFields4And8();
+    void InputDispatchQueuedEvents();
+    void InputUpdateButtonTransitionFlags(InputButton*, int pressed, int x = -1, int y = -1);
+    void InputAccumulateAxisValue(InputButton*, float delta);
+    void InputDispatchBindingAction(InputBinding*, int pressed);
+    void InputDispatchAlternateBindingAction(InputBinding*, int x, int y, int pressed);
+    void InputDispatchBindingAxis(InputBinding*, float delta);
+    void InputDispatchMouseMotionAxes(int dx, int dy);
+
+    int writeIndex, readIndex;
+    int eventTypes[256];
+    unsigned char keyDown[4096];
+    int modifiers, lastKey, field1414, field1418;
+    InputEvent events[256];
 };
+typedef char CheckInputEvent[sizeof(InputEvent) == 16 ? 1 : -1];
+typedef char CheckEngineObjectTable[sizeof(EngineObjectTable) == 0x241c ? 1 : -1];
 
 struct CConsole {
     CConsole();
@@ -159,6 +187,7 @@ struct CConsole {
     virtual int IsActive();
     virtual void ResetViewport();
     virtual ~CConsole();
+    int HandleConsoleKeyInput(int key);
 
     int fields04[10];
     int active, font, initialized, drawBackground;

@@ -1,8 +1,5 @@
 # Input & Camera Systems (`ShineEng.dll` & `ShineNative`)
 
-> **Status: Stub.** Populate with verified Ghidra findings from `/ShineEng.dll`
-> as input, camera, and view-motion RE progresses.
-
 ## Scope
 
 - Key/mouse binding tokens (`input_tokens.rs`), `Controls` config mapping, mouse sensitivity, invert Y, and raw/captured input
@@ -15,9 +12,45 @@
 
 ## Original Engine (`ShineEng.dll`)
 
-- *TBD:* Document `ClientBuildCameraView` (`0x10015ae0`) offsets/smoothing,
-  DirectInput/Win32 input polling, `CUserCmd` bitflags, and `interrack.dll`
-  loader/interface if researched.
+### Event queue and bindings
+
+`InputRegisterKeyBinding` (`0x1005c950`) indexes a list of bindings by key.
+It compares only the head's modifier flags when replacing a binding.
+`InputLookupKeyName` (`0x1005c8d0`) lowercases its argument in place and
+searches 45 action names. A new binding with no matching name stores the
+fallback command. Rebinding copies the supplied name before lowercasing it.
+
+`InputQueueKeyDownEvent` (`0x1005dbd0`) saves the original debug key, then
+translates shifted ASCII through a 96-byte table. `InputQueueKeyUpEvent`
+(`0x1005dc70`) uses the supplied key directly. The shared queue at `0x1033dd28`
+has 256 event types and 256 four-word payloads. Both indices wrap at 256;
+the producers do not check for a full queue. `InputDispatchQueuedEvents`
+(`0x1005ccc0`) treats equal indices as empty. Dedicated servers process
+console input separately. Clients drain the queue when disconnected or active,
+routing events to the console, command menu, UI or gameplay.
+
+During gameplay a key release visits the whole binding chain. Mouse button
+presses visit every matching binding, but a release clears only the head.
+`InputUpdateButtonTransitionFlags` (`0x1005d140`) sets bits 0 and 1 on a
+new press. A release clears bit 0 and sets bit 2, preserving bit 1.
+`InputDispatchMouseMotionAxes` (`0x1005da60`) requires flag `0x40` on
+bindings `0x401` and `0x402`, substitutes 1 for a zero scale, and negates
+the Y product. These observations come from static analysis.
+
+### Camera assembly
+
+Static analysis of `ClientBuildCameraView` (`0x10015ae0`) shows that the
+normal path starts with predicted origin. It uses tracker angles when both
+`vr_InitTracker` and `vr_WeaponTracker` are enabled, and predicted angles
+otherwise. Horizontal speed for bobbing is the mean of the previous
+smoothed speed and the current XY speed. With positive `cg_ErrorDecay`,
+the remaining fraction of the prediction error is added to the origin
+only while that fraction is strictly between zero and one.
+
+First- or third-person offsets precede the final basis calculation. The
+intermission branch skips these corrections and builds the basis directly
+from the predicted pose. Both paths apply the lateral offset and calculate
+FOV. Only the normal path writes frame delta, scene time and area mask.
 
 ## `ShineNative` Implementation
 
@@ -28,6 +61,6 @@
 
 ## Open Questions & Gaps
 
-- *TBD:* Full control bindings parity (remaining actions, mouse buttons, raw-input toggle).
-- *TBD:* Exact first-person camera offset/pitch parity vs. `ShineEng.dll` across all states (crouch, ladder, water, `PM_DEAD`).
-- *TBD:* Mobile/touch controls for `ShineWeb`.
+- Compare remaining bindings, raw input, `CUserCmd` flags and mobile controls.
+- Verify first-person offsets in crouch, ladder, water and `PM_DEAD` states.
+- Trace device polling and the `interrack.dll` interface.

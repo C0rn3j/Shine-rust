@@ -46,7 +46,7 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 - [Localization packs & asset inventory](LOCALIZATION-PACKS.md)
 - [Frontend menus & UI windows](UI-MENUS-RE.md)
 - [In-game HUD, scoreboard & overlays](HUD-RE.md) *(stub)*
-- [Input & camera systems](INPUT-AND-CAMERA-RE.md) *(stub)*
+- [Input & camera systems](INPUT-AND-CAMERA-RE.md)
 - [Savegame & loadgame RE](SAVEGAME-RE.md)
 
 ## Rendering (`RendOGL.dll`, `RendD3D8.dll` & `ShineNative`)

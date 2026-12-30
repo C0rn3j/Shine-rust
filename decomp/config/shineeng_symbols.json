@@ -21044,6 +21044,2072 @@
           "size": 9
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/input_events.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "InputLookupKeyName",
+          "va": "0x1005c8d0",
+          "end_va": "0x1005c943",
+          "symbol": "?InputLookupKeyName@EngineObjectTable@@QAEHPAD@Z"
+        },
+        {
+          "name": "InputRegisterKeyBinding",
+          "va": "0x1005c950",
+          "end_va": "0x1005cbf9",
+          "symbol": "?InputRegisterKeyBinding@EngineObjectTable@@QAEXHHPADM0@Z",
+          "eh": {
+            "code": "0x10153160",
+            "data": "0x10160a38"
+          }
+        },
+        {
+          "name": "InputClearKeyBindingChain",
+          "va": "0x1005cc00",
+          "end_va": "0x1005ccb0",
+          "symbol": "?InputClearKeyBindingChain@EngineObjectTable@@QAEXH@Z",
+          "eh": {
+            "code": "0x10153170",
+            "data": "0x10160aa0"
+          }
+        },
+        {
+          "name": "ClearObjectFields4And8",
+          "va": "0x1005ccb0",
+          "end_va": "0x1005ccb9",
+          "symbol": "?ClearObjectFields4And8@EngineObjectTable@@QAEXXZ"
+        },
+        {
+          "name": "InputDispatchQueuedEvents",
+          "va": "0x1005ccc0",
+          "end_va": "0x1005d140",
+          "symbol": "?InputDispatchQueuedEvents@EngineObjectTable@@QAEXXZ",
+          "eh": {
+            "code": "0x10153180",
+            "data": "0x10160b08"
+          }
+        },
+        {
+          "name": "InputUpdateButtonTransitionFlags",
+          "va": "0x1005d140",
+          "end_va": "0x1005d169",
+          "symbol": "?InputUpdateButtonTransitionFlags@EngineObjectTable@@QAEXPAUInputButton@@HHH@Z"
+        },
+        {
+          "name": "InputDispatchBindingAction",
+          "va": "0x1005d170",
+          "end_va": "0x1005d62c",
+          "symbol": "?InputDispatchBindingAction@EngineObjectTable@@QAEXPAUInputBinding@@H@Z"
+        },
+        {
+          "name": "InputDispatchAlternateBindingAction",
+          "va": "0x1005d630",
+          "end_va": "0x1005d925",
+          "symbol": "?InputDispatchAlternateBindingAction@EngineObjectTable@@QAEXPAUInputBinding@@HHH@Z"
+        },
+        {
+          "name": "InputAccumulateAxisValue",
+          "va": "0x1005d930",
+          "end_va": "0x1005d952",
+          "symbol": "?InputAccumulateAxisValue@EngineObjectTable@@QAEXPAUInputButton@@M@Z"
+        },
+        {
+          "name": "InputDispatchBindingAxis",
+          "va": "0x1005d960",
+          "end_va": "0x1005da58",
+          "symbol": "?InputDispatchBindingAxis@EngineObjectTable@@QAEXPAUInputBinding@@M@Z"
+        },
+        {
+          "name": "InputDispatchMouseMotionAxes",
+          "va": "0x1005da60",
+          "end_va": "0x1005db04",
+          "symbol": "?InputDispatchMouseMotionAxes@EngineObjectTable@@QAEXHH@Z"
+        },
+        {
+          "name": "InputObjectConstruct",
+          "va": "0x1005db30",
+          "end_va": "0x1005db42",
+          "symbol": "??0CInputObject@@QAE@XZ"
+        },
+        {
+          "name": "DeletingDestructInputObject",
+          "va": "0x1005db50",
+          "end_va": "0x1005db6e",
+          "symbol": "??_GCInputObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructInputObject",
+          "va": "0x1005db70",
+          "end_va": "0x1005db7b",
+          "symbol": "??1CInputObject@@UAE@XZ"
+        },
+        {
+          "name": "InputClearBindingState",
+          "va": "0x1005db90",
+          "end_va": "0x1005dbca",
+          "symbol": "?InputClearBindingState@CInputObject@@UAEXXZ"
+        },
+        {
+          "name": "InputQueueKeyDownEvent",
+          "va": "0x1005dbd0",
+          "end_va": "0x1005dc66",
+          "symbol": "?InputQueueKeyDownEvent@CInputObject@@QAEXHHHH@Z"
+        },
+        {
+          "name": "InputQueueKeyUpEvent",
+          "va": "0x1005dc70",
+          "end_va": "0x1005dcc5",
+          "symbol": "?InputQueueKeyUpEvent@CInputObject@@QAEXH@Z"
+        },
+        {
+          "name": "ConstructSystemServiceBase",
+          "va": "0x1005dcd0",
+          "end_va": "0x1005dcd9",
+          "symbol": "??0CSystemServiceBase@@QAE@XZ"
+        },
+        {
+          "name": "DeletingDestructSystemServiceBase",
+          "va": "0x1005dce0",
+          "end_va": "0x1005dcfe",
+          "symbol": "??_GCSystemServiceBase@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructSystemServiceBase",
+          "va": "0x1005dd00",
+          "end_va": "0x1005dd0b",
+          "symbol": "??1CSystemServiceBase@@UAE@XZ"
+        },
+        {
+          "name": "InputQueueEventType4",
+          "va": "0x1005dd10",
+          "end_va": "0x1005dda6",
+          "symbol": "?InputQueueEventType4@CSystemServiceBase@@QAEXHHHHHH@Z"
+        },
+        {
+          "name": "InputQueueEventType8",
+          "va": "0x1005ddb0",
+          "end_va": "0x1005de46",
+          "symbol": "?InputQueueEventType8@CSystemServiceBase@@QAEXHHHHHH@Z"
+        },
+        {
+          "name": "InputQueueEventType9",
+          "va": "0x1005de50",
+          "end_va": "0x1005deae",
+          "symbol": "?InputQueueEventType9@CSystemServiceBase@@QAEXHHH@Z"
+        },
+        {
+          "name": "InputQueueEventType5",
+          "va": "0x1005deb0",
+          "end_va": "0x1005df0e",
+          "symbol": "?InputQueueEventType5@CSystemServiceBase@@QAEXHHH@Z"
+        },
+        {
+          "name": "InputQueueEventType3",
+          "va": "0x1005df10",
+          "end_va": "0x1005df5b",
+          "symbol": "?InputQueueEventType3@CSystemServiceBase@@QAEXHH@Z"
+        },
+        {
+          "name": "ConstructWin32JoystickBase",
+          "va": "0x1005df60",
+          "end_va": "0x1005df69",
+          "symbol": "??0CWin32JoystickBase@@QAE@XZ"
+        },
+        {
+          "name": "DeletingDestructWin32JoystickBase",
+          "va": "0x1005df70",
+          "end_va": "0x1005df8e",
+          "symbol": "??_GCWin32JoystickBase@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructWin32JoystickBase",
+          "va": "0x1005df90",
+          "end_va": "0x1005df9b",
+          "symbol": "??1CWin32JoystickBase@@UAE@XZ"
+        },
+        {
+          "name": "ConstructWin32TrackerBase",
+          "va": "0x1005dfa0",
+          "end_va": "0x1005dfa9",
+          "symbol": "??0CWin32TrackerBase@@QAE@XZ"
+        },
+        {
+          "name": "DeletingDestructWin32TrackerBase",
+          "va": "0x1005dfb0",
+          "end_va": "0x1005dfce",
+          "symbol": "??_GCWin32TrackerBase@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructWin32TrackerBase",
+          "va": "0x1005dfd0",
+          "end_va": "0x1005dfdb",
+          "symbol": "??1CWin32TrackerBase@@UAE@XZ"
+        },
+        {
+          "name": "ReturnZeroEntitySlot1005dfe0",
+          "va": "0x1005dfe0",
+          "end_va": "0x1005dfe3",
+          "symbol": "?GetStatus@CSystemServiceBase@@UAEHXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??InputDispatchQueuedEvents@EngineObjectTable@@QAEXXZ@4QBDB",
+          "va": "0x101577fc",
+          "size": 15
+        },
+        {
+          "symbol": "_?functionName@?1??InputClearKeyBindingChain@EngineObjectTable@@QAEXH@Z@4QBDB",
+          "va": "0x101577d4",
+          "size": 17
+        },
+        {
+          "symbol": "_?functionName@?1??InputRegisterKeyBinding@EngineObjectTable@@QAEXHHPADM0@Z@4QBDB",
+          "va": "0x101577c4",
+          "size": 15
+        },
+        {
+          "symbol": "?g_shiftedKeys@@3PADA",
+          "va": "0x10176be8",
+          "size": 96
+        },
+        {
+          "symbol": "?g_inputNames@@3PAUInputName@@A",
+          "va": "0x101767f8",
+          "size": 368
+        },
+        {
+          "symbol": "??_C@_06BGAE@escape?$AA@",
+          "va": "0x10176ae8",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_08KHAN@turnleft?$AA@",
+          "va": "0x10176adc",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_09CEJC@turnright?$AA@",
+          "va": "0x10176ad0",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_06KCGF@turnup?$AA@",
+          "va": "0x10176ac8",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_08GNOA@turndown?$AA@",
+          "va": "0x10176abc",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_08FLKH@moveleft?$AA@",
+          "va": "0x10176ab0",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_09CKGO@moveright?$AA@",
+          "va": "0x10176aa4",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_06HADF@moveup?$AA@",
+          "va": "0x10176a9c",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_08JBEK@movedown?$AA@",
+          "va": "0x10176a90",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0M@MMPF@moveforward?$AA@",
+          "va": "0x10176a84",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0N@GNFI@movebackward?$AA@",
+          "va": "0x10176a74",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_04LKFJ@jump?$AA@",
+          "va": "0x10176a6c",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_04OLBH@fire?$AA@",
+          "va": "0x10176a64",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_06DMBJ@strafe?$AA@",
+          "va": "0x10176a5c",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_05PHJK@speed?$AA@",
+          "va": "0x101691a8",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_03CFBD@use?$AA@",
+          "va": "0x101764fc",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_04FKOI@quit?$AA@",
+          "va": "0x10170974",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0L@GGOD@showscores?$AA@",
+          "va": "0x10176a50",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_06IFPB@sizeup?$AA@",
+          "va": "0x10172ba8",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_08POMM@sizedown?$AA@",
+          "va": "0x10172b9c",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0L@BJLF@screenshot?$AA@",
+          "va": "0x10176a44",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_07BBHP@switch0?$AA@",
+          "va": "0x10176a3c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07LLOI@switch1?$AA@",
+          "va": "0x10176a34",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07EEFB@switch2?$AA@",
+          "va": "0x10176a2c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07OOMG@switch3?$AA@",
+          "va": "0x10176a24",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07LLCD@switch4?$AA@",
+          "va": "0x10176a1c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07BBLE@switch5?$AA@",
+          "va": "0x10176a14",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07OOAN@switch6?$AA@",
+          "va": "0x10176a0c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07EEJK@switch7?$AA@",
+          "va": "0x10176a04",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07OBBJ@weapon0?$AA@",
+          "va": "0x101769fc",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07ELIO@weapon1?$AA@",
+          "va": "0x101769f4",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07LEDH@weapon2?$AA@",
+          "va": "0x101769ec",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07BOKA@weapon3?$AA@",
+          "va": "0x101769e4",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07ELEF@weapon4?$AA@",
+          "va": "0x101769dc",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07OBNC@weapon5?$AA@",
+          "va": "0x101769d4",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07BOGL@weapon6?$AA@",
+          "va": "0x101769cc",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07LEPM@weapon7?$AA@",
+          "va": "0x101769c4",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0M@PNOK@weapon_best?$AA@",
+          "va": "0x101769b8",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0M@DFBM@weapon_prev?$AA@",
+          "va": "0x101769ac",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0M@MMJJ@weapon_next?$AA@",
+          "va": "0x101769a0",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0M@KMJE@switch_zoom?$AA@",
+          "va": "0x10176994",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0O@PBHO@toggleconsole?$AA@",
+          "va": "0x10176984",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0L@FFLA@togglemenu?$AA@",
+          "va": "0x10176978",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_05PBCN@pause?$AA@",
+          "va": "0x10176970",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_07LFKB@weapon8?$AA@",
+          "va": "0x10176968",
+          "size": 8
+        },
+        {
+          "symbol": "??_7CInputObject@@6B@",
+          "va": "0x10157814",
+          "size": 16
+        },
+        {
+          "symbol": "??_7CSystemServiceBase@@6B@",
+          "va": "0x10157824",
+          "size": 36
+        },
+        {
+          "symbol": "??_7CWin32JoystickBase@@6B@",
+          "va": "0x10157848",
+          "size": 20
+        },
+        {
+          "symbol": "??_7CWin32TrackerBase@@6B@",
+          "va": "0x1015785c",
+          "size": 20
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_subscriptions.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "CIdealSubscriptionList::CIdealSubscriptionList",
+          "va": "0x100c9cb0",
+          "end_va": "0x100c9cc2",
+          "symbol": "??0CIdealSubscriptionList@@QAE@XZ"
+        },
+        {
+          "name": "CIdealSubscriptionList::Resize",
+          "va": "0x100c9cd0",
+          "end_va": "0x100c9d92",
+          "symbol": "?Resize@CIdealSubscriptionList@@QAEXHPAE@Z"
+        },
+        {
+          "name": "CIdealSubscriptionList::Relink",
+          "va": "0x100c9da0",
+          "end_va": "0x100c9e68",
+          "symbol": "?Relink@CIdealSubscriptionList@@QAEXXZ"
+        },
+        {
+          "name": "CIdealWorldBuckets::CIdealWorldBuckets",
+          "va": "0x100e87b0",
+          "end_va": "0x100e87ed",
+          "symbol": "??0CIdealWorldBuckets@@QAE@XZ"
+        },
+        {
+          "name": "CIdealWorldBuckets::DeletingDestructor",
+          "va": "0x100e87f0",
+          "end_va": "0x100e880e",
+          "symbol": "??_GCIdealWorldBuckets@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealWorldBuckets::~CIdealWorldBuckets",
+          "va": "0x100e8810",
+          "end_va": "0x100e8817",
+          "symbol": "??1CIdealWorldBuckets@@UAE@XZ"
+        },
+        {
+          "name": "CIdealWorldBuckets::Find",
+          "va": "0x100e8820",
+          "end_va": "0x100e886d",
+          "symbol": "?Find@CIdealWorldBuckets@@QAEPAUShineIntrusiveLink@@HH@Z"
+        },
+        {
+          "name": "CIdealWorldBuckets::Insert",
+          "va": "0x100e8870",
+          "end_va": "0x100e8947",
+          "symbol": "?Insert@CIdealWorldBuckets@@QAEHPAUCIdealSubscriptionList@@@Z"
+        },
+        {
+          "name": "CIdealBucketTable::CIdealBucketTable",
+          "va": "0x100ecdb0",
+          "end_va": "0x100ecded",
+          "symbol": "??0CIdealBucketTable@@QAE@XZ"
+        },
+        {
+          "name": "CIdealBucketTable::DeletingDestructor",
+          "va": "0x100ecdf0",
+          "end_va": "0x100ece0e",
+          "symbol": "??_GCIdealBucketTable@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealBucketTable::~CIdealBucketTable",
+          "va": "0x100ece10",
+          "end_va": "0x100ece17",
+          "symbol": "??1CIdealBucketTable@@UAE@XZ"
+        },
+        {
+          "name": "CIdealBucketTable::Find",
+          "va": "0x100ece20",
+          "end_va": "0x100ece68",
+          "symbol": "?Find@CIdealBucketTable@@QAEPAUShineIntrusiveLink@@HH@Z"
+        },
+        {
+          "name": "CIdealBucketTable::Insert",
+          "va": "0x100ece70",
+          "end_va": "0x100ecf47",
+          "symbol": "?Insert@CIdealBucketTable@@QAEHPAUCIdealSubscriptionList@@@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7CIdealWorldBuckets@@6B@",
+          "va": "0x1015acc8",
+          "size": 4
+        },
+        {
+          "symbol": "??_7CIdealBucketTable@@6B@",
+          "va": "0x1015b16c",
+          "size": 4
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_class_fields.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealCircumstance::SerializeIdealObjectNOfPointsFields",
+          "va": "0x100e77b0",
+          "end_va": "0x100e77e7",
+          "symbol": "?WriteFields@CIdealCircumstance@@UAEXPAX@Z"
+        },
+        {
+          "name": "CIdealCircumstance::ParseIdealObjectNOfPointsKey",
+          "va": "0x100e77f0",
+          "end_va": "0x100e7827",
+          "symbol": "?ReadFields@CIdealCircumstance@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ResolveIdealObjectNOfPointsRefs",
+          "va": "0x100e7830",
+          "end_va": "0x100e7846",
+          "symbol": "?ResolveSerializedFields@CIdealCircumstance@@UAEXXZ"
+        },
+        {
+          "name": "CIdealCircumstance::ParseIdealObjectRecalcFlagsKey",
+          "va": "0x100e7f10",
+          "end_va": "0x100e7f3f",
+          "symbol": "?ParseKeyValue@CIdealCircumstance@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CIdealInstructionObject::SerializeIdealObjectEventTypesFields",
+          "va": "0x100e8950",
+          "end_va": "0x100e8987",
+          "symbol": "?WriteFields@CIdealInstructionObject@@UAEXPAX@Z"
+        },
+        {
+          "name": "CIdealInstructionObject::ParseIdealObjectProcessingEventsKey",
+          "va": "0x100e8990",
+          "end_va": "0x100e89c7",
+          "symbol": "?ReadFields@CIdealInstructionObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ResolveIdealObjectProcessingEventsRefs",
+          "va": "0x100e89d0",
+          "end_va": "0x100e89e6",
+          "symbol": "?ResolveSerializedFields@CIdealInstructionObject@@UAEXXZ"
+        },
+        {
+          "name": "CIdealInstructionObject::ParseIdealObjectEventTypesKey",
+          "va": "0x100e8e40",
+          "end_va": "0x100e8e6f",
+          "symbol": "?ParseKeyValue@CIdealInstructionObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CIdealObjective::SerializeIdealObjectEventEntryProcFields",
+          "va": "0x100e9530",
+          "end_va": "0x100e9567",
+          "symbol": "?WriteFields@CIdealObjective@@UAEXPAX@Z"
+        },
+        {
+          "name": "CIdealObjective::ParseIdealObjectEventEntryProcKey",
+          "va": "0x100e9570",
+          "end_va": "0x100e95a7",
+          "symbol": "?ReadFields@CIdealObjective@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ResolveIdealObjectEventEntryProcRefs",
+          "va": "0x100e95b0",
+          "end_va": "0x100e95c6",
+          "symbol": "?ResolveSerializedFields@CIdealObjective@@UAEXXZ"
+        },
+        {
+          "name": "GetIdealObjectGlobalPtr10346f74",
+          "va": "0x100e9790",
+          "end_va": "0x100e9796",
+          "symbol": "?Slot2c@CIdealObjective@@UAEHXZ"
+        },
+        {
+          "name": "CIdealObjective::ParseIdealObjectInstructionsKey",
+          "va": "0x100e9fa0",
+          "end_va": "0x100e9fcf",
+          "symbol": "?ParseKeyValue@CIdealObjective@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CIdealObjective::UnpackIdealObjectBitfields",
+          "va": "0x100eb330",
+          "end_va": "0x100eb390",
+          "symbol": "?Slot30@CIdealObjective@@UAEHXZ"
+        },
+        {
+          "name": "DeserializeIdealObjectHeaderFromGlobals",
+          "va": "0x100eb390",
+          "end_va": "0x100eb418",
+          "symbol": "?Slot28@CIdealObjective@@UAEHXZ"
+        },
+        {
+          "name": "ResetIdealObjectDeserializationState",
+          "va": "0x100eb420",
+          "end_va": "0x100eb431",
+          "symbol": "?Slot24@CIdealObjective@@UAEXXZ"
+        },
+        {
+          "name": "CIdealProcedure::SerializeIdealObjectProcedureTypeFields",
+          "va": "0x100eb4a0",
+          "end_va": "0x100eb4d7",
+          "symbol": "?WriteFields@CIdealProcedure@@UAEXPAX@Z"
+        },
+        {
+          "name": "CIdealProcedure::ParseIdealObjectProcedureTypeKey",
+          "va": "0x100eb4e0",
+          "end_va": "0x100eb517",
+          "symbol": "?ReadFields@CIdealProcedure@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ResolveIdealObjectProcedureTypeRefs",
+          "va": "0x100eb520",
+          "end_va": "0x100eb536",
+          "symbol": "?ResolveSerializedFields@CIdealProcedure@@UAEXXZ"
+        },
+        {
+          "name": "CIdealRule::SerializeIdealObjectEvalProcFields",
+          "va": "0x100eba00",
+          "end_va": "0x100eba37",
+          "symbol": "?WriteFields@CIdealRule@@UAEXPAX@Z"
+        },
+        {
+          "name": "CIdealRule::ParseIdealObjectEvalProcKey",
+          "va": "0x100eba40",
+          "end_va": "0x100eba77",
+          "symbol": "?ReadFields@CIdealRule@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ResolveIdealObjectEvalProcRefs",
+          "va": "0x100eba80",
+          "end_va": "0x100eba96",
+          "symbol": "?ResolveSerializedFields@CIdealRule@@UAEXXZ"
+        },
+        {
+          "name": "CIdealRule::ParseIdealObjectSentTypesKey",
+          "va": "0x100ebe90",
+          "end_va": "0x100ebebf",
+          "symbol": "?ParseKeyValue@CIdealRule@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CIdealSentence::SerializeIdealObjectSentFlagsFields",
+          "va": "0x100ec360",
+          "end_va": "0x100ec397",
+          "symbol": "?WriteFields@CIdealSentence@@UAEXPAX@Z"
+        },
+        {
+          "name": "CIdealSentence::ParseIdealObjectSentFlagsKey",
+          "va": "0x100ec3a0",
+          "end_va": "0x100ec3d7",
+          "symbol": "?ReadFields@CIdealSentence@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ResolveIdealObjectSentFlagsRefs",
+          "va": "0x100ec3e0",
+          "end_va": "0x100ec3f6",
+          "symbol": "?ResolveSerializedFields@CIdealSentence@@UAEXXZ"
+        },
+        {
+          "name": "CIdealSentence::CIdealSentenceObjectParseSentenceProcedureKey",
+          "va": "0x100ec5b0",
+          "end_va": "0x100ec5df",
+          "symbol": "?ParseKeyValue@CIdealSentence@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CIdealObject::IdealObjectParseIncludeKey",
+          "va": "0x100ed060",
+          "end_va": "0x100ed08f",
+          "symbol": "?ParseKeyValue@CIdealWorldSpawn@@UAEHPAD0@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_C@_05LHJL@model?$AA@",
+          "va": "0x10172178",
+          "size": 6
+        },
+        {
+          "symbol": "?script@CIdealCircumstance@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10181300",
+          "size": 100
+        },
+        {
+          "symbol": "?saved@CIdealCircumstance@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10181368",
+          "size": 300
+        },
+        {
+          "symbol": "??_C@_09JLGK@last_time?$AA@",
+          "va": "0x10181494",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0L@PCBF@last_value?$AA@",
+          "va": "0x101814a0",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0BB@LFAH@last_self_angles?$AA@",
+          "va": "0x101814ac",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0O@DHHK@last_self_pos?$AA@",
+          "va": "0x101814c0",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0M@MHPK@last_AO_pos?$AA@",
+          "va": "0x101814d0",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0P@NCFF@min_angle_dist?$AA@",
+          "va": "0x101814dc",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BE@PEHL@calc_procedure_name?$AA@",
+          "va": "0x101814ec",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_07GNDC@mPoints?$AA@",
+          "va": "0x10181500",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_09JLOA@LastPoint?$AA@",
+          "va": "0x10181508",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_09NFMD@NOfPoints?$AA@",
+          "va": "0x10181514",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0P@OIBD@calc_procedure?$AA@",
+          "va": "0x10181520",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_09GHEB@min_pause?$AA@",
+          "va": "0x10181530",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_08NIJA@min_dist?$AA@",
+          "va": "0x1018153c",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0N@ELEB@recalc_flags?$AA@",
+          "va": "0x10181548",
+          "size": 13
+        },
+        {
+          "symbol": "?script@CIdealInstructionObject@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x101817a0",
+          "size": 180
+        },
+        {
+          "symbol": "?saved@CIdealInstructionObject@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10181858",
+          "size": 120
+        },
+        {
+          "symbol": "??_C@_09CHJO@Sentences?$AA@",
+          "va": "0x101818d0",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0P@NBCJ@Sentence_names?$AA@",
+          "va": "0x101818dc",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BM@KOJH@Processing_Events_Sub_Types?$AA@",
+          "va": "0x101818ec",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BI@CFKM@Processing_Events_Types?$AA@",
+          "va": "0x10181908",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BF@DCLI@NOfProcessing_Events?$AA@",
+          "va": "0x10181920",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_09GOJL@sentences?$AA@",
+          "va": "0x10181938",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0P@OHBO@event5subtypes?$AA@",
+          "va": "0x10181944",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0P@CFFG@event4subtypes?$AA@",
+          "va": "0x10181954",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0P@GKKO@event3subtypes?$AA@",
+          "va": "0x10181964",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0P@KIOG@event2subtypes?$AA@",
+          "va": "0x10181974",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0P@OODO@event1subtypes?$AA@",
+          "va": "0x10181984",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0P@CMHG@event0subtypes?$AA@",
+          "va": "0x10181994",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0L@MHFN@eventtypes?$AA@",
+          "va": "0x101819a4",
+          "size": 11
+        },
+        {
+          "symbol": "?script@CIdealObjective@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10181ae0",
+          "size": 180
+        },
+        {
+          "symbol": "?saved@CIdealObjective@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10181b98",
+          "size": 720
+        },
+        {
+          "symbol": "??_C@_0O@FBAI@Circumstances?$AA@",
+          "va": "0x10181e68",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0BD@LIMI@CircumstancesNames?$AA@",
+          "va": "0x10181e78",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_05NNDJ@Rules?$AA@",
+          "va": "0x10181e8c",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0L@FPDD@RulesNames?$AA@",
+          "va": "0x10181e94",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0N@MMBA@Instructions?$AA@",
+          "va": "0x10181ea0",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0BC@HPND@InstructionsNames?$AA@",
+          "va": "0x10181eb0",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BB@MENM@NOfCircumstances?$AA@",
+          "va": "0x10181ec4",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_08JOOP@NOfRules?$AA@",
+          "va": "0x10181ed8",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0BA@BIAK@NOfInstructions?$AA@",
+          "va": "0x10181ee4",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BJ@GLHA@InaccessibleTraceCounter?$AA@",
+          "va": "0x10181ef4",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BC@IKOD@BuildTraceCounter?$AA@",
+          "va": "0x10181f10",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BF@HGIB@check_procedure_name?$AA@",
+          "va": "0x10181f24",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BH@HDBG@autorun_procedure_name?$AA@",
+          "va": "0x10181f3c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BO@FMHP@gettargetsfild_procedure_name?$AA@",
+          "va": "0x10181f54",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BE@DCIO@prev_main_objective?$AA@",
+          "va": "0x10181f74",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0P@CGGM@prev_objective?$AA@",
+          "va": "0x10181f88",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BB@KAAN@parent_objective?$AA@",
+          "va": "0x10181f98",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BF@IJJB@TargetsFild?4TargItem?$AA@",
+          "va": "0x10181fac",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BF@HCFP@TargetsFild?4Defended?$AA@",
+          "va": "0x10181fc4",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BC@LCJJ@TargetsFild?4Enemy?$AA@",
+          "va": "0x10181fdc",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BF@KJJ@TargetsFild?4Carrying?$AA@",
+          "va": "0x10181ff0",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BD@OEEE@TargetsFild?4RPoint?$AA@",
+          "va": "0x10182008",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BG@HDAC@TargetsFild?4targ_time?$AA@",
+          "va": "0x1018201c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BH@EIPN@TargetsFild?4targ_value?$AA@",
+          "va": "0x10182034",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BF@HMIJ@TargetsFild?4targ_poi?$AA@",
+          "va": "0x1018204c",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BH@GDEM@TargetsFild?4user_flags?$AA@",
+          "va": "0x10182064",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BI@KBAO@TargetsFild?4used_fields?$AA@",
+          "va": "0x1018207c",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BE@HFHO@TargetsFild?4move_to?$AA@",
+          "va": "0x10182094",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BO@ILJI@processing_of_child_procedure?$AA@",
+          "va": "0x101820a8",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0CD@PDJC@processing_of_child_procedure_na@",
+          "va": "0x101820c8",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0BL@BHO@event_entry_procedure_name?$AA@",
+          "va": "0x101820ec",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BG@DPFK@event_entry_procedure?$AA@",
+          "va": "0x10182108",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BG@JCEJ@check_child_procedure?$AA@",
+          "va": "0x10182120",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BA@MOJN@check_procedure?$AA@",
+          "va": "0x10182138",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BC@BAIA@autorun_procedure?$AA@",
+          "va": "0x10182148",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BJ@JPMN@gettargetsfild_procedure?$AA@",
+          "va": "0x1018215c",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0O@HMLF@circumstances?$AA@",
+          "va": "0x10182178",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_05NJJD@rules?$AA@",
+          "va": "0x10182188",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0N@HBEB@instructions?$AA@",
+          "va": "0x10182190",
+          "size": 13
+        },
+        {
+          "symbol": "?saved@CIdealProcedure@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10182440",
+          "size": 100
+        },
+        {
+          "symbol": "??_C@_0BF@BPND@ResultFrame?4s_result?$AA@",
+          "va": "0x101824a4",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BF@EMBD@ResultFrame?4i_result?$AA@",
+          "va": "0x101824bc",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0P@JPHD@SharingCounter?$AA@",
+          "va": "0x101824d4",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0P@NNKO@Procedure_Type?$AA@",
+          "va": "0x101824e4",
+          "size": 15
+        },
+        {
+          "symbol": "?script@CIdealRule@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10182570",
+          "size": 140
+        },
+        {
+          "symbol": "?saved@CIdealRule@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10182600",
+          "size": 120
+        },
+        {
+          "symbol": "??_C@_0BP@KNBC@Processing_Sentences_Sub_Types?$AA@",
+          "va": "0x10182678",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BL@BJIJ@Processing_Sentences_Types?$AA@",
+          "va": "0x10182698",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BI@NCEO@NOfProcessing_Sentences?$AA@",
+          "va": "0x101826b4",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BK@CKCL@evaluation_procedure_name?$AA@",
+          "va": "0x101826cc",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BF@CMJF@evaluation_procedure?$AA@",
+          "va": "0x101826e8",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0O@EBBG@sent3subtypes?$AA@",
+          "va": "0x10182700",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0O@IDFO@sent2subtypes?$AA@",
+          "va": "0x10182710",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0O@MFIG@sent1subtypes?$AA@",
+          "va": "0x10182720",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0O@HMO@sent0subtypes?$AA@",
+          "va": "0x10182730",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_09LECF@senttypes?$AA@",
+          "va": "0x10182740",
+          "size": 10
+        },
+        {
+          "symbol": "?script@CIdealSentence@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10182890",
+          "size": 60
+        },
+        {
+          "symbol": "?saved@CIdealSentence@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x101828d0",
+          "size": 80
+        },
+        {
+          "symbol": "??_C@_0BC@OAMI@SentenceProcedure?$AA@",
+          "va": "0x10182920",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BG@GLAH@SentenceProcedureName?$AA@",
+          "va": "0x10182934",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_09IH@SentFlags?$AA@",
+          "va": "0x1018294c",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_09ENCI@sentflags?$AA@",
+          "va": "0x10182958",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BC@CNPF@sentenceprocedure?$AA@",
+          "va": "0x10182964",
+          "size": 18
+        },
+        {
+          "symbol": "?script@CIdealWorldSpawn@@2PAUShineTypedFieldDescriptor@@A",
+          "va": "0x10182a48",
+          "size": 120
+        },
+        {
+          "symbol": "??_C@_0BD@DCHE@i_channel_capacity?$AA@",
+          "va": "0x10182ac0",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_04OFAC@skin?$AA@",
+          "va": "0x10182ad4",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_07NDDP@botname?$AA@",
+          "va": "0x10182adc",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07KDEJ@include?$AA@",
+          "va": "0x10182ae4",
+          "size": 8
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_classes.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealCircumstance::ConstructIdealObjectType5",
+          "va": "0x100e78b0",
+          "end_va": "0x100e7933",
+          "symbol": "??0CIdealCircumstance@@QAE@XZ"
+        },
+        {
+          "name": "CIdealCircumstance::DeletingDestructIdealObjectType5",
+          "va": "0x100e79a0",
+          "end_va": "0x100e79be",
+          "symbol": "??_GCIdealCircumstance@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealObjectType5",
+          "va": "0x100e79c0",
+          "end_va": "0x100e7a25",
+          "symbol": "??1CIdealCircumstance@@UAE@XZ"
+        },
+        {
+          "name": "CIdealCircumstance::CopyIdealObjectFieldIfSameType",
+          "va": "0x100e7e70",
+          "end_va": "0x100e7f02",
+          "symbol": "?CopyTo@CIdealCircumstance@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "DestroyOwnedIdealObjectAndUnlink",
+          "va": "0x100e7f40",
+          "end_va": "0x100e7fe5",
+          "symbol": "?UnlinkAndDestroy@CIdealCircumstance@@UAEXXZ",
+          "eh": {
+            "code": "0x101543c0",
+            "data": "0x10163db0"
+          }
+        },
+        {
+          "name": "CIdealObject::CIdealObjectGetStorageFloatWrapper",
+          "va": "0x100e8240",
+          "end_va": "0x100e824d",
+          "symbol": "?ReadFloat@CIdealObject@@QAEMH@Z"
+        },
+        {
+          "name": "CIdealObject::CIdealObjectGetStorageDwordWrapper",
+          "va": "0x100e8250",
+          "end_va": "0x100e825d",
+          "symbol": "?ReadDword@CIdealObject@@QAEIH@Z"
+        },
+        {
+          "name": "CIdealObject::CIdealObjectSetStorageFloatBitsAndSucceed",
+          "va": "0x100e8260",
+          "end_va": "0x100e8274",
+          "symbol": "?WriteFloat@CIdealObject@@QAE_NHM@Z"
+        },
+        {
+          "name": "CIdealObject::CIdealObjectSetStorageDwordAndSucceed",
+          "va": "0x100e8280",
+          "end_va": "0x100e8294",
+          "symbol": "?WriteDword@CIdealObject@@QAE_NHI@Z"
+        },
+        {
+          "name": "CIdealObject::AllocateIdealBitmaskTable",
+          "va": "0x100e84b0",
+          "end_va": "0x100e84f6",
+          "symbol": "?AllocateStorage@CIdealObject@@QAEXXZ"
+        },
+        {
+          "name": "CIdealCircumstance::ClearIdealObjectReference100e8500",
+          "va": "0x100e8500",
+          "end_va": "0x100e852e",
+          "symbol": "?ClearReferences@CIdealCircumstance@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "GetIdealObjectType5Size",
+          "va": "0x100e8530",
+          "end_va": "0x100e8588",
+          "symbol": "?GetClassSize@CIdealCircumstance@@UAEHXZ"
+        },
+        {
+          "name": "FindIdealObjectMatchingPointIndex",
+          "va": "0x100e85f0",
+          "end_va": "0x100e87ad",
+          "symbol": "?SerializedSize@CIdealCircumstance@@UAEHXZ"
+        },
+        {
+          "name": "CIdealObjective::ConstructIdealObjectType3",
+          "va": "0x100e9630",
+          "end_va": "0x100e975f",
+          "symbol": "??0CIdealObjective@@QAE@XZ"
+        },
+        {
+          "name": "CIdealObjective::DeletingDestructIdealObjectType3",
+          "va": "0x100e97a0",
+          "end_va": "0x100e97be",
+          "symbol": "??_GCIdealObjective@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealObjectType3",
+          "va": "0x100e97c0",
+          "end_va": "0x100e9825",
+          "symbol": "??1CIdealObjective@@UAE@XZ"
+        },
+        {
+          "name": "CIdealObjective::CopyIdealObjectType3State",
+          "va": "0x100e9850",
+          "end_va": "0x100e98d9",
+          "symbol": "?CopyTo@CIdealObjective@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "DestroyIdealObjectType3",
+          "va": "0x100e9d80",
+          "end_va": "0x100e9f93",
+          "symbol": "?UnlinkAndDestroy@CIdealObjective@@UAEXXZ",
+          "eh": {
+            "code": "0x10154420",
+            "data": "0x10163ed0"
+          }
+        },
+        {
+          "name": "CIdealObjective::ClearIdealObjectType3Refs",
+          "va": "0x100eb0c0",
+          "end_va": "0x100eb1f0",
+          "symbol": "?ClearReferences@CIdealObjective@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "GetIdealObjectiveMemorySize",
+          "va": "0x100eb1f0",
+          "end_va": "0x100eb249",
+          "symbol": "?GetClassSize@CIdealObjective@@UAEHXZ"
+        },
+        {
+          "name": "GetIdealObjectType3Size",
+          "va": "0x100eb250",
+          "end_va": "0x100eb324",
+          "symbol": "?SerializedSize@CIdealObjective@@UAEHXZ"
+        },
+        {
+          "name": "CIdealObject::ConstructIdealObjectType4",
+          "va": "0x100eb540",
+          "end_va": "0x100eb561",
+          "symbol": "??0CIdealProcedure@@QAE@XZ"
+        },
+        {
+          "name": "CIdealProcedure::DeletingDestructIdealObjectType4",
+          "va": "0x100eb5a0",
+          "end_va": "0x100eb5be",
+          "symbol": "??_GCIdealProcedure@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealObjectType4",
+          "va": "0x100eb5c0",
+          "end_va": "0x100eb625",
+          "symbol": "??1CIdealProcedure@@UAE@XZ"
+        },
+        {
+          "name": "CIdealProcedure::DumpIdealObjectProcedureDebugInfo",
+          "va": "0x100eb6e0",
+          "end_va": "0x100eb753",
+          "symbol": "?Slot08@CIdealProcedure@@UAEXH@Z"
+        },
+        {
+          "name": "ReleaseIdealObjectType4Ref",
+          "va": "0x100eb760",
+          "end_va": "0x100eb7ee",
+          "symbol": "?UnlinkAndDestroy@CIdealProcedure@@UAEXXZ",
+          "eh": {
+            "code": "0x10154480",
+            "data": "0x10164098"
+          }
+        },
+        {
+          "name": "GetIdealSentenceMemorySize",
+          "va": "0x100eb7f0",
+          "end_va": "0x100eb846",
+          "symbol": "?GetClassSize@CIdealProcedure@@UAEHXZ"
+        },
+        {
+          "name": "CIdealProcedure::LinkIdealObjectAndResolveTemplate",
+          "va": "0x100eb9d0",
+          "end_va": "0x100eb9fe",
+          "symbol": "?Slot18@CIdealProcedure@@UAEXH@Z"
+        },
+        {
+          "name": "CIdealSentenceObjectConstruct",
+          "va": "0x100ec460",
+          "end_va": "0x100ec484",
+          "symbol": "??0CIdealSentence@@QAE@XZ"
+        },
+        {
+          "name": "CIdealSentence::CIdealSentenceObjectScalarDeletingDestructor",
+          "va": "0x100ec4c0",
+          "end_va": "0x100ec4de",
+          "symbol": "??_GCIdealSentence@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealSentenceObjectDestruct",
+          "va": "0x100ec4e0",
+          "end_va": "0x100ec4eb",
+          "symbol": "??1CIdealSentence@@UAE@XZ"
+        },
+        {
+          "name": "DestroyIdealType6Object",
+          "va": "0x100ec4f0",
+          "end_va": "0x100ec58f",
+          "symbol": "?UnlinkAndDestroy@CIdealSentence@@UAEXXZ",
+          "eh": {
+            "code": "0x101544f0",
+            "data": "0x10164220"
+          }
+        },
+        {
+          "name": "CIdealSentence::CopyIdealObjectFieldAt74IfSameType",
+          "va": "0x100ec590",
+          "end_va": "0x100ec5b0",
+          "symbol": "?CopyTo@CIdealSentence@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "CIdealSentence::ClearIdealObjectReference100ecd20",
+          "va": "0x100ecd20",
+          "end_va": "0x100ecd48",
+          "symbol": "?ClearReferences@CIdealSentence@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "CIdealSentence::CIdealSentenceObjectEstimateMemorySize",
+          "va": "0x100ecd50",
+          "end_va": "0x100ecda5",
+          "symbol": "?GetClassSize@CIdealSentence@@UAEHXZ"
+        },
+        {
+          "name": "ConstructIdealObjectType9",
+          "va": "0x100ecfb0",
+          "end_va": "0x100ecfd7",
+          "symbol": "??0CIdealWorldSpawn@@QAE@XZ"
+        },
+        {
+          "name": "CIdealObject::DeletingDestructIdealObjectType9",
+          "va": "0x100ed030",
+          "end_va": "0x100ed04e",
+          "symbol": "??_GCIdealWorldSpawn@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealObjectType9",
+          "va": "0x100ed050",
+          "end_va": "0x100ed05b",
+          "symbol": "??1CIdealWorldSpawn@@UAE@XZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ff9fdf3b645a1cac000",
+          "va": "0x10156628",
+          "size": 8
+        },
+        {
+          "symbol": "_?functionName@?1??UnlinkAndDestroy@CIdealCircumstance@@UAEXXZ@4QBDB",
+          "va": "0x1015ac1c",
+          "size": 37
+        },
+        {
+          "symbol": "??_7CIdealCircumstance@@6B@",
+          "va": "0x1015ac44",
+          "size": 132
+        },
+        {
+          "symbol": "_?functionName@?1??UnlinkAndDestroy@CIdealObjective@@UAEXXZ@4QBDB",
+          "va": "0x1015ad90",
+          "size": 34
+        },
+        {
+          "symbol": "??_7CIdealObjective@@6B@",
+          "va": "0x1015ae30",
+          "size": 132
+        },
+        {
+          "symbol": "_?functionName@?1??UnlinkAndDestroy@CIdealProcedure@@UAEXXZ@4QBDB",
+          "va": "0x1015aec0",
+          "size": 34
+        },
+        {
+          "symbol": "??_7CIdealProcedure@@6B@",
+          "va": "0x1015aee4",
+          "size": 132
+        },
+        {
+          "symbol": "_?functionName@?1??UnlinkAndDestroy@CIdealSentence@@UAEXXZ@4QBDB",
+          "va": "0x1015b044",
+          "size": 33
+        },
+        {
+          "symbol": "??_7CIdealSentence@@6B@",
+          "va": "0x1015b0e8",
+          "size": 132
+        },
+        {
+          "symbol": "??_7CIdealWorldSpawn@@6B@",
+          "va": "0x1015b17c",
+          "size": 132
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@",
+          "va": "0x1016e624",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_01BJG@?6?$AA@",
+          "va": "0x1017534c",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_0BG@KHOB@size?5?9?5?$CFi?5bytes?5?$CI?$CFi?$CJ?6?$AA@",
+          "va": "0x1018250c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BF@JPGL@SharingCounter?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10182524",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0M@NNHL@?$CIInternal?$CJ?6?$AA@",
+          "va": "0x1018253c",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_09HNDE@?$CIScript?$CJ?6?$AA@",
+          "va": "0x10182548",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BF@KGNH@Procedure_Type?5?9?5?$CFi?5?$AA@",
+          "va": "0x10182554",
+          "size": 21
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_events.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealInstructionObject::ConstructIdealObjectType1",
+          "va": "0x100e8a50",
+          "end_va": "0x100e8afc",
+          "symbol": "??0CIdealInstructionObject@@QAE@XZ",
+          "eh": {
+            "code": "0x101543d0",
+            "data": "0x10163e18"
+          }
+        },
+        {
+          "name": "CIdealInstructionObject::DeletingDestructIdealObjectType1",
+          "va": "0x100e8b30",
+          "end_va": "0x100e8b4e",
+          "symbol": "??_GCIdealInstructionObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealObjectType1",
+          "va": "0x100e8b50",
+          "end_va": "0x100e8baf",
+          "symbol": "??1CIdealInstructionObject@@UAE@XZ",
+          "eh": {
+            "code": "0x101543f0",
+            "data": "0x10163e40"
+          }
+        },
+        {
+          "name": "CIdealInstructionObject::PrepareIdealEventSubscriptions",
+          "va": "0x100e8c90",
+          "end_va": "0x100e8d0f",
+          "symbol": "?PrepareSubscriptions@CIdealInstructionObject@@QAEXXZ"
+        },
+        {
+          "name": "UnlinkIdealEventHandlerSubscriptions",
+          "va": "0x100e8d10",
+          "end_va": "0x100e8e3d",
+          "symbol": "?UnlinkAndDestroy@CIdealInstructionObject@@UAEXXZ",
+          "eh": {
+            "code": "0x10154410",
+            "data": "0x10163e68"
+          }
+        },
+        {
+          "name": "CIdealInstructionObject::CopyIdealEventHandlerState",
+          "va": "0x100e9130",
+          "end_va": "0x100e919a",
+          "symbol": "?CopyTo@CIdealInstructionObject@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "CIdealInstructionObject::ClearIdealEventHandlerObjectRefs",
+          "va": "0x100e92f0",
+          "end_va": "0x100e932c",
+          "symbol": "?ClearReferences@CIdealInstructionObject@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "GetIdealObjectType1Size",
+          "va": "0x100e9330",
+          "end_va": "0x100e93a1",
+          "symbol": "?GetClassSize@CIdealInstructionObject@@UAEHXZ"
+        },
+        {
+          "name": "GetIdealObjectSerializedSizeWithSlots",
+          "va": "0x100e93b0",
+          "end_va": "0x100e9405",
+          "symbol": "?SerializedSize@CIdealInstructionObject@@UAEHXZ"
+        },
+        {
+          "name": "CIdealRule::ConstructIdealObjectType6",
+          "va": "0x100ebb00",
+          "end_va": "0x100ebb94",
+          "symbol": "??0CIdealRule@@QAE@XZ",
+          "eh": {
+            "code": "0x10154490",
+            "data": "0x10164100"
+          }
+        },
+        {
+          "name": "CIdealRule::DeletingDestructIdealObjectType6",
+          "va": "0x100ebbd0",
+          "end_va": "0x100ebbee",
+          "symbol": "??_GCIdealRule@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealObjectType6",
+          "va": "0x100ebbf0",
+          "end_va": "0x100ebc4f",
+          "symbol": "??1CIdealRule@@UAE@XZ",
+          "eh": {
+            "code": "0x101544b0",
+            "data": "0x10164128"
+          }
+        },
+        {
+          "name": "CIdealRule::CopyIdealObjectType6State",
+          "va": "0x100ebd70",
+          "end_va": "0x100ebdcb",
+          "symbol": "?CopyTo@CIdealRule@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "DestroyIdealObjectType6",
+          "va": "0x100ebdd0",
+          "end_va": "0x100ebe89",
+          "symbol": "?UnlinkAndDestroy@CIdealRule@@UAEXXZ",
+          "eh": {
+            "code": "0x101544e0",
+            "data": "0x101641b8"
+          }
+        },
+        {
+          "name": "CIdealRule::ResizeIdealType6EventArrays",
+          "va": "0x100ec020",
+          "end_va": "0x100ec07b",
+          "symbol": "?PrepareSubscriptions@CIdealRule@@QAEXXZ"
+        },
+        {
+          "name": "CIdealRule::ClearIdealObjectReference100ec1f0",
+          "va": "0x100ec1f0",
+          "end_va": "0x100ec218",
+          "symbol": "?ClearReferences@CIdealRule@@UAEXPAUCIdealObject@@@Z"
+        },
+        {
+          "name": "CIdealRule::CIdealObjectWithSixListsEstimateMemorySize",
+          "va": "0x100ec220",
+          "end_va": "0x100ec291",
+          "symbol": "?GetClassSize@CIdealRule@@UAEHXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??UnlinkAndDestroy@CIdealInstructionObject@@UAEXXZ@4QBDB",
+          "va": "0x1015acd8",
+          "size": 36
+        },
+        {
+          "symbol": "??_7CIdealInstructionObject@@6B@",
+          "va": "0x1015acfc",
+          "size": 136
+        },
+        {
+          "symbol": "_?functionName@?1??UnlinkAndDestroy@CIdealRule@@UAEXXZ@4QBDB",
+          "va": "0x1015afa0",
+          "size": 29
+        },
+        {
+          "symbol": "??_7CIdealRule@@6B@",
+          "va": "0x1015afc0",
+          "size": 132
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@",
+          "va": "0x1016e624",
+          "size": 14
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_callbacks.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "InvokeIdealObjectSlotCallbackChecked",
+          "va": "0x100e7ff0",
+          "end_va": "0x100e807d",
+          "symbol": "?Calculate@CIdealCircumstance@@QAEXXZ"
+        },
+        {
+          "name": "InitializeIdealObjectAIProcedure100e8080",
+          "va": "0x100e8080",
+          "end_va": "0x100e8237",
+          "symbol": "?LinkToTypeBucket@CIdealCircumstance@@UAEXXZ"
+        },
+        {
+          "name": "CIdealInstructionObject::ExecuteIdealEventHandlerCallbacks",
+          "va": "0x100e8bb0",
+          "end_va": "0x100e8c88",
+          "symbol": "?Dispatch@CIdealInstructionObject@@UAEXPAX@Z"
+        },
+        {
+          "name": "SpawnIdealObjectSlotsFromTemplate",
+          "va": "0x100e8e70",
+          "end_va": "0x100e8fd8",
+          "symbol": "?Slot70@CIdealInstructionObject@@UAEXXZ"
+        },
+        {
+          "name": "InitIdealEventHandlerSubscriptions",
+          "va": "0x100e8fe0",
+          "end_va": "0x100e9126",
+          "symbol": "?LinkToTypeBucket@CIdealInstructionObject@@UAEXXZ"
+        },
+        {
+          "name": "CIdealInstructionObject::InitIdealObjectWithSubscriptions",
+          "va": "0x100e9410",
+          "end_va": "0x100e94ca",
+          "symbol": "?Slot18@CIdealInstructionObject@@UAEXH@Z"
+        },
+        {
+          "name": "InitIdealObjectType3Slots",
+          "va": "0x100e98e0",
+          "end_va": "0x100e9d71",
+          "symbol": "?Slot70@CIdealObjective@@UAEXXZ"
+        },
+        {
+          "name": "RunIdealObjectFrameProcedure",
+          "va": "0x100e9fd0",
+          "end_va": "0x100ea0ed",
+          "symbol": "?RunFrameProcedure@CIdealObjective@@QAEXXZ",
+          "eh": {
+            "code": "0x10154430",
+            "data": "0x10163f38"
+          }
+        },
+        {
+          "name": "InitializeIdealObjectAIProcedure100ea0f0",
+          "va": "0x100ea0f0",
+          "end_va": "0x100ea317",
+          "symbol": "?LinkToTypeBucket@CIdealObjective@@UAEXXZ"
+        },
+        {
+          "name": "CIdealObjective::RunIdealObjectEventCallback",
+          "va": "0x100ea420",
+          "end_va": "0x100ea53f",
+          "symbol": "?RunEvent@CIdealObjective@@QAEXPAXPAUCIdealInstructionObject@@@Z",
+          "eh": {
+            "code": "0x10154460",
+            "data": "0x10163fc8"
+          }
+        },
+        {
+          "name": "CIdealProcedure::InvokeIdealObjectProtectedCallback",
+          "va": "0x100eb630",
+          "end_va": "0x100eb6d6",
+          "symbol": "?Invoke@CIdealProcedure@@QAEXPAUCIdealObject@@PAX@Z"
+        },
+        {
+          "name": "InitializeIdealObjectAIProcedure100eb850",
+          "va": "0x100eb850",
+          "end_va": "0x100eb9c8",
+          "symbol": "?LinkToTypeBucket@CIdealProcedure@@UAEXXZ"
+        },
+        {
+          "name": "CIdealRule::InvokeIdealObjectCallbackWithCounter",
+          "va": "0x100ebc50",
+          "end_va": "0x100ebd6f",
+          "symbol": "?Evaluate@CIdealRule@@QAEXPAX@Z",
+          "eh": {
+            "code": "0x101544d0",
+            "data": "0x10164150"
+          }
+        },
+        {
+          "name": "InitIdealType6EventArrays",
+          "va": "0x100ebec0",
+          "end_va": "0x100ec014",
+          "symbol": "?LinkToTypeBucket@CIdealRule@@UAEXXZ"
+        },
+        {
+          "name": "CIdealRule::InitIdealType6WithSubscriptions",
+          "va": "0x100ec2a0",
+          "end_va": "0x100ec35a",
+          "symbol": "?Slot18@CIdealRule@@UAEXH@Z"
+        },
+        {
+          "name": "CIdealSentenceObjectSetup",
+          "va": "0x100ec5e0",
+          "end_va": "0x100ec774",
+          "symbol": "?LinkToTypeBucket@CIdealSentence@@UAEXXZ",
+          "eh": {
+            "code": "0x10154500",
+            "data": "0x10164288"
+          }
+        },
+        {
+          "name": "CIdealRule::DispatchIdealType6Event",
+          "va": "0x100ec780",
+          "end_va": "0x100ec87c",
+          "symbol": "?QueueOperation@CIdealSentence@@QAEXPAXPAUCIdealInstructionObject@@PAUShineIntrusiveLink@@@Z",
+          "eh": {
+            "code": "0x10154510",
+            "data": "0x101642f0"
+          }
+        },
+        {
+          "name": "CIdealObjectRunThink",
+          "va": "0x100edce0",
+          "end_va": "0x100edf50",
+          "symbol": "?RunThink@CIdealObject@@QAEXXZ",
+          "eh": {
+            "code": "0x10154580",
+            "data": "0x101644c0"
+          }
+        },
+        {
+          "name": "CIdealObjectInit",
+          "va": "0x100eed80",
+          "end_va": "0x100eeeaa",
+          "symbol": "?Init@CIdealObject@@QAEXXZ",
+          "eh": {
+            "code": "0x10154630",
+            "data": "0x101645c0"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "_circumstanceContext",
+          "va": "0x1015ac10",
+          "size": 10
+        },
+        {
+          "symbol": "_instructionContext",
+          "va": "0x1015accc",
+          "size": 10
+        },
+        {
+          "symbol": "_objectiveContext",
+          "va": "0x1015ad84",
+          "size": 10
+        },
+        {
+          "symbol": "_?functionName@?1??RunFrameProcedure@CIdealObjective@@QAEXXZ@4QBDB",
+          "va": "0x1015adb4",
+          "size": 42
+        },
+        {
+          "symbol": "_?functionName@?1??RunEvent@CIdealObjective@@QAEXPAXPAUCIdealInstructionObject@@@Z@4QBDB",
+          "va": "0x1015ade0",
+          "size": 43
+        },
+        {
+          "symbol": "_procedureContext",
+          "va": "0x1015aeb4",
+          "size": 10
+        },
+        {
+          "symbol": "_ruleContext",
+          "va": "0x1015af68",
+          "size": 10
+        },
+        {
+          "symbol": "_?functionName@?1??Evaluate@CIdealRule@@QAEXPAX@Z@4QBDB",
+          "va": "0x1015af74",
+          "size": 41
+        },
+        {
+          "symbol": "_?functionName@?1??LinkToTypeBucket@CIdealSentence@@UAEXXZ@4QBDB",
+          "va": "0x1015b068",
+          "size": 32
+        },
+        {
+          "symbol": "_?functionName@?1??QueueOperation@CIdealSentence@@QAEXPAXPAUCIdealInstructionObject@@PAUShineIntrusiveLink@@@Z@4QBDB",
+          "va": "0x1015b088",
+          "size": 53
+        },
+        {
+          "symbol": "_?functionName@?1??RunThink@CIdealObject@@QAEXXZ@4QBDB",
+          "va": "0x1015b240",
+          "size": 25
+        },
+        {
+          "symbol": "_?functionName@?1??Init@CIdealObject@@QAEXXZ@4QBDB",
+          "va": "0x1015b25c",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@",
+          "va": "0x1016e624",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0CD@CPGM@CIdealObject?5CallCounter?5overflo@",
+          "va": "0x1017c04c",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0CG@JPEO@mfUnProtect?5used?5at?3?5?$CFs?5?$CI?$CFs?5line@",
+          "va": "0x1017efc4",
+          "size": 38
+        },
+        {
+          "symbol": "??_C@_05OGKG@?$CFs?4?$CFs?$AA@",
+          "va": "0x101821b8",
+          "size": 6
+        }
+      ]
     }
   ]
 }

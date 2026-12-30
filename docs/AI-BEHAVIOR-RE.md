@@ -82,6 +82,29 @@ order. A later pass (`0x100f0260`) resolves integer references to server
 entities, AI objects and waypoints. Extended data uses a separate
 `<index>.xfile` (`0x100eff40`, `0x100f0010`).
 
+### Objective setup and event dispatch (static analysis)
+
+[Objective setup](../decomp/src/ShineEng/ideal_callbacks.cpp) at `0x100e98e0`
+creates up to six instructions, four rules and four circumstances. A named
+circumstance can reuse an existing object. Each instruction can attach
+four sentences (`0x100e8e70`). The counts record the last occupied index
+plus one, so individual slots can still be empty.
+
+[Instructions and rules](../decomp/src/ShineEng/ideal_events.cpp) both
+have six subscription lists with 16 subtype bytes per list. Rules cap the
+scan at 16; instructions rely on a `0xff` terminator. The
+[bucket tables](../decomp/src/ShineEng/ideal_subscriptions.cpp) group
+equal keys in a second circular list. Removing a representative promotes
+another entry before unlinking it.
+
+At `0x100e8bb0` the instruction calls its parent objective first, then
+queues operations for its named sentences. The queueing code at
+`0x100ec780` checks that the target still matches the server entity slot
+and type. A five-bit call counter defers object deletion across callbacks.
+`0x100edce0` unlinks the think node before checking its deadline. It
+reinserts future work, clears a due deadline before calling the procedure,
+and queues the object again if the callback scheduled another think.
+
 ### Movement call order (static analysis)
 
 1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.
