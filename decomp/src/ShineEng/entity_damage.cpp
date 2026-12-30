@@ -72,11 +72,13 @@ int __cdecl ApplyArmorDamageAbsorption(CEntity* e, float*, float*, int damage, i
             loss = damage * 0.25 - 1.0;
             break;
         default:
-            absorbed = damage;
-            break;
+            // VC6 reads the original stack argument again on this path.
+            absorbed = (const volatile int&)damage;
+            goto apply;
         }
     }
     if (loss < 0) loss = 0;
+apply:
     armor -= loss;
     if (armor < 0) armor = 0;
     ps->stats[4] = (short)armor;

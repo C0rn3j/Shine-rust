@@ -25,6 +25,8 @@ struct ClientMovementProcessor {
     void ServerProcessClientMoveCommand(CEntity*, CUserCmd*);
     void ServerReadDeltaMoveCommands(CClient*, int);
     void ServerApplyClientUserInfo(CClient*, char*);
+    int ServerReadClientMessages();
+    void ServerPollClientMessages();
     void EmitPlayerFootstepOrActionEvent(int);
 };
 

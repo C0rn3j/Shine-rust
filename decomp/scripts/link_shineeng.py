@@ -41,6 +41,26 @@ class Image:
     def holes(self):
         return [(m.start(), m.end()) for m in re.finditer(b"\0+", self.assigned)]
 
+    def align_contribution(self, kind, rva, size):
+        # VC6 aligns handler contributions with INT3 up to the virtual end
+        # of .text. The rest of the last file page is zero-filled separately.
+        end = rva + size
+        if kind == ".text$x":
+            length, start, *_ = pe.SECTIONS[".text"]
+            if rva % 16 or rva < start or end > start + length:
+                raise ValueError(f"Bad handler contribution at {rva:#x}")
+            stop = min(pe.align(end, 16), start + length)
+            fill = 0xcc
+        elif kind.startswith(("??_C@", "_?functionName@")):
+            if rva % 4 or self.content[end - 1]:
+                raise ValueError(f"Bad string contribution at {rva:#x}")
+            stop = pe.align(end, 4)
+            fill = 0
+        else:
+            return
+        if stop > end:
+            self.place(end, bytes([fill]) * (stop - end))
+
     def section(self, obj, weak, section, address, local, locations, start=0, size=None):
         sections, symbols = obj
         raw, records = sections[section]
@@ -107,9 +127,13 @@ def link_unit(image, unit, known, guards):
         # Include the alignment actually emitted in each function's COMDAT.
         for section, address in locations.items():
             image.section(obj, weak, section, address, local, locations)
+            if section != body and kinds[section] == ".text$x":
+                image.align_contribution(".text$x", address - pe.BASE, len(sections[section][0]))
     for item in unit.get("data", []):
         sec, start = defined[item["symbol"]]
-        image.section(obj, weak, sec, int(item["va"], 16), local, code, start, item["size"])
+        address = int(item["va"], 16)
+        image.section(obj, weak, sec, address, local, code, start, item["size"])
+        image.align_contribution(item["symbol"], address - pe.BASE, item["size"])
     return list(initializer_targets(obj, local))
 
 

@@ -29,6 +29,20 @@ isn't in state 2 when the in-game menu is requested. The first visit to the
 main menu checks `Player/WelcomeWin` and queues `cd play 2`. Drawing
 (`0x10039600`) requires key destination 3 and guards against reentry.
 
+### Multiplayer browser
+
+The [master-list tab](../decomp/src/ShineEng/ui_server_browser.cpp)
+(`10030250`) clears the previous selection and starts a network query.
+While tab 2 is visible, `1002ff70` waits until more than one second has
+elapsed, appends new entries with nonzero player capacity and updates
+the ping column. Its cursor advances by the full network entry count,
+including entries it skipped.
+
+The details callback (`100303a0`) uses `NoMap` when preview lookup returns
+bit `0x10000`. For Domination and Assault it tests the tactical field
+against 5 and 6 respectively to select the arcade label. The corresponding
+local-list tests both compare against zero.
+
 ### Screen layers and client assets
 
 [ClientRenderFrameLayers](../decomp/src/ShineEng/screen_updates.cpp)

@@ -29,12 +29,9 @@ extern float g_uiSeconds;
 extern int g_eKey_dest;
 unsigned char __fastcall HashDwordByteSum(unsigned);
 
-struct ServerMessageState {
-    void ServerPollClientMessages();
-};
+extern ClientMovementProcessor g_clientMovementProcessor;
 
 extern "C" {
-extern ServerMessageState g_serverMessageState;
 extern CClient* g_pServer_clients;
 extern CEntity** g_ppServer_entities;
 extern int g_nMax_server_entities, g_nNum_server_entities, g_nServer_max_clients, g_nServer_active;
@@ -368,7 +365,7 @@ void CServer::ServerRunFrame() {
             g_flServer_frame_time = dt;
         }
         g_serverFrameLine = 768;
-        g_serverMessageState.ServerPollClientMessages();
+        g_clientMovementProcessor.ServerPollClientMessages();
         if (!stopped && !g_cvar_sv_NoPhysics.integerValue) {
             g_serverFrameLine = 775;
             events.PruneExpired();

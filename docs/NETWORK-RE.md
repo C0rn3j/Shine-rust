@@ -499,6 +499,21 @@ from the game socket if the connection is less than two seconds old.
 At two seconds or later it closes the record and returns. These branches
 were checked statically; packet delivery and retry timing remain untested.
 
+### Server message polling (static analysis)
+
+[ServerPollClientMessages](../decomp/src/ShineEng/server_messages.cpp)
+(`1004e5d0`) selects each occupied slot and its player entity. It clears
+the command of an inactive client after a successful read. A failed read
+calls the drop routine with `Dropped due to read fail`. This also happens
+after a disconnect command has already called the drop routine itself.
+
+`1004e230` initializes a zero last-message timestamp to network time.
+A receive result of zero checks `sv_timeout` for active clients and
+`sv_loadtimeout` for loading clients. The comparison is strictly greater
+than the limit. Within a message, the signed opcode −1 resumes polling;
+opcode 7 discards one word before reading the last server message and
+server command sequence as two more 32-bit words.
+
 ### Server precache and reliable updates (static analysis)
 
 The [server precache routines](../decomp/src/ShineEng/server_precache.cpp)

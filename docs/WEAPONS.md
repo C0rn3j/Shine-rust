@@ -41,6 +41,15 @@ receive the event via player state; other players use the entity event queue.
 amounts. Fatality, Boomerang and Protector set their expiry to game time
 plus 20 seconds, even if an earlier pickup is still active.
 
+The [armor calculation](../decomp/src/ShineEng/entity_damage.cpp)
+(`10113cf0`) computes absorbed damage separately from armor loss. Arcade
+absorbs 70% and subtracts two from that amount for wear. Tactical location
+0 absorbs `damage * (0.75 + armor * 0.01f * 0.05)` and wears by
+`damage * 0.25 - 1`. Locations −1, 1, 2 and 3 absorb 15% and wear by
+`damage * 0.1 - 0.5`. Other tactical locations return the original damage
+without wear. Damage flag `2` bypasses armor. Wear and remaining armor are
+clamped at zero, and conversion to integer truncates.
+
 `DropPlayerWeaponItem` refuses to drop the equipped weapon when its ownership
 bit is set. Otherwise `SpawnDroppedItemEntity` (`10118d00`) starts the item
 40 units above the owner, scales forward by 80, replaces the vertical

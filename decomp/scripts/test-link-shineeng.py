@@ -14,6 +14,29 @@ from verify_shineeng import global_addresses
 
 
 class LinkTests(unittest.TestCase):
+    def test_handler_alignment(self):
+        image = Image()
+        image.align_contribution(".text$x", 0x150d50, 10)
+        self.assertEqual(image.content[0x150d5a:0x150d60], b"\xcc" * 6)
+        self.assertEqual(sum(image.assigned), 6)
+        image.align_contribution(".text$x", 0x155260, 18)
+        self.assertFalse(image.assigned[0x155272])
+        for rva in (0x150d51, 0x155270):
+            with self.assertRaisesRegex(ValueError, "Bad handler"):
+                image.align_contribution(".text$x", rva, 10)
+
+    def test_string_alignment(self):
+        image = Image()
+        image.place(0x169000, b"test\0")
+        image.align_contribution("??_C@literal", 0x169000, 5)
+        self.assertEqual(sum(image.assigned), 8)
+        image.align_contribution("_arbitrary", 0x169008, 1)
+        self.assertEqual(sum(image.assigned), 8)
+        with self.assertRaisesRegex(ValueError, "Bad string"):
+            image.align_contribution("_?functionName@context", 0x169000, 4)
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            image.place(0x169007, b"x")
+
     def test_pooling(self):
         image = Image()
         image.place(10, b"alpha\0")

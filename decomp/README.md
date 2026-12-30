@@ -110,7 +110,10 @@ separate file image. It uses the [import manifest](config/shineeng_imports.txt),
 `ShineEng.def`, the VC6 linker DOS stub and the project icon to regenerate
 the PE headers, imports, exports and resources. The link stage runs without
 reading `Bin/ShineEng.dll`. The comparison stage then checks every assigned
-byte and base relocation against that reference.
+byte and base relocation against that reference. The linker aligns pooled
+strings and static guard names to four bytes with zeros. Between `.text$x`
+handlers it aligns to 16 bytes with `INT3`, stopping at the virtual end
+of `.text`.
 
 ```sh
 python3 scripts/link_shineeng.py --partial --gaps build/ShineEng/gaps.json
