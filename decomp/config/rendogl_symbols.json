@@ -12211,6 +12211,12 @@
           "end_va": "0x200277f5"
         },
         {
+          "name": "BuildTerrainCollisionEdgePlane",
+          "symbol": "_BuildTerrainCollisionEdgePlane",
+          "va": "0x20027800",
+          "end_va": "0x20027919"
+        },
+        {
           "name": "ClipTraceIntervalAgainstPlane",
           "symbol": "_ClipTraceIntervalAgainstPlane@24",
           "va": "0x20027be0",

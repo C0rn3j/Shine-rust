@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "2c3dd3d4c90e3a01e4f8781e9645c262028070ef",
+  "revision": "5571b4941731dc6b68a8d73dfb62b885ee117bb3",
   "targets": [
     {
       "name": "RendOGL",
@@ -21493,6 +21493,18 @@
               "raw_matched_bytes": 409,
               "masked_matched_bytes": 453,
               "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildTerrainCollisionEdgePlane",
+              "va": "0x20027800",
+              "end_va": "0x20027919",
+              "orig_bytes": 281,
+              "comp_bytes": 281,
+              "raw_matched_bytes": 257,
+              "masked_matched_bytes": 281,
+              "reloc_bytes": 24,
               "exact": true,
               "status": "match"
             },

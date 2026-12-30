@@ -112,6 +112,36 @@ extern "C" int __cdecl FindOrAddTerrainPlaneFromTriangle(
     return -1;
 }
 
+// 0x20027800: BuildTerrainCollisionEdgePlane
+extern "C" void __cdecl BuildTerrainCollisionEdgePlane(
+    int* plane_index_out,
+    OGLTerrainCollisionMesh* collision_mesh,
+    OGLTerrainCollisionFace* face,
+    float* edge_start,
+    float* edge_end)
+{
+    float ex = edge_end[0] - edge_start[0];
+    float ey = edge_end[1] - edge_start[1];
+    float ez = edge_end[2] - edge_start[2];
+    OGLTerrainCollisionPlane* p = &collision_mesh->planes[face->plane_index];
+    float n[3], third[3];
+    n[0] = ez * p->normal[1] - ey * p->normal[2];
+    n[1] = ex * p->normal[2] - ez * p->normal[0];
+    n[2] = ey * p->normal[0] - ex * p->normal[1];
+    float len = (float)sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    if (len != 0.0f) {
+        len = 1.0f / len;
+        n[0] = len * n[0];
+        n[1] = len * n[1];
+        n[2] = len * n[2];
+    }
+    float d = n[0] * edge_start[0] + n[1] * edge_start[1] + n[2] * edge_start[2];
+    third[0] = p->normal[0] * 4.0f + edge_start[0];
+    third[1] = p->normal[1] * 4.0f + edge_start[1];
+    third[2] = p->normal[2] * 4.0f + edge_start[2];
+    *plane_index_out = FindOrAddTerrainCollisionPlane(collision_mesh, n, d, edge_start, edge_end, third);
+}
+
 // 0x20027be0: ClipTraceIntervalAgainstPlane
 extern "C" int __stdcall ClipTraceIntervalAgainstPlane(
     float* plane,

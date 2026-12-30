@@ -1714,7 +1714,8 @@
     "??_C@_0BJ@HBEL@CRETerrain?3?3mfCreateTree?$AA@": "0x2008fed4",
     "??_C@_0BE@FFFF@CRETerrain?3?3mfBuild?$AA@": "0x2008fef0",
     "__real@8@bffbccccccccccccd000": "0x2008ffa0",
-    "__real@8@3ffc8000000000000000": "0x2008ffb0"
+    "__real@8@3ffc8000000000000000": "0x2008ffb0",
+    "__real@4@40018000000000000000": "0x2008ffa8"
   },
   "overrides": {
     "0x2000107b": "0x2008f218",
