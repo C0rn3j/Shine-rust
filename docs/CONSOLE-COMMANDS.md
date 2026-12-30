@@ -107,6 +107,15 @@ interoperability.
 
 ## Scripts and aliases
 
+In the original [command buffer](../decomp/src/ShineEng/commands.cpp),
+`0x10123c80` removes a line before invoking its handler. Newlines always
+split commands; semicolons split them only outside double quotes. `exec`
+and aliases prepend text to the remaining buffer, while `wait` ends the
+current pass. Dispatch at `0x101245a0` checks registered commands first,
+then aliases, then [console variables](../decomp/src/ShineEng/console_variables.cpp)
+at `0x101262c0`. A variable queried without a value prints both its current
+and default strings.
+
 - `ParseCommandLine`: Replay `+command` groups from the current process arguments. A new `+` or `-` argument ends the preceding group. This runs on request.
 
 - `bind <key> "<commands>"`: Run a command sequence once per key press during

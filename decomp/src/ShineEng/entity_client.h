@@ -1,6 +1,7 @@
 #ifndef SHINE_ENGINE_ENTITY_CLIENT_H
 #define SHINE_ENGINE_ENTITY_CLIENT_H
 
+#include "console_variables.h"
 #include "factories/server_objects.h"
 
 // Save-field base 2. Players are allocated on the first field that needs
@@ -58,14 +59,6 @@ struct CPlayerState {
 };
 typedef char CheckPlayerState[sizeof(CPlayerState) == 0x67c ? 1 : -1];
 
-struct ShineConsoleVariable {
-    char *name, *defaultValue;
-    unsigned flags;
-    float numericValue;
-    int integerValue;
-    char* stringValue;
-    void *registryNext, *registryPrev, *modifiedNext, *modifiedPrev;
-};
-typedef char CheckShineConsoleVariable[sizeof(ShineConsoleVariable) == 40 ? 1 : -1];
+typedef NetworkCvar ShineConsoleVariable;
 
 #endif

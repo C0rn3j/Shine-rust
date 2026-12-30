@@ -171,8 +171,14 @@ of records with the header count after populating entries; no local pre-write
 count bound is visible in the decompilation. The sound selector similarly
 iterates an object count while writing an eight-float local array. Upstream
 constraints, malformed-input reachability, and runtime impact remain
-unverified. Compressed resource-read return values have unreliable decompiler
-reconstruction and were not given a definitive signature.
+unverified.
+
+The reconstructed [resource readers](../decomp/src/ShineEng/resource_decode.cpp)
+at `0x1014d6b0` and `0x1014d940` return the declared uncompressed size on
+the compressed path. Only selector 2 calls `DecodeResourceLzss` (`0x1014dd70`).
+The decoder reads flags least-significant bit first and copies runs of 3–18
+bytes from a 4096-byte ring. Each call initializes the first 4078 bytes
+to spaces; the final 18 retain their previous contents.
 
 The following 56 descriptive names were added in subsequent static-analysis
 passes. They include shared engine helpers, not solely networking code.
@@ -218,6 +224,12 @@ These are in-memory layouts, not wire formats.
 Server opcode 0x0c reads flags and optional signed16/byte values before a
 sound-backend dispatch. The dispatch receiver is the same sound object used
 by the opcode 0x0d named-sound playback path; the control action is unknown.
+The [area connectivity code](../decomp/src/ShineEng/world_collision.cpp)
+at `0x10128080` keeps symmetric portal reference counts. A successful
+change starts a new flood pass, following links with positive counts.
+`0x10127f20` sets one bit per area sharing the requested flood number,
+or fills the mask with ones for area `-1` or `map_noareas`.
+
 The snapshot collector checks area connectivity
 and BSP visibility and caps its observed candidate list at 1024; its stack and
 parameter reconstruction remain unreliable. The qsort comparator at `10055190`

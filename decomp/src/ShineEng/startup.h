@@ -2,6 +2,7 @@
 #define SHINE_ENGINE_STARTUP_H
 
 #include "eng_types.h"
+#include "commands.h"
 #include "registry.h"
 #include "static_arrays.h"
 #include "pointer_array.h"
@@ -123,8 +124,14 @@ struct CServer {
     CServer();
     virtual ~CServer();
     CEntity* ServerAllocateIndexedObjectByType(int type, int subtype, int spawnParam);
-    unsigned char state[0x95148];
+    CEntity* ServerFindLiveObjectById(int);
+    unsigned char state[0x834];
+    CEntity** objectTable;
+    unsigned char field83c[0x902e8 - 0x83c];
+    int edictCount;
+    unsigned char field902ec[0x9514c - 0x902ec];
 };
+typedef char CheckServerSize[sizeof(CServer) == 0x9514c ? 1 : -1];
 
 struct RuleCvarList : ShineArray {
     RuleCvarList();
@@ -139,15 +146,6 @@ struct EngineObjectTable : EngineObjectBase {
     void* slots[1024];
     int field140c, field1410, field1414, field1418;
     void* entries[1024];
-};
-
-struct CCommandBuffer {
-    CCommandBuffer();
-    int source, count;
-    char* argv[80];
-    char* fallback;
-    char* rawTail;
-    ShineSizeBuffer text;
 };
 
 struct CConsole {

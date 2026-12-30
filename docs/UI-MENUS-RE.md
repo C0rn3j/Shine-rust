@@ -35,6 +35,16 @@ children on Tab, even with no previous focus. A focused child that captures
 keys suppresses Tab navigation and Escape dismissal. Other key delivery to
 the focused child passes zero for the flags argument.
 
+### Scrollbar input
+
+The [scrollbar](../decomp/src/ShineEng/ui_label.cpp) starts dragging when
+the pointer lands inside the thumb (`0x1003dbb0`). A track click moves one
+unit for button 1 or one page for other buttons. `SetValue` (`0x1003d940`)
+ignores unchanged and out-of-range values. For an accepted change it moves
+the thumb before invoking the callback. The position calculation
+(`0x1003d990`) scales the absolute value by the available travel divided
+by `maximum - minimum`, so a nonzero minimum shifts the thumb.
+
 ## `ShineNative` Implementation
 
 - [`src/frontend/sdl3_window/settings/`](../src/frontend/sdl3_window/settings/) — `Interface.ini` / `SingleRules.scr` / `credits.ini` loaders, options persistence, and controls layout

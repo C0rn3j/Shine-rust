@@ -2,6 +2,7 @@
 #define SHINE_NETWORK_SCHEDULE_H
 
 #include "eng_types.h"
+#include "commands.h"
 
 struct SocketChannel {
     int field00, obfuscationConfigured, peerSetting, droppedPackets, loopback;
@@ -131,15 +132,7 @@ struct NetworkDriverView {
     int field04, initialized, controlSocket;
 };
 
-struct NetworkCommandView {
-    int CommandArgumentsGetCount();
-    char* CommandArgumentsGetByIndex(int);
-    void CommandBufferAppendText(char*);
-    void CommandRegister(char*, void (__cdecl*)());
-};
-
-struct CCommandBuffer;
-extern CCommandBuffer g_commandBuffer;
+typedef CCommandBuffer NetworkCommandView;
 extern "C" NetworkDriverView* g_networkDrivers[];
 extern "C" int g_networkDriverCount;
 

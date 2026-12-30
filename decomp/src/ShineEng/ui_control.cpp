@@ -1,5 +1,6 @@
 #include "ui_control.h"
 #include "config.h"
+#include "path_host.h"
 
 struct _iobuf;
 extern "C" {
@@ -433,18 +434,6 @@ void UIComponentContainer::Key(int key, int flags) {
         Window(current)->Key(key, 0);
 }
 
-// The app interface at 10460ae0 supplies the resource path builder at +18.
-struct UIPathHost {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void Slot14();
-    virtual void BuildPath(const char* name, const char* directory, char* dest);
-};
-
-extern UIPathHost* g_pRealShineApp;
 extern CConfigFile* g_pConfigIni;
 extern char g_szSystem_resource_path[64];
 extern "C" void __cdecl PathAppendDefaultExtensionUnbounded(char* name, const char* extension);

@@ -23,7 +23,7 @@ struct UIImageDescriptor {
 
 // Shared prefix of child controls and windows. Their fields diverge at +130.
 struct UIControl {
-    UIControl();
+    UIControl() throw();
     virtual ~UIControl();
     virtual void Draw();
     virtual void PointerMove(int x, int y);
@@ -56,8 +56,10 @@ struct UIControl {
 
 struct UIChild : UIControl {
     void Detach();
+    void UpdatePulse();
     float pulse, pulseStart;
     UIWindow* parent;
+    int fields13c[2];
 };
 
 struct UIWindow : UIControl {

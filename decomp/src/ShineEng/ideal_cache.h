@@ -1,34 +1,9 @@
 #ifndef SHINE_IDEAL_CACHE_H
 #define SHINE_IDEAL_CACHE_H
 
-struct _iobuf;
+#include "ideal_object.h"
 typedef unsigned char CacheIndex;
-
-// Prefix used by the cache, through the generation ID at +0x3c.
-struct IdealCacheObject {
-    char header[13];
-    CacheIndex mode, field0e, options;
-    char field10[24];
-    char* name;
-    int field2c, key;
-    unsigned deleted : 1;
-    unsigned field1 : 1;
-    unsigned type : 4;
-    unsigned field6 : 14;
-    unsigned index : 10;
-    unsigned field30 : 2;
-    int field38, id;
-
-    bool FormatDebugDescription(char*);
-};
-struct IdealCacheWorld {
-    char prefix[0x1a68];
-    IdealCacheObject** objects;
-};
-struct IdealCacheContext {
-    void* vtable;
-    IdealCacheWorld* world;
-};
+typedef CIdealObject IdealCacheObject;
 struct IdealCacheLink {
     unsigned next : 7;
     unsigned prev : 7;
@@ -37,7 +12,7 @@ struct IdealCacheLink {
 };
 
 struct IdealObjectCacheBase {
-    IdealCacheContext* context;
+    CIdealObject* context;
     IdealObjectCacheBase();
     virtual void Set(int, IdealCacheObject*, CacheIndex);
     virtual IdealCacheObject* Get(int);
@@ -52,7 +27,31 @@ struct IdealObjectCacheBase {
     void Unlink(CacheIndex, CacheIndex);
 };
 
-typedef char CheckCacheObject[sizeof(IdealCacheObject) == 64 ? 1 : -1];
 typedef char CheckCacheLink[sizeof(IdealCacheLink) == 4 ? 1 : -1];
+
+inline int CIdealObject::TemplateBytes() {
+    int bytes = 0;
+    if (isTemplate) {
+        if (indexed)
+            bytes = floatCount * sizeof(float);
+        for (IdealNamedFloatEntry* it = named; it; it = it->next)
+            bytes += sizeof(*it);
+    }
+    return bytes;
+}
+
+inline int CIdealObject::StorageBytes() {
+    int bytes = 0;
+    if (storage)
+        bytes = blockCount * sizeof(IdealStorageBlock);
+    return bytes;
+}
+
+inline int CIdealObject::CacheBytes() {
+    int bytes = 0;
+    if (cache)
+        bytes = cache->ClassSize();
+    return bytes;
+}
 
 #endif

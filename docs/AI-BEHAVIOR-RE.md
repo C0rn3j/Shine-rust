@@ -65,6 +65,23 @@ index without advancing it. The smaller caches pack the chain numbers into
 bitfields; the three largest use a byte per slot. The diagnostic dump counts
 missing and invalid objects separately.
 
+### Ideal object save records (static analysis)
+
+[CIdealObject](../decomp/src/ShineEng/ideal_object.h) occupies `0x6c` bytes
+before derived fields. Its [field tables](../decomp/src/ShineEng/ideal_fields.cpp)
+serve two different parsers. Script loading (`0x100ed800`) temporarily stores
+parameters in the parent, chain and next-think slots, packs the parameters
+into bitfields, then clears those slots. Save loading uses descriptor base
+3 for the shared `0x126c`-byte buffer at `0x10347080`.
+
+The save writer (`0x100f0080`) expands flags and copies indexed floats,
+named floats and storage into this buffer. On load (`0x100f0350`), the
+indexed-float loop advances through the saved array without copying values
+into the new allocation. Named entries are prepended in ascending saved
+order. A later pass (`0x100f0260`) resolves integer references to server
+entities, AI objects and waypoints. Extended data uses a separate
+`<index>.xfile` (`0x100eff40`, `0x100f0010`).
+
 ### Movement call order (static analysis)
 
 1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.

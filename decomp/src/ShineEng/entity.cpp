@@ -159,13 +159,6 @@ void CEntity::ServerObjectWriteSaveRecord(_iobuf* file, int flags) {
     }
 }
 
-struct CSObjectParser {
-    void* vtable;
-    int count;
-    char className[256];
-    struct { char key[256], value[256]; } pairs[128];
-};
-
 void CEntity::ApplyFields(void* source) {
     CSObjectParser* parser = (CSObjectParser*)source;
     if (parser) {

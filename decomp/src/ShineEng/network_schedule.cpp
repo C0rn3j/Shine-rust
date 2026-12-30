@@ -1,3 +1,4 @@
+#include "console_variables.h"
 #include "network_schedule.h"
 #include "static_arrays.h"
 
@@ -9,17 +10,6 @@ struct ShineScheduledNetworkCallback {
 };
 
 typedef char ScheduledCallbackSize[(sizeof(ShineScheduledNetworkCallback) == 24) ? 1 : -1];
-
-struct NetworkCvar {
-    char *name, *defaultValue;
-    int flags;
-    float numericValue;
-    int integerValue;
-    char* stringValue;
-    NetworkCvar *next, *prev, *modifiedNext, *modifiedPrev;
-    void ConsoleVariableRegister();
-    void ConsoleVariableSetFloatValue(float);
-};
 
 struct NetworkVcrRecord {
     double time;

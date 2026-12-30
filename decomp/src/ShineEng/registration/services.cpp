@@ -1,13 +1,6 @@
 #include "../memory_pool.h"
 #include "../network_schedule.h"
-
-struct CWorldCollision {
-    unsigned char trace[0xb0];
-    int headnode;
-    unsigned char fieldsb4[0x7ee8 - 0xb4];
-
-    CWorldCollision() : headnode(0) {}
-};
+#include "../world_collision.h"
 
 CWorldCollision g_worldCollision;
 

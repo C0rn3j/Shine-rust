@@ -21,7 +21,6 @@ __declspec(dllimport) int __cdecl atoi(const char*);
 __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
 
-ShineConsoleVariable* __cdecl ConsoleVariableFindByName(char*);
 void* __cdecl AllocateAviObject(unsigned);
 void* __cdecl FindEntityFieldEntryByName(char*);
 char* __cdecl FindEntityFieldNameByOffset(void*);

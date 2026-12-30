@@ -1,3 +1,5 @@
+#include "world_collision.h"
+
 extern "C" {
 double __cdecl sqrt(double);
 double __cdecl fabs(double);
@@ -9,7 +11,6 @@ void* __cdecl memcpy(void*, const void*, unsigned int);
 void* __cdecl memset(void*, int, unsigned int);
 }
 
-typedef float Vector3[3];
 typedef Vector3 Matrix3[3];
 
 extern Vector3 g_byteNormals[162];
@@ -252,12 +253,6 @@ void NormalizeThreeAngles(float* angles) {
     for (int i = 0; i < 3; ++i)
         angles[i] = WrapAngle360(angles[i]);
 }
-
-struct ShineCollisionPlane {
-    Vector3 normal;
-    float distance;
-    unsigned char axisType, signBits, directionIndex;
-};
 
 int ClassifyBoxAgainstPlane(const float* mins, const float* maxs, const ShineCollisionPlane* plane) {
     if (plane->axisType < 3) {

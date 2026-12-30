@@ -1,19 +1,8 @@
+#include "console_variables.h"
 #include "network_schedule.h"
 #include "static_arrays.h"
 
 struct _iobuf;
-
-// Same console variable layout and registration entry as network_schedule.cpp.
-struct NetworkCvar {
-    char *name, *defaultValue;
-    int flags;
-    float numericValue;
-    int integerValue;
-    char* stringValue;
-    NetworkCvar *next, *prev, *modifiedNext, *modifiedPrev;
-    void ConsoleVariableRegister();
-    void ConsoleVariableSetFloatValue(float);
-};
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;

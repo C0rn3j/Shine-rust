@@ -4,6 +4,13 @@
 struct _iobuf;
 struct ShineClassHierarchyNode;
 
+struct CSObjectParser {
+    void* vtable;
+    int count;
+    char className[256];
+    struct { char key[256], value[256]; } pairs[128];
+};
+
 struct ShineTypedFieldDescriptor {
     char* name;
     int offset;

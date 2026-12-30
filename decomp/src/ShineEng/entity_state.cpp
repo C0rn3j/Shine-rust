@@ -1,4 +1,5 @@
 #include "entity_client.h"
+#include "world_collision.h"
 
 extern "C" {
 extern ShineConsoleVariable g_cvar_tct_critical_piersing;
@@ -60,15 +61,6 @@ void CEntity::ServerObjectRandomizeAngularVelocity(float scale) {
             angularVelocity[i] = -angularVelocity[i];
     }
 }
-
-struct EngineInlineModel {
-    void* vtable;
-    char name[256];
-    int index, needsLoad, loaded, type, firstNode;
-    float mins[3], maxs[3], radius;
-    int sourceWord28, sourceWord2c;
-};
-typedef char CheckInlineModel[sizeof(EngineInlineModel) == 0x13c ? 1 : -1];
 
 // Only the model lookup at slot 20 is used here.
 struct EngineModelProvider {
