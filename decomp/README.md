@@ -19,11 +19,15 @@ decomp/
 │   └── rendogl_symbols.json    # target binary, units, compiler flags, VA ranges
 ├── include/
 │   ├── ogl_proc.h              # texture procedure structs & vtable (VC6 size checks)
+│   ├── ogl_quantize.h          # color quantization structs (VC6 size checks)
+│   ├── ogl_resfile.h           # resource file cache/handle structs (VC6 size checks)
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
+│   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
-│   └── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
+│   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
+│   └── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
@@ -55,7 +59,7 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**Total:** **531 / 534** tracked functions matched | **45,897 / 48,412** exact bytes (94.8%) | **46,467 / 48,412** masked bytes (96.0%) | **8.44%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **31.61%** of code functions.
+**Total:** **559 / 569** tracked functions matched | **48,456 / 52,855** exact bytes (91.7%) | **49,863 / 52,855** masked bytes (94.3%) | **8.91%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **33.27%** of code functions.
 
 ### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
 
@@ -105,5 +109,50 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 - 497 `__stdcall` `LogGl*` / `LogWgl*` wrappers (485 straight logging/forwarding wrappers + 12 GLenum `switch` wrappers, preserving original binary quirks such as `LogWglCreateLayerContext` `RET 4`, `LogGlMultiTexCoord2fvARB` `RET 0xc`, and `LogGlClearDepth` logging `double` with `0x%x`).
 - 4 enum-name helpers: `GetGlCapabilityName` (`0x20061cd0`, 419 B), `FormatGlListModeName` (`0x200637c0`, 80 B), `FormatGlPixelTypeName` (`0x20063a40`, 133 B), `FormatGlFenceConditionName` (`0x20066910`, 67 B).
 - `SetOpenGLCallLoggingEnabled` (`0x20067f10`, 16,369 B) — saves, hooks, and restores all 500 OpenGL/WGL dispatch pointers.
+
+### `src/RendOGL/color_quantize.cpp` (13 / 16 matched — 1,878 / 3,024 B exact)
+
+| Function | VA | Size | Result |
+|---|---:|---:|---|
+| `InitializeColorQuantizationHistogram` | `0x200869f0` | 53 B | **MATCH** (53/53 masked, 20B reloc) |
+| `FreeColorQuantizationBuffers` | `0x20086a30` | 69 B | **MATCH** (69/69 masked, 36B reloc) |
+| `AccumulateRgb565ColorHistogram` | `0x20086a80` | 213 B | 105/213 B (49.3%) — prologue register swap WIP |
+| `ComputeQuantizationBoxWeightedExtent` | `0x20087840` | 101 B | **MATCH** (101/101 raw!) |
+| `CountQuantizationBoxHistogram` | `0x200878b0` | 187 B | **MATCH** (187/187 masked, 4B reloc) |
+| `OGLQuantizationBox::TrimQuantizationBoxRedMinimum` | `0x20087970` | 206 B | **MATCH** (206/206 masked, 4B reloc) |
+| `OGLQuantizationBox::TrimQuantizationBoxRedMaximum` | `0x20087a40` | 211 B | **MATCH** (211/211 masked, 4B reloc) |
+| `OGLQuantizationBox::TrimQuantizationBoxGreenMinimum` | `0x20087b20` | 211 B | **MATCH** (211/211 masked, 4B reloc) |
+| `OGLQuantizationBox::TrimQuantizationBoxGreenMaximum` | `0x20087c00` | 211 B | **MATCH** (211/211 masked, 4B reloc) |
+| `OGLQuantizationBox::TrimQuantizationBoxBlueMinimum` | `0x20087ce0` | 213 B | **MATCH** (213/213 masked, 4B reloc) |
+| `OGLQuantizationBox::TrimQuantizationBoxBlueMaximum` | `0x20087dc0` | 213 B | **MATCH** (213/213 masked, 4B reloc) |
+| `OGLQuantizationBox::ComputeQuantizationBoxAverageColor` | `0x20087ea0` | 405 B | 281/405 B (69.4%) — OG bug at `0x20088002`: `bG` reads `sumR` (`[esp+0x18]`) instead of `sumG` |
+| `CompareByteEntryWeightDesc` | `0x20088040` | 56 B | **MATCH** (56/56 masked, 4B reloc) |
+| `MapPixelsToQuantizedPalette` | `0x20088080` | 528 B | 59/528 B (10.9%) — WIP |
+| `QuantizeImagePixels` | `0x20088630` | 118 B | **MATCH** (118/118 masked, 28B reloc) |
+| `OGLByteRGBA::SetRgbColorOpaque` | `0x200886c0` | 29 B | **MATCH** (29/29 raw!) |
+
+### `src/RendOGL/resource_file.cpp` (15 / 19 matched — 681 / 1,419 B exact)
+
+| Function | VA | Size | Result |
+|---|---:|---:|---|
+| `ResourceFileFallbackOpenStub` | `0x20084e10` | 3 B | **MATCH** (3/3 raw!) |
+| `ResetResourceCacheEntryHeader` | `0x20084e80` | 23 B | **MATCH** (23/23 raw!) |
+| `OGLResourceCacheEntry::DestructResourceCacheEntry` | `0x20084ea0` | 49 B | **MATCH** (49/49 masked, 4B reloc) |
+| `OGLResourceFileHandle::ReleaseResourceFileHandle` | `0x20085020` | 77 B | 60/77 B (77.9%) — `slot->flags &= ~1` scheduling WIP |
+| `ClearResourceFileCache` | `0x20085070` | 129 B | 120/129 B (93.0%) — `entry_capacity`/`entry_count` vs `file` scheduling WIP |
+| `OGLResourceFileHandle::GetResourceFileError` | `0x20085180` | 13 B | **MATCH** (13/13 raw!) |
+| `OGLResourceFileHandle::GetResourceFileCacheEntry` | `0x20085190` | 18 B | **MATCH** (18/18 masked, 4B reloc) |
+| `CloseResourceFileCacheEntry` | `0x20085510` | 160 B | 148/160 B (92.5%) — `entry_capacity`/`entry_count` vs `file` scheduling WIP |
+| `OGLResourceFileHandle::FindResourceEntryOrSetError` | `0x200855b0` | 125 B | **MATCH** (125/125 masked, 16B reloc) |
+| `OGLResourceFileHandle::FindResourceEntry` | `0x20085630` | 98 B | **MATCH** (98/98 masked, 8B reloc) |
+| `OGLResourceFileHandle::LoadResourceEntryByName` | `0x20085910` | 25 B | **MATCH** (25/25 masked, 8B reloc) |
+| `OGLResourceFileHandle::ReadResourceEntryByNameIntoBuffer` | `0x20085b50` | 32 B | **MATCH** (32/32 masked, 8B reloc) |
+| `OGLResourceFileHandle::ReadResourceEntryChunkByName` | `0x20085ce0` | 32 B | **MATCH** (32/32 masked, 8B reloc) |
+| `OGLResourceFileHandle::GetCachedResourceEntryBuffer` | `0x20085d00` | 80 B | **MATCH** (80/80 masked, 12B reloc) |
+| `OGLResourceFileHandle::GetCachedResourceEntryBufferByName` | `0x20085d50` | 25 B | **MATCH** (25/25 masked, 8B reloc) |
+| `OGLResourceFileHandle::GetResourceEntryLength` | `0x20085d70` | 89 B | **MATCH** (89/89 masked, 12B reloc) |
+| `OGLResourceFileHandle::GetResourceEntryLengthByName` | `0x20085dd0` | 25 B | **MATCH** (25/25 masked, 8B reloc) |
+| `DecompressResourceLzssSharedState` | `0x20085df0` | 372 B | 64/372 B (17.2%) — WIP |
+| `DecompressResourceLzss` | `0x20085f70` | 44 B | **MATCH** (44/44 masked, 20B reloc) |
 
 See [progress.html](https://c0rn3j.github.io/Shine-rust/decomp/progress.html) for the full per-function table.
