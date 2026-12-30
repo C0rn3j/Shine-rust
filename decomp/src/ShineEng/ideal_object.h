@@ -209,6 +209,13 @@ struct CIdealWorld : CShineObject {
                                             CNavPathState*, int);
     int StepBotNavigationPath();
     bool UpdateBotIdealNavigationAndCombat(CIdealObjective*);
+    bool FindBotPathToTargetList(CIdealObjective*, CWaypointNode**, int, CNavPathState*);
+    bool FindBotLedgeDropPath(CIdealObjective*, CWaypointNode**, int, CNavPathState*);
+    bool FindBotEscapePath(CIdealObjective*, CWaypointNode**, int, CNavPathState*);
+    bool FindBotJumpPathToTarget(CIdealObjective*, CWaypointNode*, CNavPathState*);
+    bool FindBotRocketJumpPathToTarget(CIdealObjective*, CWaypointNode**, int, CNavPathState*);
+    bool FindBotRocketJumpShortcut(CIdealObjective*, CWaypointNode*, CNavPathState*);
+    int PrepareBotPathTransitions();
     void DumpIdealWorldStateDebug();
     void CheckBotStuckAndJump();
     float EvaluateIdealPerceptionScore(IdealEventRecord*);

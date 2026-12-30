@@ -4,6 +4,11 @@ Reference specification of bot AI behavior verified against `Bin/ShineEng.dll` (
 
 ## 1. Key `CIdealWorld` Control Fields
 
+At spawn, [BotChooseRandomUnusedName](../decomp/src/ShineEng/bot_physics.cpp)
+(`10067780`) selects from the first five [names](../decomp/src/ShineEng/bot_names.cpp).
+It retries a duplicate up to four times, skipping the bot itself. A null
+pointer ends the list before the next 14 names.
+
 The [world constructor](../decomp/src/ShineEng/ideal_lifetime.cpp)
 (`0x100c9f20`) starts the string table at index 1 with a null entry at
 index 0. Both 256-entry hash tables use 511 as their empty marker. The
@@ -432,6 +437,14 @@ Returns `true` only when all conditions hold:
 - **`AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`)**: runs every `1.0s`. Maintains a 3-slot ring buffer of recently visited points (slots `0..2`, cursor slot `7`) with `-350.0` penalty, and spreads attackers across points (`+250` if 0 assigned teammates, `-200` per teammate).
 
 ## 12. Waypoint Graph & `BotMaps/*_rmp.map` Format
+
+[UpdateBotIdealNavigationAndCombat](../decomp/src/ShineEng/ideal_navigation.cpp)
+(`100cb570`) selects the recursive search when `ai_fasttrace` is zero.
+It compares alternatives by path descriptor count. For a usable path,
+a ledge drop must save at least one descriptor, an escape at least six,
+and a rocket jump at least four. The first rocket jump search runs when
+the route is empty or longer than `15 - skill`; the shortcut search
+uses a fixed threshold of 15.
 
 The [recursive search](../decomp/src/ShineEng/ideal_path_search.cpp)
 (`100d1f10`) stops at depth 64 or after 8,193 expansions. It can take

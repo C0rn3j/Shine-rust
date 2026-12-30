@@ -140,6 +140,13 @@ conditions and timing rules. Actual firing times also depend on frame scheduling
 
 ### Movers
 
+The [crane path selectors](../decomp/src/ShineEng/mover_extra.cpp) walk
+both directions from the target and accept both `kran_path_corner` and
+`cran_path_corner`. Each linked stack with cargo qualifies for pickup;
+each stack below capacity qualifies for delivery. Only the pickup search
+stops collecting at 256 choices. It can redraw twice when the selected
+stack matches the pointer at `+0x7a0`.
+
 The [platform think dispatcher](../decomp/src/ShineEng/entity_movers.cpp)
 at `10071330` uses IDs 16 and 17 to start travel toward `pos1` and `pos2`.
 IDs 14 and 15 tail-jump to the completion routines at `100712f0` and

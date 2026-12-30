@@ -231,8 +231,9 @@ struct CSBotObject : CSEntityObject {
     virtual bool SlotB0(int);
     virtual bool SlotB4();
     virtual int SlotB8(int);
-    virtual int TraceBotWeaponAimAndRecordHit(CEntity*, int);
+    virtual bool TraceBotWeaponAimAndRecordHit(CEntity*, int);
     virtual void UpdateEntityTimedThink();
+    void BotUpdatePartialGroundFlag();
 
     float lastPartialGroundCheckTime;
     int botSlot;
@@ -339,7 +340,7 @@ struct CSAirCarBirthObject : CSServiceObject {
     virtual void ResolveTarget();
     virtual void OnSpawn();
     virtual void OnThink();
-    void SpawnDonorLinkedEntityType2E();
+    CEntity* SpawnDonorLinkedEntityType2E();
 
     char *modelName, *modelDonor;
     unsigned unknown478, unknown47c, unknown480, unknown484, unknown488;
@@ -635,6 +636,15 @@ struct CSMGMCranObject : CSMovedGeomModelObject {
     void KranAdvanceState6To7();
     void KranAdvanceState17To18();
     int KranMoveTowardDestination(int);
+    int KranSelectPathToOccupiedTarget();
+    int KranSelectPathToAvailableTarget();
+    int KranStartNextMoveOrWait();
+    void KranAdvanceAlongPath();
+    void KranStartReturnToTarget();
+    int KranStartState13Move();
+    void KranAdvancePathWaypoint();
+    void KranStartState15Move();
+    void KranAdvanceState18To19();
     void KranAdvanceState5To6();
     void KranAdvanceState11To12();
     void KranAdvanceState16To17();

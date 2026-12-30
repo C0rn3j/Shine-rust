@@ -258,6 +258,12 @@ slot 0 flag `0x200`, and refreshes the attachment.
 
 ### Client weapon effects
 
+The [client media tables](../decomp/src/ShineEng/client_media_groups.cpp)
+contain 152 variants in 100 null-terminated groups. Slot 31 has no group
+in the registration list. [ClientMediaRegisterGroup](../decomp/src/ShineEng/client_entity_media.cpp)
+sets each variant's count to the number remaining, including that variant.
+The drowning and gurp groups (96 and 97) register without precaching.
+
 The [client effects code](../decomp/src/ShineEng/client_effects.cpp) walks
 sprites backwards at `10014010`, updating attachments, frames and fades
 before queueing or freeing each sprite. The weapon media switch at `10016c80`

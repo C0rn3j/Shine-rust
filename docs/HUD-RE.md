@@ -21,6 +21,13 @@ flag 4 is set, it returns here. Otherwise it draws status, target names,
 crosshair, telemetry graphs, chat, join/command/taunt menus, timed indicators,
 weapon icon and demo status, then clears the last key.
 
+[`ScreenHud::DrawScoreboard`](../decomp/src/ShineEng/client_hud_menus.cpp)
+(`1001fc90`) skips unnamed slots. Outside demo playback it requests
+`getscore` after more than 0.4 seconds for a missing reply, skipping that
+row for the draw. After more than one second it refreshes a received
+score and keeps the current row visible. The pulse resets while slot
+zero has no reply, then advances by 0.005 per draw.
+
 `CompareScoreboardEntries` (`10020f20`) sorts by descending score and returns
 zero on ties. The comparator supplies no secondary ordering. See
 [network status and scores](NETWORK-RE.md) for the corresponding server state.

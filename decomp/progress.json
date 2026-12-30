@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "7c1f6bc992bc377c5c4ef2defc38a18618e72a2e",
+  "revision": "4484fc5e0e5076dfac83da2fe63f615b35ecbd17",
   "targets": [
     {
       "name": "RendOGL",
@@ -84876,6 +84876,792 @@
         },
         {
           "source": "src/ShineEng/entity_geometry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": []
+        },
+        {
+          "source": "src/ShineEng/item_spawns.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CSBaseItemObject::OnSpawn",
+              "va": "0x10064440",
+              "end_va": "0x10064641",
+              "orig_bytes": 513,
+              "comp_bytes": 513,
+              "raw_matched_bytes": 427,
+              "masked_matched_bytes": 513,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBaseItemObject::InitializeWorldPlacement",
+              "va": "0x10064880",
+              "end_va": "0x10064969",
+              "orig_bytes": 233,
+              "comp_bytes": 233,
+              "raw_matched_bytes": 179,
+              "masked_matched_bytes": 233,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSFlagObject::OnSpawn",
+              "va": "0x10064df0",
+              "end_va": "0x10065106",
+              "orig_bytes": 790,
+              "comp_bytes": 790,
+              "raw_matched_bytes": 649,
+              "masked_matched_bytes": 790,
+              "reloc_bytes": 144,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSHealthItemObject::Pickup",
+              "va": "0x10065660",
+              "end_va": "0x10065794",
+              "orig_bytes": 308,
+              "comp_bytes": 308,
+              "raw_matched_bytes": 256,
+              "masked_matched_bytes": 308,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSHealthItemObject::OnSpawn",
+              "va": "0x100657a0",
+              "end_va": "0x10065996",
+              "orig_bytes": 502,
+              "comp_bytes": 502,
+              "raw_matched_bytes": 416,
+              "masked_matched_bytes": 502,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMedicalPackObject::OnSpawn",
+              "va": "0x10065d90",
+              "end_va": "0x10065f7e",
+              "orig_bytes": 494,
+              "comp_bytes": 494,
+              "raw_matched_bytes": 404,
+              "masked_matched_bytes": 494,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSWeaponItemObject::Pickup",
+              "va": "0x10066b60",
+              "end_va": "0x10066cf2",
+              "orig_bytes": 402,
+              "comp_bytes": 402,
+              "raw_matched_bytes": 338,
+              "masked_matched_bytes": 402,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/bot_physics.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CSBotObject::UpdateEntityTimedThink",
+              "va": "0x10067120",
+              "end_va": "0x100671eb",
+              "orig_bytes": 203,
+              "comp_bytes": 203,
+              "raw_matched_bytes": 183,
+              "masked_matched_bytes": 203,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBotObject::TraceBotWeaponAimAndRecordHit",
+              "va": "0x100671f0",
+              "end_va": "0x1006737b",
+              "orig_bytes": 395,
+              "comp_bytes": 395,
+              "raw_matched_bytes": 345,
+              "masked_matched_bytes": 395,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CEntity::BotTraceVisibilityToObject",
+              "va": "0x10067390",
+              "end_va": "0x100675ad",
+              "orig_bytes": 541,
+              "comp_bytes": 541,
+              "raw_matched_bytes": 441,
+              "masked_matched_bytes": 541,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBotObject::OnSpawn",
+              "va": "0x100675c0",
+              "end_va": "0x1006777e",
+              "orig_bytes": 446,
+              "comp_bytes": 446,
+              "raw_matched_bytes": 410,
+              "masked_matched_bytes": 446,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBotObject::BotChooseRandomUnusedName",
+              "va": "0x10067780",
+              "end_va": "0x10067879",
+              "orig_bytes": 249,
+              "comp_bytes": 249,
+              "raw_matched_bytes": 206,
+              "masked_matched_bytes": 249,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBotObject::BotBroadcastPlayerInfo",
+              "va": "0x10067880",
+              "end_va": "0x1006796c",
+              "orig_bytes": 236,
+              "comp_bytes": 236,
+              "raw_matched_bytes": 168,
+              "masked_matched_bytes": 236,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBotObject::BotBroadcastRemovalMessages",
+              "va": "0x10067970",
+              "end_va": "0x10067a67",
+              "orig_bytes": 247,
+              "comp_bytes": 247,
+              "raw_matched_bytes": 175,
+              "masked_matched_bytes": 247,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBotObject::BotUpdatePartialGroundFlag",
+              "va": "0x10067a80",
+              "end_va": "0x10067cd1",
+              "orig_bytes": 593,
+              "comp_bytes": 593,
+              "raw_matched_bytes": 520,
+              "masked_matched_bytes": 593,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PhysicsMover::ServerObjectBakeRotationIntoBaseAngles",
+              "va": "0x10068b20",
+              "end_va": "0x10068cde",
+              "orig_bytes": 446,
+              "comp_bytes": 446,
+              "raw_matched_bytes": 410,
+              "masked_matched_bytes": 446,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PhysicsMover::ServerObjectUpdateAnglesFromAxisRotation",
+              "va": "0x10068ce0",
+              "end_va": "0x10068e7e",
+              "orig_bytes": 414,
+              "comp_bytes": 414,
+              "raw_matched_bytes": 377,
+              "masked_matched_bytes": 414,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/mover_extra.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CSAirCarPathCornerObject::OnSpawn",
+              "va": "0x100694f0",
+              "end_va": "0x10069628",
+              "orig_bytes": 312,
+              "comp_bytes": 312,
+              "raw_matched_bytes": 285,
+              "masked_matched_bytes": 312,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSAirCarBirthObject::SpawnDonorLinkedEntityType2E",
+              "va": "0x100698e0",
+              "end_va": "0x10069983",
+              "orig_bytes": 163,
+              "comp_bytes": 163,
+              "raw_matched_bytes": 148,
+              "masked_matched_bytes": 163,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSAirCarBirthObject::OnSpawn",
+              "va": "0x10069990",
+              "end_va": "0x10069a82",
+              "orig_bytes": 242,
+              "comp_bytes": 242,
+              "raw_matched_bytes": 211,
+              "masked_matched_bytes": 242,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSBoxStackObject::ResolveTarget",
+              "va": "0x10069ec0",
+              "end_va": "0x10069fb1",
+              "orig_bytes": 241,
+              "comp_bytes": 241,
+              "raw_matched_bytes": 230,
+              "masked_matched_bytes": 241,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSJumpPadTriggerObject::OnSpawn",
+              "va": "0x1006ac00",
+              "end_va": "0x1006ad72",
+              "orig_bytes": 370,
+              "comp_bytes": 370,
+              "raw_matched_bytes": 340,
+              "masked_matched_bytes": 370,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSJumpPadTriggerObject::OnTouch",
+              "va": "0x1006ad80",
+              "end_va": "0x1006af3f",
+              "orig_bytes": 447,
+              "comp_bytes": 447,
+              "raw_matched_bytes": 418,
+              "masked_matched_bytes": 447,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSTeleportTriggerObject::OnTouch",
+              "va": "0x1006b420",
+              "end_va": "0x1006b6ae",
+              "orig_bytes": 654,
+              "comp_bytes": 654,
+              "raw_matched_bytes": 605,
+              "masked_matched_bytes": 654,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSTriggerObject::OnSpawn",
+              "va": "0x1006bb30",
+              "end_va": "0x1006bc63",
+              "orig_bytes": 307,
+              "comp_bytes": 307,
+              "raw_matched_bytes": 234,
+              "masked_matched_bytes": 307,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSTriggerObject::OnTouch",
+              "va": "0x1006bc80",
+              "end_va": "0x1006bdfb",
+              "orig_bytes": 379,
+              "comp_bytes": 379,
+              "raw_matched_bytes": 326,
+              "masked_matched_bytes": 379,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSTriggerPushObject::OnTouch",
+              "va": "0x1006c150",
+              "end_va": "0x1006c27c",
+              "orig_bytes": 300,
+              "comp_bytes": 300,
+              "raw_matched_bytes": 281,
+              "masked_matched_bytes": 300,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSTriggerPushObject::OnSpawn",
+              "va": "0x1006c280",
+              "end_va": "0x1006c49e",
+              "orig_bytes": 542,
+              "comp_bytes": 542,
+              "raw_matched_bytes": 493,
+              "masked_matched_bytes": 542,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMBreakableObject::OnSpawn",
+              "va": "0x1006c8a0",
+              "end_va": "0x1006c98c",
+              "orig_bytes": 236,
+              "comp_bytes": 236,
+              "raw_matched_bytes": 196,
+              "masked_matched_bytes": 236,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMBreakableObject::InvokeDie",
+              "va": "0x1006c990",
+              "end_va": "0x1006cab6",
+              "orig_bytes": 294,
+              "comp_bytes": 294,
+              "raw_matched_bytes": 255,
+              "masked_matched_bytes": 294,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMBreakableObject::OnThink",
+              "va": "0x1006cac0",
+              "end_va": "0x1006cb64",
+              "orig_bytes": 164,
+              "comp_bytes": 164,
+              "raw_matched_bytes": 149,
+              "masked_matched_bytes": 164,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMButtonObject::OnSpawn",
+              "va": "0x1006d1c0",
+              "end_va": "0x1006d458",
+              "orig_bytes": 664,
+              "comp_bytes": 664,
+              "raw_matched_bytes": 569,
+              "masked_matched_bytes": 664,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::OnSpawn",
+              "va": "0x1006d910",
+              "end_va": "0x1006da4c",
+              "orig_bytes": 316,
+              "comp_bytes": 316,
+              "raw_matched_bytes": 261,
+              "masked_matched_bytes": 316,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::OnThink",
+              "va": "0x1006daa0",
+              "end_va": "0x1006dd2c",
+              "orig_bytes": 652,
+              "comp_bytes": 652,
+              "raw_matched_bytes": 472,
+              "masked_matched_bytes": 652,
+              "reloc_bytes": 216,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranMoveTowardDestination",
+              "va": "0x1006ddb0",
+              "end_va": "0x1006dfd8",
+              "orig_bytes": 552,
+              "comp_bytes": 552,
+              "raw_matched_bytes": 493,
+              "masked_matched_bytes": 552,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranSelectPathToOccupiedTarget",
+              "va": "0x1006e160",
+              "end_va": "0x1006e50c",
+              "orig_bytes": 940,
+              "comp_bytes": 940,
+              "raw_matched_bytes": 908,
+              "masked_matched_bytes": 940,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranSelectPathToAvailableTarget",
+              "va": "0x1006e510",
+              "end_va": "0x1006e835",
+              "orig_bytes": 805,
+              "comp_bytes": 805,
+              "raw_matched_bytes": 773,
+              "masked_matched_bytes": 805,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranStartNextMoveOrWait",
+              "va": "0x1006e840",
+              "end_va": "0x1006e93f",
+              "orig_bytes": 255,
+              "comp_bytes": 255,
+              "raw_matched_bytes": 232,
+              "masked_matched_bytes": 255,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranAdvanceAlongPath",
+              "va": "0x1006e980",
+              "end_va": "0x1006eabc",
+              "orig_bytes": 316,
+              "comp_bytes": 316,
+              "raw_matched_bytes": 272,
+              "masked_matched_bytes": 316,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranStartReturnToTarget",
+              "va": "0x1006eac0",
+              "end_va": "0x1006eb82",
+              "orig_bytes": 194,
+              "comp_bytes": 194,
+              "raw_matched_bytes": 178,
+              "masked_matched_bytes": 194,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranStartState13Move",
+              "va": "0x1006f090",
+              "end_va": "0x1006f18f",
+              "orig_bytes": 255,
+              "comp_bytes": 255,
+              "raw_matched_bytes": 232,
+              "masked_matched_bytes": 255,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranAdvancePathWaypoint",
+              "va": "0x1006f190",
+              "end_va": "0x1006f2cc",
+              "orig_bytes": 316,
+              "comp_bytes": 316,
+              "raw_matched_bytes": 272,
+              "masked_matched_bytes": 316,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranStartState15Move",
+              "va": "0x1006f2d0",
+              "end_va": "0x1006f398",
+              "orig_bytes": 200,
+              "comp_bytes": 200,
+              "raw_matched_bytes": 184,
+              "masked_matched_bytes": 200,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMCranObject::KranAdvanceState18To19",
+              "va": "0x1006f550",
+              "end_va": "0x1006f620",
+              "orig_bytes": 208,
+              "comp_bytes": 208,
+              "raw_matched_bytes": 176,
+              "masked_matched_bytes": 208,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSMGMDoorObject::OnSpawn",
+              "va": "0x1006f970",
+              "end_va": "0x1006fe8d",
+              "orig_bytes": 1309,
+              "comp_bytes": 1309,
+              "raw_matched_bytes": 1083,
+              "masked_matched_bytes": 1309,
+              "reloc_bytes": 228,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_navigation.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::UpdateBotIdealNavigationAndCombat",
+              "va": "0x100cb570",
+              "end_va": "0x100cc9b4",
+              "orig_bytes": 5188,
+              "comp_bytes": 5188,
+              "raw_matched_bytes": 4773,
+              "masked_matched_bytes": 5188,
+              "reloc_bytes": 480,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_hud_menus.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ClientDrawScoreboardAndRequestScores",
+              "va": "0x1001fc90",
+              "end_va": "0x10020f13",
+              "orig_bytes": 4739,
+              "comp_bytes": 4739,
+              "raw_matched_bytes": 3699,
+              "masked_matched_bytes": 4739,
+              "reloc_bytes": 1116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClientDrawAndHandleTeamJoinMenu",
+              "va": "0x10024790",
+              "end_va": "0x10024b47",
+              "orig_bytes": 951,
+              "comp_bytes": 951,
+              "raw_matched_bytes": 715,
+              "masked_matched_bytes": 951,
+              "reloc_bytes": 276,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CommandMenuInput::CommandMenuDrawAndHandleSelection",
+              "va": "0x10024ff0",
+              "end_va": "0x10025978",
+              "orig_bytes": 2440,
+              "comp_bytes": 2440,
+              "raw_matched_bytes": 1779,
+              "masked_matched_bytes": 2440,
+              "reloc_bytes": 684,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_menu_config.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ConfigWriteConsoleVariableString",
+              "va": "0x10026180",
+              "end_va": "0x100261b5",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OverwriteConfigSectionString",
+              "va": "0x100261c0",
+              "end_va": "0x100261ec",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConfigWriteFormattedInteger",
+              "va": "0x100261f0",
+              "end_va": "0x1002623a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 52,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConfigWriteFormattedFloat",
+              "va": "0x10026240",
+              "end_va": "0x1002628f",
+              "orig_bytes": 79,
+              "comp_bytes": 79,
+              "raw_matched_bytes": 57,
+              "masked_matched_bytes": 79,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UIChoiceSetFromInvertedConsoleVariable",
+              "va": "0x10026290",
+              "end_va": "0x100262d7",
+              "orig_bytes": 71,
+              "comp_bytes": 71,
+              "raw_matched_bytes": 65,
+              "masked_matched_bytes": 71,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UIChoiceSetFromConsoleVariable",
+              "va": "0x100262e0",
+              "end_va": "0x10026327",
+              "orig_bytes": 71,
+              "comp_bytes": 71,
+              "raw_matched_bytes": 65,
+              "masked_matched_bytes": 71,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UIChoiceWriteConsoleVariable",
+              "va": "0x10026330",
+              "end_va": "0x1002634c",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UIChoiceWriteInvertedConsoleVariable",
+              "va": "0x10026350",
+              "end_va": "0x1002637b",
+              "orig_bytes": 43,
+              "comp_bytes": 43,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 43,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_media_groups.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": []
+        },
+        {
+          "source": "src/ShineEng/bot_names.cpp",
           "compiler": "msvc6.4",
           "flags": [
             "/nologo",
