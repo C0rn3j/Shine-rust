@@ -81570,6 +81570,12 @@
       ],
       "functions": [
         {
+          "name": "CSPowerupItemObject::OnSpawn",
+          "va": "0x10062e40",
+          "end_va": "0x10063030",
+          "symbol": "?OnSpawn@CSPowerupItemObject@@UAEXXZ"
+        },
+        {
           "name": "CSAmmoItemObject::OnSpawn",
           "va": "0x10063920",
           "end_va": "0x10063b68",
@@ -97298,6 +97304,122 @@
           "symbol": "??_C@_0BG@KCCH@FIGHTING_END_NO_ENEMY?$AA@",
           "va": "0x1017c4b8",
           "size": 22
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/waypoint_prediction.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CReferenceMap::FindBestWaypointAlongDirection",
+          "va": "0x10105a00",
+          "end_va": "0x10106842",
+          "symbol": "?FindBestWaypointAlongDirection@CReferenceMap@@QAEPAUCWaypointNode@@PAM0PAUCEntity@@HH@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@3ff78000000000000000",
+          "va": "0x10156374",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005f000000000000000",
+          "va": "0x10156468",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffee666666666666800",
+          "va": "0x101565a8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffeb333333333333000",
+          "va": "0x101565b0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40038000000000000000",
+          "va": "0x10156634",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffbcccccd0000000000",
+          "va": "0x10156694",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40048000000000000000",
+          "va": "0x10156728",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff583126e978d4fe000",
+          "va": "0x101567e0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff1d1b71758e2196800",
+          "va": "0x10156830",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffaccccccccccccd000",
+          "va": "0x10156838",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3fffc000000000000000",
+          "va": "0x10156a04",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40039000000000000000",
+          "va": "0x10157e8c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4005f000000000000000",
+          "va": "0x1015abd0",
+          "size": 8
         }
       ]
     }

@@ -13,6 +13,9 @@ extern NetworkCvar g_cvar_i_Respawn_Sonic, g_cvar_i_Respawn_RLauncher, g_cvar_i_
 extern int(__cdecl* g_pfnModel_load_callback)(char*);
 CItemDef* __cdecl FindItemDefinitionByClassName(char*);
 void __cdecl CtfInitializeTeamFlags(int);
+void __cdecl SpawnItemFatality(CSBaseItemObject*);
+void __cdecl SpawnItemBoomerang(CSBaseItemObject*);
+void __cdecl SpawnItemProtector(CSBaseItemObject*);
 }
 
 static inline void StopItem(CSBaseItemObject* item) {
@@ -65,26 +68,52 @@ static __forceinline void LinkItemWaypoint(CSBaseItemObject* item) {
 }
 
 // Inferred spawn temporaries. VC6 schedules the call arguments before
-// the motion stores with this aggregate and the scoped armor activation.
+// the motion stores with this aggregate and the scoped activation.
 struct PickupSpawn {
     CSBaseItemObject* item;
     char* pickupSound;
 };
 
-struct ArmorSpawn : PickupSpawn {
-    explicit ArmorSpawn(CSArmorItemObject* armor) : PickupSpawn() {
-        item = armor;
+struct SolidPickupSpawn : PickupSpawn {
+    explicit SolidPickupSpawn(CSBaseItemObject* pickup) : PickupSpawn() {
+        item = pickup;
         item->mass = 0;
         item->movementType = 8;
         item->angles[0] = item->angles[1] = item->angles[2] = 0;
         StopItem(item);
     }
 
-    ~ArmorSpawn() {
+    ~SolidPickupSpawn() {
         item->flags |= 0x4000;
         item->solidType = 1;
     }
 };
+
+void CSPowerupItemObject::OnSpawn() {
+    ++g_nWaypoint_search_gen;
+    char* name = className;
+    {
+        SolidPickupSpawn spawn(this);
+    }
+    itemDef = FindItemDefinitionByClassName(name);
+    ApplyItemModel(this, 10, 0);
+    switch (spawnParam) {
+    case 31: SpawnItemFatality(this); break;
+    case 32: SpawnItemBoomerang(this); break;
+    case 33: SpawnItemProtector(this); break;
+    }
+    LinkToWorld();
+    itemLink.InsertAfter(&g_itemList);
+    float center[3];
+    center[0] = maxs[0] + mins[0];
+    center[1] = maxs[1] + mins[1];
+    center[2] = maxs[2] + mins[2];
+    center[0] = center[0] * 0.5f + origin[0];
+    center[1] = center[1] * 0.5f + origin[1];
+    center[2] = center[2] * 0.5f + origin[2] + 30;
+    currentWaypoint = g_sBotWaypointGraph.SearchIdealWaypointGraph(
+        center, currentWaypoint, 0, &waypointEnvironment, 0);
+}
 
 void CSAmmoItemObject::OnSpawn() {
     ++g_nWaypoint_search_gen;
@@ -112,7 +141,7 @@ void CSArmorItemObject::OnSpawn() {
     ++g_nWaypoint_search_gen;
     char* name = className;
     {
-        ArmorSpawn spawn(this);
+        SolidPickupSpawn spawn(this);
     }
     itemDef = FindItemDefinitionByClassName(name);
     ApplyItemModel(this, 16, 16);

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "dd410f1173911fb5f973516414d78ba97d0e2a7c",
+  "revision": "55d85bba05706b0250a2d6417196a80b4718cbce",
   "targets": [
     {
       "name": "RendOGL",
@@ -86571,6 +86571,18 @@
           ],
           "functions": [
             {
+              "name": "CSPowerupItemObject::OnSpawn",
+              "va": "0x10062e40",
+              "end_va": "0x10063030",
+              "orig_bytes": 496,
+              "comp_bytes": 496,
+              "raw_matched_bytes": 413,
+              "masked_matched_bytes": 496,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CSAmmoItemObject::OnSpawn",
               "va": "0x10063920",
               "end_va": "0x10063b68",
@@ -92498,6 +92510,31 @@
               "raw_matched_bytes": 5085,
               "masked_matched_bytes": 5924,
               "reloc_bytes": 924,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/waypoint_prediction.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CReferenceMap::FindBestWaypointAlongDirection",
+              "va": "0x10105a00",
+              "end_va": "0x10106842",
+              "orig_bytes": 3650,
+              "comp_bytes": 3650,
+              "raw_matched_bytes": 3268,
+              "masked_matched_bytes": 3650,
+              "reloc_bytes": 396,
               "exact": true,
               "status": "match"
             }

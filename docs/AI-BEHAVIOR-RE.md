@@ -461,6 +461,14 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
   - XY reach test: `r = 32.0` (`0x42000000`) at `feet`, plus 2-point velocity back-projection at `r_back = 32.0 * 0.99` evaluated at `feet - vel * 0.067` and `feet - vel * 0.033` so fast-moving bots do not overshoot waypoints between think frames.
   - **Mid-drop recovery (`AdvanceBotWaypointIndex`, `0x100de9f0:318-323`)**: when grounded on a lower floor (`|(next_wp[2] - 30.0) - feet[2]| <= 24.0`, `next_wp[2] < wp[2] - 24.0`) after dropping past a descending intermediate non-lift/non-ladder waypoint that sits `> 36.0u` overhead, the cursor advances directly to `next_wp`.
 
+[`FindBestWaypointAlongDirection`](../decomp/src/ShineEng/waypoint_prediction.cpp)
+(`10105a00`) collects nearby grid and moving waypoints, then raises the
+caller's origin by 18 units in place. It projects the trajectory in 0.1 s
+steps. On descent it checks primary and secondary candidates as it crosses
+their heights. Fallback candidates come from 256 height buckets, highest
+first. Both projections use the initial horizontal velocity; air acceleration
+widens the allowed distance from the projected crossing.
+
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 
 The [Lr300 evasion callback](../decomp/src/ShineEng/ai_combat_extra.cpp)

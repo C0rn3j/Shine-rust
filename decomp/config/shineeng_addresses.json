@@ -525,7 +525,6 @@
     "??_7CSPowerupItemObject@@6B@": "0x10157e98",
     "?GetNode@CSPowerupItemObject@@UAEPAUShineClassHierarchyNode@@XZ": "0x10062b00",
     "?PrintHierarchy@CSPowerupItemObject@@UAEXPAU_iobuf@@@Z": "0x10062b10",
-    "?OnSpawn@CSPowerupItemObject@@UAEXXZ": "0x10062e40",
     "?Slot90@CEntity@@UAEHH@Z": "0x10067380",
     "?Slot9c@CSBaseItemObject@@UAEXH@Z": "0x10150920",
     "??_7CSFlagObject@@6B@": "0x10158178",
@@ -2892,7 +2891,6 @@
     "_g_pServerDumpFile": "0x1033cce4",
     "_g_numPatchFacets": "0x1039d870",
     "_g_numPatchPlanes": "0x1039d874",
-    "?FindBestWaypointAlongDirection@CReferenceMap@@QAEPAUCWaypointNode@@PAM0PAUCEntity@@HH@Z": "0x10105a00",
     "_g_pIdealMapSaveFile": "0x10346ed4",
     "_g_pIdealMapLoadFile": "0x10346ed8",
     "_g_afSonicProbeDirections": "0x10177298",
@@ -2985,7 +2983,10 @@
     "??1LoadVariables@@QAE@XZ": "0x1004edd0",
     "_g_nNext_mark_group_id": "0x101a53c8",
     "__real@4@4009a280000000000000": "0x1015a3cc",
-    "_g_nAiRLauncherFireCheck3Line": "0x103421d8"
+    "_g_nAiRLauncherFireCheck3Line": "0x103421d8",
+    "_g_pFallbackWaypointCandidate": "0x1034883c",
+    "_g_flWaypointBucketMaxZ": "0x10348420",
+    "_g_flWaypointBucketHeight": "0x10348418"
   },
   "destructor_guards": {
     "src/ShineEng/registration/CServer.cpp": "0x102a7b30",
