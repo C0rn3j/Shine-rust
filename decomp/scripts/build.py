@@ -14,7 +14,11 @@ from pathlib import Path
 
 DECOMP_ROOT = Path(__file__).resolve().parent.parent
 TOOLS_DIR = DECOMP_ROOT / "tools"
-BUILD_DIR = DECOMP_ROOT / "build"
+BUILD_DIR = (
+    Path(os.environ["DECOMP_BUILD_DIR"]).resolve()
+    if os.environ.get("DECOMP_BUILD_DIR")
+    else DECOMP_ROOT / "build"
+)
 CONFIG_PATH = DECOMP_ROOT / "config" / "rendogl_symbols.json"
 TARGET_CONFIGS = {
     "RendOGL": DECOMP_ROOT / "config" / "rendogl_symbols.json",
@@ -37,10 +41,25 @@ def default_flags_for(unit: dict) -> list[str]:
     return DEFAULT_ASM_FLAGS if is_asm_unit(unit) else DEFAULT_FLAGS
 
 
-def obj_path_for(unit: dict) -> Path:
+def set_build_dir(path: Path | None) -> Path:
+    global BUILD_DIR
+    if path is not None:
+        BUILD_DIR = path.resolve()
+    return BUILD_DIR
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(DECOMP_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def obj_path_for(unit: dict, build_dir: Path | None = None) -> Path:
     src = Path(unit["source"])
     rel = src.relative_to("src") if src.parts and src.parts[0] == "src" else src
-    return BUILD_DIR / rel.with_suffix(".obj")
+    base = build_dir if build_dir is not None else BUILD_DIR
+    return base / rel.with_suffix(".obj")
 
 
 def stamp_path_for(obj_path: Path) -> Path:
@@ -201,7 +220,7 @@ def compile_unit(unit: dict, env: dict, keep_wine: bool = False) -> Path:
     flags.append(win_path(src_path))
 
     cmd = ["wine", str(tool_path), *flags]
-    print(f"[{compiler}] {unit['source']} -> {obj_path.relative_to(DECOMP_ROOT)}", flush=True)
+    print(f"[{compiler}] {unit['source']} -> {_display_path(obj_path)}", flush=True)
     with tempfile.TemporaryDirectory(prefix=tmp_prefix) as tmp_dir:
         tmp_path = Path(tmp_dir)
         log_path = tmp_path / log_name
@@ -296,7 +315,7 @@ def compile_batch(units: list[dict], env: dict, batch_size: int = DEFAULT_BATCH_
             batch_env["TMP"] = win_tmp
             batch_env["TEMP"] = win_tmp
             log_path = tmp_path / "cl.log"
-            rel_dir = obj_dir.relative_to(DECOMP_ROOT)
+            rel_dir = _display_path(obj_dir)
             print(f"[{compiler}] batch({len(chunk)}) -> {rel_dir}/", flush=True)
             # Redirect to a regular file so background winedevice.exe cannot keep a pipe open.
             with log_path.open("w", encoding="utf-8", errors="replace") as log_file:
@@ -354,7 +373,14 @@ def main() -> int:
         default=DEFAULT_BATCH_SIZE,
         help=f"Maximum .cpp files per CL.EXE invocation (default: {DEFAULT_BATCH_SIZE})",
     )
+    parser.add_argument(
+        "--build-dir",
+        type=Path,
+        default=None,
+        help="Output directory for compiled .obj files (default: $DECOMP_BUILD_DIR or decomp/build)",
+    )
     args = parser.parse_args()
+    set_build_dir(args.build_dir)
     if args.jobs < 1:
         parser.error("--jobs must be >= 1")
     if args.batch_size < 1:

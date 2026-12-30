@@ -2,6 +2,7 @@
 """Unit tests for build.py dependency tracking, incremental stamps, and batching."""
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -141,6 +142,39 @@ class BuildScriptTests(unittest.TestCase):
         self.assertTrue(build._is_up_to_date(unit, self.inc, {}))
         changed = {**unit, "flags": ["/nologo", "/c", "/coff"]}
         self.assertFalse(build._is_up_to_date(changed, self.inc, {}))
+
+    def test_configurable_build_dir(self):
+        ext = self.root / "external_build"
+        unit = {"source": "src/ShineEng/foo.cpp"}
+        self.assertEqual(build.obj_path_for(unit, build_dir=ext), ext / "ShineEng" / "foo.obj")
+
+        orig_dir = build.BUILD_DIR
+        try:
+            self.assertEqual(build.set_build_dir(ext), ext.resolve())
+            self.assertEqual(build.obj_path_for(unit), ext.resolve() / "ShineEng" / "foo.obj")
+            self.assertEqual(build.set_build_dir(None), ext.resolve())
+        finally:
+            build.set_build_dir(orig_dir)
+
+        inside = self.root / "build" / "ShineEng" / "foo.obj"
+        outside = Path("/tmp/some-other-dir/ShineEng/foo.obj")
+        self.assertEqual(build._display_path(inside), "build/ShineEng/foo.obj")
+        self.assertEqual(build._display_path(outside), str(outside))
+
+        env = os.environ.copy()
+        env["DECOMP_BUILD_DIR"] = str(ext)
+        out = subprocess.check_output(
+            [
+                sys.executable,
+                "-c",
+                "import sys; sys.path.insert(0, sys.argv[1]); import build, diff_func; "
+                "print(build.BUILD_DIR); print(diff_func.BUILD_DIR)",
+                str(SCRIPT_DIR),
+            ],
+            env=env,
+            text=True,
+        ).splitlines()
+        self.assertEqual(out, [str(ext.resolve()), str(ext.resolve())])
 
 
 if __name__ == "__main__":

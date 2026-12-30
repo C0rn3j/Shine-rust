@@ -12,7 +12,11 @@ import sys
 from pathlib import Path
 
 DECOMP_ROOT = Path(__file__).resolve().parent.parent
-BUILD_DIR = DECOMP_ROOT / "build"
+BUILD_DIR = (
+    Path(os.environ["DECOMP_BUILD_DIR"]).resolve()
+    if os.environ.get("DECOMP_BUILD_DIR")
+    else DECOMP_ROOT / "build"
+)
 CONFIG_PATH = DECOMP_ROOT / "config" / "rendogl_symbols.json"
 TARGET_CONFIGS = {
     "RendOGL": DECOMP_ROOT / "config" / "rendogl_symbols.json",
@@ -22,10 +26,18 @@ TARGET_CONFIGS = {
 DEFAULT_PROGRESS_PATH = DECOMP_ROOT / "progress.json"
 
 
-def obj_path_for(unit: dict) -> Path:
+def set_build_dir(path: Path | None) -> Path:
+    global BUILD_DIR
+    if path is not None:
+        BUILD_DIR = path.resolve()
+    return BUILD_DIR
+
+
+def obj_path_for(unit: dict, build_dir: Path | None = None) -> Path:
     src = Path(unit["source"])
     rel = src.relative_to("src") if src.parts and src.parts[0] == "src" else src
-    return BUILD_DIR / rel.with_suffix(".obj")
+    base = build_dir if build_dir is not None else BUILD_DIR
+    return base / rel.with_suffix(".obj")
 
 
 def resolve_configs(config: Path | None, target: str | None) -> list[Path]:
@@ -308,7 +320,14 @@ def main() -> int:
         type=Path,
         help="Write/update decomp progress JSON (default: decomp/progress.json)",
     )
+    parser.add_argument(
+        "--build-dir",
+        type=Path,
+        default=None,
+        help="Directory containing compiled .obj files (default: $DECOMP_BUILD_DIR or decomp/build)",
+    )
     args = parser.parse_args()
+    set_build_dir(args.build_dir)
 
     try:
         config_paths = resolve_configs(args.config, args.target)

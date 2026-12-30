@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Check ShineEng COFF code and initializer order at the original link addresses."""
 
+import argparse
 import hashlib
 import json
 import re
 import struct
 from bisect import bisect_left
+from pathlib import Path
 
-from diff_func import DECOMP_ROOT, obj_path_for
+from diff_func import DECOMP_ROOT, obj_path_for, set_build_dir
 from pe_relocations import check_section_sites, check_sites, highlow_sites
 from verify_rendogl import read_coff, verify
 
@@ -308,6 +310,15 @@ def verify_function(fn, obj, local, image, base, sites=None, shared_sections=Non
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--build-dir",
+        type=Path,
+        default=None,
+        help="Directory containing compiled .obj files (default: $DECOMP_BUILD_DIR or decomp/build)",
+    )
+    args = parser.parse_args()
+    set_build_dir(args.build_dir)
     config = json.loads((DECOMP_ROOT / "config/shineeng_symbols.json").read_text())
     layout = json.loads((DECOMP_ROOT / "config/shineeng_addresses.json").read_text())
     image = (DECOMP_ROOT / config["binary"]).read_bytes()

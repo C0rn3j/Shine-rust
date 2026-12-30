@@ -13,7 +13,7 @@ from pathlib import Path
 
 import shineeng_pe as pe
 import shineeng_crt
-from diff_func import DECOMP_ROOT, obj_path_for
+from diff_func import DECOMP_ROOT, obj_path_for, set_build_dir
 import vc6_link
 from vc6_link import compare
 from verify_shineeng import bind, data_start, global_addresses, initializer_targets, read_coff, unit_addresses
@@ -342,7 +342,14 @@ def main():
     parser.add_argument("--output", type=Path, help="create a new DLL only after complete byte equality")
     parser.add_argument("--partial", action="store_true", help="allow missing ranges for development checks")
     parser.add_argument("--crt-library", type=Path, help="VC98 SP6 msvcrt.lib with i386 helpers and CRT sentinels")
+    parser.add_argument(
+        "--build-dir",
+        type=Path,
+        default=None,
+        help="Directory containing compiled .obj files (default: $DECOMP_BUILD_DIR or decomp/build)",
+    )
     args = parser.parse_args()
+    set_build_dir(args.build_dir)
     config = json.loads((DECOMP_ROOT / "config/shineeng_symbols.json").read_text())
     layout = json.loads((DECOMP_ROOT / "config/shineeng_addresses.json").read_text())
     library = args.crt_library or DECOMP_ROOT / "tools/shineeng-crt/msvcrt.lib"
