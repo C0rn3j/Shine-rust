@@ -166,7 +166,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000c710,c710,OGLSmmModel::DeleteSmmMeshModel,30,__thiscall,False,True,,
 2000c730,c730,DestructSmmMeshModel,321,__fastcall,False,True,,
 2000c880,c880,DestructSmmMeshRenderElement,129,__fastcall,False,True,,
-2000c910,c910,OGLSmmModel::LoadSmmMeshModel,2472,__thiscall,False,True,register-or-stack|shared-stack-slot,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048 in_stack_fffffff8
+2000c910,c910,OGLSmmModel::LoadSmmMeshModel,2472,__thiscall,False,True,register-or-stack|shared-stack-slot,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048 in_stack_fffffff8
 2000d2c0,d2c0,OGLSmmModel::CullMeshModelAgainstFrustum,591,__thiscall,False,True,decompiler-warning,
 2000d510,d510,OGLSmmMeshRenderElement::BlendCompressedMeshVertexPositions,220,__thiscall,False,True,,
 2000d5f0,d5f0,OGLSmmMeshRenderElement::EmitModelSurfaceToRenderBatch,2527,__thiscall,False,True,structure-access,
@@ -204,8 +204,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000f81f,f81f,Catch@2000f81f,33,unknown,False,True,decompiler-warning|undefined-return,
 2000f870,f870,LoadBspFogVolumes,1057,__fastcall,False,True,decompiler-warning|register-or-stack,extraout_EAX extraout_EAX_00 unaff_EBP
 2000fca0,fca0,OGLBspModel::LoadBspLightGrid,782,__thiscall,False,True,,
-2000ffb0,ffb0,LoadBspPlanes,403,__fastcall,False,True,,
-20010150,10150,LoadBspTextureInfo,623,__fastcall,False,True,register-or-stack,unaff_EBP
+2000ffb0,ffb0,OGLBspModel::LoadBspPlanes,403,__thiscall,False,True,,
+20010150,10150,OGLBspModel::LoadBspTextureInfo,623,__thiscall,False,True,register-or-stack,unaff_EBP
 200103c0,103c0,OGLBspModel::UploadBspStaticLightmaps,154,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 2001045a,1045a,Catch@2001045a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2001046e,1046e,Catch@2001046e,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -213,22 +213,22 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20010890,10890,OGLBspModel::LoadBspLightStyles,1020,__thiscall,False,True,register-or-stack,unaff_EBP unaff_ESI
 20010c90,10c90,AllocateLightmapAtlasRectangle,160,__cdecl,False,True,,
 20010d30,10d30,LoadBspSurfaces,3248,__fastcall,False,True,,
-200119f0,119f0,LoadBspLeafFaces,250,__fastcall,False,True,register-or-stack,unaff_EDI
-20011af0,11af0,LoadBspVisibility,173,__fastcall,False,True,decompiler-warning,
-20011ba0,11ba0,LoadBspLeaves,767,__fastcall,False,True,register-or-stack,extraout_var
-20011ea0,11ea0,SetBspNodeParents,46,__stdcall,False,True,,
-20011ed0,11ed0,LoadBspNodes,597,__fastcall,False,True,register-or-stack,unaff_ESI
-20012130,12130,LoadBspBrushes,276,__fastcall,False,True,,
-20012250,12250,LoadBspBrushSides,343,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_ESI
-200123b0,123b0,LoadBspSubmodels,580,__fastcall,False,True,,
+200119f0,119f0,OGLBspModel::LoadBspLeafFaces,250,__thiscall,False,True,register-or-stack,unaff_EDI
+20011af0,11af0,OGLBspModel::LoadBspVisibility,173,__thiscall,False,True,decompiler-warning,
+20011ba0,11ba0,OGLBspModel::LoadBspLeaves,767,__thiscall,False,True,register-or-stack,extraout_var
+20011ea0,11ea0,OGLBspModel::SetBspNodeParents,46,__thiscall,False,True,,
+20011ed0,11ed0,OGLBspModel::LoadBspNodes,597,__thiscall,False,True,register-or-stack,unaff_ESI
+20012130,12130,OGLBspModel::LoadBspBrushes,276,__thiscall,False,True,,
+20012250,12250,OGLBspModel::LoadBspBrushSides,343,__thiscall,False,True,register-or-stack,unaff_ESI
+200123b0,123b0,OGLBspModel::LoadBspSubmodels,580,__thiscall,False,True,,
 20012600,12600,OGLBspModel::ResolveBspSurfaceMaterials,1510,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ECX unaff_FS_OFFSET
 20012be6,12be6,Catch@20012be6,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20012bfa,12bfa,Catch@20012bfa,33,unknown,False,True,decompiler-warning|undefined-return,
-20012c20,12c20,AllocateBspFaceVertexAuxiliaryArrays,141,__fastcall,False,True,,
-20012cb0,12cb0,PrepareBspSurfaceMaterials,80,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
+20012c20,12c20,OGLBspModel::AllocateBspFaceVertexAuxiliaryArrays,141,__thiscall,False,True,,
+20012cb0,12cb0,OGLBspModel::PrepareBspSurfaceMaterials,80,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 20012d00,12d00,Catch@20012d00,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20012d14,12d14,Catch@20012d14,33,unknown,False,True,decompiler-warning|undefined-return,
-20012d40,12d40,LoadSlvBspModel,693,__fastcall,False,True,decompiler-warning|register-or-stack,extraout_EAX unaff_FS_OFFSET
+20012d40,12d40,OGLBspModel::LoadSlvBspModel,693,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 20012ff5,12ff5,Catch@20012ff5,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20013009,13009,Catch@20013009,33,unknown,False,True,decompiler-warning|undefined-return,
 20013030,13030,OGLBspModel::FindBspLeafContainingPoint,101,__thiscall,False,True,,
@@ -548,7 +548,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2002b6f0,2b6f0,DrawCurveStatusOverlay,604,__cdecl,False,True,,
 2002b950,2b950,CloneCurveRenderElementShallow,258,__fastcall,False,True,,
 2002ba60,2ba60,OGLCurveRenderElement::DeleteCurveRenderElement,30,__thiscall,False,True,,
-2002ba80,2ba80,OGLRenderElementBase::EmitLightFlareInstance,412,__thiscall,False,True,register-or-stack,unaff_EBP unaff_EBX unaff_retaddr
+2002ba80,2ba80,OGLLightFlareElement::EmitLightFlareInstance,412,__thiscall,False,True,register-or-stack,unaff_EBP unaff_EBX unaff_retaddr
 2002bc20,2bc20,OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible,1332,__thiscall,False,True,decompiler-warning,
 2002c160,2c160,OGLLightFlareInstance::QueueLightFlareSpriteFromContext,26,__thiscall,False,True,,
 2002c180,2c180,OGLLightFlareElement::ParseLightFlareParameters,876,__thiscall,False,True,,
@@ -884,7 +884,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20048180,48180,TraverseVisibleBspWithDynamicLights,557,__stdcall,False,True,register-or-stack,extraout_var extraout_var_00 extraout_var_01 extraout_var_02
 200483b0,483b0,TraverseVisibleBspWithoutDynamicLights,433,__stdcall,False,True,register-or-stack,extraout_var extraout_var_00 extraout_var_01 extraout_var_02
 20048570,48570,TraverseVisibleBspAlternatePass,423,__stdcall,False,True,register-or-stack,extraout_var extraout_var_00 extraout_var_01 extraout_var_02
-20048720,48720,OGLRenderer::UpdateBspPotentialVisibility,712,__thiscall,False,True,,
+20048720,48720,OGLRenderer::UpdateBspPotentialVisibility,712,__thiscall,False,True,structure-access,
 200489f0,489f0,OGLRenderer::OccludeBspWorld,580,__thiscall,False,True,,
 20048c40,48c40,CollectVisibleWorldAndSceneItems,399,__fastcall,False,True,register-or-stack,extraout_var
 20048dd0,48dd0,BuildViewFrustumSidePlanes,294,__cdecl,False,True,,
@@ -933,7 +933,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2004bc70,4bc70,OGLRenderer::DrawEffectorQuadByRegistryIndex,99,__thiscall,False,True,,
 2004bce0,4bce0,OGLRenderer::QueuePartialEffectorQuadByIndex,46,__thiscall,False,True,,
 2004bd10,4bd10,OGLRenderer::ResolveMaterialAndDispatchDraw98,58,__thiscall,False,True,,
-2004bd50,4bd50,OGLRenderer::DrawRendererStatusOverlay,1195,__thiscall,False,True,decompiler-warning,
+2004bd50,4bd50,OGLRenderer::DrawRendererStatusOverlay,1195,__thiscall,False,True,decompiler-warning|structure-access,
 2004c220,4c220,OGLRenderer::DrawEchoReplyOverlay,114,__thiscall,False,True,,
 2004c2a0,4c2a0,OGLRenderer::GetStringSlotByIndex400,15,__thiscall,False,True,,
 2004c2b0,4c2b0,ParseNamedEffectorScriptFromRegistry,205,__stdcall,False,True,,

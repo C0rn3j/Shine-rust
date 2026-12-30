@@ -211,7 +211,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,56,2008f8f0,8f8f0,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,60,2008f8f4,8f8f4,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)",False
 2008f9c8,g_sOGLBspModelVtable,0,2008f9c8,8f9c8,20013230,OGLBspModel::DeleteBspModel,"OGLBspModel * __thiscall DeleteBspModel(OGLBspModel * this, byte flags)",False
-2008f9c8,g_sOGLBspModelVtable,4,2008f9cc,8f9cc,20012d40,LoadSlvBspModel,void __fastcall LoadSlvBspModel(OGLBspModel * bsp_model),False
+2008f9c8,g_sOGLBspModelVtable,4,2008f9cc,8f9cc,20012d40,OGLBspModel::LoadSlvBspModel,void __thiscall LoadSlvBspModel(OGLBspModel * this),False
 2008f9c8,g_sOGLBspModelVtable,8,2008f9d0,8f9d0,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 2008f9c8,g_sOGLBspModelVtable,12,2008f9d4,8f9d4,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 2008f9c8,g_sOGLBspModelVtable,16,2008f9d8,8f9d8,2000c5e0,ReturnZeroEffectorSlotA,"int __thiscall ReturnZeroEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)",False
@@ -465,7 +465,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 200900ec,g_sRenderElementBaseVtable_200900ec,8,200900f4,900f4,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,12,200900f8,900f8,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,16,200900fc,900fc,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
-200900ec,g_sRenderElementBaseVtable_200900ec,20,20090100,90100,2002c160,OGLLightFlareInstance::QueueLightFlareSpriteFromContext,"void __thiscall QueueLightFlareSpriteFromContext(OGLLightFlareInstance * this, void * context)",False
+200900ec,g_sRenderElementBaseVtable_200900ec,20,20090100,90100,2002c160,OGLLightFlareInstance::QueueLightFlareSpriteFromContext,"void __thiscall QueueLightFlareSpriteFromContext(OGLLightFlareInstance * this, OGLBspSurfaceLightmap * surface)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,24,20090104,90104,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * arg1, undefined4 arg2)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,28,20090108,90108,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,32,2009010c,9010c,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
@@ -499,7 +499,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20090668,g_sRenderElementBaseVtable_20090668,16,20090678,90678,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 20090668,g_sRenderElementBaseVtable_20090668,20,2009067c,9067c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 20090668,g_sRenderElementBaseVtable_20090668,24,20090680,90680,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
-20090668,g_sRenderElementBaseVtable_20090668,28,20090684,90684,2002ba80,OGLRenderElementBase::EmitLightFlareInstance,"OGLLightFlareInstance * __thiscall EmitLightFlareInstance(OGLRenderElementBase * this, int arg1, int arg2, int arg3)",False
+20090668,g_sRenderElementBaseVtable_20090668,28,20090684,90684,2002ba80,OGLLightFlareElement::EmitLightFlareInstance,"OGLLightFlareInstance * __thiscall EmitLightFlareInstance(OGLLightFlareElement * this, OGLEffector * owner, OGLBspSurfaceLightmap * surface, SlvDiskSurfaceKeyFields * source)",False
 20090668,g_sRenderElementBaseVtable_20090668,32,20090688,90688,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
 20090668,g_sRenderElementBaseVtable_20090668,36,2009068c,9068c,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
 20090668,g_sRenderElementBaseVtable_20090668,40,20090690,90690,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False

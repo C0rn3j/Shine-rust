@@ -88,13 +88,11 @@ decompiler-warning,2001045a,Subroutine does not return
 decompiler-warning,2001046e,Subroutine does not return
 decompiler-warning,20010490,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20011af0,Unable to use type for symbol pOVar1
-decompiler-warning,20012250,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20012600,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20012be6,Subroutine does not return
 decompiler-warning,20012bfa,Subroutine does not return
 decompiler-warning,20012d00,Subroutine does not return
 decompiler-warning,20012d14,Subroutine does not return
-decompiler-warning,20012d40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20012ff5,Subroutine does not return
 decompiler-warning,20013009,Subroutine does not return
 decompiler-warning,200143b0,Globals starting with '_' overlap smaller symbols at the same address
@@ -702,7 +700,6 @@ register-or-stack,2000b4f0,extraout_EAX extraout_EAX_00 extraout_ECX extraout_EC
 register-or-stack,2000b61b,unaff_EBP unaff_EBX unaff_EDI unaff_ESI
 register-or-stack,2000b692,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,2000be87,unaff_EBP
-register-or-stack,2000c910,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048 in_stack_fffffff8
 register-or-stack,2000e1b7,unaff_EBP
 register-or-stack,2000e97c,unaff_EBP
 register-or-stack,2000eefe,unaff_EBP
@@ -726,7 +723,6 @@ register-or-stack,20012600,extraout_ECX unaff_FS_OFFSET
 register-or-stack,20012be6,unaff_EBP
 register-or-stack,20012cb0,unaff_FS_OFFSET
 register-or-stack,20012d00,unaff_EBP
-register-or-stack,20012d40,extraout_EAX unaff_FS_OFFSET
 register-or-stack,20012ff5,unaff_EBP
 register-or-stack,20014070,in_stack_ffffffc0
 register-or-stack,20015bde,unaff_EBP
@@ -1988,3 +1984,10 @@ decompiler-warning,2008b9ae,Treating indirect jump as call
 register-or-stack,2008b7ed,unaff_EBP
 register-or-stack,2008b80f,extraout_EAX
 register-or-stack,20022ad0,unaff_FS_OFFSET
+register-or-stack,2000c910,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048 in_stack_fffffff8
+register-or-stack,20012d40,unaff_FS_OFFSET
+structure-access,20048720,20048740 /ghidra-mcp/OGLModelBaseVtable offset=108 width=4 size=104
+structure-access,20048720,20048793 /ghidra-mcp/OGLModelBaseVtable offset=112 width=4 size=104
+structure-access,20048720,2004888c /ghidra-mcp/OGLModelBaseVtable offset=108 width=4 size=104
+structure-access,20048720,200488ee /ghidra-mcp/OGLModelBaseVtable offset=112 width=4 size=104
+structure-access,2004bd50,2004c19f /ghidra-mcp/OGLModelBaseVtable offset=108 width=4 size=104

@@ -1711,7 +1711,7 @@ address,rva,name,type,size,xref_count,comment
 20542880,542880,g_pEngine_raw_time_sec,/float *,4,1,"Pointer to engine raw time float (&g_flEngine_raw_time_sec in ShineEng.dll), copied from OGLFactoryInterface +0x04."
 20542884,542884,g_ppMemory_allocator,/ghidra-mcp/OGLAllocatorVtable * *,4,443,Pointer to engine allocator object (pointer to OGLAllocatorVtable).
 20542888,542888,g_pResource_reload_flag,/int *,4,4,"Pointer to engine resource reload flag (&g_nResource_reload_flag in ShineEng.dll), copied from OGLFactoryInterface +0x50."
-2054288c,54288c,g_pBsp_world,/void *,4,39,
+2054288c,54288c,g_pBsp_world,/ghidra-mcp/OGLBspModel *,4,39,
 20542890,542890,g_nSaved_texture_registry_count,/int,4,4,Saved high-water count of g_ppTexture_registry_items snapshotted across context resets and reloaded by ReloadRegisteredTexturesAndEffectors (0x2007c120) and ReloadTextureRegistryAfterContextReset (0x20080740).
 20542894,542894,g_hInstance_ptr,/void *,4,2,
 20542898,542898,g_pWindow_proc_ptr,/void *,4,2,
@@ -1847,3 +1847,7 @@ ffdfffe0,dfdfffe0,ResourceRetValue,/void *32,4,0,
 2057f528,57f528,g_pfnRawDllMain,/void *,4,3,
 2057f52c,57f52c,g_ppCrtExitEnd,/void * *,4,3,
 2057f530,57f530,g_ppCrtExitBegin,/void * *,4,7,
+2013e6c0,13e6c0,g_sBsp_clip_texture,/ghidra-mcp/OGLBspTextureInfo,48,1,
+2017e8f4,17e8f4,g_nBsp_texture_info_version,/int,4,3,
+2017e8f8,17e8f8,g_pLoading_bsp_model,/ghidra-mcp/OGLBspModel *,4,1,
+2017e90c,17e90c,g_pModel_resource,/ghidra-mcp/OGLResourceFileHandle *,4,89,

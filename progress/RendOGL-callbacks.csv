@@ -1844,7 +1844,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008f8f0,8f8f0,aligned-word,,2008f8b8,56,2001cb10,RenderElementNoOp,False
 2008f8f4,8f8f4,aligned-word,,2008f8b8,60,2000e2d0,RenderElementReturnOnePop8,False
 2008f9c8,8f9c8,aligned-word,g_sOGLBspModelVtable,2008f9c8,0,20013230,OGLBspModel::DeleteBspModel,False
-2008f9cc,8f9cc,aligned-word,,2008f9c8,4,20012d40,LoadSlvBspModel,False
+2008f9cc,8f9cc,aligned-word,,2008f9c8,4,20012d40,OGLBspModel::LoadSlvBspModel,False
 2008f9d0,8f9d0,aligned-word,,2008f9c8,8,2001cb10,RenderElementNoOp,False
 2008f9d4,8f9d4,aligned-word,,2008f9c8,12,2000c5d0,SharedNoOpPop4,False
 2008f9d8,8f9d8,aligned-word,,2008f9c8,16,2000c5e0,ReturnZeroEffectorSlotA,False
@@ -2133,7 +2133,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20090678,90678,aligned-word,,20090668,16,2000c5d0,SharedNoOpPop4,False
 2009067c,9067c,aligned-word,,20090668,20,2000c5d0,SharedNoOpPop4,False
 20090680,90680,aligned-word,,20090668,24,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,False
-20090684,90684,aligned-word,,20090668,28,2002ba80,OGLRenderElementBase::EmitLightFlareInstance,False
+20090684,90684,aligned-word,,20090668,28,2002ba80,OGLLightFlareElement::EmitLightFlareInstance,False
 20090688,90688,aligned-word,,20090668,32,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,False
 2009068c,9068c,aligned-word,,20090668,36,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,False
 20090690,90690,aligned-word,,20090668,40,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,False
