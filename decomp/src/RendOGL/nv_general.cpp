@@ -42,7 +42,7 @@ void OGLGeneralCombinerProgram::ValidateGeneralCombinerProgram(
                     int n = stage.constant_count;
                     bool found = false;
                     for (int k = 0; k < n; ++k)
-                        found |= stage.constants[k].reg.name == globals[j].reg.name;
+                        found |= globals[j].reg.name == stage.constants[k].reg.name;
                     if (!found) {
                         stage.constants[n] = globals[j];
                         ++stage.constant_count;
@@ -52,7 +52,19 @@ void OGLGeneralCombinerProgram::ValidateGeneralCombinerProgram(
         }
     }
     for (i = 0; i < count; ++i) stages[i].ValidateGeneralCombinerStage(i);
-    for (; i < limit; ++i) InitializeStage(stages[i]);
+    for (; i < limit; ++i) {
+        OGLGeneralCombinerStage& stage = stages[i];
+        OGLGeneralCombinerPortion& p0 = stage.portions[0];
+        OGLGeneralCombinerPortion& p1 = stage.portions[1];
+        stage.portion_count = 2;
+        stage.constant_count = 0;
+        p0.body.InitializeGeneralCombinerPortion();
+        p0.body.scale_bias = 0;
+        p0.type = Rgb;
+        p1.body.InitializeGeneralCombinerPortion();
+        p1.body.scale_bias = 0;
+        p1.type = Alpha;
+    }
 }
 
 void OGLGeneralCombinerProgram::ApplyNvGeneralCombinerStages() {
