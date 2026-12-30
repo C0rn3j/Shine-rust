@@ -146,7 +146,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2000b750,OGLGlassProcedure::ParseGlassProcedureSettings,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000be87,Catch@2000be87,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000be9b,Catch@2000be9b,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000bff0,OGLSparksProcedure::InitializeSparkProcedureBuffers,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000bff0,OGLGlassProcedure::InitializeGlassProcedureBuffers,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c090,ReturnVoidEffectorStub,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c0a0,NextProcedureRandomWord,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c0e0,ConstructInlineBrushModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

@@ -146,7 +146,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000b750,b750,OGLGlassProcedure::ParseGlassProcedureSettings,1847,__thiscall,False,True,,
 2000be87,be87,Catch@2000be87,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000be9b,be9b,Catch@2000be9b,33,unknown,False,True,decompiler-warning|undefined-return,
-2000bff0,bff0,OGLSparksProcedure::InitializeSparkProcedureBuffers,152,__fastcall,False,True,,
+2000bff0,bff0,OGLGlassProcedure::InitializeGlassProcedureBuffers,152,__thiscall,False,True,,
 2000c090,c090,ReturnVoidEffectorStub,3,__thiscall,False,True,untyped-this,
 2000c0a0,c0a0,NextProcedureRandomWord,50,__cdecl,False,True,,
 2000c0e0,c0e0,ConstructInlineBrushModel,79,__fastcall,False,True,,

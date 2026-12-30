@@ -1656,7 +1656,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008f54c,8f54c,aligned-word,,2008f52c,32,2000b6f0,OGLGlassProcedure::DragGlassProcedurePanOffset,False
 2008f550,8f550,aligned-word,,2008f52c,36,2000c090,ReturnVoidEffectorStub,False
 2008f554,8f554,aligned-word,,2008f52c,40,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,False
-2008f558,8f558,aligned-word,,2008f52c,44,2000bff0,OGLSparksProcedure::InitializeSparkProcedureBuffers,False
+2008f558,8f558,aligned-word,,2008f52c,44,2000bff0,OGLGlassProcedure::InitializeGlassProcedureBuffers,False
 2008f55c,8f55c,aligned-word,,2008f52c,48,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,False
 2008f560,8f560,aligned-word,,2008f52c,52,20003790,IgnoreTextureProcedureUpdateStub,False
 2008f564,8f564,aligned-word,,2008f52c,56,20003790,IgnoreTextureProcedureUpdateStub,False

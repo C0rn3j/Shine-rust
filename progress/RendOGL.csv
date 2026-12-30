@@ -146,7 +146,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 2000b750,b750,OGLGlassProcedure::ParseGlassProcedureSettings,/void,"/ghidra-mcp/OGLGlassProcedure * this, /char * script_text","Script parser supports PanningStyle Linear, Circullar (original spelling), Gestation, WavyX, WavyY; TimeMethod FrameRate or RealTime. Other settings include glass texture, speed, frequency, amplitude and MoveGlass.",unknown,unknown,unknown,,,
 2000be87,be87,Catch@2000be87,/undefined,,,unknown,unknown,unknown,,,
 2000be9b,be9b,Catch@2000be9b,/undefined,,,unknown,unknown,unknown,,,
-2000bff0,bff0,OGLSparksProcedure::InitializeSparkProcedureBuffers,/void,/ghidra-mcp/OGLSparksProcedure * this,,unknown,unknown,unknown,,,
+2000bff0,bff0,OGLGlassProcedure::InitializeGlassProcedureBuffers,/void,/ghidra-mcp/OGLGlassProcedure * this,,unknown,unknown,unknown,,,
 2000c090,c090,ReturnVoidEffectorStub,/void,"/void * this, /int arg1, /int arg2, /int arg3",,unknown,unknown,unknown,,,
 2000c0a0,c0a0,NextProcedureRandomWord,/uint,,"Assembly returns the old lagged table word in EAX, then advances the shared index and XORs that word into another table slot. Corrected decompiler return type; global mutable state is shared across procedures.",unknown,unknown,unknown,,,
 2000c0e0,c0e0,ConstructInlineBrushModel,/void,/ghidra-mcp/OGLInlineBrushModel * model,,unknown,unknown,unknown,,,

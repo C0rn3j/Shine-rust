@@ -23,7 +23,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f52c,g_sOGLGlassProcedureVtable,32,2008f54c,8f54c,2000b6f0,OGLGlassProcedure::DragGlassProcedurePanOffset,"void __thiscall DragGlassProcedurePanOffset(OGLGlassProcedure * this, byte flags, float x, float y)",False
 2008f52c,g_sOGLGlassProcedureVtable,36,2008f550,8f550,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
 2008f52c,g_sOGLGlassProcedureVtable,40,2008f554,8f554,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
-2008f52c,g_sOGLGlassProcedureVtable,44,2008f558,8f558,2000bff0,OGLSparksProcedure::InitializeSparkProcedureBuffers,void __fastcall InitializeSparkProcedureBuffers(OGLSparksProcedure * this),False
+2008f52c,g_sOGLGlassProcedureVtable,44,2008f558,8f558,2000bff0,OGLGlassProcedure::InitializeGlassProcedureBuffers,void __thiscall InitializeGlassProcedureBuffers(OGLGlassProcedure * this),False
 2008f52c,g_sOGLGlassProcedureVtable,48,2008f55c,8f55c,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,"void __thiscall UploadOrBindProcedureTexture(OGLTextureProcedure * this, int texture_unit)",False
 2008f52c,g_sOGLGlassProcedureVtable,52,2008f560,8f560,20003790,IgnoreTextureProcedureUpdateStub,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)",False
 2008f52c,g_sOGLGlassProcedureVtable,56,2008f564,8f564,20003790,IgnoreTextureProcedureUpdateStub,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)",False
