@@ -10,7 +10,6 @@
 ## Bugs/Implementation
 - [ ] ShineEd.exe - SMD/model animation editor
 - [ ] git filter out the mess out of the history when the project stabilizes
-- [ ] SnowNO1/2 have a box around them and it seems that's an OG bug
 - [ ] arm64 builds for Windows & Linux for everything
 - [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag
 - [ ] Test the easter egg mode implementation in shinenative
@@ -24,9 +23,7 @@
 - [ ] ShineMap is the map compiler - Rust port has near-parity and already usable
 - [ ] TrenchBroom is a FOSS map editor - we should ship a config for HT:TG in it - opened over at https://github.com/TrenchBroom/TrenchBroom/pull/5679 - it also only supports .zip textures from the more normal formats and seemingly in a different folder structure than just a flat one
   - [ ] Port de_dust2 for fun
-- [x] The view camera in first person is slightly off compared to OG by some degrees/positioning - maybe fixed
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
-- [x] Player shadows render mildly weirdly perhaps - maybe fixed
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
 - [ ] A lot of ambient sounds are likely missing
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
@@ -36,17 +33,13 @@
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
 - [x] Fully working demo playback - very likely completely done
 - [ ] Fully working demo recording
-- [ ] Pistol casing smoke should be way more subtle, same as OG version
-- [ ] Grenade launcher projectile should generate smoke better
-- [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
-- [x] Match grenade free flight, static bounces, settling and fuse timing in the [projectile comparison suite](docs/PROJECTILE-TESTING.md).
 - [ ] Extend projectile comparisons to firing offsets, moving platforms, actor hits, damage and knockback.
 - [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too - add player tests
 - [x] Elektra beam rendering is somewhat different from OG - maybe fixed
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [x] On that 3th map the water animation is a bit off - maybe fixed
-- [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
+- [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
 - [ ] Convert .wav to .flac losslessly, saves 7MiB
 - [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after a tag past v0.30.0 exists https://github.com/hasenbanck/sevenz-rust2/tags
@@ -55,6 +48,8 @@
 
 ## Notes
 - [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section
+- [x] Player shadows render mildly weirdly perhaps - maybe fixed and shadows are rather broken on OG
+- [x] SnowNO1/2 have a square box of light around them - an OG bug
 - [x] Ladder in The Metal Guards water closer to spawn is invisible from one side - this bug is present in the OG version too, probably a mapping mistake
 - [x] Chamber of Black Cross room with +100hp medkit can close the door behind player staying in for too long, locking them there, it won't open again - bug present in OG too
 - [x] Some maps are poorly made, like Deus Ex Machina top(far up) left wall in the big room, and have overlapping textures causing them to mildly flicker
