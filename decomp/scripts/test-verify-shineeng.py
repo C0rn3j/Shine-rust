@@ -2,7 +2,9 @@
 import struct
 import unittest
 
-from verify_shineeng import bind, check_exports, check_order, initializer_targets, unit_addresses, verify_data
+from verify_shineeng import (
+    bind, check_exports, check_order, initializer_targets, unit_addresses, verify_data, verify_unwind,
+)
 
 
 class ShineEngChecks(unittest.TestCase):
@@ -55,6 +57,30 @@ class ShineEngChecks(unittest.TestCase):
         symbols[1] = ("$L1", 1, 17)
         with self.assertRaises(ValueError):
             verify_data(*args)
+
+    def test_cpp_cleanup_and_unwind_map(self):
+        fn = {"symbol": "_ctor", "va": "0x1000", "eh": {"code": "0x1010", "data": "0x1020"}}
+        symbols = {0: ("_ctor", 1, 0), 1: (".text$x", 2, 0), 2: (".xdata$x", 3, 0),
+                   3: ("$L1", 2, 4), 4: ("$T1", 3, 0), 5: ("cleanup", 0, 0),
+                   6: ("$L2", 2, 0)}
+        sections = {1: (bytes(4), [(0, 3, 6)]),
+                    2: (bytes(8), [(0, 5, 20), (4, 4, 6)]),
+                    3: (bytes(4), [(0, 6, 6)])}
+        image = bytearray(36)
+        struct.pack_into("<II", image, 16, 0x2000 - 0x1014, 0x1020)
+        struct.pack_into("<I", image, 32, 0x1010)
+        local = {"cleanup": 0x2000}
+        args = (fn, (sections, symbols), local, image, 0x1000)
+        self.assertEqual(verify_unwind(*args), (8, 4))
+        self.assertEqual(local["$L1"], 0x1014)
+        for i in [16, 20, 32]:
+            image[i] ^= 1
+            with self.assertRaises(ValueError):
+                verify_unwind(*args)
+            image[i] ^= 1
+        del fn["eh"]
+        with self.assertRaises(ValueError):
+            verify_unwind(*args)
 
     def test_weak_destructor_alias(self):
         unit = {"functions": [], "data": [{"symbol": "vtable", "size": 4}]}

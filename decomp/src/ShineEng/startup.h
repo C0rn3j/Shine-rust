@@ -4,41 +4,83 @@
 #include "eng_types.h"
 #include "registry.h"
 #include "static_arrays.h"
+#include "pointer_array.h"
+#include "factories/entity.h"
+
+struct ClientSpriteObject : ShineIntrusiveLink {
+    unsigned char state[0x12c];
+};
+
+struct ClientMarkObject : ShineIntrusiveLink {
+    unsigned char state[0x108];
+};
 
 // Storage for the global objects whose out-of-line methods are still
 // being recovered. Only fields used by the reconstructed code are named.
 struct CClientGame {
     CClientGame();
     ~CClientGame();
-    unsigned char state[0x42a80];
+    int latestSnapshot;
+    void* mediaGroups[101];
+    ShineArray lightStyles;
+    unsigned char pvs[0x1000];
+    ShineArray dynamicLights;
+    int fields11b0[2];
+    ShineIntrusiveLink activeSprites;
+    ClientSpriteObject sprites[384];
+    ClientSpriteObject* freeSprites;
+    ShineIntrusiveLink activeMarks;
+    ClientMarkObject marks[200];
+    ClientMarkObject* freeMarks;
+    ShineArray clientObjects;
+    unsigned char fields2b45c[0x80];
+    ShineArray visibleObjects;
+    unsigned char fields2b4e8[0x50];
+    ShineArray trailNodes;
+    unsigned char fields2b544[0x429e4 - 0x2b544];
+    ShineArray sceneEntities;
+    ShineArray renderSprites;
+    unsigned char fields429fc[0x84];
 };
 
-struct CEntity {
-    CEntity();
-    virtual ~CEntity();
-    unsigned char state[0x464];
-};
+typedef char CheckClientGameSize[sizeof(CClientGame) == 0x42a80 ? 1 : -1];
 
 struct RenderEffectParams {
     RenderEffectParams();
-    ~RenderEffectParams();
-    unsigned char state[0x68];
+    virtual ~RenderEffectParams();
+    float v04[3], v10[3], v1c[3], v28[3], field34;
+    float v38[3], v44[3], v50[3], v5c[3];
+};
+
+struct ClientEffectGroup {
+    unsigned char fields00[0x7c4];
+    RenderEffectParams first, second, third;
 };
 
 struct ClientRuntime {
     ClientRuntime();
     ~ClientRuntime();
-    unsigned char state[0x93478];
-    RenderEffectParams first, second, third;
+    unsigned char state[0x92cb4];
+    ClientEffectGroup effects;
     unsigned char snapshots[0xa41f8 - 0x935b0];
     RenderEffectParams fourth, fifth;
 };
 
 struct UiContainer {
     UiContainer();
-    ~UiContainer();
-    unsigned char state[0x224];
+    virtual ~UiContainer();
+    void ClearSlot(int index);
+    bool Remove(int index);
+    struct Slot {
+        void* window;
+        int id, field08;
+    } slots[30];
+    int order[40];
+    int count, current, field214, field218, field21c;
+    void* data;
 };
+
+typedef char CheckUiContainerSize[sizeof(UiContainer) == 0x224 ? 1 : -1];
 
 struct UiComposite {
     UiComposite();
@@ -84,10 +126,6 @@ struct CServer {
 struct RuleCvarList : ShineArray {
     RuleCvarList();
     ~RuleCvarList();
-};
-
-struct EngineObjectBase {
-    virtual ~EngineObjectBase();
 };
 
 struct EngineObjectTable : EngineObjectBase {

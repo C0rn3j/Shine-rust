@@ -36,7 +36,6 @@ EngineObjectTable::EngineObjectTable() {
 }
 
 EngineObjectTable::~EngineObjectTable() {}
-inline EngineObjectBase::~EngineObjectBase() {}
 
 UiOwnedList::UiOwnedList() {}
 RuleCvarList::RuleCvarList() {}

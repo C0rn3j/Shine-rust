@@ -1,9 +1,7 @@
 # World Entities, Triggers & Movers (`ShineEng.dll` & `ShineNative`)
 
-> **Status: Stub.** Populate with verified Ghidra findings from `/ShineEng.dll`
-> as entity and mover RE progresses. See [SLV format](file-formats/SLV.md) for
-> `SObjects` lump storage and [PICKUP-RENDERING-RE.md](PICKUP-RENDERING-RE.md)
-> for item/pickup rendering.
+See [SLV format](file-formats/SLV.md) for `SObjects` lump storage and
+[PICKUP-RENDERING-RE.md](PICKUP-RENDERING-RE.md) for item/pickup rendering.
 
 ## Scope
 
@@ -16,8 +14,44 @@
 
 ## Original Engine (`ShineEng.dll`)
 
-- *TBD:* Document `CEntity` / `CSObject` class hierarchy, vtables, think/touch/use/blocked
-  callbacks, and complete entity classname registry.
+### Creation and class metadata
+
+The [factory registrations](../decomp/src/ShineEng/registration/) map names
+and numeric pairs to the [server creators](../decomp/src/ShineEng/factories/entities.cpp).
+The [class inventory](../progress/ShineEng-classes.csv) records their addresses
+and parent nodes. The first 28 creators, starting with `player_start` at
+`100484f0`, allocate the same 0x468-byte `CEntity` (`CSObject` in the
+hierarchy). This includes `trigger_multiple`, `trigger_once`, `trigger_hurt`,
+and `trigger_delay`. Other creators allocate derived types. All 101 server
+creators check the field at +0x39c after construction. A nonzero value
+causes deletion via virtual slot +0x50 and a null result. Otherwise the
+creator stores the borrowed classname pointer, type and spawn parameter.
+The [five AI creators](../decomp/src/ShineEng/factories/ideal_data.cpp)
+use a different object layout and store the first argument at +0x68.
+
+### Trigger callbacks
+
+The [trigger code](../decomp/src/ShineEng/triggers.cpp) gives these static
+conditions and timing rules. Actual firing times also depend on frame scheduling.
+
+- `TouchTriggerMultipleByPlayer` (`1011a300`) accepts classname `player`
+  or type 0x29 unless spawn flag 2 is set. Other entities need server flag
+  4 and trigger spawn flag 1. The null check covers only the player test.
+- `ActivateTriggerRelayOrMessage` (`1011a160`) ignores activation while
+  `nextThinkTime` is nonzero. It fires targets with the stored activator.
+  A positive interval at +0xec schedules `ClearEntityNextThinkTime` for
+  game time plus the interval. Otherwise it disables touch and schedules
+  `MarkEntityState39cActive` for game time plus 0.1 seconds.
+- `DelayTriggerUse` (`1011a800`) schedules only when the time is zero.
+  `FireTriggerRelayTargets` (`1011a780`) fires with a null activator and
+  clears both the time and think callback.
+- `TouchTriggerHurtEntity` (`1011a630`) uses one cooldown on the trigger:
+  one second with spawn flag 16, otherwise 0.1 seconds. Spawn flag 8 selects
+  damage flag 0x20. The float at +0x18 supplies damage and its integer
+  conversion supplies knockback. The means of death is 0x17.
+
+### Movers
+
 - **Door sounds (`func_door`):** Static analysis of `ShineEng.dll` shows the
   same start and run sound fields used for both directions (`0x10070330`,
   `0x10070500`) and the same stop sound field at both endpoints (`0x100706e0`,
@@ -34,6 +68,6 @@
 
 ## Open Questions & Gaps
 
-- *TBD:* Swept pushing/crushing parity for rotating brushes and fast doors.
-- *TBD:* Complete audit of less-common entity classnames across all 31 shipped `.slv` maps.
-- *TBD:* Exact `trigger_multiple` / `func_rotating` activation timing and non-player entity savegame serialization (see [SAVEGAME-RE.md](SAVEGAME-RE.md)).
+- Swept pushing/crushing parity for rotating brushes and fast doors.
+- Coverage of less-common entity classnames across all 31 shipped `.slv` maps.
+- Frame scheduling for `func_rotating` and non-player entity savegame serialization (see [SAVEGAME-RE.md](SAVEGAME-RE.md)).

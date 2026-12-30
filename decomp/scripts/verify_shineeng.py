@@ -48,6 +48,52 @@ def unit_addresses(unit, obj, known, guards):
     return local
 
 
+def verify_unwind(fn, obj, local, image, base):
+    """Resolve the VC6 function's .text$x and .xdata$x, including cleanup calls."""
+    sections, symbols = obj
+    names = {sec: name for name, sec, _ in symbols.values() if name.startswith(".")}
+    (body,) = [sec for name, sec, value in symbols.values()
+               if name == fn["symbol"] and sec > 0 and not value]
+    handlers = {symbols[i] for _, i, kind in sections[body][1]
+                if kind == 6 and names.get(symbols[i][1]) == ".text$x"}
+    if not handlers and "eh" not in fn:
+        return 0, 0
+    if len(handlers) != 1 or "eh" not in fn:
+        raise ValueError(f"{fn['va']}: missing or ambiguous exception handler")
+    label, thunk, entry = handlers.pop()
+    infos = {symbols[i][1] for _, i, kind in sections[thunk][1]
+             if kind == 6 and names.get(symbols[i][1]) == ".xdata$x"}
+    if len(infos) != 1:
+        raise ValueError(f"{fn['va']}: missing or ambiguous exception metadata")
+    info = infos.pop()
+    locations = {body: int(fn["va"], 16), thunk: int(fn["eh"]["code"], 16),
+                 info: int(fn["eh"]["data"], 16)}
+    if entry >= len(sections[thunk][0]):
+        raise ValueError(f"{fn['va']}: handler label outside code section")
+    bind(local, label, locations[thunk] + entry)
+    for sec in (thunk, info):
+        data, records = sections[sec]
+        start = locations[sec]
+        linked = bytearray(data)
+        for pos, index, kind in records:
+            name, target_sec, offset = symbols[index]
+            if kind not in (6, 20) or pos + 4 > len(data):
+                raise ValueError(f"{fn['va']}: invalid unwind relocation at {pos:#x}")
+            if target_sec in locations:
+                target = locations[target_sec] + offset
+            elif name in local:
+                target = local[name]
+            else:
+                raise ValueError(f"{fn['va']}: unresolved unwind reference {name}")
+            if kind == 20:
+                target -= start + pos + 4
+            addend, = struct.unpack_from("<I", data, pos)
+            struct.pack_into("<I", linked, pos, (target + addend) & 0xFFFFFFFF)
+        if not data or start < base or linked != image[start - base:start - base + len(data)]:
+            raise ValueError(f"{fn['va']}: unwind mismatch at {start:#x}")
+    return len(sections[thunk][0]), len(sections[info][0])
+
+
 def verify_data(unit, obj, local, image, base, raw):
     """Resolve static pointers, VC6 SEH scope records and vtables."""
     sections, symbols = obj
@@ -146,7 +192,7 @@ def main():
     base = int(config["image_base"], 16)
     known = global_addresses(config, layout)
     targets = []
-    count = size = fixes = data_size = 0
+    count = size = fixes = data_size = unwind_size = 0
     for unit in config["units"]:
         obj = read_coff(obj_path_for(unit))
         local = unit_addresses(unit, obj, known, layout["destructor_guards"])
@@ -155,6 +201,9 @@ def main():
         targets.extend(initializer_targets(obj, local))
         for fn in unit["functions"]:
             try:
+                cleanup, metadata = verify_unwind(fn, obj, local, image, base)
+                unwind_size += cleanup
+                data_size += metadata
                 length, records = verify(fn, obj, local, image, base)
             except ValueError as exc:
                 raise SystemExit(f"{unit['source']} {fn['va']}: {exc}") from exc
@@ -165,7 +214,7 @@ def main():
     definition = (DECOMP_ROOT / "src/ShineEng/ShineEng.def").read_text()
     exports = check_exports(image, base, known, definition)
     print(f"ShineEng: {count} functions, {size} bytes identical after {fixes} fixups; "
-          f"{data_size} data bytes, {exports} exports mapped; "
+          f"{unwind_size} unwind code bytes, {data_size} data bytes, {exports} exports mapped; "
           f"{len(targets)}/450 CRT initializers in order")
 
 
