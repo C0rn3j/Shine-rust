@@ -550,3 +550,45 @@ recalculate:
     UNPROTECT(this, circumstanceContext, 115)
     return lastValue;
 }
+
+extern "C" {
+char* __cdecl strcpy(char*, const char*);
+char* __cdecl strcat(char*, const char*);
+__declspec(dllimport) char* __cdecl strncpy(char*, const char*, unsigned);
+__declspec(dllimport) char* __cdecl strstr(const char*, const char*);
+__declspec(dllimport) char* __cdecl _strlwr(char*);
+}
+
+static const char worldSpawnContext[] = "unguarded";
+
+static inline void LoadWorldSpawnInclude(CIdealWorld* world, char* filename) {
+    for (int i = 0; i < world->objectCount; ++i) {
+        CIdealObject* obj = world->objects[i];
+        if (obj && !obj->deleted && obj->type == 9) return;
+    }
+    for (i = 0; i < world->secondaryCount; ++i) {
+        CIdealObject* obj = world->secondary[i];
+        if (obj && !obj->deleted && obj->type == 9) return;
+    }
+    world->LoadBotIdealScriptFile(filename);
+}
+
+void CIdealWorldSpawn::LinkToTypeBucket() {
+    PROTECT(this);
+    if (botName) strcpy(world->owner->playerState->netName, botName);
+    if (channelCapacity > 0) world->channelCapacity = channelCapacity;
+    if (model && !world->owner->playerState->modelName[0]) {
+        _strlwr(model);
+        if (!strstr(model, "players/") && !strstr(model, "players\\")) {
+            strcpy(world->owner->playerState->modelName, "players/");
+            strcat(world->owner->playerState->modelName, model);
+        } else {
+            strncpy(world->owner->playerState->modelName, model, 63);
+        }
+        if (!strstr(world->owner->playerState->modelName, ".smd"))
+            strcat(world->owner->playerState->modelName, ".smd");
+    }
+    if (include) LoadWorldSpawnInclude(world, include);
+    UnlinkAndDestroy();
+    UNPROTECT(this, worldSpawnContext, 96)
+}

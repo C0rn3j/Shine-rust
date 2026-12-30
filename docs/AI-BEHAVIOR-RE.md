@@ -58,6 +58,13 @@ the name and also indexes by the pair for `RegistryCreateByNumericPair`.
 
 ### Script loading (static analysis)
 
+The [world-spawn callback](../decomp/src/ShineEng/ideal_callbacks.cpp)
+(`0x100ed090`, vtable offset `+0x78`) applies the bot name and positive
+channel capacity. It fills an empty player model path by lowercasing the
+script value and adding `players/` and `.smd` when absent. Both tests
+are substring searches. The callback ignores the skin field. It loads
+an include only when neither object pool contains a live type-9 object.
+
 [Session initialization and script loading](../decomp/src/ShineEng/ideal_script.cpp)
 allocate separate arrays for 512 objects, 512 templates and 80 operations.
 `0x100caac0` appends `.map` to the supplied name or the world's `aiFile`.
@@ -313,6 +320,11 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 
+The [grenade deviation event handler](../decomp/src/ShineEng/ideal_tactical_callbacks.cpp)
+associates type 22, subtype 3 events with a nearby projectile owned by
+the shooter. Type 3, subtype 3 events retire matching `C_GrenadeState`
+entries within 192 units when the cached score is zero, or 64 otherwise.
+
 - **`CheckBotEvasionStrafePosClear` (`0x100bda90`)**:
   - 3-stage hull trace (`(-16,-16,0)..(16,16,64)`, mask `0x2010103`):
     1. Step up `18.0` units from bot origin.
@@ -420,6 +432,15 @@ Returns `true` only when all conditions hold:
 - **`AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`)**: runs every `1.0s`. Maintains a 3-slot ring buffer of recently visited points (slots `0..2`, cursor slot `7`) with `-350.0` penalty, and spreads attackers across points (`+250` if 0 assigned teammates, `-200` per teammate).
 
 ## 12. Waypoint Graph & `BotMaps/*_rmp.map` Format
+
+The [recursive search](../decomp/src/ShineEng/ideal_path_search.cpp)
+(`100d1f10`) stops at depth 64 or after 8,193 expansions. It can take
+one lateral step at the same hop count while excluding the preceding
+two nodes. A target match always reconstructs the path, even if the
+best hop count stays unchanged. The alternate search (`100de0d0`)
+reconstructs the first target in caller order stamped with the current
+generation. `100de1c0` checks all four cached waypoint slots on a
+same-time lookup, including slots left over from earlier frames.
 
 The [graph builder](../decomp/src/ShineEng/waypoint_build.cpp) (`101004f0`)
 temporarily clears solidity on selected moving entities before generating

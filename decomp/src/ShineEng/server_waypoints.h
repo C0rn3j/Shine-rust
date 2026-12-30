@@ -117,6 +117,8 @@ struct CWaypointNode : CShineObject {
     bool CheckWorldWaypointClusterMergeable(float*, CReferenceMap*);
     bool CheckObjectWaypointClusterMergeable(float*);
     bool ReconstructWaypointPathDescriptors(CNavPathState*);
+    int SearchReachableWaypointGraph(int, CWaypointNode**, int);
+    bool ReconstructReachableWaypointPath(CNavPathState*);
     int FindValidWorldWaypointOffset(float*);
     void SampleLadderWaypointEnvironmentPoints(CReferenceMap*);
     int CollectWaypointsBfs(CWaypointNode**, int, int);
@@ -218,6 +220,7 @@ struct CReferenceMap {
     void AllocateWaypointGridScratchBuffer();
     void FreeWaypointGridScratchBuffer();
     CWaypointNode* FindNearestWaypointInGrid(const float*);
+    CWaypointNode* FindBestWaypointAlongDirection(float*, float*, CEntity*, int, int);
     CWaypointNode* SearchIdealWaypointGraph(float*, CWaypointNode*, CEntity*, unsigned char*, char);
     void ScanNearbyNavigationTargets(float*, float*, CEntity*);
     int SymmetrizeWaypointGraphLinks();

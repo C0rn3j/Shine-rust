@@ -6039,13 +6039,13 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b1a8,15b1a8,aligned-word,,1015b17c,44,100e7940,GetIdealObjectGlobalPtr10347080,False
 1015b1ac,15b1ac,aligned-word,,1015b17c,48,100f0080,CIdealObjectBuildSerializationScratch,False
 1015b1b0,15b1b0,aligned-word,,1015b17c,52,100ecfe0,CIdealObject::SerializeIdealObjectClassname,False
-1015b1b4,15b1b4,aligned-word,,1015b17c,56,100ed060,CIdealObject::IdealObjectParseIncludeKey,False
+1015b1b4,15b1b4,aligned-word,,1015b17c,56,100ed060,CIdealWorldSpawn::IdealObjectParseIncludeKey,False
 1015b1b8,15b1b8,aligned-word,,1015b17c,60,100ed980,CIdealObject::ParseIdealObjectScriptTokens,False
 1015b1bc,15b1bc,aligned-word,,1015b17c,64,10127100,CShineObject::FindCaseInsensitiveEntry10127100,False
 1015b1c0,15b1c0,aligned-word,,1015b17c,68,100efc30,CIdealObject::SerializeIdealObjectNonDefaultFields,False
 1015b1c4,15b1c4,aligned-word,,1015b17c,72,100edcb0,CIdealObject::CheckIdealObjectFlagOrSlotMatch,False
 1015b1c8,15b1c8,aligned-word,,1015b17c,76,10126990,CShineObject::IterateAndInvokeLinkedList10126990,False
-1015b1cc,15b1cc,aligned-word,,1015b17c,80,100ed030,CIdealObject::DeletingDestructIdealObjectType9,False
+1015b1cc,15b1cc,aligned-word,,1015b17c,80,100ed030,CIdealWorldSpawn::DeletingDestructIdealObjectType9,False
 1015b1d0,15b1d0,aligned-word,,1015b17c,84,100ed000,GetIdealObjectNode10347048,False
 1015b1d4,15b1d4,aligned-word,,1015b17c,88,100ed010,CIdealObject::PrintIdealObjectHierarchyTree100ed010,False
 1015b1d8,15b1d8,aligned-word,,1015b17c,92,100f0340,CIdealObjectResolveSerializedClassnameFields,False
@@ -6055,7 +6055,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b1e8,15b1e8,aligned-word,,1015b17c,108,10150920,NoOpCallback_10150920,False
 1015b1ec,15b1ec,aligned-word,,1015b17c,112,100041f0,SPI_jnmInit,False
 1015b1f0,15b1f0,aligned-word,,1015b17c,116,100ed800,CIdealObject::ApplyIdealObjectNamedFloatsFromList,False
-1015b1f4,15b1f4,aligned-word,,1015b17c,120,100ed090,ClientInitPlayerAppearanceAndTeamSkin,False
+1015b1f4,15b1f4,aligned-word,,1015b17c,120,100ed090,CIdealWorldSpawn::ClientInitPlayerAppearanceAndTeamSkin,False
 1015b1f8,15b1f8,aligned-word,,1015b17c,124,100ed5e0,CIdealObjectUnlinkAndDestroyWhenUnprotected,False
 1015b1fc,15b1fc,aligned-word,,1015b17c,128,100ef7b0,CIdealObject::CalculateIdealObjectSerializedSize,False
 1015b274,15b274,aligned-word,g_sCIdealObjectVtable,1015b274,0,1003c0c0,UIControl::UIControlNoopWithArg,False

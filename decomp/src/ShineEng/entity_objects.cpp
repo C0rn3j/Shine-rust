@@ -1,6 +1,7 @@
 #include "factories/server_objects.h"
 #include "registration_targets.h"
 #include "server_movement.h"
+#include "entity_geometry.h"
 #include "console_variables.h"
 #include "eng_types.h"
 #include "startup.h"
@@ -17,7 +18,6 @@ extern NetworkCvar g_cvar_i_Respawn_Megalealth, g_cvar_i_Respawn_MediPack;
 extern NetworkCvar g_cvar_i_Respawn_PowerUp, g_cvar_i_Respawn_Weapon, g_cvar_i_Respawn_RLauncher;
 void __cdecl TriggerTargetEntitiesUse(CEntity*, CEntity*);
 void __cdecl ServerQueueClientFormattedMessage14(CServer*, CClient*, char*, ...);
-extern float g_boxCollisionSpheres[];
 extern CEntity* g_pDom_cpoint_list_head;
 extern ShineEngineHost* g_pEngineHost;
 extern CWorldEventHeap g_Ideal_ai_event_heap;

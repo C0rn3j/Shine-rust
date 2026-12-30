@@ -2,6 +2,7 @@
 #include "network_schedule.h"
 #include "world_collision.h"
 #include "server_movement.h"
+#include "entity_geometry.h"
 #include "server_services.h"
 #include "player_move.h"
 
@@ -992,14 +993,6 @@ void ServerMovement::EntityMovePhysicsIterative(CSMovedObject* ent) {
     }
     EntityRunScheduledThinkIfDue(ent);
 }
-
-struct MovementSphere {
-    Vector3 center;
-    unsigned fields[2];
-    float radius;
-};
-
-typedef char CheckMovementSphere[sizeof(MovementSphere) == 24 ? 1 : -1];
 
 float WrapAngle360(float);
 

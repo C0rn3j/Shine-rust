@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "50ff37fd0211aac723cc49ca569bd0f365197ed4",
+  "revision": "9459d4627141e7614da437315c68f3cacdd9a6f6",
   "targets": [
     {
       "name": "RendOGL",
@@ -54607,6 +54607,18 @@
               "reloc_bytes": 76,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "CIdealWorldSpawn::LinkToTypeBucket",
+              "va": "0x100ed090",
+              "end_va": "0x100ed32a",
+              "orig_bytes": 666,
+              "comp_bytes": 666,
+              "raw_matched_bytes": 604,
+              "masked_matched_bytes": 666,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -84074,6 +84086,310 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineEng/server_dump.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CServer::ServerWriteDiagnosticDumps",
+              "va": "0x100575b0",
+              "end_va": "0x1005834a",
+              "orig_bytes": 3482,
+              "comp_bytes": 3482,
+              "raw_matched_bytes": 2470,
+              "masked_matched_bytes": 3482,
+              "reloc_bytes": 1016,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_path_search.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::FindReachableWaypointsForTargetList",
+              "va": "0x100de0d0",
+              "end_va": "0x100de1c0",
+              "orig_bytes": 240,
+              "comp_bytes": 240,
+              "raw_matched_bytes": 205,
+              "masked_matched_bytes": 240,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::CheckBotStandingOnValidWaypoint",
+              "va": "0x100de1c0",
+              "end_va": "0x100de344",
+              "orig_bytes": 388,
+              "comp_bytes": 388,
+              "raw_matched_bytes": 346,
+              "masked_matched_bytes": 388,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::SearchWaypointPathRecursive",
+              "va": "0x100d1f10",
+              "end_va": "0x100d2410",
+              "orig_bytes": 1280,
+              "comp_bytes": 1280,
+              "raw_matched_bytes": 1249,
+              "masked_matched_bytes": 1280,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_tactical_callbacks.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_EE_MAN_Process_EventEntry",
+              "va": "0x100a0090",
+              "end_va": "0x100a03e0",
+              "orig_bytes": 848,
+              "comp_bytes": 848,
+              "raw_matched_bytes": 716,
+              "masked_matched_bytes": 848,
+              "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_MAN_Deer_Think",
+              "va": "0x100a0920",
+              "end_va": "0x100a0d66",
+              "orig_bytes": 1094,
+              "comp_bytes": 1094,
+              "raw_matched_bytes": 830,
+              "masked_matched_bytes": 1094,
+              "reloc_bytes": 284,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_MAN_Bill_Think",
+              "va": "0x100a0ed0",
+              "end_va": "0x100a1316",
+              "orig_bytes": 1094,
+              "comp_bytes": 1094,
+              "raw_matched_bytes": 830,
+              "masked_matched_bytes": 1094,
+              "reloc_bytes": 284,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_MAN_Skheta_Think",
+              "va": "0x100a14a0",
+              "end_va": "0x100a192f",
+              "orig_bytes": 1167,
+              "comp_bytes": 1167,
+              "raw_matched_bytes": 879,
+              "masked_matched_bytes": 1167,
+              "reloc_bytes": 308,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_Process_EventEntry",
+              "va": "0x100a23d0",
+              "end_va": "0x100a26ab",
+              "orig_bytes": 731,
+              "comp_bytes": 731,
+              "raw_matched_bytes": 642,
+              "masked_matched_bytes": 731,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_DrinkingDeer_Check",
+              "va": "0x100a3030",
+              "end_va": "0x100a3276",
+              "orig_bytes": 582,
+              "comp_bytes": 582,
+              "raw_matched_bytes": 527,
+              "masked_matched_bytes": 582,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_DrinkingDeer_Think",
+              "va": "0x100a3280",
+              "end_va": "0x100a369d",
+              "orig_bytes": 1053,
+              "comp_bytes": 1053,
+              "raw_matched_bytes": 813,
+              "masked_matched_bytes": 1053,
+              "reloc_bytes": 268,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_Monika_Check",
+              "va": "0x100a36a0",
+              "end_va": "0x100a38fd",
+              "orig_bytes": 605,
+              "comp_bytes": 605,
+              "raw_matched_bytes": 550,
+              "masked_matched_bytes": 605,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_Monika_Think",
+              "va": "0x100a3900",
+              "end_va": "0x100a3ba1",
+              "orig_bytes": 673,
+              "comp_bytes": 673,
+              "raw_matched_bytes": 525,
+              "masked_matched_bytes": 673,
+              "reloc_bytes": 168,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_Skheta_Check",
+              "va": "0x100a3bb0",
+              "end_va": "0x100a3f97",
+              "orig_bytes": 999,
+              "comp_bytes": 999,
+              "raw_matched_bytes": 879,
+              "masked_matched_bytes": 999,
+              "reloc_bytes": 128,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_Skheta_Think",
+              "va": "0x100a3fd0",
+              "end_va": "0x100a43a3",
+              "orig_bytes": 979,
+              "comp_bytes": 979,
+              "raw_matched_bytes": 746,
+              "masked_matched_bytes": 979,
+              "reloc_bytes": 260,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_BackSkheta_Check",
+              "va": "0x100a43b0",
+              "end_va": "0x100a475e",
+              "orig_bytes": 942,
+              "comp_bytes": 942,
+              "raw_matched_bytes": 833,
+              "masked_matched_bytes": 942,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_EE_WOMAN_BackSkheta_Think",
+              "va": "0x100a4760",
+              "end_va": "0x100a4b45",
+              "orig_bytes": 997,
+              "comp_bytes": 997,
+              "raw_matched_bytes": 767,
+              "masked_matched_bytes": 997,
+              "reloc_bytes": 256,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_GL_Deviation_EventEntry",
+              "va": "0x100a8f20",
+              "end_va": "0x100a9534",
+              "orig_bytes": 1556,
+              "comp_bytes": 1556,
+              "raw_matched_bytes": 1321,
+              "masked_matched_bytes": 1556,
+              "reloc_bytes": 276,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_save.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::SaveIdealObjectsMapFile",
+              "va": "0x100e6450",
+              "end_va": "0x100e69bf",
+              "orig_bytes": 1391,
+              "comp_bytes": 1391,
+              "raw_matched_bytes": 1004,
+              "masked_matched_bytes": 1391,
+              "reloc_bytes": 388,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::LoadIdealObjectsMapFile",
+              "va": "0x100e69c0",
+              "end_va": "0x100e6eb9",
+              "orig_bytes": 1273,
+              "comp_bytes": 1273,
+              "raw_matched_bytes": 947,
+              "masked_matched_bytes": 1273,
+              "reloc_bytes": 332,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/entity_geometry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": []
         }
       ]
     },

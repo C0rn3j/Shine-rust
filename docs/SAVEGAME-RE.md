@@ -54,7 +54,29 @@ connectivity. It then destroys the map's initial objects before reading
 `CSObjects.map`. The server load state moves from 1 to 2 around the object
 parser, whose return value is ignored.
 
-The diagnostic routine at `0x100575b0` prints the size of `CServer` as
+### Bot state
+
+The [bot save routines](../decomp/src/ShineEng/ideal_save.cpp) write
+`IObjects.map` first (`0x100e6450`). Both pools contribute live objects
+whose `+0x20` virtual method succeeds. The writer encloses each object's
+`+0x60` output in braces. `IdealAIWorld.sve` then stores the script name,
+owner ID, four cached waypoint results, movement and search state, main
+objective ID and counters. The bot's event heap uses the same directory.
+
+The loader (`0x100e69c0`) initializes the session and restores the objects
+before resolving the main objective. It clears out-of-range waypoint
+references and reports an owner mismatch but continues loading. A missing
+script name produces a blank line, which the loader's `%s` skips.
+
+### Diagnostic output
+
+The [diagnostic routine](../decomp/src/ShineEng/server_dump.cpp)
+(`0x100575b0`) writes `CServer.dump`, `AI_XData.classes` and `Classes.tree`.
+It stops if creating `params` fails, including when that directory already
+exists. On success it constructs temporary objects to print their field
+descriptors, then writes `AI_Functs.list`.
+
+`CServer.dump` prints the size of `CServer` as
 `0x95150`, the same range cleared by `ClearGameMemory`. The double at
 `+0x8fea0` (`lastchecktime`) gives the VC6 class eight-byte alignment;
 the last sound index ends at `+0x9514c`. The light style pointers start

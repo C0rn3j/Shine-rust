@@ -203,6 +203,10 @@ struct CIdealWorld : CShineObject {
     void DebugDrawBotNavigationMarkers();
     bool HasBotReachedPathDescriptor(CWaypointTargetDescriptor*, float*, float*);
     unsigned char CheckBotStandingOnValidWaypoint();
+    void SearchWaypointPathRecursive(CWaypointNode*, CWaypointNode**, int, int, int,
+                                     CNavPathState*, int);
+    void FindReachableWaypointsForTargetList(CWaypointNode*, CWaypointNode**, int, int, int,
+                                            CNavPathState*, int);
     int StepBotNavigationPath();
     bool UpdateBotIdealNavigationAndCombat(CIdealObjective*);
     void DumpIdealWorldStateDebug();
