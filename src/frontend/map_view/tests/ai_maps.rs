@@ -2345,3 +2345,104 @@ fn tmm_dom_start_waypoint_lookup_does_not_snap_through_wall_to_344() {
         "select_og_start_waypoint_index must not snap through the wall from (-266,1008,-112) to #344"
     );
 }
+
+#[test]
+fn requiem_stopped_lift_wait_aborts_after_three_seconds() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"Baster s=0 n=Baster").unwrap()];
+    map.spawn_bot_previews(data, &roster, false, |_| None);
+    // Keep only 1 bot positioned motionless at the top of Requiem's `lift1`.
+    let lift_idx = map
+        .lifts
+        .iter()
+        .position(|l| l.targetname.as_deref() == Some("lift1"))
+        .expect("Requiem lift1");
+    map.lifts[lift_idx].offset = 382.0;
+    map.lifts[lift_idx].phase = LiftPhase::Waiting(100.0);
+    map.lifts[lift_idx].automatic = false;
+
+    let wp779_orig = map
+        .bot_patrol_graph
+        .iter()
+        .find(|p| p.source_id == 779)
+        .expect("Requiem #779")
+        .origin;
+    let wp779_top = map.live_waypoint_position(wp779_orig);
+    assert!(map.waypoint_on_lift(wp779_top));
+
+    let armor_pos = map
+        .pickups
+        .iter()
+        .find(|p| matches!(p.kind, PickupKind::Armor { max_armor, .. } if max_armor >= 200) && p.origin[2] < 0.0)
+        .expect("Requiem lower item_armor_body")
+        .origin;
+
+    map.bots.truncate(1);
+    let floor_z = map.lifts[lift_idx].bounds_max[2] + map.lifts[lift_idx].offset;
+    let bot = &mut map.bots[0];
+    bot.feet = [wp779_top[0], wp779_top[1], floor_z];
+    bot.velocity = [0.0; 3];
+    bot.on_ground = true;
+    bot.active_nav_path = vec![wp779_orig, armor_pos];
+    bot.nav_path_cursor = 0;
+    bot.nav_path_target = Some(armor_pos);
+    bot.active_pickup_target = Some(armor_pos);
+    bot.find_item_think_timer = 10.0;
+    bot.ai.lift_wait_time = 0.0;
+
+    // Step 2.0s stationary on stopped lift -> lift_wait_time accumulates, path not yet aborted.
+    let dt = 0.05f32;
+    for _ in 0..40 {
+        map.step_bots([9000.0, 9000.0, 9000.0], false, false, dt, None);
+    }
+    assert!(
+        map.bots[0].ai.lift_wait_time > 1.5,
+        "expected lift_wait_time to accumulate on stopped lift, got {} (feet={:?}, wp={:?}, cursor={}/{})",
+        map.bots[0].ai.lift_wait_time,
+        map.bots[0].feet,
+        map.bots[0].active_nav_path.get(map.bots[0].nav_path_cursor),
+        map.bots[0].nav_path_cursor,
+        map.bots[0].active_nav_path.len()
+    );
+
+    // Trigger a live vertical ride (lift moving down) -> lift_wait_time resets to 0.0.
+    map.lifts[lift_idx].phase = LiftPhase::Down;
+    let mut dummy_feet = [9000.0, 9000.0, 9000.0];
+    let mut dummy_vel = [0.0; 3];
+    map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
+    map.step_bots([9000.0, 9000.0, 9000.0], false, false, dt, None);
+    assert_eq!(
+        map.bots[0].ai.lift_wait_time, 0.0,
+        "moving lift must reset lift_wait_time to 0.0"
+    );
+    // Re-freeze lift and verify full 3.0s timeout clears the stalled pickup/path.
+    map.lifts[lift_idx].offset = 382.0;
+    map.lifts[lift_idx].phase = LiftPhase::Waiting(100.0);
+    map.bots[0].feet = [wp779_top[0], wp779_top[1], floor_z];
+    map.bots[0].velocity = [0.0; 3];
+    map.bots[0].on_ground = true;
+    map.bots[0].active_nav_path = vec![wp779_orig, armor_pos];
+    map.bots[0].nav_path_cursor = 0;
+    map.bots[0].nav_path_target = Some(armor_pos);
+    map.bots[0].active_pickup_target = Some(armor_pos);
+    map.bots[0].find_item_think_timer = 10.0;
+    map.bots[0].ai.lift_wait_time = 0.0;
+
+    let mut aborted = false;
+    for _ in 0..70 {
+        map.step_bots([9000.0, 9000.0, 9000.0], false, false, dt, None);
+        if map.bots[0].active_pickup_target != Some(armor_pos) {
+            aborted = true;
+            break;
+        }
+    }
+    assert!(
+        aborted,
+        "stopped lift wait must abort stalled pickup/path within ~3.5s (lift_wait_time={})",
+        map.bots[0].ai.lift_wait_time
+    );
+}

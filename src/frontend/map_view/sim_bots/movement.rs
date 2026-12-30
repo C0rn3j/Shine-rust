@@ -1144,6 +1144,15 @@ impl MapWorld {
                     bot.ai.landing_timeout = 20.0;
                 }
             }
+            // Exact OG `Path(obj->world).wait` (`ai_weapon_helpers.cpp:539`, `ideal_bot_step_wip.cpp:287-315`):
+            // suppress `OriginControl_Think` anti-stuck kicks while waiting on a lift, and abort after 3.0s
+            // if the lift stays stopped.
+            let lift_moving_before = self.lift_ground_vel(bot.feet)[2].abs() >= 1.0;
+            let waiting_on_lift = wish == [0.0, 0.0]
+                && bot.on_ground
+                && self.waypoint_on_lift(bot.feet)
+                && trace_wp.is_some_and(|p| self.waypoint_on_lift(p))
+                && bot.nav_path_cursor + 1 < bot.active_nav_path.len();
             // Exact OG `AICallback_OriginControl_Think` (`0x100baa90`) 0.3s anti-stuck watchdog.
             bot.ai.origin_ctrl_timer += dt;
             if bot.ai.origin_ctrl_timer >= 0.3 {
@@ -1153,7 +1162,7 @@ impl MapWorld {
                     bot.feet[1] as i32,
                     bot.feet[2] as i32,
                 ];
-                if bot.health <= 1 || (!bot.on_ground && !on_ladder_now) || !has_main_obj {
+                if bot.health <= 1 || (!bot.on_ground && !on_ladder_now) || !has_main_obj || waiting_on_lift {
                     bot.ai.origin_ctrl_stuck_ticks = 0;
                     bot.ai.origin_ctrl_stationary_ticks = 0;
                 } else {
@@ -1461,11 +1470,29 @@ impl MapWorld {
                 || bot.velocity[2].abs() > 320.0)
                 && moved_z >= dt * 20.0)
                 || (on_ladder_after && ladder_z_progress >= dt * 20.0);
-            if (wish != [0.0, 0.0] || overhead_pickup_stall)
-                && progress < dt * 20.0
-                && !vertical_ride
+            // Match OG `StepBotNavigationPath` (`ideal_bot_step_wip.cpp:301`):
+            // abort mover wait after 3.0s when a bot stands motionless on a stopped lift.
+            let lift_moving = lift_moving_before || self.lift_ground_vel(bot.feet)[2].abs() >= 1.0;
+            let waiting_on_stopped_lift =
+                waiting_on_lift && bot.on_ground && !lift_moving && moved_z < dt * 20.0;
+            let lift_wait_timed_out = if waiting_on_stopped_lift {
+                bot.ai.lift_wait_time += dt;
+                if bot.ai.lift_wait_time >= 3.0 {
+                    bot.ai.lift_wait_time = 0.0;
+                    true
+                } else {
+                    false
+                }
+            } else {
+                bot.ai.lift_wait_time = 0.0;
+                false
+            };
+            if lift_wait_timed_out
+                || ((wish != [0.0, 0.0] || overhead_pickup_stall)
+                    && progress < dt * 20.0
+                    && !vertical_ride)
             {
-                bot.stuck_time += dt;
+                bot.stuck_time = if lift_wait_timed_out { 1.0 } else { bot.stuck_time + dt };
                 if bot.stuck_time >= 1.0 {
                     // Record OG `C_ItemState` nav-stuck fail_count + bad_positions
                     // (`AICallback_TakeItem_Check` `0x100b7520`) before resetting `stuck_time`.

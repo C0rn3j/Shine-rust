@@ -658,11 +658,12 @@ impl MapWorld {
 
     pub(super) fn lift_ground_vel(&self, feet: [f32; 3]) -> [f32; 3] {
             for lift in &self.lifts {
-                let on_top = feet[0] >= lift.bounds_min[0] - PLAYER_RADIUS
-                    && feet[0] <= lift.bounds_max[0] + PLAYER_RADIUS
-                    && feet[1] >= lift.bounds_min[1] - PLAYER_RADIUS
-                    && feet[1] <= lift.bounds_max[1] + PLAYER_RADIUS
-                    && (feet[2] - lift.bounds_max[2]).abs() <= 8.0;
+                let [dx, dy, dz] = lift.displacement();
+                let on_top = feet[0] >= lift.bounds_min[0] + dx - PLAYER_RADIUS
+                    && feet[0] <= lift.bounds_max[0] + dx + PLAYER_RADIUS
+                    && feet[1] >= lift.bounds_min[1] + dy - PLAYER_RADIUS
+                    && feet[1] <= lift.bounds_max[1] + dy + PLAYER_RADIUS
+                    && (feet[2] - (lift.bounds_max[2] + dz)).abs() <= 8.0;
                 if on_top {
                     return match lift.phase {
                         LiftPhase::Up => [
