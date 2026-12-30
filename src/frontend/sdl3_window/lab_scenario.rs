@@ -204,6 +204,31 @@ struct ParsedTrace {
     bot_actions: HashMap<usize, [u8; 0x114]>,
 }
 
+// Projectiles02 server velocities and original GL modelviews agree on the
+// next f32 above 800. Six ticks after launch, the trace reports 359.9998.
+const GRENADE_GRAVITY: f32 = 800.00006;
+
+fn grenade_flight(origin: [f32; 3], mut velocity: [f32; 3], elapsed: f32) -> ([f32; 3], [f32; 3]) {
+    // 1000d97f retains the linear term in the x87 register until gravity
+    // is subtracted. The server trace's increasing Z velocity has opposite sign.
+    let t = f64::from(elapsed);
+    let mut position = std::array::from_fn(|i| f64::from(origin[i]) + f64::from(velocity[i]) * t);
+    let gravity_delta = f64::from(GRENADE_GRAVITY) * t;
+    position[2] -= 0.5 * gravity_delta * t;
+    velocity[2] = (f64::from(velocity[2]) - gravity_delta) as f32;
+    (position.map(|x| x as f32), velocity)
+}
+
+#[test]
+fn projectile_grenade_height_at_client_and_server_times() {
+    let spawn = projectile_spawn_tick(1.7409668);
+    let flight = |time| grenade_flight([-1816., 2740., 112.], [180., 0., 120.], time - spawn);
+    let (position, velocity) = flight(2.03833);
+    assert_eq!(position, [-1764.1005, 2740., 113.34583]);
+    assert_eq!(velocity[2], -110.66465);
+    assert_eq!(flight(projectile_spawn_tick(2.139)).0[2], 96.00007);
+}
+
 // The DM clock starts at 1.0 and adds a float per tick. Bound the work
 // for external traces outside the short EffectLab capture window.
 fn projectile_spawn_tick(client_time: f32) -> f32 {
@@ -740,22 +765,7 @@ impl LabScenarioDriver {
                         }
                         let elapsed = (time_sec - self.spawn_time).max(0.0);
                         let (pos, vel) = if weapon_idx == 3 {
-                            // Grenade (TRAJ_GRAVITY): lab-state.txt vel[2] reflects a sign artifact,
-                            // while pos[2] follows z0 + vz0*t - 0.5*800*t^2.
-                            // 1000d97f stores the linear Z term without popping it;
-                            // gravity is subtracted from the x87 register.
-                            let t = f64::from(elapsed);
-                            let mut position = std::array::from_fn(|i|
-                                f64::from(self.proj_spawn_pos[i]) + f64::from(self.proj_spawn_vel[i]) * t);
-                            position[2] -= 400.0 * t * t;
-                            (
-                                position.map(|x| x as f32),
-                                [
-                                    self.proj_spawn_vel[0],
-                                    self.proj_spawn_vel[1],
-                                    self.proj_spawn_vel[2] - 800.0 * elapsed,
-                                ],
-                            )
+                            grenade_flight(self.proj_spawn_pos, self.proj_spawn_vel, elapsed)
                         } else {
                             (
                                 [
@@ -788,7 +798,7 @@ impl LabScenarioDriver {
                             weapon_idx,
                             pos,
                             vel,
-                            gravity: if weapon_idx == 3 { 800.0 } else { 0.0 },
+                            gravity: if weapon_idx == 3 { GRENADE_GRAVITY } else { 0.0 },
                             bounce: weapon_idx == 3,
                             color: match weapon_idx {
                                 6 => [0.3, 1.0, 0.5],

@@ -97,6 +97,7 @@ pub(in crate::frontend::map_view) struct SurfaceMark {
 #[derive(Clone, Copy, Debug)]
 pub(in crate::frontend::map_view) struct PoolGrowth {
     pub(in crate::frontend::map_view) normal: [f32; 3],
+    /// Projection angle in degrees, retained as the pool grows.
     pub(in crate::frontend::map_view) angle: f32,
     pub(in crate::frontend::map_view) radius: f32,
     pub(in crate::frontend::map_view) last_time: Option<f32>,

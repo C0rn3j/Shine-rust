@@ -399,6 +399,19 @@
       ],
       "notes": "Models cg_* and v_* cvar batches; raw TArray and CCObject heap pointers are not emulated in native storage."
     },
+    "0xd8b0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/lab_scenario.rs::grenade_flight"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/lab_scenario.rs::projectile_grenade_height_at_client_and_server_times",
+        "docs/LAB_RENDERING.md"
+      ],
+      "notes": "EffectLab grenade replay samples the ballistic position branch only. Gravity is inferred from server samples and modelview translations."
+    },
     "0xdbe0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -489,6 +502,7 @@
         "src/frontend/map_view/render/effects.rs::render_curved_effects"
       ],
       "evidence": [
+        "src/frontend/map_view/render/effects.rs::ribbon_pinches_start_and_rounds_only_yz_after_normalizing",
         "docs/LAB_RENDERING.md"
       ],
       "notes": "Projectiles09 matches both saved frames on Legacy and Modern. The segment side vector retains X in extended precision and spills Y and Z around normalization."
@@ -2806,6 +2820,19 @@
         "src/engine/runtime/tests.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models map_noareas console variable registration (default 0, flags 0x1002); not yet wired into attempt_with_raw_command_line."
+    },
+    "0x128cd0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::mark_clip_planes"
+      ],
+      "evidence": [
+        "src/frontend/map_view/sim_effects.rs::rocket_burn_mark_keeps_plane_normalization_wide",
+        "docs/LAB_RENDERING.md"
+      ],
+      "notes": "Side-plane normalization sampled through the Projectiles05 burn decal. This does not verify all BSP surface selection paths."
     },
     "0x1298c0": {
       "implementation": "candidate",

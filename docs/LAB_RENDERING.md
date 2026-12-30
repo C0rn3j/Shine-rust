@@ -4,26 +4,24 @@ Fresh full-suite re-run against the current 871 KB spine/z-fighting-fixed
 `EffectLab.slv` (**304 generated bays**: 299 non-missing + 5 in the `Missing`
 room; release binaries built from current `src/`):
 
-- **Standard sweep (`target/verify-final-std` plus the 52-bay decal replay
-  `target/px9-b` against `target/lab-full-std`):**
-  **287 of 299 matched exactly** (`0/0 · 0/0 · 0`), **12 bays differed**, and
+- **Standard sweep (`target/lab-b18c7dad/std` plus the projectile replay
+  `target/lab-gravity-std` against `target/lab-full-std`):**
+  **289 of 299 matched exactly** (`0/0 · 0/0 · 0`), **10 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
   with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
-  Breakdown of the 12 differing standard bays: 8 `Animation01–08` (`Morph`
+  Breakdown of the 10 differing standard bays: 8 `Animation01–08` (`Morph`
   `NoDeformEdges` OG UB; `Animation08` `7/12` `max=1` sits on the adjacent
-  `Animation07` edge) and four single-pixel residuals (`Physics02`, `Sprays02`,
-  `Projectiles02`, `Projectiles05`). All 23 `Players` bays
+  `Animation07` edge) and two single-pixel residuals (`Physics02`, `Sprays02`).
+  All 23 `Players` bays
   and all 8 `Particles` bays match `0/0 · 0/0 · 0`.
-- **Enhanced stencil-shadow sweep (`target/verify-final-enh` replaying
+- **Enhanced stencil-shadow sweep (`target/lab-b18c7dad/enh` plus `target/lab-gravity-enh` replaying
   `target/lab-full-enh`, 56 model bays + `Materials44` control = 57 bays):**
-  **55 of 57 matched exactly** (**54 of 56 model bays** + `Materials44`
+  **57 of 57 matched exactly** (**56 of 56 model bays** + `Materials44`
   control: `Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
-  `Weapons01–09`: 9/9, `Mirrors09–11`: 3/3, `Projectiles01, 06`: 2/4), and
-  **Legacy == Modern on every single bay** (0 backend divergences). **2
-  enhanced bays differed**: two 1 px residuals (`Projectiles02`,
-  `Projectiles05`).
+  `Weapons01–09`: 9/9, `Mirrors09–11`: 3/3, `Projectiles01–02, 05–06`: 4/4), and
+  **Legacy == Modern on every single bay** (0 backend divergences).
 - **Auxiliary checks:**
   - `check_cutouts.py` (`Materials10–48`, 39 T12 grates): **PASS** (all 39
     crops matched OG on both frames and backends).
@@ -145,9 +143,9 @@ room; release binaries built from current `src/`):
     (including non-explode `rocket_fly` / `grenade_fly`) in
     `effectlab/compare.py` while keeping `blood_flow` RNG seed attachment on
     line 0 of `lab-state.txt`, cleared `Projectiles01` (`75/0 -> 0/0 · 0/0`),
-    `Projectiles02` (`55/0 -> 1/0 · 1/0`, same `max=1` std rounding on the
-    grenade rim at `(312, 111)`), `Projectiles05` (`5/0 -> 1/0 · 1/0`, 1 px at
-    `(386, 171)`), and `Projectiles06` (`60/0 -> 0/0 · 0/0`).
+    `Projectiles06` (`60/0 -> 0/0 · 0/0`) and the stencil differences in
+    `Projectiles02` and `Projectiles05`. The grenade trajectory and burn
+    decal rotation also affect the final pixels in these two bays.
 11. **Unified `SpawnParticleFromPool`, `HBWave`, and `SurfaceMark` x87 math
     (`Particles07`, `Projectiles07`, `Projectiles05`, `Projectiles09`):**
     - Unifying `particles.rs::spawn_one` with `RendOGL` `0x2002d4a0` x87 `f64`
@@ -165,11 +163,13 @@ room; release binaries built from current `src/`):
       vector rounding from `ClientDrawViewFacingSpriteSegment` (`0x10013c40`).
       X stays wide while Y and Z are stored as floats before and after
       normalization. The length calculation multiplies wide Z by stored Z.
+    - `Projectiles05` matches both shadow modes. Removing smoke left both
+      differences unchanged. The enhanced burn mark requires degree-based
+      rotation; standard also needs `mark_clip_planes` to keep length and
+      reciprocal wide through normalization (`0x10128f9c..0x10128fc9`).
     - Remaining single-pixel residuals: `Physics02` (`1/0`, `max=49` at `(48, 357)`,
       pedestal edge passing `0.00018 px` from pixel center), `Sprays02` (`1/0`,
-      `max=3` at `(48, 357)`), `Projectiles02` std+enh (`1/0`, `max=1` at
-      `(312, 111)` on the grenade metallic rim), `Projectiles05` std (`1/0`,
-      `max=1` at `(369, 141)`) & enh (`1/0`, `max=1` at `(386, 171)`).
+      `max=3` at `(48, 357)`).
 
 Prior milestone baseline notes (before `82931853` row reorganization):
 **254 of 254 previously verified standard bays matched across both saved
@@ -1053,10 +1053,10 @@ that order. The original queue in `p121` places the mark at Y=252 and
 HBExp1 at Y=244, despite the server collision at Y=251.9875.
 
 - [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0
-- [ ] Projectiles02 `GrenadeFly` — 1/0 · 1/0 · 1
+- [x] Projectiles02 `GrenadeFly` — 0/0 · 0/0 · 0
 - [x] Projectiles03 `BlasterFly` — 0/0 · 0/0 · 0
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
-- [ ] Projectiles05 `RocketExplode` — 1/0 · 1/0 · 1
+- [x] Projectiles05 `RocketExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles07 `BlasterExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles08 `SonicExplode` — 0/0 · 0/0 · 0
@@ -1264,8 +1264,8 @@ all six players, and all 30 GL parity shots.
 - [x] Mirrors10 `MirrorN02` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Mirrors11 `MirrorN03` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0 (enhanced)
-- [ ] Projectiles02 `GrenadeFly` — 1/0 · 1/0 · 1 (enhanced)
-- [ ] Projectiles05 `RocketExplode` — 1/0 · 1/0 · 1 (enhanced)
+- [x] Projectiles02 `GrenadeFly` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Projectiles05 `RocketExplode` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0 (enhanced)
 
 Verified in `target/m3-enh-fix`, `target/enh-new-players`, and
@@ -1298,13 +1298,13 @@ see [SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md](./SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md)
 
 `Projectiles02` uses `weapon_entity_matrix` for the projectile transform
 (`UpdateAndQueueSmdModel`, `0x2001ac40`). At `live20` the interpolated
-origin is `(-1764.1005, 2740, 113.34584)` and roll is `86.49924°`.
-Both shadow modes retain one difference at `(312, 111)` on both backends:
-OG `(54, 67, 93)` vs native `(54, 68, 93)`. In standard Legacy, removing
-the smoke records left the pixel unchanged; skipping the projectile mesh
-changed it to `(81, 79, 86)`. Neither single-precision view multiplication
-nor composing the bind pose directly under the entity cleared the difference.
-Comparing the original bone modelview and UVs at this frame remains open.
+origin is `(-1764.1005, 2740, 113.34583)` and roll is `86.49924°`.
+`lab_scenario.rs::grenade_flight` uses `800.00006` (the next float above
+800) inferred from all ten server samples and the original GL modelview
+translations. `InitializeGrenadeProjectile` (`0x1005e9e0`) reads gravity
+from the server cvar. This measured value is local to trace replay.
+Keeping the vertical displacement wide through the gravity subtraction
+(`0x1000d97f`) gives the correct height on the grenade rim at `(312, 111)`.
 
 The original GL trace (`target/og168`, `target/og171`) shows each bone's
 silhouette immediately before its mesh. RendOGL extrudes edges 512 units

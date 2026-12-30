@@ -163,6 +163,8 @@ matches `RendOGL.dll` exactly.
   `VectorConstructPerpendicular`, rotates by `angle` degrees via
   `RotatePointAroundAxisDegrees` (`0x10148c20`, `__cdecl`), and forms the
   second tangent axis via cross product (`U`, `V`).
+  Native `mark_axes` keeps the supplied degrees through pool growth and
+  computes radians in `f64` before rounding sine and cosine to `f32`.
 - **Exact quad corner construction (`0x1000ae99..0x1000aeea`):** builds corners
   in order `(-U,-V), (+U,-V), (+U,+V), (-U,+V)` with asymmetric x87 spills:
   ```rust
@@ -196,7 +198,8 @@ matches `RendOGL.dll` exactly.
   `num_sides + 2` clip planes:
   - 4 side planes from adjacent quad edges `(a, b)`:
     `e = b - a`, `neg_p = a - (a + proj_dir)` (in `f64`),
-    `raw = (e × neg_p) as f32`, normalized via `inv = (1.0 / len_f64.sqrt() as f32) as f32`,
+    `raw = (e × neg_p) as f32`. Keep the length and reciprocal wide
+    (`0x10128f9c..0x10128fc9`), then store `pn[i] = (raw[i] * inv) as f32`,
     `pd = dot(pn, a) as f32`.
   - Front plane: `(n, dot(n, quad[0]) - 32.0)`.
   - Back plane: `(-n, dot(-n, quad[0]) - 20.0)`.

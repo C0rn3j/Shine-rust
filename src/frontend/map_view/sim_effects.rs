@@ -89,11 +89,13 @@ fn mark_clip_planes(
             (e[2] * neg_p[0] - e[0] * neg_p[2]) as f32,
             (e[0] * neg_p[1] - e[1] * neg_p[0]) as f32,
         ];
+        // ProjectClippedDecalOntoWorld (10128f9c..10128fc9) keeps both
+        // the length and reciprocal on x87 until storing each component.
         let len = (f64::from(raw[0]).powi(2) + f64::from(raw[1]).powi(2) + f64::from(raw[2]).powi(2))
-            .sqrt() as f32;
+            .sqrt();
         let pn = if len != 0.0 {
-            let inv = (1.0 / f64::from(len)) as f32;
-            raw.map(|x| (f64::from(x) * f64::from(inv)) as f32)
+            let inv = 1.0 / len;
+            raw.map(|x| (f64::from(x) * inv) as f32)
         } else {
             raw
         };
@@ -144,6 +146,15 @@ fn clip_mark_poly_x87(poly: Vec<[f32; 3]>, pn: [f32; 3], pd: f32) -> Vec<[f32; 3
         }
     }
     out
+}
+
+#[test]
+fn rocket_burn_mark_keeps_plane_normalization_wide() {
+    // Projectiles05: rounding the reciprocal early shifts the second plane by one ULP.
+    let normal = [0., -1., 0.];
+    let (u, v) = mark_axes(normal, 119.974365);
+    let planes = mark_clip_planes([-1232., 2803.9875, 96.], normal, 50., u, v);
+    assert_eq!(planes[1].0.map(f32::to_bits), [0x3f5d_c27b, 0, 0x3eff_cd44]);
 }
 
 #[test]

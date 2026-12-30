@@ -95,7 +95,7 @@ mod projectile_matrix_tests {
             id: Default::default(),
             clock: Default::default(),
             weapon_idx: 3,
-            pos: [-1764.1005, 2740.0, 113.34584],
+            pos: [-1764.1005, 2740.0, 113.34583],
             vel: [180.0, 0.0, 359.9998],
             gravity: 800.0,
             bounce: true,
@@ -114,6 +114,37 @@ mod projectile_matrix_tests {
         let actual = projectile_world_matrix(&proj, time_sec);
         assert_eq!(actual.map(f32::to_bits), expected.map(f32::to_bits));
     }
+}
+
+// ClientDrawViewFacingSpriteSegment (10013c40). The x87 stack retains the
+// camera Z delta for X and keeps X wide throughout normalization. The other
+// components are reloaded from float slots; Z's square uses both copies.
+fn ribbon_side(start: [f32; 3], end: [f32; 3], eye: [f32; 3], half_width: f32) -> [f64; 3] {
+    let [dx, dy, dz] = [0, 1, 2].map(|i| f64::from(end[i] - start[i]));
+    let vx = f64::from(end[0] - eye[0]);
+    let vy = f64::from(end[1] - eye[1]);
+    let vz = f64::from(end[2]) - f64::from(eye[2]);
+    let x = vz * dy - vy * dz;
+    let y = f64::from((vx * dz - f64::from(vz as f32) * dx) as f32);
+    let z = vy * dx - vx * dy;
+    let stored_z = f64::from(z as f32);
+    let length = (z * stored_z + y * y + x * x).sqrt();
+    if length == 0.0 {
+        return [0.; 3];
+    }
+    let inv = 1.0 / length;
+    [x * inv, f64::from((y * inv) as f32), f64::from((stored_z * inv) as f32)]
+        .map(|v| v * f64::from(half_width))
+}
+
+#[test]
+fn ribbon_pinches_start_and_rounds_only_yz_after_normalizing() {
+    let end = [1., 2., 3.];
+    assert_eq!(ribbon_side(end, end, [0.; 3], 3.), [0.; 3]);
+    let side = ribbon_side([0., 1., 2.], end, [0.; 3], 3.);
+    let x = 1.0 / 6.0_f64.sqrt();
+    let rounded = f64::from(x as f32);
+    assert_eq!(side, [3. * x, -6. * rounded, 3. * rounded]);
 }
 
 impl LoadedMap {
@@ -2104,30 +2135,7 @@ impl LoadedMap {
                 for step in 0..=16 {
                     let t = step as f32 * 0.0625;
                     let curr = eval(t);
-                    let view_to_b = [
-                        f64::from(curr[0]) - f64::from(frame.camera.pos[0]),
-                        f64::from(curr[1]) - f64::from(frame.camera.pos[1]),
-                        f64::from(curr[2]) - f64::from(frame.camera.pos[2]),
-                    ];
-                    let seg = [
-                        f64::from(curr[0]) - f64::from(prev[0]),
-                        f64::from(curr[1]) - f64::from(prev[1]),
-                        f64::from(curr[2]) - f64::from(prev[2]),
-                    ];
-                    let sx = view_to_b[2] * seg[1] - view_to_b[1] * seg[2];
-                    // 10013c40 keeps X on the x87 stack and spills Y and Z
-                    // before normalizing, then spills their unit components.
-                    let sy = f64::from((view_to_b[0] * seg[2] - view_to_b[2] * seg[0]) as f32);
-                    let sz = view_to_b[1] * seg[0] - view_to_b[0] * seg[1];
-                    let stored_z = f64::from(sz as f32);
-                    let slen = (sz * stored_z + sy * sy + sx * sx).sqrt();
-                    let side = if slen != 0.0 {
-                        let inv = 1.0 / slen;
-                        let hw = f64::from(half_w);
-                        [sx * inv * hw, f64::from((sy * inv) as f32) * hw, f64::from((stored_z * inv) as f32) * hw]
-                    } else {
-                        [0.0; 3]
-                    };
+                    let side = ribbon_side(prev, curr, frame.camera.pos, half_w);
                     if !has_prev {
                         prev_bot = std::array::from_fn(|k| (f64::from(prev[k]) - side[k]) as f32);
                         prev_top = std::array::from_fn(|k| (f64::from(prev[k]) + side[k]) as f32);
