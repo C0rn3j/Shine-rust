@@ -1,8 +1,5 @@
 # Frontend Menus & UI Windows (`Shine.exe` / `ShineEng.dll` & `ShineNative`)
 
-> **Status: Stub.** Populate with verified Ghidra findings and `Interface.ini`
-> layout details as UI parity work progresses.
-
 ## Scope
 
 - `Interface.ini` window definitions (`[MainWnd]`, `[SGWnd]`, `[MGWnd]`, `[SetWnd]`, `[DMWnd]`, `[AboutWnd]`, welcome dialog)
@@ -13,9 +10,30 @@
 
 ## Original Engine (`Shine.exe` / `ShineEng.dll`)
 
-- *TBD:* Document original UI window classes, widget hierarchy, focus/input
-  routing, resolution mode enumeration, and `WelcomeWin` / `Intro_played` flow
-  (see [STARTUP-RE.md](STARTUP-RE.md) for startup sequence).
+The following describes the compiled window routines in
+[`ui_control.cpp`](../decomp/src/ShineEng/ui_control.cpp). These are static
+findings; the behavior of individual menus depends on their child controls.
+
+### Child ownership and input
+
+`UIWindowAddChild` (`0x10039cf0`) returns the existing index for a duplicate.
+For a new child it sets the parent and slot, calls the attachment callback,
+clears the focus index and sends Tab. The 300-slot free search (`0x10039bf0`)
+returns `-1` for index 299 but returns 300 if the scan runs to completion.
+Detach (`0x10039d80`) invokes the child's detach callback; delete
+(`0x10039db0`) invokes its deleting destructor. Both clear the occupied slot
+and decrement the count.
+
+Pointer movement (`0x1003a090`) checks the active flag, updates the previous
+hover target, then visits visible hits in child order. Press (`0x1003a1a0`)
+reaches **every** visible hit and can transfer focus repeatedly. Release
+(`0x1003a290`) stops at the first visible hit. Hit tests use coordinates
+relative to the child area; event coordinates also subtract the child's origin.
+
+`UIWindowHandleKeyAndFocus` (`0x1003a8e0`) tries at most `childCount - 1`
+children on Tab, even with no previous focus. A focused child that captures
+keys suppresses Tab navigation and Escape dismissal. Other key delivery to
+the focused child passes zero for the flags argument.
 
 ## `ShineNative` Implementation
 
@@ -27,6 +45,7 @@
 
 ## Open Questions & Gaps
 
-- *TBD:* Enumerated OS display modes and fullscreen/resolution persistence parity.
-- *TBD:* Player profile create/switch/delete parity (`Profiles.ini`).
-- *TBD:* Multiplayer server browser (`[MGWnd]`) live LAN/master query wiring.
+- Verify the `WelcomeWin` / `Intro_played` flow against [startup](STARTUP-RE.md).
+- Compare enumerated display modes and fullscreen/resolution persistence.
+- Check player profile create/switch/delete behavior (`Profiles.ini`).
+- Trace live LAN/master queries from the multiplayer browser (`[MGWnd]`).

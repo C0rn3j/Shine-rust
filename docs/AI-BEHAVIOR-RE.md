@@ -47,6 +47,24 @@ the name and also indexes by the pair for `RegistryCreateByNumericPair`.
 - **AI dump/load `FILE *` globals:** `g_pFileIdealAssTeamInfo` (`0x103438fc`) / `In` (`0x10343900`), `g_pFileIdealBotSay` (`0x1034395c`) / `In` (`0x10343960`), `g_pFileIdealCtfTeamInfo` (`0x103439bc`), `g_pFileIdealEnemyPredict` (`0x10343a6c`) / `In` (`0x10343a70`), `g_pFileWorldEventHeap` (`0x10348404`), `g_pFileWorldEventHeapMap` (`0x1034840c`).
 - **Debug source-line trackers:** `g_nAiCtfMainThinkLine` (`0x10341a2c`), `g_nAiAssMainThinkLine` (`0x10341d88`), `g_nAiOtherDeviationThinkLine` (`0x10341fc0`), `g_nAiRLauncherFireCheck3Line` (`0x103421d8`).
 
+### Ideal object caches (static analysis)
+
+The [cache templates](../decomp/src/ShineEng/ideal_cache.cpp) cover 4, 8,
+12, 16, 24, 32, 41, 48 and 56 slots. Lookup (`0x100f0720` for 12 slots)
+adds the four key bytes, type and mode modulo 256, then uses a capacity-specific
+table to select a chain. A zero key skips the key comparison within that chain.
+An entry holds a world table index and a saved object ID. A missing object,
+an ID mismatch or the deletion flag causes lookup to unlink the entry via
+`UnlinkPackedBucketEntry` (`0x100f4a20`). Direct indexed reads return null
+for those cases and leave the links alone.
+
+The fifth vtable slot (`0x100f0810` for 12 slots) inserts at a rotating
+cursor: it unlinks the old occupant, prepends the new entry to its chain,
+then advances the cursor. The first slot (`0x100f0ec0`) replaces an explicit
+index without advancing it. The smaller caches pack the chain numbers into
+bitfields; the three largest use a byte per slot. The diagnostic dump counts
+missing and invalid objects separately.
+
 ### Movement call order (static analysis)
 
 1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.

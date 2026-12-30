@@ -32,6 +32,8 @@ struct CSmdBoneRotationOverride {
 // CSObject in the class registry. New virtuals begin at +0x5c.
 struct CEntity : CShineObject {
     CEntity();
+    void ServerDestroyIndexedObject();
+    void ServerObjectDispatchSpawnByClassName();
     int ServerObjectSetModelByName(char*);
     void ServerObjectRandomizeAngularVelocity(float);
     float GetClampedPlayerStatSum(CPlayerState*);
@@ -47,7 +49,7 @@ struct CEntity : CShineObject {
     virtual void ApplyFields(void*);
     virtual int ReadFields(char*, char*);
     virtual void WriteFields(void*);
-    virtual int ParseKeyValue(unsigned, unsigned);
+    virtual int ParseKeyValue(char*, char*);
     virtual void ReadTypedFieldFromString(void*, ShineTypedFieldDescriptor*, char*);
     virtual void WriteNonDefaultFields(_iobuf*, void*, ShineTypedFieldDescriptor*);
     virtual void* GetFieldBase(ShineTypedFieldDescriptor*, void*);
@@ -97,7 +99,7 @@ struct CEntity : CShineObject {
     CEntity* activator;
     char* message;
     float radius;
-    void (__cdecl* touch)(CEntity*, CEntity*);
+    void (__cdecl* touch)(CEntity*, CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
     void (__cdecl* use)(CEntity*, CEntity*, CEntity*);
     void (__cdecl* think)(CEntity*);
     void (__cdecl* blocked)(CEntity*, void*);

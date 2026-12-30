@@ -1,31 +1,5 @@
-#include "factories/entity.h"
+#include "entity_client.h"
 
-// Prefix used by the tactical damage flags. The rest of the player state
-// is accessed by other subsystems.
-struct CPlayerState {
-    int frags;
-    float protectorRegenTime, painDebounceTime, commandTime;
-    int movementType, bobCycle;
-    unsigned movementFlags;
-    float movementTime;
-    int clientEntityIndex;
-    char netName[128];
-    float origin[3], savedOrigin[3], velocity[3], gravity, speed;
-    int deltaAngles[3];
-    float grapplePoint[3];
-    int groundObject;
-    unsigned char onLadder, autoHealActive, deathType;
-};
-
-struct ShineConsoleVariable {
-    char *name, *defaultValue;
-    unsigned flags;
-    float numericValue;
-    int integerValue;
-    char* stringValue;
-    void *registryNext, *registryPrev, *modifiedNext, *modifiedPrev;
-};
-typedef char CheckShineConsoleVariable[sizeof(ShineConsoleVariable) == 40 ? 1 : -1];
 extern "C" {
 extern ShineConsoleVariable g_cvar_tct_critical_piersing;
 extern ShineConsoleVariable g_cvar_tct_min_leg_damage;

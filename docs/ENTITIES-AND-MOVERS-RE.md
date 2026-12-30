@@ -43,6 +43,20 @@ bit independently. Auto-healing sets bit 14. `GetEntityJumpSpeed`
 speed to the configured minimum between the two leg-damage thresholds.
 See the [state methods](../decomp/src/ShineEng/entity_state.cpp).
 
+### Map fields and movement dispatch
+
+`ServerParseObjectKeyAndRecordMapCvar` (`0x1005b210`) tries the entity's
+case-insensitive field table first. For an unhandled key, `0x1005b250` can
+record a known console variable as a map override. The first value wins:
+later matches against the canonical name return success without replacing
+the saved pair. Unknown keys produce a diagnostic when overrides are enabled.
+
+`EntityRunMovementByType` (`0x1005b3a0`) can split the frame at a pending
+think time. It temporarily adjusts both the server time and frame delta,
+updates model animation, checks removal, and dispatches player-state entities
+separately from the movement-type switch. The [C++ reconstruction](../decomp/src/ShineEng/entity_fields.cpp)
+includes the eight switch targets and the mapping of 26 type values to them.
+
 ### Trigger callbacks
 
 The [trigger code](../decomp/src/ShineEng/triggers.cpp) gives these static

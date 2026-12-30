@@ -16740,6 +16740,1685 @@
           "size": 24
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/vector_math.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "LookupByteNormalVector",
+          "va": "0x10148bc0",
+          "end_va": "0x10148c13",
+          "symbol": "?LookupByteNormalVector@@YAXHPAM@Z"
+        },
+        {
+          "name": "RotatePointAroundAxisDegrees",
+          "va": "0x10148c20",
+          "end_va": "0x10148dda",
+          "symbol": "?RotatePointAroundAxisDegrees@@YAXPAMPBM1M@Z"
+        },
+        {
+          "name": "BuildPerpendicularAxisWithRoll",
+          "va": "0x10148de0",
+          "end_va": "0x10148e64",
+          "symbol": "?BuildPerpendicularAxisWithRoll@@YAXQAY02MM@Z"
+        },
+        {
+          "name": "AnglesToForwardRightUpVectors",
+          "va": "0x10148e70",
+          "end_va": "0x10148f5d",
+          "symbol": "?AnglesToForwardRightUpVectors@@YAXPBMPAM11@Z"
+        },
+        {
+          "name": "BuildPerpendicularVectorPair",
+          "va": "0x10148f60",
+          "end_va": "0x10149029",
+          "symbol": "?BuildPerpendicularVectorPair@@YAXPBMPAM1@Z"
+        },
+        {
+          "name": "VectorToPitchYawAngles",
+          "va": "0x10149030",
+          "end_va": "0x10149101",
+          "symbol": "?VectorToPitchYawAngles@@YAXPBMPAM@Z"
+        },
+        {
+          "name": "ComputeAxisAngleBetweenVectors",
+          "va": "0x10149110",
+          "end_va": "0x10149220",
+          "symbol": "?ComputeAxisAngleBetweenVectors@@YAXPBM0PAM@Z"
+        },
+        {
+          "name": "VectorSubtractScaledProjection",
+          "va": "0x10149220",
+          "end_va": "0x101492a9",
+          "symbol": "?VectorSubtractScaledProjection@@YAXPAMPBM1@Z"
+        },
+        {
+          "name": "VectorConstructPerpendicular",
+          "va": "0x101492b0",
+          "end_va": "0x10149375",
+          "symbol": "?VectorConstructPerpendicular@@YAXPAMPBM@Z"
+        },
+        {
+          "name": "MatrixMultiply3x3",
+          "va": "0x10149380",
+          "end_va": "0x10149467",
+          "symbol": "?MatrixMultiply3x3@@YAXQAY02$$CBM0QAY02M@Z"
+        },
+        {
+          "name": "InterpolateWrappedAngle",
+          "va": "0x10149470",
+          "end_va": "0x101494b3",
+          "symbol": "?InterpolateWrappedAngle@@YAMMMM@Z"
+        },
+        {
+          "name": "UnpackAngle16BitToDegrees",
+          "va": "0x101494c0",
+          "end_va": "0x101494e3",
+          "symbol": "?UnpackAngle16BitToDegrees@@YAMM@Z"
+        },
+        {
+          "name": "WrapAngle360",
+          "va": "0x101494f0",
+          "end_va": "0x10149536",
+          "symbol": "?WrapAngle360@@YAMM@Z"
+        },
+        {
+          "name": "NormalizeThreeAngles",
+          "va": "0x10149540",
+          "end_va": "0x10149561",
+          "symbol": "?NormalizeThreeAngles@@YAXPAM@Z"
+        },
+        {
+          "name": "ClassifyBoxAgainstPlane",
+          "va": "0x10149570",
+          "end_va": "0x101497b0",
+          "symbol": "?ClassifyBoxAgainstPlane@@YAHPBM0PBUShineCollisionPlane@@@Z"
+        },
+        {
+          "name": "PlaneComputeNormalSignBits",
+          "va": "0x101497b0",
+          "end_va": "0x101497e3",
+          "symbol": "?PlaneComputeNormalSignBits@@YAXPAUShineCollisionPlane@@@Z"
+        },
+        {
+          "name": "CheckBspPlaneSphereHalfspace",
+          "va": "0x101497f0",
+          "end_va": "0x1014984f",
+          "symbol": "?CheckBspPlaneSphereHalfspace@@YAHPBMMPBUShineCollisionPlane@@@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "?g_byteNormals@@3PAY02MA",
+          "va": "0x10199b08",
+          "size": 1944
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/buffer_util.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "SwapInt16Endianness",
+          "va": "0x10124860",
+          "end_va": "0x1012487a",
+          "symbol": "_SwapInt16Endianness"
+        },
+        {
+          "name": "ReturnInt16Unchanged",
+          "va": "0x10124880",
+          "end_va": "0x10124886",
+          "symbol": "_ReturnInt16Unchanged"
+        },
+        {
+          "name": "SwapInt32Endianness",
+          "va": "0x10124890",
+          "end_va": "0x101248ca",
+          "symbol": "_SwapInt32Endianness"
+        },
+        {
+          "name": "ReturnInt32Unchanged",
+          "va": "0x101248d0",
+          "end_va": "0x101248d5",
+          "symbol": "_ReturnInt32Unchanged"
+        },
+        {
+          "name": "SwapFloatEndianness",
+          "va": "0x101248e0",
+          "end_va": "0x10124907",
+          "symbol": "_SwapFloatEndianness"
+        },
+        {
+          "name": "ReturnFloatUnchanged",
+          "va": "0x10124910",
+          "end_va": "0x10124915",
+          "symbol": "_ReturnFloatUnchanged"
+        },
+        {
+          "name": "ParseNextTextToken",
+          "va": "0x10124920",
+          "end_va": "0x10124a13",
+          "symbol": "_ParseNextTextToken"
+        },
+        {
+          "name": "CommandLineFindArgument",
+          "va": "0x10124a20",
+          "end_va": "0x10124a68",
+          "symbol": "_CommandLineFindArgument"
+        },
+        {
+          "name": "PathCopyWithForwardSlashes",
+          "va": "0x10124a70",
+          "end_va": "0x10124a9d",
+          "symbol": "_PathCopyWithForwardSlashes"
+        },
+        {
+          "name": "PathCopyWithBackslashes",
+          "va": "0x10124aa0",
+          "end_va": "0x10124acd",
+          "symbol": "_PathCopyWithBackslashes"
+        },
+        {
+          "name": "InitializeCommandLineArguments",
+          "va": "0x10124ad0",
+          "end_va": "0x10124b72",
+          "symbol": "_InitializeCommandLineArguments"
+        },
+        {
+          "name": "InitializeCommandCallbacks_10124b80",
+          "va": "0x10124b80",
+          "end_va": "0x10124c3c",
+          "symbol": "_InitializeCommandCallbacks_10124b80"
+        },
+        {
+          "name": "SizeBufferInitialize",
+          "va": "0x10124c40",
+          "end_va": "0x10124c84",
+          "symbol": "_SizeBufferInitialize"
+        },
+        {
+          "name": "SizeBufferClear",
+          "va": "0x10124c90",
+          "end_va": "0x10124c9d",
+          "symbol": "_SizeBufferClear"
+        },
+        {
+          "name": "SizeBufferResetExtended",
+          "va": "0x10124ca0",
+          "end_va": "0x10124cb3",
+          "symbol": "_SizeBufferResetExtended"
+        },
+        {
+          "name": "SizeBufferGetSpace",
+          "va": "0x10124cc0",
+          "end_va": "0x10124d3b",
+          "symbol": "_SizeBufferGetSpace"
+        },
+        {
+          "name": "SizeBufferWrite",
+          "va": "0x10124d40",
+          "end_va": "0x10124d6f",
+          "symbol": "_SizeBufferWrite"
+        },
+        {
+          "name": "SizeBufferAppendCString",
+          "va": "0x10124d70",
+          "end_va": "0x10124e24",
+          "symbol": "_SizeBufferAppendCString"
+        },
+        {
+          "name": "SizeBufferFindCString",
+          "va": "0x10124e30",
+          "end_va": "0x10124eba",
+          "symbol": "_SizeBufferFindCString"
+        },
+        {
+          "name": "PathCopyWithoutExtensionUnbounded",
+          "va": "0x10124ec0",
+          "end_va": "0x10124efd",
+          "symbol": "_PathCopyWithoutExtensionUnbounded"
+        },
+        {
+          "name": "PathAppendDefaultExtensionUnbounded",
+          "va": "0x10124f00",
+          "end_va": "0x10124f5f",
+          "symbol": "_PathAppendDefaultExtensionUnbounded"
+        },
+        {
+          "name": "FileReadExactOrLog",
+          "va": "0x10124f60",
+          "end_va": "0x10124f96",
+          "symbol": "_FileReadExactOrLog"
+        },
+        {
+          "name": "FileGetLengthPreservePosition",
+          "va": "0x10124fa0",
+          "end_va": "0x10124fd5",
+          "symbol": "_FileGetLengthPreservePosition"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_C@_01PLJA@0?$AA@",
+          "va": "0x10169558",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_06BCOA@?9nolan?$AA@",
+          "va": "0x10169bc8",
+          "size": 7
+        },
+        {
+          "symbol": "_g_argSentinel",
+          "va": "0x10191bd8",
+          "size": 4
+        },
+        {
+          "symbol": "_g_cvar_registered",
+          "va": "0x10191be0",
+          "size": 40
+        },
+        {
+          "symbol": "_g_safeArgs",
+          "va": "0x10191c08",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_08HGMM@?9nomouse?$AA@",
+          "va": "0x10191c20",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_06MAKJ@?9nojoy?$AA@",
+          "va": "0x10191c2c",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0L@FIDM@?9nocdaudio?$AA@",
+          "va": "0x10191c34",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_08IMAG@?9nosound?$AA@",
+          "va": "0x10191c40",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_07GFJD@?9stdvid?$AA@",
+          "va": "0x10191c4c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0L@PFPI@registered?$AA@",
+          "va": "0x10191c54",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_05ILKK@?9safe?$AA@",
+          "va": "0x10191c60",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_04NCOD@path?$AA@",
+          "va": "0x10191c68",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_07DLNM@sizebuf?$AA@",
+          "va": "0x10191c70",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0BH@LKHN@SZ_GetSpace?3?5overflow?6?$AA@",
+          "va": "0x10191c78",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0CI@NDKH@MSG_GetSpace?3?5?$CFi?5is?5?$DO?5full?5buffe@",
+          "va": "0x10191c90",
+          "size": 40
+        },
+        {
+          "symbol": "??_C@_0DC@ENAF@MSG_GetSpace?3?5overflow?5without?5a@",
+          "va": "0x10191cb8",
+          "size": 50
+        },
+        {
+          "symbol": "??_C@_0BC@IBFE@File?5read?5failure?$AA@",
+          "va": "0x10191cec",
+          "size": 18
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/entity_fields.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CEntity::ServerParseObjectKeyAndRecordMapCvar",
+          "va": "0x1005b210",
+          "end_va": "0x1005b246",
+          "symbol": "?ParseKeyValue@CEntity@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ServerRecordMapConsoleVariableOverride",
+          "va": "0x1005b250",
+          "end_va": "0x1005b39a",
+          "symbol": "?ServerRecordMapConsoleVariableOverride@@YAHPAUCEntity@@PAD1@Z"
+        },
+        {
+          "name": "CEntity::EntityRunMovementByType",
+          "va": "0x1005b3a0",
+          "end_va": "0x1005b612",
+          "symbol": "?RunMovement@CEntity@@UAEXXZ"
+        },
+        {
+          "name": "UnlinkEntityFromServerWorld",
+          "va": "0x1005b620",
+          "end_va": "0x1005b62c",
+          "symbol": "?UnlinkFromWorld@CEntity@@UAEXXZ"
+        },
+        {
+          "name": "InvokeEntityCallbackAtDc",
+          "va": "0x1005b630",
+          "end_va": "0x1005b63f",
+          "symbol": "?OnThink@CEntity@@UAEXXZ"
+        },
+        {
+          "name": "CEntity::ServerObjectDispatchSpawnByClassName",
+          "va": "0x1005b640",
+          "end_va": "0x1005b645",
+          "symbol": "?OnSpawn@CEntity@@UAEXXZ"
+        },
+        {
+          "name": "CEntity::InvokeEntityCallbackAtD4",
+          "va": "0x1005b650",
+          "end_va": "0x1005b672",
+          "symbol": "?OnTouch@CEntity@@UAEXPAU1@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "CEntity::CEntity_UseThunk",
+          "va": "0x1005b680",
+          "end_va": "0x1005b69d",
+          "symbol": "?OnUse@CEntity@@UAEXPAU1@0@Z"
+        },
+        {
+          "name": "CEntity::ResolveEntityTargetAndSetMatchingBacklink",
+          "va": "0x1005b6a0",
+          "end_va": "0x1005b704",
+          "symbol": "?ResolveTarget@CEntity@@UAEXXZ"
+        },
+        {
+          "name": "CEntity::ServerObjectReadTypedFieldFromString",
+          "va": "0x1005b710",
+          "end_va": "0x1005b857",
+          "symbol": "?ReadTypedFieldFromString@CEntity@@UAEXPAXPAUShineTypedFieldDescriptor@@PAD@Z"
+        },
+        {
+          "name": "CEntity::AppendEntityRefListNode",
+          "va": "0x1005b860",
+          "end_va": "0x1005b8b7",
+          "symbol": "?GetFieldBase@CEntity@@UAEPAXPAUShineTypedFieldDescriptor@@PAX@Z"
+        },
+        {
+          "name": "CEntity::SerializeEntityNonDefaultFields",
+          "va": "0x1005b8c0",
+          "end_va": "0x1005ba83",
+          "symbol": "?WriteNonDefaultFields@CEntity@@UAEXPAU_iobuf@@PAXPAUShineTypedFieldDescriptor@@@Z"
+        },
+        {
+          "name": "CEntity::WriteEntityStartTimeField",
+          "va": "0x1005dff0",
+          "end_va": "0x1005e012",
+          "symbol": "?WriteFields@CSBaseSellObject@@UAEXPAX@Z"
+        },
+        {
+          "name": "CEntity::ReadStartTimeEntityFields",
+          "va": "0x1005e020",
+          "end_va": "0x1005e054",
+          "symbol": "?ReadFields@CSBaseSellObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "ResolveStartTimeEntitySavedFields",
+          "va": "0x1005e060",
+          "end_va": "0x1005e076",
+          "symbol": "?ResolveSavedFields@CSBaseSellObject@@UAEXXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_g_allowMapCvarOverrides",
+          "va": "0x1017592c",
+          "size": 4
+        },
+        {
+          "symbol": "_sellSaveFields",
+          "va": "0x10176c48",
+          "size": 60
+        },
+        {
+          "symbol": "_sellStartTime",
+          "va": "0x10176c90",
+          "size": 10
+        },
+        {
+          "symbol": "_sellReflection",
+          "va": "0x10176c84",
+          "size": 12
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ui_control.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "UIPointInRectangleInclusive",
+          "va": "0x10039af0",
+          "end_va": "0x10039b29",
+          "symbol": "?PointInRectangle@@YA_NHHPBUUIRect@@@Z"
+        },
+        {
+          "name": "UIControl::DetachUIElementFromWindow",
+          "va": "0x10039b30",
+          "end_va": "0x10039b46",
+          "symbol": "?Detach@UIChild@@QAEXXZ"
+        },
+        {
+          "name": "UIWindowFindFreeChildSlot",
+          "va": "0x10039bf0",
+          "end_va": "0x10039c13",
+          "symbol": "?FindFreeChild@UIWindow@@QAEHXZ"
+        },
+        {
+          "name": "UIWindow::UIContainerSetPositionAndResizeHandle",
+          "va": "0x10039c20",
+          "end_va": "0x10039c65",
+          "symbol": "?SetPosition@UIWindow@@UAEXHH@Z"
+        },
+        {
+          "name": "UIFrameWindow::UIContainerSetSizeAndResizeHandle",
+          "va": "0x10039c70",
+          "end_va": "0x10039cef",
+          "symbol": "?SetSize@UIWindow@@UAEXHH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowAddChild",
+          "va": "0x10039cf0",
+          "end_va": "0x10039d7a",
+          "symbol": "?AddChild@UIWindow@@QAEHPAUUIChild@@@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDetachChildByIndex",
+          "va": "0x10039d80",
+          "end_va": "0x10039dad",
+          "symbol": "?DetachChild@UIWindow@@QAE_NH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDeleteChildByIndex",
+          "va": "0x10039db0",
+          "end_va": "0x10039dde",
+          "symbol": "?DeleteChild@UIWindow@@QAE_NH@Z"
+        },
+        {
+          "name": "UIWindowInitializeBase",
+          "va": "0x10039de0",
+          "end_va": "0x10039f63",
+          "symbol": "??0UIWindow@@QAE@XZ",
+          "eh": {
+            "code": "0x10152230",
+            "data": "0x1015ebd0"
+          }
+        },
+        {
+          "name": "UIControl::UIElementSetVisible",
+          "va": "0x10039f70",
+          "end_va": "0x10039f78",
+          "symbol": "?Show@UIControl@@UAEXXZ"
+        },
+        {
+          "name": "UIControl::UIElementSetHidden",
+          "va": "0x10039f80",
+          "end_va": "0x10039f88",
+          "symbol": "?Hide@UIControl@@UAEXXZ"
+        },
+        {
+          "name": "UIWindowCanAcceptFocusStub",
+          "va": "0x10039f90",
+          "end_va": "0x10039f93",
+          "symbol": "?CanFocus@UIControl@@UAE_NXZ"
+        },
+        {
+          "name": "UIControl::UIElementSetFlag11b",
+          "va": "0x10039fa0",
+          "end_va": "0x10039fad",
+          "symbol": "?SetFocus@UIControl@@UAEX_N@Z"
+        },
+        {
+          "name": "UIWindowGetFlag130",
+          "va": "0x10039fb0",
+          "end_va": "0x10039fb7",
+          "symbol": "?IsActive@UIWindow@@UAE_NXZ"
+        },
+        {
+          "name": "UIWindow::UIWindowDeletingDestructor",
+          "va": "0x10039fc0",
+          "end_va": "0x10039fde",
+          "symbol": "??_GUIWindow@@UAEPAXI@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowClearChildSlot",
+          "va": "0x10039fe0",
+          "end_va": "0x10039ff2",
+          "symbol": "?ClearChild@UIWindow@@QAEXH@Z"
+        },
+        {
+          "name": "UIWindow::ResetUIElementSelectionState",
+          "va": "0x1003a000",
+          "end_va": "0x1003a012",
+          "symbol": "?Activate@UIWindow@@UAEXXZ"
+        },
+        {
+          "name": "UIWindow::ClearUIElementFocusAndInvokeSelected",
+          "va": "0x1003a020",
+          "end_va": "0x1003a03f",
+          "symbol": "?Deactivate@UIWindow@@UAEXXZ"
+        },
+        {
+          "name": "UIWindow::InvokeSelectedUIElementAndClearFlag",
+          "va": "0x1003a040",
+          "end_va": "0x1003a063",
+          "symbol": "?PointerLeave@UIWindow@@UAEXXZ"
+        },
+        {
+          "name": "UIWindow::UIWindowStopDragging",
+          "va": "0x1003a070",
+          "end_va": "0x1003a078",
+          "symbol": "?PointerEnter@UIWindow@@UAEXXZ"
+        },
+        {
+          "name": "UIWindow::UIWindowSetFlags",
+          "va": "0x1003a080",
+          "end_va": "0x1003a08d",
+          "symbol": "?SetStyle@UIWindow@@UAEXI@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDispatchPointerMove",
+          "va": "0x1003a090",
+          "end_va": "0x1003a19e",
+          "symbol": "?PointerMove@UIWindow@@UAEXHH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDispatchPointerButton",
+          "va": "0x1003a1a0",
+          "end_va": "0x1003a25f",
+          "symbol": "?PointerDown@UIWindow@@UAEXHHH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDispatchChildUpdate",
+          "va": "0x1003a260",
+          "end_va": "0x1003a290",
+          "symbol": "?Update@UIWindow@@UAEXXZ"
+        },
+        {
+          "name": "UIWindow::UIWindowDispatchPointerRelease",
+          "va": "0x1003a290",
+          "end_va": "0x1003a33d",
+          "symbol": "?PointerUp@UIWindow@@UAEXHHH@Z"
+        },
+        {
+          "name": "UIWindowDestruct",
+          "va": "0x1003a340",
+          "end_va": "0x1003a3ab",
+          "symbol": "??1UIWindow@@UAE@XZ",
+          "eh": {
+            "code": "0x10152250",
+            "data": "0x1015ebf8"
+          }
+        },
+        {
+          "name": "UIFrameWindow::UIWindowSetImageDescriptors",
+          "va": "0x1003a3b0",
+          "end_va": "0x1003a4b2",
+          "symbol": "?SetImages@UIWindow@@QAEXPBUUIImageDescriptor@@0@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDrawVisibleChildren",
+          "va": "0x1003a4c0",
+          "end_va": "0x1003a4fa",
+          "symbol": "?Draw@UIWindow@@UAEXXZ"
+        },
+        {
+          "name": "UIWindow::DrawUIElementChildText",
+          "va": "0x1003a500",
+          "end_va": "0x1003a58e",
+          "symbol": "?DrawChildText@UIWindow@@QAEXHHHPAMPBDH_NMM@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowMeasureFormattedTextWidth",
+          "va": "0x1003a590",
+          "end_va": "0x1003a5ac",
+          "symbol": "?TextWidth@UIWindow@@QAEHPBD@Z"
+        },
+        {
+          "name": "UIWindow::MeasureUIElementTextOrWidth",
+          "va": "0x1003a5b0",
+          "end_va": "0x1003a5cc",
+          "symbol": "?GlyphWidth@UIWindow@@QAEHPBD@Z"
+        },
+        {
+          "name": "UIFrameWindow::UIWindowCopyString64c",
+          "va": "0x1003a5d0",
+          "end_va": "0x1003a5fe",
+          "symbol": "?SetString64c@UIWindow@@QAEXPBD@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowHitTestExtraRectangles",
+          "va": "0x1003a600",
+          "end_va": "0x1003a659",
+          "symbol": "?HitDragArea@UIWindow@@QAE_NHH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowHitTestFlaggedRectangle",
+          "va": "0x1003a660",
+          "end_va": "0x1003a68a",
+          "symbol": "?HitResizeHandle@UIWindow@@QAE_NHH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowHitTestBounds",
+          "va": "0x1003a690",
+          "end_va": "0x1003a6a9",
+          "symbol": "?HitTest@UIControl@@UAE_NHH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowHitTestBoundsOrExtra",
+          "va": "0x1003a6b0",
+          "end_va": "0x1003a6e8",
+          "symbol": "?HitTest@UIWindow@@UAE_NHH@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDrawChildImageAtOffset",
+          "va": "0x1003a6f0",
+          "end_va": "0x1003a73e",
+          "symbol": "?DrawChildImage@UIWindow@@QAEXHHHPAUUIImageDescriptor@@@Z"
+        },
+        {
+          "name": "UIWindow::DrawUIElementChildRect",
+          "va": "0x1003a740",
+          "end_va": "0x1003a7b0",
+          "symbol": "?DrawChildRect@UIWindow@@QAEXHPBUUIRect@@PAUUIImageDescriptor@@@Z"
+        },
+        {
+          "name": "UIFrameWindow::UIWindowCopyString854",
+          "va": "0x1003a7b0",
+          "end_va": "0x1003a7de",
+          "symbol": "?SetString854@UIWindow@@QAEXPBD@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowNotifyChildrenAttached",
+          "va": "0x1003a7e0",
+          "end_va": "0x1003a82b",
+          "symbol": "?Attached@UIWindow@@UAEXXZ"
+        },
+        {
+          "name": "UIFrameWindow::UIWindowHandleCloseKey",
+          "va": "0x1003a830",
+          "end_va": "0x1003a85f",
+          "symbol": "?HandleCommand@UIWindow@@UAEXH@Z"
+        },
+        {
+          "name": "RemoveUIElementAndNotifyClose",
+          "va": "0x1003a860",
+          "end_va": "0x1003a884",
+          "symbol": "?Close@UIWindow@@QAEXXZ"
+        },
+        {
+          "name": "UIWindow::UIWindowSetChildAreaRectangle",
+          "va": "0x1003a890",
+          "end_va": "0x1003a8ba",
+          "symbol": "?SetChildArea@UIWindow@@UAEXPBUUIRect@@@Z"
+        },
+        {
+          "name": "UIWindow::UIWindowDispatchCharToFocusedChild",
+          "va": "0x1003a8c0",
+          "end_va": "0x1003a8df",
+          "symbol": "?Character@UIWindow@@UAEXI@Z"
+        },
+        {
+          "name": "UIFrameWindow::UIWindowHandleKeyAndFocus",
+          "va": "0x1003a8e0",
+          "end_va": "0x1003a9db",
+          "symbol": "?Key@UIWindow@@UAEXHH@Z"
+        },
+        {
+          "name": "UIWindow::UITextEditTranslateKeyChar",
+          "va": "0x1003a9e0",
+          "end_va": "0x1003a9fc",
+          "symbol": "?Translate@UIWindow@@QAEEH@Z"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentResetCursorManager",
+          "va": "0x1003aa90",
+          "end_va": "0x1003aafa",
+          "symbol": "?ResetCursor@UIComponentContainer@@QAEXXZ",
+          "eh": {
+            "code": "0x10152270",
+            "data": "0x1015ec20"
+          }
+        },
+        {
+          "name": "UITextEdit::UITextEditLookupCharMapping",
+          "va": "0x1003ab00",
+          "end_va": "0x1003ab1c",
+          "symbol": "?Translate@UIComponentContainer@@QAEEH@Z"
+        },
+        {
+          "name": "UITextEditGetMappedString",
+          "va": "0x1003ab20",
+          "end_va": "0x1003ab36",
+          "symbol": "?Language@UIComponentContainer@@QAEPBDXZ"
+        },
+        {
+          "name": "UIComponentContainer::UIInputToggleCharacterTranslation",
+          "va": "0x1003ab40",
+          "end_va": "0x1003ab54",
+          "symbol": "?ToggleTranslation@UIComponentContainer@@QAEXXZ"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerDispatchCharacter",
+          "va": "0x1003ab60",
+          "end_va": "0x1003ab7f",
+          "symbol": "?Character@UIComponentContainer@@QAEXI@Z"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerHandleKey",
+          "va": "0x1003ab80",
+          "end_va": "0x1003abcf",
+          "symbol": "?Key@UIComponentContainer@@QAEXHH@Z"
+        },
+        {
+          "name": "UIComponentContainer::LoadUILocalizationLanguageConfig",
+          "va": "0x1003ac90",
+          "end_va": "0x1003ad76",
+          "symbol": "?LoadLanguage@UIComponentContainer@@QAEXXZ"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerFindFreeWindowSlot",
+          "va": "0x1003ad80",
+          "end_va": "0x1003ad9c",
+          "symbol": "?FindFreeWindow@UIComponentContainer@@QAEHXZ"
+        },
+        {
+          "name": "UIWindow::AttachUIWindowToContainer",
+          "va": "0x1003ada0",
+          "end_va": "0x1003addb",
+          "symbol": "?SetModal@UIComponentContainer@@QAE_NPAUUIWindow@@_N@Z"
+        },
+        {
+          "name": "UIWindow::NotifyActiveUIWindowAction",
+          "va": "0x1003ade0",
+          "end_va": "0x1003adf8",
+          "symbol": "?DeactivateCurrent@UIComponentContainer@@QAEXXZ"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerActivateWindow",
+          "va": "0x1003ae00",
+          "end_va": "0x1003aeb2",
+          "symbol": "?ActivateWindow@UIComponentContainer@@QAEXH@Z"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerAddWindow",
+          "va": "0x1003aec0",
+          "end_va": "0x1003afd0",
+          "symbol": "?AddWindow@UIComponentContainer@@QAEHPAUUIWindow@@_N@Z"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerRemoveWindow",
+          "va": "0x1003afd0",
+          "end_va": "0x1003b0c3",
+          "symbol": "?RemoveWindow@UIComponentContainer@@QAE_NH@Z"
+        },
+        {
+          "name": "UIComponentContainer::UiRemoveIndexedComponent",
+          "va": "0x1003b0d0",
+          "end_va": "0x1003b194",
+          "symbol": "?Remove@UiContainer@@QAE_NH@Z"
+        },
+        {
+          "name": "UIWindow::UpdateUIContainerChildLayouts",
+          "va": "0x1003b220",
+          "end_va": "0x1003b24d",
+          "symbol": "?Update@UIComponentContainer@@QAEXXZ"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerDispatchPointerMove",
+          "va": "0x1003b250",
+          "end_va": "0x1003b384",
+          "symbol": "?PointerMove@UIComponentContainer@@QAEXHH@Z"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerPointerPress",
+          "va": "0x1003b390",
+          "end_va": "0x1003b511",
+          "symbol": "?PointerDown@UIComponentContainer@@QAEXHHH@Z"
+        },
+        {
+          "name": "UIComponentContainer::UiComponentContainerPointerRelease",
+          "va": "0x1003b520",
+          "end_va": "0x1003b5b7",
+          "symbol": "?PointerUp@UIComponentContainer@@QAEXHHH@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7UIWindow@@6B@",
+          "va": "0x10156a90",
+          "size": 104
+        },
+        {
+          "symbol": "??_C@_06CMDA@Engine?$AA@",
+          "va": "0x10170a24",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_08DFDG@Language?$AA@",
+          "va": "0x10170a44",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_06FCEH@Window?$AA@",
+          "va": "0x10172514",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_02OIKP@EN?$AA@",
+          "va": "0x1017251c",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_03HPOI@RUS?$AA@",
+          "va": "0x10172520",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_02JKAF@rb?$AA@",
+          "va": "0x10172524",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_04ENEK@?4dat?$AA@",
+          "va": "0x10172528",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_04MLOP@lang?$AA@",
+          "va": "0x10172530",
+          "size": 5
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_cache_base.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "IdealObjectCacheBase::Set",
+          "va": "0x1003c130",
+          "end_va": "0x1003c133",
+          "symbol": "?Set@IdealObjectCacheBase@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "IdealObjectCacheBase::Add",
+          "va": "0x10041f90",
+          "end_va": "0x10041f93",
+          "symbol": "?Add@IdealObjectCacheBase@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "IdealObjectCacheBase::Get",
+          "va": "0x10067380",
+          "end_va": "0x10067385",
+          "symbol": "?Get@IdealObjectCacheBase@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCacheBase::IdealObjectCacheBase",
+          "va": "0x100c9c70",
+          "end_va": "0x100c9c80",
+          "symbol": "??0IdealObjectCacheBase@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCacheBase::DeletingDestructor",
+          "va": "0x100c9c80",
+          "end_va": "0x100c9c9e",
+          "symbol": "??_GIdealObjectCacheBase@@UAEPAXI@Z"
+        },
+        {
+          "name": "IdealObjectCacheBase::~IdealObjectCacheBase",
+          "va": "0x100c9ca0",
+          "end_va": "0x100c9ca7",
+          "symbol": "??1IdealObjectCacheBase@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCacheBase::Unlink",
+          "va": "0x100f4a20",
+          "end_va": "0x100f4ab6",
+          "symbol": "?Unlink@IdealObjectCacheBase@@QAEXEE@Z"
+        },
+        {
+          "name": "IdealObjectCacheBase::ClassSize",
+          "va": "0x100f5df0",
+          "end_va": "0x100f5df6",
+          "symbol": "?ClassSize@IdealObjectCacheBase@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCacheBase::Capacity",
+          "va": "0x10118bd0",
+          "end_va": "0x10118bd3",
+          "symbol": "?Capacity@IdealObjectCacheBase@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCacheBase::Find",
+          "va": "0x101298b0",
+          "end_va": "0x101298b5",
+          "symbol": "?Find@IdealObjectCacheBase@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7IdealObjectCacheBase@@6B@",
+          "va": "0x1015a6e8",
+          "size": 32
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_cache.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ConstructIdealBucketTable12",
+          "va": "0x100f06a0",
+          "end_va": "0x100f06e6",
+          "symbol": "??0?$IdealObjectCache@$0M@@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache12::DeletingDestructIdealBucketTable12",
+          "va": "0x100f06f0",
+          "end_va": "0x100f070e",
+          "symbol": "??_G?$IdealObjectCache@$0M@@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealBucketTable12",
+          "va": "0x100f0710",
+          "end_va": "0x100f071b",
+          "symbol": "??1?$IdealObjectCache@$0M@@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache12::FindIdealBucket12EntryByName",
+          "va": "0x100f0720",
+          "end_va": "0x100f0801",
+          "symbol": "?Find@?$IdealObjectCache@$0M@@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache12::Add",
+          "va": "0x100f0810",
+          "end_va": "0x100f0ae4",
+          "symbol": "?Add@?$IdealObjectCache@$0M@@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket12ClassSize70",
+          "va": "0x100f0af0",
+          "end_va": "0x100f0af6",
+          "symbol": "?ClassSize@?$IdealObjectCache@$0M@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache12::DumpIdealBucket12ToFile",
+          "va": "0x100f0b00",
+          "end_va": "0x100f0e48",
+          "symbol": "?Dump@?$IdealObjectCache@$0M@@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "GetIdealBucket12Capacity",
+          "va": "0x100f0e50",
+          "end_va": "0x100f0e56",
+          "symbol": "?Capacity@?$IdealObjectCache@$0M@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache12::GetCachedIdealObjectByIndex",
+          "va": "0x100f0e60",
+          "end_va": "0x100f0eb2",
+          "symbol": "?Get@?$IdealObjectCache@$0M@@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache12::SetCachedIdealObjectByIndex",
+          "va": "0x100f0ec0",
+          "end_va": "0x100f1184",
+          "symbol": "?Set@?$IdealObjectCache@$0M@@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "ConstructIdealBucketTable16",
+          "va": "0x100f1190",
+          "end_va": "0x100f11e2",
+          "symbol": "??0?$IdealObjectCache@$0BA@@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache16::DeletingDestructIdealBucketTable16",
+          "va": "0x100f11f0",
+          "end_va": "0x100f120e",
+          "symbol": "??_G?$IdealObjectCache@$0BA@@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealBucketTable16",
+          "va": "0x100f1210",
+          "end_va": "0x100f121b",
+          "symbol": "??1?$IdealObjectCache@$0BA@@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache16::FindIdealBucket16EntryByName",
+          "va": "0x100f1220",
+          "end_va": "0x100f1301",
+          "symbol": "?Find@?$IdealObjectCache@$0BA@@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache16::Add",
+          "va": "0x100f1310",
+          "end_va": "0x100f1718",
+          "symbol": "?Add@?$IdealObjectCache@$0BA@@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket16ClassSize94",
+          "va": "0x100f1720",
+          "end_va": "0x100f1726",
+          "symbol": "?ClassSize@?$IdealObjectCache@$0BA@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache16::DumpIdealBucket16ToFile",
+          "va": "0x100f1730",
+          "end_va": "0x100f1bc8",
+          "symbol": "?Dump@?$IdealObjectCache@$0BA@@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "GetIdealBucket16Capacity",
+          "va": "0x100f1bd0",
+          "end_va": "0x100f1bd6",
+          "symbol": "?Capacity@?$IdealObjectCache@$0BA@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache16::GetCachedIdealObjectByIndex",
+          "va": "0x100f1be0",
+          "end_va": "0x100f1c32",
+          "symbol": "?Get@?$IdealObjectCache@$0BA@@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache16::SetCachedIdealObjectByIndex",
+          "va": "0x100f1c40",
+          "end_va": "0x100f2024",
+          "symbol": "?Set@?$IdealObjectCache@$0BA@@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "ConstructIdealBucketTable24",
+          "va": "0x100f2030",
+          "end_va": "0x100f20b4",
+          "symbol": "??0?$IdealObjectCache@$0BI@@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache24::DeletingDestructIdealBucketTable24",
+          "va": "0x100f20c0",
+          "end_va": "0x100f20de",
+          "symbol": "??_G?$IdealObjectCache@$0BI@@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealBucketTable24",
+          "va": "0x100f20e0",
+          "end_va": "0x100f20eb",
+          "symbol": "??1?$IdealObjectCache@$0BI@@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache24::FindIdealBucket24EntryByName",
+          "va": "0x100f20f0",
+          "end_va": "0x100f21d1",
+          "symbol": "?Find@?$IdealObjectCache@$0BI@@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache24::Add",
+          "va": "0x100f21e0",
+          "end_va": "0x100f278c",
+          "symbol": "?Add@?$IdealObjectCache@$0BI@@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket24ClassSizeDc",
+          "va": "0x100f2790",
+          "end_va": "0x100f2796",
+          "symbol": "?ClassSize@?$IdealObjectCache@$0BI@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache24::DumpIdealBucket24ToFile",
+          "va": "0x100f27a0",
+          "end_va": "0x100f2c4c",
+          "symbol": "?Dump@?$IdealObjectCache@$0BI@@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "IdealObjectCache24::GetIdealBucket24Packed5BitField",
+          "va": "0x100f2c50",
+          "end_va": "0x100f2e20",
+          "symbol": "?Bucket@?$IdealObjectCache@$0BI@@@QAEIH@Z"
+        },
+        {
+          "name": "GetIdealBucket24Capacity",
+          "va": "0x100f2e20",
+          "end_va": "0x100f2e26",
+          "symbol": "?Capacity@?$IdealObjectCache@$0BI@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache24::GetCachedIdealObjectByIndex",
+          "va": "0x100f2e30",
+          "end_va": "0x100f2e82",
+          "symbol": "?Get@?$IdealObjectCache@$0BI@@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache24::SetCachedIdealObjectByIndex",
+          "va": "0x100f2e90",
+          "end_va": "0x100f3410",
+          "symbol": "?Set@?$IdealObjectCache@$0BI@@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "IdealObjectCache32::ConstructIdealBucket32Table",
+          "va": "0x100f3410",
+          "end_va": "0x100f34a5",
+          "symbol": "??0?$IdealObjectCache@$0CA@@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache32::DeletingDestructIdealBucketTable32",
+          "va": "0x100f34b0",
+          "end_va": "0x100f34ce",
+          "symbol": "??_G?$IdealObjectCache@$0CA@@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealBucketTable32",
+          "va": "0x100f34d0",
+          "end_va": "0x100f34db",
+          "symbol": "??1?$IdealObjectCache@$0CA@@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache32::FindIdealBucket32EntryByName",
+          "va": "0x100f34e0",
+          "end_va": "0x100f35c4",
+          "symbol": "?Find@?$IdealObjectCache@$0CA@@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache32::Add",
+          "va": "0x100f35d0",
+          "end_va": "0x100f3914",
+          "symbol": "?Add@?$IdealObjectCache@$0CA@@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "IdealObjectCache32::SetIdealPacked5BitField",
+          "va": "0x100f3920",
+          "end_va": "0x100f3da8",
+          "symbol": "?SetBucket@?$IdealObjectCache@$0CA@@@QAEXHE@Z"
+        },
+        {
+          "name": "GetIdealBucket32ClassSize120",
+          "va": "0x100f3db0",
+          "end_va": "0x100f3db6",
+          "symbol": "?ClassSize@?$IdealObjectCache@$0CA@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache32::DumpIdealBucket32ToFile",
+          "va": "0x100f3dc0",
+          "end_va": "0x100f4384",
+          "symbol": "?Dump@?$IdealObjectCache@$0CA@@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "IdealObjectCache32::GetIdealBucket32Packed5BitField",
+          "va": "0x100f4390",
+          "end_va": "0x100f45f4",
+          "symbol": "?Bucket@?$IdealObjectCache@$0CA@@@QAEIH@Z"
+        },
+        {
+          "name": "GetIdealBucket32Capacity",
+          "va": "0x100f4600",
+          "end_va": "0x100f4606",
+          "symbol": "?Capacity@?$IdealObjectCache@$0CA@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache32::GetCachedIdealObjectByIndex",
+          "va": "0x100f4610",
+          "end_va": "0x100f4665",
+          "symbol": "?Get@?$IdealObjectCache@$0CA@@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache32::InsertIdealBucket32Entry",
+          "va": "0x100f4670",
+          "end_va": "0x100f4998",
+          "symbol": "?Set@?$IdealObjectCache@$0CA@@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "ConstructIdealBucketPackedTable",
+          "va": "0x100f49a0",
+          "end_va": "0x100f49e8",
+          "symbol": "??0?$IdealObjectCache@$0CJ@@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache41::DeletingDestructIdealBucketPackedTable",
+          "va": "0x100f49f0",
+          "end_va": "0x100f4a0e",
+          "symbol": "??_G?$IdealObjectCache@$0CJ@@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealBucketPackedTable",
+          "va": "0x100f4a10",
+          "end_va": "0x100f4a1b",
+          "symbol": "??1?$IdealObjectCache@$0CJ@@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache41::FindIdealBucketPackedEntryByName",
+          "va": "0x100f4ac0",
+          "end_va": "0x100f4ba4",
+          "symbol": "?Find@?$IdealObjectCache@$0CJ@@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache41::Add",
+          "va": "0x100f4bb0",
+          "end_va": "0x100f4ccc",
+          "symbol": "?Add@?$IdealObjectCache@$0CJ@@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket41ClassSize17c",
+          "va": "0x100f4cd0",
+          "end_va": "0x100f4cd6",
+          "symbol": "?ClassSize@?$IdealObjectCache@$0CJ@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache41::DumpIdealBucket41ToFile",
+          "va": "0x100f4ce0",
+          "end_va": "0x100f4e9b",
+          "symbol": "?Dump@?$IdealObjectCache@$0CJ@@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "GetIdealBucket41Capacity",
+          "va": "0x100f4ea0",
+          "end_va": "0x100f4ea6",
+          "symbol": "?Capacity@?$IdealObjectCache@$0CJ@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache41::GetCachedIdealObjectByIndex",
+          "va": "0x100f4eb0",
+          "end_va": "0x100f4f05",
+          "symbol": "?Get@?$IdealObjectCache@$0CJ@@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache41::SetCachedIdealObjectByIndex",
+          "va": "0x100f4f10",
+          "end_va": "0x100f501c",
+          "symbol": "?Set@?$IdealObjectCache@$0CJ@@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "ConstructIdealBucketTable4",
+          "va": "0x100f5020",
+          "end_va": "0x100f5063",
+          "symbol": "??0?$IdealObjectCache@$03@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache4::DeletingDestructIdealBucketTable4",
+          "va": "0x100f5070",
+          "end_va": "0x100f508e",
+          "symbol": "??_G?$IdealObjectCache@$03@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealBucketTable4",
+          "va": "0x100f5090",
+          "end_va": "0x100f509b",
+          "symbol": "??1?$IdealObjectCache@$03@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache4::FindIdealBucket4EntryByName",
+          "va": "0x100f50a0",
+          "end_va": "0x100f5181",
+          "symbol": "?Find@?$IdealObjectCache@$03@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache4::Add",
+          "va": "0x100f5190",
+          "end_va": "0x100f5338",
+          "symbol": "?Add@?$IdealObjectCache@$03@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket4ClassSize2c",
+          "va": "0x100f5340",
+          "end_va": "0x100f5346",
+          "symbol": "?ClassSize@?$IdealObjectCache@$03@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache4::DumpIdealBucket4ToFile",
+          "va": "0x100f5350",
+          "end_va": "0x100f5578",
+          "symbol": "?Dump@?$IdealObjectCache@$03@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "GetIdealBucket4Capacity",
+          "va": "0x100f5580",
+          "end_va": "0x100f5586",
+          "symbol": "?Capacity@?$IdealObjectCache@$03@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache4::GetCachedIdealObjectByIndex",
+          "va": "0x100f5590",
+          "end_va": "0x100f55e2",
+          "symbol": "?Get@?$IdealObjectCache@$03@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache4::SetCachedIdealObjectByIndex",
+          "va": "0x100f55f0",
+          "end_va": "0x100f5784",
+          "symbol": "?Set@?$IdealObjectCache@$03@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "ConstructIdealBucketTable8",
+          "va": "0x100f5790",
+          "end_va": "0x100f57cb",
+          "symbol": "??0?$IdealObjectCache@$07@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache8::DeletingDestructIdealBucketTable8",
+          "va": "0x100f57d0",
+          "end_va": "0x100f57ee",
+          "symbol": "??_G?$IdealObjectCache@$07@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructIdealBucketTable8",
+          "va": "0x100f57f0",
+          "end_va": "0x100f57fb",
+          "symbol": "??1?$IdealObjectCache@$07@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache8::FindIdealBucket8EntryByName",
+          "va": "0x100f5800",
+          "end_va": "0x100f58e1",
+          "symbol": "?Find@?$IdealObjectCache@$07@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache8::Add",
+          "va": "0x100f58f0",
+          "end_va": "0x100f5b1c",
+          "symbol": "?Add@?$IdealObjectCache@$07@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket8ClassSize4c",
+          "va": "0x100f5b20",
+          "end_va": "0x100f5b26",
+          "symbol": "?ClassSize@?$IdealObjectCache@$07@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache8::DumpIdealBucket8ToFile",
+          "va": "0x100f5b30",
+          "end_va": "0x100f5dec",
+          "symbol": "?Dump@?$IdealObjectCache@$07@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "IdealObjectCache8::GetCachedIdealObjectByIndex",
+          "va": "0x100f5e00",
+          "end_va": "0x100f5e52",
+          "symbol": "?Get@?$IdealObjectCache@$07@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache8::SetCachedIdealObjectByIndex",
+          "va": "0x100f5e60",
+          "end_va": "0x100f6080",
+          "symbol": "?Set@?$IdealObjectCache@$07@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "IdealObjectCache48::ConstructPackedBucketTable1015c9fc",
+          "va": "0x1014a0f0",
+          "end_va": "0x1014a138",
+          "symbol": "??0?$IdealObjectCache@$0DA@@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache48::DeletingDestructPackedBucketTable1015c9fc",
+          "va": "0x1014a140",
+          "end_va": "0x1014a15e",
+          "symbol": "??_G?$IdealObjectCache@$0DA@@@UAEPAXI@Z"
+        },
+        {
+          "name": "IdealObjectCache48::DestructPackedBucketTable1015c9fc",
+          "va": "0x1014a160",
+          "end_va": "0x1014a16b",
+          "symbol": "??1?$IdealObjectCache@$0DA@@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache48::FindPackedBucketEntry1015c9fc",
+          "va": "0x1014a170",
+          "end_va": "0x1014a254",
+          "symbol": "?Find@?$IdealObjectCache@$0DA@@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache48::Add",
+          "va": "0x1014a260",
+          "end_va": "0x1014a37c",
+          "symbol": "?Add@?$IdealObjectCache@$0DA@@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket48ClassSize1bc",
+          "va": "0x1014a380",
+          "end_va": "0x1014a386",
+          "symbol": "?ClassSize@?$IdealObjectCache@$0DA@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache48::DumpIdealBucket48ToFile",
+          "va": "0x1014a390",
+          "end_va": "0x1014a54b",
+          "symbol": "?Dump@?$IdealObjectCache@$0DA@@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "GetIdealBucket48Capacity",
+          "va": "0x1014a550",
+          "end_va": "0x1014a556",
+          "symbol": "?Capacity@?$IdealObjectCache@$0DA@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache48::GetCachedIdealObjectByIndex",
+          "va": "0x1014a560",
+          "end_va": "0x1014a5b5",
+          "symbol": "?Get@?$IdealObjectCache@$0DA@@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache48::SetCachedIdealObjectByIndex",
+          "va": "0x1014a5c0",
+          "end_va": "0x1014a6cc",
+          "symbol": "?Set@?$IdealObjectCache@$0DA@@@UAEXHPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "IdealObjectCache56::ConstructPackedBucketTable1015ca1c",
+          "va": "0x1014a6d0",
+          "end_va": "0x1014a718",
+          "symbol": "??0?$IdealObjectCache@$0DI@@@QAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache56::DeletingDestructPackedBucketTable1015ca1c",
+          "va": "0x1014a720",
+          "end_va": "0x1014a73e",
+          "symbol": "??_G?$IdealObjectCache@$0DI@@@UAEPAXI@Z"
+        },
+        {
+          "name": "IdealObjectCache56::DestructPackedBucketTable1015ca1c",
+          "va": "0x1014a740",
+          "end_va": "0x1014a74b",
+          "symbol": "??1?$IdealObjectCache@$0DI@@@UAE@XZ"
+        },
+        {
+          "name": "IdealObjectCache56::FindPackedBucketEntry1015ca1c",
+          "va": "0x1014a750",
+          "end_va": "0x1014a834",
+          "symbol": "?Find@?$IdealObjectCache@$0DI@@@UAEPAUIdealCacheObject@@PADHEE@Z"
+        },
+        {
+          "name": "IdealObjectCache56::Add",
+          "va": "0x1014a840",
+          "end_va": "0x1014a95c",
+          "symbol": "?Add@?$IdealObjectCache@$0DI@@@UAEXPAUIdealCacheObject@@E@Z"
+        },
+        {
+          "name": "GetIdealBucket56ClassSize204",
+          "va": "0x1014a960",
+          "end_va": "0x1014a966",
+          "symbol": "?ClassSize@?$IdealObjectCache@$0DI@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache56::DumpIdealBucket56ToFile",
+          "va": "0x1014a970",
+          "end_va": "0x1014ab2b",
+          "symbol": "?Dump@?$IdealObjectCache@$0DI@@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "GetIdealBucket56Capacity",
+          "va": "0x1014ab30",
+          "end_va": "0x1014ab36",
+          "symbol": "?Capacity@?$IdealObjectCache@$0DI@@@UAEHXZ"
+        },
+        {
+          "name": "IdealObjectCache56::GetCachedIdealObjectByIndex",
+          "va": "0x1014ab40",
+          "end_va": "0x1014ab95",
+          "symbol": "?Get@?$IdealObjectCache@$0DI@@@UAEPAUIdealCacheObject@@H@Z"
+        },
+        {
+          "name": "IdealObjectCache56::SetCachedIdealObjectByIndex",
+          "va": "0x1014aba0",
+          "end_va": "0x1014acac",
+          "symbol": "?Set@?$IdealObjectCache@$0DI@@@UAEXHPAUIdealCacheObject@@E@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7?$IdealObjectCache@$0M@@@6B@",
+          "va": "0x1015b2f8",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$0BA@@@6B@",
+          "va": "0x1015b318",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$0BI@@@6B@",
+          "va": "0x1015b338",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$0CA@@@6B@",
+          "va": "0x1015b358",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$0CJ@@@6B@",
+          "va": "0x1015b378",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$03@@6B@",
+          "va": "0x1015b398",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$07@@6B@",
+          "va": "0x1015b3b8",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$0DA@@@6B@",
+          "va": "0x1015c9fc",
+          "size": 32
+        },
+        {
+          "symbol": "??_7?$IdealObjectCache@$0DI@@@6B@",
+          "va": "0x1015ca1c",
+          "size": 32
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$0M@@@2PAEA",
+          "va": "0x10183ec8",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$0BA@@@2PAEA",
+          "va": "0x10184114",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$0BI@@@2PAEA",
+          "va": "0x10184214",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$0CA@@@2PAEA",
+          "va": "0x10184314",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$03@@2PAEA",
+          "va": "0x10184414",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$0CJ@@@2PAEA",
+          "va": "0x10184514",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$07@@2PAEA",
+          "va": "0x10184614",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$0DA@@@2PAEA",
+          "va": "0x1019a854",
+          "size": 256
+        },
+        {
+          "symbol": "?hash@?$IdealObjectCache@$0DI@@@2PAEA",
+          "va": "0x1019a954",
+          "size": 256
+        }
+      ]
     }
   ]
 }

@@ -7,6 +7,8 @@
 // creator constrains the complete object, including embedded state whose
 // contents are private to the constructor and later methods.
 struct CSMovedObject : CEntity {
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
     virtual void ResolveSavedFields();
     float baseAngles[3], rotationAngle, rotationAxis[3], rotationSpeed;
     void* collisionSpheres;
@@ -21,8 +23,11 @@ struct CSMovedObject : CEntity {
 };
 
 struct CSBaseSellObject : CSMovedObject {
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
+    virtual void ResolveSavedFields();
     float spawnTime;
-    short initialField;
+    short reflectionCount;
 };
 struct CSBlasterSellObject : CSBaseSellObject {
     CSBlasterSellObject();
@@ -84,7 +89,7 @@ struct CSBaseItemObject : CSMovedObject {
     virtual int GetClassSize();
     virtual int ReadFields(char*, char*);
     virtual void WriteFields(void*);
-    virtual int ParseKeyValue(unsigned, unsigned);
+    virtual int ParseKeyValue(char*, char*);
     virtual void ResolveTarget();
     virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
     virtual void OnThink();

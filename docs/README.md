@@ -44,7 +44,7 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 - [Startup & initialization RE](STARTUP-RE.md)
 - [Console commands & cvars](CONSOLE-COMMANDS.md)
 - [Localization packs & asset inventory](LOCALIZATION-PACKS.md)
-- [Frontend menus & UI windows](UI-MENUS-RE.md) *(stub)*
+- [Frontend menus & UI windows](UI-MENUS-RE.md)
 - [In-game HUD, scoreboard & overlays](HUD-RE.md) *(stub)*
 - [Input & camera systems](INPUT-AND-CAMERA-RE.md) *(stub)*
 - [Savegame & loadgame RE](SAVEGAME-RE.md)

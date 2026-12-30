@@ -32,7 +32,7 @@ struct CShineObject {
     virtual int Slot2c();
     virtual int Slot30();
     virtual void WriteFields(void*);
-    virtual int ParseKeyValue(unsigned, unsigned);
+    virtual int ParseKeyValue(char*, char*);
     virtual void ReadTypedFieldFromString(void*, ShineTypedFieldDescriptor*, char*);
     virtual int FindCaseInsensitiveEntry(char*, char*, ShineTypedFieldDescriptor*, void*);
     virtual void WriteNonDefaultFields(_iobuf*, void*, ShineTypedFieldDescriptor*);
