@@ -449,9 +449,21 @@ impl LoadedMap {
         });
     }
 
-    /// Spawn underwater `waterBubble0.ses` (`0x27`) bubbles along the submerged portion of a bullet
-    /// ray (`ClientSpawnEffectsAndContentsTrail` `0x10017ca0`, `ClientSpawnSpriteTrailAlongSegment` `0x10017a00`).
+    /// Spawn underwater `waterBubble0.ses` (`0x27`) bubbles along the submerged portion of a ray
+    /// (`ClientSpawnEffectsAndContentsTrail` `0x10017ca0`, `ClientSpawnSpriteTrailAlongSegment` `0x10017a00`).
     pub fn spawn_bullet_water_bubbles(&self, start: [f32; 3], end: [f32; 3], start_time: f32) {
+        self.spawn_water_bubbles_along_segment(start, end, 32.0, start_time);
+    }
+
+    /// Spawn underwater `waterBubble0.ses` (`0x27`) bubbles along the submerged portion of a segment
+    /// with the given spacing (`ClientSpawnSpriteTrailAlongSegment` `0x10017a00`).
+    pub fn spawn_water_bubbles_along_segment(
+        &self,
+        start: [f32; 3],
+        end: [f32; 3],
+        spacing: f32,
+        start_time: f32,
+    ) {
         let start_in = (self.point_contents(start) & CONTENTS_WATER) != 0;
         let end_in = (self.point_contents(end) & CONTENTS_WATER) != 0;
         if !start_in && !end_in {
@@ -480,12 +492,12 @@ impl LoadedMap {
         let dy = seg_b[1] - seg_a[1];
         let dz = seg_b[2] - seg_a[2];
         let len = (dx * dx + dy * dy + dz * dz).sqrt();
-        if len < 1.0 {
+        let spacing_i = (spacing as u32).max(1);
+        if len < 1.0 || spacing <= 0.0 {
             return;
         }
-        let spacing = 32.0f32;
         let mut seed = self.break_seed.get().wrapping_add(1);
-        let start_off = ((lcg_next(&mut seed) >> 16) % (spacing as u32)) as f32;
+        let start_off = ((lcg_next(&mut seed) >> 16) % spacing_i) as f32;
         self.break_seed.set(seed);
         let mut dist = start_off;
         while dist < len {
@@ -697,11 +709,76 @@ impl LoadedMap {
             .count()
     }
 
+    #[cfg(test)]
+    pub(crate) fn debris_fragment_count(&self) -> usize {
+        self.debris_fragments
+            .borrow()
+            .iter()
+            .filter(|f| matches!(f.kind, DebrisKind::Debris { .. }))
+            .count()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn debris_smoke_puff_count(&self) -> usize {
+        self.smoke_puffs
+            .borrow()
+            .iter()
+            .filter(|p| p.kind == SmokePuffKind::DebrisTrail)
+            .count()
+    }
+
     pub(crate) fn replay_explosion_sprays(&mut self, draws: &[u32]) {
         let sprays = self.particle_sprays.get_mut().iter_mut()
             .filter(|s| s.client_effect.as_deref().is_some_and(|name| name.starts_with(b"partExpl")));
         for (spray, &roll) in sprays.zip(draws) {
             spray.replay_draws = Some(roll);
+        }
+    }
+
+    /// Push `GrenadeDebris.smd` fragments matching `ClientSpawnRandomizedModelFragments`
+    /// (`0x100178f0`) + `ClientSpawnType6ModelFragment` (`0x100176b0`).
+    fn push_og_debris_fragments(
+        &self,
+        origin: [f32; 3],
+        normal: [f32; 3],
+        count: usize,
+        now: f32,
+        replay_only: bool,
+        rng: &mut crate::engine::runtime::MsvcrtRandom,
+    ) {
+        let mut frags = self.debris_fragments.borrow_mut();
+        for _ in 0..count {
+            let mut signed = || (rng.next_value() & 0x7fff) as f32 * 3.051851e-5 - 0.5;
+            let offset = signed() * 4.0 + 3.0;
+            let pos = std::array::from_fn(|i| origin[i] + normal[i] * offset);
+            let vel = [signed() * 800.0, signed() * 800.0, signed() * 800.0 + 300.0];
+            rng.next_value(); // GrenadeDebris media variant
+            let ttl = (rng.next_value() & 0x7fff) as f32 * 3.051851e-5 * 3.0 + 5.0;
+            let angles = std::array::from_fn(|_| (rng.next_value() & 31) as f32);
+            let mut angular = || (rng.next_value() & 0x7fff) as f32 * 3.051851e-5 * 2.0 - 1.0;
+            let avel = [angular(), angular(), 0.0];
+            let end = if now.is_nan() { f32::NAN } else { now + ttl };
+            push_capped(&mut frags, 128, DebrisFragment {
+                kind: DebrisKind::Debris {
+                    base: pos,
+                    start: now,
+                    born: now,
+                    end,
+                    base_angles: angles,
+                    trail_time: now,
+                    settled: false,
+                    mark_pending: true,
+                    replay_only,
+                },
+                pos,
+                vel,
+                angles,
+                avel,
+                ttl,
+                trail_accum: 0.0,
+                bounced_once: false,
+                restitution: 0.3,
+            });
         }
     }
 
@@ -716,59 +793,169 @@ impl LoadedMap {
         self.project_resolved_mark(origin, normal, radius, SurfaceMarkKind::Burn,
             [1.; 4], time, self.impact_anims.mark_burn, angle);
         for _ in 0..effects { rng.next_value(); }
-        let mut frags = self.debris_fragments.borrow_mut();
-        for _ in 0..count {
-            let mut signed = || rng.next_value() as f32 * 3.051851e-5 - 0.5;
-            let offset = signed() * 4. + 3.;
-            let pos = std::array::from_fn(|i| origin[i] + normal[i] * offset);
-            let vel = [signed() * 800., signed() * 800., signed() * 800. + 300.];
-            rng.next_value(); // GrenadeDebris media variant
-            let ttl = rng.next_value() as f32 * 3.051851e-5 * 3. + 5.;
-            let angles = std::array::from_fn(|_| (rng.next_value() & 31) as f32);
-            let mut angular = || rng.next_value() as f32 * 3.051851e-5 * 2. - 1.;
-            let avel = [angular(), angular(), 0.];
-            push_capped(&mut frags, 128, DebrisFragment {
-                kind: DebrisKind::Explosion { base: pos, start: time, born: time, angles },
-                pos, vel, angles, avel, ttl,
-                trail_accum: 0., bounced_once: false, restitution: 0.3,
-            });
-        }
+        self.push_og_debris_fragments(origin, normal, count, time, true, &mut rng);
     }
 
-    // ClientUpdateBouncingModelObject (0x10017480) only updates the render
-    // pose on unobstructed ticks. A collision restarts the trajectory at
-    // the hit point, preserving the previous pose for the current draw.
-    pub(super) fn step_explosion_fragment(&self, f: &mut DebrisFragment, now: f32, dt: f32) {
-        let DebrisKind::Explosion { base, start, born, angles } = &mut f.kind else { return };
-        if f.vel == [0.; 3] { return; }
+    /// Advance a single unified `DebrisKind::Debris` fragment matching
+    /// `UpdateBouncingModelObject` (`0x10017480`),
+    /// `ClientReflectObjectTrajectoryOnCollision` (`0x1000dad0`),
+    /// `ClientProjectObjectCollisionMark` (`0x100172b0`), and
+    /// `ClientUpdateTrajectoryTrailEffects` (`0x10007f60`).
+    /// Returns `false` when the fragment has expired.
+    fn step_one_debris_fragment(
+        &self,
+        frag: &mut DebrisFragment,
+        now: f32,
+        dt: f32,
+        smoke_trails: bool,
+        bullet_marks: bool,
+    ) -> bool {
+        let DebrisKind::Debris {
+            base,
+            start,
+            born,
+            end,
+            base_angles,
+            trail_time,
+            settled,
+            mark_pending,
+            replay_only,
+        } = &mut frag.kind
+        else {
+            return true;
+        };
+        if born.is_nan() {
+            *born = now;
+            *start = now;
+            *end = now + frag.ttl;
+            *trail_time = now;
+        }
+        if now >= *end {
+            return false;
+        }
+        if *settled {
+            let rem = *end - now;
+            if rem < 1.0 {
+                frag.pos[2] = base[2] - (1.0 - rem) * 16.0;
+            }
+            return true;
+        }
         let age = now - *start;
-        let mut next = std::array::from_fn(|k| base[k] + age * f.vel[k]);
+        let mut next = std::array::from_fn(|k| base[k] + age * frag.vel[k]);
         next[2] -= 0.5 * self.gravity * age * age;
-        if let Ok(hit) = self.trace_world_box(f.pos, next, [-2.; 3], [2.; 3]) && hit.fraction < 1. {
-            f.vel[2] -= self.gravity * (age - dt + dt * hit.fraction);
-            let dot = dot3(f.vel, hit.normal);
+        if let Ok(hit) = self.trace_world_box(frag.pos, next, [-2.0; 3], [2.0; 3]) && hit.fraction < 1.0 {
+            let hit_pos: [f32; 3] = std::array::from_fn(|k| frag.pos[k] + (next[k] - frag.pos[k]) * hit.fraction);
+            if !*replay_only && now - *born > 0.2 && *mark_pending {
+                *mark_pending = false;
+                if bullet_marks {
+                    let (size, angle) = {
+                        let mut rng = self.spray_rng.borrow_mut();
+                        // ClientProjectObjectCollisionMark (0x100172b0): markSize + (rand() & 31)
+                        let size = 16.0 + (rng.next_value() & 31) as f32;
+                        let _media = rng.next_value(); // ClientLookupMedia(21)
+                        let angle = (rng.next_value() & 0x7fff) as f32 * (360.0 / 32767.0);
+                        (size, angle)
+                    };
+                    self.project_resolved_mark(
+                        hit_pos,
+                        hit.normal,
+                        size,
+                        SurfaceMarkKind::Burn,
+                        [1.0; 4],
+                        now,
+                        self.impact_anims.mark_burn,
+                        angle,
+                    );
+                }
+            }
+            let step_dt = dt.max(0.0);
+            let hit_t = (age - step_dt + hit.fraction * step_dt).max(0.0);
+            let mut hit_vel = frag.vel;
+            hit_vel[2] -= self.gravity * hit_t;
+            let dot = dot3(hit_vel, hit.normal);
+            let restitution = frag.restitution;
             for k in 0..3 {
-                base[k] = f.pos[k] + (next[k] - f.pos[k]) * hit.fraction;
-                f.vel[k] = (f.vel[k] - 2. * dot * hit.normal[k]) * f.restitution;
+                base[k] = hit_pos[k];
+                frag.vel[k] = (hit_vel[k] - 2.0 * dot * hit.normal[k]) * restitution;
             }
             *start = now;
-            if hit.all_solid || (hit.normal[2] > 0. && f.vel[2] < 40.) {
-                f.vel = [0.; 3];
+            if hit.all_solid || (hit.normal[2] > 0.0 && frag.vel[2] < 40.0) {
+                *settled = true;
+                *base = frag.pos;
+                frag.vel = [0.0; 3];
             }
         } else {
-            f.pos = next;
-            f.angles = std::array::from_fn(|k| angles[k] + (now - *born) * f.avel[k]);
+            frag.pos = next;
+            let tumble_age = now - *born;
+            frag.angles = std::array::from_fn(|k| base_angles[k] + tumble_age * frag.avel[k]);
+            if !*replay_only && *mark_pending && *trail_time <= now {
+                let mut puffs = self.smoke_puffs.borrow_mut();
+                let mut t = *trail_time;
+                while t <= now {
+                    if smoke_trails {
+                        let ta = t - *start;
+                        let mut p = std::array::from_fn(|k| base[k] + ta * frag.vel[k]);
+                        p[2] -= 0.5 * self.gravity * ta * ta;
+                        // ClientUpdateTrajectoryTrailEffects (0x10007f60):
+                        // debris uses media 0x22 (smtrail1_sp..8_sp), flags=0x242 (growth nibble 4).
+                        let angle_deg = Self::timed_media_random_angle_deg(self.spray_rng.borrow_mut().next_value());
+                        let (end_time, inv_duration) = Self::smoke_inv_duration(t, 0.4);
+                        push_capped(&mut puffs, 384, SmokeTrailPuff {
+                            pos: p,
+                            radius: 30.0,
+                            grow_per_frame: 4.0,
+                            angle_deg,
+                            start_time: t,
+                            end_time,
+                            inv_duration,
+                            alpha: 0.4,
+                            kind: SmokePuffKind::DebrisTrail,
+                            last_step_time: None,
+                        });
+                    }
+                    t += 0.06;
+                }
+                *trail_time = t;
+            }
+        }
+        true
+    }
+
+    /// Advance all non-replay `DebrisKind::Debris` fragments on their simulation/demo clock.
+    pub fn step_debris_fragments(&self, now: f32, dt: f32, smoke_trails: bool, bullet_marks: bool) {
+        let mut frags = self.debris_fragments.borrow_mut();
+        let mut i = 0;
+        while i < frags.len() {
+            if matches!(frags[i].kind, DebrisKind::Debris { replay_only: false, .. })
+                && !self.step_one_debris_fragment(&mut frags[i], now, dt, smoke_trails, bullet_marks)
+            {
+                frags.swap_remove(i);
+                continue;
+            }
+            i += 1;
         }
     }
 
-    pub fn spawn_explosion_debris(&self, origin: [f32; 3], normal: [f32; 3], weapon_idx: usize) {
+    /// Advance a single EffectLab `replay_only: true` debris fragment (frozen `replay_smoke` sprites
+    /// and decals are replayed separately, so live smoke and bounce marks are suppressed).
+    pub(super) fn step_replay_debris_fragment(&self, frag: &mut DebrisFragment, now: f32, dt: f32) -> bool {
+        self.step_one_debris_fragment(frag, now, dt, false, false)
+    }
+
+    pub fn spawn_explosion_debris(&self, origin: [f32; 3], normal: [f32; 3], weapon_idx: usize, now: f32) {
         let count = match weapon_idx {
             3 => 5,
             5 => 8,
             _ => return,
         };
         let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
-        self.spawn_randomized_fragments_along_normal(origin, n, count, |_| DebrisKind::Debris);
+        let mut rng = self.spray_rng.borrow_mut();
+        self.push_og_debris_fragments(origin, n, count, now, false, &mut rng);
+    }
+
+    pub(super) fn spawn_breakable_debris(&self, origin: [f32; 3], count: usize) {
+        let mut rng = self.spray_rng.borrow_mut();
+        self.push_og_debris_fragments(origin, [0.0, 0.0, 1.0], count, f32::NAN, false, &mut rng);
     }
 
     pub fn take_brass_sounds(&self) -> Vec<[f32; 3]> {
@@ -777,45 +964,6 @@ impl LoadedMap {
 
     pub fn take_gib_sounds(&self) -> Vec<[f32; 3]> {
         std::mem::take(&mut *self.pending_gib_sounds.borrow_mut())
-    }
-
-    pub(super) fn spawn_randomized_fragments(&self, origin: [f32; 3], count: usize, kind_fn: impl FnMut(usize) -> DebrisKind) {
-        self.spawn_randomized_fragments_along_normal(origin, [0.0, 0.0, 1.0], count, kind_fn);
-    }
-
-    pub(super) fn spawn_randomized_fragments_along_normal(
-        &self,
-        origin: [f32; 3],
-        normal: [f32; 3],
-        count: usize,
-        mut kind_fn: impl FnMut(usize) -> DebrisKind,
-    ) {
-        let mut frags = self.debris_fragments.borrow_mut();
-        let mut seed = self.break_seed.get();
-        let mut next_unit = || lcg_unit_f32(&mut seed) - 0.5;
-        for i in 0..count {
-            let n_off = (next_unit() * 4.0) + 3.0;
-            let vx = (next_unit() * 2.0) * 400.0;
-            let vy = (next_unit() * 2.0) * 400.0;
-            let vz = (next_unit() * 2.0) * 400.0 + 300.0;
-            let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
-            push_capped(&mut frags, 128, DebrisFragment {
-                kind: kind_fn(i),
-                pos: [
-                    origin[0] + normal[0] * n_off,
-                    origin[1] + normal[1] * n_off,
-                    origin[2] + normal[2] * n_off,
-                ],
-                vel: [vx, vy, vz],
-                angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
-                avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
-                ttl,
-                trail_accum: 0.06,
-                bounced_once: false,
-                restitution: 0.3,
-            });
-        }
-        self.break_seed.set(seed);
     }
 
     /// Spawn player gib fragments (`PlayerDie` `0x10116d40`, `ClientSpawnRandomMovingModelsFromList` `0x10011ec0`).

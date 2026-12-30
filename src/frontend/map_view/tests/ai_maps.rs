@@ -367,19 +367,19 @@ fn weapon_effect_debris_smoke_growth_and_grenade_speed_match_og() {
     assert!(map.debris_model.is_some(), "grenadeDebris.smd should load");
 
     // Grenade (0x22) spawns 5 debris fragments; Rocket (0x23) spawns 8 along the normal.
-    map.spawn_explosion_debris([10.0, 20.0, 30.0], [1.0, 0.0, 0.0], 3);
+    map.spawn_explosion_debris([10.0, 20.0, 30.0], [1.0, 0.0, 0.0], 3, 1.0);
     assert_eq!(map.debris_fragments.borrow().len(), 5);
     assert!(map.debris_fragments.borrow().iter().all(|f| {
-        f.kind == DebrisKind::Debris
+        matches!(f.kind, DebrisKind::Debris { replay_only: false, mark_pending: true, .. })
             && (f.restitution - 0.3).abs() < 1e-6
             && f.pos[1] == 20.0
             && f.pos[2] == 30.0
             && f.pos[0] >= 11.0
             && f.pos[0] <= 15.0
     }));
-    map.spawn_explosion_debris([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 5);
+    map.spawn_explosion_debris([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 5, 1.0);
     assert_eq!(map.debris_fragments.borrow().len(), 13);
-    map.spawn_explosion_debris([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 6);
+    map.spawn_explosion_debris([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 6, 1.0);
     assert_eq!(map.debris_fragments.borrow().len(), 13);
 
     // Smoke puff growth nibble matches 0x212 (1.0) for projectile smoke and 0xa00 (0.0) for bubbles.
@@ -573,6 +573,142 @@ fn shell_casings_match_og_rng_physics_and_trails() {
     assert!(map.take_brass_sounds().is_empty(), "brass sound must only play once");
     assert_eq!(map.smoke_puffs.borrow().len(), puffs_after_bounce, "brass smoke trail must stop after first bounce past 0.2s");
     assert_eq!(rng_pos(&map), before_bounce + 1);
+}
+
+#[test]
+fn debris_fragments_match_og_bounce_marks_smoke_cutoff_and_sink() {
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(map) = super::super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+
+    let origin = map.spawn_pos;
+    map.debris_fragments.borrow_mut().clear();
+    map.smoke_puffs.borrow_mut().clear();
+    map.surface_marks.borrow_mut().clear();
+    map.spawn_explosion_debris(origin, [0.0, 0.0, 1.0], 3, 1.0);
+    {
+        let frags = map.debris_fragments.borrow();
+        assert_eq!(frags.len(), 5);
+        for f in frags.iter() {
+            assert!(f.angles.iter().all(|&a| (0.0..=31.0).contains(&a)), "angles out of 0..31: {:?}", f.angles);
+            assert_eq!(f.avel[2], 0.0);
+            assert!(f.avel[0].abs() <= 1.0 && f.avel[1].abs() <= 1.0, "avel out of -1..1: {:?}", f.avel);
+            assert!((f.restitution - 0.3).abs() < 1e-6);
+            assert!(f.ttl >= 5.0 && f.ttl <= 8.0 + 1e-4, "ttl out of 5..8: {}", f.ttl);
+        }
+    }
+
+    // Smoke trail emission respects smoke_trails toggle and emits smtrail1_sp..8_sp parameters.
+    map.debris_fragments.borrow_mut().truncate(1);
+    map.step_debris_fragments(1.06, 0.05, false, true);
+    assert!(map.smoke_puffs.borrow().is_empty(), "smoke_trails=false must suppress debris puffs");
+    map.step_debris_fragments(1.12, 0.05, true, true);
+    {
+        let puffs = map.smoke_puffs.borrow();
+        assert!(!puffs.is_empty(), "expected DebrisTrail puff");
+        assert_eq!(puffs[0].kind, SmokePuffKind::DebrisTrail);
+        assert_eq!(puffs[0].radius, 30.0);
+        assert_eq!(puffs[0].grow_per_frame, 4.0);
+        assert!((puffs[0].alpha - 0.4).abs() < 1e-6);
+        assert!((puffs[0].end_time - puffs[0].start_time - 0.4).abs() < 1e-5);
+    }
+
+    // Collision within 0.2s must leave mark_pending=true and emit no burn mark.
+    map.debris_fragments.borrow_mut().clear();
+    map.smoke_puffs.borrow_mut().clear();
+    map.surface_marks.borrow_mut().clear();
+    map.debris_fragments.borrow_mut().push(DebrisFragment {
+        kind: DebrisKind::Debris {
+            base: [origin[0], origin[1], origin[2] - 10.0],
+            start: 10.0,
+            born: 10.0,
+            end: 16.0,
+            base_angles: [0.0; 3],
+            trail_time: 10.0,
+            settled: false,
+            mark_pending: true,
+            replay_only: false,
+        },
+        pos: [origin[0], origin[1], origin[2] + 5.0],
+        vel: [0.0, 0.0, -5000.0],
+        angles: [0.0; 3],
+        avel: [0.0; 3],
+        ttl: 6.0,
+        trail_accum: 0.0,
+        bounced_once: false,
+        restitution: 0.3,
+    });
+    map.step_debris_fragments(10.1, 0.05, true, true);
+    assert!(map.surface_marks.borrow().is_empty(), "collision within 0.2s must not leave a burn mark");
+    assert!(matches!(map.debris_fragments.borrow()[0].kind, DebrisKind::Debris { mark_pending: true, .. }));
+
+    // Unobstructed flight after early bounce continues smoking.
+    if let DebrisKind::Debris { base, start, settled, .. } = &mut map.debris_fragments.borrow_mut()[0].kind {
+        *base = origin;
+        *start = 10.12;
+        *settled = false;
+    }
+    map.debris_fragments.borrow_mut()[0].pos = origin;
+    map.debris_fragments.borrow_mut()[0].vel = [0.0, 0.0, 50.0];
+    map.step_debris_fragments(10.18, 0.05, true, true);
+    assert!(!map.smoke_puffs.borrow().is_empty(), "early bounce must not cut off debris smoke");
+
+    // First collision past 0.2s clears mark_pending, projects a burn mark, and stops smoke permanently.
+    // Pick an opaque horizontal floor with open air above it so decal clipping succeeds
+    // (enter.SLV's spawn_pos sits above a Cutout floor that properly skips decals).
+    let mark_floor = map
+        .surfaces
+        .iter()
+        .find_map(|s| {
+            if s.blend != SurfaceBlend::Opaque || s.breakable.is_some() || s.mover.is_some() || s.rotator.is_some() {
+                return None;
+            }
+            if (s.bounds_max[2] - s.bounds_min[2]).abs() > 0.5
+                || (s.bounds_max[0] - s.bounds_min[0]) < 64.0
+                || (s.bounds_max[1] - s.bounds_min[1]) < 64.0
+            {
+                return None;
+            }
+            let cx = (s.bounds_min[0] + s.bounds_max[0]) * 0.5;
+            let cy = (s.bounds_min[1] + s.bounds_max[1]) * 0.5;
+            let p = [cx, cy, s.bounds_max[2] + 16.0];
+            let tr = map.trace_world_box(p, [cx, cy, s.bounds_max[2] - 8.0], [-2.0; 3], [2.0; 3]).ok()?;
+            (!map.point_solid(p) && tr.fraction < 1.0 && tr.normal[2] > 0.9).then_some([cx, cy, s.bounds_max[2]])
+        })
+        .expect("enter.SLV should have an opaque horizontal floor");
+    let drop_start = [mark_floor[0], mark_floor[1], mark_floor[2] + 16.0];
+    if let DebrisKind::Debris { base, start, settled, .. } = &mut map.debris_fragments.borrow_mut()[0].kind {
+        *base = drop_start;
+        *start = 10.25;
+        *settled = false;
+    }
+    map.debris_fragments.borrow_mut()[0].pos = drop_start;
+    map.debris_fragments.borrow_mut()[0].vel = [0.0, 0.0, -5000.0];
+    map.step_debris_fragments(10.35, 0.05, true, true);
+    assert_eq!(map.surface_marks.borrow().len(), 1, "first collision past 0.2s must project a burn mark");
+    assert!(matches!(map.debris_fragments.borrow()[0].kind, DebrisKind::Debris { mark_pending: false, .. }));
+    let puffs_after_bounce = map.smoke_puffs.borrow().len();
+
+    if let DebrisKind::Debris { base, start, settled, .. } = &mut map.debris_fragments.borrow_mut()[0].kind {
+        *base = origin;
+        *start = 10.4;
+        *settled = false;
+    }
+    map.debris_fragments.borrow_mut()[0].pos = origin;
+    map.debris_fragments.borrow_mut()[0].vel = [0.0, 0.0, 50.0];
+    map.step_debris_fragments(10.46, 0.05, true, true);
+    map.step_debris_fragments(10.56, 0.05, true, true);
+    assert_eq!(map.smoke_puffs.borrow().len(), puffs_after_bounce, "debris smoke must stop after first bounce past 0.2s");
+
+    // Settled debris sinks 16 units over final 1.0s and expires at end.
+    if let DebrisKind::Debris { base, settled, .. } = &mut map.debris_fragments.borrow_mut()[0].kind {
+        *base = [0.0, 0.0, 100.0];
+        *settled = true;
+    }
+    map.step_debris_fragments(15.5, 0.05, true, true);
+    assert!((map.debris_fragments.borrow()[0].pos[2] - 92.0).abs() < 1e-4, "must sink 8 units at 0.5s remaining");
+    map.step_debris_fragments(16.0, 0.05, true, true);
+    assert!(map.debris_fragments.borrow().is_empty(), "must expire at end");
 }
 
 #[test]

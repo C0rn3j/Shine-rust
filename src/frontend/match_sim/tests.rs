@@ -940,3 +940,39 @@ fn match_runner_two_independent_streams_full_lifecycle_and_clean_restart() {
         pre_restart_alpha
     );
 }
+
+#[test]
+fn settled_grenade_stops_emitting_smoke_trail() {
+    let Some((_, mut world)) = load_enter_headless() else { return };
+    let mut ms = make_dm_match(Some(10), None);
+    let dt = 1.0 / 20.0;
+    let mut proj = crate::frontend::map_view::Projectile::fire_player(
+        3,
+        world.spawn_pos,
+        ([0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),
+        1.0,
+        0.0,
+        0.0,
+    );
+    proj.vel = [0.0, 0.0, -50.0];
+    proj.next_trail_time = 0.0;
+    proj.id = ms.entity_ids.allocate();
+    ms.projectiles.push(proj);
+
+    let mut settled_trail_events = 0usize;
+    let mut saw_settled = false;
+    for tick in 0..40 {
+        let now = (tick + 1) as f32 * dt;
+        let was_settled = ms.projectiles.first().is_some_and(|p| p.is_settled());
+        let events = step_match(&mut world, &mut ms, &[], dt, default_cfg(now));
+        if was_settled {
+            saw_settled = true;
+            settled_trail_events += events
+                .iter()
+                .filter(|e| matches!(e, GameplayEvent::ProjectileTrail { weapon_idx: 3, .. }))
+                .count();
+        }
+    }
+    assert!(saw_settled, "expected grenade to settle on floor");
+    assert_eq!(settled_trail_events, 0, "settled grenade must not emit ProjectileTrail events");
+}

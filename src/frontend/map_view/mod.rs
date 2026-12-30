@@ -502,7 +502,7 @@ impl LoadedMap {
         }
         let debris = std::mem::take(&mut self.world.pending_breakable_debris);
         for (origin, count) in debris {
-            self.spawn_randomized_fragments(origin, count, |_| DebrisKind::Debris);
+            self.spawn_breakable_debris(origin, count);
         }
     }
 

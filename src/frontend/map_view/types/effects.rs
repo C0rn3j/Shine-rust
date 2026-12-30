@@ -1027,8 +1027,17 @@ impl BreakableBrush {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::frontend::map_view) enum DebrisKind {
-    Explosion { base: [f32; 3], start: f32, born: f32, angles: [f32; 3] },
-    Debris,
+    Debris {
+        base: [f32; 3],
+        start: f32,
+        born: f32,
+        end: f32,
+        base_angles: [f32; 3],
+        trail_time: f32,
+        settled: bool,
+        mark_pending: bool,
+        replay_only: bool,
+    },
     Cartridge {
         base: [f32; 3],
         start: f32,

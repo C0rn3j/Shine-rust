@@ -508,8 +508,20 @@ impl Sdl3Window {
                     pos = origin;
                     (None, 6., Some(0))
                 }
-                Kind::Grenade => (Some(Mark::Burn), 30.0, Some(3)),
-                Kind::Rocket => (Some(Mark::Burn), 50.0, Some(5)),
+                Kind::Grenade => {
+                    if age < 0.1 {
+                        map.spawn_explosion_sprays(hit.origin, hit.normal, 3, spawn);
+                        map.spawn_explosion_debris(hit.origin, hit.normal, 3, spawn);
+                    }
+                    (Some(Mark::Burn), 30.0, Some(3))
+                }
+                Kind::Rocket => {
+                    if age < 0.1 {
+                        map.spawn_explosion_sprays(hit.origin, hit.normal, 5, spawn);
+                        map.spawn_explosion_debris(hit.origin, hit.normal, 5, spawn);
+                    }
+                    (Some(Mark::Burn), 50.0, Some(5))
+                }
                 Kind::Blaster => (Some(Mark::HyperBlaster), 16.0, Some(6)),
                 Kind::SonicCloud => {
                     map.spawn_sonic_cloud(hit.origin, 3.0 - age);
@@ -787,6 +799,7 @@ impl Sdl3Window {
                 feet[2] -= last.player.pose().view_height as f32;
                 let scene_now = player.scene_time(last);
                 map.step_shell_casings(scene_now, elapsed, self.brass_trail, self.game_options.smoke_trails);
+                map.step_debris_fragments(scene_now, elapsed, self.game_options.smoke_trails, self.game_options.bullet_marks);
                 for pos in map.take_brass_sounds() {
                     self.sfx.play_at("weapon/brass.wav", pos, 0.7);
                 }

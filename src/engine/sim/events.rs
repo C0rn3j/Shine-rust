@@ -169,6 +169,7 @@ pub enum GameplayEvent {
     },
     ProjectileTrail {
         weapon_idx: usize,
+        prev_pos: [f32; 3],
         pos: [f32; 3],
         in_water: bool,
     },

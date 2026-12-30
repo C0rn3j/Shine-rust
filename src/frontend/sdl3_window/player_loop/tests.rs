@@ -643,3 +643,48 @@ fn landing_event_drives_weapon_spring_dip_smoothly_for_normal_and_rocket_weapons
         assert!(pres.view_weapon_spring.rendered_z.abs() < 0.05, "weapon {weapon} did not settle");
     }
 }
+
+#[test]
+fn grenade_detonation_variants_spawn_debris_and_smoke_trails() {
+    use crate::engine::sim::ProjectileImpactKind;
+    let Some((_, mut map)) = load_enter_headless() else { return };
+    let (ms, _) = make_test_match(map.spawn_pos);
+    let opts = GameOptionsSettings {
+        smoke_trails: true,
+        bullet_marks: true,
+        ..Default::default()
+    };
+    let loc = LocalizationTable::default();
+    let mut hud_feed = Vec::new();
+    let mut audio = RecordingAudioSink::default();
+    let mut pres = LocalPresentationState::default();
+    let cmd = PlayerCommand::default();
+    let origin = map.spawn_pos;
+
+    for (i, kind) in [
+        ProjectileImpactKind::Fuse,
+        ProjectileImpactKind::BotBlood,
+        ProjectileImpactKind::Expired,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let events = [GameplayEvent::ProjectileImpactVisual {
+            weapon_idx: 3,
+            pos: origin,
+            normal: [0.0, 0.0, 1.0],
+            kind,
+        }];
+        let _ = consume_presentation_events(
+            &mut map, &ms, &mut pres, None, &events, &opts, 3.5, &loc, &mut hud_feed, 3.0, &mut audio, 1.0,
+        );
+        assert_eq!(
+            map.debris_fragment_count(),
+            (i + 1) * 5,
+            "grenade {kind:?} must spawn 5 debris fragments"
+        );
+    }
+
+    apply_presentation_timers(&mut map, &ms, &mut pres, None, &cmd, 0.06, &opts, true, &mut audio, 1.06);
+    assert!(map.debris_smoke_puff_count() > 0, "expected DebrisTrail puffs from grenade debris");
+}

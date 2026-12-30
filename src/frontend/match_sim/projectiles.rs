@@ -86,14 +86,25 @@ pub(super) fn step_projectiles_and_explosions(
                 next_projectiles.push(shot);
             }
         };
-        proj.in_water = (map.point_contents(proj.pos) & 0x38) != 0;
-        if matches!(proj.weapon_idx, 3 | 5) && now_sec >= proj.next_trail_time {
-            events.push(GameplayEvent::ProjectileTrail {
-                weapon_idx: proj.weapon_idx,
-                pos: proj.pos,
-                in_water: proj.in_water,
-            });
-            proj.next_trail_time = now_sec + 0.05;
+        let contents = map.point_contents(proj.pos);
+        proj.in_water = (contents & 0x38) != 0;
+        if matches!(proj.weapon_idx, 3 | 5) {
+            if proj.is_settled() {
+                // OG ClientSpawnProjectileSmokeTrail (0x10007ce0): obj->trajectory == 1 stops smoke.
+                proj.next_trail_time = now_sec;
+            } else if now_sec >= proj.next_trail_time {
+                let in_water = (contents & 0x20) != 0;
+                if (contents & 0x38) == 0 || in_water {
+                    let prev_pos = std::array::from_fn(|k| proj.pos[k] - proj.vel[k] * 0.05);
+                    events.push(GameplayEvent::ProjectileTrail {
+                        weapon_idx: proj.weapon_idx,
+                        prev_pos,
+                        pos: proj.pos,
+                        in_water,
+                    });
+                }
+                proj.next_trail_time = now_sec + 0.05;
+            }
         }
         use crate::frontend::map_view::projectile::{
             begin_step, Contact, FlightSegment, ProjectileStep,
@@ -176,6 +187,12 @@ pub(super) fn step_projectiles_and_explosions(
         };
         let actor = flight.actor_contact_multi(map, &mut proj, &living_humans_pos_vel);
         if let Some((None, Some(_human_id), hit)) = actor {
+            events.push(GameplayEvent::ProjectileImpactVisual {
+                weapon_idx: proj.weapon_idx,
+                pos: hit,
+                normal: [-proj_dir[0], -proj_dir[1], -proj_dir[2]],
+                kind: ProjectileImpactKind::BotBlood,
+            });
             explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_actor, proj.owner_bot));
             match_state.entity_ids.free(proj.id);
             continue;

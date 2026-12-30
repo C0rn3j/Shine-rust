@@ -220,6 +220,7 @@ pub(super) fn apply_presentation_timers(
         );
     }
     map.step_shell_casings(now_sec, frame_dt, brass_trail, options.smoke_trails);
+    map.step_debris_fragments(now_sec, frame_dt, options.smoke_trails, options.bullet_marks);
     for pos in map.take_brass_sounds() {
         audio.play_at("weapon/brass.wav", pos, 0.7);
     }
@@ -644,9 +645,11 @@ pub(super) fn consume_presentation_events(
                 );
                 out.counts.world_effects_spawned += 1;
             }
-            GameplayEvent::ProjectileTrail { weapon_idx, pos, in_water } => {
+            GameplayEvent::ProjectileTrail { weapon_idx, prev_pos, pos, in_water } => {
                 if *in_water {
-                    map.spawn_bubble_puff(*pos, now_sec);
+                    // OG ClientSpawnProjectileSmokeTrail (0x10007ce0): media->trailRadius * 0.25f.
+                    let spacing = if *weapon_idx == 3 { 12.5 } else { 16.0 };
+                    map.spawn_water_bubbles_along_segment(*prev_pos, *pos, spacing, now_sec);
                 } else if options.smoke_trails {
                     let (radius, life) = if *weapon_idx == 3 { (50.0, 1.5) } else { (64.0, 2.0) };
                     map.spawn_smoke_puff(*pos, radius, now_sec, life);
@@ -682,6 +685,10 @@ pub(super) fn consume_presentation_events(
                         weapon_idx: Some(*weapon_idx),
                     });
                     out.counts.impact_effects_added += 1;
+                    if matches!(weapon_idx, 3 | 5) {
+                        map.spawn_explosion_sprays(*pos, *normal, *weapon_idx, now_sec);
+                        map.spawn_explosion_debris(*pos, *normal, *weapon_idx, now_sec);
+                    }
                 }
                 ProjectileImpactKind::BrushOrSolid => {
                     let (mark_kind, mark_rad) = match weapon_idx {
@@ -696,7 +703,7 @@ pub(super) fn consume_presentation_events(
                     }
                     if matches!(weapon_idx, 3 | 5 | 6) {
                         map.spawn_explosion_sprays(*pos, *normal, *weapon_idx, now_sec);
-                        map.spawn_explosion_debris(*pos, *normal, *weapon_idx);
+                        map.spawn_explosion_debris(*pos, *normal, *weapon_idx, now_sec);
                     }
                 }
                 ProjectileImpactKind::WallHyperblaster => {
@@ -708,10 +715,11 @@ pub(super) fn consume_presentation_events(
                     map.trigger_surface_flare_at_point(*pos, 30.0, now_sec);
                     map.project_surface_mark(*pos, *normal, 30.0, SurfaceMarkKind::Burn, [1.0; 4]);
                     map.spawn_explosion_sprays(*pos, *normal, *weapon_idx, now_sec);
-                    map.spawn_explosion_debris(*pos, *normal, *weapon_idx);
+                    map.spawn_explosion_debris(*pos, *normal, *weapon_idx, now_sec);
                 }
                 ProjectileImpactKind::Expired => {
                     map.spawn_explosion_sprays(*pos, *normal, *weapon_idx, now_sec);
+                    map.spawn_explosion_debris(*pos, *normal, *weapon_idx, now_sec);
                 }
             },
             GameplayEvent::Explosion { weapon_idx, pos, color, .. } => {

@@ -265,6 +265,10 @@ impl ProjectileClock {
 }
 
 impl Projectile {
+    pub(crate) fn is_settled(&self) -> bool {
+        self.clock.settled
+    }
+
     pub(crate) fn dispatch_time(&mut self, dt: f32) -> f32 {
         let c = &mut self.clock;
         if !c.started {

@@ -1191,21 +1191,27 @@ impl LoadedMap {
             let step_dt = flare_dt.min(0.05);
             let mut i = 0;
             while i < frags.len() {
-                if matches!(frags[i].kind, DebrisKind::Cartridge { .. }) {
-                    // Shell casings step via LoadedMap::step_shell_casings on their simulation/demo clock.
-                    i += 1;
-                    continue;
+                match frags[i].kind {
+                    DebrisKind::Cartridge { .. } | DebrisKind::Debris { replay_only: false, .. } => {
+                        // Shell casings and debris step via LoadedMap::step_shell_casings /
+                        // LoadedMap::step_debris_fragments on their simulation/demo/lab clock.
+                        i += 1;
+                        continue;
+                    }
+                    DebrisKind::Debris { replay_only: true, .. } => {
+                        // EffectLab advances the engine at 20 Hz; snapshot times drive trajectory evaluation.
+                        if !self.step_replay_debris_fragment(&mut frags[i], frame.time_sec, 0.05) {
+                            frags.swap_remove(i);
+                        } else {
+                            i += 1;
+                        }
+                        continue;
+                    }
+                    DebrisKind::Gib(_) | DebrisKind::RobotGib(_) => {}
                 }
                 frags[i].ttl -= step_dt;
                 if frags[i].ttl <= 0.0 {
                     frags.swap_remove(i);
-                    continue;
-                }
-                if matches!(frags[i].kind, DebrisKind::Explosion { .. }) {
-                    // The lab advances the engine at 20 Hz. Snapshot times
-                    // are quantized and only drive trajectory evaluation.
-                    self.step_explosion_fragment(&mut frags[i], frame.time_sec, 0.05);
-                    i += 1;
                     continue;
                 }
                 let vel_sq = frags[i].vel[0] * frags[i].vel[0]
@@ -1269,7 +1275,6 @@ impl LoadedMap {
                     for axis in 0..3 {
                         frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
                     }
-                    let emit_debris = frame.opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3];
                     // OG ClientUpdateTrajectoryTrailEffects (0x10007f60) / ClientEmitTrajectoryMediaTrail
                     // (0x10007e50): emits BloodTrail0 (0x17) / BloodTrail1 (0x57) every 0.15s while
                     // moving, radius=20.0, life=2.0s, total descent=50.0,
@@ -1292,29 +1297,6 @@ impl LoadedMap {
                                 WorldEffectKind::BloodTrail
                             };
                             self.spawn_world_effect(kind, pos, None, frame.time_sec - lag);
-                        }
-                    } else if emit_debris {
-                        frags[i].trail_accum += step_dt;
-                        if frags[i].trail_accum >= 0.06 {
-                            frags[i].trail_accum -= 0.06;
-                            let mut seed = self.break_seed.get();
-                            let angle_deg = Self::timed_media_random_angle_deg(lcg_next(&mut seed) >> 16);
-                            self.break_seed.set(seed);
-                            // ClientUpdateTrajectoryTrailEffects (0x10007f60):
-                            // debris uses media 0x22 flags=0x242 (growth nibble 4).
-                            let (end_time, inv_duration) = Self::smoke_inv_duration(frame.time_sec, 0.4);
-                            self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
-                                pos: frags[i].pos,
-                                radius: 30.0,
-                                grow_per_frame: 4.0,
-                                angle_deg,
-                                start_time: frame.time_sec,
-                                end_time,
-                                inv_duration,
-                                alpha: 0.4,
-                                kind: SmokePuffKind::DebrisTrail,
-                                last_step_time: None,
-                            });
                         }
                     }
                 }
@@ -1356,13 +1338,13 @@ impl LoadedMap {
                     continue;
                 }
                 let frag_model = match f.kind {
-                    DebrisKind::Debris | DebrisKind::Explosion { .. } => self.debris_model.as_ref(),
+                    DebrisKind::Debris { .. } => self.debris_model.as_ref(),
                     DebrisKind::Cartridge { .. } => None,
                     DebrisKind::Gib(idx) => self.gib_models.get(idx),
                     DebrisKind::RobotGib(idx) => self.robot_gib_models.get(idx).or_else(|| self.gib_models.get(idx)),
                 };
                 if let Some(model) = frag_model {
-                    if matches!(f.kind, DebrisKind::Explosion { .. }) {
+                    if matches!(f.kind, DebrisKind::Debris { .. }) {
                         let ([a,b,c], [d,e,g], [h,i,j]) = portal_angles_to_basis(f.angles);
                         let [x,y,z] = f.pos;
                         let world = [a,b,c,0., -d,-e,-g,0., h,i,j,0., x,y,z,1.];

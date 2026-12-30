@@ -914,12 +914,12 @@ impl LabScenarioDriver {
                             }
                             (5, None) => {
                                 map.spawn_explosion_sprays(event_pos, normal, 5, t0);
-                                map.spawn_explosion_debris(event_pos, normal, 5);
+                                map.spawn_explosion_debris(event_pos, normal, 5, t0);
                                 map.project_surface_mark(event_pos, normal, 50.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
                             (3, None) => {
                                 map.spawn_explosion_sprays(pos, normal, 3, t0);
-                                map.spawn_explosion_debris(pos, normal, 3);
+                                map.spawn_explosion_debris(pos, normal, 3, t0);
                                 map.project_surface_mark(pos, normal, 30.0, SurfaceMarkKind::Burn, [1.0; 4]);
                             }
                             (6, _) => {
@@ -954,6 +954,9 @@ impl LabScenarioDriver {
                         self.shock_wave_spawned = true;
                         map.spawn_world_effect(WorldEffectKind::ShockWave, pos, None, time_sec);
                     }
+                }
+                if self.trace.is_none() {
+                    map.step_debris_fragments(time_sec, 0.05, smoke_trails, true);
                 }
                 if self.spawned && matches!(weapon_idx, 5 | 6) && let Some(pos) = self.impact_origin {
                     let max_ttl = if weapon_idx == 5 { 0.65 } else { 0.55 };
