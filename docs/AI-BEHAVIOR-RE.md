@@ -465,16 +465,25 @@ All five shipped bot scripts (`baster.map`, `Gregor.map`, `Lr300.map`, `mario.ma
 
 ## 14. Hidden AI Callback Registration Table (`0x1017d280..0x1017d9a0`)
 
-`ShineEng.dll` contains a single contiguous 12-byte-entry `(const char *name, void *fn, uint32_t tag)` registration table in `.data` at `0x1017d280..0x1017d9a0` (**152 entries**, **144 unique code pointers**). Because these callbacks are registered via data pointers rather than direct `call`/`push` references, most of them are **missing as defined functions** (or carry generic auto-names) in Ghidra.
+The [built-in procedure table](../decomp/src/ShineEng/builtin_ai.cpp)
+contains 152 named entries and a null terminator at `0x1017d9a0`. All 144
+distinct callback addresses have function entries in the ShineEng inventory.
+Each 12-byte record holds a name pointer, a callback pointer and a 16-bit
+hash initialized to zero, followed by two bytes of alignment.
+
+`ResolveIdealObjectClassOrTemplate` (`100e7210`) checks the dynamic registry,
+then the cached entry for the name's eight-bit hash, then the table.
+It checks both hash and case-insensitive name. If the first scan fails,
+it computes hashes as it walks the table again, stopping at the first
+match. `FindOrCreateNamedAIProcedure` (`100d2730`) also caches the matching
+entry. Matching the table verifies the pointers independently of the
+callback implementations.
 
 - **`0x1017d280..0x1017d657` — 82 per-bot AI callbacks** (`Baster`: 16, `Mario`: 17, `Lr300`: 17, `Ron`: 16, `Gregor`: 16):
   - `R_*_BaseGetItem`: `Baster` `0x100790a0`, `Mario` `0x1007f4e0`, `Lr300` `0x10085e60`, `Ron` `0x1008b4d0`, `Gregor` `0x10091190` *(all 5 created & saved in Ghidra; `Baster` and `Lr300` ported to `bot_logic.rs`)*.
-  - `R_*_TakeItem`: `Baster` `0x10079460`, `Mario` `0x1007f990`, `Lr300` `0x10086230`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550` *(missing in Ghidra)*.
-  - `R_*_BaseOrgCtrl`: `Baster` `0x1007a100`, `Mario` `0x10080620`, `Lr300`/`Ron`/`Gregor` shared `0x1008c500` *(missing in Ghidra)*.
-  - `*_FindItem_Think`: `Mario` `0x1007b350` (`UpdateBotCombatAndItemBehavior_1007b350`), `Lr300` `0x10081800` (`UpdateBotCombatAndItemBehavior_10081800`).
-  - `R_*_Fighting_Control`: `Baster`/`Lr300`/`Ron`/`Gregor` shared `0x1007a380`, `Mario` `0x10080850` *(missing in Ghidra)*.
-  - `R_*_Fighting`, `R_*_FightingEvas`, `R_*_FightingPros`, `R_*_FightingDuel`, plus `*_Fighting_Check`, `*_Fighting_CheckChild`, `*_Fighting*_GetTargetsFild`, `*_Fighting_Control_Think`, and `*_Fighting_Control_event_entry` (most missing in Ghidra).
-- **`0x1017d658..0x1017d79b` — 27 Assault (`ASS_*`) callbacks**: several key callbacks (`ASS_R_Main` `0x1009e850`, `ASS_Commander_Think` `0x1009cf00`, `ASS_R_Carrier` `0x1009ef50`, `ASS_R_BaseDefender` `0x1009f040`, `ASS_CarrierDefender_Check` `0x1009df20`, `ASS_FlagReturn_Check` `0x1009e430`, `ASS_R_FlagReturn` `0x1009f860`) are missing as defined functions in Ghidra.
+  - `R_*_BaseOrgCtrl`: Lr300, Ron and Gregor share `0x1008c500`.
+  - `R_*_Fighting_Control`: Baster, Lr300, Ron and Gregor share `0x1007a380`; Mario uses `0x10080850`.
+- **`0x1017d658..0x1017d79b` — 27 Assault (`ASS_*`) callbacks**: `ASS_Main_Check` shares `0x1009ca20` with `EE_Main_Check`.
 - **`0x1017d79c..0x1017d99f` — 43 ambient / easter-egg (`EE_*`) callbacks** (`EE_Main_*`, `EE_WOMAN_*`, `EE_MAN_*`).
 
 The only other contiguous `(const char *, void *)` table found in `.data` is the 30-entry 8-byte entity spawn table at `0x10173148..0x10173238` (starting at `player_start`).

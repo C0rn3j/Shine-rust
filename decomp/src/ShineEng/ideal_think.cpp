@@ -1,12 +1,12 @@
 #include "ideal_classes.h"
 #include "entity_client.h"
 #include "guard.h"
+#include "builtin_ai.h"
 
 extern "C" {
 extern float g_flServer_game_time;
 extern CWorldEventHeap g_Ideal_ai_event_heap;
 extern unsigned char g_byFastRandIndex;
-extern float g_aFastRandTable256[];
 extern unsigned g_aFastSqrtMantissaTable[];
 void __cdecl WriteIdealDebugLogFileFormatted(CIdealWorld*, const char*, ...);
 void* __cdecl memset(void*, int, unsigned);

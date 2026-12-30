@@ -67,7 +67,7 @@ Completed historical session handoffs are archived under `handoff-completed/`.
 
 ## Gameplay, Physics, Entities, Weapons & Animation
 
-- [Game modes & match lifecycle](GAME-MODES-RE.md) *(stub)*
+- [Game modes & match lifecycle](GAME-MODES-RE.md)
 - [Domination mode RE](DOMINATION-RE.md)
 - [World entities, triggers & movers](ENTITIES-AND-MOVERS-RE.md)
 - [Movement, gravity & collision](PHYSICS-RE.md)

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "f377c29273ca6d4c52d2b01c837f54a4b20070f8",
+  "revision": "bcdacdd89aee94255978e3b912dd04e9e449e10e",
   "targets": [
     {
       "name": "RendOGL",
@@ -73502,6 +73502,464 @@
               "status": "match"
             }
           ]
+        },
+        {
+          "source": "src/ShineEng/rules_profile.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "RuleParseKeyValue",
+              "va": "0x1004e7e0",
+              "end_va": "0x1004e8d8",
+              "orig_bytes": 248,
+              "comp_bytes": 248,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 248,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::InitializeServerRuleSets",
+              "va": "0x1004e8e0",
+              "end_va": "0x1004edc4",
+              "orig_bytes": 1252,
+              "comp_bytes": 1252,
+              "raw_matched_bytes": 916,
+              "masked_matched_bytes": 1252,
+              "reloc_bytes": 420,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CRuleProfile::RuleProfileConstruct",
+              "va": "0x1004ee70",
+              "end_va": "0x1004eeac",
+              "orig_bytes": 60,
+              "comp_bytes": 60,
+              "raw_matched_bytes": 60,
+              "masked_matched_bytes": 60,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateZeroedRuleProfileMemory",
+              "va": "0x1004eeb0",
+              "end_va": "0x1004eee7",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 47,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::ServerRulesConstruct",
+              "va": "0x1004ef00",
+              "end_va": "0x1004f006",
+              "orig_bytes": 262,
+              "comp_bytes": 262,
+              "raw_matched_bytes": 227,
+              "masked_matched_bytes": 262,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EngineAllocateTaggedWrapper_1004f010",
+              "va": "0x1004f010",
+              "end_va": "0x1004f02c",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesGetCurrentType",
+              "va": "0x1004f030",
+              "end_va": "0x1004f03e",
+              "orig_bytes": 14,
+              "comp_bytes": 14,
+              "raw_matched_bytes": 14,
+              "masked_matched_bytes": 14,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesSelectGameTypeAndTask",
+              "va": "0x1004f040",
+              "end_va": "0x1004f1d9",
+              "orig_bytes": 409,
+              "comp_bytes": 409,
+              "raw_matched_bytes": 261,
+              "masked_matched_bytes": 409,
+              "reloc_bytes": 160,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesApplyProfileAndAnnounceMode",
+              "va": "0x1004f1e0",
+              "end_va": "0x1004f274",
+              "orig_bytes": 148,
+              "comp_bytes": 148,
+              "raw_matched_bytes": 104,
+              "masked_matched_bytes": 148,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::GameRulesSetCustomArcadeOrTactical",
+              "va": "0x1004f280",
+              "end_va": "0x1004f2bf",
+              "orig_bytes": 63,
+              "comp_bytes": 63,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 63,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::ServerRulesFindProfile",
+              "va": "0x1004f2c0",
+              "end_va": "0x1004f30c",
+              "orig_bytes": 76,
+              "comp_bytes": 76,
+              "raw_matched_bytes": 72,
+              "masked_matched_bytes": 76,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::GameRulesSelectProfile",
+              "va": "0x1004f310",
+              "end_va": "0x1004f46b",
+              "orig_bytes": 347,
+              "comp_bytes": 347,
+              "raw_matched_bytes": 307,
+              "masked_matched_bytes": 347,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::GameRulesSelectTaskByName",
+              "va": "0x1004f470",
+              "end_va": "0x1004f4bb",
+              "orig_bytes": 75,
+              "comp_bytes": 75,
+              "raw_matched_bytes": 71,
+              "masked_matched_bytes": 75,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::GameRulesSelectTaskByIndex",
+              "va": "0x1004f4c0",
+              "end_va": "0x1004f55f",
+              "orig_bytes": 159,
+              "comp_bytes": 159,
+              "raw_matched_bytes": 124,
+              "masked_matched_bytes": 159,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RuleParseStringPairs",
+              "va": "0x1004f860",
+              "end_va": "0x1004f9ed",
+              "orig_bytes": 397,
+              "comp_bytes": 397,
+              "raw_matched_bytes": 339,
+              "masked_matched_bytes": 397,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::ServerRulesParseModeStringPairs",
+              "va": "0x1004f9f0",
+              "end_va": "0x1004fa77",
+              "orig_bytes": 135,
+              "comp_bytes": 135,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 135,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GameRulesApplyConsoleVariablePairs",
+              "va": "0x1004fa80",
+              "end_va": "0x1004fb11",
+              "orig_bytes": 145,
+              "comp_bytes": 145,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 145,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServerRules::ServerRulesParseScript",
+              "va": "0x1004fb20",
+              "end_va": "0x1004ff00",
+              "orig_bytes": 992,
+              "comp_bytes": 992,
+              "raw_matched_bytes": 820,
+              "masked_matched_bytes": 992,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RuleCvarList::GameRulesFreeConsoleVariablePairs",
+              "va": "0x1004ff00",
+              "end_va": "0x1004ff4e",
+              "orig_bytes": 78,
+              "comp_bytes": 78,
+              "raw_matched_bytes": 66,
+              "masked_matched_bytes": 78,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeGameRulesStringArray",
+              "va": "0x1004ff50",
+              "end_va": "0x10050120",
+              "orig_bytes": 464,
+              "comp_bytes": 464,
+              "raw_matched_bytes": 404,
+              "masked_matched_bytes": 464,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CRuleProfile::RuleProfileParse",
+              "va": "0x10050120",
+              "end_va": "0x100501f0",
+              "orig_bytes": 208,
+              "comp_bytes": 208,
+              "raw_matched_bytes": 163,
+              "masked_matched_bytes": 208,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CRuleTask::RuleTaskParse",
+              "va": "0x100501f0",
+              "end_va": "0x10050a34",
+              "orig_bytes": 2116,
+              "comp_bytes": 2116,
+              "raw_matched_bytes": 1672,
+              "masked_matched_bytes": 2116,
+              "reloc_bytes": 464,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GameRulesLoadMapsLoopScript",
+              "va": "0x10050a40",
+              "end_va": "0x10050d00",
+              "orig_bytes": 704,
+              "comp_bytes": 704,
+              "raw_matched_bytes": 552,
+              "masked_matched_bytes": 704,
+              "reloc_bytes": 164,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GameRulesParseMapsLoopEntry",
+              "va": "0x10050d00",
+              "end_va": "0x10050f8c",
+              "orig_bytes": 652,
+              "comp_bytes": 652,
+              "raw_matched_bytes": 546,
+              "masked_matched_bytes": 652,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesApplyCurrentMapsLoopEntry",
+              "va": "0x10050f90",
+              "end_va": "0x100510bb",
+              "orig_bytes": 299,
+              "comp_bytes": 299,
+              "raw_matched_bytes": 186,
+              "masked_matched_bytes": 299,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GameRulesClearMapsLoop",
+              "va": "0x100510c0",
+              "end_va": "0x10051133",
+              "orig_bytes": 115,
+              "comp_bytes": 115,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 115,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GameRulesFreeMapsLoopEntryContents",
+              "va": "0x10051140",
+              "end_va": "0x1005128b",
+              "orig_bytes": 331,
+              "comp_bytes": 331,
+              "raw_matched_bytes": 287,
+              "masked_matched_bytes": 331,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesFinishIntermission",
+              "va": "0x10051290",
+              "end_va": "0x10051391",
+              "orig_bytes": 257,
+              "comp_bytes": 257,
+              "raw_matched_bytes": 178,
+              "masked_matched_bytes": 257,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GameRulesBeginMatchEndAnnouncement",
+              "va": "0x100513a0",
+              "end_va": "0x1005146c",
+              "orig_bytes": 204,
+              "comp_bytes": 204,
+              "raw_matched_bytes": 186,
+              "masked_matched_bytes": 204,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesUpdateIntermissionReadiness",
+              "va": "0x10051470",
+              "end_va": "0x10051633",
+              "orig_bytes": 451,
+              "comp_bytes": 451,
+              "raw_matched_bytes": 407,
+              "masked_matched_bytes": 451,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameRulesStartIntermission",
+              "va": "0x10051640",
+              "end_va": "0x1005169f",
+              "orig_bytes": 95,
+              "comp_bytes": 95,
+              "raw_matched_bytes": 73,
+              "masked_matched_bytes": 95,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShinePointerVector::PointerVectorAppend_10052c30",
+              "va": "0x10052c30",
+              "end_va": "0x10052c87",
+              "orig_bytes": 87,
+              "comp_bytes": 87,
+              "raw_matched_bytes": 79,
+              "masked_matched_bytes": 87,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::DestructGameStateArrays_10052d00",
+              "va": "0x10052d00",
+              "end_va": "0x10052e15",
+              "orig_bytes": 277,
+              "comp_bytes": 277,
+              "raw_matched_bytes": 248,
+              "masked_matched_bytes": 277,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructServerEntityHashTable",
+              "va": "0x10052e20",
+              "end_va": "0x10052ef3",
+              "orig_bytes": 211,
+              "comp_bytes": 211,
+              "raw_matched_bytes": 192,
+              "masked_matched_bytes": 211,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CServer::GameStateScalarDeletingDestructor",
+              "va": "0x10052ff0",
+              "end_va": "0x1005300e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/builtin_ai.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": []
+        },
+        {
+          "source": "src/ShineEng/cvar_defs.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": []
         }
       ]
     },

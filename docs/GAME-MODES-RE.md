@@ -1,9 +1,5 @@
 # Game Modes & Match Lifecycle (`ShineEng.dll` & `ShineNative`)
 
-> **Status: Stub.** Populate with verified Ghidra findings from `/ShineEng.dll`
-> as game-mode RE and implementation work progresses. For Domination specifics,
-> see [DOMINATION-RE.md](DOMINATION-RE.md).
-
 ## Scope
 
 - Match lifecycle (`GameRulesUpdateMatchStateAndLimits` `0x100516a0`, `GameRulesSelectGameTypeAndTask` `0x1004f040`): pre-match briefing/freeze (`g_nLevel_freeze_players`), warmup, frag/time/capture limits, overtime, intermission, and map rotation (`Maps/maps.txt`)
@@ -15,8 +11,40 @@
 
 ## Original Engine (`ShineEng.dll`)
 
-- *TBD:* Document `CGameRules` / mode-specific rule classes, scoring tables,
-  team-balancing rules, and single-player briefing/freeze state transitions.
+### Selecting the rules
+
+The [server rules implementation](../decomp/src/ShineEng/rules_profile.cpp)
+initializes six rule sets (`1004e8e0`). `GameRulesSelectGameTypeAndTask`
+(`1004f040`) compares `sv_GameType` case-insensitively. `Deathmatch` and
+`DM` select deathmatch; `CTF`, `Domination` and `Assault` require full
+matches. Anything beginning with `Team` selects team deathmatch. The
+fallback is single player. Domination resets control points and Assault
+resets the flag globals before selecting the active rules.
+
+Both team scores reset to `"0"`. A nonempty `sv_RuleTask` other than
+`None` selects by name; otherwise `sv_RuleTaskNum` selects by index.
+`1004f1e0` applies `sv_RuleProfile`, sets the task flag if the task has a
+description pointer, and announces Tactical only when the profile's
+tactical field equals 1. The custom mode reader (`1004f280`) treats any
+string except `Arcade` as tactical.
+
+### Leaving intermission
+
+`10051640` sets up the camera once and respawns active players there.
+`10051470` counts connected, active clients. With no players it finishes
+immediately. Otherwise:
+
+- Single player finishes when any player is ready or more than ten
+  seconds have elapsed since the first readiness check.
+- Multiplayer builds a ready mask for slots 0–31 and writes its low
+  16 bits to player stat 9. Players wait at least seven seconds. Once
+  everyone is ready, intermission ends. If some players are ready and
+  others are waiting, a ten-second countdown begins. Losing all ready
+  votes cancels the countdown.
+
+`10051290` clears readiness and sends reliable opcode 22 with an empty
+string and a 16-bit value. With a task this is 16 for a nonzero result
+and 32 otherwise. Without a task it sends 257 and queues `nextmap`.
 
 ## `ShineNative` Implementation
 
@@ -27,6 +55,6 @@
 
 ## Open Questions & Gaps
 
-- *TBD:* Single-player pre-match spectator/briefing state and `coment/fight.wav` transition.
-- *TBD:* Full Assault mode entity/objective rules and AI callbacks.
-- *TBD:* Exact CTF drop/return timers, flag models, and overtime tie-breakers.
+- Trace the single-player briefing and `coment/fight.wav` transition.
+- Verify Assault objective progression and team balancing.
+- Check CTF drop/return timers, flag models and overtime tie-breakers.

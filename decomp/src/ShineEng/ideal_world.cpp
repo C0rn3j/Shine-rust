@@ -1,4 +1,5 @@
 #include "ideal_classes.h"
+#include "builtin_ai.h"
 #include "guard.h"
 #include "class_metadata.h"
 #include "entity_client.h"
@@ -80,14 +81,6 @@ float CIdealWorld::CalculateBotRocketJumpScore(float* start, float* end) {
     return (speed + damage) * time -
         g_cvar_sv_gravity.numericValue * time * time * 0.5 - delta[2];
 }
-
-struct BuiltInAIProcedureEntry {
-    char* name;
-    void* callback;
-    short hash;
-};
-extern BuiltInAIProcedureEntry g_aBuiltInAIProcedureTable[];
-extern BuiltInAIProcedureEntry* g_idealProcedureCache[256];
 
 static inline unsigned char NameHash(char* name) {
     if (!name)
