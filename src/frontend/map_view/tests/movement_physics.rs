@@ -1422,32 +1422,44 @@ fn enter_and_refinery_spark_client_effects_parse_and_step() {
 
     let enter = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
     let enter_sprays = enter.particle_sprays.borrow();
+    assert_eq!(
+        enter_sprays
+            .iter()
+            .filter(|s| s.config.mode == ParticleSprayMode::Polygons)
+            .count(),
+        2
+    );
     let enter_sparks: Vec<_> = enter_sprays
         .iter()
-        .filter(|s| s.config.mode != ParticleSprayMode::PolySegs)
+        .enumerate()
+        .filter(|(_, s)| s.config.mode == ParticleSprayMode::Lines)
         .collect();
     assert_eq!(enter_sparks.len(), 1);
-    assert_eq!(enter_sparks[0].emitter_origin, [-397.0, -127.0, 96.0]);
-    assert_eq!(enter_sparks[0].config.mode, ParticleSprayMode::Lines);
-    assert_eq!(enter_sparks[0].config.total_particles, 30);
-    assert_eq!(enter_sparks[0].config.blend_src, GL_SRC_ALPHA);
-    assert_eq!(enter_sparks[0].config.blend_dst, GL_ONE_MINUS_SRC_ALPHA);
+    let (enter_spark_idx, enter_spark) = enter_sparks[0];
+    assert_eq!(enter_spark.emitter_origin, [-397.0, -127.0, 96.0]);
+    assert_eq!(enter_spark.config.mode, ParticleSprayMode::Lines);
+    assert_eq!(enter_spark.config.total_particles, 30);
+    assert_eq!(enter_spark.config.blend_src, GL_SRC_ALPHA);
+    assert_eq!(enter_spark.config.blend_dst, GL_ONE_MINUS_SRC_ALPHA);
     drop(enter_sprays);
-    enter.particle_sprays.borrow_mut()[0].step_with_time(0.1, 0.1, &mut enter.spray_rng.borrow_mut());
-    assert!(!enter.particle_sprays.borrow()[0].particles.is_empty());
+    enter.particle_sprays.borrow_mut()[enter_spark_idx]
+        .step_with_time(0.1, 0.1, &mut enter.spray_rng.borrow_mut());
+    assert!(!enter.particle_sprays.borrow()[enter_spark_idx].particles.is_empty());
 
     let refinery = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
     let ref_sprays = refinery.particle_sprays.borrow();
-    let ref_spark = ref_sprays
+    let (ref_spark_idx, ref_spark) = ref_sprays
         .iter()
-        .find(|s| s.emitter_origin == [478.0, 165.0, 444.0])
+        .enumerate()
+        .find(|(_, s)| s.emitter_origin == [478.0, 165.0, 444.0])
         .expect("Refinery should have SparksN* spray at [478, 165, 444]");
     assert_eq!(ref_spark.config.mode, ParticleSprayMode::Lines);
     assert_eq!(ref_spark.config.blend_src, GL_ONE);
     assert_eq!(ref_spark.config.blend_dst, GL_ONE);
     drop(ref_sprays);
-    refinery.particle_sprays.borrow_mut()[0].step_with_time(0.1, 0.1, &mut refinery.spray_rng.borrow_mut());
-    assert!(!refinery.particle_sprays.borrow()[0].particles.is_empty());
+    refinery.particle_sprays.borrow_mut()[ref_spark_idx]
+        .step_with_time(0.1, 0.1, &mut refinery.spray_rng.borrow_mut());
+    assert!(!refinery.particle_sprays.borrow()[ref_spark_idx].particles.is_empty());
 }
 
 #[test]

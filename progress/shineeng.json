@@ -577,7 +577,7 @@
         "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],
       "evidence": [
-        "src/frontend/sdl3_window/tests/staged.rs::zoom_interpolates_horizontal_angles_and_restores_vertical_fov"
+        "src/frontend/sdl3_window/tests/staged.rs::zoom_interpolates_horizontal_angles_and_restores_fov"
       ],
       "notes": "Horizontal zoom interpolation and vertical FOV sensitivity. Uses native base FOV and continuous reversals; excludes underwater and intermission warp."
     },
