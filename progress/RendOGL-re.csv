@@ -152,7 +152,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2000c0e0,ConstructInlineBrushModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c130,OGLModelBase::DeleteInlineBrushModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c150,DestructInlineBrushModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000c160,CullAndQueueInlineBrushModel,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000c160,OGLInlineBrushModel::CullAndQueueInlineBrushModel,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c5d0,SharedNoOpPop4,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c5e0,ReturnZeroEffectorSlotA,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c5f0,SharedReturnZeroPop12,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -162,15 +162,15 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2000c630,ReturnNegOneEffectorSlotA,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c640,ReturnNegOneEffectorSlotB,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c650,OGLEffector::DestroyEffectorBase,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000c670,ConstructSmmMeshModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000c670,OGLSmmModel::ConstructSmmMeshModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c710,OGLSmmModel::DeleteSmmMeshModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c730,DestructSmmMeshModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000c880,DestructSmmMeshRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000c910,LoadSmmMeshModel,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-28] local iVar33:/int@2000ce60; local pvVar32:/void *@2000cbdc; local uVar31:/undefined4@2000c970""]",{}
+2000c910,OGLSmmModel::LoadSmmMeshModel,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-28] local iVar33:/int@2000ce60; local pvVar32:/void *@2000cbdc; local uVar31:/undefined4@2000c970""]",{}
 2000d2c0,OGLSmmModel::CullMeshModelAgainstFrustum,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000d510,BlendCompressedMeshVertexPositions,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000d5f0,EmitModelSurfaceToRenderBatch,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000e070,OGLSmmModel::SelectCullAndQueueMeshModel,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000d510,OGLSmmMeshRenderElement::BlendCompressedMeshVertexPositions,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000d5f0,OGLSmmMeshRenderElement::EmitModelSurfaceToRenderBatch,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000e070,OGLSmmModel::SelectCullAndQueueMeshModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000e1b7,Catch@2000e1b7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000e1cb,Catch@2000e1cb,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000e1f0,ResetModelBaseVtable,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -538,7 +538,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20029a20,DestructCurveRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20029ae0,OGLCurveRenderElement::TracePatchCollisionWrapper,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20029b10,OGLCurveRenderElement::TestBoxAgainstPatchWrapper,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20029b40,TestCurveBoundsVisibility,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20029b40,OGLCurveRenderElement::TestCurveBoundsVisibility,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20029be0,OGLCurveRenderElement::QueueCurveRenderElementWithDlights,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20029d00,OGLCurveRenderElement::QueueCurveRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20029df0,OGLCurveRenderElement::AccumulateCurveRenderElementLightMask,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -625,7 +625,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200314f0,EmitFaceRenderElementBatch,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20032110,DrawPolygonDetailStatusOverlay,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20032290,OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200322c0,ReturnTrueStub,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200322c0,OGLSkyZoneRenderElement::ReturnTrueStub,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200322d0,OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20032350,OGLWorldModelRenderElement::EmitWorldModelRenderElementBatch,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20032a40,DrawTriangleMeshStatusOverlay,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

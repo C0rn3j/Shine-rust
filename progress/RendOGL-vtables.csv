@@ -102,7 +102,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,52,2008f6ec,8f6ec,20007190,OGLSparksProcedure::WriteSparkProcedurePixel,"void __thiscall WriteSparkProcedurePixel(OGLSparksProcedure * this, int x, int y, float value)",False
 2008f71c,g_sInlineBrushModelVtable,0,2008f71c,8f71c,2000c130,OGLModelBase::DeleteInlineBrushModel,"void * __thiscall DeleteInlineBrushModel(OGLModelBase * this, byte flags)",False
 2008f71c,g_sInlineBrushModelVtable,4,2008f720,8f720,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008f71c,g_sInlineBrushModelVtable,8,2008f724,8f724,2000c160,CullAndQueueInlineBrushModel,void __fastcall CullAndQueueInlineBrushModel(OGLInlineBrushModel * model),False
+2008f71c,g_sInlineBrushModelVtable,8,2008f724,8f724,2000c160,OGLInlineBrushModel::CullAndQueueInlineBrushModel,void __thiscall CullAndQueueInlineBrushModel(OGLInlineBrushModel * this),False
 2008f71c,g_sInlineBrushModelVtable,12,2008f728,8f728,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 2008f71c,g_sInlineBrushModelVtable,16,2008f72c,8f72c,2000c5e0,ReturnZeroEffectorSlotA,"int __thiscall ReturnZeroEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)",False
 2008f71c,g_sInlineBrushModelVtable,20,2008f730,8f730,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
@@ -153,7 +153,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f784,g_sOGLEffectorVtable,96,2008f7e4,8f7e4,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
 2008f784,g_sOGLEffectorVtable,100,2008f7e8,8f7e8,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 2008f810,g_sOGLSmmModelVtable,0,2008f810,8f810,2000c710,OGLSmmModel::DeleteSmmMeshModel,"OGLSmmModel * __thiscall DeleteSmmMeshModel(OGLSmmModel * this, byte flags)",False
-2008f810,g_sOGLSmmModelVtable,4,2008f814,8f814,2000c910,LoadSmmMeshModel,void __fastcall LoadSmmMeshModel(OGLSmmModel * model),False
+2008f810,g_sOGLSmmModelVtable,4,2008f814,8f814,2000c910,OGLSmmModel::LoadSmmMeshModel,void __thiscall LoadSmmMeshModel(OGLSmmModel * this),False
 2008f810,g_sOGLSmmModelVtable,8,2008f818,8f818,2000e070,OGLSmmModel::SelectCullAndQueueMeshModel,void __thiscall SelectCullAndQueueMeshModel(OGLSmmModel * this),False
 2008f810,g_sOGLSmmModelVtable,12,2008f81c,8f81c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 2008f810,g_sOGLSmmModelVtable,16,2008f820,8f820,2000c5e0,ReturnZeroEffectorSlotA,"int __thiscall ReturnZeroEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)",False
@@ -195,7 +195,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f878,g_sOGLModelBaseVtable,56,2008f8b0,8f8b0,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 2008f878,g_sOGLModelBaseVtable,60,2008f8b4,8f8b4,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int unused_arg1, int unused_arg2)",False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,0,2008f8b8,8f8b8,2000e300,OGLSmmMeshRenderElement::DeleteSmmMeshRenderElement,"OGLSmmMeshRenderElement * __thiscall DeleteSmmMeshRenderElement(OGLSmmMeshRenderElement * this, byte flags)",False
-2008f8b8,g_sOGLSmmMeshRenderElementVtable,4,2008f8bc,8f8bc,2000d5f0,EmitModelSurfaceToRenderBatch,void __fastcall EmitModelSurfaceToRenderBatch(void * surface),False
+2008f8b8,g_sOGLSmmMeshRenderElementVtable,4,2008f8bc,8f8bc,2000d5f0,OGLSmmMeshRenderElement::EmitModelSurfaceToRenderBatch,void __thiscall EmitModelSurfaceToRenderBatch(OGLSmmMeshRenderElement * this),False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,8,2008f8c0,8f8c0,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,12,2008f8c4,8f8c4,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,16,2008f8c8,8f8c8,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
@@ -245,7 +245,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fa70,g_sOGLWorldModelRenderElementVtable,8,2008fa78,8fa78,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 2008fa70,g_sOGLWorldModelRenderElementVtable,12,2008fa7c,8fa7c,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 2008fa70,g_sOGLWorldModelRenderElementVtable,16,2008fa80,8fa80,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
-2008fa70,g_sOGLWorldModelRenderElementVtable,20,2008fa84,8fa84,200322d0,OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement,"void __thiscall CullAndQueueWorldModelRenderElement(OGLWorldModelRenderElement * this, int nViewMask)",False
+2008fa70,g_sOGLWorldModelRenderElementVtable,20,2008fa84,8fa84,200322d0,OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement,"void __thiscall CullAndQueueWorldModelRenderElement(OGLWorldModelRenderElement * this, OGLBspSurfaceLightmap * surface)",False
 2008fa70,g_sOGLWorldModelRenderElementVtable,24,2008fa88,8fa88,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * arg1, undefined4 arg2)",False
 2008fa70,g_sOGLWorldModelRenderElementVtable,28,2008fa8c,8fa8c,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
 2008fa70,g_sOGLWorldModelRenderElementVtable,32,2008fa90,8fa90,200133b0,CloneRenderElementType10,OGLWorldModelRenderElement * __fastcall CloneRenderElementType10(OGLWorldModelRenderElement * source),False
@@ -262,7 +262,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fab0,g_sOGLFaceRenderElementVtable,12,2008fabc,8fabc,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 2008fab0,g_sOGLFaceRenderElementVtable,16,2008fac0,8fac0,20031420,OGLFaceRenderElement::AccumulateFaceRenderElementLightMask,"void __thiscall AccumulateFaceRenderElementLightMask(OGLFaceRenderElement * this, uint dwRequestedMask)",False
 2008fab0,g_sOGLFaceRenderElementVtable,20,2008fac4,8fac4,200310d0,OGLFaceRenderElement::QueueFaceRenderElement,"void __thiscall QueueFaceRenderElement(OGLFaceRenderElement * this, OGLBspSurfaceLightmap * surface)",False
-2008fab0,g_sOGLFaceRenderElementVtable,24,2008fac8,8fac8,20031260,OGLFaceRenderElement::QueueFaceRenderElementWithDlights,"void __thiscall QueueFaceRenderElementWithDlights(OGLFaceRenderElement * this, OGLBspSurfaceLightmap * surface, void * dlight_list)",False
+2008fab0,g_sOGLFaceRenderElementVtable,24,2008fac8,8fac8,20031260,OGLFaceRenderElement::QueueFaceRenderElementWithDlights,"void __thiscall QueueFaceRenderElementWithDlights(OGLFaceRenderElement * this, OGLBspSurfaceLightmap * surface, uint light_mask)",False
 2008fab0,g_sOGLFaceRenderElementVtable,28,2008facc,8facc,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
 2008fab0,g_sOGLFaceRenderElementVtable,32,2008fad0,8fad0,20013250,CloneRenderElementType1,OGLFaceRenderElement * __fastcall CloneRenderElementType1(OGLFaceRenderElement * source),False
 2008fab0,g_sOGLFaceRenderElementVtable,36,2008fad4,8fad4,200132f0,OGLFaceRenderElement::CopyRenderElementPlane,"void __thiscall CopyRenderElementPlane(OGLFaceRenderElement * this, OGLPlane * out_plane)",False

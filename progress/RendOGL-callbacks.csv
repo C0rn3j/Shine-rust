@@ -1735,7 +1735,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008f6ec,8f6ec,aligned-word,,2008f6b8,52,20007190,OGLSparksProcedure::WriteSparkProcedurePixel,False
 2008f71c,8f71c,aligned-word,g_sInlineBrushModelVtable,2008f71c,0,2000c130,OGLModelBase::DeleteInlineBrushModel,False
 2008f720,8f720,aligned-word,,2008f71c,4,2001cb10,RenderElementNoOp,False
-2008f724,8f724,aligned-word,,2008f71c,8,2000c160,CullAndQueueInlineBrushModel,False
+2008f724,8f724,aligned-word,,2008f71c,8,2000c160,OGLInlineBrushModel::CullAndQueueInlineBrushModel,False
 2008f728,8f728,aligned-word,,2008f71c,12,2000c5d0,SharedNoOpPop4,False
 2008f72c,8f72c,aligned-word,,2008f71c,16,2000c5e0,ReturnZeroEffectorSlotA,False
 2008f730,8f730,aligned-word,,2008f71c,20,2000c5f0,SharedReturnZeroPop12,False
@@ -1786,7 +1786,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008f7e4,8f7e4,aligned-word,,2008f784,96,2000c090,ReturnVoidEffectorStub,False
 2008f7e8,8f7e8,aligned-word,,2008f784,100,2006e970,SharedReturnZeroPop4,False
 2008f810,8f810,aligned-word,g_sOGLSmmModelVtable,2008f810,0,2000c710,OGLSmmModel::DeleteSmmMeshModel,False
-2008f814,8f814,aligned-word,,2008f810,4,2000c910,LoadSmmMeshModel,False
+2008f814,8f814,aligned-word,,2008f810,4,2000c910,OGLSmmModel::LoadSmmMeshModel,False
 2008f818,8f818,aligned-word,,2008f810,8,2000e070,OGLSmmModel::SelectCullAndQueueMeshModel,False
 2008f81c,8f81c,aligned-word,,2008f810,12,2000c5d0,SharedNoOpPop4,False
 2008f820,8f820,aligned-word,,2008f810,16,2000c5e0,ReturnZeroEffectorSlotA,False
@@ -1828,7 +1828,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2008f8b0,8f8b0,aligned-word,,2008f878,56,2001cb10,RenderElementNoOp,False
 2008f8b4,8f8b4,aligned-word,,2008f878,60,2000e2d0,RenderElementReturnOnePop8,False
 2008f8b8,8f8b8,aligned-word,g_sOGLSmmMeshRenderElementVtable,2008f8b8,0,2000e300,OGLSmmMeshRenderElement::DeleteSmmMeshRenderElement,False
-2008f8bc,8f8bc,aligned-word,,2008f8b8,4,2000d5f0,EmitModelSurfaceToRenderBatch,False
+2008f8bc,8f8bc,aligned-word,,2008f8b8,4,2000d5f0,OGLSmmMeshRenderElement::EmitModelSurfaceToRenderBatch,False
 2008f8c0,8f8c0,aligned-word,,2008f8b8,8,2006e950,SharedReturnZeroPop8,False
 2008f8c4,8f8c4,aligned-word,,2008f8b8,12,2006e970,SharedReturnZeroPop4,False
 2008f8c8,8f8c8,aligned-word,,2008f8b8,16,2000c5d0,SharedNoOpPop4,False
@@ -2157,7 +2157,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200906d8,906d8,aligned-word,,200906a8,48,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,False
 200906dc,906dc,aligned-word,,200906a8,52,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,False
 200906e0,906e0,aligned-word,,200906a8,56,2001cb10,RenderElementNoOp,False
-200906e4,906e4,aligned-word,DAT_200906e4,,,200322c0,ReturnTrueStub,False
+200906e4,906e4,aligned-word,DAT_200906e4,,,200322c0,OGLSkyZoneRenderElement::ReturnTrueStub,False
 200906e8,906e8,aligned-word,g_sRenderElementBaseVtable_200906e8,200906e8,0,200412d0,OGLRenderElementBase::DeleteRenderElementBase,False
 200906ec,906ec,aligned-word,,200906e8,4,20030670,PrepareAnimatedBlendedPolygonRenderElement,False
 200906f0,906f0,aligned-word,,200906e8,8,2006e950,SharedReturnZeroPop8,False

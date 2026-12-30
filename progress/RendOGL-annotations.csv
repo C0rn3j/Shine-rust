@@ -706,10 +706,8 @@ register-or-stack,2000b61b,unaff_EBP unaff_EBX unaff_EDI unaff_ESI
 register-or-stack,2000b692,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,2000be87,unaff_EBP
 register-or-stack,2000c910,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048 in_stack_fffffff8
-register-or-stack,2000e070,extraout_var
 register-or-stack,2000e1b7,unaff_EBP
 register-or-stack,2000e97c,unaff_EBP
-register-or-stack,2000e9c0,extraout_EAX extraout_EAX_00 extraout_EAX_01 unaff_FS_OFFSET
 register-or-stack,2000eefe,unaff_EBP
 register-or-stack,2000ef40,unaff_FS_OFFSET
 register-or-stack,2000efad,unaff_EBP
@@ -1977,8 +1975,8 @@ untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, in
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
 untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * arg1, undefined4 arg2)"
 untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)"
-untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int unused_arg1, int unused_arg2)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
 decompiler-warning,2003ca40,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,2003f840,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
+register-or-stack,2000e9c0,extraout_EAX extraout_EAX_00 unaff_FS_OFFSET

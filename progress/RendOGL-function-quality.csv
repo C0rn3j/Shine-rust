@@ -152,7 +152,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000c0e0,c0e0,ConstructInlineBrushModel,79,__fastcall,False,True,,
 2000c130,c130,OGLModelBase::DeleteInlineBrushModel,30,__thiscall,False,True,,
 2000c150,c150,DestructInlineBrushModel,7,__fastcall,False,True,,
-2000c160,c160,CullAndQueueInlineBrushModel,1124,__fastcall,False,True,decompiler-warning,
+2000c160,c160,OGLInlineBrushModel::CullAndQueueInlineBrushModel,1124,__thiscall,False,True,decompiler-warning,
 2000c5d0,c5d0,SharedNoOpPop4,3,__thiscall,False,True,untyped-this,
 2000c5e0,c5e0,ReturnZeroEffectorSlotA,5,__thiscall,False,True,untyped-this,
 2000c5f0,c5f0,SharedReturnZeroPop12,5,__thiscall,False,True,untyped-this,
@@ -162,15 +162,15 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000c630,c630,ReturnNegOneEffectorSlotA,6,__thiscall,False,True,untyped-this,
 2000c640,c640,ReturnNegOneEffectorSlotB,6,__thiscall,False,True,untyped-this,
 2000c650,c650,OGLEffector::DestroyEffectorBase,32,__thiscall,False,True,,
-2000c670,c670,ConstructSmmMeshModel,145,__fastcall,False,True,,
+2000c670,c670,OGLSmmModel::ConstructSmmMeshModel,145,__thiscall,False,True,,
 2000c710,c710,OGLSmmModel::DeleteSmmMeshModel,30,__thiscall,False,True,,
 2000c730,c730,DestructSmmMeshModel,321,__fastcall,False,True,,
 2000c880,c880,DestructSmmMeshRenderElement,129,__fastcall,False,True,,
-2000c910,c910,LoadSmmMeshModel,2472,__fastcall,False,True,register-or-stack|shared-stack-slot,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048 in_stack_fffffff8
+2000c910,c910,OGLSmmModel::LoadSmmMeshModel,2472,__thiscall,False,True,register-or-stack|shared-stack-slot,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048 in_stack_fffffff8
 2000d2c0,d2c0,OGLSmmModel::CullMeshModelAgainstFrustum,591,__thiscall,False,True,decompiler-warning,
-2000d510,d510,BlendCompressedMeshVertexPositions,220,__stdcall,False,True,,
-2000d5f0,d5f0,EmitModelSurfaceToRenderBatch,2527,__fastcall,False,True,structure-access,
-2000e070,e070,OGLSmmModel::SelectCullAndQueueMeshModel,327,__thiscall,False,True,register-or-stack,extraout_var
+2000d510,d510,OGLSmmMeshRenderElement::BlendCompressedMeshVertexPositions,220,__thiscall,False,True,,
+2000d5f0,d5f0,OGLSmmMeshRenderElement::EmitModelSurfaceToRenderBatch,2527,__thiscall,False,True,structure-access,
+2000e070,e070,OGLSmmModel::SelectCullAndQueueMeshModel,327,__thiscall,False,True,,
 2000e1b7,e1b7,Catch@2000e1b7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000e1cb,e1cb,Catch@2000e1cb,33,unknown,False,True,decompiler-warning|undefined-return,
 2000e1f0,e1f0,ResetModelBaseVtable,7,__fastcall,False,True,,
@@ -189,7 +189,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000e370,e370,DestructBspModel,1548,__fastcall,False,True,,
 2000e97c,e97c,Catch@2000e97c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000e990,e990,Catch@2000e990,33,unknown,False,True,decompiler-warning|undefined-return,
-2000e9c0,e9c0,FindOrCreateModelByName,1342,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 unaff_FS_OFFSET
+2000e9c0,e9c0,FindOrCreateModelByName,1342,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 unaff_FS_OFFSET
 2000eefe,eefe,Catch@2000eefe,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000ef12,ef12,Catch@2000ef12,33,unknown,False,True,decompiler-warning|undefined-return,
 2000ef40,ef40,FindAndLoadModelByName,109,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
@@ -538,7 +538,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20029a20,29a20,DestructCurveRenderElement,181,__fastcall,False,True,,
 20029ae0,29ae0,OGLCurveRenderElement::TracePatchCollisionWrapper,42,__thiscall,False,True,,
 20029b10,29b10,OGLCurveRenderElement::TestBoxAgainstPatchWrapper,37,__thiscall,False,True,,
-20029b40,29b40,TestCurveBoundsVisibility,157,__fastcall,False,True,,
+20029b40,29b40,OGLCurveRenderElement::TestCurveBoundsVisibility,157,__thiscall,False,True,,
 20029be0,29be0,OGLCurveRenderElement::QueueCurveRenderElementWithDlights,275,__thiscall,False,True,,
 20029d00,29d00,OGLCurveRenderElement::QueueCurveRenderElement,226,__thiscall,False,True,,
 20029df0,29df0,OGLCurveRenderElement::AccumulateCurveRenderElementLightMask,13,__thiscall,False,True,,
@@ -625,7 +625,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200314f0,314f0,EmitFaceRenderElementBatch,2927,__fastcall,False,True,,
 20032110,32110,DrawPolygonDetailStatusOverlay,384,__cdecl,False,True,,
 20032290,32290,OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement,33,__thiscall,False,True,,
-200322c0,322c0,ReturnTrueStub,8,__thiscall,False,True,untyped-this,
+200322c0,322c0,OGLSkyZoneRenderElement::ReturnTrueStub,8,__thiscall,False,True,,
 200322d0,322d0,OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement,116,__thiscall,False,True,,
 20032350,32350,OGLWorldModelRenderElement::EmitWorldModelRenderElementBatch,1674,__thiscall,False,True,,
 20032a40,32a40,DrawTriangleMeshStatusOverlay,274,__cdecl,False,True,,
