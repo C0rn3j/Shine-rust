@@ -402,27 +402,63 @@ where
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BotSayBank {
     pub kic: Vec<String>,
+    pub fuckme: Vec<String>,
 }
 
 impl BotSayBank {
-    /// Parses `KIC "<text>"` entries from raw CP1251/ASCII bytes.
+    /// Parses `KIC "<text>"` and `FUCKME "<text>"` entries from raw CP1251/ASCII bytes.
     pub fn parse_ini(input: &[u8]) -> Self {
+        let parse_quoted = |rest: &[u8]| -> Option<String> {
+            let trimmed = rest.trim_ascii();
+            let stripped = trimmed.strip_prefix(b"\"").and_then(|s| s.strip_suffix(b"\""))?;
+            let s = String::from_utf8_lossy(stripped).trim().to_string();
+            (!s.is_empty()).then_some(s)
+        };
         let mut kic = Vec::new();
+        let mut fuckme = Vec::new();
         for raw_line in input.split(|&b| b == b'\n' || b == b'\r') {
             let line = raw_line.trim_ascii();
-            if line.len() >= 4 && line[..3].eq_ignore_ascii_case(b"KIC")
+            if line.len() >= 4
+                && line[..3].eq_ignore_ascii_case(b"KIC")
                 && line[3].is_ascii_whitespace()
             {
-                let rest = line[3..].trim_ascii();
-                if let Some(stripped) = rest.strip_prefix(b"\"").and_then(|s| s.strip_suffix(b"\"")) {
-                    let s = String::from_utf8_lossy(stripped).trim().to_string();
-                    if !s.is_empty() {
-                        kic.push(s);
-                    }
+                if let Some(s) = parse_quoted(&line[3..]) {
+                    kic.push(s);
+                }
+            } else if line.len() >= 7
+                && line[..6].eq_ignore_ascii_case(b"FUCKME")
+                && line[6].is_ascii_whitespace()
+            {
+                if let Some(s) = parse_quoted(&line[6..]) {
+                    fuckme.push(s);
                 }
             }
         }
-        Self { kic }
+        Self { kic, fuckme }
+    }
+
+    fn try_pick_line(
+        lines: &[String],
+        now: f32,
+        last_say_time: &mut f32,
+        burst_count: &mut u32,
+        rand_unit: f32,
+    ) -> Option<String> {
+        if lines.is_empty() {
+            return None;
+        }
+        if now >= *last_say_time + 5.0 {
+            *burst_count = 0;
+        } else if *burst_count >= 3 {
+            return None;
+        }
+        let idx = ((rand_unit.clamp(0.0, 0.9999) * lines.len() as f32) as usize)
+            .min(lines.len() - 1);
+        if *burst_count == 0 {
+            *last_say_time = now;
+        }
+        *burst_count = burst_count.saturating_add(1);
+        Some(lines[idx].clone())
     }
 
     /// Selects a kill taunt obeying OG `Say_event_entry` (`0x100c42a0`) throttle:
@@ -434,21 +470,18 @@ impl BotSayBank {
         burst_count: &mut u32,
         rand_unit: f32,
     ) -> Option<String> {
-        if self.kic.is_empty() {
-            return None;
-        }
-        if now >= *last_say_time + 5.0 {
-            *burst_count = 0;
-        } else if *burst_count >= 3 {
-            return None;
-        }
-        let idx = ((rand_unit.clamp(0.0, 0.9999) * self.kic.len() as f32) as usize)
-            .min(self.kic.len() - 1);
-        if *burst_count == 0 {
-            *last_say_time = now;
-        }
-        *burst_count = burst_count.saturating_add(1);
-        Some(self.kic[idx].clone())
+        Self::try_pick_line(&self.kic, now, last_say_time, burst_count, rand_unit)
+    }
+
+    /// Selects an Easter Egg `"FUCKME"` line obeying the same OG `Say_event_entry` throttle.
+    pub fn try_pick_fuckme_line(
+        &self,
+        now: f32,
+        last_say_time: &mut f32,
+        burst_count: &mut u32,
+        rand_unit: f32,
+    ) -> Option<String> {
+        Self::try_pick_line(&self.fuckme, now, last_say_time, burst_count, rand_unit)
     }
 }
 

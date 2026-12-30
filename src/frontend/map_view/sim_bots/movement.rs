@@ -1,17 +1,21 @@
 use super::super::types::*;
 use super::super::*;
-use super::helpers::{ai_trace_step_sec, write_ai_trace_line};
+use super::helpers::{ai_trace_enabled, ai_trace_step_sec, write_ai_trace_line};
 use super::{BotCombatOutcome, BotTickCtx, BotTickOut};
 
 impl MapWorld {
-    pub(super) fn step_ee_bots(&mut self, bots: &mut [BotActor]) -> Vec<crate::engine::ee_logic::EeBotOutput> {
+    pub(super) fn step_ee_bots(
+        &mut self,
+        bots: &mut [BotActor],
+        now: f32,
+    ) -> Vec<crate::engine::ee_logic::EeBotOutput> {
         let ee_active = self.ee_mode_active();
         let any_ee_state = ee_active
             || !self.ee_event_queue.is_empty()
             || bots.iter().any(|b| b.ai.ee.role != crate::engine::ee_logic::EeRole::Inactive);
         let ee_outputs: Vec<crate::engine::ee_logic::EeBotOutput> = if any_ee_state {
             let incoming = std::mem::take(&mut self.ee_event_queue);
-            let now_ee = self.last_time.get().max(self.rotator_time);
+            let now_ee = self.last_time.get().max(self.rotator_time).max(now);
             let ee_snaps: Vec<crate::engine::ee_logic::EeActorSnapshot> = bots
                 .iter()
                 .map(|b| {
@@ -246,180 +250,519 @@ impl MapWorld {
         let death_splatters = &mut out.death_splatters;
         let surface_sounds = &mut out.surface_sounds;
         let bot_chat = &mut out.bot_chat;
-                bot.ai.ee_hull_radius_override = ee_out.hull_radius_override;
-                bot.ai.ee_hull_min_z_offset = ee_out.hull_min_z_offset;
-                bot.ai.ee_no_knockback = ee_out.no_knockback;
-                if ee_out.grant_full_weapons {
-                    // `GrantPlayerFullWeaponsAndAmmo` (`0x100a1a20`).
-                    bot.owned_weapons = [true; 9];
-                    bot.ammo = [200; 9];
+        bot.ai.ee_hull_radius_override = ee_out.hull_radius_override;
+        bot.ai.ee_hull_min_z_offset = ee_out.hull_min_z_offset;
+        bot.ai.ee_no_knockback = ee_out.no_knockback;
+        bot.ai.ee_hide_held_weapon = ee_out.hide_held_weapon;
+        if ee_out.grant_full_weapons {
+            // `GrantPlayerFullWeaponsAndAmmo` (`0x100a1a20`).
+            bot.owned_weapons = [true; 9];
+            bot.ammo = [200; 9];
+        }
+        if ee_out.trigger_gibs {
+            // `EE_MAN_Control_CheckChild` (`0x1009ff90`): `SNAP_EVENT_PLAYER_GIBS` for LR300.
+            // Emits gib particles/sound without killing the living bot.
+            bot.gibbed_now = true;
+            death_splatters.push((bot.feet, bot.is_robotic()));
+            surface_sounds.push(("misc/gibs.wav", bot.feet));
+        }
+        if ee_out.clear_pain_debounce {
+            // `AICallback_EE_WOMAN_DrinkingDeer_Think` clears `painDebounceTime = 0`.
+            bot.pain_voice_cooldown = 0.0;
+        }
+        if ee_out.trigger_pain_voice && bot.pain_voice_cooldown <= 0.0 {
+            bot.pending_voice = Some(BotVoice::Pain(bot.health));
+            bot.pain_voice_cooldown = 0.5;
+        }
+        if ee_out.trigger_fuckme_chat {
+            let now_say = self.last_time.get().max(self.rotator_time).max(ctx.now);
+            let mut say_rng = now_say.to_bits()
+                ^ (index as u32).wrapping_mul(0x9e37_79b9)
+                ^ (bot.ai.ee.slot0 as u32);
+            let ru = lcg_unit_f32(&mut say_rng);
+            if let Some(line) = bot.ai.say_bank.try_pick_fuckme_line(
+                now_say,
+                &mut bot.ai.say_last_time,
+                &mut bot.ai.say_burst_count,
+                ru,
+            ) {
+                let name = String::from_utf8_lossy(
+                    bot.roster.option(b"n").unwrap_or(&bot.roster.logic),
+                )
+                .into_owned();
+                bot_chat.push((name, line));
+            }
+        }
+        // Unpaired men and cooling-down women keep roaming normally without combat
+        // (matching OG `MarkBotCombatObjectivesInactive`).
+        if !ee_out.suppress_combat || !ee_out.controls_movement_or_aim() {
+            return false;
+        }
+        if let Some(slot) = ee_out.force_weapon_slot {
+            bot.active_weapon = slot.min(WEAPONS.len() - 1);
+        }
+        bot.aiming = false;
+        if ee_out.no_knockback {
+            bot.knockback_time = 0.0;
+        }
+        let previous = bot.feet;
+        let was_on_ground = bot.on_ground;
+        let on_ladder_now = self.player_on_ladder(bot.feet);
+        let mut wish = [0.0f32; 2];
+        let mut ee_jump = false;
+        let mut move_pitch = 0.0f32;
+        let mut ee_pitch = 0.0f32;
+        if let Some(aim) = ee_out.aim_target {
+            let dx = aim[0] - bot.feet[0];
+            let dy = aim[1] - bot.feet[1];
+            let dz = aim[2] - (bot.feet[2] + PLAYER_EYE_HEIGHT);
+            let horiz = dx.hypot(dy);
+            if horiz > 1e-3 {
+                bot.yaw = dy.atan2(dx).to_degrees();
+            }
+            ee_pitch = (-dz.atan2(horiz.max(1e-3)).to_degrees()).clamp(-89.0, 89.0);
+        }
+        bot.aim_pitch = ee_pitch;
+        let mut active_wp = None;
+        if !ee_out.hold_position
+            && let Some(target_pt) = ee_out.nav_target
+        {
+            self.advance_nav_path_cursor(bot);
+            let dist_to_target = (target_pt[0] - bot.feet[0])
+                .hypot(target_pt[1] - bot.feet[1]);
+            let target_changed = ee_out.nav_repath
+                || bot.nav_path_target.is_none_or(|t| {
+                    (t[0] - target_pt[0]).hypot(t[1] - target_pt[1]) > 48.0
+                });
+            let need_repath = target_changed
+                || (bot.nav_path_cursor >= bot.active_nav_path.len() && dist_to_target > 48.0);
+            if need_repath && !self.bot_patrol_graph.is_empty() {
+                let mut fr = self.fast_rand_idx;
+                let vis = bot.visible_wp_cache.hops.clone();
+                let (path, jump_pt) = self.compute_bot_nav_path(
+                    index,
+                    bot.feet,
+                    bot.health,
+                    1,
+                    &vis,
+                    target_pt,
+                    &mut fr,
+                );
+                self.fast_rand_idx = fr;
+                bot.active_nav_path = path;
+                bot.nav_path_cursor = 0;
+                bot.nav_path_target = Some(target_pt);
+                bot.ai.nav_jump_point = jump_pt;
+            }
+            let steer = bot
+                .active_nav_path
+                .get(bot.nav_path_cursor)
+                .copied()
+                .unwrap_or(target_pt);
+            active_wp = Some(steer);
+            let dx = steer[0] - bot.feet[0];
+            let dy = steer[1] - bot.feet[1];
+            let dxy = dx.hypot(dy);
+            if dxy <= 24.0 && bot.nav_path_cursor < bot.active_nav_path.len() {
+                bot.nav_path_cursor += 1;
+            }
+            if dxy > 4.0 {
+                let desired_yaw = dy.atan2(dx).to_degrees();
+                if ee_out.aim_target.is_none() {
+                    bot.yaw = desired_yaw;
                 }
-                if ee_out.trigger_gibs {
-                    // `EE_MAN_Control_CheckChild` (`0x1009ff90`): `SNAP_EVENT_PLAYER_GIBS` for LR300.
-                    bot.gibbed_now = true;
-                    bot.gibbed = true;
-                    death_splatters.push((bot.feet, bot.is_robotic()));
-                    surface_sounds.push(("misc/gibs.wav", bot.feet));
-                }
-                if ee_out.trigger_fuckme_chat {
-                    let now_say = self.last_time.get();
-                    if now_say >= bot.ai.say_last_time + 5.0 {
-                        bot.ai.say_burst_count = 0;
-                    }
-                    if bot.ai.say_burst_count < 3 {
-                        if bot.ai.say_burst_count == 0 {
-                            bot.ai.say_last_time = now_say;
-                        }
-                        bot.ai.say_burst_count = bot.ai.say_burst_count.saturating_add(1);
-                        let name = String::from_utf8_lossy(
-                            bot.roster.option(b"n").unwrap_or(&bot.roster.logic),
-                        )
-                        .into_owned();
-                        bot_chat.push((name, "FUCKME".to_string()));
-                    }
-                }
-                if ee_out.suppress_combat {
-                    if let Some(slot) = ee_out.force_weapon_slot {
-                        bot.active_weapon = slot.min(WEAPONS.len() - 1);
-                    }
-                    if ee_out.no_knockback {
-                        bot.knockback_time = 0.0;
-                    }
-                    let mut wish = [0.0f32; 2];
-                    let mut ee_pitch = 0.0f32;
-                    if let Some(aim) = ee_out.aim_target {
-                        let dx = aim[0] - bot.feet[0];
-                        let dy = aim[1] - bot.feet[1];
-                        let dz = aim[2] - (bot.feet[2] + PLAYER_EYE_HEIGHT);
-                        let horiz = dx.hypot(dy);
-                        if horiz > 1e-3 {
-                            bot.yaw = dy.atan2(dx).to_degrees();
-                        }
-                        ee_pitch = (-dz.atan2(horiz.max(1e-3)).to_degrees()).clamp(-89.0, 89.0);
-                    }
-                    if !ee_out.hold_position
-                        && let Some(target_pt) = ee_out.nav_target
+                wish = [dx / dxy, dy / dxy];
+            }
+            // Ladder navigation (matching `step_bot_physics_and_watchdogs`).
+            let ladder_nodes = &ctx.ladder_nodes;
+            if let Some(wp) = bot.active_nav_path.get(bot.nav_path_cursor).copied().or(active_wp) {
+                let find_ladder = |p: [f32; 3]| {
+                    ladder_nodes.iter().find_map(|&idx| {
+                        let n = &self.bot_patrol_graph[idx];
+                        ((n.origin[0] - p[0]).hypot(n.origin[1] - p[1]) <= 24.0
+                            && (n.origin[2] - p[2]).abs() <= 48.0)
+                            .then_some(n)
+                    })
+                };
+                let ladder_node = find_ladder(wp);
+                let next_ladder = bot.active_nav_path.get(bot.nav_path_cursor + 1).and_then(|&nwp| find_ladder(nwp));
+                let prev_ladder = bot
+                    .nav_path_cursor
+                    .checked_sub(1)
+                    .and_then(|prev_idx| bot.active_nav_path.get(prev_idx))
+                    .and_then(|&pwp| find_ladder(pwp));
+                let feet_ladder = on_ladder_now.then(|| {
+                    ladder_nodes
+                        .iter()
+                        .filter_map(|&idx| {
+                            let n = &self.bot_patrol_graph[idx];
+                            let d_xy_n = (n.origin[0] - bot.feet[0]).hypot(n.origin[1] - bot.feet[1]);
+                            let dz_n = (n.origin[2] - bot.feet[2]).abs();
+                            (d_xy_n <= 32.0 && dz_n <= 140.0).then_some((d_xy_n + dz_n * 0.25, n))
+                        })
+                        .min_by(|a, b| a.0.total_cmp(&b.0))
+                        .map(|(_, n)| n)
+                }).flatten();
+                let active_ladder = if on_ladder_now {
+                    ladder_node.or(prev_ladder).or(feet_ladder).or(next_ladder)
+                } else {
+                    ladder_node.or(next_ladder)
+                };
+                let ldir_xy = active_ladder
+                    .and_then(|n| n.ladder_dir)
+                    .map(|d| {
+                        let l = d[0].hypot(d[1]);
+                        if l > 1e-4 { [d[0] / l, d[1] / l] } else { [0.0, 0.0] }
+                    })
+                    .filter(|&d| d != [0.0, 0.0]);
+                let dz = wp[2] - bot.feet[2];
+                let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
+                if on_ladder_now {
+                    if ladder_node.is_none()
+                        && let Some(n) = next_ladder
+                        && (n.origin[0] - bot.feet[0]).hypot(n.origin[1] - bot.feet[1]) <= 32.0
+                        && n.origin[2] > bot.feet[2] + 16.0
                     {
-                        let target_changed = ee_out.nav_repath
-                            || bot.nav_path_target.is_none_or(|t| {
-                                (t[0] - target_pt[0]).hypot(t[1] - target_pt[1]) > 48.0
-                            });
-                        if (target_changed || bot.nav_path_cursor >= bot.active_nav_path.len())
-                            && !self.bot_patrol_graph.is_empty()
-                        {
-                            let mut fr = self.fast_rand_idx;
-                            let vis = bot.visible_wp_cache.hops.clone();
-                            let (path, jump_pt) = self.compute_bot_nav_path(
-                                index,
-                                bot.feet,
-                                bot.health,
-                                1,
-                                &vis,
-                                target_pt,
-                                &mut fr,
-                            );
-                            self.fast_rand_idx = fr;
-                            bot.active_nav_path = path;
-                            bot.nav_path_cursor = 0;
-                            bot.nav_path_target = Some(target_pt);
-                            bot.ai.nav_jump_point = jump_pt;
-                        }
-                        let steer = bot
-                            .active_nav_path
-                            .get(bot.nav_path_cursor)
-                            .copied()
-                            .unwrap_or(target_pt);
-                        let dx = steer[0] - bot.feet[0];
-                        let dy = steer[1] - bot.feet[1];
-                        let dxy = dx.hypot(dy);
-                        if dxy <= 24.0 && bot.nav_path_cursor < bot.active_nav_path.len() {
-                            bot.nav_path_cursor += 1;
-                        }
-                        if dxy > 4.0 {
-                            let desired_yaw = dy.atan2(dx).to_degrees();
-                            if ee_out.aim_target.is_none() {
-                                bot.yaw = desired_yaw;
-                            }
-                            wish = [dx / dxy, dy / dxy];
-                        }
+                        bot.nav_path_cursor += 1;
                     }
-                    if bot.on_ground
-                        && let Some((partner_pos, scale, xy_only)) = ee_out.velocity_pull
-                    {
-                        let mut dx = partner_pos[0] - bot.feet[0];
-                        let mut dy = partner_pos[1] - bot.feet[1];
-                        let mut dz = if xy_only { 0.0 } else { partner_pos[2] - bot.feet[2] };
-                        let len = (dx * dx + dy * dy + dz * dz).sqrt();
-                        if len > 1e-4 {
-                            dx /= len;
-                            dy /= len;
-                            dz /= len;
-                        }
-                        if xy_only {
-                            if dx.abs() > dy.abs() + 0.01 {
-                                dy *= 1.5;
-                            } else if dy.abs() > dx.abs() + 0.01 {
-                                dx *= 1.5;
-                            }
-                        } else if dx.abs() <= dy.abs() {
-                            dx *= 2.0;
+                    let climb_dz = next_ladder.map_or(dz, |n| dz.max(n.origin[2] - bot.feet[2]));
+                    let ladder_hug_wish = |d: [f32; 2], cur_wish: [f32; 2]| -> [f32; 2] {
+                        let lat_src = if cur_wish == [0.0, 0.0] && d_xy > 2.0 {
+                            [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy]
                         } else {
-                            dy *= 2.0;
-                        }
-                        bot.velocity[0] = (bot.velocity[0] + dx * scale) * 0.5;
-                        bot.velocity[1] = (bot.velocity[1] + dy * scale) * 0.5;
-                        bot.velocity[2] = (bot.velocity[2] + (dz - 0.3) * scale) * 0.5;
-                    }
-                    if let Some((push_pos, weight)) = ee_out.impulse_push {
-                        let dx = bot.feet[0] - push_pos[0];
-                        let dy = bot.feet[1] - push_pos[1];
-                        let len = dx.hypot(dy).max(1.0);
-                        let push_speed = (weight * 0.5).clamp(0.0, 200.0);
-                        bot.velocity[0] += (dx / len) * push_speed;
-                        bot.velocity[1] += (dy / len) * push_speed;
-                    }
-                    let solid_actors: Vec<[f32; 3]> = if ee_out
-                        .hull_radius_override
-                        .is_some_and(|r| r < PLAYER_RADIUS)
-                    {
-                        // Exact OG `CSVPIdealBotObject::nHullRadius = 4/5`: allow paired
-                        // `EE_*` bots to stand within `20u` without `PLAYER_RADIUS=16` blocking.
-                        Vec::new()
-                    } else {
-                        humans
-                            .iter()
-                            .filter(|h| h.health > 0.0)
-                            .map(|h| h.feet)
-                            .chain(
-                                snapshot
-                                    .iter()
-                                    .enumerate()
-                                    .filter(|&(i, (_, alive, _))| i != index && *alive)
-                                    .map(|(_, (feet, _, _))| *feet),
-                            )
-                            .collect()
+                            cur_wish
+                        };
+                        let perp = [-d[1], d[0]];
+                        let lat = (lat_src[0] * perp[0] + lat_src[1] * perp[1]).clamp(-0.6, 0.6);
+                        let wx = d[0] + perp[0] * lat;
+                        let wy = d[1] + perp[1] * lat;
+                        let wl = wx.hypot(wy);
+                        if wl > 1e-4 { [wx / wl, wy / wl] } else { d }
                     };
-                    let _ = ee_out.disallow_jump;
-                    self.step_player_with_actors(
-                        &mut bot.feet,
-                        &mut bot.velocity,
-                        &mut bot.on_ground,
-                        wish,
-                        false,
-                        false,
-                        ee_pitch,
-                        dt,
-                        &solid_actors,
-                        &mut bot.knockback_time,
-                        &mut bot.landing_time,
-                    );
-                    if ee_out.no_knockback {
-                        bot.knockback_time = 0.0;
+                    if climb_dz > 16.0 {
+                        if !ee_out.disallow_jump {
+                            ee_jump = true;
+                        }
+                        move_pitch = -45.0;
+                        if !bot.on_ground && climb_dz > 26.0
+                            && let Some(d) = ldir_xy
+                        {
+                            wish = ladder_hug_wish(d, wish);
+                        }
+                    } else if dz < -16.0 || (active_ladder.is_none() && d_xy > 32.0) {
+                        move_pitch = 45.0;
+                    } else if d_xy <= 32.0 && bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                        bot.nav_path_cursor += 1;
                     }
-                    snapshot[index].0 = bot.feet;
-                    return true;
+                    if wish == [0.0, 0.0] {
+                        if let Some(d) = ldir_xy {
+                            wish = ladder_hug_wish(d, wish);
+                        } else if d_xy > 1e-2 {
+                            wish = [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy];
+                        }
+                    }
+                } else if (active_ladder.is_some() || self.player_on_ladder(wp))
+                    && d_xy <= 36.0
+                    && wish == [0.0, 0.0]
+                {
+                    if let Some(d) = ldir_xy {
+                        wish = d;
+                        if ee_out.aim_target.is_none() {
+                            bot.yaw = d[1].atan2(d[0]).to_degrees();
+                        }
+                    } else if d_xy > 1e-2 {
+                        wish = [(wp[0] - bot.feet[0]) / d_xy, (wp[1] - bot.feet[1]) / d_xy];
+                        if ee_out.aim_target.is_none() {
+                            bot.yaw = wish[1].atan2(wish[0]).to_degrees();
+                        }
+                    }
+                    if dz > 8.0 {
+                        if !ee_out.disallow_jump {
+                            ee_jump = true;
+                        }
+                        move_pitch = -45.0;
+                    } else if dz < -8.0 {
+                        move_pitch = 45.0;
+                    }
                 }
-        false
+            }
+            // Jump-path edge launch (`FindBotJumpPathToTarget` `0x100e0500`).
+            if !ee_out.disallow_jump
+                && bot.on_ground
+                && let Some(jp) = bot.ai.nav_jump_point
+                && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                && (jp[0] - bot.feet[0]).hypot(jp[1] - bot.feet[1]) <= 40.0
+                && ((jp[2] - 30.0) - bot.feet[2]).abs() <= 32.0
+            {
+                ee_jump = true;
+            }
+            // Unstuck jump when blocked laterally on flat ground.
+            if !ee_out.disallow_jump
+                && bot.on_ground
+                && !on_ladder_now
+                && bot.water_level == 0
+                && bot.stuck_time >= 0.85
+                && wish != [0.0, 0.0]
+                && !self.waypoint_on_lift(bot.feet)
+                && !self.bot_strafe_clear(bot.feet, [-wish[1], wish[0]])
+                && !self.bot_strafe_clear(bot.feet, [wish[1], -wish[0]])
+            {
+                ee_jump = true;
+            }
+        }
+        if bot.on_ground
+            && let Some((partner_pos, scale, xy_only)) = ee_out.velocity_pull
+        {
+            let mut dx = partner_pos[0] - bot.feet[0];
+            let mut dy = partner_pos[1] - bot.feet[1];
+            let mut dz = if xy_only { 0.0 } else { partner_pos[2] - bot.feet[2] };
+            let len = (dx * dx + dy * dy + dz * dz).sqrt();
+            if len > 1e-4 {
+                dx /= len;
+                dy /= len;
+                dz /= len;
+            }
+            if xy_only {
+                if dx.abs() > dy.abs() + 0.01 {
+                    dy *= 1.5;
+                } else if dy.abs() > dx.abs() + 0.01 {
+                    dx *= 1.5;
+                }
+            } else if dx.abs() <= dy.abs() {
+                dx *= 2.0;
+            } else {
+                dy *= 2.0;
+            }
+            bot.velocity[0] = (bot.velocity[0] + dx * scale) * 0.5;
+            bot.velocity[1] = (bot.velocity[1] + dy * scale) * 0.5;
+            bot.velocity[2] = (bot.velocity[2] + (dz - 0.3) * scale) * 0.5;
+        }
+        // Build per-actor shrunk hulls (`SetPlayerMovementBounds` `0x101221a0`):
+        // OG NEVER disables actor collision during EE mode; it shrinks `nHullRadius` to
+        // `4/5/13/14` and sets `nHullMinZ` to `-20..0`.
+        let self_r = ee_out.hull_radius_override.unwrap_or(PLAYER_RADIUS).clamp(4.0, PLAYER_RADIUS);
+        let self_min_z = ee_out.hull_min_z_offset.clamp(-32.0, 32.0);
+        let solid_actor_hulls: Vec<([f32; 3], f32, f32)> = humans
+            .iter()
+            .filter(|h| h.health > 0.0)
+            .map(|h| (h.feet, PLAYER_RADIUS, 0.0))
+            .chain(
+                snapshot
+                    .iter()
+                    .enumerate()
+                    .filter(|&(i, (_, alive, _))| i != index && *alive)
+                    .map(|(i, (feet, _, _))| {
+                        let (other_r, other_min_z) = ctx
+                            .ee_outputs
+                            .get(i)
+                            .map(|o| {
+                                (
+                                    o.hull_radius_override.unwrap_or(PLAYER_RADIUS).clamp(4.0, PLAYER_RADIUS),
+                                    o.hull_min_z_offset.clamp(-32.0, 32.0),
+                                )
+                            })
+                            .unwrap_or((PLAYER_RADIUS, 0.0));
+                        (*feet, other_r, other_min_z)
+                    }),
+            )
+            .collect();
+        // When `hold_position` is active and `hullRadius` expands (e.g. `4 -> 13/14`
+        // switching from Deer to Monika/Bill), gently push overlapping bots apart to
+        // their exact `r1 + r2` spacing instead of remaining stuck inside each other.
+        if ee_out.hold_position && bot.on_ground {
+            for &(ofeet, other_r, other_min_z) in &solid_actor_hulls {
+                if ofeet[2] + PLAYER_HEIGHT <= bot.feet[2] + self_min_z
+                    || bot.feet[2] + PLAYER_HEIGHT <= ofeet[2] + other_min_z
+                {
+                    continue;
+                }
+                let dx = bot.feet[0] - ofeet[0];
+                let dy = bot.feet[1] - ofeet[1];
+                let min_sep = self_r + other_r - 1.0;
+                if dx.abs() < min_sep && dy.abs() < min_sep {
+                    let len = dx.hypot(dy);
+                    let (nx, ny) = if len > 1e-3 {
+                        (dx / len, dy / len)
+                    } else if index & 1 == 0 {
+                        (1.0, 0.0)
+                    } else {
+                        (-1.0, 0.0)
+                    };
+                    let pen = (min_sep - dx.abs().max(dy.abs())).max(0.0);
+                    let sep_speed = (pen * 8.0).clamp(20.0, 80.0);
+                    bot.velocity[0] += nx * sep_speed;
+                    bot.velocity[1] += ny * sep_speed;
+                }
+            }
+        }
+        self.step_player_with_actor_hulls(
+            &mut bot.feet,
+            &mut bot.velocity,
+            &mut bot.on_ground,
+            wish,
+            ee_jump,
+            false,
+            move_pitch,
+            dt,
+            self_r,
+            self_min_z,
+            &solid_actor_hulls,
+            &mut bot.knockback_time,
+            &mut bot.landing_time,
+        );
+        if ee_out.no_knockback {
+            bot.knockback_time = 0.0;
+        }
+        if bot.health > 0 {
+            surface_sounds.extend(self.step_bot_triggers(bot, dt, ctx.rules.tactical_mode));
+        }
+        let new_wl = self.player_water_level(bot.feet);
+        let old_wl = bot.water_level;
+        if (old_wl == 0 && new_wl > 0) || (old_wl < 3 && new_wl == 3) {
+            surface_sounds.push(("player/water_in.wav", bot.feet));
+        } else if (old_wl > 0 && new_wl == 0) || (old_wl == 3 && new_wl < 3) {
+            surface_sounds.push(("player/water_out.wav", bot.feet));
+        }
+        bot.water_level = new_wl;
+        bot.step_sound_cooldown = (bot.step_sound_cooldown - dt).max(0.0);
+        if self.player_on_ladder(bot.feet) {
+            if bot.step_sound_cooldown <= 0.0 && (wish != [0.0, 0.0] || bot.velocity[2].abs() > 40.0) {
+                surface_sounds.push(("Player/StepLadder.wav", bot.feet));
+                bot.step_sound_cooldown = 0.35;
+            }
+        } else if bot.on_ground {
+            let speed = (bot.velocity[0] * bot.velocity[0]
+                + bot.velocity[1] * bot.velocity[1]
+                + bot.velocity[2] * bot.velocity[2])
+                .sqrt();
+            if speed < 5.0 {
+                bot.bob_cycle = 0.0;
+            } else {
+                let prev_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
+                bot.bob_cycle = (bot.bob_cycle + speed * dt * 0.0055).fract();
+                let new_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
+                if prev_half != new_half && speed >= 120.0 {
+                    if new_wl >= 1 {
+                        surface_sounds.push(("player/stepwade.wav", bot.feet));
+                    } else {
+                        let mat = if bot.is_robotic() {
+                            Some(SurfaceMaterial::Metal)
+                        } else {
+                            self.ground_surface_material(bot.feet)
+                        };
+                        if let Some(mat) = mat {
+                            let sounds = mat.footstep_sounds();
+                            surface_sounds.push((sounds[(new_half as usize) & 1], bot.feet));
+                        }
+                    }
+                }
+            }
+        } else {
+            bot.bob_cycle = 0.0;
+        }
+        // Step animation every tick so bots animate walking/idle and apply oscillating
+        // Waist/Neck pitch overrides (`ClientUpdateWaistAndTorsoAim`: `-viewAngles[0] * 0.75`).
+        let jumped_this_tick = (ee_jump && was_on_ground)
+            || (was_on_ground && !bot.on_ground && bot.velocity[2] > 140.0);
+        bot.anim.step(
+            PlayerAnimInput {
+                velocity: bot.velocity,
+                yaw_deg: bot.yaw,
+                aim_pitch_deg: -bot.aim_pitch,
+                active_weapon: if bot.ai.ee_hide_held_weapon { 0 } else { bot.active_weapon },
+                aiming: false,
+                fired: false,
+                switching: false,
+                switch_progress: None,
+                on_ground: bot.on_ground,
+                jumped: jumped_this_tick,
+                crouching: false,
+                water_level: bot.water_level,
+            },
+            dt,
+        );
+        // Track stuck time while navigating and recover cleanly if a high/distant
+        // `EE_WOMAN_Go` waypoint is unreachable.
+        let moved_xy = (bot.feet[0] - previous[0]).hypot(bot.feet[1] - previous[1]);
+        let moved_z = (bot.feet[2] - previous[2]).abs();
+        let vertical_ride = (((bot.on_ground && self.waypoint_on_lift(bot.feet))
+            || bot.velocity[2].abs() > 320.0)
+            && moved_z >= dt * 20.0)
+            || (self.player_on_ladder(bot.feet) && moved_z >= dt * 20.0);
+        if !ee_out.hold_position && wish != [0.0, 0.0] && moved_xy < dt * 20.0 && !vertical_ride {
+            bot.stuck_time += dt;
+            if bot.ai.ee.role == crate::engine::ee_logic::EeRole::Woman
+                && bot.ai.ee.woman_phase == crate::engine::ee_logic::EeWomanPhase::Going
+            {
+                bot.ai.ee.woman_go_stuck_time += dt;
+                if bot.ai.ee.woman_go_stuck_time >= 4.0 {
+                    bot.ai.ee.woman_target_wp = None;
+                    bot.ai.ee.woman_go_stuck_time = 0.0;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
+                }
+            }
+            if bot.stuck_time >= 1.5 {
+                bot.active_nav_path.clear();
+                bot.nav_path_cursor = 0;
+                bot.nav_path_target = None;
+                bot.strafe_side = !bot.strafe_side;
+                bot.stuck_time = 0.0;
+            }
+        } else {
+            bot.stuck_time = (bot.stuck_time - dt * 0.5).max(0.0);
+        }
+        snapshot[index].0 = bot.feet;
+        snapshot[index].1 = bot.health > 0;
+        if ai_trace_enabled() {
+            let t_now = self.last_time.get();
+            let step_sec = ai_trace_step_sec();
+            let emit_this_tick = if step_sec > 0.0 {
+                let prev_bucket = ((t_now - dt) / step_sec + 1e-4).floor();
+                let cur_bucket = (t_now / step_sec + 1e-4).floor();
+                cur_bucket > prev_bucket
+            } else {
+                true
+            };
+            if emit_this_tick {
+                let bot_name = String::from_utf8_lossy(
+                    bot.roster.option(b"n").unwrap_or(&bot.roster.logic),
+                );
+                let team_s = bot
+                    .roster
+                    .option(b"t")
+                    .and_then(|v| std::str::from_utf8(v).ok())
+                    .unwrap_or("0");
+                let ee_obj = match bot.ai.ee.role {
+                    crate::engine::ee_logic::EeRole::Woman => {
+                        format!("EE_WOMAN_{:?}/{:?}", bot.ai.ee.woman_phase, bot.ai.ee.woman_play_act)
+                    }
+                    crate::engine::ee_logic::EeRole::Man => {
+                        format!(
+                            "EE_MAN_{:?}/play={}/{:?}",
+                            bot.ai.ee.man_state, bot.ai.ee.man_playing, bot.ai.ee.man_play_act
+                        )
+                    }
+                    crate::engine::ee_logic::EeRole::Inactive => "EE_Inactive".to_string(),
+                };
+                let fmt_pt = |p: Option<[f32; 3]>| match p {
+                    Some(v) => format!("({:.0},{:.0},{:.0})", v[0], v[1], v[2]),
+                    None => "none".to_string(),
+                };
+                write_ai_trace_line(&format!(
+                    "[AI_TRACE] t={t_now:.2} bot={bot_name} idx={index} team={team_s} pos=({:.1},{:.1},{:.1}) vel=({:.1},{:.1},{:.1}) yaw={:.1} pitch={:.1} r={:.0} minz={:.0} weap={} hide_w={} stuck={:.2} nav={}/{} obj={ee_obj} target={} wp={} wish=({:.2},{:.2})",
+                    bot.feet[0], bot.feet[1], bot.feet[2],
+                    bot.velocity[0], bot.velocity[1], bot.velocity[2],
+                    bot.yaw, bot.aim_pitch, self_r, self_min_z,
+                    bot.active_weapon, bot.ai.ee_hide_held_weapon as u8,
+                    bot.stuck_time, bot.nav_path_cursor, bot.active_nav_path.len(),
+                    fmt_pt(ee_out.nav_target), fmt_pt(active_wp),
+                    wish[0], wish[1],
+                ));
+            }
+        }
+        true
     }
 
     #[allow(clippy::too_many_arguments)]

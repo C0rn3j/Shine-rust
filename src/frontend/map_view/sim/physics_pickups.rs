@@ -141,6 +141,64 @@ impl MapWorld {
         Ok(result)
     }
 
+    /// Trace a box with custom horizontal radius and bottom Z offset (`CSVPIdealBotObject::nHullRadius`
+    /// and `nHullMinZ`, `SetPlayerMovementBounds` `0x101221a0`) against world geometry, breakables,
+    /// and other actors' hulls.
+    pub(in crate::frontend::map_view) fn trace_player_box_hull(
+        &self,
+        start: [f32; 3],
+        end: [f32; 3],
+        radius: f32,
+        min_z: f32,
+        height: f32,
+        actor_hulls: &[([f32; 3], f32, f32)],
+    ) -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
+    {
+        let min = [-radius, -radius, min_z];
+        let max = [radius, radius, height];
+        let mut result = self.trace_world_box(start, end, min, max)?;
+        let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 1.0);
+        let sweep_max = std::array::from_fn(|i| start[i].max(end[i]) + max[i] + 1.0);
+        for brk in &self.breakables {
+            if !brk.intersects(sweep_min, sweep_max) { continue; }
+            let hit = self.collision.trace_world_brushes(
+                brk.local_point(start), brk.local_point(end), min, max, brk.first_node, CONTENTS_SOLID_MASK,
+            )?;
+            result.start_solid |= hit.start_solid;
+            result.all_solid |= hit.all_solid;
+            if hit.fraction < result.fraction {
+                result.fraction = hit.fraction;
+                result.normal = hit.normal;
+            }
+        }
+        let moving_min = [-radius, -radius, min_z + 1.0];
+        let moving_max = [radius, radius, height - 1.0];
+        let move_dx = end[0] - start[0];
+        let move_dy = end[1] - start[1];
+        for &(other_feet, other_r, other_min_z) in actor_hulls {
+            if let Some(hit) = trace_box_against_actor_hull(
+                start, end, other_feet, other_r, other_min_z, moving_min, moving_max,
+            ) {
+                // Allow overlapping actors to separate cleanly (e.g. when EE hullRadius
+                // expands from 4u in Deer to 13/14u in Monika/Bill).
+                if hit.start_solid {
+                    let sep = move_dx * (start[0] - other_feet[0])
+                        + move_dy * (start[1] - other_feet[1]);
+                    if sep > 0.0 {
+                        continue;
+                    }
+                }
+                result.start_solid |= hit.start_solid;
+                result.all_solid |= hit.all_solid;
+                if hit.fraction < result.fraction {
+                    result.fraction = hit.fraction;
+                    result.normal = hit.normal;
+                }
+            }
+        }
+        Ok(result)
+    }
+
     /// Sweep an axis-aligned box through the same approximate world geometry as players.
     pub fn trace_world_box(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3])
         -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
@@ -317,6 +375,63 @@ impl MapWorld {
         landing_time: &mut f32,
         wish_speed_override: Option<f32>,
         crouch: bool,
+        ducked: Option<&mut bool>,
+        jump_held: Option<&mut bool>,
+        clear_jump_held: bool,
+    ) {
+        let actor_hulls: Vec<([f32; 3], f32, f32)> = actors
+            .iter()
+            .map(|&f| (f, PLAYER_RADIUS, 0.0))
+            .collect();
+        self.step_player_with_actor_hulls_inner(
+            feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, dt,
+            PLAYER_RADIUS, 0.0, &actor_hulls, knockback_time, landing_time,
+            wish_speed_override, crouch, ducked, jump_held, clear_jump_held,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::frontend::map_view) fn step_player_with_actor_hulls(
+        &self,
+        feet: &mut [f32; 3],
+        velocity: &mut [f32; 3],
+        on_ground: &mut bool,
+        wish_xy: [f32; 2],
+        jump: bool,
+        sprint: bool,
+        pitch_deg: f32,
+        dt: f32,
+        hull_radius: f32,
+        hull_min_z: f32,
+        actor_hulls: &[([f32; 3], f32, f32)],
+        knockback_time: &mut f32,
+        landing_time: &mut f32,
+    ) {
+        self.step_player_with_actor_hulls_inner(
+            feet, velocity, on_ground, wish_xy, jump, sprint, pitch_deg, dt,
+            hull_radius, hull_min_z, actor_hulls, knockback_time, landing_time,
+            None, false, None, None, !jump,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn step_player_with_actor_hulls_inner(
+        &self,
+        feet: &mut [f32; 3],
+        velocity: &mut [f32; 3],
+        on_ground: &mut bool,
+        wish_xy: [f32; 2],
+        jump: bool,
+        _sprint: bool,
+        pitch_deg: f32,
+        dt: f32,
+        hull_radius: f32,
+        hull_min_z: f32,
+        actor_hulls: &[([f32; 3], f32, f32)],
+        knockback_time: &mut f32,
+        landing_time: &mut f32,
+        wish_speed_override: Option<f32>,
+        crouch: bool,
         mut ducked: Option<&mut bool>,
         mut jump_held: Option<&mut bool>,
         clear_jump_held: bool,
@@ -324,8 +439,9 @@ impl MapWorld {
         // StepPlayerMovementSimulation (10122960) caps each command slice.
         let mut dt = dt.min(1.);
         while dt > 0.066 {
-            self.step_player_with_actors_full(
-                feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, 0.066, actors,
+            self.step_player_with_actor_hulls_inner(
+                feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, 0.066,
+                hull_radius, hull_min_z, actor_hulls,
                 knockback_time, landing_time, wish_speed_override, crouch,
                 ducked.as_deref_mut(), jump_held.as_deref_mut(), clear_jump_held,
             );
@@ -348,7 +464,7 @@ impl MapWorld {
             if crouch {
                 *d = true;
             } else if *d {
-                if self.trace_player_box_height(*feet, *feet, PLAYER_HEIGHT, actors).is_ok_and(|h| !h.all_solid) {
+                if self.trace_player_box_hull(*feet, *feet, hull_radius, hull_min_z, PLAYER_HEIGHT, actor_hulls).is_ok_and(|h| !h.all_solid) {
                     *d = false;
                 }
             }
@@ -359,8 +475,22 @@ impl MapWorld {
         let height = if is_ducked { PLAYER_CROUCH_HEIGHT } else { PLAYER_HEIGHT };
         let eye_height = if is_ducked { PLAYER_CROUCH_EYE_HEIGHT } else { PLAYER_EYE_HEIGHT };
 
+        // Negative `nHullMinZ` (EE Skheta/BackSkheta vertical bounce) extends the
+        // hull below `feet[2]`, lifting the actor off the floor up to `floor_z - min_z`.
+        if hull_min_z < 0.0
+            && self.trace_player_box_hull(*feet, *feet, hull_radius, hull_min_z, height, &[]).is_ok_and(|h| h.all_solid)
+        {
+            let lift_top = [feet[0], feet[1], feet[2] + (-hull_min_z).ceil() + 2.0];
+            if let Ok(hit) = self.trace_player_box_hull(lift_top, *feet, hull_radius, hull_min_z, height, &[])
+                && !hit.all_solid
+                && !hit.start_solid
+            {
+                feet[2] = lift_top[2] + (feet[2] - lift_top[2]) * hit.fraction;
+            }
+        }
+
         // ExecutePlayerMoveStep (0x101225d0:148-151): unstuck check runs before ground probe & accel.
-        if self.trace_player_box_height(*feet, *feet, height, actors).is_ok_and(|h| h.all_solid) {
+        if self.trace_player_box_hull(*feet, *feet, hull_radius, hull_min_z, height, actor_hulls).is_ok_and(|h| h.all_solid) {
             'unstuck: for dist in [1.0f32, 2.0, 4.0] {
                 for (dx, dy, dz) in [
                     (0.0, 0.0, dist),
@@ -368,7 +498,7 @@ impl MapWorld {
                     (dist, dist, 0.0), (-dist, dist, 0.0), (dist, -dist, 0.0), (-dist, -dist, 0.0),
                 ] {
                     let cand = [feet[0] + dx, feet[1] + dy, feet[2] + dz];
-                    if self.trace_player_box_height(cand, cand, height, actors).is_ok_and(|h| !h.all_solid) {
+                    if self.trace_player_box_hull(cand, cand, hull_radius, hull_min_z, height, actor_hulls).is_ok_and(|h| !h.all_solid) {
                         *feet = cand;
                         break 'unstuck;
                     }
@@ -376,14 +506,14 @@ impl MapWorld {
             }
         }
 
-        let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, height) & CONTENTS_LADDER) != 0;
+        let on_ladder = (self.box_contents(*feet, hull_radius + 4.0, height) & CONTENTS_LADDER) != 0;
         let water_level = if on_ladder { 0 } else { self.player_water_level_with_eye(*feet, eye_height) };
         let swimming = water_level >= 2;
         // PlayerCategorizeGroundTrace runs before friction as well as after
         // movement. A blast can invalidate the preceding frame's contact.
         if !on_ladder && !swimming {
             let below = [feet[0], feet[1], feet[2] - 0.25];
-            if let Ok(hit) = self.trace_player_box_height(*feet, below, height, actors) {
+            if let Ok(hit) = self.trace_player_box_hull(*feet, below, hull_radius, hull_min_z, height, actor_hulls) {
                 let separating = velocity[2] > 0. &&
                     (0..3).map(|i| velocity[i] * hit.normal[i]).sum::<f32>() > 10.;
                 *on_ground = !hit.all_solid && hit.fraction < 1. && hit.normal[2] >= 0.7 && !separating;
@@ -477,7 +607,7 @@ impl MapWorld {
                 let (_, ground_flags, _) = self.ground_surface_info(*feet);
                 if !kicked && (ground_flags & SURF_SLICK) == 0 {
                     let below = [feet[0], feet[1], feet[2] - 0.25];
-                    let normal = self.trace_player_box_height(*feet, below, height, actors).ok()
+                    let normal = self.trace_player_box_hull(*feet, below, hull_radius, hull_min_z, height, actor_hulls).ok()
                         .filter(|hit| !hit.all_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
                         .map_or([0.0, 0.0, 1.0], |hit| hit.normal);
                     apply_ground_friction(velocity, normal, self.movement, dt);
@@ -517,7 +647,7 @@ impl MapWorld {
         let mut swept_feet = *feet;
         let mut swept_velocity = *velocity;
         let mut trace_failed = false;
-        let mut trace = |start, end| match self.trace_player_box_height(start, end, height, actors) {
+        let mut trace = |start, end| match self.trace_player_box_hull(start, end, hull_radius, hull_min_z, height, actor_hulls) {
             Ok(hit) => hit,
             Err(_) => {
                 trace_failed = true;
@@ -626,8 +756,23 @@ impl MapWorld {
         }
 
         const STEP_HEIGHT: f32 = 18.0;
-        let solid = |pos| self.box_solid(pos, PLAYER_RADIUS, height)
-            || actors.iter().any(|&actor| trace_actor_box(pos, pos, actor).is_some_and(|hit| hit.all_solid));
+        let solid = |pos| {
+            let world_solid = if hull_min_z == 0.0 {
+                self.box_solid(pos, hull_radius, height)
+            } else {
+                self.trace_world_box(
+                    pos, pos, [-hull_radius, -hull_radius, hull_min_z], [hull_radius, hull_radius, height],
+                ).is_ok_and(|h| h.start_solid)
+            };
+            world_solid
+                || actor_hulls.iter().any(|&(actor, ar, aminz)| {
+                    trace_box_against_actor_hull(
+                        pos, pos, actor, ar, aminz,
+                        [-hull_radius, -hull_radius, hull_min_z + 1.0],
+                        [hull_radius, hull_radius, height - 1.0],
+                    ).is_some_and(|hit| hit.all_solid)
+                })
+        };
         // Horizontal X/Y movement with step-up for stairs/ramps
         for axis in [0usize, 1usize] {
             let delta = velocity[axis] * dt;

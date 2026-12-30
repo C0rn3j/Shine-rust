@@ -172,6 +172,9 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
     pub(in crate::frontend::map_view) ee_hull_min_z_offset: f32,
     /// Temporary `FL_NO_KNOCKBACK` flag set by `EE_*` play callbacks.
     pub(in crate::frontend::map_view) ee_no_knockback: bool,
+    /// True when `EE_*` `Skheta`/`BackSkheta` sets `ps->stats[2] = 13` (`ammo_cells`),
+    /// hiding the third-person held weapon attachment.
+    pub(in crate::frontend::map_view) ee_hide_held_weapon: bool,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.

@@ -180,6 +180,8 @@ pub struct BotEeState {
     pub woman_phase: EeWomanPhase,
     pub woman_partners: [Option<usize>; 2],
     pub woman_target_wp: Option<usize>,
+    pub woman_prev_target_wp: Option<usize>,
+    pub woman_go_stuck_time: f32,
     pub woman_wait_timeout: f32,
     pub woman_play_timeout: f32,
     pub woman_play_act: EeWomanPlayAct,
@@ -215,6 +217,8 @@ impl Default for BotEeState {
             woman_phase: EeWomanPhase::Idle,
             woman_partners: [None, None],
             woman_target_wp: None,
+            woman_prev_target_wp: None,
+            woman_go_stuck_time: 0.0,
             woman_wait_timeout: 0.0,
             woman_play_timeout: 0.0,
             woman_play_act: EeWomanPlayAct::DrinkingDeer,
@@ -294,11 +298,24 @@ pub struct EeBotOutput {
     pub hull_radius_override: Option<f32>,
     pub hull_min_z_offset: f32,
     pub velocity_pull: Option<([f32; 3], f32, bool)>,
-    pub impulse_push: Option<([f32; 3], f32)>,
     pub force_weapon_slot: Option<usize>,
+    /// True when OG writes `ps->stats[2] = 13` (`ammo_cells`, `handsIndex == 0`),
+    /// hiding the third-person held weapon while falling back to pistol arms.
+    pub hide_held_weapon: bool,
+    pub trigger_pain_voice: bool,
+    pub clear_pain_debounce: bool,
     pub trigger_gibs: bool,
     pub trigger_fuckme_chat: bool,
     pub outgoing_events: Vec<EeEvent>,
+}
+
+impl EeBotOutput {
+    /// True when the EE state machine actively controls movement or aim this tick.
+    /// Unpaired men and cooling-down women return `false` so they keep roaming
+    /// normally without combat (matching OG `MarkBotCombatObjectivesInactive`).
+    pub fn controls_movement_or_aim(&self) -> bool {
+        self.hold_position || self.nav_target.is_some() || self.aim_target.is_some()
+    }
 }
 
 fn dist_within(a: [f32; 3], b: [f32; 3], limit: f32) -> bool {
@@ -311,30 +328,111 @@ fn dist_within(a: [f32; 3], b: [f32; 3], limit: f32) -> bool {
         && dx * dx + dy * dy + dz * dz <= limit * limit
 }
 
-fn update_oscillator(state: &mut BotEeState, now: f32, amp_target: i32, freq: f32, rand01: &mut dyn FnMut() -> f32) {
+fn update_oscillator_man(
+    state: &mut BotEeState,
+    now: f32,
+    amp_target: i32,
+    rand01: &mut dyn FnMut() -> f32,
+) {
     if state.slot1 < amp_target {
-        state.slot1 = state.slot1.saturating_add((rand01() * 6.0) as i32);
+        state.slot1 = (state.slot1 as f32 + rand01() * 18.0 - 6.0) as i32;
     } else {
-        state.slot1 = state.slot1.saturating_sub((rand01() * 6.0) as i32);
+        state.slot1 = (state.slot1 as f32 - rand01() * 18.0 + 6.0) as i32;
     }
-    let val = (now * freq + (state.slot2 as f32) * 0.02).sin() * (state.slot1 as f32);
-    if val >= state.slot0 as f32 {
-        let step = (rand01() * 6.0) as i32;
-        state.slot0 = (state.slot0 + step).min(val as i32);
+    let target = (now * 6.0 + (state.slot2 as f32) * 0.02).sin() * (state.slot1 as f32);
+    let mut current = state.slot0 as f32;
+    if current > target {
+        current -= (current - target) * 0.3 + 18.0;
+        if current < target {
+            current = target;
+        }
     } else {
-        let step = (rand01() * 6.0) as i32;
-        state.slot0 = (state.slot0 - step).max(val as i32);
+        current += (target - current) * 0.3 + 18.0;
+        if current > target {
+            current = target;
+        }
     }
+    state.slot0 = current as i32;
     if state.slot2 < 0 {
-        state.slot2 = state.slot2.saturating_add((rand01() * 10.0) as i32);
+        state.slot2 = (state.slot2 as f32 + rand01() * 28.0 - 12.0) as i32;
     } else {
-        state.slot2 = state.slot2.saturating_sub((rand01() * 10.0) as i32);
+        state.slot2 = (state.slot2 as f32 - rand01() * 28.0 + 12.0) as i32;
+    }
+    if (state.slot4 as f32) * 0.1 < now {
+        state.slot4 = ((now + rand01() * 7.0 + 2.0) * 10.0) as i32;
+        state.slot3 = ((rand01() * 6.0 + 2.0) * 10.0) as i32;
     }
 }
 
-fn forward_xy_from_yaw(yaw_deg: f32) -> [f32; 2] {
-    let rad = yaw_deg.to_radians();
-    [rad.cos(), rad.sin()]
+fn update_oscillator_woman_sine(
+    state: &mut BotEeState,
+    now: f32,
+    amp_target: i32,
+    freq: f32,
+    rand01: &mut dyn FnMut() -> f32,
+) {
+    if state.slot1 < amp_target {
+        state.slot1 = (state.slot1 as f32 + rand01() * 8.0 - 2.0) as i32;
+    } else {
+        state.slot1 = (state.slot1 as f32 - rand01() * 8.0 + 2.0) as i32;
+    }
+    let target = (now * freq + (state.slot2 as f32) * 0.02).sin() * (state.slot1 as f32);
+    let mut current = state.slot0 as f32;
+    if current > target {
+        current -= (current - target) * 0.25 + 15.0;
+        if current < target {
+            current = target;
+        }
+    } else {
+        current += (target - current) * 0.25 + 15.0;
+        if current > target {
+            current = target;
+        }
+    }
+    state.slot0 = current as i32;
+    if state.slot2 < 0 {
+        state.slot2 = (state.slot2 as f32 + rand01() * 28.0 - 12.0) as i32;
+    } else {
+        state.slot2 = (state.slot2 as f32 - rand01() * 28.0 + 12.0) as i32;
+    }
+}
+
+fn update_oscillator_woman_skheta(
+    state: &mut BotEeState,
+    now: f32,
+    rand01: &mut dyn FnMut() -> f32,
+) -> f32 {
+    let mut amp = (state.slot1 as f32) * 0.1;
+    if amp < 25.0 {
+        amp += rand01() * 4.0 - 1.2;
+    } else {
+        amp -= rand01() * 4.0 - 1.2;
+    }
+    state.slot1 = (amp * 10.0) as i32;
+    let target = eval_trig_weight_curve(now * 9.0 + (state.slot2 as f32) * 0.02) * amp;
+    let mut current = state.slot0 as f32;
+    if current > target {
+        current -= (current - target) * 0.25 + 8.0;
+        if current < target {
+            current = target;
+        }
+    } else {
+        current += (target - current) * 0.25 + 8.0;
+        if current > target {
+            current = target;
+        }
+    }
+    state.slot0 = current as i32;
+    if state.slot2 < 0 {
+        state.slot2 = (state.slot2 as f32 + rand01() * 7.0 - 3.0) as i32;
+    } else {
+        state.slot2 = (state.slot2 as f32 - rand01() * 7.0 + 3.0) as i32;
+    }
+    if rand01() > 0.93 && (state.slot6 as f32) * 0.1 < now {
+        state.slot6 = ((now + 2.5) * 10.0) as i32;
+        state.slot5 = u32::from(state.slot5 == 0);
+    }
+    target
 }
 
 /// Steps one bot's `EE_*` state machine for the current simulation tick.
@@ -448,16 +546,18 @@ fn step_ee_woman(
                 }
             }
             5 => {
-                if rand01() < 0.9 {
+                // Exact OG `Say_event_entry` (`0x100c42a0`) + `SelectValueWithRandomProbability`
+                // (`0x100c3e60`): `rand() > 0.9` (10% chance) picks `"FUCKME"`.
+                if rand01() > 0.9 {
                     out.trigger_fuckme_chat = true;
                 }
                 let partner_pos = state.woman_partners[0]
                     .and_then(|p| snapshots.get(p))
                     .map_or(me.feet, |s| s.feet);
                 if dist_within(me.feet, partner_pos, 80.0) {
-                    let fwd = forward_xy_from_yaw(me.yaw);
-                    let push_front = [me.feet[0] + fwd[0] * 40.0, me.feet[1] + fwd[1] * 40.0, me.feet[2] + 32.0];
-                    out.impulse_push = Some((push_front, ev.weight));
+                    // Both bots hold `FL_NO_KNOCKBACK` (`0x40000`), so OG
+                    // `ApplyEntityDamageAndKnockback` zeroes knockback and only fires pain voice.
+                    out.trigger_pain_voice = true;
                     state.slot0 = -30;
                 }
             }
@@ -470,6 +570,7 @@ fn step_ee_woman(
         state.woman_phase = EeWomanPhase::Inviting;
         state.woman_partners = [None, None];
         state.woman_target_wp = None;
+        state.woman_go_stuck_time = 0.0;
         state.process_next_think = now;
         state.control_next_think = now + 5.0;
     }
@@ -490,7 +591,9 @@ fn step_ee_woman(
                             weight: 1.0,
                         });
                     }
-                    state.woman_target_wp = ee_woman_select_target_waypoint(graph, me.feet, state.woman_target_wp);
+                    state.woman_prev_target_wp = state.woman_target_wp;
+                    state.woman_target_wp = ee_woman_select_target_waypoint(graph, me.feet, state.woman_prev_target_wp);
+                    state.woman_go_stuck_time = 0.0;
                     state.woman_phase = EeWomanPhase::Going;
                 } else if state.control_next_think <= now + 3.8 {
                     // No man responded after invite window -> `WOMANPROCESS_END_NO_MAN` (`5`).
@@ -558,25 +661,34 @@ fn step_ee_woman(
             out.hull_radius_override = Some(5.0);
             out.hull_min_z_offset = 0.0;
             if let Some(wp_idx) = state.woman_target_wp.filter(|&i| i < graph.len()) {
-                if me.current_wp == Some(wp_idx) || dist_within(me.feet, graph[wp_idx].origin, 48.0) {
+                let wp_origin = graph[wp_idx].origin;
+                let eye_feet = [me.feet[0], me.feet[1], me.feet[2] + 30.0];
+                if me.current_wp == Some(wp_idx)
+                    || dist_within(me.feet, wp_origin, 48.0)
+                    || dist_within(eye_feet, wp_origin, 48.0)
+                {
                     state.woman_phase = EeWomanPhase::Waiting;
                     state.woman_wait_timeout = now + 20.0;
+                    state.woman_go_stuck_time = 0.0;
                     out.hold_position = true;
                 } else {
-                    out.nav_target = Some(graph[wp_idx].origin);
+                    out.nav_target = Some(wp_origin);
                 }
             } else {
                 state.woman_phase = EeWomanPhase::Waiting;
                 state.woman_wait_timeout = now + 20.0;
+                state.woman_go_stuck_time = 0.0;
                 out.hold_position = true;
             }
         }
         EeWomanPhase::Waiting => {
+            out.hull_radius_override = Some(5.0);
+            out.hull_min_z_offset = 0.0;
             out.hold_position = true;
             if now >= state.woman_wait_timeout {
                 state.woman_phase = EeWomanPhase::Playing;
                 state.woman_play_timeout = now + 60.0 + rand01() * 40.0;
-                state.woman_play_act = EeWomanPlayAct::from_u32(((rand01() * 5.0) as u32).min(3));
+                state.woman_play_act = EeWomanPlayAct::from_u32(((rand01() * 4.0) as u32).min(3));
                 state.woman_sub_act_timeout = now + 18.0 + rand01() * 15.0;
                 state.play_next_think = now;
                 state.sub_act_next_think = now;
@@ -594,7 +706,7 @@ fn step_ee_woman(
             if all_arrived {
                 state.woman_phase = EeWomanPhase::Playing;
                 state.woman_play_timeout = now + 60.0 + rand01() * 40.0;
-                state.woman_play_act = EeWomanPlayAct::from_u32(((rand01() * 5.0) as u32).min(3));
+                state.woman_play_act = EeWomanPlayAct::from_u32(((rand01() * 4.0) as u32).min(3));
                 state.woman_sub_act_timeout = now + 18.0 + rand01() * 15.0;
                 state.play_next_think = now;
                 state.sub_act_next_think = now;
@@ -610,7 +722,7 @@ fn step_ee_woman(
                 return;
             }
             if now >= state.woman_sub_act_timeout {
-                state.woman_play_act = EeWomanPlayAct::from_u32(((rand01() * 5.0) as u32).min(3));
+                state.woman_play_act = EeWomanPlayAct::from_u32(((rand01() * 4.0) as u32).min(3));
                 state.woman_sub_act_timeout = now + 18.0 + rand01() * 15.0;
                 state.reset_slots();
             }
@@ -653,9 +765,9 @@ fn step_ee_woman(
                                 target_bot: p2, source_bot: bot_idx, kind: 0x28, subtype: 4, weight: 1.0,
                             });
                         }
-                        update_oscillator(state, now, 70, 5.0, rand01);
+                        update_oscillator_woman_sine(state, now, 70, 5.0, rand01);
                         if (state.slot4 as f32) * 0.1 < now {
-                            state.slot4 = ((now + 1.0 + rand01() * 3.0) * 10.0) as i32;
+                            state.slot4 = ((now + rand01() * 7.0 + 2.0) * 10.0) as i32;
                             state.slot3 = ((rand01() * 12.0 + 4.0) * 10.0) as i32;
                         }
                         let freq = (state.slot3 as f32) * 0.1;
@@ -668,6 +780,7 @@ fn step_ee_woman(
                                 weight: 20.0 + rand01() * 100.0,
                             });
                         }
+                        out.clear_pain_debounce = true;
                     }
                 }
                 EeWomanPlayAct::Monika => {
@@ -688,12 +801,12 @@ fn step_ee_woman(
                                 target_bot: p, source_bot: bot_idx, kind: 0x28, subtype: 4, weight: 1.0,
                             });
                         }
-                        update_oscillator(state, now, 55, 10.0, rand01);
+                        update_oscillator_woman_sine(state, now, 55, 10.0, rand01);
                     }
                 }
                 EeWomanPlayAct::Skheta => {
                     out.hull_radius_override = Some(5.0);
-                    out.force_weapon_slot = Some(13);
+                    out.hide_held_weapon = true;
                     if let Some(p1) = p1_snap.filter(|p| dist_within(me.feet, p.feet, 256.0)) {
                         let dx = p1.feet[0] - me.feet[0];
                         let dy = p1.feet[1] - me.feet[1];
@@ -707,9 +820,13 @@ fn step_ee_woman(
                             me.feet[1] + ay,
                             me.feet[2] + 50.0 - state.slot0 as f32,
                         ]);
-                        if dist_within(me.feet, p1.feet, 55.0) && dx * dx + dy * dy <= 400.0 {
-                            let v = ((state.slot0 + 20) as f32) * 0.4;
-                            out.hull_min_z_offset = if v < 4.0 { 4.0 } else { v.min(32.0) };
+                        if dist_within(me.feet, p1.feet, 55.0)
+                            && dx.abs() <= 20.0
+                            && dy.abs() <= 20.0
+                            && dx * dx + dy * dy <= 400.0
+                        {
+                            let h = ((state.slot0 + 20) as f32 * 0.4).clamp(4.0, 20.0) as i32;
+                            out.hull_min_z_offset = -(h as f32);
                         }
                     }
                     if now >= state.sub_act_next_think {
@@ -719,8 +836,7 @@ fn step_ee_woman(
                                 target_bot: p, source_bot: bot_idx, kind: 0x28, subtype: 6, weight: 1.0,
                             });
                         }
-                        let curve = eval_trig_weight_curve(now * 9.0 + (state.slot2 as f32) * 0.02);
-                        let target_z = curve * 40.0;
+                        let target_z = update_oscillator_woman_skheta(state, now, rand01);
                         if target_z < 6.0 && let Some(p1) = state.woman_partners[0] {
                             out.outgoing_events.push(EeEvent {
                                 target_bot: p1,
@@ -730,16 +846,11 @@ fn step_ee_woman(
                                 weight: 20.0 + rand01() * 100.0,
                             });
                         }
-                        state.slot0 = target_z as i32;
-                        if rand01() > 0.93 && (state.slot6 as f32) * 0.1 < now {
-                            state.slot6 = ((now + 2.0 + rand01() * 3.0) * 10.0) as i32;
-                            state.slot5 = u32::from(state.slot5 == 0);
-                        }
                     }
                 }
                 EeWomanPlayAct::BackSkheta => {
                     out.hull_radius_override = Some(4.0);
-                    out.force_weapon_slot = Some(13);
+                    out.hide_held_weapon = true;
                     if let Some(p1) = p1_snap.filter(|p| dist_within(me.feet, p.feet, 256.0)) {
                         let dx = me.feet[0] - p1.feet[0];
                         let dy = me.feet[1] - p1.feet[1];
@@ -748,9 +859,13 @@ fn step_ee_woman(
                             me.feet[1] + dy - dx * 0.1,
                             me.feet[2] + 55.0 + state.slot0 as f32,
                         ]);
-                        if dist_within(me.feet, p1.feet, 55.0) && dx * dx + dy * dy <= 400.0 {
-                            let v = ((state.slot0 + 20) as f32) * 0.4;
-                            out.hull_min_z_offset = if v < 4.0 { 4.0 } else { v.min(32.0) };
+                        if dist_within(me.feet, p1.feet, 55.0)
+                            && dx.abs() <= 20.0
+                            && dy.abs() <= 20.0
+                            && dx * dx + dy * dy <= 400.0
+                        {
+                            let h = ((state.slot0 + 18) as f32 * 0.2).clamp(4.0, 20.0) as i32;
+                            out.hull_min_z_offset = -(h as f32);
                         }
                     }
                     if now >= state.sub_act_next_think {
@@ -760,8 +875,7 @@ fn step_ee_woman(
                                 target_bot: p, source_bot: bot_idx, kind: 0x28, subtype: 6, weight: 1.0,
                             });
                         }
-                        let curve = eval_trig_weight_curve(now * 9.0 + (state.slot2 as f32) * 0.02);
-                        let target_z = curve * 40.0;
+                        let target_z = update_oscillator_woman_skheta(state, now, rand01);
                         if target_z < 6.0 && let Some(p1) = state.woman_partners[0] {
                             out.outgoing_events.push(EeEvent {
                                 target_bot: p1,
@@ -770,11 +884,6 @@ fn step_ee_woman(
                                 subtype: 5,
                                 weight: 20.0 + rand01() * 100.0,
                             });
-                        }
-                        state.slot0 = target_z as i32;
-                        if rand01() > 0.93 && (state.slot6 as f32) * 0.1 < now {
-                            state.slot6 = ((now + 2.0 + rand01() * 3.0) * 10.0) as i32;
-                            state.slot5 = u32::from(state.slot5 == 0);
                         }
                     }
                 }
@@ -804,7 +913,7 @@ fn step_ee_man(
     let me = snapshots[bot_idx];
 
     for ev in incoming {
-        if ev.kind == 0x27 && ev.subtype == 5 && rand01() < 0.9 {
+        if ev.kind == 0x27 && ev.subtype == 5 && rand01() > 0.9 {
             out.trigger_fuckme_chat = true;
             continue;
         }
@@ -827,7 +936,7 @@ fn step_ee_man(
                 if matches!(state.man_state, EeManControlState::Idle | EeManControlState::Invited) {
                     state.man_state = EeManControlState::Paired;
                     state.man_partner = Some(ev.source_bot);
-                    state.man_last_msg_time = now;
+                    state.man_last_msg_time = now + 1.0;
                     state.man_playing = false;
                     state.man_play_act = EeManPlayAct::Deer;
                     state.man_partner_cluster = None;
@@ -867,9 +976,7 @@ fn step_ee_man(
                 if let Some(ps) = snapshots.get(ev.source_bot)
                     && dist_within(me.feet, ps.feet, 80.0)
                 {
-                    let fwd = forward_xy_from_yaw(me.yaw);
-                    let push = [me.feet[0] + fwd[0] * 36.0, me.feet[1] + fwd[1] * 36.0, me.feet[2] + 32.0];
-                    out.impulse_push = Some((push, ev.weight));
+                    out.trigger_pain_voice = true;
                     if state.man_play_act == EeManPlayAct::Deer {
                         state.slot0 = 120;
                     }
@@ -946,11 +1053,7 @@ fn step_ee_man(
             if now >= state.sub_act_next_think {
                 state.sub_act_next_think = now + 0.1;
                 out.velocity_pull = Some((partner.feet, 200.0, false));
-                update_oscillator(state, now, 50, 6.0, rand01);
-                if (state.slot4 as f32) * 0.1 < now {
-                    state.slot4 = ((now + 1.0 + rand01() * 3.0) * 10.0) as i32;
-                    state.slot3 = ((rand01() * 6.0 + 2.0) * 10.0) as i32;
-                }
+                update_oscillator_man(state, now, 50, rand01);
                 let freq = (state.slot3 as f32) * 0.1;
                 if (now * freq).sin() > 0.8 {
                     out.outgoing_events.push(EeEvent {
@@ -969,11 +1072,7 @@ fn step_ee_man(
             if now >= state.sub_act_next_think {
                 state.sub_act_next_think = now + 0.1;
                 out.velocity_pull = Some((partner.feet, 200.0, false));
-                update_oscillator(state, now, 45, 6.0, rand01);
-                if (state.slot4 as f32) * 0.1 < now {
-                    state.slot4 = ((now + 1.0 + rand01() * 3.0) * 10.0) as i32;
-                    state.slot3 = ((rand01() * 6.0 + 2.0) * 10.0) as i32;
-                }
+                update_oscillator_man(state, now, 45, rand01);
                 let freq = (state.slot3 as f32) * 0.1;
                 if (now * freq).sin() > 0.8 {
                     out.outgoing_events.push(EeEvent {
@@ -994,11 +1093,7 @@ fn step_ee_man(
             if now >= state.sub_act_next_think {
                 state.sub_act_next_think = now + 0.1;
                 out.velocity_pull = Some((partner.feet, 160.0, true));
-                update_oscillator(state, now, 45, 6.0, rand01);
-                if (state.slot4 as f32) * 0.1 < now {
-                    state.slot4 = ((now + 1.0 + rand01() * 3.0) * 10.0) as i32;
-                    state.slot3 = ((rand01() * 6.0 + 2.0) * 10.0) as i32;
-                }
+                update_oscillator_man(state, now, 45, rand01);
                 let freq = (state.slot3 as f32) * 0.1;
                 if (now * freq).sin() > 0.8 {
                     out.outgoing_events.push(EeEvent {
@@ -1148,5 +1243,98 @@ mod tests {
         ];
         step_ee_bot(0, b"cat", true, false, t + 1.0, &mut s_woman, &snaps, &graph, &[], &mut rand01);
         assert_eq!(s_woman.role, EeRole::Inactive);
+    }
+
+    #[test]
+    fn ee_oscillators_track_large_swings_and_skheta_matches_og() {
+        let mut s_man = BotEeState::default();
+        s_man.role = EeRole::Man;
+        let mut r = || 0.7f32;
+        let mut max_abs_man = 0;
+        for i in 0..40 {
+            update_oscillator_man(&mut s_man, i as f32 * 0.1, 50, &mut r);
+            max_abs_man = max_abs_man.max(s_man.slot0.abs());
+        }
+        assert!(max_abs_man >= 25, "expected OG man oscillator swing >= 25, got {max_abs_man}");
+
+        let mut s_woman = BotEeState::default();
+        s_woman.role = EeRole::Woman;
+        let mut max_abs_woman = 0;
+        for i in 0..40 {
+            update_oscillator_woman_sine(&mut s_woman, i as f32 * 0.1, 70, 5.0, &mut r);
+            max_abs_woman = max_abs_woman.max(s_woman.slot0.abs());
+        }
+        assert!(max_abs_woman >= 25, "expected OG woman sine oscillator swing >= 25, got {max_abs_woman}");
+
+        // Verify Skheta vs BackSkheta negative hullMinZ and weapon-13 hide flag.
+        let graph = vec![PatrolPoint { origin: [0.0; 3], neighbors: vec![], env_point_count: 1, ..Default::default() }];
+        let snaps = [
+            EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0) },
+            EeActorSnapshot { feet: [10.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0) },
+        ];
+        for (act, expected_min_z) in [
+            (EeWomanPlayAct::Skheta, -20.0f32),
+            (EeWomanPlayAct::BackSkheta, -10.0f32),
+        ] {
+            let mut st = BotEeState {
+                role: EeRole::Woman,
+                main_next_think: 100.0,
+                process_next_think: 100.0,
+                play_next_think: 100.0,
+                sub_act_next_think: 100.0,
+                woman_phase: EeWomanPhase::Playing,
+                woman_partners: [Some(1), None],
+                woman_play_timeout: 100.0,
+                woman_sub_act_timeout: 100.0,
+                woman_play_act: act,
+                slot0: 32,
+                ..Default::default()
+            };
+            let out = step_ee_bot(0, b"cat", true, true, 1.0, &mut st, &snaps, &graph, &[], &mut r);
+            assert!(out.hide_held_weapon, "expected hide_held_weapon in {act:?}");
+            assert_eq!(out.force_weapon_slot, None, "must not force slot 13->8 in {act:?}");
+            assert_eq!(out.hull_min_z_offset, expected_min_z, "wrong hull_min_z_offset for {act:?}");
+        }
+    }
+
+    #[test]
+    fn ee_fuckme_probability_and_say_bank_parsing() {
+        let bank = crate::engine::bot_logic::BotSayBank::parse_ini(
+            b"KIC \"Boom\"\r\nFUCKME \"Oh yeah\"\r\nfuckme \"More\"\n",
+        );
+        assert_eq!(bank.kic, vec!["Boom"]);
+        assert_eq!(bank.fuckme, vec!["Oh yeah", "More"]);
+
+        let mut last = 0.0;
+        let mut burst = 0;
+        assert_eq!(bank.try_pick_fuckme_line(1.0, &mut last, &mut burst, 0.1).as_deref(), Some("Oh yeah"));
+        assert_eq!(bank.try_pick_fuckme_line(1.5, &mut last, &mut burst, 0.9).as_deref(), Some("More"));
+        assert_eq!(bank.try_pick_fuckme_line(2.0, &mut last, &mut burst, 0.1).as_deref(), Some("Oh yeah"));
+        assert_eq!(bank.try_pick_fuckme_line(2.5, &mut last, &mut burst, 0.1), None);
+        assert_eq!(bank.try_pick_fuckme_line(6.5, &mut last, &mut burst, 0.1).as_deref(), Some("Oh yeah"));
+
+        let graph = Vec::new();
+        let snaps = [
+            EeActorSnapshot { feet: [0.0; 3], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None },
+            EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: None, current_cluster: None },
+        ];
+        let ev = [EeEvent { target_bot: 0, source_bot: 1, kind: 0x27, subtype: 5, weight: 50.0 }];
+        let make_woman = || BotEeState {
+            role: EeRole::Woman,
+            main_next_think: 100.0,
+            process_next_think: 100.0,
+            woman_phase: EeWomanPhase::Playing,
+            woman_partners: [Some(1), None],
+            woman_play_timeout: 100.0,
+            woman_sub_act_timeout: 100.0,
+            ..Default::default()
+        };
+        let mut low_rng = || 0.89f32;
+        let mut high_rng = || 0.95f32;
+        let out_low = step_ee_bot(0, b"cat", true, true, 1.0, &mut make_woman(), &snaps, &graph, &ev, &mut low_rng);
+        let out_high = step_ee_bot(0, b"cat", true, true, 1.0, &mut make_woman(), &snaps, &graph, &ev, &mut high_rng);
+        assert!(!out_low.trigger_fuckme_chat, "OG triggers FUCKME only when rand > 0.9");
+        assert!(out_high.trigger_fuckme_chat, "expected FUCKME trigger when rand > 0.9");
+        assert!(out_low.trigger_pain_voice, "expected pain voice on subtype 5 within 80u");
     }
 }

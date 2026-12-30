@@ -1549,7 +1549,9 @@ impl LoadedMap {
                 frame.opts,
             );
         }
-        if let Some(matrix) = weapon_matrix {
+        if !bot.ai.ee_hide_held_weapon
+            && let Some(matrix) = weapon_matrix
+        {
             if frame.opts.enhanced_shadows
                 && local_pose.is_none()
                 && bot.health > 0

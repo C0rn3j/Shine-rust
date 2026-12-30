@@ -43,9 +43,21 @@ pub(in crate::frontend::map_view) fn trace_box_against_actor(start: [f32; 3], en
     moving_min: [f32; 3], moving_max: [f32; 3])
     -> Option<crate::renderer::formats::slv::BrushTrace>
 {
+    trace_box_against_actor_hull(start, end, feet, PLAYER_RADIUS, 0.0, moving_min, moving_max)
+}
+
+pub(in crate::frontend::map_view) fn trace_box_against_actor_hull(
+    start: [f32; 3],
+    end: [f32; 3],
+    feet: [f32; 3],
+    other_radius: f32,
+    other_min_z: f32,
+    moving_min: [f32; 3],
+    moving_max: [f32; 3],
+) -> Option<crate::renderer::formats::slv::BrushTrace> {
     use crate::renderer::formats::slv::{Plane, trace_convex_brush};
-    let min = [feet[0] - PLAYER_RADIUS, feet[1] - PLAYER_RADIUS, feet[2]];
-    let max = [feet[0] + PLAYER_RADIUS, feet[1] + PLAYER_RADIUS, feet[2] + PLAYER_HEIGHT];
+    let min = [feet[0] - other_radius, feet[1] - other_radius, feet[2] + other_min_z];
+    let max = [feet[0] + other_radius, feet[1] + other_radius, feet[2] + PLAYER_HEIGHT];
     let planes: [Plane; 6] = std::array::from_fn(|i| {
         let axis = i / 2;
         let sign = if i % 2 == 0 { 1.0 } else { -1.0 };

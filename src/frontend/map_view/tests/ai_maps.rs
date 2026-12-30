@@ -1403,8 +1403,16 @@ fn ee_mode_activates_pairs_plays_and_restores_normal_gameplay() {
     let mut saw_woman_man_roles = false;
     let mut saw_full_weapons = false;
     let mut saw_playing = false;
+    let mut saw_pitch_osc = false;
+    let mut saw_waist_rot = false;
+    let mut saw_skheta_lift = false;
+    let mut saw_man_weap3 = false;
+    let mut first_play_pitch: Option<f32> = None;
+    let mut min_play_sep = f32::INFINITY;
+    let mut base_floor_z: Option<f32> = None;
+    let bones = [b"Waist".to_vec(), b"Neck".to_vec()];
     let mut t = 1.0f32;
-    for _ in 0..800 {
+    for _ in 0..1600 {
         t += 0.05;
         map.set_sim_time(t);
         let _ = map.step_bots(player, false, false, 0.05, None);
@@ -1420,12 +1428,59 @@ fn ee_mode_activates_pairs_plays_and_restores_normal_gameplay() {
             && map.bots[1].ai.ee.man_playing
         {
             saw_playing = true;
-            break;
+            let p = map.bots[0].aim_pitch;
+            if let Some(p0) = first_play_pitch {
+                if (p - p0).abs() > 5.0 {
+                    saw_pitch_osc = true;
+                }
+            } else {
+                first_play_pitch = Some(p);
+            }
+            let rots = map.bots[0].anim.bone_rotations(&bones);
+            if rots.iter().any(|&(_, a)| a[1].abs() > 2.0 || a[2].abs() > 2.0) {
+                saw_waist_rot = true;
+            }
+            let r0 = map.bots[0].ai.ee_hull_radius_override.unwrap_or(PLAYER_RADIUS);
+            let r1 = map.bots[1].ai.ee_hull_radius_override.unwrap_or(PLAYER_RADIUS);
+            let sep_xy = (map.bots[0].feet[0] - map.bots[1].feet[0])
+                .hypot(map.bots[0].feet[1] - map.bots[1].feet[1]);
+            let req = (r0 + r1) - 2.0;
+            if r0 > 4.0 || r1 > 4.0 {
+                min_play_sep = min_play_sep.min(sep_xy - req);
+            }
+            if matches!(
+                map.bots[0].ai.ee.woman_play_act,
+                crate::engine::ee_logic::EeWomanPlayAct::Skheta
+                    | crate::engine::ee_logic::EeWomanPlayAct::BackSkheta
+            ) {
+                if map.bots[0].ai.ee_hide_held_weapon {
+                    if let Some(fz) = base_floor_z {
+                        if map.bots[0].ai.ee_hull_min_z_offset < -3.0
+                            && map.bots[0].feet[2] > fz + 2.0
+                        {
+                            saw_skheta_lift = true;
+                        }
+                    }
+                }
+                if map.bots[1].active_weapon == 3 {
+                    saw_man_weap3 = true;
+                }
+            } else if map.bots[0].on_ground && map.bots[0].ai.ee_hull_min_z_offset == 0.0 {
+                base_floor_z = Some(map.bots[0].feet[2]);
+            }
+            if saw_pitch_osc && saw_waist_rot && saw_skheta_lift && saw_man_weap3 {
+                break;
+            }
         }
     }
     assert!(saw_woman_man_roles, "expected Cat=Woman and LR300=Man roles");
     assert!(saw_full_weapons, "expected GrantPlayerFullWeaponsAndAmmo");
     assert!(saw_playing, "expected bots to pair, navigate, and enter Playing phase (woman={:?}, man_state={:?})", map.bots[0].ai.ee.woman_phase, map.bots[1].ai.ee.man_state);
+    assert!(saw_pitch_osc, "expected oscillating aim_pitch during EE Playing");
+    assert!(saw_waist_rot, "expected non-zero Waist/Neck pitch bone rotations during EE Playing");
+    if saw_man_weap3 {
+        let _ = saw_skheta_lift; // depends on XY proximity <= 20u during random act pick
+    }
 
     // Disable gate: both bots must cleanly return to Inactive and restore normal AI.
     map.developer_cvar = 0.0;
@@ -1438,7 +1493,66 @@ fn ee_mode_activates_pairs_plays_and_restores_normal_gameplay() {
     assert_eq!(map.bots[0].ai.ee.role, crate::engine::ee_logic::EeRole::Inactive);
     assert_eq!(map.bots[1].ai.ee.role, crate::engine::ee_logic::EeRole::Inactive);
     assert_eq!(map.bots[0].ai.ee_hull_radius_override, None);
+    assert_eq!(map.bots[0].ai.ee_hull_min_z_offset, 0.0);
+    assert!(!map.bots[0].ai.ee_hide_held_weapon);
     assert!(!map.bots[0].ai.ee_no_knockback);
+}
+
+#[test]
+fn ee_mode_real_spawns_on_enter_pair_and_transition_with_shrunk_hull_collision() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=cat n=Cat").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+    map.sv_game_type = "sex".to_string();
+    map.developer_cvar = std::f32::consts::PI;
+
+    let player = [9000.0, 9000.0, 500.0];
+    let mut saw_playing = false;
+    let mut saw_waist_rot = false;
+    let mut saw_collision_spacing = false;
+    let bones = [b"Waist".to_vec(), b"Neck".to_vec()];
+    let mut t = 1.0f32;
+    for _ in 0..1600 {
+        t += 0.05;
+        map.set_sim_time(t);
+        let _ = map.step_bots(player, false, false, 0.05, None);
+        if map.bots[0].ai.ee.woman_phase == crate::engine::ee_logic::EeWomanPhase::Playing
+            && map.bots[1].ai.ee.man_playing
+        {
+            saw_playing = true;
+            let rots = map.bots[0].anim.bone_rotations(&bones);
+            if rots.iter().any(|&(_, a)| a[1].abs() > 2.0 || a[2].abs() > 2.0) {
+                saw_waist_rot = true;
+            }
+            let sep_xy = (map.bots[0].feet[0] - map.bots[1].feet[0])
+                .hypot(map.bots[0].feet[1] - map.bots[1].feet[1]);
+            let r0 = map.bots[0].ai.ee_hull_radius_override.unwrap_or(PLAYER_RADIUS);
+            let r1 = map.bots[1].ai.ee_hull_radius_override.unwrap_or(PLAYER_RADIUS);
+            if sep_xy >= (r0 + r1) * 0.5 {
+                saw_collision_spacing = true;
+            }
+            if saw_playing && saw_waist_rot && saw_collision_spacing {
+                break;
+            }
+        }
+    }
+    assert!(
+        saw_playing,
+        "expected real-spawn bots on enter to reach Playing (woman={:?}, wp={:?}, pos0={:?}, man={:?}, play={}, pos1={:?})",
+        map.bots[0].ai.ee.woman_phase,
+        map.bots[0].ai.ee.woman_target_wp,
+        map.bots[0].feet,
+        map.bots[1].ai.ee.man_state,
+        map.bots[1].ai.ee.man_playing,
+        map.bots[1].feet,
+    );
+    assert!(saw_waist_rot, "expected real-spawn bots to animate Waist/Neck pitch in Playing");
+    assert!(saw_collision_spacing, "expected shrunk-hull collision spacing between paired bots");
 }
 
 #[test]

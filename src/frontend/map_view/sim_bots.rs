@@ -227,7 +227,7 @@ impl MapWorld {
                 self.dom_commander.update_team(team_num, &dom_actors, &owned_pts, unowned_pts);
             }
         }
-        let ee_outputs = self.step_ee_bots(&mut bots);
+        let ee_outputs = self.step_ee_bots(&mut bots, now);
         let ctx = BotTickCtx {
             humans,
             team_game,
@@ -356,7 +356,29 @@ impl MapWorld {
                     out.surface_sounds.push(("weapon/hyperblaster/stop.wav", start));
                 }
             }
-            let mut combat = self.step_bot_combat(index, bot, start, &ctx, &snapshot, &mut out);
+            let ee_suppress_combat = ctx
+                .ee_outputs
+                .get(index)
+                .is_some_and(|o| o.suppress_combat);
+            let mut combat = if ee_suppress_combat {
+                BotCombatOutcome {
+                    dom_escort_owner: None,
+                    dom_escort_owner_id: None,
+                    dom_is_points_defender: false,
+                    dom_is_other_attacker: false,
+                    dom_is_attack_enemy_points: false,
+                    dom_defend_points: [None, None],
+                    bot_landing_active: false,
+                    bot_ctf_role_info: None,
+                    player_targeting_me: false,
+                    visible_enemies: Vec::new(),
+                    selected: None,
+                    wish: [0.0, 0.0],
+                    trace_wp: None,
+                }
+            } else {
+                self.step_bot_combat(index, bot, start, &ctx, &snapshot, &mut out)
+            };
             let (trace_on, trace_top_items, trace_role, trace_branch, trace_target) = if combat.wish == [0.0, 0.0] {
                 let mut obj = self.step_bot_item_and_ctf_objectives(
                     index, bot, start, &ctx, &snapshot, &mut combat, &mut out,
