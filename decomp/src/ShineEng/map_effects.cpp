@@ -168,7 +168,11 @@ void CSSoundEmitter::OnUse(CEntity*, CEntity*) {
             loopActive = 1;
         }
     } else {
-        int flags = (((int)(char)spawnFlags & 4) << 2) | 2;
+        int flags;
+        if ((int)spawnFlags & 4)
+            flags = 18;
+        else
+            flags = 2;
         char* sample = SelectWeightedSound();
         ServerCreatePositionalSoundEvent(flags, sample, origin, g_cvar_sv_ambient_volume.numericValue * volume);
     }
@@ -198,7 +202,11 @@ void CSSoundEmitter::OnSpawn() {
 }
 
 void CSSoundEmitter::OnThink() {
-    int flags = (((int)(char)spawnFlags & 4) << 2) | 2;
+    int flags;
+    if ((int)spawnFlags & 4)
+        flags = 18;
+    else
+        flags = 2;
     char* sample = SelectWeightedSound();
     ServerCreatePositionalSoundEvent(flags, sample, origin, g_cvar_sv_ambient_volume.numericValue * volume);
     if (!loopActive)

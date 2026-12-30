@@ -61,10 +61,20 @@ Each channel occupies 80 bytes. Automatic allocation searches the first
 for ordinary sources. The play routine at `0x101362d0` reads its sixth
 and seventh arguments as velocity and angle pointers, respectively.
 The shared mixer declaration still describes these two slots as floats.
+For a requested nonspatial slot below `g_nSound_3d_channels`, the
+[play routine](../decomp/src/ShineEng/sound_direct3d.cpp) adds that channel
+count before checking the range. Repeating a non-music loop on the same
+entity with the same sound refreshes its frame stamp.
 The backend sends positions and velocities to DirectSound in X, Z, Y order.
 The frame update at `0x10135bf0` stops expired loops, checks one-shot
 playback, updates spatial sources and commits deferred listener settings.
 
+
+The [server emitter](../decomp/src/ShineEng/map_effects.cpp) toggles the
+first sound on use (`0x1014b460`) when either low spawn flag is set.
+Otherwise it chooses a weighted sample. Both this path and the periodic
+think callback (`0x1014b6b0`) send positional event flags 18 when bit
+`0x4` is set and 2 when clear.
 
 ### DirectSound COM wrappers (static analysis)
 

@@ -646,11 +646,12 @@ int CDirectSound3DBackend::SoftwareSoundMixerPlay(int sound, int slot, int entit
     if (!(flags & USE_SLOT)) {
         index = AllocateDirectSoundChannelSlot(spatial, it, -1);
     } else {
-        if (!spatial && slot < g_nSound_3d_channels)
-            slot += g_nSound_3d_channels;
-        if (slot < 0 || slot >= g_nSound_total_channels)
+        int requestedSlot = slot;
+        if (!spatial && requestedSlot < g_nSound_3d_channels)
+            requestedSlot += g_nSound_3d_channels;
+        if (requestedSlot < 0 || requestedSlot >= g_nSound_total_channels)
             return -1;
-        index = AllocateDirectSoundChannelSlot(spatial, it, slot);
+        index = AllocateDirectSoundChannelSlot(spatial, it, requestedSlot);
     }
     if (index < 0)
         return -1;

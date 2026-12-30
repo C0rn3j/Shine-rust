@@ -27,7 +27,11 @@ Each `slot<N>/` directory contains:
      for each block. `0x100fb440` counts records with a nonzero state byte
      and writes their indices starting at that count. This is the observed
      code path; successful restoration of a running game is untested.
-   - The descriptor table repeats `event_type`. The block parser
+   - The [writer and parser](../decomp/src/ShineEng/world_events.cpp)
+     (`0x100fa070`, `0x100fa550`) skip descriptors with a nonzero `base`.
+     The writer visits both `event_type` entries in the table at
+     `0x10184c98`. The parser uses the first case-insensitive match and
+     returns −1 for an unknown key. The block parser
      (`0x1011e5a0`) consumes both tokens for keys beginning with `_` but
      leaves those pairs out of the result.
 3. **`CServer.sve`** — Versioned text metadata file (`version == 2`):

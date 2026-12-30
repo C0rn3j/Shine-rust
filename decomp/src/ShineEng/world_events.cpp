@@ -136,7 +136,7 @@ void IdealEventRecord::SetSource(CEntity* entity) {
 void IdealEventRecord::WriteMap(_iobuf* file) {
     for (ShineTypedFieldDescriptor* field = fields; field->name; ++field) {
         if (field->base) continue;
-        int value, i, last;
+        int value;
         short small;
         char ch;
         unsigned char byte;
@@ -190,7 +190,8 @@ void IdealEventRecord::WriteMap(_iobuf* file) {
         // Even the float list uses the integer format in this writer.
 #define WRITE_LIST(T) \
             if (field->count > 0) { \
-                last = -1; \
+                int last = -1; \
+                int i; \
                 for (i = 0; i < field->count; ++i) \
                     if (FIELD(T)[i]) last = i; \
                 if (last >= 0) { \
@@ -283,15 +284,16 @@ found:
             pos += IdealSkipScriptTokenAndWhitespace(value + pos);
         }
         break;
-    case 14:
+    case 14: {
         text[0] = 0;
-        i = 0;
+        int index = 0;
         pos = IdealCountLeadingScriptWhitespace(value);
         while (sscanf(value + pos, "%s", text) != -1) {
-            FIELD(char*)[i++] = g_idealFallbackPool.InternStringAndDecodeNewlines(text);
+            FIELD(char*)[index++] = g_idealFallbackPool.InternStringAndDecodeNewlines(text);
             pos += IdealSkipScriptTokenAndWhitespace(value + pos);
         }
         break;
+    }
     case 16:
         number = 0;
         i = 0;

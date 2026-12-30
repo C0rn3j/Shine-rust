@@ -403,6 +403,14 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 
+The [Lr300 evasion callback](../decomp/src/ShineEng/ai_combat_extra.cpp)
+(`10084130`) scores visible waypoints against each nearby enemy. For an
+enemy within 1,024 units it subtracts `1024 - distance` from the score.
+It also subtracts 450 for water and 1,000 for a ladder. Ron's fighting
+rule (`1008bc90`) subtracts 250 for switching to an unseen enemy. When
+the current opponent is visible, the rule triples any positive focus
+penalty during the first 0.3 seconds of its timing window.
+
 The [four distance evaluators](../decomp/src/ShineEng/ideal_deviation_distances.cpp)
 (`0x100a6cc0`, `0x100a7500`, `0x100a9590`, `0x100aa230`) track separate
 minima for distance to the projectile path and distance to the blast.
@@ -598,6 +606,16 @@ within 288 units on each axis and 406.08 units overall. For two ladder
 points their direction dot product must be at least 0.75. Mover linking
 (`10104bb0`) looks across ground objects, with a 192-unit vertical limit
 and a 268.8-unit radius.
+
+[World placement](../decomp/src/ShineEng/waypoint_world.cpp) (`100fc7d0`)
+groups 25 floor samples by height, ordered trigger lists and traversability.
+The caller passes a sixth argument that is zero for the first grid cell
+and one thereafter. The callee ignores it and returns with `ret 0x18`.
+[Special waypoint linking](../decomp/src/ShineEng/waypoint_landing.cpp)
+(`10106c10`) scores visible candidates using vertical speed, distance,
+neighbor count and environment points. It divides distance by the
+zero-based sample index, including at sample zero. The 256-entry check
+breaks only the inner loop. Up to 30 neighbors are selected by score.
 
 The [node writer and parser](../decomp/src/ShineEng/waypoint_nodes.cpp)
 (`10108740`, `1010a530`) use numbered trigger names. The writer emits each

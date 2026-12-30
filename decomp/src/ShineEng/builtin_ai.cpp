@@ -44,7 +44,7 @@ void __cdecl AICallback_Lr300_Fighting_CheckChild(CIdealObjective*, IdealEventRe
 void __cdecl AICallback_Lr300_FightingEvas_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_Lr300_FightingPros_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_Lr300_FightingDuel_GetTargetsFild(CIdealObjective*);
-void __cdecl AICallback_R_Lr300_BaseGetItem(CIdealObject*, int, int, int);
+void __cdecl AICallback_R_Lr300_BaseGetItem(CIdealRule*);
 void __cdecl AICallback_R_Lr300_TakeItem(CIdealRule*);
 void __cdecl AICallback_R_Lr300_Fighting(CIdealRule*);
 void __cdecl AICallback_R_Lr300_BaseOrgCtrl(CIdealRule*);
@@ -59,9 +59,9 @@ void __cdecl AICallback_Ron_Fighting_CheckChild(CIdealObjective*, IdealEventReco
 void __cdecl AICallback_Ron_FightingEvas_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_Ron_FightingPros_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_Ron_FightingDuel_GetTargetsFild(CIdealObjective*);
-void __cdecl AICallback_R_Ron_BaseGetItem(CIdealObject*, int, int, int);
+void __cdecl AICallback_R_Ron_BaseGetItem(CIdealRule*);
 void __cdecl AICallback_R_Ron_TakeItem(CIdealRule*);
-void __cdecl AICallback_R_Ron_Fighting(CIdealObject*, int);
+void __cdecl AICallback_R_Ron_Fighting(CIdealRule*);
 void __cdecl AICallback_R_Ron_FightingEvas(CIdealRule*);
 void __cdecl AICallback_R_Ron_FightingPros(CIdealRule*);
 void __cdecl AICallback_R_Ron_FightingDuel(CIdealRule*);

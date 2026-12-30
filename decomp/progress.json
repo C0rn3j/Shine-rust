@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "31be98d169f9148edfc490e0bbb5d2b3368d3234",
+  "revision": "e0bbc0c18183b6db04dd070cf5d7de157f615945",
   "targets": [
     {
       "name": "RendOGL",
@@ -58746,6 +58746,18 @@
               "status": "match"
             },
             {
+              "name": "IdealEventRecord::WriteIdealMapHeaderFile",
+              "va": "0x100fa070",
+              "end_va": "0x100fa529",
+              "orig_bytes": 1209,
+              "comp_bytes": 1209,
+              "raw_matched_bytes": 1034,
+              "masked_matched_bytes": 1209,
+              "reloc_bytes": 176,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CWorldEvent::ParseMaxRadiusWaypointField",
               "va": "0x100fa530",
               "end_va": "0x100fa54b",
@@ -58754,6 +58766,18 @@
               "raw_matched_bytes": 22,
               "masked_matched_bytes": 27,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ApplyEntityKeyValueFromDescriptor",
+              "va": "0x100fa550",
+              "end_va": "0x100faaa5",
+              "orig_bytes": 1365,
+              "comp_bytes": 1365,
+              "raw_matched_bytes": 1126,
+              "masked_matched_bytes": 1365,
+              "reloc_bytes": 240,
               "exact": true,
               "status": "match"
             },
@@ -62122,6 +62146,18 @@
               "raw_matched_bytes": 249,
               "masked_matched_bytes": 291,
               "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CDirectSound3DBackend::DirectSound3DBackendPlay",
+              "va": "0x101362d0",
+              "end_va": "0x1013696f",
+              "orig_bytes": 1695,
+              "comp_bytes": 1695,
+              "raw_matched_bytes": 1375,
+              "masked_matched_bytes": 1695,
+              "reloc_bytes": 364,
               "exact": true,
               "status": "match"
             },
@@ -66093,6 +66129,18 @@
               "status": "match"
             },
             {
+              "name": "CSSoundEmitter::SoundEmitterPlayOrToggle",
+              "va": "0x1014b460",
+              "end_va": "0x1014b4fe",
+              "orig_bytes": 158,
+              "comp_bytes": 158,
+              "raw_matched_bytes": 134,
+              "masked_matched_bytes": 158,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "CSSoundEmitter::SoundEmitterInitOnSpawn",
               "va": "0x1014b500",
               "end_va": "0x1014b6af",
@@ -66101,6 +66149,18 @@
               "raw_matched_bytes": 365,
               "masked_matched_bytes": 431,
               "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CSSoundEmitter::SoundEmitterThink",
+              "va": "0x1014b6b0",
+              "end_va": "0x1014b720",
+              "orig_bytes": 112,
+              "comp_bytes": 112,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 112,
+              "reloc_bytes": 24,
               "exact": true,
               "status": "match"
             },
@@ -90947,6 +91007,117 @@
               "raw_matched_bytes": 707,
               "masked_matched_bytes": 927,
               "reloc_bytes": 248,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_combat_extra.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_Lr300_FightingEvas_GetTargetsFild",
+              "va": "0x10084130",
+              "end_va": "0x10084926",
+              "orig_bytes": 2038,
+              "comp_bytes": 2038,
+              "raw_matched_bytes": 1776,
+              "masked_matched_bytes": 2038,
+              "reloc_bytes": 284,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Lr300_BaseGetItem",
+              "va": "0x10085e60",
+              "end_va": "0x1008622a",
+              "orig_bytes": 970,
+              "comp_bytes": 970,
+              "raw_matched_bytes": 811,
+              "masked_matched_bytes": 970,
+              "reloc_bytes": 168,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Ron_BaseGetItem",
+              "va": "0x1008b4d0",
+              "end_va": "0x1008b8b0",
+              "orig_bytes": 992,
+              "comp_bytes": 992,
+              "raw_matched_bytes": 829,
+              "masked_matched_bytes": 992,
+              "reloc_bytes": 172,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Ron_Fighting",
+              "va": "0x1008bc90",
+              "end_va": "0x1008c4f1",
+              "orig_bytes": 2145,
+              "comp_bytes": 2145,
+              "raw_matched_bytes": 1882,
+              "masked_matched_bytes": 2145,
+              "reloc_bytes": 276,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/waypoint_landing.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CReferenceMap::RebuildSpecialWaypointNeighbors",
+              "va": "0x10106c10",
+              "end_va": "0x10106f45",
+              "orig_bytes": 821,
+              "comp_bytes": 821,
+              "raw_matched_bytes": 769,
+              "masked_matched_bytes": 821,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/waypoint_world.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CReferenceMap::EvaluateAndPlaceWorldWaypoint",
+              "va": "0x100fc7d0",
+              "end_va": "0x100fd2b9",
+              "orig_bytes": 2793,
+              "comp_bytes": 2793,
+              "raw_matched_bytes": 2640,
+              "masked_matched_bytes": 2793,
+              "reloc_bytes": 196,
               "exact": true,
               "status": "match"
             }
