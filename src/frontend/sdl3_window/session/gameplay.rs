@@ -57,6 +57,8 @@ pub(in crate::frontend::sdl3_window) struct LocalPresentationState {
     pub(in crate::frontend::sdl3_window) previous_view: super::super::view_motion::ViewAxes,
     pub(in crate::frontend::sdl3_window) view_origin_spring: ViewOriginSpring,
     pub(in crate::frontend::sdl3_window) view_origin_spring_offset: [f32; 3],
+    pub(in crate::frontend::sdl3_window) last_eye_height: Option<f32>,
+    pub(in crate::frontend::sdl3_window) eye_height_offset: f32,
 }
 
 impl Default for LocalPresentationState {
@@ -83,6 +85,8 @@ impl Default for LocalPresentationState {
             previous_view: Default::default(),
             view_origin_spring: ViewOriginSpring::default(),
             view_origin_spring_offset: [0.0; 3],
+            last_eye_height: None,
+            eye_height_offset: 0.0,
         }
     }
 }
@@ -103,6 +107,8 @@ impl LocalPresentationState {
         self.previous_view = Default::default();
         self.view_origin_spring.reset();
         self.view_origin_spring_offset = [0.0; 3];
+        self.last_eye_height = None;
+        self.eye_height_offset = 0.0;
     }
 }
 

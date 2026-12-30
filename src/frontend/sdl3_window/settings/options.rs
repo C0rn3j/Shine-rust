@@ -711,16 +711,22 @@ pub(in crate::frontend::sdl3_window) struct ControlsSettings {
     pub(in crate::frontend::sdl3_window) keys: [u32; 6],
 }
 
-pub(in crate::frontend::sdl3_window) const BIND_NAMES: [&str; 6] = ["Forward", "Backward", "Left", "Right", "Jump", "Fly down"];
+pub(in crate::frontend::sdl3_window) const BIND_NAMES: [&str; 6] = ["Forward", "Backward", "Left", "Right", "Jump", "Crouch / Down"];
 pub(in crate::frontend::sdl3_window) const BIND_KEYS: [&[u8]; 6] = [b"Forward", b"Backward", b"Left", b"Right", b"Jump", b"FlyDown"];
 pub(in crate::frontend::sdl3_window) const DEFAULT_BINDINGS: [u32; 6] = [SDLK_W, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_C];
 
 pub(in crate::frontend::sdl3_window) fn bindable_key(key: u32) -> bool {
-    (u32::from(b'a')..=u32::from(b'z')).contains(&key) || key == SDLK_SPACE
+    (u32::from(b'a')..=u32::from(b'z')).contains(&key)
+        || matches!(key, SDLK_SPACE | SDLK_LCTRL | SDLK_RCTRL)
 }
 
 pub(in crate::frontend::sdl3_window) fn binding_label(key: u32) -> String {
-    if key == SDLK_SPACE { "Space".into() } else { (key as u8 as char).to_ascii_uppercase().to_string() }
+    match key {
+        SDLK_SPACE => "Space".into(),
+        SDLK_LCTRL => "LCtrl".into(),
+        SDLK_RCTRL => "RCtrl".into(),
+        _ => (key as u8 as char).to_ascii_uppercase().to_string(),
+    }
 }
 
 impl Default for ControlsSettings {

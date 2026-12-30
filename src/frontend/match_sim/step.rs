@@ -22,7 +22,7 @@ use crate::frontend::map_view::{
     apply_armor_absorption, apply_body_group_damage, apply_medipack_tactical_healing,
     calculate_fall_damage_from_speed, camera_axes, compute_fall_impact_speed,
     is_robotic_player_model, tactical_jump_speed, BotVoice, HumanBotTarget, MapWorld,
-    SurfaceMaterial, PLAYER_EYE_HEIGHT, PLAYER_HEIGHT, PLAYER_RADIUS,
+    SurfaceMaterial, PLAYER_EYE_HEIGHT,
 };
 
 use super::combat::{
@@ -311,15 +311,11 @@ pub fn step_match(
         let sprint = cmd.is_active(CommandButtons::SPRINT);
         let attack_active = cmd.is_active(CommandButtons::ATTACK);
         let jump_active = cmd.is_active(CommandButtons::JUMP);
-        let crouching = cmd.is_active(CommandButtons::CROUCH);
+        let crouch_input = p.health > 0
+            && (cmd.is_active(CommandButtons::CROUCH) || cmd.up_move < 0.0);
         if p.health <= 0 || p.noclip || p.fly {
             p.crouching = false;
-        } else if crouching {
-            p.crouching = true;
-        } else if p.crouching && !map.box_solid(p.feet_pos, PLAYER_RADIUS, PLAYER_HEIGHT) {
-            p.crouching = false;
         }
-        let crouching = p.crouching;
 
         let mut wish = cmd.wish_xy();
         let has_wish_input = wish[0].abs() > 0.0 || wish[1].abs() > 0.0;
@@ -332,7 +328,7 @@ pub fn step_match(
         let jump = jump_active && !p.respawn_input_locked && p.health > 0;
 
         let was_on_ground = p.on_ground;
-        let pre_step_water_level = map.player_water_level(p.feet_pos);
+        let pre_step_water_level = map.player_water_level_with_eye(p.feet_pos, p.eye_height());
         let pre_step_feet = p.feet_pos;
         let pre_step_vel = p.velocity;
         if p.fly && p.health > 0 {
@@ -346,7 +342,7 @@ pub fn step_match(
             p.on_ground = false;
             map.step_flying_player(&mut p.feet_pos, &mut p.velocity, dt);
         } else {
-            map.step_player_timed(
+            map.step_player_full(
                 &mut p.feet_pos,
                 &mut p.velocity,
                 &mut p.on_ground,
@@ -357,8 +353,11 @@ pub fn step_match(
                 dt,
                 &mut p.knockback_time,
                 &mut p.landing_time,
+                crouch_input,
+                &mut p.crouching,
             );
         }
+        let crouching = p.crouching;
 
         if !p.fly && jump && was_on_ground && !p.on_ground {
             if rules.tactical_mode && p.tactical_organ_damage[2] > 0 {
@@ -437,7 +436,7 @@ pub fn step_match(
         p.teleport_cooldown = (p.teleport_cooldown - dt).max(0.0);
         p.jumppad_cooldown = (p.jumppad_cooldown - dt).max(0.0);
 
-        let new_water_level = map.player_water_level(p.feet_pos);
+        let new_water_level = map.player_water_level_with_eye(p.feet_pos, p.eye_height());
         if p.water_level != new_water_level {
             events.push(GameplayEvent::WaterLevelChanged {
                 player_id: pid, old_level: p.water_level, new_level: new_water_level,
@@ -446,7 +445,7 @@ pub fn step_match(
         p.water_level = new_water_level;
 
         let stealth_quiet = rules.tactical_mode && crouching;
-        if map.player_on_ladder(p.feet_pos) {
+        if map.player_on_ladder_with_height(p.feet_pos, p.hull_height()) {
             if wish[0].abs() > 0.05 || wish[1].abs() > 0.05 || p.velocity[2].abs() > 40.0 {
                 events.push(GameplayEvent::Footstep { player_id: pid, kind: FootstepKind::Ladder });
             }

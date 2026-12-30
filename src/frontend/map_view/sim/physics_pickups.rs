@@ -258,6 +258,29 @@ impl MapWorld {
         self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump, sprint, pitch_deg, dt, &actors, knockback_time, landing_time);
     }
 
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_player_full(
+        &self,
+        feet: &mut [f32; 3],
+        velocity: &mut [f32; 3],
+        on_ground: &mut bool,
+        wish_xy: [f32; 2],
+        jump: bool,
+        sprint: bool,
+        pitch_deg: f32,
+        dt: f32,
+        knockback_time: &mut f32,
+        landing_time: &mut f32,
+        crouch: bool,
+        ducked: &mut bool,
+    ) {
+        let actors: Vec<_> = self.bots.iter().filter(|bot| bot.health > 0).map(|bot| bot.feet).collect();
+        self.step_player_with_actors_full(
+            feet, velocity, on_ground, wish_xy, jump, sprint, pitch_deg, dt, &actors,
+            knockback_time, landing_time, None, crouch, Some(ducked), None, !jump,
+        );
+    }
+
     pub(in crate::frontend::map_view) fn step_player_with_actors(
         &self,
         feet: &mut [f32; 3],
@@ -333,7 +356,8 @@ impl MapWorld {
         } else {
             false
         };
-        let height = if is_ducked { PLAYER_HEIGHT * 0.5 } else { PLAYER_HEIGHT };
+        let height = if is_ducked { PLAYER_CROUCH_HEIGHT } else { PLAYER_HEIGHT };
+        let eye_height = if is_ducked { PLAYER_CROUCH_EYE_HEIGHT } else { PLAYER_EYE_HEIGHT };
 
         // ExecutePlayerMoveStep (0x101225d0:148-151): unstuck check runs before ground probe & accel.
         if self.trace_player_box_height(*feet, *feet, height, actors).is_ok_and(|h| h.all_solid) {
@@ -353,7 +377,7 @@ impl MapWorld {
         }
 
         let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, height) & CONTENTS_LADDER) != 0;
-        let water_level = if on_ladder { 0 } else { self.player_water_level(*feet) };
+        let water_level = if on_ladder { 0 } else { self.player_water_level_with_eye(*feet, eye_height) };
         let swimming = water_level >= 2;
         // PlayerCategorizeGroundTrace runs before friction as well as after
         // movement. A blast can invalidate the preceding frame's contact.
@@ -416,7 +440,15 @@ impl MapWorld {
                 let swim_speed = raw_wish.min(self.movement.max_speed) * OG_SWIM_SCALE;
                 if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
                     accelerate_horizontal(velocity, wish_xy, swim_speed, OG_WATER_ACCELERATE, dt);
-                } else {
+                }
+                if crouch && !jump {
+                    let current = -velocity[2];
+                    let add_speed = swim_speed - current;
+                    if add_speed > 0.0 {
+                        let accel_speed = (swim_speed * dt * OG_WATER_ACCELERATE).min(add_speed);
+                        velocity[2] -= accel_speed;
+                    }
+                } else if wish_xy[0] == 0.0 && wish_xy[1] == 0.0 {
                     let sink_speed = (self.gravity * 0.075).min(swim_speed);
                     if sink_speed > 0.0 {
                         let current = -velocity[2];
@@ -469,9 +501,9 @@ impl MapWorld {
         if on_ladder {
             // OG `pl_maxladderspeed` (`0x101918f0`) = 250 u/s.
             let moving = wish_xy[0].abs() > 0.05 || wish_xy[1].abs() > 0.05;
-            if jump || (moving && pitch_deg <= 25.0) {
+            if jump || (moving && pitch_deg <= 25.0 && !crouch) {
                 velocity[2] = 250.0;
-            } else if moving && pitch_deg > 25.0 {
+            } else if crouch || (moving && pitch_deg > 25.0) {
                 velocity[2] = -250.0;
             } else {
                 velocity[2] = 0.0;
@@ -594,7 +626,7 @@ impl MapWorld {
         }
 
         const STEP_HEIGHT: f32 = 18.0;
-        let solid = |pos| self.box_solid(pos, PLAYER_RADIUS, PLAYER_HEIGHT)
+        let solid = |pos| self.box_solid(pos, PLAYER_RADIUS, height)
             || actors.iter().any(|&actor| trace_actor_box(pos, pos, actor).is_some_and(|hit| hit.all_solid));
         // Horizontal X/Y movement with step-up for stairs/ramps
         for axis in [0usize, 1usize] {

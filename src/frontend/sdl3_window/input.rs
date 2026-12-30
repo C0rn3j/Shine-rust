@@ -6,6 +6,10 @@ use super::ffi::*;
 use super::settings::*;
 use super::*;
 
+fn is_crouch_key(key: u32, keys: &[u32; 6]) -> bool {
+    key == keys[5] || (key == SDLK_LCTRL && !keys.contains(&SDLK_LCTRL))
+}
+
 impl Sdl3Window {
     pub(super) fn toggle_match_menu(&mut self, menu: &str) {
         let Some(session) = self.game_session.as_ref() else { return };
@@ -169,7 +173,11 @@ impl Sdl3Window {
                             self.input_accumulator.release(crate::engine::sim::CommandButtons::DISMISS_BRIEFING);
                         }
                     }
-                    if key == SDLK_C {
+                    if is_crouch_key(key, &self.controls_settings.keys)
+                        && !self.keys_held.contains(&self.controls_settings.keys[5])
+                        && (self.controls_settings.keys.contains(&SDLK_LCTRL)
+                            || !self.keys_held.contains(&SDLK_LCTRL))
+                    {
                         self.input_accumulator.release(crate::engine::sim::CommandButtons::CROUCH);
                     }
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
@@ -192,7 +200,7 @@ impl Sdl3Window {
                             let result = self.persist_config();
                             self.sub_menu.status_line = if result.is_err() { "Could not save controls".into() } else { String::new() };
                         } else {
-                            self.sub_menu.status_line = "Use A-Z or Space; Esc cancels".into();
+                            self.sub_menu.status_line = "Use A-Z, Space, or Ctrl; Esc cancels".into();
                         }
                         continue;
                     }
@@ -422,7 +430,7 @@ impl Sdl3Window {
                             if key == SDLK_SPACE || key == self.controls_settings.keys[4] {
                                 self.input_accumulator.press(crate::engine::sim::CommandButtons::DISMISS_BRIEFING);
                             }
-                            if key == SDLK_C {
+                            if is_crouch_key(key, &self.controls_settings.keys) {
                                 self.input_accumulator.press(crate::engine::sim::CommandButtons::CROUCH);
                             }
                         }
@@ -723,11 +731,13 @@ impl Sdl3Window {
         };
         let forward = held_axis(0, 1);
         let side = held_axis(3, 2);
-        let up = held_axis(4, 5);
+        let jump_held = keys_held.contains(&controls_settings.keys[4]);
+        let crouch_held = keys_held.contains(&controls_settings.keys[5])
+            || (!controls_settings.keys.contains(&SDLK_LCTRL) && keys_held.contains(&SDLK_LCTRL));
+        let up = (i32::from(jump_held) - i32::from(crouch_held)) as f32;
 
         let shift_held = keys_held.contains(&SDLK_LSHIFT) || keys_held.contains(&SDLK_RSHIFT);
         let sprint = game_options.always_run ^ shift_held;
-        let jump_held = keys_held.contains(&controls_settings.keys[4]);
         let dismiss_held = mouse_left_held
             || keys_held.contains(&SDLK_SPACE)
             || jump_held;
@@ -738,7 +748,7 @@ impl Sdl3Window {
         if jump_held {
             live_held.insert(CommandButtons::JUMP);
         }
-        if keys_held.contains(&SDLK_C) {
+        if crouch_held {
             live_held.insert(CommandButtons::CROUCH);
         }
         if sprint {

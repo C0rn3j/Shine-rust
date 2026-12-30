@@ -383,6 +383,7 @@ pub struct ClientReplica {
     pub predicted_feet: [f32; 3],
     pub predicted_vel: [f32; 3],
     pub predicted_on_ground: bool,
+    pub predicted_crouching: bool,
     pub predicted_knockback: f32,
     pub predicted_landing: f32,
     pub unacked_inputs: VecDeque<PlayerCommand>,
@@ -401,6 +402,7 @@ impl ClientReplica {
         feet: &mut [f32; 3],
         vel: &mut [f32; 3],
         on_ground: &mut bool,
+        crouching: &mut bool,
         knockback: &mut f32,
         landing: &mut f32,
         cmd: &PlayerCommand,
@@ -408,7 +410,8 @@ impl ClientReplica {
     ) {
         let sprint = cmd.is_active(crate::engine::sim::CommandButtons::SPRINT);
         let jump = cmd.is_active(crate::engine::sim::CommandButtons::JUMP);
-        world.step_player_timed(
+        let crouch = cmd.is_active(crate::engine::sim::CommandButtons::CROUCH) || cmd.up_move < 0.0;
+        world.step_player_full(
             feet,
             vel,
             on_ground,
@@ -419,6 +422,8 @@ impl ClientReplica {
             tick_dt,
             knockback,
             landing,
+            crouch,
+            crouching,
         );
     }
 
@@ -447,6 +452,7 @@ impl ClientReplica {
                 &mut self.predicted_feet,
                 &mut self.predicted_vel,
                 &mut self.predicted_on_ground,
+                &mut self.predicted_crouching,
                 &mut self.predicted_knockback,
                 &mut self.predicted_landing,
                 &cmd,
@@ -534,6 +540,7 @@ impl ClientReplica {
                     let mut feet = auth.feet_pos;
                     let mut vel = auth.velocity;
                     let mut on_ground = auth.on_ground;
+                    let mut crouching = false;
                     let mut knockback = f32::from(auth.knockback_ms) / 1000.0;
                     let mut landing = f32::from(auth.landing_ms) / 1000.0;
                     if auth.alive && let Some(w) = world {
@@ -543,6 +550,7 @@ impl ClientReplica {
                                 &mut feet,
                                 &mut vel,
                                 &mut on_ground,
+                                &mut crouching,
                                 &mut knockback,
                                 &mut landing,
                                 cmd,
@@ -560,6 +568,7 @@ impl ClientReplica {
                     self.predicted_feet = feet;
                     self.predicted_vel = vel;
                     self.predicted_on_ground = on_ground;
+                    self.predicted_crouching = crouching;
                     self.predicted_knockback = knockback;
                     self.predicted_landing = landing;
                 }

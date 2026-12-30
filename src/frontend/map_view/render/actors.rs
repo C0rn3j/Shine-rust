@@ -311,7 +311,12 @@ impl LoadedMap {
         let fired = opts.mirror_player_fire_age.is_some_and(|age| prev_fa.is_none_or(|old| age < old));
         self.local_player_prev_fire_age.set(opts.mirror_player_fire_age);
         let model_yaw = pyaw + 90.0;
-        let water_level = self.player_water_level(pfeet);
+        let water_eye = if opts.local_player_crouching {
+            PLAYER_CROUCH_EYE_HEIGHT
+        } else {
+            PLAYER_EYE_HEIGHT
+        };
+        let water_level = self.player_water_level_with_eye(pfeet, water_eye);
         self.local_player_anim.borrow_mut().step(
             PlayerAnimInput {
                 velocity: pvel,

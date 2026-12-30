@@ -304,6 +304,14 @@ impl PlayerState {
         }
     }
 
+    pub fn hull_height(&self) -> f32 {
+        if self.crouching {
+            crate::frontend::map_view::PLAYER_CROUCH_HEIGHT
+        } else {
+            crate::frontend::map_view::PLAYER_HEIGHT
+        }
+    }
+
     pub fn apply_hurt_trigger(&mut self, map: &MapWorld, now: f32, tactical_mode: bool) -> Option<i32> {
         if self.health <= 0 || self.hurt_cooldown > 0.0 || self.noclip { return None; }
         let mut armor = self.armor;

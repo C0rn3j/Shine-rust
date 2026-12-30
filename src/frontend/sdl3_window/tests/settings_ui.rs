@@ -33,6 +33,47 @@ fn movement_bindings_swap_conflicts_and_reject_invalid_saved_layouts() {
     assert!(!super::super::bindable_key(super::super::SDLK_TAB));
     assert!(!super::super::bindable_key(b'1' as u32));
     assert!(super::super::bindable_key(super::super::SDLK_SPACE));
+    assert!(super::super::bindable_key(super::super::SDLK_LCTRL));
+    assert!(super::super::bindable_key(super::super::SDLK_RCTRL));
+    assert_eq!(super::super::binding_label(super::super::SDLK_LCTRL), "LCtrl");
+    assert_eq!(super::super::binding_label(super::super::SDLK_RCTRL), "RCtrl");
+}
+
+#[test]
+fn crouch_uses_rebound_key_or_unbound_lctrl_and_sets_down_axis() {
+    use crate::engine::sim::{CommandButtons, PlayerInputAccumulator};
+    use std::collections::HashSet;
+
+    let mut controls = super::super::ControlsSettings::default();
+    controls.rebind(5, b'x' as u32);
+    let game_opts = super::super::GameOptionsSettings::default();
+
+    // Rebound crouch key (`x`) activates CROUCH and up_move = -1.
+    let mut keys = HashSet::from([b'x' as u32]);
+    let mut acc = PlayerInputAccumulator::default();
+    let (mut yaw, mut pitch) = (0.0, 0.0);
+    let cmd = super::super::Sdl3Window::sample_local_command_from_state(
+        &keys, &controls, &game_opts, &mut yaw, &mut pitch, false, false, &mut acc, 1.0 / 60.0,
+    );
+    assert!(cmd.is_active(CommandButtons::CROUCH));
+    assert_eq!(cmd.up_move, -1.0);
+
+    // Unbound Left Ctrl also activates CROUCH and up_move = -1.
+    keys = HashSet::from([super::super::SDLK_LCTRL]);
+    let cmd = super::super::Sdl3Window::sample_local_command_from_state(
+        &keys, &controls, &game_opts, &mut yaw, &mut pitch, false, false, &mut acc, 1.0 / 60.0,
+    );
+    assert!(cmd.is_active(CommandButtons::CROUCH));
+    assert_eq!(cmd.up_move, -1.0);
+
+    // If Left Ctrl is rebound to Forward, it no longer triggers CROUCH.
+    controls.rebind(0, super::super::SDLK_LCTRL);
+    let cmd = super::super::Sdl3Window::sample_local_command_from_state(
+        &keys, &controls, &game_opts, &mut yaw, &mut pitch, false, false, &mut acc, 1.0 / 60.0,
+    );
+    assert!(!cmd.is_active(CommandButtons::CROUCH));
+    assert_eq!(cmd.up_move, 0.0);
+    assert_eq!(cmd.forward_move, 1.0);
 }
 
 #[test]

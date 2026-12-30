@@ -233,7 +233,7 @@ pub(super) fn apply_presentation_timers(
         } else {
             pres.zoom.advance(frame_dt);
         }
-        if map.player_eyes_in_water(p.feet_pos) {
+        if map.player_eyes_in_water_with_eye(p.feet_pos, p.eye_height()) {
             pres.underwater_sound_timer -= frame_dt;
             if pres.underwater_sound_timer <= 0.0 {
                 audio.play("player/player_underwater.wav");
@@ -251,8 +251,23 @@ pub(super) fn apply_presentation_timers(
         pres.bob_xy_speed = (xy_speed + pres.bob_xy_speed) * 0.5;
         pres.view_origin_spring_offset = if p.noclip || p.death_cam.is_some() {
             pres.view_origin_spring.reset();
+            pres.last_eye_height = None;
+            pres.eye_height_offset = 0.0;
             [0.0; 3]
         } else {
+            let target_eye = p.eye_height();
+            if let Some(prev_eye) = pres.last_eye_height
+                && (target_eye - prev_eye).abs() > 1e-3
+            {
+                pres.eye_height_offset = (pres.eye_height_offset + (prev_eye - target_eye)).clamp(-24.0, 24.0);
+            }
+            pres.last_eye_height = Some(target_eye);
+            let step = 200.0 * frame_dt; // 20 units in 0.1s (OG landChange transition without int truncation)
+            if pres.eye_height_offset.abs() <= step {
+                pres.eye_height_offset = 0.0;
+            } else {
+                pres.eye_height_offset -= pres.eye_height_offset.signum() * step;
+            }
             pres.view_origin_spring.step(p.feet_pos, p.velocity, frame_dt)
         };
     }
@@ -321,6 +336,8 @@ pub(super) fn consume_presentation_events(
                 if *reset_origin_spring {
                     pres.view_origin_spring.reset();
                     pres.view_origin_spring_offset = [0.0; 3];
+                    pres.last_eye_height = None;
+                    pres.eye_height_offset = 0.0;
                 }
                 out.camera_snap = Some((*yaw_deg, *pitch_deg, *clear_attack_input));
             }

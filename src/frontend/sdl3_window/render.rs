@@ -215,14 +215,14 @@ impl Sdl3Window {
         let w = self.width as f32;
         let h = self.height as f32;
         if let Some(ref map) = self.active_map {
-            let (widx, recoil, dmg_pitch, dmg_roll, origin_spring, bob_pru, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
+            let (widx, recoil, dmg_pitch, dmg_roll, origin_spring, eye_height_offset, bob_pru, run_pr, tp_player, projs, imps) = if let Some(sess) = &self.game_session {
                 let p = sess.local_player();
                 let pres = &sess.presentation;
                 let factor = kick_factor(0.5 - pres.damage_view_kick.2);
                 let dp = pres.damage_view_kick.0 * factor;
                 let dr = pres.damage_view_kick.1 * factor;
                 let (bob_pru, rpr) = pres.previous_view.motion(
-                    p.velocity, pres.bob_xy_speed, stride_wave(p.bob_phase_byte()), self.keys_held.contains(&SDLK_C),
+                    p.velocity, pres.bob_xy_speed, stride_wave(p.bob_phase_byte()), p.crouching,
                 );
                 let tp = if let Some(cam) = p.death_cam {
                     Some((p.feet_pos, cam.yaw, [0.0; 3], p.active_weapon))
@@ -231,18 +231,18 @@ impl Sdl3Window {
                 } else {
                     None
                 };
-                (p.active_weapon, pres.recoil_kick, dp, dr, pres.view_origin_spring_offset, bob_pru, rpr, tp, sess.match_state.projectiles.as_slice(), pres.impacts.as_slice())
+                (p.active_weapon, pres.recoil_kick, dp, dr, pres.view_origin_spring_offset, pres.eye_height_offset, bob_pru, rpr, tp, sess.match_state.projectiles.as_slice(), pres.impacts.as_slice())
             } else if let Some(snap) = &self.demo_last_snapshot {
                 let demo_widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
-                (demo_widx, 0.0, 0.0, self.demo_view.roll, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], self.demo_impacts.as_slice())
+                (demo_widx, 0.0, 0.0, self.demo_view.roll, [0.0; 3], 0.0, [0.0; 3], [0.0, 0.0], None, &[][..], self.demo_impacts.as_slice())
             } else {
-                (0, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
+                (0, 0.0, 0.0, 0.0, [0.0; 3], 0.0, [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
             };
             let base_pitch = (self.cam_pitch - recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0);
             let base_eye = [
                 self.cam_pos[0] + origin_spring[0],
                 self.cam_pos[1] + origin_spring[1],
-                self.cam_pos[2] + origin_spring[2],
+                self.cam_pos[2] + origin_spring[2] + eye_height_offset,
             ];
             let (render_cam_pos, render_cam_yaw, render_cam_pitch) = if let Some((_, tp_yaw, _, _)) = tp_player {
                 let tp_pitch = if self.game_session.as_ref().is_some_and(|s| s.local_player().death_cam.is_some()) { 20.0 } else { base_pitch };

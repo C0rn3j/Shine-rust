@@ -3,7 +3,7 @@
 use crate::engine::sim::{ActorId, GameplayEvent, PlayerId, ProjectileImpactKind, ScoreChangeReason};
 use crate::frontend::map_view::{
     apply_armor_absorption, apply_body_group_damage, is_robotic_player_model, MapWorld,
-    Projectile, SonicCloud, SonicStage, PLAYER_EYE_HEIGHT,
+    Projectile, SonicCloud, SonicStage,
 };
 
 use super::combat::begin_player_death;
@@ -469,7 +469,7 @@ pub(super) fn step_projectiles_and_explosions(
                                 crate::frontend::map_view::tactical_hit_location_and_multiplier(
                                     exp_pos[2],
                                     p.feet_pos[2],
-                                    PLAYER_EYE_HEIGHT,
+                                    p.eye_height(),
                                 );
                             let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
                             p.tactical_organ_damage[loc] =

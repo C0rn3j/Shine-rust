@@ -66,7 +66,9 @@ pub(super) const SDLK_RIGHT: u32 = 0x4000_004f;
 pub(super) const SDLK_LEFT: u32 = 0x4000_0050;
 pub(super) const SDLK_DOWN: u32 = 0x4000_0051;
 pub(super) const SDLK_UP: u32 = 0x4000_0052;
+pub(super) const SDLK_LCTRL: u32 = 0x4000_00e0;
 pub(super) const SDLK_LSHIFT: u32 = 0x4000_00e1;
+pub(super) const SDLK_RCTRL: u32 = 0x4000_00e4;
 pub(super) const SDLK_RSHIFT: u32 = 0x4000_00e5;
 pub(super) use crate::frontend::gl_backend::*;
 

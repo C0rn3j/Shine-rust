@@ -29,28 +29,40 @@ impl MapWorld {
         (self.point_contents(point) & CONTENTS_LIQUID_MASK) != 0
     }
 
-    /// Liquid immersion level matching `EntityUpdateWaterContentsAndTransitionSound` (`0x1004b6b0`):
+    /// Liquid immersion level matching `EntityUpdateWaterContentsAndTransitionSound` (`0x1004b6b0`)
+    /// and `CheckPlayerWaterLevel` (`player_move.cpp:555-575`):
     /// `0` = dry, `1` = feet, `2` = waist, `3` = eyes submerged.
-    pub fn player_water_level(&self, feet: [f32; 3]) -> u8 {
+    pub fn player_water_level_with_eye(&self, feet: [f32; 3], eye_height: f32) -> u8 {
         if !self.point_in_liquid([feet[0], feet[1], feet[2] + 1.0]) {
             return 0;
         }
-        // CheckPlayerWaterLevel (101220a0) samples half the view height.
-        if !self.point_in_liquid([feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT * 0.5]) {
+        if !self.point_in_liquid([feet[0], feet[1], feet[2] + eye_height * 0.5]) {
             return 1;
         }
-        if !self.point_in_liquid([feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT]) {
+        if !self.point_in_liquid([feet[0], feet[1], feet[2] + eye_height]) {
             return 2;
         }
         3
     }
 
+    pub fn player_water_level(&self, feet: [f32; 3]) -> u8 {
+        self.player_water_level_with_eye(feet, PLAYER_EYE_HEIGHT)
+    }
+
+    pub fn player_eyes_in_water_with_eye(&self, feet: [f32; 3], eye_height: f32) -> bool {
+        (self.point_contents([feet[0], feet[1], feet[2] + eye_height]) & CONTENTS_WATER) != 0
+    }
+
     pub fn player_eyes_in_water(&self, feet: [f32; 3]) -> bool {
-        (self.point_contents([feet[0], feet[1], feet[2] + PLAYER_EYE_HEIGHT]) & CONTENTS_WATER) != 0
+        self.player_eyes_in_water_with_eye(feet, PLAYER_EYE_HEIGHT)
+    }
+
+    pub fn player_on_ladder_with_height(&self, feet: [f32; 3], height: f32) -> bool {
+        (self.box_contents(feet, PLAYER_RADIUS + 4.0, height) & CONTENTS_LADDER) != 0
     }
 
     pub fn player_on_ladder(&self, feet: [f32; 3]) -> bool {
-        (self.box_contents(feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0
+        self.player_on_ladder_with_height(feet, PLAYER_HEIGHT)
     }
 
     pub fn take_last_break_sound(&mut self) -> Option<String> {

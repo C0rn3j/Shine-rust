@@ -976,3 +976,113 @@ fn settled_grenade_stops_emitting_smoke_trail() {
     assert!(saw_settled, "expected grenade to settle on floor");
     assert_eq!(settled_trail_events, 0, "settled grenade must not emit ProjectileTrail events");
 }
+
+#[test]
+fn player_crouch_lowers_hull_eye_and_speed_and_restores_in_open() {
+    let Some((_, mut world)) = load_enter_headless() else { return };
+    let dt = 1.0 / 60.0;
+    let start = [-160.0, 64.0, 4.0125];
+
+    let mut ms_stand = make_dm_match(None, None);
+    let pid_stand = spawn_player(&mut ms_stand, "Stand", start, None);
+    let mut ms_crouch = make_dm_match(None, None);
+    let pid_crouch = spawn_player(&mut ms_crouch, "Crouch", start, None);
+
+    // Let both settle on the floor first.
+    for tick in 0..10 {
+        let now = (tick + 1) as f32 * dt;
+        let _ = step_match(&mut world, &mut ms_stand, &[], dt, default_cfg(now));
+        let _ = step_match(&mut world, &mut ms_crouch, &[], dt, default_cfg(now));
+    }
+
+    let stand_cmd = PlayerCommand { forward_move: 1.0, aim_yaw_deg: 0.0, ..Default::default() };
+    let crouch_cmd = PlayerCommand {
+        forward_move: 1.0,
+        aim_yaw_deg: 0.0,
+        held_buttons: CommandButtons::CROUCH,
+        ..Default::default()
+    };
+    for tick in 10..70 {
+        let now = (tick + 1) as f32 * dt;
+        let _ = step_match(&mut world, &mut ms_stand, &[(pid_stand, stand_cmd)], dt, default_cfg(now));
+        let _ = step_match(&mut world, &mut ms_crouch, &[(pid_crouch, crouch_cmd)], dt, default_cfg(now));
+    }
+
+    let p_stand = ms_stand.players.get(pid_stand).unwrap();
+    let p_crouch = ms_crouch.players.get(pid_crouch).unwrap();
+    assert!(!p_stand.crouching);
+    assert_eq!(p_stand.eye_height(), 55.0);
+    assert_eq!(p_stand.hull_height(), 64.0);
+    assert!(p_crouch.crouching);
+    assert_eq!(p_crouch.eye_height(), 35.0);
+    assert_eq!(p_crouch.hull_height(), 32.0);
+    let stand_speed = p_stand.velocity[0].hypot(p_stand.velocity[1]);
+    let crouch_speed = p_crouch.velocity[0].hypot(p_crouch.velocity[1]);
+    assert!(
+        crouch_speed > 0.0 && crouch_speed < stand_speed * 0.4,
+        "expected crouched speed ({crouch_speed}) well below standing ({stand_speed})"
+    );
+
+    // Releasing CROUCH in open space restores standing state.
+    let _ = step_match(&mut world, &mut ms_crouch, &[(pid_crouch, stand_cmd)], dt, default_cfg(71.0 * dt));
+    let p_crouch = ms_crouch.players.get(pid_crouch).unwrap();
+    assert!(!p_crouch.crouching);
+    assert_eq!(p_crouch.eye_height(), 55.0);
+    assert_eq!(p_crouch.hull_height(), 64.0);
+}
+
+#[test]
+fn crouch_retains_ducked_under_low_ceiling_and_submerges_eye_sooner() {
+    let Some(data) = test_data_dir() else { return };
+    let maps = data.join("Maps");
+    let Ok(enter) = load_headless_map("Enter", &maps, Some(&data)) else { return };
+
+    // Find a valid floor spot with ceiling clearance between 34 and 60 units (fits crouched 32, blocks standing 64).
+    let mut low_spot = None;
+    'search: for x in (-600..=600).step_by(32) {
+        for y in (-600..=600).step_by(32) {
+            for z in (-200..=200).step_by(16) {
+                let feet = [x as f32, y as f32, z as f32];
+                if !enter.box_solid(feet, 16.0, 32.0) && enter.box_solid(feet, 16.0, 64.0) {
+                    low_spot = Some(feet);
+                    break 'search;
+                }
+            }
+        }
+    }
+    if let Some(spot) = low_spot {
+        let mut feet = spot;
+        let mut vel = [0.0; 3];
+        let mut on_ground = false;
+        let mut ducked = true;
+        enter.step_player_full(
+            &mut feet, &mut vel, &mut on_ground, [0.0; 2], false, false, 0.0, 1.0 / 60.0,
+            &mut 0.0, &mut 0.0, false, &mut ducked,
+        );
+        assert!(ducked, "must stay crouched under low ceiling at {spot:?}");
+        let mut open_feet = enter.spawn_pos;
+        enter.step_player_full(
+            &mut open_feet, &mut vel, &mut on_ground, [0.0; 2], false, false, 0.0, 1.0 / 60.0,
+            &mut 0.0, &mut 0.0, false, &mut ducked,
+        );
+        assert!(!ducked, "must stand back up in open space at {:?}", enter.spawn_pos);
+    }
+
+    // On tmm_dom pool, find water surface Z at (-600, 560) and stand 45 units below it:
+    // standing eye (55) is above water (level 2), crouched eye (35) is submerged (level 3).
+    if maps.join("tmm_dom.slv").is_file()
+        && let Ok(tmm) = load_headless_map("tmm_dom", &maps, Some(&data))
+    {
+        let mut water_z = None;
+        for z in (-600..=-400).rev() {
+            if tmm.point_in_liquid([-600.0, 560.0, z as f32]) {
+                water_z = Some(z as f32);
+                break;
+            }
+        }
+        let surface = water_z.expect("expected water surface in tmm_dom pool");
+        let feet = [-600.0, 560.0, surface - 45.0];
+        assert_eq!(tmm.player_water_level_with_eye(feet, 55.0), 2);
+        assert_eq!(tmm.player_water_level_with_eye(feet, 35.0), 3);
+    }
+}

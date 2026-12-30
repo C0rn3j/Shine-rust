@@ -8,6 +8,8 @@ use super::*;
 pub const PLAYER_RADIUS: f32 = 16.0;
 // Default standing bounds in ShineEng 0x101221a0: [-16,-16,0]..[16,16,64].
 pub const PLAYER_HEIGHT: f32 = 64.0;
+// SetPlayerMovementBounds (player_move.cpp:614): maxs[2] = g_playerHullMaxs[2] * 0.5f.
+pub const PLAYER_CROUCH_HEIGHT: f32 = PLAYER_HEIGHT * 0.5;
 // ShineEng RespawnClientEntity (0x10117a80) and player_move.cpp:394,600,618:
 // viewHeight = 55 standing, 35 crouching (player_move.cpp:615).
 pub const PLAYER_EYE_HEIGHT: f32 = 55.0;
