@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "5571b4941731dc6b68a8d73dfb62b885ee117bb3",
+  "revision": "49583c0394954ab0fc760f6961ae1ac6444749e7",
   "targets": [
     {
       "name": "RendOGL",
@@ -21517,6 +21517,110 @@
               "raw_matched_bytes": 288,
               "masked_matched_bytes": 324,
               "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/skybox_vertex.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildSkyboxFaceVertex",
+              "va": "0x200700d0",
+              "end_va": "0x2007024b",
+              "orig_bytes": 379,
+              "comp_bytes": 379,
+              "raw_matched_bytes": 287,
+              "masked_matched_bytes": 379,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/effector_orient.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseEffectorOrientIndices",
+              "va": "0x20030b70",
+              "end_va": "0x20030d19",
+              "orig_bytes": 425,
+              "comp_bytes": 425,
+              "raw_matched_bytes": 347,
+              "masked_matched_bytes": 425,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/patch_winding.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CCurvWorld::ValidatePatchFacetWinding",
+              "va": "0x20034460",
+              "end_va": "0x200345ef",
+              "orig_bytes": 399,
+              "comp_bytes": 399,
+              "raw_matched_bytes": 357,
+              "masked_matched_bytes": 399,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/window_shutdown.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::ShutdownWindowsOpenGLRenderer",
+              "va": "0x2007bf50",
+              "end_va": "0x2007c119",
+              "orig_bytes": 457,
+              "comp_bytes": 457,
+              "raw_matched_bytes": 345,
+              "masked_matched_bytes": 457,
+              "reloc_bytes": 132,
               "exact": true,
               "status": "match"
             }

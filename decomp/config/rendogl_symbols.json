@@ -12223,6 +12223,86 @@
           "end_va": "0x20027d24"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/skybox_vertex.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "BuildSkyboxFaceVertex",
+          "symbol": "_BuildSkyboxFaceVertex@16",
+          "va": "0x200700d0",
+          "end_va": "0x2007024b"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/effector_orient.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "ParseEffectorOrientIndices",
+          "symbol": "_ParseEffectorOrientIndices@16",
+          "va": "0x20030b70",
+          "end_va": "0x20030d19"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/patch_winding.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "CCurvWorld::ValidatePatchFacetWinding",
+          "symbol": "?ValidatePatchFacetWinding@CCurvWorld@@QAEHPAUOGLPatchCollisionFacet@@@Z",
+          "va": "0x20034460",
+          "end_va": "0x200345ef"
+        }
+      ]
+    },
+    {
+      "source": "src/RendOGL/window_shutdown.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLRenderer::ShutdownWindowsOpenGLRenderer",
+          "symbol": "?ShutdownWindowsOpenGLRenderer@OGLShutdownRenderer@@UAEXH@Z",
+          "va": "0x2007bf50",
+          "end_va": "0x2007c119"
+        }
+      ]
     }
   ]
 }
