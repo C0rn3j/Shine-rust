@@ -14,6 +14,7 @@
 #include "server_movement.h"
 #include "system_win32.h"
 #include "world_collision.h"
+#include "binding_keys.h"
 
 extern "C" {
 unsigned __cdecl strlen(const char*);
@@ -128,12 +129,6 @@ struct CommandTracker {
     virtual void Start();
     virtual void Stop();
 };
-
-struct CommandKey {
-    char* name;
-    int key;
-};
-extern CommandKey g_commandKeys[];
 
 struct CommandFindData {
     unsigned attributes;
@@ -1068,9 +1063,9 @@ void HandleDropCommand() {
 static inline int LookupKey(char* name) {
     if (strlen(name) == 1)
         return *name;
-    for (int i = 0; g_commandKeys[i].name; ++i)
-        if (!_stricmp(name, g_commandKeys[i].name))
-            return g_commandKeys[i].key;
+    for (int i = 0; g_bindingKeyNames[i].name; ++i)
+        if (!_stricmp(name, g_bindingKeyNames[i].name))
+            return g_bindingKeyNames[i].code;
     return -1;
 }
 
@@ -1090,9 +1085,9 @@ void HandleBindCommand() {
         g_objectTable.InputRegisterKeyBinding(*name, 0, command, 0, command);
         return;
     }
-    for (i = 0; g_commandKeys[i].name; ++i)
-        if (!_stricmp(name, g_commandKeys[i].name)) {
-            g_objectTable.InputRegisterKeyBinding(g_commandKeys[i].key, 0, command, 0, command);
+    for (i = 0; g_bindingKeyNames[i].name; ++i)
+        if (!_stricmp(name, g_bindingKeyNames[i].name)) {
+            g_objectTable.InputRegisterKeyBinding(g_bindingKeyNames[i].code, 0, command, 0, command);
             return;
         }
     g_pEngineHost->PrintFormatted(3, "'%s' isn't a key\n", name);

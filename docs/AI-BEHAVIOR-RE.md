@@ -225,8 +225,9 @@ signed bytes, and consumes the press edges for attack and jump.
 
 ## 2. Weapon Selection & Combat Sub-Objectives (`SelectBotFightingWeapon`, `0x100bbd70`)
 
-- Checks that no other `OB_*_Fire` or `OB_Fighting*` action is active in `CIdealWorld::aType_buckets[7]`.
-- Queries `C_Nearst_Enemy` (`0x1017a81c`) and invokes `EvaluateBotFightingWeaponScores` (`0x100b9760`) to obtain 3 candidate `(weapon_id, score)` pairs, picking the highest score.
+- The [weapon selector](../decomp/src/ShineEng/ai_weapon_callbacks.cpp) returns `-2` for a missing evaluator or objective. A dead bot or another active fire or `OB_Fighting*` action on the list at world offset `0x1424` yields `-1`.
+- `C_Nearst_Enemy` (`0x1017a81c`) supplies the enemy when its value is positive. Otherwise the selector uses the bot itself. The caller supplies an evaluator such as `EvaluateBotFightingWeaponScores` (`0x100b9760`) to fill three `(weapon_id, score)` pairs. Equal scores favor the second candidate, then the first, then the third. Weapons 1–8 set bits 16–23 respectively in the existing action mask.
+- `ScoreWeaponRangeEffectiveness` (`0x100bf0a0`) has nine distance curves. Its switch, including the jump table, occupies 464 bytes up to `0x100bf270`. The rocket fire check at `0x100b40c0` and the evaluator at `0x100b9760` still lack exact C++ matches.
 - `AICallback_Fighting_GetTargetsFild` (`0x100b9580`) and `AICallback_Fighting_Check` (`0x100b8f20`) map those exact 3 tactical profile scores to the 3 combat sub-objectives:
   - Profile 1 (long / high ground) → `OB_FightingDuel` (`S_NewDuel`)
   - Profile 2 (close / healthy) → `OB_FightingPros` (`S_NewPros`)

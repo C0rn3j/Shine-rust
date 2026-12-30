@@ -4,7 +4,10 @@
 #include "eng_types.h"
 #include "input_events.h"
 
+#ifndef SHINE_WIN_RECT_DEFINED
+#define SHINE_WIN_RECT_DEFINED
 struct WinRect { int left, top, right, bottom; };
+#endif
 struct CWin32MouseInputDevice : CSystemServiceBase {
     CWin32MouseInputDevice();
     virtual ~CWin32MouseInputDevice();

@@ -528,6 +528,20 @@ sound triggers registration and another lookup.
 
 ### Demo records and server snapshots
 
+The [client snapshot code](../decomp/src/ShineEng/client_snapshot.cpp) uses
+two 64-entry rings. `ClientBuildAndSendMoveCommands` (`0x1001a550`) looks up
+the command number sent `1 + cl_PacketDup` packets ago, clamping duplication
+to 0–5. It delta-encodes subsequent commands starting from a zero command.
+Prediction and the HUD read the same command history through
+`ClientInputGetUserCommand` (`0x1001d310`). The snapshot event names at
+`0x1016a000` cover IDs 32–88. The next bytes spell `LastEvent`, so ID 89
+has no string pointer.
+
+`ClientAdjustServerTimeDelta` (`0x1001a410`) skips adjustment during demo
+playback. Errors over 500 ms reset the client clock; errors over 100 ms
+halve the difference. For smaller errors the offset falls by 2 ms after
+extrapolation and rises by 1 ms otherwise.
+
 The [client demo path](../decomp/src/ShineEng/client_commands.cpp) writes
 a little-endian 32-bit length followed by the receive buffer, then flushes
 each record (`1001b020`). Playback (`1001b090`) checks the 8192-byte limit

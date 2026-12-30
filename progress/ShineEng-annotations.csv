@@ -3996,7 +3996,6 @@ untyped-this,1006a2b0,"void __thiscall PrintAimTargetAndRadiusDescriptors(void *
 untyped-this,1006a500,"void __thiscall PrintRadiusObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,100f4a20,"void __thiscall UnlinkPackedBucketEntry(void * this, uint nSlotIndex, uint nBucketIndex)"
 untyped-this,100fa550,"int __thiscall ApplyEntityKeyValueFromDescriptor(void * this, char * key, char * value, EntityFieldDescriptor * field_table)"
-untyped-this,1011e730,void __thiscall RegisterVariablesOnce_1011e730(void * this)
 untyped-this,101245a0,"void __thiscall CommandExecuteText(void * this, char * pszText, int bExecNow)"
 untyped-this,10126720,void * __thiscall BaseListNodeConstructNoOp(void * this)
 untyped-this,10126950,void __thiscall ConstructRootObjectBase(void * this)

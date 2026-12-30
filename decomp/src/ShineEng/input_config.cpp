@@ -3,6 +3,7 @@
 #include "console_variables.h"
 #include "config.h"
 #include "guard.h"
+#include "binding_keys.h"
 
 extern "C" {
 extern int g_clientSignonStage;
@@ -21,8 +22,6 @@ extern int g_eKey_dest;
 extern ClientRuntime g_clientRuntime;
 extern EngineObjectTable g_objectTable;
 extern CConfigFile* g_pConfigIni;
-struct BindingKeyName { const char* name; int code; };
-extern BindingKeyName g_bindingKeyNames[];
 
 void CConsole::TrimConsoleInputBackspaceMarker() {
     int i = 0;

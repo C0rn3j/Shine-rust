@@ -1,7 +1,10 @@
 #ifndef SHINE_VIDEO_AVI_H
 #define SHINE_VIDEO_AVI_H
 
+#ifndef SHINE_WIN_RECT_DEFINED
+#define SHINE_WIN_RECT_DEFINED
 struct WinRect { int left, top, right, bottom; };
+#endif
 struct AviStreamInfo {
     unsigned type, handler, flags, caps;
     unsigned short priority, language;

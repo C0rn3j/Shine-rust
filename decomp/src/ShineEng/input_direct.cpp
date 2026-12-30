@@ -1,5 +1,6 @@
 #include "input_direct.h"
 #include "entity_client.h"
+#include "input_format.h"
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;
@@ -14,11 +15,6 @@ __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 __declspec(dllimport) int __stdcall FreeLibrary(void*);
 }
 
-struct InputGuid {
-    unsigned data1;
-    unsigned short data2, data3;
-    unsigned char data4[8];
-};
 struct InputDeviceInstance {
     unsigned size;
     InputGuid instance, product;
@@ -36,15 +32,9 @@ struct InputJoystickState {
     unsigned pov[4];
     unsigned char buttons[32];
 };
-typedef char CheckInputGuid[sizeof(InputGuid) == 16 ? 1 : -1];
 typedef char CheckInputDeviceData[sizeof(InputDeviceData) == 16 ? 1 : -1];
 typedef char CheckInputProperty[sizeof(InputProperty) == 20 ? 1 : -1];
 typedef char CheckInputJoystickState[sizeof(InputJoystickState) == 80 ? 1 : -1];
-struct InputDataFormat;
-extern "C" {
-extern const InputGuid IID_IDirectInputDevice2A, GUID_SysMouse;
-extern const InputDataFormat c_dfDIMouse, c_dfDIJoystick;
-}
 
 // DirectInput 7 ANSI interfaces. Only the slots used here have full prototypes.
 struct IDirectInputDeviceA {

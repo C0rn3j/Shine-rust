@@ -3,6 +3,9 @@
 #include "static_arrays.h"
 #include "guard.h"
 #include "cycle_timer.h"
+#include "factories/server_objects.h"
+
+extern ClientRuntime g_clientRuntime;
 
 // Local views of the HUD call sites. Only the first four viewport words are used.
 struct HudRect {
@@ -132,8 +135,6 @@ struct ScreenHud {
 
 // The scoreboard sorts these compact keys separately from the full player records.
 struct ScoreKey { float player, score; };
-struct HudCommand { float time; int fields04[3]; };
-struct HudInput { void GetCommand(int, HudCommand*); };
 struct HudSnapshot { char fields00[0x58]; float commandTime; };
 struct HudMovement { char fields00[0x28]; float velocity[3]; };
 struct HudPlayer { char fields00[0x24]; char name[1]; };
@@ -156,8 +157,6 @@ extern int g_predictedMoveType, g_hudMatchFlags, g_nScreen_cursor_x, g_nScreen_c
 extern int g_nDemo_recording, g_nDemo_playing, g_nDemo_timedemo, g_demoBytes, g_demoFrames;
 extern char g_demoFileName[], g_szEmptyString[];
 extern float g_demoStart, g_flClient_game_time;
-extern int g_hudCommandNumber;
-extern HudInput g_hudInput;
 extern HudSnapshot* g_hudSnapshot;
 extern double g_dEngine_frame_delta_sec;
 extern int g_nServer_active, g_nServer_max_clients;
@@ -247,9 +246,9 @@ void ScreenHud::DrawDemoStatus() {
                 g_demoFrames / (g_uiSeconds - g_demoStart));
         g_pIRender3D->DrawText(text, 3, -1, 1);
     }
-    HudCommand cmd;
-    g_hudInput.GetCommand(g_hudCommandNumber - 63, &cmd);
-    if (cmd.time > g_hudSnapshot->commandTime && cmd.time < g_flClient_game_time) {
+    CUserCmd cmd;
+    g_clientRuntime.effects.ClientInputGetUserCommand(g_clientRuntime.effects.commandNumber - 63, &cmd);
+    if (cmd.serverTime > g_hudSnapshot->commandTime && cmd.serverTime < g_flClient_game_time) {
         g_nScreen_cursor_x = 4;
         g_nScreen_cursor_y = 50;
         g_pIRender3D->SelectFont(1);

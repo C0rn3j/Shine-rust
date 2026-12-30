@@ -1,4 +1,7 @@
 #include "client_models.h"
+#include "startup.h"
+
+extern ClientRuntime g_clientRuntime;
 
 #pragma intrinsic(sqrt, sin, memset, memcpy)
 
@@ -506,7 +509,7 @@ void ClientModels::ClientInterpolatePlayerSnapshotState(int grabAngles) {
     *ps = prev->ps;
     if (grabAngles) {
         CUserCmd cmd;
-        g_hudInput.ClientInputGetUserCommand(g_hudCommandNumber, &cmd);
+        g_clientRuntime.effects.ClientInputGetUserCommand(g_clientRuntime.effects.commandNumber, &cmd);
         g_playerMoveLocals.ApplyPlayerDeltaViewAngles(ps, &cmd);
     }
     if (nextTeleported || !next || next->serverTime <= prev->serverTime) return;
@@ -543,12 +546,12 @@ void ClientModels::ClientPredictPlayerStateFromCommands() {
     move.noFootsteps = g_cvar_cg_NoFootSteps.integerValue;
     move.isClient = 1;
     CPlayerState old = player;
-    int current = g_hudCommandNumber;
+    int current = g_clientRuntime.effects.commandNumber;
     int first = current - 63;
     CUserCmd earliest, latest;
-    g_hudInput.ClientInputGetUserCommand(first, &earliest);
+    g_clientRuntime.effects.ClientInputGetUserCommand(first, &earliest);
     if (earliest.serverTime > snapshot->ps.commandTime && earliest.serverTime < time) return;
-    g_hudInput.ClientInputGetUserCommand(current, &latest);
+    g_clientRuntime.effects.ClientInputGetUserCommand(current, &latest);
     if (nextSnapshot && !nextTeleported && !teleported) {
         player = nextSnapshot->ps;
         physicsTime = nextSnapshot->serverTime;
@@ -562,7 +565,7 @@ void ClientModels::ClientPredictPlayerStateFromCommands() {
            sizeof(old.smoothMoveDirections) + sizeof(old.smoothMoveTimes));
     int moved = 0;
     for (int i = first; i <= current; ++i) {
-        g_hudInput.ClientInputGetUserCommand(i, &move.cmd);
+        g_clientRuntime.effects.ClientInputGetUserCommand(i, &move.cmd);
         if (move.cmd.serverTime <= player.commandTime || move.cmd.serverTime > latest.serverTime) continue;
         if (player.commandTime == old.commandTime) {
             if (teleported) {

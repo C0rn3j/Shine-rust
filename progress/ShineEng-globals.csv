@@ -507,7 +507,7 @@ address,rva,name,type,size,xref_count,comment
 10169e98,169e98,g_cvar_cg_BrassTrail,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_BrassTrail (enables smoke trail on ejected brass casings).
 10169ec0,169ec0,g_cvar_cg_SmokeTrail,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_SmokeTrail (enables projectile and casing smoke trail sprites).
 10169fd8,169fd8,g_cvar_cg_ShowEvents,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_ShowEvents (logs snapshot temp events when non-zero).
-1016a000,16a000,g_apszSnapshot_event_names,/char *[58],232,0,Authentic OG snapshot event name table for EClientSnapshotEvent values 0x20..0x59 (FirstEvent..None).
+1016a000,16a000,g_apszSnapshot_event_names,/char *[57],228,0,Snapshot event names for IDs 32 through 88 inclusive.\nThe last pointer targets LastEvent at 1016a0e4. ID 89 has no entry.
 1016a5a0,16a5a0,g_cvar_cg_IconItems,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_IconItems (renders 2D effector icons instead of 3D SMD pickup models when non-zero).
 1016a5d8,16a5d8,g_szFmtStrNl,/char *,4,47,"Format string literal ""%s\\n"" (47+ references across ShineEng)."
 1016a690,16a690,g_cvar_cg_MarkTime,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_MarkTime (lifetime in seconds of persistent surface marks; fades over final 4.0s).

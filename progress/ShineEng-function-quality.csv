@@ -5152,9 +5152,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1011e590,11e590,CSObjectParser::DestructCSObjectParser,7,__thiscall,False,True,,
 1011e5a0,11e5a0,CSObjectParser::ParseCSObjectKeyValueBlock,383,__thiscall,False,True,,
 1011e720,11e720,CSObjectParser::ResetCSObjectParser,9,__thiscall,False,True,,
-1011e730,11e730,RegisterVariablesOnce_1011e730,270,__thiscall,False,True,untyped-this,
+1011e730,11e730,CPlayerMoveLocals::RegisterVariablesOnce_1011e730,270,__thiscall,False,True,,
 1011e840,11e840,TracePlayerMoveBox,190,__cdecl,False,True,,
-1011e900,11e900,PlayerStateToClientEntityState,502,__stdcall,False,True,,
+1011e900,11e900,CPlayerMoveLocals::PlayerStateToClientEntityState,502,__thiscall,False,True,,
 1011eb00,11eb00,CPlayerMoveLocals::PlayerSlideMoveWithGravity,2039,__thiscall,False,True,decompiler-warning,
 1011f300,11f300,CPlayerMoveLocals::PlayerStepSlideMove,1313,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_var
 1011f830,11f830,CheckClientPickupTrajectoryOverlap,164,__stdcall,False,True,decompiler-warning,

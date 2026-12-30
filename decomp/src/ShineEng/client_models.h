@@ -61,9 +61,6 @@ struct ClientModels {
 typedef char CheckModelSnapshotEntity[sizeof(ModelSnapshotEntity) == 0xb0 ? 1 : -1];
 typedef char CheckModelGameFields[sizeof(ClientModels) == 0x429e4 ? 1 : -1];
 
-struct ClientCommandInput {
-    void ClientInputGetUserCommand(int, CUserCmd*);
-};
 // The pickup test shares the stdcall body in player_move.cpp. This call also
 // supplies the movement context in ECX.
 struct ClientPickupMove : CPlayerMoveLocals {
@@ -100,8 +97,6 @@ extern int g_nNumSnapshotSolidObjects, g_nNumSnapshotTriggerObjects, g_nTotalTra
 extern int g_nClient_max_object_num;
 extern CCObject** g_ppClientMoveObjects;
 extern EngineInlineModel*** g_hudModels;
-extern ClientCommandInput g_hudInput;
-extern int g_hudCommandNumber;
 extern CPlayerMove g_clientPredictionMove;
 extern int g_clientPredictedGrounded;
 extern double g_dEngine_frame_delta_sec;

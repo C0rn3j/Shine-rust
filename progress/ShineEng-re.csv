@@ -5152,9 +5152,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1011e590,CSObjectParser::DestructCSObjectParser,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011e5a0,CSObjectParser::ParseCSObjectKeyValueBlock,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011e720,CSObjectParser::ResetCSObjectParser,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1011e730,RegisterVariablesOnce_1011e730,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011e730,CPlayerMoveLocals::RegisterVariablesOnce_1011e730,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011e840,TracePlayerMoveBox,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1011e900,PlayerStateToClientEntityState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011e900,CPlayerMoveLocals::PlayerStateToClientEntityState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011eb00,CPlayerMoveLocals::PlayerSlideMoveWithGravity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011f300,CPlayerMoveLocals::PlayerStepSlideMove,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011f830,CheckClientPickupTrajectoryOverlap,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

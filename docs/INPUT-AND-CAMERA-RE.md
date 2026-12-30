@@ -14,6 +14,10 @@
 
 ### Event queue and bindings
 
+The command parser and configuration reader share a [56-entry key table](../decomp/src/ShineEng/engine_lookups.cpp)
+at `0x10199078`, followed by a null entry. Both accept single characters
+directly. Longer names use a case-insensitive lookup.
+
 `InputRegisterKeyBinding` (`0x1005c950`) indexes a list of bindings by key.
 It compares only the head's modifier flags when replacing a binding.
 `InputLookupKeyName` (`0x1005c8d0`) lowercases its argument in place and
@@ -38,6 +42,11 @@ bindings `0x401` and `0x402`, substitutes 1 for a zero scale, and negates
 the Y product. These observations come from static analysis.
 
 ### Windows device input (static analysis)
+
+The [DirectInput formats](../decomp/src/ShineEng/input_formats.cpp) at
+`0x1015cd04` and `0x1015cd1c` describe a 16-byte relative mouse sample
+and an 80-byte absolute joystick sample. The joystick format has room for
+32 buttons even though the poll loop checks only the first 16.
 
 The [joystick button poll](../decomp/src/ShineEng/input_direct.cpp)
 (`0x101324b0`) compares at most 16 buttons with the previous sample and
