@@ -855,7 +855,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20045880,OGLRenderer::DrawScaledFontGlyph,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20045990,OGLRenderer::DrawFormattedFontText,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20045ed0,OGLRenderer::FindOrCreateLightTextureImage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200460b0,QueueLightmapIfStylesChanged,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200460b0,CLightOGL::QueueLightmapIfStylesChanged,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200461b0,ResetLightmapStylesAndRefresh,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200463a0,OGLLightMaterial::InitializeLightMaterialColors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200463f0,InitializeLightMaterialArray,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2315,11 +2315,11 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2008e35f,RunPatchedWaterKernelEvenFrame,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008e3b4,PatchWaterKernelOddFrameOperands,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008e708,RunPatchedWaterKernelOddFrame,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2008e780,SparksRunPatchedFilterVariantB,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008e780,SparksRunPatchedFilterVariantB,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008e844,SparksCopyFilterVariantBInitialRow,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008e85c,SparksPatchFilterVariantBRowOffsets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008e8a8,SparksPatchFilterVariantBNeighborOffsets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2008e8e0,SparksRunPatchedFilterVariantA,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008e8e0,SparksRunPatchedFilterVariantA,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008e973,SparksCopyFilterVariantAInitialRow,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008e98c,SparksPatchFilterVariantANeighborOffsets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20580030,WaterPatchedEvenKernelPart1,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

@@ -522,7 +522,7 @@ address,rva,name,type,size,xref_count,comment
 2049ec38,49ec38,g_pActive_sun_flare,/ghidra-mcp/OGLSystemFlare *,4,8,Active OGLSystemFlare* selected by CurFlare in EffectorCompileScript (0x2003f230) and passed to RenderGlobalSunFlareElements (0x20071d40).
 2049f044,49f044,g_aflSpecular_pow_table,/float[16384],65536,4,"16384-entry specular power lookup table pow(i / 16384.0, r_Shininess), rebuilt in BeginOpenGLFrame and sampled in ComputeVertexSpecularAlpha/WithPointLights/AccumulatePointLightSpecularAlpha."
 204b5944,4b5944,g_aWave_sin_table,/float[1024],4096,19,"1024-entry sine lookup table used by EvaluateEffectorWaveformAtGlobalTime, ApplyPositionWaveToTexcoords, and RotateVertexTexcoords."
-204b7e84,4b7e84,g_pLightmap_manager,/void *,4,16,
+204b7e84,4b7e84,g_pLightmap_manager,/ghidra-mcp/CLightOGL *,4,16,
 204b7e88,4b7e88,g_aDirty_lightmap_surface_heads,/void *[512],2048,19,
 204b8688,4b8688,g_aLightmap_texture_records,/void *[512],2048,6,
 204b8e88,4b8e88,g_nLightmap_texture_count,/int,4,15,Number of allocated 128x128 lightmap texture blocks (max 512) uploaded via CLightOGL_mfUploadBlock.
@@ -1825,3 +1825,18 @@ ffdfffd0,dfdfffd0,TxnScopeExitCallback,/void *32,4,0,
 ffdfffd4,dfdfffd4,TxnScopeContext,/void *32,4,0,
 ffdfffd8,dfdfffd8,LockCount,/dword,4,0,
 ffdfffe0,dfdfffe0,ResourceRetValue,/void *32,4,0,
+20580018,580018,g_pWaterKernelKey,/void *,4,5,
+2058001c,58001c,g_pWaterKernelEvenKey,/void *,4,2,
+20580020,580020,g_pWaterKernelOddKey,/void *,4,2,
+20580024,580024,g_pWaterKernelEvenPixels,/void *,4,2,
+20580028,580028,g_pWaterKernelOddPixels,/void *,4,2,
+205809b0,5809b0,g_pSparkFilterPixels,/uchar *,4,8,
+205809b4,5809b4,g_pSparkFilterHeat,/uchar *,4,3,
+205809b8,5809b8,g_nSparkFilterWidth,/int,4,17,
+205809bc,5809bc,g_nSparkFilterHeight,/int,4,3,
+205809c0,5809c0,g_pSparkFilterEnd,/uchar *,4,7,
+205809c4,5809c4,g_nSparkFilterSpanA,/int,4,2,
+205809c8,5809c8,g_nSparkFilterSpanB,/int,4,3,
+205809cc,5809cc,g_pSparkFilterRowEnd,/uchar *,4,4,
+205809d0,5809d0,g_dwSparkFilterFirstPixel,/uint,4,2,
+205809d4,5809d4,g_abSparkFilterRows,/uchar[65536],65536,7,

@@ -663,8 +663,6 @@ decompiler-warning,2008ba7c,Could not recover jumptable at 0x2008ba7c. Too many 
 decompiler-warning,2008ba7c,Treating indirect jump as call
 decompiler-warning,2008ba82,Could not recover jumptable at 0x2008ba82. Too many branches
 decompiler-warning,2008ba82,Treating indirect jump as call
-decompiler-warning,2008e780,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2008e8e0,Globals starting with '_' overlap smaller symbols at the same address
 register-or-stack,20001061,unaff_EBP
 register-or-stack,200010ec,unaff_EBP
 register-or-stack,200029b0,unaff_FS_OFFSET
