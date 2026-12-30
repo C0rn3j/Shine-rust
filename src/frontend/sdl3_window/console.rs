@@ -11,6 +11,62 @@ use super::settings::*;
 use super::*;
 
 const SCRIPT_LIMIT: usize = 64 * 1024;
+const CONSOLE_INPUT_MAX_LEN: usize = 256;
+
+/// Sanitizes clipboard text into a single console command line: trims outer
+/// newlines, converts tabs to spaces, keeps printable ASCII, and joins
+/// multiple non-empty lines with `"; "`.
+pub(super) fn sanitize_console_paste(text: &str) -> String {
+    let trimmed = text.trim_matches(['\r', '\n']);
+    let mut parts = Vec::new();
+    for line in trimmed.lines() {
+        let mut clean = String::new();
+        for ch in line.chars() {
+            let mapped = if ch == '\t' { ' ' } else { ch };
+            if (' '..='~').contains(&mapped) {
+                clean.push(mapped);
+            }
+        }
+        if !clean.is_empty() {
+            parts.push(clean);
+        }
+    }
+    parts.join("; ")
+}
+
+/// Inserts sanitized clipboard text at `cursor` up to [`CONSOLE_INPUT_MAX_LEN`].
+pub(super) fn console_paste_into(input: &mut String, cursor: &mut usize, text: &str) -> usize {
+    let clean = sanitize_console_paste(text);
+    if clean.is_empty() {
+        return 0;
+    }
+    let idx = (*cursor).min(input.len());
+    let remaining = CONSOLE_INPUT_MAX_LEN.saturating_sub(input.len());
+    let take = clean.len().min(remaining);
+    if take == 0 {
+        return 0;
+    }
+    input.insert_str(idx, &clean[..take]);
+    *cursor = idx + take;
+    take
+}
+
+/// Picks the clipboard text source for console copy: current input unless
+/// `prefer_output` is set or input is empty, falling back to the last
+/// non-empty output line.
+pub(super) fn console_copy_source(
+    input: &str,
+    lines: &[Vec<u8>],
+    prefer_output: bool,
+) -> Option<String> {
+    if !prefer_output && !input.is_empty() {
+        return Some(input.to_string());
+    }
+    lines.iter().rev().find_map(|line| {
+        let trimmed = line.trim_ascii_end();
+        (!trimmed.is_empty()).then(|| String::from_utf8_lossy(trimmed).into_owned())
+    })
+}
 
 #[derive(Default)]
 pub(super) struct ConsoleProgram {
@@ -1154,7 +1210,7 @@ impl Sdl3Window {
     }
 
     pub(super) fn console_insert_char(&mut self, ch: char) {
-        if self.console_input.len() >= 72 {
+        if self.console_input.len() >= CONSOLE_INPUT_MAX_LEN {
             return;
         }
         let idx = self.console_cursor.min(self.console_input.len());
@@ -1162,6 +1218,35 @@ impl Sdl3Window {
         self.console_cursor = idx + 1;
         self.console_ac_index = None;
         self.console_ac_dismissed = false;
+    }
+
+    pub(super) fn console_paste(&mut self) {
+        let Some(text) = super::ffi::get_clipboard_text() else {
+            return;
+        };
+        if console_paste_into(&mut self.console_input, &mut self.console_cursor, &text) > 0 {
+            self.console_ac_index = None;
+            self.console_ac_dismissed = false;
+        }
+    }
+
+    pub(super) fn console_copy(&self, prefer_output: bool) -> bool {
+        let Some(text) = console_copy_source(&self.console_input, &self.console_lines, prefer_output) else {
+            return false;
+        };
+        super::ffi::set_clipboard_text(&text)
+    }
+
+    pub(super) fn console_cut(&mut self) -> bool {
+        if self.console_input.is_empty() {
+            return false;
+        }
+        let ok = super::ffi::set_clipboard_text(&self.console_input);
+        self.console_input.clear();
+        self.console_cursor = 0;
+        self.console_ac_index = None;
+        self.console_ac_dismissed = false;
+        ok
     }
 
     pub(super) fn console_backspace(&mut self) {
@@ -1477,5 +1562,52 @@ mod savegame_cvar_tests {
                 "gamma round-trip mismatch at brightness {b}"
             );
         }
+    }
+
+    #[test]
+    fn console_paste_sanitizes_newlines_tabs_non_ascii_and_respects_cursor_and_limit() {
+        assert_eq!(sanitize_console_paste("developer 1\r\n"), "developer 1");
+        assert_eq!(
+            sanitize_console_paste("sv_gametype sex\ndeveloper 3.14159\n"),
+            "sv_gametype sex; developer 3.14159"
+        );
+        assert_eq!(sanitize_console_paste("a\tb\u{00e9}\x07c"), "a bc");
+
+        let mut input = "echo end".to_string();
+        let mut cursor = 5;
+        let inserted = console_paste_into(&mut input, &mut cursor, "hi ");
+        assert_eq!(inserted, 3);
+        assert_eq!(input, "echo hi end");
+        assert_eq!(cursor, 8);
+
+        let long = "x".repeat(CONSOLE_INPUT_MAX_LEN + 50);
+        let mut buf = String::new();
+        let mut pos = 0;
+        let took = console_paste_into(&mut buf, &mut pos, &long);
+        assert_eq!(took, CONSOLE_INPUT_MAX_LEN);
+        assert_eq!(buf.len(), CONSOLE_INPUT_MAX_LEN);
+        assert_eq!(pos, CONSOLE_INPUT_MAX_LEN);
+    }
+
+    #[test]
+    fn console_copy_source_prefers_input_and_falls_back_to_last_output() {
+        let lines = vec![
+            b"first line".to_vec(),
+            b"\"Developer\" is \"0\" default is \"0\"  ".to_vec(),
+            Vec::new(),
+        ];
+        assert_eq!(
+            console_copy_source("developer 2", &lines, false),
+            Some("developer 2".to_string())
+        );
+        assert_eq!(
+            console_copy_source("developer 2", &lines, true),
+            Some("\"Developer\" is \"0\" default is \"0\"".to_string())
+        );
+        assert_eq!(
+            console_copy_source("", &lines, false),
+            Some("\"Developer\" is \"0\" default is \"0\"".to_string())
+        );
+        assert_eq!(console_copy_source("", &[], false), None);
     }
 }

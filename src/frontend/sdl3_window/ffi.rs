@@ -56,9 +56,11 @@ pub(super) const SDLK_G: u32 = b'g' as u32;
 pub(super) const SDLK_S: u32 = b's' as u32;
 pub(super) const SDLK_V: u32 = b'v' as u32;
 pub(super) const SDLK_W: u32 = b'w' as u32;
+pub(super) const SDLK_X: u32 = b'x' as u32;
 pub(super) const SDLK_F1: u32 = 0x4000_003a;
 pub(super) const SDLK_F3: u32 = 0x4000_003c;
 pub(super) const SDLK_F6: u32 = 0x4000_003f;
+pub(super) const SDLK_INSERT: u32 = 0x4000_0049;
 pub(super) const SDLK_HOME: u32 = 0x4000_004a;
 pub(super) const SDLK_PAGEUP: u32 = 0x4000_004b;
 pub(super) const SDLK_END: u32 = 0x4000_004d;
@@ -71,6 +73,9 @@ pub(super) const SDLK_LCTRL: u32 = 0x4000_00e0;
 pub(super) const SDLK_LSHIFT: u32 = 0x4000_00e1;
 pub(super) const SDLK_RCTRL: u32 = 0x4000_00e4;
 pub(super) const SDLK_RSHIFT: u32 = 0x4000_00e5;
+pub(super) const SDL_KMOD_SHIFT: u16 = 0x0003;
+pub(super) const SDL_KMOD_CTRL: u16 = 0x00c0;
+pub(super) const SDL_KMOD_GUI: u16 = 0x0c00;
 pub(super) use crate::frontend::gl_backend::*;
 
 #[repr(C)]
@@ -224,6 +229,9 @@ unsafe extern "C" {
     pub(super) fn SDL_PauseAudioStreamDevice(stream: *mut c_void) -> bool;
     pub(super) fn SDL_ResumeAudioStreamDevice(stream: *mut c_void) -> bool;
     pub(super) fn SDL_DestroyAudioStream(stream: *mut c_void);
+    pub(super) fn SDL_GetClipboardText() -> *mut c_char;
+    pub(super) fn SDL_SetClipboardText(text: *const c_char) -> bool;
+    pub(super) fn SDL_HasClipboardText() -> bool;
 }
 
 pub(super) const WINDOW_RESOLUTIONS: &[(i32, i32)] = &[
@@ -472,6 +480,9 @@ pub(super) mod win_sdl3 {
         pub pause_audio_stream_device: unsafe extern "C" fn(*mut c_void) -> bool,
         pub resume_audio_stream_device: unsafe extern "C" fn(*mut c_void) -> bool,
         pub destroy_audio_stream: unsafe extern "C" fn(*mut c_void),
+        pub get_clipboard_text: unsafe extern "C" fn() -> *mut c_char,
+        pub set_clipboard_text: unsafe extern "C" fn(*const c_char) -> bool,
+        pub has_clipboard_text: unsafe extern "C" fn() -> bool,
     }
 
     unsafe impl Sync for Sdl3Api {}
@@ -534,6 +545,9 @@ pub(super) mod win_sdl3 {
                     pause_audio_stream_device: sym(dll, b"SDL_PauseAudioStreamDevice\0")?,
                     resume_audio_stream_device: sym(dll, b"SDL_ResumeAudioStreamDevice\0")?,
                     destroy_audio_stream: sym(dll, b"SDL_DestroyAudioStream\0")?,
+                    get_clipboard_text: sym(dll, b"SDL_GetClipboardText\0")?,
+                    set_clipboard_text: sym(dll, b"SDL_SetClipboardText\0")?,
+                    has_clipboard_text: sym(dll, b"SDL_HasClipboardText\0")?,
                 })
             })
             .as_ref()
@@ -740,6 +754,47 @@ pub(super) unsafe fn SDL_DestroyAudioStream(stream: *mut c_void) {
 #[allow(non_snake_case)]
 pub(super) unsafe fn SDL_GL_GetProcAddress(proc_name: *const c_char) -> *mut c_void {
     win_sdl3::api().map(|a| (a.gl_get_proc_address)(proc_name)).unwrap_or(std::ptr::null_mut())
+}
+
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetClipboardText() -> *mut c_char {
+    win_sdl3::api().map(|a| (a.get_clipboard_text)()).unwrap_or(std::ptr::null_mut())
+}
+
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetClipboardText(text: *const c_char) -> bool {
+    win_sdl3::api().map(|a| (a.set_clipboard_text)(text)).unwrap_or(false)
+}
+
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_HasClipboardText() -> bool {
+    win_sdl3::api().map(|a| (a.has_clipboard_text)()).unwrap_or(false)
+}
+
+pub(super) fn get_clipboard_text() -> Option<String> {
+    unsafe {
+        if !SDL_HasClipboardText() {
+            return None;
+        }
+        let ptr = SDL_GetClipboardText();
+        if ptr.is_null() {
+            return None;
+        }
+        let text = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+        SDL_free(ptr.cast());
+        Some(text)
+    }
+}
+
+pub(super) fn set_clipboard_text(text: &str) -> bool {
+    let cleaned: String = text.chars().filter(|&c| c != '\0').collect();
+    let Ok(cstr) = std::ffi::CString::new(cleaned) else {
+        return false;
+    };
+    unsafe { SDL_SetClipboardText(cstr.as_ptr()) }
 }
 
 

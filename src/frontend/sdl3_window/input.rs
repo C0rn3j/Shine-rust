@@ -506,7 +506,15 @@ impl Sdl3Window {
                         continue;
                     }
                     if self.console_open {
-                        if key == SDLK_BACKSPACE {
+                        let ctrl = (raw.key.r#mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) != 0;
+                        let shift = (raw.key.r#mod & SDL_KMOD_SHIFT) != 0;
+                        if (ctrl && key == SDLK_V) || (shift && key == SDLK_INSERT) {
+                            self.console_paste();
+                        } else if (ctrl && key == SDLK_C) || (ctrl && key == SDLK_INSERT) {
+                            let _ = self.console_copy(shift);
+                        } else if ctrl && key == SDLK_X {
+                            let _ = self.console_cut();
+                        } else if key == SDLK_BACKSPACE {
                             self.console_backspace();
                         } else if key == SDLK_DELETE {
                             self.console_delete();
@@ -531,8 +539,7 @@ impl Sdl3Window {
                         } else if key == SDLK_RETURN {
                             self.console_ac_index = None;
                             self.execute_console_line(loop_state, engine_state);
-                        } else if (0x20..=0x7e).contains(&key) {
-                            let shift = (raw.key.r#mod & 0x0003) != 0;
+                        } else if !ctrl && (0x20..=0x7e).contains(&key) {
                             let ch = (key as u8) as char;
                             let out = if shift && ch.is_ascii_lowercase() {
                                 ch.to_ascii_uppercase()

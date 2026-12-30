@@ -105,6 +105,12 @@ Other handlers to verify against original behavior: `quit`, `version`,
 In particular, test these in the relevant client/server modes and check demo
 interoperability.
 
+## Console Shortcuts
+- `Ctrl+V` / `Shift+Insert` (macOS `Cmd+V`): Paste sanitized clipboard text at the cursor (max 256 characters; multi-line text joins non-empty lines with `; `).
+- `Ctrl+C` / `Ctrl+Insert` (macOS `Cmd+C`): Copy the current console input line, or the last non-empty output line when the input is empty.
+- `Ctrl+Shift+C` (macOS `Cmd+Shift+C`): Always copy the last non-empty console output line.
+- `Ctrl+X` (macOS `Cmd+X`): Cut the current console input line to the clipboard.
+
 ## Scripts and aliases
 
 In the original [command buffer](../decomp/src/ShineEng/commands.cpp),
@@ -258,48 +264,177 @@ and HUD. No packets are sent and bots do not process chat.
 
 ## Gameplay & Player Cvars
 Querying any cvar without an argument prints `"<name>" is "<value>" default is "<default>"`, matching OG `ConsoleVariableHandleCommand` (`0x101262c0`). (`name` and `color` are commands, so they print without `default is`.)
-- `Developer [float]`: Query or set the developer mode level (default `0`).
-- `fov [degrees]` / `v_fov [degrees]`: Query or set the horizontal field-of-view angle (default `90`, range `50–120`). Both aliases update the same display setting and persist to `Shine.toml`.
-- `v_zoomfov [degrees]`: Query or set the horizontal zoom angle (default `22`, clamped to `1–160`). Applies for the current runtime without changing the display settings.
-- `name [string]`: Show or set the local player name. Quotes around names with spaces are optional.
-- `color [index]`: Show or set the local profile color and refresh the preview. Team modes default invalid colors to 1 (valid: 1 or 2).
-- `hand <0|1|2>`, `v_Gun_X`, `v_Gun_Y`, `v_Gun_Z`: Set weapon hand and view offsets.
-- `pointsofvictory [n]`: Gets or sets the points limit (Domination / Assault).
-- `CaptureLimit [n]`: Gets or sets the capture limit (CTF).
-- `Skill [0-3]`: Gets or sets bot skill level (default `1`).
-- `sv_gravity [float]`: Gets or sets live map gravity (default `800`).
-- `Intro_played [0|1]`: Gets or sets whether the startup intro has played (default `0`, persists to `Shine.toml`).
-- `v_ThirdPerson [0|1]`, `v_ThirdPersonRange [10-500]`, `v_ThirdPersonAngle [deg]`: Live third-person camera toggle (synced with F6), distance, and yaw offset.
-- `scr_drawfps`, `scr_graphframetime`, `scr_graphvelocity`, `scr_printspeed`, `scr_centertime`: Screen diagnostics and center-message duration.
-- `cg_blood`, `cg_gibs`, `cg_nomarks`, `cg_noshadows`, `cg_nosplash`, `cg_smoketrail`, `cl_autoswitch`, `cl_identitytarget`: Gameplay and effects switches. `cg_brasstrail` is parsed but has no setter.
-- `model <name>`: Sets the local player model (e.g. `Mario`, `lr300`, `ron`, `baster`, `Gregor`).
-- `cl_color <int>`: Sets the local player color index.
-- `cl_crosshairetype <int>`: Sets the crosshair style index.
-- `fraglimit [n]`: Gets or sets the match frag limit (`0` = unlimited).
-- `g_forceRespawn [seconds]`: Sets the extra wait after the two-second death cooldown before automatic local respawn. The default `0` disables automatic respawn. Attack still works after the initial cooldown.
-- `timelimit [minutes]`: Gets or sets the match time limit in minutes (`0` = unlimited).
-- `og_inaccuracy [0|1]`: Toggles original `ServerFireHitscanAndSpawnImpact` weapon spread (`1` = OG spread, `0` = pinpoint accuracy).
+- `CaptureLimit [n]`: Gets or sets the CTF capture limit (`0` = unlimited, default `0`).
+- `cg_Blood [0|1]`: Enables or disables blood particles and decals (default `1`, persists to `Shine.toml`).
+- `cg_BrassTrail [0|1]`: Enables or disables ejected brass shell trails (default `1`, persists to `Shine.toml`).
+- `cg_cartridgeCaseTime [seconds]`: Sets how long ejected shell casings remain visible (`0` disables shell ejection, default `3.5`, persists to `Shine.toml`).
+- `cg_Gibs [0|1]`: Enables or disables gibs on lethal overkill damage (default `1`, persists to `Shine.toml`).
+- `cg_IconItems [0|1]`: Toggles simple 2D pickup icons instead of 3D item models (default `0`, persists to `Shine.toml`).
+- `cg_NoMarks [0|1]`: Disables bullet impact marks on world surfaces when set to `1` (default `0`, persists to `Shine.toml`).
+- `cg_NoShadows [0|1]`: Disables actor shadows when set to `1` (default `0`, persists to `Shine.toml`).
+- `cg_NoSplash [0|1]`: Disables water splash effects when set to `1` (default `0`, persists to `Shine.toml`).
+- `cg_SmokeTrail [0|1]`: Enables or disables rocket and grenade smoke trails (default `1`, persists to `Shine.toml`).
+- `cl_alwaysrun [0|1]`: Toggles always-run movement mode (default `0`, persists to `Shine.toml`).
+- `cl_AutoSwitch [0|1]`: Automatically switches to a newly picked-up weapon when set to `1` (default `0`, persists to `Shine.toml`).
+- `cl_Color [int]`: Gets or sets the local player skin color index (default `0`, persists to `Shine.toml`).
+- `cl_CrosshaireType [0-12]`: Gets or sets the crosshair style index (default `1`, persists to `Shine.toml`).
+- `cl_IdentityTarget [0|1]`: Shows the aimed target's name on the HUD (default `1`, persists to `Shine.toml`).
+- `cl_Model [name]`: Gets or sets the local player model name (default `players/soldier`, persists to `Shine.toml`).
+- `cl_Name [string]`: Gets or sets the local player display name (default `player`, persists to `Shine.toml`).
+- `color [index]`: Command (not a cvar) that shows or sets the local profile color and refreshes the preview; team modes clamp invalid values to `1` (valid: `1` or `2`).
+- `Developer [float]`: Gets or sets the developer mode level (default `0`).
+- `fov [degrees]`: Gets or sets the horizontal field-of-view angle (default `90`, range `50–120`, persists to `Shine.toml`).
+- `FragLimit [n]`: Gets or sets the match frag limit in Deathmatch / Team modes (`0` = unlimited, default `0`).
+- `g_forceRespawn [seconds]`: Sets extra delay after the 2-second death cooldown before automatic respawn (`0` disables auto-respawn, default `0`).
+- `hand <0|1|2>`: Sets the active player's first-person weapon handedness (`0` = right, `1` = left, `2` = center).
+- `Intro_played [0|1]`: Marks whether the startup intro movies have played (default `0`, persists to `Shine.toml`).
+- `model <name>`: Sets the local player model and reloads the active match/preview model (e.g. `Mario`, `lr300`, `ron`, `baster`, `Gregor`).
+- `name [string]`: Command (not a cvar) that shows or sets the local player name; quotes around names with spaces are optional.
+- `og_inaccuracy [0|1]`: Toggles original `ServerFireHitscanAndSpawnImpact` weapon spread (`1` = OG spread, `0` = pinpoint accuracy, default `1`).
+- `PointsOfVictory [n]`: Gets or sets the point limit in Domination / Assault modes (default `100`).
+- `scr_centertime [0.5-30.0]`: Gets or sets how many seconds timed HUD center/feed messages remain visible (native default `3.5`).
+- `scr_drawfps [0|1]`: Shows or hides the on-screen FPS counter (default `0`, persists to `Shine.toml`).
+- `scr_GraphFrameTime [0|1]`: Shows or hides the live frame-time graph overlay (default `0`).
+- `scr_GraphVelocity [0|1]`: Shows or hides the live horizontal velocity graph overlay (default `0`).
+- `scr_printspeed [0|1]`: Shows or hides the live horizontal speed readout in ups (default `0`).
+- `Skill [0-3]`: Gets or sets the bot difficulty level (default `1`).
+- `sv_GameType [string]`: Gets or sets the server game mode string (default `DM`; supports `"sex"` for the Easter Egg gate).
+- `sv_gravity [float >= 0]`: Gets or sets live map gravity in units/s² (default `800`).
+- `TimeLimit [minutes]`: Gets or sets the match time limit in minutes (`0` = unlimited, default `0`).
+- `v_DrawGun [0|1]`: Shows or hides the first-person weapon viewmodel (default `1`, persists to `Shine.toml`).
+- `v_fov [degrees]`: Alias of `fov`; gets or sets the horizontal field-of-view angle (default `90`, range `50–120`, persists to `Shine.toml`).
+- `v_Gun_X [float]`: Sets the viewmodel X offset and records it in the session cvar store (default `0`).
+- `v_Gun_Y [float]`: Sets the viewmodel Y offset and records it in the session cvar store (default `0`).
+- `v_Gun_Z [float]`: Sets the viewmodel Z offset and records it in the session cvar store (default `0`).
+- `v_ThirdPerson [0|1]`: Toggles live third-person camera view, synced with F6 (default `0`).
+- `v_ThirdPersonAngle [degrees]`: Sets the third-person camera yaw offset in degrees (default `0`).
+- `v_ThirdPersonRange [10-500]`: Sets the third-person camera distance behind the player in units (default `50`).
+- `v_zoomfov [1-160]`: Gets or sets the zoomed horizontal field-of-view angle for the current runtime (default `22`).
+- `viewsize [30-100]`: Gets or sets the centered 3D viewport size percentage (default `100`).
 
 ## Audio, Video & OpenGL Cvars
-- Audio: `s_NoSound [0|1]`, `s_NoMusic [0|1]`, `s_SfxVolume [0-1]`, `s_MusVolume [0-1]`, `s_CDVolume [0-1]` (all persist to `Shine.toml` and update live volume).
-- Video: `vid_Gamma [0.5-3.0]`, `vid_FullScreen [0|1]`, `vid_Width [640-7680]`, `vid_Height [480-4320]`.
-- OpenGL VSync: `gl_SwapInterval [0|1]`, `GL_EXT_swapcontrol [0|1]` (both control `SDL_GL_SetSwapInterval` and persist to `Shine.toml`).
+- `GL_EXT_swapcontrol [0|1]`: Enables or disables OpenGL VSync via `SDL_GL_SetSwapInterval` (default `1`, persists to `Shine.toml`).
+- `gl_SwapInterval [0|1]`: Controls OpenGL swap interval / VSync via `SDL_GL_SetSwapInterval` (default `0`, persists to `Shine.toml`).
+- `s_CDVolume [0.0-1.0]`: Sets music playback volume (default `1`, persists to `Shine.toml`).
+- `s_MusVolume [0.0-1.0]`: Sets music playback volume (default `0.8`, persists to `Shine.toml`).
+- `s_NoMusic [0|1]`: Disables and stops music playback when set to `1` (default `0`, persists to `Shine.toml`).
+- `s_NoSound [0|1]`: Mutes all SFX and music audio output when set to `1` (default `0`, persists to `Shine.toml`).
+- `s_SfxVolume [0.0-1.0]`: Sets sound-effects playback volume (default `0.8`, persists to `Shine.toml`).
+- `vid_FullScreen [0|1]`: Switches between windowed (`0`) and fullscreen (`1`) display mode (default `0`, persists to `Shine.toml`).
+- `vid_Gamma [0.5-3.0]`: Sets display gamma exponent mapped to brightness percentage (default `1.2`, persists to `Shine.toml`).
+- `vid_Height [480-4320]`: Sets the window/display height in pixels (default `480`).
+- `vid_Width [640-7680]`: Sets the window/display width in pixels (default `640`).
 
 ## Live Weapon, Sonic & Tactical Cvars (56 Cvars)
-Backed directly by `WeaponRulesOverrides` (`query_cvar` / `set_cvar`, also exposed in autocomplete):
-- Weapons: `w_pistol_*`, `w_machinegun_*`, `w_shotgun_*`, `w_grenade_damage`, `w_grenade_damage_radius`, `w_rifle_*`, `w_missile_damage`, `w_missile_damage_radius`, `w_hyperblaster_*`, `w_max_lead_dist`, `w_lead_dist_factor`, `w_run_spread`, `pl_maxspeed`.
-- Sonic: `w_sonicmaxdamage`, `w_sonic_shot_size`, `w_ssonic_speed`, `w_sonic_life_time`, `w_sonicpreparebuhhhtime`, `w_sonicinitdamageradius`, `w_sonicmaxshockwavedamage`, `w_sonic_gamma_of_wind`, `w_sonicdamagecloudradius`, `w_soniccloudmaxdamage`, `w_sonicmaxwindspeed`, `w_sonicmaxquakeamplitude`, `w_sonicquakewavelength`, `w_sonicquake_h_waveamplitude`.
-- Tactical: `tct_critical_piersing`, `tct_piersing_damage`, `tct_piersing_factor`, `tct_drop_of_blood`, `tct_max_organ_damage`, `tct_max_organ_piersing`, `tct_medipack_power`, `tct_medipack_piersing_factor`, `tct_medipack_damage_factor`, `tct_min_leg_damage`, `tct_max_leg_damage`, `tct_min_jump_speed`, `tct_healthitem_in_tactical`, `tct_knockback_factor`, `tct_self_radius_damage_factor`, `tct_buhhh_kick_factor`.
+Backed directly by `WeaponRulesOverrides` (`query_cvar` / `set_cvar`, all included in console autocomplete):
+- `pl_maxspeed [float > 0]`: Maximum player ground movement speed in units/s (default `320`).
+- `tct_buhhh_kick_factor [float >= 0]`: Knockback multiplier applied by Sonic shockwaves in tactical mode (default `0.5`).
+- `tct_critical_piersing [float >= 0]`: Piercing threshold that triggers organ bleeding in tactical mode (default `20`).
+- `tct_drop_of_blood [float > 0]`: Accumulated bleed damage required to spawn a blood decal drop (default `1`).
+- `tct_healthitem_in_tactical [0|1]`: Allows health pickup items to spawn/function in tactical mode (default `0`).
+- `tct_knockback_factor [float >= 0]`: Global weapon knockback multiplier in tactical mode (default `1.0`).
+- `tct_max_leg_damage [float > 0]`: Leg damage value at which jump speed clamps to `tct_min_jump_speed` (default `100`).
+- `tct_max_organ_damage [float > 0]`: Maximum organ damage cap per hit location in tactical mode (default `100`).
+- `tct_max_organ_piersing [float > 0]`: Maximum organ piercing cap per hit location in tactical mode (default `100`).
+- `tct_medipack_damage_factor [float >= 0]`: Fraction of organ damage remaining after using a medipack (default `0.2`).
+- `tct_medipack_piersing_factor [float >= 0]`: Fraction of organ piercing remaining after using a medipack (default `0.1`).
+- `tct_medipack_power [float > 0]`: Base health restored by a medipack in tactical mode (default `100`).
+- `tct_min_jump_speed [float >= 0]`: Minimum jump speed when legs are maximally damaged (default `120`).
+- `tct_min_leg_damage [float >= 0]`: Leg damage threshold where jump-speed penalty starts (default `30`).
+- `tct_piersing_damage [float >= 0]`: Bleed damage per tick caused by organ piercing (default `1`).
+- `tct_piersing_factor [float >= 0]`: Multiplier converting hit damage into organ piercing (default `0.03`).
+- `tct_self_radius_damage_factor [float >= 0]`: Self-damage multiplier for explosive splash radius hits (default `0.5`).
+- `w_grenade_damage [int >= 0]`: Base damage of the grenade launcher (default `120`).
+- `w_grenade_damage_radius [float > 0]`: Splash damage radius of grenades in units (default `120`).
+- `w_hyperblaster_damage [int >= 0]`: Base damage per hyperblaster bolt (default `8`).
+- `w_hyperblaster_kick [int]`: View/aim kick strength per hyperblaster shot (default `4`).
+- `w_lead_dist_factor [int]`: Distance-falloff factor for hitscan lead/damage attenuation (default `2`).
+- `w_machinegun_damage [int >= 0]`: Base damage per machinegun bullet (default `8`).
+- `w_machinegun_hspread [int >= 0]`: Horizontal spread of the machinegun (default `350`).
+- `w_machinegun_kick [int]`: View/aim kick strength per machinegun shot (default `8`).
+- `w_machinegun_vspread [int >= 0]`: Vertical spread of the machinegun (default `350`).
+- `w_max_lead_dist [float > 0]`: Maximum effective distance for hitscan lead/damage scaling (default `1800`).
+- `w_missile_damage [int >= 0]`: Base damage of the rocket launcher (default `90`).
+- `w_missile_damage_radius [float > 0]`: Splash damage radius of rockets in units (default `120`).
+- `w_pistol_damage [int >= 0]`: Base damage per pistol shot (default `8`).
+- `w_pistol_hspread [int >= 0]`: Horizontal spread of the pistol (default `600`).
+- `w_pistol_kick [int]`: View/aim kick strength per pistol shot (default `8`).
+- `w_pistol_vspread [int >= 0]`: Vertical spread of the pistol (default `600`).
+- `w_rifle_damage [int >= 0]`: Base damage per sniper rifle shot (default `65`).
+- `w_rifle_delay [float > 0]`: Post-fire reload delay multiplier for the sniper rifle (default `2.12`).
+- `w_rifle_kick [int]`: View/aim kick strength per sniper rifle shot (default `20`).
+- `w_run_spread [float >= 0]`: Extra horizontal/vertical spread added while moving at full speed (default `0`).
+- `w_shotgun_damage [int >= 0]`: Base damage per shotgun pellet (default `6`).
+- `w_shotgun_hspread [int >= 0]`: Horizontal spread of shotgun pellets (default `500`).
+- `w_shotgun_kick [int]`: View/aim kick strength per shotgun blast (default `8`).
+- `w_shotgun_nlead [int > 0]`: Number of pellets fired per shotgun shot (default `12`).
+- `w_shotgun_vspread [int >= 0]`: Vertical spread of shotgun pellets (default `500`).
+- `w_sonic_gamma_of_wind [float >= 0]`: Decay/gamma factor for Sonic shockwave wind velocity (default `0.95`).
+- `w_sonic_life_time [float > 0]`: Lifetime of a Sonic projectile/effect in seconds (default `3`).
+- `w_sonic_shot_size [int > 0]`: Ammo consumed per Sonic shot (default `20`).
+- `w_soniccloudmaxdamage [float >= 0]`: Maximum damage inside the lingering Sonic damage cloud (default `50`).
+- `w_sonicdamagecloudradius [float > 0]`: Radius of the lingering Sonic damage cloud in units (default `160`).
+- `w_sonicinitdamageradius [float > 0]`: Initial blast radius of the Sonic detonation (default `256`).
+- `w_sonicmaxdamage [float >= 0]`: Direct Sonic projectile damage (updates both float and integer fields, default `20`).
+- `w_sonicmaxquakeamplitude [float >= 0]`: Peak screen-shake amplitude from a Sonic detonation (default `500`).
+- `w_sonicmaxshockwavedamage [float >= 0]`: Maximum radial shockwave damage of the Sonic detonation (default `150`).
+- `w_sonicmaxwindspeed [float >= 0]`: Maximum outward push speed from the Sonic blast wind (default `2000`).
+- `w_sonicpreparebuhhhtime [float >= 0]`: Charge/delay time before the Sonic shockwave detonates (default `0.7`).
+- `w_sonicquake_h_waveamplitude [float >= 0]`: Horizontal wave amplitude ratio for Sonic screen shake (default `0.8`).
+- `w_sonicquakewavelength [float > 0]`: Spatial wavelength of the Sonic shockwave quake (default `256`).
+- `w_ssonic_speed [float > 0]`: Travel speed of Sonic projectiles in units/s (default `500`).
 
 ## Renderer Debug & Advanced Graphics Cvars
-- `r_nolightstylesflare`, `r_coronafade`, `r_meshmodellodbias`
-- `r_fullbright`, `r_ambientlightscale`, `r_directlightscale`, `r_smoothdlights`
-- `r_drawworld`, `r_nodraw`, `r_nocull`, `r_lockpvs`, `r_nomeshmodel`, `r_nobindtextures`
-- `r_portalsrecursive`, `r_skyalways`, `r_twopartfog`, `r_wavescale`
-- `r_detaildistance`, `r_detailscale`, `r_DetailNums`
-- `r_showlines`, `r_shownormals`, `r_znear`, `r_zfar`
-- `r_NoVis`, `r_SkyRendType`, `r_MapOverbrightBits`, `r_Hand`, `r_CurveSubdivisions`
-- `r_SkyFlat`, `r_SunFlares`, `r_Coronas`, `r_UseBumpmap`, `r_NoPortals`, `r_NoLightStyles`, `r_TexProcedures`, `r_NoFog`, `r_DetailTextures`, `r_DynamicLights`, `r_NoLightCalc`, `r_CompressTextures`, `r_Shadows`, `r_Texture_Filter_Anisotropic`, `r_NoParticles`, `r_Trees`, `r_HWLights`, `r_SimpleMipmaps`, `r_TexResolution`, `r_FogNoTess`, `r_SkyQuality`
+- `r_AmbientLightScale [0.0-4.0]`: Scales ambient lighting contribution on lit surfaces and models (default `0.5`).
+- `r_CompressTextures [0|1]`: Toggles compressed texture usage (default `1`, persists to `Shine.toml`).
+- `r_CoronaFade [float >= 0]`: Fade rate multiplier for light corona sprites (default `8`).
+- `r_Coronas [0|1]`: Enables or disables light corona flare sprites (default `1`, persists to `Shine.toml`).
+- `r_CurveSubdivisions [1|2|4|6]`: Sets curved-surface tessellation detail (`1` = Ultra, `2` = High, `4` = Medium, `6` = Low; default `4`, persists to `Shine.toml`).
+- `r_DetailDistance [float >= 1]`: Maximum distance at which detail textures blend onto world surfaces (default `200`).
+- `r_DetailNums [0-8]`: Number of detail-texture blend layers drawn on surfaces (default `2`).
+- `r_DetailScale [float >= 0.1]`: UV tiling scale for surface detail textures (default `8`).
+- `r_DetailTextures [0|1]`: Enables or disables detail texture overlays (default `0`, persists to `Shine.toml`).
+- `r_DirectLightScale [0.0-4.0]`: Scales direct lighting contribution on lit surfaces and models (default `1`).
+- `r_DrawWorld [0|1]`: Enables or disables drawing world BSP geometry (default `1`).
+- `r_DynamicLights [0|1]`: Enables or disables dynamic point lights (default `1`, persists to `Shine.toml`).
+- `r_FogNoTess [0|1]`: Disables high-quality fog tessellation when set to `1` (default `1`, persists to `Shine.toml`).
+- `r_FullBright [0|1]`: Disables lightmap shading so surfaces draw at full brightness (default `0`).
+- `r_Hand [0|1]`: Shows (`1`) or hides (`0`) the first-person weapon viewmodel (default `1`, persists to `Shine.toml`).
+- `r_HWLights [0|1]`: Enables or disables hardware lighting path for models (default `1`, persists to `Shine.toml`).
+- `r_LockPVS [0|1]`: Freezes the current potentially visible set for debugging visibility culling (default `0`).
+- `r_MapOverbrightBits [0-15]`: Lightmap overbright shift applied on map load (default `2`, persists to `Shine.toml`).
+- `r_MeshModelLodBias [float >= 1]`: Distance bias controlling static mesh (`.smm`) LOD transitions (default `250`).
+- `r_NoBindTextures [0|1]`: Skips binding diffuse textures for render debugging (default `0`).
+- `r_NoCull [0|1]`: Disables face/frustum culling for render debugging (default `0`).
+- `r_NoDraw [0|1]`: Skips rendering the 3D scene when set to `1` (default `0`).
+- `r_NoFog [0|1]`: Disables world fog rendering when set to `1` (default `0`, persists to `Shine.toml`).
+- `r_NoLightCalc [0|1]`: Disables dynamic model lighting calculations when set to `1` (default `0`, persists to `Shine.toml`).
+- `r_NoLightStyles [0|1]`: Disables animated/flickering light styles when set to `1` (default `0`, persists to `Shine.toml`).
+- `r_NoLightStylesFlare [0|1]`: Disables light-style-driven flare modulation when set to `1` (default `0`).
+- `r_NoMeshModel [0|1]`: Hides static mesh (`.smm`) props when set to `1` (default `0`).
+- `r_NoParticles [0|1]`: Disables particle effect rendering when set to `1` (default `0`, persists to `Shine.toml`).
+- `r_NoPortals [0|1]`: Disables mirror and portal rendering when set to `1` (default `0`, persists to `Shine.toml`).
+- `r_NoVis [0|1]`: Disables PVS visibility culling so all leaves are considered visible (default `0`).
+- `r_PortalsRecursive [0|1]`: Allows portals/mirrors to render recursively through other portals (default `0`).
+- `r_Shadows [0|1]`: Enables or disables enhanced stencil/projected shadows (default `0`, persists to `Shine.toml`).
+- `r_ShowLines [0|1]`: Draws wireframe overlay edges on world geometry (default `0`).
+- `r_ShowNormals [0|1]`: Draws vertex/surface normal debug lines (default `0`).
+- `r_SimpleMipmaps [0|1]`: Uses simple lower-quality mipmap filtering when set to `1` (default `1`, persists to `Shine.toml`).
+- `r_SkyAlways [0|1]`: Always renders the sky pass regardless of visible sky faces (default `0`).
+- `r_SkyFlat [0|1]`: Draws a flat untextured sky when set to `1` (default `0`, persists to `Shine.toml`).
+- `r_SkyQuality [0|1]`: Selects high (`1`) or low (`0`) skybox quality (default `1`, persists to `Shine.toml`).
+- `r_SkyRendType [0|1]`: Selects sky rendering geometry mode (default `1`).
+- `r_SmoothDlights [0|1]`: Enables smooth falloff for dynamic lights (default `0`).
+- `r_SunFlares [0|1]`: Enables or disables sun lens flare effects (default `1`, persists to `Shine.toml`).
+- `r_TexProcedures [0|1]`: Enables or disables animated procedural textures (default `1`, persists to `Shine.toml`).
+- `r_TexResolution [0|1]`: Selects full (`1`) or half (`0`) texture resolution (default `1`, persists to `Shine.toml`).
+- `r_Texture_Filter_Anisotropic [0|1]`: Enables or disables anisotropic texture filtering and reapplies live filters (default `0`, persists to `Shine.toml`).
+- `r_Trees [0|1]`: Enables or disables tree/foliage prop rendering (default `1`, persists to `Shine.toml`).
+- `r_TwoPartFog [0|1]`: Enables two-part fog rendering mode (default `0`).
+- `r_UseBumpmap [0|1]`: Enables or disables DOT3 bump-mapping shader/pass (default `0`, persists to `Shine.toml`).
+- `r_WaveScale [float >= 0]`: Amplitude multiplier for water/liquid surface vertex waves (default `1`).
+- `r_ZFar [float > r_ZNear]`: Far clip-plane distance for the 3D camera projection (default `8192`).
+- `r_ZNear [0.1..r_ZFar-1]`: Near clip-plane distance for the 3D camera projection (default `4`).
 
 ---
 
