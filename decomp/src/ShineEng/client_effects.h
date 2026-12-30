@@ -40,7 +40,8 @@ struct EffectObject {
     float born, expires;
     float decay, updatedAt;
     float pickupTime, painTime;
-    int field374, painToggle;
+    float stepTime;
+    int painToggle;
     float firedAt;
     int snapshotEvent, fields384[3];
     float previous[3];

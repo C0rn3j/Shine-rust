@@ -119,7 +119,9 @@ struct ClientEntityMedia {
     unsigned char fields2b548[0x18];
     float damageTime, field2b564, lastFire, field2b56c;
     float time;
-    int fields2b574[3];
+    int field2b574;
+    float oldTime;
+    int clientFrame;
     float snapshotTime;
     int processed;
     ActiveSnapshot *snap, *nextSnap;
@@ -136,7 +138,7 @@ struct ClientEntityMedia {
     unsigned** sprites;
     int spriteCount, spriteCapacity;
     ClientScoreEntry* scores;
-    int fields42a00[3], zoomed;
+    int fields42a00[2], gameActive, zoomed;
     float zoomTime;
     union {
         float sensitivity;
@@ -217,13 +219,13 @@ struct ViewFrame : EffectFrame {
     int flags;
     unsigned char* areaMask;
     EffectTint* lightStyles;
-    int fields88[2];
-    EffectObject** scene;
+    int field88;
     int sceneCount;
-    unsigned** sprites;
+    EffectObject** scene;
     int spriteCount;
-    void* lights;
+    unsigned** sprites;
     int lightCount;
+    void* lights;
 };
 extern ViewFrame g_viewFrame;
 unsigned ClientGetSoundEnvironmentAtPoint(float*, int);

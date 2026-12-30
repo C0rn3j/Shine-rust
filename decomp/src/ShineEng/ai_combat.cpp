@@ -10,12 +10,6 @@ extern CReferenceMap g_sBotWaypointGraph;
 extern int g_nWaypoint_search_gen;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 
-// The graph updates one byte. Its caller reads a full word and masks to the low byte.
-union WaypointEnvironment {
-    unsigned char env;
-    volatile unsigned value;
-};
-
 typedef CIdealOperationEntry Operation;
 typedef CIdealCircumstance State;
 typedef CIdealObjective Goal;
@@ -2519,18 +2513,18 @@ void AICallback_Ron_FightingEvas_GetTargetsFild(Goal* goal) {
     COPY(state->points[0], pos);
     pos[2] += 30;
     CWaypointNode* target;
-    WaypointEnvironment environment;
+    unsigned char environment;
     if ((int)state->lastValue == 1) {
         target = enemy->currentWaypoint;
-        environment.env = enemy->waypointEnvironment;
+        environment = enemy->waypointEnvironment;
     } else {
         target = (CWaypointNode*)state->ReadDword(15);
-        environment.env = (unsigned char)state->GetStorageWord0(14);
+        environment = (unsigned char)state->GetStorageWord0(14);
     }
     target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment.env, 0);
+        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
     state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment.value & 255);
+    state->SetStorageWord0(14, environment);
 
     if (!target) return;
 
@@ -2597,18 +2591,18 @@ void AICallback_Lr300_FightingPros_GetTargetsFild(Goal* goal) {
     COPY(state->points[0], pos);
     pos[2] += 30;
     CWaypointNode* target;
-    WaypointEnvironment environment;
+    unsigned char environment;
     if ((int)state->lastValue == 1) {
         target = enemy->currentWaypoint;
-        environment.env = enemy->waypointEnvironment;
+        environment = enemy->waypointEnvironment;
     } else {
         target = (CWaypointNode*)state->ReadDword(15);
-        environment.env = (unsigned char)state->GetStorageWord0(14);
+        environment = (unsigned char)state->GetStorageWord0(14);
     }
     target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment.env, 0);
+        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
     state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment.value & 255);
+    state->SetStorageWord0(14, environment);
 
     if (!target) return;
     float initial = DistanceSq(bot->origin, pos);
@@ -2679,18 +2673,18 @@ void AICallback_Ron_FightingPros_GetTargetsFild(Goal* goal) {
     COPY(state->points[0], pos);
     pos[2] += 30;
     CWaypointNode* target;
-    WaypointEnvironment environment;
+    unsigned char environment;
     if ((int)state->lastValue == 1) {
         target = enemy->currentWaypoint;
-        environment.env = enemy->waypointEnvironment;
+        environment = enemy->waypointEnvironment;
     } else {
         target = (CWaypointNode*)state->ReadDword(15);
-        environment.env = (unsigned char)state->GetStorageWord0(14);
+        environment = (unsigned char)state->GetStorageWord0(14);
     }
     target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment.env, 0);
+        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
     state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment.value & 255);
+    state->SetStorageWord0(14, environment);
 
     if (!target) return;
     float initial = DistanceSq(bot->origin, pos);
@@ -2762,18 +2756,18 @@ void AICallback_Gregor_FightingEvas_GetTargetsFild(Goal* goal) {
     COPY(state->points[0], pos);
     pos[2] += 30;
     CWaypointNode* target;
-    WaypointEnvironment environment;
+    unsigned char environment;
     if ((int)state->lastValue == 1) {
         target = enemy->currentWaypoint;
-        environment.env = enemy->waypointEnvironment;
+        environment = enemy->waypointEnvironment;
     } else {
         target = (CWaypointNode*)state->ReadDword(15);
-        environment.env = (unsigned char)state->GetStorageWord0(14);
+        environment = (unsigned char)state->GetStorageWord0(14);
     }
     target = g_sBotWaypointGraph.SearchIdealWaypointGraph(
-        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment.env, 0);
+        pos, target, target ? target->groundObject : g_ppServer_entities[0], &environment, 0);
     state->WriteDword(15, (unsigned)target);
-    state->SetStorageWord0(14, environment.value & 255);
+    state->SetStorageWord0(14, environment);
 
     if (!target) return;
 

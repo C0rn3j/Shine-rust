@@ -67,6 +67,14 @@ state 2 is still waiting for stage 4.
 
 ### Camera assembly
 
+The [client frame loop](../decomp/src/ShineEng/client_media_frame.cpp)
+(`1000c460`) requires a loaded BSP, sign-on stage 4, client state 2 and
+a current snapshot for an active game. It predicts the player once
+before the eye loop. A nonzero integer `cl_Stereo_Separation` selects
+two camera offsets, positive half the numeric value followed by negative
+half. Each eye rebuilds the scene. The first eye updates the listener;
+the sound update runs once after both eyes unless `cg_NoSound` is set.
+
 Static analysis of `ClientBuildCameraView` (`0x10015ae0`) shows that the
 normal path starts with predicted origin. It uses tracker angles when both
 `vr_InitTracker` and `vr_WeaponTracker` are enabled, and predicted angles

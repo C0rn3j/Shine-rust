@@ -160,12 +160,12 @@ int CIdealObject::GetClassSize() {
 
 unsigned short CIdealObject::GetStorageWord0(int i) { return GetStorageWord(i, 0); }
 unsigned short CIdealObject::GetStorageWord1(int i) { return GetStorageWord(i, 1); }
-bool CIdealObject::SetStorageWord0(int i, unsigned short value) {
-    SetStorageWord(i, 0, value);
+bool CIdealObject::SetStorageWord0(int i, int value) {
+    SetStorageWord(i, 0, (unsigned short)value);
     return true;
 }
-bool CIdealObject::SetStorageWord1(int i, unsigned short value) {
-    SetStorageWord(i, 1, value);
+bool CIdealObject::SetStorageWord1(int i, int value) {
+    SetStorageWord(i, 1, (unsigned short)value);
     return true;
 }
 

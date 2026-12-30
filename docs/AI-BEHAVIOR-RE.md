@@ -300,6 +300,15 @@ neighbor. The score adds four per environment point, 800 for a clear
 one fifth of each distance from the bot and the old destination, capped
 at 500 apiece. The first highest-scoring node wins.
 
+The [enemy-state callback](../decomp/src/ShineEng/ideal_enemy_prediction.cpp)
+(`0x100a4ba0`) records visible opponents' positions and velocities. When
+more than 4.5 seconds have elapsed it shifts the position history and
+looks up a waypoint 30 units above the last observed position. The low
+word of slot 14 holds the environment byte; the high word holds the
+previous visibility state. The wrappers at `100e85b0` and `100e85d0`
+pass a full stack word to `100efbb0`, which stores the low 16 bits. Both
+wrappers return true in AL regardless of the storage outcome.
+
 The [nearby-item callback](../decomp/src/ShineEng/ideal_enemy_prediction.cpp)
 (`0x100a57d0`) keeps up to 24 candidates from the distance-sorted chain.
 It skips invalid attachments, items more than 20 seconds from respawn
@@ -427,6 +436,13 @@ entries within 192 units when the cached score is zero, or 64 otherwise.
 
 ## 7. Item Goal Scoring (`EvaluateBotItemGoalScore`, `0x100c0d20`)
 
+[Baster and Mario](../decomp/src/ShineEng/ideal_more_decisions.cpp)
+(`100790a0`, `1007f4e0`) both subtract 1,500 when an item is more than
+five seconds from respawn. For a shorter wait they subtract
+`100 * (respawnTime + 5 - now)`. The [Gregor scorer](../decomp/src/ShineEng/ideal_commander.cpp)
+(`10090640`) returns zero for a missing owner and −2,000 when the
+item or ammunition fails the need check.
+
 The [shared scorer](../decomp/src/ShineEng/ai_item_scoring.cpp) sits alongside
 the usable-weapon mask and combat power estimates. The [Baster and Mario
 callbacks](../decomp/src/ShineEng/ai_decisions.cpp) also use profile-specific
@@ -522,6 +538,15 @@ row one. The commander rounds all five quota slots but initializes only
 
 ## 11. Domination AI Roles
 
+The [commander](../decomp/src/ShineEng/ideal_commander.cpp) (`100983e0`)
+schedules a 0.2-second update and checks parent slot 1 before issuing
+orders. It runs a five-element rounding loop on uninitialized stack
+values. The rounded quotas go unused. The commander first tries to reuse
+an attacker, assigning role 4 if any point lies outside team control and
+role 0 otherwise. Its final report counts up to four soldiers in each of
+five roles. `CIdealProcedure::Invoke` supplies the third callback argument;
+the commander clears its result at `10099318`.
+
 - **`AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`)**: runs every `1.5s`. Scores unowned/enemy `team_cpoint` entities via cached waypoint node (`CEntity+0x41c`): avoids `trigger_hurt` (`> 1.0` dmg → `-800 * dmg`), outnumbered bonuses (`+500` / `+1500`), neutral bonus (`+300`), proximity bonuses (`+1200` within `512u`, `+5800` within `260u`), visible waypoint distance bonus `(64 - wp_dist) * 180`, and `-1000` for last visited point (`DOM_OB_Main` slot `6`).
 - **`AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`)**: runs every `1.0s`. Bodyguards assigned teammate (`this[1].pBucket_list_prev`): follows owner's waypoint node when `> 300u` away and captures unowned/enemy points within `500u` of owner.
 - **`AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`)**: runs every `1.0s`. Maintains a 3-slot ring buffer of recently visited points (slots `0..2`, cursor slot `7`) with `-350.0` penalty, and spreads attackers across points (`+250` if 0 assigned teammates, `-200` per teammate).
@@ -566,6 +591,13 @@ first when caching is enabled. It searches other pairs if the cached
 indices or distances fail. The vertical difference must lie strictly
 between −18 and 18; type 7 extends the upper bound to 32 at the source
 and the lower bound to −32 at the destination.
+
+[Neighbor selection](../decomp/src/ShineEng/waypoint_linking.cpp)
+(`100fd5a0`) keeps up to 60 candidates on the same ground object,
+within 288 units on each axis and 406.08 units overall. For two ladder
+points their direction dot product must be at least 0.75. Mover linking
+(`10104bb0`) looks across ground objects, with a 192-unit vertical limit
+and a 268.8-unit radius.
 
 The [node writer and parser](../decomp/src/ShineEng/waypoint_nodes.cpp)
 (`10108740`, `1010a530`) use numbered trigger names. The writer emits each

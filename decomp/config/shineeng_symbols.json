@@ -23577,6 +23577,41 @@
           "symbol": "??_C@_0BN@MLI@?$CFi?5is?5not?5correct?5DATA?5TYPE?6?$AA@",
           "va": "0x101922f0",
           "size": 29
+        },
+        {
+          "symbol": "??_C@_03NDNF@?5?$CFf?$AA@",
+          "va": "0x10192310",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_02IHLC@?5?5?$AA@",
+          "va": "0x10192314",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_05DDOB@NULL?5?$AA@",
+          "va": "0x10192318",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_03CHB@?$CFf?5?$AA@",
+          "va": "0x10192320",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BC@OCGA@?5?$CC?$CFs?$CC?5?$CC0?5?$CF?43f?50?$CC?6?$AA@",
+          "va": "0x10192324",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BI@EBHC@?5?$CC?$CFs?$CC?5?$CC?$CF?43f?5?$CF?43f?5?$CF?43f?$CC?6?$AA@",
+          "va": "0x101858d8",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0O@HDNJ@?5?$CC?$CFs?$CC?5?$CC?$CF?44f?$CC?6?$AA@",
+          "va": "0x10192338",
+          "size": 14
         }
       ]
     },
@@ -24544,13 +24579,13 @@
           "name": "CIdealObject::CIdealObjectSetStorageWordZeroAndSucceed",
           "va": "0x100e85b0",
           "end_va": "0x100e85c6",
-          "symbol": "?SetStorageWord0@CIdealObject@@QAE_NHG@Z"
+          "symbol": "?SetStorageWord0@CIdealObject@@QAE_NHH@Z"
         },
         {
           "name": "CIdealObject::CIdealObjectSetStorageWordOneAndSucceed",
           "va": "0x100e85d0",
           "end_va": "0x100e85e6",
-          "symbol": "?SetStorageWord1@CIdealObject@@QAE_NHG@Z"
+          "symbol": "?SetStorageWord1@CIdealObject@@QAE_NHH@Z"
         },
         {
           "name": "CIdealObjectConstruct",
@@ -32346,6 +32381,16 @@
           "symbol": "??_C@_0L@KKHE@Events?4map?$AA@",
           "va": "0x101859e8",
           "size": 11
+        },
+        {
+          "symbol": "??_C@_0BI@EBHC@?5?$CC?$CFs?$CC?5?$CC?$CF?43f?5?$CF?43f?5?$CF?43f?$CC?6?$AA@",
+          "va": "0x101858d8",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0O@IJGH@?5?$CC?$CFs?$CC?5?$CC?$CF?43f?$CC?6?$AA@",
+          "va": "0x101858f0",
+          "size": 14
         }
       ]
     },
@@ -38682,6 +38727,111 @@
           "symbol": "??_C@_0CJ@DJED@?6?5?5?5?5?5?5?5?5?9?9?9?$DN?$DN?$DN?$DM?$DM?$DMALIVE?5OBJECT?$DO?$DO@",
           "va": "0x10183e4c",
           "size": 41
+        },
+        {
+          "symbol": "??_C@_0P@DKMO@?$CF2i?$CJ?50x?$CFp?$DL?5?$CFs?6?$AA@",
+          "va": "0x101821c0",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BH@MMMK@NOfCircumstances?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x101821d0",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0P@HHBI@NOfRules?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x101821e8",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_01KMAE@?0?$AA@",
+          "va": "0x101821f8",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_02GIEM@?0?5?$AA@",
+          "va": "0x10182200",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_05MICE@?5?$CFi?5?$CI?$AA@",
+          "va": "0x10182204",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0BD@IECA@?$CF2i?$CJ?50x?$CFp?$DL?5?$CF?918s?5?$CI?$AA@",
+          "va": "0x1018220c",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BG@NMMO@NOfInstructions?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10182220",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BM@CCOC@prev_main_objective?5?$DN?50x?$CFp?6?$AA@",
+          "va": "0x10182238",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BM@HNLC@prev_objective?5?5?5?5?5?5?$DN?50x?$CFp?6?$AA@",
+          "va": "0x10182254",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0CA@GPBE@parent_objective?5?5?5?5?$DN?50x?$CFp?$DL?5?$CFs?6?$AA@",
+          "va": "0x10182270",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0CD@FNEL@TargetsFild?4Defended?5?5?5?$DN?50x?$CFp?$DL?5?$CF@",
+          "va": "0x10182290",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0CD@KKAO@TargetsFild?4Carrying?5?5?5?$DN?50x?$CFp?$DL?5?$CF@",
+          "va": "0x101822b4",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0CD@DLIE@TargetsFild?4TargItem?5?5?5?$DN?50x?$CFp?$DL?5?$CF@",
+          "va": "0x101822d8",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0BG@IOCN@?5?5?5?4?4?4TargetsFild?4?4?4?6?$AA@",
+          "va": "0x101822fc",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0CB@NNKM@check_procedure?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?9?5@",
+          "va": "0x10182314",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0CB@IILI@autorun_procedure?5?5?5?5?5?5?5?5?5?5?5?5?5?9?5@",
+          "va": "0x10182338",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0CB@COAE@gettargetsfild_procedure?5?5?5?5?5?5?9?5@",
+          "va": "0x1018235c",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0CB@BLGO@processing_of_child_procedure?5?9?5@",
+          "va": "0x10182380",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0CB@CLDP@event_entry_procedure?5?5?5?5?5?5?5?5?5?9?5@",
+          "va": "0x101823a4",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0BD@ECF@ObjectiveHistory?5?$DN?$AA@",
+          "va": "0x101823c8",
+          "size": 19
         }
       ]
     },
@@ -40928,6 +41078,16 @@
           "symbol": "??_C@_0CE@JGOG@Run?5sentence?5?3?$CFs?$DL?5Ty?$DN?$CFi?$DL?5ST?$DN?$CFi?$DL?5@",
           "va": "0x101829f8",
           "size": 36
+        },
+        {
+          "symbol": "??_C@_0BK@PFKC@Create?5objective?5?$CFs?5?$CI?$CFi?$CJ?6?$AA@",
+          "va": "0x1017ef6c",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BO@BHDK@No?5template?5for?5objective?5?$CFs?6?$AA@",
+          "va": "0x1017ef88",
+          "size": 30
         }
       ]
     },
@@ -92815,6 +92975,16 @@
       ],
       "functions": [
         {
+          "name": "AICallback_C_EnemyState",
+          "symbol": "_AICallback_C_EnemyState",
+          "va": "0x100a4ba0",
+          "end_va": "0x100a508c",
+          "eh": {
+            "code": "0x10153c40",
+            "data": "0x101622f8"
+          }
+        },
+        {
           "name": "AICallback_C_NearstItems",
           "va": "0x100a57d0",
           "end_va": "0x100a5a47",
@@ -92928,6 +93098,26 @@
           "symbol": "??_C@_0CJ@HKMA@CIdealObject?5?$CFs?$CI?$CFi?$CJ?5CallCounter?5@",
           "va": "0x1017c070",
           "size": 41
+        },
+        {
+          "symbol": "_?functionName@?1??AICallback_C_EnemyState@@9@4QBDB",
+          "va": "0x10159e70",
+          "size": 19
+        },
+        {
+          "symbol": "__real@4@40008000000000000000",
+          "va": "0x10156690",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40019000000000000000",
+          "va": "0x101568e8",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@",
+          "va": "0x1016e624",
+          "size": 14
         }
       ]
     },
@@ -93543,6 +93733,960 @@
           "symbol": "__real@4@00000000000000000000",
           "va": "0x101563fc",
           "size": 4
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_more_decisions.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "AICallback_R_Baster_BaseGetItem",
+          "symbol": "_AICallback_R_Baster_BaseGetItem",
+          "va": "0x100790a0",
+          "end_va": "0x1007945e"
+        },
+        {
+          "name": "AICallback_Mario_FightingEvas_GetTargetsFild",
+          "symbol": "_AICallback_Mario_FightingEvas_GetTargetsFild",
+          "va": "0x1007dde0",
+          "end_va": "0x1007e2a3"
+        },
+        {
+          "name": "AICallback_R_Mario_BaseGetItem",
+          "symbol": "_AICallback_R_Mario_BaseGetItem",
+          "va": "0x1007f4e0",
+          "end_va": "0x1007f98c"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_C@_0M@GCI@C_ItemState?$AA@",
+          "va": "0x1017a93c",
+          "size": 12
+        },
+        {
+          "symbol": "__real@4@4001a000000000000000",
+          "va": "0x101566a0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009bb80000000000000",
+          "va": "0x10157a68",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005c800000000000000",
+          "va": "0x10156a0c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0N@LFKO@C_EnemyState?$AA@",
+          "va": "0x1017a7f8",
+          "size": 13
+        },
+        {
+          "symbol": "__real@4@4004a000000000000000",
+          "va": "0x101565d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005f000000000000000",
+          "va": "0x10156468",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40058c00000000000000",
+          "va": "0x1015663c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003c800000000000000",
+          "va": "0x101563f8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004c800000000000000",
+          "va": "0x1015673c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40059600000000000000",
+          "va": "0x101597c4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4004a000000000000000",
+          "va": "0x101566a8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffeccccccccccccd000",
+          "va": "0x10156590",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4008fa00000000000000",
+          "va": "0x10156620",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40078000000000000000",
+          "va": "0x101569fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff9999999999999800",
+          "va": "0x10156818",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007e100000000000000",
+          "va": "0x101597f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffd9999999999999800",
+          "va": "0x10156588",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40088000000000000000",
+          "va": "0x10156740",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c0088000000000000000",
+          "va": "0x101597f0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007fa00000000000000",
+          "va": "0x101566d0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffaa3d70a3d70a3d800",
+          "va": "0x101597e8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffaccccccccccccd000",
+          "va": "0x10156838",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4005a000000000000000",
+          "va": "0x1015854c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006b400000000000000",
+          "va": "0x10156654",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008c800000000000000",
+          "va": "0x10157b14",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007c800000000000000",
+          "va": "0x10157b18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40069600000000000000",
+          "va": "0x10157e84",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffeb333333333333000",
+          "va": "0x101565b0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4006f000000000000000",
+          "va": "0x10159824",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fffc000000000000000",
+          "va": "0x10156398",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@40068c00000000000000",
+          "va": "0x10159988",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_commander.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ScoreBotItemGoalVariantD",
+          "va": "0x10090640",
+          "end_va": "0x10091184",
+          "symbol": "_ScoreBotItemGoalVariantD"
+        },
+        {
+          "name": "AICallback_DOM_Commander_Think",
+          "va": "0x100983e0",
+          "end_va": "0x10099384",
+          "symbol": "_AICallback_DOM_Commander_Think"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c009fa00000000000000",
+          "va": "0x101597cc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40059600000000000000",
+          "va": "0x101597c4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005a000000000000000",
+          "va": "0x1015854c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002f000000000000000",
+          "va": "0x10156638",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009bb80000000000000",
+          "va": "0x10157a68",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008af00000000000000",
+          "va": "0x10159840",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003c800000000000000",
+          "va": "0x101563f8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005c800000000000000",
+          "va": "0x10156a0c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4000a000000000000000",
+          "va": "0x10156760",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4005c800000000000000",
+          "va": "0x101567b0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007c800000000000000",
+          "va": "0x10157b18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006fa00000000000000",
+          "va": "0x101567ec",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffd8000000000000000",
+          "va": "0x10156490",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40018000000000000000",
+          "va": "0x10156484",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007a000000000000000",
+          "va": "0x10157bc0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fffc000000000000000",
+          "va": "0x10156398",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4005f000000000000000",
+          "va": "0x10156468",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffdccccccccccccd000",
+          "va": "0x101565a0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007fa00000000000000",
+          "va": "0x101566d0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4001a666666666666800",
+          "va": "0x10159b48",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4008b400000000000000",
+          "va": "0x10159970",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffea666666666666800",
+          "va": "0x10159b40",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffd9999999999999800",
+          "va": "0x10156588",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3fffb333333333333000",
+          "va": "0x10156680",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40079600000000000000",
+          "va": "0x101568d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007f000000000000000",
+          "va": "0x10159860",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005dc00000000000000",
+          "va": "0x10159830",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004f000000000000000",
+          "va": "0x101563f0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006dc00000000000000",
+          "va": "0x10159b38",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40069600000000000000",
+          "va": "0x10157e84",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0N@LFKO@C_EnemyState?$AA@",
+          "va": "0x1017a7f8",
+          "size": 13
+        },
+        {
+          "symbol": "__real@4@4004a000000000000000",
+          "va": "0x101565d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006e600000000000000",
+          "va": "0x10159820",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40099600000000000000",
+          "va": "0x101568dc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009fa00000000000000",
+          "va": "0x10157bc4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40089100000000000000",
+          "va": "0x10159834",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400aa280000000000000",
+          "va": "0x10159b34",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008c300000000000000",
+          "va": "0x10159b30",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40058c00000000000000",
+          "va": "0x1015663c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008c800000000000000",
+          "va": "0x10157b14",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008e100000000000000",
+          "va": "0x10157e74",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fffd999999999999800",
+          "va": "0x10159888",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@400ab540000000000000",
+          "va": "0x10159b2c",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0N@HKNA@trigger_hurt?$AA@",
+          "va": "0x10173288",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0M@GCI@C_ItemState?$AA@",
+          "va": "0x1017a93c",
+          "size": 12
+        },
+        {
+          "symbol": "__real@8@3ff9ccccccccccccd000",
+          "va": "0x10159800",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffee666666666666800",
+          "va": "0x101565a8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffcccccccccccccd000",
+          "va": "0x10156458",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_08JPM@C_MyTeam?$AA@",
+          "va": "0x1017a96c",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0BA@FAOE@DOM_C_TeamState?$AA@",
+          "va": "0x1017b034",
+          "size": 16
+        },
+        {
+          "symbol": "__real@4@3ff08001000000000000",
+          "va": "0x10156438",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BN@FACF@DOM_COMMAND?3?5?$CFi?5?$CFi?5?$CFi?5?$CFi?5?$CFi?6?$AA@",
+          "va": "0x1017b2c0",
+          "size": 29
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/waypoint_linking.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "CReferenceMap::LinkSingleWaypointToNearbyEntities",
+          "va": "0x100fd5a0",
+          "end_va": "0x100fd98f",
+          "symbol": "?LinkSingleWaypointToNearbyEntities@CReferenceMap@@QAEXH@Z"
+        },
+        {
+          "name": "CReferenceMap::BuildWaypointNavigationLinks",
+          "va": "0x100fdd90",
+          "end_va": "0x100fe1b3",
+          "symbol": "?BuildWaypointNavigationLinks@CReferenceMap@@QAEXH@Z"
+        },
+        {
+          "name": "CReferenceMap::BuildWaypointClustersAndAdjacency",
+          "va": "0x100fee20",
+          "end_va": "0x100ff0cd",
+          "symbol": "?BuildWaypointClustersAndAdjacency@CReferenceMap@@QAEXH@Z",
+          "eh": {
+            "code": "0x10154880",
+            "data": "0x10164b28"
+          }
+        },
+        {
+          "name": "CReferenceMap::ClearWaypointNodesClustersAndGrid",
+          "va": "0x101003f0",
+          "end_va": "0x101004ed",
+          "symbol": "?ClearWaypointNodesClustersAndGrid@CReferenceMap@@QAEXXZ",
+          "eh": {
+            "code": "0x101548e0",
+            "data": "0x10164c80"
+          }
+        },
+        {
+          "name": "CReferenceMap::LinkSpecialEntitiesToWaypoints",
+          "va": "0x10104740",
+          "end_va": "0x10104a14",
+          "symbol": "?LinkSpecialEntitiesToWaypoints@CReferenceMap@@QAEXXZ"
+        },
+        {
+          "name": "CReferenceMap::CreateItemPickupWaypoints",
+          "va": "0x10104a20",
+          "end_va": "0x10104bab",
+          "symbol": "?CreateItemPickupWaypoints@CReferenceMap@@QAEXXZ"
+        },
+        {
+          "name": "CReferenceMap::BuildMoverNavigationLinks",
+          "va": "0x10104bb0",
+          "end_va": "0x1010506f",
+          "symbol": "?BuildMoverNavigationLinks@CReferenceMap@@QAEXPAUCSMovedGeomModelObject@@@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40018000000000000000",
+          "va": "0x10156484",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffec000000000000000",
+          "va": "0x10156658",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40078000000000000000",
+          "va": "0x101569fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005c800000000000000",
+          "va": "0x10156a0c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005a000000000000000",
+          "va": "0x1015854c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@400f8000000000000000",
+          "va": "0x101585f8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4006c000000000000000",
+          "va": "0x1015ab68",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@c0078000000000000000",
+          "va": "0x1015abec",
+          "size": 4
+        },
+        {
+          "symbol": "_?functionName@?1??BuildWaypointClustersAndAdjacency@CReferenceMap@@QAEXH@Z@4QBDB",
+          "va": "0x1015b7cc",
+          "size": 30
+        },
+        {
+          "symbol": "_?functionName@?1??ClearWaypointNodesClustersAndGrid@CReferenceMap@@QAEXXZ@4QBDB",
+          "va": "0x1015b838",
+          "size": 23
+        },
+        {
+          "symbol": "__real@8@40079000000000000000",
+          "va": "0x1015b870",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4010a1093d0000000000",
+          "va": "0x1015b878",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4010a1093d26d2890000",
+          "va": "0x1015b878",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4007cb0a3d0000000000",
+          "va": "0x1015b880",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@400f8d1eb70000000000",
+          "va": "0x1015b888",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40078666660000000000",
+          "va": "0x1015b890",
+          "size": 8
+        },
+        {
+          "symbol": "__CT??_R0PAX@84",
+          "va": "0x1015cdd0",
+          "size": 28
+        },
+        {
+          "symbol": "__CT??_R0PAD@84",
+          "va": "0x1015cdf0",
+          "size": 28
+        },
+        {
+          "symbol": "__CTA2PAD",
+          "va": "0x1015ce10",
+          "size": 12
+        },
+        {
+          "symbol": "__TI2PAD",
+          "va": "0x1015ce20",
+          "size": 16
+        },
+        {
+          "symbol": "??_R0PAX@8",
+          "va": "0x10169698",
+          "size": 13
+        },
+        {
+          "symbol": "??_R0PAD@8",
+          "va": "0x101696a8",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_01FDHG@?$CK?$AA@",
+          "va": "0x10169bdc",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_06KHKC@TArray?$AA@",
+          "va": "0x1016a678",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0N@HKNA@trigger_hurt?$AA@",
+          "va": "0x10173288",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_01BJG@?6?$AA@",
+          "va": "0x1017534c",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_0CB@GFM@mfPoiVisTest?3?5?$CFi?5NeiPoi?5deleted?6@",
+          "va": "0x10185be4",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0BJ@GJJD@Ref_Map?4mfPoiVisTest?4?4?4?5?$AA@",
+          "va": "0x10185c08",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BF@PKKK@NItemPoints?5?$DN?5?$CFi?4?4?4?6?$AA@",
+          "va": "0x101860c4",
+          "size": 21
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/client_media_frame.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ClientRenderAndExpireMarks",
+          "va": "0x1000b200",
+          "end_va": "0x1000b2f8",
+          "symbol": "?ClientRenderAndExpireMarks@ClientEntityMedia@@QAEXXZ"
+        },
+        {
+          "name": "CClientGame::ClientGameUpdateFrame",
+          "va": "0x1000c460",
+          "end_va": "0x1000c8a5",
+          "symbol": "?ClientGameUpdateFrame@CClientGame@@QAEXM@Z",
+          "eh": {
+            "code": "0x10150f30",
+            "data": "0x1015d218"
+          }
+        },
+        {
+          "name": "CClientGame::ClientFreeGameArraysAndObjects",
+          "va": "0x1000d070",
+          "end_va": "0x1000d209",
+          "symbol": "?ClientFreeGameArraysAndObjects@CClientGame@@QAEXXZ"
+        },
+        {
+          "name": "ClientUpdateMovementSurfaceSounds",
+          "va": "0x1000d320",
+          "end_va": "0x1000d6bf",
+          "symbol": "@ClientUpdateMovementSurfaceSounds@4",
+          "eh": {
+            "code": "0x10150f90",
+            "data": "0x1015d488"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@40018000000000000000",
+          "va": "0x10156484",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4004ff00000000000000",
+          "va": "0x101564c0",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0M@PFMJ@disconnect?6?$AA@",
+          "va": "0x1016c480",
+          "size": 12
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@bffe8000000000000000",
+          "va": "0x10156574",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@401f8000000000000000",
+          "va": "0x10156388",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BM@CKGM@Update?5Client?5game?3?5?$CFf?5sec?6?$AA@",
+          "va": "0x1016c464",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BM@INJN@Update?5Screen?5time?3?5?$CFf?5sec?6?$AA@",
+          "va": "0x1016c448",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BL@BPBI@Update?5Sound?5time?3?5?$CFf?5sec?6?$AA@",
+          "va": "0x1016c42c",
+          "size": 27
+        },
+        {
+          "symbol": "_?functionName@?1??ClientGameUpdateFrame@CClientGame@@QAEXM@Z@4QBDB",
+          "va": "0x101564f8",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "__real@4@4002c000000000000000",
+          "va": "0x101565c8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4005f000000000000000",
+          "va": "0x10156468",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006d200000000000000",
+          "va": "0x101565c4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffcccccccccccccd000",
+          "va": "0x10156458",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffecccccd0000000000",
+          "va": "0x101565c0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffe9999999999999800",
+          "va": "0x101565b8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffeb333333333333000",
+          "va": "0x101565b0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffee666666666666800",
+          "va": "0x101565a8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffdccccccccccccd000",
+          "va": "0x101565a0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffea3d70a3d70a3d800",
+          "va": "0x10156598",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffeccccccccccccd000",
+          "va": "0x10156590",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffd9999999999999800",
+          "va": "0x10156588",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4006ff00000000000000",
+          "va": "0x10156450",
+          "size": 4
+        },
+        {
+          "symbol": "_?functionName@?1??ClientUpdateMovementSurfaceSounds@@9@4@4QBDB",
+          "va": "0x10156558",
+          "size": 28
         }
       ]
     }

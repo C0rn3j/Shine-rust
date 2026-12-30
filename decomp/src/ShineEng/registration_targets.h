@@ -163,10 +163,11 @@ void __cdecl AICallback_DOM_Main_Think(CIdealObjective*);  // 100978b0
 void __cdecl AICallback_DOM_Main_Init(CIdealObjective*);  // 10097f10
 void __cdecl HandleDomMainEvent(CIdealObjective*, DomAiEventPayload*);  // 10098000
 void __cdecl AICallback_DOM_Commander_Check(CIdealObjective*, void*, CIdealObject*);  // 10098220
-void __cdecl AICallback_DOM_Commander_Think(CIdealObjective*);  // 100983e0
+typedef void __cdecl DomObjectiveThink(CIdealObjective*, void*, CIdealProcedure*);
+DomObjectiveThink AICallback_DOM_Commander_Think;  // 100983e0
 void __cdecl AICallback_DOM_Commander_Init(CIdealObjective*);  // 100993e0
 void __cdecl AICallback_DOM_FREE_WALKER_Check(CIdealObjective*, void*, CIdealObject*);  // 10099450
-void __cdecl AICallback_DOM_FREE_WALKER_Think(CIdealObjective*, void*, CIdealProcedure*);  // 100995b0
+DomObjectiveThink AICallback_DOM_FREE_WALKER_Think;  // 100995b0
 void __cdecl AICallback_DOM_CHECK_POINT_Check(CIdealObjective*, void*, CIdealObject*);  // 10099cc0
 void __cdecl AICallback_DOM_POINTS_DEFENDER_Check(CIdealObjective*, void*, CIdealObject*);  // 10099f60
 void __cdecl AICallback_DOM_POINTS_DEFENDER_Think(CIdealObjective*, void*);  // 1009a0c0
@@ -176,7 +177,7 @@ void __cdecl AICallback_DOM_OWNER_DEFENDER_Think(CIdealObjective*, void*);  // 1
 void __cdecl AICallback_DOM_OWNER_DEFENDER_GetTargetsFild(CIdealObjective*);  // 1009ae50
 void __cdecl AICallback_DOM_OTHER_ATTACKER_Check(CIdealObjective*, void*, CIdealObject*);  // 1009af10
 void __cdecl AICallback_DOM_ATTACK_ENEMY_POINTS_Check(CIdealObjective*, void*, CIdealObject*);  // 1009b010
-void __cdecl AICallback_DOM_ATTACK_ENEMY_POINTS_Think(CIdealObjective*, void*, CIdealProcedure*);  // 1009b150
+DomObjectiveThink AICallback_DOM_ATTACK_ENEMY_POINTS_Think;  // 1009b150
 void __cdecl AICallback_DOM_R_PointsDefender(CIdealRule*);  // 1009b8d0
 void __cdecl AICallback_DOM_R_CHECK_POINT(CIdealRule*);  // 1009be30
 void __cdecl AICallback_DOM_R_OWNER_DEFENDER(CIdealRule*);  // 1009bee0

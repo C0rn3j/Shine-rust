@@ -1,3 +1,4 @@
+#include "bot_path.h"
 #include "ideal_actor_callbacks.h"
 #include "ideal_xdata.h"
 #include "entity_client.h"
@@ -5,6 +6,7 @@
 #include "server_services.h"
 #include "server_trace.h"
 
+extern CReferenceMap g_sBotWaypointGraph;
 extern float g_vectorOrigin[3];
 void RecordStringAndValueOccurrence(char*, int);
 
@@ -50,6 +52,135 @@ static inline float ApproxLength(float* vector) {
            ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
     return *(float*)&bits;
 }
+
+#define EE_UNGUARD(line) \
+    catch (char* message) { throw message; } \
+    catch (...) { \
+        g_pEngineHost->ReportContext("%s at line %i", functionName, line); \
+        throw; \
+    }
+
+extern int g_enemyStateLine;
+// 0x100a4ba0
+void AICallback_C_EnemyState(CIdealCircumstance* obj) {
+    SHINE_GUARD("AIF_CIR_EnemyState") {
+        if (obj->type != 5) return;
+        g_enemyStateLine = 26;
+        ValidateAttachment(obj);
+        CEntity* target = (CEntity*)obj->key;
+        if (!target || !target->playerState) {
+            obj->lastValue = 0;
+            obj->deleted = 1;
+            return;
+        }
+        int previous = (int)obj->lastValue;
+        g_enemyStateLine = 41;
+        if (obj->world->owner->BotTraceVisibilityToObject((CEntity*)obj->key) &&
+            ((CEntity*)obj->key)->health >= 1) {
+            float health = obj->ReadFloat(6);
+            if (health < 2) health = 2;
+            obj->WriteFloat(6, health);
+            obj->WriteFloat(12, g_flServer_game_time);
+            obj->WriteFloat(11, g_flServer_game_time);
+            obj->lastValue = 1;
+            target = (CEntity*)obj->key;
+            obj->points[0][0] = target->origin[0];
+            obj->points[0][1] = target->origin[1];
+            obj->points[0][2] = target->origin[2];
+            obj->points[1][0] = target->velocity[0];
+            obj->points[1][1] = target->velocity[1];
+            obj->points[1][2] = target->velocity[2];
+            obj->SetStorageWord1(14, previous);
+            if (((CEntity*)obj->key)->playerState) {
+                g_enemyStateLine = 60;
+                int weapon = ((CEntity*)obj->key)->playerState->stats[2];
+                if (weapon >= 0 && weapon < 10) {
+                    int weapons = (short)obj->GetStorageWord0(1);
+                    switch (weapon) {
+                    case 1:
+                        obj->SetStorageWord1(1, 1);
+                        weapons |= 2;
+                        break;
+                    case 2:
+                        obj->SetStorageWord1(1, 4);
+                        weapons |= 4;
+                        break;
+                    case 3:
+                        obj->SetStorageWord1(1, 8);
+                        weapons |= 8;
+                        break;
+                    case 4:
+                        obj->SetStorageWord1(1, 16);
+                        weapons |= 16;
+                        break;
+                    case 5:
+                        obj->SetStorageWord1(1, 32);
+                        weapons |= 32;
+                        break;
+                    case 6:
+                        obj->SetStorageWord1(1, 64);
+                        weapons |= 64;
+                        break;
+                    case 8:
+                        obj->SetStorageWord1(1, 256);
+                        weapons |= 256;
+                        break;
+                    case 7:
+                        obj->SetStorageWord1(1, 256);
+                        weapons |= 128;
+                        break;
+                    default:
+                        obj->SetStorageWord1(1, 1);
+                        break;
+                    }
+                    obj->SetStorageWord0(1, weapons);
+                }
+            }
+        } else {
+            obj->lastValue = 0;
+            obj->SetStorageWord1(14, previous);
+        }
+        float last = obj->ReadFloat(20);
+        if (last + 4.5 < g_flServer_game_time) {
+            obj->ReadFloat(21);
+            obj->points[5][0] = obj->points[4][0];
+            obj->points[5][1] = obj->points[4][1];
+            obj->points[5][2] = obj->points[4][2];
+            obj->points[4][0] = obj->points[3][0];
+            obj->points[4][1] = obj->points[3][1];
+            obj->points[4][2] = obj->points[3][2];
+            obj->points[3][0] = obj->points[0][0];
+            obj->points[3][1] = obj->points[0][1];
+            obj->points[3][2] = obj->points[0][2];
+            obj->WriteFloat(21, last);
+            obj->WriteFloat(20, g_flServer_game_time);
+            float origin[3];
+            CopyPosition(origin, obj->points[0]);
+            origin[2] += 30;
+            CWaypointNode* node;
+            unsigned char env;
+            int visible = (int)obj->lastValue;
+            target = (CEntity*)obj->key;
+            if (visible == 1) {
+                node = target->currentWaypoint;
+                env = target->waypointEnvironment;
+            } else {
+                node = (CWaypointNode*)obj->ReadDword(15);
+                env = (unsigned char)obj->GetStorageWord0(14);
+            }
+            node = g_sBotWaypointGraph.SearchIdealWaypointGraph(
+                origin, node, node ? node->groundObject : g_ppServer_entities[0], &env, 0);
+            obj->WriteDword(15, (unsigned)node);
+            obj->SetStorageWord0(14, env);
+            unsigned old = obj->ReadDword(22);
+            obj->ReadDword(23);
+            obj->WriteDword(23, old);
+            obj->WriteDword(22, (unsigned)node);
+        }
+    } EE_UNGUARD(g_enemyStateLine)
+}
+
+#undef EE_UNGUARD
 
 void AICallback_C_NearstItems(CIdealCircumstance* obj) {
     if (obj->type != 5) return;

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "37c4e44604d00de2f54606b98d779e3cd8f78fcb",
+  "revision": "31be98d169f9148edfc490e0bbb5d2b3368d3234",
   "targets": [
     {
       "name": "RendOGL",
@@ -90436,6 +90436,18 @@
           ],
           "functions": [
             {
+              "name": "AICallback_C_EnemyState",
+              "va": "0x100a4ba0",
+              "end_va": "0x100a508c",
+              "orig_bytes": 1260,
+              "comp_bytes": 1260,
+              "raw_matched_bytes": 1016,
+              "masked_matched_bytes": 1260,
+              "reloc_bytes": 304,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AICallback_C_NearstItems",
               "va": "0x100a57d0",
               "end_va": "0x100a5a47",
@@ -90689,6 +90701,252 @@
               "raw_matched_bytes": 251,
               "masked_matched_bytes": 282,
               "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_more_decisions.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_R_Baster_BaseGetItem",
+              "va": "0x100790a0",
+              "end_va": "0x1007945e",
+              "orig_bytes": 958,
+              "comp_bytes": 958,
+              "raw_matched_bytes": 802,
+              "masked_matched_bytes": 958,
+              "reloc_bytes": 164,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_Mario_FightingEvas_GetTargetsFild",
+              "va": "0x1007dde0",
+              "end_va": "0x1007e2a3",
+              "orig_bytes": 1219,
+              "comp_bytes": 1219,
+              "raw_matched_bytes": 1060,
+              "masked_matched_bytes": 1219,
+              "reloc_bytes": 172,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_R_Mario_BaseGetItem",
+              "va": "0x1007f4e0",
+              "end_va": "0x1007f98c",
+              "orig_bytes": 1196,
+              "comp_bytes": 1196,
+              "raw_matched_bytes": 997,
+              "masked_matched_bytes": 1196,
+              "reloc_bytes": 208,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_commander.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ScoreBotItemGoalVariantD",
+              "va": "0x10090640",
+              "end_va": "0x10091184",
+              "orig_bytes": 2884,
+              "comp_bytes": 2884,
+              "raw_matched_bytes": 2260,
+              "masked_matched_bytes": 2884,
+              "reloc_bytes": 636,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AICallback_DOM_Commander_Think",
+              "va": "0x100983e0",
+              "end_va": "0x10099384",
+              "orig_bytes": 4004,
+              "comp_bytes": 4004,
+              "raw_matched_bytes": 3758,
+              "masked_matched_bytes": 4004,
+              "reloc_bytes": 292,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/waypoint_linking.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "CReferenceMap::LinkSingleWaypointToNearbyEntities",
+              "va": "0x100fd5a0",
+              "end_va": "0x100fd98f",
+              "orig_bytes": 1007,
+              "comp_bytes": 1007,
+              "raw_matched_bytes": 967,
+              "masked_matched_bytes": 1007,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::BuildWaypointNavigationLinks",
+              "va": "0x100fdd90",
+              "end_va": "0x100fe1b3",
+              "orig_bytes": 1059,
+              "comp_bytes": 1059,
+              "raw_matched_bytes": 1011,
+              "masked_matched_bytes": 1059,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::BuildWaypointClustersAndAdjacency",
+              "va": "0x100fee20",
+              "end_va": "0x100ff0cd",
+              "orig_bytes": 685,
+              "comp_bytes": 685,
+              "raw_matched_bytes": 634,
+              "masked_matched_bytes": 685,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::ClearWaypointNodesClustersAndGrid",
+              "va": "0x101003f0",
+              "end_va": "0x101004ed",
+              "orig_bytes": 253,
+              "comp_bytes": 253,
+              "raw_matched_bytes": 223,
+              "masked_matched_bytes": 253,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::LinkSpecialEntitiesToWaypoints",
+              "va": "0x10104740",
+              "end_va": "0x10104a14",
+              "orig_bytes": 724,
+              "comp_bytes": 724,
+              "raw_matched_bytes": 672,
+              "masked_matched_bytes": 724,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::CreateItemPickupWaypoints",
+              "va": "0x10104a20",
+              "end_va": "0x10104bab",
+              "orig_bytes": 395,
+              "comp_bytes": 395,
+              "raw_matched_bytes": 356,
+              "masked_matched_bytes": 395,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CReferenceMap::BuildMoverNavigationLinks",
+              "va": "0x10104bb0",
+              "end_va": "0x1010506f",
+              "orig_bytes": 1215,
+              "comp_bytes": 1215,
+              "raw_matched_bytes": 1150,
+              "masked_matched_bytes": 1215,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_media_frame.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ClientRenderAndExpireMarks",
+              "va": "0x1000b200",
+              "end_va": "0x1000b2f8",
+              "orig_bytes": 248,
+              "comp_bytes": 248,
+              "raw_matched_bytes": 215,
+              "masked_matched_bytes": 248,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CClientGame::ClientGameUpdateFrame",
+              "va": "0x1000c460",
+              "end_va": "0x1000c8a5",
+              "orig_bytes": 1093,
+              "comp_bytes": 1093,
+              "raw_matched_bytes": 848,
+              "masked_matched_bytes": 1093,
+              "reloc_bytes": 280,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CClientGame::ClientFreeGameArraysAndObjects",
+              "va": "0x1000d070",
+              "end_va": "0x1000d209",
+              "orig_bytes": 409,
+              "comp_bytes": 409,
+              "raw_matched_bytes": 365,
+              "masked_matched_bytes": 409,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClientUpdateMovementSurfaceSounds",
+              "va": "0x1000d320",
+              "end_va": "0x1000d6bf",
+              "orig_bytes": 927,
+              "comp_bytes": 927,
+              "raw_matched_bytes": 707,
+              "masked_matched_bytes": 927,
+              "reloc_bytes": 248,
               "exact": true,
               "status": "match"
             }

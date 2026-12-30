@@ -396,8 +396,8 @@ struct CIdealObject : CShineObject {
     void SetStorageWord(int, int, unsigned short);
     unsigned short GetStorageWord0(int);
     unsigned short GetStorageWord1(int);
-    bool SetStorageWord0(int, unsigned short);
-    bool SetStorageWord1(int, unsigned short);
+    bool SetStorageWord0(int, int);
+    bool SetStorageWord1(int, int);
     int ResolveReferences(ShineTypedFieldDescriptor*);
     int TemplateBytes();
     int StorageBytes();
