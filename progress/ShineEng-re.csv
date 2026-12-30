@@ -4726,9 +4726,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10108f80,CWaypointNode::CheckWorldWaypointClusterMergeable,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10109120,CheckGroundTraceWorldAndObjects,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10109540,CheckWaypointClearanceRadius,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10109730,CWaypointNode::PruneWorldWaypointsWithoutFloor,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10109730,CWaypointNode::PruneWorldWaypointsWithoutFloor,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101098c0,CWaypointNode::FindValidWorldWaypointOffset,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10109c10,CWaypointNode::RelaxAndRepositionWorldWaypoints,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10109c10,CWaypointNode::RelaxAndRepositionWorldWaypoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10109f90,CWaypointNode::FixupWaypointNodeReferences,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1010a45e,Catch@1010a45e,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1010a472,Catch@1010a472,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "9fc6f1802d1eab0a1787eb99ca6896b8062e707b",
+  "revision": "4c0279168b3316f5de7758b26bd1e784e93da0ab",
   "targets": [
     {
       "name": "RendOGL",
@@ -80260,6 +80260,18 @@
               "status": "match"
             },
             {
+              "name": "CtfHandleFlagPickupOrCapture",
+              "va": "0x10005ef0",
+              "end_va": "0x100063c3",
+              "orig_bytes": 1235,
+              "comp_bytes": 1235,
+              "raw_matched_bytes": 1025,
+              "masked_matched_bytes": 1235,
+              "reloc_bytes": 232,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "AssaultReturnFlag",
               "va": "0x100063d0",
               "end_va": "0x10006564",
@@ -80316,6 +80328,18 @@
               "raw_matched_bytes": 182,
               "masked_matched_bytes": 216,
               "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CtfHandleFlagPickupOrCaptureAlternate",
+              "va": "0x10006cb0",
+              "end_va": "0x1000718f",
+              "orig_bytes": 1247,
+              "comp_bytes": 1247,
+              "raw_matched_bytes": 1027,
+              "masked_matched_bytes": 1247,
+              "reloc_bytes": 244,
               "exact": true,
               "status": "match"
             },

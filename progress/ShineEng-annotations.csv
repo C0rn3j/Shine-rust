@@ -1965,8 +1965,6 @@ register-or-stack,10103450,unaff_retaddr
 register-or-stack,101036e0,extraout_ST0
 register-or-stack,10104bb0,unaff_retaddr
 register-or-stack,10107500,unaff_FS_OFFSET
-register-or-stack,10109730,extraout_var
-register-or-stack,10109c10,extraout_var
 register-or-stack,10109f90,unaff_FS_OFFSET
 register-or-stack,1010a45e,unaff_EBP
 register-or-stack,1010a472,unaff_EBP

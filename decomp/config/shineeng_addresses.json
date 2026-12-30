@@ -1772,8 +1772,6 @@
     "_g_botMapDirectory": "0x1046c7d0",
     "_g_mapDirectory": "0x1046c950",
     "_g_saveDirectory": "0x1046ca10",
-    "_CtfHandleFlagPickupOrCaptureAlternate": "0x10006cb0",
-    "_CtfHandleFlagPickupOrCapture": "0x10005ef0",
     "_ThinkCtfFlagStub": "0x100041f0",
     "?GetNode@CWaypointCluster@@UAEPAUShineClassHierarchyNode@@XZ": "0x10110b10",
     "?PrintHierarchy@CWaypointCluster@@UAEXPAU_iobuf@@@Z": "0x10110b20",

@@ -349,9 +349,9 @@ float EvaluateEnemyThreatPower(CIdealObject* state, float* delta) {
     return score;
 }
 
-void AICallback_R_BaseGetItem(CIdealObject* obj) {
+void AICallback_R_BaseGetItem(CIdealRule* obj) {
     if (!obj) return;
-    CIdealOperationEntry* op = (CIdealOperationEntry*)((CIdealRule*)obj)->field74;
+    CIdealOperationEntry* op = (CIdealOperationEntry*)obj->field74;
     if (!op) return;
     CEntity* bot = obj->world->owner;
     if (!bot) return;

@@ -46930,6 +46930,11 @@
           "symbol": "??_C@_04DEAH@Auto?$AA@",
           "va": "0x101707c0",
           "size": 5
+        },
+        {
+          "symbol": "_g_materialSourcePath",
+          "va": "0x10170724",
+          "size": 55
         }
       ]
     },
@@ -64631,6 +64636,16 @@
           "symbol": "_CtfInitializeTeamFlags"
         },
         {
+          "name": "CtfHandleFlagPickupOrCapture",
+          "va": "0x10005ef0",
+          "end_va": "0x100063c3",
+          "symbol": "_CtfHandleFlagPickupOrCapture",
+          "eh": {
+            "code": "0x10150d60",
+            "data": "0x1015ce98"
+          }
+        },
+        {
           "name": "AssaultReturnFlag",
           "va": "0x100063d0",
           "end_va": "0x10006564",
@@ -64667,6 +64682,16 @@
           "va": "0x10006bd0",
           "end_va": "0x10006ca8",
           "symbol": "_CtfRestoreTeamFlagEntities"
+        },
+        {
+          "name": "CtfHandleFlagPickupOrCaptureAlternate",
+          "va": "0x10006cb0",
+          "end_va": "0x1000718f",
+          "symbol": "_CtfHandleFlagPickupOrCaptureAlternate",
+          "eh": {
+            "code": "0x10150dc0",
+            "data": "0x1015cf20"
+          }
         },
         {
           "name": "CtfHandleDroppedFlagTouch",
@@ -64862,6 +64887,21 @@
           "symbol": "__real@8@3ffbccccccccccccd000",
           "va": "0x10156418",
           "size": 8
+        },
+        {
+          "symbol": "??_C@_0CA@NODO@ctf_flagpickup?$CI?$CJ?3?5unknown?5team?6?$AA@",
+          "va": "0x10169ca0",
+          "size": 32
+        },
+        {
+          "symbol": "__real@4@4003c800000000000000",
+          "va": "0x101563f8",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BB@ICJC@CTF_FlagCaptured?$AA@",
+          "va": "0x10169c8c",
+          "size": 17
         }
       ]
     },

@@ -50,7 +50,14 @@ two object frames before capturing the baselines. Body queue setup and
 client initialization follow. The final step publishes the master status
 and records the simulation time.
 
-### Flag returns
+### Flag pickups, captures and returns
+
+The [pickup handlers](../decomp/src/ShineEng/game_flags.cpp) both award
+five frags to the carrier and broadcast the capture. In Assault (`10005ef0`)
+only the red flag can be taken and a blue capture adds 25 team points.
+In CTF (`10006cb0`) either side can capture for one team point. A capture
+clears both flag powerups and rebuilds the player's powerup mask. Both
+handlers return zero after a capture and one after taking the enemy flag.
 
 The [flag pickup method](../decomp/src/ShineEng/item_spawns.cpp)
 (`10065110`) rejects a missing definition or a picker of type 42. It

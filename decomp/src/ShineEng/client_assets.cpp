@@ -10,6 +10,10 @@ __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 __declspec(dllimport) char* __cdecl strncpy(char*, const char*, unsigned);
 __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+
+// Unreferenced diagnostic beside the material constructor strings in .data.
+// The original use and linkage of the path are unknown.
+char g_materialSourcePath[] = "F:\\prejects\\shine2\\ShineDll\\Engine\\Client\\Material.cpp";
 }
 
 struct CMaterial {

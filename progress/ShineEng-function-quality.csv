@@ -4726,9 +4726,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10108f80,108f80,CWaypointNode::CheckWorldWaypointClusterMergeable,409,__thiscall,False,True,decompiler-warning,
 10109120,109120,CheckGroundTraceWorldAndObjects,1024,__cdecl,False,True,decompiler-warning,
 10109540,109540,CheckWaypointClearanceRadius,496,__cdecl,False,True,decompiler-warning,
-10109730,109730,CWaypointNode::PruneWorldWaypointsWithoutFloor,373,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_var
+10109730,109730,CWaypointNode::PruneWorldWaypointsWithoutFloor,373,__thiscall,False,True,decompiler-warning,
 101098c0,1098c0,CWaypointNode::FindValidWorldWaypointOffset,820,__thiscall,False,True,decompiler-warning,
-10109c10,109c10,CWaypointNode::RelaxAndRepositionWorldWaypoints,851,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_var
+10109c10,109c10,CWaypointNode::RelaxAndRepositionWorldWaypoints,851,__thiscall,False,True,decompiler-warning,
 10109f90,109f90,CWaypointNode::FixupWaypointNodeReferences,1230,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 1010a45e,10a45e,Catch@1010a45e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1010a472,10a472,Catch@1010a472,72,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP

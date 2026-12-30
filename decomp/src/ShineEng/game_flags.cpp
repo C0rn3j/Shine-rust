@@ -1,4 +1,7 @@
 #include "game_flags.h"
+// VC6 schedules the two argument reloads in the alternate capture path
+// in the original order with the client effects declarations in scope.
+#include "client_effects.h"
 
 extern "C" {
 
@@ -45,6 +48,79 @@ void __cdecl CtfInitializeTeamFlags(int team) {
     }
 }
 
+// VC6 folds the inlined override checks into one probe. Keeping the
+// lookup separate also preserves the register allocation for the frag bonus.
+static inline FlagLocalizedText* FlagOverrideAt(const NameHandle& name) {
+    return ((FlagLocalizedText**)Localization::overrides.data)[name.index];
+}
+
+static inline FlagLocalizedText* FindFlagOverride(const NameHandle& name) {
+    if (name.index >= Localization::overrides.count || !FlagOverrideAt(name))
+        return 0;
+    return FlagOverrideAt(name);
+}
+
+static inline const char* FlagMessageText(const NameHandle& name) {
+    if (FindFlagOverride(name))
+        return FindFlagOverride(name)->text;
+    return name.Text();
+}
+
+// The dispatcher selects this entry for Assault and the Alternate entry for CTF.
+int __cdecl CtfHandleFlagPickupOrCapture(CEntity* flag, CEntity* player) {
+    char message[256];
+    CPlayerState* ps = player->playerState;
+    int team, otherTeam, powerup, otherPowerup;
+    char *color, *otherColor;
+    CItemDef* item = ((CSFlagObject*)flag)->itemDef;
+    if (item->ammoType == FLAG_BLUE) {
+        team = TEAM_BLUE;
+        otherTeam = TEAM_RED;
+        powerup = FLAG_BLUE;
+        otherPowerup = FLAG_RED;
+        color = TeamToken("CTF_Blue");
+        otherColor = TeamToken("CTF_Red");
+    } else if (item->ammoType == FLAG_RED) {
+        team = TEAM_RED;
+        otherTeam = TEAM_BLUE;
+        powerup = FLAG_RED;
+        otherPowerup = FLAG_BLUE;
+        color = TeamToken("CTF_Red");
+        otherColor = TeamToken("CTF_Blue");
+    } else {
+        g_pEngineHost->ErrorFormatted("ctf_flagpickup(): unknown team\n");
+    }
+    if (player->health < 1) return 0;
+    if (team == player->playerState->persistent[1]) {
+        if (ps->powerups[otherPowerup]) {
+            ps->powerups[FLAG_BLUE] = 0;
+            ps->powerups[FLAG_RED] = 0;
+            player->powerups = 0;
+            for (int i = 0; i < 16; ++i)
+                if (ps->powerups[i]) player->powerups |= 1 << i;
+            CtfInitializeTeamFlags(otherTeam);
+            if (team == TEAM_BLUE)
+                g_cvar_sv_ScoreBlue.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreBlue.numericValue + 25);
+            player->playerState->frags += 5;
+            sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagCaptured", 0))),
+                    ps->netName, otherColor);
+            ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
+            ServerSpawnTemporaryEventWithParameter(CAPTURE_FLAG, g_vectorOrigin, team)->serverFlags = SVF_BROADCAST;
+        }
+        return 0;
+    }
+    if (team == TEAM_RED) {
+        ps->powerups[powerup] = 1000000;
+        flag->serverFlags |= SVF_NOCLIENT;
+        flag->solidType = 0;
+        sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagTaken", 0))),
+                player->playerState->netName, color);
+        ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
+        ServerCreateGlobalSoundEvent(-1, "teamplay/flagtake.wav", 0.8f);
+        return 1;
+    }
+    return 0;
+}
 
 void __cdecl AssaultReturnFlag(CEntity* flag) {
     char message[256];
@@ -195,6 +271,58 @@ void __cdecl CtfRestoreTeamFlagEntities(int team) {
     }
 }
 
+int __cdecl CtfHandleFlagPickupOrCaptureAlternate(CEntity* flag, CEntity* player) {
+    char message[256];
+    CPlayerState* ps = player->playerState;
+    int team, otherTeam, powerup, otherPowerup;
+    char *color, *otherColor;
+    if (((CSFlagObject*)flag)->itemDef->ammoType == FLAG_BLUE) {
+        team = TEAM_BLUE;
+        otherTeam = TEAM_RED;
+        powerup = FLAG_BLUE;
+        otherPowerup = FLAG_RED;
+        color = TeamToken("CTF_Blue");
+        otherColor = TeamToken("CTF_Red");
+    } else if (((CSFlagObject*)flag)->itemDef->ammoType == FLAG_RED) {
+        team = TEAM_RED;
+        otherTeam = TEAM_BLUE;
+        powerup = FLAG_RED;
+        otherPowerup = FLAG_BLUE;
+        color = TeamToken("CTF_Red");
+        otherColor = TeamToken("CTF_Blue");
+    } else {
+        g_pEngineHost->ErrorFormatted("ctf_flagpickup(): unknown team\n");
+    }
+    if (player->health < 1) return 0;
+    if (team == player->playerState->persistent[1]) {
+        if (ps->powerups[otherPowerup]) {
+            ps->powerups[FLAG_BLUE] = 0;
+            ps->powerups[FLAG_RED] = 0;
+            player->powerups = 0;
+            for (int i = 0; i < 16; ++i)
+                if (ps->powerups[i]) player->powerups |= 1 << i;
+            CtfRestoreTeamFlagEntities(otherTeam);
+            if (team == TEAM_BLUE)
+                g_cvar_sv_ScoreBlue.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreBlue.numericValue + 1);
+            else
+                g_cvar_sv_ScoreRed.ConsoleVariableSetFloatValue(g_cvar_sv_ScoreRed.numericValue + 1);
+            player->playerState->frags += 5;
+            sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagCaptured", 0))),
+                    ps->netName, otherColor);
+            ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
+            ServerSpawnTemporaryEventWithParameter(CAPTURE_FLAG, g_vectorOrigin, team)->serverFlags = SVF_BROADCAST;
+        }
+        return 0;
+    }
+    ps->powerups[powerup] = 1000000;
+    flag->serverFlags |= SVF_NOCLIENT;
+    flag->solidType = 0;
+    sprintf(message, FormatSharedBuffer("%s \n", FlagMessageText(NameHandle("CTF_FlagTaken", 0))),
+            player->playerState->netName, color);
+    ServerBroadcastFormattedPrint(&g_server, 1, 5, message);
+    ServerCreateGlobalSoundEvent(-1, "teamplay/flagtake.wav", 0.8f);
+    return 1;
+}
 
 void __cdecl CtfReturnDroppedFlag(CEntity* flag) {
     char message[256];

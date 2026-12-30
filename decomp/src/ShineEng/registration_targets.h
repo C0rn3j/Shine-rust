@@ -271,9 +271,9 @@ void __cdecl AICallback_Polish1B_Check(CIdealObject*, void*, CIdealObject*);  //
 void __cdecl AICallback_Polish1C_Check(CIdealObject*, void*, CIdealObject*);  // 100c0510
 void __cdecl AICallback_SlimPolish_Check(CIdealObject*, void*, CIdealObject*);  // 100c0710
 void __cdecl AICallback_SlimPolish_Think(CIdealObject*);  // 100c0a20
-void __cdecl AICallback_R_BaseGetItem(CIdealObject*);  // 100c1be0
+void __cdecl AICallback_R_BaseGetItem(CIdealRule*);  // 100c1be0
 void __cdecl AICallback_R_TakeItem(CIdealObject*);  // 100c23e0
-void __cdecl AICallback_R_Fighting(CIdealObjective*);  // 100c26d0
+void __cdecl AICallback_R_Fighting(CIdealRule*);  // 100c26d0
 void __cdecl AICallback_R_BaseOrgCtrl(CIdealRule*);  // 100c2e60
 void __cdecl AICallback_R_Fighting_Control(CIdealObject*);  // 100c3170
 void __cdecl AICallback_R_Landing(CIdealRule*);  // 100c3370
