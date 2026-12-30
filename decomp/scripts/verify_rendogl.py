@@ -12,8 +12,32 @@ from pathlib import Path
 from diff_func import CONFIG_PATH, DECOMP_ROOT, obj_path_for
 
 
-UNITS = ("allocator", "gl_driver", "path_util", "qgl_log", "color", "script_values",
-         "proc_base", "smd_util", "resource_file")
+PARTIAL = {"math_util", "color_quantize", "shader_eval"}
+
+GUARDS = {
+    "procedure_registry": 0x2012EC8C,
+    "animation_registry": 0x202144B8,
+    "fan_3d": 0x202146B0,
+    "fan_2d": 0x202FA6D0,
+    "flare_registry": 0x2049C7E0,
+    "light_materials": 0x204B8E90,
+    "pixel_shader_registry": 0x204FF3B8,
+    "vertex_program_registry": 0x20552E78,
+    "names": 0x2056F104,
+}
+
+# Verify folded COMDATs against the same code as the primary function,
+# without counting those bytes a second time.
+FOLDED = {
+    "fan_2d": {"??1OGLQueuedFan2D@@QAE@XZ": 0x2000E200},
+    "smd_pool": {"??1OGLRenderBatch@@QAE@XZ": 0x2001CB10},
+    "image_init": {"?instance@?$OGLImageStatics@UOGLImageLifetime@@@@$E": 0x2001CB10},
+}
+
+STATIC_DATA = {
+    "names": {"_g_aBuiltinNames": 152, "_g_aNameCrcTable": 1024},
+    "random_fraction": {"?g_randomMultiplier@@3NB": 8, "?g_randomModulus@@3NB": 8},
+}
 
 # VC6 .text$x section start and FuncInfo VA, keyed by the protected routine.
 # The two SMD handlers follow an eight-byte destructor cleanup in .text$x.
@@ -24,6 +48,8 @@ HANDLERS = {
     0x20004A90: (0x2008BBD0, 0x20095D48),
     0x2001C690: (0x2008C230, 0x20096DD8),
     0x2001C740: (0x2008C250, 0x20096E00),
+    0x20021FF0: (0x2008C370, 0x20096F98),
+    0x20022090: (0x2008C390, 0x20096FC0),
     0x2005AC90: (0x2008D130, 0x20099AB8),
     0x2005B4C0: (0x2008D150, 0x20099B88),
     0x2005B550: (0x2008D160, 0x20099BF0),
@@ -55,6 +81,15 @@ def addresses(config):
         "__CIpow": 0x2008B826,
         "__chkstk": 0x2008B680,
         "_atexit": 0x2008B668,
+        "__imp__strncpy": 0x2008F0A0,
+        "__imp__memmove": 0x2008F0A8,
+        "__imp__toupper": 0x2008F0B4,
+        "_g_aBuiltinNames": 0x200ADF00,
+        "_g_aNameCrcTable": 0x200ADF98,
+        "_g_aNameBuckets": 0x205670F0,
+        "_g_nDuplicateNameIndex": 0x2056F0F0,
+        "?entries@OGLInternedNameHandle@@2U?$OGLTArray@PAUOGLNameEntry@@@@A": 0x2056F0F8,
+        "?freeList@OGLInternedNameHandle@@2U?$OGLTArray@H@@A": 0x2056F108,
         "??_L@YGXPAXIHP6EX0@Z1@Z": 0x2008B6AF,
         "??_M@YGXPAXIHP6EX0@Z@Z": 0x2008B731,
         "__imp__ceil": 0x2008F0AC,
@@ -79,7 +114,30 @@ def addresses(config):
         "_g_cvar_r_WaveScale_value": globals_by_name["g_cvar_r_WaveScale"] + 12,
         "__imp__rand": 0x2008F0A4,
         "__imp__sprintf": 0x2008F09C,
-        "_OGLProcedureRegistry_2012ec90": 0x2012EC90,
+        "?procedures@OGLProcedureRegistry@@2U?$OGLTArray@PAUOGLTextureProcedure@@@@A": 0x2012EC90,
+        "?g_modelRegistry@@3U?$OGLTArray@PAUOGLModelBase@@@@A": 0x2017E900,
+        "_g_aRenderBatches": 0x2017EC48,
+        "?registry@OGLSmdAnimationResource@@2U?$OGLTArray@PAUOGLSmdAnimationResource@@@@A": 0x202144C0,
+        "?g_proceduralRandom@@3UOGLProceduralRandom@@A": 0x20214520,
+        "?g_randomMultiplier@@3NB": 0x2008FDC0,
+        "?g_randomModulus@@3NB": 0x2008FDC8,
+        "?g_terrainTiles@@3U?$OGLTArray@PAUOGLTerrainTextureTile@@@@A": 0x20214658,
+        "?queue@OGLQueuedFan3D@@2PAU1@A": 0x202146B8,
+        "?queue@OGLQueuedFan2D@@2PAU1@A": 0x202FA6D8,
+        "?g_effectorRegistry@@3U?$OGLTArray@PAUOGLEffector@@@@A": 0x2049EC08,
+        "_g_pEffector_2049ec1c": 0x2049EC1C,
+        "?list@OGLSystemFlare@@2U?$OGLTArray@PAUOGLSystemFlare@@@@A": 0x2049CBE8,
+        "?materials@OGLLightMaterial@@2U?$OGLTArray@PAUOGLLightMaterial@@@@A": 0x204B8E98,
+        "?g_bspSurfaceLoader@@3UOGLBspSurfaceLoader@@A": 0x204BD60C,
+        "?g_combinerErrors@@3UOGLCombinerErrorList@@A": 0x204BDEB8,
+        "?g_defaultClearColor@@3UOGLColorRGBA@@A": 0x204BDEF8,
+        "?registry@OGLPixelShader@@2U?$OGLTArray@PAUOGLPixelShader@@@@A": 0x204FF3C0,
+        "?registry@OGLVertexProgram@@2U?$OGLTArray@PAUOGLVertexProgram@@@@A": 0x20552E80,
+        "??_B?1???instance@?$OGLImageStatics@UOGLImageLifetime@@@@$D@@9@51": 0x2057F520,
+        "__imp__floor": 0x2008F0B0,
+        "__imp__malloc": 0x2008F118,
+        "__imp__free": 0x2008F048,
+        "__imp___strdup": 0x2008F058,
         "_g_sOGLTextureProcedureVtable": 0x2008F4F8,  # 13-slot base
         "_RunPatchedWaterKernelEvenFrame": 0x2008E35F,
         "_RunPatchedWaterKernelOddFrame": 0x2008E708,
@@ -230,6 +288,65 @@ def verify(fn, obj, known, image, base):
     return len(linked), len(records)
 
 
+def unit_addresses(stem, unit, obj, known):
+    _, symbols = obj
+    local = known.copy()
+    local.update(FOLDED.get(stem, {}))
+    for fn in unit["functions"]:
+        symbol = fn.get("symbol", "")
+        if symbol.startswith("_$E"):
+            local[symbol] = int(fn["va"], 16)
+    if stem in GUARDS:
+        bss = {sec for name, sec, _ in symbols.values() if name == ".bss"}
+        guards = [name for name, sec, _ in symbols.values() if sec in bss and name.startswith("_$S")]
+        if len(guards) != 1:
+            raise ValueError(f"{stem}: expected a single array guard, found {guards}")
+        local[guards[0]] = GUARDS[stem]
+    return local
+
+
+def static_data(obj, items, known, image, base):
+    """Compare initialized constant tables without pointer fixups."""
+    sections, symbols = obj
+    for name, size in items.items():
+        (sec, start), = [(s, x) for n, s, x in symbols.values() if n == name and s > 0]
+        data, records = sections[sec]
+        offset = known[name] - base
+        if any(start - 4 < pos < start + size for pos, _, _ in records):
+            raise ValueError(f"{name}: unexpected data relocation")
+        if (offset < 0 or start + size > len(data)
+                or data[start:start + size] != image[offset:offset + size]):
+            raise ValueError(f"{name}: static data mismatch")
+    return sum(items.values())
+
+
+def initializers(obj, known):
+    sections, symbols = obj
+    result = []
+    for name, sec, _ in symbols.values():
+        if name != ".CRT$XCU":
+            continue
+        data, records = sections[sec]
+        if not data or data != bytes(4 * len(records)):
+            raise ValueError("Invalid .CRT$XCU size or addends")
+        for i, (pos, ref, kind) in enumerate(sorted(records)):
+            symbol, target, value = symbols[ref]
+            if pos != 4 * i or kind != 6 or target <= 0 or value or symbol not in known:
+                raise ValueError(f"Invalid .CRT$XCU relocation for {symbol}")
+            result.append(known[symbol])
+    return result
+
+
+def verify_startup(order, slots, image):
+    if len(set(order)) != len(order) or set(order) != set(slots):
+        raise ValueError("Missing or unexpected CRT initializer unit")
+    pointers = [ptr for stem in order for ptr in slots[stem]]
+    expected = struct.unpack_from("<28I", image, 0x9C000)
+    if (0, *pointers, 0) != expected:
+        raise ValueError("Incorrect RendOGL CRT initializer order or count")
+    return len(pointers)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
@@ -242,22 +359,26 @@ def main():
         raise SystemExit("RendOGL.dll SHA-256 mismatch")
     known = addresses(config)
     units = {Path(u["source"]).stem: u for u in config["units"]}
-    failures = 0
-    for stem in (units if args.all else args.unit or UNITS):
+    by_va = {int(f["va"], 16): f for unit in units.values() for f in unit["functions"]}
+    base = int(config["image_base"], 16)
+    failures = data_size = 0
+    slots = {}
+    for stem in args.unit or [s for s in units if args.all or s not in PARTIAL]:
         if stem not in units:
             parser.error(f"Unknown unit: {stem}")
         unit = units[stem]
         obj = read_coff(obj_path_for(unit))
-        # VC6 recycles the same internal names for each unit's CRT helpers.
-        local = known.copy()
-        for fn in unit["functions"]:
-            symbol = fn.get("symbol", "")
-            if symbol.startswith("_$E"):
-                local[symbol] = int(fn["va"], 16)
+        local = unit_addresses(stem, unit, obj, known)
+        entries = initializers(obj, local)
+        if entries:
+            slots[stem] = entries
+        data_size += static_data(obj, STATIC_DATA.get(stem, {}), local, image, base)
+        for symbol, address in FOLDED.get(stem, {}).items():
+            verify(dict(by_va[address], symbol=symbol), obj, local, image, base)
         count = size = relocs = 0
         for fn in unit["functions"]:
             try:
-                length, fixes = verify(fn, obj, local, image, int(config["image_base"], 16))
+                length, fixes = verify(fn, obj, local, image, base)
             except ValueError as error:
                 print(f"FAIL {error}")
                 failures += 1
@@ -266,6 +387,9 @@ def main():
             size += length
             relocs += fixes
         print(f"{stem}: {count}/{len(unit['functions'])} verified, {size} bytes, {relocs} relocations")
+    if not args.unit:
+        total = verify_startup(config["crt_order"], slots, image)
+        print(f"RendOGL: {total} CRT initializers in order; {data_size} initialized data bytes")
     return int(bool(failures))
 
 

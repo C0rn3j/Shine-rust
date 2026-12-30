@@ -1,0 +1,33 @@
+#ifndef SHINE_DECOMP_OGL_FAN_H
+#define SHINE_DECOMP_OGL_FAN_H
+
+#include "ogl_types.h"
+
+extern "C" {
+extern void* g_sOGLModelBaseVtable;
+extern void* g_sRenderElementBaseVtable;
+extern void* g_sRenderElementBaseVtable_2009004c;
+}
+
+struct OGLQueuedFanHeader {
+    void** vtable;
+    int kind;
+    int flags;
+    int is_surface;
+    uint field_10, field_14;
+    void* effector;
+    short vertex_count, index_count;
+
+    OGLQueuedFanHeader(void** table, int type) {
+        is_surface = 0;
+        vtable = table;
+        kind = type;
+        vertex_count = 0;
+        effector = 0;
+        flags = 1;
+    }
+
+    ~OGLQueuedFanHeader() { vtable = &g_sOGLModelBaseVtable; }
+};
+
+#endif

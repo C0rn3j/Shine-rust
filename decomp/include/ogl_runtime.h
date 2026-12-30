@@ -23,9 +23,10 @@ struct OGLRuntimeEngine {
 extern "C" {
 extern OGLAllocator* g_ppMemory_allocator;
 extern OGLRuntimeEngine* g_pEngine_import;
-void* __cdecl RendererAllocIfNonzero(uint size);
-void __cdecl RendererFreeIfNonNull(void* ptr);
 }
+
+void* __cdecl operator new(uint size);
+void __cdecl operator delete(void* ptr);
 
 // VC6 emits two catch handlers after each protected routine. The first
 // throws a char* by value; the second logs the frame and rethrows.

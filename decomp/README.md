@@ -28,10 +28,13 @@ decomp/
 ├── include/
 │   ├── ogl_array.h             # shared TArray storage and lifetime
 │   ├── ogl_color.h             # four-channel float colors and named entries
+│   ├── ogl_combiner_errors.h   # NV combiner diagnostics
 │   ├── ogl_driver.inc          # ordered GL/WGL groups, exports and logging slots
+│   ├── ogl_fan.h               # common 2D and 3D queue header
 │   ├── ogl_named_colors.inc    # script color dictionary and sentinel
 │   ├── ogl_proc.h              # texture procedure structs & vtable (VC6 size checks)
 │   ├── ogl_quantize.h          # color quantization structs (VC6 size checks)
+│   ├── ogl_random.h            # procedural tree random generator
 │   ├── ogl_resfile.h           # resource file cache/handle structs (VC6 size checks)
 │   ├── ogl_runtime.h           # allocator, engine callbacks and exception frames
 │   ├── ogl_shader_eval.h       # shader/deform/fog batch structs (VC6 size checks)
@@ -39,13 +42,20 @@ decomp/
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
 │   ├── allocator.cpp           # renderer and procedure allocation (4 functions)
+│   ├── *_registry.cpp          # renderer registry startup and shutdown
+│   ├── branch_params.cpp       # procedural tree settings (13 functions)
 │   ├── color.cpp               # color arithmetic and clamping (6 functions)
 │   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
+│   ├── combiner_*.cpp          # error collection and lifetime (8 functions)
+│   ├── curve_grid.cpp          # vertex averaging and grid transpose
+│   ├── fan_*.cpp               # 2048-entry 2D and 3D queues
 │   ├── gl_driver.cpp           # driver loading, logging, lookup and errors (9 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
+│   ├── names.cpp               # interned name table (12 functions)
 │   ├── path_util.cpp           # path, formatting and file-length helpers (7 functions)
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
+│   ├── random_*.cpp            # procedural generator and random tree
 │   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (23 functions)
 │   ├── script_values.cpp       # script scalars, vectors and named colors (10 functions)
 │   ├── shader_eval.cpp         # shader waveform/lighting/deform/fog batch eval (37 functions)
@@ -102,11 +112,19 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **668 / 685** tracked functions matched | **83,359 / 92,023** bytes in matched functions (90.6%) | **87,217 / 92,023** masked bytes (94.8%).
+**RendOGL:** **750 / 767** tracked functions matched | **87,747 / 96,411** bytes in matched functions (91.0%) | **91,605 / 96,411** masked bytes (95.0%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
 After rebuilding, run `python3 scripts/verify_rendogl.py` to check the fully matched units at the original addresses. `--all` includes unfinished units and exits nonzero while any comparison fails. `--unit qgl_log` checks a single unit. The verifier resolves COFF calls, local labels, jump tables, imports and globals, checks literal contents at the addresses used in the DLL, and compares mapped VC6 handler thunks and FuncInfo records separately. It relies on the selected image's layout. The linker layout, global data, shared RTTI and PE headers still need independent reconstruction. Run `python3 scripts/test-verify-rendogl.py` for positive and negative tests.
+
+### Renderer startup and shared data
+
+The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the complete table, including the two null sentinels, at `0x2009c000`. VC6 `/Ob2` combines construction and exit registration for the early registries. The later resource and name arrays have separate helpers. The type behind the empty initializer at `0x2002d490` is unknown. Several destructors share an address; the verifier checks the folded copies separately and counts the function once.
+
+`names.cpp` reproduces the predefined `None` entry, sentinel and reflected CRC-32 table. The verifier compares their 1,176 bytes and both double constants used by `random_fraction.cpp`. Separate compilation keeps the two x87 divisions and the calls from `random_tree.cpp`. Both lazy child allocations have exception cleanup paths that call the renderer's `operator delete`.
+
+`OGLCombinerErrorList::AppendLine` passes only the line number to `sprintf` despite the additional `%s` in the format string. This reproduces the call at `0x20053e28`; using this routine can read an unintended pointer.
 
 ### `src/RendOGL/color.cpp` and `script_values.cpp` (16 / 16 matched — 5,597 B)
 

@@ -30,7 +30,35 @@ struct OGLTArray {
     void Realloc();
     void Grow(int additional_count);
     void Append(T item);
+    int AddOne() {
+        int index = count;
+        Grow(1);
+        return index;
+    }
 };
+
+static inline void* ReallocateMemory(void* ptr, int size, const char* tag) {
+    return g_ppMemory_allocator->reallocate(ptr, size, tag);
+}
+
+template <class T>
+void OGLTArray<T>::Grow(int additional_count) {
+    count += additional_count;
+    if (count > capacity) {
+        capacity = count + (count >> 2) + 0x20;
+        data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
+    }
+}
+
+template <class T>
+void OGLTArray<T>::Append(T item) {
+    int index = count++;
+    if (count > capacity) {
+        capacity = count + (count >> 2) + 0x20;
+        data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
+    }
+    data[index] = item;
+}
 
 typedef char OGLTArray_size_check[(sizeof(OGLTArray<int>) == 12) ? 1 : -1];
 

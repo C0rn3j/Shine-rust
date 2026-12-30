@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "24cf81f10f70d5ba3039108ef19cf464e4504384",
+  "revision": "83270589f8d0951e3e12823b66607b70dd1151c5",
   "targets": [
     {
       "name": "RendOGL",
@@ -6659,6 +6659,163 @@
           ]
         },
         {
+          "source": "src/RendOGL/names.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "InitInternedNameIndexArrayAndAtExit",
+              "va": "0x20085fa0",
+              "end_va": "0x20085faa",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeInternedNameIndexArray",
+              "va": "0x20085fb0",
+              "end_va": "0x20085fc2",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterInternedNameIndexCleanup",
+              "va": "0x20085fd0",
+              "end_va": "0x20085fdc",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReleaseStaticArray_2056f0f8",
+              "va": "0x20085fe0",
+              "end_va": "0x2008602a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitNameInternTableAndAtExit",
+              "va": "0x20086030",
+              "end_va": "0x2008603a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeNameInternTableStorage",
+              "va": "0x20086040",
+              "end_va": "0x20086052",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterNameInternTableAtExitCleanup",
+              "va": "0x20086060",
+              "end_va": "0x2008606c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReleaseStaticArray_2056f108",
+              "va": "0x20086070",
+              "end_va": "0x200860ba",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateInternedNameEntry",
+              "va": "0x200860c0",
+              "end_va": "0x2008612c",
+              "orig_bytes": 108,
+              "comp_bytes": 108,
+              "raw_matched_bytes": 100,
+              "masked_matched_bytes": 108,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLInternedNameHandle::FindOrInternName",
+              "va": "0x20086130",
+              "end_va": "0x200863a5",
+              "orig_bytes": 629,
+              "comp_bytes": 629,
+              "raw_matched_bytes": 447,
+              "masked_matched_bytes": 629,
+              "reloc_bytes": 184,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeInternedNameTable",
+              "va": "0x200863b0",
+              "end_va": "0x200863ea",
+              "orig_bytes": 58,
+              "comp_bytes": 58,
+              "raw_matched_bytes": 47,
+              "masked_matched_bytes": 58,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterInternedNameEntry",
+              "va": "0x200863f0",
+              "end_va": "0x200864f6",
+              "orig_bytes": 262,
+              "comp_bytes": 262,
+              "raw_matched_bytes": 198,
+              "masked_matched_bytes": 262,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/RendOGL/resource_file.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -8373,6 +8530,1166 @@
               "raw_matched_bytes": 4366,
               "masked_matched_bytes": 14803,
               "reloc_bytes": 10472,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitProcedureRegistryAndAtExit",
+              "va": "0x20002940",
+              "end_va": "0x2000295d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeProcedureRegistryAtExit",
+              "va": "0x20002960",
+              "end_va": "0x200029aa",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/model_registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitModelRegistryAndAtExit",
+              "va": "0x2000e320",
+              "end_va": "0x2000e33d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 14,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeModelRegistryAtExit",
+              "va": "0x2000e340",
+              "end_va": "0x2000e36c",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 28,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_pool.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ClearSmdBoneRenderElementPool",
+              "va": "0x20013530",
+              "end_va": "0x2001356d",
+              "orig_bytes": 61,
+              "comp_bytes": 61,
+              "raw_matched_bytes": 57,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitRenderBatchArrayAndAtExit",
+              "va": "0x20013570",
+              "end_va": "0x20013597",
+              "orig_bytes": 39,
+              "comp_bytes": 39,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 39,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructStaticArray2017ec48AtExit",
+              "va": "0x200135a0",
+              "end_va": "0x200135b7",
+              "orig_bytes": 23,
+              "comp_bytes": 23,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 23,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnThisPointerStub",
+              "va": "0x2002f230",
+              "end_va": "0x2002f233",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/animation_registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitializeAnimationResourceRegistryStatic",
+              "va": "0x2001cc10",
+              "end_va": "0x2001cc2d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CleanupAnimationResourceRegistryAtExit",
+              "va": "0x2001cc30",
+              "end_va": "0x2001cc7a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/random_tree.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitProceduralRandomTreeSeed",
+              "va": "0x20021f70",
+              "end_va": "0x20021f85",
+              "orig_bytes": 21,
+              "comp_bytes": 21,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 21,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeProceduralRandomTreeNode",
+              "va": "0x20021f90",
+              "end_va": "0x20021fab",
+              "orig_bytes": 27,
+              "comp_bytes": 27,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyProceduralRandomTree",
+              "va": "0x20021fb0",
+              "end_va": "0x20021fe5",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetProceduralRandomTreeChild0",
+              "va": "0x20021ff0",
+              "end_va": "0x20022088",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 138,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetProceduralRandomTreeChild1",
+              "va": "0x20022090",
+              "end_va": "0x20022128",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 138,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/random_fraction.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "NextProceduralRandomFraction",
+              "va": "0x20022900",
+              "end_va": "0x2002293e",
+              "orig_bytes": 62,
+              "comp_bytes": 62,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 62,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/branch_params.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLProceduralBranch::SetProceduralCircularParam",
+              "va": "0x20022940",
+              "end_va": "0x20022951",
+              "orig_bytes": 17,
+              "comp_bytes": 17,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 17,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralDetailParam",
+              "va": "0x20022960",
+              "end_va": "0x20022971",
+              "orig_bytes": 17,
+              "comp_bytes": 17,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 17,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralDetailSubdivisions",
+              "va": "0x20023040",
+              "end_va": "0x20023053",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralDetailLevel",
+              "va": "0x20023060",
+              "end_va": "0x20023097",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 55,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralBranchStep",
+              "va": "0x200230a0",
+              "end_va": "0x200230b3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralSmoothness",
+              "va": "0x200230c0",
+              "end_va": "0x200230f4",
+              "orig_bytes": 52,
+              "comp_bytes": 52,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 52,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralBranchPitch",
+              "va": "0x20023100",
+              "end_va": "0x20023113",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralBranchScale",
+              "va": "0x20023120",
+              "end_va": "0x20023133",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralBranchCharacter",
+              "va": "0x20023140",
+              "end_va": "0x20023153",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralBranchParam38",
+              "va": "0x20023160",
+              "end_va": "0x20023173",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralBranchParam48",
+              "va": "0x20023180",
+              "end_va": "0x20023193",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::SetProceduralBranchAngle",
+              "va": "0x200231a0",
+              "end_va": "0x200231b3",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLProceduralBranch::InvokeSlot8WithOffset2c",
+              "va": "0x200231c0",
+              "end_va": "0x200231d2",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 18,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_tiles.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitTerrainTextureTileListAndAtExit",
+              "va": "0x20024a30",
+              "end_va": "0x20024a4d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeDynamicArray20214658AtExit",
+              "va": "0x20024a50",
+              "end_va": "0x20024a7c",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/fan_3d.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderElementBase::ResetRenderElementBaseVtable",
+              "va": "0x2000e200",
+              "end_va": "0x2000e207",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeQueued3DFanArray",
+              "va": "0x20028f00",
+              "end_va": "0x20028f2a",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyQueued3DFanArrayAtExit",
+              "va": "0x20028f30",
+              "end_va": "0x20028f5e",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructQueued3DFan",
+              "va": "0x20029480",
+              "end_va": "0x200294a3",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/fan_2d.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitializeQueued2DFanArray",
+              "va": "0x20029560",
+              "end_va": "0x2002958a",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyQueued2DFanArrayAtExit",
+              "va": "0x20029590",
+              "end_va": "0x200295be",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructQueued2DFan",
+              "va": "0x20029940",
+              "end_va": "0x20029963",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_init.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "NoOpStaticInitializer_2002d490",
+              "va": "0x2002d490",
+              "end_va": "0x2002d491",
+              "orig_bytes": 1,
+              "comp_bytes": 1,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 1,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/effector_registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitEffectorRegistryAndAtExit",
+              "va": "0x20036010",
+              "end_va": "0x2003602d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeEffectorRegistryAtExit",
+              "va": "0x20036030",
+              "end_va": "0x2003605c",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitEffectorManagerGlobals",
+              "va": "0x20036060",
+              "end_va": "0x20036081",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/flare_registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitSystemFlareListAndAtExit",
+              "va": "0x20040250",
+              "end_va": "0x2004026d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeSystemFlareArrayAtExit",
+              "va": "0x20040270",
+              "end_va": "0x200402ba",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/light_materials.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitializeLightMaterialArray",
+              "va": "0x200463f0",
+              "end_va": "0x2004640d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyLightMaterialArrayAtExit",
+              "va": "0x20046410",
+              "end_va": "0x2004645a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/temp_layers.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "FreeRendererDynamicArray",
+              "va": "0x20013200",
+              "end_va": "0x20013223",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitTempEffectorLayerArrayAndAtExit",
+              "va": "0x2004a250",
+              "end_va": "0x2004a274",
+              "orig_bytes": 36,
+              "comp_bytes": 36,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 36,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructTempEffectorLayersAtExit",
+              "va": "0x2004a280",
+              "end_va": "0x2004a294",
+              "orig_bytes": 20,
+              "comp_bytes": 20,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 20,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructEmptyTArrayHeader",
+              "va": "0x2004a2a0",
+              "end_va": "0x2004a2ad",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/curve_grid.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitBspSurfaceLoaderGlobal",
+              "va": "0x2004ca60",
+              "end_va": "0x2004ca6b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AverageCurveVertexComponents",
+              "va": "0x2004ca70",
+              "end_va": "0x2004cb12",
+              "orig_bytes": 162,
+              "comp_bytes": 162,
+              "raw_matched_bytes": 122,
+              "masked_matched_bytes": 162,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TransposeCurveGrid65Stride",
+              "va": "0x2004cb20",
+              "end_va": "0x2004cc79",
+              "orig_bytes": 345,
+              "comp_bytes": 345,
+              "raw_matched_bytes": 345,
+              "masked_matched_bytes": 345,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/combiner_init.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitCombinerErrorListAndAtExit",
+              "va": "0x200530f0",
+              "end_va": "0x20053106",
+              "orig_bytes": 22,
+              "comp_bytes": 22,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 22,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeNvCombinerTempTableAtExit",
+              "va": "0x20053110",
+              "end_va": "0x2005311a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/combiner_errors.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLCombinerErrorList::InitializeCombinerErrorList",
+              "va": "0x20053d00",
+              "end_va": "0x20053d27",
+              "orig_bytes": 39,
+              "comp_bytes": 39,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 39,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCombinerErrorList::DestroyCombinerErrorList",
+              "va": "0x20053d30",
+              "end_va": "0x20053d81",
+              "orig_bytes": 81,
+              "comp_bytes": 81,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 81,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCombinerErrorList::ClearCombinerErrorList",
+              "va": "0x20053d90",
+              "end_va": "0x20053dd9",
+              "orig_bytes": 73,
+              "comp_bytes": 73,
+              "raw_matched_bytes": 69,
+              "masked_matched_bytes": 73,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCombinerErrorList::AppendCombinerError",
+              "va": "0x20053de0",
+              "end_va": "0x20053e0a",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCombinerErrorList::AppendCombinerLineError",
+              "va": "0x20053e10",
+              "end_va": "0x20053e60",
+              "orig_bytes": 80,
+              "comp_bytes": 80,
+              "raw_matched_bytes": 68,
+              "masked_matched_bytes": 80,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetCombinerErrorListStorage",
+              "va": "0x20053e60",
+              "end_va": "0x20053e63",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/clear_color.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitDefaultClearColor",
+              "va": "0x20055460",
+              "end_va": "0x20055489",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/pixel_shader_registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitPixelShaderRegistryAndAtExit",
+              "va": "0x2006e1b0",
+              "end_va": "0x2006e1cd",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReleaseStaticArray_204ff3c0",
+              "va": "0x2006e1d0",
+              "end_va": "0x2006e21a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/vertex_program_registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitVertexProgramRegistryAndAtExit",
+              "va": "0x20081610",
+              "end_va": "0x2008162d",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReleaseStaticArray_20552e80",
+              "va": "0x20081630",
+              "end_va": "0x2008167a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/image_init.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "InitGlobalFlagAndNoOpAtExit",
+              "va": "0x20082580",
+              "end_va": "0x20082599",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterNoOpExitCallback",
+              "va": "0x200825a0",
+              "end_va": "0x200825ac",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/black_image.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "InitializeDefaultOpaqueBlackImageThunk",
+              "va": "0x20088840",
+              "end_va": "0x20088845",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeDefaultOpaqueBlackImageBuffer",
+              "va": "0x20088850",
+              "end_va": "0x20088864",
+              "orig_bytes": 20,
+              "comp_bytes": 20,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 20,
+              "reloc_bytes": 4,
               "exact": true,
               "status": "match"
             }

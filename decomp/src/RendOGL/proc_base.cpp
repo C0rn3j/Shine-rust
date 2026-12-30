@@ -12,9 +12,7 @@ extern double __cdecl cos(double);
 #pragma intrinsic(sin, cos)
 
 // External RendOGL globals & helpers.
-extern OGLProcedureRegistry OGLProcedureRegistry_2012ec90;
 extern void* g_sOGLTextureProcedureVtable;
-extern void __cdecl RendererFreeIfNonNull(void* ptr);
 
 extern int g_nProcedureTablesInitialized;
 extern uchar g_abSparkSinTable[256];
@@ -37,15 +35,15 @@ extern void __cdecl RunPatchedWaterKernelOddFrame(void);
 
 // 0x20002ae0: ClearProcedureRegistryTexturePointers
 void __cdecl ClearProcedureRegistryTexturePointers(void) {
-    for (int i = 0; i < OGLProcedureRegistry_2012ec90.count; i++) {
-        if (OGLProcedureRegistry_2012ec90.items[i] != 0)
-            OGLProcedureRegistry_2012ec90.items[i]->texture = 0;
+    for (int i = 0; i < OGLProcedureRegistry::procedures.count; i++) {
+        if (OGLProcedureRegistry::procedures.data[i] != 0)
+            OGLProcedureRegistry::procedures.data[i]->texture = 0;
     }
 }
 
 // 0x20002f20: UnregisterAndDeleteTextureProcedure
 void __fastcall UnregisterAndDeleteTextureProcedure(OGLTextureProcedure* self) {
-    OGLProcedureRegistry_2012ec90.items[self->registry_index] = 0;
+    OGLProcedureRegistry::procedures.data[self->registry_index] = 0;
     if (self != 0)
         delete self;
 }
@@ -134,7 +132,7 @@ void OGLTextureProcedure::FormatTextureProcedureLabel(char* out_buf) {
 OGLTextureProcedure* OGLTextureProcedure::DestroyTextureProcedureBase(uchar flags) {
     *(void**)this = &g_sOGLTextureProcedureVtable;
     if ((flags & 1) != 0)
-        RendererFreeIfNonNull(this);
+        operator delete(this);
     return this;
 }
 
@@ -241,7 +239,7 @@ void OGLStubHelper::IgnoreCallbackStub(int) {
 void* OGLTextureProcedure::DeleteTextureProcedureBase(uchar flags) {
     DestructTextureProcedureBase();
     if ((flags & 1) != 0)
-        RendererFreeIfNonNull(this);
+        operator delete(this);
     return this;
 }
 

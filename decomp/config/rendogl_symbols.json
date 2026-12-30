@@ -4,6 +4,14 @@
   "binary": "../../Bin/RendOGL.dll",
   "sha256": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
   "image_base": "0x20000000",
+  "crt_order": [
+    "procedure_registry", "model_registry", "smd_pool", "animation_registry",
+    "random_tree", "terrain_tiles", "fan_3d", "fan_2d", "particle_init",
+    "effector_registry", "flare_registry", "light_materials", "temp_layers",
+    "curve_grid", "combiner_init", "clear_color", "pixel_shader_registry",
+    "vertex_program_registry", "image_init", "script_values", "resource_file",
+    "names", "black_image"
+  ],
   "units": [
     {
       "source": "src/RendOGL/math_util.cpp",
@@ -3253,6 +3261,25 @@
       ]
     },
     {
+      "source": "src/RendOGL/names.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "InitInternedNameIndexArrayAndAtExit", "symbol": "_$E7", "va": "0x20085fa0", "end_va": "0x20085faa" },
+        { "name": "InitializeInternedNameIndexArray", "symbol": "_$E3", "va": "0x20085fb0", "end_va": "0x20085fc2" },
+        { "name": "RegisterInternedNameIndexCleanup", "symbol": "_$E6", "va": "0x20085fd0", "end_va": "0x20085fdc" },
+        { "name": "ReleaseStaticArray_2056f0f8", "symbol": "_$E4", "va": "0x20085fe0", "end_va": "0x2008602a" },
+        { "name": "InitNameInternTableAndAtExit", "symbol": "_$E12", "va": "0x20086030", "end_va": "0x2008603a" },
+        { "name": "InitializeNameInternTableStorage", "symbol": "_$E9", "va": "0x20086040", "end_va": "0x20086052" },
+        { "name": "RegisterNameInternTableAtExitCleanup", "symbol": "_$E11", "va": "0x20086060", "end_va": "0x2008606c" },
+        { "name": "ReleaseStaticArray_2056f108", "symbol": "_$E10", "va": "0x20086070", "end_va": "0x200860ba" },
+        { "name": "AllocateInternedNameEntry", "va": "0x200860c0", "end_va": "0x2008612c" },
+        { "name": "OGLInternedNameHandle::FindOrInternName", "symbol": "??0OGLInternedNameHandle@@QAE@PBDH@Z", "va": "0x20086130", "end_va": "0x200863a5" },
+        { "name": "InitializeInternedNameTable", "symbol": "?InitializeInternedNameTable@OGLInternedNameHandle@@QAEXXZ", "va": "0x200863b0", "end_va": "0x200863ea" },
+        { "name": "RegisterInternedNameEntry", "symbol": "?RegisterInternedNameEntry@OGLInternedNameHandle@@QAEXPAUOGLNameEntry@@@Z", "va": "0x200863f0", "end_va": "0x200864f6" }
+      ]
+    },
+    {
       "source": "src/RendOGL/resource_file.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
@@ -3377,8 +3404,8 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
       "functions": [
-        { "name": "RendererAllocIfNonzero", "va": "0x20001000", "end_va": "0x20001096" },
-        { "name": "RendererFreeIfNonNull", "va": "0x200010a0", "end_va": "0x20001121" },
+        { "name": "RendererAllocIfNonzero", "symbol": "??2@YAPAXI@Z", "va": "0x20001000", "end_va": "0x20001096" },
+        { "name": "RendererFreeIfNonNull", "symbol": "??3@YAXPAX@Z", "va": "0x200010a0", "end_va": "0x20001121" },
         { "name": "FreeProcedurePixelsIfNonNull", "va": "0x200048c0", "end_va": "0x20004941" },
         { "name": "AllocateProcedurePixelsIfNonzero", "va": "0x20004a90", "end_va": "0x20004b26" }
       ]
@@ -3441,6 +3468,237 @@
         { "name": "OpenGLHasExtensionSubstring", "symbol": "?OpenGLHasExtensionSubstring@OGLRenderer@@QAE_NPBD@Z", "va": "0x2005b4c0", "end_va": "0x2005b54f" },
         { "name": "OGLRenderer::OpenGLResolveFunctionPointer", "symbol": "?OpenGLResolveFunctionPointer@OGLRenderer@@QAEXPAPAXPBD1PAEH@Z", "va": "0x2005b550", "end_va": "0x2005b63b" },
         { "name": "OGLRenderer::OpenGLResolveCoreAndExtensionFunctions", "symbol": "?OpenGLResolveCoreAndExtensionFunctions@OGLRenderer@@QAEXH@Z", "va": "0x2005b640", "end_va": "0x2005f013" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/procedure_registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitProcedureRegistryAndAtExit", "symbol": "_$E6", "va": "0x20002940", "end_va": "0x2000295d" },
+        { "name": "FreeProcedureRegistryAtExit", "symbol": "_$E3", "va": "0x20002960", "end_va": "0x200029aa" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/model_registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitModelRegistryAndAtExit", "symbol": "_$E4", "va": "0x2000e320", "end_va": "0x2000e33d" },
+        { "name": "FreeModelRegistryAtExit", "symbol": "_$E2", "va": "0x2000e340", "end_va": "0x2000e36c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_pool.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "ClearSmdBoneRenderElementPool", "symbol": "_$E2", "va": "0x20013530", "end_va": "0x2001356d" },
+        { "name": "InitRenderBatchArrayAndAtExit", "symbol": "_$E7", "va": "0x20013570", "end_va": "0x20013597" },
+        { "name": "DestructStaticArray2017ec48AtExit", "symbol": "_$E5", "va": "0x200135a0", "end_va": "0x200135b7" },
+        { "name": "ReturnThisPointerStub", "symbol": "??0OGLRenderBatch@@QAE@XZ", "va": "0x2002f230", "end_va": "0x2002f233" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/animation_registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitializeAnimationResourceRegistryStatic", "symbol": "_$E6", "va": "0x2001cc10", "end_va": "0x2001cc2d" },
+        { "name": "CleanupAnimationResourceRegistryAtExit", "symbol": "_$E3", "va": "0x2001cc30", "end_va": "0x2001cc7a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/random_tree.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitProceduralRandomTreeSeed", "symbol": "_$E2", "va": "0x20021f70", "end_va": "0x20021f85" },
+        { "name": "InitializeProceduralRandomTreeNode", "symbol": "??0OGLProceduralRandomTreeNode@@QAE@XZ", "va": "0x20021f90", "end_va": "0x20021fab" },
+        { "name": "DestroyProceduralRandomTree", "symbol": "??1OGLProceduralRandomTreeNode@@QAE@XZ", "va": "0x20021fb0", "end_va": "0x20021fe5" },
+        { "name": "GetProceduralRandomTreeChild0", "symbol": "?Child0@OGLProceduralRandomTreeNode@@QAEPAU1@XZ", "va": "0x20021ff0", "end_va": "0x20022088" },
+        { "name": "GetProceduralRandomTreeChild1", "symbol": "?Child1@OGLProceduralRandomTreeNode@@QAEPAU1@XZ", "va": "0x20022090", "end_va": "0x20022128" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/random_fraction.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "NextProceduralRandomFraction", "symbol": "?Next@OGLProceduralRandom@@QAENXZ", "va": "0x20022900", "end_va": "0x2002293e" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/branch_params.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLProceduralBranch::SetProceduralCircularParam", "symbol": "?SetProceduralCircularParam@OGLProceduralBranch@@QAEXH@Z", "va": "0x20022940", "end_va": "0x20022951" },
+        { "name": "OGLProceduralBranch::SetProceduralDetailParam", "symbol": "?SetProceduralDetailParam@OGLProceduralBranch@@QAEXH@Z", "va": "0x20022960", "end_va": "0x20022971" },
+        { "name": "OGLProceduralBranch::SetProceduralDetailSubdivisions", "symbol": "?SetProceduralDetailSubdivisions@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023040", "end_va": "0x20023053" },
+        { "name": "OGLProceduralBranch::SetProceduralDetailLevel", "symbol": "?SetProceduralDetailLevel@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023060", "end_va": "0x20023097" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchStep", "symbol": "?SetProceduralBranchStep@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x200230a0", "end_va": "0x200230b3" },
+        { "name": "OGLProceduralBranch::SetProceduralSmoothness", "symbol": "?SetProceduralSmoothness@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x200230c0", "end_va": "0x200230f4" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchPitch", "symbol": "?SetProceduralBranchPitch@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x20023100", "end_va": "0x20023113" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchScale", "symbol": "?SetProceduralBranchScale@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x20023120", "end_va": "0x20023133" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchCharacter", "symbol": "?SetProceduralBranchCharacter@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023140", "end_va": "0x20023153" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchParam38", "symbol": "?SetProceduralBranchParam38@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023160", "end_va": "0x20023173" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchParam48", "symbol": "?SetProceduralBranchParam48@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023180", "end_va": "0x20023193" },
+        { "name": "OGLProceduralBranch::SetProceduralBranchAngle", "symbol": "?SetProceduralBranchAngle@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x200231a0", "end_va": "0x200231b3" },
+        { "name": "OGLProceduralBranch::InvokeSlot8WithOffset2c", "symbol": "?InvokeSlot8WithOffset2c@OGLProceduralBranch@@QAEXPAPAX@Z", "va": "0x200231c0", "end_va": "0x200231d2" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_tiles.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitTerrainTextureTileListAndAtExit", "symbol": "_$E4", "va": "0x20024a30", "end_va": "0x20024a4d" },
+        { "name": "FreeDynamicArray20214658AtExit", "symbol": "_$E2", "va": "0x20024a50", "end_va": "0x20024a7c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/fan_3d.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLRenderElementBase::ResetRenderElementBaseVtable", "symbol": "??1OGLQueuedFan3D@@QAE@XZ", "va": "0x2000e200", "end_va": "0x2000e207" },
+        { "name": "InitializeQueued3DFanArray", "symbol": "_$E6", "va": "0x20028f00", "end_va": "0x20028f2a" },
+        { "name": "DestroyQueued3DFanArrayAtExit", "symbol": "_$E3", "va": "0x20028f30", "end_va": "0x20028f5e" },
+        { "name": "ConstructQueued3DFan", "symbol": "??0OGLQueuedFan3D@@QAE@XZ", "va": "0x20029480", "end_va": "0x200294a3" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/fan_2d.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitializeQueued2DFanArray", "symbol": "_$E6", "va": "0x20029560", "end_va": "0x2002958a" },
+        { "name": "DestroyQueued2DFanArrayAtExit", "symbol": "_$E3", "va": "0x20029590", "end_va": "0x200295be" },
+        { "name": "ConstructQueued2DFan", "symbol": "??0OGLQueuedFan2D@@QAE@XZ", "va": "0x20029940", "end_va": "0x20029963" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_init.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "NoOpStaticInitializer_2002d490", "symbol": "_$E2", "va": "0x2002d490", "end_va": "0x2002d491" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/effector_registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitEffectorRegistryAndAtExit", "symbol": "_$E4", "va": "0x20036010", "end_va": "0x2003602d" },
+        { "name": "FreeEffectorRegistryAtExit", "symbol": "_$E2", "va": "0x20036030", "end_va": "0x2003605c" },
+        { "name": "InitEffectorManagerGlobals", "symbol": "_$E7", "va": "0x20036060", "end_va": "0x20036081" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/flare_registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitSystemFlareListAndAtExit", "symbol": "_$E6", "va": "0x20040250", "end_va": "0x2004026d" },
+        { "name": "FreeSystemFlareArrayAtExit", "symbol": "_$E3", "va": "0x20040270", "end_va": "0x200402ba" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/light_materials.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitializeLightMaterialArray", "symbol": "_$E6", "va": "0x200463f0", "end_va": "0x2004640d" },
+        { "name": "DestroyLightMaterialArrayAtExit", "symbol": "_$E3", "va": "0x20046410", "end_va": "0x2004645a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/temp_layers.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "FreeRendererDynamicArray", "symbol": "??1OGLEffectorLayer@@QAE@XZ", "va": "0x20013200", "end_va": "0x20013223" },
+        { "name": "InitTempEffectorLayerArrayAndAtExit", "symbol": "_$E4", "va": "0x2004a250", "end_va": "0x2004a274" },
+        { "name": "DestructTempEffectorLayersAtExit", "symbol": "_$E2", "va": "0x2004a280", "end_va": "0x2004a294" },
+        { "name": "ConstructEmptyTArrayHeader", "symbol": "??0OGLEffectorLayer@@QAE@XZ", "va": "0x2004a2a0", "end_va": "0x2004a2ad" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/curve_grid.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitBspSurfaceLoaderGlobal", "symbol": "_$E2", "va": "0x2004ca60", "end_va": "0x2004ca6b" },
+        { "name": "AverageCurveVertexComponents", "symbol": "_AverageCurveVertexComponents@12", "va": "0x2004ca70", "end_va": "0x2004cb12" },
+        { "name": "TransposeCurveGrid65Stride", "symbol": "_TransposeCurveGrid65Stride@12", "va": "0x2004cb20", "end_va": "0x2004cc79" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/combiner_init.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitCombinerErrorListAndAtExit", "symbol": "_$E4", "va": "0x200530f0", "end_va": "0x20053106" },
+        { "name": "FreeNvCombinerTempTableAtExit", "symbol": "_$E2", "va": "0x20053110", "end_va": "0x2005311a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/combiner_errors.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLCombinerErrorList::InitializeCombinerErrorList", "symbol": "??0OGLCombinerErrorList@@QAE@XZ", "va": "0x20053d00", "end_va": "0x20053d27" },
+        { "name": "OGLCombinerErrorList::DestroyCombinerErrorList", "symbol": "??1OGLCombinerErrorList@@QAE@XZ", "va": "0x20053d30", "end_va": "0x20053d81" },
+        { "name": "OGLCombinerErrorList::ClearCombinerErrorList", "symbol": "?Clear@OGLCombinerErrorList@@QAEXXZ", "va": "0x20053d90", "end_va": "0x20053dd9" },
+        { "name": "OGLCombinerErrorList::AppendCombinerError", "symbol": "?Append@OGLCombinerErrorList@@QAEXPBD@Z", "va": "0x20053de0", "end_va": "0x20053e0a" },
+        { "name": "OGLCombinerErrorList::AppendCombinerLineError", "symbol": "?AppendLine@OGLCombinerErrorList@@QAEXPBDH@Z", "va": "0x20053e10", "end_va": "0x20053e60" },
+        { "name": "GetCombinerErrorListStorage", "symbol": "?Storage@OGLCombinerErrorList@@QAEPAPADXZ", "va": "0x20053e60", "end_va": "0x20053e63" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/clear_color.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitDefaultClearColor", "symbol": "_$E2", "va": "0x20055460", "end_va": "0x20055489" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/pixel_shader_registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitPixelShaderRegistryAndAtExit", "symbol": "_$E6", "va": "0x2006e1b0", "end_va": "0x2006e1cd" },
+        { "name": "ReleaseStaticArray_204ff3c0", "symbol": "_$E3", "va": "0x2006e1d0", "end_va": "0x2006e21a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/vertex_program_registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "InitVertexProgramRegistryAndAtExit", "symbol": "_$E6", "va": "0x20081610", "end_va": "0x2008162d" },
+        { "name": "ReleaseStaticArray_20552e80", "symbol": "_$E3", "va": "0x20081630", "end_va": "0x2008167a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/image_init.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "InitGlobalFlagAndNoOpAtExit", "symbol": "_$E5", "va": "0x20082580", "end_va": "0x20082599" },
+        { "name": "RegisterNoOpExitCallback", "symbol": "_$E4", "va": "0x200825a0", "end_va": "0x200825ac" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/black_image.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "InitializeDefaultOpaqueBlackImageThunk", "symbol": "_$E2", "va": "0x20088840", "end_va": "0x20088845" },
+        { "name": "InitializeDefaultOpaqueBlackImageBuffer", "symbol": "_$E1", "va": "0x20088850", "end_va": "0x20088864" }
       ]
     }
   ]

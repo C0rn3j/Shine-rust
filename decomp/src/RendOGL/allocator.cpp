@@ -1,7 +1,7 @@
 #include "ogl_runtime.h"
 
 // 0x20001000
-void* __cdecl RendererAllocIfNonzero(uint size) {
+void* __cdecl operator new(uint size) {
     try {
         if (!size) return 0;
         return g_ppMemory_allocator->allocate(size, "new");
@@ -24,7 +24,7 @@ extern "C" void* __cdecl AllocateProcedurePixelsIfNonzero(uint size) {
 }
 
 // 0x200010a0
-void __cdecl RendererFreeIfNonNull(void* ptr) {
+void __cdecl operator delete(void* ptr) {
     try {
         if (ptr) g_ppMemory_allocator->free_allocation(ptr);
     } OGL_CATCH("delete")

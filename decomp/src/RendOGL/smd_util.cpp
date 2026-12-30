@@ -102,10 +102,6 @@ int OGLSmdModel::GetSmdBoneMaterialCount(int bone_index) {
     return bones.data[bone_index]->material_count;
 }
 
-static inline void* ReallocateMemory(void* ptr, int size, const char* tag) {
-    return g_ppMemory_allocator->reallocate(ptr, size, tag);
-}
-
 // OGLTArray<T> method definitions
 template <class T>
 void OGLTArray<T>::Shrink() {
@@ -127,25 +123,6 @@ void OGLTArray<T>::Shrink() {
 template <class T>
 void OGLTArray<T>::Realloc() {
     data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
-}
-
-template <class T>
-void OGLTArray<T>::Grow(int additional_count) {
-    count += additional_count;
-    if (count > capacity) {
-        capacity = count + (count >> 2) + 0x20;
-        data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
-    }
-}
-
-template <class T>
-void OGLTArray<T>::Append(T item) {
-    int index = count++;
-    if (count > capacity) {
-        capacity = count + (count >> 2) + 0x20;
-        data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
-    }
-    data[index] = item;
 }
 
 // Explicit template instantiations for SMD, procedural mesh and loader arrays.
@@ -176,7 +153,7 @@ OGLRenderElementBase::OGLRenderElementBase() {
 void* OGLRenderElementBase::DeleteSmdRenderElementBase(uchar flags) {
     ResetSmdRenderElementBaseVtable(this);
     if ((flags & 1) != 0)
-        RendererFreeIfNonNull(this);
+        operator delete(this);
     return this;
 }
 

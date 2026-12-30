@@ -5,7 +5,7 @@ import struct
 import unittest
 from unittest.mock import patch
 
-from verify_rendogl import HANDLERS, verify
+from verify_rendogl import HANDLERS, initializers, static_data, verify, verify_startup
 
 
 class VerifyTests(unittest.TestCase):
@@ -58,6 +58,43 @@ class VerifyTests(unittest.TestCase):
         self.sections[1] = (self.sections[1][0] + b"\xc3", self.relocs)
         with self.assertRaisesRegex(ValueError, "unexpected size"):
             self.compare()
+
+    def test_constant_table_with_section_offset(self):
+        self.known["table"] = 0x100E
+        self.symbols[5] = ("table", 3, 2)
+        self.sections[3] = (b"xx_GL\0", [])
+        args = ({"table": 4}, self.known, self.image, 0x1000)
+        obj = self.sections, self.symbols
+        self.assertEqual(static_data(obj, *args), 4)
+        self.sections[3] = (b"xx_GX\0", [])
+        with self.assertRaisesRegex(ValueError, "static data mismatch"):
+            static_data(obj, *args)
+        self.sections[3] = (b"xx_GL\0", [(0, 2, 6)])
+        with self.assertRaisesRegex(ValueError, "unexpected data relocation"):
+            static_data(obj, *args)
+
+    def test_crt_relocations_in_slot_order(self):
+        self.symbols.update({5: (".CRT$XCU", 3, 0), 6: ("_$E1", 1, 0), 7: ("_$E2", 4, 0)})
+        self.sections[3] = (bytes(8), [(4, 7, 6), (0, 6, 6)])
+        args = ((self.sections, self.symbols), {"_$E1": 10, "_$E2": 20})
+        self.assertEqual(initializers(*args), [10, 20])
+        self.sections[3] = (bytes(8), [(0, 7, 6), (0, 6, 6)])
+        with self.assertRaisesRegex(ValueError, "relocation"):
+            initializers(*args)
+        self.sections[3] = (bytes(8), [(0, 6, 6)])
+        with self.assertRaisesRegex(ValueError, "size or addends"):
+            initializers(*args)
+
+    def test_crt_table_includes_both_sentinels(self):
+        image = bytes(0x9C000) + struct.pack("<28I", 0, *range(1, 27), 0)
+        slots = {"a": [1, 2], "b": list(range(3, 27))}
+        self.assertEqual(verify_startup(["a", "b"], slots, image), 26)
+        with self.assertRaisesRegex(ValueError, "order or count"):
+            verify_startup(["b", "a"], slots, image)
+        with self.assertRaisesRegex(ValueError, "order or count"):
+            verify_startup(["a", "b"], slots, image[:-1] + b"\x01")
+        with self.assertRaisesRegex(ValueError, "initializer unit"):
+            verify_startup(["a"], slots, image)
 
     @patch.dict(HANDLERS, {0x1000: (0x1012, 0x101A)})
     def test_handler_offset_and_unwind_targets(self):

@@ -1,7 +1,7 @@
 #ifndef SHINE_DECOMP_OGL_PROC_H
 #define SHINE_DECOMP_OGL_PROC_H
 
-#include "ogl_types.h"
+#include "ogl_array.h"
 
 struct OGLTextureInfo;
 struct OGLTextureProcedure;
@@ -16,12 +16,8 @@ enum OGLTextureProcedureType {
 };
 
 struct OGLProcedureRegistry {
-    OGLTextureProcedure** items;
-    int count;
-    int capacity;
+    static OGLTArray<OGLTextureProcedure*> procedures;
 };
-
-typedef char OGLProcedureRegistry_size_check[(sizeof(OGLProcedureRegistry) == 12) ? 1 : -1];
 
 struct OGLTextureProcedure {
     int registry_index;                 // +0x04
