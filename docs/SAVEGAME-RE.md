@@ -16,7 +16,7 @@ Static findings verified against `Bin/ShineEng.dll`
 Each `slot<N>/` directory contains:
 
 1. **`CSObjects.map`** — Text block list of serialized server entities.
-   - Written by `CEntity::ServerObjectWriteSaveRecord` (`0x1005c530`): skips entities where `nRemoved_or_invalid != 0` or vtable `+0x20` returns `false`, otherwise emits `{\n`, calls vtable `+0x5c`, and emits `}\n`.
+   - The server skips absent and removed entities. `CEntity::ServerObjectWriteSaveRecord` (`0x1005c530`) passes the slot directory to vtable `+0x20`. A true result writes `{\n`, calls vtable `+0x5c`, and writes `}\n`.
    - Loaded by `CServer::ServerLoadSerializedObjects` (`0x10058c20`): parses key/value blocks (`ObjectType`, `ObjectSubType`), allocates via `ServerCreateAndLinkObjectByNameAndType`, applies fields, runs post-load vtable hooks `+0x70`, `+0x98`, and `+0x18`, and rebuilds the free entity list.
 2. **`EventHeap.sve` + `Events.map`** — Written by `CWorldEventHeap::SaveEventHeapFile` (`0x100fb070`) / `SaveEventHeapMapFile` (`0x100fb260`):
    - `EventHeap.sve`: 4 integer lines (`nTotalAllocated`, `nMaxUsedIndex`, `nPoolCapacity`, `nFreeStackTop`).
@@ -43,9 +43,22 @@ Each `slot<N>/` directory contains:
      8. `area_count * area_count` space-separated integers (`area_connections` matrix)
      9. `flMatch_time` float
      10. `g_flServer_game_time` float
-     11. Interned string table count (`0..=256`), followed by that many string lines
-     12. Waypoint-map reload flag integer (if nonzero, loads `<map>_rmp.map`)
+     11. Light style count (one past the last nonempty entry, at most 256), followed by that many lines. The writer emits blank lines for gaps. The loader's `%s` skips whitespace, so gaps can shift subsequent reads.
+     12. Waypoint node count. A nonzero value clears the bot graph, loads `<map>_rmp.map` into the server world's graph and records the restored game time.
      13. Zero or more `<cvar_name> <cvar_value>` lines for **every registered cvar with flag bit `0x1000` (`CVAR_SAVEGAME`)**.
+
+The [save and load routines](../decomp/src/ShineEng/server_save.cpp) take
+the directory resolved by the command handler. The loader spawns the map
+before comparing area counts, restores the portal matrix and rebuilds
+connectivity. It then destroys the map's initial objects before reading
+`CSObjects.map`. The server load state moves from 1 to 2 around the object
+parser, whose return value is ignored.
+
+The diagnostic routine at `0x100575b0` prints the size of `CServer` as
+`0x95150`, the same range cleared by `ClearGameMemory`. The double at
+`+0x8fea0` (`lastchecktime`) gives the VC6 class eight-byte alignment;
+the last sound index ends at `+0x9514c`. The light style pointers start
+at `+0x8fee8`.
 
 ## `CVAR_SAVEGAME` (`0x1000`) Flag Parity
 

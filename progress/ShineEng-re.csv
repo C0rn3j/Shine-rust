@@ -1308,21 +1308,21 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1004c5e0,CEntity::EntityStepPushAndRotatePhysics,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local fVar17:/float@1004c6b1; local unaff_retaddr:/undefined1@1004c5df""]",{}
 1004d4f0,EntityRunRotatingMovement,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004d550,EntityApplyScaledGravityToPhysicsVelocity,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004d580,ServerUpdateClientButtonState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004d5e0,ServerProcessRecentPlayerEvents,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004d770,ServerDispatchUniqueMovementTouches,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004d840,ServerCheckClientInactivity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004d580,ClientMovementProcessor::ServerUpdateClientButtonState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004d5e0,ClientMovementProcessor::ServerProcessRecentPlayerEvents,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004d770,ClientMovementProcessor::ServerDispatchUniqueMovementTouches,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004d840,ClientMovementProcessor::ServerCheckClientInactivity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004d930,QueryServerMovePointContents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004d940,ServerProcessClientMoveCommand,unclassified,False,unknown,review,array-access|decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004de00,ServerReadDeltaMoveCommands,unclassified,False,unknown,review,array-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004df80,ServerApplyClientUserInfo,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004e230,ServerReadClientMessages,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004d940,ClientMovementProcessor::ServerProcessClientMoveCommand,unclassified,False,unknown,review,array-access|decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004de00,ClientMovementProcessor::ServerReadDeltaMoveCommands,unclassified,False,unknown,review,array-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004df80,ClientMovementProcessor::ServerApplyClientUserInfo,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004e230,ClientMovementProcessor::ServerReadClientMessages,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e56a,Catch@1004e56a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e57e,Catch@1004e57e,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004e5d0,ServerPollClientMessages,unclassified,False,unknown,review,array-access|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004e5d0,ClientMovementProcessor::ServerPollClientMessages,unclassified,False,unknown,review,array-access|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e6a6,Catch@1004e6a6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e6ba,Catch@1004e6ba,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004e700,EmitPlayerFootstepOrActionEvent,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004e700,ClientMovementProcessor::EmitPlayerFootstepOrActionEvent,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e7e0,RuleParseKeyValue,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e8e0,CServer::InitializeServerRuleSets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ed8f,Catch@1004ed8f,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -6905,3 +6905,4 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000a590,CLightStyle::InitializeLightStyleFrames,unclassified,False,unknown,none,,verified,verified,verified,unknown,unknown,unknown,verified,unknown,[],"{""abi_verified"":""10150a66 passes the current element in ECX to the iterator callback; 1000a590 copies ECX to EAX and returns without stack arguments"",""behavior_understood"":""VC6 CLightStyle constructor in decomp/src/ShineEng/static_arrays.h clears only frame storage and capacity and count at +4/+c/+8"",""boundary_verified"":""Constructor address at 1000a545 points to the 14 bytes ending in RET at 1000a59d followed by two NOPs before FreeArrayAtObject4"",""identified"":""1000a545 passes this constructor to CrtArrayConstructorIterator for 256 CLightStyle elements at 101a33c8""}"
 1011e0b0,HandleLightThink,unclassified,False,unknown,none,,verified,verified,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""Loads server game time at 1029f908 and adds double 0.1 at 10156418 before storing a float to CEntity::flNext_think_time"",""boundary_verified"":""1011e075 references the 20-byte function after ExitCallback_1011e0a0 padding; RET at 1011e0c3 precedes NOPs and Spawn_worldspawn"",""identified"":""RegisterLightThinkCallback passes the address at 1011e075 together with LightThink at 1019139c""}"
 10140cb0,CNetworkSubsystem::GetActiveClientCount,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10028ad0,ConfirmQuitAndCloseDialog,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

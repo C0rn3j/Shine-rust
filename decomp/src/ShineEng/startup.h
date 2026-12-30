@@ -220,12 +220,14 @@ struct ServerFreeIndices {
     int& operator[](int i) { return data[i]; }
 };
 
-struct CServer {
+struct CServer : CShineObject {
     CServer();
     virtual ~CServer();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
     CEntity* ServerAllocateIndexedObjectByType(int type, int subtype, int spawnParam);
     CEntity* ServerAllocateIndexedObjectByClassName(char*);
-    int ServerLoadSerializedObjects(char*, int);
+    int ServerLoadSerializedObjects(char*, char*);
     void ServerRebuildFreeObjectIndexList();
     CEntity* ServerFindLiveObjectById(int);
     void ServerRunFrame();
@@ -278,10 +280,17 @@ struct CServer {
     CWorldEventHeap events;
     unsigned char fields848bc[8];
     CWorld world;
-    int fields8fe6c[2], paused, loadingSave;
-    unsigned char fields8fe7c[0x902e8 - 0x8fe7c];
+    int field8fe6c, serverActive, paused, loadingSave;
+    int leaf;
+    float matchTime, intermissionQueuedTime, intermissionTime;
+    int readyToExit;
+    float exitTime;
+    int serverId, serverId1, lastCheck;
+    double lastCheckTime;
+    char mapName[64];
+    char* lightStyles[256];
     int edictCount, maxEdicts;
-    int field902f0;
+    int loadState;
     ShineSizeBuffer frameDatagram;
     unsigned char frameStorage[8192];
     ShineSizeBuffer reliableMulticast;
@@ -293,7 +302,7 @@ struct CServer {
     unsigned char modelSlots[512];
     int soundCount, soundIndices[256];
 };
-typedef char CheckServerSize[sizeof(CServer) == 0x9514c ? 1 : -1];
+typedef char CheckServerSize[sizeof(CServer) == 0x95150 ? 1 : -1];
 
 struct RuleCvarList : ShineArray {
     RuleCvarList();
@@ -331,7 +340,6 @@ typedef char CheckInputEvent[sizeof(InputEvent) == 16 ? 1 : -1];
 typedef char CheckEngineObjectTable[sizeof(EngineObjectTable) == 0x241c ? 1 : -1];
 
 struct NetworkCvar;
-struct CommandEntry;
 struct ConsoleCompletion {
     int type;
     union {

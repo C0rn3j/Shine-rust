@@ -16,14 +16,21 @@ struct EffectAnimation {
 
 struct EffectPose { float origin[3], axis[3][3]; };
 struct EffectObject {
-    int id, fields04[6], storedEffector, flags, fields24[2];
+    int id;
+    float origin2[6];
+    int storedEffector, flags;
+    unsigned lightColor;
+    int field28;
     float roll;
     int field30, kind, effects, trajectory;
     float start, duration, base[3], velocity[3], gravity;
     int angleKind;
     float angleStart, angleDuration, angles[3], spin[3];
-    unsigned char fields88[4], modelGroup[8], model, fields95[4], weapon;
-    unsigned char fields9a[0x160 - 0x9a];
+    unsigned char fields88[4], modelGroup[8], model, model2, modelEffect, boneEffect, spawnCount, weapon;
+    signed char switchWeapon;
+    unsigned char loopSound, fields9c[12];
+    int groundObject, powerups;
+    unsigned char nextState[0xb0];
     EffectPose pose;
     float renderAngles[3];
     EffectAnimation animation;
@@ -31,14 +38,28 @@ struct EffectObject {
     void* effector;
     int field358;
     float born, expires;
-    int fields364[6];
+    float decay, updatedAt;
+    float pickupTime, painTime;
+    int field374, painToggle;
     float firedAt;
-    int fields380[4];
+    int snapshotEvent, fields384[3];
     float previous[3];
-    int fields39c[8], bounces, fields3c0[4];
+    float velocityHistory[3], previousTime;
+    unsigned animFlags;
+    unsigned char valid, interpolate, weaponBone, weaponModel;
+    short weaponId, pendingWeapon;
+    EffectObject* ownerView;
+    int bounces, field3c0, field3c4, savedModel;
+    short field3cc, field3ce;
     float bounce;
     int mark, markSize, sound, fields3e0[8];
 
+    void* ClientTraceHitSurfaceMaterial(float*, float*, float*, float*);
+    void EffectEntityUpdateEffector(int);
+    void ClientEvaluateObjectRenderTransform();
+    void ClientInterpolateSnapshotObjectTransform();
+    void UpdateClientEntityEffectorAndSound(int);
+    void ClientUpdateAndQueueSnapshotObject(int);
     void ClientUpdateWeaponProjectileObject(int index);
     void ClientDrawProjectileRadialEffect();
 };
@@ -143,7 +164,10 @@ struct ClientEffects {
     EffectPlayer player;
     int field429dc;
     EffectObject* predicted;
-    unsigned char fields429e4[0x70];
+    unsigned char fields429e4[12];
+    unsigned** queuedSprites;
+    int spriteCount, spriteCapacity;
+    unsigned char fields429fc[0x58];
     int playerId;
 
     void ClientCalculateCenteredViewport();
@@ -220,7 +244,8 @@ struct EffectDisplay {
     EFFECT_SLOT(30); EFFECT_SLOT(34); EFFECT_SLOT(38); EFFECT_SLOT(3c);
     EFFECT_SLOT(40); EFFECT_SLOT(44); EFFECT_SLOT(48); EFFECT_SLOT(4c);
     virtual EffectModel* LoadModel(const char*, int) = 0;
-    EFFECT_SLOT(54); EFFECT_SLOT(58); EFFECT_SLOT(5c);
+    virtual int IsReady() = 0;
+    EFFECT_SLOT(58); EFFECT_SLOT(5c);
     EFFECT_SLOT(60); EFFECT_SLOT(64); EFFECT_SLOT(68); EFFECT_SLOT(6c);
     EFFECT_SLOT(70); EFFECT_SLOT(74); EFFECT_SLOT(78); EFFECT_SLOT(7c);
     EFFECT_SLOT(80); EFFECT_SLOT(84); EFFECT_SLOT(88); EFFECT_SLOT(8c);

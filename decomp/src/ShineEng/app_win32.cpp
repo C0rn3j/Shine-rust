@@ -262,7 +262,7 @@ void CRealShineApp::ClearGameMemory(int full) {
         AppWaypointGraph* graph = (AppWaypointGraph*)(g_serverStorage + 0x84ce8);
         void* graphVtable = graph->vtable;
         memcpy(&g_world, world, sizeof(g_world));
-        // The reset spans the 0x9514c server and four following bytes.
+        // Reset the full server, including tail alignment for lastCheckTime.
         memset(g_serverStorage, 0, sizeof(g_serverStorage));
         graph->vtable = graphVtable;
         memcpy(world, &g_world, sizeof(g_world));

@@ -2,12 +2,6 @@
 #include "guard.h"
 #include "static_arrays.h"
 
-struct CommandEntry {
-    CommandEntry* next;
-    char* name;
-    void (__cdecl* handler)();
-};
-
 struct CommandAlias {
     CommandAlias* next;
     char* name;

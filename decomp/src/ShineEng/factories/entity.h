@@ -43,7 +43,7 @@ struct CEntity : CShineObject {
     CEntity* ServerObjectFindAttachmentParent();
     float GetEntityJumpSpeed();
     void ServerObjectCopyModelBounds(int);
-    void ServerObjectWriteSaveRecord(_iobuf*, int);
+    void ServerObjectWriteSaveRecord(_iobuf*, char*);
     void RecordPlayerItemPickupEvent(int, int);
     void ServerObjectAddNetworkEvent(int, int);
     bool BotTraceVisibilityToObject(CEntity*);

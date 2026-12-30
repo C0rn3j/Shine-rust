@@ -2236,11 +2236,6 @@ void CConsole::Execute(char* command) {
         predictEnabled = 1;
 }
 
-struct CommandEntry {
-    CommandEntry* next;
-    char* name;
-    void (__cdecl* handler)();
-};
 extern CommandEntry* g_commandPrefixMatch;
 
 void CConsole::GetConsoleAutocompleteItemColor(ConsoleCompletion* item, unsigned* r, unsigned* g, unsigned* b) {

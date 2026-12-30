@@ -341,6 +341,18 @@ unverified. `VectorSubtractScaledProjection` applies its reciprocal squared
 length twice in the current decompilation; do not assume conventional
 projection behavior for non-unit normals without further validation.
 
+### Server movement receiver
+
+The ten [movement](../decomp/src/ShineEng/server_client_move.cpp) and
+[message processing](../decomp/src/ShineEng/server_messages.cpp) methods
+at `1004d580` through `1004e700` use `__thiscall`. Call sites at `10054517`,
+`100f6816` and `10117dbf` load `103379f4` into ECX. The recovered name
+`ClientMovementProcessor` describes that receiver. Its storage extent is
+unknown because these methods do not access its fields. In particular,
+`ServerProcessRecentPlayerEvents` takes the first event index as its second
+explicit argument. The separate movement scratch state at `10348ce0`
+holds the registration flag and current movement pointer.
+
 ## Master hostname
 
 The string at `10169968` is `hiredteam.cm.ru`. Ghidra finds three direct

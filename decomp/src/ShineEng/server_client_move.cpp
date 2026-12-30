@@ -3,7 +3,7 @@
 #include "player_move.h"
 #include "datagram.h"
 #include "item_defs.h"
-#include "server_services.h"
+#include "rules_profile.h"
 
 struct AppStringPool {
     void InitializeGlobalBuffer();

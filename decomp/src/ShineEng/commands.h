@@ -3,6 +3,12 @@
 
 #include "eng_types.h"
 
+struct CommandEntry {
+    CommandEntry* next;
+    char* name;
+    void (__cdecl* handler)();
+};
+
 struct CCommandBuffer {
     CCommandBuffer();
     int source, count;

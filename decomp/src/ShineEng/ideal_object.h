@@ -201,6 +201,8 @@ struct CIdealWorld : CShineObject {
     void ThinkIdealWorldFrame();
     void ProcessIdealWorldEventsAndPerception();
     void DebugDrawBotNavigationMarkers();
+    bool HasBotReachedPathDescriptor(CWaypointTargetDescriptor*, float*, float*);
+    unsigned char CheckBotStandingOnValidWaypoint();
     int StepBotNavigationPath();
     bool UpdateBotIdealNavigationAndCombat(CIdealObjective*);
     void DumpIdealWorldStateDebug();

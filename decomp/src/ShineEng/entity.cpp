@@ -151,8 +151,8 @@ int CEntity::Slot60(int, int, int, int, int, int) {
 
 extern "C" __declspec(dllimport) int __cdecl fprintf(_iobuf*, const char*, ...);
 
-void CEntity::ServerObjectWriteSaveRecord(_iobuf* file, int flags) {
-    if (file && Slot20(flags)) {
+void CEntity::ServerObjectWriteSaveRecord(_iobuf* file, char* directory) {
+    if (file && Slot20((int)directory)) {
         fprintf(file, "{\n");
         InvokeSlot34(file);
         fprintf(file, "}\n");

@@ -216,7 +216,7 @@ missing:
     return 0;
 }
 
-int CServer::ServerLoadSerializedObjects(char* stream, int flags) {
+int CServer::ServerLoadSerializedObjects(char* stream, char* directory) {
     maxEdicts = 1024;
     CSObjectParser* parser = new CSObjectParser;
     while (stream) {
@@ -260,7 +260,7 @@ int CServer::ServerLoadSerializedObjects(char* stream, int flags) {
     }
     for (i = 0; i < edictCount; ++i)
         if (objectTable[i])
-            objectTable[i]->Slot18(flags);
+            objectTable[i]->Slot18((int)directory);
     ServerRebuildFreeObjectIndexList();
     return 0;
 }

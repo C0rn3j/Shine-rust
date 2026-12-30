@@ -16,12 +16,6 @@ struct ConsoleDraw : CConsole {
 };
 typedef char CheckConsoleDraw[sizeof(ConsoleDraw) == sizeof(CConsole) ? 1 : -1];
 
-struct CommandEntry {
-    CommandEntry* next;
-    char* name;
-    void (__cdecl* handler)();
-};
-
 struct ConsoleColor {
     float r, g, b, a;
     ConsoleColor() {}

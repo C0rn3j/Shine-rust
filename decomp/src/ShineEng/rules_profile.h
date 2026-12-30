@@ -119,7 +119,9 @@ struct RuleServer : CShineObject {
     float time, queuedTime, intermissionTime;
     int readyToExit;
     float exitTime;
-    char tail[0x9514c - 0x8fe94];
+    int serverId, serverId1, lastCheck;
+    double lastCheckTime;
+    char tail[0x9514c - 0x8fea8];
     void InitializeServerRuleSets();
     void GameRulesSelectGameTypeAndTask();
     void GameRulesApplyProfileAndAnnounceMode();
@@ -137,6 +139,6 @@ typedef char CheckRuleTask[sizeof(CRuleTask) == 0x104 ? 1 : -1];
 typedef char CheckServerRules[sizeof(CServerRules) == 0x80 ? 1 : -1];
 typedef char CheckMapsLoop[sizeof(SMapsLoop) == 0xd8 ? 1 : -1];
 typedef char CheckRuleWorldState[sizeof(RuleWorldState) == 0x848b4 ? 1 : -1];
-typedef char CheckRuleServer[sizeof(RuleServer) == 0x9514c ? 1 : -1];
+typedef char CheckRuleServer[sizeof(RuleServer) == 0x95150 ? 1 : -1];
 
 #endif
