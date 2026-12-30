@@ -49,8 +49,7 @@ pub(in crate::frontend::map_view) fn frustum_planes_world(
     yaw_deg: f32,
     pitch_deg: f32,
     roll_deg: f32,
-    fov_deg: f32,
-    aspect: f32,
+    fov: crate::renderer::projection::ViewFov,
 ) -> [[f32; 4]; 4] {
     let (rr_sin, rr_cos) = roll_deg.to_radians().sin_cos();
     let (forward, right0, up0) = camera_axes(yaw_deg, pitch_deg);
@@ -65,8 +64,8 @@ pub(in crate::frontend::map_view) fn frustum_planes_world(
         right0[1] * rr_sin + up0[1] * rr_cos,
         right0[2] * rr_sin + up0[2] * rr_cos,
     ];
-    let tan_v = (fov_deg * 0.5).to_radians().tan();
-    let tan_h = tan_v * aspect.max(0.1);
+    let tan_h = (fov.x.clamp(0.01, 179.0) * 0.5).to_radians().tan();
+    let tan_v = (fov.y.clamp(0.01, 179.0) * 0.5).to_radians().tan();
     let make_plane = |n: [f32; 3]| -> [f32; 4] {
         let len = len3(n).max(1e-6);
         let u = [n[0] / len, n[1] / len, n[2] / len];

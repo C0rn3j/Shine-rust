@@ -1686,7 +1686,7 @@ impl LoadedMap {
         basis: CameraBasis,
         pose: ViewWeaponPose,
     ) -> [f32; 3] {
-        let CameraBasis { eye: eye_pos, fwd: cam_fwd, right: cam_right, up: cam_up, fov, aspect } = basis;
+        let CameraBasis { eye: eye_pos, fwd: cam_fwd, right: cam_right, up: cam_up, fov_x } = basis;
         let ViewWeaponPose { fire_elapsed, release_elapsed, shotgun_reload } = pose;
         if let Some(Some(hand)) = self.hand_models.get(active_weapon)
             && let Some(view) = &hand.view
@@ -1706,7 +1706,7 @@ impl LoadedMap {
             if let Some(local) = posed_local.or_else(|| skel.positions.get(idx).copied()) {
                 let vx = -local[1];
                 let vy = local[0];
-                let vz = local[2] + view_weapon_fov_drop(fov, aspect);
+                let vz = local[2] + view_weapon_fov_drop(fov_x);
                 return [
                     eye_pos[0] + cam_right[0] * vx + cam_fwd[0] * vy + cam_up[0] * vz,
                     eye_pos[1] + cam_right[1] * vx + cam_fwd[1] * vy + cam_up[1] * vz,

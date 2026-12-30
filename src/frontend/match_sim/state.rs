@@ -178,6 +178,7 @@ pub struct PlayerState {
     pub aim_yaw_deg: f32,
     pub aim_pitch_deg: f32,
     pub on_ground: bool,
+    pub crouching: bool,
     pub knockback_time: f32,
     pub landing_time: f32,
     pub noclip: bool,
@@ -244,6 +245,7 @@ impl PlayerState {
             aim_yaw_deg: 0.0,
             aim_pitch_deg: 0.0,
             on_ground: false,
+            crouching: false,
             knockback_time: 0.0,
             landing_time: 0.0,
             noclip: false,
@@ -291,6 +293,14 @@ impl PlayerState {
             death_gibbed: false,
             death_raw_health: 0,
             last_cmd_seq: 0,
+        }
+    }
+
+    pub fn eye_height(&self) -> f32 {
+        if self.crouching {
+            crate::frontend::map_view::PLAYER_CROUCH_EYE_HEIGHT
+        } else {
+            crate::frontend::map_view::PLAYER_EYE_HEIGHT
         }
     }
 
@@ -410,6 +420,7 @@ impl PlayerState {
         self.respawn_input_locked = true;
         self.death_gibbed = false;
         self.death_raw_health = 0;
+        self.crouching = false;
     }
 
     pub fn reset_for_match_restart(&mut self, feet: [f32; 3], yaw: f32) {

@@ -126,9 +126,26 @@ impl Sdl3Window {
                         };
                         if dx != 0.0 || dy != 0.0 {
                             let scale = self.game_session.as_ref().filter(|s| s.presentation.zoom.enabled)
-                                .map_or(1.0, |s| s.presentation.zoom.vertical_fov(
-                                    self.display_settings.fov as f32, self.zoom_fov, self.width, self.height,
-                                ) / 75.0);
+                                .map_or(1.0, |s| {
+                                    let vp = self.game_viewport_pixels();
+                                    let intermission = s.match_result().is_some();
+                                    let (_, _, view_w, view_h) = if self.view_size < 100 && !intermission {
+                                        render::world_viewport(vp, self.view_size)
+                                    } else {
+                                        vp
+                                    };
+                                    let submerged = self.active_map.as_ref().is_some_and(|m| m.point_in_liquid(self.cam_pos));
+                                    let time_sec = self.start_time.elapsed().as_secs_f64();
+                                    s.presentation.zoom.view_fov(
+                                        self.display_settings.fov as f32,
+                                        self.zoom_fov,
+                                        view_w,
+                                        view_h,
+                                        submerged,
+                                        intermission,
+                                        time_sec,
+                                    ).y / 75.0
+                                });
                             (self.cam_yaw, self.cam_pitch) = self.controls_settings.look(
                                 self.cam_yaw, self.cam_pitch, dx * scale, dy * scale,
                             );

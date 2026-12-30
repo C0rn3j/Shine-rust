@@ -257,6 +257,7 @@ and HUD. No packets are sent and bots do not process chat.
 - `cd play <track>` / `cd loop <track>` / `cd stop` / `cd pause` / `cd resume`: Controls CD/music track playback.
 
 ## Gameplay & Player Cvars
+- `fov [degrees]` / `v_fov [degrees]`: Query or set the horizontal field-of-view angle (default `90`, range `50–120`). Both aliases update the same display setting and persist to `Shine.toml`.
 - `v_zoomfov [degrees]`: Query or set the horizontal zoom angle (default `22`, clamped to `1–160`). Applies for the current runtime without changing the display settings.
 - `name [string]`: Show or set the local player name. Quotes around names with spaces are optional.
 - `color [index]`: Show or set the local profile color and refresh the preview. Team modes default invalid colors to 1 (valid: 1 or 2).

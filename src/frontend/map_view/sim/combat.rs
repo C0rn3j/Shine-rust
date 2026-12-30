@@ -95,7 +95,7 @@ impl MapWorld {
         }
         if let Some(rules) = rules {
             let scaled_damage = if bot.boomer_timer > 0.0 { damage * 2 } else { damage };
-            let view_height = if bot.crouching { 24.0 } else { PLAYER_EYE_HEIGHT };
+            let view_height = if bot.crouching { PLAYER_CROUCH_EYE_HEIGHT } else { PLAYER_EYE_HEIGHT };
             let body_group = hit_group_for_bot_hit(hit_pos, bot.feet, bot.yaw, view_height);
             let (loc, mult) = if rules.tactical_mode {
                 tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height)

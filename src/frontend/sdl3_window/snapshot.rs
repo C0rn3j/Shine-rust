@@ -14,7 +14,7 @@ pub struct RenderSnapshotShot {
     pub view_axes: Option<[[f32; 3]; 2]>,
     pub projection_aspect: Option<f32>,
     pub material_time: Option<f32>,
-    pub vfov: f32,
+    pub vfov: Option<f32>,
     pub name: String,
     pub pos: [f32; 3],
     pub yaw_deg: f32,
@@ -273,6 +273,20 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     tex_procedures: true,
                     ..Default::default()
                 };
+                let fov = match shot.vfov {
+                    Some(vfov) => {
+                        let aspect = shot
+                            .projection_aspect
+                            .map(f64::from)
+                            .unwrap_or_else(|| f64::from(width.max(1)) / f64::from(height.max(1)));
+                        crate::renderer::projection::ViewFov::from_vertical(vfov, aspect)
+                    }
+                    None => crate::renderer::projection::ViewFov::from_horizontal(
+                        crate::renderer::projection::DEFAULT_HORIZONTAL_FOV,
+                        width,
+                        height,
+                    ),
+                };
                 map.render(
                     crate::frontend::map_view::RenderCamera {
                         pos: shot.pos,
@@ -280,7 +294,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                         pitch_deg: shot.pitch_deg,
                         width,
                         height,
-                        fov: shot.vfov,
+                        fov,
                     },
                     shot.time_sec,
                     crate::frontend::map_view::ViewWeaponFrame {

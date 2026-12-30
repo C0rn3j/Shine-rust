@@ -117,15 +117,7 @@ pub(super) fn weapon_axes(right: [f32; 3], up: [f32; 3], roll: f32) -> ([f32; 3]
     )
 }
 
-// ClientQueueFirstPersonWeaponModel adds this to the configured vertical gun
-// offset when the (horizontal) v_fov is above 90 degrees. Native's FOV is
-// currently vertical, so convert it to the equivalent horizontal angle.
-pub(super) fn view_weapon_fov_drop(vertical_fov: f32, aspect: f32) -> f32 {
-    if !vertical_fov.is_finite() || !aspect.is_finite() || aspect <= 0.0 { return 0.0; }
-    let vertical = vertical_fov.clamp(0.01, 179.0).to_radians();
-    let horizontal = (2.0 * ((vertical * 0.5).tan() * aspect).atan()).to_degrees();
-    -(horizontal - 90.0).max(0.0) * 0.2
-}
+pub(super) use crate::renderer::projection::view_weapon_fov_drop;
 
 pub(super) fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, shotgun_reload: bool) -> Option<(u16, u16, f32)> {
     let &(idle, first, last) = VIEW_WEAPON_FRAMES.get(weapon)?;
@@ -428,11 +420,10 @@ pub(super) fn rocket_smd_aligns_along_x_after_rigid_pose() {
 #[cfg(test)]
 #[test]
 pub(super) fn view_weapon_high_fov_adjustment_uses_horizontal_angle() {
-    let vertical_4_3 = (2.0 * (0.75f32).atan()).to_degrees();
-    assert!(view_weapon_fov_drop(vertical_4_3, 4.0 / 3.0).abs() < 0.001);
-    assert!((view_weapon_fov_drop(90.0, 1.0) - 0.0).abs() < 0.001);
-    assert!(view_weapon_fov_drop(90.0, 16.0 / 9.0) < -3.0);
-    assert_eq!(view_weapon_fov_drop(f32::NAN, 1.0), 0.0);
+    assert!((view_weapon_fov_drop(90.0) - 0.0).abs() < 0.001);
+    assert!((view_weapon_fov_drop(75.0) - 0.0).abs() < 0.001);
+    assert!((view_weapon_fov_drop(105.0) + 3.0).abs() < 0.001);
+    assert_eq!(view_weapon_fov_drop(f32::NAN), 0.0);
 }
 
 #[cfg(test)]

@@ -288,11 +288,11 @@ impl LoadedMap {
                 super::super::view_weapon::weapon_frame_matrices(view, frame, next, fraction)
         {
             let (forward, right, up) = camera_axes(camera.yaw_deg, camera.pitch_deg);
-            let roll = if weapon.demo_time.is_some() { opts.damage_roll_deg } else { 0. };
+            let roll = opts.view_bob_pitch_roll_up[1] + opts.view_run_pitch_roll[1] + opts.damage_roll_deg;
             let (right, up) = weapon_axes(right, up, roll);
             let mut off = weapon.gun_offset;
             off[0] -= weapon.recoil_kick * 2.0;
-            off[2] += view_weapon_fov_drop(camera.fov, camera.width as f32 / camera.height as f32);
+            off[2] += view_weapon_fov_drop(weapon.base_fov_x.unwrap_or(camera.fov.x));
             let origin = std::array::from_fn(|i| {
                 camera.pos[i] + (off[0] * forward[i] + off[1] * right[i] + off[2] * up[i])
             });

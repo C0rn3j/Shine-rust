@@ -328,7 +328,7 @@ fn shipped_player_model_parses_alias_groups() {
         assert!(groups.iter().any(|g| *g == Some(3)), "{name}: expected Chest group 3");
         assert!(groups.iter().any(|g| *g == Some(4)), "{name}: expected Head group 4");
     }
-    // Straight-ahead shot at ShineNative's PLAYER_EYE_HEIGHT (48.0) must hit Chest (3), not Head (4).
+    // Straight-ahead shot at torso height (48.0) must hit Chest (3), not Head (4).
     assert_eq!(hit_group_for_bot_hit([0.0, 0.0, 48.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 3);
     assert_eq!(hit_group_for_bot_hit([0.0, 0.0, 56.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 4);
     assert_eq!(hit_group_for_bot_hit([0.0, 0.0, 32.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 2);

@@ -66,15 +66,12 @@ impl Projectile {
 
     pub(crate) fn fire_player(
         weapon_idx: usize,
-        mut eye: Vec3,
+        eye: Vec3,
         (dir, right, up): (Vec3, Vec3, Vec3),
         hand: f32,
         sonic_speed: f32,
         now: f32,
     ) -> Self {
-        // Server CPlayerState::nViewheight is 55 when standing (10117a80).
-        // The camera is lower; retain any offsets relative to the camera.
-        eye[2] += 55. - PLAYER_EYE_HEIGHT;
         let muzzle = match weapon_idx {
             3 => [
                 eye[0] + dir[0] * 2.0 + right[0] * (7.0 * hand),

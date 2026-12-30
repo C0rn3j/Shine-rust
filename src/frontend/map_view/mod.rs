@@ -430,15 +430,14 @@ impl Drop for LoadedMap {
     }
 }
 
-/// Orthonormal camera basis and projection shape for world-space viewmodel queries.
+/// Orthonormal camera basis and horizontal FOV for world-space viewmodel queries.
 #[derive(Clone, Copy, Debug)]
 pub struct CameraBasis {
     pub eye: [f32; 3],
     pub fwd: [f32; 3],
     pub right: [f32; 3],
     pub up: [f32; 3],
-    pub fov: f32,
-    pub aspect: f32,
+    pub fov_x: f32,
 }
 
 /// First-person viewmodel animation pose flags for tag/bone queries.
@@ -685,7 +684,7 @@ pub struct RenderCamera {
     pub pitch_deg: f32,
     pub width: i32,
     pub height: i32,
-    pub fov: f32,
+    pub fov: crate::renderer::projection::ViewFov,
 }
 
 /// First-person viewmodel and player-movement state passed to `LoadedMap::render`.
@@ -695,6 +694,8 @@ pub struct ViewWeaponFrame {
     pub demo_time: Option<f32>,
     /// Captured forward and up axes, including sub-degree camera roll.
     pub view_axes: Option<[[f32; 3]; 2]>,
+    /// Base horizontal `v_fov` cvar (unwarped), matching `ClientQueueFirstPersonWeaponModel`.
+    pub base_fov_x: Option<f32>,
     pub active_weapon: usize,
     pub recoil_kick: f32,
     pub fire_elapsed: Option<f32>,

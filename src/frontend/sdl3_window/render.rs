@@ -3,7 +3,8 @@ mod sub_windows;
 
 use std::time::Instant;
 
-use pulses::{Control, world_viewport};
+pub(super) use pulses::world_viewport;
+use pulses::Control;
 pub(super) use pulses::MenuPulses;
 use super::ffi::*;
 use super::gl_textures::*;
@@ -250,18 +251,35 @@ impl Sdl3Window {
                 (base_eye, self.cam_yaw, base_pitch)
             };
             let gamma = brightness_to_gamma(self.display_settings.brightness);
-            let render_fov = self.display_settings.fov as f32;
-            let render_fov = self.game_session.as_ref().map_or(render_fov, |s| {
-                s.presentation.zoom.vertical_fov(render_fov, self.zoom_fov, self.width, self.height)
-            });
+            let vp = unsafe { self.game_viewport_pixels() };
+            let intermission = self.game_session.as_ref().is_some_and(|s| s.match_result().is_some())
+                || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.is_intermission());
+            let reduced = self.view_size < 100 && !intermission;
+            let (world_x, world_y, view_w, view_h) = if reduced { world_viewport(vp, self.view_size) } else { vp };
+            let eff_eye = [
+                render_cam_pos[0],
+                render_cam_pos[1],
+                render_cam_pos[2] + if tp_player.is_none() { bob_pru[2] } else { 0.0 },
+            ];
+            let submerged = map.point_in_liquid(eff_eye);
+            let fov_time = self.demo_player.as_ref().zip(self.demo_last_snapshot.as_ref())
+                .map_or_else(|| f64::from(demo_time.unwrap_or(time_sec)), |(player, snap)| player.presentation_time(snap));
+            let zoom_fraction = self.game_session.as_ref().map_or(0.0, |s| s.presentation.zoom.fraction);
+            let render_fov = crate::renderer::projection::calculate_view_fov(
+                self.display_settings.fov as f32,
+                self.zoom_fov,
+                zoom_fraction,
+                view_w,
+                view_h,
+                submerged,
+                intermission,
+                fov_time,
+            );
             #[cfg(test)]
             let (render_fov, dmg_roll) = demo_capture::projection(render_fov, dmg_roll);
-            let vp = unsafe { self.game_viewport_pixels() };
             let gamma_fbo_active = (gamma - 1.0).abs() > 1e-3 && unsafe { self.gamma_post.begin_scene(vp) };
-            let reduced = self.view_size < 100 && !self.game_session.as_ref().is_some_and(|s| s.match_result().is_some());
             if reduced {
-                let (x, y, width, height) = world_viewport(vp, self.view_size);
-                unsafe { glViewport(x, y, width, height); }
+                unsafe { glViewport(world_x, world_y, view_w, view_h); }
             }
             let map = self.active_map.as_mut().unwrap();
             let (mut preview_projs, mut preview_imps) = self.gallery.as_mut()
@@ -290,8 +308,8 @@ impl Sdl3Window {
                     pos: render_cam_pos,
                     yaw_deg: render_cam_yaw,
                     pitch_deg: render_cam_pitch,
-                    width: self.width,
-                    height: self.height,
+                    width: view_w,
+                    height: view_h,
                     fov: render_fov,
                 },
                 demo_time.unwrap_or(time_sec),
@@ -300,6 +318,7 @@ impl Sdl3Window {
                         .map(|(player, snap)| player.presentation_time(snap) as f32),
                     active_weapon: widx,
                     view_axes: None,
+                    base_fov_x: Some(self.display_settings.fov as f32),
                     recoil_kick: recoil,
                     fire_elapsed: self.game_session.as_ref().and_then(|s| s.local_player().weapon_fire_animation)
                         .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
@@ -453,7 +472,7 @@ impl Sdl3Window {
                             p.weapon_fire_animation.filter(|(w, _)| *w == p.active_weapon).map(|(_, e)| e)
                         }),
                     local_player_on_ground: self.game_session.as_ref().map_or(true, |s| s.local_player().on_ground),
-                    local_player_crouching: self.keys_held.contains(&SDLK_C),
+                    local_player_crouching: self.game_session.as_ref().is_some_and(|s| s.local_player().crouching),
                     local_player_aim_pitch: if self.demo_player.is_some() { -base_pitch } else { base_pitch },
                     local_player_switch_progress: self.game_session.as_ref().and_then(|s| {
                         let p = s.local_player();
@@ -629,9 +648,9 @@ impl Sdl3Window {
                     if self.show_map_info {
                         draw_solid_rect(8.0, INFO_Y, (w - 16.0).min(640.0), INFO_HEIGHT, 0.03, 0.05, 0.09, 0.68);
                         let line1 = format!(
-                            "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  {}x{}  vFOV {render_fov:.2}",
+                            "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  {}x{}  FOV {:.1}x{:.2}",
                             if noclip { "NOCLIP" } else { "WALK" },
-                            self.width, self.height,
+                            view_w, view_h, render_fov.x, render_fov.y,
                         );
                         // Match the eye and angles used by the world view, including bob.
                         let mut eye = render_cam_pos;

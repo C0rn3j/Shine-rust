@@ -96,7 +96,7 @@ fn display_settings_round_trip_and_reject_invalid_values() {
     );
     assert!(invalid.vsync);
     assert!(invalid.linear_filter);
-    assert_eq!(invalid.fov, 75);
+    assert_eq!(invalid.fov, 90);
     assert_eq!(invalid.brightness, 100);
     assert_eq!(invalid.gl_backend, GlBackendKind::default_for_platform());
 }
@@ -804,7 +804,7 @@ fn shine_toml_round_trips_all_sections_atomically() {
 
     // Invalid / out-of-range values fall back safely to defaults
     let bad = super::super::ShineConfig::parse("[display]\nfov = 999\nbrightness = -5\n[player]\ncrosshair_type = 42\n");
-    assert_eq!(bad.display.fov, 75);
+    assert_eq!(bad.display.fov, 90);
     assert_eq!(bad.display.brightness, 100);
     assert_eq!(bad.player.crosshair_type, 3);
 

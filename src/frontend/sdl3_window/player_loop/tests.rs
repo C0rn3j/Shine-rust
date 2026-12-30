@@ -421,6 +421,7 @@ fn single_shot_across_multi_tick_frame_produces_one_effect() {
         &frame_events,
         &opts,
         3.5,
+        90.0,
         &loc,
         &mut hud_feed,
         3.0,
@@ -625,7 +626,7 @@ fn landing_event_drives_weapon_spring_dip_smoothly_for_normal_and_rocket_weapons
             ground_jump_sound: None,
         }];
         let _ = consume_presentation_events(
-            &mut map, &ms, &mut pres, Some(pid), &events, &opts, 3.5, &loc, &mut hud_feed, 3.0, &mut audio, 0.0,
+            &mut map, &ms, &mut pres, Some(pid), &events, &opts, 3.5, 90.0, &loc, &mut hud_feed, 3.0, &mut audio, 0.0,
         );
         assert_eq!(pres.view_weapon_spring.vel_z, expected_vel, "weapon {weapon}");
         apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &cmd, 0.05, &opts, true, &mut audio, 0.05);
@@ -676,7 +677,7 @@ fn grenade_detonation_variants_spawn_debris_and_smoke_trails() {
             kind,
         }];
         let _ = consume_presentation_events(
-            &mut map, &ms, &mut pres, None, &events, &opts, 3.5, &loc, &mut hud_feed, 3.0, &mut audio, 1.0,
+            &mut map, &ms, &mut pres, None, &events, &opts, 3.5, 90.0, &loc, &mut hud_feed, 3.0, &mut audio, 1.0,
         );
         assert_eq!(
             map.debris_fragment_count(),

@@ -22,7 +22,7 @@ use crate::frontend::map_view::{
     apply_armor_absorption, apply_body_group_damage, apply_medipack_tactical_healing,
     calculate_fall_damage_from_speed, camera_axes, compute_fall_impact_speed,
     is_robotic_player_model, tactical_jump_speed, BotVoice, HumanBotTarget, MapWorld,
-    SurfaceMaterial, PLAYER_EYE_HEIGHT,
+    SurfaceMaterial, PLAYER_EYE_HEIGHT, PLAYER_HEIGHT, PLAYER_RADIUS,
 };
 
 use super::combat::{
@@ -312,6 +312,14 @@ pub fn step_match(
         let attack_active = cmd.is_active(CommandButtons::ATTACK);
         let jump_active = cmd.is_active(CommandButtons::JUMP);
         let crouching = cmd.is_active(CommandButtons::CROUCH);
+        if p.health <= 0 || p.noclip || p.fly {
+            p.crouching = false;
+        } else if crouching {
+            p.crouching = true;
+        } else if p.crouching && !map.box_solid(p.feet_pos, PLAYER_RADIUS, PLAYER_HEIGHT) {
+            p.crouching = false;
+        }
+        let crouching = p.crouching;
 
         let mut wish = cmd.wish_xy();
         let has_wish_input = wish[0].abs() > 0.0 || wish[1].abs() > 0.0;
@@ -556,7 +564,7 @@ pub fn step_match(
         .map(|&(pid, ref cmd)| {
             let p = match_state.players.get(pid).unwrap();
             let (aim, _, _) = camera_axes(cmd.aim_yaw_deg, cmd.aim_pitch_deg);
-            let eye = [p.feet_pos[0], p.feet_pos[1], p.feet_pos[2] + PLAYER_EYE_HEIGHT];
+            let eye = [p.feet_pos[0], p.feet_pos[1], p.feet_pos[2] + p.eye_height()];
             let aimed_bot = (p.health > 0)
                 .then(|| map.target_bot_under_crosshair(eye, aim, 1600.0))
                 .flatten();

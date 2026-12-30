@@ -15,12 +15,8 @@ use super::RenderFrame;
 impl RenderFrame<'_> {
     pub(super) fn procedure_planes(&self) -> [[f32; 4]; 4] {
         // 20048dd0 truncates the rotation of each side plane to whole degrees.
-        let rounded = |angle: f32| 180.0 - 2.0 * ((180.0 - angle) * 0.5).trunc();
-        let vfov = rounded(self.fov);
-        let hfov = rounded(2.0 * ((self.fov * 0.5).to_radians().tan() * self.aspect as f32).atan().to_degrees());
-        let ratio = (hfov * 0.5).to_radians().tan() / (vfov * 0.5).to_radians().tan();
         super::math::frustum_planes_world(self.eff_cam_pos, self.camera.yaw_deg,
-            self.eff_pitch_deg, self.eff_roll_deg, vfov, ratio)
+            self.eff_pitch_deg, self.eff_roll_deg, self.fov.og_cull_fov())
     }
 }
 
@@ -352,7 +348,7 @@ impl LoadedMap {
                 // The loading views share a material timestamp, so they consume
                 // one simulation step at the unresolved map spawn.
                 let load_planes = super::math::frustum_planes_world(self.load_view,
-                    self.spawn_yaw - 90., 0., 0., frame.fov, frame.aspect as f32);
+                    self.spawn_yaw - 90., 0., 0., frame.fov);
                 self.bind_visible_procedures(frame, self.pvs_source_leaf(self.load_view), &load_planes,
                     &[(frame.time_sec, crate::engine::demo::LOAD_MATERIAL_TIME as f32)], self.load_view, false);
             } else {

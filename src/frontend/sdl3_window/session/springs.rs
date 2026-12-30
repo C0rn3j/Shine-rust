@@ -273,14 +273,27 @@ impl ViewZoom {
         self.fraction = (self.fraction + if self.enabled { step } else { -step }).clamp(0.0, 1.0);
     }
 
-    // Native display settings use vertical degrees; ShineEng interpolates horizontally.
-    pub(in crate::frontend::sdl3_window) fn vertical_fov(&self, base: f32, zoom: f32, width: i32, height: i32) -> f32 {
-        if self.fraction == 0.0 {
-            return base;
-        }
-        let aspect = width.max(1) as f32 / height.max(1) as f32;
-        let normal = 2.0 * ((base * 0.5).to_radians().tan() * aspect).atan().to_degrees();
-        let horizontal = normal + (zoom - normal) * self.fraction;
-        2.0 * ((horizontal * 0.5).to_radians().tan() / aspect).atan().to_degrees()
+    /// Computes `(fov_x, fov_y)` matching `ShineEng::ClientCalculateViewFieldOfView` (`0x10015940`).
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::frontend::sdl3_window) fn view_fov(
+        &self,
+        base_horizontal: f32,
+        zoom_horizontal: f32,
+        width: i32,
+        height: i32,
+        submerged: bool,
+        intermission: bool,
+        time_sec: f64,
+    ) -> crate::renderer::projection::ViewFov {
+        crate::renderer::projection::calculate_view_fov(
+            base_horizontal,
+            zoom_horizontal,
+            self.fraction,
+            width,
+            height,
+            submerged,
+            intermission,
+            time_sec,
+        )
     }
 }

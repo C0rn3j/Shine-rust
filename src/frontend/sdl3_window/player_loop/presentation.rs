@@ -274,6 +274,7 @@ pub(super) fn consume_presentation_events(
     events: &[GameplayEvent],
     options: &GameOptionsSettings,
     cartridge_case_time: f32,
+    view_fov_x: f32,
     loc: &LocalizationTable,
     hud_feed: &mut Vec<(Vec<u8>, f32)>,
     scr_centertime: f32,
@@ -546,7 +547,7 @@ pub(super) fn consume_presentation_events(
                     Some(map.view_weapon_barrel_world_pos(
                         *weapon_idx,
                         crate::frontend::map_view::CameraBasis {
-                            eye: *eye, fwd, right: basis_right, up, fov: 90.0, aspect: 4.0 / 3.0,
+                            eye: *eye, fwd, right: basis_right, up, fov_x: view_fov_x,
                         },
                         crate::frontend::map_view::ViewWeaponPose {
                             fire_elapsed, release_elapsed, shotgun_reload: p.ammo[2] > 0,
@@ -629,7 +630,7 @@ pub(super) fn consume_presentation_events(
                         map.view_weapon_barrel_world_pos(
                             7,
                             crate::frontend::map_view::CameraBasis {
-                                eye: *barrel, fwd, right: basis_right, up, fov: 90.0, aspect: 4.0 / 3.0,
+                                eye: *barrel, fwd, right: basis_right, up, fov_x: view_fov_x,
                             },
                             crate::frontend::map_view::ViewWeaponPose {
                                 fire_elapsed, release_elapsed: p.elektra_release_elapsed, shotgun_reload: p.ammo[2] > 0,
@@ -1050,6 +1051,7 @@ impl Sdl3Window {
                 &events,
                 &self.game_options,
                 self.cartridge_case_time,
+                self.display_settings.fov as f32,
                 &self.sub_menu.localization,
                 &mut self.hud_feed,
                 self.scr_centertime,
@@ -1078,7 +1080,7 @@ impl Sdl3Window {
             self.cam_pos = [
                 p.feet_pos[0],
                 p.feet_pos[1],
-                p.feet_pos[2] + PLAYER_EYE_HEIGHT,
+                p.feet_pos[2] + p.eye_height(),
             ];
             if frame_dt > 0.0 && sess.match_state.briefing_text.is_none() && (!p.noclip || p.death_cam.is_some()) {
                 self.sfx.set_listener(self.cam_pos, self.cam_yaw);

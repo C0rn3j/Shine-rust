@@ -23,7 +23,7 @@ impl Default for DisplaySettings {
             vsync: true,
             linear_filter: true,
             lightmaps: true,
-            fov: 75,
+            fov: crate::renderer::projection::DEFAULT_HORIZONTAL_FOV as i32,
             brightness: 100,
             gl_backend: crate::frontend::gl_backend::GlBackendKind::default_for_platform(),
         }

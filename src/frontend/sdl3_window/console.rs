@@ -355,7 +355,6 @@ pub(super) const OG_SAVEGAME_CVARS: &[(&str, &str)] = &[
     ("v_ThirdPerson", "0"),
     ("v_ThirdPersonAngle", "0"),
     ("v_ThirdPersonRange", "50"),
-    ("v_fov", "90"),
     ("v_mViewKolbasa_aphases_accel", "0.7"),
     ("v_mViewKolbasa_avel_accel", "4.0"),
     ("v_mViewKolbasa_aconst_deccel", "0.0002"),
@@ -530,8 +529,10 @@ impl Sdl3Window {
             "cl_alwaysrun" => ("cl_alwaysrun", b(self.game_options.always_run)),
             "cl_autoswitch" => ("cl_AutoSwitch", b(self.game_options.auto_switch_weapon)),
             "cl_identitytarget" => ("cl_IdentityTarget", b(self.game_options.target_id)),
+            "fov" => ("fov", self.display_settings.fov.to_string()),
             "scr_drawfps" => ("scr_drawfps", b(self.scr_drawfps)),
             "v_drawgun" => ("v_DrawGun", b(self.game_options.show_weapon)),
+            "v_fov" => ("v_fov", self.display_settings.fov.to_string()),
             _ => return None,
         };
         Some(format!("\"{canonical}\" is \"{val}\""))
@@ -541,9 +542,12 @@ impl Sdl3Window {
         let lower = name.to_ascii_lowercase();
         let as_bool = || val.parse::<i32>().ok().map(|v| v != 0);
         match lower.as_str() {
-            "fov" => {
-                if let Ok(v) = val.parse::<i32>() && (50..=120).contains(&v) {
-                    self.display_settings.fov = v;
+            "fov" | "v_fov" => {
+                if let Ok(v) = val.parse::<f32>()
+                    && v.is_finite()
+                    && (FOV_MIN as f32..=FOV_MAX as f32).contains(&v)
+                {
+                    self.display_settings.fov = v.round() as i32;
                 }
             }
             "viewsize" => {
@@ -629,6 +633,7 @@ impl Sdl3Window {
             ("cl_Name", self.player_setup.name.clone()),
             ("g_forceRespawn", self.force_respawn_delay.to_string()),
             ("v_DrawGun", b(self.game_options.show_weapon)),
+            ("v_fov", self.display_settings.fov.to_string()),
             ("v_zoomfov", self.zoom_fov.to_string()),
         ] {
             pairs.push((name.to_string(), val));
@@ -1287,6 +1292,7 @@ mod savegame_cvar_tests {
             "scr_drawfps",
             "sv_gametype",
             "v_drawgun",
+            "v_fov",
             "v_zoomfov",
             "viewsize",
         ] {
@@ -1304,6 +1310,10 @@ mod savegame_cvar_tests {
             let lower = canonical.to_ascii_lowercase();
             assert!(seen.insert(lower), "duplicate OG savegame cvar: {canonical}");
         }
-        assert_eq!(OG_SAVEGAME_CVARS.len(), 47);
+        assert!(
+            !seen.contains("v_fov"),
+            "v_fov must be backed directly by display_settings.fov, not OG_SAVEGAME_CVARS"
+        );
+        assert_eq!(OG_SAVEGAME_CVARS.len(), 46);
     }
 }

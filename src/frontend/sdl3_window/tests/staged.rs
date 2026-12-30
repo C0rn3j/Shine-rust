@@ -250,21 +250,35 @@ fn staged_console_rotation() {
 }
 
 #[test]
-fn zoom_interpolates_horizontal_angles_and_restores_vertical_fov() {
+fn zoom_interpolates_horizontal_angles_and_restores_fov() {
     let mut zoom = super::super::session::ViewZoom::default();
-    let horizontal = |zoom: &super::super::session::ViewZoom| {
-        let y = zoom.vertical_fov(90.0, 22.0, 1600, 900);
-        2.0 * ((y * 0.5).to_radians().tan() * 16.0 / 9.0).atan().to_degrees()
+    let fov = |zoom: &super::super::session::ViewZoom| {
+        zoom.view_fov(90.0, 22.0, 1600, 900, false, false, 0.0)
     };
-    let normal = horizontal(&zoom);
+    let normal = fov(&zoom);
+    assert_eq!(normal.x, 90.0);
+    assert!((normal.y - 58.71551).abs() < 0.001);
     zoom.enabled = true;
     zoom.advance(0.075);
-    assert!((horizontal(&zoom) - (normal + 22.0) * 0.5).abs() < 0.001);
+    let mid = fov(&zoom);
+    assert!((mid.x - (90.0 + 22.0) * 0.5).abs() < 0.001);
     zoom.advance(0.075);
-    assert!((horizontal(&zoom) - 22.0).abs() < 0.001);
+    let zoomed = fov(&zoom);
+    assert!((zoomed.x - 22.0).abs() < 0.001);
     zoom.enabled = false;
     zoom.advance(0.15);
-    assert_eq!(zoom.vertical_fov(90.0, 22.0, 1600, 900), 90.0);
+    assert_eq!(fov(&zoom), normal);
+}
+
+#[test]
+fn player_eye_height_matches_og_standing_and_crouching() {
+    let mut p = crate::frontend::match_sim::PlayerState::new_spawned([0.0; 3], b"baster".to_vec(), None, None);
+    assert_eq!(p.eye_height(), 55.0);
+    p.crouching = true;
+    assert_eq!(p.eye_height(), 35.0);
+    p.reset_death_loadout(0.0);
+    assert!(!p.crouching);
+    assert_eq!(p.eye_height(), 55.0);
 }
 
 #[test]

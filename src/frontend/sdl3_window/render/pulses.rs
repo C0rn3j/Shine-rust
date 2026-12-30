@@ -117,7 +117,7 @@ fn staged_menu_shimmer() {
     assert!(shimmer > 100);
 }
 
-pub(super) fn world_viewport((x, y, w, h): (i32, i32, i32, i32), percent: i32) -> (i32, i32, i32, i32) {
+pub(in crate::frontend::sdl3_window) fn world_viewport((x, y, w, h): (i32, i32, i32, i32), percent: i32) -> (i32, i32, i32, i32) {
     if percent >= 100 { return (x, y, w, h); }
     let scale = |v: i32| (v * percent.clamp(30, 100) / 100 & !1).max(1);
     let (width, height) = (scale(w), scale(h));

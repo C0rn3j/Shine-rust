@@ -192,9 +192,9 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                     if projection_aspect.is_some_and(|v| !(0.1..=10.0).contains(&v)) {
                         return Err(format!("projection aspect out of range: {spec:?}"));
                     }
-                    let vfov = nums.get(6).copied().unwrap_or(75.0);
-                    if !(0.01..=179.0).contains(&vfov) {
-                        return Err(format!("vertical FOV out of range: {vfov}"));
+                    let vfov = nums.get(6).copied();
+                    if vfov.is_some_and(|v| !(0.01..=179.0).contains(&v)) {
+                        return Err(format!("vertical FOV out of range: {}", vfov.unwrap()));
                     }
                     cfg.shots.push(RenderSnapshotShot {
                         name: name.trim().to_string(),
@@ -240,7 +240,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             "--help" | "-h" => {
                 eprintln!(
                     "Usage: ShineNative --render-snapshot --backend legacy|modern --map <name>\n\
-                     \x20 --shots \"name:x,y,z,yaw,pitch,time[,vfov[,material_time[,aspect]]];...\" --out-dir <dir> (vfov defaults to 75 degrees)\n\
+                     \x20 --shots \"name:x,y,z,yaw,pitch,time[,vfov[,material_time[,aspect]]];...\" --out-dir <dir> (defaults to OG 90 deg horizontal FOV)\n\
                      \x20 [--save-shot name] (repeat to save selected shots only; all shots still render)\n\
                      \x20 [--sonic-at x,y,z] (cloud at 0s, burst at 0.1s; chronological shots)\n\
                      \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\

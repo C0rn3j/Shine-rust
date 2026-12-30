@@ -53,6 +53,8 @@ pub struct PlayerPose {
 impl PlayerState {
     /// EPlayerMoveType::PM_DEAD. Camera-only recordings can have zero health.
     pub fn is_dead(&self) -> bool { self.fields[1] == 3 }
+    /// EPlayerMoveType::PM_INTERMISSION.
+    pub fn is_intermission(&self) -> bool { self.fields[1] == 5 }
     pub fn teleported_from(&self, old: &Self) -> bool {
         self.client_entity_index() == old.client_entity_index()
             && (self.fields[49] ^ old.fields[49]) & 0x40000 != 0

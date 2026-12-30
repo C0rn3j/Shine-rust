@@ -113,10 +113,12 @@ the final vertical FOV divided by 75, including any view distortion.
 
 ## `ShineNative` Implementation
 
+- [`src/renderer/projection.rs`](../src/renderer/projection.rs) — unified horizontal/vertical FOV conversion, zoom blending, underwater/intermission warp, `RendOGL` frustum half-extents, and viewmodel FOV drop
 - [`src/engine/input_tokens.rs`](../src/engine/input_tokens.rs) — key/button token definitions
 - [`src/frontend/sdl3_window/input.rs`](../src/frontend/sdl3_window/input.rs) — SDL3 keyboard/mouse translation and bindings
 - [`src/frontend/sdl3_window/view_motion.rs`](../src/frontend/sdl3_window/view_motion.rs) — view bob, roll, landing spring, and damage kick
-- [`src/frontend/sdl3_window/session/springs.rs`](../src/frontend/sdl3_window/session/springs.rs) — camera spring state
+- [`src/frontend/sdl3_window/session/springs.rs`](../src/frontend/sdl3_window/session/springs.rs) — camera spring state and zoom wrapper
+- [`src/frontend/map_view/types/world.rs`](../src/frontend/map_view/types/world.rs) — standing (`55.0`) and crouching (`35.0`) eye heights matching OG `viewHeight`
 
 ## Open Questions & Gaps
 

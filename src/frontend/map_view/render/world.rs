@@ -6,7 +6,7 @@ use super::super::gl::*;
 use super::super::render_surfaces::*;
 use super::super::types::*;
 use super::super::*;
-use super::math::{aabb_outside_frustum, frustum_planes_world, overlay_uv};
+use super::math::{aabb_outside_frustum, overlay_uv};
 use super::RenderFrame;
 use super::water_order::WorldOrder;
 
@@ -79,13 +79,7 @@ impl LoadedMap {
     }}
 
     pub(super) fn surface_order(&self, frame: &RenderFrame<'_>) -> WorldOrder {
-        // 20048dd0 truncates (180 - field of view) before integer
-        // division by two when rotating the four culling planes.
-        let rounded = |angle:f32| 180.0 - 2.0 * ((180.0-angle)*0.5).trunc();
-        let vfov = rounded(frame.fov);
-        let hfov = rounded(2.0*((frame.fov*0.5).to_radians().tan()*frame.aspect as f32).atan().to_degrees());
-        let ratio = (hfov*0.5).to_radians().tan() / (vfov*0.5).to_radians().tan();
-        let planes = frustum_planes_world(frame.eff_cam_pos,frame.camera.yaw_deg,frame.eff_pitch_deg,frame.eff_roll_deg,vfov,ratio);
+        let planes = frame.procedure_planes();
         self.world_order(&planes, frame.pvs_src, RenderCamera {
             pos: frame.eff_cam_pos, pitch_deg: frame.eff_pitch_deg, ..frame.camera
         }, frame.weapon, frame.time_sec, frame.opts)

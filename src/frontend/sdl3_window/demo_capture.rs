@@ -7,24 +7,20 @@ thread_local! {
     // without replacing the real benchmark clock in interactive builds.
     pub(super) static HUD_TIME: Cell<Option<f32>> = const { Cell::new(None) };
     pub(super) static TIME: Cell<Option<f64>> = const { Cell::new(None) };
-    static REQUEST: Cell<Option<(Option<u32>, (f32, Option<f32>))>> = const { Cell::new(None) };
+    static REQUEST: Cell<Option<(Option<u32>, Option<(crate::renderer::projection::ViewFov, f32)>)>> = const { Cell::new(None) };
+    static LAST_PROJECTION: Cell<Option<(crate::renderer::projection::ViewFov, f32)>> = const { Cell::new(None) };
 }
 
-fn original_vertical_fov(width: i32, height: i32) -> f32 {
-    // tan(horizontal_fov / 2) = 1 for the original 90-degree view.
-    (2.0 * (height as f32 / width as f32).atan()).to_degrees()
-}
-
-#[test]
-fn original_projection_matches_dll() {
-    assert!((original_vertical_fov(1280, 720) - 58.71551).abs() < 0.0001);
-    assert!((original_vertical_fov(800, 600) - 73.73979).abs() < 0.0001);
-}
-
-pub(super) fn projection(fov: f32, roll: f32) -> (f32, f32) {
-    REQUEST.get().map_or((fov, roll), |(_, (vertical, override_roll))| {
-        (vertical, override_roll.unwrap_or(roll))
-    })
+pub(super) fn projection(
+    fov: crate::renderer::projection::ViewFov,
+    roll: f32,
+) -> (crate::renderer::projection::ViewFov, f32) {
+    let result = REQUEST
+        .get()
+        .and_then(|(_, override_proj)| override_proj)
+        .unwrap_or((fov, roll));
+    LAST_PROJECTION.set(Some(result));
+    result
 }
 
 pub(super) fn readback(width: i32, height: i32) {
@@ -67,7 +63,7 @@ fn staged_player_spawn() {
         }
         assert_eq!(window.active_map.as_ref().unwrap().player_burst_count(), 1);
         for n in 0..3 {
-            REQUEST.set(Some((Some(index as u32 * 10 + n), (window.display_settings.fov as f32, None))));
+            REQUEST.set(Some((Some(index as u32 * 10 + n), None)));
             window.clear_and_swap();
         }
         assert_eq!(unsafe { crate::frontend::gl_backend::glGetError() }, 0);
@@ -118,33 +114,37 @@ fn capture_timedemo() {
             .as_ref()
             .expect("missing recorded pose");
         let override_projection = if camera.is_empty() {
-            let vertical = original_vertical_fov(window.width, window.height);
-            assert!((50.0..=120.0).contains(&vertical), "projection outside native FOV range");
-            (vertical, None)
+            None
         } else {
             window.cam_pos.copy_from_slice(&camera[..3]);
             window.cam_yaw = camera[3];
             window.cam_pitch = camera[4];
-            (camera[6], Some(camera[5]))
+            let view_fov = crate::renderer::projection::ViewFov::from_vertical_dimensions(
+                camera[6], window.width, window.height,
+            );
+            Some((view_fov, camera[5]))
         };
+        let meta = (player.presentation_time(snap), snap.sequence, snap.server_time);
+        LAST_PROJECTION.set(None);
         REQUEST.set(Some((save.then_some(n), override_projection)));
+        window.clear_and_swap();
+        assert!(REQUEST.get().is_none(), "missing game framebuffer");
         if save {
-            let (fov, roll) = projection(window.display_settings.fov as f32, window.demo_view.roll);
+            let (fov, roll) = LAST_PROJECTION.get().expect("missing rendered projection");
             let [x, y, z] = window.cam_pos;
             std::fs::write(
                 format!("native-{n}.txt"),
                 format!(
-                    "{} {} {} {x} {y} {z} {} {} {roll} {fov}",
-                    player.presentation_time(snap),
-                    snap.sequence,
-                    snap.server_time,
+                    "{} {} {} {x} {y} {z} {} {} {roll} {}",
+                    meta.0,
+                    meta.1,
+                    meta.2,
                     window.cam_yaw,
-                    window.cam_pitch.clamp(-89.0, 89.0)
+                    window.cam_pitch.clamp(-89.0, 89.0),
+                    fov.y
                 ),
             )
             .unwrap();
         }
-        window.clear_and_swap();
-        assert!(REQUEST.get().is_none(), "missing game framebuffer");
     }
 }

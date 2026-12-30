@@ -235,7 +235,7 @@ OpenGL backend.
 
 | Report row | Inputs to the comparison run | What to check |
 |---|---|---|
-| `playback` | Native timedemo clock, camera and snapshot selection; test projection with 90° horizontal FOV. | Clock drift, snapshot choice, camera motion and the resulting image. |
+| `playback` | Native timedemo clock, camera, snapshot selection and unified 90° horizontal FOV. | Clock drift, snapshot choice, camera motion and the resulting image. |
 | `render` | Original client time, eye, yaw, pitch, roll and vertical FOV supplied to native playback every frame. | Remaining differences in entities, animation, HUD, effects and rendering. |
 | `repeat` | A second original run, enabled with `--repeat`. | How much the original images vary under the same settings. |
 
@@ -244,10 +244,10 @@ one with `--mode playback` or `--mode render`.
 
 The measured original projection spans 90° horizontally. The corresponding
 vertical angle is `2 × atan(height / width)` converted to degrees:
-**58.716° at 1280×720** and **73.740° at 800×600**. The playback test
-computes this angle from the viewport; render mode reads the original
-projection scales. The native renderer supports 50–120° vertically.
-ShineNative's normal default remains **75° vertical**.
+**58.716° at 1280×720** and **73.740° at 800×600**. ShineNative now uses
+this same horizontal FOV model everywhere via `src/renderer/projection.rs`
+(default **90° horizontal**, range `50–120°`), without a playback-test
+override. Render mode passes the original vertical angle and aspect directly.
 
 ### Reading the results
 

@@ -53,8 +53,7 @@ pub(super) struct RenderFrame<'a> {
     pub(super) cam_up: [f32; 3],
     pub(super) model_basis: [[f32; 3]; 3],
     pub(super) captured_view: Option<[f32; 16]>,
-    pub(super) aspect: f64,
-    pub(super) fov: f32,
+    pub(super) fov: crate::renderer::projection::ViewFov,
     pub(super) eff_pitch_deg: f32,
     pub(super) eff_roll_deg: f32,
     pub(super) frustum_planes: [[f32; 4]; 4],
@@ -118,7 +117,7 @@ impl LoadedMap {
         // Portal and main views must draw the same trajectories.
         self.advance_world_effects(time_sec);
         let RenderCamera {
-            pos: cam_pos, yaw_deg, pitch_deg, width: win_w, height: win_h, fov,
+            pos: cam_pos, yaw_deg, pitch_deg, width: _, height: _, fov,
         } = camera;
         self.last_time.set(time_sec);
         let pvs_cam_pos = if opts.lock_pvs {
@@ -162,9 +161,13 @@ impl LoadedMap {
         let lightmaps = opts.lightmaps && !opts.full_bright;
         // ClientUpdateAnimatedColorTable (0x1000a890) advances lightstyles at 10.0 Hz.
         let lightstyle_tick = (time_sec * 10.0).trunc() as i64;
-        let aspect = opts.projection_aspect.map(f64::from)
-            .unwrap_or_else(|| (win_w.max(1) as f64) / (win_h.max(1) as f64));
-        let fov = fov.clamp(0.01, 179.0);
+        let fov = match opts.projection_aspect {
+            Some(a) => crate::renderer::projection::ViewFov::from_vertical(fov.y, f64::from(a)),
+            None => crate::renderer::projection::ViewFov {
+                x: fov.x.clamp(0.01, 179.0),
+                y: fov.y.clamp(0.01, 179.0),
+            },
+        };
         let (bob_tilt, bob_up) = if opts.third_person_player.is_none() {
             (
                 (
@@ -180,7 +183,7 @@ impl LoadedMap {
         let eff_pitch_deg = pitch_deg + bob_tilt.0;
         let eff_roll_deg = bob_tilt.1 + opts.damage_roll_deg;
         let frustum_planes = frustum_planes_world(
-            eff_cam_pos, yaw_deg, eff_pitch_deg, eff_roll_deg, fov, aspect as f32,
+            eff_cam_pos, yaw_deg, eff_pitch_deg, eff_roll_deg, fov,
         );
         self.update_animated_lightmaps(time_sec, &opts, &frustum_planes, lightstyle_tick);
 
@@ -194,10 +197,7 @@ impl LoadedMap {
 
         let near = f64::from(opts.z_near.max(0.1));
         let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
-        // A horizontal zoom of 22 degrees projects to about 12.5 vertical at 16:9.
-        let top = near * (f64::from(fov) * 0.5).to_radians().tan();
-        // The original stores the viewport ratio as a float before projection.
-        let right = top * if weapon.demo_time.is_some() { f64::from(aspect as f32) } else { aspect };
+        let (right, top) = fov.frustum_half_extents(near);
         let forward = camera_axes(yaw_deg, eff_pitch_deg).0;
         let far_limit = math::far_clip_limit(near, far);
         let far_plane = math::far_clip_plane(eff_cam_pos, forward, far_limit);
@@ -217,9 +217,10 @@ impl LoadedMap {
         let (cam_forward, cam_right, cam_up) = camera_axes(yaw_deg, pitch_deg);
         let basis = weapon.view_axes.map(|[fwd, up]|
             [cross3(fwd, up), up, fwd.map(|v| -v)])
-            .or_else(|| weapon.demo_time.map(|_| view_basis(yaw_deg + 90., eff_pitch_deg, eff_roll_deg)));
-        let model_basis = basis.unwrap_or([cam_right, cam_up, cam_forward.map(|v| -v)]);
-        let captured_view = basis.map(|axes| stored_view_matrix(axes, eff_cam_pos));
+            .unwrap_or_else(|| view_basis(yaw_deg + 90., eff_pitch_deg, eff_roll_deg));
+        let model_basis = basis;
+        let view_matrix = stored_view_matrix(basis, eff_cam_pos);
+        let captured_view = Some(view_matrix);
         let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
         let frame = RenderFrame {
             camera,
@@ -231,7 +232,6 @@ impl LoadedMap {
             cam_up,
             model_basis,
             captured_view,
-            aspect,
             fov,
             eff_pitch_deg,
             eff_roll_deg,
@@ -287,15 +287,7 @@ impl LoadedMap {
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
-            if let Some(view) = captured_view {
-                glMultMatrixf(view.as_ptr());
-            } else {
-                glRotatef(eff_roll_deg, 0.0, 0.0, 1.0);
-                glRotatef(eff_pitch_deg, 1.0, 0.0, 0.0);
-                glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
-                glMultMatrixf(Z_UP_TO_Y_UP.as_ptr());
-                glTranslatef(-eff_cam_pos[0], -eff_cam_pos[1], -eff_cam_pos[2]);
-            }
+            glMultMatrixf(view_matrix.as_ptr());
 
             glEnable(GL_DEPTH_TEST);
             glDepthFunc(GL_LEQUAL);

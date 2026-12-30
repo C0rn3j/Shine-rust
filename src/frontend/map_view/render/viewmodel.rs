@@ -17,6 +17,7 @@ impl LoadedMap {
         let ViewWeaponFrame {
             demo_time,
             view_axes,
+            base_fov_x,
             active_weapon,
             recoil_kick,
             fire_elapsed: weapon_fire_elapsed,
@@ -42,11 +43,12 @@ impl LoadedMap {
         let weapon_time = demo_time.unwrap_or(frame.time_sec);
         let bob_ang = viewmodel_bob_angles(weapon_time, horizontal_speed, signed_stride, active_weapon);
         let dedicated_view = hand.view.is_some();
+        let drop_fov_x = base_fov_x.unwrap_or(frame.fov.x);
         if dedicated_view {
             glTranslatef(
                 v_gun_offset[1],
                 v_gun_offset[0] - recoil_kick * 2.0,
-                view_weapon_fov_drop(frame.fov, frame.aspect as f32) + v_gun_offset[2],
+                view_weapon_fov_drop(drop_fov_x) + v_gun_offset[2],
             );
         } else {
             glTranslatef(
@@ -138,22 +140,19 @@ impl LoadedMap {
                 weapon_mv[col] * frame.cam_right[i] + weapon_mv[col + 1] * frame.cam_up[i]
                     - weapon_mv[col + 2] * frame.cam_forward[i]
             });
-            let (forward, right, up, camera_basis) = if demo_time.is_some() {
-                let (right, up) = weapon_axes(frame.cam_right, frame.cam_up, frame.eff_roll_deg);
-                (frame.cam_forward, right, up, [right, up, frame.model_basis[2]])
-            } else if frame.eff_roll_deg == 0.0 && frame.eff_pitch_deg == frame.camera.pitch_deg {
-                (frame.cam_forward, frame.cam_right, frame.cam_up, frame.model_basis)
-            } else {
-                let basis = view_basis(frame.camera.yaw_deg + 90.0, frame.eff_pitch_deg, frame.eff_roll_deg);
-                (basis[2].map(|v| -v), basis[0], basis[1], basis)
-            };
+            let (forward, right, up, camera_basis) = (
+                frame.model_basis[2].map(|v| -v),
+                frame.model_basis[0],
+                frame.model_basis[1],
+                frame.model_basis,
+            );
             let model_pitch = view_axes.map(|[f,_]| {
                 let [x,y,z] = f.map(f64::from);
                 (-z).atan2(x.hypot(y)).to_degrees() as f32
             }).unwrap_or(frame.eff_pitch_deg);
             use crate::renderer::formats::skeleton::smd_pose;
             let offset = [v_gun_offset[0] - recoil_kick * 2.0, v_gun_offset[1],
-                view_weapon_fov_drop(frame.fov, frame.aspect as f32) + v_gun_offset[2]];
+                view_weapon_fov_drop(drop_fov_x) + v_gun_offset[2]];
             let origin = std::array::from_fn(|i| frame.eff_cam_pos[i] +
                 (offset[0] * forward[i] + offset[1] * right[i] + offset[2] * up[i]));
             let entity = (bone_local && x_scale > 0.0).then(|| {
@@ -387,8 +386,7 @@ impl LoadedMap {
                         fwd: [0.0, 1.0, 0.0],
                         right: [1.0, 0.0, 0.0],
                         up: [0.0, 0.0, 1.0],
-                        fov: frame.fov,
-                        aspect: frame.aspect as f32,
+                        fov_x: drop_fov_x,
                     },
                     ViewWeaponPose {
                         fire_elapsed: weapon_fire_elapsed,
@@ -399,7 +397,7 @@ impl LoadedMap {
                 let origin = [
                     barrel_view[0] * x_scale,
                     barrel_view[1],
-                    barrel_view[2] - view_weapon_fov_drop(frame.fov, frame.aspect as f32),
+                    barrel_view[2] - view_weapon_fov_drop(drop_fov_x),
                 ];
                 let inst = PolyBlendInstance::simple(origin, grown_spec, frames.clone(), start_t);
                 inst.fade_alpha.set(fade);

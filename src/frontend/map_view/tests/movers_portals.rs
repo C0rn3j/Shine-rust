@@ -587,7 +587,7 @@ fn camera_pitch_matches_original_forward_and_frustum() {
             assert!((forward[i] - expected[i]).abs() < 0.0001);
             assert!((cross3(right, forward)[i] - up[i]).abs() < 0.0001);
         }
-        let planes = frustum_planes_world([0.0; 3], yaw, pitch, 0.0, 15.0, 1.0);
+        let planes = frustum_planes_world([0.0; 3], yaw, pitch, 0.0, crate::renderer::projection::ViewFov::from_vertical(15.0, 1.0));
         assert!(!aabb_outside_frustum(&planes, expected, expected));
         let opposite = [expected[0], expected[1], -expected[2]];
         assert!(aabb_outside_frustum(&planes, opposite, opposite));
@@ -596,7 +596,7 @@ fn camera_pitch_matches_original_forward_and_frustum() {
 
 #[test]
 fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
-    let planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 0.0, 90.0, 1.0);
+    let planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 0.0, crate::renderer::projection::ViewFov::from_vertical(90.0, 1.0));
     // Directly in front (+Y) should be visible
     assert!(!aabb_outside_frustum(&planes, [-10.0, 50.0, -10.0], [10.0, 70.0, 10.0]));
     // Completely behind (-Y) should be culled
@@ -609,15 +609,15 @@ fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
     let top_edge_min = [-5.0, 99.0, 102.0];
     let top_edge_max = [5.0, 101.0, 106.0];
     assert!(aabb_outside_frustum(&planes, top_edge_min, top_edge_max));
-    let pitched_planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, -5.0, 0.0, 90.0, 1.0);
+    let pitched_planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, -5.0, 0.0, crate::renderer::projection::ViewFov::from_vertical(90.0, 1.0));
     assert!(!aabb_outside_frustum(&pitched_planes, top_edge_min, top_edge_max));
-    let bobbed_planes = frustum_planes_world([0.0, 0.0, 6.0], 0.0, 0.0, 0.0, 90.0, 1.0);
+    let bobbed_planes = frustum_planes_world([0.0, 0.0, 6.0], 0.0, 0.0, 0.0, crate::renderer::projection::ViewFov::from_vertical(90.0, 1.0));
     assert!(!aabb_outside_frustum(&bobbed_planes, top_edge_min, top_edge_max));
 
     // With +90 deg roll on a 16:9 frustum (tan_v = 1.0, tan_h = 1.777), eye +Y (top) points
     // toward world +X and eye -X (left) points toward world +Z.
-    let unrolled_wide = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 0.0, 90.0, 16.0 / 9.0);
-    let rolled_wide = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 90.0, 16.0 / 9.0);
+    let unrolled_wide = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 0.0, crate::renderer::projection::ViewFov::from_vertical(90.0, 16.0 / 9.0));
+    let rolled_wide = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, crate::renderer::projection::ViewFov::from_vertical(90.0, 16.0 / 9.0));
     let high_z = [-5.0, 99.0, 150.0];
     let high_z_max = [5.0, 101.0, 155.0];
     assert!(aabb_outside_frustum(&unrolled_wide, high_z, high_z_max));
@@ -986,8 +986,7 @@ fn elektra_pulser_ribbon_spawns_and_loads_texture() {
         fwd: [0.0, 1.0, 0.0],
         right: [1.0, 0.0, 0.0],
         up: [0.0, 0.0, 1.0],
-        fov: 90.0,
-        aspect: 4.0 / 3.0,
+        fov_x: 90.0,
     };
     let test_pose = ViewWeaponPose { fire_elapsed: Some(0.1), release_elapsed: None, shotgun_reload: false };
     let barrel = map.view_weapon_barrel_world_pos(7, test_basis, test_pose);
@@ -1317,7 +1316,7 @@ fn mirror_clip_and_frustum_reflection_helpers() {
 
     // Camera at (0, -100, 0) looking +Y (yaw = 0) at mirror plane y = 0 (normal = (0, -1, 0)).
     // Reflected camera is at (0, +100, 0) looking -Y.
-    let planes = frustum_planes_world([0.0, -100.0, 0.0], 0.0, 0.0, 0.0, 90.0, 1.0);
+    let planes = frustum_planes_world([0.0, -100.0, 0.0], 0.0, 0.0, 0.0, crate::renderer::projection::ViewFov::from_vertical(90.0, 1.0));
     let refl = reflect_frustum_planes(&planes, [0.0, -1.0, 0.0], [0.0, 100.0, 0.0]);
     // Point behind the reflected camera (y = +150) is outside reflected frustum.
     assert!(aabb_outside_frustum(&refl, [-5.0, 140.0, -5.0], [5.0, 160.0, 5.0]));

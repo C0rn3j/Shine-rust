@@ -688,16 +688,23 @@ impl Sdl3Window {
                 let _ = self.persist_config();
             }
             self.push_console_line(format!("\"cg_cartridgeCaseTime\" is \"{}\"", self.cartridge_case_time));
-        } else if let Some(arg) = cmd_arg("fov") {
+        } else if let Some((cvar_name, arg)) = cmd_arg("fov")
+            .map(|a| ("fov", a))
+            .or_else(|| cmd_arg("v_fov").map(|a| ("v_fov", a)))
+        {
             if !arg.is_empty() {
-                let Some(val) = arg.parse::<i32>().ok().filter(|v| (50..=120).contains(v)) else {
-                    self.push_console_line("Usage: fov <50-120>".to_string());
+                let Some(val) = arg
+                    .parse::<f32>()
+                    .ok()
+                    .filter(|v| v.is_finite() && (FOV_MIN as f32..=FOV_MAX as f32).contains(v))
+                else {
+                    self.push_console_line(format!("Usage: {cvar_name} <{FOV_MIN}-{FOV_MAX}>"));
                     return;
                 };
-                self.display_settings.fov = val;
+                self.display_settings.fov = val.round() as i32;
                 let _ = self.persist_config();
             }
-            self.push_console_line(format!("\"fov\" is \"{}\"", self.display_settings.fov));
+            self.push_console_line(format!("\"{cvar_name}\" is \"{}\"", self.display_settings.fov));
         } else if let Some(arg) = cmd_arg("cl_crosshairetype") {
             if !arg.is_empty() {
                 let Some(val) = arg.parse::<u8>().ok().filter(|v| (0..=12).contains(v)) else {

@@ -7,7 +7,7 @@ use crate::engine::sim::{
 use crate::frontend::map_view::{
     camera_axes, grenade_cycle_times, hitscan_max_distance,
     hitscan_tactical_spread, lcg_unit_f32, shotgun_cycle_times, MapWorld, MultiHitscanHit,
-    Projectile, WeaponRulesOverrides, PLAYER_EYE_HEIGHT, WEAPONS,
+    Projectile, WeaponRulesOverrides, WEAPONS,
 };
 
 use super::combat::{apply_player_damage_raw, begin_player_death};
@@ -526,7 +526,7 @@ pub(super) fn step_player_weapon_and_fire(
         }
     }
 
-    let eye_pos = [p.feet_pos[0], p.feet_pos[1], p.feet_pos[2] + PLAYER_EYE_HEIGHT];
+    let eye_pos = [p.feet_pos[0], p.feet_pos[1], p.feet_pos[2] + p.eye_height()];
     let start_attack = p.can_start_attack(attack, map.view_weapon_frame_time(p.active_weapon));
     if start_attack && p.active_weapon == 6 && p.ammo[6] >= WEAPONS[6].ammo_per_shot {
         p.weapon_switch = None;

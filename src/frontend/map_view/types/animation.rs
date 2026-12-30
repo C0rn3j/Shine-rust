@@ -69,7 +69,7 @@ pub(in crate::frontend::map_view) fn player_alias_groups_layered(
 /// (`0`=RLeg, `1`=LLeg, `2`=Pelvis, `3`=Chest, `4`=Head, `5`=RHand, `6`=LHand).
 /// Uses OG `RespawnClientEntity` (`0x10117a80`) `PLAYER_HEIGHT = 64.0` / `nViewheight = 55`
 /// thresholds (`< 30.0` legs, `30.0..=51.0` torso/pelvis/arms, `> 51.0` head) so that
-/// straight-ahead shots at `ShineNative`'s `PLAYER_EYE_HEIGHT` (`48.0`) hit Chest, not Head.
+/// straight-ahead shots at torso height hit Chest, not Head.
 pub fn hit_group_for_bot_hit(
     hit_pos: [f32; 3],
     feet: [f32; 3],

@@ -5,7 +5,7 @@ use crate::engine::sim::{
 };
 use crate::frontend::map_view::{
     apply_armor_absorption, apply_body_group_damage, is_robotic_player_model, BotStepResult,
-    MapWorld, PickupKind, PowerupKind, WeaponRulesOverrides, PLAYER_EYE_HEIGHT, PLAYER_HEIGHT,
+    MapWorld, PickupKind, PowerupKind, WeaponRulesOverrides, PLAYER_HEIGHT,
     PLAYER_RADIUS,
 };
 
@@ -37,7 +37,7 @@ pub(super) fn apply_player_damage_raw(
     if raw_damage <= 0 || player.god || player.health <= 0 {
         return 0;
     }
-    let view_height = PLAYER_EYE_HEIGHT;
+    let view_height = player.eye_height();
     let (loc, mult) = if rules.tactical_mode {
         let hit_z = hit_pos
             .map(|p| p[2])
@@ -393,7 +393,7 @@ pub(super) fn apply_bot_results_to_match(
         let screen_blood = Some((dmg_amt, [(-rgt_dot / fwd_dot).clamp(-1.0, 1.0), 0.0]));
 
         let scaled_bot_dmg = if p.boomer_timer > 0.0 { bot_damage * 2 } else { bot_damage };
-        let view_height = PLAYER_EYE_HEIGHT;
+        let view_height = p.eye_height();
         let (loc, mult) = if rules.tactical_mode {
             crate::frontend::map_view::tactical_hit_location_and_multiplier(
                 exact_hit[2],
