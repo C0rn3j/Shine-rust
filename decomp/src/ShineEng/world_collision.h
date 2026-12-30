@@ -20,6 +20,37 @@ struct ShineCollisionSurface {
     void* material;
 };
 
+struct ServerTraceResult {
+    int allSolid, startSolid;
+    float fraction, endPosition[3];
+    ShineCollisionPlane plane;
+    ShineCollisionSurface* surface;
+    unsigned contents;
+    int collisionPart;
+    void* hitObject;
+};
+
+struct CEntity;
+struct CCObject;
+struct LeafCollisionObject;
+
+struct ServerMoveClipWorkspace {
+    Vector3 boxMins, boxMaxs;
+    float *mins, *maxs;
+    Vector3 offsets[8], mins2, maxs2;
+    float sphereRadius;
+    float *start, *end;
+    ServerTraceResult trace;
+    CEntity* passEntity;
+    unsigned contentsMask;
+};
+
+// The server's stack-local sphere clip ends at +0xe8. The global box
+// workspace also tracks whether the current sweep is a player move.
+struct ServerWorldMoveClip : ServerMoveClipWorkspace {
+    int isPlayerMove;
+};
+
 struct EngineInlineModel {
     void* vtable;
     char name[256];
@@ -46,9 +77,19 @@ struct ShineBspNode {
     int childIndices[2];
 };
 
-struct BspSurfaceRef;
-struct BspFace;
 struct BspMaterial;
+
+struct BspFace {
+    int field00, type;
+    int fields08[4];
+    ShineCollisionPlane plane;
+};
+
+struct BspSurfaceRef {
+    int checkCount, field04;
+    BspMaterial* material;
+    BspFace* face;
+};
 
 struct EngineCollisionLeafKeyFields {
     int contents, visibilityStamp, alternateStamp;
@@ -59,7 +100,7 @@ struct EngineCollisionLeafKeyFields {
     int surfaceCount;
     short firstLeafBrush, leafBrushCount;
     int auxiliaryCount;
-    void* auxiliaryElements;
+    LeafCollisionObject** auxiliaryElements;
 };
 
 struct ShineBspBrush {
@@ -79,7 +120,11 @@ struct ShineBspArea {
 
 // The counts before the arrays exclude the extra slots used by the box hull.
 struct EngineSlvBspCollisionFields {
-    void* vtable;
+    typedef unsigned* (EngineSlvBspCollisionFields::*ClusterPvs)(int);
+    struct Methods {
+        void (*otherMethods[28])();
+        ClusterPvs clusterPvs;
+    } *vtable;
     char name[256];
     int index, needsLoad, loaded, type, firstNode;
     Vector3 mins, maxs;
@@ -121,7 +166,7 @@ struct EngineSlvBspCollisionFields {
 };
 
 struct CWorldCollision {
-    float* sphereCenter;
+    const float* sphereCenter;
     float sphereQueryRadius;
     const float *boxMins, *boxMaxs;
     int leafCount, leafLimit, field18, field1c;
@@ -136,7 +181,8 @@ struct CWorldCollision {
     int headnode;
     EngineSlvBspCollisionFields* bsp;
     int boxHeadnode;
-    unsigned char traceAndMoveClip[0x1e4 - 0xbc];
+    ServerTraceResult trace;
+    ServerWorldMoveClip moveClip;
     unsigned char fatPvs[0x7ee4 - 0x1e4];
     float sphereRadius;
 
@@ -160,6 +206,34 @@ struct CWorldCollision {
     int WorldCollectBoxLeaves(const float*, const float*, int*, int, int*);
     void CollectBspNodesInBoxRecursive(ShineBspNode*, const float*, const float*,
                                       BspFace**, int, int*, const float*, BspMaterial**);
+    unsigned GetWorldSoundEnvironmentAtPosition(const float*, int);
+    unsigned GetWorldLeafSoundEnvironment(const float*, int);
+    int GetObjectSoundEnvironmentStub(const float*, int, const float*, const float*);
+    unsigned WorldLeafBrushPointContents(const float*, int);
+    unsigned GetWorldPointContents(const float*, int);
+    int TransformPointToEntityLocalSpace(const float*, int, const float*, const float*);
+    void WorldClipBoxTraceToBrush(const float*, const float*, ServerTraceResult*, ShineBspBrush*);
+    void TestBoxAgainstBspBrush(const float*, const float*, const float*, ServerTraceResult*, ShineBspBrush*);
+    void WorldTraceLeafBrushesAndCollisionObjects(int);
+    void WorldTestLeafBrushesAndCollisionObjects(int);
+    void TraceBspNodeRecursive(int, float, float, const float*, const float*);
+    ServerTraceResult TraceWorldAndObjectSweep(const float*, const float*, const float*, const float*, int, unsigned);
+    ServerTraceResult TraceTransformedBoxAgainstWorld(const float*, const float*, const float*, const float*,
+                                                    int, unsigned, const float*, const float*, CCObject*);
+    void PrepareSweptBoxTraceBounds(const float*, const float*, const float*, const float*);
+    void ComputeSweptBoxBounds(const float*, const float*, const float*, const float*);
+    void WorldCollectViewLeafClusters(const float*);
+    void ClipSphereTraceToBrush(float, const float*, const float*, ServerTraceResult*, ShineBspBrush*);
+    void TraceSphereAgainstLeafBrushes(int);
+    void TraceSphereBspNodeRecursive(int, float, float, const float*, const float*);
+    ServerTraceResult TraceSphereAgainstWorld(const float*, const float*, float, int, unsigned);
+    void FindFirstSplitBspNodeForSphere(int);
+    int WorldCollectSphereLeavesFromNode(const float*, float, int*, int, int, int*);
+    void TestSphereAgainstBspBrush(float, const float*, ServerTraceResult*, ShineBspBrush*);
+    void TestSphereAgainstLeafBrushes(int);
+    void ExpandTraceBoundsByExtents(const float*, float, const float*, float*, float*);
+    bool ExtractBrushSideBoundsForContent(float*, float*, ShineBspBrush*);
+    void RebuildWorldAreaPortalConnections();
 };
 
 extern CWorldCollision g_worldCollision;
@@ -172,5 +246,8 @@ typedef char CheckWorldPlane[sizeof(ShineCollisionPlane) == 20 ? 1 : -1];
 typedef char CheckWorldSubmodel[sizeof(EngineInlineSubmodel) == 56 ? 1 : -1];
 typedef char CheckWorldBrush[sizeof(ShineBspBrush) == 16 ? 1 : -1];
 typedef char CheckWorldSurface[sizeof(ShineCollisionSurface) == 48 ? 1 : -1];
+typedef char CheckTraceResult[sizeof(ServerTraceResult) == 0x3c ? 1 : -1];
+typedef char CheckMoveClip[sizeof(ServerMoveClipWorkspace) == 0xe8 ? 1 : -1];
+typedef char CheckWorldMoveClip[sizeof(ServerWorldMoveClip) == 0xec ? 1 : -1];
 
 #endif

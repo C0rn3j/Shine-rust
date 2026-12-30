@@ -9,8 +9,14 @@ to be the CD player.
 
 **Entry points and call sites**
 
+The [MCI implementation](../decomp/src/ShineEng/cd_audio.cpp) indexes
+the remap table before validating the mapped track number. It checks
+the track type and length before deciding whether the same track is
+already playing. A successful start at zero volume immediately pauses.
+
 | Address | Observed role |
 |---|---|
+| `1012bfd0`, `1012c010` | Open and close the disc tray |
 | `1012ca90` | Initialize MCI CD device and register `cd` command |
 | `1012c050` | Query ready status and number of tracks |
 | `1012c150` | Play mapped track, optionally looping |

@@ -1,5 +1,6 @@
 #include "entity_client.h"
 #include "startup.h"
+#include "server_movement.h"
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;
@@ -92,22 +93,6 @@ int __cdecl ServerRecordMapConsoleVariableOverride(CEntity*, char* key, char* va
     }
     return -1;
 }
-
-struct CWorld {
-    void ServerWorldLinkObject(CEntity*);
-    void ServerWorldUnlinkObject(CEntity*);
-};
-struct ServerMovement {
-    void EntityMoveClientLinked(CEntity*);
-    void EntityMoveThinkOnly(CEntity*);
-    void EntityMovePusherChain(CEntity*);
-    void EntityMoveIntegrateWithoutCollision(CEntity*);
-    void EntityMoveWithGravityAndCollision(CEntity*);
-    void EntityMovePhysicsIterative(CSMovedObject*);
-    void EntityRunRotatingMovement(CSMovedObject*);
-};
-extern CWorld g_sServerCollisionWorld;
-extern ServerMovement g_serverMovement;
 
 // 1005b3a0. A think time inside this frame splits the movement step.
 // Both globals are restored before the deferred removal check.

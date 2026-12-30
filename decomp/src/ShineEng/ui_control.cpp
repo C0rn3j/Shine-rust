@@ -1,17 +1,32 @@
 #include "ui_control.h"
 #include "config.h"
 #include "path_host.h"
+#include "cycle_timer.h"
 
 struct _iobuf;
 extern "C" {
+double __cdecl sin(double);
 char* __cdecl strcpy(char*, const char*);
 __declspec(dllimport) char* __cdecl strncpy(char*, const char*, unsigned int);
 __declspec(dllimport) _iobuf* __cdecl fopen(const char*, const char*);
 __declspec(dllimport) unsigned __cdecl fread(void*, unsigned, unsigned, _iobuf*);
 }
-#pragma intrinsic(strcpy)
+#pragma intrinsic(strcpy, sin)
 
 unsigned ResolveImage(UIImageDescriptor* image);
+
+void UIChild::UpdatePulse() {
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    float elapsed = SHINE_COUNTER_SECONDS(lo, hi) - pulseStart;
+    if (elapsed > 3.14) {
+        unsigned startLo, startHi;
+        SHINE_READ_COUNTER(startLo, startHi)
+        pulseStart = SHINE_COUNTER_SECONDS(startLo, startHi);
+        elapsed = 0;
+    }
+    pulse = (float)sin(elapsed);
+}
 
 bool PointInRectangle(int x, int y, const UIRect* rect) {
     if (x >= rect->x && y >= rect->y &&

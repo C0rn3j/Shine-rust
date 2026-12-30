@@ -76,12 +76,6 @@ char g_shiftedKeys[96] = {
     'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '{', '|', '}', '~', 127
 };
 
-struct InputButtons {
-    InputButton turnLeft, turnRight, moveForward, moveBackward, turnUp, turnDown;
-    InputButton moveLeft, moveRight, strafe, speed, field50, jump, fire, moveUp, moveDown;
-};
-extern InputButtons g_inputButtons;
-
 static inline InputBinding*& Binding(int key) {
     return static_cast<InputBinding**>(g_inputKeyBindings.data)[key];
 }
@@ -472,6 +466,7 @@ void CInputObject::InputQueueKeyUpEvent(int key) {
 }
 
 CSystemServiceBase::CSystemServiceBase() {}
+int CSystemServiceBase::Initialize() { return 1; }
 CSystemServiceBase::~CSystemServiceBase() { Shutdown(); }
 void CSystemServiceBase::Shutdown() {}
 void CSystemServiceBase::Slot20() {}
@@ -522,9 +517,11 @@ void CSystemServiceBase::InputQueueEventType3(int x, int y) {
 }
 
 CWin32JoystickBase::CWin32JoystickBase() {}
+int CWin32JoystickBase::Initialize() { return 1; }
 CWin32JoystickBase::~CWin32JoystickBase() { Shutdown(); }
 void CWin32JoystickBase::Shutdown() {}
 
 CWin32TrackerBase::CWin32TrackerBase() {}
+int CWin32TrackerBase::Initialize() { return 1; }
 CWin32TrackerBase::~CWin32TrackerBase() { Shutdown(); }
 void CWin32TrackerBase::Shutdown() {}

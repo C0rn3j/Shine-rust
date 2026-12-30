@@ -26,7 +26,7 @@ char* CSObjectParser::Parse(char* cursor) {
         return 0;
     if (g_szParsed_text_token[0] != '{')
         g_pEngineHost->ErrorFormatted("CProgram::mfInitObjects: found %s when expecting {", g_szParsed_text_token);
-    for (;;) {
+    while (true) {
         cursor = ParseNextTextToken(cursor);
         if (g_szParsed_text_token[0] == '}')
             return cursor;

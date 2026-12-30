@@ -99,7 +99,11 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 byte comparison in `verify_rendogl.py` with the [engine address map](config/shineeng_addresses.json).
 It resolves each object's local VC6 helper symbols separately, checks pooled
 literals, and compares the `.CRT$XCU` entries in unit order against the original
-initializer table. This checks code at assigned addresses. A complete link
+initializer table. It also checks the PE `HIGHLOW` sites in the verified
+code, exception records, initialized data and initializer table against
+the absolute COFF relocations. Shared literals count once in linked data
+coverage. Overlapping function or unwind code ranges fail verification.
+This checks code at assigned addresses. A complete link
 also needs the remaining code, original data layout, imports and PE metadata.
 
 The [registration units](src/ShineEng/registration/) use `/GX` for the

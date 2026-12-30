@@ -16,6 +16,10 @@ findings; the behavior of individual menus depends on their child controls.
 
 ### Child ownership and input
 
+`UpdateUIElementPulseSine` (`0x10039b50`) takes the sine of elapsed
+counter time in seconds. Once the interval exceeds `3.14`, it reads
+the counter again to set the start time and outputs zero for that call.
+
 `UIWindowAddChild` (`0x10039cf0`) returns the existing index for a duplicate.
 For a new child it sets the parent and slot, calls the attachment callback,
 clears the focus index and sends Tab. The 300-slot free search (`0x10039bf0`)

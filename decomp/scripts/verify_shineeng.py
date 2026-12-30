@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import struct
+from bisect import bisect_left
 
 from diff_func import DECOMP_ROOT, obj_path_for
 from verify_rendogl import read_coff, verify
@@ -48,7 +49,63 @@ def unit_addresses(unit, obj, known, guards):
     return local
 
 
-def verify_unwind(fn, obj, local, image, base):
+def highlow_sites(image, base):
+    """Read the PE32 base relocation directory, which has a distinct raw offset."""
+    pe, = struct.unpack_from("<I", image, 0x3c)
+    count, = struct.unpack_from("<H", image, pe + 6)
+    optional_size, = struct.unpack_from("<H", image, pe + 20)
+    rva, size = struct.unpack_from("<II", image, pe + 24 + 96 + 5 * 8)
+    for i in range(count):
+        header = pe + 24 + optional_size + i * 40
+        start, length, raw = struct.unpack_from("<III", image, header + 12)
+        if start <= rva and rva + size <= start + length:
+            pos = raw + rva - start
+            break
+    else:
+        raise ValueError("Missing PE base relocation directory")
+    end = pos + size
+    if not size or end > len(image):
+        raise ValueError("Invalid PE base relocation directory")
+    sites = set()
+    while pos < end:
+        if end - pos < 8:
+            raise ValueError(f"Truncated PE relocation block at {pos:#x}")
+        page, block = struct.unpack_from("<II", image, pos)
+        if block < 8 or block % 4 or pos + block > end:
+            raise ValueError(f"Invalid PE relocation block at {pos:#x}")
+        for entry, in struct.iter_unpack("<H", image[pos + 8:pos + block]):
+            kind = entry >> 12
+            if not kind:  # IMAGE_REL_BASED_ABSOLUTE padding
+                continue
+            site = base + page + (entry & 0xfff)
+            if kind != 3 or site in sites:
+                raise ValueError(f"Unexpected PE relocation at {site:#x}")
+            sites.add(site)
+        pos += block
+    return sorted(sites)
+
+
+def check_sites(sites, address, length, offsets):
+    """Require the same rebasing behavior, including the absence of extra sites."""
+    left = bisect_left(sites, address)
+    right = bisect_left(sites, address + length)
+    expected = sites[left:right]
+    actual = sorted(address + offset for offset in offsets)
+    if expected != actual:
+        raise ValueError(f"{address:#x}: PE HIGHLOW mismatch, "
+                         f"missing {sorted(set(expected) - set(actual))}, "
+                         f"extra {sorted(set(actual) - set(expected))}")
+
+
+def check_section_sites(sites, address, length, records, symbols, start=0):
+    # __except_list is an absolute FS offset, not an image pointer.
+    check_sites(sites, address, length, (
+        pos - start for pos, index, kind in records
+        if start <= pos < start + length and kind == 6 and symbols[index][0] != "__except_list"
+    ))
+
+
+def verify_unwind(fn, obj, local, image, base, sites=None):
     """Resolve the VC6 function's .text$x and .xdata$x, including cleanup calls."""
     sections, symbols = obj
     names = {sec: name for name, sec, _ in symbols.values() if name.startswith(".")}
@@ -91,10 +148,12 @@ def verify_unwind(fn, obj, local, image, base):
             struct.pack_into("<I", linked, pos, (target + addend) & 0xFFFFFFFF)
         if not data or start < base or linked != image[start - base:start - base + len(data)]:
             raise ValueError(f"{fn['va']}: unwind mismatch at {start:#x}")
+        if sites is not None:
+            check_section_sites(sites, start, len(data), records, symbols)
     return len(sections[thunk][0]), len(sections[info][0])
 
 
-def verify_data(unit, obj, local, image, base, raw):
+def verify_data(unit, obj, local, image, base, raw, sites=None):
     """Resolve static pointers, VC6 SEH scope records and vtables."""
     sections, symbols = obj
     symtab, = struct.unpack_from("<I", raw, 8)
@@ -133,6 +192,8 @@ def verify_data(unit, obj, local, image, base, raw):
         at = local[symbol] - base
         if at < 0 or image[at:at + len(linked)] != linked:
             raise ValueError(f"{symbol}: data mismatch at {local[symbol]:#x}")
+        if sites is not None:
+            check_section_sites(sites, local[symbol], len(linked), records, symbols, start)
         total += len(linked)
     return total
 
@@ -183,6 +244,19 @@ def check_order(image, base, targets):
             raise ValueError(f"Initializer {i}: got {actual:#x}, expected {expected:#x}")
 
 
+def covered_bytes(ranges, *, allow_overlap=False):
+    """Count unique linked bytes; several COFF objects may share a pooled literal."""
+    total = end = 0
+    for start, length in sorted(ranges):
+        if length <= 0 or start < 0:
+            raise ValueError(f"Invalid range at {start:#x} of length {length}")
+        if start < end and not allow_overlap:
+            raise ValueError(f"Overlapping code at {start:#x}")
+        total += max(0, start + length - max(end, start))
+        end = max(end, start + length)
+    return total
+
+
 def main():
     config = json.loads((DECOMP_ROOT / "config/shineeng_symbols.json").read_text())
     layout = json.loads((DECOMP_ROOT / "config/shineeng_addresses.json").read_text())
@@ -190,32 +264,46 @@ def main():
     if hashlib.sha256(image).hexdigest() != config["sha256"]:
         raise SystemExit("ShineEng.dll SHA-256 mismatch")
     base = int(config["image_base"], 16)
+    sites = highlow_sites(image, base)
     known = global_addresses(config, layout)
     targets = []
-    count = size = fixes = data_size = unwind_size = 0
+    code, unwind, data = [], [], []
+    fixes = 0
     for unit in config["units"]:
         obj = read_coff(obj_path_for(unit))
+        sections, symbols = obj
+        bodies = {n: s for n, s, v in symbols.values() if s > 0 and not v}
         local = unit_addresses(unit, obj, known, layout["destructor_guards"])
         if unit.get("data"):
-            data_size += verify_data(unit, obj, local, image, base, obj_path_for(unit).read_bytes())
+            verify_data(unit, obj, local, image, base, obj_path_for(unit).read_bytes(), sites)
+            data.extend((int(item["va"], 16), item["size"]) for item in unit["data"])
         targets.extend(initializer_targets(obj, local))
         for fn in unit["functions"]:
             try:
-                cleanup, metadata = verify_unwind(fn, obj, local, image, base)
-                unwind_size += cleanup
-                data_size += metadata
+                cleanup, metadata = verify_unwind(fn, obj, local, image, base, sites)
+                if cleanup:
+                    unwind.append((int(fn["eh"]["code"], 16), cleanup))
+                    data.append((int(fn["eh"]["data"], 16), metadata))
                 length, records = verify(fn, obj, local, image, base)
+                body = bodies[fn["symbol"]]
+                check_section_sites(sites, int(fn["va"], 16), length, sections[body][1], symbols)
             except ValueError as exc:
                 raise SystemExit(f"{unit['source']} {fn['va']}: {exc}") from exc
-            count += 1
-            size += length
+            code.append((int(fn["va"], 16), length))
             fixes += records
+    size = covered_bytes(code)
+    unwind_size = covered_bytes(code + unwind) - size
+    data_size = covered_bytes(data, allow_overlap=True)
     check_order(image, base, targets)
+    check_sites(sites, 0x10168004, 4 * len(targets), range(0, 4 * len(targets), 4))
     definition = (DECOMP_ROOT / "src/ShineEng/ShineEng.def").read_text()
     exports = check_exports(image, base, known, definition)
-    print(f"ShineEng: {count} functions, {size} bytes identical after {fixes} fixups; "
+    checked = {site for start, length in code + unwind + data + [(0x10168004, 4 * len(targets))]
+               for site in sites[bisect_left(sites, start):bisect_left(sites, start + length)]}
+    print(f"ShineEng: {len(code)} functions, {size} bytes identical after {fixes} fixups; "
           f"{unwind_size} unwind code bytes, {data_size} data bytes, {exports} exports mapped; "
-          f"{len(targets)}/450 CRT initializers in order")
+          f"{len(targets)}/450 CRT initializers in order; "
+          f"{len(checked)}/{len(sites)} PE HIGHLOW sites verified")
 
 
 if __name__ == "__main__":

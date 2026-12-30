@@ -2,6 +2,7 @@
 #include "factories/entity.h"
 #include "guard.h"
 #include "path_host.h"
+#include "server_movement.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -26,11 +27,6 @@ void FormatIdealObjectLogHeader(char*, IdealEventRecord*, const char*);
 int IdealCountLeadingScriptWhitespace(char*);
 int IdealSkipScriptTokenAndWhitespace(char*);
 extern float g_vectorOrigin[3];
-struct IdealStringPool {
-    char* InternStringAndDecodeNewlines(char*);
-};
-extern IdealStringPool g_idealFallbackPool;
-
 ShineTypedFieldDescriptor IdealEventRecord::fields[] = {
     {"max_radius", 4, 2}, {"min_radius", 8, 2}, {"power", 12, 2},
     {"Num", 16, 18}, {"event_free", 18, 1}, {"channel", 19, 20},

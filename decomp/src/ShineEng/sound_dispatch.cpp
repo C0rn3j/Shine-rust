@@ -4,27 +4,9 @@
 #include "console_variables.h"
 #include "static_arrays.h"
 #include "path_host.h"
-#include "sound_mixer.h"
+#include "sound_interfaces.h"
 #include "sound_direct.h"
-
-// The remaining device implementations share the first eight virtual slots.
-#define SOUND_DEVICE_METHODS \
-    virtual int InitializeWaveOutMapperAudioDevice(); \
-    virtual int SoftwareSoundMixerPlay(int, int, int, unsigned, const float*, float, float, unsigned, int); \
-    virtual int ClearSoundChannelsByEntityAndChannel(int, int, int, unsigned); \
-    virtual void SoftwareSoundMixerUpdate(); \
-    virtual void SoftwareSoundMixerSetListener(const float*, const float*, const float*)
-struct CA3DSoundBackend : CSoundBackend {
-    CA3DSoundBackend();
-    SOUND_DEVICE_METHODS;
-    unsigned char state[0x4ef8 - sizeof(CSoundBackend)];
-};
-struct CDirectSound3DBackend : CSoundBackend {
-    CDirectSound3DBackend();
-    SOUND_DEVICE_METHODS;
-    unsigned char state[0x2c - sizeof(CSoundBackend)];
-};
-#undef SOUND_DEVICE_METHODS
+#include "sound_a3d.h"
 
 struct WaveInfo {
     // The parser supplies bits; conversion changes width to bytes.

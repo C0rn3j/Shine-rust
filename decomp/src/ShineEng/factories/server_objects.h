@@ -2,6 +2,7 @@
 #define SHINE_DECOMP_FACTORY_SERVER_OBJECTS_H
 
 #include "entity.h"
+#include "../world_collision.h"
 
 // Class parents follow the hierarchy nodes. The allocation size at each
 // creator constrains the complete object, including embedded state whose
@@ -52,18 +53,6 @@ struct CSBoxObject : CSAnyThingObject {
 struct CSBuhhObject : CSMovedObject {
     float radiusDefaults[3], baseRadius, effectiveRadius;
     float damageDefaults[3], baseDamage, effectiveDamage;
-};
-struct ServerTraceResult {
-    int allSolid, startSolid;
-    float fraction, endPosition[3];
-    struct {
-        float normal[3], distance;
-        unsigned char type, signBits, directionIndex;
-    } plane;
-    ShineCollisionSurface* surface;
-    unsigned contents;
-    int collisionPart;
-    void* hitObject;
 };
 struct VolumeBuhhRayContribution {
     unsigned char active;

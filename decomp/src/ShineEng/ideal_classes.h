@@ -32,9 +32,10 @@ struct CIdealCircumstance : CIdealObject {
     virtual void CopyTo(CIdealObject*);
     virtual int SerializedSize();
     void Calculate();
+    float UpdateIdealObjectCachedScore();
 
     unsigned char pointCount, lastPoint;
-    short recalcFlags;
+    unsigned short recalcFlags;
     float points[8][3];
     char* calcName;
     CIdealObject* calc;

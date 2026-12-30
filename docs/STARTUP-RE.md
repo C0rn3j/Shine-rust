@@ -553,6 +553,22 @@ exact route and flags from the client frame to the first menu draw still need
 verification; do not treat the presence of `UIMenuDrawIfActive` as runtime
 proof that a frame reaches it.
 
+In the DLL, `PumpWin32WindowMessagesAndFrame` (`10130fc0`) sets the exit
+flag on `WM_QUIT` and continues draining the queue. Outside dedicated mode,
+`WaitForWin32MessageOrEvent` (`10130fa0`) waits up to 50 ms when minimized
+or paused and inactive, or 20 ms when otherwise inactive. An inactive
+fullscreen iteration skips both the frame call and the timestamp update;
+the next delta includes the skipped time. Slot +0x28 receives a double in
+seconds from the calibrated RDTSC counter.
+
+The window procedure (`10131180`) translates `MSWHEEL_ROLLMSG` into the
+`WM_MOUSEWHEEL` path, emitting a key-down/up pair for 1033 if the signed
+high word is positive, 1034 otherwise. `DispatchWin32VirtualKeyEvent`
+(`101315f0`) maps letters to lowercase, numpad digits to ASCII digits and
+virtual keys `0x5f` and `0xbd` to `-`. `WM_ACTIVATE` goes through
+`SetInputSystemActiveAndSoundSuppression` (`10131ea0`), which updates the
+active and minimized flags and changes sound suppression on transitions.
+
 ### Rust implementation boundary and open work
 
 For a *standalone* first-menu prototype, a plausible design is: load the
@@ -696,6 +712,13 @@ system interface slot `+0x34`) returns the low 32 bits of `_ftime` wall-clock
 seconds times 1,000 plus the millisecond field.
 
 ## Console, command and client initialization
+
+The [dedicated console](../decomp/src/ShineEng/console_window.cpp) handles
+Enter at `1012e3e0` by clearing the input and appending the text plus LF
+to the command buffer. Changing the prefix restarts completion, with
+commands searched before variables. The output path (`1012e590`) tests
+for more than 600 lines but deletes the first **500 characters**. Its LF
+conversion inserts CR even when a CR already precedes the LF.
 
 The headless first-use trace observed each entry below before failing to
 create a window. The roles are inferred from static analysis; it was not a

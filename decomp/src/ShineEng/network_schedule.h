@@ -93,6 +93,7 @@ struct CNetworkSubsystem {
     void ServerListPrintNewEntries();
     void ServerListPrintFooter();
     void NetworkRunScheduledCallbacks();
+    void NetworkScheduleConnectionAttempt(char*);
     void NetworkPublishMasterStatus();
     void NetworkPublishMasterShutdownCandidate();
     void NetworkBeginMasterListQuery();

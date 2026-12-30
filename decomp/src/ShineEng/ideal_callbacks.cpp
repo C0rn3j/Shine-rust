@@ -1,7 +1,7 @@
 #include "ideal_classes.h"
 #include "console_variables.h"
 #include "guard.h"
-#include "factories/entity.h"
+#include "entity_client.h"
 #include "world_events.h"
 #include "startup.h"
 
@@ -259,19 +259,6 @@ void CIdealObjective::Slot70() {
     }
 }
 
-struct CIdealOperationEntry {
-    CEntity* target;
-    unsigned flags : 16;
-    unsigned entityIndex : 10;
-    unsigned reserved : 6;
-    CIdealObject* source;
-    int sourceId, indices;
-    CIdealObject* prototype;
-    int templateId, args[4];
-    ShineIntrusiveLink child, world;
-    float score;
-};
-typedef char CheckOperationEntry[sizeof(CIdealOperationEntry) == 64 ? 1 : -1];
 extern "C" CEntity** g_ppServer_entities;
 
 void CIdealSentence::QueueOperation(void* event, CIdealInstructionObject*, ShineIntrusiveLink* head) {
@@ -412,4 +399,153 @@ void CIdealObjective::LinkToTypeBucket() {
     Init();
     REGISTER_HASH()
     UNPROTECT(this, objectiveContext, 362)
+}
+
+static const char objectContext[] = "unguarded";
+extern "C" {
+extern NetworkCvar g_cvar_ai_write_bot_errors;
+void __cdecl WriteIdealDebugLogFormatted(CIdealWorld*, const char*, ...);
+void __cdecl WriteIdealDebugLogFileFormatted(CIdealWorld*, const char*, ...);
+}
+
+void CIdealObject::AttachEntity(CEntity* entity) {
+    key = (int)entity;
+    if (!entity) return;
+    if (!InServerBucket(entity) || entity->number == -1) {
+        key = 0;
+        return;
+    }
+    attachedId = entity->uniqueId;
+    entityIndex = entity->number;
+}
+
+CIdealObject* CIdealObject::BuildCircumstanceChain(char* name) {
+    CIdealObject* first = world->FindIdealOperationByNameAndType(name, 0, 5);
+    if (!first) return 0;
+    first->chain = 0;
+    CIdealObject* p = first;
+    while (p) {
+        p->chain = world->FindIdealObjectInPoolByName(5, name, 0, p);
+        p = p->chain;
+    }
+    return first;
+}
+
+CIdealObject* CIdealObject::GetSentence(char* name) {
+    CIdealObject* obj = LookupIdealObjectInBucket(name, 0, 2, true);
+    if (!obj) {
+        obj = world->AllocateIdealObjectIndexedSlot(2);
+        if (!obj) return 0;
+        obj->name = name;
+        if (!world->InitializeIdealObjectFromTemplate(obj)) {
+            obj->UnlinkAndDestroy();
+            return 0;
+        }
+        PROTECT(obj);
+        obj->LinkToTypeBucket();
+        if (obj->deleted) {
+            UNPROTECT(obj, objectContext, 752)
+            return 0;
+        }
+        UNPROTECT(obj, objectContext, 755)
+    }
+    return obj->deleted ? 0 : obj;
+}
+
+CIdealObject* CIdealObject::GetCircumstance(char* name, CEntity* entity) {
+    CIdealObject* obj = LookupIdealObjectInBucket(name, (int)entity, 5, true);
+    if (!obj) {
+        obj = world->AllocateIdealObjectIndexedSlot(5);
+        if (!obj) return 0;
+        obj->name = name;
+        if (!world->InitializeIdealObjectFromTemplate(obj)) {
+            obj->UnlinkAndDestroy();
+            return 0;
+        }
+        obj->AttachEntity(entity);
+        PROTECT(obj);
+        obj->LinkToTypeBucket();
+        if (obj->deleted) {
+            UNPROTECT(obj, objectContext, 680)
+            return 0;
+        }
+        UNPROTECT(obj, objectContext, 683)
+    }
+    PROTECT(obj);
+    ((CIdealCircumstance*)obj)->UpdateIdealObjectCachedScore();
+    if (obj->deleted) {
+        if (g_cvar_ai_write_bot_log.integerValue || g_cvar_ai_write_bot_errors.integerValue) {
+            char subject[256], caller[256];
+            obj->FormatDebugDescription(subject);
+            FormatDebugDescription(caller);
+            const char* message = "Deleting of circumstance in the mfGetCircumstance function: Circumstance=%s, obj=0x%p; called from %s\n";
+            WriteIdealDebugLogFormatted(world, message, subject, entity, caller);
+            WriteIdealDebugLogFileFormatted(world, message, subject, entity, caller);
+        }
+        UNPROTECT(obj, objectContext, 698)
+        return 0;
+    }
+    UNPROTECT(obj, objectContext, 701)
+    if (entity && (int)entity != obj->key) return 0;
+    return obj;
+}
+
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+
+static inline bool MovedBeyond(float* prev, float* now, float threshold) {
+    float x = prev[0] - now[0];
+    if (fabs(x) > threshold) return true;
+    float y = prev[1] - now[1];
+    if (fabs(y) > threshold) return true;
+    float z = prev[2] - now[2];
+    if (fabs(z) > threshold) return true;
+    return x*x + y*y + z*z > threshold * threshold;
+}
+
+float CIdealCircumstance::UpdateIdealObjectCachedScore() {
+    if (lastTime == g_flServer_game_time) return lastValue;
+    if (key) {
+        CEntity* e = g_ppServer_entities[entityIndex];
+        if (!e || e->uniqueId != attachedId || e->removedOrInvalid) key = 0;
+    }
+    if (recalcFlags & 0x20) {
+        float* pos = world->owner->origin;
+        if (fabs(lastPosition[0] - pos[0]) > 0.031 || fabs(lastPosition[1] - pos[1]) > 0.031 ||
+            fabs(lastPosition[2] - pos[2]) > 0.031) goto recalculate;
+    }
+    if ((recalcFlags & 1) && g_flServer_game_time - lastTime > minPause) goto recalculate;
+    if ((recalcFlags & 2) && MovedBeyond(lastPosition, world->owner->origin, minDistance)) goto recalculate;
+    if (recalcFlags & 0x1800) {
+        float delta[3];
+        delta[0] = lastAngles[0] - world->owner->playerState->viewAngles[0];
+        delta[1] = lastAngles[1] - world->owner->playerState->viewAngles[1];
+        delta[2] = lastAngles[2] - world->owner->playerState->viewAngles[2];
+        for (int i = 0; i < 3; ++i) {
+            if (delta[i] < -180) delta[i] += 360;
+            else if (delta[i] > 180) delta[i] -= 360;
+        }
+        float change = delta[0]*delta[0] + delta[1]*delta[1] + delta[2]*delta[2];
+        if (change > minAngle * minAngle || ((recalcFlags & 0x1000) && change > 0)) goto recalculate;
+    }
+    if ((recalcFlags & 0x2000) && key && MovedBeyond(lastAttached, ((CEntity*)key)->origin, minDistance))
+        goto recalculate;
+    return lastValue;
+recalculate:
+    PROTECT(this);
+    Calculate();
+    lastPosition[0] = world->owner->origin[0];
+    lastPosition[1] = world->owner->origin[1];
+    lastPosition[2] = world->owner->origin[2];
+    lastAngles[0] = world->owner->playerState->viewAngles[0];
+    lastAngles[1] = world->owner->playerState->viewAngles[1];
+    lastAngles[2] = world->owner->playerState->viewAngles[2];
+    if (key) {
+        lastAttached[0] = ((CEntity*)key)->origin[0];
+        lastAttached[1] = ((CEntity*)key)->origin[1];
+        lastAttached[2] = ((CEntity*)key)->origin[2];
+    }
+    lastTime = g_flServer_game_time;
+    UNPROTECT(this, circumstanceContext, 115)
+    return lastValue;
 }

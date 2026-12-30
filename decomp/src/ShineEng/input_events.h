@@ -20,6 +20,12 @@ struct InputButton {
 typedef char CheckInputBinding[sizeof(InputBinding) == 28 ? 1 : -1];
 typedef char CheckInputButton[sizeof(InputButton) == 8 ? 1 : -1];
 
+struct InputButtons {
+    InputButton turnLeft, turnRight, moveForward, moveBackward, turnUp, turnDown;
+    InputButton moveLeft, moveRight, strafe, speed, field50, jump, fire, moveUp, moveDown;
+};
+extern InputButtons g_inputButtons;
+
 struct CInputObject {
     CInputObject();
     virtual ~CInputObject();
@@ -33,9 +39,10 @@ struct CInputObject {
 typedef char CheckInputObject[sizeof(CInputObject) == 8 ? 1 : -1];
 
 struct CSystemServiceBase {
+    int initialized;
     CSystemServiceBase();
     virtual ~CSystemServiceBase();
-    virtual int Initialize() { return 1; }
+    virtual int Initialize();
     virtual void Shutdown();
     virtual void Slot0c() {}
     virtual void Slot10() {}
@@ -50,19 +57,20 @@ struct CSystemServiceBase {
     void InputQueueEventType3(int x, int y);
 };
 
+struct CUserCmd;
 struct CWin32JoystickBase {
     CWin32JoystickBase();
     virtual ~CWin32JoystickBase();
-    virtual int Initialize() { return 1; }
+    virtual int Initialize();
     virtual void Shutdown();
-    virtual void Slot0c(int) {}
+    virtual void Slot0c(CUserCmd*) {}
     virtual void Slot10() {}
 };
 
 struct CWin32TrackerBase {
     CWin32TrackerBase();
     virtual ~CWin32TrackerBase();
-    virtual int Initialize() { return 1; }
+    virtual int Initialize();
     virtual void Shutdown();
     virtual void Slot0c(int) {}
     virtual void Slot10() {}

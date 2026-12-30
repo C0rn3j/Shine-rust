@@ -37,6 +37,16 @@ new press. A release clears bit 0 and sets bit 2, preserving bit 1.
 bindings `0x401` and `0x402`, substitutes 1 for a zero scale, and negates
 the Y product. These observations come from static analysis.
 
+### Windows device input (static analysis)
+
+The [joystick button poll](../decomp/src/ShineEng/input_direct.cpp)
+(`0x101324b0`) compares at most 16 buttons with the previous sample and
+queues transitions at `0x410 + index`. The hat switch maps only the four
+cardinal angles to `0x40b`–`0x40e`. A diagonal angle clears the prior
+direction. The DirectInput mouse path queues a button transition with its
+coordinates when a button is present; otherwise nonzero motion produces
+event type 3. The light-gun path uses types 8 and 9.
+
 ### Camera assembly
 
 Static analysis of `ClientBuildCameraView` (`0x10015ae0`) shows that the

@@ -111,6 +111,54 @@ static inline CIdealObject* NextObject(ShineIntrusiveLink*& link) {
     return object;
 }
 
+CIdealObject* CIdealWorld::FindIdealObjectByName(char* name, CEntity* key, int type) {
+    unsigned char hash = NameHash(name);
+    return FindIdealObjectInHashBucket(name, (int)key, type, hash);
+}
+
+CIdealObject* CIdealWorld::FindIdealObjectInPoolByName(int type, char* name, int key, CIdealObject* hint) {
+    int start = 0;
+    if (hint) start = hint->index;
+    unsigned char hash = 0;
+    if (name) hash = NameHash(name);
+    if (type > 0 && type < 11) {
+        ShineIntrusiveLink* head = &buckets[type];
+        ShineIntrusiveLink* link = head->next;
+        if (hint) link = hint->bucketLink.next;
+        if (key) {
+            if (name) {
+                while (link != head) {
+                    CIdealObject* obj = NextObject(link);
+                    if (key == obj->key && hash == obj->mode && !_stricmp(obj->name, name) &&
+                        !obj->deleted) return obj;
+                }
+            } else {
+                while (link != head) {
+                    CIdealObject* obj = NextObject(link);
+                    if (key == obj->key && !obj->deleted) return obj;
+                }
+            }
+        } else if (name) {
+            while (link != head) {
+                CIdealObject* obj = NextObject(link);
+                if (hash == obj->mode && !_stricmp(obj->name, name) && !obj->deleted) return obj;
+            }
+        } else {
+            while (link != head) {
+                CIdealObject* obj = NextObject(link);
+                if (!obj->deleted) return obj;
+            }
+        }
+    } else {
+        for (int i = start + 1; i < objectCount; ++i)
+            if (objects[i] && !objects[i]->deleted && objects[i]->type == type &&
+                (!key || key == objects[i]->key) &&
+                (!name || (hash == objects[i]->mode && !_stricmp(objects[i]->name, name))))
+                return objects[i];
+    }
+    return 0;
+}
+
 int g_idealTemplateLookupLine;
 
 CIdealObject* CIdealWorld::FindIdealObjectTemplateByName(int type, char* name) {

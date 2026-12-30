@@ -25,6 +25,21 @@ and sign fields at +0x10 and +0x11 but does not independently classify the
 two trailing bytes. The special +0x34 path invokes an indirect virtual method
 in `ServerClipBoxTraceToAreaObjects`.
 
+## Area queries and movement (static analysis)
+
+The [server area tree](../decomp/src/ShineEng/server_trace.cpp) at `10059060`
+splits the longer horizontal axis at its midpoint, choosing Y on ties.
+It stops at depth four, giving 31 nodes with separate trigger and solid
+lists. A sphere sweep uses a `0xe8`-byte local workspace; the shared box
+workspace adds a player-move flag at `+0xe8`.
+
+For identical endpoints, the [world sweep](../decomp/src/ShineEng/world_trace.cpp)
+at `1012a9b0` expands the test bounds by `0.31` on every side, collects up
+to 1,024 leaves and stops testing on an all-solid result. Moving sweeps
+use recursive BSP traversal. The [push-and-rotate step](../decomp/src/ShineEng/server_movement.cpp)
+at `1004c5e0` rounds displacement components to eighths, with halfway
+values rounded away from zero, before checking for collision spheres.
+
 ## Surface and contents follow-up
 
 The trace's +0x2c pointer now uses `ShineCollisionSurfacePartial` in Ghidra.

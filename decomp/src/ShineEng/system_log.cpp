@@ -1,5 +1,6 @@
 #include "startup.h"
 #include "entity_client.h"
+#include "system_win32.h"
 
 struct _iobuf;
 struct _timeb {
@@ -39,18 +40,6 @@ char* __cdecl strcpy(char*, const char*);
 char* __cdecl strcat(char*, const char*);
 }
 
-struct UIPathHost;
-extern UIPathHost* g_pRealShineApp;
-// The same app pointer supplies the shutdown receiver and the flag at +0x18.
-struct LogAppView {
-    void* vtable;
-    int field04;
-    void *inputDevice, *joystick, *headTracker, *weaponTracker;
-    int initialized;
-    void ShutdownFilesystemAndMemory();
-    void ShutdownServerClients(int reason);
-};
-
 // Both calls load 0x1029f3c8 into ECX.
 struct LogScreen {
     void RenderGameFrame(int flags);
@@ -65,17 +54,7 @@ extern int g_errorHistoryCount;
 extern _iobuf* g_shineLog;
 
 void EndGameAndCleanup(const char* reason, int flags);
-void ShowFatalErrorAndExit(const char* fmt, ...);
-void ShowFatalErrorDialogAndExit(const char* fmt, ...);
 void ShineLogWriteFormatted(int flush, const char* fmt, ...);
-
-struct CSystemInterface : ShineEngineHost {
-    virtual void LogMessage();
-    virtual unsigned GetTimeMs();
-    virtual int Slot4c(int, int);
-    virtual void HandleHelpCommandLineArg(int argc, char** argv, int* index);
-    virtual void SystemMessageCandidate(const char* message);
-};
 
 enum ESystemPrintLevel {
     PRINT_FATAL_1 = 1, PRINT_FATAL_2 = 2, PRINT_WARNING_YELLOW = 3,

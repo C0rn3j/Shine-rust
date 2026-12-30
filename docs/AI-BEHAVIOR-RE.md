@@ -49,7 +49,7 @@ the name and also indexes by the pair for `RegistryCreateByNumericPair`.
 
 ### Ideal object caches (static analysis)
 
-The [cache templates](../decomp/src/ShineEng/ideal_cache.cpp) cover 4, 8,
+The [cache templates](../decomp/src/ShineEng/ideal_cache_impl.h) cover 4, 8,
 12, 16, 24, 32, 41, 48 and 56 slots. Lookup (`0x100f0720` for 12 slots)
 adds the four key bytes, type and mode modulo 256, then uses a capacity-specific
 table to select a chain. A zero key skips the key comparison within that chain.
@@ -64,6 +64,36 @@ then advances the cursor. The first slot (`0x100f0ec0`) replaces an explicit
 index without advancing it. The smaller caches pack the chain numbers into
 bitfields; the three largest use a byte per slot. The diagnostic dump counts
 missing and invalid objects separately.
+
+[`LookupIdealObjectInBucket`](../decomp/src/ShineEng/ideal_lookup.cpp)
+(`0x100edf50`) sums name bytes with bit `0x20` cleared, modulo 256. With
+caching enabled it checks the caller's cache first. A successful world
+lookup creates a missing cache, sets its context to the caller and inserts
+the result. Selectors 0–8 choose the capacities above in order; an unknown
+selector uses 32. `BuildIdealOperationType5Chain` (`0x100ee4a0`) follows
+the first match with repeated searches starting after the previous hit.
+
+`UpdateIdealObjectCachedScore` (`0x100e7a30`) returns immediately if the
+timestamp equals server time, even before validating the attached entity.
+On a later tick it clears a stale key, then tests the requested pause,
+position, view-angle and attached-position thresholds. Each angle delta
+gets at most one ±360° correction. After calculation it saves the new
+positions, angles and time before releasing the call guard.
+
+### Operations and extended data (static analysis)
+
+The [operation pool](../decomp/src/ShineEng/ideal_operations.cpp) has 80
+slots of 68 bytes, each starting with a 64-byte operation. `0x100cd1f0`
+increments the used count before testing `>= 80`, so a freshly reset pool
+returns only 79 successful indices. `0x100cd6b0` restores the free indices
+in ascending order and resets the pending list.
+
+The [extended-data classes](../decomp/src/ShineEng/ideal_xdata.cpp) share
+the base factory argument at `+0x68`. The Assault and CTF handlers select
+one of 24 soldier records by sender; Domination selects by target. BotSay
+tests a fallback `fopen` result but continues using the original stream.
+The first prediction interval reads a previous timestamp before assigning
+it. Static comparison cannot establish that timestamp's runtime value.
 
 ### Ideal object save records (static analysis)
 

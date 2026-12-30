@@ -16,18 +16,6 @@ struct BspMaterial {
     unsigned flags;
 };
 
-struct BspFace {
-    int field00, type;
-    int fields08[4];
-    ShineCollisionPlane plane;
-};
-
-struct BspSurfaceRef {
-    int checkCount, field04;
-    BspMaterial* material;
-    BspFace* face;
-};
-
 static inline void ClearConnections(EngineSlvBspCollisionFields::Connections& connections) {
     memset(connections.data, 0, connections.count * sizeof(int));
 }

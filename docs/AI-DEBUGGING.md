@@ -28,6 +28,16 @@ This guide documents how to run original `ShineEng.dll` (via our 32-bit Rust `Sh
 
 ---
 
+### Reading wrapped bot logs
+
+The [message writer](../decomp/src/ShineEng/ideal_debug.cpp) at `0x100ef580`
+sends messages shorter than 70 bytes directly to the timestamped logger.
+For longer messages it searches offsets 55–79 for whitespace or punctuation,
+falling back to 60 bytes. A slash, backslash, minus or plus at the break
+appears on both lines. Continuations use the fixed prefix at `0x1017d268`.
+The [page header](../decomp/src/ShineEng/ideal_descriptions.cpp) at
+`0x100dd350` lists objectives and circumstances as well as the owner's state.
+
 ## 2. Opt-In Deterministic & Trace Hooks in `Shine.exe`
 
 Implemented in [src/win32_bridge/deterministic.rs](../src/win32_bridge/deterministic.rs) against baseline `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`). All hooks are **off by default** and enabled only by environment variables:

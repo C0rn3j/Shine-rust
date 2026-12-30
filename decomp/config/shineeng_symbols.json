@@ -185,7 +185,7 @@
           "size": 4
         },
         {
-          "symbol": "$T496",
+          "symbol": "$T500",
           "va": "0x1015c9e0",
           "size": 12
         }
@@ -16539,6 +16539,12 @@
       ],
       "functions": [
         {
+          "name": "CNetworkSubsystem::NetworkStoreCurrentTimestamp",
+          "va": "0x10002840",
+          "end_va": "0x10002881",
+          "symbol": "?NetworkStoreCurrentTimestamp@CNetworkSubsystem@@QAENXZ"
+        },
+        {
           "name": "NetworkMaxPlayersCommand",
           "va": "0x10002b20",
           "end_va": "0x10002bf5",
@@ -16567,6 +16573,36 @@
           "va": "0x10002d20",
           "end_va": "0x10002da1",
           "symbol": "?NetworkRunScheduledCallbacks@CNetworkSubsystem@@QAEXXZ"
+        },
+        {
+          "name": "NetworkScheduleCallback",
+          "va": "0x10002db0",
+          "end_va": "0x10002e5d",
+          "symbol": "_NetworkScheduleCallback"
+        },
+        {
+          "name": "NetworkStartServerDiscoveryCommand",
+          "va": "0x10002e60",
+          "end_va": "0x10002f24",
+          "symbol": "_NetworkStartServerDiscoveryCommand"
+        },
+        {
+          "name": "NetworkDiscoverySendScheduled",
+          "va": "0x10002f30",
+          "end_va": "0x10002fe4",
+          "symbol": "_NetworkDiscoverySendScheduled"
+        },
+        {
+          "name": "NetworkDiscoveryPollScheduled",
+          "va": "0x10002ff0",
+          "end_va": "0x100030ed",
+          "symbol": "_NetworkDiscoveryPollScheduled"
+        },
+        {
+          "name": "CNetworkSubsystem::NetworkScheduleConnectionAttempt",
+          "va": "0x100030f0",
+          "end_va": "0x100031a7",
+          "symbol": "?NetworkScheduleConnectionAttempt@CNetworkSubsystem@@QAEXPAD@Z"
         },
         {
           "name": "NetworkConnectionSendScheduled",
@@ -16715,6 +16751,21 @@
       ],
       "data": [
         {
+          "symbol": "__real@8@401f8000000000000000",
+          "va": "0x10156388",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3fffc000000000000000",
+          "va": "0x10156398",
+          "size": 8
+        },
+        {
           "symbol": "_g_discoverySendScheduledCallback",
           "va": "0x10168720",
           "size": 24
@@ -16738,6 +16789,11 @@
           "symbol": "_g_masterListRequestScheduledCallback",
           "va": "0x10168780",
           "size": 24
+        },
+        {
+          "symbol": "??_C@_0DD@MPM@?6?2t10?2b0?1255?1255?1255?$HMLooking?5for@",
+          "va": "0x101698d0",
+          "size": 51
         }
       ]
     },
@@ -17253,6 +17309,12 @@
           "symbol": "?Detach@UIChild@@QAEXXZ"
         },
         {
+          "name": "UIControl::UpdateUIElementPulseSine",
+          "va": "0x10039b50",
+          "end_va": "0x10039beb",
+          "symbol": "?UpdatePulse@UIChild@@QAEXXZ"
+        },
+        {
           "name": "UIWindowFindFreeChildSlot",
           "va": "0x10039bf0",
           "end_va": "0x10039c13",
@@ -17638,6 +17700,21 @@
         }
       ],
       "data": [
+        {
+          "symbol": "__real@8@401f8000000000000000",
+          "va": "0x10156388",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4000c8f5c28f5c28f800",
+          "va": "0x10156a88",
+          "size": 8
+        },
         {
           "symbol": "??_7UIWindow@@6B@",
           "va": "0x10156a90",
@@ -19976,6 +20053,12 @@
       ],
       "functions": [
         {
+          "name": "CResourceFile::ResourceFileAcquireNamedCacheSlot",
+          "va": "0x1014cf90",
+          "end_va": "0x1014d0c8",
+          "symbol": "??0CResourceFile@@QAE@PBD@Z"
+        },
+        {
           "name": "CResourceFile::ResourceFileReleaseCacheSlot",
           "va": "0x1014d0d0",
           "end_va": "0x1014d11d",
@@ -20052,6 +20135,23 @@
           "va": "0x1014dd70",
           "end_va": "0x1014dd9c",
           "symbol": "?DecodeResourceLzss@@YAXPBEPAEH@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@bfff8000000000000000",
+          "va": "0x10156370",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@401f8000000000000000",
+          "va": "0x10156388",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0DD@GDEA@CResFile?3?3CResFile?3?5Couldn?8t?5fin@",
+          "va": "0x1019b440",
+          "size": 51
         }
       ]
     },
@@ -22866,6 +22966,12 @@
       ],
       "functions": [
         {
+          "name": "CIdealCircumstance::UpdateIdealObjectCachedScore",
+          "va": "0x100e7a30",
+          "end_va": "0x100e7e66",
+          "symbol": "?UpdateIdealObjectCachedScore@CIdealCircumstance@@QAEMXZ"
+        },
+        {
           "name": "InvokeIdealObjectSlotCallbackChecked",
           "va": "0x100e7ff0",
           "end_va": "0x100e807d",
@@ -23026,6 +23132,24 @@
           }
         },
         {
+          "name": "CIdealObject::FindOrCreateIdealObjectType5",
+          "va": "0x100ee210",
+          "end_va": "0x100ee49d",
+          "symbol": "?GetCircumstance@CIdealObject@@QAEPAU1@PADPAUCEntity@@@Z"
+        },
+        {
+          "name": "CIdealObject::BuildIdealOperationType5Chain",
+          "va": "0x100ee4a0",
+          "end_va": "0x100ee4ec",
+          "symbol": "?BuildCircumstanceChain@CIdealObject@@QAEPAU1@PAD@Z"
+        },
+        {
+          "name": "CIdealObject::FindOrCreateIdealObjectType2",
+          "va": "0x100ee4f0",
+          "end_va": "0x100ee5ed",
+          "symbol": "?GetSentence@CIdealObject@@QAEPAU1@PAD@Z"
+        },
+        {
           "name": "CIdealObjectInit",
           "va": "0x100eed80",
           "end_va": "0x100eeeaa",
@@ -23051,6 +23175,26 @@
           "symbol": "__real@8@3ffbccccccccccccd000",
           "va": "0x10156418",
           "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff9fdf3b645a1cac000",
+          "va": "0x10156628",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4007b400000000000000",
+          "va": "0x10156650",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006b400000000000000",
+          "va": "0x10156654",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c006b400000000000000",
+          "va": "0x10156900",
+          "size": 4
         },
         {
           "symbol": "_circumstanceContext",
@@ -23103,6 +23247,11 @@
           "size": 53
         },
         {
+          "symbol": "_objectContext",
+          "va": "0x1015b200",
+          "size": 10
+        },
+        {
           "symbol": "_?functionName@?1??RunThink@CIdealObject@@QAEXXZ@4QBDB",
           "va": "0x1015b240",
           "size": 25
@@ -23136,6 +23285,11 @@
           "symbol": "??_C@_05OGKG@?$CFs?4?$CFs?$AA@",
           "va": "0x101821b8",
           "size": 6
+        },
+        {
+          "symbol": "??_C@_0GH@FPAB@Deleting?5of?5circumstance?5in?5the?5@",
+          "va": "0x10183aa4",
+          "size": 103
         }
       ]
     },
@@ -25124,6 +25278,18 @@
       ],
       "functions": [
         {
+          "name": "CIdealWorld::FindIdealObjectByName",
+          "va": "0x100cb520",
+          "end_va": "0x100cb56b",
+          "symbol": "?FindIdealObjectByName@CIdealWorld@@QAEPAUCIdealObject@@PADPAUCEntity@@H@Z"
+        },
+        {
+          "name": "CIdealWorld::FindIdealObjectInPoolByName",
+          "va": "0x100d6800",
+          "end_va": "0x100d69db",
+          "symbol": "?FindIdealObjectInPoolByName@CIdealWorld@@QAEPAUCIdealObject@@HPADHPAU2@@Z"
+        },
+        {
           "name": "CIdealWorld::FindIdealObjectTemplateByName",
           "va": "0x100e1070",
           "end_va": "0x100e121d",
@@ -26884,6 +27050,12 @@
           "symbol": "??1CSObjectParser@@UAE@XZ"
         },
         {
+          "name": "CSObjectParser::ParseCSObjectKeyValueBlock",
+          "va": "0x1011e5a0",
+          "end_va": "0x1011e71f",
+          "symbol": "?Parse@CSObjectParser@@QAEPADPAD@Z"
+        },
+        {
           "name": "CSObjectParser::ResetCSObjectParser",
           "va": "0x1011e720",
           "end_va": "0x1011e729",
@@ -26895,6 +27067,21 @@
           "symbol": "??_7CSObjectParser@@6B@",
           "va": "0x1015bb98",
           "size": 4
+        },
+        {
+          "symbol": "??_C@_0CO@NICA@CSObject?3?3mfParse?3?5closing?5brace@",
+          "va": "0x101913cc",
+          "size": 46
+        },
+        {
+          "symbol": "??_C@_0CN@LHNG@CSObject?3?3mfParse?3?5EOF?5without?5c@",
+          "va": "0x101913fc",
+          "size": 45
+        },
+        {
+          "symbol": "??_C@_0DD@LOPE@CProgram?3?3mfInitObjects?3?5found?5?$CF@",
+          "va": "0x1019142c",
+          "size": 51
         }
       ]
     },
@@ -27314,6 +27501,6012 @@
           "symbol": "??_C@_0L@KKHE@Events?4map?$AA@",
           "va": "0x101859e8",
           "size": 11
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/sound_interfaces.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CDirectSoundBackend::ResetDirectSoundInterface",
+          "va": "0x10136970",
+          "end_va": "0x10136989",
+          "symbol": "?ResetDirectSoundInterface@CDirectSound3DBackend@@QAEHPAUIDirectSound@@@Z"
+        },
+        {
+          "name": "CDirectSoundBackend::InitializeDirectSoundInterface",
+          "va": "0x10136990",
+          "end_va": "0x101369d7",
+          "symbol": "?InitializeDirectSoundInterface@CDirectSound3DBackend@@QAEHPBUSoundGuid@@@Z"
+        },
+        {
+          "name": "CDirectSound3DBackend::CreateDirectSoundBuffer",
+          "va": "0x101369e0",
+          "end_va": "0x10136a42",
+          "symbol": "?CreateDirectSoundBuffer@CDirectSound3DBackend@@QAEHPAUSoundBufferDesc@@PAUCDirectSoundBuffer@@@Z"
+        },
+        {
+          "name": "CDirectSoundBackend::SetDirectSoundCooperativeLevel",
+          "va": "0x10136a50",
+          "end_va": "0x10136a93",
+          "symbol": "?SetDirectSoundCooperativeLevel@CDirectSound3DBackend@@QAEHPAXI@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::ConstructDirectSoundBufferWrapper",
+          "va": "0x10136aa0",
+          "end_va": "0x10136ab0",
+          "symbol": "??0CDirectSoundBuffer@@QAE@XZ"
+        },
+        {
+          "name": "CDirectSoundBuffer::DeletingDestructDirectSoundBuffer",
+          "va": "0x10136ab0",
+          "end_va": "0x10136ace",
+          "symbol": "??_GCDirectSoundBuffer@@UAEPAXI@Z"
+        },
+        {
+          "name": "ReleaseComInterfaceAtOffset4",
+          "va": "0x10136ad0",
+          "end_va": "0x10136ae9",
+          "symbol": "?Release@DirectSoundInterface@@QAEXXZ"
+        },
+        {
+          "name": "CDirectSoundBuffer::DestructDirectSoundBuffer",
+          "va": "0x10136af0",
+          "end_va": "0x10136b36",
+          "symbol": "??1CDirectSoundBuffer@@UAE@XZ",
+          "eh": {
+            "code": "0x10154ea0",
+            "data": "0x101658a8"
+          }
+        },
+        {
+          "name": "ReplaceComInterfaceAtOffset4",
+          "va": "0x10136b40",
+          "end_va": "0x10136b59",
+          "symbol": "?Replace@DirectSoundInterface@@QAEHPAUIUnknown@@@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::GetDirectSoundBufferCaps",
+          "va": "0x10136b60",
+          "end_va": "0x10136ba6",
+          "symbol": "?GetCaps@CDirectSoundBuffer@@QAEHPAUSoundBufferCaps@@@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::GetDirectSoundBufferStatus",
+          "va": "0x10136bb0",
+          "end_va": "0x10136bf6",
+          "symbol": "?GetStatus@CDirectSoundBuffer@@QAEHPAI@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::SetDirectSoundBufferFormat",
+          "va": "0x10136c00",
+          "end_va": "0x10136c46",
+          "symbol": "?SetFormat@CDirectSoundBuffer@@QAEHPBUWaveFormat@@@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::LockDirectSoundBuffer",
+          "va": "0x10136c50",
+          "end_va": "0x10136cb4",
+          "symbol": "?Lock@CDirectSoundBuffer@@QAEHIIPAPAXPAI01I@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::PlayDirectSoundBuffer",
+          "va": "0x10136cc0",
+          "end_va": "0x10136d0a",
+          "symbol": "?Play@CDirectSoundBuffer@@QAEHI@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::StopDirectSoundBuffer",
+          "va": "0x10136d10",
+          "end_va": "0x10136d4f",
+          "symbol": "?Stop@CDirectSoundBuffer@@QAEHXZ"
+        },
+        {
+          "name": "CDirectSoundBuffer::UnlockDirectSoundBuffer",
+          "va": "0x10136d50",
+          "end_va": "0x10136da5",
+          "symbol": "?Unlock@CDirectSoundBuffer@@QAEHPAXI0I@Z"
+        },
+        {
+          "name": "CDirectSoundBuffer::SetDirectSoundBufferVolume",
+          "va": "0x10136db0",
+          "end_va": "0x10136df6",
+          "symbol": "?SetVolume@CDirectSoundBuffer@@QAEHH@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::ConstructDirectSound3DBuffer",
+          "va": "0x10136e00",
+          "end_va": "0x10136e10",
+          "symbol": "??0CDirectSound3DBuffer@@QAE@XZ"
+        },
+        {
+          "name": "CDirectSound3DBuffer::DeletingDestructDirectSound3DBuffer",
+          "va": "0x10136e10",
+          "end_va": "0x10136e2e",
+          "symbol": "??_GCDirectSound3DBuffer@@UAEPAXI@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::DestructDirectSound3DBuffer",
+          "va": "0x10136e30",
+          "end_va": "0x10136e76",
+          "symbol": "??1CDirectSound3DBuffer@@UAE@XZ",
+          "eh": {
+            "code": "0x10154ec0",
+            "data": "0x101658d0"
+          }
+        },
+        {
+          "name": "CDirectSound3DBuffer::SetDirectSound3DBufferMaxDistance",
+          "va": "0x10136e80",
+          "end_va": "0x10136ecb",
+          "symbol": "?SetMaxDistance@CDirectSound3DBuffer@@QAEHMI@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::SetDirectSound3DBufferMinDistance",
+          "va": "0x10136ed0",
+          "end_va": "0x10136f1b",
+          "symbol": "?SetMinDistance@CDirectSound3DBuffer@@QAEHMI@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::SetDirectSound3DBufferMode",
+          "va": "0x10136f20",
+          "end_va": "0x10136f6b",
+          "symbol": "?SetMode@CDirectSound3DBuffer@@QAEHII@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::SetDirectSound3DBufferPosition",
+          "va": "0x10136f70",
+          "end_va": "0x10136fc5",
+          "symbol": "?SetPosition@CDirectSound3DBuffer@@QAEHMMMI@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::SetDirectSound3DBufferConeAngles",
+          "va": "0x10136fd0",
+          "end_va": "0x10137020",
+          "symbol": "?SetConeAngles@CDirectSound3DBuffer@@QAEHIII@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::SetDirectSound3DBufferConeOrientation",
+          "va": "0x10137020",
+          "end_va": "0x10137075",
+          "symbol": "?SetConeOrientation@CDirectSound3DBuffer@@QAEHMMMI@Z"
+        },
+        {
+          "name": "CDirectSound3DBuffer::SetDirectSound3DBufferVelocity",
+          "va": "0x10137080",
+          "end_va": "0x101370d5",
+          "symbol": "?SetVelocity@CDirectSound3DBuffer@@QAEHMMMI@Z"
+        },
+        {
+          "name": "CDirectSound3DListener::ConstructDirectSound3DListener",
+          "va": "0x101370e0",
+          "end_va": "0x101370f0",
+          "symbol": "??0CDirectSound3DListener@@QAE@XZ"
+        },
+        {
+          "name": "CDirectSound3DListener::DeletingDestructDirectSound3DListener",
+          "va": "0x101370f0",
+          "end_va": "0x1013710e",
+          "symbol": "??_GCDirectSound3DListener@@UAEPAXI@Z"
+        },
+        {
+          "name": "CDirectSound3DListener::DestructDirectSound3DListener",
+          "va": "0x10137110",
+          "end_va": "0x10137156",
+          "symbol": "??1CDirectSound3DListener@@UAE@XZ",
+          "eh": {
+            "code": "0x10154ee0",
+            "data": "0x101658f8"
+          }
+        },
+        {
+          "name": "CDirectSound3DListener::AcquireDirectSound3DListenerFromBuffer",
+          "va": "0x10137160",
+          "end_va": "0x101371f7",
+          "symbol": "?Acquire@CDirectSound3DListener@@QAEHPAUCDirectSoundBuffer@@@Z"
+        },
+        {
+          "name": "CommitDirectSound3DListenerSettings",
+          "va": "0x10137200",
+          "end_va": "0x1013723f",
+          "symbol": "?CommitDeferredSettings@CDirectSound3DListener@@QAEHXZ"
+        },
+        {
+          "name": "CDirectSound3DListener::SetDirectSound3DListenerDistanceFactor",
+          "va": "0x10137240",
+          "end_va": "0x1013728b",
+          "symbol": "?SetDistanceFactor@CDirectSound3DListener@@QAEHMI@Z"
+        },
+        {
+          "name": "CDirectSound3DListener::SetDirectSound3DListenerDopplerFactor",
+          "va": "0x10137290",
+          "end_va": "0x101372db",
+          "symbol": "?SetDopplerFactor@CDirectSound3DListener@@QAEHMI@Z"
+        },
+        {
+          "name": "CDirectSound3DListener::SetDirectSound3DListenerOrientation",
+          "va": "0x101372e0",
+          "end_va": "0x10137344",
+          "symbol": "?SetOrientation@CDirectSound3DListener@@QAEHMMMMMMI@Z"
+        },
+        {
+          "name": "CDirectSound3DListener::SetDirectSound3DListenerPosition",
+          "va": "0x10137350",
+          "end_va": "0x101373a5",
+          "symbol": "?SetPosition@CDirectSound3DListener@@QAEHMMMI@Z"
+        },
+        {
+          "name": "CDirectSound3DListener::SetDirectSound3DListenerVelocity",
+          "va": "0x101373b0",
+          "end_va": "0x10137405",
+          "symbol": "?SetVelocity@CDirectSound3DListener@@QAEHMMMI@Z"
+        },
+        {
+          "name": "CDirectSound3DListener::SetDirectSound3DListenerRolloffFactor",
+          "va": "0x10137410",
+          "end_va": "0x1013745b",
+          "symbol": "?SetRolloffFactor@CDirectSound3DListener@@QAEHMI@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7DirectXError@@6B@",
+          "va": "0x1015bf68",
+          "size": 4
+        },
+        {
+          "symbol": "??_7CDirectSoundBuffer@@6B@",
+          "va": "0x1015c6bc",
+          "size": 4
+        },
+        {
+          "symbol": "??_7CDirectSound3DBuffer@@6B@",
+          "va": "0x1015c6c0",
+          "size": 4
+        },
+        {
+          "symbol": "??_7CDirectSound3DListener@@6B@",
+          "va": "0x1015c6c4",
+          "size": 4
+        },
+        {
+          "symbol": "_IID_IDirectSound3DListener",
+          "va": "0x1015c148",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0ED@KNGE@F?3?2prejects?2shine2?2ShineDll?2syst@",
+          "va": "0x10195068",
+          "size": 67
+        },
+        {
+          "symbol": "??_C@_0BA@BCCA@m_lpDirectSound?$AA@",
+          "va": "0x10195104",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BG@MBEE@m_lpDirectSoundBuffer?$AA@",
+          "va": "0x10195114",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BI@DNEJ@m_lpDirectSound3DBuffer?$AA@",
+          "va": "0x1019512c",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0CG@NFBK@?4?4?4Couldn?8t?5play?5primary?5buffer?5@",
+          "va": "0x10195144",
+          "size": 38
+        },
+        {
+          "symbol": "??_C@_0CH@JNMM@?4?4?4Failed?5to?5get?53DListener?5Inte@",
+          "va": "0x1019516c",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_0BK@GPPA@m_lpDirectSound3DListener?$AA@",
+          "va": "0x10195194",
+          "size": 26
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/world_trace.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "CWorldCollision::GetWorldSoundEnvironmentAtPosition",
+          "va": "0x101296a0",
+          "end_va": "0x101297aa",
+          "symbol": "?GetWorldSoundEnvironmentAtPosition@CWorldCollision@@QAEIPBMH@Z"
+        },
+        {
+          "name": "CWorldCollision::GetWorldLeafSoundEnvironment",
+          "va": "0x101297b0",
+          "end_va": "0x101298af",
+          "symbol": "?GetWorldLeafSoundEnvironment@CWorldCollision@@QAEIPBMH@Z"
+        },
+        {
+          "name": "CWorldCollision::WorldLeafBrushPointContents",
+          "va": "0x101298c0",
+          "end_va": "0x101299c2",
+          "symbol": "?WorldLeafBrushPointContents@CWorldCollision@@QAEIPBMH@Z"
+        },
+        {
+          "name": "CWorldCollision::GetWorldPointContents",
+          "va": "0x101299d0",
+          "end_va": "0x10129add",
+          "symbol": "?GetWorldPointContents@CWorldCollision@@QAEIPBMH@Z"
+        },
+        {
+          "name": "CWorldCollision::TransformPointToEntityLocalSpace",
+          "va": "0x10129ae0",
+          "end_va": "0x10129bfd",
+          "symbol": "?TransformPointToEntityLocalSpace@CWorldCollision@@QAEHPBMH00@Z"
+        },
+        {
+          "name": "CWorldCollision::TestBoxAgainstBspBrush",
+          "va": "0x1012a180",
+          "end_va": "0x1012a35f",
+          "symbol": "?TestBoxAgainstBspBrush@CWorldCollision@@QAEXPBM00PAUServerTraceResult@@PAUShineBspBrush@@@Z"
+        },
+        {
+          "name": "CWorldCollision::WorldTraceLeafBrushesAndCollisionObjects",
+          "va": "0x1012a360",
+          "end_va": "0x1012a481",
+          "symbol": "?WorldTraceLeafBrushesAndCollisionObjects@CWorldCollision@@QAEXH@Z"
+        },
+        {
+          "name": "CWorldCollision::WorldTestLeafBrushesAndCollisionObjects",
+          "va": "0x1012a490",
+          "end_va": "0x1012a5df",
+          "symbol": "?WorldTestLeafBrushesAndCollisionObjects@CWorldCollision@@QAEXH@Z"
+        },
+        {
+          "name": "CWorldCollision::TraceBspNodeRecursive",
+          "va": "0x1012a5e0",
+          "end_va": "0x1012a9a8",
+          "symbol": "?TraceBspNodeRecursive@CWorldCollision@@QAEXHMMPBM0@Z"
+        },
+        {
+          "name": "CWorldCollision::TraceWorldAndObjectSweep",
+          "va": "0x1012a9b0",
+          "end_va": "0x1012abe7",
+          "symbol": "?TraceWorldAndObjectSweep@CWorldCollision@@QAE?AUServerTraceResult@@PBM000HI@Z"
+        },
+        {
+          "name": "TraceTransformedBoxAgainstWorld",
+          "va": "0x1012abf0",
+          "end_va": "0x1012af1a",
+          "symbol": "?TraceTransformedBoxAgainstWorld@CWorldCollision@@QAE?AUServerTraceResult@@PBM000HI00PAUCCObject@@@Z"
+        },
+        {
+          "name": "CWorldCollision::PrepareSweptBoxTraceBounds",
+          "va": "0x1012af20",
+          "end_va": "0x1012b122",
+          "symbol": "?PrepareSweptBoxTraceBounds@CWorldCollision@@QAEXPBM000@Z"
+        },
+        {
+          "name": "CWorldCollision::ComputeSweptBoxBounds",
+          "va": "0x1012b130",
+          "end_va": "0x1012b1a1",
+          "symbol": "?ComputeSweptBoxBounds@CWorldCollision@@QAEXPBM000@Z"
+        },
+        {
+          "name": "CWorldCollision::WorldCollectViewLeafClusters",
+          "va": "0x1012b1b0",
+          "end_va": "0x1012b2eb",
+          "symbol": "?WorldCollectViewLeafClusters@CWorldCollision@@QAEXPBM@Z"
+        },
+        {
+          "name": "CWorldCollision::ClipSphereTraceToBrush",
+          "va": "0x1012b2f0",
+          "end_va": "0x1012b509",
+          "symbol": "?ClipSphereTraceToBrush@CWorldCollision@@QAEXMPBM0PAUServerTraceResult@@PAUShineBspBrush@@@Z"
+        },
+        {
+          "name": "CWorldCollision::TraceSphereAgainstLeafBrushes",
+          "va": "0x1012b510",
+          "end_va": "0x1012b5de",
+          "symbol": "?TraceSphereAgainstLeafBrushes@CWorldCollision@@QAEXH@Z"
+        },
+        {
+          "name": "CWorldCollision::TraceSphereBspNodeRecursive",
+          "va": "0x1012b5e0",
+          "end_va": "0x1012b8e8",
+          "symbol": "?TraceSphereBspNodeRecursive@CWorldCollision@@QAEXHMMPBM0@Z"
+        },
+        {
+          "name": "CWorldCollision::TraceSphereAgainstWorld",
+          "va": "0x1012b8f0",
+          "end_va": "0x1012bb11",
+          "symbol": "?TraceSphereAgainstWorld@CWorldCollision@@QAE?AUServerTraceResult@@PBM0MHI@Z"
+        },
+        {
+          "name": "CWorldCollision::FindFirstSplitBspNodeForSphere",
+          "va": "0x1012bb20",
+          "end_va": "0x1012bbe4",
+          "symbol": "?FindFirstSplitBspNodeForSphere@CWorldCollision@@QAEXH@Z"
+        },
+        {
+          "name": "CWorldCollision::WorldCollectSphereLeavesFromNode",
+          "va": "0x1012bbf0",
+          "end_va": "0x1012bc3c",
+          "symbol": "?WorldCollectSphereLeavesFromNode@CWorldCollision@@QAEHPBMMPAHHH1@Z"
+        },
+        {
+          "name": "CWorldCollision::TestSphereAgainstBspBrush",
+          "va": "0x1012bc40",
+          "end_va": "0x1012bce3",
+          "symbol": "?TestSphereAgainstBspBrush@CWorldCollision@@QAEXMPBMPAUServerTraceResult@@PAUShineBspBrush@@@Z"
+        },
+        {
+          "name": "CWorldCollision::TestSphereAgainstLeafBrushes",
+          "va": "0x1012bcf0",
+          "end_va": "0x1012bdb3",
+          "symbol": "?TestSphereAgainstLeafBrushes@CWorldCollision@@QAEXH@Z"
+        },
+        {
+          "name": "ExpandTraceBoundsByExtents",
+          "va": "0x1012bdc0",
+          "end_va": "0x1012be2e",
+          "symbol": "?ExpandTraceBoundsByExtents@CWorldCollision@@QAEXPBMM0PAM1@Z"
+        },
+        {
+          "name": "CWorldCollision::ExtractBrushSideBoundsForContent",
+          "va": "0x1012be30",
+          "end_va": "0x1012bf14",
+          "symbol": "?ExtractBrushSideBoundsForContent@CWorldCollision@@QAE_NPAM0PAUShineBspBrush@@@Z"
+        },
+        {
+          "name": "CWorldCollision::RebuildWorldAreaPortalConnections",
+          "va": "0x1012bf20",
+          "end_va": "0x1012bfc9",
+          "symbol": "?RebuildWorldAreaPortalConnections@CWorldCollision@@QAEXXZ"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/console_window.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "WindowSetPositionWithHorizontalOffset",
+          "va": "0x1012dfb0",
+          "end_va": "0x1012dfdf",
+          "symbol": "?WindowSetPositionWithHorizontalOffset@@YAXPAXHHHH@Z"
+        },
+        {
+          "name": "HandleDedicatedConsoleWindowMessage",
+          "va": "0x1012dfe0",
+          "end_va": "0x1012e0c5",
+          "symbol": "_HandleDedicatedConsoleWindowMessage@16"
+        },
+        {
+          "name": "ConsoleKeyboardHook",
+          "va": "0x1012e0d0",
+          "end_va": "0x1012e112",
+          "symbol": "_ConsoleKeyboardHook@12"
+        },
+        {
+          "name": "CreateShineLogWindow",
+          "va": "0x1012e120",
+          "end_va": "0x1012e363",
+          "symbol": "?CreateShineLogWindow@@YAXXZ"
+        },
+        {
+          "name": "DestroyConsoleOutputWindow",
+          "va": "0x1012e370",
+          "end_va": "0x1012e395",
+          "symbol": "?DestroyConsoleOutputWindow@@YAXXZ"
+        },
+        {
+          "name": "AppendTextToConsoleEditControl",
+          "va": "0x1012e3a0",
+          "end_va": "0x1012e3dc",
+          "symbol": "?AppendTextToConsoleEditControl@@YAXPAD0@Z"
+        },
+        {
+          "name": "HandleConsoleInputKeyAndAutocomplete",
+          "va": "0x1012e3e0",
+          "end_va": "0x1012e58c",
+          "symbol": "?HandleConsoleInputKeyAndAutocomplete@@YAXXZ"
+        },
+        {
+          "name": "ShineEngineHost::AppendConsoleEdit",
+          "va": "0x1012e590",
+          "end_va": "0x1012e6ab",
+          "symbol": "?AppendConsoleEdit@ShineEngineHost@@UAAHPBDZZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_g_consoleWindowClass",
+          "va": "0x10192e4c",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0M@HMPO@ShineWinLog?$AA@",
+          "va": "0x10192e50",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_01FAFK@?$DO?$AA@",
+          "va": "0x10192e5c",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_04OJPN@edit?$AA@",
+          "va": "0x10192e60",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_06LAKI@HT?5Log?$AA@",
+          "va": "0x10192e68",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0BE@EILE@HT?5Dedicated?5Server?$AA@",
+          "va": "0x10192e70",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BF@BCNI@RegisterClassEx?$CI?$CGwc?$CJ?$AA@",
+          "va": "0x10192e84",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0DE@OPGN@F?3?2prejects?2shine2?2ShineDll?2Syst@",
+          "va": "0x10192e9c",
+          "size": 52
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/sound_errors.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "SetDirectXErrorCodeAndDescription",
+          "va": "0x10137470",
+          "end_va": "0x101388ed",
+          "symbol": "?SetDirectXErrorCodeAndDescription@DirectXError@@QAEJJ@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_g_pszDirectXError",
+          "va": "0x101951b0",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0O@JJAG@DDERR_GENERIC?$AA@",
+          "va": "0x101951b4",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0BJ@PFFN@D3DERR_NOCURRENTVIEWPORT?$AA@",
+          "va": "0x101951c4",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BL@KADB@D3DERR_VIEWPORTHASNODEVICE?$AA@",
+          "va": "0x101951e0",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BK@DDON@D3DERR_VIEWPORTDATANOTSET?$AA@",
+          "va": "0x101951fc",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BD@IONM@D3DERR_NOVIEWPORTS?$AA@",
+          "va": "0x10195218",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BC@ENKC@D3DERR_NOTINBEGIN?$AA@",
+          "va": "0x1019522c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0P@LENL@D3DERR_INBEGIN?$AA@",
+          "va": "0x10195240",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BI@PEFM@D3DERR_SCENE_END_FAILED?$AA@",
+          "va": "0x10195250",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BK@MFPI@D3DERR_SCENE_BEGIN_FAILED?$AA@",
+          "va": "0x10195268",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BK@MACG@D3DERR_SCENE_NOT_IN_SCENE?$AA@",
+          "va": "0x10195284",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BG@NLAI@D3DERR_SCENE_IN_SCENE?$AA@",
+          "va": "0x101952a0",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BO@KEPF@D3DERR_LIGHTNOTINTHISVIEWPORT?$AA@",
+          "va": "0x101952b8",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BI@BGLM@D3DERR_LIGHTHASVIEWPORT?$AA@",
+          "va": "0x101952d8",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BI@INDJ@D3DERR_LIGHT_SET_FAILED?$AA@",
+          "va": "0x101952f0",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BK@LBFJ@D3DERR_SURFACENOTINVIDMEM?$AA@",
+          "va": "0x10195308",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BP@JPAF@D3DERR_ZBUFF_NEEDS_VIDEOMEMORY?$AA@",
+          "va": "0x10195324",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0CA@DAID@D3DERR_ZBUFF_NEEDS_SYSTEMMEMORY?$AA@",
+          "va": "0x10195344",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0BG@BGDC@D3DERR_INVALIDPALETTE?$AA@",
+          "va": "0x10195364",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BP@NABA@D3DERR_MATERIAL_GETDATA_FAILED?$AA@",
+          "va": "0x1019537c",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BP@FEED@D3DERR_MATERIAL_SETDATA_FAILED?$AA@",
+          "va": "0x1019539c",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BP@EGGO@D3DERR_MATERIAL_DESTROY_FAILED?$AA@",
+          "va": "0x101953bc",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BO@IAKI@D3DERR_MATERIAL_CREATE_FAILED?$AA@",
+          "va": "0x101953dc",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BK@HCGG@D3DERR_INVALIDRAMPTEXTURE?$AA@",
+          "va": "0x101953fc",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BH@CMBP@D3DERR_TEXTURE_BADSIZE?$AA@",
+          "va": "0x10195418",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BJ@LDNJ@D3DERR_INVALIDVERTEXTYPE?$AA@",
+          "va": "0x10195430",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BM@OHKB@D3DERR_INVALIDPRIMITIVETYPE?$AA@",
+          "va": "0x1019544c",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BO@GGKC@D3DERR_INVALIDCURRENTVIEWPORT?$AA@",
+          "va": "0x10195468",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BO@DGJL@D3DERR_SETVIEWPORTDATA_FAILED?$AA@",
+          "va": "0x10195488",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BN@GEGP@D3DERR_MATRIX_GETDATA_FAILED?$AA@",
+          "va": "0x101954a8",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BN@OADM@D3DERR_MATRIX_SETDATA_FAILED?$AA@",
+          "va": "0x101954c8",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BN@PCBB@D3DERR_MATRIX_DESTROY_FAILED?$AA@",
+          "va": "0x101954e8",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BM@PPFH@D3DERR_MATRIX_CREATE_FAILED?$AA@",
+          "va": "0x10195508",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BO@NIBM@D3DERR_TEXTURE_GETSURF_FAILED?$AA@",
+          "va": "0x10195524",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BK@JOKK@D3DERR_TEXTURE_NOT_LOCKED?$AA@",
+          "va": "0x10195544",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BG@KDAJ@D3DERR_TEXTURE_LOCKED?$AA@",
+          "va": "0x10195560",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BL@FKPD@D3DERR_TEXTURE_SWAP_FAILED?$AA@",
+          "va": "0x10195578",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BL@BDLL@D3DERR_TEXTURE_LOAD_FAILED?$AA@",
+          "va": "0x10195594",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BN@GKO@D3DERR_TEXTURE_UNLOCK_FAILED?$AA@",
+          "va": "0x101955b0",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BL@COJG@D3DERR_TEXTURE_LOCK_FAILED?$AA@",
+          "va": "0x101955d0",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BO@MFGF@D3DERR_TEXTURE_DESTROY_FAILED?$AA@",
+          "va": "0x101955ec",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BN@ILMN@D3DERR_TEXTURE_CREATE_FAILED?$AA@",
+          "va": "0x1019560c",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BK@BIHB@D3DERR_TEXTURE_NO_SUPPORT?$AA@",
+          "va": "0x1019562c",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BO@PHIG@D3DERR_EXECUTE_CLIPPED_FAILED?$AA@",
+          "va": "0x10195648",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BG@MNJL@D3DERR_EXECUTE_FAILED?$AA@",
+          "va": "0x10195668",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BK@CHFH@D3DERR_EXECUTE_NOT_LOCKED?$AA@",
+          "va": "0x10195680",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BG@FEHK@D3DERR_EXECUTE_LOCKED?$AA@",
+          "va": "0x1019569c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BN@BLHG@D3DERR_EXECUTE_UNLOCK_FAILED?$AA@",
+          "va": "0x101956b4",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BL@HMCP@D3DERR_EXECUTE_LOCK_FAILED?$AA@",
+          "va": "0x101956d4",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BO@KOHI@D3DERR_EXECUTE_DESTROY_FAILED?$AA@",
+          "va": "0x101956f0",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BN@JGBF@D3DERR_EXECUTE_CREATE_FAILED?$AA@",
+          "va": "0x10195710",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BI@KGJB@D3DERR_DEVICEAGGREGATED?$AA@",
+          "va": "0x10195730",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BC@PIMI@D3DERR_INITFAILED?$AA@",
+          "va": "0x10195748",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BG@FDOA@D3DERR_INVALID_DEVICE?$AA@",
+          "va": "0x1019575c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BH@BCJD@D3DERR_BADMINORVERSION?$AA@",
+          "va": "0x10195774",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BH@HJOE@D3DERR_BADMAJORVERSION?$AA@",
+          "va": "0x1019578c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BN@GPLA@DDERR_DEVICEDOESNTOWNSURFACE?$AA@",
+          "va": "0x101957a4",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BF@CHHM@DDERR_VIDEONOTACTIVE?$AA@",
+          "va": "0x101957c4",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0P@IEGG@DDERR_MOREDATA?$AA@",
+          "va": "0x101957dc",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BE@PHHK@DDERR_NOTPAGELOCKED?$AA@",
+          "va": "0x101957ec",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BF@LLCF@DDERR_CANTPAGEUNLOCK?$AA@",
+          "va": "0x10195800",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BD@OCPI@DDERR_CANTPAGELOCK?$AA@",
+          "va": "0x10195818",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BH@KGEN@DDERR_NONONLOCALVIDMEM?$AA@",
+          "va": "0x1019582c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BH@MJAO@DDERR_DCALREADYCREATED?$AA@",
+          "va": "0x10195844",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BA@ODJJ@DDERR_NOTLOADED?$AA@",
+          "va": "0x1019585c",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BD@MOND@DDERR_NOOPTIMIZEHW?$AA@",
+          "va": "0x1019586c",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BJ@CODF@DDERR_INVALIDSURFACETYPE?$AA@",
+          "va": "0x10195880",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BB@PNI@DDERR_NOMIPMAPHW?$AA@",
+          "va": "0x1019589c",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BG@GGFL@DDERR_UNSUPPORTEDMODE?$AA@",
+          "va": "0x101958b0",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BE@GJCG@DDERR_NOTPALETTIZED?$AA@",
+          "va": "0x101958c8",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BI@CFBP@DDERR_IMPLICITLYCREATED?$AA@",
+          "va": "0x101958dc",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BA@BNFD@DDERR_WRONGMODE?$AA@",
+          "va": "0x101958f4",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0L@PFPD@DDERR_NODC?$AA@",
+          "va": "0x10195904",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0BD@PHJH@DDERR_CANTCREATEDC?$AA@",
+          "va": "0x10195910",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BA@IHOJ@DDERR_NOTLOCKED?$AA@",
+          "va": "0x10195924",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BE@PLOG@DDERR_CANTDUPLICATE?$AA@",
+          "va": "0x10195934",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BD@CJKH@DDERR_NOTFLIPPABLE?$AA@",
+          "va": "0x10195948",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BO@IOJH@DDERR_EXCLUSIVEMODEALREADYSET?$AA@",
+          "va": "0x1019595c",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BJ@OGJB@DDERR_NOTAOVERLAYSURFACE?$AA@",
+          "va": "0x1019597c",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BG@MKKH@DDERR_INVALIDPOSITION?$AA@",
+          "va": "0x10195998",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BE@DDHB@DDERR_NOOVERLAYDEST?$AA@",
+          "va": "0x101959b0",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BI@MEJA@DDERR_OVERLAYNOTVISIBLE?$AA@",
+          "va": "0x101959c4",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BB@LKO@DDERR_NODDROPSHW?$AA@",
+          "va": "0x101959dc",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0O@DCPD@DDERR_NOBLTHW?$AA@",
+          "va": "0x101959f0",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0BG@MIGH@DDERR_BLTFASTCANTCLIP?$AA@",
+          "va": "0x10195a00",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BC@GBNJ@DDERR_NOPALETTEHW?$AA@",
+          "va": "0x10195a18",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BI@DACF@DDERR_NOPALETTEATTACHED?$AA@",
+          "va": "0x10195a2c",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BF@MOCP@DDERR_HWNDALREADYSET?$AA@",
+          "va": "0x10195a44",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BF@DLEF@DDERR_HWNDSUBCLASSED?$AA@",
+          "va": "0x10195a5c",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0N@INIK@DDERR_NOHWND?$AA@",
+          "va": "0x10195a74",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0BI@NMMO@DDERR_NOCLIPPERATTACHED?$AA@",
+          "va": "0x10195a84",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BJ@MFMC@DDERR_CLIPPERISUSINGHWND?$AA@",
+          "va": "0x10195a9c",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BF@MBHN@DDERR_REGIONTOOSMALL?$AA@",
+          "va": "0x10195ab8",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BC@KIDO@DDERR_NOEMULATION?$AA@",
+          "va": "0x10195ad0",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0CC@GOKD@DDERR_PRIMARYSURFACEALREADYEXIST@",
+          "va": "0x10195ae4",
+          "size": 34
+        },
+        {
+          "symbol": "??_C@_0BF@LDPJ@DDERR_NODIRECTDRAWHW?$AA@",
+          "va": "0x10195b08",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BP@HCLN@DDERR_DIRECTDRAWALREADYCREATED?$AA@",
+          "va": "0x10195b20",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BM@OPAM@DDERR_INVALIDDIRECTDRAWGUID?$AA@",
+          "va": "0x10195b40",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0N@BDF@DDERR_XALIGN?$AA@",
+          "va": "0x10195b5c",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0BG@BBPF@DDERR_WASSTILLDRAWING?$AA@",
+          "va": "0x10195b6c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BO@MNN@DDERR_VERTICALBLANKINPROGRESS?$AA@",
+          "va": "0x10195b84",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BG@LKKP@DDERR_UNSUPPORTEDMASK?$AA@",
+          "va": "0x10195ba4",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BI@BECN@DDERR_UNSUPPORTEDFORMAT?$AA@",
+          "va": "0x10195bbc",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BC@GCH@DDERR_TOOBIGWIDTH?$AA@",
+          "va": "0x10195bd4",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BB@GBAJ@DDERR_TOOBIGSIZE?$AA@",
+          "va": "0x10195be8",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BD@BPON@DDERR_TOOBIGHEIGHT?$AA@",
+          "va": "0x10195bfc",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BJ@OMKO@DDERR_SURFACENOTATTACHED?$AA@",
+          "va": "0x10195c10",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BC@FDEM@DDERR_SURFACELOST?$AA@",
+          "va": "0x10195c2c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BI@KAAK@DDERR_SURFACEISOBSCURED?$AA@",
+          "va": "0x10195c40",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BG@KGKE@DDERR_CANTLOCKSURFACE?$AA@",
+          "va": "0x10195c58",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BC@OHLB@DDERR_SURFACEBUSY?$AA@",
+          "va": "0x10195c70",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BO@PJKH@DDERR_SURFACEALREADYDEPENDENT?$AA@",
+          "va": "0x10195c84",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BN@HBEC@DDERR_SURFACEALREADYATTACHED?$AA@",
+          "va": "0x10195ca4",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BF@EBGI@DDERR_COLORKEYNOTSET?$AA@",
+          "va": "0x10195cc4",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BC@LHPH@DDERR_PALETTEBUSY?$AA@",
+          "va": "0x10195cdc",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0CD@IKFB@DDERR_OVERLAYCOLORKEYONLYONEACTI@",
+          "va": "0x10195cf0",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0BG@FCIN@DDERR_OVERLAYCANTCLIP?$AA@",
+          "va": "0x10195d14",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BH@GLCM@DDERR_OUTOFVIDEOMEMORY?$AA@",
+          "va": "0x10195d2c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BA@OHCK@DDERR_OUTOFCAPS?$AA@",
+          "va": "0x10195d44",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BD@HDLA@DDERR_NOZOVERLAYHW?$AA@",
+          "va": "0x10195d54",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BC@IPJO@DDERR_NOZBUFFERHW?$AA@",
+          "va": "0x10195d68",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BA@KCIJ@DDERR_NOVSYNCHW?$AA@",
+          "va": "0x10195d7c",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BC@KLCE@DDERR_NOTEXTUREHW?$AA@",
+          "va": "0x10195d8c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BD@ECCH@DDERR_NOT8BITCOLOR?$AA@",
+          "va": "0x10195da0",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BI@NPCF@DDERR_NOT4BITCOLORINDEX?$AA@",
+          "va": "0x10195db4",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BD@FJEG@DDERR_NOT4BITCOLOR?$AA@",
+          "va": "0x10195dcc",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BC@JCJA@DDERR_NOSTRETCHHW?$AA@",
+          "va": "0x10195de0",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BD@BAKO@DDERR_NOROTATIONHW?$AA@",
+          "va": "0x10195df4",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BD@HLBF@DDERR_NORASTEROPHW?$AA@",
+          "va": "0x10195e08",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BC@JFFJ@DDERR_NOOVERLAYHW?$AA@",
+          "va": "0x10195e1c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0P@BPIP@DDERR_NOTFOUND?$AA@",
+          "va": "0x10195e30",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BB@BGEM@DDERR_NOMIRRORHW?$AA@",
+          "va": "0x10195e40",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0M@DMHE@DDERR_NOGDI?$AA@",
+          "va": "0x10195e54",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0P@MLDL@DDERR_NOFLIPHW?$AA@",
+          "va": "0x10195e60",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BG@GHJG@DDERR_NOEXCLUSIVEMODE?$AA@",
+          "va": "0x10195e70",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BK@PEEB@DDERR_NODIRECTDRAWSUPPORT?$AA@",
+          "va": "0x10195e88",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BD@PBLA@DDERR_NOCOLORKEYHW?$AA@",
+          "va": "0x10195ea4",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BB@NHFC@DDERR_NOCOLORKEY?$AA@",
+          "va": "0x10195eb8",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BM@INCD@DDERR_NOCOOPERATIVELEVELSET?$AA@",
+          "va": "0x10195ecc",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BE@IEFK@DDERR_NOCOLORCONVHW?$AA@",
+          "va": "0x10195ee8",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BB@EJBM@DDERR_NOCLIPLIST?$AA@",
+          "va": "0x10195efc",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BA@EHJG@DDERR_NOALPHAHW?$AA@",
+          "va": "0x10195f10",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0L@NEBN@DDERR_NO3D?$AA@",
+          "va": "0x10195f20",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0BF@IFLE@DDERR_LOCKEDSURFACES?$AA@",
+          "va": "0x10195f2c",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BC@KBCO@DDERR_INVALIDRECT?$AA@",
+          "va": "0x10195f44",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BJ@EJCO@DDERR_INVALIDPIXELFORMAT?$AA@",
+          "va": "0x10195f58",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BE@LOLC@DDERR_INVALIDOBJECT?$AA@",
+          "va": "0x10195f74",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BC@HCAL@DDERR_INVALIDMODE?$AA@",
+          "va": "0x10195f88",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BG@MOJK@DDERR_INVALIDCLIPLIST?$AA@",
+          "va": "0x10195f9c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BC@JNLE@DDERR_INVALIDCAPS?$AA@",
+          "va": "0x10195fb4",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BK@BLOA@DDERR_INCOMPATIBLEPRIMARY?$AA@",
+          "va": "0x10195fc8",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BC@EIBC@DDERR_HEIGHTALIGN?$AA@",
+          "va": "0x10195fe4",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BA@EAOD@DDERR_EXCEPTION?$AA@",
+          "va": "0x10195ff8",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BI@PBAE@DDERR_CURRENTLYNOTAVAIL?$AA@",
+          "va": "0x10196008",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BK@JIOM@DDERR_CANNOTDETACHSURFACE?$AA@",
+          "va": "0x10196020",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BJ@CBME@DDERR_ALREADYINITIALIZED?$AA@",
+          "va": "0x1019603c",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BK@DPHE@DDERR_CANNOTATTACHSURFACE?$AA@",
+          "va": "0x10196058",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BJ@FDKA@DIERR_ALREADYINITIALIZED?$AA@",
+          "va": "0x10196074",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BM@EJFG@DIERR_OLDDIRECTINPUTVERSION?$AA@",
+          "va": "0x10196090",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BN@NAPF@DIERR_BETADIRECTINPUTVERSION?$AA@",
+          "va": "0x101960ac",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0P@DJEA@DIERR_ACQUIRED?$AA@",
+          "va": "0x101960cc",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BA@LEBH@DIERR_INPUTLOST?$AA@",
+          "va": "0x101960dc",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BF@EBIC@DIERR_NOTINITIALIZED?$AA@",
+          "va": "0x101960ec",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BD@HMI@DIERR_BADDRIVERVER?$AA@",
+          "va": "0x10196104",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BE@OBBL@DDERR_INVALIDPARAMS?$AA@",
+          "va": "0x10196118",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BC@PPLJ@DDERR_OUTOFMEMORY?$AA@",
+          "va": "0x1019612c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BG@LIJB@DIERR_OTHERAPPHASPRIO?$AA@",
+          "va": "0x10196140",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BC@COPL@DIERR_NOTACQUIRED?$AA@",
+          "va": "0x10196158",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0P@IADK@DIERR_NOTFOUND?$AA@",
+          "va": "0x1019616c",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BC@BHCP@DIERR_NOTBUFFERED?$AA@",
+          "va": "0x1019617c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BE@NDNI@DIERR_EFFECTPLAYING?$AA@",
+          "va": "0x10196190",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BH@MDNO@DIERR_INCOMPLETEEFFECT?$AA@",
+          "va": "0x101961a4",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BL@DCNG@DIERR_NOTEXCLUSIVEACQUIRED?$AA@",
+          "va": "0x101961bc",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BB@HLJD@DIERR_HASEFFECTS?$AA@",
+          "va": "0x101961d8",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BE@KHKJ@DIERR_NOTDOWNLOADED?$AA@",
+          "va": "0x101961ec",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0P@BLND@DIERR_MOREDATA?$AA@",
+          "va": "0x10196200",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BB@GDLD@DIERR_DEVICEFULL?$AA@",
+          "va": "0x10196210",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BI@NMOB@DIERR_INSUFFICIENTPRIVS?$AA@",
+          "va": "0x10196224",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BD@HHFD@DIERR_DEVICENOTREG?$AA@",
+          "va": "0x1019623c",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BF@LHGP@DDERR_NOTINITIALIZED?$AA@",
+          "va": "0x10196250",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BE@IGCE@DIERR_NOAGGREGATION?$AA@",
+          "va": "0x10196268",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BC@JHBM@DDERR_UNSUPPORTED?$AA@",
+          "va": "0x1019627c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0BC@PMDA@DIERR_NOINTERFACE?$AA@",
+          "va": "0x10196290",
+          "size": 18
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/server_movement.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "EntityInternStringAndDecodeNewlines",
+          "va": "0x1004a1d0",
+          "end_va": "0x1004a2c5",
+          "symbol": "?InternStringAndDecodeNewlines@IdealStringPool@@QAEPADPAD@Z"
+        },
+        {
+          "name": "ServerBroadcastSoundMessage",
+          "va": "0x1004a2d0",
+          "end_va": "0x1004a52a",
+          "symbol": "?ServerBroadcastSoundMessage@IdealStringPool@@QAEHPADHIPAUCEntity@@PAM22HH@Z"
+        },
+        {
+          "name": "ServerQueueClientOpcode13String",
+          "va": "0x1004a530",
+          "end_va": "0x1004a599",
+          "symbol": "?ServerQueueClientOpcode13String@IdealStringPool@@QAEHPAUCClient@@PADIH@Z"
+        },
+        {
+          "name": "EntityLoadAndSpawnMapEntities",
+          "va": "0x1004a5a0",
+          "end_va": "0x1004a734",
+          "symbol": "?EntityLoadAndSpawnMapEntities@IdealStringPool@@QAEHPAD@Z",
+          "eh": {
+            "code": "0x10152b00",
+            "data": "0x1015fa98"
+          }
+        },
+        {
+          "name": "RegisterGameVariableBatch_1004a740",
+          "va": "0x1004a740",
+          "end_va": "0x1004aae2",
+          "symbol": "?RegisterGameVariableBatch_1004a740@ServerMovement@@QAEXXZ"
+        },
+        {
+          "name": "EntitySanitizeOriginAndClampVelocity",
+          "va": "0x1004aaf0",
+          "end_va": "0x1004ab99",
+          "symbol": "?EntitySanitizeOriginAndClampVelocity@ServerMovement@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityRunScheduledThinkIfDue",
+          "va": "0x1004aba0",
+          "end_va": "0x1004abf7",
+          "symbol": "?EntityRunScheduledThinkIfDue@ServerMovement@@QAEHPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityDispatchCollisionTouchCallbacks",
+          "va": "0x1004ac00",
+          "end_va": "0x1004ac83",
+          "symbol": "?EntityDispatchCollisionTouchCallbacks@ServerMovement@@QAEXPAUCEntity@@PAUServerTraceResult@@H@Z"
+        },
+        {
+          "name": "EntityMoveClientLinked",
+          "va": "0x1004ac90",
+          "end_va": "0x1004acfe",
+          "symbol": "?EntityMoveClientLinked@ServerMovement@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "ApplyEntityVerticalGravityStep",
+          "va": "0x1004ad00",
+          "end_va": "0x1004ad1f",
+          "symbol": "?ApplyEntityVerticalGravityStep@ServerMovement@@QAEXPAUCEntity@@M@Z"
+        },
+        {
+          "name": "ApplyEntityVerticalBuoyancyStep",
+          "va": "0x1004ad20",
+          "end_va": "0x1004ad6d",
+          "symbol": "?ApplyEntityVerticalBuoyancyStep@ServerMovement@@QAEXPAUCEntity@@M@Z"
+        },
+        {
+          "name": "EntityTraceMoveAndDispatchTouches",
+          "va": "0x1004ad70",
+          "end_va": "0x1004aebe",
+          "symbol": "?EntityTraceMoveAndDispatchTouches@ServerMovement@@QAE?AUServerTraceResult@@PAUCEntity@@PAM@Z"
+        },
+        {
+          "name": "EntityTryPushMoveWithRollback",
+          "va": "0x1004aec0",
+          "end_va": "0x1004b3bc",
+          "symbol": "?EntityTryPushMoveWithRollback@ServerMovement@@QAEHPAUCEntity@@PAM1@Z"
+        },
+        {
+          "name": "EntityMovePusherChain",
+          "va": "0x1004b3c0",
+          "end_va": "0x1004b617",
+          "symbol": "?EntityMovePusherChain@ServerMovement@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityMoveThinkOnly",
+          "va": "0x1004b620",
+          "end_va": "0x1004b62d",
+          "symbol": "?EntityMoveThinkOnly@ServerMovement@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityMoveIntegrateWithoutCollision",
+          "va": "0x1004b630",
+          "end_va": "0x1004b6a8",
+          "symbol": "?EntityMoveIntegrateWithoutCollision@ServerMovement@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityUpdateWaterContentsAndTransitionSound",
+          "va": "0x1004b6b0",
+          "end_va": "0x1004b71b",
+          "symbol": "?EntityUpdateWaterContentsAndTransitionSound@ServerMovement@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityMoveWithGravityAndCollision",
+          "va": "0x1004b720",
+          "end_va": "0x1004bb2c",
+          "symbol": "?EntityMoveWithGravityAndCollision@ServerMovement@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityMoveTrajectoryWithCollision",
+          "va": "0x1004bb30",
+          "end_va": "0x1004bed1",
+          "symbol": "?EntityMoveTrajectoryWithCollision@@YAXPAUCEntity@@@Z"
+        },
+        {
+          "name": "EntityMoveAttachedChildren",
+          "va": "0x1004bee0",
+          "end_va": "0x1004c26f",
+          "symbol": "?EntityMoveAttachedChildren@ServerMovement@@QAE_NPAUCEntity@@PAM1@Z"
+        },
+        {
+          "name": "EntityMovePhysicsIterative",
+          "va": "0x1004c270",
+          "end_va": "0x1004c5d9",
+          "symbol": "?EntityMovePhysicsIterative@ServerMovement@@QAEXPAUCSMovedObject@@@Z"
+        },
+        {
+          "name": "CEntity::EntityStepPushAndRotatePhysics",
+          "va": "0x1004c5e0",
+          "end_va": "0x1004d4e5",
+          "symbol": "?EntityStepPushAndRotatePhysics@ServerMovement@@QAEMPAUCSMovedObject@@PAM1MM@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_sv_maxvelocityName",
+          "va": "0x10173540",
+          "size": 15
+        },
+        {
+          "symbol": "_sv_maxvelocityDefault",
+          "va": "0x10173538",
+          "size": 5
+        },
+        {
+          "symbol": "_g_cvar_sv_maxvelocity",
+          "va": "0x101733e8",
+          "size": 40
+        },
+        {
+          "symbol": "_sv_gravityName",
+          "va": "0x1017352c",
+          "size": 11
+        },
+        {
+          "symbol": "_sv_gravityDefault",
+          "va": "0x10173528",
+          "size": 4
+        },
+        {
+          "symbol": "_g_cvar_sv_gravity",
+          "va": "0x10173410",
+          "size": 40
+        },
+        {
+          "symbol": "_sv_nostepName",
+          "va": "0x1017350c",
+          "size": 10
+        },
+        {
+          "symbol": "_g_cvar_sv_nostep",
+          "va": "0x10173460",
+          "size": 40
+        },
+        {
+          "symbol": "_sv_laddercontrolName",
+          "va": "0x101734f8",
+          "size": 17
+        },
+        {
+          "symbol": "_sv_laddercontrolDefault",
+          "va": "0x101734f0",
+          "size": 5
+        },
+        {
+          "symbol": "_g_cvar_sv_laddercontrol",
+          "va": "0x10173488",
+          "size": 40
+        },
+        {
+          "symbol": "_sv_floor_stopvelocityName",
+          "va": "0x101734d8",
+          "size": 22
+        },
+        {
+          "symbol": "_sv_floor_stopvelocityDefault",
+          "va": "0x1016e10c",
+          "size": 4
+        },
+        {
+          "symbol": "_g_cvar_sv_floor_stopvelocity",
+          "va": "0x101734b0",
+          "size": 40
+        },
+        {
+          "symbol": "_sv_SpeedName",
+          "va": "0x1017351c",
+          "size": 9
+        },
+        {
+          "symbol": "_sv_SpeedDefault",
+          "va": "0x10173518",
+          "size": 4
+        },
+        {
+          "symbol": "_g_cvar_sv_Speed",
+          "va": "0x10173438",
+          "size": 40
+        },
+        {
+          "symbol": "_spawn_player_start",
+          "va": "0x101733b8",
+          "size": 13
+        },
+        {
+          "symbol": "_spawn_info_player_start",
+          "va": "0x101733a4",
+          "size": 18
+        },
+        {
+          "symbol": "_spawn_info_player_intermission",
+          "va": "0x10173388",
+          "size": 25
+        },
+        {
+          "symbol": "_spawn_info_player_start2",
+          "va": "0x10173374",
+          "size": 19
+        },
+        {
+          "symbol": "_spawn_info_player_deathmatch",
+          "va": "0x1017335c",
+          "size": 23
+        },
+        {
+          "symbol": "_spawn_info_player_team1",
+          "va": "0x10169db8",
+          "size": 18
+        },
+        {
+          "symbol": "_spawn_info_player_team2",
+          "va": "0x10169e0c",
+          "size": 18
+        },
+        {
+          "symbol": "_spawn_player_start1",
+          "va": "0x1017334c",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_player_start2",
+          "va": "0x1017333c",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_player_start3",
+          "va": "0x1017332c",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_player_start4",
+          "va": "0x1017331c",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_player_start5",
+          "va": "0x1017330c",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_player_start6",
+          "va": "0x101732fc",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_player_start7",
+          "va": "0x101732ec",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_worldspawn",
+          "va": "0x10170f34",
+          "size": 11
+        },
+        {
+          "symbol": "_spawn_light",
+          "va": "0x101733c8",
+          "size": 6
+        },
+        {
+          "symbol": "_spawn_planet",
+          "va": "0x101732e4",
+          "size": 7
+        },
+        {
+          "symbol": "_spawn_path_corner",
+          "va": "0x101732d8",
+          "size": 12
+        },
+        {
+          "symbol": "_spawn_trigger_multiple",
+          "va": "0x101732c4",
+          "size": 17
+        },
+        {
+          "symbol": "_spawn_mot_model",
+          "va": "0x101732b8",
+          "size": 10
+        },
+        {
+          "symbol": "_spawn_trigger_once",
+          "va": "0x101732a8",
+          "size": 13
+        },
+        {
+          "symbol": "_spawn_trigger_relay",
+          "va": "0x10173298",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_trigger_hurt",
+          "va": "0x10173288",
+          "size": 13
+        },
+        {
+          "symbol": "_spawn_trigger_delay",
+          "va": "0x10173278",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_target_portal",
+          "va": "0x10173268",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_func_portal",
+          "va": "0x1017325c",
+          "size": 12
+        },
+        {
+          "symbol": "_spawn_client_effect",
+          "va": "0x1017324c",
+          "size": 14
+        },
+        {
+          "symbol": "_spawn_map_effect",
+          "va": "0x10173240",
+          "size": 11
+        },
+        {
+          "symbol": "_g_spawnTable",
+          "va": "0x10173148",
+          "size": 248
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/image_pixels.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "WriteTgaImageFile24",
+          "va": "0x10150590",
+          "end_va": "0x10150795",
+          "symbol": "_WriteTgaImageFile24"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/cd_audio.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "CMciCdAudio::MciOpenDiscTray",
+          "va": "0x1012bfd0",
+          "end_va": "0x1012c005",
+          "symbol": "?MciOpenDiscTray@CMciCdAudio@@QAEXXZ"
+        },
+        {
+          "name": "CMciCdAudio::MciCloseDiscTray",
+          "va": "0x1012c010",
+          "end_va": "0x1012c045",
+          "symbol": "?MciCloseDiscTray@CMciCdAudio@@QAEXXZ"
+        },
+        {
+          "name": "CMciCdAudio::MciQueryDiscAndTrackCount",
+          "va": "0x1012c050",
+          "end_va": "0x1012c148",
+          "symbol": "?MciQueryDiscAndTrackCount@CMciCdAudio@@QAEHXZ"
+        },
+        {
+          "name": "CMciCdAudio::MciPlayAudioTrack",
+          "va": "0x1012c150",
+          "end_va": "0x1012c337",
+          "symbol": "?MciPlayAudioTrack@CMciCdAudio@@QAEXEH@Z"
+        },
+        {
+          "name": "CMciCdAudio::MciStopPlayback",
+          "va": "0x1012c340",
+          "end_va": "0x1012c392",
+          "symbol": "?MciStopPlayback@CMciCdAudio@@QAEXXZ"
+        },
+        {
+          "name": "CMciCdAudio::MciPausePlayback",
+          "va": "0x1012c3a0",
+          "end_va": "0x1012c3ff",
+          "symbol": "?MciPausePlayback@CMciCdAudio@@QAEXXZ"
+        },
+        {
+          "name": "CMciCdAudio::MciResumePlayback",
+          "va": "0x1012c400",
+          "end_va": "0x1012c485",
+          "symbol": "?MciResumePlayback@CMciCdAudio@@QAEXXZ"
+        },
+        {
+          "name": "MciCdConsoleCommand",
+          "va": "0x1012c490",
+          "end_va": "0x1012c877",
+          "symbol": "?MciCdConsoleCommand@@YAXXZ"
+        },
+        {
+          "name": "MciHandlePlaybackNotification",
+          "va": "0x1012c880",
+          "end_va": "0x1012c940",
+          "symbol": "?MciHandlePlaybackNotification@@YAHPAXIIJ@Z"
+        },
+        {
+          "name": "CMciCdAudio::MciUpdateVolumeAndPlayback",
+          "va": "0x1012c940",
+          "end_va": "0x1012c9f2",
+          "symbol": "?MciUpdateVolumeAndPlayback@CMciCdAudio@@QAEXXZ"
+        },
+        {
+          "name": "MixerSetCdVolume",
+          "va": "0x1012ca00",
+          "end_va": "0x1012ca8a",
+          "symbol": "?MixerSetCdVolume@@YAHM@Z"
+        },
+        {
+          "name": "CMciCdAudio::MciInitializeCdAudio",
+          "va": "0x1012ca90",
+          "end_va": "0x1012cc5a",
+          "symbol": "?MciInitializeCdAudio@CMciCdAudio@@QAEHXZ"
+        },
+        {
+          "name": "MixerOpenDeviceReplacingHandle",
+          "va": "0x1012cc60",
+          "end_va": "0x1012ccb7",
+          "symbol": "?MixerOpenDeviceReplacingHandle@@YAPAXPAX0I@Z"
+        },
+        {
+          "name": "MixerFindCdAudioSourceLine",
+          "va": "0x1012ccc0",
+          "end_va": "0x1012cdbb",
+          "symbol": "?MixerFindCdAudioSourceLine@@YAHPAX@Z"
+        },
+        {
+          "name": "MixerFindCdVolumeControl",
+          "va": "0x1012cdc0",
+          "end_va": "0x1012cff3",
+          "symbol": "?MixerFindCdVolumeControl@@YAHXZ"
+        },
+        {
+          "name": "MixerGetCdVolume",
+          "va": "0x1012d000",
+          "end_va": "0x1012d07c",
+          "symbol": "?MixerGetCdVolume@@YAMXZ"
+        },
+        {
+          "name": "CMciCdAudio::MciShutdownCdAudio",
+          "va": "0x1012d080",
+          "end_va": "0x1012d0d8",
+          "symbol": "?MciShutdownCdAudio@CMciCdAudio@@QAEXXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@8@00000000000000000000",
+          "va": "0x10156878",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@400effff000000000000",
+          "va": "0x1015bcc0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fef8000800000000000",
+          "va": "0x1015bcc4",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_04HNFE@play?$AA@",
+          "va": "0x1016e9e0",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_04JPPJ@stop?$AA@",
+          "va": "0x1016e9e8",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0BP@KBID@MCI_SET_DOOR_OPEN?5failed?5?$CI?$CFi?$CJ?6?$AA@",
+          "va": "0x1019250c",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0CB@HHPB@MCI_SET_DOOR_CLOSED?5failed?5?$CI?$CFi?$CJ?6@",
+          "va": "0x1019252c",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0BK@FODH@CDAudio?3?5no?5music?5tracks?6?$AA@",
+          "va": "0x10192550",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0CF@NJAE@CDAudio?3?5get?5tracks?5?9?5status?5fai@",
+          "va": "0x1019256c",
+          "size": 37
+        },
+        {
+          "symbol": "??_C@_0BK@EBGL@CDAudio?3?5drive?5not?5ready?6?$AA@",
+          "va": "0x10192594",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0CP@CDKN@CDAudio?3?5drive?5ready?5test?5?9?5get?5@",
+          "va": "0x101925b0",
+          "size": 47
+        },
+        {
+          "symbol": "??_C@_0BP@BLGA@CDAudio?3?5Bad?5track?5number?5?$CFu?4?6?$AA@",
+          "va": "0x101925e0",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BP@IAAN@CDAudio?3?5MCI_PLAY?5failed?5?$CI?$CFi?$CJ?6?$AA@",
+          "va": "0x10192600",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0CA@JLLD@CDAudio?3?5track?5?$CFi?5is?5not?5audio?6?$AA@",
+          "va": "0x10192620",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0BI@DDPM@MCI_STATUS?5failed?5?$CI?$CFi?$CJ?6?$AA@",
+          "va": "0x10192640",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BF@GBBG@MCI_STOP?5failed?5?$CI?$CFi?$CJ?$AA@",
+          "va": "0x10192658",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BH@JMHI@MCI_PAUSE?5failed?5?$CI?$CFi?$CJ?6?$AA@",
+          "va": "0x10192670",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0O@NNL@Volume?5is?5?$CFf?6?$AA@",
+          "va": "0x10192688",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0BE@IFNH@Paused?5?$CFs?5track?5?$CFu?6?$AA@",
+          "va": "0x10192698",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BH@DJIN@Currently?5?$CFs?5track?5?$CFu?6?$AA@",
+          "va": "0x101926ac",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_07KKLA@playing?$AA@",
+          "va": "0x101926c4",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07PNMG@looping?$AA@",
+          "va": "0x101926cc",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0L@ECAH@?$CFu?5tracks?6?$AA@",
+          "va": "0x101926d4",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_04LEMN@info?$AA@",
+          "va": "0x101926e0",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_05NOIK@eject?$AA@",
+          "va": "0x101926e8",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_06MJAA@resume?$AA@",
+          "va": "0x101926f0",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_04FNBC@loop?$AA@",
+          "va": "0x101926f8",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0BC@KKKC@No?5CD?5in?5player?4?6?$AA@",
+          "va": "0x10192700",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_05JMGP@close?$AA@",
+          "va": "0x10192714",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0M@KKFO@?5?5?$CFu?5?9?$DO?5?$CFu?6?$AA@",
+          "va": "0x1019271c",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_05HLLH@remap?$AA@",
+          "va": "0x10192728",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_05NGOJ@reset?$AA@",
+          "va": "0x10192730",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_06HJLA@info?6?6?$AA@",
+          "va": "0x10192738",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_06GCEI@eject?6?$AA@",
+          "va": "0x10192740",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_07FHFP@resume?6?$AA@",
+          "va": "0x10192748",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_06BCGH@pause?6?$AA@",
+          "va": "0x10192750",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_05CMAJ@stop?6?$AA@",
+          "va": "0x10192758",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0N@CLHC@loop?5?$CDtrack?6?$AA@",
+          "va": "0x10192760",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0N@JMCC@play?5?$CDtrack?6?$AA@",
+          "va": "0x10192770",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_06OCAK@close?6?$AA@",
+          "va": "0x10192780",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0O@JJIM@remap?5?$FL?$CD?4?4?4?$FN?6?$AA@",
+          "va": "0x10192788",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_06NHEA@reset?6?$AA@",
+          "va": "0x10192798",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_04MHP@off?6?$AA@",
+          "va": "0x101927a0",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_03FFGB@on?6?$AA@",
+          "va": "0x101927a8",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BJ@HBNA@?5?5?2b0?1255?1255?$HMCommands?3?6?$AA@",
+          "va": "0x101927ac",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BF@LHBF@?6Usage?3?5cd?5command?6?6?$AA@",
+          "va": "0x101927c8",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0CD@KMGL@Unexpected?5MM_MCINOTIFY?5type?5?$CI?$CFi@",
+          "va": "0x101927e0",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0BE@KLKE@MCI_NOTIFY_FAILURE?6?$AA@",
+          "va": "0x10192804",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BJ@LJKK@?5?5CD?5Audio?5Initialized?4?6?$AA@",
+          "va": "0x10192818",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0CK@EIAI@?5?5CD?5Audio?5volume?5control?5not?5su@",
+          "va": "0x10192834",
+          "size": 42
+        },
+        {
+          "symbol": "??_C@_0CL@DEMB@?5?5CD?5Audio?5volume?5control?5is?5ini@",
+          "va": "0x10192860",
+          "size": 43
+        },
+        {
+          "symbol": "??_C@_02BJHE@cd?$AA@",
+          "va": "0x1019288c",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0CE@CEKG@CCDAudio?3?3mfInit?3?5No?5CD?5in?5playe@",
+          "va": "0x10192890",
+          "size": 36
+        },
+        {
+          "symbol": "??_C@_0CB@HHAK@MCI_SET_TIME_FORMAT?5failed?5?$CI?$CFi?$CJ?6@",
+          "va": "0x101928b4",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0CI@INEP@CCDAudio?3?3mfInit?3?5MCI_OPEN?5faile@",
+          "va": "0x101928d8",
+          "size": 40
+        },
+        {
+          "symbol": "??_C@_07JNJJ@cdaudio?$AA@",
+          "va": "0x10192900",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0CI@FGDG@CCDAudio?3?3mfShutdown?3?5MCI_CLOSE?5@",
+          "va": "0x10192908",
+          "size": 40
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_descriptions.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealWorld::WriteBotIdealDebugLogHeader",
+          "va": "0x100dd350",
+          "end_va": "0x100dd8e6",
+          "symbol": "?WriteBotIdealDebugLogHeader@CIdealWorld@@QAEXXZ",
+          "eh": {
+            "code": "0x101542a0",
+            "data": "0x10163a48"
+          }
+        },
+        {
+          "name": "FormatIdealObjectLogHeader",
+          "va": "0x100dd8f0",
+          "end_va": "0x100ddd50",
+          "symbol": "?FormatIdealObjectLogHeader@@YAXPADPAUIdealEventRecord@@PBD@Z"
+        },
+        {
+          "name": "FormatIdealXDataDebugLine",
+          "va": "0x100ddd50",
+          "end_va": "0x100de0c9",
+          "symbol": "?FormatIdealXDataDebugLine@@YAXPADPAUCIdealOperationEntry@@@Z"
+        },
+        {
+          "name": "CIdealWorld::FormatIdealXDataShortDebugLine",
+          "va": "0x100de3d0",
+          "end_va": "0x100de619",
+          "symbol": "?FormatIdealXDataShortDebugLine@CIdealWorld@@QAEXPADPAUCIdealOperationEntry@@@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??WriteBotIdealDebugLogHeader@CIdealWorld@@QAEXXZ@4QBDB",
+          "va": "0x1015a90c",
+          "size": 41
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_03HHKO@?$CFs?6?$AA@",
+          "va": "0x1016a5d8",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BN@LHLO@time?5?9?5?$CFs?$DL?5hosttime?5?$DN?5?$CF7?42f?6?$AA@",
+          "va": "0x1016c54c",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_01BJG@?6?$AA@",
+          "va": "0x1017534c",
+          "size": 2
+        },
+        {
+          "symbol": "?g_idealLogContinuation@@3PADA",
+          "va": "0x1017d268",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0CE@LOA@?5frame?5?$HMtime?5?$HM?5?5?5?5?5?5?5?5?5?5?5?5?5messa@",
+          "va": "0x1017ec28",
+          "size": 36
+        },
+        {
+          "symbol": "??_C@_0ED@KHOB@________________________________@",
+          "va": "0x1017ec4c",
+          "size": 67
+        },
+        {
+          "symbol": "??_C@_0BH@FMOI@NOfTemplates?5?5?5?5?5?9?5?$CFi?6?$AA@",
+          "va": "0x1017fdc4",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BH@MMNH@n_used_templates?5?9?5?$CFi?6?$AA@",
+          "va": "0x1017fddc",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BH@OPC@NOfObjects?5?5?5?5?5?5?5?9?5?$CFi?6?$AA@",
+          "va": "0x1017fdf4",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BH@FPPC@n_used_pointers?5?5?9?5?$CFi?6?$AA@",
+          "va": "0x1017fe0c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0CD@HING@?5?5?5?5?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?5END?5MailBox?5?$CK?$CK?$CK?$CK?$CK?$CK?$CK@",
+          "va": "0x1017fea0",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0CB@JIKF@?5?5?5?5?5?5?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?5MailBox?5?$CK?$CK?$CK?$CK?$CK?$CK?$CK?$CK?6@",
+          "va": "0x1017fec4",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_02GDLA@?$DL?5?$AA@",
+          "va": "0x10180010",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0BM@MEAD@?$CIparent?5for?5main_objective?$CJ?$AA@",
+          "va": "0x10180108",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BB@DIEP@?$CImain_objective?$CJ?$AA@",
+          "va": "0x10180124",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BI@DJJL@main_objective?5?$DN?50x?$CFp?$DL?5?$AA@",
+          "va": "0x1018015c",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_03DMDD@?5?9?5?$AA@",
+          "va": "0x101807a4",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_05FIOG@?5?$CF1d?5?$AA@",
+          "va": "0x101807a8",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0BG@IIIJ@NOfObjects?5?5?5?5?5?5?9?5?$CFi?6?$AA@",
+          "va": "0x101809e0",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BH@EDDJ@n_used_pointers?5?9?5?$CFi?$DL?5?$AA@",
+          "va": "0x101809f8",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0CB@EJNN@?5LastTime?$DN?$CF7?42f?$DL?5LastValue?$DN?$CF7?42f@",
+          "va": "0x10180a10",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_05EAGI@?$CI?$CF7s?$CJ?$AA@",
+          "va": "0x10180a34",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_07ECCI@AO?$DN?$CF20s?$AA@",
+          "va": "0x10180a3c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0CM@GPLH@_______Circumstances?3___________@",
+          "va": "0x10180a44",
+          "size": 44
+        },
+        {
+          "symbol": "??_C@_0CM@BFHD@________________________________@",
+          "va": "0x10180a70",
+          "size": 44
+        },
+        {
+          "symbol": "??_C@_07KPLE@?5?$HM?$HM?5?$CFs?5?$AA@",
+          "va": "0x10180a9c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0CM@IBPP@_______Objectives?3______________@",
+          "va": "0x10180aa4",
+          "size": 44
+        },
+        {
+          "symbol": "??_C@_0CG@CMNG@?$CJ?6?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9@",
+          "va": "0x10180ad0",
+          "size": 38
+        },
+        {
+          "symbol": "??_C@_0BI@GPAI@?n?p?s?f?h?e?3?5?5?5?5?5?5?5?50x?$CF03X?5?$CI?$AA@",
+          "va": "0x10180af8",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BG@HIEC@?s?p?n?b?e?m?$PM?5?f?h?g?m?h?3?5?$CF6?42f?6?$AA@",
+          "va": "0x10180b10",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0CC@DDBP@?q?j?n?p?n?q?r?$PM?3?5?5?5?5?$CI?$CF8?42f?5?$CF8?42f?5?$CF8?42f?$CJ@",
+          "va": "0x10180b28",
+          "size": 34
+        },
+        {
+          "symbol": "??_C@_0CC@LFIA@?j?n?n?p?d?h?m?$OA?r?$PL?3?5?5?$CI?$CF8?42f?5?$CF8?42f?5?$CF8?42f?$CJ@",
+          "va": "0x10180b4c",
+          "size": 34
+        },
+        {
+          "symbol": "??_C@_0CE@CAMP@___?5?Q?n?q?r?n?$PP?m?h?e?5?t?h?g?h?w?e?q?j?n?c?n?5?r?e?k?$OA?5_@",
+          "va": "0x10180b70",
+          "size": 36
+        },
+        {
+          "symbol": "??_C@_08GEBJ@NULL?$CB?$CB?$CB?6?$AA@",
+          "va": "0x10180b94",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0CP@ICAK@main_objective?9?$DOInaccessibleTrac@",
+          "va": "0x10180ba0",
+          "size": 47
+        },
+        {
+          "symbol": "??_C@_0CP@ECHK@main_objective?9?$DOBuildTraceCounte@",
+          "va": "0x10180bd0",
+          "size": 47
+        },
+        {
+          "symbol": "??_C@_0BJ@DNMJ@BTrace?4TraceLength?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10180c00",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BK@LAAK@BTrace?4CurTracePos?5?$DN?5?$CFi?$DL?5?$AA@",
+          "va": "0x10180c1c",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0BJ@FNLI@BTrace?4is_valid?5?5?5?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10180c38",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BK@MCGE@BTrace?4bDirectPath?5?$DN?5?$CFi?$DL?5?$AA@",
+          "va": "0x10180c54",
+          "size": 26
+        },
+        {
+          "symbol": "??_C@_0DD@FDNL@?6_______________________________@",
+          "va": "0x10180c70",
+          "size": 51
+        },
+        {
+          "symbol": "??_C@_06BKMJ@?$CI?$CFs?$CJ?$DL?5?$AA@",
+          "va": "0x10180ca4",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0L@MEFE@ActOwnr?$DN?$CFs?$AA@",
+          "va": "0x10180cac",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_06CPNM@?$CI?$CFi?$CJ?$DL?5?$AA@",
+          "va": "0x10180cb8",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_08ODKP@?$CI?$CFs?$CJ?$CFi?$DL?5?$AA@",
+          "va": "0x10180cc0",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_06PPGL@Act?$DN?$CFs?$AA@",
+          "va": "0x10180ccc",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0CB@PMOA@Br?$DN?$CF?41f?$DL?5Pos?$DN?$CI?$CF?40f?0?5?$CF?40f?5?$CF?40f?$CJ?$DL?6@",
+          "va": "0x10180cd4",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0BD@JJLK@Ti?$DN?$CF?42f?$DL?5LT?$DN?$CF?42f?$DL?5?$AA@",
+          "va": "0x10180cf8",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BG@NDKN@Ty?$DN?$CFi?$DL?5ST?$DN?$CFi?$DL?5IC?$DN?$CFi?$DL?5?$AA@",
+          "va": "0x10180d0c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_08FHGM@P?$DN?$CF?40f?$DL?5?$AA@",
+          "va": "0x10180d24",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0BD@NDHJ@R?$CL?$DN?$CF?40f?$DL?5R?9?$DN?$CF?40f?$DL?5?$AA@",
+          "va": "0x10180d30",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_07DHME@Event?3?5?$AA@",
+          "va": "0x10180d44",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0BM@CKFF@Parent?$DN?$CFs?$DL?5ParentClass?$DN?$CFs?$DL?5?$AA@",
+          "va": "0x10180d4c",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0N@HKCP@plus?$DN?$CF5?41f?$DL?5?$AA@",
+          "va": "0x10180d68",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_09JLOO@ExRu?$DN?$CFi?$DL?5?$AA@",
+          "va": "0x10180d78",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0L@IEE@Subj?$DN?$CF?922s?$AA@",
+          "va": "0x10180d84",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_09BBJO@sP?$DN?$CC?$CFs?$CC?$DL?5?$AA@",
+          "va": "0x10180d90",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BC@NDBK@fP?$DN?$CF4?41f?$DL?5iP?$DN?$CFi?$DL?5?$AA@",
+          "va": "0x10180d9c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_05DMDJ@?$CI?$CFi?$CJ?$DL?$AA@",
+          "va": "0x10180db0",
+          "size": 6
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_xdata.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealExtendedData::ConstructIdealXDataBase",
+          "va": "0x100c6340",
+          "end_va": "0x100c635a",
+          "symbol": "??0CIdealExtendedData@@QAE@XZ"
+        },
+        {
+          "name": "CIdealExtendedData::DeletingDestructIdealXDataBase",
+          "va": "0x100c6390",
+          "end_va": "0x100c63ae",
+          "symbol": "??_GCIdealExtendedData@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealExtendedData::DestructIdealXDataBase",
+          "va": "0x100c63b0",
+          "end_va": "0x100c63bb",
+          "symbol": "??1CIdealExtendedData@@UAE@XZ"
+        },
+        {
+          "name": "CIdealExtendedData::ResetIdealXDataActiveFlagAndReturnNegOne",
+          "va": "0x100c63c0",
+          "end_va": "0x100c63ca",
+          "symbol": "?Dispatch@CIdealExtendedData@@UAEHH@Z"
+        },
+        {
+          "name": "CIdealXDataASSTeamInfoConstruct",
+          "va": "0x100c64f0",
+          "end_va": "0x100c6538",
+          "symbol": "??0CIdealXData_ASS_TeamInfo@@QAE@XZ"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::CIdealXDataASSTeamInfoScalarDeletingDestructor",
+          "va": "0x100c6570",
+          "end_va": "0x100c658e",
+          "symbol": "??_GCIdealXData_ASS_TeamInfo@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::CIdealXDataASSTeamInfoDestruct",
+          "va": "0x100c6590",
+          "end_va": "0x100c659b",
+          "symbol": "??1CIdealXData_ASS_TeamInfo@@UAE@XZ"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::DispatchIdealXDataAssTeamInfoCommand",
+          "va": "0x100c65a0",
+          "end_va": "0x100c6614",
+          "symbol": "?Dispatch@CIdealXData_ASS_TeamInfo@@UAEHH@Z"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::UpdateIdealXDataAssTeamInfoEvent",
+          "va": "0x100c6620",
+          "end_va": "0x100c6a74",
+          "symbol": "?UpdateEvent@CIdealXData_ASS_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "ReadIdealXDataAssTeamInfoSlot",
+          "va": "0x100c6a80",
+          "end_va": "0x100c6b0f",
+          "symbol": "?ReadSlot@CIdealXData_ASS_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "FindIdealXDataAssTeamInfoByRole",
+          "va": "0x100c6b10",
+          "end_va": "0x100c6ba7",
+          "symbol": "?FindByRole@CIdealXData_ASS_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::ValidateIdealXDataEntitySlot",
+          "va": "0x100c6bb0",
+          "end_va": "0x100c6c0e",
+          "symbol": "?Validate@CIdealXData_ASS_TeamInfo@@QAEXH@Z"
+        },
+        {
+          "name": "WriteIdealXDataAssTeamInfoSlot",
+          "va": "0x100c6c10",
+          "end_va": "0x100c6c70",
+          "symbol": "?WriteSlot@CIdealXData_ASS_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::DumpIdealXDataAssTeamInfoToFile",
+          "va": "0x100c6c70",
+          "end_va": "0x100c6d54",
+          "symbol": "?Slot08@CIdealXData_ASS_TeamInfo@@UAEXH@Z"
+        },
+        {
+          "name": "FindIdealXDataAssTeamInfoByWeapon",
+          "va": "0x100c6d60",
+          "end_va": "0x100c6df7",
+          "symbol": "?FindByWeapon@CIdealXData_ASS_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::SaveIdealXDataAssTeamInfoToFile",
+          "va": "0x100c6e00",
+          "end_va": "0x100c6ed4",
+          "symbol": "?Save@CIdealXData_ASS_TeamInfo@@UAEXPAD@Z"
+        },
+        {
+          "name": "CIdealXData_ASS_TeamInfo::LoadIdealXDataAssTeamInfoFromFile",
+          "va": "0x100c6ee0",
+          "end_va": "0x100c705b",
+          "symbol": "?Load@CIdealXData_ASS_TeamInfo@@UAEXPAD@Z"
+        },
+        {
+          "name": "CIdealXDataBotSayConstruct",
+          "va": "0x100c7180",
+          "end_va": "0x100c720b",
+          "symbol": "??0CIdealXData_BotSay@@QAE@XZ",
+          "eh": {
+            "code": "0x10153ed0",
+            "data": "0x10163250"
+          }
+        },
+        {
+          "name": "CIdealXData_BotSay::CIdealXDataBotSayScalarDeletingDestructor",
+          "va": "0x100c7240",
+          "end_va": "0x100c725e",
+          "symbol": "??_GCIdealXData_BotSay@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealXData_BotSay::CIdealXDataBotSayDestruct",
+          "va": "0x100c7260",
+          "end_va": "0x100c72da",
+          "symbol": "??1CIdealXData_BotSay@@UAE@XZ",
+          "eh": {
+            "code": "0x10153ef0",
+            "data": "0x10163278"
+          }
+        },
+        {
+          "name": "GetIdealXDataBotSayEntryCount",
+          "va": "0x100c72e0",
+          "end_va": "0x100c72fe",
+          "symbol": "?GetClassSize@CIdealXData_BotSay@@UAEHXZ"
+        },
+        {
+          "name": "LoadIdealXDataBotSayTable",
+          "va": "0x100c7300",
+          "end_va": "0x100c74b6",
+          "symbol": "?LoadTable@CIdealXData_BotSay@@QAEXXZ"
+        },
+        {
+          "name": "ReadEscapedLineFromFile",
+          "va": "0x100c74c0",
+          "end_va": "0x100c7535",
+          "symbol": "_ReadEscapedLineFromFile"
+        },
+        {
+          "name": "ParseQuotedTokenFromString",
+          "va": "0x100c7540",
+          "end_va": "0x100c75ba",
+          "symbol": "_ParseQuotedTokenFromString"
+        },
+        {
+          "name": "CIdealXData_BotSay::DispatchIdealXDataBotSayCommand",
+          "va": "0x100c75c0",
+          "end_va": "0x100c75fa",
+          "symbol": "?Dispatch@CIdealXData_BotSay@@UAEHH@Z"
+        },
+        {
+          "name": "CIdealXData_BotSay::AddIdealStringTableEntry",
+          "va": "0x100c7600",
+          "end_va": "0x100c775a",
+          "symbol": "?AddEntry@CIdealXData_BotSay@@QAEPAUBotSayEntry@@PAD00@Z",
+          "eh": {
+            "code": "0x10153f10",
+            "data": "0x101632a0"
+          }
+        },
+        {
+          "name": "SelectIdealXDataBotSayMessage",
+          "va": "0x100c7760",
+          "end_va": "0x100c795e",
+          "symbol": "?SelectMessage@CIdealXData_BotSay@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_BotSay::SaveIdealXDataBotSayTable",
+          "va": "0x100c7960",
+          "end_va": "0x100c7a86",
+          "symbol": "?Save@CIdealXData_BotSay@@UAEXPAD@Z"
+        },
+        {
+          "name": "CIdealXData_BotSay::LoadIdealXDataBotSayFromFile",
+          "va": "0x100c7a90",
+          "end_va": "0x100c7c5f",
+          "symbol": "?Load@CIdealXData_BotSay@@UAEXPAD@Z"
+        },
+        {
+          "name": "CIdealXDataCTFTeamInfoConstruct",
+          "va": "0x100c7d80",
+          "end_va": "0x100c7ddb",
+          "symbol": "??0CIdealXData_CTF_TeamInfo@@QAE@XZ"
+        },
+        {
+          "name": "CIdealXData_CTF_TeamInfo::CIdealXDataCTFTeamInfoScalarDeletingDestructor",
+          "va": "0x100c7e10",
+          "end_va": "0x100c7e2e",
+          "symbol": "??_GCIdealXData_CTF_TeamInfo@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealXData_CTF_TeamInfo::CIdealXDataCTFTeamInfoDestruct",
+          "va": "0x100c7e30",
+          "end_va": "0x100c7e3b",
+          "symbol": "??1CIdealXData_CTF_TeamInfo@@UAE@XZ"
+        },
+        {
+          "name": "GetIdealXDataCtfTeamInfoClassSize",
+          "va": "0x100c7e40",
+          "end_va": "0x100c7e46",
+          "symbol": "?GetClassSize@CIdealXData_CTF_TeamInfo@@UAEHXZ"
+        },
+        {
+          "name": "CIdealXData_CTF_TeamInfo::DispatchIdealXDataCtfTeamInfoCommand",
+          "va": "0x100c7e50",
+          "end_va": "0x100c7ec4",
+          "symbol": "?Dispatch@CIdealXData_CTF_TeamInfo@@UAEHH@Z"
+        },
+        {
+          "name": "CIdealXData_CTF_TeamInfo::UpdateIdealXDataCtfTeamInfoEvent",
+          "va": "0x100c7ed0",
+          "end_va": "0x100c8308",
+          "symbol": "?UpdateEvent@CIdealXData_CTF_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "ReadIdealXDataCtfTeamInfoSlot",
+          "va": "0x100c8310",
+          "end_va": "0x100c83a1",
+          "symbol": "?ReadSlot@CIdealXData_CTF_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "FindIdealXDataCtfTeamInfoByRole",
+          "va": "0x100c83b0",
+          "end_va": "0x100c8440",
+          "symbol": "?FindByRole@CIdealXData_CTF_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "WriteIdealXDataCtfTeamInfoSlot",
+          "va": "0x100c8440",
+          "end_va": "0x100c84b2",
+          "symbol": "?WriteSlot@CIdealXData_CTF_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_CTF_TeamInfo::DumpIdealXDataCtfTeamInfoToFile",
+          "va": "0x100c84c0",
+          "end_va": "0x100c859c",
+          "symbol": "?Slot08@CIdealXData_CTF_TeamInfo@@UAEXH@Z"
+        },
+        {
+          "name": "FindIdealXDataCtfTeamInfoByWeapon",
+          "va": "0x100c85a0",
+          "end_va": "0x100c8637",
+          "symbol": "?FindByWeapon@CIdealXData_CTF_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_CTF_TeamInfo::SaveIdealXDataCtfTeamInfoToFile",
+          "va": "0x100c8640",
+          "end_va": "0x100c8714",
+          "symbol": "?Save@CIdealXData_CTF_TeamInfo@@UAEXPAD@Z"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::CIdealXDataDOMTeamInfoConstruct",
+          "va": "0x100c8840",
+          "end_va": "0x100c88a0",
+          "symbol": "??0CIdealXData_DOM_TeamInfo@@QAE@XZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::CIdealXDataDOMTeamInfoScalarDeletingDestructor",
+          "va": "0x100c88d0",
+          "end_va": "0x100c88ee",
+          "symbol": "??_GCIdealXData_DOM_TeamInfo@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::CIdealXDataDOMTeamInfoDestruct",
+          "va": "0x100c88f0",
+          "end_va": "0x100c88fb",
+          "symbol": "??1CIdealXData_DOM_TeamInfo@@UAE@XZ"
+        },
+        {
+          "name": "GetIdealXDataDomTeamInfoClassSize",
+          "va": "0x100c8900",
+          "end_va": "0x100c8906",
+          "symbol": "?GetClassSize@CIdealXData_DOM_TeamInfo@@UAEHXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::DispatchIdealXDataDomTeamInfoCommand",
+          "va": "0x100c8910",
+          "end_va": "0x100c89bc",
+          "symbol": "?Dispatch@CIdealXData_DOM_TeamInfo@@UAEHH@Z"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::UpdateIdealXDataDomTeamInfoEvent",
+          "va": "0x100c89c0",
+          "end_va": "0x100c8ebd",
+          "symbol": "?UpdateEvent@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::ReadIdealXDataDomTeamInfoSlot",
+          "va": "0x100c8ec0",
+          "end_va": "0x100c8f6c",
+          "symbol": "?ReadSlot@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::FindIdealXDataDomTeamInfoByRole",
+          "va": "0x100c8f70",
+          "end_va": "0x100c9002",
+          "symbol": "?FindByRole@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::ValidateIdealXDataEntitySlot56",
+          "va": "0x100c9010",
+          "end_va": "0x100c906f",
+          "symbol": "?Validate@CIdealXData_DOM_TeamInfo@@QAEXH@Z"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::WriteIdealXDataDomTeamInfoSlot",
+          "va": "0x100c9070",
+          "end_va": "0x100c9111",
+          "symbol": "?WriteSlot@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::SetIdealXDataEntitySlotTarget",
+          "va": "0x100c9120",
+          "end_va": "0x100c91ac",
+          "symbol": "?SetTarget@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::SetIdealXDataEntitySlotSecondary",
+          "va": "0x100c91b0",
+          "end_va": "0x100c921e",
+          "symbol": "?SetSecondary@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::SetIdealXDataEntitySlotFallback",
+          "va": "0x100c9220",
+          "end_va": "0x100c92ee",
+          "symbol": "?SetFallback@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::FindIdealXDataDomTeamInfoByOrderCode",
+          "va": "0x100c92f0",
+          "end_va": "0x100c9385",
+          "symbol": "?FindByOrder@CIdealXData_DOM_TeamInfo@@QAEXXZ"
+        },
+        {
+          "name": "CIdealXData_DOM_TeamInfo::SaveIdealXDataDomTeamInfoToFile",
+          "va": "0x100c9390",
+          "end_va": "0x100c94c4",
+          "symbol": "?Save@CIdealXData_DOM_TeamInfo@@UAEXPAD@Z"
+        },
+        {
+          "name": "CIdealXDataEnemyPredictConstruct",
+          "va": "0x100c95f0",
+          "end_va": "0x100c963b",
+          "symbol": "??0CIdealXData_EnemyPredict@@QAE@XZ"
+        },
+        {
+          "name": "CIdealXData_EnemyPredict::CIdealXDataEnemyPredictScalarDeletingDestructor",
+          "va": "0x100c9670",
+          "end_va": "0x100c968e",
+          "symbol": "??_GCIdealXData_EnemyPredict@@UAEPAXI@Z"
+        },
+        {
+          "name": "CIdealXDataEnemyPredictDestruct",
+          "va": "0x100c9690",
+          "end_va": "0x100c969b",
+          "symbol": "??1CIdealXData_EnemyPredict@@UAE@XZ"
+        },
+        {
+          "name": "CIdealXData_EnemyPredict::CallIdealXDataEnemyPredictProc",
+          "va": "0x100c96a0",
+          "end_va": "0x100c9753",
+          "symbol": "?Dispatch@CIdealXData_EnemyPredict@@UAEHH@Z",
+          "eh": {
+            "code": "0x10153f90",
+            "data": "0x10163340"
+          }
+        },
+        {
+          "name": "EvaluateIdealXDataEnemyPredictPoint",
+          "va": "0x100c9760",
+          "end_va": "0x100c98c9",
+          "symbol": "?EvaluatePoint@CIdealXData_EnemyPredict@@QAEXXZ"
+        },
+        {
+          "name": "GetIdealXDataClassSize284",
+          "va": "0x100c98d0",
+          "end_va": "0x100c98d6",
+          "symbol": "?GetClassSize@CIdealXData_EnemyPredict@@UAEHXZ"
+        },
+        {
+          "name": "CIdealXData_EnemyPredict::DumpIdealXDataEnemyPredictDebug",
+          "va": "0x100c98e0",
+          "end_va": "0x100c99bb",
+          "symbol": "?Slot08@CIdealXData_EnemyPredict@@UAEXH@Z"
+        },
+        {
+          "name": "CIdealXData_EnemyPredict::SaveIdealXDataEnemyPredictToFile",
+          "va": "0x100c99c0",
+          "end_va": "0x100c9ae5",
+          "symbol": "?Save@CIdealXData_EnemyPredict@@UAEXPAD@Z"
+        },
+        {
+          "name": "CIdealXData_EnemyPredict::LoadIdealXDataEntriesFromFile100c9af0",
+          "va": "0x100c9af0",
+          "end_va": "0x100c9c46",
+          "symbol": "?Load@CIdealXData_EnemyPredict@@UAEXPAD@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7CIdealExtendedData@@6B@",
+          "va": "0x1015a434",
+          "size": 108
+        },
+        {
+          "symbol": "??_7CIdealXData_ASS_TeamInfo@@6B@",
+          "va": "0x1015a4a0",
+          "size": 108
+        },
+        {
+          "symbol": "??_7CIdealXData_BotSay@@6B@",
+          "va": "0x1015a50c",
+          "size": 108
+        },
+        {
+          "symbol": "??_7CIdealXData_CTF_TeamInfo@@6B@",
+          "va": "0x1015a578",
+          "size": 108
+        },
+        {
+          "symbol": "??_7CIdealXData_DOM_TeamInfo@@6B@",
+          "va": "0x1015a5e4",
+          "size": 108
+        },
+        {
+          "symbol": "??_7CIdealXData_EnemyPredict@@6B@",
+          "va": "0x1015a67c",
+          "size": 108
+        },
+        {
+          "symbol": "_?functionName@?1??Dispatch@CIdealXData_EnemyPredict@@UAEHH@Z@4QBDB",
+          "va": "0x1015a650",
+          "size": 42
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/server_trace.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CWorld::ServerWorldBuildAreaTreeNode",
+          "va": "0x10059060",
+          "end_va": "0x1005918b",
+          "symbol": "?ServerWorldBuildAreaTreeNode@CWorld@@QAEPAUServerAreaNode@@HPBM0@Z"
+        },
+        {
+          "name": "CWorld::ServerWorldInitializeAreaTree",
+          "va": "0x10059190",
+          "end_va": "0x100591c2",
+          "symbol": "?ServerWorldInitializeAreaTree@CWorld@@QAEXXZ"
+        },
+        {
+          "name": "CWorld::CheckEntityStuckInWorld",
+          "va": "0x100591d0",
+          "end_va": "0x10059225",
+          "symbol": "?CheckEntityStuckInWorld@CWorld@@QAEPAUCEntity@@PAU2@@Z"
+        },
+        {
+          "name": "CWorld::ServerWorldCollectAreaObjectsRecursive",
+          "va": "0x10059230",
+          "end_va": "0x1005935c",
+          "symbol": "?ServerWorldCollectAreaObjectsRecursive@CWorld@@QAEXPAUServerAreaNode@@@Z"
+        },
+        {
+          "name": "CWorld::ServerWorldQueryAreaObjects",
+          "va": "0x10059360",
+          "end_va": "0x1005939f",
+          "symbol": "?ServerWorldQueryAreaObjects@CWorld@@QAEHPBM0PAPAUCEntity@@HH@Z"
+        },
+        {
+          "name": "CWorld::SetEntityAreaPortalState",
+          "va": "0x100593a0",
+          "end_va": "0x100593cb",
+          "symbol": "?SetEntityAreaPortalState@CWorld@@QAEHPAUCEntity@@H@Z"
+        },
+        {
+          "name": "CWorld::ServerWorldPointContents",
+          "va": "0x100593d0",
+          "end_va": "0x100594c3",
+          "symbol": "?ServerWorldPointContents@CWorld@@QAEIPAM@Z",
+          "eh": {
+            "code": "0x10153120",
+            "data": "0x10160940"
+          }
+        },
+        {
+          "name": "CWorld::ServerObjectGetCollisionModel",
+          "va": "0x100594d0",
+          "end_va": "0x1005952e",
+          "symbol": "?ServerObjectGetCollisionModel@CWorld@@QAEHPAUCEntity@@@Z"
+        },
+        {
+          "name": "CWorld::ServerTraceBoxAgainstTransformedObject",
+          "va": "0x10059530",
+          "end_va": "0x10059840",
+          "symbol": "?ServerTraceBoxAgainstTransformedObject@CWorld@@QAE?AUServerTraceResult@@PBM000HI00PAUCEntity@@@Z"
+        },
+        {
+          "name": "CWorld::ServerClipBoxTraceToAreaObjects",
+          "va": "0x10059840",
+          "end_va": "0x10059a7a",
+          "symbol": "?ServerClipBoxTraceToAreaObjects@CWorld@@QAEXPAUServerMoveClipWorkspace@@@Z"
+        },
+        {
+          "name": "CWorld::ServerTraceBoxWorldAndObjects",
+          "va": "0x10059a80",
+          "end_va": "0x10059c3b",
+          "symbol": "?ServerTraceBoxWorldAndObjects@CWorld@@QAE?AUServerTraceResult@@PAM000PAUCEntity@@IH@Z",
+          "eh": {
+            "code": "0x10153130",
+            "data": "0x101609a8"
+          }
+        },
+        {
+          "name": "CWorld::ServerWorldLinkObject",
+          "va": "0x10059c40",
+          "end_va": "0x1005a088",
+          "symbol": "?ServerWorldLinkObject@CWorld@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "CWorld::ServerWorldUnlinkObject",
+          "va": "0x1005a090",
+          "end_va": "0x1005a0cc",
+          "symbol": "?ServerWorldUnlinkObject@CWorld@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "CWorld::InitializeSevenListSentinels",
+          "va": "0x1005a0d0",
+          "end_va": "0x1005a11e",
+          "symbol": "?InitializeSevenListSentinels@CWorld@@QAEXXZ"
+        },
+        {
+          "name": "CWorld::ServerTraceSphereWorldAndObjects",
+          "va": "0x1005a120",
+          "end_va": "0x1005a222",
+          "symbol": "?ServerTraceSphereWorldAndObjects@CWorld@@QAE?AUServerTraceResult@@PAMM0PAUCEntity@@I@Z"
+        },
+        {
+          "name": "CWorld::ServerClipSphereTraceToAreaObjects",
+          "va": "0x1005a230",
+          "end_va": "0x1005a3cc",
+          "symbol": "?ServerClipSphereTraceToAreaObjects@CWorld@@QAEXPAUServerMoveClipWorkspace@@@Z"
+        },
+        {
+          "name": "CWorld::ServerTraceSphereAgainstTransformedObject",
+          "va": "0x1005a3d0",
+          "end_va": "0x1005a6d8",
+          "symbol": "?ServerTraceSphereAgainstTransformedObject@CWorld@@QAE?AUServerTraceResult@@PBM0MHI00PAUCEntity@@@Z"
+        },
+        {
+          "name": "CWorld::ServerTraceSphereStartSolidWorldObject",
+          "va": "0x1005a6e0",
+          "end_va": "0x1005a731",
+          "symbol": "?ServerTraceSphereStartSolidWorldObject@CWorld@@QAEPAUCEntity@@PAU2@PAMM@Z"
+        },
+        {
+          "name": "CWorld::ServerTracePointObjectsReturnHit",
+          "va": "0x1005a740",
+          "end_va": "0x1005a767",
+          "symbol": "?ServerTracePointObjectsReturnHit@CWorld@@QAEIPAM@Z"
+        },
+        {
+          "name": "CWorld::ServerTraceBoxAgainstObjectsOnly",
+          "va": "0x1005a770",
+          "end_va": "0x1005a8bb",
+          "symbol": "?ServerTraceBoxAgainstObjectsOnly@CWorld@@QAE?AUServerTraceResult@@PAM000PAUCEntity@@IH@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??ServerWorldPointContents@CWorld@@QAEIPAM@Z@4QBDB",
+          "va": "0x101576f0",
+          "size": 30
+        },
+        {
+          "symbol": "_?functionName@?1??ServerTraceBoxWorldAndObjects@CWorld@@QAE?AUServerTraceResult@@PAM000PAUCEntity@@IH@Z@4QBDB",
+          "va": "0x10157710",
+          "size": 22
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/system_win32.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ShowFatalErrorAndExit",
+          "va": "0x10130860",
+          "end_va": "0x101308d1",
+          "symbol": "?ShowFatalErrorAndExit@@YAXPBDZZ"
+        },
+        {
+          "name": "CreateSingleDirectoryChecked",
+          "va": "0x101308e0",
+          "end_va": "0x10130930",
+          "symbol": "?CreateSingleDirectoryChecked@@YAXPBD@Z"
+        },
+        {
+          "name": "CreateDirectoryTreeForPath",
+          "va": "0x10130930",
+          "end_va": "0x1013096e",
+          "symbol": "?CreateDirectoryTreeForPath@@YAXPAD@Z"
+        },
+        {
+          "name": "ShowFatalErrorDialogAndExit",
+          "va": "0x10130970",
+          "end_va": "0x101309e1",
+          "symbol": "?ShowFatalErrorDialogAndExit@@YAXPBDZZ"
+        },
+        {
+          "name": "ReadTimestampAndConvert_101309f0",
+          "va": "0x101309f0",
+          "end_va": "0x10130a39",
+          "symbol": "?GetTimeMs@CWin32SystemDriver@@UAEIXZ"
+        },
+        {
+          "name": "SystemConstructAndStoreWorkingDirectory",
+          "va": "0x10130a40",
+          "end_va": "0x10130aac",
+          "symbol": "??0CWin32SystemDriver@@QAE@XZ",
+          "eh": {
+            "code": "0x10154c40",
+            "data": "0x10165598"
+          }
+        },
+        {
+          "name": "ReturnZeroInputStubA",
+          "va": "0x10130ab0",
+          "end_va": "0x10130ab5",
+          "symbol": "?Slot1c@ShineEngineHost@@UAEHHHH@Z"
+        },
+        {
+          "name": "ReturnZeroInputStubB",
+          "va": "0x10130ac0",
+          "end_va": "0x10130ac5",
+          "symbol": "?Slot4c@CSystemInterface@@UAEHHH@Z"
+        },
+        {
+          "name": "DeletingDestructEngineSystemBase",
+          "va": "0x10130ad0",
+          "end_va": "0x10130aee",
+          "symbol": "??_GCWin32SystemDriver@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructEngineSystemBase",
+          "va": "0x10130af0",
+          "end_va": "0x10130afb",
+          "symbol": "??1CWin32SystemDriver@@UAE@XZ"
+        },
+        {
+          "name": "ForwardSystemStartupConfig",
+          "va": "0x10130b00",
+          "end_va": "0x10130b05",
+          "symbol": "?StartupConfig@CWin32SystemDriver@@UAEXXZ"
+        },
+        {
+          "name": "SystemArgumentCallbackForwarder",
+          "va": "0x10130b10",
+          "end_va": "0x10130b27",
+          "symbol": "?HandleHelpCommandLineArg@CWin32SystemDriver@@UAEXHPAPADPAH@Z"
+        },
+        {
+          "name": "ForwardSystemLogMessage",
+          "va": "0x10130b30",
+          "end_va": "0x10130b35",
+          "symbol": "?LogMessage@CWin32SystemDriver@@UAEXXZ"
+        },
+        {
+          "name": "SystemMessageBoxCandidate",
+          "va": "0x10130b40",
+          "end_va": "0x10130b57",
+          "symbol": "?ShowFatalMessage@CWin32SystemDriver@@UAEXPBD@Z"
+        },
+        {
+          "name": "SystemMessageBox2Candidate",
+          "va": "0x10130b60",
+          "end_va": "0x10130b77",
+          "symbol": "?SystemMessageCandidate@CWin32SystemDriver@@UAEXPBD@Z"
+        },
+        {
+          "name": "CWin32MouseInputDevice::ConstructWin32SystemServices",
+          "va": "0x10130b80",
+          "end_va": "0x10130bfb",
+          "symbol": "??0CWin32MouseInputDevice@@QAE@XZ",
+          "eh": {
+            "code": "0x10154c60",
+            "data": "0x101655c0"
+          }
+        },
+        {
+          "name": "CWin32SystemServices::DeletingDestructWin32SystemServices",
+          "va": "0x10130c00",
+          "end_va": "0x10130c1e",
+          "symbol": "??_GCWin32MouseInputDevice@@UAEPAXI@Z"
+        },
+        {
+          "name": "CWin32SystemServices::DestructWin32SystemServices",
+          "va": "0x10130c20",
+          "end_va": "0x10130c2b",
+          "symbol": "??1CWin32MouseInputDevice@@UAE@XZ"
+        },
+        {
+          "name": "InitializeWin32MouseInputDevice",
+          "va": "0x10130c30",
+          "end_va": "0x10130c80",
+          "symbol": "?Initialize@CWin32MouseInputDevice@@UAEHXZ"
+        },
+        {
+          "name": "ShutdownWin32MouseInputDevice",
+          "va": "0x10130c80",
+          "end_va": "0x10130c85",
+          "symbol": "?Shutdown@CWin32MouseInputDevice@@UAEXXZ"
+        },
+        {
+          "name": "CWin32SystemServices::CaptureAndConfineWin32Cursor",
+          "va": "0x10130c90",
+          "end_va": "0x10130da8",
+          "symbol": "?CaptureAndConfineWin32Cursor@CWin32MouseInputDevice@@QAEXXZ"
+        },
+        {
+          "name": "CWin32SystemServices::ReleaseWin32MouseCaptureAndClip",
+          "va": "0x10130db0",
+          "end_va": "0x10130e05",
+          "symbol": "?ReleaseWin32MouseCaptureAndClip@CWin32MouseInputDevice@@QAEXXZ"
+        },
+        {
+          "name": "PollWin32MouseDeltaAndCenterCursor",
+          "va": "0x10130e10",
+          "end_va": "0x10130ed2",
+          "symbol": "?Slot10@CWin32MouseInputDevice@@UAEXXZ"
+        },
+        {
+          "name": "CenterWin32CursorIfActive",
+          "va": "0x10130ee0",
+          "end_va": "0x10130f47",
+          "symbol": "?Slot14@CWin32MouseInputDevice@@UAEXXZ"
+        },
+        {
+          "name": "UpdateWin32MouseCaptureState",
+          "va": "0x10130f50",
+          "end_va": "0x10130f97",
+          "symbol": "?Slot0c@CWin32MouseInputDevice@@UAEXXZ"
+        },
+        {
+          "name": "WaitForWin32MessageOrEvent",
+          "va": "0x10130fa0",
+          "end_va": "0x10130fba",
+          "symbol": "?WaitForWin32MessageOrEvent@@YAXI@Z"
+        },
+        {
+          "name": "PumpWin32WindowMessagesAndFrame",
+          "va": "0x10130fc0",
+          "end_va": "0x1013117f",
+          "symbol": "?PumpFrame@CWin32SystemDriver@@UAEXXZ",
+          "eh": {
+            "code": "0x10154c80",
+            "data": "0x101655e8"
+          }
+        },
+        {
+          "name": "Win32WindowProc",
+          "va": "0x10131180",
+          "end_va": "0x101315f0",
+          "symbol": "?Win32WindowProc@@YGJPAXIII@Z"
+        },
+        {
+          "name": "DispatchWin32VirtualKeyEvent",
+          "va": "0x101315f0",
+          "end_va": "0x10131e9f",
+          "symbol": "?DispatchWin32VirtualKeyEvent@@YAXPAUCSystemInterface@@IHHHH@Z"
+        },
+        {
+          "name": "SetInputSystemActiveAndSoundSuppression",
+          "va": "0x10131ea0",
+          "end_va": "0x10131f05",
+          "symbol": "?SetInputSystemActiveAndSoundSuppression@@YAXHI@Z"
+        },
+        {
+          "name": "GetWin32MouseBackendTypeOne",
+          "va": "0x10131f10",
+          "end_va": "0x10131f16",
+          "symbol": "?GetStatus@CWin32MouseInputDevice@@UAEHXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??PumpFrame@CWin32SystemDriver@@UAEXXZ@4QBDB",
+          "va": "0x1015bd6c",
+          "size": 27
+        },
+        {
+          "symbol": "??_7CWin32SystemDriver@@6B@",
+          "va": "0x1015be84",
+          "size": 92
+        },
+        {
+          "symbol": "??_7CWin32MouseInputDevice@@6B@",
+          "va": "0x1015bee0",
+          "size": 36
+        },
+        {
+          "symbol": "??_C@_0CD@FEDL@?6?6See?5?8ShineLog?4txt?8?5for?5more?5in@",
+          "va": "0x101934c0",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0M@MLLL@Shine?5Error?$AA@",
+          "va": "0x101934b4",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0N@GEHL@mkdir?5?$CFs?3?5?$CFs?$AA@",
+          "va": "0x101934e4",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0BJ@LFAC@General?5Protection?5Fault?$AA@",
+          "va": "0x101934f4",
+          "size": 25
+        },
+        {
+          "symbol": "__real@8@401f8000000000000000",
+          "va": "0x10156388",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4008fa00000000000000",
+          "va": "0x101563e8",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0O@HBFA@_getcwd?5error?$AA@",
+          "va": "0x10193510",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0M@MMAJ@Fatal?5Error?$AA@",
+          "va": "0x10193520",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_07JCGI@Warning?$AA@",
+          "va": "0x1019352c",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BA@CLBL@MSWHEEL_ROLLMSG?$AA@",
+          "va": "0x10193534",
+          "size": 16
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0BG@HGGH@Couldn?8t?5create?5event?$AA@",
+          "va": "0x10193544",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/sound_direct3d.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CDirectSound3DBackend::ConstructDirectSound3DBackend",
+          "va": "0x10135010",
+          "end_va": "0x101350c6",
+          "symbol": "??0CDirectSound3DBackend@@QAE@XZ",
+          "eh": {
+            "code": "0x10154df0",
+            "data": "0x10165800"
+          }
+        },
+        {
+          "name": "CWaveOutSoundBackend::DestructAudioDeviceBase",
+          "va": "0x101350d0",
+          "end_va": "0x101350d7",
+          "symbol": "??1CSoundBackend@@UAE@XZ"
+        },
+        {
+          "name": "CDirectSound3DBackend::DeletingDestructDirectSound3DBackend",
+          "va": "0x101350e0",
+          "end_va": "0x101350fe",
+          "symbol": "??_GCDirectSound3DBackend@@UAEPAXI@Z"
+        },
+        {
+          "name": "DirectSound3DBackendInit",
+          "va": "0x10135100",
+          "end_va": "0x10135759",
+          "symbol": "?InitializeWaveOutMapperAudioDevice@CDirectSound3DBackend@@UAEHXZ",
+          "eh": {
+            "code": "0x10154e10",
+            "data": "0x10165830"
+          }
+        },
+        {
+          "name": "CDirectSound3DBackend::ClearDirectSound3DChannelSlots",
+          "va": "0x10135760",
+          "end_va": "0x101357c2",
+          "symbol": "?ClearDirectSound3DChannelSlots@CDirectSound3DBackend@@QAEXXZ"
+        },
+        {
+          "name": "CDirectSound3DChannel::SyncSoundChannelWithEntity",
+          "va": "0x101357d0",
+          "end_va": "0x101358d7",
+          "symbol": "?SyncSoundChannelWithEntity@CDirectSound3DBackend@@QAEHPAUCDirectSound3DChannel@@@Z"
+        },
+        {
+          "name": "CDirectSound3DBackend::UpdateDirectSound3DListener",
+          "va": "0x101358e0",
+          "end_va": "0x10135a13",
+          "symbol": "?UpdateDirectSound3DListener@CDirectSound3DBackend@@QAEHPBM00@Z"
+        },
+        {
+          "name": "SetDirectSoundChannelVolume",
+          "va": "0x10135a20",
+          "end_va": "0x10135aea",
+          "symbol": "?SetDirectSoundChannelVolume@CDirectSound3DBackend@@QAEXPAUCDirectSound3DChannel@@M@Z"
+        },
+        {
+          "name": "CDirectSound3DChannel::UpdateDirectSoundBufferPlayState",
+          "va": "0x10135af0",
+          "end_va": "0x10135ba7",
+          "symbol": "?UpdateDirectSoundBufferPlayState@CDirectSound3DBackend@@QAEXPAUCDirectSound3DChannel@@@Z"
+        },
+        {
+          "name": "CDirectSound3DBackend::DirectSound3DBackendSetListener",
+          "va": "0x10135bb0",
+          "end_va": "0x10135be2",
+          "symbol": "?SoftwareSoundMixerSetListener@CDirectSound3DBackend@@UAEXPBM00@Z"
+        },
+        {
+          "name": "CDirectSound3DBackend::DirectSound3DBackendUpdate",
+          "va": "0x10135bf0",
+          "end_va": "0x10135ed3",
+          "symbol": "?SoftwareSoundMixerUpdate@CDirectSound3DBackend@@UAEXXZ"
+        },
+        {
+          "name": "CDirectSoundBackend::ShutdownDirectSoundMixer",
+          "va": "0x10135ee0",
+          "end_va": "0x10135f38",
+          "symbol": "?ShutdownDirectSoundMixer@CDirectSound3DBackend@@QAEXXZ"
+        },
+        {
+          "name": "CDirectSound3DBackend::DestructDirectSound3DBackend",
+          "va": "0x10135f40",
+          "end_va": "0x10135fb6",
+          "symbol": "??1CDirectSound3DBackend@@UAE@XZ",
+          "eh": {
+            "code": "0x10154e60",
+            "data": "0x10165878"
+          }
+        },
+        {
+          "name": "CDirectSound3DBackend::CreateDirectSoundSecondaryBuffer",
+          "va": "0x10135fc0",
+          "end_va": "0x101360bf",
+          "symbol": "?CreateDirectSoundSecondaryBuffer@CDirectSound3DBackend@@QAEXHPAUCDirectSound3DChannel@@PAUSoundEntry@@@Z"
+        },
+        {
+          "name": "CDirectSound3DBackend::AllocateDirectSoundChannelSlot",
+          "va": "0x101360c0",
+          "end_va": "0x10136196",
+          "symbol": "?AllocateDirectSoundChannelSlot@CDirectSound3DBackend@@QAEHHPAUSoundEntry@@H@Z"
+        },
+        {
+          "name": "CDirectSound3DBackend::DirectSound3DBackendStop",
+          "va": "0x101361a0",
+          "end_va": "0x101362c3",
+          "symbol": "?ClearSoundChannelsByEntityAndChannel@CDirectSound3DBackend@@UAEHHHHI@Z"
+        },
+        {
+          "name": "CDirectSound3DBackend::DeletingDestructDirectSound3DBackendThunk",
+          "va": "0x10137460",
+          "end_va": "0x10137468",
+          "symbol": "??_ECDirectSound3DBackend@@W7AEPAXI@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_IID_IDirectSound3DBuffer",
+          "va": "0x1015c158",
+          "size": 16
+        },
+        {
+          "symbol": "_IID_IKsPropertySet",
+          "va": "0x1015c198",
+          "size": 16
+        },
+        {
+          "symbol": "_CLSID_EAXDirectSound",
+          "va": "0x1015c1d8",
+          "size": 16
+        },
+        {
+          "symbol": "_DSPROPSETID_EAX20_ListenerProperties",
+          "va": "0x1015c1e8",
+          "size": 16
+        },
+        {
+          "symbol": "??_7CDirectSound3DBackend@@6BDirectXError@@@",
+          "va": "0x1015c688",
+          "size": 4
+        },
+        {
+          "symbol": "??_7CDirectSound3DBackend@@6BCSoundBackend@@@",
+          "va": "0x1015c68c",
+          "size": 32
+        },
+        {
+          "symbol": "__real@8@400fc350000000000000",
+          "va": "0x1015c6b0",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@c00b9c40000000000000",
+          "va": "0x1015c6b8",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_04PNOF@1000?$AA@",
+          "va": "0x10172ae0",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_03IPBN@0?45?$AA@",
+          "va": "0x101889a4",
+          "size": 4
+        },
+        {
+          "symbol": "_g_aEAX_sound_env_map",
+          "va": "0x10194780",
+          "size": 200
+        },
+        {
+          "symbol": "_g_cvar_ds3d_DopplerFactor",
+          "va": "0x10194848",
+          "size": 40
+        },
+        {
+          "symbol": "_g_cvar_ds3d_DistanceFactor",
+          "va": "0x10194870",
+          "size": 40
+        },
+        {
+          "symbol": "_g_cvar_ds3d_RolloffFactor",
+          "va": "0x10194898",
+          "size": 40
+        },
+        {
+          "symbol": "_g_cvar_ds3d_MinDistance",
+          "va": "0x101948c0",
+          "size": 40
+        },
+        {
+          "symbol": "_g_cvar_ds3d_MaxDistance",
+          "va": "0x101948e8",
+          "size": 40
+        },
+        {
+          "symbol": "_g_cvar_ds3d_EAXEnvironment",
+          "va": "0x10194910",
+          "size": 40
+        },
+        {
+          "symbol": "_g_cvar_ds3d_UseEAX",
+          "va": "0x10194938",
+          "size": 40
+        },
+        {
+          "symbol": "??_C@_0M@ODLI@ds3d_UseEAX?$AA@",
+          "va": "0x10194960",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BE@IAHC@ds3d_EAXEnvironment?$AA@",
+          "va": "0x1019496c",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BB@PHHE@ds3d_MaxDistance?$AA@",
+          "va": "0x10194980",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_03GPIO@400?$AA@",
+          "va": "0x10194994",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BB@CAFE@ds3d_MinDistance?$AA@",
+          "va": "0x10194998",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BD@IBL@ds3d_RolloffFactor?$AA@",
+          "va": "0x101949ac",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BE@GFOI@ds3d_DistanceFactor?$AA@",
+          "va": "0x101949c0",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BD@NPIM@ds3d_DopplerFactor?$AA@",
+          "va": "0x101949d4",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0CE@DPKM@?4?4?4Failed?5to?5SetDopplerFactor?5?$CI?$CF@",
+          "va": "0x101949e8",
+          "size": 36
+        },
+        {
+          "symbol": "??_C@_0CG@IPOL@?4?4?4EAX?5Environment?5sound?5is?5disa@",
+          "va": "0x10194a0c",
+          "size": 38
+        },
+        {
+          "symbol": "??_C@_0CE@CBFL@?4?4?4Using?5EAX?52?40?5Environment?5sou@",
+          "va": "0x10194a34",
+          "size": 36
+        },
+        {
+          "symbol": "??_C@_0CJ@KPDC@?4?4?4This?5device?5does?5not?5support?5@",
+          "va": "0x10194a58",
+          "size": 41
+        },
+        {
+          "symbol": "??_C@_0DL@HEGL@?4?4?4Cannot?5get?5properties?0?5this?5d@",
+          "va": "0x10194a84",
+          "size": 59
+        },
+        {
+          "symbol": "??_C@_0CF@GLHL@?4?4?4Failed?5to?5Create?5EAX?5buffer?5?$CI@",
+          "va": "0x10194ac0",
+          "size": 37
+        },
+        {
+          "symbol": "??_C@_0DF@JFCL@?4?4?4Failed?5to?5SetRolloffFactor?5fo@",
+          "va": "0x10194ae8",
+          "size": 53
+        },
+        {
+          "symbol": "??_C@_0DG@HAMJ@?4?4?4Failed?5to?5SetDistanceFactor?5f@",
+          "va": "0x10194b20",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0DD@BIHF@?4?4?4Failed?5to?5SetFormat?5for?5Prima@",
+          "va": "0x10194b58",
+          "size": 51
+        },
+        {
+          "symbol": "??_C@_0DK@JBAF@?4?4?4Creating?5Primary?5DS?5buffer?5?$CI?$CF@",
+          "va": "0x10194b8c",
+          "size": 58
+        },
+        {
+          "symbol": "??_C@_0CJ@EBOC@?4?4?4Failed?5to?5Create?5Primary?5buff@",
+          "va": "0x10194bc8",
+          "size": 41
+        },
+        {
+          "symbol": "??_C@_0CK@ELPL@?4?4?4Try?5to?5use?5DirectSound3D?5inte@",
+          "va": "0x10194bf4",
+          "size": 42
+        },
+        {
+          "symbol": "??_C@_0DG@HEA@?4?4?4Failed?5to?5SetCooperativeLevel@",
+          "va": "0x10194c20",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0CC@JLDM@?4?4?4Using?5DirectSound3D?5driver?4?4?4@",
+          "va": "0x10194c58",
+          "size": 34
+        },
+        {
+          "symbol": "??_C@_0DD@IEIC@?4?4?4Failed?5to?5SetOrientation?5for?5@",
+          "va": "0x10194c7c",
+          "size": 51
+        },
+        {
+          "symbol": "??_C@_0DA@EOML@?4?4?4Failed?5to?5SetVelocity?5for?5DS3@",
+          "va": "0x10194cb0",
+          "size": 48
+        },
+        {
+          "symbol": "??_C@_0DA@GBNJ@?4?4?4Failed?5to?5SetPosition?5for?5DS3@",
+          "va": "0x10194ce0",
+          "size": 48
+        },
+        {
+          "symbol": "??_C@_0CG@CCBA@?4?4?4Failed?5to?5SetVolume?5for?5DS?5so@",
+          "va": "0x10194d10",
+          "size": 38
+        },
+        {
+          "symbol": "??_C@_0CA@MMAG@?4?4?4Failed?5to?5Playing?5DS?5source?6?$AA@",
+          "va": "0x10194d38",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0DK@DNOD@?4?4?4Failed?5to?5CommitDeferredSetti@",
+          "va": "0x10194d58",
+          "size": 58
+        },
+        {
+          "symbol": "??_C@_0DC@PDNH@?4?4?4Failed?5to?5GetStatus?5for?5Secon@",
+          "va": "0x10194d94",
+          "size": 50
+        },
+        {
+          "symbol": "??_C@_0DN@LEPD@?4?4?4Failed?5to?5SetConeOrientation?5@",
+          "va": "0x10194dc8",
+          "size": 61
+        },
+        {
+          "symbol": "??_C@_0DG@GIJG@?4?4?4Failed?5to?5SetPosition?5in?5Dire@",
+          "va": "0x10194e08",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0CN@CKIF@?4?4?4Failed?5to?5create?5DirectSound?5@",
+          "va": "0x10194e40",
+          "size": 45
+        },
+        {
+          "symbol": "??_C@_0DC@HJBM@?4?4?4Failed?5to?5SetMode?5in?5DirectSo@",
+          "va": "0x10194e70",
+          "size": 50
+        },
+        {
+          "symbol": "??_C@_0DJ@KDFA@?4?4?4Failed?5to?5SetMaxDistance?5in?5D@",
+          "va": "0x10194ea4",
+          "size": 57
+        },
+        {
+          "symbol": "??_C@_0DJ@EDND@?4?4?4Failed?5to?5SetMinDistance?5in?5D@",
+          "va": "0x10194ee0",
+          "size": 57
+        },
+        {
+          "symbol": "??_C@_0DI@EFJN@?4?4?4Failed?5to?5SetConeAngles?5in?5Di@",
+          "va": "0x10194f1c",
+          "size": 56
+        },
+        {
+          "symbol": "??_C@_0DG@PDGN@?4?4?4Failed?5to?5SetVelocity?5in?5Dire@",
+          "va": "0x10194f54",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0DG@BONC@?4?4?4Failed?5to?5get?5IDirectSound3DB@",
+          "va": "0x10194f8c",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0CK@LAEF@?4?4?4Failed?5to?5GetCaps?5in?5DirectSo@",
+          "va": "0x10194fc4",
+          "size": 42
+        },
+        {
+          "symbol": "??_C@_0CN@CMGP@?4?4?4Failed?5to?5UnLock?5DirectSound?5@",
+          "va": "0x10194ff0",
+          "size": 45
+        },
+        {
+          "symbol": "??_C@_0BB@NAPP@NULL?5?$DN?$DN?5pbWrite2?$AA@",
+          "va": "0x10195020",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0M@MDFJ@0?5?$DN?$DN?5cbLen2?$AA@",
+          "va": "0x10195034",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BE@ILFA@cbLen1?5?$DN?$DN?5it?9?$DOmSize?$AA@",
+          "va": "0x10195040",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BB@MBJN@pbWrite1?5?$CB?$DN?5NULL?$AA@",
+          "va": "0x10195054",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0CL@DL@?4?4?4Failed?5to?5Lock?5DirectSound?5bu@",
+          "va": "0x101950ac",
+          "size": 43
+        },
+        {
+          "symbol": "??_C@_0CM@LBGM@Using?5sound?5channel?5without?5soun@",
+          "va": "0x101950d8",
+          "size": 44
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/sound_a3d_geometry.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CA3DSoundBackend::SetA3DInterfacePointer",
+          "va": "0x1013a330",
+          "end_va": "0x1013a346",
+          "symbol": "?SetA3DInterfacePointer@CA3DSoundBackend@@QAEHPAUIA3d4@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::UpdateA3DBspGeometryCache",
+          "va": "0x1013a350",
+          "end_va": "0x1013a46b",
+          "symbol": "?UpdateA3DBspGeometryCache@CA3DSoundBackend@@QAEXXZ"
+        },
+        {
+          "name": "CA3DSoundBackend::CheckA3DListenerMovedSignificantly",
+          "va": "0x1013a470",
+          "end_va": "0x1013a4d3",
+          "symbol": "?CheckA3DListenerMovedSignificantly@CA3DSoundBackend@@QAEHXZ"
+        },
+        {
+          "name": "CA3DSoundBackend::CollectA3DBspLeafNodes",
+          "va": "0x1013a4e0",
+          "end_va": "0x1013a549",
+          "symbol": "?CollectA3DBspLeafNodes@CA3DSoundBackend@@QAEXPAUShineBspNode@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::RebuildA3DBspLeafList",
+          "va": "0x1013a550",
+          "end_va": "0x1013a634",
+          "symbol": "?RebuildA3DBspLeafList@CA3DSoundBackend@@QAEXXZ"
+        },
+        {
+          "name": "CA3DSoundBackend::RenderA3DGeometryLeaf",
+          "va": "0x1013a640",
+          "end_va": "0x1013a702",
+          "symbol": "?RenderA3DGeometryLeaf@CA3DSoundBackend@@QAEPAUIA3dList@@PAUEngineCollisionLeafKeyFields@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::SubmitA3DBspLeafTriangles",
+          "va": "0x1013a710",
+          "end_va": "0x1013a881",
+          "symbol": "?SubmitA3DBspLeafTriangles@CA3DSoundBackend@@QAEHPAUBspSurfaceRef@@PAPAUIA3dList@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::CheckA3DPortalDistanceThreshold",
+          "va": "0x1013a890",
+          "end_va": "0x1013a8ae",
+          "symbol": "?CheckA3DPortalDistanceThreshold@CA3DSoundBackend@@QAEHMPAUA3DVertex@@00@Z"
+        },
+        {
+          "name": "ComputeTriangleAreaTwice",
+          "va": "0x1013a8b0",
+          "end_va": "0x1013a937",
+          "symbol": "?ComputeTriangleAreaTwice@CA3DSoundBackend@@QAEMPAUA3DVertex@@00@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::CheckA3DGeometryDistanceThreshold",
+          "va": "0x1013a940",
+          "end_va": "0x1013a95e",
+          "symbol": "?CheckA3DGeometryDistanceThreshold@CA3DSoundBackend@@QAEHMPAUA3DVertex@@00@Z"
+        },
+        {
+          "name": "IsTriangleDegenerateSmall",
+          "va": "0x1013a960",
+          "end_va": "0x1013aa03",
+          "symbol": "?IsTriangleDegenerateSmall@CA3DSoundBackend@@QAEHPAUA3DVertex@@00@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::SubmitA3DGeometryTriangle",
+          "va": "0x1013aa10",
+          "end_va": "0x1013aa89",
+          "symbol": "?SubmitA3DGeometryTriangle@CA3DSoundBackend@@QAEHPAUA3DVertex@@00IPAUBspSurfaceRef@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::BeginA3DGeometryList",
+          "va": "0x1013aa90",
+          "end_va": "0x1013aaf8",
+          "symbol": "?BeginA3DGeometryList@CA3DSoundBackend@@QAEHPAPAUIA3dList@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::EndAndFlushA3DGeometryList",
+          "va": "0x1013ab00",
+          "end_va": "0x1013ab16",
+          "symbol": "?EndAndFlushA3DGeometryList@CA3DSoundBackend@@QAEXPAUIA3dList@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::SortA3DBspLeavesByDistance",
+          "va": "0x1013ab20",
+          "end_va": "0x1013ab5e",
+          "symbol": "?SortA3DBspLeavesByDistance@CA3DSoundBackend@@QAEXXZ"
+        },
+        {
+          "name": "_PtFuncCompare_1013ab60",
+          "va": "0x1013ab60",
+          "end_va": "0x1013ac29",
+          "symbol": "?CompareA3DLeaves@@YAHPBX0@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::FindA3DGeometryListCacheEntry",
+          "va": "0x1013ac30",
+          "end_va": "0x1013ac92",
+          "symbol": "?FindA3DGeometryListCacheEntry@CA3DSoundBackend@@QAEHPAUEngineCollisionLeafKeyFields@@PAPAUIA3dList@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::InsertA3DGeometryListCacheEntry",
+          "va": "0x1013aca0",
+          "end_va": "0x1013ad1a",
+          "symbol": "?InsertA3DGeometryListCacheEntry@CA3DSoundBackend@@QAEHPAUEngineCollisionLeafKeyFields@@PAUIA3dList@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::RemoveA3DCachedSoundEntry",
+          "va": "0x1013ad20",
+          "end_va": "0x1013ad79",
+          "symbol": "?RemoveA3DCachedSoundEntry@CA3DSoundBackend@@QAEHPAUEngineCollisionLeafKeyFields@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::PruneExpiredA3DGeometryCache",
+          "va": "0x1013ad80",
+          "end_va": "0x1013ae35",
+          "symbol": "?PruneExpiredA3DGeometryCache@CA3DSoundBackend@@QAEHXZ"
+        },
+        {
+          "name": "CA3DSoundBackend::ClearSoundSystemChannelArray",
+          "va": "0x1013ae40",
+          "end_va": "0x1013ae5a",
+          "symbol": "?ClearSoundSystemChannelArray@CA3DSoundBackend@@QAEXXZ"
+        },
+        {
+          "name": "CA3DSoundBackend::ClearA3DGeometryCache",
+          "va": "0x1013ae60",
+          "end_va": "0x1013aea9",
+          "symbol": "?ClearA3DGeometryCache@CA3DSoundBackend@@QAEXXZ"
+        },
+        {
+          "name": "HashSoundChannelHandle",
+          "va": "0x1013aeb0",
+          "end_va": "0x1013aecf",
+          "symbol": "?HashSoundChannelHandle@CA3DSoundBackend@@QAEHPAUEngineCollisionLeafKeyFields@@@Z"
+        },
+        {
+          "name": "FindEntryInSoundHashBucket",
+          "va": "0x1013aed0",
+          "end_va": "0x1013af06",
+          "symbol": "?FindEntryInSoundHashBucket@CA3DSoundBackend@@QAEHPAUCA3DGeomHashBucket@@PAUEngineCollisionLeafKeyFields@@PAPAUCA3DGeomCacheEntry@@@Z"
+        },
+        {
+          "name": "AllocateSlotInA3DHashBucket",
+          "va": "0x1013af10",
+          "end_va": "0x1013af3a",
+          "symbol": "?AllocateSlotInA3DHashBucket@CA3DSoundBackend@@QAEHPAUCA3DGeomHashBucket@@PAPAUCA3DGeomCacheEntry@@@Z"
+        },
+        {
+          "name": "ReleaseSoundEntryComObject",
+          "va": "0x1013af40",
+          "end_va": "0x1013af6e",
+          "symbol": "?ReleaseSoundEntryComObject@CA3DSoundBackend@@QAEHPAUCA3DGeomCacheEntry@@@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::UpdateA3DListenerGeometry",
+          "va": "0x1013af70",
+          "end_va": "0x1013b00c",
+          "symbol": "?UpdateA3DListenerGeometry@CA3DSoundBackend@@QAEXPBM@Z"
+        },
+        {
+          "name": "CA3DSoundBackend::FlushA3DGeometryFrame",
+          "va": "0x1013b010",
+          "end_va": "0x1013b039",
+          "symbol": "?FlushA3DGeometryFrame@CA3DSoundBackend@@QAEXPBM@Z"
+        },
+        {
+          "name": "RegisterA3DComClsidInRegistry",
+          "va": "0x1013b040",
+          "end_va": "0x1013b1a0",
+          "symbol": "?RegisterA3DComClsidInRegistry@@YAIXZ"
+        },
+        {
+          "name": "WriteRegistryStringValueHKCR",
+          "va": "0x1013b1a0",
+          "end_va": "0x1013b1ff",
+          "symbol": "?WriteRegistryStringValueHKCR@@YAXPBD00@Z"
+        },
+        {
+          "name": "InitializeComAndRegisterA3D",
+          "va": "0x1013b200",
+          "end_va": "0x1013b214",
+          "symbol": "?InitializeComAndRegisterA3D@@YAJXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ff8a3d70a3d70a3d800",
+          "va": "0x10156498",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4005c800000000000000",
+          "va": "0x101567b0",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0CN@MJAA@CA3D?3?3RenderLeaf?3?5failed?5to?5stor@",
+          "va": "0x10196b98",
+          "size": 45
+        },
+        {
+          "symbol": "??_C@_0DP@EEDM@CA3D?3?3NewList?3?5RenderLeaf?5critic@",
+          "va": "0x10196bc8",
+          "size": 63
+        },
+        {
+          "symbol": "??_C@_0DM@CNHH@CLSID?2?$HL442D12A1?92641?911d2?990FB?90@",
+          "va": "0x10196c08",
+          "size": 60
+        },
+        {
+          "symbol": "??_C@_0CH@LABJ@?$HL442D12A1?92641?911D2?990FB?9006008A@",
+          "va": "0x10196c44",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_0CN@PDKN@CLSID?2?$HL442D12A1?92641?911d2?990FB?90@",
+          "va": "0x10196c6c",
+          "size": 45
+        },
+        {
+          "symbol": "??_C@_0N@MKOM@A3dDAL?2CLSID?$AA@",
+          "va": "0x10196c9c",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0CH@LIGG@?$HL442D12A1?92641?911d2?990FB?9006008A@",
+          "va": "0x10196cac",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_06FKGN@A3dDAL?$AA@",
+          "va": "0x10196cd4",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0O@DDPJ@A3dDAL?5Object?$AA@",
+          "va": "0x10196cdc",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0DM@OEID@CLSID?2?$HL92FA2C24?9253C?911d2?990FB?90@",
+          "va": "0x10196cec",
+          "size": 60
+        },
+        {
+          "symbol": "??_C@_0L@LIOK@a3dapi?4dll?$AA@",
+          "va": "0x10196d28",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_05OCEF@AppID?$AA@",
+          "va": "0x10196d34",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0CH@NPNB@?$HL92FA2C24?9253C?911D2?990FB?9006008A@",
+          "va": "0x10196d3c",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_0CN@JMGF@CLSID?2?$HL92FA2C24?9253C?911d2?990FB?90@",
+          "va": "0x10196d64",
+          "size": 45
+        },
+        {
+          "symbol": "??_C@_0N@IIOG@A3dApi?2CLSID?$AA@",
+          "va": "0x10196d94",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0CH@NHKO@?$HL92FA2C24?9253C?911d2?990FB?9006008A@",
+          "va": "0x10196da4",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_06LLFL@A3dApi?$AA@",
+          "va": "0x10196dcc",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0O@EBLL@A3dApi?5Object?$AA@",
+          "va": "0x10196dd4",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0P@CMNN@ThreadingModel?$AA@",
+          "va": "0x10196de4",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_09FHML@Apartment?$AA@",
+          "va": "0x10196df4",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0DM@DFMA@CLSID?2?$HLd8f1eee0?9f634?911cf?98700?90@",
+          "va": "0x10196e00",
+          "size": 60
+        },
+        {
+          "symbol": "??_C@_07MNBC@a3d?4dll?$AA@",
+          "va": "0x10196e3c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0CN@EBOE@CLSID?2?$HLd8f1eee0?9f634?911cf?98700?90@",
+          "va": "0x10196e44",
+          "size": 45
+        },
+        {
+          "symbol": "??_C@_09FNFB@A3d?2CLSID?$AA@",
+          "va": "0x10196e74",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0CH@KCP@?$HLd8f1eee0?9f634?911cf?98700?900a0245@",
+          "va": "0x10196e80",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_03OME@A3d?$AA@",
+          "va": "0x10196ea8",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0L@DLGO@A3d?5Object?$AA@",
+          "va": "0x10196eac",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_06OCFF@REG_SZ?$AA@",
+          "va": "0x10196eb8",
+          "size": 7
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/input_direct.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CWin32JoystickDevice::ConstructWin32JoystickDevice",
+          "va": "0x10131f20",
+          "end_va": "0x1013203b",
+          "symbol": "??0CWin32JoystickDevice@@QAE@XZ",
+          "eh": {
+            "code": "0x10154c90",
+            "data": "0x10165660"
+          }
+        },
+        {
+          "name": "CWin32JoystickDevice::DeletingDestructWin32JoystickDevice",
+          "va": "0x10132040",
+          "end_va": "0x1013205e",
+          "symbol": "??_GCWin32JoystickDevice@@UAEPAXI@Z"
+        },
+        {
+          "name": "CWin32JoystickDevice::DestructWin32JoystickDevice",
+          "va": "0x10132060",
+          "end_va": "0x1013215f",
+          "symbol": "??1CWin32JoystickDevice@@UAE@XZ",
+          "eh": {
+            "code": "0x10154cb0",
+            "data": "0x10165688"
+          }
+        },
+        {
+          "name": "InitializeWin32JoystickDevice",
+          "va": "0x10132160",
+          "end_va": "0x10132306",
+          "symbol": "?Initialize@CWin32JoystickDevice@@UAEHXZ"
+        },
+        {
+          "name": "SPI_jnmInit",
+          "va": "0x10132310",
+          "end_va": "0x10132315",
+          "symbol": "?Shutdown@CWin32JoystickDevice@@UAEXXZ"
+        },
+        {
+          "name": "GetJoystickAxisStoragePointer",
+          "va": "0x10132320",
+          "end_va": "0x1013236c",
+          "symbol": "?GetJoystickAxisStoragePointer@@YAPAIH@Z"
+        },
+        {
+          "name": "InitializeJoystickAxisMapping",
+          "va": "0x10132370",
+          "end_va": "0x101324af",
+          "symbol": "?InitializeJoystickAxisMapping@@YAXXZ"
+        },
+        {
+          "name": "PollWin32JoystickButtonsAndEvents",
+          "va": "0x101324b0",
+          "end_va": "0x101325e9",
+          "symbol": "?Slot10@CWin32JoystickDevice@@UAEXXZ"
+        },
+        {
+          "name": "CWin32JoystickDevice::PollWin32JoystickPosition",
+          "va": "0x101325f0",
+          "end_va": "0x10132640",
+          "symbol": "?PollWin32JoystickPosition@CWin32JoystickDevice@@QAEHXZ"
+        },
+        {
+          "name": "CWin32JoystickDevice::UpdateWin32JoystickAxesAndPov",
+          "va": "0x10132640",
+          "end_va": "0x10132a88",
+          "symbol": "?Slot0c@CWin32JoystickDevice@@UAEXPAUCUserCmd@@@Z"
+        },
+        {
+          "name": "CWin32TrackerDriver::DeletingDestructWin32TrackerDriver",
+          "va": "0x10132a90",
+          "end_va": "0x10132aae",
+          "symbol": "??_GCWin32TrackerDriver@@UAEPAXI@Z"
+        },
+        {
+          "name": "CWin32TrackerDriver::ConstructDirectInputManager",
+          "va": "0x10132ab0",
+          "end_va": "0x10132b72",
+          "symbol": "??0CWin32TrackerDriver@@QAE@H@Z",
+          "eh": {
+            "code": "0x10154cd0",
+            "data": "0x101656b0"
+          }
+        },
+        {
+          "name": "CWin32TrackerDriver::DestructWin32TrackerDriver",
+          "va": "0x10132b80",
+          "end_va": "0x10132c58",
+          "symbol": "??1CWin32TrackerDriver@@UAE@XZ",
+          "eh": {
+            "code": "0x10154cf0",
+            "data": "0x101656d8"
+          }
+        },
+        {
+          "name": "CWin32TrackerDriver::LoadTrackerDriverDll",
+          "va": "0x10132c60",
+          "end_va": "0x10132da1",
+          "symbol": "?LoadTrackerDriverDll@CWin32TrackerDriver@@QAEXXZ"
+        },
+        {
+          "name": "CWin32TrackerDriver::InitializeWin32TrackerDriver",
+          "va": "0x10132db0",
+          "end_va": "0x10132e60",
+          "symbol": "?Initialize@CWin32TrackerDriver@@UAEHXZ"
+        },
+        {
+          "name": "CWin32TrackerDriver::ShutdownWin32TrackerDriver",
+          "va": "0x10132e60",
+          "end_va": "0x10132ece",
+          "symbol": "?Shutdown@CWin32TrackerDriver@@UAEXXZ"
+        },
+        {
+          "name": "CWin32TrackerDriver::PollWin32TrackerOrientation",
+          "va": "0x10132ed0",
+          "end_va": "0x10132f45",
+          "symbol": "?Slot10@CWin32TrackerDriver@@UAEXXZ"
+        },
+        {
+          "name": "CDirectInputBase::ConstructDirectInputBase",
+          "va": "0x10132f50",
+          "end_va": "0x10132f61",
+          "symbol": "??0CDirectInputBase@@QAE@XZ"
+        },
+        {
+          "name": "CDirectInputBase::DeletingDestructDirectInputBase",
+          "va": "0x10132f70",
+          "end_va": "0x10132f8e",
+          "symbol": "??_GCDirectInputBase@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructDirectInputBase",
+          "va": "0x10132f90",
+          "end_va": "0x10132fd6",
+          "symbol": "??1CDirectInputBase@@UAE@XZ",
+          "eh": {
+            "code": "0x10154d10",
+            "data": "0x10165700"
+          }
+        },
+        {
+          "name": "DestructComInterfaceWrapper",
+          "va": "0x10132fe0",
+          "end_va": "0x10132fe7",
+          "symbol": "??1DirectXError@@UAE@XZ"
+        },
+        {
+          "name": "DestroyInputDeviceBase",
+          "va": "0x10132ff0",
+          "end_va": "0x10133010",
+          "symbol": "??_GDirectXError@@UAEPAXI@Z"
+        },
+        {
+          "name": "CDirectInputBase::SetDirectInputInterfacePointer",
+          "va": "0x10133010",
+          "end_va": "0x10133029",
+          "symbol": "?SetDirectInputInterfacePointer@CDirectInputBase@@UAEJPAUIDirectInputA@@@Z"
+        },
+        {
+          "name": "CDirectInputBase::ReleaseDirectInputBaseInterfaces",
+          "va": "0x10133030",
+          "end_va": "0x10133057",
+          "symbol": "?ReleaseDirectInputBaseInterfaces@CDirectInputBase@@UAEXXZ"
+        },
+        {
+          "name": "CDirectInputBase::InitializeDirectInputInterface",
+          "va": "0x10133060",
+          "end_va": "0x101330d4",
+          "symbol": "?InitializeDirectInputInterface@CDirectInputBase@@QAEJPAX@Z"
+        },
+        {
+          "name": "CDirectInputBase::CreateDirectInputDevice",
+          "va": "0x101330e0",
+          "end_va": "0x1013310a",
+          "symbol": "?CreateDirectInputDevice@CDirectInputBase@@QAEJABUInputGuid@@PAUCDirectInputDevice@@@Z"
+        },
+        {
+          "name": "CDirectInputBase::EnumDirectInputDevices",
+          "va": "0x10133110",
+          "end_va": "0x10133187",
+          "symbol": "?EnumDirectInputDevices@CDirectInputBase@@QAEJIP6GHPBUInputDeviceInstance@@PAX@Z1I@Z"
+        },
+        {
+          "name": "CDirectInputDevice::ConstructDirectInputDeviceWrapper",
+          "va": "0x10133190",
+          "end_va": "0x101331a1",
+          "symbol": "??0CDirectInputDevice@@QAE@XZ"
+        },
+        {
+          "name": "CDirectInputDevice::DeletingDestructDirectInputDevice",
+          "va": "0x101331b0",
+          "end_va": "0x101331ce",
+          "symbol": "??_GCDirectInputDevice@@UAEPAXI@Z"
+        },
+        {
+          "name": "CDirectInputDevice::DestructDirectInputDevice",
+          "va": "0x101331d0",
+          "end_va": "0x10133216",
+          "symbol": "??1CDirectInputDevice@@UAE@XZ",
+          "eh": {
+            "code": "0x10154d30",
+            "data": "0x10165728"
+          }
+        },
+        {
+          "name": "CDirectInputDevice::ReleaseDirectInputDevicePair",
+          "va": "0x10133220",
+          "end_va": "0x10133249",
+          "symbol": "?ReleaseDirectInputDevicePair@CDirectInputDevice@@QAEXXZ"
+        },
+        {
+          "name": "CDirectInputDevice::BindDirectInputDeviceInterface",
+          "va": "0x10133250",
+          "end_va": "0x10133279",
+          "symbol": "?BindDirectInputDeviceInterface@CDirectInputDevice@@QAEJPAUIDirectInputDeviceA@@@Z"
+        },
+        {
+          "name": "CDirectInputDevice::AcquireDirectInputDevice",
+          "va": "0x10133280",
+          "end_va": "0x101332bf",
+          "symbol": "?AcquireDirectInputDevice@CDirectInputDevice@@QAEJXZ"
+        },
+        {
+          "name": "CDirectInputDevice::GetDirectInputDeviceData",
+          "va": "0x101332c0",
+          "end_va": "0x1013333a",
+          "symbol": "?GetDirectInputDeviceData@CDirectInputDevice@@QAEJPAUInputDeviceData@@PAII@Z"
+        },
+        {
+          "name": "CDirectInputDevice::GetDirectInputDeviceState",
+          "va": "0x10133340",
+          "end_va": "0x101333b3",
+          "symbol": "?GetDirectInputDeviceState@CDirectInputDevice@@QAEJIPAX@Z"
+        },
+        {
+          "name": "CDirectInputDevice::SetDirectInputCooperativeLevel",
+          "va": "0x101333c0",
+          "end_va": "0x10133403",
+          "symbol": "?SetDirectInputCooperativeLevel@CDirectInputDevice@@QAEJPAXI@Z"
+        },
+        {
+          "name": "CDirectInputDevice::SetDirectInputDataFormat",
+          "va": "0x10133410",
+          "end_va": "0x10133456",
+          "symbol": "?SetDirectInputDataFormat@CDirectInputDevice@@QAEJPBUInputDataFormat@@@Z"
+        },
+        {
+          "name": "CDirectInputDevice::GetDirectInputDeviceProperty",
+          "va": "0x10133460",
+          "end_va": "0x101334d3",
+          "symbol": "?SetDirectInputDeviceProperty@CDirectInputDevice@@QAEJIPBUInputProperty@@@Z"
+        },
+        {
+          "name": "CDirectInputDevice::UnacquireDirectInputDevice",
+          "va": "0x101334e0",
+          "end_va": "0x1013351f",
+          "symbol": "?UnacquireDirectInputDevice@CDirectInputDevice@@QAEJXZ"
+        },
+        {
+          "name": "CDirectInputDevice::PollDirectInputDevice2",
+          "va": "0x10133520",
+          "end_va": "0x1013355f",
+          "symbol": "?PollDirectInputDevice2@CDirectInputDevice@@QAEJXZ"
+        },
+        {
+          "name": "ConstructDirectInputMouseDevice",
+          "va": "0x10133560",
+          "end_va": "0x1013358b",
+          "symbol": "??0CDirectInputManager@@QAE@XZ"
+        },
+        {
+          "name": "GetDirectInputKeyboardBackendTypeTwo",
+          "va": "0x10133590",
+          "end_va": "0x10133596",
+          "symbol": "?GetStatus@CDirectInputManager@@UAEHXZ"
+        },
+        {
+          "name": "CDirectInputManager::DeletingDestructDirectInputManager",
+          "va": "0x101335a0",
+          "end_va": "0x101335be",
+          "symbol": "??_GCDirectInputManager@@UAEPAXI@Z"
+        },
+        {
+          "name": "CDirectInputManager::DestructDirectInputManager",
+          "va": "0x101335c0",
+          "end_va": "0x1013361e",
+          "symbol": "??1CDirectInputManager@@UAE@XZ",
+          "eh": {
+            "code": "0x10154d50",
+            "data": "0x10165750"
+          }
+        },
+        {
+          "name": "InitializeDirectInputKeyboardDevice",
+          "va": "0x10133620",
+          "end_va": "0x101337c2",
+          "symbol": "?Initialize@CDirectInputManager@@UAEHXZ"
+        },
+        {
+          "name": "CDirectInputManager::AcquireDirectInputMouse",
+          "va": "0x101337d0",
+          "end_va": "0x101337e4",
+          "symbol": "?Slot18@CDirectInputManager@@UAEXXZ"
+        },
+        {
+          "name": "CDirectInputManager::UnacquireDirectInputMouse",
+          "va": "0x101337f0",
+          "end_va": "0x10133804",
+          "symbol": "?Slot20@CDirectInputManager@@UAEXXZ"
+        },
+        {
+          "name": "ShutdownDirectInputMouseDevice",
+          "va": "0x10133810",
+          "end_va": "0x10133840",
+          "symbol": "?Shutdown@CDirectInputManager@@UAEXXZ"
+        },
+        {
+          "name": "PollDirectInputMouseEvents",
+          "va": "0x10133840",
+          "end_va": "0x101339b7",
+          "symbol": "?Slot10@CDirectInputManager@@UAEXXZ"
+        },
+        {
+          "name": "UpdateDirectInputKeyboardAcquireState",
+          "va": "0x101339c0",
+          "end_va": "0x10133a00",
+          "symbol": "?Slot0c@CDirectInputManager@@UAEXXZ"
+        },
+        {
+          "name": "CDirectInputLightGunDevice::ConstructDirectInputManager",
+          "va": "0x10133a00",
+          "end_va": "0x10133a21",
+          "symbol": "??0CDirectInputLightGunDevice@@QAE@XZ"
+        },
+        {
+          "name": "GetDirectInputMouseBackendTypeThree",
+          "va": "0x10133a30",
+          "end_va": "0x10133a36",
+          "symbol": "?GetStatus@CDirectInputLightGunDevice@@UAEHXZ"
+        },
+        {
+          "name": "CDirectInputLightGunDevice::DeletingDestructSoundSystemBase",
+          "va": "0x10133a40",
+          "end_va": "0x10133a5e",
+          "symbol": "??_GCDirectInputLightGunDevice@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructDirectInputManagerDerived",
+          "va": "0x10133a60",
+          "end_va": "0x10133ad4",
+          "symbol": "??1CDirectInputLightGunDevice@@UAE@XZ",
+          "eh": {
+            "code": "0x10154d70",
+            "data": "0x10165778"
+          }
+        },
+        {
+          "name": "InvokeDirectInputCallback",
+          "va": "0x10133ae0",
+          "end_va": "0x10133af6",
+          "symbol": "?InvokeDirectInputCallback@@YGXPAXH@Z"
+        },
+        {
+          "name": "EnumActLabsLightGunDeviceCallback",
+          "va": "0x10133b00",
+          "end_va": "0x10133b52",
+          "symbol": "?EnumActLabsLightGunDeviceCallback@@YGHPBUInputDeviceInstance@@PAX@Z"
+        },
+        {
+          "name": "InitializeDirectInputMouseAndLightGun",
+          "va": "0x10133b60",
+          "end_va": "0x10134018",
+          "symbol": "?Initialize@CDirectInputLightGunDevice@@UAEHXZ"
+        },
+        {
+          "name": "CDirectInputLightGunDevice::ShutdownDirectInputManager",
+          "va": "0x10134020",
+          "end_va": "0x1013404d",
+          "symbol": "?Shutdown@CDirectInputLightGunDevice@@UAEXXZ"
+        },
+        {
+          "name": "CDirectInputLightGunDevice::AcquireDirectInputMouseAndKeyboard",
+          "va": "0x10134050",
+          "end_va": "0x1013406c",
+          "symbol": "?Slot18@CDirectInputLightGunDevice@@UAEXXZ"
+        },
+        {
+          "name": "CDirectInputLightGunDevice::UnacquireDirectInputMouseAndKeyboard",
+          "va": "0x10134070",
+          "end_va": "0x1013408c",
+          "symbol": "?Slot20@CDirectInputLightGunDevice@@UAEXXZ"
+        },
+        {
+          "name": "UpdateDirectInputDualAcquireState",
+          "va": "0x10134090",
+          "end_va": "0x101340e0",
+          "symbol": "?Slot0c@CDirectInputLightGunDevice@@UAEXXZ"
+        },
+        {
+          "name": "PollDirectInputDeviceStateAndQueueEvent",
+          "va": "0x101340e0",
+          "end_va": "0x10134272",
+          "symbol": "?Slot10@CDirectInputLightGunDevice@@UAEXXZ"
+        },
+        {
+          "name": "DeletingDestructDirectInputManagerThunk",
+          "va": "0x10134280",
+          "end_va": "0x10134288",
+          "symbol": "??_ECDirectInputManager@@W7AEPAXI@Z"
+        },
+        {
+          "name": "DeletingDestructSoundSystemBaseThunk",
+          "va": "0x10134290",
+          "end_va": "0x10134298",
+          "symbol": "??_ECDirectInputLightGunDevice@@W7AEPAXI@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7CWin32JoystickDevice@@6B@",
+          "va": "0x1015bf04",
+          "size": 28
+        },
+        {
+          "symbol": "__real@8@3ff08000000000000000",
+          "va": "0x1015bf20",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@400cdac0000000000000",
+          "va": "0x1015bf28",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff5a3d70a3d70a3d800",
+          "va": "0x1015bf30",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@400e8000000000000000",
+          "va": "0x1015bf38",
+          "size": 8
+        },
+        {
+          "symbol": "??_7CWin32TrackerDriver@@6B@",
+          "va": "0x1015bf40",
+          "size": 28
+        },
+        {
+          "symbol": "??_7CDirectInputBase@@6B@",
+          "va": "0x1015bf5c",
+          "size": 12
+        },
+        {
+          "symbol": "??_7DirectXError@@6B@",
+          "va": "0x1015bf68",
+          "size": 4
+        },
+        {
+          "symbol": "??_7CDirectInputDevice@@6B@",
+          "va": "0x1015bf6c",
+          "size": 4
+        },
+        {
+          "symbol": "??_7CDirectInputManager@@6BCSystemServiceBase@@@",
+          "va": "0x1015bf70",
+          "size": 36
+        },
+        {
+          "symbol": "??_7CDirectInputManager@@6BCDirectInputBase@@@",
+          "va": "0x1015bf94",
+          "size": 12
+        },
+        {
+          "symbol": "??_7CDirectInputLightGunDevice@@6BCDirectInputBase@@@",
+          "va": "0x1015bfa0",
+          "size": 12
+        },
+        {
+          "symbol": "??_7CDirectInputLightGunDevice@@6BCSystemServiceBase@@@",
+          "va": "0x1015bfac",
+          "size": 36
+        },
+        {
+          "symbol": "?g_joystickAxisFlags@@3PAIA",
+          "va": "0x10193880",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_08GHPG@joystick?$AA@",
+          "va": "0x101939e8",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0BD@ILGG@joy_advancedupdate?$AA@",
+          "va": "0x10193a10",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BF@MMBB@?5?5Joystick?5detected?6?$AA@",
+          "va": "0x10193a24",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0DM@ILFP@?6Joystick?5not?5found?5?9?9?5invalid?5j@",
+          "va": "0x10193a3c",
+          "size": 60
+        },
+        {
+          "symbol": "??_C@_0DB@NLFH@?6Joystick?5not?5found?5?9?9?5no?5valid?5@",
+          "va": "0x10193a78",
+          "size": 49
+        },
+        {
+          "symbol": "??_C@_0CM@DDFA@?6Joystick?5not?5found?5?9?9?5driver?5no@",
+          "va": "0x10193aac",
+          "size": 44
+        },
+        {
+          "symbol": "??_C@_0BJ@OAHG@Init?5joystick?5driver?4?4?4?6?$AA@",
+          "va": "0x10193ad8",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BB@KOMD@?6?$CFs?5configured?6?6?$AA@",
+          "va": "0x10193af4",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0ED@OGHD@CWin32TrackerDriver?3?3?$HOCWin32Trac@",
+          "va": "0x10193cf0",
+          "size": 67
+        },
+        {
+          "symbol": "??_C@_0CA@EIMK@fnTrackerRelease?$CI?$CJ?5returned?5?$CFi?6?$AA@",
+          "va": "0x10193d34",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0DG@FIPO@CWin32TrackerDriver?3?3mfLoadDLL?$CI?$CJ@",
+          "va": "0x10193d54",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0DL@GELE@CWin32TrackerDriver?3?3mfLoadDLL?$CI?$CJ@",
+          "va": "0x10193d8c",
+          "size": 59
+        },
+        {
+          "symbol": "??_C@_0BF@OFNC@TrackerNetDisconnect?$AA@",
+          "va": "0x10193dc8",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BC@CGLG@TrackerNetConnect?$AA@",
+          "va": "0x10193de0",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0M@HBL@TrackerRead?$AA@",
+          "va": "0x10193df4",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0P@CCK@TrackerSetZero?$AA@",
+          "va": "0x10193e00",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0N@INOG@TrackerReset?$AA@",
+          "va": "0x10193e10",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0BC@MFPO@TrackerSetTimeout?$AA@",
+          "va": "0x10193e20",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0P@IFON@TrackerSetMode?$AA@",
+          "va": "0x10193e34",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0P@FPOL@TrackerRelease?$AA@",
+          "va": "0x10193e44",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0M@GNPG@TrackerInit?$AA@",
+          "va": "0x10193e54",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0CJ@HBBK@CWin32TrackerDriver?3?3mfLoadDLL?$CI?$CJ@",
+          "va": "0x10193e60",
+          "size": 41
+        },
+        {
+          "symbol": "??_C@_0BI@BHNG@Init?5Tracker?5driver?4?4?4?6?$AA@",
+          "va": "0x10193e8c",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BD@NJCB@DirectInputCreateA?$AA@",
+          "va": "0x10193ea4",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0L@NOHA@dinput?4dll?$AA@",
+          "va": "0x10193eb8",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0L@KODN@lpCallback?$AA@",
+          "va": "0x10193ec4",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0O@PCMJ@m_DirectInput?$AA@",
+          "va": "0x10193ed0",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0EB@LILI@F?3?2prejects?2shine2?2ShineDll?2syst@",
+          "va": "0x10193ee0",
+          "size": 65
+        },
+        {
+          "symbol": "??_C@_0BE@IIM@m_DirectInputDevice?$AA@",
+          "va": "0x10193f24",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_05DCDH@rgdod?$AA@",
+          "va": "0x10193f38",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_07LGLL@lpvData?$AA@",
+          "va": "0x10193f40",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_05NHDO@pdiph?$AA@",
+          "va": "0x10193f48",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0BF@OJLG@m_DirectInputDevice2?$AA@",
+          "va": "0x10193f50",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0DL@EIA@?4?4?4Failed?5to?5set?5property?5for?5Di@",
+          "va": "0x10193f68",
+          "size": 59
+        },
+        {
+          "symbol": "??_C@_0CL@LPLH@?4?4?4Set?5property?5for?5DirectInput?5@",
+          "va": "0x10193fa4",
+          "size": 43
+        },
+        {
+          "symbol": "??_C@_0ED@CIGP@?4?4?4Failed?5to?5set?5cooperative?5mod@",
+          "va": "0x10193fd0",
+          "size": 67
+        },
+        {
+          "symbol": "??_C@_0DE@PLGM@?4?4?4Set?5cooperative?5level?5for?5Dir@",
+          "va": "0x10194014",
+          "size": 52
+        },
+        {
+          "symbol": "??_C@_0DO@NGJ@?4?4?4Failed?5to?5set?5data?5format?5for@",
+          "va": "0x10194048",
+          "size": 62
+        },
+        {
+          "symbol": "??_C@_0CO@IHKF@?4?4?4Set?5data?5format?5for?5DirectInp@",
+          "va": "0x10194088",
+          "size": 46
+        },
+        {
+          "symbol": "??_C@_0DB@DKBP@?4?4?4Failed?5to?5create?5DirectInput?5@",
+          "va": "0x101940b8",
+          "size": 49
+        },
+        {
+          "symbol": "??_C@_0CB@OFEK@?4?4?4Create?5DirectInput?5device?4?4?4?6@",
+          "va": "0x101940ec",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0CP@FJBG@?4?4?4Failed?5to?5initialize?5DirectIn@",
+          "va": "0x10194110",
+          "size": 47
+        },
+        {
+          "symbol": "??_C@_0CA@CBKH@?4?4?4Using?5DirectInput?5driver?4?4?4?6?$AA@",
+          "va": "0x10194140",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0M@FIIK@ACT?5LABS?5GS?$AA@",
+          "va": "0x10194160",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_09FKAN@r_hand?50?6?$AA@",
+          "va": "0x1019416c",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0DI@BOPA@?4?4?4Failed?5to?5set?5property?5for?5Di@",
+          "va": "0x10194178",
+          "size": 56
+        },
+        {
+          "symbol": "??_C@_08PBAF@?5?$CI?5Ok?5?$CJ?6?$AA@",
+          "va": "0x101941b0",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0EA@EHPN@?4?4?4Failed?5to?5set?5cooperative?5mod@",
+          "va": "0x101941bc",
+          "size": 64
+        },
+        {
+          "symbol": "??_C@_0DL@KNGG@?4?4?4Failed?5to?5set?5data?5format?5for@",
+          "va": "0x101941fc",
+          "size": 59
+        },
+        {
+          "symbol": "??_C@_0CP@MIBK@?4?4?4Failed?5to?5create?5DirectInput2@",
+          "va": "0x10194238",
+          "size": 47
+        },
+        {
+          "symbol": "??_C@_0CO@KJLE@?4?4?4Failed?5to?5create?5DirectInput?5@",
+          "va": "0x10194268",
+          "size": 46
+        },
+        {
+          "symbol": "??_C@_0BE@IPLB@GS_UnlockResolution?$AA@",
+          "va": "0x10194298",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BG@FDPO@GS_SetResolutionRange?$AA@",
+          "va": "0x101942ac",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BG@DEMN@GS_SetCalibrationMode?$AA@",
+          "va": "0x101942c4",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0BD@GANO@GS_SetHandheldMode?$AA@",
+          "va": "0x101942dc",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BD@EAFK@GS_GetHandheldMode?$AA@",
+          "va": "0x101942f0",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0N@NODN@ActGSDev?4DLL?$AA@",
+          "va": "0x10194304",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0L@HFGG@?5?$CI?5Fail?5?$CJ?6?$AA@",
+          "va": "0x10194314",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0BM@LIIJ@?4?4?4Searching?5ACT?9LABS?5GS?4?4?4?$AA@",
+          "va": "0x10194320",
+          "size": 28
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_debug.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "WriteIdealDebugLogFormatted",
+          "va": "0x100dd2b0",
+          "end_va": "0x100dd347",
+          "symbol": "_WriteIdealDebugLogFormatted"
+        },
+        {
+          "name": "WriteFormattedAIDebugLog",
+          "va": "0x100de350",
+          "end_va": "0x100de3c4",
+          "symbol": "_WriteFormattedAIDebugLog"
+        },
+        {
+          "name": "WriteIdealDebugLogFileFormatted",
+          "va": "0x100de770",
+          "end_va": "0x100de7df",
+          "symbol": "_WriteIdealDebugLogFileFormatted"
+        },
+        {
+          "name": "WriteIdealTraceLogFileFormatted",
+          "va": "0x100de7e0",
+          "end_va": "0x100de89b",
+          "symbol": "_WriteIdealTraceLogFileFormatted"
+        },
+        {
+          "name": "CIdealWorld::LogIdealBotDebugMessage",
+          "va": "0x100de8a0",
+          "end_va": "0x100de940",
+          "symbol": "?GetBotLogPath@CIdealWorld@@QAEXPAD@Z"
+        },
+        {
+          "name": "CIdealWorld::WriteIdealTraceLogTimestamp",
+          "va": "0x100de940",
+          "end_va": "0x100de9e8",
+          "symbol": "?WriteIdealTraceLogTimestamp@CIdealWorld@@QAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CIdealCircumstance::DumpIdealObjectPointsDebugInfo",
+          "va": "0x100e82a0",
+          "end_va": "0x100e84a6",
+          "symbol": "?Slot08@CIdealCircumstance@@UAEXH@Z"
+        },
+        {
+          "name": "CIdealEvent::DumpIdealObjectEventsToFile",
+          "va": "0x100e91a0",
+          "end_va": "0x100e92eb",
+          "symbol": "?Slot08@CIdealInstructionObject@@UAEXH@Z"
+        },
+        {
+          "name": "CIdealRule::DumpIdealObjectDebugInfoToFile100ec080",
+          "va": "0x100ec080",
+          "end_va": "0x100ec1e8",
+          "symbol": "?Slot08@CIdealRule@@UAEXH@Z"
+        },
+        {
+          "name": "CIdealSentence::DumpIdealObjectSentFlagsToFile",
+          "va": "0x100ecc70",
+          "end_va": "0x100ecd1c",
+          "symbol": "?Slot08@CIdealSentence@@UAEXH@Z"
+        },
+        {
+          "name": "CIdealObject::DumpIdealObjectDebugInfo",
+          "va": "0x100ee5f0",
+          "end_va": "0x100eeacd",
+          "symbol": "?Slot08@CIdealObject@@UAEXH@Z"
+        },
+        {
+          "name": "ServerObjectFormatDebugDescription",
+          "va": "0x100ef3d0",
+          "end_va": "0x100ef57e",
+          "symbol": "?FormatEntityDescription@CIdealObject@@QAEXPADPAUCEntity@@@Z"
+        },
+        {
+          "name": "CIdealObjectWriteWrappedDebugMessage",
+          "va": "0x100ef580",
+          "end_va": "0x100ef77e",
+          "symbol": "?DebugMessage@CIdealObject@@QAAXPBDZZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_03HHKO@?$CFs?6?$AA@",
+          "va": "0x1016a5d8",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_04DCMN@?$CFs?$CFs?$AA@",
+          "va": "0x101728d4",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_06LEOD@FREE?$CB?5?$AA@",
+          "va": "0x10175328",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_01BJG@?6?$AA@",
+          "va": "0x1017534c",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_02GDLA@?$DL?5?$AA@",
+          "va": "0x10180010",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_04KIIN@?$CI?$CFi?$CJ?$AA@",
+          "va": "0x10180014",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0BA@EFOO@?$CF05i?4?$CF1i?$HM?$CFs?$HM?5?$CFs?$AA@",
+          "va": "0x101809d0",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0DD@FDNL@?6_______________________________@",
+          "va": "0x10180c70",
+          "size": 51
+        },
+        {
+          "symbol": "??_C@_04JKCL@?$CFs?$CFi?$AA@",
+          "va": "0x10180db8",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_09LCAH@Anonymous?$AA@",
+          "va": "0x10180dc0",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0DC@MANL@________________________________@",
+          "va": "0x10180dcc",
+          "size": 50
+        },
+        {
+          "symbol": "??_C@_0DB@ILEC@?5?5?5time?9?$CFs?$DL?5hosttime?$DN?$CF7?42f?$DL?5bot?9@",
+          "va": "0x10180e00",
+          "size": 49
+        },
+        {
+          "symbol": "??_C@_0BM@NJOC@?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?$CFi?6?6?6?$AA@",
+          "va": "0x10180e34",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0BC@GJFE@ID?$DN?$CF3i?$DL?5Num?$DN?$CF3i?$DL?5?$AA@",
+          "va": "0x10180f24",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0CM@NENA@size?5?9?5?$CFi?5bytes?5?$CI?$CFi?$CJ?$DL?5mfGetUnUse@",
+          "va": "0x10181574",
+          "size": 44
+        },
+        {
+          "symbol": "??_C@_0BL@IOFK@min_pause?5?5?5?5?5?5?5?5?5?$DN?5?$CF7?42f?6?$AA@",
+          "va": "0x101815a0",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BL@IKFI@last_time?5?5?5?5?5?5?5?5?5?$DN?5?$CF7?42f?6?$AA@",
+          "va": "0x101815bc",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BL@DIKO@last_value?5?5?5?5?5?5?5?5?$DN?5?$CF7?42f?6?$AA@",
+          "va": "0x101815d8",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0CH@OLAC@last_self_pos?5?5?5?$DN?5?$CI?$CF7?41f?0?$CF7?41f?0?$CF@",
+          "va": "0x101815f4",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_0BJ@NAHI@min_dist?5?5?5?5?5?5?5?5?$DN?5?$CF7?42f?6?$AA@",
+          "va": "0x1018161c",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BG@HGN@recalc_flags?5?5?5?5?$DN?5?$CFu?6?$AA@",
+          "va": "0x10181638",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0P@BCKE@0x?$CFp?$DL?6?5?5?5?5?5?5?$CFs?$AA@",
+          "va": "0x10181650",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BC@JFGO@calc_procedure?5?9?5?$AA@",
+          "va": "0x10181660",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0EK@GLLF@________________________________@",
+          "va": "0x10181674",
+          "size": 74
+        },
+        {
+          "symbol": "??_C@_0CB@EMMH@mPoints?$FL?$CF2i?$FN?$DN?$CF7?41f?0?$CF7?41f?0?$CF7?41f?5?5@",
+          "va": "0x101816c0",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0EK@LJOL@___________________________CIRUM@",
+          "va": "0x101816e4",
+          "size": 74
+        },
+        {
+          "symbol": "??_C@_0BA@IKHD@LastPoint?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10181730",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BA@DAF@NOfPoints?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10181740",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0EP@KNJD@________________________________@",
+          "va": "0x10181750",
+          "size": 79
+        },
+        {
+          "symbol": "??_C@_0DD@NOEK@?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9@",
+          "va": "0x101819cc",
+          "size": 51
+        },
+        {
+          "symbol": "??_C@_09EGMB@?$CFi?5?$CI?$CFs?$CJ?0?5?$AA@",
+          "va": "0x10181a00",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_07FIJA@?5?$CF3i?5?$HM?5?$AA@",
+          "va": "0x10181a0c",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0DD@EAHC@?9?9?9?9?9?$CL?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9@",
+          "va": "0x10181a14",
+          "size": 51
+        },
+        {
+          "symbol": "??_C@_0BI@CGIO@Event?$HM?5Event?5SubTypes?3?6?$AA@",
+          "va": "0x10181a48",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0DD@ICFK@________________________________@",
+          "va": "0x10181a60",
+          "size": 51
+        },
+        {
+          "symbol": "??_C@_0BE@HILI@?5?5?5?5?5Events?5types?3?6?$AA@",
+          "va": "0x10181a94",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BL@MGIM@NOfProcessing_Events?5?9?5?$CFi?6?$AA@",
+          "va": "0x10181aa8",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BG@KHOB@size?5?9?5?$CFi?5bytes?5?$CI?$CFi?$CJ?6?$AA@",
+          "va": "0x1018250c",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_0DG@CFPA@?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9@",
+          "va": "0x10182760",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_04HHMI@?$CFi?0?5?$AA@",
+          "va": "0x10182798",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0L@EOCJ@?5?5?5?$CF3i?5?5?$HM?5?$AA@",
+          "va": "0x101827a0",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0DG@LLMI@?9?9?9?9?9?9?9?9?$CL?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9@",
+          "va": "0x101827ac",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0BP@PFAN@Sentence?$HM?5Sentences?5SubTypes?3?6?$AA@",
+          "va": "0x101827e4",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0DG@EHD@________________________________@",
+          "va": "0x10182804",
+          "size": 54
+        },
+        {
+          "symbol": "??_C@_0BH@JPMN@?5?5?5?5?5Sentences?5types?3?6?$AA@",
+          "va": "0x1018283c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BO@GACB@NOfProcessing_Sentences?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10182854",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BI@HOOM@evaluation_procedure?5?9?5?$AA@",
+          "va": "0x10182874",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0BF@ODKJ@SentenceProcedure?5?9?5?$AA@",
+          "va": "0x10182a1c",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BA@GFFC@SentFlags?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10182a34",
+          "size": 16
+        },
+        {
+          "symbol": "_separators",
+          "va": "0x10182c24",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0BN@DPDF@____End?5of?5Extended?5Data___?6?$AA@",
+          "va": "0x10183b0c",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BN@OCJL@_______Extended?5Data_______?6?$AA@",
+          "va": "0x10183b2c",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BF@ECGG@IOUsingCounter?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10183b4c",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_09BPKE@?$CF6i?$HM?$CF6i?$HM?6?$AA@",
+          "va": "0x10183b64",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0O@OADM@?$CF9?43f?$HM0x?$CF08X?$HM?$AA@",
+          "va": "0x10183b70",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0P@JHLO@?$CF4i?$HM?$CF3i?$HM?$CF?910i?$HM?$AA@",
+          "va": "0x10183b80",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0DJ@FEMI@Unit?$HMind?$HM?5?5?5int?5?5?5?5?$HM?5?5float?5?5?$HM?5?5@",
+          "va": "0x10183b90",
+          "size": 57
+        },
+        {
+          "symbol": "??_C@_0BP@HKNF@____________mData____________?6?$AA@",
+          "va": "0x10183bcc",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0CJ@OPHM@?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9?9@",
+          "va": "0x10183bec",
+          "size": 41
+        },
+        {
+          "symbol": "??_C@_09LEAC@?5?5?5?9?9?9?9?9?6?$AA@",
+          "va": "0x10183c18",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BA@OPLM@?$CF3i?5?$HM?5?$CF11?45f?5?$HM?5?$AA@",
+          "va": "0x10183c24",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0CK@OCFP@________?5AI?5Vars?3?5NOfVars?5?$DN?5?$CF2i?5@",
+          "va": "0x10183c34",
+          "size": 42
+        },
+        {
+          "symbol": "??_C@_07BHGK@?5?$CIthis?$CJ?$AA@",
+          "va": "0x10183c60",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0BB@OOGO@myTemplate?$DN?50x?$CFp?$AA@",
+          "va": "0x10183c68",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BH@ECLO@myTemplate?5?$DN?$DN?5NULL?$CB?$CB?$CB?6?$AA@",
+          "va": "0x10183c7c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BD@OONE@NULL?5?$CIall?5skills?$CJ?6?$AA@",
+          "va": "0x10183c94",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BA@KDAH@skill_string?5?$DN?5?$AA@",
+          "va": "0x10183ca8",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BA@HGDD@nextthink?5?$DN?5?$CFf?6?$AA@",
+          "va": "0x10183cb8",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BE@PILE@ObjectSubType?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10183cc8",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0BB@NGOI@ObjectType?$DN?5?$CFi?$DL?5?$AA@",
+          "va": "0x10183cdc",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_09MCGH@Num?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10183cf0",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BH@HPKO@global_id?5?$DN?5?$CF5i?$DL?5?5?5?5?5?5?$AA@",
+          "va": "0x10183cfc",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BA@ODDG@priority?5?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10183d14",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BC@JFBC@parent?5?5?5?5?$DN?5NULL?6?$AA@",
+          "va": "0x10183d24",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_04HNEM@?$CFs?$CJ?6?$AA@",
+          "va": "0x10183d38",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_04NJHM@?$CFs?5?$CI?$AA@",
+          "va": "0x10183d40",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0BD@GBIP@parent?5?5?5?5?$DN?50x?$CFp?$DL?5?$AA@",
+          "va": "0x10183d48",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0CA@MBJH@init_procedure?5?5?5?5?5?5?5?5?5?5?5?5?5?5?5?9?5?$AA@",
+          "va": "0x10183d5c",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_06HPHK@0x?$CFp?$DL?5?$AA@",
+          "va": "0x10183d7c",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0CA@JBJ@think_procedure?5?5?5?5?5?5?5?5?5?5?5?5?5?5?9?5?$AA@",
+          "va": "0x10183d84",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0BA@CFIC@ThinkTime?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10183da4",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BM@ODHN@?$CIglobal_id?5?$DN?5?$CFi?0?5Num?5?$DN?5?$CFi?$CJ?6?$AA@",
+          "va": "0x10183db4",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_04GCDK@?$CFs?0?5?$AA@",
+          "va": "0x10183dd0",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0BJ@CICJ@AttachedSObject?5?$DN?50x?$CFp?$DL?5?$AA@",
+          "va": "0x10183dd8",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BA@BLNH@name?5?$DN?5?$CFs?5?5?9?9?9?6?$AA@",
+          "va": "0x10183df4",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BL@NMFE@?5?5?9?9?9?5?5Ideal?5object?5?9?5?$CFs?$DL?5?$AA@",
+          "va": "0x10183e04",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0CJ@ECAD@?6?5?5?5?5?5?5?5?5?9?9?9?$DN?$DN?$DN?$DM?$DM?$DM?5?5TEMPLATE?5?5?$DO?$DO@",
+          "va": "0x10183e20",
+          "size": 41
+        },
+        {
+          "symbol": "??_C@_0CJ@DJED@?6?5?5?5?5?5?5?5?5?9?9?9?$DN?$DN?$DN?$DM?$DM?$DMALIVE?5OBJECT?$DO?$DO@",
+          "va": "0x10183e4c",
+          "size": 41
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_operations.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "ResetIdealWorldPools",
+          "va": "0x100caa20",
+          "end_va": "0x100caaba",
+          "symbol": "?ResetIdealWorldPools@CIdealWorld@@QAEXXZ"
+        },
+        {
+          "name": "CIdealWorld::AcquireIdealObjectSlotIndex",
+          "va": "0x100cb200",
+          "end_va": "0x100cb24b",
+          "symbol": "?AcquireObjectIndex@CIdealWorld@@QAEHXZ"
+        },
+        {
+          "name": "AllocateIdealOperationSlot",
+          "va": "0x100cb250",
+          "end_va": "0x100cb29b",
+          "symbol": "?AcquireTemplateIndex@CIdealWorld@@QAEHXZ"
+        },
+        {
+          "name": "CIdealWorld::EvaluateIdealPerceptionScore",
+          "va": "0x100ccd10",
+          "end_va": "0x100ccdf0",
+          "symbol": "?EvaluateIdealPerceptionScore@CIdealWorld@@QAEMPAUIdealEventRecord@@@Z"
+        },
+        {
+          "name": "PopIdealOperationBytecode",
+          "va": "0x100cd1f0",
+          "end_va": "0x100cd21d",
+          "symbol": "?PopOperationIndex@CIdealWorld@@QAEHXZ"
+        },
+        {
+          "name": "CIdealWorld::AllocateIdealOperationSlot",
+          "va": "0x100cd220",
+          "end_va": "0x100cd2f3",
+          "symbol": "?AllocateIdealOperationSlot@CIdealWorld@@QAEPAUCIdealOperationEntry@@XZ"
+        },
+        {
+          "name": "CIdealWorld::ResetIdealOperationPool",
+          "va": "0x100cd6b0",
+          "end_va": "0x100cd708",
+          "symbol": "?ResetIdealOperationPool@CIdealWorld@@QAEXXZ"
+        },
+        {
+          "name": "RebuildIdealEventPriorityBuckets",
+          "va": "0x100ce240",
+          "end_va": "0x100ce2bb",
+          "symbol": "?RebuildIdealEventPriorityBuckets@CIdealWorld@@QAEXXZ"
+        },
+        {
+          "name": "CIdealWorld::CreateIdealOperationEntry",
+          "va": "0x100de620",
+          "end_va": "0x100de720",
+          "symbol": "?CreateIdealOperationEntry@CIdealWorld@@QAEPAUCIdealOperationEntry@@PAXPAUCIdealObject@@1IPAUCEntity@@HHHH@Z"
+        },
+        {
+          "name": "ValidateAllIdealXDataPointers",
+          "va": "0x100de720",
+          "end_va": "0x100de769",
+          "symbol": "?ValidateOperations@CIdealWorld@@QAEXXZ"
+        },
+        {
+          "name": "CIdealWorld::ValidateIdealXDataPointers",
+          "va": "0x100e02c0",
+          "end_va": "0x100e0477",
+          "symbol": "?ValidateOperation@CIdealWorld@@QAE_NPAUCIdealOperationEntry@@@Z"
+        },
+        {
+          "name": "CIdealWorld::GetIndexedClampedDigitFromAIString",
+          "va": "0x100e0480",
+          "end_va": "0x100e04f8",
+          "symbol": "?GetIndexedClampedDigitFromAIString@CIdealWorld@@QAEHH@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0CA@GKCN@?N?x?h?a?j?$OA?$CB?5?Q?k?h?x?j?n?l?5?l?m?n?c?n?5?n?a?z?e?j?r?n?b?$CB?$AA@",
+          "va": "0x1017ed3c",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0CA@LACD@?N?x?h?a?j?$OA?$CB?5?Q?k?h?x?j?n?l?5?l?m?n?c?n?5?x?$OA?a?k?n?m?n?b?$CB?$AA@",
+          "va": "0x1017ed5c",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0CA@NELO@?N?x?h?a?j?$OA?$CB?5?M?e?r?5?q?b?n?a?n?d?m?$PL?u?5?n?o?e?p?$OA?v?h?i?$CB?$AA@",
+          "va": "0x1017ee34",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0BP@CCGC@Bad?5Sentence?5in?5operation?3?5?$CFs?6?$AA@",
+          "va": "0x10180e50",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BO@EKOJ@Bad?5subject?5in?5operation?3?5?$CFs?6?$AA@",
+          "va": "0x10180e70",
+          "size": 30
+        },
+        {
+          "symbol": "??_C@_0BN@EPOO@Bad?5Parent?5in?5operation?3?5?$CFs?6?$AA@",
+          "va": "0x10180e90",
+          "size": 29
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_factory.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealWorld::FindOrCreateIdealObjectByTypeName",
+          "va": "0x100cafc0",
+          "end_va": "0x100cb025",
+          "symbol": "?FindOrCreateIdealObjectByTypeName@CIdealWorld@@QAEPAUCIdealObject@@PAD@Z"
+        },
+        {
+          "name": "CIdealWorld::AllocateIdealObjectByType",
+          "va": "0x100cb030",
+          "end_va": "0x100cb1fc",
+          "symbol": "?AllocateIdealObjectByType@CIdealWorld@@QAEPAUCIdealObject@@I@Z",
+          "eh": {
+            "code": "0x10154160",
+            "data": "0x101635b0"
+          }
+        },
+        {
+          "name": "CIdealWorld::InitializeIdealObjectFromTemplate",
+          "va": "0x100cb2a0",
+          "end_va": "0x100cb497",
+          "symbol": "?InitializeIdealObjectFromTemplate@CIdealWorld@@QAE_NPAUCIdealObject@@@Z",
+          "eh": {
+            "code": "0x101541c0",
+            "data": "0x10163608"
+          }
+        },
+        {
+          "name": "CIdealWorld::AllocateIdealObjectIndexedSlot",
+          "va": "0x100cb4a0",
+          "end_va": "0x100cb518",
+          "symbol": "?AllocateIdealObjectIndexedSlot@CIdealWorld@@QAEPAUCIdealObject@@I@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??InitializeIdealObjectFromTemplate@CIdealWorld@@QAE_NPAUCIdealObject@@@Z@4QBDB",
+          "va": "0x1015a76c",
+          "size": 42
+        },
+        {
+          "symbol": "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@",
+          "va": "0x1016e624",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0L@LME@worldspawn?$AA@",
+          "va": "0x10170f34",
+          "size": 11
+        },
+        {
+          "symbol": "_idealTypes",
+          "va": "0x1017db08",
+          "size": 128
+        },
+        {
+          "symbol": "??_C@_0BG@KDJH@E_IO_Last_Object_Type?$AA@",
+          "va": "0x1017db88",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_07EBEO@shedule?$AA@",
+          "va": "0x1017dba0",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_05HDIJ@trick?$AA@",
+          "va": "0x1017dba8",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_09HHEG@Procedure?$AA@",
+          "va": "0x1017dbb0",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BD@DMBN@AI_Ideal_Procedure?$AA@",
+          "va": "0x1017dbbc",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0N@OBGK@Circumstance?$AA@",
+          "va": "0x1017dbd0",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_0BG@KND@AI_Ideal_Circumstance?$AA@",
+          "va": "0x1017dbe0",
+          "size": 22
+        },
+        {
+          "symbol": "??_C@_04NALL@Rule?$AA@",
+          "va": "0x1017dbf8",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0O@MJPH@AI_Ideal_Rule?$AA@",
+          "va": "0x1017dc00",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_09FDEG@Objective?$AA@",
+          "va": "0x1017dc10",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BD@BIBN@AI_Ideal_Objective?$AA@",
+          "va": "0x1017dc1c",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_08HHFB@Sentence?$AA@",
+          "va": "0x1017dc30",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0BC@CMDJ@AI_Ideal_Sentence?$AA@",
+          "va": "0x1017dc3c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0M@PJEI@Instruction?$AA@",
+          "va": "0x1017dc50",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BF@EALH@AI_Ideal_Instruction?$AA@",
+          "va": "0x1017dc5c",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0CJ@GENB@Not?5found?5template?5for?5ideal?5obj@",
+          "va": "0x1017ed7c",
+          "size": 41
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ideal_lookup.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealObject::LookupIdealObjectInBucket",
+          "va": "0x100edf50",
+          "end_va": "0x100ee208",
+          "symbol": "?LookupIdealObjectInBucket@CIdealObject@@QAEPAU1@PADHE_N@Z",
+          "eh": {
+            "code": "0x10154590",
+            "data": "0x10164528"
+          }
         }
       ]
     }

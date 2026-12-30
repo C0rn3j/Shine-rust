@@ -25,10 +25,10 @@ struct ShineEngineHost {
     virtual void LoadInputConfig();
     virtual void Slot14();
     virtual void CopyOrFormatString();
-    virtual void Slot1c();
+    virtual int Slot1c(int, int, int);
     virtual void Slot20();
     virtual void PumpFrame();
-    virtual void Slot28();
+    virtual void Slot28(double);
     virtual void StartupConfig();
     virtual void LogMessage();
     virtual unsigned GetTimeMs();

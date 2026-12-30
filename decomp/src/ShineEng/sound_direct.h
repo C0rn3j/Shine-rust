@@ -1,15 +1,7 @@
 #ifndef SHINE_ENGINE_SOUND_DIRECT_H
 #define SHINE_ENGINE_SOUND_DIRECT_H
 
-#include "sound_mixer.h"
-
-struct IDirectSound;
-struct IDirectSoundBuffer;
-
-struct DirectXError {
-    virtual ~DirectXError() {}
-    void SetDirectXErrorCodeAndDescription(long);
-};
+#include "sound_interfaces.h"
 
 // The secondary vtable at 0x1015bfd0 adjusts this by -0x2064.
 struct CDirectSoundBackend : CSoftwareSoundMixer, DirectXError {

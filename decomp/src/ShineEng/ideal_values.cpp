@@ -1,5 +1,6 @@
 #include "ideal_object.h"
 #include "factories/entity.h"
+#include "server_movement.h"
 
 extern "C" {
 extern CEntity** g_ppServer_entities;
@@ -14,11 +15,6 @@ __declspec(dllimport) double __cdecl atof(const char*);
 #pragma intrinsic(memset, strcat)
 
 char* GetIdealObjectTypeName(int);
-
-struct IdealStringPool {
-    char* InternStringAndDecodeNewlines(char*);
-};
-extern IdealStringPool g_idealFallbackPool;
 
 void CIdealObject::ScheduleNextThink(float time) {
     queue.Unlink();

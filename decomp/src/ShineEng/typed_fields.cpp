@@ -1,5 +1,6 @@
 #include "shine_object.h"
 #include "eng_types.h"
+#include "server_movement.h"
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;
@@ -16,11 +17,6 @@ double __cdecl fabs(double);
 extern float g_vectorOrigin[3];
 int IdealCountLeadingScriptWhitespace(char*);
 int IdealSkipScriptTokenAndWhitespace(char*);
-
-struct IdealStringPool {
-    char* InternStringAndDecodeNewlines(char*);
-};
-extern IdealStringPool g_idealFallbackPool;
 
 enum ShineFieldType {
     DTYPE_INT, DTYPE_BYTE, DTYPE_FLOAT, DTYPE_LSTRING, DTYPE_GSTRING,

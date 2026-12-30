@@ -180,6 +180,11 @@ The decoder reads flags least-significant bit first and copies runs of 3–18
 bytes from a 4096-byte ring. Each call initializes the first 4078 bytes
 to spaces; the final 18 retain their previous contents.
 
+The resource constructor (`0x1014cf90`) searches eight cache names
+case-insensitively. A miss selects the oldest slot with bit 0 clear,
+clears it and copies the new name. Both paths set bit 0 and save the
+calibrated counter time as a float.
+
 The following 56 descriptive names were added in subsequent static-analysis
 passes. They include shared engine helpers, not solely networking code.
 
@@ -466,8 +471,13 @@ allocates connection records and a `0x2000` size buffer, and initializes
 available transport drivers. Its alternative branch initializes local buffers.
 Exact object ownership, all flag meanings and teardown remain open.
 
-`10002e60`, registered as `serlist`, starts discovery and schedules callbacks;
-the complete discovery protocol is not yet mapped.
+[`serlist`](../decomp/src/ShineEng/network_schedule.cpp) (`10002e60`)
+schedules a send after 0.5 seconds and a poll after 0.7 seconds. The send
+callback only reschedules if elapsed time is still below 0.5 seconds.
+The poll repeats at 0.1-second intervals while elapsed time is below 1.5
+seconds. Both skip driver zero when local search is disabled. The queue
+insertion at `10002db0` writes the due time before scanning for the same
+record and places a new item before equal deadlines.
 
 `10004f70` implements part of LAN discovery: its disassembly shows message
 writer calls with 32-bit `-1`, byte `2`, string `SHINE`, byte `3`, followed

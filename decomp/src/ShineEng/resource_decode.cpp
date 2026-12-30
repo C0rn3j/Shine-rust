@@ -1,7 +1,10 @@
+#include "eng_types.h"
 #include "static_arrays.h"
+#include "cycle_timer.h"
 
 struct _iobuf;
 extern "C" {
+extern ShineEngineHost* g_pEngineHost;
 void* __cdecl memset(void*, int, unsigned);
 char* __cdecl strcpy(char*, const char*);
 char* __cdecl strcat(char*, const char*);
@@ -37,6 +40,7 @@ struct CResourceFile {
     int slot, fileState, entryCount;
     char error[1024];
 
+    CResourceFile(const char* name);
     void Release();
     static void ClearAll();
     int Clear();
@@ -65,6 +69,36 @@ static inline unsigned char* Allocate(unsigned size) {
     if (!size)
         return 0;
     return (unsigned char*)g_pMemoryAllocator->Allocate(size, (unsigned)"malloc");
+}
+
+CResourceFile::CResourceFile(const char* name) {
+    error[0] = 0;
+    int index;
+    for (index = 0; index < 8; ++index) {
+        if (!_stricmp(Header(g_resourceCache[index]).name, name))
+            break;
+    }
+    if (index == 8) {
+        float oldest = -1.0f;
+        index = -1;
+        for (int i = 0; i < 8; ++i) {
+            ResourceSlotHeader& candidate = Header(g_resourceCache[i]);
+            if (!(candidate.flags & 1) && (oldest == -1.0f || candidate.lastUse < oldest)) {
+                oldest = candidate.lastUse;
+                index = i;
+            }
+        }
+        if (index < 0)
+            g_pEngineHost->ErrorFormatted("CResFile::CResFile: Couldn't find free Cache items");
+        slot = index;
+        Clear();
+        strcpy(Header(g_resourceCache[index]).name, name);
+    }
+    slot = index;
+    Header(g_resourceCache[index]).flags |= 1;
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    Header(g_resourceCache[index]).lastUse = (float)SHINE_COUNTER_SECONDS(lo, hi);
 }
 
 void CResourceFile::Release() {

@@ -6,74 +6,6 @@ struct StereoSample {
     int left, right;
 };
 
-#pragma pack(push, 1)
-struct WaveFormat {
-    unsigned short tag, channels;
-    unsigned sampleRate, bytesPerSecond;
-    unsigned short blockAlign, bits, extraSize;
-};
-#pragma pack(pop)
-
-struct SoundGuid {
-    unsigned data1;
-    unsigned short data2, data3;
-    unsigned char data4[8];
-};
-
-struct SoundDeviceCaps {
-    unsigned size, flags, rest[22];
-};
-
-struct SoundBufferCaps {
-    unsigned size, flags, bytes, unlockRate, cpuOverhead;
-};
-
-struct SoundBufferDesc {
-    unsigned size, flags, bytes, reserved;
-    WaveFormat* format;
-    SoundGuid algorithm;
-};
-
-// The COM interfaces use stdcall, including the implicit object argument.
-// Only methods called by this backend have their full prototypes here.
-struct IDirectSound {
-    virtual void __stdcall QueryInterface();
-    virtual unsigned __stdcall AddRef();
-    virtual unsigned __stdcall Release();
-    virtual long __stdcall CreateSoundBuffer(SoundBufferDesc*, IDirectSoundBuffer**, void*);
-    virtual long __stdcall GetCaps(SoundDeviceCaps*);
-    virtual void __stdcall DuplicateSoundBuffer();
-    virtual long __stdcall SetCooperativeLevel(void*, unsigned);
-    virtual void __stdcall Compact();
-    virtual void __stdcall GetSpeakerConfig();
-    virtual void __stdcall SetSpeakerConfig();
-    virtual long __stdcall Initialize(const SoundGuid*);
-};
-
-struct IDirectSoundBuffer {
-    virtual void __stdcall QueryInterface();
-    virtual unsigned __stdcall AddRef();
-    virtual unsigned __stdcall Release();
-    virtual long __stdcall GetCaps(SoundBufferCaps*);
-    virtual long __stdcall GetCurrentPosition(unsigned*, unsigned*);
-    virtual void __stdcall GetFormat();
-    virtual void __stdcall GetVolume();
-    virtual void __stdcall GetPan();
-    virtual void __stdcall GetFrequency();
-    virtual long __stdcall GetStatus(unsigned*);
-    virtual void __stdcall Initialize();
-    virtual long __stdcall Lock(unsigned, unsigned, void**, unsigned*, void**, unsigned*, unsigned);
-    virtual long __stdcall Play(unsigned, unsigned, unsigned);
-    virtual void __stdcall SetCurrentPosition();
-    virtual long __stdcall SetFormat(const WaveFormat*);
-    virtual void __stdcall SetVolume();
-    virtual void __stdcall SetPan();
-    virtual void __stdcall SetFrequency();
-    virtual long __stdcall Stop();
-    virtual long __stdcall Unlock(void*, unsigned, void*, unsigned);
-    virtual long __stdcall Restore();
-};
-
 enum {
     DSSCL_NORMAL = 1, DSSCL_EXCLUSIVE = 3, DSSCL_WRITEPRIMARY = 4,
     DSCAPS_EMULDRIVER = 0x20, DSBCAPS_PRIMARYBUFFER = 1,
@@ -91,7 +23,6 @@ extern StereoSample g_anSound_paint_buffer[512];
 extern int* g_pSound_paint_cursor;
 extern short* g_pSound_mix_out_ptr;
 extern int g_nSound_mix_scale, g_nSound_mix_count;
-extern const char* g_pszDirectXError;
 NetworkCvar g_cvar_ds_MixAhead = {"ds_MixAhead", "0.1"};
 NetworkCvar g_cvar_ds_PrimaryBuffer = {"ds_PrimaryBuffer", "1"};
 NetworkCvar g_cvar_ds_OnlyHW = {"ds_OnlyHW", "1"};

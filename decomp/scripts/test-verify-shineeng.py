@@ -3,11 +3,43 @@ import struct
 import unittest
 
 from verify_shineeng import (
-    bind, check_exports, check_order, initializer_targets, unit_addresses, verify_data, verify_unwind,
+    bind, check_exports, check_order, check_section_sites, covered_bytes, highlow_sites,
+    initializer_targets, unit_addresses, verify_data, verify_unwind,
 )
 
 
 class ShineEngChecks(unittest.TestCase):
+    def test_base_relocation_directory(self):
+        image = bytearray(512)
+        struct.pack_into("<I", image, 0x3c, 64)
+        struct.pack_into("<H", image, 64 + 6, 1)
+        struct.pack_into("<H", image, 64 + 20, 224)
+        struct.pack_into("<II", image, 64 + 24 + 96 + 40, 0x5008, 12)
+        struct.pack_into("<III", image, 64 + 24 + 224 + 12, 0x5000, 64, 400)
+        struct.pack_into("<IIHH", image, 408, 0x1000, 12, 0x3024, 0)
+        self.assertEqual(highlow_sites(image, 0x10000000), [0x10001024])
+        for size, second in [(0, 0), (16, 0), (12, 0x3024), (12, 0xa040)]:
+            struct.pack_into("<IHH", image, 412, size, 0x3024, second)
+            with self.assertRaises(ValueError):
+                highlow_sites(image, 0x10000000)
+
+    def test_absolute_relocations_only(self):
+        symbols = {0: ("__except_list", 0, 0), 1: ("_data", 2, 0)}
+        records = [(0, 1, 6), (4, 0, 6), (8, 1, 6), (12, 1, 20)]
+        args = (0x1000, 12, records, symbols, 4)
+        check_section_sites([0xffc, 0x1004, 0x100c], *args)
+        for wrong in [[], [0x1000, 0x1004], [0x1004, 0x1008]]:
+            with self.assertRaises(ValueError):
+                check_section_sites(wrong, *args)
+
+    def test_linked_coverage(self):
+        self.assertEqual(covered_bytes([(16, 8), (0, 4), (4, 5)]), 17)
+        pooled = [(8, 6), (0, 10), (0, 10), (2, 4), (20, 1)]
+        self.assertEqual(covered_bytes(pooled, allow_overlap=True), 15)
+        for invalid in [pooled, [(0, 5), (4, 2)], [(4, 0)], [(4, -1)]]:
+            with self.assertRaises(ValueError):
+                covered_bytes(invalid)
+
     def test_local_helpers_and_guard(self):
         known = {"_atexit": 0x10150A1B}
         unit = {"source": "a.cpp", "functions": [{"symbol": "_$E4", "va": "0x10006570"}]}

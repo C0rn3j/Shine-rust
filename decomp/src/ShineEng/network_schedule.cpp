@@ -1,6 +1,7 @@
 #include "console_variables.h"
 #include "network_schedule.h"
 #include "static_arrays.h"
+#include "cycle_timer.h"
 
 struct ShineScheduledNetworkCallback {
     ShineScheduledNetworkCallback* next;
@@ -36,7 +37,8 @@ extern NetworkVcrRecord g_vcrRecord;
 extern double g_dClient_frame_delta_sec;
 extern char g_ipxAddress[], g_tcpAddress[];
 void* __cdecl memset(void*, int, unsigned int);
-#pragma intrinsic(memset)
+char* __cdecl strcpy(char*, const char*);
+#pragma intrinsic(memset, strcpy)
 __declspec(dllimport) int __cdecl atoi(const char*);
 __declspec(dllimport) void* __cdecl malloc(unsigned int);
 void __cdecl SizeBufferInitialize(ShineSizeBuffer*, int);
@@ -71,6 +73,14 @@ extern ClientRuntime g_clientRuntime;
 #define FOR_EACH_DRIVER \
     for (g_nNetActiveTransportDriver = 0; g_nNetActiveTransportDriver < g_networkDriverCount; \
          ++g_nNetActiveTransportDriver)
+
+// 0x10002840
+double CNetworkSubsystem::NetworkStoreCurrentTimestamp() {
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    netTime = SHINE_COUNTER_SECONDS(lo, hi);
+    return netTime;
+}
 
 // 0x10002b20
 extern "C" void __cdecl NetworkMaxPlayersCommand() {
@@ -141,6 +151,92 @@ void CNetworkSubsystem::NetworkRunScheduledCallbacks() {
     }
     if (NET_STATE.masterQueryActive && !g_nServer_active)
         NetworkPollMasterListScheduled(0);
+}
+
+// 0x10002db0
+extern "C" void __cdecl NetworkScheduleCallback(ShineScheduledNetworkCallback* item, double delay) {
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    item->dueTime = SHINE_COUNTER_SECONDS(lo, hi) + delay;
+    ShineScheduledNetworkCallback* previous = 0;
+    ShineScheduledNetworkCallback* next = g_networkCallbacks;
+    while (next) {
+        if (next == item) return;
+        if (item->dueTime <= next->dueTime) break;
+        previous = next;
+        if (next->next == next) break;
+        next = next->next;
+    }
+    if (!previous) {
+        item->next = g_networkCallbacks;
+        g_networkCallbacks = item;
+    } else {
+        item->next = next;
+        previous->next = item;
+    }
+}
+
+// 0x10002e60
+extern "C" void __cdecl NetworkStartServerDiscoveryCommand() {
+    if (NET_STATE.discoveryActive) return;
+    if (!NET_STATE.silent && !NET_STATE.field3c) {
+        g_pEngineHost->PrintFormatted(5, "\n\\t10\\b0/255/255/255|Looking for Shine servers...\n");
+        NET_STATE.ServerListPrintHeader();
+    }
+    NET_STATE.discoveryActive = 1;
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    NET_STATE.discoveryStart = SHINE_COUNTER_SECONDS(lo, hi);
+    NetworkScheduleCallback(&g_discoverySendScheduledCallback, 0.5);
+    NetworkScheduleCallback(&g_discoveryPollScheduledCallback, 0.7);
+    NET_STATE.hostCount = 0;
+}
+
+// 0x10002f30
+extern "C" void __cdecl NetworkDiscoverySendScheduled(void*) {
+    FOR_EACH_DRIVER {
+        if ((NET_STATE.searchLocal || g_nNetActiveTransportDriver) && ACTIVE_DRIVER->initialized)
+            ACTIVE_DRIVER->Discover(1);
+    }
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    if (SHINE_COUNTER_SECONDS(lo, hi) - NET_STATE.discoveryStart < 0.5)
+        NetworkScheduleCallback(&g_discoverySendScheduledCallback, 0.75);
+}
+
+// 0x10002ff0
+extern "C" void __cdecl NetworkDiscoveryPollScheduled(void*) {
+    FOR_EACH_DRIVER {
+        if ((NET_STATE.searchLocal || g_nNetActiveTransportDriver) && ACTIVE_DRIVER->initialized)
+            ACTIVE_DRIVER->Discover(0);
+    }
+    if (!NET_STATE.silent && !NET_STATE.field3c)
+        NET_STATE.ServerListPrintNewEntries();
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    if (SHINE_COUNTER_SECONDS(lo, hi) - NET_STATE.discoveryStart < 1.5) {
+        NetworkScheduleCallback(&g_discoveryPollScheduledCallback, 0.1);
+        return;
+    }
+    if (!NET_STATE.silent && !NET_STATE.field3c)
+        NET_STATE.ServerListPrintFooter();
+    NET_STATE.discoveryActive = 0;
+    NET_STATE.silent = 0;
+    NET_STATE.searchLocal = 1;
+}
+
+// 0x100030f0
+void CNetworkSubsystem::NetworkScheduleConnectionAttempt(char* address) {
+    if (connectAttemptActive) return;
+    connectAttemptActive = 1;
+    unsigned lo, hi;
+    SHINE_READ_COUNTER(lo, hi)
+    connectStart = SHINE_COUNTER_SECONDS(lo, hi);
+    pendingConnectSocket = 0;
+    strcpy(connectAddress, address);
+    g_connectSendScheduledCallback.argument = connectAddress;
+    NetworkScheduleCallback(&g_connectSendScheduledCallback, 0.1);
+    NetworkScheduleCallback(&g_connectPollScheduledCallback, 0.75);
 }
 
 // 0x100031b0

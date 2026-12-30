@@ -31,6 +31,57 @@ All sound-related structs and globals in `/ShineEng.dll` are documented under
   - `SoundEmitterInitOnSpawn` (`0x1014b500`), `SoundEmitterThink` (`0x1014b6b0`), `SoundEmitterSelectWeightedSound` (`0x1014b720`)
   - `UpdateSoundChannelVolume` (`0x1012e720`) — linear distance attenuation (`1.0 - dist / 1000.0`, `g_flSound_nominal_clip_dist`)
 
+### DirectSound3D backend (static analysis)
+
+The [3D backend](../decomp/src/ShineEng/sound_direct3d.cpp) at `0x10135010`
+registers seven `ds3d_` variables and selects backend type 2. Initialization
+at `0x10135100` tries the EAX class when enabled, falls back to DirectSound
+and obtains the listener from the primary buffer. A separate 64-byte mono
+buffer probes `IKsPropertySet` for EAX 2.0 listener support. A failed
+support check clears `ds3d_UseEAX`.
+
+Each channel occupies 80 bytes. Automatic allocation searches the first
+`g_nSound_3d_channels` slots for spatial sources and the remaining slots
+for ordinary sources. The play routine at `0x101362d0` reads its sixth
+and seventh arguments as velocity and angle pointers, respectively.
+The shared mixer declaration still describes these two slots as floats.
+The backend sends positions and velocities to DirectSound in X, Z, Y order.
+The frame update at `0x10135bf0` stops expired loops, checks one-shot
+playback, updates spatial sources and commits deferred listener settings.
+
+
+### DirectSound COM wrappers (static analysis)
+
+The [interface wrappers](../decomp/src/ShineEng/sound_interfaces.cpp) at
+`0x10136970`–`0x1013745a` use `__stdcall` COM calls. The device methods take
+`CDirectSound3DBackend` as their receiver, with the device at `+0x10` and
+`DirectXError` at `+8`. The cooperative-level call returns its HRESULT
+directly. Buffer creation passes the result through `0x10137470` and
+replaces the destination interface only on success. Replacement releases
+the old pointer and adopts the new one without `AddRef`.
+
+`0x10137160` queries the primary buffer for `IID_IDirectSound3DListener`,
+installs the listener and starts looping playback. A failed play returns
+zero with the listener still installed. The secondary deleting-destructor
+thunk at `0x10137460` subtracts eight from `this` before jumping to
+`0x101350e0`.
+
+The [DirectX error decoder](../decomp/src/ShineEng/sound_errors.cpp)
+(`0x10137470`) returns the input HRESULT. Zero preserves both previous
+diagnostic globals. Unknown nonzero codes select `DDERR_GENERIC` and
+store the supplied code. Its switch includes DirectInput and Direct3D
+errors as well as audio errors.
+
+### A3D geometry (static analysis)
+
+The [geometry code](../decomp/src/ShineEng/sound_a3d_geometry.cpp)
+sorts an array of leaf pointers. `CompareA3DLeaves` (`0x1013ab60`) treats
+the addresses passed by `qsort` as leaf records, skipping the pointer
+dereference. The cache's fullness checks use `> 50`, permitting index
+50 in a 50-entry bucket. The reconstruction preserves both behaviors.
+The COM registry routines at `0x1013b040` and `0x1013b1a0` were checked
+statically; no registration was performed.
+
 ### Backend selection and mixing (static analysis)
 
 [Sound initialization](../decomp/src/ShineEng/sound_dispatch.cpp) at
