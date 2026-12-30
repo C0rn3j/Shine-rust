@@ -237,12 +237,12 @@ void CIdealObjective::Slot08(int output) {
     if (parentGoal) fprintf(file, "parent_objective    = 0x%p; %s\n", parentGoal, parentGoal->name);
     fprintf(file, "prev_objective      = 0x%p\n", prevGoal);
     fprintf(file, "prev_main_objective = 0x%p\n", prevMainGoal);
-    int i, j, k;
+    int i, k;
     fprintf(file, "NOfInstructions = %i\n", instructionCount);
 #define SHOW_TYPES(entry, idx, count) \
     if (entry && idx) { \
         fprintf(file, "%2i) 0x%p; %-18s (", i, entry, world->strings[idx]); \
-        for (j = 0; j < (entry)->count && j < 6; ++j) { \
+        for (int j = 0; j < (entry)->count && j < 6; ++j) { \
             fprintf(file, " %i (", (entry)->types[j]); \
             for (k = 0; k < 16 && (entry)->subtypes[j][k] != 255; ++k) { \
                 fprintf(file, "%i", (entry)->subtypes[j][k]); \

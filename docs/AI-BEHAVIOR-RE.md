@@ -57,6 +57,12 @@ counts occupied cache slots and reports queued events. The headings mix
 English and Windows-1251 Russian. The two flag labels `FL_JUMPRELEASED`
 and `FL_ONLADDER` both test `0x100000`.
 
+The [objective dump](../decomp/src/ShineEng/ideal_debug.cpp) (`0x100ea540`)
+walks the recorded instruction count, then checks exactly four rule
+slots and four circumstance slots regardless of the counts it prints.
+The instruction and rule listings show up to six types each and stop
+each subtype list at `255` or 16 entries.
+
 The [chat event handler](../decomp/src/ShineEng/ai_chat.cpp) (`0x100c42a0`)
 limits successful messages to three per five-second window, timed in tenths
 of a second from the first message. Event 6 selects a code based on the

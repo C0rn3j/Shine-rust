@@ -38381,6 +38381,12 @@
           "symbol": "?Slot08@CIdealInstructionObject@@UAEXH@Z"
         },
         {
+          "name": "CIdealObjective::DumpIdealObjectDebugInfoToFile100ea540",
+          "va": "0x100ea540",
+          "end_va": "0x100eacf4",
+          "symbol": "?Slot08@CIdealObjective@@UAEXH@Z"
+        },
+        {
           "name": "CIdealRule::DumpIdealObjectDebugInfoToFile100ec080",
           "va": "0x100ec080",
           "end_va": "0x100ec1e8",
@@ -38961,6 +38967,76 @@
           "symbol": "??_C@_0BD@ECF@ObjectiveHistory?5?$DN?$AA@",
           "va": "0x101823c8",
           "size": 19
+        },
+        {
+          "symbol": "??_C@_02JAFN@?$CFi?$AA@",
+          "va": "0x10170584",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_08PCCF@TARGITEM?$AA@",
+          "va": "0x10180174",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_08KDKJ@DEFENDED?$AA@",
+          "va": "0x10180180",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_05LGJF@ENEMY?$AA@",
+          "va": "0x1018018c",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_08NLGP@CARRYING?$AA@",
+          "va": "0x10180194",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_06BPAK@RPOINT?$AA@",
+          "va": "0x101801a0",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_08COP@TARG_POI?$AA@",
+          "va": "0x101801a8",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0CG@CAJB@TargetsFild?4move_to?5?5?5?5?$DN?5?$CFi?5?$CIMOV@",
+          "va": "0x101801b4",
+          "size": 38
+        },
+        {
+          "symbol": "??_C@_0CD@BLCB@TargetsFild?4Enemy?5?5?5?5?5?5?$DN?50x?$CFp?$DL?5?$CF@",
+          "va": "0x101801fc",
+          "size": 35
+        },
+        {
+          "symbol": "??_C@_0BN@OEBO@TargetsFild?4targ_time?5?5?$DN?5?$CFf?6?$AA@",
+          "va": "0x10180268",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_0BN@DOBJ@TargetsFild?4targ_value?5?$DN?5?$CFf?6?$AA@",
+          "va": "0x10180288",
+          "size": 29
+        },
+        {
+          "symbol": "??_C@_04MHIC@NONE?$AA@",
+          "va": "0x10180710",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_02HHDK@?$CJ?6?$AA@",
+          "va": "0x101807a0",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_01KMMP@?$CJ?$AA@",
+          "va": "0x101821fc",
+          "size": 2
         }
       ]
     },

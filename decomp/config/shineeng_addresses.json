@@ -758,7 +758,6 @@
     "?g_idealThinkLine@@3HA": "0x10348318",
     "?GetNode@CIdealCircumstance@@UAEPAUShineClassHierarchyNode@@XZ": "0x100e7970",
     "?PrintHierarchy@CIdealCircumstance@@UAEXPAU_iobuf@@@Z": "0x100e7980",
-    "?Slot08@CIdealObjective@@UAEXH@Z": "0x100ea540",
     "?GetNode@CIdealObjective@@UAEPAUShineClassHierarchyNode@@XZ": "0x100e9760",
     "?PrintHierarchy@CIdealObjective@@UAEXPAU_iobuf@@@Z": "0x100e9770",
     "?GetNode@CIdealProcedure@@UAEPAUShineClassHierarchyNode@@XZ": "0x100eb570",

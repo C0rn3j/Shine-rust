@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "4f12b7602c6e71c4104066c3f994fa555acb2082",
+  "revision": "93b0c151d05ca0cbcbc64b92af7c6895a89fcabd",
   "targets": [
     {
       "name": "RendOGL",
@@ -64172,6 +64172,18 @@
               "raw_matched_bytes": 284,
               "masked_matched_bytes": 331,
               "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealObjective::DumpIdealObjectDebugInfoToFile100ea540",
+              "va": "0x100ea540",
+              "end_va": "0x100eacf4",
+              "orig_bytes": 1972,
+              "comp_bytes": 1972,
+              "raw_matched_bytes": 1678,
+              "masked_matched_bytes": 1972,
+              "reloc_bytes": 316,
               "exact": true,
               "status": "match"
             },
