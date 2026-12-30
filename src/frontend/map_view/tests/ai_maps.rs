@@ -2238,3 +2238,77 @@ fn door_target_trigger_spawnflags_match_og_endpoints() {
         assert_eq!(fired_at, vec![expected_phase_label], "sf=0x{sf:x}");
     }
 }
+
+#[test]
+fn requiem_bsod_retracted_bridge_is_not_traversed_and_live_func_door_up_blocks_link() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+    map.spawn_bot_previews(data, &[], false, |_| None);
+
+    // 1) Baster at (240, 1488, -128) routing to weapon_hyperblaster (1600, 1216, -304)
+    // must NOT walk across the retracted `bsod` bridge (#783..#789, x=666..858, y=1443).
+    // Even if a bot queries a path while `bsod` is retracted (Bottom), it must route south.
+    let mut fr = 0u8;
+    let vis = std::collections::HashMap::new();
+    let (path, _jp) = map.compute_bot_nav_path(
+        0,
+        [240.0, 1488.0, -128.0],
+        100,
+        0,
+        &vis,
+        [1600.0, 1216.0, -304.0],
+        &mut fr,
+    );
+    let touches_bsod_bridge = path.iter().any(|p| {
+        p[0] >= 650.0 && p[0] <= 870.0 && (p[1] - 1443.3).abs() < 12.0 && p[2] <= -110.0 && p[2] >= -215.0
+    });
+    assert!(
+        !touches_bsod_bridge,
+        "must not traverse bsod retracted bridge (#783..#789) via state==1 exit frame: {path:?}"
+    );
+    assert!(
+        !path.is_empty() && path.iter().any(|p| p[1] < 1400.0),
+        "expected valid south route from Baster spawn to hyperblaster, got {path:?}"
+    );
+    // Verify live `mover_allows_waypoint_link` blocks entry when a vertical `func_door` is `Up`.
+    let bsod_wp = map
+        .bot_patrol_graph
+        .iter()
+        .find(|p| p.source_id == 783)
+        .expect("Requiem #783 on bsod")
+        .clone();
+    let lift_idx = map
+        .lifts
+        .iter()
+        .position(|l| l.targetname.as_deref().is_some_and(|n| n.eq_ignore_ascii_case("bsod")))
+        .expect("Requiem bsod lift");
+    let orig_dir = map.lifts[lift_idx].direction;
+    let orig_phase = map.lifts[lift_idx].phase;
+    let orig_wait = map.lifts[lift_idx].wait;
+    // Simulate a vertical `func_door` currently opening (`LiftPhase::Up`).
+    map.lifts[lift_idx].direction = [0.0, 0.0, 1.0];
+    map.lifts[lift_idx].phase = LiftPhase::Up;
+    map.lifts[lift_idx].wait = 2.0;
+    assert!(
+        !map.mover_allows_waypoint_link(&bsod_wp, 0, 100.0),
+        "vertical func_door in LiftPhase::Up must block mover link regardless of arrival delta"
+    );
+    // Simulate a horizontal `func_door` in `LiftPhase::Up` with short arrival delta -> blocked,
+    // and with arrival_delta > 2*travel + wait -> allowed (`IsWaypointLinkAvailableAtTime`).
+    map.lifts[lift_idx].direction = orig_dir;
+    map.lifts[lift_idx].wait = 2.0;
+    let travel = map.lifts[lift_idx].distance / map.lifts[lift_idx].speed.max(1.0);
+    assert!(
+        !map.mover_allows_waypoint_link(&bsod_wp, 0, 0.5),
+        "func_door in LiftPhase::Up must block link when arrival_delta <= 2*travel + wait"
+    );
+    assert!(
+        map.mover_allows_waypoint_link(&bsod_wp, 0, travel * 2.0 + 3.0),
+        "func_door in LiftPhase::Up must allow link when arrival_delta > 2*travel + wait"
+    );
+    map.lifts[lift_idx].phase = orig_phase;
+    map.lifts[lift_idx].wait = orig_wait;
+}

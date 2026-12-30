@@ -87,6 +87,36 @@ pub(crate) fn compute_og_fasttrace_path_steps(
     target_point: [f32; 3],
     fast_rand_idx: &mut u8,
 ) -> Vec<RecursivePathStep> {
+    compute_og_fasttrace_path_steps_with_movers(
+        graph,
+        start,
+        target_point,
+        fast_rand_idx,
+        &|cand, frame_idx, _| {
+            let is_func_door = cand
+                .ground_class
+                .as_deref()
+                .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+            !(is_func_door
+                && frame_idx >= 0
+                && cand
+                    .moving_ground_frames
+                    .get(frame_idx as usize)
+                    .is_some_and(|f| f.state != 1))
+        },
+    )
+}
+
+/// Same as [`compute_og_fasttrace_path_steps`] but accepts a live mover predicate
+/// `mover_allows_link(cand, frame_idx, arrival_delta_sec)` matching OG
+/// `SearchReachableWaypointGraph` (`0x1010d5e0`) + `IsWaypointLinkAvailableAtTime` (`0x1010c6e0`).
+pub(crate) fn compute_og_fasttrace_path_steps_with_movers(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+    fast_rand_idx: &mut u8,
+    mover_allows_link: &dyn Fn(&crate::engine::bot_logic::PatrolPoint, i32, f32) -> bool,
+) -> Vec<RecursivePathStep> {
     if graph.is_empty() {
         return vec![RecursivePathStep::Destination(target_point)];
     }
@@ -278,23 +308,15 @@ pub(crate) fn compute_og_fasttrace_path_steps(
                 }
 
                 // Phase 2 (`1010d5e0.c:216-328`): `pMgm_links` (unrotated, no `trigger_hurt` block).
-                // On `func_door` (`0x4d`) targets, skip when `moving_ground_frames[frame_idx].state != 1`.
+                // On `func_door` (`0x4d`) targets, enforce live mover state and
+                // `IsWaypointLinkAvailableAtTime` (`arrival = now + 3.0 + depth`).
+                let arrival_delta = 3.0 + depth as f32;
                 for &(v, frame_idx) in &u_pt.resolved_mgm_links {
                     if v >= n {
                         continue;
                     }
                     let cand = &graph[v];
-                    let is_func_door = cand
-                        .ground_class
-                        .as_deref()
-                        .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
-                    if is_func_door
-                        && frame_idx >= 0
-                        && cand
-                            .moving_ground_frames
-                            .get(frame_idx as usize)
-                            .is_some_and(|f| f.state != 1)
-                    {
+                    if !mover_allows_link(cand, frame_idx, arrival_delta) {
                         continue;
                     }
                     if let Some(hit) = relax_edge(
@@ -380,6 +402,7 @@ pub(crate) fn compute_og_fasttrace_path_steps(
     out
 }
 
+#[cfg(test)]
 pub(crate) fn compute_og_fasttrace_path(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
@@ -427,7 +450,34 @@ fn select_og_fallback_start_nodes(
         if h >= 10 {
             continue;
         }
-        for &v in &graph[u].neighbors {
+        for &v in graph[u].static_neighbors() {
+            if v < graph.len() && bfs_hops[v] == u8::MAX {
+                bfs_hops[v] = h + 1;
+                queue.push_back(v);
+            }
+        }
+        for &(v, frame_idx) in &graph[u].resolved_mgm_links {
+            if v >= graph.len() || bfs_hops[v] != u8::MAX {
+                continue;
+            }
+            let cand = &graph[v];
+            let is_func_door = cand
+                .ground_class
+                .as_deref()
+                .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+            if is_func_door
+                && frame_idx >= 0
+                && cand
+                    .moving_ground_frames
+                    .get(frame_idx as usize)
+                    .is_some_and(|f| f.state != 1)
+            {
+                continue;
+            }
+            bfs_hops[v] = h + 1;
+            queue.push_back(v);
+        }
+        for &v in &graph[u].resolved_mgm_frame_exits {
             if v < graph.len() && bfs_hops[v] == u8::MAX {
                 bfs_hops[v] = h + 1;
                 queue.push_back(v);
@@ -502,6 +552,33 @@ pub(crate) fn compute_og_recursive_path_steps(
     target_point: [f32; 3],
     rng_seed: &mut u32,
 ) -> Vec<RecursivePathStep> {
+    compute_og_recursive_path_steps_with_movers(
+        graph,
+        start,
+        target_point,
+        rng_seed,
+        &|cand, frame_idx, _| {
+            let is_func_door = cand
+                .ground_class
+                .as_deref()
+                .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+            !(is_func_door
+                && frame_idx >= 0
+                && cand
+                    .moving_ground_frames
+                    .get(frame_idx as usize)
+                    .is_some_and(|f| f.state != 1))
+        },
+    )
+}
+
+pub(crate) fn compute_og_recursive_path_steps_with_movers(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+    rng_seed: &mut u32,
+    mover_allows_link: &dyn Fn(&crate::engine::bot_logic::PatrolPoint, i32, f32) -> bool,
+) -> Vec<RecursivePathStep> {
     if graph.is_empty() {
         return vec![RecursivePathStep::Destination(target_point)];
     }
@@ -552,6 +629,7 @@ pub(crate) fn compute_og_recursive_path_steps(
             best_path: &'a mut Vec<usize>,
             rng_seed: &'a mut u32,
             reverse_override: Option<bool>,
+            mover_allows_link: &'a dyn Fn(&crate::engine::bot_logic::PatrolPoint, i32, f32) -> bool,
         }
 
         fn search(ctx: &mut DfsCtx<'_>, curr: usize, depth: usize, leaving_hurt: bool) {
@@ -593,47 +671,82 @@ pub(crate) fn compute_og_recursive_path_steps(
             if ctx.hops[curr] >= 0x40 {
                 return;
             }
-            let neis = &ctx.graph[curr].neighbors;
-            if neis.is_empty() {
-                return;
-            }
+            // Exact OG 3-phase edge expansion (`ideal_path_search.cpp:89-163`):
+            // Phase 1: static `referenceneis` (randomized forward/reverse order).
+            let neis = ctx.graph[curr].static_neighbors();
             let u_hurt = ctx.graph[curr].has_trigger_hurt;
             let u_tp = ctx.graph[curr].has_teleport;
-            let reverse = ctx
-                .reverse_override
-                .unwrap_or_else(|| super::super::types::lcg_unit_f32(ctx.rng_seed) > 0.5);
-            let len = neis.len();
-            for step in 0..len {
-                let next = if reverse { neis[len - 1 - step] } else { neis[step] };
+            if !neis.is_empty() {
+                let reverse = ctx
+                    .reverse_override
+                    .unwrap_or_else(|| super::super::types::lcg_unit_f32(ctx.rng_seed) > 0.5);
+                let len = neis.len();
+                for step in 0..len {
+                    let next = if reverse { neis[len - 1 - step] } else { neis[step] };
+                    if next >= ctx.graph.len() {
+                        continue;
+                    }
+                    let next_node = &ctx.graph[next];
+                    let v_hurt = next_node.has_trigger_hurt;
+                    // Exact OG `100d1f10.c:125-145` teleporter one-way guard: do not backtrack
+                    // from a teleport node to a reciprocal triggerless neighbor.
+                    if u_tp
+                        && !next_node.has_teleport
+                        && !next_node.has_jumppad
+                        && !next_node.has_door_trigger
+                        && !v_hurt
+                        && next_node.static_neighbors().contains(&curr)
+                    {
+                        continue;
+                    }
+                    // Exact `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule: forbid
+                    // `hurt -> hurt` once not escaping a starting hurt zone (allow goal itself).
+                    if u_hurt && !leaving_hurt && v_hurt && next != ctx.goal_idx {
+                        continue;
+                    }
+                    let next_leaving_hurt = leaving_hurt && v_hurt;
+                    let next_h = ctx.hops[curr].saturating_add(1);
+                    if !ctx.seen[next] || next_h < ctx.hops[next] {
+                        ctx.seen[next] = true;
+                        ctx.hops[next] = next_h;
+                        ctx.depth_of[next] = (depth + 1) as u8;
+                        ctx.pred[next] = Some(curr);
+                        search(ctx, next, depth + 1, next_leaving_hurt);
+                    }
+                }
+            }
+            // Phase 2 (`ideal_path_search.cpp:128-145`): `mgmlink` entries with live mover gating.
+            let arrival_delta = 3.0 + depth as f32;
+            for idx in 0..ctx.graph[curr].resolved_mgm_links.len() {
+                let (next, frame_idx) = ctx.graph[curr].resolved_mgm_links[idx];
                 if next >= ctx.graph.len() {
                     continue;
                 }
-                let next_node = &ctx.graph[next];
-                let v_hurt = next_node.has_trigger_hurt;
-                // Exact OG `100d1f10.c:125-145` teleporter one-way guard: do not backtrack
-                // from a teleport node to a reciprocal triggerless neighbor.
-                if u_tp
-                    && !next_node.has_teleport
-                    && !next_node.has_jumppad
-                    && !next_node.has_door_trigger
-                    && !v_hurt
-                    && next_node.neighbors.contains(&curr)
-                {
+                if !(ctx.mover_allows_link)(&ctx.graph[next], frame_idx, arrival_delta) {
                     continue;
                 }
-                // Exact `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule: forbid
-                // `hurt -> hurt` once not escaping a starting hurt zone (allow goal itself).
-                if u_hurt && !leaving_hurt && v_hurt && next != ctx.goal_idx {
-                    continue;
-                }
-                let next_leaving_hurt = leaving_hurt && v_hurt;
                 let next_h = ctx.hops[curr].saturating_add(1);
                 if !ctx.seen[next] || next_h < ctx.hops[next] {
                     ctx.seen[next] = true;
                     ctx.hops[next] = next_h;
                     ctx.depth_of[next] = (depth + 1) as u8;
                     ctx.pred[next] = Some(curr);
-                    search(ctx, next, depth + 1, next_leaving_hurt);
+                    search(ctx, next, depth + 1, false);
+                }
+            }
+            // Phase 3 (`ideal_path_search.cpp:146-162`): `mgmframe` exits (`state != 1` only).
+            for idx in 0..ctx.graph[curr].resolved_mgm_frame_exits.len() {
+                let next = ctx.graph[curr].resolved_mgm_frame_exits[idx];
+                if next >= ctx.graph.len() {
+                    continue;
+                }
+                let next_h = ctx.hops[curr].saturating_add(1);
+                if !ctx.seen[next] || next_h < ctx.hops[next] {
+                    ctx.seen[next] = true;
+                    ctx.hops[next] = next_h;
+                    ctx.depth_of[next] = (depth + 1) as u8;
+                    ctx.pred[next] = Some(curr);
+                    search(ctx, next, depth + 1, false);
                 }
             }
         }
@@ -650,6 +763,7 @@ pub(crate) fn compute_og_recursive_path_steps(
             best_path: &mut best_path,
             rng_seed: seed,
             reverse_override,
+            mover_allows_link,
         };
         search(&mut ctx, from_idx, 0, graph[from_idx].has_trigger_hurt);
         best_path
@@ -729,6 +843,53 @@ pub(crate) fn find_og_ledge_drop_path(
     max_air_speed: f32,
     air_accel: f32,
     rng_seed: &mut u32,
+    los_clear: impl FnMut([f32; 3], [f32; 3]) -> bool,
+) -> Vec<[f32; 3]> {
+    let mut fr = 0u8;
+    find_og_ledge_drop_path_with_mode(
+        graph,
+        visible_hops,
+        start_feet,
+        target_point,
+        bot_health,
+        gravity,
+        max_speed,
+        max_air_speed,
+        air_accel,
+        rng_seed,
+        NavPathMode::OgRecursive,
+        &mut fr,
+        &|cand, frame_idx, _| {
+            let is_func_door = cand
+                .ground_class
+                .as_deref()
+                .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+            !(is_func_door
+                && frame_idx >= 0
+                && cand
+                    .moving_ground_frames
+                    .get(frame_idx as usize)
+                    .is_some_and(|f| f.state != 1))
+        },
+        los_clear,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn find_og_ledge_drop_path_with_mode(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    visible_hops: &std::collections::HashMap<usize, u8>,
+    start_feet: [f32; 3],
+    target_point: [f32; 3],
+    bot_health: i32,
+    gravity: f32,
+    max_speed: f32,
+    max_air_speed: f32,
+    air_accel: f32,
+    rng_seed: &mut u32,
+    mode: NavPathMode,
+    fast_rand_idx: &mut u8,
+    mover_allows_link: &dyn Fn(&crate::engine::bot_logic::PatrolPoint, i32, f32) -> bool,
     mut los_clear: impl FnMut([f32; 3], [f32; 3]) -> bool,
 ) -> Vec<[f32; 3]> {
     use std::collections::{HashSet, VecDeque};
@@ -869,7 +1030,23 @@ pub(crate) fn find_og_ledge_drop_path(
         let approach = if start_idx == ledge_idx {
             vec![ledge_idx]
         } else {
-            let steps = compute_og_recursive_path_steps(graph, start_feet, ledge.origin, rng_seed);
+            let steps = if matches!(mode, NavPathMode::OgFastTrace) {
+                compute_og_fasttrace_path_steps_with_movers(
+                    graph,
+                    start_feet,
+                    ledge.origin,
+                    fast_rand_idx,
+                    mover_allows_link,
+                )
+            } else {
+                compute_og_recursive_path_steps_with_movers(
+                    graph,
+                    start_feet,
+                    ledge.origin,
+                    rng_seed,
+                    mover_allows_link,
+                )
+            };
             let idxs: Vec<usize> = steps
                 .into_iter()
                 .filter_map(|s| match s {
@@ -1040,14 +1217,30 @@ pub(crate) fn find_og_ledge_drop_path(
             let landing_to_goal = if land_idx == goal_idx {
                 vec![land_orig, target_point]
             } else {
-                let mut v: Vec<[f32; 3]> =
-                    compute_og_recursive_path_steps(graph, land_orig, target_point, rng_seed)
-                        .into_iter()
-                        .map(|s| match s {
-                            RecursivePathStep::RefPoint(idx) => graph[idx].origin,
-                            RecursivePathStep::Destination(p) => p,
-                        })
-                        .collect();
+                let sub_steps = if matches!(mode, NavPathMode::OgFastTrace) {
+                    compute_og_fasttrace_path_steps_with_movers(
+                        graph,
+                        land_orig,
+                        target_point,
+                        fast_rand_idx,
+                        mover_allows_link,
+                    )
+                } else {
+                    compute_og_recursive_path_steps_with_movers(
+                        graph,
+                        land_orig,
+                        target_point,
+                        rng_seed,
+                        mover_allows_link,
+                    )
+                };
+                let mut v: Vec<[f32; 3]> = sub_steps
+                    .into_iter()
+                    .map(|s| match s {
+                        RecursivePathStep::RefPoint(idx) => graph[idx].origin,
+                        RecursivePathStep::Destination(p) => p,
+                    })
+                    .collect();
                 if !v.is_empty() && dist_sq(v[0], land_orig) > 1.0 {
                     v.insert(0, land_orig);
                 }
@@ -1138,6 +1331,49 @@ pub(crate) fn find_og_jump_path_to_target(
     max_speed: f32,
     gravity: f32,
     rng_seed: &mut u32,
+    trace_box: impl FnMut([f32; 3], [f32; 3]) -> (bool, f32),
+) -> (Vec<[f32; 3]>, Option<[f32; 3]>) {
+    let mut fr = 0u8;
+    find_og_jump_path_to_target_with_mode(
+        graph,
+        visible_hops,
+        start_feet,
+        target_point,
+        jump_speed,
+        max_speed,
+        gravity,
+        rng_seed,
+        NavPathMode::OgRecursive,
+        &mut fr,
+        &|cand, frame_idx, _| {
+            let is_func_door = cand
+                .ground_class
+                .as_deref()
+                .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+            !(is_func_door
+                && frame_idx >= 0
+                && cand
+                    .moving_ground_frames
+                    .get(frame_idx as usize)
+                    .is_some_and(|f| f.state != 1))
+        },
+        trace_box,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn find_og_jump_path_to_target_with_mode(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    visible_hops: &std::collections::HashMap<usize, u8>,
+    start_feet: [f32; 3],
+    target_point: [f32; 3],
+    jump_speed: f32,
+    max_speed: f32,
+    gravity: f32,
+    rng_seed: &mut u32,
+    mode: NavPathMode,
+    fast_rand_idx: &mut u8,
+    mover_allows_link: &dyn Fn(&crate::engine::bot_logic::PatrolPoint, i32, f32) -> bool,
     mut trace_box: impl FnMut([f32; 3], [f32; 3]) -> (bool, f32),
 ) -> (Vec<[f32; 3]>, Option<[f32; 3]>) {
     if graph.is_empty() {
@@ -1276,7 +1512,24 @@ pub(crate) fn find_og_jump_path_to_target(
         let approach: Vec<[f32; 3]> = if start_idx == launch_idx {
             vec![graph[launch_idx].origin]
         } else {
-            compute_og_recursive_path_steps(graph, start_feet, graph[launch_idx].origin, rng_seed)
+            let sub_steps = if matches!(mode, NavPathMode::OgFastTrace) {
+                compute_og_fasttrace_path_steps_with_movers(
+                    graph,
+                    start_feet,
+                    graph[launch_idx].origin,
+                    fast_rand_idx,
+                    mover_allows_link,
+                )
+            } else {
+                compute_og_recursive_path_steps_with_movers(
+                    graph,
+                    start_feet,
+                    graph[launch_idx].origin,
+                    rng_seed,
+                    mover_allows_link,
+                )
+            };
+            sub_steps
                 .into_iter()
                 .filter_map(|s| match s {
                     RecursivePathStep::RefPoint(i) => Some(graph[i].origin),

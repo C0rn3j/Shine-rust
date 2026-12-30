@@ -1,6 +1,7 @@
 use super::super::sim::{
-    NavPathMode, compute_og_fasttrace_path, compute_og_recursive_path,
-    compute_reverse_dijkstra_path, find_og_jump_path_to_target, find_og_ledge_drop_path,
+    NavPathMode, compute_og_fasttrace_path_steps_with_movers,
+    compute_og_recursive_path_steps_with_movers, compute_reverse_dijkstra_path,
+    find_og_jump_path_to_target_with_mode, find_og_ledge_drop_path_with_mode, RecursivePathStep,
 };
 use super::super::types::*;
 use super::super::*;
@@ -377,6 +378,76 @@ impl MapWorld {
         }
     }
 
+    /// Exact OG `SearchReachableWaypointGraph` (`0x1010d5e0:106-110`) +
+    /// `IsWaypointLinkAvailableAtTime` (`0x1010c6e0`, `waypoint_helpers.cpp:375-400`)
+    /// live mover check for `func_door` (`0x4d`) waypoints.
+    pub(in crate::frontend::map_view) fn mover_allows_waypoint_link(
+        &self,
+        cand: &crate::engine::bot_logic::PatrolPoint,
+        frame_idx: i32,
+        arrival_delta: f32,
+    ) -> bool {
+        let is_func_door = cand
+            .ground_class
+            .as_deref()
+            .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+        if !is_func_door || frame_idx < 0 {
+            return true;
+        }
+        let frame_idx = frame_idx as usize;
+        let Some(frame) = cand.moving_ground_frames.get(frame_idx) else {
+            return false;
+        };
+        let lift = cand
+            .ground_target_name
+            .as_deref()
+            .and_then(|raw_name| std::str::from_utf8(raw_name).ok())
+            .and_then(|name| {
+                self.lifts
+                    .iter()
+                    .filter(|l| {
+                        l.targetname
+                            .as_deref()
+                            .is_some_and(|t| t.eq_ignore_ascii_case(name))
+                    })
+                    .min_by(|a, b| {
+                        let dist = |l: &Lift| {
+                            let cx = (l.bounds_min[0] + l.bounds_max[0]) * 0.5;
+                            let cy = (l.bounds_min[1] + l.bounds_max[1]) * 0.5;
+                            let cz = (l.bounds_min[2] + l.bounds_max[2]) * 0.5;
+                            let base = cand.cargo_origin.unwrap_or(cand.origin);
+                            (cx - base[0]).powi(2) + (cy - base[1]).powi(2) + (cz - base[2]).powi(2)
+                        };
+                        dist(a).total_cmp(&dist(b))
+                    })
+            });
+        let Some(lift) = lift else {
+            return frame.state == 1;
+        };
+        // `waypoint_graph_search.cpp:106-110`: vertical `func_door` mover links require
+        // `frame.state == 1` and live mover state `Down (3)` or `Bottom (1)`.
+        if lift.direction[2].abs() > 1e-3
+            && (frame.state != 1 || !matches!(lift.phase, LiftPhase::Bottom | LiftPhase::Down))
+        {
+            return false;
+        }
+        // `waypoint_helpers.cpp:388-399` (`IsWaypointLinkAvailableAtTime`).
+        let speed = lift.speed.max(1.0);
+        let travel = lift.distance / speed;
+        if lift.wait >= 0.0 && arrival_delta > travel * 2.0 + lift.wait {
+            return true;
+        }
+        if frame.state != 1 {
+            return true;
+        }
+        match lift.phase {
+            LiftPhase::Bottom => true,
+            LiftPhase::Waiting(rem) => lift.wait >= 0.0 && (travel + rem) < arrival_delta,
+            LiftPhase::Down => (lift.offset / speed) < arrival_delta,
+            LiftPhase::Up => false,
+        }
+    }
+
     pub(in crate::frontend::map_view) fn compute_bot_nav_path(
         &self,
         bot_idx: usize,
@@ -391,19 +462,33 @@ impl MapWorld {
         let mut seed = (bot_idx as u32).wrapping_mul(0x9e37_79b9)
             ^ self.rotator_time.to_bits()
             ^ (patrol_turn as u32);
+        let mover_ok = |cand: &crate::engine::bot_logic::PatrolPoint, frame_idx: i32, arrival_delta: f32| {
+            self.mover_allows_waypoint_link(cand, frame_idx, arrival_delta)
+        };
+        let steps_to_points = |steps: Vec<RecursivePathStep>| -> Vec<[f32; 3]> {
+            steps
+                .into_iter()
+                .map(|step| match step {
+                    RecursivePathStep::RefPoint(i) => self.bot_patrol_graph[i].origin,
+                    RecursivePathStep::Destination(p) => p,
+                })
+                .collect()
+        };
         let path = match mode {
-            NavPathMode::OgFastTrace => compute_og_fasttrace_path(
+            NavPathMode::OgFastTrace => steps_to_points(compute_og_fasttrace_path_steps_with_movers(
                 &self.bot_patrol_graph,
                 bot_feet,
                 target_point,
                 fast_rand_idx,
-            ),
-            NavPathMode::OgRecursive => compute_og_recursive_path(
+                &mover_ok,
+            )),
+            NavPathMode::OgRecursive => steps_to_points(compute_og_recursive_path_steps_with_movers(
                 &self.bot_patrol_graph,
                 bot_feet,
                 target_point,
                 &mut seed,
-            ),
+                &mover_ok,
+            )),
             NavPathMode::ReverseDijkstra => compute_reverse_dijkstra_path(
                 &self.bot_patrol_graph,
                 bot_feet,
@@ -445,7 +530,7 @@ impl MapWorld {
             };
             // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570:404-411`).
             if need_drop {
-                let drop_path = find_og_ledge_drop_path(
+                let drop_path = find_og_ledge_drop_path_with_mode(
                     &self.bot_patrol_graph,
                     visible_hops,
                     bot_feet,
@@ -456,6 +541,9 @@ impl MapWorld {
                     self.movement.max_air_speed,
                     self.movement.air_acceleration,
                     &mut seed,
+                    mode,
+                    fast_rand_idx,
+                    &mover_ok,
                     |a, b| {
                         self.trace_world_box(a, b, [-16.0, -16.0, -30.0], [16.0, 16.0, 30.0])
                             .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
@@ -468,7 +556,7 @@ impl MapWorld {
             // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570:481-514`):
             // when neither recursive nor ledge-drop finds a path, try `FindBotJumpPathToTarget`.
             if path.is_empty() {
-                let (jump_path, jump_pt) = find_og_jump_path_to_target(
+                let (jump_path, jump_pt) = find_og_jump_path_to_target_with_mode(
                     &self.bot_patrol_graph,
                     visible_hops,
                     bot_feet,
@@ -477,6 +565,9 @@ impl MapWorld {
                     self.movement.max_speed,
                     self.gravity,
                     &mut seed,
+                    mode,
+                    fast_rand_idx,
+                    &mover_ok,
                     |a, b| {
                         self.trace_world_box(a, b, [-16.0, -16.0, -30.0], [16.0, 16.0, 30.0])
                             .map_or((true, 0.0), |h| (h.start_solid, h.fraction))

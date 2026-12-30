@@ -1040,6 +1040,30 @@ fn og_fasttrace_func_door_mover_links_are_one_way() {
         &mut fr,
     );
     assert!(rev.is_empty(), "func_door mover link must not allow backward entry via state!=1 frame: {rev:?}");
+
+    // Recursive search (`ideal_path_search.cpp:89-163`) must enforce the same 3-phase one-way rules.
+    let mut seed = 1u32;
+    let rec_fwd = super::super::sim::compute_og_recursive_path_steps(
+        &graph,
+        [0.0, 0.0, 0.0],
+        [0.0, 0.0, 200.0],
+        &mut seed,
+    );
+    let rec_fwd_nodes: Vec<usize> = rec_fwd
+        .iter()
+        .filter_map(|s| match s {
+            super::super::sim::RecursivePathStep::RefPoint(i) => Some(*i),
+            super::super::sim::RecursivePathStep::Destination(_) => None,
+        })
+        .collect();
+    assert_eq!(rec_fwd_nodes, vec![1, 2], "recursive search must allow valid func_door entry + exit");
+    let rec_rev = super::super::sim::compute_og_recursive_path_steps(
+        &graph,
+        [0.0, 0.0, 200.0],
+        [0.0, 0.0, 0.0],
+        &mut seed,
+    );
+    assert!(rec_rev.is_empty(), "recursive search must reject state!=1 func_door entry / state==1 exit: {rec_rev:?}");
 }
 
 #[test]
