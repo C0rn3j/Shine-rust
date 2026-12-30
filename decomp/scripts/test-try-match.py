@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Unit and smoke tests for try_match.py."""
 
+from contextlib import redirect_stdout
+import io
 from pathlib import Path
 import sys
 import unittest
@@ -129,6 +131,101 @@ class TryMatchTests(unittest.TestCase):
         )
         self.assertIn("PROC", cod)
         self.assertIn("ENDP", cod)
+
+    def test_resolve_target_end_va_warnings(self):
+        # Configured function: wrong --end-va warns, matching --end-va does not.
+        bad = try_match.resolve_target("ShineEng", va=0x100E3760, end_va=0x100E4240)
+        self.assertTrue(any("0x100e4238" in w for w in bad.warnings), bad.warnings)
+        good = try_match.resolve_target("ShineEng", va=0x100E3760, end_va=0x100E4238)
+        self.assertEqual(good.warnings, [])
+
+        # Unconfigured function: omits Catch@ rows and strips 8 trailing 0x90 pad bytes.
+        auto = try_match.resolve_target("ShineEng", va=0x100bb610)
+        self.assertEqual(auto.end_va, 0x100bbcc8)
+        self.assertEqual(auto.orig_len, 1720)
+        self.assertEqual(auto.warnings, [])
+
+        padded = try_match.resolve_target("ShineEng", va=0x100bb610, end_va=0x100bbcd0)
+        self.assertTrue(
+            any("8 trailing 0x90 pad byte(s)" in w and "0x100bbcc8" in w for w in padded.warnings),
+            padded.warnings,
+        )
+
+        past = try_match.resolve_target("ShineEng", va=0x100bb610, end_va=0x100bbce0)
+        self.assertTrue(
+            any("extends past next function boundary 0x100bbcd0" in w for w in past.warnings),
+            past.warnings,
+        )
+
+    def test_include_overlay_quoted_include(self):
+        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
+        wip_inc = wip_dir / "include"
+        self.assertEqual([p.name for p in sorted(wip_inc.iterdir())], ["ideal_object.h"])
+
+        src = wip_dir / "ideal_bot_advance_wip.cpp"
+        spec = try_match.resolve_target("ShineEng", va=0x100de9f0)
+        results = try_match.eval_variants(
+            [("ideal_bot_advance_wip", src)],
+            spec,
+            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+            include_dirs=[wip_inc],
+        )
+        self.assertEqual(len(results), 1)
+        self.assertIsNone(results[0].error)
+        self.assertEqual(results[0].masked_diffs, 121)
+
+        cod = try_match.emit_facs(
+            src,
+            flags=["/nologo", "/c", "/O2", "/G5", "/GX"],
+            include_dirs=[wip_inc],
+            symbol_substr="?AdvanceBotWaypointIndex@CIdealWorld@@QAE_NXZ",
+        )
+        self.assertIn("PROC", cod)
+        self.assertIn("ENDP", cod)
+
+    def test_compile_error_diagnostics(self):
+        spec = try_match.resolve_target("ShineEng", va=0x100E3760)
+        results = try_match.eval_variants(
+            [("broken_cand", "int broken_fn() { return missing_ident; }\n")],
+            spec,
+            flags=["/nologo", "/c", "/O2", "/G5"],
+        )
+        self.assertEqual(len(results), 1)
+        err = results[0].error or ""
+        self.assertIn("error C", err)
+        self.assertIn("broken_cand", err)
+        self.assertNotIn("v0000.cpp", err)
+        self.assertIn("error C", try_match._first_diagnostic_line("v0000.cpp\n" + err))
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            try_match._print_table(results, top=5)
+        out = buf.getvalue()
+        self.assertIn("ERR", out)
+        self.assertIn("Compiler/error output:", out)
+        self.assertIn("error C", out)
+
+    def test_wip_manifest_and_runner(self):
+        wip_dir = try_match.DECOMP_ROOT / "src" / "ShineEng" / "wip"
+        manifest_path = wip_dir / "manifest.json"
+        target, entries = try_match.load_wip_manifest(manifest_path)
+        self.assertEqual(target, "ShineEng")
+        registered = {e["source"] for e in entries}
+        on_disk = {p.name for p in wip_dir.glob("*.cpp")}
+        self.assertEqual(on_disk, registered)
+        for rel in registered:
+            self.assertTrue((wip_dir / rel).is_file(), f"missing {rel}")
+
+        res = try_match.run_wip_manifest(
+            manifest_path,
+            filters=["ai_walk_targets_wip.cpp", "ideal_bot_advance_wip.cpp"],
+        )
+        by_src = {w.source: w for w in res}
+        self.assertEqual(set(by_src), {"ai_walk_targets_wip.cpp", "ideal_bot_advance_wip.cpp"})
+        self.assertIsNone(by_src["ai_walk_targets_wip.cpp"].result.error)
+        self.assertEqual(by_src["ai_walk_targets_wip.cpp"].result.masked_diffs, 33)
+        self.assertIsNone(by_src["ideal_bot_advance_wip.cpp"].result.error)
+        self.assertEqual(by_src["ideal_bot_advance_wip.cpp"].result.masked_diffs, 121)
 
 
 if __name__ == "__main__":

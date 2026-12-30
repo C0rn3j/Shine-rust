@@ -53,18 +53,18 @@ Ordered by proximity to exact match:
 
 | # | Function | VA Range (True Len) | Diffs / Match% | Best Draft | Flags / EH |
 |---|---|---|---|---|---|
-| 1 | `CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects` | `0x10061ee0..0x1006208e` (430 B) | **6** (98.6%) | `/tmp/opencode/shineeng.VBQ8nA/repo/decomp/damage25.cpp` (`sub esp, 0x1c`); `/tmp/opencode/shineeng-handoff-drafts/dmg_sub10_57diffs.cpp` (`sub esp, 0x10`) | `/O2 /G5` |
-| 2 | `CWorldCollision::WorldClipBoxTraceToBrush` | `0x10129c00..0x1012a179` (1,401 B) | **10** (99.3%) | `/tmp/opencode/alpha-brush.WlCbYZoy/world_trace_brush.cpp` | `/O2 /G5` |
-| 3 | `AICallback_RL_Deviation_Think` | `0x100ab380..0x100abf7c` (3,068 B) | **10** (99.7%) | `/tmp/opencode/shineeng.VBQ8nA/repo/decomp/rl30.cpp` | `/O2 /G5 /GX /EHc-` |
-| 4 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) | `/tmp/opencode/shineeng-handoff-drafts/be50_13diffs.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
-| 5 | `ServerExtractMapNameAndIntermissionSpawn` | `0x10055b10..0x10055ef7` (999 B) | **19** (98.1%) | `/tmp/opencode/shineeng-handoff-drafts/map55_19diffs.cpp` | `/O2 /G5 /GX`, EH `0x10152ff0`/`0x10160640` |
-| 6 | `AICallback_Walk_GetTargetsFild` | `0x100bb610..0x100bbcd0` (1,720 B) | **33** (98.1%) | `/tmp/opencode/shine-eight.8ooFizYm/tail_solve.main` | `/O2 /G5 /GX /EHc-`, EH `0x10153db0`/`0x10162c50` |
-| 7 | `CIdealWorld::StepBotNavigationPath` | `0x100d2a20..0x100d6774` (15,700 B) | **44** (99.7%) | `/tmp/opencode/ideal-step.t4qMug/s44.cpp` (`-I /tmp/opencode/navpair.A1uxtD/repo/decomp/src/ShineEng`) | `/O2 /G5 /GX`, EH `0x10154210` |
-| 8 | `CIdealWorld::AdvanceBotWaypointIndex` | `0x100de9f0..0x100dff55` (5,477 B) | **121** (97.8%) | `/tmp/opencode/shineeng-handoff-drafts/advance_121diffs.cpp` (`-I /tmp/opencode/navpair.A1uxtD/repo/decomp/src/ShineEng`) | `/O2 /G5 /GX` |
-| 9 | `CIdealWorld::FindBotLedgeDropPath` | `0x100daad0..0x100dbe41` (4,977 B) | **3,109** (37.5%, **exact size**) | `/tmp/opencode/shineeng-handoff-drafts/aad0_owner_split_3109diffs.cpp` | `/O2 /G5 /GX`, EH `0x10154240`/`0x101638f0` |
-| 10 | `CServer::GameRulesUpdateMatchStateAndLimits` | `0x100516a0..0x10052c2f` (5,519 B) | **3,222** (41.6%, `-15 B`) | `/tmp/opencode/rule516a0.4W6e73/delivery/rules_match.cpp` | `/O2 /G5 /GX /EHc-`, EH `0x10152dd0`/`0x10160078` |
-| 11 | `AICallback_OTHER_Deviation_Think` | `0x100ac8a0..0x100add34` (5,268 B) | **+196 B** (19.7%) | `/tmp/opencode/devthink.L0PSmpeA/clean.cpp` | `/O2 /G5 /GX /EHc-`, EH `0x10153c70`/`0x10162430` |
-| 12 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b20` (13,728 B) | **10,398** (24.3%, `-4 B`); exact-size `13728` draft saved | `/tmp/opencode/aim3.ga0XcjSh/baseline.cpp`; `/tmp/opencode/shineeng-handoff-drafts/aim3_exact_size.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
+| 1 | `CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects` | `0x10061ee0..0x1006208e` (430 B) | **6** (98.6%) | `decomp/src/ShineEng/wip/server_volume_damage_wip.cpp` (`sub esp, 0x1c`); `decomp/src/ShineEng/wip/server_volume_damage_sub10_wip.cpp` (`sub esp, 0x10`) | `/O2 /G5` |
+| 2 | `CWorldCollision::WorldClipBoxTraceToBrush` | `0x10129c00..0x1012a179` (1,401 B) | **10** (99.3%) | `decomp/src/ShineEng/wip/world_trace_brush_wip.cpp` | `/O2 /G5` |
+| 3 | `AICallback_RL_Deviation_Think` | `0x100ab380..0x100abf7c` (3,068 B) | **10** (99.7%) | `decomp/src/ShineEng/wip/ai_rl_deviation_wip.cpp` | `/O2 /G5 /GX /EHc-` |
+| 4 | `CIdealWorld::FindBotPathToTargetList` | `0x100dbe50..0x100dc4a8` (1,624 B) | **13** (99.2%) | `decomp/src/ShineEng/wip/ideal_bot_target_list_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154260`/`0x10163968` |
+| 5 | `ServerExtractMapNameAndIntermissionSpawn` | `0x10055b10..0x10055ef7` (999 B) | **19** (98.1%) | `decomp/src/ShineEng/wip/server_map_extract_wip.cpp` | `/O2 /G5 /GX`, EH `0x10152ff0`/`0x10160640` |
+| 6 | `AICallback_Walk_GetTargetsFild` | `0x100bb610..0x100bbcd0` (1,720 B) | **33** (98.1%) | `decomp/src/ShineEng/wip/ai_walk_targets_wip.cpp (reassembled standalone; verify it reproduces 33 diffs — original harness was /tmp/opencode/shine-eight.8ooFizYm/agg.py)` | `/O2 /G5 /GX /EHc-`, EH `0x10153db0`/`0x10162c50` |
+| 7 | `CIdealWorld::StepBotNavigationPath` | `0x100d2a20..0x100d6774` (15,700 B) | **44** (99.7%) | `decomp/src/ShineEng/wip/ideal_bot_step_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX`, EH `0x10154210` |
+| 8 | `CIdealWorld::AdvanceBotWaypointIndex` | `0x100de9f0..0x100dff55` (5,477 B) | **121** (97.8%) | `decomp/src/ShineEng/wip/ideal_bot_advance_wip.cpp` (`-I decomp/src/ShineEng/wip/include`) | `/O2 /G5 /GX` |
+| 9 | `CIdealWorld::FindBotLedgeDropPath` | `0x100daad0..0x100dbe41` (4,977 B) | **3,109** (37.5%, **exact size**) | `decomp/src/ShineEng/wip/ideal_bot_ledge_drop_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154240`/`0x101638f0` |
+| 10 | `CServer::GameRulesUpdateMatchStateAndLimits` | `0x100516a0..0x10052c2f` (5,519 B) | **3,222** (41.6%, `-15 B`) | `decomp/src/ShineEng/wip/rules_match_update_wip.cpp` | `/O2 /G5 /GX /EHc-`, EH `0x10152dd0`/`0x10160078` |
+| 11 | `AICallback_OTHER_Deviation_Think` | `0x100ac8a0..0x100add34` (5,268 B) | **+196 B** (19.7%) | `decomp/src/ShineEng/wip/ai_other_deviation_wip.cpp (reassembled standalone; ~+248 B vs documented +196 B, harness in /tmp/opencode/devthink.L0PSmpeA)` | `/O2 /G5 /GX /EHc-`, EH `0x10153c70`/`0x10162430` |
+| 12 | `CIdealWorld::UpdateBotMovementAndAimControls` | `0x100ce580..0x100d1b20` (13,728 B) | **10,398** (24.3%, `-4 B`); exact-size `13728` draft saved | `decomp/src/ShineEng/wip/ideal_bot_aim_wip.cpp`; `decomp/src/ShineEng/wip/ideal_bot_aim_exact_size_wip.cpp` | `/O2 /G5 /GX`, EH `0x10154210` |
 
 Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x100dbe50`) share `.text` gap `0x0daad0..0x0dc4b0` (6,624 B).
 
@@ -106,13 +106,13 @@ Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x10
    - Same author's sibling map parser is in `decomp/src/ShineEng/client_console_ui.cpp` lines 1602–1626 (for style cues).
 
 6. **`AICallback_Walk_GetTargetsFild` (`0x100bb610..0x100bbcd0`, 1,720 B, 33 diffs — closes 5 linker gaps!):**
-   - Best main: `/tmp/opencode/shine-eight.8ooFizYm/tail_solve.main` (`1720 B, 33 diffs`: 1 byte before `+0x5f4`, 32 in tail).
+   - Best main: `decomp/src/ShineEng/wip/ai_walk_targets_wip.cpp (reassembled standalone; verify it reproduces 33 diffs — original harness was /tmp/opencode/shine-eight.8ooFizYm/agg.py)` (`1720 B, 33 diffs`: 1 byte before `+0x5f4`, 32 in tail).
    - Best tail: `('v', 'h_plain', '021', '01m2w', 'plain')` in `/tmp/opencode/shine-eight.8ooFizYm/tail_try2.tail` (`1720 B`, **exact 15-insn tail shape** at `0x100bbc04..0x100bbc35`, only `ebx<->edi` and `eax<->edx` reg swap, 9 B diff in tail, 147 before).
    - Swept `walk_s1` (480 unique sources across both `v` and `w`, `history` volatile placements at line 3/57/decl, `else` loop tweaks, `world` local, `{021, c3, 012, 120} x {01m2w, 012mw, m012w} x {plain, vol98}`).
    - Owns `.rdata` `"AIF_OBJ_Walk_GetTargetsFild"` (`0x1015a207`), `1300.0f` (`0x1015a3cc`), and EH `0x10153db0`/`0x10162c50`.
 
 7. **`CIdealWorld::StepBotNavigationPath` (`0x100d2a20..0x100d6774`, 15,700 B, 44 diffs):**
-   - `s44.cpp` requires `-I /tmp/opencode/navpair.A1uxtD/repo/decomp/src/ShineEng` (adds `bool AdvanceBotWaypointIndex();` to `ideal_object.h`).
+   - `s44.cpp` requires `-I decomp/src/ShineEng/wip/include` (adds `bool AdvanceBotWaypointIndex();` to `ideal_object.h`, overlaid at runtime by `try_match.py`).
    - Exact size `15700/15700 (+0)`, 40 hunks (39 `stack-slot` + 1 `codegen` jump table at `+3d1c`).
    - Original DLL has **0 refs** to `[ebp-0x34]`. Slot comparison:
      - orig: `-0x14=inv@376`, `-0x18=midSpeed@303`, `-0x20=inv@306`, `-0x68=down`, `-0x6c=radius`, `-0x70=up`, `-0x74=step`, `-0x34=EMPTY`.
@@ -121,7 +121,7 @@ Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x10
    - Exhausted: `step_b1` (38 decl perms), `step_b2` (21 local/reuse variants; `mid_eq_down` = 194 diffs), `step_b3` (25 `FastNormalize` union/reuse_sq/no_ref/if-scope variants).
 
 8. **`CIdealWorld::AdvanceBotWaypointIndex` (`0x100de9f0..0x100dff55`, 5,477 B, 121 diffs):**
-   - Improved from `4225 -> 129 -> 123 -> 121 diffs (97.8%)` in `advance_121diffs.cpp` (requires `-I /tmp/opencode/navpair.A1uxtD/repo/decomp/src/ShineEng`).
+   - Improved from `4225 -> 129 -> 123 -> 121 diffs (97.8%)` in `advance_121diffs.cpp` (requires `-I decomp/src/ShineEng/wip/include`).
    - `{ float t = impulse; velocity[2] = t + velocity[2]; }` fixed all 3 impulse hunks (`+0e7d`, `+113a`, `+13e7`). Plain `center = maxs + mins` fixed `+0829`.
    - Only 15 hunks left:
      - `[1]..[14]` (`+0280..+0569`): callee-saved reg cycle (orig `ebx=i, edi=target, ebp=node` with `dec ebx; sub edi, 0x14; test ebx, ebx; jl` vs compiled `ebp=i, ebx=target, edi=node` with `sub ebx, 0x14; dec ebp; js`; `dec_i_first` gave `+2 B`).
@@ -140,7 +140,7 @@ Note: `FindBotLedgeDropPath` (`0x100daad0`) and `FindBotPathToTargetList` (`0x10
     - Exhausted: `rules_b1` (26: `switch(mode)`, `task_switch`, DM loop variants, `RuleLocalized` forms), `rules_b2` (16: `#pragma inline_depth` 0/4/8/255/none, `__forceinline`, ref vs value — confirmed `int&` refs for `blue`/`red`/`limit`).
 
 11. **`AICallback_OTHER_Deviation_Think` (`0x100ac8a0..0x100add34`, 5,268 B, `+196 B`, 19.7%):**
-    - Draft: `/tmp/opencode/devthink.L0PSmpeA/clean.cpp` (`/O2 /G5 /GX /EHc-`). Not revisited in this session.
+    - Draft: `decomp/src/ShineEng/wip/ai_other_deviation_wip.cpp (reassembled standalone; ~+248 B vs documented +196 B, harness in /tmp/opencode/devthink.L0PSmpeA)` (`/O2 /G5 /GX /EHc-`). Not revisited in this session.
 
 12. **`CIdealWorld::UpdateBotMovementAndAimControls` (`0x100ce580..0x100d1b20`, 13,728 B, 24.3%):**
     - `baseline.cpp` is `13724/13728 (-4 B, 10,398 diffs, first=+0x37)`.
@@ -205,3 +205,7 @@ When a function reaches 0 diffs with `try_match.py`:
 4. **`AICallback_Walk_GetTargetsFild` (`0x100bb610`, 33 diffs)** — closes 5 linker gaps including `1300.0f` and `AIF_OBJ_Walk_GetTargetsFild`.
 5. **`StepBotNavigationPath` (`0x100d2a20`, 44 diffs)** & **`AdvanceBotWaypointIndex` (`0x100de9f0`, 121 diffs)** — largest near-match code wins (21,177 B combined).
 6. **`UpdateBotMovementAndAimControls` (`0x100ce580`, 13,728 B)** — try `--flags "/nologo /c /O2 /G5 /GX /EHc-"` and `--compiler msvc6.5` (not yet run).
+
+## 6. WIP drafts in the repo
+
+All unmatched drafts live unregistered in `decomp/src/ShineEng/wip/` (not in `shineeng_symbols.json`, so the verified 5,700/5,700 build is unaffected) and are indexed in `decomp/src/ShineEng/wip/manifest.json`. Run all drafts and verify against recorded baselines with `python3 decomp/scripts/try_match.py --wip --check-regression` (or pass filename/name filters). `wip/include/` now stores only the modified `ideal_object.h` override (adding `bool AdvanceBotWaypointIndex();`); `try_match.py -I` overlays it at runtime over live headers so quoted includes resolve transitively without duplicating the header tree. Smoke results: all compile; step 44 diffs, advance 121, others as tabled. Both previously reassembled drafts are now recovered and reproduce their numbers: `ai_walk_targets_wip.cpp` (1,720/1,720 B, 33 diffs; flags `/nologo /c /O2 /G5 /GX` with **no** `/EHc-`; `--end-va 0x100bbcc8`) and `ai_other_deviation_wip.cpp` (5,268/5,268 B, **116 diffs**, `/GX /EHc-`; needs the `FpoContext0` helper preceding the function). The OTHER entry in section 3 (`+196 B`) is superseded by this exact-size 116-diff draft.

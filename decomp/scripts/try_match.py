@@ -7,7 +7,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import csv
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import difflib
 import json
 import os
@@ -42,6 +42,13 @@ _OBJDUMP_INSN_RE = re.compile(
 )
 _COD_PROC_RE = re.compile(r"^(\S+)\s+PROC\b", re.MULTILINE)
 _COD_ENDP_RE = re.compile(r"^(\S+)\s+ENDP\b", re.MULTILINE)
+_CL_ERR_LINE_RE = re.compile(r"(?:error\s+C\d+|fatal\s+error|error:)", re.IGNORECASE)
+_CL_BANNER_RE = re.compile(r"^[^\s:]+\.(?:cpp|c|cxx)$", re.IGNORECASE)
+_HEADER_SUFFIXES = {".h", ".hpp", ".hh", ".hxx", ".inl", ".inc", ".def"}
+_NON_HEADER_SUFFIXES = {
+    ".cpp", ".c", ".cc", ".cxx", ".asm", ".obj", ".cod", ".json", ".py", ".md", ".txt", ".log",
+}
+_OVERLAY_SKIP_DIRS = {"wip", "__pycache__", ".git"}
 
 
 @dataclass
@@ -54,10 +61,25 @@ class TargetSpec:
     name: str
     symbol_hint: str | None = None
     source_hint: str | None = None
+    warnings: list[str] = field(default_factory=list)
 
     @property
     def orig_len(self) -> int:
         return self.end_va - self.va
+
+
+@dataclass
+class WipEntryResult:
+    source: str
+    name: str
+    spec: TargetSpec
+    result: VariantResult
+    baseline_diffs: int | None
+    primary: bool
+    notes: str = ""
+    compiler: str = DEFAULT_COMPILER
+    flags: list[str] = field(default_factory=list)
+    include_dirs: list[Path] = field(default_factory=list)
 
 
 @dataclass
@@ -101,6 +123,62 @@ def _normalize_va_hex(va: int) -> str:
     return f"{va:08x}"
 
 
+def _find_next_function_va(
+    va: int,
+    cfg_data: dict | None,
+    csv_path: Path | None,
+) -> int | None:
+    """Return the lowest known function start VA strictly greater than va."""
+    candidates: list[int] = []
+    if cfg_data is not None:
+        for unit in cfg_data.get("units", []):
+            for fn in unit.get("functions", []):
+                fn_va = int(fn["va"], 16)
+                if fn_va > va:
+                    candidates.append(fn_va)
+    if csv_path is not None and csv_path.is_file():
+        with csv_path.open(newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                if row["name"].startswith("Catch@"):
+                    continue
+                row_va = int(row["address"], 16)
+                if row_va > va:
+                    candidates.append(row_va)
+    return min(candidates) if candidates else None
+
+
+def _read_dll_slice(
+    dll_path: Path,
+    image_base: int,
+    start_va: int,
+    end_va: int,
+) -> bytes | None:
+    """Read a VA slice from dll_path, returning None if out of bounds or missing."""
+    if not dll_path.is_file():
+        return None
+    start = start_va - image_base
+    end = end_va - image_base
+    if start < 0 or end <= start or end > dll_path.stat().st_size:
+        return None
+    with dll_path.open("rb") as fh:
+        fh.seek(start)
+        return fh.read(end - start)
+
+
+def _infer_unpadded_end_va(
+    dll_path: Path,
+    image_base: int,
+    va: int,
+    next_va: int,
+) -> int | None:
+    """Infer an unpadded function end VA by stripping trailing 0x90 pad bytes."""
+    chunk = _read_dll_slice(dll_path, image_base, va, next_va)
+    if chunk is None:
+        return None
+    stripped = diff_func.strip_nop_pad(chunk)
+    return va + len(stripped) if stripped else None
+
+
 def resolve_target(
     target: str = "ShineEng",
     *,
@@ -130,14 +208,18 @@ def resolve_target(
             raise ValueError(f"Unknown target {target!r} and no --base specified")
         resolved_base = int(cfg_data["image_base"], 16)
 
+    explicit_end_va = end_va
+    config_end_va: int | None = None
+    csv_end_va: int | None = None
     found_va = va
     found_end_va = end_va
     found_name = func or (f"sub_{va:08x}" if va is not None else "")
     symbol_hint: str | None = None
     source_hint: str | None = None
 
-    # 1. Check config/<target>_symbols.json first.
-    if cfg_data is not None and (found_va is None or found_end_va is None or not func):
+    # 1. Always check config/<target>_symbols.json when va or func is provided.
+    matched_cfg = False
+    if cfg_data is not None and (found_va is not None or func):
         for unit in cfg_data.get("units", []):
             for fn in unit.get("functions", []):
                 fn_va = int(fn["va"], 16)
@@ -155,19 +237,24 @@ def resolve_target(
                     )
                 )
                 if va_match or (found_va is None and func_match):
+                    config_end_va = fn_end
                     found_va = fn_va if found_va is None else found_va
                     found_end_va = fn_end if found_end_va is None else found_end_va
                     found_name = fn_name or found_name
                     symbol_hint = fn_sym or None
                     source_hint = unit.get("source")
+                    matched_cfg = True
                     break
-            if symbol_hint is not None:
+            if matched_cfg:
                 break
 
     # 2. Fall back to progress/<target>-function-quality.csv (unmatched holdouts).
-    if found_va is None or found_end_va is None or not func:
-        inv_name = (cfg_data.get("inventory") if cfg_data else None) or canonical_target
-        csv_path = DECOMP_ROOT.parent / "progress" / f"{inv_name}-function-quality.csv"
+    inv_name = (cfg_data.get("inventory") if cfg_data else None) or canonical_target
+    csv_path = DECOMP_ROOT.parent / "progress" / f"{inv_name}-function-quality.csv"
+    if found_va is None or (
+        config_end_va is None
+        and (found_end_va is None or not func or found_name.startswith("sub_"))
+    ):
         if csv_path.is_file():
             with csv_path.open(newline="", encoding="utf-8") as fh:
                 for row in csv.DictReader(fh):
@@ -185,11 +272,58 @@ def resolve_target(
                     )
                     if va_match or (found_va is None and func_match):
                         found_va = row_va if found_va is None else found_va
-                        if found_end_va is None and row_size > 0:
-                            found_end_va = row_va + row_size
+                        if row_size > 0:
+                            csv_end_va = row_va + row_size
                         if not found_name or found_name.startswith("sub_"):
                             found_name = row_name
                         break
+
+    spec_warnings: list[str] = []
+    if config_end_va is not None:
+        if explicit_end_va is not None and explicit_end_va != config_end_va:
+            spec_warnings.append(
+                f"--end-va {explicit_end_va:#x} differs from configured end_va "
+                f"{config_end_va:#x} in {canonical_target} symbols config for "
+                f"{found_name} ({explicit_end_va - config_end_va:+d} B)"
+            )
+    elif found_va is not None:
+        next_va = _find_next_function_va(found_va, cfg_data, csv_path)
+        inferred_end = (
+            _infer_unpadded_end_va(resolved_dll, resolved_base, found_va, next_va)
+            if next_va is not None
+            else None
+        )
+        if found_end_va is None:
+            if inferred_end is not None and (csv_end_va is None or inferred_end >= csv_end_va):
+                found_end_va = inferred_end
+            elif csv_end_va is not None:
+                found_end_va = csv_end_va
+        else:
+            chunk = _read_dll_slice(resolved_dll, resolved_base, found_va, explicit_end_va)
+            stripped_explicit = explicit_end_va
+            if chunk is not None:
+                stripped_explicit = found_va + len(diff_func.strip_nop_pad(chunk))
+            if stripped_explicit < explicit_end_va:
+                spec_warnings.append(
+                    f"--end-va {explicit_end_va:#x} includes "
+                    f"{explicit_end_va - stripped_explicit} trailing 0x90 pad byte(s) "
+                    f"(unpadded end: {stripped_explicit:#x}); compiled bodies strip trailing NOPs"
+                )
+            if next_va is not None and explicit_end_va > next_va:
+                spec_warnings.append(
+                    f"--end-va {explicit_end_va:#x} extends past next function boundary "
+                    f"{next_va:#x} ({explicit_end_va - next_va:+d} B)"
+                )
+            elif (
+                inferred_end is not None
+                and explicit_end_va != inferred_end
+                and stripped_explicit == explicit_end_va
+            ):
+                spec_warnings.append(
+                    f"--end-va {explicit_end_va:#x} differs from inferred boundary "
+                    f"{inferred_end:#x} (next function at {next_va:#x}, "
+                    f"{explicit_end_va - inferred_end:+d} B)"
+                )
 
     if found_va is None:
         raise ValueError(f"Could not resolve VA for func={func!r} in target {canonical_target}")
@@ -207,6 +341,7 @@ def resolve_target(
         name=found_name or f"sub_{_normalize_va_hex(found_va)}",
         symbol_hint=symbol_hint,
         source_hint=source_hint,
+        warnings=spec_warnings,
     )
 
 
@@ -295,6 +430,168 @@ def _run_cl_logged(
     return res.returncode, log_path.read_text(encoding="utf-8", errors="replace")
 
 
+def _populate_overlay_layer(
+    overlay_dir: Path,
+    src_dir: Path,
+    *,
+    mode: str,
+    skip_dirs: set[str],
+    recursive: bool = True,
+) -> None:
+    """Symlink files from src_dir into overlay_dir, overwriting earlier layers."""
+    if not src_dir.is_dir():
+        return
+    if recursive:
+        for dirpath, dirnames, filenames in os.walk(src_dir):
+            dirnames[:] = sorted(d for d in dirnames if d not in skip_dirs)
+            cur = Path(dirpath)
+            rel_dir = cur.relative_to(src_dir)
+            for fname in sorted(filenames):
+                p = cur / fname
+                suf = p.suffix.lower()
+                if mode == "headers" and suf not in _HEADER_SUFFIXES:
+                    continue
+                if mode == "override" and suf in _NON_HEADER_SUFFIXES:
+                    continue
+                dst = overlay_dir / rel_dir / fname
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if dst.is_symlink() or dst.exists():
+                    dst.unlink()
+                os.symlink(p.resolve(), dst)
+    else:
+        for p in sorted(src_dir.iterdir()):
+            if not p.is_file():
+                continue
+            suf = p.suffix.lower()
+            if mode == "headers" and suf not in _HEADER_SUFFIXES:
+                continue
+            if mode == "override" and suf in _NON_HEADER_SUFFIXES:
+                continue
+            dst = overlay_dir / p.name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if dst.is_symlink() or dst.exists():
+                dst.unlink()
+            os.symlink(p.resolve(), dst)
+
+
+def _build_include_overlay(
+    overlay_root: Path,
+    src_parent: Path | None,
+    target: str,
+    extra: list[Path],
+) -> Path:
+    """Build a symlink overlay combining live headers with -I overrides.
+
+    Because quoted #include "..." resolves relative to the including header's
+    directory before /I search paths, overlaying headers into one directory
+    ensures overrides apply transitively without duplicating the full header set.
+    """
+    inc_dir = overlay_root / "inc"
+    inc_dir.mkdir(parents=True, exist_ok=True)
+
+    src_target_dir = (DECOMP_ROOT / "src" / target).resolve()
+    live_inc_dir = (DECOMP_ROOT / "include").resolve()
+
+    # Layer 1 (lowest): live target source headers.
+    _populate_overlay_layer(
+        inc_dir,
+        src_target_dir,
+        mode="headers",
+        skip_dirs=_OVERLAY_SKIP_DIRS,
+        recursive=True,
+    )
+    # Layer 2: shared decomp/include headers.
+    _populate_overlay_layer(
+        inc_dir,
+        live_inc_dir,
+        mode="all",
+        skip_dirs=_OVERLAY_SKIP_DIRS,
+        recursive=True,
+    )
+    # Layer 3: source parent dir (if outside the two live roots).
+    if src_parent is not None:
+        rp = src_parent.resolve()
+        if rp.is_dir() and rp not in {src_target_dir, live_inc_dir}:
+            _populate_overlay_layer(
+                inc_dir,
+                rp,
+                mode="headers",
+                skip_dirs=_OVERLAY_SKIP_DIRS | {"include"},
+                recursive=False,
+            )
+    # Layer 4 (highest): -I override dirs, earlier entries take priority.
+    for ext in reversed(extra):
+        _populate_overlay_layer(
+            inc_dir,
+            ext.resolve(),
+            mode="override",
+            skip_dirs=_OVERLAY_SKIP_DIRS,
+            recursive=True,
+        )
+
+    # Support parent-relative includes such as ../src/<target>/cycle_timer.h.
+    rel_src_link = overlay_root / "src" / target
+    rel_src_link.parent.mkdir(parents=True, exist_ok=True)
+    if rel_src_link.is_symlink():
+        rel_src_link.unlink()
+    os.symlink(inc_dir, rel_src_link)
+    return inc_dir
+
+
+def _is_cl_source_banner(line: str) -> bool:
+    return bool(_CL_BANNER_RE.match(line.strip()))
+
+
+def _split_cl_output_by_stem(output: str, stems: list[str]) -> dict[str, str]:
+    """Split batched CL.EXE output into per-source diagnostics keyed by stem."""
+    stem_lookup = {f"{s}.cpp".lower(): s for s in stems}
+    per_stem: dict[str, list[str]] = {}
+    cur_stem: str | None = None
+    for line in build._filter_wine_lines(output):
+        key = line.strip().lower()
+        if key in stem_lookup:
+            cur_stem = stem_lookup[key]
+            per_stem.setdefault(cur_stem, [])
+            continue
+        if cur_stem is not None:
+            per_stem[cur_stem].append(line)
+    return {s: "\n".join(lines).strip() for s, lines in per_stem.items() if lines}
+
+
+def _rewrite_staged_names(text: str, stem_to_label: dict[str, str]) -> str:
+    """Replace staged v0000.cpp / w0000.cpp paths with original labels."""
+    out = text
+    for stem, label in stem_to_label.items():
+        display = Path(label).name if ("/" in label or "\\" in label) else label
+        pat = re.compile(
+            rf"(?:[A-Za-z]:\\[^\s(:]*\\)?{re.escape(stem)}\.cpp",
+            re.IGNORECASE,
+        )
+        out = pat.sub(display, out)
+    return out
+
+
+def _diagnostic_lines(error_text: str) -> list[str]:
+    """Return non-empty diagnostic lines excluding bare CL.EXE filename banners."""
+    return [
+        line.strip()
+        for line in error_text.splitlines()
+        if line.strip() and not _is_cl_source_banner(line)
+    ]
+
+
+def _first_diagnostic_line(error_text: str) -> str:
+    """Pick the most informative single diagnostic line from compiler output."""
+    lines = [line.strip() for line in error_text.splitlines() if line.strip()]
+    for line in lines:
+        if _CL_ERR_LINE_RE.search(line):
+            return line
+    for line in lines:
+        if not _is_cl_source_banner(line):
+            return line
+    return lines[0] if lines else "compile failed"
+
+
 def _default_include_dirs(src_parent: Path | None, target: str, extra: list[Path]) -> list[Path]:
     dirs: list[Path] = []
     seen: set[Path] = set()
@@ -366,11 +663,16 @@ def _compile_staged_batch(
         )
 
     filtered = "\n".join(build._filter_wine_lines(output))
-    for label, _, obj_path, _ in batch:
+    stems = [staged_src.stem for _, staged_src, _, _ in batch]
+    stem_to_label = {staged_src.stem: label for label, staged_src, _, _ in batch}
+    per_stem = _split_cl_output_by_stem(output, stems)
+    fallback_err = _rewrite_staged_names(filtered, stem_to_label) or f"CL.EXE exited with {rc}"
+    for label, staged_src, obj_path, _ in batch:
         if obj_path.is_file():
             results[label] = (obj_path, None)
         else:
-            err = filtered or f"CL.EXE exited with {rc}"
+            raw_err = per_stem.get(staged_src.stem, "")
+            err = _rewrite_staged_names(raw_err, stem_to_label) if raw_err else fallback_err
             results[label] = (None, err)
     return results
 
@@ -482,6 +784,8 @@ def eval_variants(
     obj_dir.mkdir(parents=True, exist_ok=True)
 
     try:
+        overlay_cache: dict[tuple[Path | None, tuple[Path, ...]], Path] = {}
+        extra_resolved = tuple(p.resolve() for p in extra_incs)
         grouped: dict[tuple[Path, ...], list[tuple[str, Path, Path, list[Path]]]] = {}
         label_to_src: dict[str, str] = {}
         for idx, (label, item) in enumerate(variants):
@@ -497,7 +801,16 @@ def eval_variants(
                 staged_src.write_text(item, encoding="utf-8")
                 src_parent = None
                 label_to_src[label] = label
-            incs = _default_include_dirs(src_parent, spec.target, extra_incs)
+            if extra_resolved:
+                ov_key = (src_parent, extra_resolved)
+                if ov_key not in overlay_cache:
+                    ov_root = root / "overlays" / f"ov{len(overlay_cache):03d}"
+                    overlay_cache[ov_key] = _build_include_overlay(
+                        ov_root, src_parent, spec.target, list(extra_resolved)
+                    )
+                incs = [overlay_cache[ov_key]]
+            else:
+                incs = _default_include_dirs(src_parent, spec.target, [])
             grouped.setdefault(tuple(incs), []).append((label, staged_src, obj_path, incs))
 
         batches: list[list[tuple[str, Path, Path, list[Path]]]] = []
@@ -847,6 +1160,198 @@ def extract_facs_function(cod_text: str, symbol_substr: str | None) -> str:
     return "\n".join(lines[start:end]) + "\n"
 
 
+def load_wip_manifest(manifest_path: Path) -> tuple[str, list[dict]]:
+    """Load a WIP draft manifest JSON file."""
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    target = data.get("target", "ShineEng")
+    entries = data.get("entries")
+    if not isinstance(entries, list):
+        raise ValueError(f"Manifest {manifest_path} missing 'entries' list")
+    return target, entries
+
+
+def run_wip_manifest(
+    manifest_path: Path,
+    *,
+    filters: list[str] | None = None,
+    primary_only: bool = False,
+    jobs: int | None = None,
+    batch_size: int = build.DEFAULT_BATCH_SIZE,
+    no_warm: bool = False,
+    work_dir: Path | None = None,
+) -> list[WipEntryResult]:
+    """Compile and score all (or filtered) WIP drafts described by manifest_path."""
+    target, entries = load_wip_manifest(manifest_path)
+    manifest_dir = manifest_path.resolve().parent
+    selected: list[dict] = []
+    for entry in entries:
+        is_primary = bool(entry.get("primary", True))
+        if primary_only and not is_primary:
+            continue
+        if filters:
+            hay = " ".join([
+                entry.get("source", ""),
+                Path(entry.get("source", "")).name,
+                entry.get("name", ""),
+                entry.get("va", ""),
+            ]).lower()
+            if not any(f.lower() in hay for f in filters):
+                continue
+        selected.append(entry)
+
+    if not selected:
+        raise ValueError(f"No manifest entries matched filters={filters!r} in {manifest_path}")
+
+    n_jobs = jobs if jobs is not None else min(4, os.cpu_count() or 1)
+    env = build.wine_env()
+    _warm_wine(env, no_warm)
+
+    owns_tmp = work_dir is None
+    tmp_ctx = tempfile.TemporaryDirectory(prefix="try-match-wip-") if owns_tmp else None
+    root = Path(tmp_ctx.name) if tmp_ctx is not None else work_dir
+    assert root is not None
+    src_dir = root / "src"
+    obj_dir = root / "obj"
+    src_dir.mkdir(parents=True, exist_ok=True)
+    obj_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        overlay_cache: dict[tuple[Path | None, tuple[Path, ...]], Path] = {}
+        grouped: dict[
+            tuple[str, tuple[str, ...], tuple[Path, ...]],
+            list[tuple[str, Path, Path, list[Path]]],
+        ] = {}
+        prepared: list[tuple[dict, Path, TargetSpec, str, list[str], list[Path]]] = []
+        orig_cache: dict[tuple[Path, int, int], bytes] = {}
+
+        for idx, entry in enumerate(selected):
+            rel_src = entry["source"]
+            src_path = (manifest_dir / rel_src).resolve()
+            va = _parse_hex_int(entry["va"]) if entry.get("va") else None
+            end_va = _parse_hex_int(entry["end_va"]) if entry.get("end_va") else None
+            spec = resolve_target(
+                entry.get("target", target),
+                va=va,
+                end_va=end_va,
+                func=entry.get("name"),
+            )
+            compiler = entry.get("compiler", DEFAULT_COMPILER)
+            flags = list(entry.get("flags", DEFAULT_FLAGS))
+            raw_incs = [manifest_dir / p for p in entry.get("include_dirs", [])]
+            extra_resolved = tuple(p.resolve() for p in raw_incs)
+
+            stem = f"w{idx:04d}"
+            staged_src = src_dir / f"{stem}.cpp"
+            obj_path = obj_dir / f"{stem}.obj"
+            label = rel_src
+
+            if not src_path.is_file():
+                prepared.append((entry, src_path, spec, compiler, flags, list(extra_resolved)))
+                continue
+
+            staged_src.write_text(src_path.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+            src_parent = src_path.parent
+            if extra_resolved:
+                ov_key = (src_parent, extra_resolved)
+                if ov_key not in overlay_cache:
+                    ov_root = root / "overlays" / f"ov{len(overlay_cache):03d}"
+                    overlay_cache[ov_key] = _build_include_overlay(
+                        ov_root, src_parent, spec.target, list(extra_resolved)
+                    )
+                incs = [overlay_cache[ov_key]]
+            else:
+                incs = _default_include_dirs(src_parent, spec.target, [])
+
+            group_key = (compiler, tuple(flags), tuple(incs))
+            grouped.setdefault(group_key, []).append((label, staged_src, obj_path, incs))
+            prepared.append((entry, src_path, spec, compiler, flags, list(extra_resolved)))
+
+        batches: list[tuple[str, list[str], list[tuple[str, Path, Path, list[Path]]]]] = []
+        for (compiler, flags_t, _), items in grouped.items():
+            flags_l = list(flags_t)
+            for i in range(0, len(items), batch_size):
+                batches.append((compiler, flags_l, items[i : i + batch_size]))
+
+        compiled: dict[str, tuple[Path | None, str | None]] = {}
+        if n_jobs > 1 and len(batches) > 1:
+            with ThreadPoolExecutor(max_workers=min(n_jobs, len(batches))) as pool:
+                futs = [
+                    pool.submit(_compile_staged_batch, b_items, b_comp, b_flags, obj_dir, env)
+                    for b_comp, b_flags, b_items in batches
+                ]
+                for fut in futs:
+                    compiled.update(fut.result())
+        else:
+            for b_comp, b_flags, b_items in batches:
+                compiled.update(_compile_staged_batch(b_items, b_comp, b_flags, obj_dir, env))
+
+        results: list[WipEntryResult] = []
+        for entry, src_path, spec, compiler, flags, inc_dirs in prepared:
+            label = entry["source"]
+            orig_key = (spec.dll_path, spec.va, spec.end_va)
+            if orig_key not in orig_cache:
+                orig_cache[orig_key] = load_target_bytes(spec)
+            orig = orig_cache[orig_key]
+
+            if not src_path.is_file():
+                vres = VariantResult(
+                    label=label,
+                    source_path=str(src_path),
+                    symbol=None,
+                    exact=False,
+                    orig_len=len(orig),
+                    comp_len=0,
+                    len_delta=-len(orig),
+                    masked_diffs=len(orig),
+                    first_diff=None,
+                    reloc_bytes=0,
+                    raw_matched=0,
+                    masked_matched=0,
+                    pct=0.0,
+                    error=f"source file not found: {src_path}",
+                )
+            else:
+                obj_path, err = compiled[label]
+                if obj_path is None:
+                    vres = VariantResult(
+                        label=label,
+                        source_path=str(src_path),
+                        symbol=None,
+                        exact=False,
+                        orig_len=len(orig),
+                        comp_len=0,
+                        len_delta=-len(orig),
+                        masked_diffs=len(orig),
+                        first_diff=None,
+                        reloc_bytes=0,
+                        raw_matched=0,
+                        masked_matched=0,
+                        pct=0.0,
+                        error=err or "compile failed",
+                    )
+                else:
+                    vres = _score_obj(label, str(src_path), obj_path, orig, entry.get("symbol"), spec)
+
+            results.append(
+                WipEntryResult(
+                    source=label,
+                    name=entry.get("name", spec.name),
+                    spec=spec,
+                    result=vres,
+                    baseline_diffs=entry.get("baseline_diffs"),
+                    primary=bool(entry.get("primary", True)),
+                    notes=entry.get("notes", ""),
+                    compiler=compiler,
+                    flags=flags,
+                    include_dirs=inc_dirs,
+                )
+            )
+        return results
+    finally:
+        if tmp_ctx is not None:
+            tmp_ctx.cleanup()
+
+
 def emit_facs(
     source: Path | str,
     *,
@@ -862,15 +1367,21 @@ def emit_facs(
     if not cl_path.exists():
         raise FileNotFoundError(f"Compiler not found: {cl_path}")
     use_flags = list(flags) if flags is not None else list(DEFAULT_FLAGS)
+    extra_incs = list(include_dirs or [])
     env = build.wine_env()
     _warm_wine(env, no_warm)
 
     with tempfile.TemporaryDirectory(prefix="vc6-facs-") as tmp_dir:
         tmp_path = Path(tmp_dir)
         if isinstance(source, Path):
-            src_path = source.resolve()
-            src_parent = src_path.parent
-            cod_path = tmp_path / f"{src_path.stem}.cod"
+            orig_src = source.resolve()
+            src_parent = orig_src.parent
+            cod_path = tmp_path / f"{orig_src.stem}.cod"
+            if extra_incs:
+                src_path = tmp_path / orig_src.name
+                src_path.write_text(orig_src.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+            else:
+                src_path = orig_src
         else:
             src_path = tmp_path / "unit.cpp"
             src_path.write_text(source, encoding="utf-8")
@@ -878,7 +1389,13 @@ def emit_facs(
             cod_path = tmp_path / "unit.cod"
         obj_path = tmp_path / "unit.obj"
 
-        incs = _default_include_dirs(src_parent, target, list(include_dirs or []))
+        if extra_incs:
+            overlay_inc = _build_include_overlay(
+                tmp_path / "overlay", src_parent, target, extra_incs
+            )
+            incs = [overlay_inc]
+        else:
+            incs = _default_include_dirs(src_parent, target, [])
         cmd = ["wine", str(cl_path), *use_flags, "/FAcs"]
         for inc in incs:
             cmd.append(f"/I{build.win_path(inc)}")
@@ -894,24 +1411,97 @@ def emit_facs(
     return extract_facs_function(cod_text, symbol_substr)
 
 
-def _print_table(results: list[VariantResult], top: int) -> None:
+def _print_error_block(err_items: list[tuple[str, str]], max_err_lines: int) -> None:
+    if not err_items:
+        return
+    print("\nCompiler/error output:")
+    for label, err_text in err_items:
+        print(f"  [{label}]")
+        lines = _diagnostic_lines(err_text)
+        if not lines:
+            print("    (no diagnostic text captured)")
+            continue
+        for line in lines[:max_err_lines]:
+            print(f"    {line}")
+        omitted = len(lines) - max_err_lines
+        if omitted > 0:
+            print(f"    ... ({omitted} more line(s) omitted)")
+
+
+def _print_table(results: list[VariantResult], top: int, *, max_err_lines: int = 8) -> None:
     print(f"{'Rank':>4} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} {'First':>7} {'Match%':>7}  Label")
+    err_items: list[tuple[str, str]] = []
     for idx, r in enumerate(results[:top], 1):
         if r.error and r.symbol is None:
-            print(f"{idx:>4} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {'-':>7} {'-':>7}  {r.label} ({r.error.splitlines()[0]})")
+            summary = _first_diagnostic_line(r.error)
+            if len(summary) > 96:
+                summary = summary[:93] + "..."
+            print(f"{idx:>4} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {'-':>7} {'-':>7}  {r.label} ({summary})")
+            err_items.append((r.label, r.error))
             continue
         status = "MATCH" if r.exact else "DIFF"
         size_s = f"{r.comp_len}/{r.orig_len}"
         delta_s = f"{r.len_delta:+d}"
         first_s = f"+0x{r.first_diff:x}" if r.first_diff is not None else "-"
         print(f"{idx:>4} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {first_s:>7} {r.pct:>6.1f}%  {r.label}")
+        if r.error:
+            err_items.append((r.label, r.error))
     if len(results) > top:
         print(f"... ({len(results) - top} more result(s) omitted; pass --top)")
+    _print_error_block(err_items, max_err_lines)
+
+
+def _print_wip_table(wip_results: list[WipEntryResult], *, max_err_lines: int = 8) -> None:
+    print(f"{'#':>3} {'Status':<7} {'Comp/Orig':>11} {'Delta':>6} {'Diffs':>6} {'Base':>6} {'First':>7} {'Match%':>7}  Draft")
+    err_items: list[tuple[str, str]] = []
+    ok = 0
+    errs = 0
+    exact = 0
+    regr = 0
+    for idx, w in enumerate(wip_results, 1):
+        r = w.result
+        base_s = str(w.baseline_diffs) if w.baseline_diffs is not None else "-"
+        tags: list[str] = []
+        if not w.primary:
+            tags.append("[alt]")
+        if r.error and r.symbol is None:
+            errs += 1
+            summary = _first_diagnostic_line(r.error)
+            if len(summary) > 96:
+                summary = summary[:93] + "..."
+            tag_s = (" " + " ".join(tags)) if tags else ""
+            print(f"{idx:>3} {'ERR':<7} {'-':>11} {'-':>6} {'-':>6} {base_s:>6} {'-':>7} {'-':>7}  {w.source}{tag_s} ({summary})")
+            err_items.append((w.source, r.error))
+            continue
+        ok += 1
+        if r.exact:
+            exact += 1
+        if w.baseline_diffs is not None:
+            diff_delta = r.masked_diffs - w.baseline_diffs
+            if diff_delta > 0:
+                regr += 1
+                tags.append(f"(+{diff_delta} REGR)")
+            elif diff_delta < 0:
+                tags.append(f"({diff_delta})")
+        status = "MATCH" if r.exact else "DIFF"
+        size_s = f"{r.comp_len}/{r.orig_len}"
+        delta_s = f"{r.len_delta:+d}"
+        first_s = f"+0x{r.first_diff:x}" if r.first_diff is not None else "-"
+        tag_s = (" " + " ".join(tags)) if tags else ""
+        print(f"{idx:>3} {status:<7} {size_s:>11} {delta_s:>6} {r.masked_diffs:>6} {base_s:>6} {first_s:>7} {r.pct:>6.1f}%  {w.source}{tag_s}")
+        if r.error:
+            err_items.append((w.source, r.error))
+    _print_error_block(err_items, max_err_lines)
+    print(f"\nWIP summary: {ok}/{len(wip_results)} compiled, {errs} ERR, {exact} MATCH, {regr} regression(s) vs baseline")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sources", nargs="+", type=Path, help="One or more .cpp candidate files")
+    parser.add_argument("sources", nargs="*", type=Path, help="One or more .cpp candidate files (or filter terms with --wip)")
+    parser.add_argument("--wip", action="store_true", help="Run all drafts in src/<target>/wip/manifest.json")
+    parser.add_argument("--wip-manifest", type=Path, default=None, help="Explicit path to a WIP manifest.json")
+    parser.add_argument("--primary-only", action="store_true", help="With --wip, run only primary entries")
+    parser.add_argument("--check-regression", action="store_true", help="With --wip, exit nonzero if any draft exceeds baseline_diffs")
     parser.add_argument("--target", default="ShineEng", help="Target name (default: ShineEng)")
     parser.add_argument("--dll", type=Path, default=None, help="Explicit reference DLL path")
     parser.add_argument("--base", default=None, help="Explicit image base (hex)")
@@ -933,6 +1523,83 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Print results as JSON")
     args = parser.parse_args()
 
+    if args.wip or args.wip_manifest is not None:
+        manifest_path = args.wip_manifest or (
+            DECOMP_ROOT / "src" / args.target / "wip" / "manifest.json"
+        )
+        filters = [str(p) for p in args.sources] or None
+        with tempfile.TemporaryDirectory(prefix="try-match-wip-") as tmp_dir:
+            wip_results = run_wip_manifest(
+                manifest_path,
+                filters=filters,
+                primary_only=args.primary_only,
+                jobs=args.jobs,
+                batch_size=args.batch_size,
+                no_warm=args.no_warm,
+                work_dir=Path(tmp_dir),
+            )
+            for w in wip_results:
+                for msg in w.spec.warnings:
+                    print(f"WARNING ({w.source}): {msg}", file=sys.stderr)
+
+            if args.json:
+                payload = [
+                    {
+                        "source": w.source,
+                        "name": w.name,
+                        "va": f"{w.spec.va:#x}",
+                        "end_va": f"{w.spec.end_va:#x}",
+                        "primary": w.primary,
+                        "baseline_diffs": w.baseline_diffs,
+                        "warnings": w.spec.warnings,
+                        "result": asdict(w.result),
+                    }
+                    for w in wip_results
+                ]
+                print(json.dumps(payload, indent=2))
+            else:
+                _print_wip_table(wip_results)
+
+            first = wip_results[0] if wip_results else None
+            if args.diff and first is not None and first.result.obj_path and first.result.symbol:
+                orig = load_target_bytes(first.spec)
+                funcs, relocs = diff_func.parse_obj_functions(Path(first.result.obj_path))
+                comp = diff_func.strip_nop_pad(funcs[first.result.symbol])
+                mask = relocs.get(first.result.symbol, set())
+                o_insns = disassemble_bytes(orig, first.spec.va)
+                c_insns = disassemble_bytes(comp, first.spec.va, mask)
+                report = format_diff_report(classify_diff(o_insns, c_insns, mask), max_hunks=args.max_hunks)
+                print("\n" + report)
+
+            if args.facs is not None and first is not None:
+                src_path = Path(first.result.source_path)
+                filter_sym = args.facs_func if args.facs_func is not None else first.result.symbol
+                cod = emit_facs(
+                    src_path,
+                    compiler=first.compiler,
+                    flags=first.flags,
+                    include_dirs=first.include_dirs,
+                    target=first.spec.target,
+                    symbol_substr=filter_sym,
+                    no_warm=args.no_warm,
+                )
+                if args.facs == "-":
+                    print("\n" + cod, end="" if cod.endswith("\n") else "\n")
+                else:
+                    out_path = Path(args.facs)
+                    out_path.write_text(cod, encoding="utf-8")
+                    print(f"\nWrote /FAcs listing to {out_path}")
+
+        has_err = any(w.result.error and w.result.symbol is None for w in wip_results)
+        has_regr = args.check_regression and any(
+            w.baseline_diffs is not None and w.result.masked_diffs > w.baseline_diffs
+            for w in wip_results
+        )
+        return 1 if (has_err or has_regr) else 0
+
+    if not args.sources:
+        parser.error("the following arguments are required: sources (or pass --wip)")
+
     va = _parse_hex_int(args.va) if args.va else None
     end_va = _parse_hex_int(args.end_va) if args.end_va else None
     base = _parse_hex_int(args.base) if args.base else None
@@ -950,6 +1617,8 @@ def main() -> int:
         end_va=end_va,
         func=args.func,
     )
+    for msg in spec.warnings:
+        print(f"WARNING: {msg}", file=sys.stderr)
     variants = [(str(p), p) for p in args.sources]
 
     with tempfile.TemporaryDirectory(prefix="try-match-cli-") as tmp_dir:

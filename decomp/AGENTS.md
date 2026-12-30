@@ -64,13 +64,18 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
    ```
 
    `try_match.py` compiles 1..N candidates in parallel VC6 batches, resolves VAs
-   and sizes from `config/<target>_symbols.json` or
-   `progress/<target>-function-quality.csv` (with `--end-va` override),
-   classifies relocation-masked instruction diffs (`stack-slot` with slot-remap
-   summary, `reg-alloc`, `scheduling`, `imm-or-disp`, `codegen`), and emits
-   filtered VC6 `/FAcs` source-annotated assembly and stack-frame listings
-   (`--facs`, `--facs-func`). It can also be imported directly (`eval_variants`,
-   `resolve_target`, `classify_diff`, `emit_facs`).
+   and sizes from `config/<target>_symbols.json` or the next non-`Catch@`
+   function boundary in `progress/<target>-function-quality.csv` (minus trailing
+   `0x90` pad bytes, warning when an explicit `--end-va` disagrees), builds a
+   runtime symlink overlay over live headers when `-I` is passed so quoted
+   `#include "..."` sees overrides transitively, classifies relocation-masked
+   instruction diffs (`stack-slot` with slot-remap summary, `reg-alloc`,
+   `scheduling`, `imm-or-disp`, `codegen`), prints compiler diagnostic lines
+   for any `ERR` row, runs all drafts in `src/<target>/wip/manifest.json` via
+   `--wip` (`--check-regression`, `--primary-only`), and emits filtered VC6
+   `/FAcs` source-annotated assembly and stack-frame listings (`--facs`,
+   `--facs-func`). It can also be imported directly (`eval_variants`,
+   `run_wip_manifest`, `resolve_target`, `classify_diff`, `emit_facs`).
 4. Locate the first meaningful instruction difference. A changed instruction
    length can shift every later byte. Test one source hypothesis at a time;
    track attempted variants and their effects in temporary notes. If stalled,
@@ -78,6 +83,41 @@ reconstructed as `.asm` units assembled with bundled MASM 6.15
 5. Never force a match with embedded bytes, artificial padding, hand-written
    assembly substitutes for C++, broader masks or shortened ranges. Require
    independent evidence for changes to boundaries, flags or matcher logic.
+
+### Reproducing harness results
+
+Standalone draft scores depend on exact translation-unit context, not just the
+function body:
+
+- **Compiler flags:** `try_match.py --flags` **replaces** defaults
+  (`/nologo /c /O2 /G5 /GX`); always pass the full flag string. `/GX` vs
+  `/GX /EHc-` alters EH state and codegen substantially (for example,
+  `ai_walk_targets_wip.cpp` uses `/GX` without `/EHc-`, while
+  `ai_other_deviation_wip.cpp` and `rules_match_update_wip.cpp` require
+  `/GX /EHc-`).
+- **Preceding TU helpers and pragmas:** Earlier inline/helper definitions and
+  compiler pragmas affect register allocation, stack layout, and inlining (for
+  example, `FpoContext0` in `ai_other_deviation_wip.cpp` and
+  `#pragma inline_depth(3)` in `rules_match_update_wip.cpp`). Keep required
+  context helpers in the draft file and document them in the manifest notes.
+- **Header overrides:** Quoted `#include "..."` resolves relative to the
+  including header's directory before `/I`. `try_match.py -I <dir>` builds a
+  runtime symlink overlay combining live `src/<target>` and `include/` headers
+  with the override directories layered on top, so store only modified override
+  headers in `wip/include/` (never snapshot the full live header tree).
+- **End-VA boundaries and relocation-masked scoring:** `try_match.py` strips
+  trailing `0x90` NOP padding from compiled function bodies and scores
+  relocation-masked bytes rather than raw linked bytes. Omit `--end-va` to
+  auto-resolve from `config/<target>_symbols.json` or the next non-`Catch@`
+  function boundary minus trailing `0x90` pad bytes; inspect stderr warnings
+  whenever an explicit `--end-va` differs or includes NOP padding.
+- **Manifest regression check:** Store each draft's `va`, `end_va`, `flags`,
+  `include_dirs`, `symbol`, and `baseline_diffs` in
+  `src/<target>/wip/manifest.json` and run:
+
+  ```sh
+  python3 scripts/try_match.py --wip --check-regression
+  ```
 
 ## Coordinate parallel work
 
