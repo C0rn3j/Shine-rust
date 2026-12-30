@@ -4291,7 +4291,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10158220,158220,aligned-word,,,,10064650,CSBaseItemObject::GetItemRespawnDelay,False
 10158224,158224,aligned-word,,,,10064300,CSMedicalPackObject::ItemRespawnThink,False
 10158228,158228,aligned-word,,,,100642b0,CSMedicalPackObject::ItemHideAndScheduleRespawn,False
-1015822c,15822c,aligned-word,,,,10065110,CSBaseItemObject::CheckItemEntityPickupAllowed,False
+1015822c,15822c,aligned-word,,,,10065110,CSFlagObject::CheckItemEntityPickupAllowed,False
 10158230,158230,aligned-word,g_sCSHealthItemObjectVtable,10158230,0,10062ad0,CSBaseItemObject::PrintItemCountObjectFieldDescriptors,False
 10158234,158234,aligned-word,,10158230,4,100f5580,GetIdealBucket4Capacity,False
 10158238,158238,aligned-word,,10158230,8,10150920,NoOpCallback_10150920,False

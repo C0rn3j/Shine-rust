@@ -1400,7 +1400,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100532b2,Catch@100532b2,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100532c6,Catch@100532c6,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100532f0,ServerFreeGameRulesAndObjectTables,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10053490,GameRulesDestroyProfilesAndTasks,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10053490,CServerRules::GameRulesDestroyProfilesAndTasks,unclassified,False,unknown,review,register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10053650,ServerQueueClientFormattedPrint,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100536d0,ServerQueueCurrentClientFormattedPrint,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10053750,ServerQueueCurrentClientFormattedOpcode4,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1445,7 +1445,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10055900,CServer::ServerCaptureObjectBaselines,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100559e0,Catch@100559e0,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100559f4,Catch@100559f4,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10055a30,ServerBroadcastReconnectCommand,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10055a30,CServer::ServerBroadcastReconnectCommand,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055ab0,CServer::ServerInvokeActiveClientCallbacks,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055b10,ServerExtractMapNameAndIntermissionSpawn,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055f00,CServer::ServerSpawnMap,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1847,7 +1847,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10062b00,GetEntityHierarchyNode10340748,unclassified,False,unknown,review,no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10062b10,PrintEntityHierarchyTree10062b10,unclassified,False,unknown,review,no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10062b30,CSBaseItemObject::CSBaseItemObjectDeletingDestructor,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10062b50,CSBaseItemObjectDestruct,thunk,True,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10062b50,CSBaseItemObject::CSBaseItemObjectDestruct,thunk,True,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10062b60,InitStatic_RegisterEntityClass_item_fatality_10062b60,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10062b70,RegisterEntityClass_item_fatality,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10062ba0,RegisterExitCallback_10062bb0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1944,7 +1944,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10064220,GetEntityHierarchyNode10340940,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10064230,CEntity::PrintEntityHierarchyTree10064230,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10064250,CSBaseItemObject::CSBaseItemObjectScalarDeletingDestructor,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10064270,CSBaseItemObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10064270,CSBaseItemObject::CSBaseItemObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100642a0,ReturnZeroEntityByte100642a0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100642b0,CSMedicalPackObject::ItemHideAndScheduleRespawn,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10064300,CSMedicalPackObject::ItemRespawnThink,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1984,9 +1984,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10064d60,RegisterEntityClass_team_ctf_blueflag,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10064d90,RegisterExitCallback_10064da0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10064da0,ExitCallback_10064da0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10064db0,FlagItemObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10064db0,CSFlagObject::FlagItemObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10064df0,CSFlagObject::CSFlagObject::InitializeFlagOnSpawn,unclassified,False,unknown,review,decompiler-warning|no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10065110,CSBaseItemObject::CheckItemEntityPickupAllowed,unclassified,False,unknown,review,no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10065110,CSFlagObject::CheckItemEntityPickupAllowed,unclassified,False,unknown,review,no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10065170,GetEntityClassSize504,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10065180,CreateRegisteredItemHealthSmall,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10065220,InitStatic_RegisterEntityClass_item_health_small_10065220,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

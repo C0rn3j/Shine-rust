@@ -4033,3 +4033,11 @@ untyped-this,10150540,"void * __thiscall ConstructColorRgba(void * this, float f
 untyped-this,10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)"
 untyped-this,10150996,"void * __thiscall TypeInfoScalarDeletingDestructor(void * this, byte flags)"
 register-or-stack,1000cc10,unaff_FS_OFFSET
+structure-access,10053490,10053598 /ghidra-mcp/RuleCvarList offset=16 width=4 size=12
+structure-access,10053490,100535a1 /ghidra-mcp/RuleCvarList offset=12 width=4 size=12
+structure-access,10053490,100535ae /ghidra-mcp/RuleCvarList offset=12 width=4 size=12
+structure-access,10053490,100535ba /ghidra-mcp/RuleCvarList offset=16 width=4 size=12
+structure-access,10053490,100535c5 /ghidra-mcp/RuleCvarList offset=12 width=4 size=12
+structure-access,10053490,100535d8 /ghidra-mcp/RuleCvarList offset=12 width=4 size=12
+structure-access,10053490,100535e5 /ghidra-mcp/RuleCvarList offset=20 width=4 size=12
+structure-access,10053490,100535e8 /ghidra-mcp/RuleCvarList offset=16 width=4 size=12

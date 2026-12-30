@@ -463,7 +463,7 @@ address,rva,name,type,size,xref_count,comment
 1015c6bc,15c6bc,g_sDirectSoundBufferVtable,/ghidra-mcp/CDirectSoundBufferVtable,4,2,Single-slot deleting-destructor vtable for CDirectSoundBuffer.
 1015c6c0,15c6c0,g_sDirectSound3DBufferVtable,/ghidra-mcp/CDirectSound3DBufferVtable,4,2,Single-slot deleting-destructor vtable for CDirectSound3DBuffer.
 1015c6c4,15c6c4,g_sDirectSound3DListenerVtable,/ghidra-mcp/CDirectSound3DListenerVtable,4,2,Single-slot deleting-destructor vtable for CDirectSound3DListener.
-1015c6d8,15c6d8,CLSID_A3d,/GUID,16,1,
+1015c6d8,15c6d8,CLSID_A3dApi,/GUID,16,1,Aureal A3D API COM class requested with IID_IA3d4 at initialization (10138d50).
 1015c718,15c718,IID_IA3d4,/GUID,16,1,
 1015c728,15c728,IID_IA3dGeom,/GUID,16,1,
 1015c748,15c748,IID_IA3dListener,/GUID,16,1,
@@ -2065,3 +2065,10 @@ ffdfffd8,efdfffd8,LockCount,/dword,4,0,
 ffdfffe0,efdfffe0,ResourceRetValue,/void *32,4,0,
 103379f4,3379f4,g_sClientMovementProcessor,/ghidra-mcp/ClientMovementProcessor,1,3,"Inferred receiver for client message polling and movement commands.\nECX at 10054517, 100f6816 and 10117dbf. No fields observed;\none byte models an empty C++ object. Storage extent is unknown."
 1033ccec,33ccec,g_pFileServerLoadGame,/mbstring.h/FILE *,4,17,"CServer.sve input stream for ServerLoadSaveGameFiles. The loader reads version 2 metadata, portal connections, light styles and saved console variables."
+1015c6c8,15c6c8,CLSID_A3d,/GUID,16,0,Aureal A3D SDK class identifier. No direct reference found.
+1015c6e8,15c6e8,IID_IA3d,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
+1015c6f8,15c6f8,IID_IA3d2,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
+1015c708,15c708,IID_IA3d3,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
+1015c738,15c738,IID_IA3dSource,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
+1015c758,15c758,IID_IA3dList,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
+1015c768,15c768,IID_IA3dMaterial,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.

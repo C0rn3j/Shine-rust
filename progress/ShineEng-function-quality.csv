@@ -1400,7 +1400,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100532b2,532b2,Catch@100532b2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100532c6,532c6,Catch@100532c6,33,unknown,False,True,decompiler-warning|undefined-return,
 100532f0,532f0,ServerFreeGameRulesAndObjectTables,409,__cdecl,False,True,,
-10053490,53490,GameRulesDestroyProfilesAndTasks,447,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
+10053490,53490,CServerRules::GameRulesDestroyProfilesAndTasks,447,__thiscall,False,True,register-or-stack|structure-access,unaff_FS_OFFSET
 10053650,53650,ServerQueueClientFormattedPrint,125,__cdecl,False,True,,
 100536d0,536d0,ServerQueueCurrentClientFormattedPrint,123,__cdecl,False,True,,
 10053750,53750,ServerQueueCurrentClientFormattedOpcode4,111,__cdecl,False,True,,
@@ -1445,7 +1445,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10055900,55900,CServer::ServerCaptureObjectBaselines,241,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 100559e0,559e0,Catch@100559e0,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100559f4,559f4,Catch@100559f4,33,unknown,False,True,decompiler-warning|undefined-return,
-10055a30,55a30,ServerBroadcastReconnectCommand,117,__cdecl,False,True,,
+10055a30,55a30,CServer::ServerBroadcastReconnectCommand,117,__thiscall,False,True,,
 10055ab0,55ab0,CServer::ServerInvokeActiveClientCallbacks,82,__thiscall,False,True,,
 10055b10,55b10,ServerExtractMapNameAndIntermissionSpawn,999,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_0001019c in_stack_000101ac unaff_FS_OFFSET
 10055f00,55f00,CServer::ServerSpawnMap,2498,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
@@ -1847,7 +1847,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10062b00,62b00,GetEntityHierarchyNode10340748,6,__cdecl,False,True,no-references,
 10062b10,62b10,PrintEntityHierarchyTree10062b10,23,__stdcall,False,True,no-references,
 10062b30,62b30,CSBaseItemObject::CSBaseItemObjectDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
-10062b50,62b50,CSBaseItemObjectDestruct,5,__fastcall,True,True,,
+10062b50,62b50,CSBaseItemObject::CSBaseItemObjectDestruct,5,__thiscall,True,True,,
 10062b60,62b60,InitStatic_RegisterEntityClass_item_fatality_10062b60,10,__cdecl,False,True,,
 10062b70,62b70,RegisterEntityClass_item_fatality,35,__cdecl,False,True,,
 10062ba0,62ba0,RegisterExitCallback_10062bb0,12,__cdecl,False,True,,
@@ -1944,7 +1944,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10064220,64220,GetEntityHierarchyNode10340940,6,__cdecl,False,True,,
 10064230,64230,CEntity::PrintEntityHierarchyTree10064230,23,__thiscall,False,True,,
 10064250,64250,CSBaseItemObject::CSBaseItemObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
-10064270,64270,CSBaseItemObjectDestruct,40,__fastcall,False,True,,
+10064270,64270,CSBaseItemObject::CSBaseItemObjectDestruct,40,__thiscall,False,True,,
 100642a0,642a0,ReturnZeroEntityByte100642a0,5,__stdcall,False,True,,
 100642b0,642b0,CSMedicalPackObject::ItemHideAndScheduleRespawn,72,__thiscall,False,True,register-or-stack,extraout_ST0
 10064300,64300,CSMedicalPackObject::ItemRespawnThink,101,__thiscall,False,True,,
@@ -1984,9 +1984,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10064d60,64d60,RegisterEntityClass_team_ctf_blueflag,35,__cdecl,False,True,,
 10064d90,64d90,RegisterExitCallback_10064da0,12,__cdecl,False,True,,
 10064da0,64da0,ExitCallback_10064da0,10,__cdecl,False,True,,
-10064db0,64db0,FlagItemObjectDestruct,55,__fastcall,False,True,,
+10064db0,64db0,CSFlagObject::FlagItemObjectDestruct,55,__thiscall,False,True,,
 10064df0,64df0,CSFlagObject::CSFlagObject::InitializeFlagOnSpawn,790,__thiscall,False,True,decompiler-warning|no-references,
-10065110,65110,CSBaseItemObject::CheckItemEntityPickupAllowed,91,__thiscall,False,True,no-references,
+10065110,65110,CSFlagObject::CheckItemEntityPickupAllowed,91,__thiscall,False,True,no-references,
 10065170,65170,GetEntityClassSize504,6,__cdecl,False,True,,
 10065180,65180,CreateRegisteredItemHealthSmall,155,__cdecl,False,True,,
 10065220,65220,InitStatic_RegisterEntityClass_item_health_small_10065220,10,__cdecl,False,True,,
