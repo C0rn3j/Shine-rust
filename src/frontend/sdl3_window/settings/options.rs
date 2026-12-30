@@ -1,10 +1,11 @@
 //! Display, advanced graphics, game options, player setup, audio, and control settings.
 
 #[cfg(test)]
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use crate::engine::startup::Config;
 use super::super::ffi::*;
 use super::super::session::normalize_player_model_name;
+#[cfg(test)]
 use super::*;
 
 #[derive(Clone, Copy, Debug)]
@@ -42,6 +43,7 @@ pub(in crate::frontend::sdl3_window) fn brightness_to_gamma(brightness: i32) -> 
 }
 
 impl DisplaySettings {
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn from_shine_ini(cfg: &Config) -> Self {
         let mut settings = Self::default();
         if let Some(swap) = cfg.get(b"OpenGL", b"EXT_swapcontrol") {
@@ -78,6 +80,7 @@ impl DisplaySettings {
         Self::parse_with_default(bytes, Self::default())
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn parse_with_default(bytes: &[u8], mut settings: Self) -> Self {
         let Ok(cfg) = Config::parse_text(bytes) else { return settings };
         let bool_value = |key: &[u8], default| match cfg.get(b"Display", key) {
@@ -106,6 +109,7 @@ impl DisplaySettings {
         settings
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn serialize(self) -> String {
         format!(
             "[Display]\nVSync={}\nLinearFilter={}\nLightmaps={}\nFOV={}\nBrightness={}\nRenderer={}\n",
@@ -119,6 +123,7 @@ impl DisplaySettings {
     }
 }
 
+#[cfg(test)]
 pub(in crate::frontend::sdl3_window) fn parse_ini_flag(bytes: &[u8], default: bool) -> bool {
     let Ok(s) = std::str::from_utf8(bytes) else { return default };
     let trimmed = s.trim();
@@ -222,6 +227,7 @@ impl AdvancedGraphicsSettings {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn from_shine_ini(cfg: &Config) -> Self {
         let mut s = Self::default();
         let flag = |sec: &[u8], key: &[u8], cur: bool| cfg.get(sec, key).map_or(cur, |v| parse_ini_flag(v, cur));
@@ -260,6 +266,7 @@ impl AdvancedGraphicsSettings {
         s
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn parse_with_default(bytes: &[u8], mut s: Self) -> Self {
         let Ok(cfg) = Config::parse_text(bytes) else { return s };
         let b = |key: &[u8], cur: bool| match cfg.get(b"AdvancedGraphics", key) {
@@ -299,6 +306,7 @@ impl AdvancedGraphicsSettings {
         s
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn serialize(self) -> String {
         format!(
             "[AdvancedGraphics]\nSkyTexture={}\nLensFlares={}\nCoronas={}\nBumpMapping={}\nPortals={}\nLightStyles={}\nTexProcedures={}\nShowFog={}\nDetailTextures={}\nDynamicLights={}\nModelLighting={}\nMipMapping={}\nCompressedTextures={}\nEnhancedShadows={}\nAnisotropicFiltering={}\nParticles={}\nTrees={}\nHWLights={}\nMipmapQualityHigh={}\nTextureQualityHigh={}\nTrilinearFilter={}\nWorldDetail={}\nFogQualityHigh={}\nSkyQualityHigh={}\n",
@@ -328,17 +336,6 @@ impl AdvancedGraphicsSettings {
             u8::from(self.sky_quality_high),
         )
     }
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn native_advanced_graphics_path() -> Option<PathBuf> {
-    native_progress_dir()?.parent().map(|dir| dir.join("advanced_graphics.ini"))
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn save_advanced_graphics_settings(path: &Path, settings: AdvancedGraphicsSettings) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
-    std::fs::write(path, settings.serialize())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -379,6 +376,7 @@ impl Default for GameOptionsSettings {
 }
 
 impl GameOptionsSettings {
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn from_shine_ini(cfg: &Config) -> Self {
         let mut s = Self::default();
         let flag = |sec: &[u8], key: &[u8], cur: bool| cfg.get(sec, key).map_or(cur, |v| parse_ini_flag(v, cur));
@@ -398,6 +396,7 @@ impl GameOptionsSettings {
         s
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn parse_with_default(bytes: &[u8], mut s: Self) -> Self {
         let Ok(cfg) = Config::parse_text(bytes) else { return s };
         let b = |key: &[u8], cur: bool| match cfg.get(b"GameOptions", key) {
@@ -421,6 +420,7 @@ impl GameOptionsSettings {
         s
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn serialize(self) -> String {
         format!(
             "[GameOptions]\nTargetId={}\nBulletMarks={}\nShowFps={}\nAlwaysRun={}\nShowBlood={}\nSimpleItems={}\nShowWeapon={}\nShellEjection={}\nGibs={}\nWaterSplashes={}\nShowShadows={}\nSmokeTrails={}\nAutoSwitchWeapon={}\n",
@@ -439,22 +439,6 @@ impl GameOptionsSettings {
             u8::from(self.auto_switch_weapon),
         )
     }
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn native_game_options_path() -> Option<PathBuf> {
-    native_progress_dir()?.parent().map(|dir| dir.join("game_options.ini"))
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn save_game_options_settings(path: &Path, settings: GameOptionsSettings) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
-    std::fs::write(path, settings.serialize())
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn native_display_settings_path() -> Option<PathBuf> {
-    native_progress_dir()?.parent().map(|dir| dir.join("display.ini"))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -527,6 +511,7 @@ pub(in crate::frontend::sdl3_window) struct PlayerSetupSettings {
 }
 
 impl PlayerSetupSettings {
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn from_shine_ini(cfg: &Config) -> Self {
         let name = cfg.get(b"Client", b"name")
             .and_then(|v| std::str::from_utf8(v).ok())
@@ -547,6 +532,7 @@ impl PlayerSetupSettings {
         Self { name, model, color, crosshair_type }
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn parse_with_default(bytes: &[u8], defaults: Self) -> Self {
         let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
         let name = cfg.get(b"Client", b"name")
@@ -570,6 +556,7 @@ impl PlayerSetupSettings {
         Self { name, model, color, crosshair_type }
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn serialize(&self) -> String {
         format!(
             "[Client]\nname={}\nmodel={}\ncolor={}\ncrosshairetype={}\n",
@@ -579,17 +566,6 @@ impl PlayerSetupSettings {
             self.crosshair_type
         )
     }
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn native_player_setup_path() -> Option<PathBuf> {
-    native_progress_dir()?.parent().map(|dir| dir.join("player.ini"))
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn save_player_setup_settings(path: &Path, settings: &PlayerSetupSettings) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
-    std::fs::write(path, settings.serialize())
 }
 
 #[cfg(test)]
@@ -609,6 +585,7 @@ pub(in crate::frontend::sdl3_window) struct AudioSettings {
 }
 
 impl AudioSettings {
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn parse(bytes: &[u8], defaults: Self) -> Self {
         let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
         let volume = |key: &[u8], default| cfg.get(b"Audio", key)
@@ -631,6 +608,7 @@ impl AudioSettings {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn serialize(self) -> String {
         format!(
             "[Audio]\nMusic={}\nEffects={}\nMute={}\nSound3D={}\nReverseStereo={}\nCDAudio={}\n",
@@ -685,17 +663,6 @@ pub(in crate::frontend::sdl3_window) fn sound_settings_row(x: f32, y: f32) -> Op
     Some((row, x >= SOUND_ROW_X + SOUND_ROW_W * 0.5))
 }
 
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn native_audio_settings_path() -> Option<PathBuf> {
-    native_progress_dir()?.parent().map(|dir| dir.join("audio.ini"))
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn save_audio_settings(path: &Path, settings: AudioSettings) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
-    std::fs::write(path, settings.serialize())
-}
-
 pub(in crate::frontend::sdl3_window) fn audio_row(x: f32, y: f32) -> Option<(usize, bool)> {
     if !(12.0..=248.0).contains(&x) || y < 60.0 { return None; }
     let row = ((y - 60.0) / 28.0) as usize;
@@ -713,6 +680,7 @@ pub(in crate::frontend::sdl3_window) struct ControlsSettings {
 
 pub(in crate::frontend::sdl3_window) const ZOOM_BIND_INDEX: usize = 6;
 pub(in crate::frontend::sdl3_window) const BIND_NAMES: [&str; 7] = ["Forward", "Backward", "Left", "Right", "Jump", "Crouch / Down", "Zoom"];
+#[cfg(test)]
 pub(in crate::frontend::sdl3_window) const BIND_KEYS: [&[u8]; 7] = [b"Forward", b"Backward", b"Left", b"Right", b"Jump", b"FlyDown", b"Zoom"];
 pub(in crate::frontend::sdl3_window) const DEFAULT_BINDINGS: [u32; 7] = [SDLK_W, SDLK_S, SDLK_A, SDLK_D, SDLK_SPACE, SDLK_C, SDLK_V];
 
@@ -737,6 +705,7 @@ impl Default for ControlsSettings {
 }
 
 impl ControlsSettings {
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn parse(bytes: &[u8]) -> Self {
         let defaults = Self::default();
         let Ok(cfg) = Config::parse_text(bytes) else { return defaults };
@@ -768,6 +737,7 @@ impl ControlsSettings {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::frontend::sdl3_window) fn serialize(self) -> String {
         let mut text = format!("[Controls]\nSensitivity={}\nInvertY={}\nCaptureMouse={}\n",
             self.sensitivity, u8::from(self.invert_y), u8::from(self.capture_mouse));
@@ -790,16 +760,5 @@ impl ControlsSettings {
         let vertical = if self.invert_y { -dy } else { dy };
         ((yaw - dx * scale) % 360.0, (pitch + vertical * scale).clamp(-89.0, 89.0))
     }
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn native_controls_settings_path() -> Option<PathBuf> {
-    native_progress_dir()?.parent().map(|dir| dir.join("controls.ini"))
-}
-
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn save_controls_settings(path: &Path, settings: ControlsSettings) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
-    std::fs::write(path, settings.serialize())
 }
 

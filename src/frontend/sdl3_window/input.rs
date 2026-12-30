@@ -70,6 +70,18 @@ impl Sdl3Window {
                     SDL_EVENT_WINDOW_RESIZED | SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)) {
                     self.update_dimensions(auto_size(self.window, (self.width, self.height)), engine_state);
                 }
+                if raw.r#type == SDL_EVENT_WINDOW_FOCUS_LOST {
+                    self.keys_held.clear();
+                    self.input_accumulator.clear();
+                    self.mouse_look_dragging = false;
+                    self.mouse_left_held = false;
+                    self.ui_drag = None;
+                    self.res_scrollbar_drag = None;
+                    self.active_slider = None;
+                    if let Some(sess) = self.game_session.as_mut() {
+                        sess.presentation.zoom.enabled = false;
+                    }
+                }
                 if self.demo_player.is_some() && !self.console_open
                     && !(raw.r#type == SDL_EVENT_KEY_DOWN && matches!(raw.key.key, SDLK_GRAVE | SDLK_F1))
                     && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL) {
@@ -193,8 +205,7 @@ impl Sdl3Window {
                     }
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
                     let key = raw.key.key;
-                    if let Some(action) = self.binding_wait {
-                        if self.quit_confirm_open {
+                    if self.quit_confirm_open {
                         if key == SDLK_ESCAPE {
                             self.quit_confirm_open = false;
                         } else if key == SDLK_RETURN {
@@ -202,7 +213,8 @@ impl Sdl3Window {
                         }
                         continue;
                     }
-                    if key == SDLK_ESCAPE {
+                    if let Some(action) = self.binding_wait {
+                        if key == SDLK_ESCAPE {
                             self.binding_wait = None;
                             self.sub_menu.status_line.clear();
                         } else if bindable_key(key) {
@@ -232,6 +244,7 @@ impl Sdl3Window {
                         self.keys_held.clear();
                         self.input_accumulator.clear();
                         self.mouse_look_dragging = false;
+                        self.mouse_left_held = false;
                         self.ui_drag = None;
                         if self.active_map.is_some() {
                             self.set_relative_mouse(!self.console_open && !self.pause_menu_open && self.controls_settings.capture_mouse);
@@ -253,21 +266,18 @@ impl Sdl3Window {
                     if key == SDLK_F6 && !self.console_open && !self.pause_menu_open
                         && let Some(sess) = &mut self.game_session
                     {
-                        sess.presentation.third_person = !sess.presentation.third_person;
+                        if !raw.key.repeat {
+                            sess.presentation.third_person = !sess.presentation.third_person;
+                        }
                         continue;
                     }
                     if key == SDLK_G && !self.console_open && !self.pause_menu_open
+                        && !self.controls_settings.keys.contains(&key)
                         && self.game_session.as_ref().is_some_and(|s| s.local_player().health > 0)
                     {
-                        let msg = self.drop_weapon_command(None);
-                        self.push_console_line(msg);
-                        continue;
-                    }
-                    if self.quit_confirm_open {
-                        if key == SDLK_ESCAPE {
-                            self.quit_confirm_open = false;
-                        } else if key == SDLK_RETURN {
-                            loop_state.quit_requested = true;
+                        if !raw.key.repeat {
+                            let msg = self.drop_weapon_command(None);
+                            self.push_console_line(msg);
                         }
                         continue;
                     }
@@ -341,12 +351,20 @@ impl Sdl3Window {
                         }
                     }
                     if !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
-                        if key == b't' as u32 && self.game_session.is_some() {
-                            self.toggle_match_menu("taunt");
+                        if key == b't' as u32 && self.game_session.is_some()
+                            && !self.controls_settings.keys.contains(&key)
+                        {
+                            if !raw.key.repeat {
+                                self.toggle_match_menu("taunt");
+                            }
                             continue;
                         }
-                        if key == b'r' as u32 && self.game_session.is_some() {
-                            self.toggle_match_menu("botcommand");
+                        if key == b'r' as u32 && self.game_session.is_some()
+                            && !self.controls_settings.keys.contains(&key)
+                        {
+                            if !raw.key.repeat {
+                                self.toggle_match_menu("botcommand");
+                            }
                             continue;
                         }
                         if self.taunt_menu_open && (key == b'0' as u32 || (b'1' as u32..=b'5' as u32).contains(&key)) {
@@ -435,7 +453,9 @@ impl Sdl3Window {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
                                 let idx = (key - b'1' as u32) as u8;
                                 self.input_accumulator.request_weapon(crate::engine::sim::WeaponSelect::Slot(idx));
-                            } else if key == b'h' as u32 && !raw.key.repeat {
+                            } else if key == b'h' as u32 && !raw.key.repeat
+                                && !self.controls_settings.keys.contains(&key)
+                            {
                                 self.input_accumulator.tap(crate::engine::sim::CommandButtons::USE_MEDIPACK);
                             }
                         }
@@ -588,7 +608,6 @@ impl Sdl3Window {
                         }
                     }
                     if self.active_map.is_some() && !self.pause_menu_open {
-                        self.mouse_look_dragging = false;
                         if raw.button.button == 1 {
                             self.mouse_left_held = false;
                             self.input_accumulator.release(crate::engine::sim::CommandButtons::ATTACK);
@@ -597,6 +616,9 @@ impl Sdl3Window {
                             {
                                 self.input_accumulator.release(crate::engine::sim::CommandButtons::DISMISS_BRIEFING);
                             }
+                        }
+                        if !self.mouse_left_held {
+                            self.mouse_look_dragging = false;
                         }
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && self.pause_menu_open && !self.console_open && raw.button.button == 1 {

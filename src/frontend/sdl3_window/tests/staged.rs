@@ -493,6 +493,63 @@ fn staged_console_commands() {
     assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);
     window.controls_settings.rebind(ZOOM_BIND_INDEX, SDLK_V);
 
+    // Regression: focus loss clears stuck inputs and zoom.
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_V);
+    window.mouse_left_held = true;
+    assert!(window.keys_held.contains(&SDLK_V));
+    assert!(window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    {
+        unsafe extern "C" { fn SDL_PushEvent(event: *mut RawSdlEvent) -> bool; }
+        let mut ev = RawSdlEvent { padding: [0; 128] };
+        ev.r#type = SDL_EVENT_WINDOW_FOCUS_LOST;
+        assert!(unsafe { SDL_PushEvent(&mut ev) });
+        window.poll_events(&mut MainLoopState::default(), &mut super::staged_engine());
+    }
+    assert!(window.keys_held.is_empty());
+    assert!(!window.mouse_left_held);
+    assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+
+    // Regression: opening console clears mouse_left_held.
+    window.mouse_left_held = true;
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_GRAVE);
+    assert!(window.console_open && !window.mouse_left_held);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_GRAVE);
+    assert!(!window.console_open);
+
+    // Regression: repeated F6 does not flicker third_person; non-repeat toggles it.
+    let initial_tp = window.game_session.as_ref().unwrap().presentation.third_person;
+    {
+        unsafe extern "C" { fn SDL_PushEvent(event: *mut RawSdlEvent) -> bool; }
+        let mut ev = RawSdlEvent { padding: [0; 128] };
+        ev.r#type = SDL_EVENT_KEY_DOWN;
+        ev.key.key = SDLK_F6;
+        ev.key.down = true;
+        ev.key.repeat = true;
+        assert!(unsafe { SDL_PushEvent(&mut ev) });
+        window.poll_events(&mut MainLoopState::default(), &mut super::staged_engine());
+    }
+    assert_eq!(window.game_session.as_ref().unwrap().presentation.third_person, initial_tp);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_F6);
+    assert_eq!(window.game_session.as_ref().unwrap().presentation.third_person, !initial_tp);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_F6);
+    assert_eq!(window.game_session.as_ref().unwrap().presentation.third_person, initial_tp);
+
+    // Regression: rebinding Zoom to G is not hijacked by hardcoded drop-weapon.
+    let lines_before_g = window.console_lines.len();
+    window.controls_settings.rebind(ZOOM_BIND_INDEX, SDLK_G);
+    push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_G);
+    assert!(window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    assert_eq!(window.console_lines.len(), lines_before_g);
+    push_key(&mut window, SDL_EVENT_KEY_UP, SDLK_G);
+    assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);
+    window.controls_settings.rebind(ZOOM_BIND_INDEX, SDLK_V);
+
+    // Regression: isbinded reports newly listed built-in keys.
+    run(&mut window, "isbinded h");
+    assert_eq!(window.console_lines.last().unwrap(), b"\"h\" is bound to \"usemedipack\"");
+    run(&mut window, "isbinded 1");
+    assert_eq!(window.console_lines.last().unwrap(), b"\"1\" is bound to \"weapon 0\"");
+
     run(&mut window, "bind v \"echo custom_v\"");
     push_key(&mut window, SDL_EVENT_KEY_DOWN, SDLK_V);
     assert!(!window.game_session.as_ref().unwrap().presentation.zoom.enabled);

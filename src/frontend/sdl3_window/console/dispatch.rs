@@ -88,7 +88,13 @@ impl Sdl3Window {
                     .or_else(|| self.controls_settings.keys.iter().position(|&k| k == key).map(|i| BIND_NAMES[i]))
                     .or_else(|| match name.to_ascii_lowercase().as_str() {
                         "t" => Some("taunt"), "r" => Some("botcommand"), "g" => Some("drop"),
-                        "tab" => Some("score"), "f3" => Some("map info"), "f6" => Some("third person"),
+                        "h" => Some("usemedipack"), "tab" => Some("score"),
+                        "f3" => Some("map info"), "f6" => Some("third person"),
+                        "left" => Some("turn left"), "right" => Some("turn right"),
+                        "up" => Some("look up"), "down" => Some("look down"),
+                        "1" => Some("weapon 0"), "2" => Some("weapon 1"), "3" => Some("weapon 2"),
+                        "4" => Some("weapon 3"), "5" => Some("weapon 4"), "6" => Some("weapon 5"),
+                        "7" => Some("weapon 6"), "8" => Some("weapon 7"), "9" => Some("weapon 8"),
                         _ => None,
                     });
                 self.push_console_line(match action {

@@ -410,6 +410,7 @@ pub(in crate::frontend::sdl3_window) fn parse_ini_i32(cfg: &Config, section: &[u
         .unwrap_or(default)
 }
 
+#[cfg(test)]
 pub(in crate::frontend::sdl3_window) fn parse_ini_f32(cfg: &Config, section: &[u8], key: &[u8], default: f32) -> f32 {
     cfg.get(section, key)
         .and_then(|v| std::str::from_utf8(v).ok())
@@ -431,22 +432,9 @@ pub(in crate::frontend::sdl3_window) fn read_bin_file(name: &str) -> Vec<u8> {
     Vec::new()
 }
 
-#[cfg(test)]
-pub(in crate::frontend::sdl3_window) fn resolve_shine_ini_path() -> PathBuf {
-    for candidate in [
-        PathBuf::from("Shine.ini"),
-        PathBuf::from("Bin/Shine.ini"),
-        PathBuf::from("../Bin/Shine.ini"),
-    ] {
-        if candidate.is_file() {
-            return candidate;
-        }
-    }
-    PathBuf::from("Shine.ini")
-}
-
 /// Updates or inserts `key = value` inside `[section]` (case-insensitive) while preserving
 /// existing line endings and unrelated bytes.
+#[cfg(test)]
 pub(in crate::frontend::sdl3_window) fn update_ini_section_key(
     bytes: &[u8],
     section: &[u8],
@@ -539,6 +527,7 @@ pub(in crate::frontend::sdl3_window) fn update_ini_section_key(
 
 /// Writes `[Player] WelcomeWin = 0|1` to `Shine.ini`, matching
 /// `UIWriteWelcomeWindowPreference` (`0x100383b0`).
+#[cfg(test)]
 pub(in crate::frontend::sdl3_window) fn save_welcome_win_preference(path: &Path, show_next: bool) -> std::io::Result<()> {
     let existing = match std::fs::read(path) {
         Ok(bytes) => bytes,

@@ -763,7 +763,7 @@ impl Sdl3Window {
                         }
                     } else if cat == 0 && self.bindings_open && let Some((row, _)) = display_row(vx - px, vy - py) && row < BIND_NAMES.len() {
                         self.binding_wait = Some(row);
-                        self.sub_menu.status_line = "Press A-Z or Space; Esc cancels".into();
+                        self.sub_menu.status_line = "Press A-Z, Space, or Ctrl; Esc cancels".into();
                     } else if cat == 0 && !self.bindings_open && vx >= px + 12.0 && vx <= px + 248.0
                         && vy >= py + 144.0 && vy <= py + 168.0 {
                         self.bindings_open = true;
