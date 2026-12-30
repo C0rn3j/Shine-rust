@@ -10,11 +10,21 @@ import struct
 from pathlib import Path
 
 from diff_func import CONFIG_PATH, DECOMP_ROOT, obj_path_for
+from pe_relocations import check_section_sites, check_sites, highlow_sites
 
 
-PARTIAL = {
-    "math_util", "shader_eval", "targa", "pcx", "proc_trig", "dds_texture",
-    "renderer_effector", "texture_pixels", "video_surface", "nv_lexer",
+# Keep the regression check active for matched siblings in unfinished units.
+# --all and explicit --unit selections always check every requested function.
+PENDING = {
+    0x20001A80, 0x20002230, 0x20023920, 0x200305C0,
+    0x20042050, 0x20042840, 0x20042AA0, 0x200430E0, 0x200438D0, 0x20043A70,
+    0x20043BC0, 0x20043FE0, 0x200440F0, 0x20044410, 0x20044670,
+    0x20048720, 0x20048C40, 0x20048FD0, 0x20049C30, 0x20049D90,
+    0x2004B250, 0x2004B660, 0x2004B7F0, 0x2004BB30, 0x2004C860,
+    0x2004EDE0, 0x20051BE0, 0x20054460, 0x200563B0, 0x20056660, 0x20056B90,
+    0x20058370, 0x20058930, 0x20059A10, 0x200604A0, 0x20060580,
+    0x2006E400, 0x20076C50, 0x20076D10, 0x20076F50, 0x2007C9B0, 0x2007CD10,
+    0x200817F0, 0x20081A50, 0x20081DB0, 0x200888A0, 0x20089380,
 }
 
 GUARDS = {
@@ -35,6 +45,39 @@ FOLDED = {
     "fan_2d": {"??1OGLQueuedFan2D@@QAE@XZ": 0x2000E200},
     "smd_pool": {"??1OGLRenderBatch@@QAE@XZ": 0x2001CB10},
     "image_init": {"?instance@?$OGLImageStatics@UOGLImageLifetime@@@@$E": 0x2001CB10},
+    "program_lifetime": {
+        "?ParseVertexProgramScript@OGLVertexProgramInterface@@UAEHPADPAUOGLEffector@@@Z": 0x2006E950,
+        "?CompileAndUploadVertexProgram@OGLVertexProgramInterface@@UAEHXZ": 0x2006E960,
+        "?BindOrDisableVertexProgram@OGLVertexProgramInterface@@UAEHH@Z": 0x2006E970,
+        "??1?$OGLTArray@UOGLMatrixTrack@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLProgramParameter@@@@QAE@XZ": 0x20013200,
+    },
+    "program_lookup": {
+        "??_GOGLPixelShader@@UAEPAXI@Z": 0x2006E350,
+        "??_GOGLVertexProgram@@UAEPAXI@Z": 0x200817D0,
+    },
+    "pixel_shader": {"??1?$OGLTArray@E@@QAE@XZ": 0x20013200},
+}
+
+PROGRAM_TABLES = {
+    "OGLPixelShader": 0x200953A4, "OGLPixelShaderInterface": 0x200953B4,
+    "OGLVertexProgram": 0x200956B4, "OGLVertexProgramInterface": 0x200956C4,
+    "OGLVertexProgramBase": 0x200956D4,
+    "OGLConstantComponent": 0x200956E4, "OGLWaveComponent": 0x200956E8,
+}
+
+# Each unit's keyword arrays are contiguous. Counts omit the final null
+# record. The parser's default delimiter is a single string pointer.
+SCRIPT_DATA = {
+    "script_tokens": [(0x200AD578, None)],
+    "wave_script": [(0x200A0C38, 6)],
+    "effector_parameters": [(0x200A0C70, 8), (0x200A0CB8, 4)],
+    "texcoord_script": [
+        (0x200A0E50, 4), (0x200A0E78, 2), (0x200A0E90, 2), (0x200A0EA8, 5),
+        (0x200A0ED8, 2), (0x200A0EF0, 2), (0x200A0F08, 7),
+    ],
+    "pixel_shader": [(0x200AB150, 4)],
+    "vertex_script": [(0x200ACB60, 3), (0x200ACB80, 4)],
 }
 
 SCANNER_TABLES = {
@@ -55,6 +98,10 @@ SCANNER_TABLES = {
 }
 
 STATIC_DATA = {
+    "world_transform": {"_g_aEngine_to_gl_matrix": 64},
+    "scene": {"_g_aflDefault_sun_dir": 12},
+    "world_fog": {"_g_glFogMode": 4},
+    "render_state": {"_g_nGl_cull_face_mode": 4},
     "nv_lexer": {name: size for name, (_, size) in SCANNER_TABLES.items()},
     "texture_pixels": {"_g_anMipmap_filter_kernel": 36},
     "names": {"_g_aBuiltinNames": 152, "_g_aNameCrcTable": 1024},
@@ -86,21 +133,52 @@ HANDLERS = {
     0x20028C70: (0x2008C680, 0x200975F0),
     0x20028D70: (0x2008C690, 0x20097658),
     0x20028DF0: (0x2008C6A0, 0x200976C0),
+    0x20036640: (0x2008C850, 0x20097CB8),
+    0x20039DC0: (0x2008C9C0, 0x20097F30),
+    0x20039EB0: (0x2008C9D0, 0x20097F98),
+    0x2003A0D0: (0x2008C9E0, 0x20098000),
+    0x2003BC80: (0x2008CA20, 0x200981A0),
+    0x2003BE00: (0x2008CA30, 0x20098208),
+    0x2003BF40: (0x2008CA40, 0x20098270),
+    0x2003C080: (0x2008CA50, 0x200982D8),
+    0x2003C210: (0x2008CA60, 0x20098340),
+    0x2003C370: (0x2008CA70, 0x200983A8),
+    0x2003C4B0: (0x2008CA80, 0x20098410),
     0x200464C0: (0x2008CCD0, 0x20098DA8),
     0x20046770: (0x2008CCE0, 0x20098E10),
     0x20049D90: (0x2008CD00, 0x20098EE0),
+    0x2004B660: (0x2008CD20, 0x20098FB0),
+    0x2004B7F0: (0x2008CD30, 0x20099018),
     0x200552B0: (0x2008CF80, 0x20099308),
     0x20055490: (0x2008CFA0, 0x20099330),
     0x200555B0: (0x2008CFD0, 0x20099368),
     0x20055D00: (0x2008CFF0, 0x20099390),
     0x20055DB0: (0x2008D000, 0x200993F8),
     0x20055E50: (0x2008D010, 0x20099460),
+    0x20056880: (0x2008D020, 0x200994C8),
+    0x20056960: (0x2008D030, 0x20099530),
+    0x20056F20: (0x2008D040, 0x20099598),
+    0x20057030: (0x2008D050, 0x20099600),
+    0x20057900: (0x2008D070, 0x200996D0),
+    0x20057A50: (0x2008D080, 0x20099738),
+    0x20057BE0: (0x2008D090, 0x200997A0),
+    0x20057D00: (0x2008D0A0, 0x20099808),
+    0x20057E00: (0x2008D0B0, 0x20099870),
+    0x200581A0: (0x2008D0C0, 0x200998D8),
+    0x20058370: (0x2008D0D0, 0x20099940),
     0x20058CD0: (0x2008D0E0, 0x200999A8),
     0x2005AC90: (0x2008D130, 0x20099AB8),
     0x2005B4C0: (0x2008D150, 0x20099B88),
     0x2005B550: (0x2008D160, 0x20099BF0),
     0x2005B640: (0x2008D170, 0x20099C58),
     0x2005FAB0: (0x2008D180, 0x20099CC0),
+    0x2006E370: (0x2008D200, 0x20099D40),
+    0x2006E460: (0x2008D220, 0x20099D68),
+    0x2006E650: (0x2008D230, 0x20099DD0),
+    0x200817F0: (0x2008D458, 0x2009A5D8),
+    0x200819D0: (0x2008D490, 0x2009A620),
+    0x20081BB0: (0x2008D4B0, 0x2009A648),
+    0x20081DB0: (0x2008D4C0, 0x2009A6B0),
     0x20086790: (0x2008D4D0, 0x2009A718),
     0x200886E0: (0x2008D560, 0x2009A7A0),
     0x200888A0: (0x2008D580, 0x2009A7C8),
@@ -123,6 +201,7 @@ def addresses(config):
         for name in duplicates:
             del globals_by_name[name]
     result = {"_" + name: va for name, va in globals_by_name.items()}
+    result.update({f"??_7{cls}@@6B@": va for cls, va in PROGRAM_TABLES.items()})
     result.update({name: va for name, (va, _) in SCANNER_TABLES.items()})
     result.update({
         "__except_list": 0,  # FS:[0]
@@ -181,6 +260,23 @@ def addresses(config):
         "_g_sqrtMantissa": 0x200AE740,
         "_g_trigTables": 0x20214550,
         "_g_ddsCursor": 0x204BE3B8,
+        "_g_glFogMode": 0x200A6674,
+        "__imp__SwapBuffers@4": 0x2008F018,
+        "__imp__fflush": 0x2008F130,
+        "?RenderGlobalSunFlareElements@OGLRenderer@@QAEXPAUOGLSystemFlare@@@Z": 0x20071D40,
+        "?OccludeAndQueueSceneObjects@OGLRenderer@@QAEXXZ": 0x20047CA0,
+        "?RenderQueuedBillboardsAndBeamQuads@OGLRenderer@@QAEXXZ": 0x20046CA0,
+        "_BeginEffectorRenderBuffers": 0x2006F980,
+        "?RenderSortedSurfaceRange@OGLRenderer@@QAEXHH@Z": 0x200747D0,
+        "_g_glFogDensity": 0x204BDEE8,
+        "_g_model_counters": 0x2017EAD8,
+        "_g_client_polygon_counters": 0x202146A0,
+        "_g_particle_counters": 0x203C0718,
+        "_DAT_20214668": 0x20214668,
+        "_DAT_203c06e0": 0x203C06E0,
+        "_DAT_203c0748": 0x203C0748,
+        "_DAT_203c0760": 0x203C0760,
+        "_DAT_204bd5e4": 0x204BD5E4,
         "_g_ddsReader": 0x20552E9C,
         "_g_ddsDecoded": 0x20552F10,
         "_g_ddsAlpha": 0x20552F3C,
@@ -189,10 +285,11 @@ def addresses(config):
         "_LoadModelAndGetRegistryIndex": 0x2000F0B0,
         "_FindAndLoadModelByName": 0x2000EF40,
         "_FindOrCreateNamedTextureProcedure": 0x20002F40,
-        "_UnregisterAndDeleteEffector": 0x20036610,
+        "??1OGLEffector@@QAE@XZ": 0x20036090,
+        "?CopyEffectorDeep@OGLEffector@@QAEPAU1@PAU1@@Z": 0x200362B0,
+        "??_7OGLEffector@@6B@": 0x20090658,
         "?LoadWildcardTextureSequence@OGLEffectorManager@@QAEHHIPAPAUOGLTextureInfo@@PAD@Z": 0x2003FB20,
         "?EffectorFindOrCreate@OGLEffectorManager@@QAEPAUOGLEffector@@PADHHI@Z": 0x200391B0,
-        "?CloneEffectorPreservingRegistryIndex@OGLEffectorManager@@QAEPAUOGLEffector@@PAU2@@Z": 0x20036770,
         "?FinalizeEffectorRenderLayers@OGLEffectorManager@@QAEXPAUOGLEffector@@@Z": 0x200371C0,
         "?ParseEffectorScriptNameList@OGLEffectorManager@@QAEHPAD@Z": 0x20039570,
         "_g_trigUsers": 0x20214554,
@@ -219,7 +316,6 @@ def addresses(config):
         "_EffectorDrawCb_20073b10": 0x20073B10,
         "_DrawEffectorLayerIndexedStrips": 0x20072600,
         "_DrawEffectorLayerIndexedTriangles": 0x200726F0,
-        "?OpenGLApplyPackedRenderState@OGLRenderer@@QAEXI@Z": 0x20055670,
         "_CreateOrUpdateTextureFromPixels": 0x2007D6A0,
         "_LoadTextureFromArchiveOrImage": 0x2007E450,
         "_LoadIndexedTextureFromArchive": 0x2007EE90,
@@ -285,6 +381,7 @@ def addresses(config):
         "__imp___stricmp": 0x2008F050,
         "__imp__fseek": 0x2008F054,
         "__imp__strchr": 0x2008F0C4,
+        "__imp___strnicmp": 0x2008F120,
         "__imp__sscanf": 0x2008F0C8,
         "__imp__strstr": 0x2008F0F0,
         "__imp__vfprintf": 0x2008F104,
@@ -454,6 +551,40 @@ def verify_descriptors(obj, expected, image, base):
     return len(data)
 
 
+def verify_script_data(obj, tables, image, base, sites):
+    """Check token IDs, literal pointers, array offsets and null terminators."""
+    sections, symbols = obj
+    address = tables[0][0]
+    section = None
+    length = 0
+    pointers = []
+    for va, count in tables:
+        name = f"_DAT_{va:08x}"
+        matches = [(s, pos) for n, s, pos in symbols.values() if n == name and s > 0]
+        if len(matches) != 1 or va != address + length:
+            raise ValueError(f"{name}: missing or noncontiguous script data")
+        sec, start = matches[0]
+        if start != length or (section is not None and sec != section):
+            raise ValueError(f"{name}: incorrect script data placement")
+        section = sec
+        if count is None:
+            pointers.append(start)
+            length += 4
+        else:
+            pointers.extend(start + 8 * i + 4 for i in range(count))
+            length += 8 * (count + 1)
+    data, records = sections[section]
+    if len(data) != length or [p for p, _, _ in sorted(records)] != pointers:
+        raise ValueError(f"{address:#x}: unexpected script data layout")
+    for pos, ref, kind in records:
+        symbol, sec, _ = symbols[ref]
+        if kind != 6 or sec <= 0 or not symbol.startswith("??_C@") or data[pos:pos+4] != bytes(4):
+            raise ValueError(f"{address+pos:#x}: expected a script string pointer")
+    # Use the same literal and HIGHLOW checks as the code sections.
+    fn = {"name": f"_DAT_{address:08x}", "va": hex(address), "end_va": hex(address + length)}
+    return verify(fn, obj, {}, image, base, sites)[0]
+
+
 def verify_texture_filters(obj, known, image, base):
     """Validate all six name pointers and the minification/magnification enum pairs."""
     sections, symbols = obj
@@ -496,7 +627,7 @@ def verify_export(image, base, known, definition):
     return name
 
 
-def verify_handler(obj, known, image, base, va, section, thunk):
+def verify_handler(obj, known, image, base, va, section, thunk, sites=None):
     """Relocate the two associated COMDATs, including back-references to catch blocks."""
     sections, symbols = obj
     thunk_va, info_va = HANDLERS[va]
@@ -525,10 +656,12 @@ def verify_handler(obj, known, image, base, va, section, thunk):
             struct.pack_into("<I", linked, pos, (target + addend) & 0xFFFFFFFF)
         if not data or linked != image[start - base:start - base + len(data)]:
             raise ValueError(f"{va:#x}: EH mismatch at {start:#x}")
+        if sites is not None:
+            check_section_sites(sites, start, len(data), records, symbols)
     return thunk_va
 
 
-def verify(fn, obj, known, image, base):
+def verify(fn, obj, known, image, base, sites=None):
     sections, symbols = obj
     name = fn.get("symbol", fn["name"])
     va, end = int(fn["va"], 16), int(fn["end_va"], 16)
@@ -543,9 +676,9 @@ def verify(fn, obj, known, image, base):
     linked = bytearray(code[:len(expected)])
     for pos, index, kind in records:
         sym, sec, value = symbols[index]
-        addend, = struct.unpack_from("<I", code, pos)
-        if kind not in (6, 20) or pos + 4 > len(linked):
+        if kind not in (6, 20) or pos < 0 or pos + 4 > len(linked):
             raise ValueError(f"{name}+{pos:#x}: unsupported relocation {kind}")
+        addend, = struct.unpack_from("<I", code, pos)
         if sec == section:
             target = va + value
         elif sym.startswith(("??_C@", "__real@")) and kind == 6:
@@ -561,7 +694,7 @@ def verify(fn, obj, known, image, base):
             if not literal or offset < 0 or image[offset:offset + len(literal)] != literal:
                 raise ValueError(f"{name}+{pos:#x}: literal mismatch at {target:#x}: {literal!r}")
         elif sym.startswith("$L") and va in HANDLERS and kind == 6:
-            target = verify_handler(obj, known, image, base, va, section, sec) + value
+            target = verify_handler(obj, known, image, base, va, section, sec, sites) + value
         elif re.fullmatch(r"_DAT_20[0-9a-fA-F]{6}", sym):
             target = int(sym[5:], 16)
         elif sym in known:
@@ -574,6 +707,8 @@ def verify(fn, obj, known, image, base):
     if linked != expected:
         pos = next(i for i, byte in enumerate(linked) if byte != expected[i])
         raise ValueError(f"{name}+{pos:#x}: got {linked[pos]:02x}, expected {expected[pos]:02x}")
+    if sites is not None:
+        check_section_sites(sites, va, len(linked), records, symbols)
     return len(linked), len(records)
 
 
@@ -640,7 +775,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--unit", action="append", help="Unit stem; repeat for multiple units")
-    selection.add_argument("--all", action="store_true", help="Include partially matched units")
+    selection.add_argument("--all", action="store_true", help="Include all unfinished functions")
     args = parser.parse_args()
     config = json.loads(CONFIG_PATH.read_text())
     image = (DECOMP_ROOT / config["binary"]).read_bytes()
@@ -650,9 +785,13 @@ def main():
     units = {Path(u["source"]).stem: u for u in config["units"]}
     by_va = {int(f["va"], 16): f for unit in units.values() for f in unit["functions"]}
     base = int(config["image_base"], 16)
+    sites = highlow_sites(image, base)
+    if PENDING - by_va.keys():
+        raise ValueError("Pending function list contains an untracked address")
+    checked = code_bytes = fixes_total = skipped = 0
     failures = data_size = 0
     slots = {}
-    for stem in args.unit or [s for s in units if args.all or s not in PARTIAL]:
+    for stem in args.unit or units:
         if stem not in units:
             parser.error(f"Unknown unit: {stem}")
         unit = units[stem]
@@ -663,10 +802,19 @@ def main():
         if entries:
             slots[stem] = entries
         data_size += static_data(obj, STATIC_DATA.get(stem, {}), local, image, base)
+        if stem in SCRIPT_DATA:
+            data_size += verify_script_data(obj, SCRIPT_DATA[stem], image, base, sites)
         if stem == "image":
             data_size += image_vtables(obj, weak, local, image, base)
         if stem == "renderer_core":
             data_size += renderer_vtables(obj, weak, local, image, base)
+        if stem == "effector_allocate":
+            data_size += verify_vtable(obj, "??_7OGLEffector@@6B@", 1, local, image, base)
+        if stem in ("program_lifetime", "program_component"):
+            for cls in PROGRAM_TABLES:
+                if cls.endswith("Component") == (stem == "program_component"):
+                    slots_count = 1 if cls.endswith("Component") else 4
+                    data_size += verify_vtable(obj, f"??_7{cls}@@6B@", slots_count, local, image, base, weak)
         if stem == "renderer_cvars":
             data_size += verify_cvars(obj, local, image, base)
         if stem == "texture_state":
@@ -677,11 +825,14 @@ def main():
             print(f"RendOGL export: {name} at {local['_' + name]:#x}")
             data_size += verify_vtable(obj, "??_7CLightOGL@@6B@", 4, local, image, base)
         for symbol, address in FOLDED.get(stem, {}).items():
-            verify(dict(by_va[address], symbol=symbol), obj, local, image, base)
+            verify(dict(by_va[address], symbol=symbol), obj, local, image, base, sites)
         count = size = relocs = 0
         for fn in unit["functions"]:
+            if not (args.all or args.unit) and int(fn["va"], 16) in PENDING:
+                skipped += 1
+                continue
             try:
-                length, fixes = verify(fn, obj, local, image, base)
+                length, fixes = verify(fn, obj, local, image, base, sites)
             except ValueError as error:
                 print(f"FAIL {error}")
                 failures += 1
@@ -690,9 +841,15 @@ def main():
             size += length
             relocs += fixes
         print(f"{stem}: {count}/{len(unit['functions'])} verified, {size} bytes, {relocs} relocations")
+        checked += count
+        code_bytes += size
+        fixes_total += relocs
     if not args.unit:
         total = verify_startup(config["crt_order"], slots, image)
+        check_sites(sites, 0x2009C000, 4 * (total + 2), range(4, 4 * (total + 1), 4))
         print(f"RendOGL: {total} CRT initializers in order; {data_size} initialized data bytes")
+    print(f"RendOGL: {checked} functions verified, {code_bytes} bytes, {fixes_total} COFF relocations; "
+          f"{failures} failed, {skipped} pending skipped")
     return int(bool(failures))
 
 

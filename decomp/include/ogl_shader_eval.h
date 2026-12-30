@@ -1,46 +1,9 @@
 #ifndef SHINE_DECOMP_OGL_SHADER_EVAL_H
 #define SHINE_DECOMP_OGL_SHADER_EVAL_H
 
-#include "ogl_types.h"
-
-union OGLPackedColor {
-    uint u32;
-    uchar b[4];
-};
-
-typedef char OGLPackedColor_size_check[(sizeof(OGLPackedColor) == 4) ? 1 : -1];
-
-struct OGLSceneRenderEntry {
-    uchar pad_00[0x24];
-    OGLPackedColor rgba;
-    uchar pad_28[0x144];
-    float aRender_axis[9];
-    uchar pad_190[0x1cc];
-    float flStart_time;
-    uchar pad_360[0x8c];
-    float aLocal_shadow_light_dir[3];
-};
-
-typedef char OGLSceneRenderEntry_size_check[(sizeof(OGLSceneRenderEntry) == 0x3f8) ? 1 : -1];
-
-struct OGLObjectTransformState {
-    float aOrigin[3];
-    float aBasis[9];
-    float aLocal_view_origin[3];
-    float aLocal_sun_dir[3];
-    float aSun_color[3];
-    uchar pad_54[0x0c];
-    float aModelview_matrix[16];
-};
-
-typedef char OGLObjectTransformState_size_check[(sizeof(OGLObjectTransformState) == 0xa0) ? 1 : -1];
-
-struct OGLViewState {
-    float aOrigin[3];
-    float aForward[3];
-};
-
-typedef char OGLViewState_size_check[(sizeof(OGLViewState) == 0x18) ? 1 : -1];
+#include "ogl_scene_entry.h"
+#include "ogl_view.h"
+#include "ogl_array.h"
 
 enum OGLWaveformKind {
     OGL_WAVE_INVALID = 0,
@@ -74,50 +37,52 @@ typedef char OGLVertexWaveDeform_size_check[(sizeof(OGLVertexWaveDeform) == 0x20
 
 #define EF_NO_DEFORM_EDGES 0x8000u
 
+struct OGLEffectorLayer;
+struct OGLEffector;
+struct OGLClientEffect {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual int UpdateStages(OGLEffector*, OGLSceneRenderEntry*, float);
+};
+
 struct OGLEffector {
-    int pad_00[2];
+    virtual int SunFlaresUpdateStageFrames(OGLSceneRenderEntry*, float);
+    uint render_sort_key;
     uint flags;
-    uchar pad_0c[0x18];
+    uint render_flags;
+    int cull_mode, vertex_format_flags, sort_order, index, media_type;
     char name[64];
+    uchar pad_64[0xc];
+    void* draw_routine;
+    OGLTArray<OGLEffectorLayer> layers;
+    OGLTArray<OGLVertexWaveDeform> vertex_deformations;
+    uchar pad_8c[0x84];
+    OGLClientEffect* client_effect;
+    void *sound_environment, *material;
+    struct OGLLightMaterial* light_material;
+    OGLTArray<struct OGLHardwarePass> hardware_passes;
+    void* surface_settings;
+    ~OGLEffector();
+    OGLEffector* CopyEffectorDeep(OGLEffector*);
 };
 
-typedef char OGLEffector_size_check[(sizeof(OGLEffector) == 0x64) ? 1 : -1];
-
-struct OGLEngineImport {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14();
-    virtual void v15();
-    virtual void __cdecl Printf(const char* fmt, ...);
-};
+typedef char OGLEffector_size_check[(sizeof(OGLEffector) == 0x130) ? 1 : -1];
 
 #define RFI_DISABLE_SUN_SPECULAR 0x1000u
 
-struct OGLDynamicLight {
-    uchar pad_00[0x18];
-    float flRadiusSq;
-    uchar pad_1c[0x0c];
-    float local_position[3];
-    uchar flags;
-    uchar pad_35[3];
-};
-
-typedef char OGLDynamicLight_size_check[(sizeof(OGLDynamicLight) == 0x38) ? 1 : -1];
-
 struct OGLBspFogVolume {
-    uchar pad_00[0x1c];
+    int source_brush_index;
+    float bounds_min[3], bounds_max[3];
     uint packed_color;
     float density_factor;
     float color_rgb[3];

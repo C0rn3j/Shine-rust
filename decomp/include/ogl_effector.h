@@ -7,7 +7,15 @@ struct OGLEffector;
 struct OGLTextureInfo;
 struct OGLSystemFlare {
     static OGLTArray<OGLSystemFlare*> list;
+    char name[32];
+    int count;
+    uchar* entries;
+    ~OGLSystemFlare() {
+        if (entries) delete[] entries;
+        count = 0;
+    }
 };
+typedef char CheckSystemFlare[sizeof(OGLSystemFlare) == 40 ? 1 : -1];
 
 struct OGLEffectorManager {
     void *script_hash_sw, *script_hash_hw;
@@ -20,6 +28,20 @@ struct OGLEffectorManager {
     int LoadWildcardTextureSequence(int, uint, OGLTextureInfo**, char*);
     OGLEffector* EffectorFindOrCreate(char*, int, int, uint);
     OGLEffector* CloneEffectorPreservingRegistryIndex(OGLEffector*);
+    OGLEffector* EffectorAllocate(int media_type, int slot);
+    void ParseEffectorWaveform(struct OGLEffectorWaveform*, char*);
+    void ParseEffectorVertexDeform(OGLEffector*, char*, char*);
+    int EffectorCompileLightStyle(OGLEffector*, int, char*);
+    void ParseEffectorSideMaterial(OGLEffector*, char*, struct OGLLightMaterialColors*, char*);
+    int EffectorCompileDeclaredLightMaterial(OGLEffector*, char*, char*);
+    int EffectorCompileTexCoordTurbulence(struct OGLTexCoordWave*, OGLEffector*, char*);
+    int EffectorCompileTexCoordScale(struct OGLTexCoordPair*, OGLEffector*, char*);
+    int EffectorCompileTexCoordScroll(OGLTexCoordPair*, OGLEffector*, char*, int);
+    int EffectorCompileTexCoordStretch(OGLTexCoordWave*, OGLEffector*, char*);
+    int EffectorCompileTexCoordTransform(struct OGLTexCoordTransform*, OGLEffector*, char*);
+    int EffectorCompileTexCoordRotate(OGLTexCoordPair*, OGLEffector*, char*);
+    void ParseEffectorTextureCoordinateModifiers(OGLEffector*, struct OGLEffectorLayer*, char*,
+                                                struct OGLTextureLayer*);
     void FinalizeEffectorRenderLayers(OGLEffector*);
     int ParseEffectorScriptNameList(char*);
 };

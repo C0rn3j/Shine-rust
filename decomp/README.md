@@ -116,11 +116,11 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **938 / 961** tracked functions matched | **117,118 / 130,261** bytes in matched functions (89.9%) | **123,228 / 130,261** masked bytes (94.6%).
+**RendOGL:** **1,053 / 1,100** tracked functions matched | **146,330 / 169,954** bytes in matched functions (86.1%) | **157,864 / 169,954** masked bytes (92.9%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
-After rebuilding, run `python3 scripts/verify_rendogl.py` to check the fully matched units at the original addresses. `--all` includes unfinished units and exits nonzero while any comparison fails. `--unit qgl_log` checks a single unit. The verifier resolves COFF calls, local labels, jump tables, imports and globals, checks literal contents at the addresses used in the DLL, and compares mapped VC6 handler thunks and FuncInfo records separately. It relies on the selected image's layout. The linker layout, global data, shared RTTI and PE headers still need independent reconstruction. Run `python3 scripts/test-verify-rendogl.py` for positive and negative tests.
+After rebuilding, run `python3 scripts/verify_rendogl.py` to check matched functions at the original addresses. Only the individual addresses in `PENDING` are skipped. `--all` includes unfinished functions and exits nonzero while any comparison fails. `--unit qgl_log` checks every function in a single unit. The verifier resolves COFF calls, local labels, jump tables, imports and globals, checks literal contents at the addresses used in the DLL, and compares mapped VC6 handler thunks and FuncInfo records separately. It checks rebasing sites against the PE HIGHLOW directory using `pe_relocations.py`. The linker layout, remaining global data, shared RTTI and PE headers still need independent reconstruction. Run `python3 scripts/test-verify-rendogl.py` for positive and negative tests.
 
 ### Renderer startup and shared data
 
@@ -136,7 +136,13 @@ The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the
 
 `renderer_draw.cpp`, `texture_state.cpp`, `pbuffer.cpp`, `lightmap.cpp`, `light_styles.cpp` and `material_lookup.cpp` match at their original addresses. The verifier checks the six filter records, including their name pointers, and the 3×3 mipmap shift table. The model-loading flag conversion, video pixel upload and both RGBA mipmap loops still differ. The lightmap style update itself remains external.
 
-`nv_commands.cpp` reproduces script selection, redirection of 12 active GL slots, command recording and replay. `nv_texture.cpp` and `nv_stages.cpp` reproduce the instruction and stage arrays, validation, padding and dispatch, including three switch tables. `nv_lexer.cpp` shares scanner operations between both languages. Its two refill routines still differ; tokenization and parsing remain external. `verify_rendogl.py --all` checks 12,558 bytes of scanner tables along with the matching functions in this partial unit.
+`nv_commands.cpp` reproduces script selection, redirection of 12 active GL slots, command recording and replay. `nv_texture.cpp` and `nv_stages.cpp` reproduce the instruction and stage arrays, validation, padding and dispatch, including three switch tables. `nv_lexer.cpp` shares scanner operations between both languages. Its two refill routines still differ; NVIDIA tokenization and parsing remain external. The verifier checks 12,558 bytes of scanner tables.
+
+`program_lookup.cpp`, `pixel_shader.cpp` and `vertex_program.cpp` reproduce registry lookup, static command recording, dynamic dispatch, NV program upload and parameter binding. The vertex script parser and vertex program destructor still differ. The verifier checks five program vtables, two parameter component vtables and the folded interface stubs. The effector script units cover token extraction, waveforms, vertex deformations, light styles, two-sided materials and texture-coordinate modifiers. Their keyword comparisons include token IDs, literal pointers, terminators and rebasing sites.
+
+### Views and BSP traversal
+
+`bsp_leaf.cpp`, `bsp_walk.cpp` and `bsp_world.cpp` match all three traversal paths, including light-mask splitting and visibility stamps. The PVS update, frame orchestration, view overlay, render-key sorting and some frustum and viewport calculations still differ. `ogl_scene_entry.h` shares the 0x46c-byte scene entry across SMD, shader and renderer code; `ogl_render_key.h` declares the common 65,536-entry render queue.
 
 ### `src/RendOGL/color.cpp` and `script_values.cpp` (16 / 16 matched — 5,597 B)
 

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from verify_rendogl import (HANDLERS, image_vtables, initializers, static_data, verify,
                             verify_descriptors, verify_export, verify_startup,
-                            verify_texture_filters, verify_vtable)
+                            verify_script_data, verify_texture_filters, verify_vtable)
 
 
 class VerifyTests(unittest.TestCase):
@@ -30,6 +30,36 @@ class VerifyTests(unittest.TestCase):
 
     def test_relative_call_local_label_and_literal_addend(self):
         self.assertEqual(self.compare(), (14, 3))
+
+    def test_rebasing_requires_both_absolute_operands_and_excludes_relative_call(self):
+        args = (self.fn, (self.sections, self.symbols), self.known, self.image, 0x1000)
+        self.assertEqual(verify(*args, sites=[0x1005, 0x1009]), (14, 3))
+        for sites in ([], [0x1009], [0x1001, 0x1005, 0x1009]):
+            with self.assertRaisesRegex(ValueError, "PE HIGHLOW mismatch"):
+                verify(*args, sites=sites)
+
+    def test_operand_crosses_function_end(self):
+        self.relocs.append((13, 2, 6))
+        with self.assertRaisesRegex(ValueError, "unsupported relocation"):
+            self.compare()
+
+    def test_keyword_records_require_correct_token_string_and_rebasing(self):
+        data = struct.pack("<IIII", 1, 0, 0, 0)
+        symbols = {0: ("_DAT_00001000", 1, 0), 1: ("??_C@word", 2, 0)}
+        records = [(4, 1, 6)]
+        obj = ({1: (data, records), 2: (b"Wave\0", [])}, symbols)
+        image = struct.pack("<IIII", 1, 0x1010, 0, 0) + b"Wave\0"
+        def check(binary):
+            return verify_script_data(obj, [(0x1000, 1)], binary, 0x1000, [0x1004])
+        self.assertEqual(check(image), 16)
+        for offset in (0, 4, 8, 16):
+            changed = bytearray(image)
+            changed[offset] ^= 1
+            with self.assertRaises(ValueError):
+                check(changed)
+        records.clear()
+        with self.assertRaisesRegex(ValueError, "script data layout"):
+            check(image)
 
     def test_wrong_call_target(self):
         self.known["_callee"] += 1

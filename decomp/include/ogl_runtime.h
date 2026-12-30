@@ -10,7 +10,8 @@ struct OGLAllocator {
 };
 
 struct OGLRuntimeImports {
-    void* reserved[15];
+    void* reserved[14];
+    void (__cdecl *print)(void*, const char*, ...);
     void (__cdecl *log)(void*, int, const char*, ...);
     void (__cdecl *fatal)(void*, const char*, ...);
     void (__cdecl *unwind)(void*, const char*, ...);

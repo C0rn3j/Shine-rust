@@ -1,7 +1,3 @@
-#include "ogl_array.h"
-
-struct OGLVertexProgram {
-    static OGLTArray<OGLVertexProgram*> registry;
-};
+#include "ogl_programs.h"
 
 OGLTArray<OGLVertexProgram*> OGLVertexProgram::registry;

@@ -8,7 +8,6 @@ double __cdecl pow(double x, double y);
 #pragma intrinsic(pow)
 
 // External globals.
-extern OGLEngineImport* g_pEngine_import;
 extern OGLSceneRenderEntry* g_pCurrent_render_entity;
 extern int g_nScript_color_bgr_swap;
 extern void* g_pBatch_vertex_buffer;
@@ -92,7 +91,7 @@ static __forceinline float LookupFogFactorImpl(float s, float t) {
 float __cdecl EvaluateEffectorWaveformAtGlobalTime(OGLEffectorWaveform* waveform) {
     switch (waveform->kind) {
     case OGL_WAVE_INVALID:
-        g_pEngine_import->Printf("EvalWaveForm called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
+        g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
         return 1.0f;
     case OGL_WAVE_SIN: {
         int idx = QRound((float)((g_flRender_frame_delta * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
@@ -123,7 +122,7 @@ float __cdecl EvaluateEffectorWaveformAtGlobalTime(OGLEffectorWaveform* waveform
         return (1.0f - g_aWave_hill_table[idx]) * waveform->amplitude + waveform->base;
     }
     default:
-        g_pEngine_import->Printf("EvalWaveForm: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
+        g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
         return 1.0f;
     }
 }
@@ -133,7 +132,7 @@ float __cdecl EvaluateEffectorWaveformAtInput(OGLEffectorWaveform* waveform, flo
     if (waveform->clamp_mode == 0) {
         switch (waveform->kind) {
         case OGL_WAVE_INVALID:
-            g_pEngine_import->Printf("EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
+            g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
             return 1.0f;
         case OGL_WAVE_SIN: {
             int idx = QRound((float)((input * waveform->frequency + waveform->phase) * 1024.0)) & 0x3ff;
@@ -164,13 +163,13 @@ float __cdecl EvaluateEffectorWaveformAtInput(OGLEffectorWaveform* waveform, flo
             return (1.0f - g_aWave_hill_table[idx]) * waveform->amplitude + waveform->base;
         }
         default:
-            g_pEngine_import->Printf("EvalWaveForm2: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
+            g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm2: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
             return 1.0f;
         }
     } else {
         switch (waveform->kind) {
         case OGL_WAVE_INVALID:
-            g_pEngine_import->Printf("EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
+            g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm2 called with 'EWF_None' in Effector '%s'\n", g_pCurrent_batch_effector->name);
             return 1.0f;
         case OGL_WAVE_SIN: {
             int idx = QRoundSigned((float)((input * waveform->frequency + waveform->phase) * 1024.0));
@@ -215,7 +214,7 @@ float __cdecl EvaluateEffectorWaveformAtInput(OGLEffectorWaveform* waveform, flo
             return (1.0f - g_aWave_hill_table[idx]) * waveform->amplitude + waveform->base;
         }
         default:
-            g_pEngine_import->Printf("EvalWaveForm2: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
+            g_pEngine_import->methods->fatal(g_pEngine_import, "EvalWaveForm2: bad EWF '%d' in Effector '%s'\n", waveform->kind, g_pCurrent_batch_effector->name);
             return 1.0f;
         }
     }
@@ -364,7 +363,7 @@ void __cdecl ComputeVertexSpecularAlphaWithPointLights(void) {
     }
     for (int i = 0; i < g_nActive_dlight_count; i++) {
         if ((g_pActiveDlights[i].flags & 1) == 0) {
-            AccumulatePointLightSpecularAlpha(g_pActiveDlights[i].local_position, g_pActiveDlights[i].flRadiusSq);
+            AccumulatePointLightSpecularAlpha(g_pActiveDlights[i].local_position, g_pActiveDlights[i].radius);
         }
     }
 }

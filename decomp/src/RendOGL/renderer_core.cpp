@@ -31,7 +31,7 @@ OGLRenderer::~OGLRenderer() {
 OGLRenderer::OGLRenderer(uint first, uint second) {
     windows_gl_initialized = 0;
     g_pActive_renderer = this;
-    memset(windows_display, 0, 0x918);
+    memset(&windows_display, 0, 0x918);
     sentinel_430c = -1;
     sentinel_4314 = -1;
     g_nRender_frame_counter = 0;

@@ -119,6 +119,21 @@ The low 16 bits of the instruction select the operation; bits 10–13 encode
 the stage within a multi-stage operation. The matched dispatch at `0x20054d10`
 includes separate cases for each intermediate dot-product stage.
 
+`ParsePixelShaderScripts` (`0x2006e460`) recognizes static and dynamic
+texture shaders and combiners. `CompileAndUploadPixelShader` (`0x2006e650`)
+sets the compiled flag before attempting either recording. It retains a
+zero-terminated stream only when the parser returns commands without errors.
+`BindOrDisablePixelShader` (`0x2006e820`) replays a retained stream or parses
+the source on demand. A failed static recording can therefore take the same
+bind path as a dynamic script.
+
+`ParseVertexProgramParameterVector` (`0x20081bb0`) appends a register index
+and four component pointers to the static or dynamic list. `Comp` advances
+the component index. `All` loops over the remaining positions but passes
+index zero on every call and leaves the next `Comp` index unchanged. The
+matched upload diagnostic (`0x200822c0`) starts ten characters before the
+driver's reported error position, without clamping the start to zero.
+
 ### Startup renderer allocation and initialization
 
 The new `OGLRendererStartupPartial` is a startup-oriented overlapping view of
@@ -1187,6 +1202,14 @@ no-PVS fallback writes its counter to +0x04 instead; alternate traversal
 (`0x20048570`) compares +0x08. The code mismatch is static evidence, not proof
 of a user-visible defect; reachability and runtime effects remain unverified.
 
+`OccludeBspWorld` (`0x200489f0`) caps the light count at 32 before optionally
+adding a detail light at the view origin. The initial mask uses an x86 shift
+by CL followed by a decrement: counts 32 and 33 produce masks 0 and 1.
+`TraverseVisibleBspWithDynamicLights` (`0x20048180`) splits that mask using
+signed distance to each node plane. All three traversal paths visit the front
+child recursively, then iterate down the back child. They drop frustum planes
+that fully contain the current bounds from subsequent tests.
+
 #### BSP disk, brush, texture and fog records
 
 The Ghidra database now has separate, still-partial disk views for planes
@@ -1347,7 +1370,14 @@ first texture are checked, but no local zero-count guard precedes that division.
 Valid input constraints, runtime behavior, modifier parameter units, and
 floating-point rounding remain unverified.
 
-#### Texture-coordinate modifier parser follow-up
+#### Texture-coordinate modifier parser
+
+`ParseEffectorTextureCoordinateModifiers` (`0x2003c4b0`) allocates a separate
+12- or 28-byte record per modifier. It appends the pointer on success, deletes
+the record on failure and shrinks the pointer array after parsing. `Scroll`
+and `ConstScroll` share a parser and supply different evaluator tags (3 and 4).
+The outer parser checks the value or name for nonempty input but passes only
+the value to the nested parser.
 
 The script token tables and compilers at `0x2003bc80`–`0x2003c480` establish
 the following field associations, not necessarily the evaluator's units:

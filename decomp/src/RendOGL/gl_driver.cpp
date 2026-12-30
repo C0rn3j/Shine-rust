@@ -28,7 +28,7 @@ extern "C" void __cdecl WriteRendererLogIfEnabled(void* renderer, const char* fo
 }
 
 // 0x20059ca0
-extern "C" const char* __stdcall GetOpenGLErrorString(uint error) {
+const char* OGLRenderer::GetOpenGLErrorString(uint error) {
     if (!error) return "no error";
     if (error == 0x501) return "invalid value";
     if (error == 0x500) return "invalid enum";

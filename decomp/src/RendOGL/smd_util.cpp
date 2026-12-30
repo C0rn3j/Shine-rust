@@ -1,12 +1,5 @@
 #include "ogl_smd.h"
 
-extern "C" {
-
-extern uint g_render_key_queue_count;
-extern uint g_aRender_key_queue[131072];
-
-} // extern "C"
-
 extern void __fastcall ResetSmdRenderElementBaseVtable(OGLRenderElementBase* self);
 
 // 0x2001c320: OGLSmdModel::ReturnOneSmdModelSlot
@@ -102,24 +95,6 @@ int OGLSmdModel::GetSmdBoneMaterialCount(int bone_index) {
     return bones.data[bone_index]->material_count;
 }
 
-// OGLTArray<T> method definitions
-template <class T>
-void OGLTArray<T>::Shrink() {
-    if (count > 0) {
-        if (capacity < count) {
-            g_pEngine_import->methods->fatal(g_pEngine_import,
-                "Assert: Shine fatal error <%s>. Module: <%s>. Line: %d",
-                "mnMax>=mnUse",
-                "..\\..\\Shared/TArray.h",
-                0x30);
-        }
-        if (capacity != count) {
-            capacity = count;
-            data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
-        }
-    }
-}
-
 template <class T>
 void OGLTArray<T>::Realloc() {
     data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
@@ -176,8 +151,8 @@ extern "C" {
 static inline void EnqueueRenderEntry(uint render_element, int render_index, OGLSmdShaderRef* key_source, uint key_flags) {
     uint idx = g_render_key_queue_count & 0xffffu;
     g_render_key_queue_count++;
-    g_aRender_key_queue[idx * 2] = (((uint)render_index << 0x11) | key_flags) << 1 | key_source->sort_bits;
-    g_aRender_key_queue[idx * 2 + 1] = render_element;
+    g_aRender_key_queue[idx].key = (((uint)render_index << 0x11) | key_flags) << 1 | key_source->sort_bits;
+    g_aRender_key_queue[idx].element = render_element;
 }
 
 // 0x2001c8c0: QueuePackedRenderEntry

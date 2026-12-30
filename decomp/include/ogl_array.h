@@ -42,6 +42,23 @@ static inline void* ReallocateMemory(void* ptr, int size, const char* tag) {
 }
 
 template <class T>
+void OGLTArray<T>::Shrink() {
+    if (count > 0) {
+        if (capacity < count) {
+            g_pEngine_import->methods->fatal(g_pEngine_import,
+                "Assert: Shine fatal error <%s>. Module: <%s>. Line: %d",
+                "mnMax>=mnUse",
+                "..\\..\\Shared/TArray.h",
+                0x30);
+        }
+        if (capacity != count) {
+            capacity = count;
+            data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
+        }
+    }
+}
+
+template <class T>
 void OGLTArray<T>::Grow(int additional_count) {
     count += additional_count;
     if (count > capacity) {

@@ -9,9 +9,18 @@ struct OGLTextureProcedure;
 struct OGLTextureLayer;
 struct OGLSystemFlare;
 struct OGLRenderElementBase;
+struct OGLFanInputVertex2D;
 struct OGLFanInputVertex3D;
-struct OGLWorldFogConfig;
+struct OGLWorldFogConfig {
+    char* mode_name;
+    float color[3], density_or_distance;
+};
 struct OGLRenderFrameInput;
+struct OGLViewState;
+struct OGLDynamicLight;
+struct OGLParticleStage;
+struct OGLBspTraversalNode;
+struct OGLBspLeaf;
 struct OGLRectXYWH { int x, y, width, height; };
 
 struct OGLStartupFont {
@@ -49,6 +58,7 @@ struct OGLByteArray : OGLByteStorage {
 };
 
 struct OGLRendererBase {
+    void QueueTriangleFanFromVertices(int, int, OGLFanInputVertex2D*);
 #define OGL_BASE(ret, name, args) virtual ret name args;
 #define OGL_GL(ret, name, args) virtual ret name args = 0;
 #define OGL_DESTRUCTOR virtual ~OGLRendererBase();
@@ -61,17 +71,26 @@ struct OGLRendererBase {
     struct ManagedArray : OGLByteArray {
         ~ManagedArray() { ClearByteArrayAndReserve(0); }
     } byte_array;
-    uchar unknown_2c[4], texture_environment[2], unknown_32[6];
+    uchar unknown_2c[4], texture_environment[8];
     OGLStartupFont fonts[8];
     uint unknown_42f8;
     int selected_font_index;
     uint feature_flags;
-    int buffers_cleared, unknown_4308, sentinel_430c, unknown_4310, sentinel_4314, unknown_4318;
+    int buffers_cleared, unknown_4308, sentinel_430c;
+    OGLBspLeaf* view_leaf;
+    int sentinel_4314;
+    OGLBspLeaf* sky_leaf;
     float depth_near, depth_far;
     int unknown_4324, unknown_4328;
-    uchar fog_and_view[0x28];
+    int fog_mode;
+    float fog_color[3], unknown_433c, fog_density_or_distance;
+    int view_pass_index, draw_special_entities, portal_view_count, current_portal_view;
     struct _iobuf* opengl_log_file;
-    uchar batch_counters[0x20];
+    struct BatchCounters {
+        int batches, vertices, layer_indices, indices, elements;
+        float overdraw;
+        int unfinished_fences, fences;
+    } batch_counters;
     OGLTextureInfo *missing_texture, *white_texture, *spot_texture, *unknown_4384, *fog_texture;
     int overbright_bits;
     float identity_light;
@@ -87,19 +106,26 @@ struct OGLRenderer : OGLRendererBase {
 #undef OGL_BASE
 #undef OGL_GL
 #undef OGL_DESTRUCTOR
-    uchar windows_display[0x1c];
+    struct WindowsDisplay {
+        int unknown_00, driver_kind;
+        uchar rest[0x14];
+    } windows_display;
     char driver_path[80];
     void* gl_library;
     void* gdi_library;
     uchar context[0x68];
     int libraries_loaded;
-    uchar context_tail[0x10];
+    int unknown_447c;
+    void* device_context;
+    uchar context_tail[8];
     uchar gamma_table[256], identity_table[256];
     unsigned short saved_device_ramp[3][256];
     int filter_enums[2];
     uint bound_texture[2];
     int active_texture_unit;
-    uchar tail[0x20];
+    uchar unknown_4ca0[0x18];
+    uint enabled_light_mask;
+    uint packed_render_state;
     uchar texgen_mode[2], unknown_4cc2[2];
 
     OGLRenderer(uint arg1, uint arg2);
@@ -109,6 +135,36 @@ struct OGLRenderer : OGLRendererBase {
     void VisitRendererConfigurationWithLocalCallbacks();
     void VisitRendererConfigurationWithEngineCallbacks();
     void OpenGLApplyPackedRenderState(uint flags);
+    void InitializeOpenGLRenderState();
+    void SetCullModeCached(int mode);
+    void DrawStencilShadowFullscreenOverlay();
+    int RenderParticlePointsOrLines(OGLParticleStage*, int);
+    void ConfigureAndEnableGlLight(int, float*, float*, float*, float, float, float);
+    void SetOrthographic2DViewport(int width, int height);
+    void ApplyRendererFogState();
+    void DrawFrameViewportBorderRegions();
+    void ResetSceneRenderQueues();
+    void BeginSceneAndResetRenderQueues();
+    void AccumulateOverdrawAndFinishScene();
+    void DrawDynamicLightDebugMarker(OGLDynamicLight*);
+    void RenderSecondaryViewWithSavedState();
+    void RenderViewAndCollectVisibleScene(OGLViewState*);
+    void SetPerspectiveProjectionAndViewport();
+    void OccludeBspWorld();
+    void UpdateBspPotentialVisibility();
+    void RenderGlobalSunFlareElements(OGLSystemFlare*);
+    void DrawViewEnvironmentalOverlay();
+    void SubmitBspLeafSurfacesWithLightMask(OGLBspTraversalNode*, uint);
+    void TraverseVisibleBspWithDynamicLights(OGLBspTraversalNode*, uint, uint);
+    void TraverseVisibleBspWithoutDynamicLights(OGLBspTraversalNode*, uint);
+    void TraverseVisibleBspAlternatePass(OGLBspTraversalNode*, uint);
+    void OccludeAndQueueSceneObjects();
+    void RenderQueuedBillboardsAndBeamQuads();
+    void ResetWorldTransformAndViewState();
+    void BuildViewFrustumSidePlanes();
+    void CollectVisibleWorldAndSceneItems();
+    void RenderSortedSurfaceRange(int first, int end);
+    const char* GetOpenGLErrorString(uint error);
     void BindTexture2DCached(uint handle);
     void SelectOpenGLTextureUnitCached(int unit);
     void SetTextureEnvironmentModeCached(uchar mode, int unit);

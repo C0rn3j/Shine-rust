@@ -2,6 +2,7 @@
 #define SHINE_DECOMP_OGL_SMD_H
 
 #include "ogl_array.h"
+#include "ogl_render_key.h"
 
 struct OGLStride2  { uchar b[2];  };
 struct OGLStride4  { uchar b[4];  };
@@ -99,16 +100,11 @@ struct OGLRenderElementBase {
 
     OGLRenderElementBase();
     void* DeleteSmdRenderElementBase(uchar flags);
+    int CheckElementSphereOutsideFrustum(struct OGLSceneRenderEntry*);
+    int ValidateEffectorTextureSequenceLinks(struct OGLEffector*, OGLSceneRenderEntry*, float);
 };
 
 typedef char OGLRenderElementBase_size_check[(sizeof(OGLRenderElementBase) == 16) ? 1 : -1];
-
-struct OGLRenderKeyPair {
-    uint key;
-    uint element;
-};
-
-typedef char OGLRenderKeyPair_size_check[(sizeof(OGLRenderKeyPair) == 8) ? 1 : -1];
 
 struct OGLSmdShaderRef {
     uint pad_00;

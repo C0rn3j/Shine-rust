@@ -2,6 +2,7 @@
 #include "ogl_tagged_new.h"
 #include "ogl_array.h"
 #include "ogl_cvars.h"
+#include "ogl_trace.h"
 
 struct OGLModelBase;
 struct OGLEffector;
@@ -13,6 +14,7 @@ typedef short (__cdecl *SwapShort)(short);
 typedef int (__cdecl *SwapLong)(int);
 typedef float (__cdecl *SwapFloat)(float);
 typedef void (__cdecl *SetCvarString)(const char*, const char*);
+typedef void (__cdecl *SetLightStyle)(int, const char*);
 
 struct OGLFactoryInterface {
     OGLAllocator* allocator;
@@ -30,11 +32,14 @@ struct OGLFactoryInterface {
     int special_mode;
     void* materials;
     int* material_count;
-    void *find_material, *set_lightstyle, *copy_lightstyle, *load_sound;
+    void* find_material;
+    SetLightStyle set_lightstyle;
+    void *copy_lightstyle, *load_sound;
     OGLCvarCallback register_cvar, unregister_cvar;
     void* find_cvar;
     SetCvarString set_cvar;
-    void *trace, *sweep_trace, *set_box_hull;
+    OGLEngineTrace trace;
+    void *sweep_trace, *set_box_hull;
     int* debug_key;
     void **window_handle, **instance, **window_proc;
     int lightmap_build_mode;
@@ -71,10 +76,12 @@ SwapLong g_pfnBig_long, g_pfnLittle_long;
 SwapFloat g_pfnBig_float, g_pfnLittle_float;
 int *g_pScreen_cursor_x, *g_pScreen_cursor_y, *g_pEngine_material_count;
 void *g_pEngine_materials, *g_pfnEngine_find_or_create_material;
-void *g_pfnEngine_trace, *g_pfnWorld_sweep_trace, *g_pfnWorld_set_box_hull_bounds;
+OGLEngineTrace g_pfnEngine_trace;
+void *g_pfnWorld_sweep_trace, *g_pfnWorld_set_box_hull_bounds;
 int* g_pResource_reload_flag;
 double g_dblSeconds_per_cpu_cycle;
-void *g_pfnSet_lightstyle, *g_pfnEngine_copy_lightstyle;
+SetLightStyle g_pfnSet_lightstyle;
+void* g_pfnEngine_copy_lightstyle;
 OGLCvarCallback g_pfnRegister_cvar, g_pfnUnregister_cvar;
 void* g_pfnCvar_find;
 SetCvarString g_pfnSet_cvar_string;

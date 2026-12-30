@@ -34,7 +34,9 @@ struct OGLEffectorTextureSequence {
 
 struct OGLEffectorLayer {
     OGLTArray<OGLTextureLayer*> texture_layers;
-    uchar remaining_fields[44];
+    uchar generation[24];
+    uint state_flags, alt_state_flags, color_mask_or_param, fog_attenuation_mode;
+    int is_temp_copy;
 };
 typedef char CheckLayerSize[sizeof(OGLEffectorLayer) == 56 ? 1 : -1];
 struct OGLTextureLayer {
@@ -42,8 +44,7 @@ struct OGLTextureLayer {
     OGLTextureProcedure* procedure;
     OGLEffectorTextureSequence* animation;
     uchar texgen[4];
-    void** modifiers;
-    int modifier_count, modifier_capacity;
+    OGLTArray<struct OGLTexCoordModifier*> modifiers;
     uint map_type;
     int DisableTextureLayerTexgen(int unit);
     int BindTextureLayerAndApplyTexgen(int pass, int unit);
@@ -63,7 +64,7 @@ extern OGLRenderer* g_pActive_renderer;
 extern CLightOGL* g_pLightmap_manager;
 extern uint g_texture_upload_pixel_format;
 extern int g_nMax_texture_size;
-extern void* g_pBsp_world;
+extern struct OGLBspLightmapWorld* g_pBsp_world;
 OGLTextureInfo* __cdecl CreateOrUpdateTextureFromPixels(char*, int, uint, uint, uchar*, int,
                                                        uint, OGLTextureInfo*, uint);
 OGLTextureInfo* __cdecl LoadTextureFromArchiveOrImage(char*, uint, int, uint, int, uint);

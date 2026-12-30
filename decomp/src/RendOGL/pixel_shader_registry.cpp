@@ -1,7 +1,3 @@
-#include "ogl_array.h"
-
-struct OGLPixelShader {
-    static OGLTArray<OGLPixelShader*> registry;
-};
+#include "ogl_programs.h"
 
 OGLTArray<OGLPixelShader*> OGLPixelShader::registry;
