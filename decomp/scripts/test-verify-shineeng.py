@@ -35,11 +35,12 @@ class ShineEngChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 list(initializer_targets(({1: (bytes(8), records)}, symbols), known))
 
-    def test_initializer_subsequence(self):
+    def test_initializer_table(self):
         image = struct.pack("<450I", *range(1, 451))
         base = 0x10168004
-        check_order(image, base, [1, 10, 450])
-        for invalid in [[11, 10], [2, 2], [451]]:
+        targets = list(range(1, 451))
+        check_order(image, base, targets)
+        for invalid in [targets[1:], targets + [451], [2, 1] + targets[2:], [2] + targets[1:]]:
             with self.assertRaises(ValueError):
                 check_order(image, base, invalid)
 

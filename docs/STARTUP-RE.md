@@ -10,11 +10,26 @@ proof that all startup paths have been traced.
 The CRT initializer table has 450 non-null pointers at `10168004..10168708`.
 Of these, 435 call an initialization helper and tail-jump to a helper that
 registers cleanup through `RegisterExitCallback` (`10150a1b`). The other 15
-jump directly to an initializer. The [VC6 registration units](../decomp/src/ShineEng/registration/)
-preserve the relative table order of the objects they define. VC6 shares
+jump directly to an initializer. The [VC6 registration units](../decomp/src/ShineEng/registration/),
+hierarchy and color tables reproduce all 450 entries in order when their
+COFF relocations are resolved at the original addresses. VC6 shares
 destructor guard bits within a translation unit. The AI world and extended
 data classes each share a guard byte between the registry and hierarchy
 node (masks 1 and 2); the name table uses the same pattern for its two arrays.
+
+Two ten-byte helpers tail-jump to separate constructors. `10123b40` loads
+`10348d98` and jumps to `10124250` (the command argument fallback and raw
+tail); `101478e0` loads `1046cbd0` and jumps to `1013b220` (four zeroed CPU
+info words). Ghidra includes the destination instructions in each helper's
+body size. The [C++ comparison](../decomp/src/ShineEng/startup.cpp) checks
+both source and destination ranges separately.
+
+`1012d4f0` stores the result of [WinsockLoadFunctions](../decomp/src/ShineEng/winsock.cpp)
+in `103b1a60`. The loader checks for `" -notcp"` and `" -NOTCP"` as substrings,
+then loads `wsock32.dll` and resolves 20 names in order. A failed lookup
+returns zero and leaves earlier function pointers in place. `1012f7a0`
+publishes the memory allocator pointer before installing the concrete pool
+vtable and jumping to `101306b0`.
 
 The calls distinguish 170 tagged AI registrations (`10149ba0`), 106 factories
 (`1014a030`), 100 hierarchy nodes (`1014c1c0`) and 28 named callbacks

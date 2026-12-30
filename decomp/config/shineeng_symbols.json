@@ -185,9 +185,52 @@
           "size": 4
         },
         {
-          "symbol": "$T453",
+          "symbol": "$T485",
           "va": "0x1015c9e0",
           "size": 12
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/registration/network.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ThunkInitClientNetworkGlobals_10001010",
+          "va": "0x10001000",
+          "end_va": "0x10001005",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "InitClientNetworkGlobals_10001010",
+          "va": "0x10001010",
+          "end_va": "0x1000106d",
+          "symbol": "_$E1"
+        },
+        {
+          "name": "ThunkInitDatagramDriverGlobal_10004430",
+          "va": "0x10004420",
+          "end_va": "0x10004425",
+          "symbol": "_$E5"
+        },
+        {
+          "name": "InitDatagramDriverGlobal_10004430",
+          "va": "0x10004430",
+          "end_va": "0x10004451",
+          "symbol": "_$E4"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7DatagramDriver@@6B@",
+          "va": "0x101563a0",
+          "size": 60
         }
       ]
     },
@@ -302,14 +345,133 @@
       ]
     },
     {
+      "source": "src/ShineEng/registration/client_runtime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "InitStatic_ClientGameStaticConstruct_1000be70",
+          "va": "0x1000be70",
+          "end_va": "0x1000be7a",
+          "symbol": "_$E8"
+        },
+        {
+          "name": "ClientGameStaticConstruct",
+          "va": "0x1000be80",
+          "end_va": "0x1000be8a",
+          "symbol": "_$E5"
+        },
+        {
+          "name": "RegisterExitCallback_1000bea0",
+          "va": "0x1000be90",
+          "end_va": "0x1000be9c",
+          "symbol": "_$E7"
+        },
+        {
+          "name": "ExitCallback_1000bea0",
+          "va": "0x1000bea0",
+          "end_va": "0x1000beaa",
+          "symbol": "_$E6"
+        },
+        {
+          "name": "ResetClientEntityEffectSlots",
+          "va": "0x1000f1c0",
+          "end_va": "0x1000f1c5",
+          "symbol": "_$E11"
+        },
+        {
+          "name": "ResetClientEntityEffectSlots",
+          "va": "0x1000f1d0",
+          "end_va": "0x1000f20d",
+          "symbol": "_$E10"
+        },
+        {
+          "name": "InitStatic_ServerObjectStaticConstruct_10015f70",
+          "va": "0x10015f70",
+          "end_va": "0x10015f7a",
+          "symbol": "_$E16"
+        },
+        {
+          "name": "ServerObjectStaticConstruct",
+          "va": "0x10015f80",
+          "end_va": "0x10015f8a",
+          "symbol": "_$E13"
+        },
+        {
+          "name": "RegisterExitCallback_10015fa0",
+          "va": "0x10015f90",
+          "end_va": "0x10015f9c",
+          "symbol": "_$E15"
+        },
+        {
+          "name": "ExitCallback_10015fa0",
+          "va": "0x10015fa0",
+          "end_va": "0x10015faa",
+          "symbol": "_$E14"
+        },
+        {
+          "name": "ThunkNoOpStaticInit_10016330",
+          "va": "0x10016320",
+          "end_va": "0x10016325",
+          "symbol": "_$E19"
+        },
+        {
+          "name": "NoOpStaticInit_10016330",
+          "va": "0x10016330",
+          "end_va": "0x10016331",
+          "symbol": "_$E18"
+        },
+        {
+          "name": "InitStatic_InitializeClientSubobjectsWrapper_10019eb0",
+          "va": "0x10019eb0",
+          "end_va": "0x10019eba",
+          "symbol": "_$E24"
+        },
+        {
+          "name": "InitializeClientSubobjectsWrapper",
+          "va": "0x10019ec0",
+          "end_va": "0x10019eca",
+          "symbol": "_$E21"
+        },
+        {
+          "name": "RegisterExitCallback_10019ee0",
+          "va": "0x10019ed0",
+          "end_va": "0x10019edc",
+          "symbol": "_$E23"
+        },
+        {
+          "name": "ExitCallback_10019ee0",
+          "va": "0x10019ee0",
+          "end_va": "0x10019eea",
+          "symbol": "_$E22"
+        },
+        {
+          "name": "ResetClientHudWeaponStateThunk",
+          "va": "0x1001f9d0",
+          "end_va": "0x1001f9d5",
+          "symbol": "_$E27"
+        },
+        {
+          "name": "ResetClientHudWeaponState",
+          "va": "0x1001f9e0",
+          "end_va": "0x1001fa1f",
+          "symbol": "_$E26"
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/registration/client_arrays.cpp",
       "compiler": "msvc6.4",
       "flags": [
         "/nologo",
         "/c",
         "/O2",
-        "/G5",
-        "/GX"
+        "/G5"
       ],
       "functions": [
         {
@@ -337,220 +499,280 @@
           "symbol": "_$E6"
         },
         {
+          "name": "InitializeUIWrapperAndExitHandler",
+          "va": "0x10026030",
+          "end_va": "0x1002603a",
+          "symbol": "_$E13"
+        },
+        {
+          "name": "InitializeUIWrapper_10038d40",
+          "va": "0x10026040",
+          "end_va": "0x1002604a",
+          "symbol": "_$E10"
+        },
+        {
+          "name": "RegisterExitCallback_10026060",
+          "va": "0x10026050",
+          "end_va": "0x1002605c",
+          "symbol": "_$E12"
+        },
+        {
+          "name": "DestroyUIWrapperAtExit",
+          "va": "0x10026060",
+          "end_va": "0x1002606a",
+          "symbol": "_$E11"
+        },
+        {
           "name": "InitializeGlobalBufferCd68AndExitHandler",
           "va": "0x10026070",
           "end_va": "0x1002607a",
-          "symbol": "_$E13"
+          "symbol": "_$E18"
         },
         {
           "name": "ClearGlobals_1029cd68",
           "va": "0x10026080",
           "end_va": "0x10026092",
-          "symbol": "_$E10"
+          "symbol": "_$E15"
         },
         {
           "name": "RegisterExitCallback_100260b0",
           "va": "0x100260a0",
           "end_va": "0x100260ac",
-          "symbol": "_$E12"
+          "symbol": "_$E17"
         },
         {
           "name": "FreeGlobalBufferCd68AtExit",
           "va": "0x100260b0",
           "end_va": "0x100260dc",
-          "symbol": "_$E11"
+          "symbol": "_$E16"
         },
         {
           "name": "InitializeGlobalBufferCd58AndExitHandler",
           "va": "0x100260e0",
           "end_va": "0x100260ea",
-          "symbol": "_$E18"
+          "symbol": "_$E23"
         },
         {
           "name": "ClearGlobals_1029cd58",
           "va": "0x100260f0",
           "end_va": "0x10026102",
-          "symbol": "_$E15"
+          "symbol": "_$E20"
         },
         {
           "name": "RegisterExitCallback_10026120",
           "va": "0x10026110",
           "end_va": "0x1002611c",
-          "symbol": "_$E17"
+          "symbol": "_$E22"
         },
         {
           "name": "FreeGlobalBufferCd58AtExit",
           "va": "0x10026120",
           "end_va": "0x1002614c",
-          "symbol": "_$E16"
+          "symbol": "_$E21"
         },
         {
           "name": "InitializeGlobalBufferC680AndExitHandler",
           "va": "0x10027650",
           "end_va": "0x1002765a",
-          "symbol": "_$E23"
+          "symbol": "_$E28"
         },
         {
           "name": "ClearGlobals_1029c680",
           "va": "0x10027660",
           "end_va": "0x10027672",
-          "symbol": "_$E20"
+          "symbol": "_$E25"
         },
         {
           "name": "RegisterExitCallback_10027690",
           "va": "0x10027680",
           "end_va": "0x1002768c",
-          "symbol": "_$E22"
+          "symbol": "_$E27"
         },
         {
           "name": "FreeGlobalBufferC680AtExit",
           "va": "0x10027690",
           "end_va": "0x100276bc",
-          "symbol": "_$E21"
+          "symbol": "_$E26"
         },
         {
           "name": "InitializeGlobalBufferC670AndExitHandler",
           "va": "0x100276c0",
           "end_va": "0x100276ca",
-          "symbol": "_$E28"
+          "symbol": "_$E33"
         },
         {
           "name": "ClearGlobals_1029c670",
           "va": "0x100276d0",
           "end_va": "0x100276e2",
-          "symbol": "_$E25"
+          "symbol": "_$E30"
         },
         {
           "name": "RegisterExitCallback_10027700",
           "va": "0x100276f0",
           "end_va": "0x100276fc",
-          "symbol": "_$E27"
+          "symbol": "_$E32"
         },
         {
           "name": "FreeGlobalBufferC670AtExit",
           "va": "0x10027700",
           "end_va": "0x1002772c",
-          "symbol": "_$E26"
+          "symbol": "_$E31"
         },
         {
           "name": "InitializeGlobalBufferA360AndExitHandler",
           "va": "0x1002ddc0",
           "end_va": "0x1002ddca",
-          "symbol": "_$E33"
+          "symbol": "_$E38"
         },
         {
           "name": "ClearGlobals_1029a360",
           "va": "0x1002ddd0",
           "end_va": "0x1002dde2",
-          "symbol": "_$E30"
+          "symbol": "_$E35"
         },
         {
           "name": "RegisterExitCallback_1002de00",
           "va": "0x1002ddf0",
           "end_va": "0x1002ddfc",
-          "symbol": "_$E32"
+          "symbol": "_$E37"
         },
         {
           "name": "FreeGlobalBufferA360AtExit",
           "va": "0x1002de00",
           "end_va": "0x1002de2c",
-          "symbol": "_$E31"
+          "symbol": "_$E36"
         },
         {
           "name": "InitializeGlobalBufferA350AndExitHandler",
           "va": "0x1002de30",
           "end_va": "0x1002de3a",
-          "symbol": "_$E38"
+          "symbol": "_$E43"
         },
         {
           "name": "ClearGlobals_1029a350",
           "va": "0x1002de40",
           "end_va": "0x1002de52",
-          "symbol": "_$E35"
+          "symbol": "_$E40"
         },
         {
           "name": "RegisterExitCallback_1002de70",
           "va": "0x1002de60",
           "end_va": "0x1002de6c",
-          "symbol": "_$E37"
+          "symbol": "_$E42"
         },
         {
           "name": "FreeGlobalBufferA350AtExit",
           "va": "0x1002de70",
           "end_va": "0x1002de9c",
-          "symbol": "_$E36"
+          "symbol": "_$E41"
         },
         {
           "name": "InitializeSkinDefinitionArrayAndExitHandler",
           "va": "0x10036420",
           "end_va": "0x1003642a",
-          "symbol": "_$E43"
+          "symbol": "_$E48"
         },
         {
           "name": "ClearSkinDefinitionArray",
           "va": "0x10036430",
           "end_va": "0x10036442",
-          "symbol": "_$E40"
+          "symbol": "_$E45"
         },
         {
           "name": "RegisterExitCallback_10036460",
           "va": "0x10036450",
           "end_va": "0x1003645c",
-          "symbol": "_$E42"
+          "symbol": "_$E47"
         },
         {
           "name": "FreeSkinDefinitionArrayAtExit",
           "va": "0x10036460",
           "end_va": "0x1003648c",
-          "symbol": "_$E41"
+          "symbol": "_$E46"
         },
         {
           "name": "InitializeCreditsStringVectorAndExitHandler",
           "va": "0x10037050",
           "end_va": "0x1003705a",
-          "symbol": "_$E48"
+          "symbol": "_$E53"
         },
         {
           "name": "ClearCreditsStringVector",
           "va": "0x10037060",
           "end_va": "0x10037072",
-          "symbol": "_$E45"
+          "symbol": "_$E50"
         },
         {
           "name": "RegisterExitCallback_10037090",
           "va": "0x10037080",
           "end_va": "0x1003708c",
-          "symbol": "_$E47"
+          "symbol": "_$E52"
         },
         {
           "name": "FreeCreditsStringVectorAtExit",
           "va": "0x10037090",
           "end_va": "0x100370bc",
-          "symbol": "_$E46"
+          "symbol": "_$E51"
+        },
+        {
+          "name": "InitializeOwnedListAndExitHandler",
+          "va": "0x10039ab0",
+          "end_va": "0x10039aba",
+          "symbol": "_$E58"
+        },
+        {
+          "name": "ResetOwnedListWrapper",
+          "va": "0x10039ac0",
+          "end_va": "0x10039aca",
+          "symbol": "_$E55"
+        },
+        {
+          "name": "RegisterExitCallback_10039ae0",
+          "va": "0x10039ad0",
+          "end_va": "0x10039adc",
+          "symbol": "_$E57"
+        },
+        {
+          "name": "DestroyOwnedListAtExit",
+          "va": "0x10039ae0",
+          "end_va": "0x10039aea",
+          "symbol": "_$E56"
         },
         {
           "name": "InitStatic_ClearGlobals_1029f458_10047030",
           "va": "0x10047030",
           "end_va": "0x1004703a",
-          "symbol": "_$E53"
+          "symbol": "_$E63"
         },
         {
           "name": "ClearGlobals_1029f458",
           "va": "0x10047040",
           "end_va": "0x10047052",
-          "symbol": "_$E50"
+          "symbol": "_$E60"
         },
         {
           "name": "RegisterExitCallback_10047070",
           "va": "0x10047060",
           "end_va": "0x1004706c",
-          "symbol": "_$E52"
+          "symbol": "_$E62"
         },
         {
           "name": "ExitCallback_10047070",
           "va": "0x10047070",
           "end_va": "0x1004709c",
-          "symbol": "_$E51"
+          "symbol": "_$E61"
+        },
+        {
+          "name": "ThunkInitEntityRegistryGlobals_100470b0",
+          "va": "0x100470a0",
+          "end_va": "0x100470a5",
+          "symbol": "_$E66"
+        },
+        {
+          "name": "InitEntityRegistryGlobals_100470b0",
+          "va": "0x100470b0",
+          "end_va": "0x100470c2",
+          "symbol": "_$E65"
         }
       ]
     },
@@ -1240,6 +1462,90 @@
       ]
     },
     {
+      "source": "src/ShineEng/registration/server_runtime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "InitStatic_ConstructServerHashTableWrapper_10052cc0",
+          "va": "0x10052cc0",
+          "end_va": "0x10052cca",
+          "symbol": "_$E8"
+        },
+        {
+          "name": "ConstructServerHashTableWrapper",
+          "va": "0x10052cd0",
+          "end_va": "0x10052cda",
+          "symbol": "_$E5"
+        },
+        {
+          "name": "RegisterExitCallback_10052cf0",
+          "va": "0x10052ce0",
+          "end_va": "0x10052cec",
+          "symbol": "_$E7"
+        },
+        {
+          "name": "ExitCallback_10052cf0",
+          "va": "0x10052cf0",
+          "end_va": "0x10052cfa",
+          "symbol": "_$E6"
+        },
+        {
+          "name": "InitStatic_InitializeRulePairArrayWrapper1_10053010",
+          "va": "0x10053010",
+          "end_va": "0x1005301a",
+          "symbol": "_$E13"
+        },
+        {
+          "name": "InitializeRulePairArrayWrapper1",
+          "va": "0x10053020",
+          "end_va": "0x1005302a",
+          "symbol": "_$E10"
+        },
+        {
+          "name": "RegisterExitCallback_10053040",
+          "va": "0x10053030",
+          "end_va": "0x1005303c",
+          "symbol": "_$E12"
+        },
+        {
+          "name": "ExitCallback_10053040",
+          "va": "0x10053040",
+          "end_va": "0x1005304a",
+          "symbol": "_$E11"
+        },
+        {
+          "name": "InitStatic_InitializeRulePairArrayWrapper2_10053050",
+          "va": "0x10053050",
+          "end_va": "0x1005305a",
+          "symbol": "_$E18"
+        },
+        {
+          "name": "InitializeRulePairArrayWrapper2",
+          "va": "0x10053060",
+          "end_va": "0x1005306a",
+          "symbol": "_$E15"
+        },
+        {
+          "name": "RegisterExitCallback_10053080",
+          "va": "0x10053070",
+          "end_va": "0x1005307c",
+          "symbol": "_$E17"
+        },
+        {
+          "name": "ExitCallback_10053080",
+          "va": "0x10053080",
+          "end_va": "0x1005308a",
+          "symbol": "_$E16"
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/registration/CServer.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -1426,6 +1732,42 @@
           "va": "0x1005db80",
           "end_va": "0x1005db86",
           "symbol": "_EngineExceptionFilter"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/registration/object_table.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "InitStatic_InitGlobalEngineObjectTable_1033dd28_1005c810",
+          "va": "0x1005c810",
+          "end_va": "0x1005c81a",
+          "symbol": "_$E8"
+        },
+        {
+          "name": "InitGlobalEngineObjectTable_1033dd28",
+          "va": "0x1005c820",
+          "end_va": "0x1005c82a",
+          "symbol": "_$E5"
+        },
+        {
+          "name": "RegisterExitCallback_1005c840",
+          "va": "0x1005c830",
+          "end_va": "0x1005c83c",
+          "symbol": "_$E7"
+        },
+        {
+          "name": "ExitCallback_1005c840",
+          "va": "0x1005c840",
+          "end_va": "0x1005c84a",
+          "symbol": "_$E6"
         }
       ]
     },
@@ -12156,6 +12498,142 @@
       ]
     },
     {
+      "source": "src/ShineEng/registration/commands.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ThunkInitStatic_10123b30",
+          "va": "0x10123b30",
+          "end_va": "0x10123b35",
+          "symbol": "_$E6"
+        },
+        {
+          "name": "InitEmptyStringGlobal_10123b40",
+          "va": "0x10123b40",
+          "end_va": "0x10123b4a",
+          "symbol": "_$E5"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/startup.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "CCommandBuffer::CCommandBuffer",
+          "va": "0x10124250",
+          "end_va": "0x10124267",
+          "symbol": "??0CCommandBuffer@@QAE@XZ"
+        },
+        {
+          "name": "ShineCpuInfo::ShineCpuInfo",
+          "va": "0x1013b220",
+          "end_va": "0x1013b230",
+          "symbol": "??0ShineCpuInfo@@QAE@XZ"
+        },
+        {
+          "name": "CConsole::ConstructConsoleSystem",
+          "va": "0x10144f70",
+          "end_va": "0x10144f87",
+          "symbol": "??0CConsole@@QAE@XZ"
+        },
+        {
+          "name": "CConsole::DeletingDestructConsoleSystem",
+          "va": "0x10144fa0",
+          "end_va": "0x10144fbe",
+          "symbol": "??_GCConsole@@UAEPAXI@Z"
+        },
+        {
+          "name": "IsObjectStateEqualToOne10144f90",
+          "va": "0x10144f90",
+          "end_va": "0x10144f9c",
+          "symbol": "?IsActive@CConsole@@UAEHXZ"
+        },
+        {
+          "name": "CConsole::DestructConsoleSystem",
+          "va": "0x101452d0",
+          "end_va": "0x101452d7",
+          "symbol": "??1CConsole@@UAE@XZ"
+        },
+        {
+          "name": "ConstructEngineObjectTable",
+          "va": "0x1005c850",
+          "end_va": "0x1005c895",
+          "symbol": "??0EngineObjectTable@@QAE@XZ"
+        },
+        {
+          "name": "DeletingDestructEngineObjectBase",
+          "va": "0x1005c8a0",
+          "end_va": "0x1005c8be",
+          "symbol": "??_GEngineObjectTable@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructEngineObjectBase",
+          "va": "0x1005c8c0",
+          "end_va": "0x1005c8c7",
+          "symbol": "??1EngineObjectTable@@UAE@XZ"
+        },
+        {
+          "name": "DestroyEntityBase1005db10",
+          "va": "0x1005db10",
+          "end_va": "0x1005db30",
+          "symbol": "??_GEngineObjectBase@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructOwnedList",
+          "va": "0x100446e0",
+          "end_va": "0x100446e9",
+          "symbol": "??0UiOwnedList@@QAE@XZ"
+        },
+        {
+          "name": "OwnedListScalarDeletingDestructor_100446f0",
+          "va": "0x100446f0",
+          "end_va": "0x1004470e",
+          "symbol": "??_GUiOwnedList@@UAEPAXI@Z"
+        },
+        {
+          "name": "RuleCvarList::RulePairArrayInitialize",
+          "va": "0x1004eef0",
+          "end_va": "0x1004eefd",
+          "symbol": "??0RuleCvarList@@QAE@XZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7CConsole@@6B@",
+          "va": "0x1015c930",
+          "size": 36
+        },
+        {
+          "symbol": "??_7EngineObjectTable@@6B@",
+          "va": "0x1015780c",
+          "size": 4
+        },
+        {
+          "symbol": "??_7EngineObjectBase@@6B@",
+          "va": "0x10157810",
+          "size": 4
+        },
+        {
+          "symbol": "??_7UiOwnedList@@6B@",
+          "va": "0x101571c8",
+          "size": 4
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/registration/StringTable.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -12453,6 +12931,168 @@
           "symbol": "??_7ShineEntityFactory@@6B@",
           "va": "0x1015c9f8",
           "size": 4
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/winsock.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "WinsockLoadFunctions",
+          "va": "0x1012d2f0",
+          "end_va": "0x1012d4d2",
+          "symbol": "_WinsockLoadFunctions"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/registration/services.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ThunkInitStatic_10127be0",
+          "va": "0x10127be0",
+          "end_va": "0x10127be5",
+          "symbol": "_$E6"
+        },
+        {
+          "name": "InitStaticGlobal_10127bf0",
+          "va": "0x10127bf0",
+          "end_va": "0x10127bfb",
+          "symbol": "_$E5"
+        },
+        {
+          "name": "ThunkInitStaticGlobal_1012d0f0",
+          "va": "0x1012d0e0",
+          "end_va": "0x1012d0e5",
+          "symbol": "_$E9"
+        },
+        {
+          "name": "InitStaticGlobal_1012d0f0",
+          "va": "0x1012d0f0",
+          "end_va": "0x1012d10f",
+          "symbol": "_$E8"
+        },
+        {
+          "name": "ThunkInitStatic_1012d4e0",
+          "va": "0x1012d4e0",
+          "end_va": "0x1012d4e5",
+          "symbol": "_$E12"
+        },
+        {
+          "name": "InitWinsockFunctionsStatic_1012d4f0",
+          "va": "0x1012d4f0",
+          "end_va": "0x1012d4fb",
+          "symbol": "_$E11"
+        },
+        {
+          "name": "ThunkInitStatic_1012f790",
+          "va": "0x1012f790",
+          "end_va": "0x1012f795",
+          "symbol": "_$E15"
+        },
+        {
+          "name": "InitVirtualMemoryPoolStatic_1012f7a0",
+          "va": "0x1012f7a0",
+          "end_va": "0x1012f7e9",
+          "symbol": "_$E14"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7WinsockLanDriver@@6B@",
+          "va": "0x1015bcc8",
+          "size": 84
+        },
+        {
+          "symbol": "??_7CMemoryPool@@6B@",
+          "va": "0x1015bd94",
+          "size": 32
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/registration/engine_runtime.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "InitStatic_InitGlobalEngineRoot_1013c4b0_1013c4a0",
+          "va": "0x1013c4a0",
+          "end_va": "0x1013c4aa",
+          "symbol": "_$E8"
+        },
+        {
+          "name": "InitGlobalEngineRoot_1013c4b0",
+          "va": "0x1013c4b0",
+          "end_va": "0x1013c4ba",
+          "symbol": "_$E5"
+        },
+        {
+          "name": "RegisterExitCallback_1013c4d0",
+          "va": "0x1013c4c0",
+          "end_va": "0x1013c4cc",
+          "symbol": "_$E7"
+        },
+        {
+          "name": "ExitCallback_1013c4d0",
+          "va": "0x1013c4d0",
+          "end_va": "0x1013c4da",
+          "symbol": "_$E6"
+        },
+        {
+          "name": "InitStatic_InitGlobalConsoleSystem_10144ee0_10144ed0",
+          "va": "0x10144ed0",
+          "end_va": "0x10144eda",
+          "symbol": "_$E13"
+        },
+        {
+          "name": "InitGlobalConsoleSystem_10144ee0",
+          "va": "0x10144ee0",
+          "end_va": "0x10144eea",
+          "symbol": "_$E10"
+        },
+        {
+          "name": "RegisterExitCallback_10144f00",
+          "va": "0x10144ef0",
+          "end_va": "0x10144efc",
+          "symbol": "_$E12"
+        },
+        {
+          "name": "ExitCallback_10144f00",
+          "va": "0x10144f00",
+          "end_va": "0x10144f0a",
+          "symbol": "_$E11"
+        },
+        {
+          "name": "ThunkInitStatic_101478d0",
+          "va": "0x101478d0",
+          "end_va": "0x101478d5",
+          "symbol": "_$E16"
+        },
+        {
+          "name": "InitStaticGlobal_101478e0",
+          "va": "0x101478e0",
+          "end_va": "0x101478ea",
+          "symbol": "_$E15"
         }
       ]
     },
@@ -13026,6 +13666,30 @@
           "va": "0x10150510",
           "end_va": "0x10150536",
           "symbol": "??0ShineNamedColor@@QAE@PADAAUShineColor@@@Z"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/registration/pixels.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ThunkInitStatic_10150560",
+          "va": "0x10150560",
+          "end_va": "0x10150565",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "InitStaticGlobal_10150570",
+          "va": "0x10150570",
+          "end_va": "0x10150584",
+          "symbol": "_$E1"
         }
       ]
     }

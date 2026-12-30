@@ -29,6 +29,40 @@ struct ShineEngineHost {
 
 class CNet {
 public:
+    CNet() {
+        field13c = -1;
+        listen = 0;
+        hostCount = 0;
+        field140 = 0;
+        reliableSent = 0;
+        reliableReceived = 0;
+        unreliableSent = 0;
+        unreliableReceived = 0;
+        field00 = 0;
+        masterQueryActive = 0;
+        masterListEntries = 0;
+        masterServerAddress = 0;
+        field18 = 1;
+        field8fc = 0;
+        field900 = 0;
+        field904 = 0;
+    }
+
+    int field00, field04, listen;
+    int fields0c[3];
+    int field18, field1c, connectAttemptActive, field24, pendingConnectSocket;
+    unsigned char fields2c[0x110];
+    int field13c, field140, hostCount;
+    unsigned char hosts[8][0xf0];
+    int reliableSent, reliableReceived, unreliableSent, unreliableReceived;
+    int masterQueryActive, field8dc;
+    void* masterListEntries;
+    int masterListSocket;
+    void* masterListCursor;
+    int masterListEntryCount, masterListCapacity, field8f4;
+    unsigned int masterServerAddress;
+    int field8fc, field900, field904;
+
     void NetworkMessageWriteBits(ShineSizeBuffer* msg, int value, int num_bits);
     void NetworkMessageWriteByte(ShineSizeBuffer* msg, int value);
     void NetworkMessageWrite16Bits(ShineSizeBuffer* msg, int value);

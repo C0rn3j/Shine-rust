@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a0876f5b51eec4897e2ae01d6d9d8f0118e41552",
+  "revision": "24cf81f10f70d5ba3039108ef19cf464e4504384",
   "targets": [
     {
       "name": "RendOGL",
@@ -8713,6 +8713,66 @@
           ]
         },
         {
+          "source": "src/ShineEng/registration/network.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ThunkInitClientNetworkGlobals_10001010",
+              "va": "0x10001000",
+              "end_va": "0x10001005",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitClientNetworkGlobals_10001010",
+              "va": "0x10001010",
+              "end_va": "0x1000106d",
+              "orig_bytes": 93,
+              "comp_bytes": 93,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ThunkInitDatagramDriverGlobal_10004430",
+              "va": "0x10004420",
+              "end_va": "0x10004425",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitDatagramDriverGlobal_10004430",
+              "va": "0x10004430",
+              "end_va": "0x10004451",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/flag_callbacks.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -8907,14 +8967,241 @@
           ]
         },
         {
+          "source": "src/ShineEng/registration/client_runtime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "InitStatic_ClientGameStaticConstruct_1000be70",
+              "va": "0x1000be70",
+              "end_va": "0x1000be7a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClientGameStaticConstruct",
+              "va": "0x1000be80",
+              "end_va": "0x1000be8a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_1000bea0",
+              "va": "0x1000be90",
+              "end_va": "0x1000be9c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_1000bea0",
+              "va": "0x1000bea0",
+              "end_va": "0x1000beaa",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetClientEntityEffectSlots",
+              "va": "0x1000f1c0",
+              "end_va": "0x1000f1c5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetClientEntityEffectSlots",
+              "va": "0x1000f1d0",
+              "end_va": "0x1000f20d",
+              "orig_bytes": 61,
+              "comp_bytes": 61,
+              "raw_matched_bytes": 57,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStatic_ServerObjectStaticConstruct_10015f70",
+              "va": "0x10015f70",
+              "end_va": "0x10015f7a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ServerObjectStaticConstruct",
+              "va": "0x10015f80",
+              "end_va": "0x10015f8a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10015fa0",
+              "va": "0x10015f90",
+              "end_va": "0x10015f9c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_10015fa0",
+              "va": "0x10015fa0",
+              "end_va": "0x10015faa",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ThunkNoOpStaticInit_10016330",
+              "va": "0x10016320",
+              "end_va": "0x10016325",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NoOpStaticInit_10016330",
+              "va": "0x10016330",
+              "end_va": "0x10016331",
+              "orig_bytes": 1,
+              "comp_bytes": 1,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 1,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStatic_InitializeClientSubobjectsWrapper_10019eb0",
+              "va": "0x10019eb0",
+              "end_va": "0x10019eba",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeClientSubobjectsWrapper",
+              "va": "0x10019ec0",
+              "end_va": "0x10019eca",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10019ee0",
+              "va": "0x10019ed0",
+              "end_va": "0x10019edc",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_10019ee0",
+              "va": "0x10019ee0",
+              "end_va": "0x10019eea",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetClientHudWeaponStateThunk",
+              "va": "0x1001f9d0",
+              "end_va": "0x1001f9d5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetClientHudWeaponState",
+              "va": "0x1001f9e0",
+              "end_va": "0x1001fa1f",
+              "orig_bytes": 63,
+              "comp_bytes": 63,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 63,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/client_arrays.cpp",
           "compiler": "msvc6.4",
           "flags": [
             "/nologo",
             "/c",
             "/O2",
-            "/G5",
-            "/GX"
+            "/G5"
           ],
           "functions": [
             {
@@ -8962,6 +9249,54 @@
               "raw_matched_bytes": 24,
               "masked_matched_bytes": 44,
               "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeUIWrapperAndExitHandler",
+              "va": "0x10026030",
+              "end_va": "0x1002603a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeUIWrapper_10038d40",
+              "va": "0x10026040",
+              "end_va": "0x1002604a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10026060",
+              "va": "0x10026050",
+              "end_va": "0x1002605c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyUIWrapperAtExit",
+              "va": "0x10026060",
+              "end_va": "0x1002606a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
               "exact": true,
               "status": "match"
             },
@@ -9350,6 +9685,54 @@
               "status": "match"
             },
             {
+              "name": "InitializeOwnedListAndExitHandler",
+              "va": "0x10039ab0",
+              "end_va": "0x10039aba",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetOwnedListWrapper",
+              "va": "0x10039ac0",
+              "end_va": "0x10039aca",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10039ae0",
+              "va": "0x10039ad0",
+              "end_va": "0x10039adc",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyOwnedListAtExit",
+              "va": "0x10039ae0",
+              "end_va": "0x10039aea",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "InitStatic_ClearGlobals_1029f458_10047030",
               "va": "0x10047030",
               "end_va": "0x1004703a",
@@ -9394,6 +9777,30 @@
               "raw_matched_bytes": 24,
               "masked_matched_bytes": 44,
               "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ThunkInitEntityRegistryGlobals_100470b0",
+              "va": "0x100470a0",
+              "end_va": "0x100470a5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitEntityRegistryGlobals_100470b0",
+              "va": "0x100470b0",
+              "end_va": "0x100470c2",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 12,
               "exact": true,
               "status": "match"
             }
@@ -10757,6 +11164,162 @@
           ]
         },
         {
+          "source": "src/ShineEng/registration/server_runtime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "InitStatic_ConstructServerHashTableWrapper_10052cc0",
+              "va": "0x10052cc0",
+              "end_va": "0x10052cca",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructServerHashTableWrapper",
+              "va": "0x10052cd0",
+              "end_va": "0x10052cda",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10052cf0",
+              "va": "0x10052ce0",
+              "end_va": "0x10052cec",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_10052cf0",
+              "va": "0x10052cf0",
+              "end_va": "0x10052cfa",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStatic_InitializeRulePairArrayWrapper1_10053010",
+              "va": "0x10053010",
+              "end_va": "0x1005301a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeRulePairArrayWrapper1",
+              "va": "0x10053020",
+              "end_va": "0x1005302a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10053040",
+              "va": "0x10053030",
+              "end_va": "0x1005303c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_10053040",
+              "va": "0x10053040",
+              "end_va": "0x1005304a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStatic_InitializeRulePairArrayWrapper2_10053050",
+              "va": "0x10053050",
+              "end_va": "0x1005305a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeRulePairArrayWrapper2",
+              "va": "0x10053060",
+              "end_va": "0x1005306a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10053080",
+              "va": "0x10053070",
+              "end_va": "0x1005307c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_10053080",
+              "va": "0x10053080",
+              "end_va": "0x1005308a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/CServer.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -11067,6 +11630,66 @@
               "raw_matched_bytes": 6,
               "masked_matched_bytes": 6,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/registration/object_table.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "InitStatic_InitGlobalEngineObjectTable_1033dd28_1005c810",
+              "va": "0x1005c810",
+              "end_va": "0x1005c81a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitGlobalEngineObjectTable_1033dd28",
+              "va": "0x1005c820",
+              "end_va": "0x1005c82a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_1005c840",
+              "va": "0x1005c830",
+              "end_va": "0x1005c83c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_1005c840",
+              "va": "0x1005c840",
+              "end_va": "0x1005c84a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
               "exact": true,
               "status": "match"
             }
@@ -31290,6 +31913,210 @@
           ]
         },
         {
+          "source": "src/ShineEng/registration/commands.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ThunkInitStatic_10123b30",
+              "va": "0x10123b30",
+              "end_va": "0x10123b35",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitEmptyStringGlobal_10123b40",
+              "va": "0x10123b40",
+              "end_va": "0x10123b4a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/startup.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "CCommandBuffer::CCommandBuffer",
+              "va": "0x10124250",
+              "end_va": "0x10124267",
+              "orig_bytes": 23,
+              "comp_bytes": 23,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 23,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineCpuInfo::ShineCpuInfo",
+              "va": "0x1013b220",
+              "end_va": "0x1013b230",
+              "orig_bytes": 16,
+              "comp_bytes": 16,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 16,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CConsole::ConstructConsoleSystem",
+              "va": "0x10144f70",
+              "end_va": "0x10144f87",
+              "orig_bytes": 23,
+              "comp_bytes": 23,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 23,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CConsole::DeletingDestructConsoleSystem",
+              "va": "0x10144fa0",
+              "end_va": "0x10144fbe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "IsObjectStateEqualToOne10144f90",
+              "va": "0x10144f90",
+              "end_va": "0x10144f9c",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CConsole::DestructConsoleSystem",
+              "va": "0x101452d0",
+              "end_va": "0x101452d7",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructEngineObjectTable",
+              "va": "0x1005c850",
+              "end_va": "0x1005c895",
+              "orig_bytes": 69,
+              "comp_bytes": 69,
+              "raw_matched_bytes": 65,
+              "masked_matched_bytes": 69,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DeletingDestructEngineObjectBase",
+              "va": "0x1005c8a0",
+              "end_va": "0x1005c8be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructEngineObjectBase",
+              "va": "0x1005c8c0",
+              "end_va": "0x1005c8c7",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyEntityBase1005db10",
+              "va": "0x1005db10",
+              "end_va": "0x1005db30",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructOwnedList",
+              "va": "0x100446e0",
+              "end_va": "0x100446e9",
+              "orig_bytes": 9,
+              "comp_bytes": 9,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 9,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OwnedListScalarDeletingDestructor_100446f0",
+              "va": "0x100446f0",
+              "end_va": "0x1004470e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RuleCvarList::RulePairArrayInitialize",
+              "va": "0x1004eef0",
+              "end_va": "0x1004eefd",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/StringTable.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -31779,6 +32606,270 @@
               "raw_matched_bytes": 37,
               "masked_matched_bytes": 41,
               "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/winsock.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "WinsockLoadFunctions",
+              "va": "0x1012d2f0",
+              "end_va": "0x1012d4d2",
+              "orig_bytes": 482,
+              "comp_bytes": 482,
+              "raw_matched_bytes": 294,
+              "masked_matched_bytes": 482,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/registration/services.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ThunkInitStatic_10127be0",
+              "va": "0x10127be0",
+              "end_va": "0x10127be5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticGlobal_10127bf0",
+              "va": "0x10127bf0",
+              "end_va": "0x10127bfb",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ThunkInitStaticGlobal_1012d0f0",
+              "va": "0x1012d0e0",
+              "end_va": "0x1012d0e5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticGlobal_1012d0f0",
+              "va": "0x1012d0f0",
+              "end_va": "0x1012d10f",
+              "orig_bytes": 31,
+              "comp_bytes": 31,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 31,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ThunkInitStatic_1012d4e0",
+              "va": "0x1012d4e0",
+              "end_va": "0x1012d4e5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitWinsockFunctionsStatic_1012d4f0",
+              "va": "0x1012d4f0",
+              "end_va": "0x1012d4fb",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ThunkInitStatic_1012f790",
+              "va": "0x1012f790",
+              "end_va": "0x1012f795",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitVirtualMemoryPoolStatic_1012f7a0",
+              "va": "0x1012f7a0",
+              "end_va": "0x1012f7e9",
+              "orig_bytes": 73,
+              "comp_bytes": 73,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 73,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/registration/engine_runtime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "InitStatic_InitGlobalEngineRoot_1013c4b0_1013c4a0",
+              "va": "0x1013c4a0",
+              "end_va": "0x1013c4aa",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitGlobalEngineRoot_1013c4b0",
+              "va": "0x1013c4b0",
+              "end_va": "0x1013c4ba",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_1013c4d0",
+              "va": "0x1013c4c0",
+              "end_va": "0x1013c4cc",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_1013c4d0",
+              "va": "0x1013c4d0",
+              "end_va": "0x1013c4da",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStatic_InitGlobalConsoleSystem_10144ee0_10144ed0",
+              "va": "0x10144ed0",
+              "end_va": "0x10144eda",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitGlobalConsoleSystem_10144ee0",
+              "va": "0x10144ee0",
+              "end_va": "0x10144eea",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegisterExitCallback_10144f00",
+              "va": "0x10144ef0",
+              "end_va": "0x10144efc",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExitCallback_10144f00",
+              "va": "0x10144f00",
+              "end_va": "0x10144f0a",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ThunkInitStatic_101478d0",
+              "va": "0x101478d0",
+              "end_va": "0x101478d5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticGlobal_101478e0",
+              "va": "0x101478e0",
+              "end_va": "0x101478ea",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
               "exact": true,
               "status": "match"
             }
@@ -32783,6 +33874,42 @@
               "raw_matched_bytes": 38,
               "masked_matched_bytes": 38,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/registration/pixels.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ThunkInitStatic_10150560",
+              "va": "0x10150560",
+              "end_va": "0x10150565",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStaticGlobal_10150570",
+              "va": "0x10150570",
+              "end_va": "0x10150584",
+              "orig_bytes": 20,
+              "comp_bytes": 20,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 20,
+              "reloc_bytes": 4,
               "exact": true,
               "status": "match"
             }

@@ -128,13 +128,13 @@ def initializer_targets(obj, local):
 
 
 def check_order(image, base, targets):
-    # Linked .data starts at file offset 0x168000, RVA 0x168000. Gaps are
-    # unimplemented initializers; the reconstructed subset must stay in order.
+    # Linked .data starts at file offset 0x168000, RVA 0x168000.
     original = struct.unpack_from("<450I", image, 0x10168004 - base)
-    remaining = iter(original)
-    for target in targets:
-        if target not in remaining:
-            raise ValueError(f"Initializer {target:#x} absent or out of order")
+    if len(targets) != len(original):
+        raise ValueError(f"Expected {len(original)} initializers, found {len(targets)}")
+    for i, (actual, expected) in enumerate(zip(targets, original)):
+        if actual != expected:
+            raise ValueError(f"Initializer {i}: got {actual:#x}, expected {expected:#x}")
 
 
 def main():
