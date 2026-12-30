@@ -915,12 +915,23 @@ void __cdecl ComputeBatchVertexFogFactors(void) {
         float dx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
         float dy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
         float dz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
-        float len = FastSqrt(dx * dx + dy * dy + dz * dz);
+        union { float f; uint u; } sq;
+        sq.f = dx * dx + dy * dy + dz * dz;
+        float len;
+        if (sq.u == 0) {
+            len = 0.0f;
+        } else {
+            sq.u = ((((sq.u + 0xc0800000u) >> 1) + 0x3f800000u) & 0x7f800000u) |
+                   g_sqrtMantissa[(sq.u >> 8) & 0xffffu];
+            len = sq.f;
+        }
         float f;
-        if (view_out)
-            f = vd * 0.5f * (vd / (vd - view_d)) * len;
-        else
-            f = (view_d + vd) * len * 0.5f;
+        if (view_out) {
+            float k = vd / (vd - view_d);
+            f = k * len * (vd * 0.5f);
+        } else {
+            f = (vd + view_d) * len * 0.5f;
+        }
         if (f > 1.0f)
             f = 1.0f;
         g_pBatch_vertex_fog_factors[i] = f;

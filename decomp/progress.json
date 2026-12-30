@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "82ca26aae3a6488a714e6ef8370d9508a1315b8e",
+  "revision": "a07dca7e58f515b349b55d26ad9aa97e2d7f3850",
   "targets": [
     {
       "name": "RendOGL",
@@ -7504,9 +7504,9 @@
               "end_va": "0x20044669",
               "orig_bytes": 601,
               "comp_bytes": 601,
-              "raw_matched_bytes": 366,
-              "masked_matched_bytes": 514,
-              "reloc_bytes": 148,
+              "raw_matched_bytes": 430,
+              "masked_matched_bytes": 582,
+              "reloc_bytes": 152,
               "exact": false,
               "status": "diff"
             },
@@ -11761,9 +11761,9 @@
               "va": "0x2007c9b0",
               "end_va": "0x2007cd0e",
               "orig_bytes": 862,
-              "comp_bytes": 977,
-              "raw_matched_bytes": 21,
-              "masked_matched_bytes": 53,
+              "comp_bytes": 862,
+              "raw_matched_bytes": 381,
+              "masked_matched_bytes": 425,
               "reloc_bytes": 44,
               "exact": false,
               "status": "diff"
@@ -11773,12 +11773,12 @@
               "va": "0x2007cd10",
               "end_va": "0x2007ce8d",
               "orig_bytes": 381,
-              "comp_bytes": 410,
-              "raw_matched_bytes": 13,
-              "masked_matched_bytes": 25,
+              "comp_bytes": 381,
+              "raw_matched_bytes": 365,
+              "masked_matched_bytes": 381,
               "reloc_bytes": 16,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "DownsampleIndexedTextureInPlace",
@@ -14044,9 +14044,9 @@
               "va": "0x20048720",
               "end_va": "0x200489e8",
               "orig_bytes": 712,
-              "comp_bytes": 716,
-              "raw_matched_bytes": 44,
-              "masked_matched_bytes": 172,
+              "comp_bytes": 710,
+              "raw_matched_bytes": 165,
+              "masked_matched_bytes": 293,
               "reloc_bytes": 128,
               "exact": false,
               "status": "diff"

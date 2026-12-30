@@ -46,18 +46,89 @@ void __cdecl ApplyTextureColorLookupTables(int width, int height, uchar* rgba, i
     }
 }
 
+#pragma warning(disable: 4035)
+static __forceinline uchar* BoxFilterRow(uchar* out, uchar* row, int width, int stride) {
+    __asm {
+        push ebp
+        mov edi, out
+        mov esi, row
+        mov ebx, stride
+        mov ebp, width
+        xor eax, eax
+        xor ecx, ecx
+        xor edx, edx
+        jmp loop_start
+        ALIGN 16
+    loop_start:
+        mov al, byte ptr [esi]
+        mov dl, byte ptr [esi+4]
+        mov cl, byte ptr [esi+ebx]
+        add eax, edx
+        add eax, ecx
+        mov dl, byte ptr [esi+ebx+4]
+        mov cl, byte ptr [esi+ebx+1]
+        add eax, edx
+        shr eax, 2
+        mov dl, byte ptr [esi+5]
+        mov byte ptr [edi], al
+        mov al, byte ptr [esi+1]
+        add eax, edx
+        add eax, ecx
+        mov dl, byte ptr [esi+ebx+5]
+        mov cl, byte ptr [esi+ebx+2]
+        add eax, edx
+        shr eax, 2
+        mov dl, byte ptr [esi+6]
+        mov byte ptr [edi+1], al
+        mov al, byte ptr [esi+2]
+        add eax, edx
+        add eax, ecx
+        mov dl, byte ptr [esi+ebx+6]
+        mov cl, byte ptr [esi+ebx+3]
+        add eax, edx
+        shr eax, 2
+        mov dl, byte ptr [esi+7]
+        mov byte ptr [edi+2], al
+        mov al, byte ptr [esi+3]
+        add eax, edx
+        add eax, ecx
+        mov dl, byte ptr [esi+ebx+7]
+        add edi, 4
+        add eax, edx
+        add esi, 8
+        shr eax, 2
+        dec ebp
+        mov byte ptr [edi-1], al
+        jne loop_start
+        pop ebp
+        mov eax, edi
+    }
+}
+#pragma warning(default: 4035)
+
 static __forceinline void BoxFilterRgba(uchar* pixels, int width, int height, int stride) {
     uchar* out = pixels;
     uchar* row = pixels;
     for (int y = 0; y < height; ++y, row += stride * 2) {
-        uchar* in = row;
-        for (int x = 0; x < width; ++x, in += 8, out += 4) {
-            out[0] = (uchar)(((uint)in[0] + in[4] + in[stride] + in[stride + 4]) >> 2);
-            out[1] = (uchar)(((uint)in[1] + in[5] + in[stride + 1] + in[stride + 5]) >> 2);
-            out[2] = (uchar)(((uint)in[2] + in[6] + in[stride + 2] + in[stride + 6]) >> 2);
-            out[3] = (uchar)(((uint)in[3] + in[7] + in[stride + 3] + in[stride + 7]) >> 2);
+        out = BoxFilterRow(out, row, width, stride);
+    }
+}
+
+static __forceinline uint FilterPixel3x3(uint* pixels, int width, int height, int x, int y) {
+    int r = 0, g = 0, b = 0, a = 0;
+    for (int j = 0; j < 3; ++j) {
+        int row = (height * 2 + y * 2 + j - 1) % (height * 2);
+        for (int i = 0; i < 3; ++i) {
+            int col = (width * 2 + x * 2 + i - 1) % (width * 2);
+            uint value = pixels[row * (width * 2) + col];
+            int shift = g_anMipmap_filter_kernel[j][i];
+            r += (value & 255) << shift;
+            g += ((value >> 8) & 255) << shift;
+            b += ((value >> 16) & 255) << shift;
+            a += (value >> 24) << shift;
         }
     }
+    return ((((((a >> 4) << 8) + (b >> 4)) << 8) + (g >> 4)) << 8) + (r >> 4);
 }
 
 void __cdecl UploadRgbaTextureWithMipmaps(uint target, uint* pixels, int width, int height,
@@ -76,21 +147,7 @@ void __cdecl UploadRgbaTextureWithMipmaps(uint target, uint* pixels, int width, 
             uint* dest = (uint*)buffer;
             for (int y = 0; y < height; ++y) {
                 for (int x = 0; x < width; ++x) {
-                    int r, g, b, a;
-                    r = g = b = a = 0;
-                    for (int j = 0; j < 3; ++j) {
-                        for (int i = 0; i < 3; ++i) {
-                            int row = (height * 2 + y * 2 + j - 1) % (height * 2);
-                            int col = (width * 2 + x * 2 + i - 1) % (width * 2);
-                            uint value = pixels[row * (width * 2) + col];
-                            int shift = g_anMipmap_filter_kernel[j][i];
-                            r += (value & 255) << shift;
-                            g += ((value >> 8) & 255) << shift;
-                            b += ((value >> 16) & 255) << shift;
-                            a += (value >> 24) << shift;
-                        }
-                    }
-                    *dest++ = ((((((a >> 4) << 8) + (b >> 4)) << 8) + (g >> 4)) << 8) + (r >> 4);
+                    *dest++ = FilterPixel3x3(pixels, width, height, x, y);
                 }
             }
             glTexImage2D(target, level, format, width, height, 0, g_texture_upload_pixel_format,
