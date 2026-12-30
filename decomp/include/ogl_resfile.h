@@ -36,6 +36,9 @@ struct OGLResourceFileHandle {
     uint dwFallback_out_param;  // +0x008
     char error[1024];           // +0x00c
 
+    OGLResourceFileHandle(char*);
+    ~OGLResourceFileHandle() { ReleaseResourceFileHandle(); }
+    int OpenResourceFile(uint access_mode);
     void ReleaseResourceFileHandle();
     const char* GetResourceFileError();
     OGLResourceCacheEntry* GetResourceFileCacheEntry();

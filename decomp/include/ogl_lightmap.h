@@ -3,6 +3,7 @@
 
 #include "ogl_texture.h"
 #include "ogl_array.h"
+#include "ogl_model.h"
 
 struct OGLSurfaceStyle {
     int index;
@@ -35,38 +36,18 @@ struct OGLBspSurfaceLightmap {
 struct OGLBspFogVolume;
 struct OGLBspNode;
 struct OGLBspLeaf;
-struct OGLBspLightmapWorld {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void Slot14();
-    virtual void Slot18();
-    virtual void Slot1c();
-    virtual void Slot20();
-    virtual void Slot24();
-    virtual void Slot28();
-    virtual void Slot2c();
-    virtual void Slot30();
-    virtual void Slot34();
-    virtual void Slot38();
-    virtual void Slot3c();
-    virtual void Slot40();
-    virtual void Slot44();
-    virtual void Slot48();
-    virtual void Slot4c();
-    virtual void Slot50();
-    virtual void Slot54();
-    virtual void Slot58();
-    virtual void Slot5c();
-    virtual void Slot60();
-    virtual void Slot64();
-    virtual void Slot68();
-    virtual OGLBspLeaf* LeafForPoint(float*);
-    virtual uchar* ClusterPvs(int);
-    uchar before_leaves[0x154];
-    int leaf_count;
+struct OGLBspVisibilityHeader {
+    int cluster_count;
+    struct Offsets { int pvs, phs; } offsets[1];
+};
+struct OGLBspModel : OGLModelBase {
+    virtual void DecompressBspVisibilitySet(uchar*, uchar*);
+    virtual OGLBspLeaf* FindBspLeafContainingPoint(float*);
+    virtual uchar* GetBspClusterPvs(int);
+    virtual uchar* GetBspClusterPhs(int);
+    void SetBspNodeParents(struct OGLBspTraversalNode*, OGLBspTraversalNode*);
+    uchar before_leaves[0x20];
+    int visibility_cluster_count, leaf_count;
     OGLBspLeaf* leaves;
     uchar before_nodes[8];
     int node_count;
@@ -79,8 +60,9 @@ struct OGLBspLightmapWorld {
     OGLTArray<OGLBspFogVolume> fog_volumes;
     uchar before_visibility[0x34];
     uchar* visibility;
+    OGLBspVisibilityHeader* visibility_header;
 };
-typedef char CheckBspWorldPrefix[sizeof(OGLBspLightmapWorld) == 0x220 ? 1 : -1];
+typedef char CheckBspWorldPrefix[sizeof(OGLBspModel) == 0x224 ? 1 : -1];
 struct OGLSceneRenderEntry;
 struct OGLDynamicLight;
 struct OGLRenderFrameInput {

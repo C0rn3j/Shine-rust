@@ -95,11 +95,6 @@ int OGLSmdModel::GetSmdBoneMaterialCount(int bone_index) {
     return bones.data[bone_index]->material_count;
 }
 
-template <class T>
-void OGLTArray<T>::Realloc() {
-    data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
-}
-
 // Explicit template instantiations for SMD, procedural mesh and loader arrays.
 template struct OGLTArray<OGLStride2>;
 template struct OGLTArray<OGLStride4>;

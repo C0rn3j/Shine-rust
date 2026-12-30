@@ -1,15 +1,7 @@
 #include "ogl_effector.h"
 #include "ogl_script.h"
-#include "ogl_shader_eval.h"
+#include "ogl_texcoord.h"
 #include "ogl_texture.h"
-
-struct OGLTexCoordModifier { int kind; };
-struct OGLTexCoordPair : OGLTexCoordModifier { float first, second; };
-struct OGLTexCoordWave : OGLTexCoordModifier { OGLEffectorWaveform wave; };
-struct OGLTexCoordTransform : OGLTexCoordModifier {
-    struct Row { float xyz[3]; };
-    Row u, v;
-};
 
 extern "C" {
 float __cdecl ParseScriptFloat(const char*);

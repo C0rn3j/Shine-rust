@@ -1,7 +1,3 @@
-#include "ogl_array.h"
-
-struct OGLSmdAnimationResource {
-    static OGLTArray<OGLSmdAnimationResource*> registry;
-};
+#include "ogl_animation.h"
 
 OGLTArray<OGLSmdAnimationResource*> OGLSmdAnimationResource::registry;

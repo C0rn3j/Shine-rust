@@ -2,6 +2,7 @@
 #define SHINE_DECOMP_OGL_SMD_H
 
 #include "ogl_array.h"
+#include "ogl_model.h"
 #include "ogl_render_key.h"
 
 struct OGLStride2  { uchar b[2];  };
@@ -26,15 +27,39 @@ typedef char OGLStride32_check[(sizeof(OGLStride32) == 32) ? 1 : -1];
 typedef char OGLStride44_check[(sizeof(OGLStride44) == 44) ? 1 : -1];
 typedef char OGLStride68_check[(sizeof(OGLStride68) == 68) ? 1 : -1];
 
+struct OGLSmdBoneLink;
+struct OGLSmdAnimationResource;
+struct OGLEffector;
+
 struct OGLSmdBone {
-    uchar pad_000[0x146];
+    int index;
+    char name[64];
+    float bounds_min[3], bounds_max[3], radius, center[3];
+    float hierarchy_matrix[16], inverse_matrix[16], render_matrix[16];
+    float position[3], rotation[3];
+    short field_144;
     short nAlias_group_index;   // +0x146
-    uchar pad_148[0x0d0];
+    uchar pad_148[0x8c];
+    uint flags;
+    int field_1d8, pose_generation;
+    uchar pad_1e0[0x2c];
+    int material_index;
+    OGLEffector* selected_material;
+    OGLEffector** materials;
     int material_count;         // +0x218
+    int material_capacity;
+    uchar pad_220[0x50];
+    int FindBoneMaterialIndexByName(char*);
+};
+
+struct OGLSmdAlias {
+    char name[64];
+    int bone_index;
 };
 
 struct OGLSmdAliasGroup {
-    uchar pad_00[0x4c];
+    char name[64];
+    OGLTArray<int> bone_indices;
     float take_damage;          // +0x4c
     int type;                   // +0x50
 };
@@ -73,14 +98,31 @@ struct OGLSmdTexCoord {
 typedef char OGLSmdVertex_size_check[(sizeof(OGLSmdVertex) == 32) ? 1 : -1];
 typedef char OGLSmdTexCoord_size_check[(sizeof(OGLSmdTexCoord) == 8) ? 1 : -1];
 
-struct OGLSmdModel {
-    uchar pad_000[0x134];
+struct OGLSmdModel : OGLModelBase {
     OGLTArray<OGLSmdVertex> vertices;           // +0x134
     OGLTArray<OGLSmdTexCoord> texcoords;        // +0x140
     OGLTArray<OGLSmdBone*> bones;               // +0x14c
-    uchar pad_158[0x040];
+    uchar pad_158[0x18];
+    OGLSmdBoneLink* root;
+    float scale;
+    int no_joints_or_depends, no_geometry;
+    OGLSmdAnimationResource* animation;
+    OGLEffector *default_effector, *active_effector;
+    OGLTArray<OGLSmdAlias> aliases;
     OGLTArray<OGLSmdAliasGroup*> alias_groups;  // +0x198
+    OGLSmdModel* next_lod;
 
+    OGLSmdBone* FindSmdBoneByBaseName(char*);
+    void UpdateSmdBoneHierarchyTransforms(OGLSmdBoneLink*, float*);
+    int StartSmdAnimationActionWithFrameRanges(OGLSmdModelAnimState*, char*, uint,
+        int, int, int, int, OGLSmdActionFrameEvent*, OGLActionCompletion, float, int);
+    int UpdateSmdActionsWithoutEventTimingWrite(OGLSmdModelAnimState*, void*, float);
+    int UpdateSmdActionsWithEventTiming(OGLSmdModelAnimState*, void*, float);
+    int ClearSmdActionSlotsByMask(OGLSmdModelAnimState*, uint);
+    int SetSmdModelActionParameterByName(OGLSmdModelAnimState*, uint, char*, float);
+    int GetSmdBoneAttachmentWorldPosition(OGLSmdModelAnimState*, char*, float*);
+    int LookupSmdNamedBoneAliasIndex(char*);
+    void GetSmdBoneBounds(int, float*, float*);
     int ReturnOneSmdModelSlot(int arg1, int arg2, int arg3, int arg4);
     float GetSmdBoneGroupDamageFactor(int bone_index);
     int GetSmdBoneGroupIndex(int bone_index);
@@ -90,7 +132,13 @@ struct OGLSmdModel {
     int GetSmdBoneMaterialCount(int bone_index);
     int GetSmdBoneCount();
     int GetSmdBoneGroupCount();
+    int SaveSmdModelActionSlotState(OGLSmdModelAnimState*, float);
+    int ApplySmdModelActionTracks(OGLSmdModelAnimState*, int);
+    int ApplySmdModelActionPose(OGLSmdModelAnimState*, int, float);
 };
+
+typedef char CheckSmdBone[sizeof(OGLSmdBone) == 624 ? 1 : -1];
+typedef char CheckSmdModel[sizeof(OGLSmdModel) == 424 ? 1 : -1];
 
 struct OGLRenderElementBase {
     virtual void RenderElementNoOp();

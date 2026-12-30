@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "f6b692c427959fafbdf5476d0e2f833dfebc0a66",
+  "revision": "bcc794889d3d27713a704102dea2d07d89e09ee2",
   "targets": [
     {
       "name": "RendOGL",
@@ -12971,6 +12971,18 @@
           ],
           "functions": [
             {
+              "name": "OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement",
+              "va": "0x20032290",
+              "end_va": "0x200322b1",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "RenderSecondaryViewWithSavedState",
               "va": "0x20056f20",
               "end_va": "0x20057021",
@@ -13411,6 +13423,18 @@
           ],
           "functions": [
             {
+              "name": "OGLLightFlareInstance::QueueLightFlareSpriteFromContext",
+              "va": "0x2002c160",
+              "end_va": "0x2002c17a",
+              "orig_bytes": 26,
+              "comp_bytes": 26,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 26,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLLightFlareInstance::ComputeDepthOccludedSpriteColor",
               "va": "0x20076e10",
               "end_va": "0x20076f43",
@@ -13436,6 +13460,18 @@
             "/Ob2"
           ],
           "functions": [
+            {
+              "name": "OGLParticleSpray::CheckParticleElementVisible",
+              "va": "0x2002cc80",
+              "end_va": "0x2002cca5",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
             {
               "name": "OGLRenderer::RenderParticlePointsOrLines",
               "va": "0x20076f50",
@@ -13570,8 +13606,8 @@
               "end_va": "0x2004b7ec",
               "orig_bytes": 396,
               "comp_bytes": 396,
-              "raw_matched_bytes": 99,
-              "masked_matched_bytes": 170,
+              "raw_matched_bytes": 101,
+              "masked_matched_bytes": 172,
               "reloc_bytes": 88,
               "exact": false,
               "status": "diff"
@@ -14018,6 +14054,30 @@
           ],
           "functions": [
             {
+              "name": "OGLVec3::CopyThreeDwords",
+              "va": "0x2006dca0",
+              "end_va": "0x2006dcbe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLStride12Grid::ConstructStride12Grid",
+              "va": "0x2006dcc0",
+              "end_va": "0x2006dd3c",
+              "orig_bytes": 124,
+              "comp_bytes": 124,
+              "raw_matched_bytes": 120,
+              "masked_matched_bytes": 124,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLStride12Grid::DestructStride12Grid",
               "va": "0x2006dd40",
               "end_va": "0x2006dd4b",
@@ -14068,6 +14128,78 @@
           ],
           "functions": [
             {
+              "name": "OGLFaceRenderElement::CopyRenderElementPlane",
+              "va": "0x200132f0",
+              "end_va": "0x20013305",
+              "orig_bytes": 21,
+              "comp_bytes": 21,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 21,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCurveRenderElement::TracePatchCollisionWrapper",
+              "va": "0x20029ae0",
+              "end_va": "0x20029b0a",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCurveRenderElement::TestBoxAgainstPatchWrapper",
+              "va": "0x20029b10",
+              "end_va": "0x20029b35",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCurveRenderElement::AccumulateCurveRenderElementLightMask",
+              "va": "0x20029df0",
+              "end_va": "0x20029dfd",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCurveRenderElement::AccumulateCurveIntersectingLightMask",
+              "va": "0x20029e00",
+              "end_va": "0x20029eb8",
+              "orig_bytes": 184,
+              "comp_bytes": 184,
+              "raw_matched_bytes": 176,
+              "masked_matched_bytes": 184,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLPolyBlendRenderElement::CountOccludingPolyBlendAndReturnZero",
+              "va": "0x2002f6c0",
+              "end_va": "0x2002f6d0",
+              "orig_bytes": 16,
+              "comp_bytes": 16,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 16,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLRenderElementBase::CheckElementSphereOutsideFrustum",
               "va": "0x20030540",
               "end_va": "0x20030571",
@@ -14111,6 +14243,30 @@
               "comp_bytes": 104,
               "raw_matched_bytes": 100,
               "masked_matched_bytes": 104,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLFaceRenderElement::AccumulatePlaneIntersectingLightMask",
+              "va": "0x20031040",
+              "end_va": "0x200310cf",
+              "orig_bytes": 143,
+              "comp_bytes": 143,
+              "raw_matched_bytes": 135,
+              "masked_matched_bytes": 143,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLFaceRenderElement::AccumulateFaceRenderElementLightMask",
+              "va": "0x20031420",
+              "end_va": "0x2003142d",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 13,
               "reloc_bytes": 4,
               "exact": true,
               "status": "match"
@@ -14748,6 +14904,2431 @@
               "reloc_bytes": 292,
               "exact": true,
               "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/surface_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "ParseEffectorBlendFactors",
+              "va": "0x2003e870",
+              "end_va": "0x2003ebd4",
+              "orig_bytes": 868,
+              "comp_bytes": 868,
+              "raw_matched_bytes": 752,
+              "masked_matched_bytes": 868,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EffectorCompileOrient",
+              "va": "0x2003ebe0",
+              "end_va": "0x2003edf1",
+              "orig_bytes": 529,
+              "comp_bytes": 529,
+              "raw_matched_bytes": 443,
+              "masked_matched_bytes": 521,
+              "reloc_bytes": 100,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ParseEffectorSurfaceAndLightSettings",
+              "va": "0x2003ee00",
+              "end_va": "0x2003f224",
+              "orig_bytes": 1060,
+              "comp_bytes": 1060,
+              "raw_matched_bytes": 822,
+              "masked_matched_bytes": 1060,
+              "reloc_bytes": 260,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/word_map.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "InitializeWordKeyHashMap",
+              "va": "0x20041010",
+              "end_va": "0x2004109e",
+              "orig_bytes": 142,
+              "comp_bytes": 142,
+              "raw_matched_bytes": 114,
+              "masked_matched_bytes": 142,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWordHashMap::SetWordKeyHashMapValue",
+              "va": "0x200410a0",
+              "end_va": "0x2004117c",
+              "orig_bytes": 220,
+              "comp_bytes": 220,
+              "raw_matched_bytes": 185,
+              "masked_matched_bytes": 220,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWordHashMap::FindWordKeyHashMapValue",
+              "va": "0x20041200",
+              "end_va": "0x200412c2",
+              "orig_bytes": 194,
+              "comp_bytes": 194,
+              "raw_matched_bytes": 162,
+              "masked_matched_bytes": 194,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RebuildWordKeyHashBuckets",
+              "va": "0x200412f0",
+              "end_va": "0x20041462",
+              "orig_bytes": 370,
+              "comp_bytes": 370,
+              "raw_matched_bytes": 269,
+              "masked_matched_bytes": 370,
+              "reloc_bytes": 120,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RendererAllocTaggedWithExceptionFrame",
+              "va": "0x20041470",
+              "end_va": "0x20041505",
+              "orig_bytes": 149,
+              "comp_bytes": 149,
+              "raw_matched_bytes": 119,
+              "masked_matched_bytes": 149,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWordHashMap::InsertWordKeyHashMapEntry",
+              "va": "0x20041600",
+              "end_va": "0x20041773",
+              "orig_bytes": 371,
+              "comp_bytes": 371,
+              "raw_matched_bytes": 275,
+              "masked_matched_bytes": 371,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::DestroyArrayStride12Checked",
+              "va": "0x20041780",
+              "end_va": "0x20041826",
+              "orig_bytes": 166,
+              "comp_bytes": 166,
+              "raw_matched_bytes": 124,
+              "masked_matched_bytes": 166,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::GetArrayStride12OffsetChecked",
+              "va": "0x20041830",
+              "end_va": "0x20041926",
+              "orig_bytes": 246,
+              "comp_bytes": 246,
+              "raw_matched_bytes": 172,
+              "masked_matched_bytes": 246,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::RemoveArrayStride12Range",
+              "va": "0x20041a20",
+              "end_va": "0x20041a69",
+              "orig_bytes": 73,
+              "comp_bytes": 73,
+              "raw_matched_bytes": 69,
+              "masked_matched_bytes": 73,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendArrayStride12AndGetPointer",
+              "va": "0x20041a70",
+              "end_va": "0x20041af2",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::AppendArrayStride12Count",
+              "va": "0x20041b00",
+              "end_va": "0x20041b7b",
+              "orig_bytes": 123,
+              "comp_bytes": 123,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 123,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::AppendUninitializedArrayByStride",
+              "va": "0x20041b80",
+              "end_va": "0x20041caf",
+              "orig_bytes": 303,
+              "comp_bytes": 303,
+              "raw_matched_bytes": 221,
+              "masked_matched_bytes": 303,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/script_lookup.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::ParseEffectorScriptNameList",
+              "va": "0x20039570",
+              "end_va": "0x200396fc",
+              "orig_bytes": 396,
+              "comp_bytes": 396,
+              "raw_matched_bytes": 39,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 112,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLEffectorManagerHeader::EffectorFindScriptText",
+              "va": "0x20039700",
+              "end_va": "0x20039894",
+              "orig_bytes": 404,
+              "comp_bytes": 404,
+              "raw_matched_bytes": 331,
+              "masked_matched_bytes": 404,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EffectorLoadAndCompileByName",
+              "va": "0x200398a0",
+              "end_va": "0x20039a02",
+              "orig_bytes": 354,
+              "comp_bytes": 354,
+              "raw_matched_bytes": 276,
+              "masked_matched_bytes": 354,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/script_index.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "RendererAllocTaggedIfNonzero",
+              "va": "0x20038750",
+              "end_va": "0x2003876c",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLEffectorManagerHeader::EffectorIndexScriptDeclarations",
+              "va": "0x20038780",
+              "end_va": "0x200389cc",
+              "orig_bytes": 588,
+              "comp_bytes": 584,
+              "raw_matched_bytes": 169,
+              "masked_matched_bytes": 273,
+              "reloc_bytes": 124,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/map_name.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTArrayHeader::AssignByteArray",
+              "va": "0x20026640",
+              "end_va": "0x2002676e",
+              "orig_bytes": 302,
+              "comp_bytes": 302,
+              "raw_matched_bytes": 222,
+              "masked_matched_bytes": 302,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeThreeWordHeader",
+              "va": "0x20038770",
+              "end_va": "0x2003877d",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLEffectorTextureSequence::AssignTextureLayerAnimationData",
+              "va": "0x20040b40",
+              "end_va": "0x20040c8c",
+              "orig_bytes": 332,
+              "comp_bytes": 332,
+              "raw_matched_bytes": 248,
+              "masked_matched_bytes": 332,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::InitializePointerArraySized",
+              "va": "0x20040d90",
+              "end_va": "0x20040dbf",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 39,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::InitializeArrayStride60Sized",
+              "va": "0x20040ef0",
+              "end_va": "0x20040f25",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_layers.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLTextureLayer::UpdateTextureLayerAnimatedFrame",
+              "va": "0x200407c0",
+              "end_va": "0x20040856",
+              "orig_bytes": 150,
+              "comp_bytes": 135,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 16,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "DestructTextureLayer",
+              "va": "0x20040860",
+              "end_va": "0x2004099b",
+              "orig_bytes": 315,
+              "comp_bytes": 315,
+              "raw_matched_bytes": 252,
+              "masked_matched_bytes": 315,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureLayer::CopyTextureLayerDeep",
+              "va": "0x200409a0",
+              "end_va": "0x20040b3c",
+              "orig_bytes": 412,
+              "comp_bytes": 412,
+              "raw_matched_bytes": 318,
+              "masked_matched_bytes": 390,
+              "reloc_bytes": 84,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "DestructEffectorLayerGroup",
+              "va": "0x20040dc0",
+              "end_va": "0x20040eef",
+              "orig_bytes": 303,
+              "comp_bytes": 298,
+              "raw_matched_bytes": 56,
+              "masked_matched_bytes": 92,
+              "reloc_bytes": 44,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLEffectorHardwarePassEntry::CopyEffectorLayerGroupEntry",
+              "va": "0x20040f30",
+              "end_va": "0x20040fdf",
+              "orig_bytes": 175,
+              "comp_bytes": 175,
+              "raw_matched_bytes": 153,
+              "masked_matched_bytes": 175,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_layer_allocate.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTArrayHeader::AppendNewTextureLayers",
+              "va": "0x20040c90",
+              "end_va": "0x20040d74",
+              "orig_bytes": 228,
+              "comp_bytes": 228,
+              "raw_matched_bytes": 189,
+              "masked_matched_bytes": 228,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureLayer::InitializeTextureLayerModifiers",
+              "va": "0x20040d80",
+              "end_va": "0x20040d8e",
+              "orig_bytes": 14,
+              "comp_bytes": 14,
+              "raw_matched_bytes": 14,
+              "masked_matched_bytes": 14,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/flare_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "ParseSystemFlareEntry",
+              "va": "0x200402c0",
+              "end_va": "0x200404b8",
+              "orig_bytes": 504,
+              "comp_bytes": 504,
+              "raw_matched_bytes": 403,
+              "masked_matched_bytes": 504,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseAndRegisterSystemFlare",
+              "va": "0x200404c0",
+              "end_va": "0x200406a5",
+              "orig_bytes": 485,
+              "comp_bytes": 485,
+              "raw_matched_bytes": 396,
+              "masked_matched_bytes": 485,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/script_files.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::EffectorScanAndReadScriptFiles",
+              "va": "0x200389d0",
+              "end_va": "0x20038d40",
+              "orig_bytes": 880,
+              "comp_bytes": 877,
+              "raw_matched_bytes": 460,
+              "masked_matched_bytes": 581,
+              "reloc_bytes": 124,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "EffectorsLoadScriptDirectory",
+              "va": "0x20038d40",
+              "end_va": "0x20039023",
+              "orig_bytes": 739,
+              "comp_bytes": 738,
+              "raw_matched_bytes": 140,
+              "masked_matched_bytes": 252,
+              "reloc_bytes": 128,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/material_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::EffectorCompileMaterial",
+              "va": "0x2003a3a0",
+              "end_va": "0x2003a820",
+              "orig_bytes": 1152,
+              "comp_bytes": 1140,
+              "raw_matched_bytes": 97,
+              "masked_matched_bytes": 310,
+              "reloc_bytes": 232,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ParseSkyLightningSettings",
+              "va": "0x2003a820",
+              "end_va": "0x2003ab0c",
+              "orig_bytes": 748,
+              "comp_bytes": 748,
+              "raw_matched_bytes": 516,
+              "masked_matched_bytes": 748,
+              "reloc_bytes": 248,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_lookup.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "FindOrCreateNamedTextureProcedure",
+              "va": "0x20002f40",
+              "end_va": "0x20003053",
+              "orig_bytes": 275,
+              "comp_bytes": 256,
+              "raw_matched_bytes": 108,
+              "masked_matched_bytes": 157,
+              "reloc_bytes": 64,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "FindOrCreateTextureProcedureByTypeName",
+              "va": "0x20003060",
+              "end_va": "0x20003168",
+              "orig_bytes": 264,
+              "comp_bytes": 260,
+              "raw_matched_bytes": 124,
+              "masked_matched_bytes": 211,
+              "reloc_bytes": 108,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/effector_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::EffectorCompileScript",
+              "va": "0x2003f230",
+              "end_va": "0x2003f834",
+              "orig_bytes": 1540,
+              "comp_bytes": 1552,
+              "raw_matched_bytes": 95,
+              "masked_matched_bytes": 411,
+              "reloc_bytes": 344,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLRenderElementBase::DeleteRenderElementBase",
+              "va": "0x200412d0",
+              "end_va": "0x200412ee",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeRenderElementBase",
+              "va": "0x2004ca00",
+              "end_va": "0x2004ca30",
+              "orig_bytes": 48,
+              "comp_bytes": 48,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 48,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/light_flare.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLLightFlareElement::ParseLightFlareParameters",
+              "va": "0x2002c180",
+              "end_va": "0x2002c53c",
+              "orig_bytes": 956,
+              "comp_bytes": 944,
+              "raw_matched_bytes": 68,
+              "masked_matched_bytes": 255,
+              "reloc_bytes": 224,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_sequence.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "LoadNumberedTextureSequence",
+              "va": "0x2003f840",
+              "end_va": "0x2003fb12",
+              "orig_bytes": 722,
+              "comp_bytes": 683,
+              "raw_matched_bytes": 65,
+              "masked_matched_bytes": 138,
+              "reloc_bytes": 84,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "LoadWildcardTextureSequence",
+              "va": "0x2003fb20",
+              "end_va": "0x2003fe70",
+              "orig_bytes": 848,
+              "comp_bytes": 848,
+              "raw_matched_bytes": 748,
+              "masked_matched_bytes": 848,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/element_base.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SharedNoOpPop4",
+              "va": "0x2000c5d0",
+              "end_va": "0x2000c5d3",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SharedReturnZeroPop12",
+              "va": "0x2000c5f0",
+              "end_va": "0x2000c5f5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSkyZoneRenderElement::CloneRenderElementBase",
+              "va": "0x2000e210",
+              "end_va": "0x2000e256",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 62,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderElementBase::RenderElementWriteDefaultFiveWords",
+              "va": "0x2000e260",
+              "end_va": "0x2000e27b",
+              "orig_bytes": 27,
+              "comp_bytes": 27,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderElementBase::RenderElementZeroThreeWords",
+              "va": "0x2000e280",
+              "end_va": "0x2000e291",
+              "orig_bytes": 17,
+              "comp_bytes": 17,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 17,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSkyZoneRenderElement::RenderElementReturnZeroPop20",
+              "va": "0x2000e2a0",
+              "end_va": "0x2000e2a5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSkyZoneRenderElement::RenderElementReturnOnePop12",
+              "va": "0x2000e2b0",
+              "end_va": "0x2000e2b8",
+              "orig_bytes": 8,
+              "comp_bytes": 8,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 8,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSkyZoneRenderElement::RenderElementNoOpPop8",
+              "va": "0x2000e2c0",
+              "end_va": "0x2000e2c3",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RenderElementReturnOnePop8",
+              "va": "0x2000e2d0",
+              "end_va": "0x2000e2d8",
+              "orig_bytes": 8,
+              "comp_bytes": 8,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 8,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLModelBase::DestroyModelBase",
+              "va": "0x2000e2e0",
+              "end_va": "0x2000e300",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetSmdRenderElementBaseVtable",
+              "va": "0x200194e0",
+              "end_va": "0x200194e7",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/model_base.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ReturnVoidEffectorStub",
+              "va": "0x2000c090",
+              "end_va": "0x2000c093",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructInlineBrushModel",
+              "va": "0x2000c0e0",
+              "end_va": "0x2000c12f",
+              "orig_bytes": 79,
+              "comp_bytes": 79,
+              "raw_matched_bytes": 75,
+              "masked_matched_bytes": 79,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLModelBase::DeleteInlineBrushModel",
+              "va": "0x2000c130",
+              "end_va": "0x2000c14e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructInlineBrushModel",
+              "va": "0x2000c150",
+              "end_va": "0x2000c157",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnZeroEffectorSlotA",
+              "va": "0x2000c5e0",
+              "end_va": "0x2000c5e5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnZeroEffectorSlotB",
+              "va": "0x2000c600",
+              "end_va": "0x2000c605",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnOneEffectorSlot",
+              "va": "0x2000c610",
+              "end_va": "0x2000c618",
+              "orig_bytes": 8,
+              "comp_bytes": 8,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 8,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnOneFloatEffectorSlot",
+              "va": "0x2000c620",
+              "end_va": "0x2000c629",
+              "orig_bytes": 9,
+              "comp_bytes": 9,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 9,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnNegOneEffectorSlotA",
+              "va": "0x2000c630",
+              "end_va": "0x2000c636",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReturnNegOneEffectorSlotB",
+              "va": "0x2000c640",
+              "end_va": "0x2000c646",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLEffector::DestroyEffectorBase",
+              "va": "0x2000c650",
+              "end_va": "0x2000c670",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetModelBaseVtable",
+              "va": "0x2000e1f0",
+              "end_va": "0x2000e1f7",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadModelAndGetRegistryIndex",
+              "va": "0x2000f0b0",
+              "end_va": "0x2000f0d0",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 28,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/element_math.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "SetBspNodeParents",
+              "va": "0x20011ea0",
+              "end_va": "0x20011ece",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetMatrix4x4IdentitySmd",
+              "va": "0x20016940",
+              "end_va": "0x20016962",
+              "orig_bytes": 34,
+              "comp_bytes": 34,
+              "raw_matched_bytes": 34,
+              "masked_matched_bytes": 34,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "Vector3LengthProcedural",
+              "va": "0x20021ac0",
+              "end_va": "0x20021ae1",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 33,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLVec3::CopyThreeWordsProcedural",
+              "va": "0x20022850",
+              "end_va": "0x20022869",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ScaleVector3Procedural",
+              "va": "0x200228d0",
+              "end_va": "0x200228f5",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::ReallocateTArrayByStride",
+              "va": "0x20026530",
+              "end_va": "0x20026557",
+              "orig_bytes": 39,
+              "comp_bytes": 39,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 39,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTArrayHeader::InitializeTArraySizedByStride",
+              "va": "0x20026560",
+              "end_va": "0x20026593",
+              "orig_bytes": 51,
+              "comp_bytes": 51,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 51,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureLayer::DeleteTextureLayer",
+              "va": "0x200592e0",
+              "end_va": "0x200592fe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLVec3::SubtractVector3ToOutput",
+              "va": "0x20072350",
+              "end_va": "0x20072373",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLVec3::AddVector3ToOutput",
+              "va": "0x20072380",
+              "end_va": "0x200723a3",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::MakeWindowsRendererContextCurrent",
+              "va": "0x2007a0d0",
+              "end_va": "0x2007a0eb",
+              "orig_bytes": 27,
+              "comp_bytes": 27,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/sequence_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLEffectorManagerHeader::ParseEffectorTextureSequence",
+              "va": "0x2003ca40",
+              "end_va": "0x2003ced0",
+              "orig_bytes": 1168,
+              "comp_bytes": 1172,
+              "raw_matched_bytes": 812,
+              "masked_matched_bytes": 988,
+              "reloc_bytes": 200,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/heightmap.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "BuildHeightmapNormalVectorMipChain",
+              "va": "0x2006cd80",
+              "end_va": "0x2006d6d9",
+              "orig_bytes": 2393,
+              "comp_bytes": 2294,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 245,
+              "reloc_bytes": 160,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "MsvcConstructArrayUnchecked",
+              "va": "0x2001ca70",
+              "end_va": "0x2001ca9a",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLStride12Grid::ConstructDefaultStride12Grid",
+              "va": "0x2006d6e0",
+              "end_va": "0x2006d6ea",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_actions.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdBone::FindBoneMaterialIndexByName",
+              "va": "0x20013eb0",
+              "end_va": "0x20013f01",
+              "orig_bytes": 81,
+              "comp_bytes": 81,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 81,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::SaveSmdModelActionSlotState",
+              "va": "0x2001b390",
+              "end_va": "0x2001b3ba",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::ApplySmdModelActionTracks",
+              "va": "0x2001b3c0",
+              "end_va": "0x2001b3ea",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::ApplySmdModelActionPose",
+              "va": "0x2001b3f0",
+              "end_va": "0x2001b422",
+              "orig_bytes": 50,
+              "comp_bytes": 50,
+              "raw_matched_bytes": 48,
+              "masked_matched_bytes": 50,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::SetSmdActionParameterByName",
+              "va": "0x2001f980",
+              "end_va": "0x2001f9fb",
+              "orig_bytes": 123,
+              "comp_bytes": 123,
+              "raw_matched_bytes": 111,
+              "masked_matched_bytes": 123,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::InitializeSmdActionFrameRange",
+              "va": "0x2001fa00",
+              "end_va": "0x2001faea",
+              "orig_bytes": 234,
+              "comp_bytes": 234,
+              "raw_matched_bytes": 234,
+              "masked_matched_bytes": 234,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::StartSmdAnimationActionSlot",
+              "va": "0x2001faf0",
+              "end_va": "0x2001fb69",
+              "orig_bytes": 121,
+              "comp_bytes": 121,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 121,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::ApplySmdActionBoneTracks",
+              "va": "0x2001fb70",
+              "end_va": "0x2001fbdc",
+              "orig_bytes": 108,
+              "comp_bytes": 108,
+              "raw_matched_bytes": 104,
+              "masked_matched_bytes": 108,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::ApplySmdActionTracksAndClearUnanimatedBones",
+              "va": "0x2001fbe0",
+              "end_va": "0x2001fd00",
+              "orig_bytes": 288,
+              "comp_bytes": 288,
+              "raw_matched_bytes": 268,
+              "masked_matched_bytes": 288,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::SaveSmdActionSlotState",
+              "va": "0x2001fd00",
+              "end_va": "0x2001fdc2",
+              "orig_bytes": 194,
+              "comp_bytes": 194,
+              "raw_matched_bytes": 194,
+              "masked_matched_bytes": 194,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::BindSmdActionSlotsAndApplyTracks",
+              "va": "0x2001fdd0",
+              "end_va": "0x2001fe26",
+              "orig_bytes": 86,
+              "comp_bytes": 86,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 86,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::BindSmdActionSlotsAndApplyPose",
+              "va": "0x2001fe30",
+              "end_va": "0x2001feb2",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 126,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_update.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdAnimationResource::UpdateSmdAnimationActionSlots",
+              "va": "0x2001f2f0",
+              "end_va": "0x2001f4c6",
+              "orig_bytes": 470,
+              "comp_bytes": 470,
+              "raw_matched_bytes": 450,
+              "masked_matched_bytes": 470,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdBoneTrack::DeleteSmdAnimationBoneTrack",
+              "va": "0x2001fec0",
+              "end_va": "0x2001fede",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSmdAnimationBoneTrack",
+              "va": "0x2001fee0",
+              "end_va": "0x2001ff55",
+              "orig_bytes": 117,
+              "comp_bytes": 117,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 117,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedure_input.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLTextureProcedure::InitTextureProcedureDimensionsThunk",
+              "va": "0x200037a0",
+              "end_va": "0x200037a5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWaterProcedure::HandleWaterDropInputFloat",
+              "va": "0x20003c40",
+              "end_va": "0x20003c67",
+              "orig_bytes": 39,
+              "comp_bytes": 39,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 39,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSparksProcedure::ApplySparkProcedureSinglePixelInput",
+              "va": "0x200070b0",
+              "end_va": "0x200070f0",
+              "orig_bytes": 64,
+              "comp_bytes": 64,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 64,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::AdvanceGlassProcedureBySchedule",
+              "va": "0x2000b000",
+              "end_va": "0x2000b024",
+              "orig_bytes": 36,
+              "comp_bytes": 36,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 36,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::StepGlassProcedureFixedTimestep",
+              "va": "0x2000b030",
+              "end_va": "0x2000b03d",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::DragGlassProcedurePanOffset",
+              "va": "0x2000b6f0",
+              "end_va": "0x2000b745",
+              "orig_bytes": 85,
+              "comp_bytes": 85,
+              "raw_matched_bytes": 69,
+              "masked_matched_bytes": 85,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NextProcedureRandomWord",
+              "va": "0x2000c0a0",
+              "end_va": "0x2000c0d2",
+              "orig_bytes": 50,
+              "comp_bytes": 50,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 50,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_defaults.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "InitializeParticleSprayDefaults",
+              "va": "0x2002c9a0",
+              "end_va": "0x2002c9be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeParticleStageDefaults",
+              "va": "0x2002c9c0",
+              "end_va": "0x2002ca91",
+              "orig_bytes": 209,
+              "comp_bytes": 209,
+              "raw_matched_bytes": 124,
+              "masked_matched_bytes": 124,
+              "reloc_bytes": 0,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/sma_records.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadSmaActionParameter",
+              "va": "0x2001ff60",
+              "end_va": "0x200200b2",
+              "orig_bytes": 338,
+              "comp_bytes": 338,
+              "raw_matched_bytes": 307,
+              "masked_matched_bytes": 338,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::LoadSmaBoneKeyFrame",
+              "va": "0x200200c0",
+              "end_va": "0x20020255",
+              "orig_bytes": 405,
+              "comp_bytes": 405,
+              "raw_matched_bytes": 345,
+              "masked_matched_bytes": 405,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::LoadSmaActionBoneTrack",
+              "va": "0x20020260",
+              "end_va": "0x20020450",
+              "orig_bytes": 496,
+              "comp_bytes": 498,
+              "raw_matched_bytes": 295,
+              "masked_matched_bytes": 351,
+              "reloc_bytes": 56,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLSmdAnimationResource::LoadSmaAnimationAction",
+              "va": "0x20020450",
+              "end_va": "0x20020550",
+              "orig_bytes": 256,
+              "comp_bytes": 256,
+              "raw_matched_bytes": 232,
+              "masked_matched_bytes": 256,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::LoadSmaBoneAliasGroup",
+              "va": "0x20020550",
+              "end_va": "0x2002078d",
+              "orig_bytes": 573,
+              "comp_bytes": 573,
+              "raw_matched_bytes": 497,
+              "masked_matched_bytes": 573,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_bones.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdModel::FindSmdBoneByBaseName",
+              "va": "0x20013fa0",
+              "end_va": "0x2001406a",
+              "orig_bytes": 202,
+              "comp_bytes": 202,
+              "raw_matched_bytes": 181,
+              "masked_matched_bytes": 189,
+              "reloc_bytes": 8,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ExtractMatrix4x4AffineColumnsSmd",
+              "va": "0x20016b30",
+              "end_va": "0x20016b7f",
+              "orig_bytes": 79,
+              "comp_bytes": 79,
+              "raw_matched_bytes": 79,
+              "masked_matched_bytes": 79,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/sma_sections.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdAnimationResource::LoadSmaAnimationSections",
+              "va": "0x20020790",
+              "end_va": "0x20020bf7",
+              "orig_bytes": 1127,
+              "comp_bytes": 1146,
+              "raw_matched_bytes": 733,
+              "masked_matched_bytes": 1071,
+              "reloc_bytes": 376,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_model_actions.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdModel::StartSmdAnimationActionWithFrameRanges",
+              "va": "0x2001b430",
+              "end_va": "0x2001b55a",
+              "orig_bytes": 298,
+              "comp_bytes": 298,
+              "raw_matched_bytes": 294,
+              "masked_matched_bytes": 298,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::UpdateSmdActionsWithEventTiming",
+              "va": "0x2001b560",
+              "end_va": "0x2001b5c7",
+              "orig_bytes": 103,
+              "comp_bytes": 103,
+              "raw_matched_bytes": 93,
+              "masked_matched_bytes": 103,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::UpdateSmdActionsWithoutEventTimingWrite",
+              "va": "0x2001b5d0",
+              "end_va": "0x2001b637",
+              "orig_bytes": 103,
+              "comp_bytes": 103,
+              "raw_matched_bytes": 93,
+              "masked_matched_bytes": 103,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::ClearSmdActionSlotsByMask",
+              "va": "0x2001b640",
+              "end_va": "0x2001b6b4",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 114,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::SetSmdModelActionParameterByName",
+              "va": "0x2001b6c0",
+              "end_va": "0x2001b769",
+              "orig_bytes": 169,
+              "comp_bytes": 169,
+              "raw_matched_bytes": 167,
+              "masked_matched_bytes": 169,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::GetSmdBoneAttachmentWorldPosition",
+              "va": "0x2001b770",
+              "end_va": "0x2001b8c0",
+              "orig_bytes": 336,
+              "comp_bytes": 336,
+              "raw_matched_bytes": 320,
+              "masked_matched_bytes": 336,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::LookupSmdNamedBoneAliasIndex",
+              "va": "0x2001b8c0",
+              "end_va": "0x2001b944",
+              "orig_bytes": 132,
+              "comp_bytes": 132,
+              "raw_matched_bytes": 128,
+              "masked_matched_bytes": 132,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::GetSmdBoneBounds",
+              "va": "0x2001b950",
+              "end_va": "0x2001b9b7",
+              "orig_bytes": 103,
+              "comp_bytes": 103,
+              "raw_matched_bytes": 103,
+              "masked_matched_bytes": 103,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_events.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdAnimationResource::InterpolateSmdRootTranslation",
+              "va": "0x2001dd60",
+              "end_va": "0x2001dde3",
+              "orig_bytes": 131,
+              "comp_bytes": 131,
+              "raw_matched_bytes": 123,
+              "masked_matched_bytes": 131,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::ClearSmdAnimationActionSlots",
+              "va": "0x2001f940",
+              "end_va": "0x2001f97c",
+              "orig_bytes": 60,
+              "comp_bytes": 60,
+              "raw_matched_bytes": 60,
+              "masked_matched_bytes": 60,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::DispatchSmdActionFrameEvents",
+              "va": "0x2001e860",
+              "end_va": "0x2001eb14",
+              "orig_bytes": 692,
+              "comp_bytes": 692,
+              "raw_matched_bytes": 664,
+              "masked_matched_bytes": 692,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::OpenSmdAnimationAction",
+              "va": "0x2001f4d0",
+              "end_va": "0x2001f935",
+              "orig_bytes": 1125,
+              "comp_bytes": 1121,
+              "raw_matched_bytes": 858,
+              "masked_matched_bytes": 952,
+              "reloc_bytes": 96,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_advance.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdAnimationResource::AdvanceSmdActionForward",
+              "va": "0x2001eb20",
+              "end_va": "0x2001ef0c",
+              "orig_bytes": 1004,
+              "comp_bytes": 1004,
+              "raw_matched_bytes": 936,
+              "masked_matched_bytes": 1004,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::AdvanceSmdActionReverse",
+              "va": "0x2001ef10",
+              "end_va": "0x2001f2f0",
+              "orig_bytes": 992,
+              "comp_bytes": 992,
+              "raw_matched_bytes": 924,
+              "masked_matched_bytes": 992,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_matrix.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "MultiplyMatrix4x4TranslationSmd",
+              "va": "0x20016970",
+              "end_va": "0x200169d1",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 93,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix4x4RotateX_Smd",
+              "va": "0x200169e0",
+              "end_va": "0x20016a4d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 97,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix4x4RotateY_Smd",
+              "va": "0x20016a50",
+              "end_va": "0x20016abf",
+              "orig_bytes": 111,
+              "comp_bytes": 111,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 111,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix4x4RotateZ_Smd",
+              "va": "0x20016ac0",
+              "end_va": "0x20016b2d",
+              "orig_bytes": 109,
+              "comp_bytes": 109,
+              "raw_matched_bytes": 97,
+              "masked_matched_bytes": 109,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExpandAffine12ToMatrix4x4",
+              "va": "0x20019a70",
+              "end_va": "0x20019ad3",
+              "orig_bytes": 99,
+              "comp_bytes": 99,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 99,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TransformPointMatrix4x4Smd",
+              "va": "0x2001a620",
+              "end_va": "0x2001a67c",
+              "orig_bytes": 92,
+              "comp_bytes": 92,
+              "raw_matched_bytes": 92,
+              "masked_matched_bytes": 92,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TransformPointAffine12Smd",
+              "va": "0x2001a680",
+              "end_va": "0x2001a6dc",
+              "orig_bytes": 92,
+              "comp_bytes": 92,
+              "raw_matched_bytes": 92,
+              "masked_matched_bytes": 92,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/procedural_matrix.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLMatrix4x4::SetMatrix4x4Words",
+              "va": "0x20021af0",
+              "end_va": "0x20021b64",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 116,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix4x4Procedural",
+              "va": "0x20021b70",
+              "end_va": "0x20021bee",
+              "orig_bytes": 126,
+              "comp_bytes": 126,
+              "raw_matched_bytes": 122,
+              "masked_matched_bytes": 126,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLMatrix4x4::TransformPointMatrix4x4Procedural",
+              "va": "0x20022870",
+              "end_va": "0x200228ca",
+              "orig_bytes": 90,
+              "comp_bytes": 90,
+              "raw_matched_bytes": 90,
+              "masked_matched_bytes": 90,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_visibility.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLBspModel::FindBspLeafContainingPoint",
+              "va": "0x20013030",
+              "end_va": "0x20013095",
+              "orig_bytes": 101,
+              "comp_bytes": 101,
+              "raw_matched_bytes": 89,
+              "masked_matched_bytes": 101,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLBspModel::DecompressBspVisibilitySet",
+              "va": "0x200130a0",
+              "end_va": "0x2001311f",
+              "orig_bytes": 127,
+              "comp_bytes": 127,
+              "raw_matched_bytes": 119,
+              "masked_matched_bytes": 127,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLBspModel::GetBspClusterPvs",
+              "va": "0x20013120",
+              "end_va": "0x20013181",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 81,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLBspModel::GetBspClusterPhs",
+              "va": "0x20013190",
+              "end_va": "0x200131f1",
+              "orig_bytes": 97,
+              "comp_bytes": 97,
+              "raw_matched_bytes": 81,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/model_load.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "FindAndLoadModelByName",
+              "va": "0x2000ef40",
+              "end_va": "0x2000efe2",
+              "orig_bytes": 162,
+              "comp_bytes": 162,
+              "raw_matched_bytes": 130,
+              "masked_matched_bytes": 162,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyModelRegistry",
+              "va": "0x2000eff0",
+              "end_va": "0x2000f0b0",
+              "orig_bytes": 192,
+              "comp_bytes": 192,
+              "raw_matched_bytes": 139,
+              "masked_matched_bytes": 192,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyAnimationResourceRegistry",
+              "va": "0x200139f0",
+              "end_va": "0x20013a61",
+              "orig_bytes": 113,
+              "comp_bytes": 106,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 66,
+              "reloc_bytes": 44,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_cleanup.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DestroySmdAnimationActions",
+              "va": "0x2001cc80",
+              "end_va": "0x2001cd9d",
+              "orig_bytes": 285,
+              "comp_bytes": 309,
+              "raw_matched_bytes": 62,
+              "masked_matched_bytes": 97,
+              "reloc_bytes": 48,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_text.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ParseSmdActionParameters",
+              "va": "0x2001cda0",
+              "end_va": "0x2001d000",
+              "orig_bytes": 608,
+              "comp_bytes": 608,
+              "raw_matched_bytes": 554,
+              "masked_matched_bytes": 608,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::ParseSmdBoneKeyFrame",
+              "va": "0x2001d000",
+              "end_va": "0x2001d420",
+              "orig_bytes": 1056,
+              "comp_bytes": 1056,
+              "raw_matched_bytes": 789,
+              "masked_matched_bytes": 1056,
+              "reloc_bytes": 280,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::ParseSmdActionBoneTrack",
+              "va": "0x2001d420",
+              "end_va": "0x2001d631",
+              "orig_bytes": 529,
+              "comp_bytes": 527,
+              "raw_matched_bytes": 312,
+              "masked_matched_bytes": 378,
+              "reloc_bytes": 68,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLSmdAnimationResource::ParseSmdBoneAliases",
+              "va": "0x2001d640",
+              "end_va": "0x2001d7f7",
+              "orig_bytes": 439,
+              "comp_bytes": 439,
+              "raw_matched_bytes": 387,
+              "masked_matched_bytes": 439,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdAnimationResource::ParseSmdBoneAliasGroup",
+              "va": "0x2001d800",
+              "end_va": "0x2001db34",
+              "orig_bytes": 820,
+              "comp_bytes": 820,
+              "raw_matched_bytes": 173,
+              "masked_matched_bytes": 308,
+              "reloc_bytes": 136,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_compile.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdAnimationResource::ParseSmdAnimationText",
+              "va": "0x2001db40",
+              "end_va": "0x2001dd60",
+              "orig_bytes": 544,
+              "comp_bytes": 544,
+              "raw_matched_bytes": 197,
+              "masked_matched_bytes": 303,
+              "reloc_bytes": 124,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/build_entry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLLightmapBuildEntry::ConstructSixteenStride120Entries",
+              "va": "0x20036960",
+              "end_va": "0x2003697e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSixteenStride120Entries",
+              "va": "0x20036980",
+              "end_va": "0x20036993",
+              "orig_bytes": 19,
+              "comp_bytes": 19,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 19,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructStride120Entry",
+              "va": "0x200369a0",
+              "end_va": "0x200369bf",
+              "orig_bytes": 31,
+              "comp_bytes": 31,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 31,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLStride120Entry::DestructStride120Entry",
+              "va": "0x200369c0",
+              "end_va": "0x20036b48",
+              "orig_bytes": 392,
+              "comp_bytes": 388,
+              "raw_matched_bytes": 210,
+              "masked_matched_bytes": 290,
+              "reloc_bytes": 88,
+              "exact": false,
+              "status": "diff"
             }
           ]
         }

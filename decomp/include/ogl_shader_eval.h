@@ -40,20 +40,31 @@ typedef char OGLVertexWaveDeform_size_check[(sizeof(OGLVertexWaveDeform) == 0x20
 struct OGLEffectorLayer;
 struct OGLEffector;
 struct OGLClientEffect {
-    virtual void Slot00();
+    virtual ~OGLClientEffect();
     virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void Slot14();
-    virtual void Slot18();
-    virtual void Slot1c();
-    virtual void Slot20();
-    virtual void Slot24();
-    virtual void Slot28();
-    virtual void Slot2c();
+    virtual int Slot08(uint, uint);
+    virtual int Slot0c(uint);
+    virtual void Slot10(uint);
+    virtual void Slot14(uint);
+    virtual void Slot18(uint, uint);
+    virtual void* EmitInstance(int, int, int);
+    virtual OGLClientEffect* CloneRenderElementBase();
+    virtual void WriteDefaultFiveWords(uint*);
+    virtual void ZeroThreeWords(uint*);
+    virtual int Slot2c(uint, uint, uint, uint, uint);
     virtual int UpdateStages(OGLEffector*, OGLSceneRenderEntry*, float);
+    virtual void Slot34(uint, uint);
+    virtual void Slot38();
+    virtual int ParseParameters(OGLEffector*, char*);
+    int kind, active, is_surface;
+    uint field_10, field_14;
+    OGLClientEffect() {
+        kind = 0;
+        active = 0;
+        is_surface = 0;
+    }
 };
+typedef char CheckClientEffect[sizeof(OGLClientEffect) == 24 ? 1 : -1];
 
 struct OGLEffector {
     virtual int SunFlaresUpdateStageFrames(OGLSceneRenderEntry*, float);
@@ -70,8 +81,8 @@ struct OGLEffector {
     OGLClientEffect* client_effect;
     void *sound_environment, *material;
     struct OGLLightMaterial* light_material;
-    OGLTArray<struct OGLHardwarePass> hardware_passes;
-    void* surface_settings;
+    OGLTArray<struct OGLHardwarePass*> hardware_passes;
+    struct OGLEffectorSurfaceSettings* surface_settings;
     ~OGLEffector();
     OGLEffector* CopyEffectorDeep(OGLEffector*);
 };

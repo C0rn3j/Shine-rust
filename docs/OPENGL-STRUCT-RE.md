@@ -752,6 +752,21 @@ completion function pointers. Earlier Rust slots returned zero and never
 dispatched callbacks. The current bounded weapon-only implementation is
 described below. `SHINE_TRACE_SMD_ACTIONS=1` logs bounded raw argument values.
 
+The text and binary animation paths build the same runtime keys. In
+`ParseSmdBoneKeyFrame` (`0x2001d000`), omitted components retain the
+track's previous values. The effector number is ORed into the low byte of
+the flags. `LoadSmaBoneKeyFrame` (`0x200200c0`) converts rotation to
+`(-x, y, -z)` and translation to `(-z, -x, y) * scale`. Both reject an
+already populated frame (`0x400`), but log at different levels. The track
+loaders fill gaps with the preceding key and append a terminal key.
+`LoadSmaAnimationSections` (`0x20020790`) releases the file handle before
+processing its cached section pointers. Their lifetime needs runtime verification.
+
+Forward and reverse playback dispatch events as they cross key times.
+`UpdateSmdAnimationActionSlots` waits until every eligible slot has stepped
+before calling completion handlers. It snapshots the slot before the callback
+and sets `0x80000000` if any of the 64 bytes changed.
+
 The trace from `captures/shine-rust.log` reaches these stubs repeatedly, with
 non-null completion pointers. With the captured ShineEng.dll loaded at
 0x10000000 and matching SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`,
@@ -1155,6 +1170,13 @@ unconditionally writes zero through `last_frame + 0xc0` after its loop.
 `last_frame` starts at zero, so a first-load failure or a loop that never runs
 reaches a store at address 0xc0; actual input reachability and runtime effects
 remain untested.
+
+`ParseEffectorTextureSequence` (`0x2003ca40`) passes the render layer to
+the numbered loader. Its single-map branch reloads that layer's address at
+`0x2003cd32` and uses it as the frame count. `LoadWildcardTextureSequence`
+(`0x2003fb20`) maps `ModelsPath` and `TexturesPath` to factory slots
+`+0x10` and `+0x14` respectively. It links successful images in enumeration
+order, with no explicit final link store or `_findclose` in this routine.
 
 ### SPCK resource archive records and cache
 

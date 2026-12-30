@@ -1,5 +1,6 @@
 #include "ogl_texture.h"
 #include "ogl_calls.h"
+#include "ogl_scene_entry.h"
 
 struct OGLParticle {
     OGLParticle *previous, *next;
@@ -22,6 +23,19 @@ struct OGLParticleStage {
 };
 
 extern "C" OGLEffectorLayer* g_pCurrent_batch_layers;
+
+struct OGLParticleSpray {
+    uchar base[24];
+    OGLParticleStage primary;
+    uchar tail[0x170];
+    int CheckParticleElementVisible(OGLEffector*, OGLSceneRenderEntry*, float);
+};
+typedef char CheckSpraySize[sizeof(OGLParticleSpray) == 708 ? 1 : -1];
+
+int OGLParticleSpray::CheckParticleElementVisible(OGLEffector*, OGLSceneRenderEntry* entity, float) {
+    if (entity->particle_emit_count && !primary.head) return 0;
+    return 1;
+}
 
 int OGLRenderer::RenderParticlePointsOrLines(OGLParticleStage* stage, int) {
     int restore = 0;

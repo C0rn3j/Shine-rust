@@ -1,7 +1,6 @@
-#include "ogl_array.h"
+#include "ogl_names.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl toupper(int);
 __declspec(dllimport) char* __cdecl strncpy(char*, const char*, uint);
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint);
@@ -11,23 +10,6 @@ void* __cdecl memset(void*, int, uint);
 #pragma intrinsic(strlen, strcpy, memset)
 }
 
-struct OGLNameEntry {
-    int id;
-    uint flags;
-    OGLNameEntry* next;
-    char name[64];
-};
-
-struct OGLInternedNameHandle {
-    int id;
-    static OGLTArray<OGLNameEntry*> entries;
-    static OGLTArray<int> freeList;
-
-    OGLInternedNameHandle(const char* str, int mode);
-    void InitializeInternedNameTable();
-    void RegisterInternedNameEntry(OGLNameEntry* entry);
-};
-
 OGLTArray<OGLNameEntry*> OGLInternedNameHandle::entries;
 OGLTArray<int> OGLInternedNameHandle::freeList;
 
@@ -35,17 +17,6 @@ extern "C" {
 OGLNameEntry g_aBuiltinNames[] = {{0, 1, 0, "None"}, {0, 0, 0, ""}};
 OGLNameEntry* g_aNameBuckets[8192];
 int g_nDuplicateNameIndex;
-extern uint g_aNameCrcTable[256];
-}
-
-static inline uint NameBucket(const char* name) {
-    uint hash = 0;
-    uchar c;
-    while ((c = *name++) != 0) {
-        c = (uchar)toupper(c);
-        hash = (hash >> 8) ^ g_aNameCrcTable[(hash & 255) ^ c];
-    }
-    return hash & 8191;
 }
 
 // 0x200860c0: dynamic entries reserve just enough space for the name.

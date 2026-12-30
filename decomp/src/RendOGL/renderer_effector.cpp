@@ -14,14 +14,10 @@ uint g_render_key_queue_count;
 OGLSystemFlare* g_pActive_sun_flare;
 extern int *g_pScreen_cursor_x, *g_pScreen_cursor_y;
 extern float g_flRender_frame_delta;
-extern int DAT_2012ec88, DAT_2049ec24;
-extern uchar DAT_2049dc0c[], DAT_2049dc78[], DAT_2049dc90[];
+extern uchar DAT_2049dc78[], DAT_2049dc90[];
 extern uchar DAT_2049dc9c[], DAT_2049dd1c[], DAT_2049dd9c[], DAT_2049de1c[];
 extern uchar DAT_2049de9c[], DAT_2049deac[], DAT_2049deb0[], DAT_2049deb4[];
-extern uchar g_aEffector_orient_bases[];
-extern int g_nEffector_orient_count;
 uint __cdecl FindAndLoadModelByName(char*, int);
-OGLTextureProcedure* __cdecl FindOrCreateNamedTextureProcedure(char*, OGLTextureProcedureType);
 }
 
 void OGLRendererBase::ClearQueuedPolygonCounts() {
@@ -131,10 +127,10 @@ int OGLRendererBase::ParseNamedEffectorScriptFromRegistry(char* name, int catego
             char*& script = g_Effector_manager.scripts[category][i];
             char* backup = new char[strlen(script) + 1];
             strcpy(backup, script);
-            int result = g_Effector_manager.ParseEffectorScriptNameList(script);
+            char** result = g_Effector_manager.ParseEffectorScriptNameList(script);
             strcpy(script, backup);
             delete[] backup;
-            return result;
+            return (int)result;
         }
     }
     return 0;
@@ -148,7 +144,7 @@ void* OGLRendererBase::GetRendererSkyParameterPtr(int id) {
     case 4: return DAT_2049de9c;
     case 5: return DAT_2049deb4;
     case 6: return DAT_2049dc78;
-    case 7: return DAT_2049dc0c;
+    case 7: return &DAT_2049dc0c;
     case 8: return DAT_2049dc9c;
     case 9: return DAT_2049dd1c;
     case 10: return DAT_2049dd9c;
@@ -186,5 +182,5 @@ OGLTextureProcedure* OGLRendererBase::FindOrCreateNamedTextureProcedureVirtual(c
     return FindOrCreateNamedTextureProcedure(name, (OGLTextureProcedureType)type);
 }
 
-int OGLRendererBase::GetGlobalValue2012ec88() { return DAT_2012ec88; }
-int OGLRendererBase::GetGlobalValue2049ec24() { return DAT_2049ec24; }
+int OGLRendererBase::GetGlobalValue2012ec88() { return (int)DAT_2012ec88; }
+int OGLRendererBase::GetGlobalValue2049ec24() { return (int)DAT_2049ec24; }

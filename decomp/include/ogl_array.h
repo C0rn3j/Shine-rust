@@ -14,6 +14,8 @@ struct OGLTArray {
         count = capacity = 0;
     }
 
+    void InitializeSized(int size);
+
     ~OGLTArray() { Free(); }
 
     void Free() {
@@ -39,6 +41,19 @@ struct OGLTArray {
 
 static inline void* ReallocateMemory(void* ptr, int size, const char* tag) {
     return g_ppMemory_allocator->reallocate(ptr, size, tag);
+}
+
+template <class T>
+void OGLTArray<T>::Realloc() {
+    data = (T*)ReallocateMemory(data, capacity * (int)sizeof(T), "TArray");
+}
+
+template <class T>
+void OGLTArray<T>::InitializeSized(int size) {
+    data = 0;
+    count = size;
+    capacity = size;
+    data = (T*)g_ppMemory_allocator->reallocate(data, size * sizeof(T), "TArray");
 }
 
 template <class T>

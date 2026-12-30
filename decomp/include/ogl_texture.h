@@ -25,16 +25,34 @@ struct OGLTextureInfo {
 };
 typedef char CheckTextureSize[sizeof(OGLTextureInfo) == 0xe4 ? 1 : -1];
 
+struct OGLMapName : OGLByteArray {
+    OGLMapName();
+    ~OGLMapName() { ClearByteArrayAndReserve(0); }
+    OGLMapName& operator=(const OGLMapName&);
+    OGLMapName& operator=(const char*);
+};
+
 struct OGLEffectorTextureSequence {
     OGLTextureInfo* first_texture;
-    char* map_name;
-    int name_length, name_capacity, random_start, frame_count, loop_enabled;
+    OGLMapName map_name;
+    int random_start, frame_count, loop_enabled;
     float frame_time;
+    OGLEffectorTextureSequence& operator=(const OGLEffectorTextureSequence&);
+};
+typedef char CheckSequenceSize[sizeof(OGLEffectorTextureSequence) == 32 ? 1 : -1];
+
+struct OGLTextureLayerArray : OGLTArray<OGLTextureLayer*> {
+    void AppendNewTextureLayers(int);
 };
 
 struct OGLEffectorLayer {
-    OGLTArray<OGLTextureLayer*> texture_layers;
-    uchar generation[24];
+    OGLTextureLayerArray texture_layers;
+    struct OGLEffectorWaveform* rgb_gen_wave;
+    int rgb_gen_mode;
+    OGLEffectorWaveform* alpha_gen_wave;
+    int alpha_gen_mode;
+    uint fixed_rgba;
+    void* decay_params;
     uint state_flags, alt_state_flags, color_mask_or_param, fog_attenuation_mode;
     int is_temp_copy;
 };
@@ -46,11 +64,28 @@ struct OGLTextureLayer {
     uchar texgen[4];
     OGLTArray<struct OGLTexCoordModifier*> modifiers;
     uint map_type;
+    OGLTextureLayer();
+    ~OGLTextureLayer();
+    void* DeleteTextureLayer(uchar);
+    void CopyTextureLayerDeep(OGLTextureLayer*);
+    void UpdateTextureLayerAnimatedFrame(struct OGLSceneRenderEntry*, int);
     int DisableTextureLayerTexgen(int unit);
     int BindTextureLayerAndApplyTexgen(int pass, int unit);
     int OpenGLBindTextureForLayer(OGLEffectorLayer* layer, int update);
 };
 typedef char CheckTextureLayerSize[sizeof(OGLTextureLayer) == 32 ? 1 : -1];
+
+struct OGLEffectorHardwarePassEntry : OGLEffectorLayer {
+    struct OGLPixelShaderInterface* pixel_shader;
+    OGLEffectorHardwarePassEntry& operator=(const OGLEffectorHardwarePassEntry&);
+};
+struct OGLHardwarePass {
+    OGLTArray<OGLEffectorHardwarePassEntry> entries;
+    struct OGLVertexProgramInterface* hardware_program;
+    ~OGLHardwarePass();
+};
+typedef char CheckPassEntry[sizeof(OGLEffectorHardwarePassEntry) == 60 ? 1 : -1];
+typedef char CheckPassSize[sizeof(OGLHardwarePass) == 16 ? 1 : -1];
 
 static inline uchar* AllocateTextureBytes(uint count) {
     if (!count) return 0;
@@ -64,7 +99,7 @@ extern OGLRenderer* g_pActive_renderer;
 extern CLightOGL* g_pLightmap_manager;
 extern uint g_texture_upload_pixel_format;
 extern int g_nMax_texture_size;
-extern struct OGLBspLightmapWorld* g_pBsp_world;
+extern struct OGLBspModel* g_pBsp_world;
 OGLTextureInfo* __cdecl CreateOrUpdateTextureFromPixels(char*, int, uint, uint, uchar*, int,
                                                        uint, OGLTextureInfo*, uint);
 OGLTextureInfo* __cdecl LoadTextureFromArchiveOrImage(char*, uint, int, uint, int, uint);

@@ -1,4 +1,4 @@
-#include "ogl_renderer.h"
+#include "ogl_byte_cleanup.h"
 #include "ogl_cvars.h"
 
 extern "C" {
@@ -8,18 +8,6 @@ void* __cdecl memset(void*, int, uint);
 OGLRenderer* g_pActive_renderer;
 int g_nRender_frame_counter;
 int DAT_200a4350;
-}
-
-OGLByteArray::~OGLByteArray() {
-    if (count < 0)
-        g_pEngine_import->methods->fatal(g_pEngine_import,
-            "Assert: Shine fatal error <%s>. Module: <%s>. Line: %d",
-            "ArrayNum>=0", "..\\..\\Shared/TCommon.h", 729);
-    if (capacity < count)
-        g_pEngine_import->methods->fatal(g_pEngine_import,
-            "Assert: Shine fatal error <%s>. Module: <%s>. Line: %d",
-            "ArrayMax>=ArrayNum", "..\\..\\Shared/TCommon.h", 730);
-    RemoveByteArrayRange(0, count);
 }
 
 OGLRendererBase::~OGLRendererBase() {}

@@ -4201,6 +4201,7 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
+        { "name": "OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement", "symbol": "?ActivateSkyZoneRenderElement@OGLSkyZoneRenderElement@@QAEHHHPAUSurface@1@@Z", "va": "0x20032290", "end_va": "0x200322b1" },
         { "name": "RenderSecondaryViewWithSavedState", "symbol": "?RenderSecondaryViewWithSavedState@OGLRenderer@@QAEXXZ", "va": "0x20056f20", "end_va": "0x20057021" },
         { "name": "RenderViewAndCollectVisibleScene", "symbol": "?RenderViewAndCollectVisibleScene@OGLRenderer@@QAEXPAUOGLViewState@@@Z", "va": "0x20057030", "end_va": "0x200571f8" }
       ]
@@ -4302,6 +4303,7 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
+        { "name": "OGLLightFlareInstance::QueueLightFlareSpriteFromContext", "symbol": "?QueueLightFlareSpriteFromContext@OGLLightFlareInstance@@QAEXPAUContext@1@@Z", "va": "0x2002c160", "end_va": "0x2002c17a" },
         { "name": "OGLLightFlareInstance::ComputeDepthOccludedSpriteColor", "symbol": "?ComputeDepthOccludedSpriteColor@OGLLightFlareInstance@@QAEXPAM@Z", "va": "0x20076e10", "end_va": "0x20076f43" }
       ]
     },
@@ -4310,6 +4312,7 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
+        { "name": "OGLParticleSpray::CheckParticleElementVisible", "symbol": "?CheckParticleElementVisible@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x2002cc80", "end_va": "0x2002cca5" },
         { "name": "OGLRenderer::RenderParticlePointsOrLines", "symbol": "?RenderParticlePointsOrLines@OGLRenderer@@QAEHPAUOGLParticleStage@@H@Z", "va": "0x20076f50", "end_va": "0x200770f8" }
       ]
     },
@@ -4446,6 +4449,8 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
+        { "name": "OGLVec3::CopyThreeDwords", "symbol": "?CopyThreeDwords@Cell@OGLStride12Grid@@QAEAAU12@PBM@Z", "va": "0x2006dca0", "end_va": "0x2006dcbe" },
+        { "name": "OGLStride12Grid::ConstructStride12Grid", "symbol": "??0OGLStride12Grid@@QAE@HH@Z", "va": "0x2006dcc0", "end_va": "0x2006dd3c" },
         { "name": "OGLStride12Grid::DestructStride12Grid", "symbol": "??1OGLStride12Grid@@QAE@XZ", "va": "0x2006dd40", "end_va": "0x2006dd4b" },
         { "name": "OGLStride12Grid::ResizeStride12Grid", "symbol": "?ResizeStride12Grid@OGLStride12Grid@@QAEXHH@Z", "va": "0x2006dd50", "end_va": "0x2006ddb9" },
         { "name": "OGLStride12Grid::FillStride12Grid", "symbol": "?FillStride12Grid@OGLStride12Grid@@QAEXAAUCell@1@@Z", "va": "0x2006ddc0", "end_va": "0x2006ddf8" }
@@ -4456,10 +4461,18 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
+        { "name": "OGLFaceRenderElement::CopyRenderElementPlane", "symbol": "?CopyRenderElementPlane@OGLFaceRenderElement@@QAEXPAUOGLPlane@@@Z", "va": "0x200132f0", "end_va": "0x20013305" },
+        { "name": "OGLCurveRenderElement::TracePatchCollisionWrapper", "symbol": "?TracePatchCollisionWrapper@OGLCurveRenderElement@@QAEXMPAM0PAXH@Z", "va": "0x20029ae0", "end_va": "0x20029b0a" },
+        { "name": "OGLCurveRenderElement::TestBoxAgainstPatchWrapper", "symbol": "?TestBoxAgainstPatchWrapper@OGLCurveRenderElement@@QAEHPAM0PAX1@Z", "va": "0x20029b10", "end_va": "0x20029b35" },
+        { "name": "OGLCurveRenderElement::AccumulateCurveRenderElementLightMask", "symbol": "?AccumulateCurveRenderElementLightMask@OGLCurveRenderElement@@QAEXI@Z", "va": "0x20029df0", "end_va": "0x20029dfd" },
+        { "name": "OGLCurveRenderElement::AccumulateCurveIntersectingLightMask", "symbol": "?AccumulateCurveIntersectingLightMask@OGLCurveRenderElement@@QAEXI@Z", "va": "0x20029e00", "end_va": "0x20029eb8" },
+        { "name": "OGLPolyBlendRenderElement::CountOccludingPolyBlendAndReturnZero", "symbol": "?CountOccludingPolyBlendAndReturnZero@OGLPolyBlendRenderElement@@QAEHPAUOGLSceneRenderEntry@@@Z", "va": "0x2002f6c0", "end_va": "0x2002f6d0" },
         { "name": "OGLRenderElementBase::CheckElementSphereOutsideFrustum", "symbol": "?CheckElementSphereOutsideFrustum@OGLRenderElementBase@@QAEHPAUOGLSceneRenderEntry@@@Z", "va": "0x20030540", "end_va": "0x20030571" },
         { "name": "OGLPolyBlendRenderElement::CheckElementDistanceCutoff", "symbol": "?CheckElementDistanceCutoff@OGLPolyBlendRenderElement@@QAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x20030580", "end_va": "0x200305b5" },
         { "name": "OGLRenderElementBase::ValidateEffectorTextureSequenceLinks", "symbol": "?ValidateEffectorTextureSequenceLinks@OGLRenderElementBase@@QAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x200305c0", "end_va": "0x20030669" },
-        { "name": "OGLFaceRenderElement::ComputeFaceRenderElementCenter", "symbol": "?ComputeFaceRenderElementCenter@OGLFaceRenderElement@@QAEXPAM@Z", "va": "0x20030fd0", "end_va": "0x20031038" }
+        { "name": "OGLFaceRenderElement::ComputeFaceRenderElementCenter", "symbol": "?ComputeFaceRenderElementCenter@OGLFaceRenderElement@@QAEXPAM@Z", "va": "0x20030fd0", "end_va": "0x20031038" },
+        { "name": "OGLFaceRenderElement::AccumulatePlaneIntersectingLightMask", "symbol": "?AccumulatePlaneIntersectingLightMask@OGLFaceRenderElement@@QAEXI@Z", "va": "0x20031040", "end_va": "0x200310cf" },
+        { "name": "OGLFaceRenderElement::AccumulateFaceRenderElementLightMask", "symbol": "?AccumulateFaceRenderElementLightMask@OGLFaceRenderElement@@QAEXI@Z", "va": "0x20031420", "end_va": "0x2003142d" }
       ]
     },
     {
@@ -4571,6 +4584,424 @@
         { "name": "EffectorCompileTexCoordTransform", "symbol": "?EffectorCompileTexCoordTransform@OGLEffectorManager@@QAEHPAUOGLTexCoordTransform@@PAUOGLEffector@@PAD@Z", "va": "0x2003c210", "end_va": "0x2003c368" },
         { "name": "EffectorCompileTexCoordRotate", "symbol": "?EffectorCompileTexCoordRotate@OGLEffectorManager@@QAEHPAUOGLTexCoordPair@@PAUOGLEffector@@PAD@Z", "va": "0x2003c370", "end_va": "0x2003c4a3" },
         { "name": "ParseEffectorTextureCoordinateModifiers", "symbol": "?ParseEffectorTextureCoordinateModifiers@OGLEffectorManager@@QAEXPAUOGLEffector@@PAUOGLEffectorLayer@@PADPAUOGLTextureLayer@@@Z", "va": "0x2003c4b0", "end_va": "0x2003ca40" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/surface_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "ParseEffectorBlendFactors", "va": "0x2003e870", "end_va": "0x2003ebd4" },
+        { "name": "EffectorCompileOrient", "symbol": "?EffectorCompileOrient@OGLEffectorManager@@QAEXPAUOGLEffector@@HPAD@Z", "va": "0x2003ebe0", "end_va": "0x2003edf1" },
+        { "name": "ParseEffectorSurfaceAndLightSettings", "symbol": "?ParseEffectorSurfaceAndLightSettings@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD@Z", "va": "0x2003ee00", "end_va": "0x2003f224" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/word_map.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "InitializeWordKeyHashMap", "symbol": "??0OGLWordHashMap@@QAE@XZ", "va": "0x20041010", "end_va": "0x2004109e" },
+        { "name": "OGLWordHashMap::SetWordKeyHashMapValue", "symbol": "?SetWordKeyHashMapValue@OGLWordHashMap@@QAEAAPAUOGLEffectorScriptIndexEntry@@ABIABQAU2@@Z", "va": "0x200410a0", "end_va": "0x2004117c" },
+        { "name": "OGLWordHashMap::FindWordKeyHashMapValue", "symbol": "?FindWordKeyHashMapValue@OGLWordHashMap@@QAEPAUOGLEffectorScriptIndexEntry@@ABI@Z", "va": "0x20041200", "end_va": "0x200412c2" },
+        { "name": "RebuildWordKeyHashBuckets", "symbol": "?RebuildWordKeyHashBuckets@OGLWordHashMap@@QAEXXZ", "va": "0x200412f0", "end_va": "0x20041462" },
+        { "name": "RendererAllocTaggedWithExceptionFrame", "va": "0x20041470", "end_va": "0x20041505" },
+        { "name": "OGLWordHashMap::InsertWordKeyHashMapEntry", "symbol": "?InsertWordKeyHashMapEntry@OGLWordHashMap@@QAEAAPAUOGLEffectorScriptIndexEntry@@ABIABQAU2@@Z", "va": "0x20041600", "end_va": "0x20041773" },
+        { "name": "OGLTArrayHeader::DestroyArrayStride12Checked", "symbol": "??1OGLWordHashArray@@QAE@XZ", "va": "0x20041780", "end_va": "0x20041826" },
+        { "name": "OGLTArrayHeader::GetArrayStride12OffsetChecked", "symbol": "?GetArrayStride12OffsetChecked@OGLWordHashArray@@QAEAAUOGLWordHashEntry@@H@Z", "va": "0x20041830", "end_va": "0x20041926" },
+        { "name": "OGLTArrayHeader::RemoveArrayStride12Range", "symbol": "?RemoveArrayStride12Range@OGLWordHashArray@@QAEXHH@Z", "va": "0x20041a20", "end_va": "0x20041a69" },
+        { "name": "AppendArrayStride12AndGetPointer", "symbol": "??2@YAPAXIAAUOGLWordHashArray@@@Z", "va": "0x20041a70", "end_va": "0x20041af2" },
+        { "name": "OGLTArrayHeader::AppendArrayStride12Count", "symbol": "?AppendArrayStride12Count@OGLWordHashArray@@QAEHH@Z", "va": "0x20041b00", "end_va": "0x20041b7b" },
+        { "name": "OGLTArrayHeader::AppendUninitializedArrayByStride", "symbol": "?AppendUninitializedArrayByStride@OGLByteStorage@@QAEHHH@Z", "va": "0x20041b80", "end_va": "0x20041caf" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/script_lookup.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLEffectorManagerHeader::ParseEffectorScriptNameList", "symbol": "?ParseEffectorScriptNameList@OGLEffectorManager@@QAEPAPADPAD@Z", "va": "0x20039570", "end_va": "0x200396fc" },
+        { "name": "OGLEffectorManagerHeader::EffectorFindScriptText", "symbol": "?EffectorFindScriptText@OGLEffectorManager@@QAEPADPAD@Z", "va": "0x20039700", "end_va": "0x20039894" },
+        { "name": "EffectorLoadAndCompileByName", "symbol": "?EffectorLoadAndCompileByName@OGLEffectorManager@@QAEPAUOGLEffector@@PADPAU2@@Z", "va": "0x200398a0", "end_va": "0x20039a02" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/script_index.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "RendererAllocTaggedIfNonzero", "va": "0x20038750", "end_va": "0x2003876c" },
+        { "name": "OGLEffectorManagerHeader::EffectorIndexScriptDeclarations", "symbol": "?EffectorIndexScriptDeclarations@OGLEffectorManager@@QAEXPADH@Z", "va": "0x20038780", "end_va": "0x200389cc" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/map_name.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLTArrayHeader::AssignByteArray", "symbol": "??4OGLMapName@@QAEAAU0@ABU0@@Z", "va": "0x20026640", "end_va": "0x2002676e" },
+        { "name": "InitializeThreeWordHeader", "symbol": "??0OGLMapName@@QAE@XZ", "va": "0x20038770", "end_va": "0x2003877d" },
+        { "name": "OGLEffectorTextureSequence::AssignTextureLayerAnimationData", "symbol": "??4OGLEffectorTextureSequence@@QAEAAU0@ABU0@@Z", "va": "0x20040b40", "end_va": "0x20040c8c" },
+        { "name": "OGLTArrayHeader::InitializePointerArraySized", "symbol": "?InitializeSized@?$OGLTArray@PAUOGLTextureLayer@@@@QAEXH@Z", "va": "0x20040d90", "end_va": "0x20040dbf" },
+        { "name": "OGLTArrayHeader::InitializeArrayStride60Sized", "symbol": "?InitializeSized@?$OGLTArray@UOGLEffectorHardwarePassEntry@@@@QAEXH@Z", "va": "0x20040ef0", "end_va": "0x20040f25" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/texture_layers.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLTextureLayer::UpdateTextureLayerAnimatedFrame", "symbol": "?UpdateTextureLayerAnimatedFrame@OGLTextureLayer@@QAEXPAUOGLSceneRenderEntry@@H@Z", "va": "0x200407c0", "end_va": "0x20040856" },
+        { "name": "DestructTextureLayer", "symbol": "??1OGLTextureLayer@@QAE@XZ", "va": "0x20040860", "end_va": "0x2004099b" },
+        { "name": "OGLTextureLayer::CopyTextureLayerDeep", "symbol": "?CopyTextureLayerDeep@OGLTextureLayer@@QAEXPAU1@@Z", "va": "0x200409a0", "end_va": "0x20040b3c" },
+        { "name": "DestructEffectorLayerGroup", "symbol": "??1OGLHardwarePass@@QAE@XZ", "va": "0x20040dc0", "end_va": "0x20040eef" },
+        { "name": "OGLEffectorHardwarePassEntry::CopyEffectorLayerGroupEntry", "symbol": "??4OGLEffectorHardwarePassEntry@@QAEAAU0@ABU0@@Z", "va": "0x20040f30", "end_va": "0x20040fdf" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/texture_layer_allocate.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "functions": [
+        { "name": "OGLTArrayHeader::AppendNewTextureLayers", "symbol": "?AppendNewTextureLayers@OGLTextureLayerArray@@QAEXH@Z", "va": "0x20040c90", "end_va": "0x20040d74" },
+        { "name": "OGLTextureLayer::InitializeTextureLayerModifiers", "symbol": "??0OGLTextureLayer@@QAE@XZ", "va": "0x20040d80", "end_va": "0x20040d8e" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/flare_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "ParseSystemFlareEntry", "symbol": "?ParseSystemFlareEntry@OGLEffectorManager@@QAEHPAUOGLEffector@@PAUOGLSystemFlareEntry@@PAD@Z", "va": "0x200402c0", "end_va": "0x200404b8" },
+        { "name": "ParseAndRegisterSystemFlare", "symbol": "?ParseAndRegisterSystemFlare@OGLEffectorManager@@QAEHPAUOGLEffector@@PAD1@Z", "va": "0x200404c0", "end_va": "0x200406a5" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/script_files.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLEffectorManagerHeader::EffectorScanAndReadScriptFiles", "symbol": "?EffectorScanAndReadScriptFiles@OGLEffectorManager@@QAEHPADH@Z", "va": "0x200389d0", "end_va": "0x20038d40" },
+        { "name": "EffectorsLoadScriptDirectory", "symbol": "?EffectorsLoadScriptDirectory@OGLEffectorManager@@QAEXH@Z", "va": "0x20038d40", "end_va": "0x20039023" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/material_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLEffectorManagerHeader::EffectorCompileMaterial", "symbol": "?EffectorCompileMaterial@OGLEffectorManager@@QAEHPAUOGLEffector@@PAD1@Z", "va": "0x2003a3a0", "end_va": "0x2003a820" },
+        { "name": "ParseSkyLightningSettings", "symbol": "?ParseSkyLightningSettings@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD@Z", "va": "0x2003a820", "end_va": "0x2003ab0c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/procedure_lookup.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "FindOrCreateNamedTextureProcedure", "va": "0x20002f40", "end_va": "0x20003053" },
+        { "name": "FindOrCreateTextureProcedureByTypeName", "va": "0x20003060", "end_va": "0x20003168" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/effector_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLEffectorManagerHeader::EffectorCompileScript", "symbol": "?EffectorCompileScript@OGLEffectorManager@@QAEPAUOGLEffector@@PAU2@PAD@Z", "va": "0x2003f230", "end_va": "0x2003f834" },
+        { "name": "OGLRenderElementBase::DeleteRenderElementBase", "symbol": "??_GOGLLightFlareElement@@UAEPAXI@Z", "va": "0x200412d0", "end_va": "0x200412ee" },
+        { "name": "InitializeRenderElementBase", "symbol": "??0OGLLightFlareElement@@QAE@XZ", "va": "0x2004ca00", "end_va": "0x2004ca30" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/light_flare.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLLightFlareElement::ParseLightFlareParameters", "symbol": "?ParseParameters@OGLLightFlareElement@@UAEHPAUOGLEffector@@PAD@Z", "va": "0x2002c180", "end_va": "0x2002c53c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/texture_sequence.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "LoadNumberedTextureSequence", "symbol": "?LoadNumberedTextureSequence@OGLEffectorManager@@QAEHPAUOGLEffector@@PAUOGLEffectorLayer@@PAD@Z", "va": "0x2003f840", "end_va": "0x2003fb12" },
+        { "name": "LoadWildcardTextureSequence", "symbol": "?LoadWildcardTextureSequence@OGLEffectorManager@@QAEHHIPAPAUOGLTextureInfo@@PAD@Z", "va": "0x2003fb20", "end_va": "0x2003fe70" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/element_base.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "functions": [
+        { "name": "SharedNoOpPop4", "symbol": "?Slot10@OGLClientEffect@@UAEXI@Z", "va": "0x2000c5d0", "end_va": "0x2000c5d3" },
+        { "name": "SharedReturnZeroPop12", "symbol": "?EmitInstance@OGLClientEffect@@UAEPAXHHH@Z", "va": "0x2000c5f0", "end_va": "0x2000c5f5" },
+        { "name": "OGLSkyZoneRenderElement::CloneRenderElementBase", "symbol": "?CloneRenderElementBase@OGLClientEffect@@UAEPAU1@XZ", "va": "0x2000e210", "end_va": "0x2000e256" },
+        { "name": "OGLRenderElementBase::RenderElementWriteDefaultFiveWords", "symbol": "?WriteDefaultFiveWords@OGLClientEffect@@UAEXPAI@Z", "va": "0x2000e260", "end_va": "0x2000e27b" },
+        { "name": "OGLRenderElementBase::RenderElementZeroThreeWords", "symbol": "?ZeroThreeWords@OGLClientEffect@@UAEXPAI@Z", "va": "0x2000e280", "end_va": "0x2000e291" },
+        { "name": "OGLSkyZoneRenderElement::RenderElementReturnZeroPop20", "symbol": "?Slot2c@OGLClientEffect@@UAEHIIIII@Z", "va": "0x2000e2a0", "end_va": "0x2000e2a5" },
+        { "name": "OGLSkyZoneRenderElement::RenderElementReturnOnePop12", "symbol": "?UpdateStages@OGLClientEffect@@UAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x2000e2b0", "end_va": "0x2000e2b8" },
+        { "name": "OGLSkyZoneRenderElement::RenderElementNoOpPop8", "symbol": "?Slot18@OGLClientEffect@@UAEXII@Z", "va": "0x2000e2c0", "end_va": "0x2000e2c3" },
+        { "name": "RenderElementReturnOnePop8", "symbol": "?ParseParameters@OGLClientEffect@@UAEHPAUOGLEffector@@PAD@Z", "va": "0x2000e2d0", "end_va": "0x2000e2d8" },
+        { "name": "OGLModelBase::DestroyModelBase", "symbol": "??_GOGLClientEffect@@UAEPAXI@Z", "va": "0x2000e2e0", "end_va": "0x2000e300" },
+        { "name": "ResetSmdRenderElementBaseVtable", "symbol": "?ResetSmdRenderElementBaseVtable@@YIXPAUOGLRenderElementBase@@@Z", "va": "0x200194e0", "end_va": "0x200194e7" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/model_base.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "ReturnVoidEffectorStub", "symbol": "?Slot50@OGLModelBase@@UAEXHHH@Z", "va": "0x2000c090", "end_va": "0x2000c093" },
+        { "name": "ConstructInlineBrushModel", "symbol": "??0OGLInlineBrushModel@@QAE@XZ", "va": "0x2000c0e0", "end_va": "0x2000c12f" },
+        { "name": "OGLModelBase::DeleteInlineBrushModel", "symbol": "??_GOGLInlineBrushModel@@UAEPAXI@Z", "va": "0x2000c130", "end_va": "0x2000c14e" },
+        { "name": "DestructInlineBrushModel", "symbol": "??1OGLInlineBrushModel@@UAE@XZ", "va": "0x2000c150", "end_va": "0x2000c157" },
+        { "name": "ReturnZeroEffectorSlotA", "symbol": "?StartSmdAnimationActionWithFrameRanges@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@PADIHHHHPAUOGLSmdActionFrameEvent@@P6AXPAX@ZMH@Z", "va": "0x2000c5e0", "end_va": "0x2000c5e5" },
+        { "name": "ReturnZeroEffectorSlotB", "symbol": "?SetSmdModelActionParameterByName@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@IPADM@Z", "va": "0x2000c600", "end_va": "0x2000c605" },
+        { "name": "ReturnOneEffectorSlot", "symbol": "?Slot34@OGLModelBase@@UAEHHHHH@Z", "va": "0x2000c610", "end_va": "0x2000c618" },
+        { "name": "ReturnOneFloatEffectorSlot", "symbol": "?Slot3c@OGLModelBase@@UAEMH@Z", "va": "0x2000c620", "end_va": "0x2000c629" },
+        { "name": "ReturnNegOneEffectorSlotA", "symbol": "?Slot44@OGLModelBase@@UAEHHHHHH@Z", "va": "0x2000c630", "end_va": "0x2000c636" },
+        { "name": "ReturnNegOneEffectorSlotB", "symbol": "?Slot40@OGLModelBase@@UAEHHHHH@Z", "va": "0x2000c640", "end_va": "0x2000c646" },
+        { "name": "OGLEffector::DestroyEffectorBase", "symbol": "??_GOGLModelBase@@UAEPAXI@Z", "va": "0x2000c650", "end_va": "0x2000c670" },
+        { "name": "ResetModelBaseVtable", "symbol": "??1OGLModelBase@@UAE@XZ", "va": "0x2000e1f0", "end_va": "0x2000e1f7" },
+        { "name": "LoadModelAndGetRegistryIndex", "va": "0x2000f0b0", "end_va": "0x2000f0d0" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/element_math.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "functions": [
+        { "name": "SetBspNodeParents", "symbol": "?SetBspNodeParents@OGLBspModel@@QAEXPAUOGLBspTraversalNode@@0@Z", "va": "0x20011ea0", "end_va": "0x20011ece" },
+        { "name": "SetMatrix4x4IdentitySmd", "va": "0x20016940", "end_va": "0x20016962" },
+        { "name": "Vector3LengthProcedural", "symbol": "?Vector3LengthProcedural@OGLVec3@@QBEMXZ", "va": "0x20021ac0", "end_va": "0x20021ae1" },
+        { "name": "OGLVec3::CopyThreeWordsProcedural", "symbol": "?CopyThreeWordsProcedural@OGLVec3@@QAEAAU1@ABU1@@Z", "va": "0x20022850", "end_va": "0x20022869" },
+        { "name": "ScaleVector3Procedural", "va": "0x200228d0", "end_va": "0x200228f5" },
+        { "name": "OGLTArrayHeader::ReallocateTArrayByStride", "symbol": "?ReallocateTArrayByStride@OGLByteStorage@@QAEXH@Z", "va": "0x20026530", "end_va": "0x20026557" },
+        { "name": "OGLTArrayHeader::InitializeTArraySizedByStride", "symbol": "??0OGLByteStorage@@QAE@HH@Z", "va": "0x20026560", "end_va": "0x20026593" },
+        { "name": "OGLTextureLayer::DeleteTextureLayer", "symbol": "?DeleteTextureLayer@OGLTextureLayer@@QAEPAXE@Z", "va": "0x200592e0", "end_va": "0x200592fe" },
+        { "name": "OGLVec3::SubtractVector3ToOutput", "symbol": "?SubtractVector3ToOutput@OGLVec3@@QBE?AU1@ABU1@@Z", "va": "0x20072350", "end_va": "0x20072373" },
+        { "name": "OGLVec3::AddVector3ToOutput", "symbol": "?AddVector3ToOutput@OGLVec3@@QBE?AU1@ABU1@@Z", "va": "0x20072380", "end_va": "0x200723a3" },
+        { "name": "OGLRenderer::MakeWindowsRendererContextCurrent", "symbol": "?MakeWindowsRendererContextCurrent@OGLRenderer@@QAEHXZ", "va": "0x2007a0d0", "end_va": "0x2007a0eb" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/sequence_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLEffectorManagerHeader::ParseEffectorTextureSequence", "symbol": "?ParseEffectorTextureSequence@OGLEffectorManager@@QAEHPAUOGLEffector@@PAUOGLEffectorLayer@@PAD@Z", "va": "0x2003ca40", "end_va": "0x2003ced0" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/heightmap.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "BuildHeightmapNormalVectorMipChain", "symbol": "_BuildHeightmapNormalVectorMipChain", "va": "0x2006cd80", "end_va": "0x2006d6d9" },
+        { "name": "MsvcConstructArrayUnchecked", "symbol": "??_H@YGXPAXIHP6EX0@Z@Z", "va": "0x2001ca70", "end_va": "0x2001ca9a" },
+        { "name": "OGLStride12Grid::ConstructDefaultStride12Grid", "symbol": "??_FOGLStride12Grid@@QAEXXZ", "va": "0x2006d6e0", "end_va": "0x2006d6ea" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_actions.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLSmdBone::FindBoneMaterialIndexByName", "symbol": "?FindBoneMaterialIndexByName@OGLSmdBone@@QAEHPAD@Z", "va": "0x20013eb0", "end_va": "0x20013f01" },
+        { "name": "OGLSmdModel::SaveSmdModelActionSlotState", "symbol": "?SaveSmdModelActionSlotState@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@M@Z", "va": "0x2001b390", "end_va": "0x2001b3ba" },
+        { "name": "OGLSmdModel::ApplySmdModelActionTracks", "symbol": "?ApplySmdModelActionTracks@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@H@Z", "va": "0x2001b3c0", "end_va": "0x2001b3ea" },
+        { "name": "OGLSmdModel::ApplySmdModelActionPose", "symbol": "?ApplySmdModelActionPose@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@HM@Z", "va": "0x2001b3f0", "end_va": "0x2001b422" },
+        { "name": "OGLSmdAnimationResource::SetSmdActionParameterByName", "symbol": "?SetSmdActionParameterByName@OGLSmdAnimationResource@@QAEHPAUOGLSmdActionParameter@@PAUOGLSmdActionSlot@@@Z", "va": "0x2001f980", "end_va": "0x2001f9fb" },
+        { "name": "OGLSmdAnimationResource::InitializeSmdActionFrameRange", "symbol": "?InitializeSmdActionFrameRange@OGLSmdAnimationResource@@QAEHPAMH@Z", "va": "0x2001fa00", "end_va": "0x2001faea" },
+        { "name": "OGLSmdAnimationResource::StartSmdAnimationActionSlot", "symbol": "?StartSmdAnimationActionSlot@OGLSmdAnimationResource@@QAEHPAMPAUOGLSmdActionSlot@@M@Z", "va": "0x2001faf0", "end_va": "0x2001fb69" },
+        { "name": "OGLSmdAnimationResource::ApplySmdActionBoneTracks", "symbol": "?ApplySmdActionBoneTracks@OGLSmdAnimationResource@@QAEXXZ", "va": "0x2001fb70", "end_va": "0x2001fbdc" },
+        { "name": "OGLSmdAnimationResource::ApplySmdActionTracksAndClearUnanimatedBones", "symbol": "?ApplySmdActionTracksAndClearUnanimatedBones@OGLSmdAnimationResource@@QAEXXZ", "va": "0x2001fbe0", "end_va": "0x2001fd00" },
+        { "name": "OGLSmdAnimationResource::SaveSmdActionSlotState", "symbol": "?SaveSmdActionSlotState@OGLSmdAnimationResource@@QAEHPAUOGLSmdModelAnimState@@M@Z", "va": "0x2001fd00", "end_va": "0x2001fdc2" },
+        { "name": "OGLSmdAnimationResource::BindSmdActionSlotsAndApplyTracks", "symbol": "?BindSmdActionSlotsAndApplyTracks@OGLSmdAnimationResource@@QAEHPAUOGLSmdModelAnimState@@H@Z", "va": "0x2001fdd0", "end_va": "0x2001fe26" },
+        { "name": "OGLSmdAnimationResource::BindSmdActionSlotsAndApplyPose", "symbol": "?BindSmdActionSlotsAndApplyPose@OGLSmdAnimationResource@@QAEHPAUOGLSmdModelAnimState@@HM@Z", "va": "0x2001fe30", "end_va": "0x2001feb2" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_update.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLSmdAnimationResource::UpdateSmdAnimationActionSlots", "symbol": "?UpdateSmdAnimationActionSlots@OGLSmdAnimationResource@@QAEHMPAXPAM@Z", "va": "0x2001f2f0", "end_va": "0x2001f4c6" },
+        { "name": "OGLSmdBoneTrack::DeleteSmdAnimationBoneTrack", "symbol": "?DeleteSmdAnimationBoneTrack@OGLSmdBoneTrack@@QAEPAXE@Z", "va": "0x2001fec0", "end_va": "0x2001fede" },
+        { "name": "DestructSmdAnimationBoneTrack", "symbol": "??1OGLSmdBoneTrack@@QAE@XZ", "va": "0x2001fee0", "end_va": "0x2001ff55" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/procedure_input.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLTextureProcedure::InitTextureProcedureDimensionsThunk", "symbol": "?InitTextureProcedureDimensionsThunk@OGLTextureProcedure@@QAEXXZ", "va": "0x200037a0", "end_va": "0x200037a5" },
+        { "name": "OGLWaterProcedure::HandleWaterDropInputFloat", "symbol": "?HandleWaterDropInputFloat@OGLWaterProcedure@@QAEXIMM@Z", "va": "0x20003c40", "end_va": "0x20003c67" },
+        { "name": "OGLSparksProcedure::ApplySparkProcedureSinglePixelInput", "symbol": "?ApplySparkProcedureSinglePixelInput@OGLSparksProcedure@@QAEXIMM@Z", "va": "0x200070b0", "end_va": "0x200070f0" },
+        { "name": "OGLGlassProcedure::AdvanceGlassProcedureBySchedule", "symbol": "?AdvanceGlassProcedureBySchedule@OGLGlassProcedure@@QAEXM@Z", "va": "0x2000b000", "end_va": "0x2000b024" },
+        { "name": "OGLGlassProcedure::StepGlassProcedureFixedTimestep", "symbol": "?StepGlassProcedureFixedTimestep@OGLGlassProcedure@@QAEXM@Z", "va": "0x2000b030", "end_va": "0x2000b03d" },
+        { "name": "OGLGlassProcedure::DragGlassProcedurePanOffset", "symbol": "?DragGlassProcedurePanOffset@OGLGlassProcedure@@QAEXEMM@Z", "va": "0x2000b6f0", "end_va": "0x2000b745" },
+        { "name": "NextProcedureRandomWord", "va": "0x2000c0a0", "end_va": "0x2000c0d2" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_defaults.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "InitializeParticleSprayDefaults", "symbol": "_InitializeParticleSprayDefaults@4", "va": "0x2002c9a0", "end_va": "0x2002c9be" },
+        { "name": "InitializeParticleStageDefaults", "symbol": "_InitializeParticleStageDefaults@4", "va": "0x2002c9c0", "end_va": "0x2002ca91" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/sma_records.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "functions": [
+        { "name": "LoadSmaActionParameter", "symbol": "?LoadSmaActionParameter@OGLSmdAnimationResource@@QAEXHPAUOGLSmdAction@@@Z", "va": "0x2001ff60", "end_va": "0x200200b2" },
+        { "name": "OGLSmdAnimationResource::LoadSmaBoneKeyFrame", "symbol": "?LoadSmaBoneKeyFrame@OGLSmdAnimationResource@@QAEXHPAUOGLSmdBoneTrack@@PAUOGLSmdAction@@@Z", "va": "0x200200c0", "end_va": "0x20020255" },
+        { "name": "OGLSmdAnimationResource::LoadSmaActionBoneTrack", "symbol": "?LoadSmaActionBoneTrack@OGLSmdAnimationResource@@QAEXHPAUOGLSmdAction@@@Z", "va": "0x20020260", "end_va": "0x20020450" },
+        { "name": "OGLSmdAnimationResource::LoadSmaAnimationAction", "symbol": "?LoadSmaAnimationAction@OGLSmdAnimationResource@@QAEXH@Z", "va": "0x20020450", "end_va": "0x20020550" },
+        { "name": "OGLSmdAnimationResource::LoadSmaBoneAliasGroup", "symbol": "?LoadSmaBoneAliasGroup@OGLSmdAnimationResource@@QAEXH@Z", "va": "0x20020550", "end_va": "0x2002078d" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_bones.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLSmdModel::FindSmdBoneByBaseName", "symbol": "?FindSmdBoneByBaseName@OGLSmdModel@@QAEPAUOGLSmdBone@@PAD@Z", "va": "0x20013fa0", "end_va": "0x2001406a" },
+        { "name": "ExtractMatrix4x4AffineColumnsSmd", "va": "0x20016b30", "end_va": "0x20016b7f" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/sma_sections.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmdAnimationResource::LoadSmaAnimationSections", "symbol": "?LoadSmaAnimationSections@OGLSmdAnimationResource@@QAEHPAD@Z", "va": "0x20020790", "end_va": "0x20020bf7" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_model_actions.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmdModel::StartSmdAnimationActionWithFrameRanges", "symbol": "?StartSmdAnimationActionWithFrameRanges@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@PADIHHHHPAUOGLSmdActionFrameEvent@@P6AXPAX@ZMH@Z", "va": "0x2001b430", "end_va": "0x2001b55a" },
+        { "name": "OGLSmdModel::UpdateSmdActionsWithEventTiming", "symbol": "?UpdateSmdActionsWithEventTiming@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@PAXM@Z", "va": "0x2001b560", "end_va": "0x2001b5c7" },
+        { "name": "OGLSmdModel::UpdateSmdActionsWithoutEventTimingWrite", "symbol": "?UpdateSmdActionsWithoutEventTimingWrite@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@PAXM@Z", "va": "0x2001b5d0", "end_va": "0x2001b637" },
+        { "name": "OGLSmdModel::ClearSmdActionSlotsByMask", "symbol": "?ClearSmdActionSlotsByMask@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@I@Z", "va": "0x2001b640", "end_va": "0x2001b6b4" },
+        { "name": "OGLSmdModel::SetSmdModelActionParameterByName", "symbol": "?SetSmdModelActionParameterByName@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@IPADM@Z", "va": "0x2001b6c0", "end_va": "0x2001b769" },
+        { "name": "OGLSmdModel::GetSmdBoneAttachmentWorldPosition", "symbol": "?GetSmdBoneAttachmentWorldPosition@OGLSmdModel@@UAEHPAUOGLSmdModelAnimState@@PADPAM@Z", "va": "0x2001b770", "end_va": "0x2001b8c0" },
+        { "name": "OGLSmdModel::LookupSmdNamedBoneAliasIndex", "symbol": "?LookupSmdNamedBoneAliasIndex@OGLSmdModel@@UAEHPAD@Z", "va": "0x2001b8c0", "end_va": "0x2001b944" },
+        { "name": "OGLSmdModel::GetSmdBoneBounds", "symbol": "?GetSmdBoneBounds@OGLSmdModel@@UAEXHPAM0@Z", "va": "0x2001b950", "end_va": "0x2001b9b7" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_events.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmdAnimationResource::InterpolateSmdRootTranslation", "symbol": "?InterpolateSmdRootTranslation@OGLSmdAnimationResource@@QAEXPAUOGLSmdBoneTrack@@MH@Z", "va": "0x2001dd60", "end_va": "0x2001dde3" },
+        { "name": "OGLSmdAnimationResource::ClearSmdAnimationActionSlots", "symbol": "?ClearSmdAnimationActionSlots@OGLSmdAnimationResource@@QAEHXZ", "va": "0x2001f940", "end_va": "0x2001f97c" },
+        { "name": "OGLSmdAnimationResource::DispatchSmdActionFrameEvents", "symbol": "?DispatchSmdActionFrameEvents@OGLSmdAnimationResource@@QAEHHPAM@Z", "va": "0x2001e860", "end_va": "0x2001eb14" },
+        { "name": "OGLSmdAnimationResource::OpenSmdAnimationAction", "symbol": "?OpenSmdAnimationAction@OGLSmdAnimationResource@@QAEPAUOGLSmdActionSlot@@PADIH@Z", "va": "0x2001f4d0", "end_va": "0x2001f935" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_advance.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmdAnimationResource::AdvanceSmdActionForward", "symbol": "?AdvanceSmdActionForward@OGLSmdAnimationResource@@QAEHPAUOGLSmdBoneTrack@@PAM@Z", "va": "0x2001eb20", "end_va": "0x2001ef0c" },
+        { "name": "OGLSmdAnimationResource::AdvanceSmdActionReverse", "symbol": "?AdvanceSmdActionReverse@OGLSmdAnimationResource@@QAEHPAUOGLSmdBoneTrack@@PAM@Z", "va": "0x2001ef10", "end_va": "0x2001f2f0" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_matrix.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "MultiplyMatrix4x4TranslationSmd", "va": "0x20016970", "end_va": "0x200169d1" },
+        { "name": "MultiplyMatrix4x4RotateX_Smd", "va": "0x200169e0", "end_va": "0x20016a4d" },
+        { "name": "MultiplyMatrix4x4RotateY_Smd", "va": "0x20016a50", "end_va": "0x20016abf" },
+        { "name": "MultiplyMatrix4x4RotateZ_Smd", "va": "0x20016ac0", "end_va": "0x20016b2d" },
+        { "name": "ExpandAffine12ToMatrix4x4", "va": "0x20019a70", "end_va": "0x20019ad3" },
+        { "name": "TransformPointMatrix4x4Smd", "va": "0x2001a620", "end_va": "0x2001a67c" },
+        { "name": "TransformPointAffine12Smd", "va": "0x2001a680", "end_va": "0x2001a6dc" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/procedural_matrix.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLMatrix4x4::SetMatrix4x4Words", "symbol": "?SetMatrix4x4Words@OGLMatrix4x4@@QAEAAU1@MMMMMMMMMMMMMMMM@Z", "va": "0x20021af0", "end_va": "0x20021b64" },
+        { "name": "MultiplyMatrix4x4Procedural", "va": "0x20021b70", "end_va": "0x20021bee" },
+        { "name": "OGLMatrix4x4::TransformPointMatrix4x4Procedural", "symbol": "?TransformPointMatrix4x4Procedural@OGLMatrix4x4@@QBE?AUOGLVec3@@ABU2@@Z", "va": "0x20022870", "end_va": "0x200228ca" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLBspModel::FindBspLeafContainingPoint", "symbol": "?FindBspLeafContainingPoint@OGLBspModel@@UAEPAUOGLBspLeaf@@PAM@Z", "va": "0x20013030", "end_va": "0x20013095" },
+        { "name": "OGLBspModel::DecompressBspVisibilitySet", "symbol": "?DecompressBspVisibilitySet@OGLBspModel@@UAEXPAE0@Z", "va": "0x200130a0", "end_va": "0x2001311f" },
+        { "name": "OGLBspModel::GetBspClusterPvs", "symbol": "?GetBspClusterPvs@OGLBspModel@@UAEPAEH@Z", "va": "0x20013120", "end_va": "0x20013181" },
+        { "name": "OGLBspModel::GetBspClusterPhs", "symbol": "?GetBspClusterPhs@OGLBspModel@@UAEPAEH@Z", "va": "0x20013190", "end_va": "0x200131f1" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/model_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHsc-"],
+      "functions": [
+        { "name": "FindAndLoadModelByName", "va": "0x2000ef40", "end_va": "0x2000efe2" },
+        { "name": "DestroyModelRegistry", "va": "0x2000eff0", "end_va": "0x2000f0b0" },
+        { "name": "DestroyAnimationResourceRegistry", "va": "0x200139f0", "end_va": "0x20013a61" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_cleanup.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "DestroySmdAnimationActions", "symbol": "??1OGLSmdAnimationResource@@QAE@XZ", "va": "0x2001cc80", "end_va": "0x2001cd9d" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_text.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
+      "functions": [
+        { "name": "ParseSmdActionParameters", "symbol": "?ParseSmdActionParameters@OGLSmdAnimationResource@@QAEHPAUOGLSmdAction@@PAD@Z", "va": "0x2001cda0", "end_va": "0x2001d000" },
+        { "name": "OGLSmdAnimationResource::ParseSmdBoneKeyFrame", "symbol": "?ParseSmdBoneKeyFrame@OGLSmdAnimationResource@@QAEHPAUOGLSmdBoneTrack@@HPAD@Z", "va": "0x2001d000", "end_va": "0x2001d420" },
+        { "name": "OGLSmdAnimationResource::ParseSmdActionBoneTrack", "symbol": "?ParseSmdActionBoneTrack@OGLSmdAnimationResource@@QAEHPAUOGLSmdAction@@PAD1@Z", "va": "0x2001d420", "end_va": "0x2001d631" },
+        { "name": "OGLSmdAnimationResource::ParseSmdBoneAliases", "symbol": "?ParseSmdBoneAliases@OGLSmdAnimationResource@@QAEHPAD@Z", "va": "0x2001d640", "end_va": "0x2001d7f7" },
+        { "name": "OGLSmdAnimationResource::ParseSmdBoneAliasGroup", "symbol": "?ParseSmdBoneAliasGroup@OGLSmdAnimationResource@@QAEHPAD@Z", "va": "0x2001d800", "end_va": "0x2001db34" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_compile.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLSmdAnimationResource::ParseSmdAnimationText", "symbol": "?ParseSmdAnimationText@OGLSmdAnimationResource@@QAEHPAD@Z", "va": "0x2001db40", "end_va": "0x2001dd60" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/build_entry.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLLightmapBuildEntry::ConstructSixteenStride120Entries", "symbol": "??0OGLLightmapBuildEntry@@QAE@XZ", "va": "0x20036960", "end_va": "0x2003697e" },
+        { "name": "DestructSixteenStride120Entries", "symbol": "??1OGLLightmapBuildEntry@@QAE@XZ", "va": "0x20036980", "end_va": "0x20036993" },
+        { "name": "ConstructStride120Entry", "symbol": "??0OGLStride120Entry@@QAE@XZ", "va": "0x200369a0", "end_va": "0x200369bf" },
+        { "name": "OGLStride120Entry::DestructStride120Entry", "symbol": "??1OGLStride120Entry@@QAE@XZ", "va": "0x200369c0", "end_va": "0x20036b48" }
       ]
     }
   ]

@@ -16,14 +16,18 @@ from pe_relocations import check_section_sites, check_sites, highlow_sites
 # Keep the regression check active for matched siblings in unfinished units.
 # --all and explicit --unit selections always check every requested function.
 PENDING = {
-    0x20001A80, 0x20002230, 0x20023920, 0x200305C0,
+    0x20001A80, 0x20002230, 0x20002F40, 0x20003060, 0x200139F0, 0x20013FA0,
+    0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
+    0x20020260, 0x20020790, 0x20023920, 0x2002C180, 0x2002C9C0, 0x200305C0,
+    0x200369C0, 0x20038780, 0x200389D0, 0x20038D40, 0x20039570, 0x2003A3A0,
+    0x2003CA40, 0x2003EBE0, 0x2003F230, 0x2003F840, 0x200407C0, 0x200409A0, 0x20040DC0,
     0x20042050, 0x20042840, 0x20042AA0, 0x200430E0, 0x200438D0, 0x20043A70,
     0x20043BC0, 0x20043FE0, 0x200440F0, 0x20044410, 0x20044670,
     0x20048720, 0x20048C40, 0x20048FD0, 0x20049C30, 0x20049D90,
     0x2004B250, 0x2004B660, 0x2004B7F0, 0x2004BB30, 0x2004C860,
     0x2004EDE0, 0x20051BE0, 0x20054460, 0x200563B0, 0x20056660, 0x20056B90,
     0x20058370, 0x20058930, 0x20059A10, 0x200604A0, 0x20060580,
-    0x2006E400, 0x20076C50, 0x20076D10, 0x20076F50, 0x2007C9B0, 0x2007CD10,
+    0x2006CD80, 0x2006E400, 0x20076C50, 0x20076D10, 0x20076F50, 0x2007C9B0, 0x2007CD10,
     0x200817F0, 0x20081A50, 0x20081DB0, 0x200888A0, 0x20089380,
 }
 
@@ -42,8 +46,17 @@ GUARDS = {
 # Verify folded COMDATs against the same code as the primary function,
 # without counting those bytes a second time.
 FOLDED = {
+    "build_entry": {"??1?$OGLTArray@PAUOGLTexCoordModifier@@@@QAE@XZ": 0x20013200},
+    "smd_cleanup": {
+        "??1?$OGLTArray@PAUOGLSmdAction@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLSmdActionParameter@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@PAUOGLSmdBoneTrack@@@@QAE@XZ": 0x20013200,
+        "?Free@?$OGLTArray@UOGLSmdActionParameter@@@@QAEXXZ": 0x20013200,
+        "?Free@?$OGLTArray@PAUOGLSmdBoneTrack@@@@QAEXXZ": 0x20013200,
+    },
     "fan_2d": {"??1OGLQueuedFan2D@@QAE@XZ": 0x2000E200},
     "smd_pool": {"??1OGLRenderBatch@@QAE@XZ": 0x2001CB10},
+    "smd_update": {"??1?$OGLTArray@UOGLSmdKeyFrame@@@@QAE@XZ": 0x20013200},
     "image_init": {"?instance@?$OGLImageStatics@UOGLImageLifetime@@@@$E": 0x2001CB10},
     "program_lifetime": {
         "?ParseVertexProgramScript@OGLVertexProgramInterface@@UAEHPADPAUOGLEffector@@@Z": 0x2006E950,
@@ -57,6 +70,42 @@ FOLDED = {
         "??_GOGLVertexProgram@@UAEPAXI@Z": 0x200817D0,
     },
     "pixel_shader": {"??1?$OGLTArray@E@@QAE@XZ": 0x20013200},
+    "script_lookup": {"??1OGLInternedNameHandle@@QAE@XZ": 0x2001CB10},
+    "script_index": {"??1OGLInternedNameHandle@@QAE@XZ": 0x2001CB10},
+    "element_base": {
+        "??1OGLClientEffect@@UAE@XZ": 0x2000E200,
+        "??1OGLLightFlareElement@@UAE@XZ": 0x2000E200,
+        "?Slot04@OGLClientEffect@@UAEXXZ": 0x2001CB10,
+        "?Slot08@OGLClientEffect@@UAEHII@Z": 0x2006E950,
+        "?Slot0c@OGLClientEffect@@UAEHI@Z": 0x2006E970,
+        "?Slot14@OGLClientEffect@@UAEXI@Z": 0x2000C5D0,
+        "?Slot34@OGLClientEffect@@UAEXII@Z": 0x2000E2C0,
+        "?Slot38@OGLClientEffect@@UAEXXZ": 0x2001CB10,
+    },
+    "model_base": {
+        "?Slot04@OGLModelBase@@UAEXXZ": 0x2001CB10,
+        "?CullAndQueueInlineBrushModel@OGLModelBase@@UAEXXZ": 0x2001CB10,
+        "?Slot0c@OGLModelBase@@UAEXI@Z": 0x2000C5D0,
+        "?UpdateSmdActionsWithoutEventTimingWrite@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@PAXM@Z": 0x2000C5F0,
+        "?UpdateSmdActionsWithEventTiming@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@PAXM@Z": 0x2000C5F0,
+        "?ClearSmdActionSlotsByMask@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@I@Z": 0x2006E950,
+        "?GetSmdBoneAttachmentWorldPosition@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@PADPAM@Z": 0x2000C5F0,
+        "?ApplySmdModelActionTracks@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@H@Z": 0x2006E950,
+        "?ApplySmdModelActionPose@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@HM@Z": 0x2000C5F0,
+        "?SaveSmdModelActionSlotState@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@M@Z": 0x2006E950,
+        "?Slot38@OGLModelBase@@UAEHHHHH@Z": 0x2000C610,
+        "?Slot48@OGLModelBase@@UAEHH@Z": 0x2006E970,
+        "?Slot4c@OGLModelBase@@UAEHH@Z": 0x2006E970,
+        "?Slot54@OGLModelBase@@UAEHXZ": 0x2006E960,
+        "?Slot58@OGLModelBase@@UAEHXZ": 0x2006E960,
+        "?LookupSmdNamedBoneAliasIndex@OGLModelBase@@UAEHPAD@Z": 0x2006E970,
+        "?GetSmdBoneBounds@OGLModelBase@@UAEXHPAM0@Z": 0x2000C090,
+        "?Slot64@OGLModelBase@@UAEHH@Z": 0x2006E970,
+    },
+    "texture_layers": {
+        "??1?$OGLTArray@PAUOGLTexCoordModifier@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLEffectorHardwarePassEntry@@@@QAE@XZ": 0x20013200,
+    },
 }
 
 PROGRAM_TABLES = {
@@ -69,14 +118,24 @@ PROGRAM_TABLES = {
 # Each unit's keyword arrays are contiguous. Counts omit the final null
 # record. The parser's default delimiter is a single string pointer.
 SCRIPT_DATA = {
+    "smd_text": [(0x2009EFA0, 1), (0x2009EFB0, 14), (0x2009F028, 1),
+                 (0x2009F038, 2), (0x2009F050, 2), (0x2009F068, 4), (0x2009F090, 5)],
     "script_tokens": [(0x200AD578, None)],
+    "light_flare": [(0x2009FCE0, 7)],
+    "sequence_script": [(0x200A0F48, 4)],
+    "script_lookup": [(0x200A0BF0, 4)],
+    "script_index": [(0x200A0BC8, 4)],
     "wave_script": [(0x200A0C38, 6)],
     "effector_parameters": [(0x200A0C70, 8), (0x200A0CB8, 4)],
+    "material_script": [(0x200A0CE0, 7), (0x200A0D20, 5)],
     "texcoord_script": [
         (0x200A0E50, 4), (0x200A0E78, 2), (0x200A0E90, 2), (0x200A0EA8, 5),
         (0x200A0ED8, 2), (0x200A0EF0, 2), (0x200A0F08, 7),
     ],
     "pixel_shader": [(0x200AB150, 4)],
+    "surface_script": [(0x200A1070, 3), (0x200A1090, 32)],
+    "effector_script": [(0x200A1198, 13)],
+    "flare_script": [(0x200A1208, 4), (0x200A1230, 1)],
     "vertex_script": [(0x200ACB60, 3), (0x200ACB80, 4)],
 }
 
@@ -98,6 +157,7 @@ SCANNER_TABLES = {
 }
 
 STATIC_DATA = {
+    "procedure_lookup": {"_DAT_2009cdb8": 28},
     "world_transform": {"_g_aEngine_to_gl_matrix": 64},
     "scene": {"_g_aflDefault_sun_dir": 12},
     "world_fog": {"_g_glFogMode": 4},
@@ -121,10 +181,19 @@ IMAGE_CLASSES = (
 HANDLERS = {
     0x20001000: (0x2008BA90, 0x20095888),
     0x200010A0: (0x2008BAA0, 0x200958F0),
+    0x20002F40: (0x2008BB20, 0x20095AC0),
+    0x20003060: (0x2008BB30, 0x20095B28),
     0x200048C0: (0x2008BBC0, 0x20095CE0),
     0x20004A90: (0x2008BBD0, 0x20095D48),
+    0x2002C180: (0x2008C6D0, 0x20097750),
+    0x2000EF40: (0x2008BEB0, 0x20096560),
+    0x2000EFF0: (0x2008BEC0, 0x200965C8),
     0x2001C690: (0x2008C230, 0x20096DD8),
     0x2001C740: (0x2008C250, 0x20096E00),
+    0x2001CC80: (0x2008C270, 0x20096E28),
+    0x2001DB40: (0x2008C2A0, 0x20096E60),
+    0x2001FEE0: (0x2008C2B0, 0x20096EC8),
+    0x20020790: (0x2008C2D0, 0x20096EF0),
     0x20021FF0: (0x2008C370, 0x20096F98),
     0x20022090: (0x2008C390, 0x20096FC0),
     0x20025B80: (0x2008C580, 0x20097328),
@@ -134,9 +203,16 @@ HANDLERS = {
     0x20028D70: (0x2008C690, 0x20097658),
     0x20028DF0: (0x2008C6A0, 0x200976C0),
     0x20036640: (0x2008C850, 0x20097CB8),
+    0x200369C0: (0x2008C880, 0x20097D50),
+    0x20038780: (0x2008C950, 0x20097E08),
+    0x20038D40: (0x2008C970, 0x20097E78),
+    0x20039570: (0x2008C990, 0x20097EA0),
+    0x20039700: (0x2008C9A0, 0x20097F08),
     0x20039DC0: (0x2008C9C0, 0x20097F30),
     0x20039EB0: (0x2008C9D0, 0x20097F98),
     0x2003A0D0: (0x2008C9E0, 0x20098000),
+    0x2003A3A0: (0x2008C9F0, 0x20098068),
+    0x2003A820: (0x2008CA00, 0x200980D0),
     0x2003BC80: (0x2008CA20, 0x200981A0),
     0x2003BE00: (0x2008CA30, 0x20098208),
     0x2003BF40: (0x2008CA40, 0x20098270),
@@ -144,6 +220,28 @@ HANDLERS = {
     0x2003C210: (0x2008CA60, 0x20098340),
     0x2003C370: (0x2008CA70, 0x200983A8),
     0x2003C4B0: (0x2008CA80, 0x20098410),
+    0x2003CA40: (0x2008CA90, 0x20098478),
+    0x2003EBE0: (0x2008CAC0, 0x20098558),
+    0x2003EE00: (0x2008CAD0, 0x200985C0),
+    0x2003F230: (0x2008CAE0, 0x20098628),
+    0x2003F840: (0x2008CAF0, 0x20098690),
+    0x2003FB20: (0x2008CB00, 0x200986F8),
+    0x200402C0: (0x2008CB50, 0x200987E8),
+    0x200404C0: (0x2008CB60, 0x20098850),
+    0x20040860: (0x2008CB70, 0x200988B8),
+    0x200409A0: (0x2008CBA0, 0x200988F0),
+    0x20040DC0: (0x2008CBC0, 0x20098918),
+    0x20041010: (0x2008CBE0, 0x20098940),
+    0x200410A0: (0x2008CC00, 0x200989B0),
+    0x20041200: (0x2008CC30, 0x20098A40),
+    0x200412F0: (0x2008CC40, 0x20098AA8),
+    0x20041470: (0x2008CC50, 0x20098B10),
+    0x20041600: (0x2008CC60, 0x20098B78),
+    0x20041780: (0x2008CC70, 0x20098BE0),
+    0x20041830: (0x2008CC90, 0x20098C08),
+    0x20041A70: (0x2008CCA0, 0x20098C70),
+    0x20041B00: (0x2008CCB0, 0x20098CD8),
+    0x20041B80: (0x2008CCC0, 0x20098D40),
     0x200464C0: (0x2008CCD0, 0x20098DA8),
     0x20046770: (0x2008CCE0, 0x20098E10),
     0x20049D90: (0x2008CD00, 0x20098EE0),
@@ -172,6 +270,7 @@ HANDLERS = {
     0x2005B550: (0x2008D160, 0x20099BF0),
     0x2005B640: (0x2008D170, 0x20099C58),
     0x2005FAB0: (0x2008D180, 0x20099CC0),
+    0x2006CD80: (0x2008D1A0, 0x20099CE8),
     0x2006E370: (0x2008D200, 0x20099D40),
     0x2006E460: (0x2008D220, 0x20099D68),
     0x2006E650: (0x2008D230, 0x20099DD0),
@@ -209,6 +308,13 @@ def addresses(config):
         "___CxxFrameHandler": 0x2008B61C,
         "??_R0PAD@8": 0x2009C098,
         "??1OGLSmdVertex@@QAE@XZ": 0x2001CB10,
+        "?BlendSmdBoneKeyFrames@OGLSmdAnimationResource@@QAEXPAUOGLSmdBoneTrack@@MHH@Z": 0x2001DDF0,
+        "?UpdateSmdBoneHierarchyTransforms@OGLSmdModel@@QAEXPAUOGLSmdBoneLink@@PAM@Z": 0x200186E0,
+        "?HandleWaterDropInput@OGLWaterProcedure@@QAEXHHI@Z": 0x20003B30,
+        "?HandleSparkInput@OGLSparksProcedure@@QAEXHHI@Z": 0x20006E80,
+        "?UpdateGlassPanningAndWarp@OGLGlassProcedure@@QAEXM@Z": 0x2000B040,
+        "_DAT_200ee75c": 0x200EE75C,
+        "_DAT_200ee758": 0x200EE758,
         "??1OGLSmdTexCoord@@QAE@XZ": 0x2001CB10,
         "__CxxThrowException@8": 0x2008B630,
         "__ftol": 0x2008B636,
@@ -228,6 +334,9 @@ def addresses(config):
         "??_M@YGXPAXIHP6EX0@Z@Z": 0x2008B731,
         "__imp__ceil": 0x2008F0AC,
         "__imp__fclose": 0x2008F0B8,
+        "__imp___findfirst": 0x2008F0E8,
+        "__imp___findnext": 0x2008F088,
+        "__imp___findclose": 0x2008F0DC,
         "__imp__fread": 0x2008F0BC,
         "__imp__fopen": 0x2008F0C0,
         "_g_szImage_current_path": 0x2056F114,
@@ -282,16 +391,29 @@ def addresses(config):
         "_g_ddsAlpha": 0x20552F3C,
         "_DecodeDdsMipLevels": 0x20082600,
         "_calloc": 0x2008B980,
-        "_LoadModelAndGetRegistryIndex": 0x2000F0B0,
-        "_FindAndLoadModelByName": 0x2000EF40,
-        "_FindOrCreateNamedTextureProcedure": 0x20002F40,
+        "_FindOrCreateModelByName": 0x2000E9C0,
+        "?LoadModelAndRelatedLods@OGLModelBase@@QAEPAU1@H@Z": 0x2000F0D0,
+        "_AllocTextureProcedureByType": 0x20002B80,
+        "_DAT_2009cdb8": 0x2009CDB8,
         "??1OGLEffector@@QAE@XZ": 0x20036090,
         "?CopyEffectorDeep@OGLEffector@@QAEPAU1@PAU1@@Z": 0x200362B0,
         "??_7OGLEffector@@6B@": 0x20090658,
-        "?LoadWildcardTextureSequence@OGLEffectorManager@@QAEHHIPAPAUOGLTextureInfo@@PAD@Z": 0x2003FB20,
+        "_CreateTextureFromImageObject": 0x2007F9E0,
         "?EffectorFindOrCreate@OGLEffectorManager@@QAEPAUOGLEffector@@PADHHI@Z": 0x200391B0,
         "?FinalizeEffectorRenderLayers@OGLEffectorManager@@QAEXPAUOGLEffector@@@Z": 0x200371C0,
-        "?ParseEffectorScriptNameList@OGLEffectorManager@@QAEHPAD@Z": 0x20039570,
+        "??_7OGLLightFlareElement@@6B@": 0x20090668,
+        "??_7OGLClientEffect@@6B@": 0x2008F878,
+        "??_7OGLModelBase@@6B@": 0x2008F784,
+        "??_7OGLInlineBrushModel@@6B@": 0x2008F71C,
+        "?CullAndQueueInlineBrushModel@OGLInlineBrushModel@@UAEXXZ": 0x2000C160,
+        "?TracePatchCollisionFacets@OGLPatchCollision@@QAEXMPAM0PAXPAUOGLPatchCollisionMesh@@H@Z": 0x20035260,
+        "?TestBoxAgainstPatchCollision@OGLPatchCollision@@QAEHPAM0PAUOGLPatchCollisionMesh@@PAX2@Z": 0x20035520,
+        "?EmitInstance@OGLLightFlareElement@@UAEPAXHHH@Z": 0x2002BA80,
+        "?QueueDepthTestedSpriteIfVisible@OGLLightFlareInstance@@QAEHPAUOGLSceneRenderEntry@@PAUOGLLightFlareElement@@@Z": 0x2002BC20,
+        "?EffectorCompileParams@OGLEffectorManager@@QAEHPAUOGLEffector@@PAD@Z": 0x2003AB10,
+        "?EffectorCompileLayer@OGLEffectorManager@@QAEHPAUOGLEffector@@HPADPAUOGLEffectorLayer@@@Z": 0x2003CED0,
+        "?CreateClientEffectRenderElement@OGLEffectorManager@@QAEXPAUOGLEffector@@PAD1@Z": 0x2003FE70,
+        "?ParseHardwareEffectorSection@OGLEffectorManager@@QAEPAUOGLHardwarePass@@PAUOGLEffector@@PAD@Z": 0x20058F80,
         "_g_trigUsers": 0x20214554,
         "_g_sinTable": 0x20214558,
         "_g_inverseSqrt": 0x2021455C,
@@ -328,6 +450,8 @@ def addresses(config):
         "_g_aNormalTable": 0x2009C0DC,
         "_BuildPaletteByHistogramBoxSplitting": 0x20086B60,
         "_DitherPixelsToQuantizedPalette": 0x20088290,
+        "??0OGLResourceFileHandle@@QAE@PAD@Z": 0x20084EE0,
+        "?OpenResourceFile@OGLResourceFileHandle@@QAEHI@Z": 0x200851B0,
         "?LoadResourceEntryToCache@OGLResourceFileHandle@@QAEIH@Z": 0x200856A0,
         "?ReadResourceEntryIntoBuffer@OGLResourceFileHandle@@QAEIHPAX@Z": 0x20085930,
         "?ReadResourceEntryChunkAllocated@OGLResourceFileHandle@@QAEIHI@Z": 0x20085B70,
@@ -372,7 +496,6 @@ def addresses(config):
         "_RunPatchedWaterKernelEvenFrame": 0x2008E35F,
         "_RunPatchedWaterKernelOddFrame": 0x2008E708,
         "??_7OGLRenderElementBase@@6B@": 0x2008F878,
-        "?ResetSmdRenderElementBaseVtable@@YIXPAUOGLRenderElementBase@@@Z": 0x200194E0,
         "__imp__FreeLibrary@4": 0x2008F030,
         "__imp__LoadLibraryA@4": 0x2008F034,
         "__imp__GetProcAddress@8": 0x2008F038,
@@ -384,12 +507,17 @@ def addresses(config):
         "__imp___strnicmp": 0x2008F120,
         "__imp__sscanf": 0x2008F0C8,
         "__imp__strstr": 0x2008F0F0,
+        "__imp__strtok": 0x2008F0F4,
+        "__imp__isdigit": 0x2008F0EC,
+        "__imp__strtol": 0x2008F0F8,
+        "__imp___splitpath": 0x2008F0FC,
         "__imp__vfprintf": 0x2008F104,
         "__imp__isalpha": 0x2008F11C,
         "_g_shared_string_buffer": 0x2049EC44,
         "?g_aNamed_colors@@3PAUOGLNamedColor@@A": globals_by_name["g_aNamed_colors"],
         "_g_bHasExtGL": globals_by_name["g_bHasExtGL_CORE"],
     })
+    result.update(FOLDED["element_base"])
     for i, (cls, ctor) in enumerate(IMAGE_CLASSES):
         result[f"??_7{cls}@@6B@"] = 0x20095780 + i * 4
         if i:
@@ -810,6 +938,17 @@ def main():
             data_size += renderer_vtables(obj, weak, local, image, base)
         if stem == "effector_allocate":
             data_size += verify_vtable(obj, "??_7OGLEffector@@6B@", 1, local, image, base)
+        if stem == "model_base":
+            table = "??_7OGLInlineBrushModel@@6B@"
+            data_size += verify_vtable(obj, table, 26, local, image, base, weak)
+            check_sites(sites, local[table], 104, range(0, 104, 4))
+        if stem in ("element_base", "model_base", "effector_script"):
+            cls, count = {"element_base": ("OGLClientEffect", 16),
+                          "model_base": ("OGLModelBase", 26),
+                          "effector_script": ("OGLLightFlareElement", 16)}[stem]
+            table = f"??_7{cls}@@6B@"
+            data_size += verify_vtable(obj, table, count, local, image, base, weak)
+            check_sites(sites, local[table], count * 4, range(0, count * 4, 4))
         if stem in ("program_lifetime", "program_component"):
             for cls in PROGRAM_TABLES:
                 if cls.endswith("Component") == (stem == "program_component"):

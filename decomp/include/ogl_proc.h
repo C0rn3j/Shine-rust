@@ -9,12 +9,21 @@ struct OGLTextureProcedure;
 struct OGLTextureProcedureVtable;
 
 enum OGLTextureProcedureType {
+    TEXPROC_END = 0,
+    TEXPROC_UNKNOWN = 1,
     TEXPROC_WATER_BASE = 2,
     TEXPROC_WATER = 3,
     TEXPROC_WATER_PHONG = 4,
     TEXPROC_SPARKS = 5,
     TEXPROC_GLASS = 6
 };
+
+extern "C" {
+OGLTextureProcedure* __cdecl AllocTextureProcedureByType(OGLTextureProcedureType);
+OGLTextureProcedure* __cdecl FindOrCreateNamedTextureProcedure(char*, OGLTextureProcedureType);
+OGLTextureProcedure* __cdecl FindOrCreateTextureProcedureByTypeName(char*, char*);
+extern OGLTArray<int>* DAT_2012ec88;
+}
 
 struct OGLProcedureRegistry {
     static OGLTArray<OGLTextureProcedure*> procedures;
@@ -56,6 +65,7 @@ struct OGLTextureProcedure {
     virtual void Slot24();                                            // +0x24
     virtual void UpdateTime(double time, float delta_time);           // +0x28
     virtual void InitTextureProcedureDimensions();                    // +0x2c
+    void InitTextureProcedureDimensionsThunk();
     virtual void UploadOrBind(int texture_unit);                      // +0x30
 
     OGLTextureProcedure* DestroyTextureProcedureBase(uchar flags);
@@ -94,6 +104,8 @@ struct OGLWaterProcedure {
     int nCached_wave_amplitude;         // +0x1ab0
 
     void WriteWaterProcedureHeightSample(int x, int y, float value);
+    void HandleWaterDropInput(int, int, uint);
+    void HandleWaterDropInputFloat(uint, float, float);
     void ResetWaterSimulationState(uchar flags);
 };
 
@@ -126,9 +138,28 @@ struct OGLSparksProcedure {
     uchar aPad_4ca[2];                  // +0x04ca
 
     void WriteSparkProcedurePixel(int x, int y, float value);
+    void HandleSparkInput(int, int, uint);
+    void ApplySparkProcedureSinglePixelInput(uint, float, float);
     void ResetSparkProcedureFlag(uchar flags);
 };
 
 typedef char OGLSparksProcedure_size_check[(sizeof(OGLSparksProcedure) == 1228) ? 1 : -1];
+
+struct OGLGlassProcedure {
+    OGLTextureProcedure base;
+    int width_mask, height_mask, frame_counter, field_90;
+    OGLTextureInfo* glass_texture;
+    int panning_style, time_method;
+    uchar horizontal_speed, vertical_speed, frequency, amplitude;
+    int move_glass;
+    float elapsed, pan_x, pan_y, effective_x, effective_y, last_x, last_y;
+    int software_mode, force_update;
+
+    void AdvanceGlassProcedureBySchedule(float);
+    void StepGlassProcedureFixedTimestep(float);
+    void UpdateGlassPanningAndWarp(float);
+    void DragGlassProcedurePanOffset(uchar, float, float);
+};
+typedef char CheckGlass[sizeof(OGLGlassProcedure) == 204 ? 1 : -1];
 
 #endif

@@ -135,7 +135,7 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,053 / 1,100** tracked functions matched | **146,330 / 169,954** bytes in matched functions (86.1%) | **157,864 / 169,954** masked bytes (92.9%).
+**RendOGL:** **1,198 / 1,272** tracked functions matched | **169,578 / 211,511** bytes in matched functions (80.2%) | **190,230 / 211,511** masked bytes (89.9%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -159,7 +159,15 @@ The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the
 
 `program_lookup.cpp`, `pixel_shader.cpp` and `vertex_program.cpp` reproduce registry lookup, static command recording, dynamic dispatch, NV program upload and parameter binding. The vertex script parser and vertex program destructor still differ. The verifier checks five program vtables, two parameter component vtables and the folded interface stubs. The effector script units cover token extraction, waveforms, vertex deformations, light styles, two-sided materials and texture-coordinate modifiers. Their keyword comparisons include token IDs, literal pointers, terminators and rebasing sites.
 
+`word_map.cpp` reproduces the script index's hash buckets and checked arrays. `map_name.cpp` and `texture_layers.cpp` share the texture sequence representation. The wildcard loader matches, including its resource-path choices. The numbered loader, sequence parser, index builder and several layer operations still differ.
+
+### Models and animation
+
+The verifier checks both 26-slot model tables and the 16-slot client effect and flare tables. The animation units share four action slots, per-bone tracks and runtime keys through `ogl_animation.h`. Forward and reverse playback, event dispatch, completion callbacks, root translation and the model action wrappers match. `smd_text.cpp` includes seven checked keyword arrays. The parameter, keyframe and alias parsers match, as do four binary record loaders in `sma_records.cpp`. Track finalization, top-level parsing, action opening and resource cleanup still have differences. Pose blending remains external.
+
 ### Views and BSP traversal
+
+`bsp_visibility.cpp` matches leaf lookup, zero-run decompression and cluster PVS and PHS retrieval.
 
 `bsp_leaf.cpp`, `bsp_walk.cpp` and `bsp_world.cpp` match all three traversal paths, including light-mask splitting and visibility stamps. The PVS update, frame orchestration, view overlay, render-key sorting and some frustum and viewport calculations still differ. `ogl_scene_entry.h` shares the 0x46c-byte scene entry across SMD, shader and renderer code; `ogl_render_key.h` declares the common 65,536-entry render queue.
 

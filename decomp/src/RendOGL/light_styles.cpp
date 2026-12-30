@@ -59,8 +59,8 @@ static inline void ResetLightStyle(OGLSurfaceStyle* style, int index, uint flags
 void __stdcall ResetLightmapStylesAndRefresh(uint flags) {
     if (!g_pBsp_world || !flags || g_nLightmap_build_mode) return;
     memset(g_aDirty_lightmap_surface_heads, 0, sizeof(g_aDirty_lightmap_surface_heads));
-    for (int i = 0; i < ((OGLBspLightmapWorld*)g_pBsp_world)->surface_count; ++i) {
-        OGLBspSurfaceLightmap* surface = ((OGLBspLightmapWorld*)g_pBsp_world)->surfaces + i;
+    for (int i = 0; i < g_pBsp_world->surface_count; ++i) {
+        OGLBspSurfaceLightmap* surface = g_pBsp_world->surfaces + i;
         if (!surface->element || (surface->element->type != 1 && surface->element->type != 2))
             continue;
         int changed = 0;

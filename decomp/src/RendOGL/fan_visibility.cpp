@@ -16,7 +16,7 @@ int OGLQueuedFan3D::CountAndTestBoundsOutsideFrustum(float* mins, float* maxs) {
 }
 
 static inline int FindFogVolume(float* bounds) {
-    OGLBspLightmapWorld* world = (OGLBspLightmapWorld*)g_pBsp_world;
+    OGLBspModel* world = g_pBsp_world;
     int result = 0;
     if (world->fog_volumes.count < 1) return 0;
     OGLBspFogVolume* fog = world->fog_volumes.data + 1;

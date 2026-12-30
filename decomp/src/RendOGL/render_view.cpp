@@ -9,6 +9,11 @@ struct OGLSkyZoneRenderElement {
     float origin[3];
     uchar unknown_24[40];
     void* pixels;
+    struct Surface {
+        uchar prefix[0x40];
+        float origin[3];
+    };
+    int ActivateSkyZoneRenderElement(int, int, Surface*);
 };
 
 extern "C" {
@@ -16,6 +21,14 @@ OGLViewState g_OGLViewState, g_OGLSavedViewState;
 OGLSkyZoneRenderElement* g_pActive_sky_zone_element;
 int g_nView_vis_stamp, g_nView_leaf_stamp;
 extern int DAT_204bd5e4;
+}
+
+int OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement(int, int, Surface* surface) {
+    origin[0] = surface->origin[0];
+    origin[1] = surface->origin[1];
+    origin[2] = surface->origin[2];
+    g_pActive_sky_zone_element = this;
+    return 0;
 }
 
 void OGLRenderer::RenderSecondaryViewWithSavedState() {

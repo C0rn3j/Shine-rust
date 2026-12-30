@@ -44,6 +44,9 @@ struct OGLByteStorage {
         data = (uchar*)g_ppMemory_allocator->reallocate(data, size, "TArray");
     }
     void ClearTArrayAndReserveByStride(int, int);
+    OGLByteStorage(int size, int stride);
+    void ReallocateTArrayByStride(int);
+    int AppendUninitializedArrayByStride(int, int);
     ~OGLByteStorage();
 };
 
@@ -117,7 +120,8 @@ struct OGLRenderer : OGLRendererBase {
     int libraries_loaded;
     int unknown_447c;
     void* device_context;
-    uchar context_tail[8];
+    void* rendering_context;
+    uchar context_tail[4];
     uchar gamma_table[256], identity_table[256];
     unsigned short saved_device_ramp[3][256];
     int filter_enums[2];
@@ -131,6 +135,7 @@ struct OGLRenderer : OGLRendererBase {
     OGLRenderer(uint arg1, uint arg2);
     int UnloadOpenGLLibrariesAndClearFunctions();
     int LoadOpenGLDriverLibraries();
+    int MakeWindowsRendererContextCurrent();
     void OpenGLRegisterConfigurationVariables();
     void VisitRendererConfigurationWithLocalCallbacks();
     void VisitRendererConfigurationWithEngineCallbacks();

@@ -2,6 +2,7 @@
 #include "ogl_calls.h"
 #include "ogl_cvars.h"
 #include "ogl_view.h"
+#include "ogl_flare.h"
 
 struct OGLLightFlareInstance {
     uchar base[24];
@@ -16,8 +17,20 @@ struct OGLLightFlareInstance {
     int light_style, secondary_light_style;
     float fade_start, fade_end;
     void ComputeDepthOccludedSpriteColor(float*);
+    struct Context {
+        uchar prefix[8];
+        OGLEffector* effect;
+        uchar pad_0c[0x20];
+        OGLSceneRenderEntry* entity;
+    };
+    int QueueDepthTestedSpriteIfVisible(OGLSceneRenderEntry*, OGLLightFlareElement*);
+    void QueueLightFlareSpriteFromContext(Context*);
 };
 typedef char CheckFlareSize[sizeof(OGLLightFlareInstance) == 420 ? 1 : -1];
+
+void OGLLightFlareInstance::QueueLightFlareSpriteFromContext(Context* context) {
+    QueueDepthTestedSpriteIfVisible(context->entity, (OGLLightFlareElement*)context->effect->client_effect);
+}
 
 void OGLLightFlareInstance::ComputeDepthOccludedSpriteColor(float* rgba) {
     OGLRenderer* renderer = g_pActive_renderer;
