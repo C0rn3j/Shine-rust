@@ -1,4 +1,4 @@
-# Matching Decompilation: RendOGL.dll, ShineEng.dll, RendD3D8.dll (`shine-rust/decomp/`)
+# Matching Decompilation: RendOGL.dll, ShineEng.dll, RendD3D8.dll, ShineMap.exe (`shine-rust/decomp/`)
 
 <p align="center">
 	<a href="https://c0rn3j.github.io/Shine-rust/decomp/progress.html">
@@ -14,8 +14,10 @@ Experimental 1:1 matching C++ reconstruction harness. Targets (each configured i
 | `RendOGL` | `Bin/RendOGL.dll` | `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493` |
 | `ShineEng` | `Bin/ShineEng.dll` | `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70` |
 | `RendD3D8` | `NMG/HTT/Bin/RendD3D8.dll` | `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06` |
+| `ShineMap_v50` | `Shine-archive/tools/ShineTools_extracted/ShineMap.exe` | `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0` |
+| `ShineMap_v51` | `Bin/srad/ShineRadiant/ShineMap.exe` | `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02` |
 
-Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 20/20 matched after relocation masking) and `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP). Objects are built to `build/<Binary>/<unit>.obj`.
+Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 20/20 matched after relocation masking), `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP), `src/ShineMap_v50/brush.cpp` (5/5 matched, 557 B), and `src/ShineMap_v51/brush.cpp` (7/7 matched, 624 B). Objects are built to `build/<Target>/<unit>.obj`.
 
 ## Layout
 
@@ -75,11 +77,12 @@ decomp/
 
 ## Toolchains
 
-From the PE Rich headers (`2001-11-16` builds):
-- **`msvc6.4`** (`CL.EXE` `12.00.8804`, `C2.DLL` `12.00.8799`, `LINK.EXE` `6.00.8447`) — primary compiler for `RendOGL.dll` (85 C++ objs), `ShineEng.dll` (285 C++ objs), and `RendD3D8.dll` (71 C++ objs).
+From the PE Rich headers (`2001-11-16` builds, plus earlier `ShineMap.exe` releases):
+- **`msvc6.0`** (`CL.EXE` `12.00.8168`, `C2.DLL` `12.00.8168`, `LINK.EXE` `6.00.8168`) — compiler for `ShineMap_v50.exe` (55 C++ objs, 143 C objs).
+- **`msvc6.4`** (`CL.EXE` `12.00.8804`, `C2.DLL` `12.00.8799`, `LINK.EXE` `6.00.8447`) — primary compiler for `RendOGL.dll` (85 C++ objs), `ShineEng.dll` (285 C++ objs), `RendD3D8.dll` (71 C++ objs), and `ShineMap_v51.exe` (66 C++ objs).
 - **`msvc6.5`** (`CL.EXE` `12.00.8804`, `C2.DLL` `12.00.8966`, `LINK.EXE` `6.00.8447`) — matches the 7 SP5 C++ objs in `RendOGL.dll`.
 
-Extract `msvc6.4.tar.gz` and `msvc6.5.tar.gz` into `decomp/tools/msvc6.4/` and `decomp/tools/msvc6.5/` (gitignored).
+Extract `msvc6.0.tar.gz`, `msvc6.4.tar.gz`, and `msvc6.5.tar.gz` into `decomp/tools/msvc6.0/`, `decomp/tools/msvc6.4/`, and `decomp/tools/msvc6.5/` (gitignored).
 
 ## Usage
 
@@ -96,7 +99,7 @@ python3 scripts/diff_func.py --target RendD3D8 -v
 python3 scripts/diff_func.py --write-progress # updates all targets in progress.json
 ```
 
-`--target` accepts `RendOGL`, `ShineEng`, `RendD3D8` or `all` (default); `--config <path>` still selects one config file.
+`--target` accepts `RendOGL`, `ShineEng`, `RendD3D8`, `ShineMap_v50`, `ShineMap_v51` or `all` (default); `--config <path>` still selects one config file.
 
 Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--write-progress` updates `decomp/progress.json` (used to generate `decomp/progress.html` and `decomp/progress.svg`).
 

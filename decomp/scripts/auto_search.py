@@ -1600,7 +1600,7 @@ def run_search(args: argparse.Namespace) -> int:
         )
         if args.include_dir:
             include_dirs = list(args.include_dir)
-        elif target_name.lower() in ("rendogl", "rendd3d8"):
+        elif target_name.lower() in ("rendogl", "rendd3d8", "shinemap_v50", "shinemap_v51"):
             include_dirs = [DECOMP_ROOT / "include"]
         else:
             include_dirs = []

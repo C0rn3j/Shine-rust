@@ -23,6 +23,8 @@ TARGET_CONFIGS = {
     "RendOGL": DECOMP_ROOT / "config" / "rendogl_symbols.json",
     "ShineEng": DECOMP_ROOT / "config" / "shineeng_symbols.json",
     "RendD3D8": DECOMP_ROOT / "config" / "rendd3d8_symbols.json",
+    "ShineMap_v50": DECOMP_ROOT / "config" / "shinemap_v50_symbols.json",
+    "ShineMap_v51": DECOMP_ROOT / "config" / "shinemap_v51_symbols.json",
 }
 DEFAULT_PROGRESS_PATH = DECOMP_ROOT / "progress.json"
 
@@ -330,7 +332,7 @@ def diff_config(
 
     target_entry = {
         "name": target_name,
-        "binary": dll_path.name,
+        "binary": cfg.get("binary_name") or dll_path.name,
         "sha256": actual_sha256,
         "image_base": cfg["image_base"],
         "config": config_rel,
@@ -345,7 +347,7 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument(
         "--target",
-        help="Target to diff (RendOGL, ShineEng, RendD3D8, or all; default: all)",
+        help="Target to diff (RendOGL, ShineEng, RendD3D8, ShineMap_v50, ShineMap_v51, or all; default: all)",
     )
     parser.add_argument("--verbose", "-v", action="store_true", help="Dump hex bytes on mismatch")
     parser.add_argument(

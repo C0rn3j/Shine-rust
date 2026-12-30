@@ -91,7 +91,7 @@ class ProgressPageTests(unittest.TestCase):
     def test_decomp_real_progress_all_targets(self):
         summary = page.load_decomp_progress(page.DECOMP_PROGRESS)
         names = [t["name"] for t in summary["targets"]]
-        for name in ("RendOGL", "ShineEng", "RendD3D8"):
+        for name in ("RendOGL", "ShineEng", "RendD3D8", "ShineMap_v50", "ShineMap_v51"):
             self.assertIn(name, names)
         for target in summary["targets"]:
             inv = target["inventory_totals"]
@@ -113,7 +113,7 @@ class ProgressPageTests(unittest.TestCase):
         self.assertGreaterEqual(totals["exact_code_pct"], 0.0)
         self.assertLessEqual(totals["exact_code_pct"], 100.0)
         html = page.render_decomp(summary)
-        for binary in ("RendOGL.dll", "ShineEng.dll", "RendD3D8.dll"):
+        for binary in ("RendOGL.dll", "ShineEng.dll", "RendD3D8.dll", "ShineMap_v50.exe", "ShineMap_v51.exe"):
             self.assertIn(binary, html)
         for name in names:
             self.assertIn(f'id="target-{name}"', html)

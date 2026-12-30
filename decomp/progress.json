@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "30a0b7e26c40fb09f77c84eed0c375872fcbd424",
+  "revision": "c77ff17b928fb1e9f2abe58aeeb265d62dc31162",
   "targets": [
     {
       "name": "RendOGL",
@@ -94391,6 +94391,196 @@
               "comp_bytes": 25,
               "raw_matched_bytes": 25,
               "masked_matched_bytes": 25,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ShineMap_v50",
+      "binary": "ShineMap_v50.exe",
+      "sha256": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
+      "image_base": "0x00400000",
+      "config": "config/shinemap_v50_symbols.json",
+      "inventory": "ShineMap_v50",
+      "units": [
+        {
+          "source": "src/ShineMap_v50/brush.cpp",
+          "compiler": "msvc6.0",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateMapBrush",
+              "va": "0x00401000",
+              "end_va": "0x00401037",
+              "orig_bytes": 55,
+              "comp_bytes": 55,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 55,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeMapBrush",
+              "va": "0x00401040",
+              "end_va": "0x00401097",
+              "orig_bytes": 87,
+              "comp_bytes": 87,
+              "raw_matched_bytes": 72,
+              "masked_matched_bytes": 87,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeMapBrushList",
+              "va": "0x004010a0",
+              "end_va": "0x00401105",
+              "orig_bytes": 101,
+              "comp_bytes": 101,
+              "raw_matched_bytes": 86,
+              "masked_matched_bytes": 101,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyMapBrush",
+              "va": "0x00401110",
+              "end_va": "0x004011b3",
+              "orig_bytes": 163,
+              "comp_bytes": 163,
+              "raw_matched_bytes": 148,
+              "masked_matched_bytes": 163,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClassifyBrushMostlySide",
+              "va": "0x004011c0",
+              "end_va": "0x00401257",
+              "orig_bytes": 151,
+              "comp_bytes": 151,
+              "raw_matched_bytes": 151,
+              "masked_matched_bytes": 151,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ShineMap_v51",
+      "binary": "ShineMap_v51.exe",
+      "sha256": "3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02",
+      "image_base": "0x00400000",
+      "config": "config/shinemap_v51_symbols.json",
+      "inventory": "ShineMap_v51",
+      "units": [
+        {
+          "source": "src/ShineMap_v51/brush.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "AllocateMapBrush",
+              "va": "0x00401000",
+              "end_va": "0x00401038",
+              "orig_bytes": 56,
+              "comp_bytes": 56,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 56,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeMapBrush",
+              "va": "0x00401040",
+              "end_va": "0x0040109a",
+              "orig_bytes": 90,
+              "comp_bytes": 90,
+              "raw_matched_bytes": 75,
+              "masked_matched_bytes": 90,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeMapBrushList",
+              "va": "0x004010a0",
+              "end_va": "0x00401108",
+              "orig_bytes": 104,
+              "comp_bytes": 104,
+              "raw_matched_bytes": 89,
+              "masked_matched_bytes": 104,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyMapBrush",
+              "va": "0x00401110",
+              "end_va": "0x004011b8",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 153,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AllocateProcTreeNode",
+              "va": "0x004011c0",
+              "end_va": "0x004011e8",
+              "orig_bytes": 40,
+              "comp_bytes": 40,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 40,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DeleteCompilerObject",
+              "va": "0x004011f0",
+              "end_va": "0x004011fc",
+              "orig_bytes": 12,
+              "comp_bytes": 12,
+              "raw_matched_bytes": 9,
+              "masked_matched_bytes": 12,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClassifyBrushMostlySide",
+              "va": "0x00401200",
+              "end_va": "0x0040129a",
+              "orig_bytes": 154,
+              "comp_bytes": 154,
+              "raw_matched_bytes": 154,
+              "masked_matched_bytes": 154,
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"

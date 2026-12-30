@@ -1,0 +1,48 @@
+{
+  "name": "ShineMap_v50",
+  "inventory": "ShineMap_v50",
+  "binary": "../../Shine-archive/tools/ShineTools_extracted/ShineMap.exe",
+  "binary_name": "ShineMap_v50.exe",
+  "sha256": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
+  "image_base": "0x00400000",
+  "units": [
+    {
+      "source": "src/ShineMap_v50/brush.cpp",
+      "compiler": "msvc6.0",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AllocateMapBrush",
+          "va": "0x00401000",
+          "end_va": "0x00401037"
+        },
+        {
+          "name": "FreeMapBrush",
+          "va": "0x00401040",
+          "end_va": "0x00401097"
+        },
+        {
+          "name": "FreeMapBrushList",
+          "va": "0x004010a0",
+          "end_va": "0x00401105"
+        },
+        {
+          "name": "CopyMapBrush",
+          "va": "0x00401110",
+          "end_va": "0x004011b3"
+        },
+        {
+          "name": "ClassifyBrushMostlySide",
+          "va": "0x004011c0",
+          "end_va": "0x00401257"
+        }
+      ]
+    }
+  ]
+}

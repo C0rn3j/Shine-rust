@@ -24,6 +24,8 @@ TARGET_CONFIGS = {
     "RendOGL": DECOMP_ROOT / "config" / "rendogl_symbols.json",
     "ShineEng": DECOMP_ROOT / "config" / "shineeng_symbols.json",
     "RendD3D8": DECOMP_ROOT / "config" / "rendd3d8_symbols.json",
+    "ShineMap_v50": DECOMP_ROOT / "config" / "shinemap_v50_symbols.json",
+    "ShineMap_v51": DECOMP_ROOT / "config" / "shinemap_v51_symbols.json",
 }
 DEFAULT_FLAGS = ["/nologo", "/c", "/O2", "/G5"]
 DEFAULT_ASM_FLAGS = ["/nologo", "/c", "/coff", "/Cx"]
@@ -353,7 +355,7 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument(
         "--target",
-        help="Target to compile (RendOGL, ShineEng, RendD3D8, or all; default: all)",
+        help="Target to compile (RendOGL, ShineEng, RendD3D8, ShineMap_v50, ShineMap_v51, or all; default: all)",
     )
     parser.add_argument("--unit", help="Compile only the unit matching this stem or source path")
     parser.add_argument("--no-warm", action="store_true", help="Do not pre-warm wineserver")

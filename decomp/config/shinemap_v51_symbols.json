@@ -1,0 +1,58 @@
+{
+  "name": "ShineMap_v51",
+  "inventory": "ShineMap_v51",
+  "binary": "../../Bin/srad/ShineRadiant/ShineMap.exe",
+  "binary_name": "ShineMap_v51.exe",
+  "sha256": "3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02",
+  "image_base": "0x00400000",
+  "units": [
+    {
+      "source": "src/ShineMap_v51/brush.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "AllocateMapBrush",
+          "va": "0x00401000",
+          "end_va": "0x00401038"
+        },
+        {
+          "name": "FreeMapBrush",
+          "va": "0x00401040",
+          "end_va": "0x0040109a"
+        },
+        {
+          "name": "FreeMapBrushList",
+          "va": "0x004010a0",
+          "end_va": "0x00401108"
+        },
+        {
+          "name": "CopyMapBrush",
+          "va": "0x00401110",
+          "end_va": "0x004011b8"
+        },
+        {
+          "name": "AllocateProcTreeNode",
+          "va": "0x004011c0",
+          "end_va": "0x004011e8"
+        },
+        {
+          "name": "DeleteCompilerObject",
+          "va": "0x004011f0",
+          "end_va": "0x004011fc"
+        },
+        {
+          "name": "ClassifyBrushMostlySide",
+          "va": "0x00401200",
+          "end_va": "0x0040129a"
+        }
+      ]
+    }
+  ]
+}
