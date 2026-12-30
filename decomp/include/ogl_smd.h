@@ -159,6 +159,7 @@ struct OGLSmdModel : OGLModelBase {
     virtual void LoadModel();
     virtual void CullAndQueueInlineBrushModel();
     virtual void Slot0c(uint) {}
+    void UpdateAndQueueSmdModel(OGLSmdModel*);
     int TraceAgainstAnimatedSmdBoneBounds(void*, OGLTraceResult*, OGLTraceQuery*, void*);
     void GetSmdBoneWorldPosition(int, char*, float*);
     void ReleaseSmdBoneRenderData();

@@ -3538,6 +3538,35 @@
       ]
     },
     {
+      "source": "src/RendOGL/terrain_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLTerrain::DeleteTerrainObject", "symbol": "??_GOGLTerrain@@UAEPAXI@Z", "va": "0x20023d40", "end_va": "0x20023d5e" },
+        { "name": "OGLTerrain::InvokeSlot8WithOffset2cAnd8", "symbol": "?InvokeSlot8WithOffset2cAnd8@OGLTerrain@@UAEXPAX@Z", "va": "0x20023f30", "end_va": "0x20023f46" },
+        { "name": "OGLTerrain::InvokeSlot8WithZeroFlag", "symbol": "?InvokeSlot8WithZeroFlag@OGLTerrain@@UAEXPAX@Z", "va": "0x20023f50", "end_va": "0x20023f5f" },
+        { "name": "OGLTerrain::CullAndQueueTerrainElement", "symbol": "?Slot08@OGLTerrain@@UAEHII@Z", "va": "0x20023f60", "end_va": "0x20024069" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_sector.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "DestructTerrainSector", "symbol": "??1OGLTerrainSector@@QAE@XZ", "va": "0x20024900", "end_va": "0x20024a30" },
+        { "name": "RebuildAllTerrainSectorTextures", "symbol": "?RebuildAllTerrainSectorTextures@OGLTerrain@@UAEXXZ", "va": "0x20024ff0", "end_va": "0x200250f9" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/terrain_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "LoadTerrainHeightField", "symbol": "?LoadTerrainHeightField@OGLTerrain@@QAEHXZ", "va": "0x20024070", "end_va": "0x20024280" },
+        { "name": "LoadTerrainAuxiliaryTextures", "symbol": "?LoadTerrainAuxiliaryTextures@OGLTerrain@@QAEXXZ", "va": "0x200246d0", "end_va": "0x200248fc" }
+      ]
+    },
+    {
       "source": "src/RendOGL/fan_3d.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
@@ -3932,7 +3961,8 @@
         { "name": "DownsampleIndexedTextureInPlace", "va": "0x2007ce90", "end_va": "0x2007cfd6" },
         { "name": "UploadIndexedTextureWithMipmaps", "va": "0x2007cfe0", "end_va": "0x2007d0b4" },
         { "name": "ExtractTextureChannelOrRgbAverage", "va": "0x2007d0c0", "end_va": "0x2007d1c4" },
-        { "name": "RoundTextureDimensionToPowerOfTwo", "va": "0x2007d1d0", "end_va": "0x2007d22d" }
+        { "name": "RoundTextureDimensionToPowerOfTwo", "va": "0x2007d1d0", "end_va": "0x2007d22d" },
+        { "name": "GenerateOpaqueRgbaTexturePixels", "va": "0x2006bf10", "end_va": "0x2006c09c" }
       ]
     },
     {
@@ -4940,6 +4970,17 @@
       ]
     },
     {
+      "source": "src/RendOGL/procedure_parse.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLWaterProcedure::ParseWaterProcedureSettings", "symbol": "?ParseSettings@OGLWaterWarpProcedure@@UAEXPBD@Z", "va": "0x20005370", "end_va": "0x20005724" },
+        { "name": "OGLWaterPhongProcedure::ParseWaterPhongProcedureSettings", "symbol": "?ParseSettings@OGLWaterPhongProcedure@@UAEXPBD@Z", "va": "0x20005cd0", "end_va": "0x20006308" },
+        { "name": "OGLSparksProcedure::ParseSparksProcedureSettings", "symbol": "?ParseSettings@OGLSparksProcedure@@UAEXPBD@Z", "va": "0x200078a0", "end_va": "0x20007d2c" },
+        { "name": "OGLGlassProcedure::ParseGlassProcedureSettings", "symbol": "?ParseSettings@OGLGlassProcedure@@UAEXPBD@Z", "va": "0x2000b750", "end_va": "0x2000bff0" }
+      ]
+    },
+    {
       "source": "src/RendOGL/procedure_update.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
@@ -5034,7 +5075,16 @@
         { "name": "MultiplyMatrix4x4RotateZ_Smd", "va": "0x20016ac0", "end_va": "0x20016b2d" },
         { "name": "ExpandAffine12ToMatrix4x4", "va": "0x20019a70", "end_va": "0x20019ad3" },
         { "name": "TransformPointMatrix4x4Smd", "va": "0x2001a620", "end_va": "0x2001a67c" },
-        { "name": "TransformPointAffine12Smd", "va": "0x2001a680", "end_va": "0x2001a6dc" }
+        { "name": "TransformPointAffine12Smd", "va": "0x2001a680", "end_va": "0x2001a6dc" },
+        { "name": "MultiplyAffine12Transforms", "va": "0x20019ae0", "end_va": "0x20019ba5" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmdModel::CullAndQueueInlineBrushModel", "symbol": "?CullAndQueueInlineBrushModel@OGLSmdModel@@UAEXXZ", "va": "0x2001b260", "end_va": "0x2001b389" }
       ]
     },
     {

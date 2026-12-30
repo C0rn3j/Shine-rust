@@ -20,7 +20,7 @@ PENDING = {
     0x2000F870, 0x2000FCA0, 0x20010890,
     0x200143B0, 0x20015D30, 0x20016B80, 0x20017820,
     0x20001A80, 0x20002230, 0x20002F40, 0x20003060,
-    0x20006E80, 0x2000AE30, 0x2000BFF0, 0x2000C160, 0x200139F0, 0x20013FA0,
+    0x20006E80, 0x2000AE30, 0x2000B750, 0x2000BFF0, 0x2000C160, 0x200139F0, 0x20013FA0,
     0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
     0x20020260, 0x20020790, 0x20020DB0, 0x20021950, 0x200221C0,
     0x20022980, 0x20022AD0, 0x200233A0, 0x20023920, 0x2002BC20, 0x2002C180, 0x2002C5B0,
@@ -35,7 +35,7 @@ PENDING = {
     0x2004EDE0, 0x20051BE0, 0x20054460, 0x200563B0, 0x20056660, 0x20056B90,
     0x20058370, 0x20058930, 0x20059A10, 0x200604A0, 0x20060580,
     0x2006CD80, 0x2006E400, 0x20076D10, 0x2007C9B0, 0x2007CD10,
-    0x200817F0, 0x20081A50, 0x20081DB0, 0x200888A0, 0x20089380,
+    0x200817F0, 0x20081A50, 0x20081DB0, 0x200888A0,
 }
 
 GUARDS = {
@@ -116,6 +116,11 @@ FOLDED = {
     },
     "branch_params": {
         "?QueueSurfaceWithLights@OGLProceduralBranch@@UAEXPAUOGLBspSurfaceLightmap@@I@Z": 0x20022A70,
+    },
+    "terrain_sector": {
+        "??1?$OGLTArray@UOGLTerrainSectorSampleAux@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLTerrainCollisionPlane@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLTerrainCollisionFace@@@@QAE@XZ": 0x20013200,
     },
     "procedural_mesh": {
         "??1?$OGLTArray@I@@QAE@XZ": 0x20013200,
@@ -237,6 +242,7 @@ PROGRAM_TABLES = {
 # Each unit's keyword arrays are contiguous. Counts omit the final null
 # record. The parser's default delimiter is a single string pointer.
 SCRIPT_DATA = {
+    "procedure_parse": [(0x2009CE28, 5), (0x2009CE58, 11), (0x2009CFE8, 8), (0x2009D030, 11)],
     "smd_script": [(0x2009EA38, 2)],
     "branch_script": [(0x2009F848, 12)],
     "particle_movement": [(0x2009FF60, 1), (0x2009FF70, 1), (0x2009FF80, 1),
@@ -346,14 +352,21 @@ HANDLERS = {
     0x20004830: (0x2008BBA0, 0x20095CB0),
     0x200048C0: (0x2008BBC0, 0x20095CE0),
     0x20004A90: (0x2008BBD0, 0x20095D48),
+    0x20005370: (0x2008BBF0, 0x20095E18),
     0x200058B0: (0x2008BC10, 0x20095EE8),
     0x20005A10: (0x2008BC20, 0x20095F50),
+    0x20005CD0: (0x2008BC40, 0x20095F80),
     0x20006490: (0x2008BC60, 0x20096050),
     0x200071E0: (0x2008BC70, 0x200960B8),
+    0x200078A0: (0x2008BCA0, 0x20096148),
     0x20007D30: (0x2008BCB0, 0x200961B0),
     0x2000AE30: (0x2008BCC0, 0x20096218),
     0x2000AF80: (0x2008BCD0, 0x20096280),
+    0x2000B750: (0x2008BCF0, 0x200962A8),
     0x2002C180: (0x2008C6D0, 0x20097750),
+    0x200246D0: (0x2008C500, 0x200971E0),
+    0x20024900: (0x2008C510, 0x20097248),
+    0x2001B260: (0x2008C220, 0x20096D70),
     0x2002C540: (0x2008C6E0, 0x200977B8),
     0x2002C5B0: (0x2008C700, 0x200977E0),
     0x2002C7D0: (0x2008C730, 0x20097818),
@@ -557,6 +570,22 @@ def addresses(config):
         "?ParseSettings@OGLSparksProcedure@@UAEXPBD@Z": 0x200078A0,
         "?UpdateSparkRecordsAndPixels@OGLSparksProcedure@@QAEXXZ": 0x20008290,
         "?ParseSettings@OGLGlassProcedure@@UAEXPBD@Z": 0x2000B750,
+        "?ParseWaterDropDefinition@OGLWaterProcedure@@QAEHPAD0PAUOGLWaterDrop@@@Z": 0x20004B30,
+        "?ParseAndAppendSparkDefinition@OGLSparksProcedure@@QAEHPAD0@Z": 0x20007350,
+        "_DAT_2009ce28": 0x2009CE28,
+        "_DAT_2009ce58": 0x2009CE58,
+        "_DAT_2009cfe8": 0x2009CFE8,
+        "_DAT_2009d030": 0x2009D030,
+        "??1OGLTerrain@@UAE@XZ": 0x20023AE0,
+        "_g_nTerrain_cull_counts": 0x2021468C,
+        "_g_terrainTiles": 0x20214658,
+        "_DAT_20214664": 0x20214664,
+        "?BuildTerrainSectorTextureTile@OGLTerrainSector@@QAEXXZ": 0x20024A80,
+        "?DeleteTerrainSectorDisplayLists@OGLTerrainSector@@QAEXXZ": 0x20078280,
+        "_FreeProcedurePixelsIfNonNull": 0x200048C0,
+        "_AllocateProcedurePixelsIfNonzero": 0x20004A90,
+        "_RendererFreeIfNonNull": 0x200010A0,
+        "_g_szTerrain_resource_path": 0x20542850,
         "?AppendSparkAtPosition@OGLSparksProcedure@@QAEXHH@Z": 0x200066F0,
         "_g_nSparkPreviousX": 0x200EE774,
         "_g_nSparkPreviousY": 0x200EE770,
@@ -651,6 +680,8 @@ def addresses(config):
         "_calloc": 0x2008B980,
         "??_7OGLSmdModel@@6B@": 0x2008FBE0,
         "?PrepareSmdBoneGeometry@OGLSmdModel@@QAEXXZ": 0x20017D00,
+        "?UpdateAndQueueSmdModel@OGLSmdModel@@QAEXPAU1@@Z": 0x2001AC40,
+        "_g_nDisable_smd_lod_and_cull": 0x204B95C0,
         "?CullAndQueueInlineBrushModel@OGLSmdModel@@UAEXXZ": 0x2001B260,
         "?GetSmdBoneWorldPosition@OGLSmdModel@@UAEXHPADPAM@Z": 0x2001B9C0,
         "?TraceAgainstAnimatedSmdBoneBounds@OGLSmdModel@@UAEHPAXPAUOGLTraceResult@@PAUOGLTraceQuery@@0@Z": 0x2001BCF0,
@@ -1299,7 +1330,32 @@ def main():
         data_size += verify_type_data(obj, stem, local, weak, image, base, sites)
         data_size += verify_seh(unit, obj, image, base, sites)
         if stem in SCRIPT_DATA:
-            data_size += verify_script_data(obj, SCRIPT_DATA[stem], image, base, sites)
+            if stem == "procedure_parse":
+                secs, syms = obj
+                for va, count in SCRIPT_DATA[stem]:
+                    name = f"_DAT_{va:08x}"
+                    (sec, start), = [(s, pos) for n, s, pos in syms.values() if n == name and s > 0]
+                    raw, recs = secs[sec]
+                    length = 8 * (count + 1)
+                    expected_sites = [p - start for p, _, _ in recs if start <= p < start + length]
+                    check_sites(sites, va, length, expected_sites)
+                    off = va - base
+                    for p, ref, kind in recs:
+                        if start <= p < start + length:
+                            sname, ssec, spos = syms[ref]
+                            lraw, _ = secs[ssec]
+                            txt = lraw[spos:lraw.index(0, spos) + 1]
+                            addr = struct.unpack_from("<I", image, off + (p - start))[0] - base
+                            if image[addr:addr + len(txt)] != txt:
+                                raise ValueError(f"{name}: bad literal {sname}")
+                    # Verify non-pointer dword token IDs match image
+                    rel_offs = {p - start for p, _, _ in recs if start <= p < start + length}
+                    for i in range(0, length, 4):
+                        if i not in rel_offs and raw[start + i:start + i + 4] != image[off + i:off + i + 4]:
+                            raise ValueError(f"{name}+{i}: token mismatch")
+                    data_size += length
+            else:
+                data_size += verify_script_data(obj, SCRIPT_DATA[stem], image, base, sites)
         if stem == "image":
             data_size += image_vtables(obj, weak, local, image, base)
         if stem == "renderer_core":

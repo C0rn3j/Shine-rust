@@ -137,6 +137,7 @@ struct OGLWaterProcedure : OGLAnimatedProcedure {
     void AppendWaterDropAtPosition(int, int);
     void ApplyWaterDropsToSimulationBuffers();
     void HandleWaterDropInput(int, int, uint);
+    int ParseWaterDropDefinition(char*, char*, OGLWaterDrop*);
     virtual void Drag(uint, float, float);
     virtual void Reset(uchar flags);
 };
@@ -197,6 +198,7 @@ struct OGLSparksProcedure : OGLAnimatedProcedure {
     void AppendSparkAtPosition(int, int);
     void AppendSparksAlongLine(int, int, int, int, int);
     void HandleSparkInput(int, int, uint);
+    int ParseAndAppendSparkDefinition(char*, char*);
     void UpdateSparkRecordsAndPixels();
     void UpdateSparkType22PixelOverrides();
     virtual void Click(uint, float, float);

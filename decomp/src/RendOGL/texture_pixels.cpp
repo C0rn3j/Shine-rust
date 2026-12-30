@@ -9,7 +9,8 @@ uint g_texture_upload_pixel_format;
 int g_nMax_texture_size;
 void* __cdecl memset(void*, int, uint);
 void* __cdecl memcpy(void*, const void*, uint);
-#pragma intrinsic(memset, memcpy)
+double __cdecl sqrt(double);
+#pragma intrinsic(memset, memcpy, sqrt)
 
 int g_anMipmap_filter_kernel[3][3] = {
     { 0, 1, 0 },
@@ -192,5 +193,26 @@ int __cdecl RoundTextureDimensionToPowerOfTwo(int dimension) {
         return 1 << shift;
     }
     return RoundUpPowerOfTwoImpl(dimension);
+}
+
+uchar* __cdecl GenerateOpaqueRgbaTexturePixels(const uchar* src, int dst_w, int dst_h,
+                                               int src_w, int src_h, float scale) {
+    uchar* dst = AllocateTextureBytes(dst_w * dst_h * 4);
+    for (int y = 0; y < dst_h; ++y) {
+        for (int x = 0; x < dst_w; ++x) {
+            float c = src[y * src_w + x] / 255.0f;
+            float dx = (c - src[y * src_w + (x + 1) % src_w] / 255.0f) * scale;
+            float dy = (c - src[((y + 1) % src_h) * src_w + x] / 255.0f) * scale;
+            float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + 1.0f);
+            float nx = -(dx * inv);
+            float ny = dy * inv;
+            float nz = inv;
+            dst[(y * dst_w + x) * 4 + 2] = (uchar)(ny * 127.0f + 128.0f);
+            dst[(y * dst_w + x) * 4 + 1] = (uchar)(nx * 127.0f + 128.0f);
+            dst[(y * dst_w + x) * 4 + 0] = (uchar)(nz * 127.0f + 128.0f);
+            dst[(y * dst_w + x) * 4 + 3] = 255;
+        }
+    }
+    return dst;
 }
 }

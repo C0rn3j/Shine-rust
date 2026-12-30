@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e61f74883169643ddc948cd3d1a5164ae0e893b8",
+  "revision": "d7864b73dda10f9054c210ff81f64b61059ebfce",
   "targets": [
     {
       "name": "RendOGL",
@@ -9008,6 +9008,145 @@
           ]
         },
         {
+          "source": "src/RendOGL/terrain_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrain::DeleteTerrainObject",
+              "va": "0x20023d40",
+              "end_va": "0x20023d5e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTerrain::InvokeSlot8WithOffset2cAnd8",
+              "va": "0x20023f30",
+              "end_va": "0x20023f46",
+              "orig_bytes": 22,
+              "comp_bytes": 22,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 22,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTerrain::InvokeSlot8WithZeroFlag",
+              "va": "0x20023f50",
+              "end_va": "0x20023f5f",
+              "orig_bytes": 15,
+              "comp_bytes": 15,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 15,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTerrain::CullAndQueueTerrainElement",
+              "va": "0x20023f60",
+              "end_va": "0x20024069",
+              "orig_bytes": 265,
+              "comp_bytes": 265,
+              "raw_matched_bytes": 210,
+              "masked_matched_bytes": 265,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_sector.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DestructTerrainSector",
+              "va": "0x20024900",
+              "end_va": "0x20024a30",
+              "orig_bytes": 304,
+              "comp_bytes": 304,
+              "raw_matched_bytes": 265,
+              "masked_matched_bytes": 304,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RebuildAllTerrainSectorTextures",
+              "va": "0x20024ff0",
+              "end_va": "0x200250f9",
+              "orig_bytes": 265,
+              "comp_bytes": 265,
+              "raw_matched_bytes": 201,
+              "masked_matched_bytes": 265,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_load.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "LoadTerrainHeightField",
+              "va": "0x20024070",
+              "end_va": "0x20024280",
+              "orig_bytes": 528,
+              "comp_bytes": 528,
+              "raw_matched_bytes": 435,
+              "masked_matched_bytes": 528,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadTerrainAuxiliaryTextures",
+              "va": "0x200246d0",
+              "end_va": "0x200248fc",
+              "orig_bytes": 556,
+              "comp_bytes": 556,
+              "raw_matched_bytes": 383,
+              "masked_matched_bytes": 556,
+              "reloc_bytes": 192,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/RendOGL/fan_3d.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -10148,11 +10287,11 @@
               "end_va": "0x200895ed",
               "orig_bytes": 621,
               "comp_bytes": 621,
-              "raw_matched_bytes": 513,
-              "masked_matched_bytes": 617,
+              "raw_matched_bytes": 517,
+              "masked_matched_bytes": 621,
               "reloc_bytes": 116,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -11590,6 +11729,18 @@
               "raw_matched_bytes": 89,
               "masked_matched_bytes": 93,
               "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GenerateOpaqueRgbaTexturePixels",
+              "va": "0x2006bf10",
+              "end_va": "0x2006c09c",
+              "orig_bytes": 396,
+              "comp_bytes": 396,
+              "raw_matched_bytes": 335,
+              "masked_matched_bytes": 396,
+              "reloc_bytes": 64,
               "exact": true,
               "status": "match"
             }
@@ -13646,8 +13797,8 @@
               "end_va": "0x2004b7ec",
               "orig_bytes": 396,
               "comp_bytes": 396,
-              "raw_matched_bytes": 99,
-              "masked_matched_bytes": 170,
+              "raw_matched_bytes": 101,
+              "masked_matched_bytes": 172,
               "reloc_bytes": 88,
               "exact": false,
               "status": "diff"
@@ -17067,6 +17218,69 @@
           ]
         },
         {
+          "source": "src/RendOGL/procedure_parse.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLWaterProcedure::ParseWaterProcedureSettings",
+              "va": "0x20005370",
+              "end_va": "0x20005724",
+              "orig_bytes": 948,
+              "comp_bytes": 948,
+              "raw_matched_bytes": 631,
+              "masked_matched_bytes": 948,
+              "reloc_bytes": 372,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWaterPhongProcedure::ParseWaterPhongProcedureSettings",
+              "va": "0x20005cd0",
+              "end_va": "0x20006308",
+              "orig_bytes": 1592,
+              "comp_bytes": 1592,
+              "raw_matched_bytes": 1039,
+              "masked_matched_bytes": 1592,
+              "reloc_bytes": 644,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSparksProcedure::ParseSparksProcedureSettings",
+              "va": "0x200078a0",
+              "end_va": "0x20007d2c",
+              "orig_bytes": 1164,
+              "comp_bytes": 1164,
+              "raw_matched_bytes": 785,
+              "masked_matched_bytes": 1164,
+              "reloc_bytes": 444,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLGlassProcedure::ParseGlassProcedureSettings",
+              "va": "0x2000b750",
+              "end_va": "0x2000bff0",
+              "orig_bytes": 2208,
+              "comp_bytes": 2208,
+              "raw_matched_bytes": 1389,
+              "masked_matched_bytes": 2194,
+              "reloc_bytes": 920,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
           "source": "src/RendOGL/procedure_update.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -17607,6 +17821,44 @@
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "MultiplyAffine12Transforms",
+              "va": "0x20019ae0",
+              "end_va": "0x20019ba5",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 197,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_visibility.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdModel::CullAndQueueInlineBrushModel",
+              "va": "0x2001b260",
+              "end_va": "0x2001b389",
+              "orig_bytes": 297,
+              "comp_bytes": 297,
+              "raw_matched_bytes": 228,
+              "masked_matched_bytes": 297,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -17717,6 +17969,456 @@
               "raw_matched_bytes": 81,
               "masked_matched_bytes": 97,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_bone_load.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadSmdBonesRecord11c",
+              "va": "0x200143b0",
+              "end_va": "0x20014a64",
+              "orig_bytes": 1716,
+              "comp_bytes": 1695,
+              "raw_matched_bytes": 999,
+              "masked_matched_bytes": 1117,
+              "reloc_bytes": 132,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "LoadSmdBonesRecord124",
+              "va": "0x20014a70",
+              "end_va": "0x20015142",
+              "orig_bytes": 1746,
+              "comp_bytes": 1746,
+              "raw_matched_bytes": 1635,
+              "masked_matched_bytes": 1746,
+              "reloc_bytes": 136,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadSmdBonesRecord144",
+              "va": "0x20015150",
+              "end_va": "0x2001583c",
+              "orig_bytes": 1772,
+              "comp_bytes": 1772,
+              "raw_matched_bytes": 1661,
+              "masked_matched_bytes": 1772,
+              "reloc_bytes": 136,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_script.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "LoadSmdAnimationScript",
+              "va": "0x20015d30",
+              "end_va": "0x200161e7",
+              "orig_bytes": 1207,
+              "comp_bytes": 1195,
+              "raw_matched_bytes": 158,
+              "masked_matched_bytes": 399,
+              "reloc_bytes": 272,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_material.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmdModel::ApplySmdMaterialSelections",
+              "va": "0x20014150",
+              "end_va": "0x200143ad",
+              "orig_bytes": 605,
+              "comp_bytes": 605,
+              "raw_matched_bytes": 585,
+              "masked_matched_bytes": 605,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_influences.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "BuildSmdBoneJointInfluences",
+              "va": "0x20017820",
+              "end_va": "0x20017cfc",
+              "orig_bytes": 1244,
+              "comp_bytes": 1236,
+              "raw_matched_bytes": 85,
+              "masked_matched_bytes": 184,
+              "reloc_bytes": 104,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_coordinates.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "FinalizeSmdModelCoordinates",
+              "va": "0x200161f0",
+              "end_va": "0x20016932",
+              "orig_bytes": 1858,
+              "comp_bytes": 1858,
+              "raw_matched_bytes": 1516,
+              "masked_matched_bytes": 1858,
+              "reloc_bytes": 432,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_postload.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "BuildSmdModelFromSections",
+              "va": "0x20016b80",
+              "end_va": "0x200170d9",
+              "orig_bytes": 1369,
+              "comp_bytes": 1369,
+              "raw_matched_bytes": 1156,
+              "masked_matched_bytes": 1289,
+              "reloc_bytes": 156,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_model.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "LoadSmdSkeletalModel",
+              "va": "0x200170e0",
+              "end_va": "0x20017755",
+              "orig_bytes": 1653,
+              "comp_bytes": 1653,
+              "raw_matched_bytes": 1017,
+              "masked_matched_bytes": 1653,
+              "reloc_bytes": 720,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_resource.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "FindOrCreateAnimationResource",
+              "va": "0x20013a70",
+              "end_va": "0x20013b5a",
+              "orig_bytes": 234,
+              "comp_bytes": 234,
+              "raw_matched_bytes": 182,
+              "masked_matched_bytes": 234,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadTemporarySmdAnimationResource",
+              "va": "0x20015c20",
+              "end_va": "0x20015d2d",
+              "orig_bytes": 269,
+              "comp_bytes": 269,
+              "raw_matched_bytes": 199,
+              "masked_matched_bytes": 269,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_sections.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AppendSmdSectionStride32Records",
+              "va": "0x20014070",
+              "end_va": "0x20014149",
+              "orig_bytes": 217,
+              "comp_bytes": 217,
+              "raw_matched_bytes": 199,
+              "masked_matched_bytes": 217,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LinkSmdBoneHierarchy",
+              "va": "0x20015a90",
+              "end_va": "0x20015b44",
+              "orig_bytes": 180,
+              "comp_bytes": 180,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 180,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadSmdDefaultMaterial",
+              "va": "0x20015b50",
+              "end_va": "0x20015c13",
+              "orig_bytes": 195,
+              "comp_bytes": 195,
+              "raw_matched_bytes": 149,
+              "masked_matched_bytes": 195,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_joints.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadSmdJointsAndWeights",
+              "va": "0x20015840",
+              "end_va": "0x20015a90",
+              "orig_bytes": 592,
+              "comp_bytes": 592,
+              "raw_matched_bytes": 526,
+              "masked_matched_bytes": 592,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smd_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "InitializeSmdModel",
+              "va": "0x200135c0",
+              "end_va": "0x2001368e",
+              "orig_bytes": 206,
+              "comp_bytes": 206,
+              "raw_matched_bytes": 202,
+              "masked_matched_bytes": 206,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmdModel::DeleteSmdModel",
+              "va": "0x20013690",
+              "end_va": "0x200136ae",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSmdModel",
+              "va": "0x200136b0",
+              "end_va": "0x200139e8",
+              "orig_bytes": 824,
+              "comp_bytes": 824,
+              "raw_matched_bytes": 726,
+              "masked_matched_bytes": 824,
+              "reloc_bytes": 116,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSmdBone",
+              "va": "0x20013b60",
+              "end_va": "0x20013eb0",
+              "orig_bytes": 848,
+              "comp_bytes": 848,
+              "raw_matched_bytes": 768,
+              "masked_matched_bytes": 848,
+              "reloc_bytes": 92,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSmdJoint",
+              "va": "0x20013f10",
+              "end_va": "0x20013f98",
+              "orig_bytes": 136,
+              "comp_bytes": 136,
+              "raw_matched_bytes": 118,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReleaseSmdBoneRenderData",
+              "va": "0x20017760",
+              "end_va": "0x20017811",
+              "orig_bytes": 177,
+              "comp_bytes": 177,
+              "raw_matched_bytes": 169,
+              "masked_matched_bytes": 177,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/model_factory.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "FindOrCreateModelByName",
+              "va": "0x2000e9c0",
+              "end_va": "0x2000ef33",
+              "orig_bytes": 1395,
+              "comp_bytes": 1395,
+              "raw_matched_bytes": 1224,
+              "masked_matched_bytes": 1395,
+              "reloc_bytes": 208,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/model_lods.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "LoadModelAndRelatedLods",
+              "va": "0x2000f0d0",
+              "end_va": "0x2000f870",
+              "orig_bytes": 1952,
+              "comp_bytes": 1952,
+              "raw_matched_bytes": 1557,
+              "masked_matched_bytes": 1952,
+              "reloc_bytes": 476,
               "exact": true,
               "status": "match"
             }
@@ -18385,6 +19087,200 @@
               "raw_matched_bytes": 65,
               "masked_matched_bytes": 81,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_fog.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLBspModel::LoadBspFogVolumes",
+              "va": "0x2000f870",
+              "end_va": "0x2000fc91",
+              "orig_bytes": 1057,
+              "comp_bytes": 1057,
+              "raw_matched_bytes": 833,
+              "masked_matched_bytes": 1048,
+              "reloc_bytes": 224,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "DestructBspModel",
+              "va": "0x2000e370",
+              "end_va": "0x2000e9b1",
+              "orig_bytes": 1601,
+              "comp_bytes": 1601,
+              "raw_matched_bytes": 1419,
+              "masked_matched_bytes": 1601,
+              "reloc_bytes": 204,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLBspModel::DeleteBspModel",
+              "va": "0x20013230",
+              "end_va": "0x2001324e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_styles.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLBspModel::LoadBspLightStyles",
+              "va": "0x20010890",
+              "end_va": "0x20010c8c",
+              "orig_bytes": 1020,
+              "comp_bytes": 1023,
+              "raw_matched_bytes": 722,
+              "masked_matched_bytes": 864,
+              "reloc_bytes": 152,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_lighting.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLBspModel::LoadAndConvertBspStaticLightmaps",
+              "va": "0x20010490",
+              "end_va": "0x20010888",
+              "orig_bytes": 1016,
+              "comp_bytes": 1016,
+              "raw_matched_bytes": 838,
+              "masked_matched_bytes": 1016,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_grid.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLBspModel::LoadBspLightGrid",
+              "va": "0x2000fca0",
+              "end_va": "0x2000ffae",
+              "orig_bytes": 782,
+              "comp_bytes": 782,
+              "raw_matched_bytes": 705,
+              "masked_matched_bytes": 765,
+              "reloc_bytes": 64,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_model.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadSlvBspModel",
+              "va": "0x20012d40",
+              "end_va": "0x2001302a",
+              "orig_bytes": 746,
+              "comp_bytes": 746,
+              "raw_matched_bytes": 521,
+              "masked_matched_bytes": 746,
+              "reloc_bytes": 252,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_texture.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "LoadBspTextureInfo",
+              "va": "0x20010150",
+              "end_va": "0x200103bf",
+              "orig_bytes": 623,
+              "comp_bytes": 623,
+              "raw_matched_bytes": 550,
+              "masked_matched_bytes": 623,
+              "reloc_bytes": 76,
               "exact": true,
               "status": "match"
             }

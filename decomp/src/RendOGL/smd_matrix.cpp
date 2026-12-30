@@ -91,4 +91,17 @@ void __cdecl TransformPointAffine12Smd(const float* m, const float* point, float
     out[1] = z * m[10] + y * m[7] + x * m[4] + m[1];
     out[2] = z * m[11] + y * m[8] + x * m[5] + m[2];
 }
+
+void __cdecl MultiplyAffine12Transforms(const float* a, const float* b, float* out) {
+    for (int i = 0; i < 3; ++i) {
+        float x = a[3 + i], y = a[6 + i], z = a[9 + i];
+        out[3 + i] = x * b[3] + z * b[5] + y * b[4];
+        out[6 + i] = x * b[6] + z * b[8] + y * b[7];
+        out[9 + i] = x * b[9] + z * b[11] + y * b[10];
+    }
+    float tx = b[0], ty = b[1], tz = b[2];
+    out[0] = tz * a[9] + tx * a[3] + ty * a[6] + a[0];
+    out[1] = tz * a[10] + ty * a[7] + tx * a[4] + a[1];
+    out[2] = tz * a[11] + ty * a[8] + tx * a[5] + a[2];
+}
 }
