@@ -2912,8 +2912,6 @@
     "_g_nCtf_blue_flag_item_index": "0x101a3384",
     "_g_botNames": "0x10177d18",
     "_g_nBotVisibilityDebugLine": "0x10340ddc",
-    "?PrepareBotPathTransitions@CIdealWorld@@QAEHXZ": "0x100d7740",
-    "?FindBotJumpPathToTarget@CIdealWorld@@QAE_NPAUCIdealObjective@@PAUCWaypointNode@@PAUCNavPathState@@@Z": "0x100e0500",
     "?FindBotEscapePath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z": "0x100dc4b0",
     "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z": "0x100daad0",
     "?FindBotPathToTargetList@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z": "0x100dbe50",
@@ -2998,7 +2996,8 @@
     "_g_enemyStateLine": "0x10341ee0",
     "?Clear@RulePointers@@QAEXXZ": "0x10052c90",
     "??1LoadVariables@@QAE@XZ": "0x1004edd0",
-    "_g_nNext_mark_group_id": "0x101a53c8"
+    "_g_nNext_mark_group_id": "0x101a53c8",
+    "__real@4@4009a280000000000000": "0x1015a3cc"
   },
   "destructor_guards": {
     "src/ShineEng/registration/CServer.cpp": "0x102a7b30",

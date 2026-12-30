@@ -88,6 +88,20 @@ class LinkTests(unittest.TestCase):
             self.assertEqual(sum(image.assigned), 8 + expected)
             self.assertEqual(image.content[start:start + 12], b"prev\0\0\0\0next")
 
+    def test_alignment_preserves_unplaced_symbols(self):
+        # Walk_GetTargetsFild subtracts a float between the jump margin
+        # and a pooled double. Neither of the adjacent objects owns it.
+        start = 0x15a3c8
+        headers = bytes(56) + struct.pack("<I", 4 << 20)
+        for delta in (4, 6, 8):
+            image = Image()
+            image.place(start, struct.pack("<f", -500))
+            image.place(start + 8, struct.pack("<d", 1 / 64))
+            image.record_data("jump.obj", headers, 1, 0, pe.BASE + start, 4, "margin")
+            image.record_data("draw.obj", headers, 1, 0, pe.BASE + start + 8, 8, "scale")
+            image.align_data_contributions([pe.BASE + start + delta])
+            self.assertEqual(sum(image.assigned), 16 if delta == 8 else 12)
+
     def test_alignment_requires_both_boundaries(self):
         image = Image()
         start = 0x168000

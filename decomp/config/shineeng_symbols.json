@@ -95711,6 +95711,82 @@
           "size": 4
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/ideal_jump_transition.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CIdealWorld::PrepareBotPathTransitions",
+          "va": "0x100d7740",
+          "end_va": "0x100d7b21",
+          "symbol": "?PrepareBotPathTransitions@CIdealWorld@@QAEHXZ"
+        },
+        {
+          "name": "CIdealWorld::FindBotJumpPathToTarget",
+          "va": "0x100e0500",
+          "end_va": "0x100e0b6a",
+          "symbol": "?FindBotJumpPathToTarget@CIdealWorld@@QAE_NPAUCIdealObjective@@PAUCWaypointNode@@PAUCNavPathState@@@Z",
+          "eh": {
+            "code": "0x101542c0",
+            "data": "0x10163b18"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??FindBotJumpPathToTarget@CIdealWorld@@QAE_NPAUCIdealObjective@@PAUCWaypointNode@@PAUCNavPathState@@@Z@4QBDB",
+          "va": "0x1015a984",
+          "size": 46
+        },
+        {
+          "symbol": "__real@4@3fffc000000000000000",
+          "va": "0x10156a04",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c003f000000000000000",
+          "va": "0x10159a18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@c007fa00000000000000",
+          "va": "0x1015a3c8",
+          "size": 4
+        }
+      ]
     }
   ]
 }

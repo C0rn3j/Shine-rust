@@ -704,6 +704,16 @@ the platform. The estimate divides endpoint distance by the field named
 `acceleration` and uses `damage` as a delay. The comparison with remaining
 travel time is strict: equality still leaves the link unavailable.
 
+[`PrepareBotPathTransitions`](../decomp/src/ShineEng/ideal_jump_transition.cpp)
+(`100d7740`) marks moving-ground entry and exit with types 5 and 6.
+After a ladder it tries four cyclic samples on the next node, starting
+one past a random index, and keeps the best horizontal alignment. In its
+final pass, triggers `0x46` and `0x48` can change the current descriptor
+to type 2 while writing the approach position to the preceding descriptor.
+The [jump search](../decomp/src/ShineEng/ideal_jump_transition.cpp)
+(`100e0500`) appends a type-7 launch, the landing and, if different,
+the goal. It adds one to the path cost even when it appends three nodes.
+
 - **`LoadWaypointReferenceMap` (`0x100ffe40`)** loads `BotMaps/<level>_rmp.map`, calls `ParseWaypointReferenceMapEntities` (`0x10100050`), clears entity waypoint links, and calls `RebuildWaypointSpatialGrid` (`0x10106f50`).
 - **`ParseWaypointReferenceMapEntities` (`0x10100050`)** dispatches `refpoint`, `refpointcluster`, and `worldspawn` case-insensitively, storing up to 30 `referenceneis` per node (`nofneis` clamped at `0x10109f90`).
 - **`SearchWaypointPathRecursive` (`0x100d1f10`)** runs recursive hop-count search (max depth `0x40`, max `0x2000` expansions, randomized neighbor order via `rand()`). Node fields: hop distance `+0xde`, search generation `+0xe4`, neighbor count `+0xfd`, predecessor pointer `+0x104`, neighbor pointers `+0x120`. Also traverses secondary moving-ground links (`+0x0c`/`+0x10`, parsed from `nmgmlinks` / `mgmlink{k} "<node_id> <frame_idx>"`) and moving-ground frame links (`+0x0d`/`+0x1c`, parsed from `nmgmframes` / `mgmframe{k} "<ax> <ay> <az> <px> <py> <pz> <state> <count> <node_id_0> ..."`, up to 4 targets per frame). `ShineNative` (`bot_logic.rs::patrol_graph`) parses all three link tables.

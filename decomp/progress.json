@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "06b0295f4c9c39bb403754068db7f7274eb75072",
+  "revision": "f62d518c78eb7162dcf6a21b509df511eb7fe5ea",
   "targets": [
     {
       "name": "RendOGL",
@@ -92103,6 +92103,43 @@
               "raw_matched_bytes": 1928,
               "masked_matched_bytes": 2472,
               "reloc_bytes": 616,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_jump_transition.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::PrepareBotPathTransitions",
+              "va": "0x100d7740",
+              "end_va": "0x100d7b21",
+              "orig_bytes": 993,
+              "comp_bytes": 993,
+              "raw_matched_bytes": 950,
+              "masked_matched_bytes": 993,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::FindBotJumpPathToTarget",
+              "va": "0x100e0500",
+              "end_va": "0x100e0b6a",
+              "orig_bytes": 1642,
+              "comp_bytes": 1642,
+              "raw_matched_bytes": 1539,
+              "masked_matched_bytes": 1642,
+              "reloc_bytes": 140,
               "exact": true,
               "status": "match"
             }

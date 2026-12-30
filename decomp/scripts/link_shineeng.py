@@ -46,10 +46,20 @@ class Image(vc6_link.Image):
             end = pe.align(end, 4)
         self.data_ends.setdefault(end, set()).add(run)
 
-    def align_data_contributions(self):
+    def align_data_contributions(self, known_addresses=()):
         """Align distinct COFF runs after all pooled/overlapping data is placed."""
+        # A partial link may still lack an entire four-byte global before
+        # an eight-byte boundary. A known symbol inside the gap rules out
+        # alignment, even when both surrounding runs have been placed.
+        occupied = set()
+        for section in (".rdata", ".data"):
+            _, start, raw, pos, _ = pe.SECTIONS[section]
+            base = pe.BASE + start
+            occupied.update(pos + va - base for va in known_addresses if base <= va < base + raw)
         for start, end in self.holes():
             if end - start >= 8 or start not in self.data_ends:
+                continue
+            if not occupied.isdisjoint(range(start, end)):
                 continue
             for run, alignment in self.data_starts.get(end, ()):
                 if run in self.data_ends[start]:
@@ -253,7 +263,7 @@ def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     first = known["___xc_a"] + 4
     image.place(image.offset(first, 4 * len(initializers)), struct.pack("<450I", *initializers))
     image.sites.update(first + 4 * i for i in range(len(initializers)))
-    image.align_data_contributions()
+    image.align_data_contributions(known.values())
     # The import library emits word-aligned, six-byte i386 jumps. The
     # preceding C filter is byte-aligned; chkstk.obj requires 16 bytes.
     filter_end, = (int(f["end_va"], 16) for unit in config["units"] for f in unit["functions"]
