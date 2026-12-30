@@ -175,6 +175,9 @@ impl MapWorld {
                     bot.velocity = [0.0; 3];
                     bot.on_ground = false;
                     bot.partial_ground = false;
+                    bot.ai.cmd_think_timer = 0.0;
+                    bot.ai.cmd_latched = false;
+                    bot.ai.prev_move_bits = 0;
                     bot.fire_cooldown = 1.0;
                     bot.fire_burst_elapsed = 0.0;
                     bot.fire_pause_remaining = 0.0;
@@ -1282,13 +1285,73 @@ impl MapWorld {
                 || entering_ladder)
                 && (!on_ladder_now || entering_ladder)
                 && wish != [0.0, 0.0];
-            let bot_wish_speed = slow_walk.then(|| {
+            let mut bot_wish_speed = slow_walk.then(|| {
                 crate::engine::bot_logic::og_slow_mode_wish_speed(
                     bot.yaw,
                     wish,
                     self.movement.player_speed,
                 )
             });
+            // Under `--legacy-og-bugs`, emulate OG `CSVPIdealBotObject::OnThink` (`bot_object.cpp:135-156`)
+            // latching `BotCmd` at 10 Hz (`0.10s`) and `ClientInputConsumeButtonFraction` (`0.5f` on
+            // newly pressed movement buttons, `client_commands.cpp:323`).
+            if crate::engine::bot_logic::legacy_og_bugs_enabled() {
+                bot.ai.cmd_think_timer -= dt;
+                if !bot.ai.cmd_latched || bot.ai.cmd_think_timer <= 1e-4 {
+                    let move_bits = if wish == [0.0, 0.0] {
+                        0u8
+                    } else {
+                        let wlen = wish[0].hypot(wish[1]).max(1e-4);
+                        let wx = wish[0] / wlen;
+                        let wy = wish[1] / wlen;
+                        let (sy, cy) = bot.yaw.to_radians().sin_cos();
+                        let fwd_dot = wx * cy + wy * sy;
+                        let right_dot = wx * sy - wy * cy;
+                        let mut bits = 0u8;
+                        if fwd_dot > 0.35 {
+                            bits |= 1;
+                        } else if fwd_dot < -0.35 {
+                            bits |= 2;
+                        }
+                        if right_dot > 0.35 {
+                            bits |= 4;
+                        } else if right_dot < -0.35 {
+                            bits |= 8;
+                        }
+                        bits
+                    };
+                    let effective_wish_speed = if move_bits != 0
+                        && (move_bits & bot.ai.prev_move_bits) == 0
+                    {
+                        let half_run = crate::engine::bot_logic::og_slow_mode_wish_speed(
+                            bot.yaw,
+                            wish,
+                            self.movement.player_speed,
+                        );
+                        Some(if slow_walk { half_run * 0.5 } else { half_run })
+                    } else {
+                        bot_wish_speed
+                    };
+                    let first_latch = !bot.ai.cmd_latched;
+                    bot.ai.prev_move_bits = move_bits;
+                    bot.ai.latched_wish = wish;
+                    bot.ai.latched_wish_speed = effective_wish_speed;
+                    bot.ai.latched_jump = bot_jump;
+                    bot.ai.latched_pitch = bot_pitch;
+                    bot.ai.cmd_latched = true;
+                    bot.ai.cmd_think_timer = if first_latch || bot.ai.cmd_think_timer <= -0.1 {
+                        0.1
+                    } else {
+                        bot.ai.cmd_think_timer + 0.1
+                    };
+                    bot_wish_speed = effective_wish_speed;
+                } else {
+                    wish = bot.ai.latched_wish;
+                    bot_wish_speed = bot.ai.latched_wish_speed;
+                    bot_jump = bot.ai.latched_jump;
+                    bot_pitch = bot.ai.latched_pitch;
+                }
+            }
             self.step_player_with_actors_full(
                 &mut bot.feet,
                 &mut bot.velocity,

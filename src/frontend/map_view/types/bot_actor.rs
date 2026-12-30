@@ -177,6 +177,16 @@ pub(in crate::frontend::map_view) struct BotAiRuntimeState {
     /// True when `EE_*` `Skheta`/`BackSkheta` sets `ps->stats[2] = 13` (`ammo_cells`),
     /// hiding the third-person held weapon attachment.
     pub(in crate::frontend::map_view) ee_hide_held_weapon: bool,
+    /// Under `--legacy-og-bugs`, emulates OG `CSVPIdealBotObject::OnThink` (`bot_object.cpp:135-156`)
+    /// latching `BotCmd` every `0.10s` (10 Hz) plus `ClientInputConsumeButtonFraction` (`0.5f` on
+    /// first press, `client_commands.cpp:323`).
+    pub(in crate::frontend::map_view) cmd_think_timer: f32,
+    pub(in crate::frontend::map_view) cmd_latched: bool,
+    pub(in crate::frontend::map_view) latched_wish: [f32; 2],
+    pub(in crate::frontend::map_view) latched_wish_speed: Option<f32>,
+    pub(in crate::frontend::map_view) latched_jump: bool,
+    pub(in crate::frontend::map_view) latched_pitch: f32,
+    pub(in crate::frontend::map_view) prev_move_bits: u8,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.

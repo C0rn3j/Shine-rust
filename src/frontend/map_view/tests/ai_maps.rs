@@ -2594,3 +2594,50 @@ fn advance_nav_los_lookahead_is_gated_by_legacy_og_bugs() {
         "legacy_og_bugs_enabled must suppress non-OG advance_nav_los_lookahead"
     );
 }
+
+#[test]
+fn legacy_10hz_bot_cmd_latching_and_first_press_fraction() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Baster").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &roster, true, |_| None);
+    let start_feet = map.bots[0].feet;
+
+    // Default mode: does not latch 10 Hz BotCmd state.
+    map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
+    assert!(!map.bots[0].ai.cmd_latched);
+
+    // Legacy mode: latches on first 10 Hz tick, halves first-press speed, replays on sub-tick.
+    let _guard = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
+    map.bots[0].feet = start_feet;
+    map.bots[0].velocity = [0.0; 3];
+    map.bots[0].on_ground = true;
+    map.bots[0].ai.cmd_latched = false;
+    map.bots[0].ai.cmd_think_timer = 0.0;
+    map.bots[0].ai.prev_move_bits = 0;
+
+    map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
+    assert!(map.bots[0].ai.cmd_latched, "legacy mode must latch BotCmd");
+    let first_tick_speed = map.bots[0].ai.latched_wish_speed;
+    let first_tick_timer = map.bots[0].ai.cmd_think_timer;
+    assert!(
+        first_tick_timer > 0.04 && first_tick_timer <= 0.1,
+        "expected ~0.05..0.10 remaining on 10 Hz timer, got {first_tick_timer}"
+    );
+    if map.bots[0].ai.prev_move_bits != 0 {
+        assert!(
+            first_tick_speed.is_some_and(|s| s <= 260.0),
+            "newly pressed move button must use 0.5x first-press fraction, got {first_tick_speed:?}"
+        );
+    }
+
+    // Second 0.05s tick replays the latched command without advancing prev_move_bits timer past 0.10s.
+    let latched_wish = map.bots[0].ai.latched_wish;
+    map.step_bots([9000.0, 9000.0, 9000.0], true, false, 0.05, None);
+    assert_eq!(map.bots[0].ai.latched_wish, latched_wish);
+}
