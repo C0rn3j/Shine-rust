@@ -909,22 +909,22 @@ void __cdecl ComputeBatchVertexFogFactors(void) {
     float* pos = (float*)g_pBatch_vertex_buffer;
     for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride)) {
         float vd = (nx * pos[0] + ny * pos[1] + nz * pos[2]) - dist;
-        if (vd >= 0.0f) {
-            float dx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
-            float dy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
-            float dz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
-            float len = FastSqrt(dx * dx + dy * dy + dz * dz);
-            float f;
-            if (view_out)
-                f = vd * 0.5f * (vd / (vd - view_d)) * len;
-            else
-                f = (view_d + vd) * len * 0.5f;
-            if (f > 1.0f)
-                f = 1.0f;
-            g_pBatch_vertex_fog_factors[i] = f;
-        } else {
+        if (vd < 0.0f) {
             g_pBatch_vertex_fog_factors[i] = 0.0f;
+            continue;
         }
+        float dx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
+        float dy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
+        float dz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
+        float len = FastSqrt(dx * dx + dy * dy + dz * dz);
+        float f;
+        if (view_out)
+            f = vd * 0.5f * (vd / (vd - view_d)) * len;
+        else
+            f = (view_d + vd) * len * 0.5f;
+        if (f > 1.0f)
+            f = 1.0f;
+        g_pBatch_vertex_fog_factors[i] = f;
     }
 }
 
