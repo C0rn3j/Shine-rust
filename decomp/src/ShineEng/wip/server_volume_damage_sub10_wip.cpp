@@ -109,17 +109,18 @@ void CSVolumeBuhhObject::VolumeBuhhApplyDamageToObjects() {
         if (!e || e->removedOrInvalid || !e->takeDamage || e->health <= 0)
             continue;
         float center[3];
-        float x = e->mins[0] + e->maxs[0];
+        float x = e->mins[0];
         center[1] = e->mins[1];
         center[2] = e->mins[2];
-        *(volatile float*)&center[1] += e->maxs[1];
-        *(volatile float*)&center[2] += e->maxs[2];
-        x *= 0.5f;
-        center[1] *= 0.5f;
-        center[2] *= 0.5f;
+        center[2] = center[2] + e->maxs[2];
+        center[1] = center[1] + e->maxs[1];
+        x = x + e->maxs[0];
+        x = x * 0.5f;
+        center[1] = center[1] * 0.5f;
+        center[2] = center[2] * 0.5f;
         center[0] = x + e->origin[0];
-        center[1] += e->origin[1];
-        center[2] += e->origin[2];
+        center[1] = center[1] + e->origin[1];
+        center[2] = center[2] + e->origin[2];
         float amount = VolumeBuhhEvaluateEffectAtPoint(center, reflections) * 0.05;
         float maxDamage = g_cvar_w_sonicmaxshockwavedamage.GetInteger();
         if (amount > maxDamage)

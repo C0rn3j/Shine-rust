@@ -19,8 +19,8 @@
       "flags": ["/nologo", "/c", "/O2", "/G5"],
       "symbol": "?VolumeBuhhApplyDamageToObjects@CSVolumeBuhhObject@@QAEXXZ",
       "primary": false,
-      "baseline_diffs": 57,
-      "notes": "sub esp, 0x10 variant"
+      "baseline_diffs": 43,
+      "notes": "sub esp, 0x10 variant, no volatile (+00f1..+01ae exact)"
     },
     {
       "source": "world_trace_brush_wip.cpp",
