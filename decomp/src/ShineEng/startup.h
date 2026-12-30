@@ -54,6 +54,9 @@ typedef char CheckClientGameSize[sizeof(CClientGame) == 0x42a80 ? 1 : -1];
 struct RenderEffectParams {
     RenderEffectParams();
     virtual ~RenderEffectParams();
+    void StepViewWeaponBobOrSpring(float);
+    void InitializeVectorRecordDefaults();
+    void StepDampedSpringVector3(float);
     float v04[3], v10[3], v1c[3], v28[3], field34;
     float v38[3], v44[3], v50[3], v5c[3];
 };
@@ -63,8 +66,15 @@ struct InputButton {
     float value;
 };
 
+struct CUserCmd;
 struct ClientEffectGroup {
+    void InitializeClientVariableBatchAndRecords();
     float ClientInputConsumeButtonFraction(InputButton*);
+    void ClientInputUpdateViewAnglesForCommand(CUserCmd*);
+    void ClientInputBuildUserCommand(CUserCmd*);
+    void ClientInputGenerateAndSendCommands();
+    void ClientApplyInputRecoilJitter();
+    void ClientUpdateViewBobAndAngles(double*);
     float viewDelta[3];
     unsigned char commandHistory[0x400], outgoingPackets[0x300];
     unsigned commandNumber;
@@ -75,6 +85,8 @@ struct ClientEffectGroup {
     RenderEffectParams first, second, third;
 };
 
+struct ShineNetworkSocket;
+struct _iobuf;
 struct ClientRuntime {
     ClientRuntime();
     ~ClientRuntime();
@@ -85,10 +97,28 @@ struct ClientRuntime {
     void ClientRunFrameAndPollServer();
     void ClientInitialize();
     void ClientFreeGameAndStopAviRecording();
+    void ClientWriteDemoMessage();
+    int ClientReceiveNetworkOrDemoMessage();
+    void ClientFinishTimedemoAndPrintFps();
+    void ClientBuildAndSendMoveCommands();
     int enabled;
-    unsigned char state[0x92cb4 - 4];
+    unsigned char state[0x844 - 4];
+    int demoPlaybackIndex;
+    unsigned char field848[0x8c8 - 0x848];
+    int recording, playing, timedemo;
+    unsigned demoHeader;
+    _iobuf* demoFile;
+    int demoFrame, field8e0;
+    float timedemoStartTime;
+    unsigned char field8e8[0x914 - 0x8e8];
+    int signonStage;
+    ShineNetworkSocket* connection;
+    unsigned char field91c[0x92cb4 - 0x91c];
     ClientEffectGroup effects;
-    unsigned char snapshots[0xa41f8 - 0x935b0];
+    unsigned char field935b0[0x935c0 - 0x935b0];
+    float realtime, lastPacketTime;
+    float clientTime;
+    unsigned char snapshots[0xa41f8 - 0x935cc];
     RenderEffectParams fourth, fifth;
 };
 
@@ -148,6 +178,13 @@ struct WorldState {
 };
 
 struct ServerEffector;
+struct CClientFrame;
+struct ServerRuleSet;
+struct ServerSnapshotEntity {
+    int number;
+    unsigned char fields04[0xb0 - 4];
+};
+typedef char CheckServerSnapshotEntity[sizeof(ServerSnapshotEntity) == 0xb0 ? 1 : -1];
 struct ServerFreeIndices {
     int* data;
     int count, capacity;
@@ -163,6 +200,21 @@ struct CServer {
     void ServerRebuildFreeObjectIndexList();
     CEntity* ServerFindLiveObjectById(int);
     void ServerRunFrame();
+    void InitializeServerRuleSets();
+    void ServerInitializeClientEntityAndPlayerState(int);
+    void ServerInitializeConnectedClient(int);
+    void ServerQueueClientInitialState(CClient*);
+    void ServerAcceptPendingConnections();
+    void ServerRunObjectFrame();
+    void GameRulesUpdateMatchStateAndLimits();
+    void ServerUpdateClientAverageLatency(CClient*);
+    void ServerUpdateClientLatencies(int);
+    void ServerResetFrameDatagram();
+    void ServerWriteSnapshotObjectDeltas(ShineSizeBuffer*, CClientFrame*, CClientFrame*);
+    int ServerQueueClientSnapshotMessage(CClient*);
+    void ServerDistributeReliableDatagram();
+    void ServerQueueClientKeepAlive(CClient*);
+    void ServerCaptureObjectBaselines();
     void InitializeGameProtocolAndRuleState();
     void ServerSendClientMessages();
     void ServerDropCurrentClient(int immediate, const char* reason);
@@ -185,19 +237,24 @@ struct CServer {
     int active, restartOrLevelChange;
     ServerFreeIndices freeIndices;
     ShineIntrusiveLink objectBuckets[256];
-    unsigned char field828[0xc];
+    float* freeTimes;
+    int freeTimeCount, freeTimeCapacity;
     int freeCursor;
     CEntity** objectTable;
     int objectCount, objectCapacity;
-    unsigned char fields844[0x87c - 0x844];
+    ServerRuleSet* ruleSets[6];
+    unsigned char fields85c[0x87c - 0x85c];
     int snapshotCount, nextSnapshotEntity;
-    unsigned char snapshotEntities[2048][0xb0], baselineEntities[1024][0xb0];
+    ServerSnapshotEntity snapshotEntities[2048], baselineEntities[1024];
     CWorldEventHeap events;
     unsigned char fields848bc[8];
     CWorld world;
-    unsigned char fields8fe6c[0x902e8 - 0x8fe6c];
+    int fields8fe6c[2], paused, loadingSave;
+    unsigned char fields8fe7c[0x902e8 - 0x8fe7c];
     int edictCount, maxEdicts;
-    unsigned char fields902f0[0x92314 - 0x902f0];
+    int field902f0;
+    ShineSizeBuffer frameDatagram;
+    unsigned char frameStorage[8192];
     ShineSizeBuffer reliableMulticast;
     unsigned char reliableStorage[8192];
     int scoreLimitHit, timeLimitHit, announcementFlags;

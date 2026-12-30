@@ -19,6 +19,7 @@ struct CPlayerMove {
 };
 
 struct CPlayerMoveLocals {
+    void RegisterVariablesOnce_1011e730();
     void* field00;
     CPlayerMove* pm;
     Vector3 forward, right, up;

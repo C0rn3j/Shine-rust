@@ -47,6 +47,15 @@ direction. The DirectInput mouse path queues a button transition with its
 coordinates when a button is present; otherwise nonzero motion produces
 event type 3. The light-gun path uses types 8 and 9.
 
+### Command history
+
+[`ClientInputGenerateAndSendCommands`](../decomp/src/ShineEng/client_commands.cpp)
+(`1001c630`) requires client state 2. At signon stage 4, it caps elapsed
+input time at 0.2 seconds, increments the command number, updates tracker
+angles, builds a command, and lets the joystick callback edit it before
+storing it in slot `commandNumber & 63`. The send routine also runs while
+state 2 is still waiting for stage 4.
+
 ### Camera assembly
 
 Static analysis of `ClientBuildCameraView` (`0x10015ae0`) shows that the

@@ -371,18 +371,14 @@ struct ProfileStrings : StringTable {
 struct AppStringPool {
     void InitializeGlobalBuffer();
 };
-struct AppScreen {
-    void InitializeScreenCommandsAndVariables();
-    void ClientSetAndDrawLoadingText(const char* text, int slot, int draw, int color, int progress);
-};
+#include "loading_text.h"
 struct AppWorld {
     void RegisterMapNoAreasVariable();
 };
 extern AppStringPool g_appStringPool;
-extern AppScreen g_appScreen;
 extern AppHud g_appHud;
 extern AppWorld g_appWorld;
-extern int g_loadingProgress, g_sqrtTableReady;
+extern int g_sqrtTableReady;
 extern "C" {
 extern ProfileStrings g_profiles;
 extern NetworkCvar g_cvar_vid_Width, g_cvar_vid_Height, g_cvar_vid_FullScreen;
@@ -397,18 +393,6 @@ char* __cdecl FormatSharedBuffer(char*, ...);
 void AttemptShinePackageRegistration(const char*);
 void CheckHiredTeamDisc();
 void UpdateUiStateAfterMovie();
-
-struct AppLocalizedText {
-    int fields00[3];
-    const char* text;
-};
-static inline const char* Localized(NameHandle name) {
-    AppLocalizedText* entry;
-    if (name.index < Localization::overrides.count &&
-        (entry = ((AppLocalizedText**)Localization::overrides.data)[name.index]) != 0)
-        return entry->text;
-    return name.Text();
-}
 
 static inline char* DriverLabel(NameHandle name, const char* driver) {
     return FormatSharedBuffer("%s '%s'", Localized(name), driver);

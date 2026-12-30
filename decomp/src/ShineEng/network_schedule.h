@@ -44,18 +44,37 @@ typedef char NetworkChannelSize[(sizeof(SocketChannel) == 0x260b8) ? 1 : -1];
 
 // Server slot shared by frame shutdown and outgoing messages.
 struct CPlayerState;
+struct CClientFrame {
+    int areaBytes;
+    unsigned char areaMask[32], playerState[0x67c];
+    int entityCount, firstEntity;
+    float sentTime, ackTime;
+    int messageSize;
+};
+typedef char CheckClientFrame[sizeof(CClientFrame) == 0x6b4 ? 1 : -1];
 struct CClient {
-    int state, active, field08, spawnCount;
-    unsigned char fields10[0x20 - 0x10];
+    int state, active;
+    int field08, spawnCount, serverCommandSequence, field14;
+    double lastMessageTime;
     ShineNetworkSocket* connection;
-    unsigned char fields24[0x2040 - 0x24];
-    int rateOrProtocol;
-    CPlayerState* allocatedPlayerState;
+    int lastReliableBytes, lastOutgoingBytes, lastPlayerBytes, lastEntityBytes, suppressCount;
+    unsigned char fields38[8192];
+    int playerSlot, messageSize;
+    union {
+        int rateOrProtocol;
+        int playerCount; // sv_numplayers, clamped to the single allocated slot
+    };
+    union {
+        CPlayerState* allocatedPlayerState;
+        CPlayerState* allocatedPlayers[1];
+    };
     CPlayerState* playerState;
-    int predictItems;
-    unsigned char fields2050[0xf6dc - 0x2050];
+    int predictItems, field2050;
+    CClientFrame frames[32];
+    float nextSendTime;
+    int messageOverflow;
     float ping;
-    unsigned char fieldsf6e0[0xf6f8 - 0xf6e0];
+    int maxMessageSize, snapshotMsec, frameSequence, deltaSequence, lastServerMessage, baselineSequence;
 };
 typedef char CheckClientSlot[sizeof(CClient) == 0xf6f8 ? 1 : -1];
 
@@ -127,6 +146,8 @@ struct CNetworkSubsystem {
     int NetworkSocketHasNoPendingReliableBytes(ShineNetworkSocket*);
     int NetworkHasPendingReliableData(ShineNetworkSocket*);
     int NetworkSocketHasQueuedOrPendingData(ShineNetworkSocket*);
+    int NetworkBuildAndSendGameMessage(ShineNetworkSocket*, int, unsigned char*);
+    int NetworkBroadcastReconnect(ShineSizeBuffer*, int);
     void NetworkInitHook(); // Shared empty function at 100041f0, called with ECX = this.
 };
 

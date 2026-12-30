@@ -59,7 +59,14 @@ struct CSAnyThingObject : CSMovedObject {
     virtual ShineClassHierarchyNode* GetNode();
     virtual void PrintHierarchy(_iobuf*);
 };
-struct CSTorchObject : CSAnyThingObject { CSTorchObject(); };
+struct CSTorchObject : CSAnyThingObject {
+    CSTorchObject();
+    virtual ~CSTorchObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    void OrientDecorTorchToWall();
+};
 struct CSBoxObject : CSAnyThingObject {
     CSBoxObject();
     virtual int GetClassSize();
@@ -393,6 +400,15 @@ struct CSSoundEmitter : CSServiceObject {
 };
 struct CWorldspawn : CEntity {
     CWorldspawn();
+    virtual ~CWorldspawn();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    void PrecacheWorldspawnResources();
     float gravity;
     char* fogType;
     float fogColor[3], fogDensity;

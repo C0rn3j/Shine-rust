@@ -62,6 +62,22 @@ stores the attacker before dispatch. Movement types 0, 7 and 12 go straight
 to the death handler after the kill-counter check, bypassing touch removal
 and target activation.
 
+### Worldspawn and wall torches
+
+[`CWorldspawn`](../decomp/src/ShineEng/worldspawn.cpp) resets fog and gravity
+before precaching (`10111610`). It always loads `players/soldier.smd`;
+`sv_PrecacheModels` gates the additional player models. Its first think
+runs ten seconds after spawn. The think routine (`10111440`) queues mover
+events, optionally builds navigation links, sorts bots by deadline and
+spaces their next updates over 0.1 seconds starting at the earliest deadline.
+
+`CSTorchObject::OnSpawn` (`10110f50`) skips wall placement when spawn flag
+`0x1000` is set. Otherwise `10110ff0` checks for a stuck entity, then traces
+four axial and four diagonal directions. It compares distances in world
+units because the trace lengths differ. The closest hit sets the origin
+and yaw; flag `0x2000` also copies pitch. Spawn then broadcasts the ambient
+sound and links the torch into the world.
+
 ### Map fields and movement dispatch
 
 `ServerParseObjectKeyAndRecordMapCvar` (`0x1005b210`) tries the entity's

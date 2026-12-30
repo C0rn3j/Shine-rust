@@ -505,6 +505,23 @@ Sound and effector lookup return zero during client prediction. Outside
 prediction a missing effector (`10057460`) raises an error, while a missing
 sound triggers registration and another lookup.
 
+### Demo records and server snapshots
+
+The [client demo path](../decomp/src/ShineEng/client_commands.cpp) writes
+a little-endian 32-bit length followed by the receive buffer, then flushes
+each record (`1001b020`). Playback (`1001b090`) checks the 8192-byte limit
+before testing whether the header read succeeded. A zero length returns
+without reading a payload. A short payload stops playback.
+
+On the [server](../decomp/src/ShineEng/server_lifecycle.cpp), `10054620`
+averages `ackTime - sentTime` across the 32 frame slots with positive
+acknowledgment times, then clamps the result to 0–0.999 seconds. An active
+client without samples gets zero; an inactive client gets 0.999.
+`ServerWriteSnapshotObjectDeltas` (`10054af0`) merges two sorted sequences
+in the 2048-entry circular buffer. Equal entity numbers use the previous
+state, additions use the indexed baseline, and removals pass a null new
+state. A ten-bit zero terminates the list.
+
 ### Driver and socket lifecycle
 
 Static constructors at `10004432` and `1012d0f0`, currently outside

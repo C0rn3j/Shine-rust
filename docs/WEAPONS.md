@@ -73,6 +73,12 @@ Key runtime index fields inside `CItemDef` (100 bytes):
 
 ### Animation Descriptors & Frame Events
 
+The [C++ animation tables](../decomp/src/ShineEng/animation_defs.cpp)
+preserve the shared action strings, event lists and callback pointers.
+The six player death sequences have corresponding corpse descriptors that
+hold the terminal frame. For example, `death_head_hit` spans frames 0–61
+on the player and 61–61 on the corpse.
+
 - **`CClientAnimDescriptor`** (36 bytes):
   `{ char *pAction_name, int nStart_frame, int nEnd_frame, int nLoop_start_frame, int nLoop_end_frame, CSmdActionFrameEvent *pFrame_events, uint dwFlags, void *pCompletion_callback, int nSlot_index }`
 - **`CSmdActionFrameEvent`** (16 bytes, terminated by `nStart_frame == -1`):

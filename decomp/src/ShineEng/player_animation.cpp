@@ -7,17 +7,7 @@
 #include "world_events.h"
 #include "guard.h"
 
-// Some descriptor tables interleave a 4-byte value between records.
-// The six death descriptors at 10189798 are contiguous.
-struct CClientAnimDescriptor {
-    char* action;
-    int start, end, loopStart, loopEnd;
-    CSmdActionFrameEvent* events;
-    unsigned flags;
-    void* completion;
-    int slot;
-};
-typedef char CheckAnimDescriptor[sizeof(CClientAnimDescriptor) == 36 ? 1 : -1];
+#include "animation_defs.h"
 
 struct PlayerModel {
     virtual void Slot00();
