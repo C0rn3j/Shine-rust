@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e0bbc0c18183b6db04dd070cf5d7de157f615945",
+  "revision": "fdfcaa6170624ce44afbbc1949db4afaec125639",
   "targets": [
     {
       "name": "RendOGL",
@@ -91118,6 +91118,32 @@
               "raw_matched_bytes": 2640,
               "masked_matched_bytes": 2793,
               "reloc_bytes": 196,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/rules_match.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "CServerRules::ServerRulesLoadScript",
+              "va": "0x1004f560",
+              "end_va": "0x1004f860",
+              "orig_bytes": 768,
+              "comp_bytes": 768,
+              "raw_matched_bytes": 578,
+              "masked_matched_bytes": 768,
+              "reloc_bytes": 220,
               "exact": true,
               "status": "match"
             }

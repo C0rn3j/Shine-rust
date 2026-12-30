@@ -2225,7 +2225,6 @@
     "??1RulePairs@@QAE@XZ": "0x1004edd0",
     "??0RulePairs@@QAE@XZ": "0x1004eef0",
     "?Extend@RulePointers@@QAEXH@Z": "0x10045a60",
-    "?ServerRulesLoadScript@CServerRules@@QAEXXZ": "0x1004f560",
     "??1RulePointers@@QAE@XZ": "0x10052c90",
     "?ResetDominationControlPoints@@YAXXZ": "0x10007ad0",
     "?ResetGameModeFlagGlobals@@YAXXZ": "0x10005db0",
@@ -3006,7 +3005,9 @@
     "?ClientQueueModifiedConsoleVariables@FrameClient@@QAEXXZ": "0x1000eea0",
     "?g_frameScreen@@3UFrameScreen@@A": "0x1029f3c8",
     "?RenderFrameLayers@FrameScreen@@QAEXHM@Z": "0x100466a0",
-    "_g_enemyStateLine": "0x10341ee0"
+    "_g_enemyStateLine": "0x10341ee0",
+    "?Clear@RulePointers@@QAEXXZ": "0x10052c90",
+    "??1LoadVariables@@QAE@XZ": "0x1004edd0"
   },
   "destructor_guards": {
     "src/ShineEng/registration/CServer.cpp": "0x102a7b30",

@@ -8,7 +8,7 @@ import unittest
 
 import shineeng_pe as pe
 from diff_func import DECOMP_ROOT
-from link_shineeng import Image, align_crt_code, compare, link_import_thunks
+from link_shineeng import Image, align_crt_code, compare, link_crt_sentinels, link_import_thunks
 from shineeng_crt import members
 from pe_relocations import highlow_sites
 from verify_shineeng import global_addresses
@@ -97,6 +97,25 @@ class LinkTests(unittest.TestCase):
         image.record_data("next.obj", headers, 1, 0, pe.BASE + start + 8, 4, "next")
         image.align_data_contributions()
         self.assertEqual(sum(image.assigned), 8)
+
+    def test_initialized_data_end(self):
+        image = Image()
+        start = 0x19bd50
+        descriptor = bytes(8) + b".?AVtype_info@@\0"
+        image.place(start, descriptor)
+        with self.assertRaisesRegex(ValueError, "final ShineEng"):
+            image.finish_initialized_data(pe.BASE + start, len(descriptor) - 1)
+        image.finish_initialized_data(pe.BASE + start, len(descriptor))
+        self.assertEqual(image.holes(), [(0, start), (0x19c000, len(image.content))])
+        image = Image()
+        image.place(start, descriptor)
+        image.place(start + 40, b"\0")
+        with self.assertRaisesRegex(ValueError, "final ShineEng"):
+            image.finish_initialized_data(pe.BASE + start, len(descriptor))
+
+    def test_reject_unknown_crt_sentinels(self):
+        with self.assertRaisesRegex(ValueError, "VC98"):
+            link_crt_sentinels(Image(), {}, b"!<arch>\n")
 
     def test_archive_members(self):
         def member(name, data):
@@ -207,6 +226,18 @@ class ReferenceTests(unittest.TestCase):
         known["_VideoForWindowsVersion@0"] = known["_AVIFileInit@0"]
         with self.assertRaisesRegex(ValueError, "Duplicate import jump"):
             link_import_thunks(Image(), known, imports)
+
+    def test_crt_sentinels(self):
+        library = DECOMP_ROOT / "tools/shineeng-crt/msvcrt.lib"
+        if not library.is_file():
+            self.skipTest("VC98 SP6 runtime archive unavailable")
+        image = Image()
+        link_crt_sentinels(image, self.known, library.read_bytes())
+        self.assertEqual(sum(image.assigned), 16)
+        self.assertTrue(all(image.assigned[0x168000:0x168004]))
+        self.assertTrue(all(image.assigned[0x16870c:0x168718]))
+        self.assertFalse(image.assigned[0x168718])
+        self.assertEqual(compare(image, self.original), 57762)
 
     def test_unassigned_zero_does_not_count(self):
         image = Image()

@@ -95229,6 +95229,122 @@
           "size": 3
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/rules_match.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/EHc-"
+      ],
+      "functions": [
+        {
+          "name": "CServerRules::ServerRulesLoadScript",
+          "va": "0x1004f560",
+          "end_va": "0x1004f860",
+          "symbol": "?ServerRulesLoadScript@CServerRules@@QAEXXZ",
+          "eh": {
+            "code": "0x10152cd0",
+            "data": "0x1015fd08"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??ServerRulesLoadScript@CServerRules@@QAEXXZ@4QBDB",
+          "va": "0x10157418",
+          "size": 21
+        },
+        {
+          "symbol": "__CT??_R0PAX@84",
+          "va": "0x1015cdd0",
+          "size": 28
+        },
+        {
+          "symbol": "__CT??_R0PAD@84",
+          "va": "0x1015cdf0",
+          "size": 28
+        },
+        {
+          "symbol": "__CTA2PAD",
+          "va": "0x1015ce10",
+          "size": 12
+        },
+        {
+          "symbol": "__TI2PAD",
+          "va": "0x1015ce20",
+          "size": 16
+        },
+        {
+          "symbol": "??_R0PAX@8",
+          "va": "0x10169698",
+          "size": 13
+        },
+        {
+          "symbol": "??_R0PAD@8",
+          "va": "0x101696a8",
+          "size": 13
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_02JKAF@rb?$AA@",
+          "va": "0x10172524",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0CF@HIFB@?5?5?5?5Compile?5server?5rule?5script?5?8@",
+          "va": "0x10173f54",
+          "size": 37
+        },
+        {
+          "symbol": "??_C@_0CC@MFOI@Can?8t?5load?5rule?5script?5file?5?8?$CFs?8@",
+          "va": "0x10173f7c",
+          "size": 34
+        },
+        {
+          "symbol": "??_C@_0DB@BNDI@Can?8t?5allocate?5buffer?5for?5rule?5s@",
+          "va": "0x10173fa0",
+          "size": 49
+        },
+        {
+          "symbol": "??_C@_0CJ@FNLE@Can?8t?5open?5server?5rule?5script?5fi@",
+          "va": "0x10173fd4",
+          "size": 41
+        },
+        {
+          "symbol": "??_C@_0BJ@KDD@Unknown?5server?5rules?5?$CFd?6?$AA@",
+          "va": "0x10174000",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BA@IOBM@SingleRules?4scr?$AA@",
+          "va": "0x1017401c",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0M@KIDP@DMRules?4scr?$AA@",
+          "va": "0x1017402c",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0O@FEJP@TeamRules?4scr?$AA@",
+          "va": "0x10174038",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0N@CCAL@CTFRules?4scr?$AA@",
+          "va": "0x10174048",
+          "size": 13
+        }
+      ]
     }
   ]
 }

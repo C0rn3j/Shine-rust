@@ -60,6 +60,20 @@ class Image(vc6_link.Image):
                     self.place(start, bytes(end - start))
                     break
 
+    def finish_initialized_data(self, descriptor, size):
+        """The final initialized contribution is the type_info RTTI descriptor."""
+        _, _, raw, pos, _ = pe.SECTIONS[".data"]
+        start = self.offset(descriptor, size)
+        end = start + size
+        # LINK rounds initialized data to FileAlignment. BSS shares this
+        # section, so VirtualSize cannot be used to find the last file page.
+        if (size != 24 or start < pos or pe.align(end - pos, pe.PAGE) != raw or
+                not all(self.assigned[start:end]) or any(self.assigned[end:pos + raw]) or
+                self.content[start + 8:end] != b".?AVtype_info@@\0"):
+            raise ValueError("Unexpected final ShineEng data contribution")
+        if end < pos + raw:
+            self.place(end, bytes(pos + raw - end))
+
     def place_data_alignment(self, obj, ranges):
         """Retain VC6 alignment between adjacent globals in one COFF section."""
         sections, symbols = obj
@@ -185,6 +199,31 @@ def align_crt_code(image, start, end, alignment):
     image.place(start, b"\xcc" * (end - start))
 
 
+def link_crt_sentinels(image, known, archive):
+    """VC98 cinitexe.obj merges .CRT into .data in suffix order."""
+    if hashlib.sha256(archive).hexdigest() != shineeng_crt.LIB_SHA256:
+        raise ValueError("Unexpected VC98 runtime archive")
+    suffixes = ("XCA", "XCZ", "XIA", "XIZ")
+    names = ("___xc_a", "___xc_z", "___xi_a", "___xi_z")
+    members = shineeng_crt.members(archive, names)
+    if len({member.data for member in members.values()}) != 1:
+        raise ValueError("Expected a single CRT initializer object")
+    obj = read_coff(members[names[0]])
+    sections, symbols = obj
+    defined = {name: sec for name, sec, pos in symbols.values() if sec > 0 and not pos}
+    if b"/merge:.CRT=.data" not in sections[defined[".drectve"]][0].split():
+        raise ValueError("Missing .CRT merge directive")
+    address = known["___xc_a"]
+    for name, suffix in zip(names, suffixes):
+        if name == "___xc_z":
+            address = known[name]
+        sec = defined[name]
+        if sec != defined[".CRT$" + suffix] or sections[sec] != (bytes(4), []):
+            raise ValueError(f"Bad CRT sentinel {name}")
+        image.section(obj, {}, sec, address, known, {})
+        address += 4
+
+
 def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     image = Image()
     known = global_addresses(config, layout)
@@ -192,6 +231,8 @@ def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     pe.check_imports(known, imports)
     link_import_thunks(image, known, imports)
     image.place(pe.IAT, iat)
+    # The following .rdata contribution supplies the required alignment.
+    image.data_ends[pe.IAT + len(iat)] = {("IAT", 0, pe.IAT)}
     import_data = descriptors + iat + pool
     if pe.align(pe.IMPORTS + len(import_data), 16) != pe.EXPORTS:
         raise ValueError("Unexpected export directory alignment")
@@ -206,10 +247,12 @@ def link(config, layout, root=DECOMP_ROOT, crt_library=None):
             initializers.extend(link_unit(image, unit, known, layout["destructor_guards"]))
         except (ValueError, KeyError) as err:
             raise ValueError(f"{unit['source']}: {err}") from err
-    if len(initializers) != 450:
+    if (len(initializers) != 450 or known["___xc_a"] != pe.BASE + pe.SECTIONS[".data"][1]
+            or known["___xc_z"] != known["___xc_a"] + 4 * (len(initializers) + 1)):
         raise ValueError("Unexpected CRT initializer count")
-    image.place(0x168000, struct.pack("<452I", 0, *initializers, 0))
-    image.sites.update(pe.BASE + 0x168004 + 4 * i for i in range(len(initializers)))
+    first = known["___xc_a"] + 4
+    image.place(image.offset(first, 4 * len(initializers)), struct.pack("<450I", *initializers))
+    image.sites.update(first + 4 * i for i in range(len(initializers)))
     image.align_data_contributions()
     # The import library emits word-aligned, six-byte i386 jumps. The
     # preceding C filter is byte-aligned; chkstk.obj requires 16 bytes.
@@ -218,8 +261,16 @@ def link(config, layout, root=DECOMP_ROOT, crt_library=None):
     align_crt_code(image, filter_end - pe.BASE, known["__purecall"] - pe.BASE, 2)
     if crt_library is not None:
         shineeng_crt.link_helpers(image, known, crt_library)
+        link_crt_sentinels(image, known, crt_library.read_bytes())
         align_crt_code(image, known["__CxxThrowException@8"] - pe.BASE + 6,
                        known["__chkstk"] - pe.BASE, 16)
+    else:
+        # The initializer verifier independently establishes the two XC bounds.
+        for name in ("___xc_a", "___xc_z"):
+            image.place(image.offset(known[name], 4), bytes(4))
+    descriptor, = (item for unit in config["units"] for item in unit.get("data", [])
+                   if item["symbol"] == "??_R0?AVtype_info@@@8")
+    image.finish_initialized_data(int(descriptor["va"], 16), descriptor["size"])
     # The original directory size is a layout constraint. A partial set of
     # sites cannot yet determine the offsets of subsequent relocation blocks.
     reloc_size = 0x1d128
@@ -245,13 +296,13 @@ def main():
     parser.add_argument("--gaps", type=Path, help="write unassigned file ranges as JSON")
     parser.add_argument("--output", type=Path, help="create a new DLL only after complete byte equality")
     parser.add_argument("--partial", action="store_true", help="allow missing ranges for development checks")
-    parser.add_argument("--crt-library", type=Path, help="VC98 SP6 msvcrt.lib containing the two i386 helpers")
+    parser.add_argument("--crt-library", type=Path, help="VC98 SP6 msvcrt.lib with i386 helpers and CRT sentinels")
     args = parser.parse_args()
     config = json.loads((DECOMP_ROOT / "config/shineeng_symbols.json").read_text())
     layout = json.loads((DECOMP_ROOT / "config/shineeng_addresses.json").read_text())
     library = args.crt_library or DECOMP_ROOT / "tools/shineeng-crt/msvcrt.lib"
     if args.partial and args.crt_library is None and not library.is_file():
-        print("VC98 msvcrt.lib unavailable; leaving __chkstk and __allmul unassigned")
+        print("VC98 msvcrt.lib unavailable; leaving __chkstk, __allmul and XI sentinels unassigned")
         library = None
     image = link(config, layout, crt_library=library)
     original = (DECOMP_ROOT / config["binary"]).read_bytes()

@@ -21,6 +21,14 @@ matches. Anything beginning with `Team` selects team deathmatch. The
 fallback is single player. Domination resets control points and Assault
 resets the flag globals before selecting the active rules.
 
+The [script loader](../decomp/src/ShineEng/rules_match.cpp) (`1004f560`)
+uses `CTFRules.scr` for CTF, Domination and Assault. Team deathmatch,
+deathmatch and single player use `TeamRules.scr`, `DMRules.scr` and
+`SingleRules.scr` respectively. The loader sets the active parser before
+opening the file. An allocation failure leaves the file open. A short
+read frees the buffer and closes the file. A parse failure deletes each
+profile and clears the profile array.
+
 Both team scores reset to `"0"`. A nonempty `sv_RuleTask` other than
 `None` selects by name; otherwise `sv_RuleTaskNum` selects by index.
 `1004f1e0` applies `sv_RuleProfile`, sets the task flag if the task has a
