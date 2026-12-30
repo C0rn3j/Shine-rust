@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "78075abe17340255e5c59445ac659d11db5a1c15",
+  "revision": "6166c4ed8e361a1407b515e7697aad99114e035f",
   "targets": [
     {
       "name": "RendOGL",
@@ -21186,6 +21186,32 @@
               "raw_matched_bytes": 206,
               "masked_matched_bytes": 222,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/byte_array_destroy.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTArrayHeader::DestroyByteArrayWithRangeClear",
+              "va": "0x20025ac0",
+              "end_va": "0x20025b75",
+              "orig_bytes": 181,
+              "comp_bytes": 181,
+              "raw_matched_bytes": 140,
+              "masked_matched_bytes": 181,
+              "reloc_bytes": 60,
               "exact": true,
               "status": "match"
             }

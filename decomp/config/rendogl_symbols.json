@@ -11991,6 +11991,26 @@
       ]
     },
     {
+      "source": "src/RendOGL/byte_array_destroy.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTArrayHeader::DestroyByteArrayWithRangeClear",
+          "symbol": "??1OGLByteArrayDestroy@@QAE@XZ",
+          "va": "0x20025ac0",
+          "end_va": "0x20025b75"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/map_name_extra.cpp",
       "compiler": "msvc6.4",
       "flags": [
