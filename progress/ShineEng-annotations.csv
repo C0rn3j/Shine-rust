@@ -1745,7 +1745,6 @@ register-or-stack,1007556e,unaff_EBP
 register-or-stack,100755b0,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
 register-or-stack,10075bd0,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 register-or-stack,10076f70,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
-register-or-stack,10079850,in_stack_00000018
 register-or-stack,1007b1f0,unaff_EBP
 register-or-stack,1007b318,unaff_EBP
 register-or-stack,1007b350,extraout_ST0 unaff_FS_OFFSET
@@ -1753,7 +1752,6 @@ register-or-stack,1007bee3,unaff_EBP
 register-or-stack,1007bf20,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
 register-or-stack,1007c6e0,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 register-or-stack,1007dab0,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
-register-or-stack,1007fd30,in_stack_00000018
 register-or-stack,1008168d,unaff_EBP
 register-or-stack,100817be,unaff_EBP
 register-or-stack,10081800,unaff_FS_OFFSET
@@ -1766,13 +1764,11 @@ register-or-stack,10087f0e,unaff_EBP
 register-or-stack,10087f50,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
 register-or-stack,10088560,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 register-or-stack,10089830,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
-register-or-stack,1008bc90,in_stack_00000018
 register-or-stack,1008d41d,unaff_EBP
 register-or-stack,1008d54e,unaff_EBP
 register-or-stack,1008d590,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
 register-or-stack,1008dbb0,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 register-or-stack,1008ef10,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
-register-or-stack,10091900,in_stack_00000018
 register-or-stack,10093090,extraout_var extraout_var_00 extraout_var_01
 register-or-stack,100937a9,unaff_EBP
 register-or-stack,10093e0d,unaff_EBP
@@ -1864,8 +1860,6 @@ register-or-stack,100beee6,unaff_EBP
 register-or-stack,100bf007,unaff_EBP
 register-or-stack,100bf45c,unaff_EBP
 register-or-stack,100c0510,extraout_ST1
-register-or-stack,100c1be0,in_stack_00000010
-register-or-stack,100c26d0,in_stack_00000014
 register-or-stack,100c3170,extraout_ST0
 register-or-stack,100c42a0,unaff_EBX
 register-or-stack,100c6390,in_stack_00000008
@@ -3996,7 +3990,6 @@ untyped-this,10068880,"void __thiscall ComputeRotatedBasisAndWrapAngles(void * t
 untyped-this,1006a2b0,"void __thiscall PrintAimTargetAndRadiusDescriptors(void * this, FILE * file)"
 untyped-this,1006a500,"void __thiscall PrintRadiusObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,100f4a20,"void __thiscall UnlinkPackedBucketEntry(void * this, uint nSlotIndex, uint nBucketIndex)"
-untyped-this,100fa550,"int __thiscall ApplyEntityKeyValueFromDescriptor(void * this, char * key, char * value, EntityFieldDescriptor * field_table)"
 untyped-this,101245a0,"void __thiscall CommandExecuteText(void * this, char * pszText, int bExecNow)"
 untyped-this,10126720,void * __thiscall BaseListNodeConstructNoOp(void * this)
 untyped-this,10126950,void __thiscall ConstructRootObjectBase(void * this)

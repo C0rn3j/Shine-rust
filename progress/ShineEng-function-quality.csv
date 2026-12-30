@@ -2718,7 +2718,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100786e0,786e0,ScoreBotItemGoalVariantA,2343,__cdecl,False,True,decompiler-warning,
 100790a0,790a0,AICallback_R_Baster_BaseGetItem,958,__cdecl,False,True,decompiler-warning,
 10079460,79460,AICallback_R_Baster_TakeItem,995,__cdecl,False,True,decompiler-warning,
-10079850,79850,AICallback_R_Baster_Fighting,1407,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+10079850,79850,AICallback_R_Baster_Fighting,1407,__cdecl,False,True,decompiler-warning,
 1007a100,7a100,AICallback_R_Baster_BaseOrgCtrl,638,__cdecl,False,True,decompiler-warning,
 1007a380,7a380,AICallback_R_Baster_Fighting_Control,386,__cdecl,False,True,decompiler-warning,
 1007a510,7a510,AICallback_R_Baster_FightingEvas,94,__cdecl,False,True,decompiler-warning,
@@ -2743,7 +2743,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1007ec00,7ec00,ScoreBotItemGoalVariantB,2109,__cdecl,False,True,decompiler-warning,
 1007f4e0,7f4e0,AICallback_R_Mario_BaseGetItem,1196,__cdecl,False,True,decompiler-warning,
 1007f990,7f990,AICallback_R_Mario_TakeItem,913,__cdecl,False,True,decompiler-warning,
-1007fd30,7fd30,AICallback_R_Mario_Fighting,1593,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+1007fd30,7fd30,AICallback_R_Mario_Fighting,1593,__cdecl,False,True,decompiler-warning,
 10080620,80620,AICallback_R_Mario_BaseOrgCtrl,557,__cdecl,False,True,decompiler-warning,
 10080850,80850,AICallback_R_Mario_Fighting_Control,386,__cdecl,False,True,decompiler-warning,
 100809e0,809e0,AICallback_R_Mario_FightingEvas,94,__cdecl,False,True,decompiler-warning,
@@ -2788,7 +2788,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1008ab50,8ab50,ScoreBotItemGoalVariantC,2282,__cdecl,False,True,decompiler-warning,
 1008b4d0,8b4d0,AICallback_R_Ron_BaseGetItem,992,__cdecl,False,True,decompiler-warning,
 1008b8b0,8b8b0,AICallback_R_Ron_TakeItem,988,__cdecl,False,True,decompiler-warning,
-1008bc90,8bc90,AICallback_R_Ron_Fighting,1398,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+1008bc90,8bc90,AICallback_R_Ron_Fighting,1398,__cdecl,False,True,decompiler-warning,
 1008c500,8c500,AICallback_R_Lr300_BaseOrgCtrl,576,__cdecl,False,True,decompiler-warning,
 1008c740,8c740,AICallback_R_Ron_FightingEvas,94,__cdecl,False,True,decompiler-warning,
 1008cb30,8cb30,AICallback_R_Ron_FightingPros,86,__cdecl,False,True,decompiler-warning,
@@ -2809,7 +2809,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10090640,90640,ScoreBotItemGoalVariantD,2736,__cdecl,False,True,decompiler-warning,
 10091190,91190,AICallback_R_Gregor_BaseGetItem,958,__cdecl,False,True,decompiler-warning,
 10091550,91550,AICallback_R_Gregor_TakeItem,935,__cdecl,False,True,decompiler-warning,
-10091900,91900,AICallback_R_Gregor_Fighting,1392,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+10091900,91900,AICallback_R_Gregor_Fighting,1392,__cdecl,False,True,decompiler-warning,
 10092160,92160,AICallback_R_Gregor_FightingEvas,94,__cdecl,False,True,decompiler-warning,
 10092550,92550,AICallback_R_Gregor_FightingPros,86,__cdecl,False,True,decompiler-warning,
 10092830,92830,AICallback_R_Gregor_FightingDuel,84,__cdecl,False,True,decompiler-warning,
@@ -3752,7 +3752,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c1ba0,c1ba0,AIRegister_R_BaseGetItem,30,__cdecl,False,True,,
 100c1bc0,c1bc0,RegisterExitCallback_100c1bd0,12,__cdecl,False,True,,
 100c1bd0,c1bd0,ExitCallback_100c1bd0,10,__cdecl,False,True,,
-100c1be0,c1be0,AICallback_R_BaseGetItem,1196,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000010
+100c1be0,c1be0,AICallback_R_BaseGetItem,1196,__cdecl,False,True,decompiler-warning,
 100c2390,c2390,InitStatic_AIRegister_R_TakeItem_100c2390,10,__cdecl,False,True,,
 100c23a0,c23a0,AIRegister_R_TakeItem,30,__cdecl,False,True,,
 100c23c0,c23c0,RegisterExitCallback_100c23d0,12,__cdecl,False,True,,
@@ -3762,7 +3762,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c2690,c2690,AIRegister_R_Fighting,30,__cdecl,False,True,,
 100c26b0,c26b0,RegisterExitCallback_100c26c0,12,__cdecl,False,True,,
 100c26c0,c26c0,ExitCallback_100c26c0,10,__cdecl,False,True,,
-100c26d0,c26d0,AICallback_R_Fighting,1138,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000014
+100c26d0,c26d0,AICallback_R_Fighting,1138,__cdecl,False,True,decompiler-warning,
 100c2e10,c2e10,InitializeAI_R_BaseOrgCtrl,10,__cdecl,False,True,,
 100c2e20,c2e20,AIRegister_R_BaseOrgCtrl,30,__cdecl,False,True,,
 100c2e40,c2e40,RegisterExitCallback_100c2e50,12,__cdecl,False,True,,
@@ -4599,7 +4599,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100fa030,fa030,IdealEventRecord::SetIdealObjectSourceAndIds,52,__thiscall,False,True,,
 100fa070,fa070,IdealEventRecord::WriteIdealMapHeaderFile,1110,__thiscall,False,True,decompiler-warning,
 100fa530,fa530,CWorldEvent::ParseMaxRadiusWaypointField,27,__thiscall,False,True,,
-100fa550,fa550,ApplyEntityKeyValueFromDescriptor,132,__thiscall,False,True,structure-access|untyped-this,
+100fa550,fa550,IdealEventRecord::ApplyEntityKeyValueFromDescriptor,132,__thiscall,False,True,structure-access,
 100faab0,faab0,GetIdealEventNode103483b0,6,__cdecl,False,True,,
 100faac0,faac0,CWorldEvent::PrintIdealEventHierarchyTree100faac0,23,__thiscall,False,True,,
 100faae0,faae0,InitStatic_RegisterCWorldEventHeapMetadata_100faae0,10,__cdecl,False,True,,
