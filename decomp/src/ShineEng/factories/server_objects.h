@@ -33,23 +33,63 @@ struct CSMovedObject : CEntity {
 };
 
 struct CSBaseSellObject : CSMovedObject {
+    CSBaseSellObject();
+    virtual int GetClassSize();
+    virtual ~CSBaseSellObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
     virtual int ReadFields(char*, char*);
     virtual void WriteFields(void*);
     virtual void ResolveSavedFields();
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    virtual void Detonate();
     float spawnTime;
     short reflectionCount;
 };
 struct CSBlasterSellObject : CSBaseSellObject {
     CSBlasterSellObject();
+    virtual int GetClassSize();
+    virtual ~CSBlasterSellObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void Detonate();
     int impactNormalIndex;
 };
-struct CSSSonicSellObject : CSBlasterSellObject { CSSSonicSellObject(); };
+struct CSSSonicSellObject : CSBlasterSellObject {
+    CSSSonicSellObject();
+    virtual ~CSSSonicSellObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    virtual void Detonate();
+};
 struct CSMissileObject : CSBaseSellObject {
     CSMissileObject();
+    virtual int GetClassSize();
+    virtual ~CSMissileObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void Detonate();
+    virtual void SlotA4();
     int impactNormalIndex;
 };
 struct CSGrenadeObject : CSMissileObject {
     CSGrenadeObject();
+    virtual int GetClassSize();
+    virtual ~CSGrenadeObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void Detonate();
     unsigned char state;
 };
 
@@ -111,6 +151,14 @@ struct CSVolumeBuhhObject : CSBuhhObject {
     float VolumeBuhhComputeTimeFactor();
     float VolumeBuhhComputeDistanceTimeFactor(float*);
     void VolumeBuhhScaleFromRadialTraces(ServerTraceResult*);
+    void VolumeBuhhTraceRadialSamples(ServerTraceResult*, float);
+    void VolumeBuhhBuildTraceContributions(ServerTraceResult*, VolumeBuhhRayContribution*);
+    float VolumeBuhhEvaluateEffectAtPoint(float*, VolumeBuhhRayContribution*);
+    void VolumeBuhhWriteDebugSliceImage(VolumeBuhhRayContribution*);
+    void VolumeBuhhApplyNearbyImpulse();
+    void VolumeBuhhApplyDamageToObjects();
+    void VolumeBuhhUpdateObjectForces();
+    void VolumeBuhhEvaluateForceAtPoint(float*, VolumeBuhhRayContribution*, float*);
 
     float windTimeFactor;
     ServerTraceResult traces[26];

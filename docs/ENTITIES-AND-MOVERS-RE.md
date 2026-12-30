@@ -138,6 +138,21 @@ conditions and timing rules. Actual firing times also depend on frame scheduling
   damage flag 0x20. The float at +0x18 supplies damage and its integer
   conversion supplies knockback. The means of death is 0x17.
 
+### Projectiles and sonic impulses
+
+The [projectile classes](../decomp/src/ShineEng/entity_projectiles.cpp)
+share the base touch and spawn slots at `+0x7c` and `+0x80`. The blaster's
+think callback (`1005e670`) invokes the detonation slot at `+0xa0`. The
+sonic projectile inherits blaster touch and supplies its own spawn and
+detonation methods. Grenades inherit the missile layout and add fuse state.
+
+The sonic volume (`10060bf0`) traces 26 directions with a box extending
+one unit in each direction and mask `0x103`. `10060e30` saves the normalized
+vector from each trace endpoint back to the volume origin. The point
+evaluator (`10060f70`) combines direct and reflected contributions. The
+optional diagnostic writer (`100616d0`) draws three projections into a
+600×600 image. Damage application at `10061ee0` remains unmatched.
+
 ### Movers
 
 The [crane path selectors](../decomp/src/ShineEng/mover_extra.cpp) walk

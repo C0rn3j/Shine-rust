@@ -2,7 +2,7 @@
 #include "loading_text.h"
 #include "console_draw.h"
 #include "console_variables.h"
-#include "datagram.h" // VC6 orders the scoreboard count loads differently without this header.
+#include "rules_profile.h" // VC6 orders the scoreboard count loads differently without this header.
 
 // Local view of the HUD, including the input queue used by the menus.
 struct ScreenHud {

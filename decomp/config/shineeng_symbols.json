@@ -47350,17 +47350,17 @@
           "size": 8
         },
         {
-          "symbol": "$T3627",
+          "symbol": "$T3650",
           "va": "0x1015c7a0",
           "size": 12
         },
         {
-          "symbol": "$T3644",
+          "symbol": "$T3667",
           "va": "0x1015c7b0",
           "size": 24
         },
         {
-          "symbol": "$T3655",
+          "symbol": "$T3678",
           "va": "0x1015c7c8",
           "size": 12
         },
@@ -86868,6 +86868,951 @@
           "symbol": "$T374",
           "va": "0x1015cd78",
           "size": 12
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/entity_projectiles.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CSBaseSellObject::CSBaseSellObjectConstruct",
+          "va": "0x1005e0e0",
+          "end_va": "0x1005e0fb",
+          "symbol": "??0CSBaseSellObject@@QAE@XZ"
+        },
+        {
+          "name": "CSBaseSellObject::CSBaseSellObjectScalarDeletingDestructor",
+          "va": "0x1005e130",
+          "end_va": "0x1005e14e",
+          "symbol": "??_GCSBaseSellObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBaseSellObject::CSBaseSellObjectDestruct",
+          "va": "0x1005e150",
+          "end_va": "0x1005e15b",
+          "symbol": "??1CSBaseSellObject@@UAE@XZ"
+        },
+        {
+          "name": "CSBaseSellObject::CSBaseSellObjectInitializeMotionAndModel",
+          "va": "0x1005e160",
+          "end_va": "0x1005e29d",
+          "symbol": "?OnSpawn@CSBaseSellObject@@UAEXXZ"
+        },
+        {
+          "name": "CEntity::ServerObjectUnlinkAndMarkRemoved",
+          "va": "0x1005e2a0",
+          "end_va": "0x1005e2b9",
+          "symbol": "?OnTouch@CSBaseSellObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "GetBaseSellClassSize",
+          "va": "0x1005e2c0",
+          "end_va": "0x1005e2c6",
+          "symbol": "?GetClassSize@CSBaseSellObject@@UAEHXZ"
+        },
+        {
+          "name": "CSBlasterSellObject::CSBlasterSellObjectConstruct",
+          "va": "0x1005e430",
+          "end_va": "0x1005e442",
+          "symbol": "??0CSBlasterSellObject@@QAE@XZ"
+        },
+        {
+          "name": "CSBlasterSellObject::CSBlasterSellObjectScalarDeletingDestructor",
+          "va": "0x1005e480",
+          "end_va": "0x1005e49e",
+          "symbol": "??_GCSBlasterSellObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBlasterSellObject::CSBlasterSellObjectDestruct",
+          "va": "0x1005e4a0",
+          "end_va": "0x1005e4ab",
+          "symbol": "??1CSBlasterSellObject@@UAE@XZ"
+        },
+        {
+          "name": "InitializeBlasterProjectile",
+          "va": "0x1005e4b0",
+          "end_va": "0x1005e666",
+          "symbol": "?OnSpawn@CSBlasterSellObject@@UAEXXZ"
+        },
+        {
+          "name": "CSBlasterSellObject::DetonateExpiredBlasterOrSonicProjectile",
+          "va": "0x1005e670",
+          "end_va": "0x1005e678",
+          "symbol": "?OnThink@CSBlasterSellObject@@UAEXXZ"
+        },
+        {
+          "name": "CSBlasterSellObject::HandleBlasterProjectileTouch",
+          "va": "0x1005e680",
+          "end_va": "0x1005e76b",
+          "symbol": "?OnTouch@CSBlasterSellObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "CSBlasterSellObject::DetonateProjectileType28",
+          "va": "0x1005e770",
+          "end_va": "0x1005e7fc",
+          "symbol": "?Detonate@CSBlasterSellObject@@UAEXXZ"
+        },
+        {
+          "name": "CSGrenadeObjectConstruct",
+          "va": "0x1005e960",
+          "end_va": "0x1005e972",
+          "symbol": "??0CSGrenadeObject@@QAE@XZ"
+        },
+        {
+          "name": "CSGrenadeObject::CSGrenadeObjectScalarDeletingDestructor",
+          "va": "0x1005e9b0",
+          "end_va": "0x1005e9ce",
+          "symbol": "??_GCSGrenadeObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSGrenadeObjectDestruct",
+          "va": "0x1005e9d0",
+          "end_va": "0x1005e9db",
+          "symbol": "??1CSGrenadeObject@@UAE@XZ"
+        },
+        {
+          "name": "InitializeGrenadeProjectile",
+          "va": "0x1005e9e0",
+          "end_va": "0x1005ec6a",
+          "symbol": "?OnSpawn@CSGrenadeObject@@UAEXXZ"
+        },
+        {
+          "name": "GrenadeFuseThink",
+          "va": "0x1005ec70",
+          "end_va": "0x1005ecc7",
+          "symbol": "?OnThink@CSGrenadeObject@@UAEXXZ"
+        },
+        {
+          "name": "CSGrenadeObject::GrenadeBounceTouchCallback",
+          "va": "0x1005ecd0",
+          "end_va": "0x1005ef2d",
+          "symbol": "?OnTouch@CSGrenadeObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "DetonateProjectileType22",
+          "va": "0x1005ef30",
+          "end_va": "0x1005f002",
+          "symbol": "?Detonate@CSGrenadeObject@@UAEXXZ"
+        },
+        {
+          "name": "GetEntityClassSize4fc",
+          "va": "0x1005f010",
+          "end_va": "0x1005f016",
+          "symbol": "?GetClassSize@CSGrenadeObject@@UAEHXZ"
+        },
+        {
+          "name": "CSMissileObject::CSMissileObjectConstruct",
+          "va": "0x1005f1e0",
+          "end_va": "0x1005f1f2",
+          "symbol": "??0CSMissileObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMissileObject::CSMissileObjectScalarDeletingDestructor",
+          "va": "0x1005f230",
+          "end_va": "0x1005f24e",
+          "symbol": "??_GCSMissileObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMissileObjectDestruct",
+          "va": "0x1005f250",
+          "end_va": "0x1005f25b",
+          "symbol": "??1CSMissileObject@@UAE@XZ"
+        },
+        {
+          "name": "InitializeRocketProjectile",
+          "va": "0x1005f260",
+          "end_va": "0x1005f468",
+          "symbol": "?OnSpawn@CSMissileObject@@UAEXXZ"
+        },
+        {
+          "name": "ExpireProjectileAfter60Seconds",
+          "va": "0x1005f470",
+          "end_va": "0x1005f4c7",
+          "symbol": "?OnThink@CSMissileObject@@UAEXXZ"
+        },
+        {
+          "name": "ExplodeProjectileWithRadiusDamage",
+          "va": "0x1005f4d0",
+          "end_va": "0x1005f5e3",
+          "symbol": "?Detonate@CSMissileObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMissileObject::HandleProjectileDamageAndKnockback",
+          "va": "0x1005f5f0",
+          "end_va": "0x1005f6ce",
+          "symbol": "?OnTouch@CSMissileObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "CSBlasterSellObject::CSSSonicSellObjectConstruct",
+          "va": "0x1005f8f0",
+          "end_va": "0x1005f902",
+          "symbol": "??0CSSSonicSellObject@@QAE@XZ"
+        },
+        {
+          "name": "CSBlasterSellObject::CSSSonicSellObjectScalarDeletingDestructor",
+          "va": "0x1005f940",
+          "end_va": "0x1005f95e",
+          "symbol": "??_GCSSSonicSellObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBlasterSellObject::CSSSonicSellObjectDestruct",
+          "va": "0x1005f960",
+          "end_va": "0x1005f96b",
+          "symbol": "??1CSSSonicSellObject@@UAE@XZ"
+        },
+        {
+          "name": "CSBlasterSellObject::InitializeSonicSellProjectile",
+          "va": "0x1005f970",
+          "end_va": "0x1005fb87",
+          "symbol": "?OnSpawn@CSSSonicSellObject@@UAEXXZ"
+        },
+        {
+          "name": "CSBlasterSellObject::DetonateSonicProjectile",
+          "va": "0x1005fb90",
+          "end_va": "0x1005fc1c",
+          "symbol": "?Detonate@CSSSonicSellObject@@UAEXXZ"
+        },
+        {
+          "name": "CEntity::UpdateTurretOrProjectileAimAngles",
+          "va": "0x10060480",
+          "end_va": "0x100606d8",
+          "symbol": "?OnTouch@CSBoxObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "CSBuhhObject::ConfigureBuhhPolyAnim",
+          "va": "0x100608c0",
+          "end_va": "0x10060994",
+          "symbol": "?ConfigureBuhhPolyAnim@CSBuhhObject@@UAEXHHMPAPADPAM1H@Z"
+        },
+        {
+          "name": "CSVolumeBuhhObject::UpdateVolumeBuhhDamageAndTraces",
+          "va": "0x10060bf0",
+          "end_va": "0x10060ca6",
+          "symbol": "?RunBuhhEffect@CSVolumeBuhhObject@@UAEXXZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhTraceRadialSamples",
+          "va": "0x10060cb0",
+          "end_va": "0x10060dbb",
+          "symbol": "?VolumeBuhhTraceRadialSamples@CSVolumeBuhhObject@@QAEXPAUServerTraceResult@@M@Z"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhBuildTraceContributions",
+          "va": "0x10060e30",
+          "end_va": "0x10060f68",
+          "symbol": "?VolumeBuhhBuildTraceContributions@CSVolumeBuhhObject@@QAEXPAUServerTraceResult@@PAUVolumeBuhhRayContribution@@@Z"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhEvaluateEffectAtPoint",
+          "va": "0x10060f70",
+          "end_va": "0x100615df",
+          "symbol": "?VolumeBuhhEvaluateEffectAtPoint@CSVolumeBuhhObject@@QAEMPAMPAUVolumeBuhhRayContribution@@@Z"
+        },
+        {
+          "name": "VolumeBuhhMapEffectToDebugColor",
+          "va": "0x100615e0",
+          "end_va": "0x100616ca",
+          "symbol": "_VolumeBuhhMapEffectToDebugColor"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhWriteDebugSliceImage",
+          "va": "0x100616d0",
+          "end_va": "0x10061ade",
+          "symbol": "?VolumeBuhhWriteDebugSliceImage@CSVolumeBuhhObject@@QAEXPAUVolumeBuhhRayContribution@@@Z"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhAdvanceEffectStages",
+          "va": "0x10061ae0",
+          "end_va": "0x10061c00",
+          "symbol": "?OnThink@CSVolumeBuhhObject@@UAEXXZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhApplyNearbyImpulse",
+          "va": "0x10061cc0",
+          "end_va": "0x10061edb",
+          "symbol": "?VolumeBuhhApplyNearbyImpulse@CSVolumeBuhhObject@@QAEXXZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhUpdateObjectForces",
+          "va": "0x10062090",
+          "end_va": "0x10062584",
+          "symbol": "?VolumeBuhhUpdateObjectForces@CSVolumeBuhhObject@@QAEXXZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhEvaluateForceAtPoint",
+          "va": "0x10062590",
+          "end_va": "0x100628ef",
+          "symbol": "?VolumeBuhhEvaluateForceAtPoint@CSVolumeBuhhObject@@QAEXPAMPAUVolumeBuhhRayContribution@@0@Z"
+        },
+        {
+          "name": "CSBaseItemObjectDestruct",
+          "va": "0x10062b50",
+          "end_va": "0x10062b55",
+          "symbol": "??1CSPowerupItemObject@@UAE@XZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7CSBaseSellObject@@6B@",
+          "va": "0x10157870",
+          "size": 164
+        },
+        {
+          "symbol": "??_7CSBlasterSellObject@@6B@",
+          "va": "0x10157914",
+          "size": 164
+        },
+        {
+          "symbol": "??_7CSGrenadeObject@@6B@",
+          "va": "0x101579b8",
+          "size": 168
+        },
+        {
+          "symbol": "??_7CSMissileObject@@6B@",
+          "va": "0x10157a6c",
+          "size": 168
+        },
+        {
+          "symbol": "??_7CSSSonicSellObject@@6B@",
+          "va": "0x10157b1c",
+          "size": 164
+        },
+        {
+          "symbol": "__real@4@4006b400000000000000",
+          "va": "0x10156654",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007b400000000000000",
+          "va": "0x10156650",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_08DPOE@bomb?4smd?$AA@",
+          "va": "0x10176cb0",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0N@DBHL@Blaster_Sell?$AA@",
+          "va": "0x10176d00",
+          "size": 13
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4004f000000000000000",
+          "va": "0x101567c0",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07HCFB@grenade?$AA@",
+          "va": "0x10176e58",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4005c800000000000000",
+          "va": "0x10156a0c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@bfff8000000000000000",
+          "va": "0x10156408",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40079600000000000000",
+          "va": "0x101568d8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009bb80000000000000",
+          "va": "0x10157a68",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0BH@PBDI@weapon?1gl?1hgrenb1a?4wav?$AA@",
+          "va": "0x10176e8c",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BH@EPNI@weapon?1gl?1hgrenb2a?4wav?$AA@",
+          "va": "0x10176e74",
+          "size": 23
+        },
+        {
+          "symbol": "__real@8@3ffeccccccccccccd000",
+          "va": "0x10156590",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@bffeccccccccccccd000",
+          "va": "0x10157a60",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_07DKPE@missile?$AA@",
+          "va": "0x10176fac",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0BD@HPGK@weapon?1rl?1rl_3?4wav?$AA@",
+          "va": "0x10176fc8",
+          "size": 19
+        },
+        {
+          "symbol": "__real@4@4004f000000000000000",
+          "va": "0x101563f0",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40028000000000000000",
+          "va": "0x10156488",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0M@NOEL@SSonic_Sell?$AA@",
+          "va": "0x10177044",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BA@JKLM@SonicProjectile?$AA@",
+          "va": "0x10177068",
+          "size": 16
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_08NAFN@polyanim?$AA@",
+          "va": "0x10177288",
+          "size": 9
+        },
+        {
+          "symbol": "__real@4@40018000000000000000",
+          "va": "0x10156484",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffaec4ec4ec4ec4f000",
+          "va": "0x10157e58",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3fffa000000000000000",
+          "va": "0x10157e68",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffec000000000000000",
+          "va": "0x10156658",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4003c000000000000000",
+          "va": "0x10157e60",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40038000000000000000",
+          "va": "0x10156634",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fffc000000000000000",
+          "va": "0x10156398",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4008ffc0000000000000",
+          "va": "0x10157e80",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007ff80000000000000",
+          "va": "0x10157e7c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40088000000000000000",
+          "va": "0x10156740",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffd8000000000000000",
+          "va": "0x10156440",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006ff00000000000000",
+          "va": "0x10156450",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4007c800000000000000",
+          "va": "0x10157b18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008e400000000000000",
+          "va": "0x10157e78",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4008e100000000000000",
+          "va": "0x10157e74",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4009b060000000000000",
+          "va": "0x10157e70",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4001c000000000000000",
+          "va": "0x1015675c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40069600000000000000",
+          "va": "0x10157e84",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_02MECO@?$CFd?$AA@",
+          "va": "0x10177884",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_08MHDA@r_?$CFs?4tga?$AA@",
+          "va": "0x10177878",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0BL@MEF@weapon?1supersonic?1expl?4wav?$AA@",
+          "va": "0x10177888",
+          "size": 27
+        },
+        {
+          "symbol": "__real@4@4001c90fdb0000000000",
+          "va": "0x101565cc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffeffbe76c8b4395800",
+          "va": "0x101576e8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ffeffbe770000000000",
+          "va": "0x10157e88",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffd9999999999999800",
+          "va": "0x10156588",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40039000000000000000",
+          "va": "0x10157e8c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40068000000000000000",
+          "va": "0x10156644",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003f000000000000000",
+          "va": "0x10156410",
+          "size": 4
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/world_brush.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "CWorldCollision::BuildClippedBrushWinding",
+          "va": "0x101289d0",
+          "end_va": "0x10128cc6",
+          "symbol": "?BuildClippedBrushWinding@CWorldCollision@@QAEXHPAY1BAA@2MHPAY02$$CBMPBMHPAY02MHPAUDecalFragment@@PAH522@Z"
+        },
+        {
+          "name": "CWorldCollision::ProjectClippedDecalOntoWorld",
+          "va": "0x10128cd0",
+          "end_va": "0x101296a0",
+          "symbol": "?ProjectClippedDecalOntoWorld@CWorldCollision@@QAEHHPAY02$$CBMPBMHPAY02MHPAUDecalFragment@@@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@bffe8000000000000000",
+          "va": "0x10156574",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@bffbccccccccccccd000",
+          "va": "0x101566b8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@bffaccccccccccccd000",
+          "va": "0x1015ab20",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@bffe8000000000000000",
+          "va": "0x10156a18",
+          "size": 8
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/engine_defaults.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [],
+      "data": [
+        {
+          "symbol": "??_C@_01PLJA@0?$AA@",
+          "va": "0x10169558",
+          "size": 2
+        },
+        {
+          "symbol": "_g_cameraMins",
+          "va": "0x1016df98",
+          "size": 12
+        },
+        {
+          "symbol": "_g_cameraMaxs",
+          "va": "0x1016dfa4",
+          "size": 12
+        },
+        {
+          "symbol": "_g_ringImage",
+          "va": "0x1016f6d8",
+          "size": 4
+        },
+        {
+          "symbol": "_g_crosshairImage",
+          "va": "0x1016f6dc",
+          "size": 4
+        },
+        {
+          "symbol": "_g_fpsFrames",
+          "va": "0x1016f790",
+          "size": 4
+        },
+        {
+          "symbol": "_g_lastFpsTime",
+          "va": "0x1016f794",
+          "size": 4
+        },
+        {
+          "symbol": "_g_skipChatKey",
+          "va": "0x1016f86c",
+          "size": 4
+        },
+        {
+          "symbol": "_g_radioRecipient",
+          "va": "0x1016f874",
+          "size": 4
+        },
+        {
+          "symbol": "?g_menuMapPatterns@@3PAPADA",
+          "va": "0x10170790",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_05IMNE@?$CK?4sdm?$AA@",
+          "va": "0x10170798",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_05DLPB@?$CK?4slv?$AA@",
+          "va": "0x101707a0",
+          "size": 6
+        },
+        {
+          "symbol": "?g_characterMap@@3PAEA",
+          "va": "0x101724b4",
+          "size": 96
+        },
+        {
+          "symbol": "_g_loadingAreaMask",
+          "va": "0x10172ad8",
+          "size": 8
+        },
+        {
+          "symbol": "_g_matchStartSounds",
+          "va": "0x10173b58",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BB@GNEJ@coment?1start?4wav?$AA@",
+          "va": "0x10173b64",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BF@OMJI@coment?1gamebegin?4wav?$AA@",
+          "va": "0x10173b78",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BB@BCJE@coment?1fight?4wav?$AA@",
+          "va": "0x10173b90",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_01KOLO@2?$AA@",
+          "va": "0x1017499c",
+          "size": 2
+        },
+        {
+          "symbol": "_g_eeManModels",
+          "va": "0x1017ba18",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0M@LLKH@soldier?4smd?$AA@",
+          "va": "0x1017ba54",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_07CAF@ron?4smd?$AA@",
+          "va": "0x1017ba60",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0M@KEIN@RD_600M?4smd?$AA@",
+          "va": "0x1017ba68",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_08IIHG@paul?4smd?$AA@",
+          "va": "0x1017ba74",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_09OIMK@lr300?4smd?$AA@",
+          "va": "0x1017ba80",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0L@BLOP@fatman?4smd?$AA@",
+          "va": "0x1017ba8c",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_06IEA@baster?$AA@",
+          "va": "0x1017ba98",
+          "size": 7
+        },
+        {
+          "symbol": "?g_nWaypoint_search_gen@@3HA",
+          "va": "0x101859f8",
+          "size": 4
+        },
+        {
+          "symbol": "?g_nMarkedWaypointGeneration@@3HA",
+          "va": "0x101859fc",
+          "size": 4
+        },
+        {
+          "symbol": "_g_waypointVars",
+          "va": "0x10185a00",
+          "size": 48
+        },
+        {
+          "symbol": "_g_spawnMins",
+          "va": "0x10188af0",
+          "size": 12
+        },
+        {
+          "symbol": "_g_spawnMaxs",
+          "va": "0x10188afc",
+          "size": 12
+        },
+        {
+          "symbol": "_g_nRLauncher_last_fire_frame",
+          "va": "0x10190d4c",
+          "size": 4
+        },
+        {
+          "symbol": "_g_cvar_pl_slicfriction",
+          "va": "0x101914d8",
+          "size": 40
+        },
+        {
+          "symbol": "_g_cvar_pl_edgefriction",
+          "va": "0x10191500",
+          "size": 40
+        },
+        {
+          "symbol": "_g_playerHullMins",
+          "va": "0x10191820",
+          "size": 12
+        },
+        {
+          "symbol": "_g_playerHullMaxs",
+          "va": "0x1019182c",
+          "size": 12
+        },
+        {
+          "symbol": "_g_narrowHullMins",
+          "va": "0x10191838",
+          "size": 12
+        },
+        {
+          "symbol": "_g_narrowHullMaxs",
+          "va": "0x10191844",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BA@HBHA@pl_edgefriction?$AA@",
+          "va": "0x101919b4",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_04KIIB@0?425?$AA@",
+          "va": "0x101919c4",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0BA@EEPG@pl_slicfriction?$AA@",
+          "va": "0x101919cc",
+          "size": 16
+        },
+        {
+          "symbol": "?g_windowCallbacks@@3PAPAXA",
+          "va": "0x101930c0",
+          "size": 8
+        },
+        {
+          "symbol": "_g_nApp_active",
+          "va": "0x10193118",
+          "size": 4
+        },
+        {
+          "symbol": "_g_cvar_joy_YawThreshold",
+          "va": "0x10193768",
+          "size": 40
+        },
+        {
+          "symbol": "??_C@_0BB@LOIE@joy_YawThreshold?$AA@",
+          "va": "0x10193910",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_04JDHO@0?415?$AA@",
+          "va": "0x1019394c",
+          "size": 5
+        },
+        {
+          "symbol": "_g_cvar_Paused",
+          "va": "0x101970d0",
+          "size": 40
+        },
+        {
+          "symbol": "??_C@_06PKIJ@Paused?$AA@",
+          "va": "0x10197504",
+          "size": 7
+        },
+        {
+          "symbol": "?g_effectIdentity@@3PAY02MA",
+          "va": "0x10199ae0",
+          "size": 36
+        },
+        {
+          "symbol": "_g_dwFloat_nan_exponent_mask",
+          "va": "0x10199b04",
+          "size": 4
         }
       ]
     }

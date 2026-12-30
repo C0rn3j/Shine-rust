@@ -5,7 +5,6 @@
 #include "path_host.h"
 #include "console_variables.h"
 #include "ideal_cache.h"
-#include "client_snapshot.h" // Preserve VC6's scheduling of the subscription iterators.
 
 extern "C" {
 extern char g_szEmptyString[];

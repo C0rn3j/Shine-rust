@@ -11,8 +11,7 @@ extern NetworkCvar g_cvar_VirtuSphere, g_cvar_VirtuSphere_go_forward;
 extern NetworkCvar g_cvar_VirtuSphere_smooth_move, g_cvar_pl_smooth_move;
 extern NetworkCvar g_cvar_pl_WaterFriction, g_cvar_pl_FlightFriction;
 int __cdecl abs(int);
-extern float g_flPlayerHullMinX, g_flPlayerHullMinY, g_flPlayerHullMinZ;
-extern float g_flPlayerHullMaxX, g_flPlayerHullMaxY, g_flPlayerHullMaxZ;
+extern float g_playerHullMins[3], g_playerHullMaxs[3];
 extern int g_nBotHullRadius, g_nBotHullMinZ, g_nPlayer_move_step_counter;
 extern float g_flTestBrushBestDepth;
 extern unsigned g_aFastSqrtMantissaTable[];
@@ -577,11 +576,11 @@ void CPlayerMoveLocals::CheckPlayerWaterLevel() {
 
 void CPlayerMoveLocals::SetPlayerMovementBounds() {
     if (!g_nBotHullRadius && !g_nBotHullMinZ) {
-        pm->mins[0] = g_flPlayerHullMinX;
-        pm->mins[1] = g_flPlayerHullMinY;
-        pm->mins[2] = g_flPlayerHullMinZ;
-        pm->maxs[0] = g_flPlayerHullMaxX;
-        pm->maxs[1] = g_flPlayerHullMaxY;
+        pm->mins[0] = g_playerHullMins[0];
+        pm->mins[1] = g_playerHullMins[1];
+        pm->mins[2] = g_playerHullMins[2];
+        pm->maxs[0] = g_playerHullMaxs[0];
+        pm->maxs[1] = g_playerHullMaxs[1];
     } else {
         int radius = g_nBotHullRadius;
         if (!radius) radius = 16;
@@ -604,7 +603,7 @@ void CPlayerMoveLocals::SetPlayerMovementBounds() {
     if (pm->cmd.up < 0) {
         pm->ps->movementFlags |= PMF_DUCKED;
     } else if (pm->ps->movementFlags & PMF_DUCKED) {
-        pm->maxs[2] = g_flPlayerHullMaxZ;
+        pm->maxs[2] = g_playerHullMaxs[2];
         ServerTraceResult tr;
         tr = pm->trace(pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin,
                        pm->ps->clientEntityIndex, pm->traceMask, 0);
@@ -612,10 +611,10 @@ void CPlayerMoveLocals::SetPlayerMovementBounds() {
             pm->ps->movementFlags &= ~PMF_DUCKED;
     }
     if (pm->ps->movementFlags & PMF_DUCKED) {
-        pm->maxs[2] = g_flPlayerHullMaxZ * 0.5f;
+        pm->maxs[2] = g_playerHullMaxs[2] * 0.5f;
         pm->ps->viewHeight = 35;
     } else {
-        pm->maxs[2] = g_flPlayerHullMaxZ;
+        pm->maxs[2] = g_playerHullMaxs[2];
         pm->ps->viewHeight = 55;
     }
 }

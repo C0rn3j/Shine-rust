@@ -193,6 +193,12 @@ matches `RendOGL.dll` exactly.
 
 ### 2.3 `ProjectClippedDecalOntoWorld` (`0x10128cd0`) & `BuildClippedBrushWinding` (`0x101289d0`)
 
+The [engine C++ implementation](../decomp/src/ShineEng/world_brush.cpp)
+alternates two point buffers during clipping. A clip pass rejects an input
+of 62 or more points. When a completed fragment would exceed the output
+point budget, the writer drops the entire fragment and leaves both counters
+unchanged.
+
 - `ProjectClippedDecalOntoWorld` (`__thiscall`) collects up to 64 BSP surfaces
   inside the swept quad AABB (`CollectBspNodesInBoxRecursive`) and builds
   `num_sides + 2` clip planes:

@@ -78,6 +78,7 @@ struct ShineBspNode {
 };
 
 struct BspMaterial;
+struct DecalFragment;
 
 struct BspFace {
     int field00, type;
@@ -207,6 +208,9 @@ struct CWorldCollision {
     int WorldCollectBoxLeaves(const float*, const float*, int*, int, int*);
     void CollectBspNodesInBoxRecursive(ShineBspNode*, const float*, const float*,
                                       BspFace**, int, int*, const float*, BspMaterial**);
+    void BuildClippedBrushWinding(int, Vector3 (*)[256], int, const Vector3*, const float*,
+                                  int, Vector3*, int, DecalFragment*, int*, int*, const float*, const float*);
+    int ProjectClippedDecalOntoWorld(int, const Vector3*, const float*, int, Vector3*, int, DecalFragment*);
     unsigned GetWorldSoundEnvironmentAtPosition(const float*, int);
     unsigned GetWorldLeafSoundEnvironment(const float*, int);
     int GetObjectSoundEnvironmentStub(const float*, int, const float*, const float*);
