@@ -716,6 +716,7 @@ def addresses(config):
         "?Slot04@OGLFaceRenderElement@@UAEXXZ": 0x200314F0,
         "?Slot04@OGLCurveRenderElement@@UAEXXZ": 0x2002B380,
         "??_7OGLWorldModelRenderElement@@6B@": 0x2008FA70,
+        "??_7OGLTerrain@@6B@": 0x2008FF1C,
         "??_7OGLSkyZoneRenderElement@@6B@": 0x200906A8,
         "?Slot04@OGLWorldModelRenderElement@@UAEXXZ": 0x20032350,
         "?ResolveBspSurfaceMaterials@OGLBspModel@@QAEXXZ": 0x20012600,

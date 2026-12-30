@@ -11985,6 +11985,26 @@
       ]
     },
     {
+      "source": "src/RendOGL/terrain_ctor.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTerrain::OGLTerrain",
+          "symbol": "??0OGLTerrain@@QAE@XZ",
+          "va": "0x20023d60",
+          "end_va": "0x20023e59"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/window_destroy.cpp",
       "flags": [
         "/nologo",

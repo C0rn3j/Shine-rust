@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "29bbb853fa3f0389e2f6ae80db854bba5962edb0",
+  "revision": "668dc02cc2c020b0fe4335e6519a92168b25effc",
   "targets": [
     {
       "name": "RendOGL",
@@ -21174,6 +21174,32 @@
               "raw_matched_bytes": 206,
               "masked_matched_bytes": 222,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/terrain_ctor.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTerrain::OGLTerrain",
+              "va": "0x20023d60",
+              "end_va": "0x20023e59",
+              "orig_bytes": 249,
+              "comp_bytes": 249,
+              "raw_matched_bytes": 245,
+              "masked_matched_bytes": 249,
+              "reloc_bytes": 4,
               "exact": true,
               "status": "match"
             }
