@@ -221,6 +221,15 @@ Server uses `slot = 0` (`0x10188b08..0x10188d84`, callbacks `OnPlayerWeaponHolst
 
 ### Client Viewmodel & Pickup Prediction
 
+The [client animation code](../decomp/src/ShineEng/client_animation.cpp)
+selects locomotion before both holster and draw. At `10011370` it tests
+contents bit `0x20` 48 units above the object, then checks horizontal speed
+against 5. Swimming takes precedence over standing. Faster motion uses
+the predicted movement direction for the local player and `origin2[4]`
+for remote objects. Draw completion (`10010180`) consumes a nonnegative
+pending weapon or falls back to ID 0, selects a weapon animation from
+slot 0 flag `0x200`, and refreshes the attachment.
+
 - **Local first-person prediction**: `CClientGame::ClientUpdateLocalPlayerWeaponModel` (`0x10016270`) copies `predicted_ps.aStats`/`aAmmo` and fire button state into `g_Temp_weapon_predict_ps` / `g_Temp_weapon_predict_entity` (`BuildTempClientPlayerModelState` `0x10016190`), sets `g_pClient_weapon_predict_ps = player_obj`, runs `DispatchPlayerWeaponAction` (animating draw/holster/fire/reload locally while `FireWeapon*` checks `g_pClient_weapon_predict_ps == NULL` to skip hitscan/projectile/ammo mutations), and copies `viewmodel_anim_state` + bone overrides into `pView_player_entity->anim_state` (`CopyClientModelStateBlocks` `0x10015f10`).
 - **Autopickup client prediction**: `ClientPredictItemPickup` (`0x10012730`) emits local event `0x3b` → `ClientDispatchSnapshotEvent` (`0x10008e40`) → `CClientGame::ClientSelectWeaponAndNotify` (`0x10009f00`), which updates `g_nHud_pickup_icon_handle` (`0x10299bd4`), prints the localized pickup name, and—when `nItem_type == 1`, `predicted_ps.nAutoswitch != 0`, and `predicted_ps.aStats[2] != weapon_index`—immediately triggers 3P `ClientStartWeaponSwitchAnimation` and mirrors `aStats[1]` into `g_Temp_weapon_predict_ps`.
 - **Snapshot 3P switching**: `ClientTransitionSnapshotObjectState` (`0x1000df10`) compares incoming `bWeapon` / `bWeapon_switch` (`CEntityNetState`, populated by `PlayerStateToClientEntityState` `0x1011e900`). A changed non-negative `bWeapon_switch` starts `ClientStartWeaponSwitchAnimation` → `ClientOnWeaponHolsterAnimComplete` (swaps 3P hands model via `ClientSetWeaponAttachmentFromPending` `0x1000fe60`) → `ClientStartWeaponDrawAnimation` → `ClientOnWeaponDrawAnimComplete`.

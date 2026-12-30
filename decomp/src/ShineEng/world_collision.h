@@ -187,6 +187,7 @@ struct CWorldCollision {
     float sphereRadius;
 
     CWorldCollision() : headnode(0) {}
+    void RegisterMapNoAreasVariable();
     int WorldBspSubtreeIntersectsLeafMask(int, const unsigned char*);
     int WorldBspSubtreeIntersectsLeafMaskDuplicate(int, const unsigned char*);
     void WorldInitializeInlineModels(int);

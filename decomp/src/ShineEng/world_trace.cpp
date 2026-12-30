@@ -1,4 +1,5 @@
 #include "world_collision.h"
+#include "client_animation.h"
 #include "guard.h"
 
 extern "C" {
@@ -18,10 +19,6 @@ extern ShineCollisionPlane* g_pTestBrushBestPlane;
 void AnglesToForwardRightUpVectors(const float*, float*, float*, float*);
 int CheckBspPlaneSphereHalfspace(const float*, float, const ShineCollisionPlane*);
 
-struct CCObject {
-    unsigned char fields00[0x94];
-    unsigned char modelIndex;
-};
 
 struct LeafCollisionObject {
     typedef void (LeafCollisionObject::*Sweep)(ServerMoveClipWorkspace*, const float*, const float*,

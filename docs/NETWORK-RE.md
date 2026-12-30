@@ -775,6 +775,14 @@ the baseline and decodes subsequent 16-byte records in stack storage before
 copying four words to client state. The skipped byte in those destinations is
 not initialized by the decoder itself; whether this matters is unverified.
 
+The [server command reader](../decomp/src/ShineEng/server_client_move.cpp)
+asserts a count of 1–63 and decodes each command against its predecessor.
+It timestamps the acknowledged frame in slot `lastServerMessage & 31`
+even for inactive clients. Inactive clients then lose their delta baseline
+and return. Active clients skip commands with timestamps later than the
+last command in the batch; each accepted command goes through `1004d940`,
+which also handles bot movement.
+
 Further tracing identifies +4/+6/+8 as encoded view-angle components:
 `ClientInputBuildUserCommand` (`1001c340`) converts three client view angles
 into 16-bit values, and `FUN_10122530` adds per-axis offsets and converts them

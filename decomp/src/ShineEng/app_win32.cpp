@@ -6,6 +6,8 @@
 #include "sound_dispatch.h"
 #include "cd_audio.h"
 #include "config.h"
+#include "world_collision.h"
+#include "loading_text.h"
 #include "guard.h"
 
 struct _iobuf;
@@ -371,13 +373,8 @@ struct ProfileStrings : StringTable {
 struct AppStringPool {
     void InitializeGlobalBuffer();
 };
-#include "loading_text.h"
-struct AppWorld {
-    void RegisterMapNoAreasVariable();
-};
 extern AppStringPool g_appStringPool;
 extern AppHud g_appHud;
-extern AppWorld g_appWorld;
 extern int g_sqrtTableReady;
 extern "C" {
 extern ProfileStrings g_profiles;
@@ -466,7 +463,7 @@ void CRealShineApp::InitDevices(int argc, char** argv) {
             g_cdAudio.MciInitializeCdAudio();
         }
         g_pEngineHost->PrintFormatted(4, "World init...\n");
-        g_appWorld.RegisterMapNoAreasVariable();
+        g_worldCollision.RegisterMapNoAreasVariable();
         if (g_clientRuntime.enabled) {
             g_pEngineHost->PrintFormatted(4, "Interface init...\n");
             g_appScreen.ClientSetAndDrawLoadingText(Localized(NameHandle("InterfaceInit", 0)),

@@ -8,10 +8,24 @@ struct CSMovedObject;
 
 struct IdealStringPool {
     void ServerInitializeGameImportsAndItemCount();
+    void ServerCallActiveObjectVirtual74();
     char* InternStringAndDecodeNewlines(char*);
     int ServerBroadcastSoundMessage(char*, int, unsigned, CEntity*, float*, float*, float*, int, int);
     int ServerQueueClientOpcode13String(CClient*, char*, unsigned, int);
     int EntityLoadAndSpawnMapEntities(char*);
+};
+
+struct CUserCmd;
+struct CPlayerMove;
+struct ClientMovementProcessor {
+    void ServerUpdateClientButtonState(CEntity*, CUserCmd*);
+    void ServerProcessRecentPlayerEvents(CEntity*, int);
+    void ServerDispatchUniqueMovementTouches(CEntity*, CPlayerMove*);
+    int ServerCheckClientInactivity(CEntity*, CUserCmd*);
+    void ServerProcessClientMoveCommand(CEntity*, CUserCmd*);
+    void ServerReadDeltaMoveCommands(CClient*, int);
+    void ServerApplyClientUserInfo(CClient*, char*);
+    void EmitPlayerFootstepOrActionEvent(int);
 };
 
 struct ServerMovement {

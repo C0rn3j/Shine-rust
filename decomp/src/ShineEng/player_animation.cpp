@@ -1,7 +1,7 @@
 #include "entity_client.h"
 #include "item_defs.h"
 #include "startup.h"
-#include "server_trace.h"
+#include "server_movement.h"
 #include "network_schedule.h"
 #include "server_services.h"
 #include "world_events.h"
@@ -42,9 +42,6 @@ struct IntermissionTask {
 };
 struct IntermissionRules : IdealServerRules {
     IntermissionTask* currentTask;
-};
-struct ClientMovementProcessor {
-    void ServerProcessClientMoveCommand(CEntity*, CUserCmd*);
 };
 extern ClientMovementProcessor g_clientMovementProcessor;
 struct PlayerLocalizer {

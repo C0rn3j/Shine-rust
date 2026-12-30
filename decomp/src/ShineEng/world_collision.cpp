@@ -16,6 +16,10 @@ struct BspMaterial {
     unsigned flags;
 };
 
+void CWorldCollision::RegisterMapNoAreasVariable() {
+    g_cvar_map_noareas.ConsoleVariableRegister();
+}
+
 static inline void ClearConnections(EngineSlvBspCollisionFields::Connections& connections) {
     memset(connections.data, 0, connections.count * sizeof(int));
 }

@@ -1,4 +1,5 @@
 #include "entity_client.h"
+#include "server_movement.h"
 #include "startup.h"
 #include "registration_targets.h"
 
@@ -20,9 +21,6 @@ void* __cdecl memset(void*, int, unsigned);
 }
 #pragma intrinsic(strcpy, strcat, memset)
 
-struct ClientMovementProcessor {
-    void ServerProcessClientMoveCommand(CEntity*, CUserCmd*);
-};
 extern ClientMovementProcessor g_clientMovementProcessor;
 extern ShineIntrusiveLink g_botList;
 ShineTypedFieldDescriptor g_botAiFields[] = {
