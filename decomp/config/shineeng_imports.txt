@@ -1,0 +1,242 @@
+# Descriptor order. Rows are in hint/name pool order: IAT slot, hint, name.
+# The DLL marker locates the module name in that pool. Ordinal imports have no hint.
+
+[WINMM.dll]
+13   148  timeBeginPeriod
+17   150  timeGetDevCaps
+18   149  timeEndPeriod
+19   152  timeGetTime
+22   186  waveOutPrepareHeader
+21   184  waveOutOpen
+23   172  waveOutClose
+ 0   192  waveOutUnprepareHeader
+20   188  waveOutRestart
+10   185  waveOutPause
+ 1   187  waveOutReset
+ 2   193  waveOutWrite
+ 3    51  mciSendCommandA
+ 4   114  mixerSetControlDetails
+ 5   102  mixerGetControlDetailsA
+ 6   111  mixerGetNumDevs
+ 7   101  mixerClose
+ 8   113  mixerOpen
+ 9   104  mixerGetDevCapsA
+11   109  mixerGetLineInfoA
+12   107  mixerGetLineControlsA
+14    27  joyGetDevCapsA
+15    31  joyGetPosEx
+16    29  joyGetNumDevs
+DLL
+
+[COMCTL32.dll]
+ 0  ordinal 17
+DLL
+
+[Shine.exe]
+ 1     1  EXEget_lpCmdLine
+ 0     2  EXEget_nCmdShow
+DLL
+
+[KERNEL32.dll]
+17   365  GetTickCount
+16    87  DeleteFileA
+15   392  GlobalFree
+14   403  GlobalUnlock
+12   395  GlobalHandle
+ 1   396  GlobalLock
+20   385  GlobalAlloc
+21   318  GetProcAddress
+11   450  LoadLibraryA
+10   202  GetCommandLineA
+ 9   250  GetCurrentThreadId
+ 3   699  VirtualAlloc
+ 4   703  VirtualFree
+ 2   347  GetSystemInfo
+ 0    49  CreateEventA
+18   180  FreeLibrary
+19   662  Sleep
+13   518  QueryPerformanceCounter
+ 5   519  QueryPerformanceFrequency
+ 6   260  GetDriveTypeA
+ 7   206  GetComputerNameA
+ 8   397  GlobalMemoryStatus
+DLL
+
+[USER32.dll]
+ 0   580  SetRect
+ 1   253  GetDC
+ 2   476  PeekMessageA
+ 3   515  ReleaseDC
+ 4   240  GetClientRect
+ 5   603  SetWindowPos
+ 6   132  DefWindowProcA
+ 7    21  CallNextHookEx
+ 8   382  IsCharAlphaNumericA
+ 9   559  SetFocus
+10   657  UpdateWindow
+11   618  ShowWindow
+12   532  SendMessageA
+13   610  SetWindowsHookExA
+38    89  CreateWindowExA
+37   499  RegisterClassExA
+36   410  LoadCursorA
+35   414  LoadIconA
+34   142  DestroyWindow
+33   543  SetCaretPos
+32   606  SetWindowTextA
+31   350  GetWindowTextA
+30   446  MessageBoxA
+29   625  SystemParametersInfoA
+28   512  RegisterWindowMessageA
+27   614  ShowCursor
+26    59  ClipCursor
+25   541  SetCapture
+24   552  SetCursorPos
+23   348  GetWindowRect
+22   326  GetSystemMetrics
+21   514  ReleaseCapture
+20   252  GetCursorPos
+19   458  MsgWaitForMultipleObjects
+18   149  DispatchMessageA
+17   642  TranslateMessage
+16   550  SetCursor
+15   227  GetAsyncKeyState
+14   684  wsprintfA
+DLL
+
+[GDI32.dll]
+ 8   513  StretchDIBits
+ 0   495  SetStretchBltMode
+ 7   455  SelectObject
+ 1    47  CreateDIBSection
+ 2    42  CreateCompatibleDC
+ 3    80  DeleteDC
+ 4    17  BitBlt
+ 5    41  CreateCompatibleBitmap
+ 6   522  UpdateColors
+ 9   428  RealizePalette
+10   456  SelectPalette
+11   292  GetDIBits
+12   335  GetObjectA
+13   351  GetStockObject
+DLL
+
+[ADVAPI32.dll]
+ 3   347  RegCloseKey
+ 2   390  RegSetValueExA
+ 1   351  RegCreateKeyExA
+ 0   215  GetUserNameA
+DLL
+
+[ole32.dll]
+ 2    83  CoUninitialize
+ 1    13  CoCreateInstance
+ 0    45  CoInitialize
+DLL
+
+[AVIFIL32.dll]
+12    14  AVIFileInit
+20    54  AVIStreamSetFormat
+19    22  AVIMakeCompressedStream
+18    28  AVISaveOptions
+17     6  AVIFileCreateStreamA
+16    16  AVIFileOpenA
+ 0    57  AVIStreamWrite
+15     9  AVIFileExit
+14    19  AVIFileRelease
+ 1    52  AVIStreamRelease
+13    43  AVIStreamInfoA
+ 2    10  AVIFileGetStream
+11    56  AVIStreamTimeToSample
+10    53  AVIStreamSampleToTime
+ 9    39  AVIStreamGetFrame
+ 8    41  AVIStreamGetFrameOpen
+ 7    51  AVIStreamReadFormat
+ 6    55  AVIStreamStart
+ 5    45  AVIStreamLength
+ 4    40  AVIStreamGetFrameClose
+ 3    49  AVIStreamRead
+DLL
+
+[MSVFW32.dll]
+ 0  ordinal 2
+DLL
+
+[MSVCRT.dll]
+69   241  _ftol
+70    73  __CxxFrameHandler
+71    65  _CxxThrowException
+72   573  atoi
+61   657  malloc
+62   690  sprintf
+52   678  rand
+57   693  sscanf
+58   705  strncpy
+41   695  strchr
+40   588  fclose
+39   591  fflush
+38   600  fprintf
+37   458  _strtime
+36   599  fopen
+35   729  vfprintf
+34   614  fwrite
+33   605  fread
+32   711  strtok
+31   709  strstr
+30   676  qsort
+29   732  vsprintf
+28   226  _findnext
+27   612  ftell
+26   610  fseek
+25   224  _findfirst
+24   712  strtol
+23   664  memmove
+22   704  strncmp
+21   386  _mkdir
+20   609  fscanf
+19   597  floor
+18   577  ceil
+17   453  _strnicmp
+16   459  _strupr
+15   592  fgetc
+14   446  _strdate
+13   627  isdigit
+12   724  toupper
+11   451  _strlwr
+10   572  atof
+ 9   606  free
+ 8   707  strrchr
+ 7   402  _purecall
+ 6   585  exit
+ 5   700  strerror
+ 4   200  _errno
+ 3   249  _getcwd
+67    59  _CIpow
+66   202  _except_handler3
+65   692  srand
+64   183  _controlfp
+63   409  _rmdir
+51   449  _stricmp
+50   703  strncat
+60    49  _CIacos
+59    98  __p___argc
+ 2    99  __p___argv
+ 1   594  fgets
+56   708  strspn
+55   602  fputs
+DLL
+54    14  ??1type_info@@UAE@XZ
+53    85  __dllonexit
+45   390  _onexit
+44    46  ?terminate@@YAXXZ
+43   271  _initterm
+68   157  _adjust_fdiv
+unused tiff.dll
+unused ijl15.dll
+unused png.dll
+42   445  _strcmpi
+ 0   240  _ftime
+49   447  _strdup
+48   179  _close
+47   535  _write
+46   391  _open

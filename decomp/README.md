@@ -103,8 +103,27 @@ initializer table. It also checks the PE `HIGHLOW` sites in the verified
 code, exception records, initialized data and initializer table against
 the absolute COFF relocations. Shared literals count once in linked data
 coverage. Overlapping function or unwind code ranges fail verification.
-This checks code at assigned addresses. A complete link
-also needs the remaining code, original data layout, imports and PE metadata.
+
+[`link_shineeng.py`](scripts/link_shineeng.py) places the rebuilt COFF
+sections, including their compiler alignment and pooled literals, into a
+separate file image. It uses the [import manifest](config/shineeng_imports.txt),
+`ShineEng.def`, the VC6 linker DOS stub and the project icon to regenerate
+the PE headers, imports, exports and resources. The link stage runs without
+reading `Bin/ShineEng.dll`. The comparison stage then checks every assigned
+byte and base relocation against that reference.
+
+```sh
+python3 scripts/link_shineeng.py --partial --gaps build/ShineEng/gaps.json
+python3 scripts/test-link-shineeng.py
+```
+
+Use a fresh path for `--gaps`. Ranges are half-open **file offsets**.
+Unassigned bytes remain gaps even when the reference byte happens to be
+zero. File coverage includes section alignment and reserved space. The
+relocation directory remains unassigned until enough sites are available
+to construct it. Without `--partial` the tool fails on any gap.
+`--output build/ShineEng/ShineEng.dll` requires a complete byte-for-byte
+match and refuses to overwrite a file. The current link is incomplete.
 
 The [registration units](src/ShineEng/registration/) use `/GX` for the
 exception-aware CRT array iterators. VC6 numbers its `_$E` helpers locally;
