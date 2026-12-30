@@ -358,9 +358,10 @@
       ],
       "evidence": [
         "src/frontend/map_view/sim_effects.rs::mark_fragments_use_exposed_centres_and_evict_whole_groups",
+        "src/frontend/map_view/sim_effects.rs::pulser_mark_keeps_radians_wide_until_sine",
         "src/frontend/map_view/sim_effects.rs::zero_angle_mark_uses_first_perpendicular_axis_for_v"
       ],
-      "notes": "Samples the visibility cluster at each clipped polygon's centroid plus the impact normal. Exact randomized orientation and clipping across arbitrary brush geometry remain unverified."
+      "notes": "Preserves rotation in degrees through projection. Samples the visibility cluster at each clipped polygon's centroid plus the impact normal. Clipping across arbitrary brush geometry remains unverified."
     },
     "0xc460": {
       "implementation": "candidate",
@@ -479,6 +480,18 @@
         "src/frontend/map_view/tests/movers_portals.rs::spawn_player_gibs_creates_type6_gib_fragments"
       ],
       "notes": "Live and demo event 47 fragment creation. Native fragment physics and random draws are approximate."
+    },
+    "0x13c40": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render/effects.rs::render_curved_effects"
+      ],
+      "evidence": [
+        "docs/LAB_RENDERING.md"
+      ],
+      "notes": "Projectiles09 matches both saved frames on Legacy and Modern. The segment side vector retains X in extended precision and spills Y and Z around normalization."
     },
     "0x14010": {
       "implementation": "candidate",

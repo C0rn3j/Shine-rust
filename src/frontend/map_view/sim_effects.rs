@@ -31,8 +31,8 @@ fn mark_fragments_use_exposed_centres_and_evict_whole_groups() {
 // VectorConstructPerpendicular (0x101492b0) projects the least aligned
 // coordinate axis onto the plane. ClientProjectSurfaceMark (0x1000ad30)
 // rotates that vector for V, then derives U from normal × V.
-fn mark_axes(n: [f32; 3], angle: f32) -> ([f32; 3], [f32; 3]) {
-    mark_axes_from_rotation(n, angle.sin_cos())
+fn mark_axes(n: [f32; 3], degrees: f32) -> ([f32; 3], [f32; 3]) {
+    mark_axes_from_rotation(n, super::render_surfaces::axis_sin_cos(degrees))
 }
 
 fn mark_axes_from_rotation(n: [f32; 3], (s, c): (f32, f32)) -> ([f32; 3], [f32; 3]) {
@@ -147,6 +147,13 @@ fn clip_mark_poly_x87(poly: Vec<[f32; 3]>, pn: [f32; 3], pd: f32) -> Vec<[f32; 3
 }
 
 #[test]
+fn pulser_mark_keeps_radians_wide_until_sine() {
+    // Projectiles09, frame 18: the mark's V axis follows the rotated X axis.
+    let (_, v) = mark_axes([0., 0., 1.], 182.51045);
+    assert_eq!(v[1].to_bits(), 0xbd33_6959);
+}
+
+#[test]
 fn zero_angle_mark_uses_first_perpendicular_axis_for_v() {
     let x = [1.0, 0.0, 0.0];
     assert_eq!(mark_axes([0.0, -1.0, 0.0], 0.0), ([0.0, 0.0, 1.0], x));
@@ -158,7 +165,7 @@ fn mark_clip_planes_and_x87_clip_produce_consistent_quad_winding() {
     let origin = [2850.0, 2210.0, 0.0];
     let n = [0.0, 0.0, 1.0];
     let radius = 34.0;
-    let (u, v) = mark_axes(n, 0.6);
+    let (u, v) = mark_axes(n, 0.6_f32.to_degrees());
     let planes = mark_clip_planes(origin, n, radius, u, v);
     // Side planes should be unit length and parallel to Z=0; top/bottom planes face +/-n.
     for &(pn, _) in &planes[..4] {
@@ -355,7 +362,7 @@ impl LoadedMap {
         }
         if marks {
             self.project_resolved_mark(hit, n, 8., SurfaceMarkKind::Bullet, [1.; 4],
-                time, self.impact_anims.mark_bullet, (rotation as f32 * 0.010986663).to_radians());
+                time, self.impact_anims.mark_bullet, rotation as f32 * 0.010986663);
         }
         (origin, smoke)
     }
@@ -726,7 +733,7 @@ impl LoadedMap {
         let angle = rng.next_value() as f32 * f32::from_bits(0x3c34_0168);
         let (radius, effects, count) = if weapon == 5 { (50., 2, 8) } else { (30., 3, 5) };
         self.project_resolved_mark(origin, normal, radius, SurfaceMarkKind::Burn,
-            [1.; 4], time, self.impact_anims.mark_burn, angle.to_radians());
+            [1.; 4], time, self.impact_anims.mark_burn, angle);
         for _ in 0..effects { rng.next_value(); }
         let mut frags = self.debris_fragments.borrow_mut();
         for _ in 0..count {
@@ -932,7 +939,7 @@ impl LoadedMap {
             if count > 8 {
                 let degrees = rng.next_value() as f32 * f32::from_bits(0x3c34_0168);
                 self.project_resolved_mark(end, normal, 16., SurfaceMarkKind::Bullet, [1.; 4],
-                    time_sec, self.impact_anims.mark_bullet, degrees.to_radians());
+                    time_sec, self.impact_anims.mark_bullet, degrees);
             }
             return;
         }
@@ -1180,7 +1187,7 @@ impl LoadedMap {
         let radius_roll = rng.next_value();
         self.push_hb_wave(origin, normal, time_sec, rng.next_value(), radius_roll);
         self.project_resolved_mark(origin, normal, 16., SurfaceMarkKind::HyperBlaster,
-            [1.; 4], time_sec, self.impact_anims.mark_hb, degrees.to_radians());
+            [1.; 4], time_sec, self.impact_anims.mark_hb, degrees);
     }
 
     fn push_hb_wave(&self, origin: [f32; 3], normal: [f32; 3], time_sec: f32, r0: u32, r1: u32) {
@@ -1423,7 +1430,7 @@ impl LoadedMap {
         let rot_angle = if matches!(kind, SurfaceMarkKind::BloodFlow | SurfaceMarkKind::OilFlow) {
             pool_angle(roll)
         } else {
-            (roll as f32 / 32767.0) * std::f32::consts::TAU
+            roll as f32 * f32::from_bits(0x3c34_0168)
         };
         self.break_seed.set(seed);
         self.project_resolved_mark(origin, normal, radius, kind, color, spawn_time, tex_id, rot_angle);
@@ -1435,7 +1442,7 @@ impl LoadedMap {
     ) {
         if let Some(&tex_id) = self.impact_anims.mark_blood.get(variant) {
             self.project_resolved_mark(origin, normal, radius, SurfaceMarkKind::Blood, [1.0; 4],
-                self.last_time.get(), tex_id, angle_deg.to_radians());
+                self.last_time.get(), tex_id, angle_deg);
         }
     }
 
@@ -1464,7 +1471,7 @@ impl LoadedMap {
             let (u, v) = mark_axes(n, rot_angle);
             self.clip_mark_in_basis(origin, n, radius, u, v)
         } else {
-            self.clip_surface_mark_polys(origin, normal, radius, rot_angle)
+            self.clip_surface_mark_polys(origin, normal, radius, rot_angle.to_radians())
         };
         if polygons.is_empty() {
             return;
@@ -1514,5 +1521,5 @@ impl LoadedMap {
 
 // ShineEng 0x10013f31 stores rand() * 0x3bb40168 as degrees.
 fn pool_angle(roll: u32) -> f32 {
-    (roll as f32 * f32::from_bits(0x3bb4_0168)).to_radians()
+    roll as f32 * f32::from_bits(0x3bb4_0168)
 }

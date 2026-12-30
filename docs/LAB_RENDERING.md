@@ -4,16 +4,17 @@ Fresh full-suite re-run against the current 871 KB spine/z-fighting-fixed
 `EffectLab.slv` (**304 generated bays**: 299 non-missing + 5 in the `Missing`
 room; release binaries built from current `src/`):
 
-- **Standard sweep (`target/verify-final-std` replaying `target/lab-full-std`):**
-  **286 of 299 matched exactly** (`0/0 · 0/0 · 0`), **13 bays differed**, and
+- **Standard sweep (`target/verify-final-std` plus the 52-bay decal replay
+  `target/px9-b` against `target/lab-full-std`):**
+  **287 of 299 matched exactly** (`0/0 · 0/0 · 0`), **12 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
   with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
-  Breakdown of the 13 differing standard bays: 8 `Animation01–08` (`Morph`
+  Breakdown of the 12 differing standard bays: 8 `Animation01–08` (`Morph`
   `NoDeformEdges` OG UB; `Animation08` `7/12` `max=1` sits on the adjacent
-  `Animation07` edge) and 5 1–2 px residuals (`Physics02`, `Sprays02`,
-  `Projectiles02`, `Projectiles05`, `Projectiles09`). All 23 `Players` bays
+  `Animation07` edge) and four single-pixel residuals (`Physics02`, `Sprays02`,
+  `Projectiles02`, `Projectiles05`). All 23 `Players` bays
   and all 8 `Particles` bays match `0/0 · 0/0 · 0`.
 - **Enhanced stencil-shadow sweep (`target/verify-final-enh` replaying
   `target/lab-full-enh`, 56 model bays + `Materials44` control = 57 bays):**
@@ -159,12 +160,16 @@ room; release binaries built from current `src/`):
       (`BlasterExplode`) `0/1 → 0/0 · 0/0`**, **`Players20` std
       `1/0 → 0/0 · 0/0`**, **`Projectiles05` std `2/0 → 1/0`**, and
       **`Projectiles09` std `3/0 → 2/0`**.
-    - Remaining 1–2 px residuals: `Physics02` (`1/0`, `max=49` at `(48, 357)`,
+    - `Projectiles09` matches both frames exactly with degree-based mark
+      rotation (`RotatePointAroundAxisDegrees`, `0x10148c20`) and the side
+      vector rounding from `ClientDrawViewFacingSpriteSegment` (`0x10013c40`).
+      X stays wide while Y and Z are stored as floats before and after
+      normalization. The length calculation multiplies wide Z by stored Z.
+    - Remaining single-pixel residuals: `Physics02` (`1/0`, `max=49` at `(48, 357)`,
       pedestal edge passing `0.00018 px` from pixel center), `Sprays02` (`1/0`,
       `max=3` at `(48, 357)`), `Projectiles02` std+enh (`1/0`, `max=1` at
       `(312, 111)` on the grenade metallic rim), `Projectiles05` std (`1/0`,
-      `max=1` at `(369, 141)`) & enh (`1/0`, `max=1` at `(386, 171)`), and
-      `Projectiles09` std (`2/0`, `max=1` at `(242, 158)` and `(430, 178)`).
+      `max=1` at `(369, 141)`) & enh (`1/0`, `max=1` at `(386, 171)`).
 
 Prior milestone baseline notes (before `82931853` row reorganization):
 **254 of 254 previously verified standard bays matched across both saved
@@ -1055,7 +1060,7 @@ HBExp1 at Y=244, despite the server collision at Y=251.9875.
 - [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles07 `BlasterExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles08 `SonicExplode` — 0/0 · 0/0 · 0
-- [ ] Projectiles09 `PulserRibbon` — 2/0 · 2/0 · 2
+- [x] Projectiles09 `PulserRibbon` — 0/0 · 0/0 · 0
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
 
 `target/p115-110` and `target/p115-112` matched Projectiles09 with and

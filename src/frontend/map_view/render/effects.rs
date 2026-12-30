@@ -2115,13 +2115,16 @@ impl LoadedMap {
                         f64::from(curr[2]) - f64::from(prev[2]),
                     ];
                     let sx = view_to_b[2] * seg[1] - view_to_b[1] * seg[2];
-                    let sy = view_to_b[0] * seg[2] - view_to_b[2] * seg[0];
+                    // 10013c40 keeps X on the x87 stack and spills Y and Z
+                    // before normalizing, then spills their unit components.
+                    let sy = f64::from((view_to_b[0] * seg[2] - view_to_b[2] * seg[0]) as f32);
                     let sz = view_to_b[1] * seg[0] - view_to_b[0] * seg[1];
-                    let slen = (sx * sx + sy * sy + sz * sz).sqrt();
+                    let stored_z = f64::from(sz as f32);
+                    let slen = (sz * stored_z + sy * sy + sx * sx).sqrt();
                     let side = if slen != 0.0 {
                         let inv = 1.0 / slen;
                         let hw = f64::from(half_w);
-                        [sx * inv * hw, sy * inv * hw, sz * inv * hw]
+                        [sx * inv * hw, f64::from((sy * inv) as f32) * hw, f64::from((stored_z * inv) as f32) * hw]
                     } else {
                         [0.0; 3]
                     };
