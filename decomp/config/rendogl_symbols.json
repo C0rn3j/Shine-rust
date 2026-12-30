@@ -3234,7 +3234,8 @@
         { "name": "CompareByteEntryWeightDesc", "va": "0x20088040", "end_va": "0x20088078" },
         { "name": "MapPixelsToQuantizedPalette", "va": "0x20088080", "end_va": "0x20088290" },
         { "name": "QuantizeImagePixels", "va": "0x20088630", "end_va": "0x200886a6" },
-        { "name": "OGLByteRGBA::SetRgbColorOpaque", "symbol": "?SetRgbColorOpaque@OGLByteRGBA@@QAEAAU1@EEE@Z", "va": "0x200886c0", "end_va": "0x200886dd" }
+        { "name": "OGLByteRGBA::SetRgbColorOpaque", "symbol": "?SetRgbColorOpaque@OGLByteRGBA@@QAEAAU1@EEE@Z", "va": "0x200886c0", "end_va": "0x200886dd" },
+        { "name": "InitializePaletteDistanceGrid", "va": "0x2008b5e0", "end_va": "0x2008b5fe" }
       ]
     },
     {
@@ -3969,7 +3970,7 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "QueueLightmapIfStylesChanged", "symbol": "_QueueLightmapIfStylesChanged@4", "va": "0x200460b0", "end_va": "0x200461af" },
+        { "name": "QueueLightmapIfStylesChanged", "symbol": "?QueueLightmapIfStylesChanged@CLightOGL@@QAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x200460b0", "end_va": "0x200461af" },
         { "name": "ResetLightmapStylesAndRefresh", "symbol": "_ResetLightmapStylesAndRefresh@4", "va": "0x200461b0", "end_va": "0x20046399" },
         { "name": "SetCachedRendererEffectOverride", "symbol": "@SetCachedRendererEffectOverride@4", "va": "0x20046460", "end_va": "0x20046481" },
         { "name": "ClearCachedRendererEffectOverride", "va": "0x20046490", "end_va": "0x200464b6" }
@@ -4178,7 +4179,7 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement", "symbol": "?ActivateSkyZoneRenderElement@OGLSkyZoneRenderElement@@QAEHHHPAUSurface@1@@Z", "va": "0x20032290", "end_va": "0x200322b1" },
+        { "name": "OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement", "symbol": "?EmitInstance@OGLSkyZoneRenderElement@@UAEPAXHHH@Z", "va": "0x20032290", "end_va": "0x200322b1" },
         { "name": "RenderSecondaryViewWithSavedState", "symbol": "?RenderSecondaryViewWithSavedState@OGLRenderer@@QAEXXZ", "va": "0x20056f20", "end_va": "0x20057021" },
         { "name": "RenderViewAndCollectVisibleScene", "symbol": "?RenderViewAndCollectVisibleScene@OGLRenderer@@QAEXPAUOGLViewState@@@Z", "va": "0x20057030", "end_va": "0x200571f8" }
       ]
@@ -4438,18 +4439,18 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "OGLFaceRenderElement::CopyRenderElementPlane", "symbol": "?CopyRenderElementPlane@OGLFaceRenderElement@@QAEXPAUOGLPlane@@@Z", "va": "0x200132f0", "end_va": "0x20013305" },
-        { "name": "OGLCurveRenderElement::TracePatchCollisionWrapper", "symbol": "?TracePatchCollisionWrapper@OGLCurveRenderElement@@QAEXMPAM0PAXH@Z", "va": "0x20029ae0", "end_va": "0x20029b0a" },
-        { "name": "OGLCurveRenderElement::TestBoxAgainstPatchWrapper", "symbol": "?TestBoxAgainstPatchWrapper@OGLCurveRenderElement@@QAEHPAM0PAX1@Z", "va": "0x20029b10", "end_va": "0x20029b35" },
-        { "name": "OGLCurveRenderElement::AccumulateCurveRenderElementLightMask", "symbol": "?AccumulateCurveRenderElementLightMask@OGLCurveRenderElement@@QAEXI@Z", "va": "0x20029df0", "end_va": "0x20029dfd" },
+        { "name": "OGLFaceRenderElement::CopyRenderElementPlane", "symbol": "?CopyRenderElementPlane@OGLFaceRenderElement@@UAEXPAUOGLPlane@@@Z", "va": "0x200132f0", "end_va": "0x20013305" },
+        { "name": "OGLCurveRenderElement::TracePatchCollisionWrapper", "symbol": "?TracePatchCollisionWrapper@OGLCurveRenderElement@@UAEXMPAM0PAXH@Z", "va": "0x20029ae0", "end_va": "0x20029b0a" },
+        { "name": "OGLCurveRenderElement::TestBoxAgainstPatchWrapper", "symbol": "?TestBoxAgainstPatchWrapper@OGLCurveRenderElement@@UAEHPAM0PAX1@Z", "va": "0x20029b10", "end_va": "0x20029b35" },
+        { "name": "OGLCurveRenderElement::AccumulateCurveRenderElementLightMask", "symbol": "?AccumulateLightMask@OGLCurveRenderElement@@UAEXI@Z", "va": "0x20029df0", "end_va": "0x20029dfd" },
         { "name": "OGLCurveRenderElement::AccumulateCurveIntersectingLightMask", "symbol": "?AccumulateCurveIntersectingLightMask@OGLCurveRenderElement@@QAEXI@Z", "va": "0x20029e00", "end_va": "0x20029eb8" },
         { "name": "OGLPolyBlendRenderElement::CountOccludingPolyBlendAndReturnZero", "symbol": "?CountOccludingPolyBlendAndReturnZero@OGLPolyBlendRenderElement@@QAEHPAUOGLSceneRenderEntry@@@Z", "va": "0x2002f6c0", "end_va": "0x2002f6d0" },
         { "name": "OGLRenderElementBase::CheckElementSphereOutsideFrustum", "symbol": "?CheckElementSphereOutsideFrustum@OGLRenderElementBase@@QAEHPAUOGLSceneRenderEntry@@@Z", "va": "0x20030540", "end_va": "0x20030571" },
         { "name": "OGLPolyBlendRenderElement::CheckElementDistanceCutoff", "symbol": "?CheckElementDistanceCutoff@OGLPolyBlendRenderElement@@QAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x20030580", "end_va": "0x200305b5" },
         { "name": "OGLRenderElementBase::ValidateEffectorTextureSequenceLinks", "symbol": "?ValidateEffectorTextureSequenceLinks@OGLRenderElementBase@@QAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x200305c0", "end_va": "0x20030669" },
-        { "name": "OGLFaceRenderElement::ComputeFaceRenderElementCenter", "symbol": "?ComputeFaceRenderElementCenter@OGLFaceRenderElement@@QAEXPAM@Z", "va": "0x20030fd0", "end_va": "0x20031038" },
+        { "name": "OGLFaceRenderElement::ComputeFaceRenderElementCenter", "symbol": "?ComputeCenter@OGLFaceRenderElement@@UAEXPAM@Z", "va": "0x20030fd0", "end_va": "0x20031038" },
         { "name": "OGLFaceRenderElement::AccumulatePlaneIntersectingLightMask", "symbol": "?AccumulatePlaneIntersectingLightMask@OGLFaceRenderElement@@QAEXI@Z", "va": "0x20031040", "end_va": "0x200310cf" },
-        { "name": "OGLFaceRenderElement::AccumulateFaceRenderElementLightMask", "symbol": "?AccumulateFaceRenderElementLightMask@OGLFaceRenderElement@@QAEXI@Z", "va": "0x20031420", "end_va": "0x2003142d" }
+        { "name": "OGLFaceRenderElement::AccumulateFaceRenderElementLightMask", "symbol": "?AccumulateLightMask@OGLFaceRenderElement@@UAEXI@Z", "va": "0x20031420", "end_va": "0x2003142d" }
       ]
     },
     {
@@ -4712,14 +4713,14 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/Ob2"],
       "functions": [
-        { "name": "SharedNoOpPop4", "symbol": "?Slot10@OGLClientEffect@@UAEXI@Z", "va": "0x2000c5d0", "end_va": "0x2000c5d3" },
+        { "name": "SharedNoOpPop4", "symbol": "?AccumulateLightMask@OGLClientEffect@@UAEXI@Z", "va": "0x2000c5d0", "end_va": "0x2000c5d3" },
         { "name": "SharedReturnZeroPop12", "symbol": "?EmitInstance@OGLClientEffect@@UAEPAXHHH@Z", "va": "0x2000c5f0", "end_va": "0x2000c5f5" },
         { "name": "OGLSkyZoneRenderElement::CloneRenderElementBase", "symbol": "?CloneRenderElementBase@OGLClientEffect@@UAEPAU1@XZ", "va": "0x2000e210", "end_va": "0x2000e256" },
-        { "name": "OGLRenderElementBase::RenderElementWriteDefaultFiveWords", "symbol": "?WriteDefaultFiveWords@OGLClientEffect@@UAEXPAI@Z", "va": "0x2000e260", "end_va": "0x2000e27b" },
-        { "name": "OGLRenderElementBase::RenderElementZeroThreeWords", "symbol": "?ZeroThreeWords@OGLClientEffect@@UAEXPAI@Z", "va": "0x2000e280", "end_va": "0x2000e291" },
-        { "name": "OGLSkyZoneRenderElement::RenderElementReturnZeroPop20", "symbol": "?Slot2c@OGLClientEffect@@UAEHIIIII@Z", "va": "0x2000e2a0", "end_va": "0x2000e2a5" },
+        { "name": "OGLRenderElementBase::RenderElementWriteDefaultFiveWords", "symbol": "?CopyRenderElementPlane@OGLClientEffect@@UAEXPAUOGLPlane@@@Z", "va": "0x2000e260", "end_va": "0x2000e27b" },
+        { "name": "OGLRenderElementBase::RenderElementZeroThreeWords", "symbol": "?ComputeCenter@OGLClientEffect@@UAEXPAM@Z", "va": "0x2000e280", "end_va": "0x2000e291" },
+        { "name": "OGLSkyZoneRenderElement::RenderElementReturnZeroPop20", "symbol": "?TransformElementMatrixRows@OGLClientEffect@@UAEHPAM000H@Z", "va": "0x2000e2a0", "end_va": "0x2000e2a5" },
         { "name": "OGLSkyZoneRenderElement::RenderElementReturnOnePop12", "symbol": "?UpdateStages@OGLClientEffect@@UAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x2000e2b0", "end_va": "0x2000e2b8" },
-        { "name": "OGLSkyZoneRenderElement::RenderElementNoOpPop8", "symbol": "?Slot18@OGLClientEffect@@UAEXII@Z", "va": "0x2000e2c0", "end_va": "0x2000e2c3" },
+        { "name": "OGLSkyZoneRenderElement::RenderElementNoOpPop8", "symbol": "?QueueSurfaceWithLights@OGLClientEffect@@UAEXPAUOGLBspSurfaceLightmap@@I@Z", "va": "0x2000e2c0", "end_va": "0x2000e2c3" },
         { "name": "RenderElementReturnOnePop8", "symbol": "?ParseParameters@OGLClientEffect@@UAEHPAUOGLEffector@@PAD@Z", "va": "0x2000e2d0", "end_va": "0x2000e2d8" },
         { "name": "OGLModelBase::DestroyModelBase", "symbol": "??_GOGLClientEffect@@UAEPAXI@Z", "va": "0x2000e2e0", "end_va": "0x2000e300" },
         { "name": "ResetSmdRenderElementBaseVtable", "symbol": "?ResetSmdRenderElementBaseVtable@@YIXPAUOGLRenderElementBase@@@Z", "va": "0x200194e0", "end_va": "0x200194e7" }
@@ -4741,7 +4742,6 @@
         { "name": "ReturnNegOneEffectorSlotA", "symbol": "?Slot44@OGLModelBase@@UAEHHHHHH@Z", "va": "0x2000c630", "end_va": "0x2000c636" },
         { "name": "ReturnNegOneEffectorSlotB", "symbol": "?Slot40@OGLModelBase@@UAEHHHHH@Z", "va": "0x2000c640", "end_va": "0x2000c646" },
         { "name": "OGLEffector::DestroyEffectorBase", "symbol": "??_GOGLModelBase@@UAEPAXI@Z", "va": "0x2000c650", "end_va": "0x2000c670" },
-        { "name": "ResetModelBaseVtable", "symbol": "??1OGLModelBase@@UAE@XZ", "va": "0x2000e1f0", "end_va": "0x2000e1f7" },
         { "name": "LoadModelAndGetRegistryIndex", "va": "0x2000f0b0", "end_va": "0x2000f0d0" }
       ]
     },
@@ -5088,6 +5088,94 @@
         { "name": "DestructSixteenStride120Entries", "symbol": "??1OGLLightmapBuildEntry@@QAE@XZ", "va": "0x20036980", "end_va": "0x20036993" },
         { "name": "ConstructStride120Entry", "symbol": "??0OGLStride120Entry@@QAE@XZ", "va": "0x200369a0", "end_va": "0x200369bf" },
         { "name": "OGLStride120Entry::DestructStride120Entry", "symbol": "??1OGLStride120Entry@@QAE@XZ", "va": "0x200369c0", "end_va": "0x20036b48" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smm_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmmModel::ConstructSmmMeshModel", "symbol": "??0OGLSmmModel@@QAE@XZ", "va": "0x2000c670", "end_va": "0x2000c701" },
+        { "name": "OGLSmmModel::DeleteSmmMeshModel", "symbol": "??_GOGLSmmModel@@UAEPAXI@Z", "va": "0x2000c710", "end_va": "0x2000c72e" },
+        { "name": "DestructSmmMeshModel", "symbol": "??1OGLSmmModel@@UAE@XZ", "va": "0x2000c730", "end_va": "0x2000c871" },
+        { "name": "DestructSmmMeshRenderElement", "symbol": "??1OGLSmmMeshRenderElement@@UAE@XZ", "va": "0x2000c880", "end_va": "0x2000c901" },
+        { "name": "ResetModelBaseVtable", "symbol": "??1OGLModelBase@@UAE@XZ", "va": "0x2000e1f0", "end_va": "0x2000e1f7" },
+        { "name": "OGLSmmMeshRenderElement::DeleteSmmMeshRenderElement", "symbol": "??_GOGLSmmMeshRenderElement@@UAEPAXI@Z", "va": "0x2000e300", "end_va": "0x2000e31e" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smm_blend.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLSmmMeshRenderElement::BlendCompressedMeshVertexPositions", "symbol": "?BlendCompressedMeshVertexPositions@OGLSmmMeshRenderElement@@QAEXHPAUOGLSmmVertex@@00PAM111@Z", "va": "0x2000d510", "end_va": "0x2000d5ec" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smm_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmmModel::CullMeshModelAgainstFrustum", "symbol": "?CullMeshModelAgainstFrustum@OGLSmmModel@@QAEHPAY02MPAUOGLSceneRenderEntry@@@Z", "va": "0x2000d2c0", "end_va": "0x2000d50f" },
+        { "name": "OGLSmmModel::SelectCullAndQueueMeshModel", "symbol": "?CullAndQueueInlineBrushModel@OGLSmmModel@@UAEXXZ", "va": "0x2000e070", "end_va": "0x2000e1ec" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/surface_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "CloneRenderElementType1", "symbol": "?CloneRenderElementBase@OGLFaceRenderElement@@UAEPAUOGLClientEffect@@XZ", "va": "0x20013250", "end_va": "0x200132e8" },
+        { "name": "OGLFaceRenderElement::DeleteRenderElementType1", "symbol": "??_GOGLFaceRenderElement@@UAEPAXI@Z", "va": "0x20013310", "end_va": "0x2001332e" },
+        { "name": "DestructRenderElementType1", "symbol": "??1OGLFaceRenderElement@@UAE@XZ", "va": "0x20013330", "end_va": "0x200133a1" },
+        { "name": "DestructCurveRenderElement", "symbol": "??1OGLCurveRenderElement@@UAE@XZ", "va": "0x20029a20", "end_va": "0x20029ad5" },
+        { "name": "CloneCurveRenderElementShallow", "symbol": "?CloneRenderElementBase@OGLCurveRenderElement@@UAEPAUOGLClientEffect@@XZ", "va": "0x2002b950", "end_va": "0x2002ba52" },
+        { "name": "OGLCurveRenderElement::DeleteCurveRenderElement", "symbol": "??_GOGLCurveRenderElement@@UAEPAXI@Z", "va": "0x2002ba60", "end_va": "0x2002ba7e" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/surface_queue.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLCurveRenderElement::TestCurveBoundsVisibility", "symbol": "?TestCurveBoundsVisibility@OGLCurveRenderElement@@QAEHXZ", "va": "0x20029b40", "end_va": "0x20029bdd" },
+        { "name": "OGLCurveRenderElement::QueueCurveRenderElementWithDlights", "symbol": "?QueueSurfaceWithLights@OGLCurveRenderElement@@UAEXPAUOGLBspSurfaceLightmap@@I@Z", "va": "0x20029be0", "end_va": "0x20029cf3" },
+        { "name": "OGLCurveRenderElement::QueueCurveRenderElement", "symbol": "?QueueSurface@OGLCurveRenderElement@@UAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x20029d00", "end_va": "0x20029de2" },
+        { "name": "OGLFaceRenderElement::QueueFaceRenderElement", "symbol": "?QueueSurface@OGLFaceRenderElement@@UAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x200310d0", "end_va": "0x20031259" },
+        { "name": "OGLFaceRenderElement::QueueFaceRenderElementWithDlights", "symbol": "?QueueSurfaceWithLights@OGLFaceRenderElement@@UAEXPAUOGLBspSurfaceLightmap@@I@Z", "va": "0x20031260", "end_va": "0x20031417" },
+        { "name": "OGLFaceRenderElement::TransformElementMatrixRows", "symbol": "?TransformElementMatrixRows@OGLFaceRenderElement@@UAEHPAM000H@Z", "va": "0x20031430", "end_va": "0x200314ee" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/world_elements.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "CloneRenderElementType10", "symbol": "?CloneRenderElementBase@OGLWorldModelRenderElement@@UAEPAUOGLClientEffect@@XZ", "va": "0x200133b0", "end_va": "0x20013475" },
+        { "name": "OGLWorldModelRenderElement::DeleteRenderElementType10", "symbol": "??_GOGLWorldModelRenderElement@@UAEPAXI@Z", "va": "0x20013480", "end_va": "0x2001349e" },
+        { "name": "DestructRenderElementType10", "symbol": "??1OGLWorldModelRenderElement@@UAE@XZ", "va": "0x200134a0", "end_va": "0x20013521" },
+        { "name": "VirtualForwardSlot14", "symbol": "?QueueSurfaceWithLights@OGLWorldModelRenderElement@@UAEXPAUOGLBspSurfaceLightmap@@I@Z", "va": "0x20022a70", "end_va": "0x20022a7d" },
+        { "name": "OGLSkyZoneRenderElement::ReturnTrueStub", "symbol": "?ParseParameters@OGLSkyZoneRenderElement@@UAEHPAUOGLEffector@@PAD@Z", "va": "0x200322c0", "end_va": "0x200322c8" },
+        { "name": "OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement", "symbol": "?QueueSurface@OGLWorldModelRenderElement@@UAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x200322d0", "end_va": "0x20032344" },
+        { "name": "OGLSkyZoneRenderElement::DeleteSkyZoneRenderElement", "symbol": "??_GOGLSkyZoneRenderElement@@UAEPAXI@Z", "va": "0x20041180", "end_va": "0x2004119e" },
+        { "name": "OGLSkyZoneRenderElement::DestructSkyZoneRenderElement", "symbol": "??1OGLSkyZoneRenderElement@@UAE@XZ", "va": "0x200411a0", "end_va": "0x200411f1" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_postload.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "AllocateBspFaceVertexAuxiliaryArrays", "symbol": "?AllocateBspFaceVertexAuxiliaryArrays@OGLBspModel@@QAEXXZ", "va": "0x20012c20", "end_va": "0x20012cad" },
+        { "name": "PrepareBspSurfaceMaterials", "symbol": "?PrepareBspSurfaceMaterials@OGLBspModel@@QAEXXZ", "va": "0x20012cb0", "end_va": "0x20012d35" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/brush_visibility.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/Oy-"],
+      "functions": [
+        { "name": "OGLInlineBrushModel::CullAndQueueInlineBrushModel", "symbol": "?CullAndQueueInlineBrushModel@OGLInlineBrushModel@@UAEXXZ", "va": "0x2000c160", "end_va": "0x2000c5c4" }
       ]
     }
   ]

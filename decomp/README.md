@@ -139,7 +139,7 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,230 / 1,307** tracked functions matched | **176,621 / 219,590** bytes in matched functions (80.4%) | **197,787 / 219,590** masked bytes (90.1%).
+**RendOGL:** **1,261 / 1,339** tracked functions matched | **181,819 / 225,912** bytes in matched functions (80.5%) | **203,280 / 225,912** masked bytes (90.0%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -167,11 +167,15 @@ The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the
 
 ### Models and animation
 
-The verifier checks both 26-slot model tables and the 16-slot client effect and flare tables. The animation units share four action slots, per-bone tracks and runtime keys through `ogl_animation.h`. Forward and reverse playback, event dispatch, completion callbacks, root translation and the model action wrappers match. `smd_text.cpp` includes seven checked keyword arrays. The parameter, keyframe and alias parsers match, as do four binary record loaders in `sma_records.cpp`. Track finalization, top-level parsing, action opening and resource cleanup still have differences. Pose blending remains external.
+The verifier checks the 26-slot base, inline brush and SMM model tables and the 16-slot client effect and flare tables. The animation units share four action slots, per-bone tracks and runtime keys through `ogl_animation.h`. Forward and reverse playback, event dispatch, completion callbacks, root translation and the model action wrappers match. `smd_text.cpp` includes seven checked keyword arrays. The parameter, keyframe and alias parsers match, as do four binary record loaders in `sma_records.cpp`. Track finalization, top-level parsing, action opening and resource cleanup still have differences. Pose blending remains external.
+
+`smm_lifetime.cpp`, `smm_blend.cpp` and `smm_visibility.cpp` reproduce SMM construction and cleanup, compressed vertex blending, LOD selection, frustum culling and queue submission. `delete[] mesh` emits deleting-destructor flag 3. The culler retains the unreachable two-frame bounds calculation. Intermediate scale and axis sums control VC6's x87 scheduling. SMM loading and batch emission remain external.
 
 ### Views and BSP traversal
 
 `bsp_visibility.cpp` matches leaf lookup, zero-run decompression and cluster PVS and PHS retrieval.
+
+`bsp_postload.cpp` matches the post-load wrapper and face auxiliary allocation. `surface_lifetime.cpp`, `surface_queue.cpp` and `world_elements.cpp` cover face, curve, world-model and sky-zone lifetimes and visibility paths. The verifier checks all four tables and the SMM mesh table. The face and curve clones shallow-copy their owned pointers. The matrix transform returns the full vertex count even when the caller's limit stops the loops early. The inline brush traversal still differs. See [renderer structures](../docs/OPENGL-STRUCT-RE.md) for the culling and light-mask behavior.
 
 `bsp_leaf.cpp`, `bsp_walk.cpp` and `bsp_world.cpp` match all three traversal paths, including light-mask splitting and visibility stamps. The PVS update, frame orchestration, view overlay, render-key sorting and some frustum and viewport calculations still differ. `ogl_scene_entry.h` shares the 0x46c-byte scene entry across SMD, shader and renderer code; `ogl_render_key.h` declares the common 65,536-entry render queue.
 
@@ -244,7 +248,7 @@ The TIFF, DDS and JPEG constructors, BMP probe, PNG read callback and four Targa
 
 `dds.cpp` matches the shared reader, allocation, surface-size helpers and DXT palette builders. `dds_texture.cpp` matches the shared cursor; its texture conversion differs in one addressing byte. The mip-level and surface decoders remain external. `proc_trig.cpp` matches table acquisition and quadrant lookup, including the switch table. Interpolation still differs in the scheduling of its stack allocation.
 
-### `src/RendOGL/color_quantize.cpp` (16 / 16 matched — 3,024 B)
+### `src/RendOGL/color_quantize.cpp` (17 / 17 matched — 3,054 B)
 
 The average uses a separate sum for each channel. `pop edi` changes ESP between the two `[esp+0x18]` loads, so the load at `0x20088002` reads `sumG`. The histogram and palette mapping both use a local source cursor. The palette mapper also keeps a separate countdown variable.
 
@@ -266,6 +270,7 @@ The average uses a separate sum for each channel. `pop edi` changes ESP between 
 | `MapPixelsToQuantizedPalette` | `0x20088080` | 528 B | **MATCH** (528/528 masked, 32B reloc) |
 | `QuantizeImagePixels` | `0x20088630` | 118 B | **MATCH** (118/118 masked, 28B reloc) |
 | `OGLByteRGBA::SetRgbColorOpaque` | `0x200886c0` | 29 B | **MATCH** (29/29 raw!) |
+| `InitializePaletteDistanceGrid` | `0x2008b5e0` | 30 B | **MATCH** (30/30 raw!) |
 
 ### `src/RendOGL/resource_file.cpp` (23 / 23 matched — 1,492 B)
 

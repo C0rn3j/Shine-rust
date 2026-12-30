@@ -16,7 +16,7 @@ struct OGLModelBase {
         model_type = type;
     }
     OGLModelBase* LoadModelAndRelatedLods(int);
-    virtual ~OGLModelBase();
+    virtual ~OGLModelBase() {}
     virtual void Slot04() {}
     virtual void CullAndQueueInlineBrushModel() {}
     virtual void Slot0c(uint) {}
@@ -51,7 +51,8 @@ struct OGLModelBase {
 typedef char CheckModelBase[sizeof(OGLModelBase) == 0x134 ? 1 : -1];
 
 struct OGLInlineBrushModel : OGLModelBase {
-    uint submodel_data[6];
+    int first_surface, surface_count;
+    uint submodel_data[4];
     OGLInlineBrushModel();
     ~OGLInlineBrushModel();
     void CullAndQueueInlineBrushModel();

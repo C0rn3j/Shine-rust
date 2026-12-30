@@ -21,6 +21,11 @@ extern void* __cdecl memset(void* dst, int val, unsigned int count);
 void __cdecl FreeColorQuantizationBuffers(void);
 void __cdecl MapPixelsToQuantizedPalette(uint* pixels, uint pixel_count, uchar** indices_out, uint* transparent_color);
 
+void __cdecl InitializePaletteDistanceGrid(int* distances, int width, int height, int depth) {
+    int count = width * height * depth;
+    for (int i = 0; i < count; ++i) distances[i] = -1;
+}
+
 // 0x200869f0: InitializeColorQuantizationHistogram
 void __cdecl InitializeColorQuantizationHistogram(void) {
     FreeColorQuantizationBuffers();

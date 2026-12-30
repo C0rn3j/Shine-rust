@@ -183,6 +183,7 @@ struct OGLRenderer : OGLRendererBase {
 typedef char CheckRendererSize[sizeof(OGLRenderer) == 0x4cc4 ? 1 : -1];
 
 struct CLightOGL {
+    void QueueLightmapIfStylesChanged(struct OGLBspSurfaceLightmap*);
     OGLTextureInfo* FindOrCreateLightTextureImage(char*, int, int, uint);
     virtual void UploadBlock(uchar*);
     virtual void InitializePbuffer(int);

@@ -17,7 +17,7 @@ from pe_relocations import check_section_sites, check_sites, highlow_sites
 # --all and explicit --unit selections always check every requested function.
 PENDING = {
     0x20001A80, 0x20002230, 0x20002F40, 0x20003060,
-    0x20006E80, 0x2000AE30, 0x2000BFF0, 0x200139F0, 0x20013FA0,
+    0x20006E80, 0x2000AE30, 0x2000BFF0, 0x2000C160, 0x200139F0, 0x20013FA0,
     0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
     0x20020260, 0x20020790, 0x20023920, 0x2002C180, 0x2002C9C0, 0x200305C0,
     0x200369C0, 0x20038780, 0x200389D0, 0x20038D40, 0x20039570, 0x2003A3A0,
@@ -82,13 +82,20 @@ FOLDED = {
     "pixel_shader": {"??1?$OGLTArray@E@@QAE@XZ": 0x20013200},
     "script_lookup": {"??1OGLInternedNameHandle@@QAE@XZ": 0x2001CB10},
     "script_index": {"??1OGLInternedNameHandle@@QAE@XZ": 0x2001CB10},
-    "element_base": {
+    "smm_lifetime": {
         "??1OGLClientEffect@@UAE@XZ": 0x2000E200,
+        "??1?$OGLTArray@I@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLSmmFrame@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLSmmTriangle@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@UOGLSmmTexCoord@@@@QAE@XZ": 0x20013200,
+        "??1?$OGLTArray@PAUOGLEffector@@@@QAE@XZ": 0x20013200,
+    },
+    "element_base": {
         "??1OGLLightFlareElement@@UAE@XZ": 0x2000E200,
         "?Slot04@OGLClientEffect@@UAEXXZ": 0x2001CB10,
         "?Slot08@OGLClientEffect@@UAEHII@Z": 0x2006E950,
         "?Slot0c@OGLClientEffect@@UAEHI@Z": 0x2006E970,
-        "?Slot14@OGLClientEffect@@UAEXI@Z": 0x2000C5D0,
+        "?QueueSurface@OGLClientEffect@@UAEXPAUOGLBspSurfaceLightmap@@@Z": 0x2000C5D0,
         "?Slot34@OGLClientEffect@@UAEXII@Z": 0x2000E2C0,
         "?Slot38@OGLClientEffect@@UAEXXZ": 0x2001CB10,
     },
@@ -116,6 +123,15 @@ FOLDED = {
         "??1?$OGLTArray@PAUOGLTexCoordModifier@@@@QAE@XZ": 0x20013200,
         "??1?$OGLTArray@UOGLEffectorHardwarePassEntry@@@@QAE@XZ": 0x20013200,
     },
+}
+
+ELEMENT_TABLES = {
+    "model_base": (("OGLModelBase", 26), ("OGLInlineBrushModel", 26)),
+    "element_base": (("OGLClientEffect", 16),),
+    "effector_script": (("OGLLightFlareElement", 16),),
+    "smm_lifetime": (("OGLSmmModel", 26), ("OGLSmmMeshRenderElement", 16)),
+    "surface_lifetime": (("OGLFaceRenderElement", 16), ("OGLCurveRenderElement", 18)),
+    "world_elements": (("OGLWorldModelRenderElement", 16), ("OGLSkyZoneRenderElement", 16)),
 }
 
 PROCEDURE_TABLES = {
@@ -221,6 +237,14 @@ HANDLERS = {
     0x2000AE30: (0x2008BCC0, 0x20096218),
     0x2000AF80: (0x2008BCD0, 0x20096280),
     0x2002C180: (0x2008C6D0, 0x20097750),
+    0x2000C730: (0x2008BD00, 0x20096310),
+    0x2000C880: (0x2008BD50, 0x20096358),
+    0x2000E070: (0x2008BD70, 0x20096388),
+    0x20012CB0: (0x2008BF40, 0x20096798),
+    0x20013330: (0x2008BF60, 0x20096868),
+    0x200134A0: (0x2008BF80, 0x20096890),
+    0x20029A20: (0x2008C6B0, 0x20097728),
+    0x200411A0: (0x2008CC10, 0x20098A18),
     0x2000EF40: (0x2008BEB0, 0x20096560),
     0x2000EFF0: (0x2008BEC0, 0x200965C8),
     0x2001C690: (0x2008C230, 0x20096DD8),
@@ -465,8 +489,19 @@ def addresses(config):
         "??_7OGLLightFlareElement@@6B@": 0x20090668,
         "??_7OGLClientEffect@@6B@": 0x2008F878,
         "??_7OGLModelBase@@6B@": 0x2008F784,
+        "??_7OGLSmmModel@@6B@": 0x2008F810,
+        "??_7OGLSmmMeshRenderElement@@6B@": 0x2008F8B8,
+        "?Slot04@OGLSmmModel@@UAEXXZ": 0x2000C910,
+        "?Slot04@OGLSmmMeshRenderElement@@UAEXXZ": 0x2000D5F0,
+        "??_7OGLFaceRenderElement@@6B@": 0x2008FAB0,
+        "??_7OGLCurveRenderElement@@6B@": 0x2009008C,
+        "?Slot04@OGLFaceRenderElement@@UAEXXZ": 0x200314F0,
+        "?Slot04@OGLCurveRenderElement@@UAEXXZ": 0x2002B380,
+        "??_7OGLWorldModelRenderElement@@6B@": 0x2008FA70,
+        "??_7OGLSkyZoneRenderElement@@6B@": 0x200906A8,
+        "?Slot04@OGLWorldModelRenderElement@@UAEXXZ": 0x20032350,
+        "?ResolveBspSurfaceMaterials@OGLBspModel@@QAEXXZ": 0x20012600,
         "??_7OGLInlineBrushModel@@6B@": 0x2008F71C,
-        "?CullAndQueueInlineBrushModel@OGLInlineBrushModel@@UAEXXZ": 0x2000C160,
         "?TracePatchCollisionFacets@OGLPatchCollision@@QAEXMPAM0PAXPAUOGLPatchCollisionMesh@@H@Z": 0x20035260,
         "?TestBoxAgainstPatchCollision@OGLPatchCollision@@QAEHPAM0PAUOGLPatchCollisionMesh@@PAX2@Z": 0x20035520,
         "?EmitInstance@OGLLightFlareElement@@UAEPAXHHH@Z": 0x2002BA80,
@@ -577,6 +612,8 @@ def addresses(config):
         "_g_bHasExtGL": globals_by_name["g_bHasExtGL_CORE"],
     })
     result.update(FOLDED["element_base"])
+    result.update(FOLDED["model_base"])
+    result.update(FOLDED["smm_lifetime"])
     for i, (cls, ctor) in enumerate(IMAGE_CLASSES):
         result[f"??_7{cls}@@6B@"] = 0x20095780 + i * 4
         if i:
@@ -1002,14 +1039,7 @@ def main():
                 check_sites(sites, va, count * 4, range(0, count * 4, 4))
         if stem == "effector_allocate":
             data_size += verify_vtable(obj, "??_7OGLEffector@@6B@", 1, local, image, base)
-        if stem == "model_base":
-            table = "??_7OGLInlineBrushModel@@6B@"
-            data_size += verify_vtable(obj, table, 26, local, image, base, weak)
-            check_sites(sites, local[table], 104, range(0, 104, 4))
-        if stem in ("element_base", "model_base", "effector_script"):
-            cls, count = {"element_base": ("OGLClientEffect", 16),
-                          "model_base": ("OGLModelBase", 26),
-                          "effector_script": ("OGLLightFlareElement", 16)}[stem]
+        for cls, count in ELEMENT_TABLES.get(stem, ()):
             table = f"??_7{cls}@@6B@"
             data_size += verify_vtable(obj, table, count, local, image, base, weak)
             check_sites(sites, local[table], count * 4, range(0, count * 4, 4))

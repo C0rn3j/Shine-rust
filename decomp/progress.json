@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "9459d4627141e7614da437315c68f3cacdd9a6f6",
+  "revision": "7c1f6bc992bc377c5c4ef2defc38a18618e72a2e",
   "targets": [
     {
       "name": "RendOGL",
@@ -6604,6 +6604,18 @@
               "comp_bytes": 29,
               "raw_matched_bytes": 29,
               "masked_matched_bytes": 29,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializePaletteDistanceGrid",
+              "va": "0x2008b5e0",
+              "end_va": "0x2008b5fe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 30,
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
@@ -15903,18 +15915,6 @@
               "status": "match"
             },
             {
-              "name": "ResetModelBaseVtable",
-              "va": "0x2000e1f0",
-              "end_va": "0x2000e1f7",
-              "orig_bytes": 7,
-              "comp_bytes": 7,
-              "raw_matched_bytes": 3,
-              "masked_matched_bytes": 7,
-              "reloc_bytes": 4,
-              "exact": true,
-              "status": "match"
-            },
-            {
               "name": "LoadModelAndGetRegistryIndex",
               "va": "0x2000f0b0",
               "end_va": "0x2000f0d0",
@@ -17890,6 +17890,501 @@
               "raw_matched_bytes": 210,
               "masked_matched_bytes": 290,
               "reloc_bytes": 88,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smm_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmmModel::ConstructSmmMeshModel",
+              "va": "0x2000c670",
+              "end_va": "0x2000c701",
+              "orig_bytes": 145,
+              "comp_bytes": 145,
+              "raw_matched_bytes": 141,
+              "masked_matched_bytes": 145,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmmModel::DeleteSmmMeshModel",
+              "va": "0x2000c710",
+              "end_va": "0x2000c72e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSmmMeshModel",
+              "va": "0x2000c730",
+              "end_va": "0x2000c871",
+              "orig_bytes": 321,
+              "comp_bytes": 321,
+              "raw_matched_bytes": 289,
+              "masked_matched_bytes": 321,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructSmmMeshRenderElement",
+              "va": "0x2000c880",
+              "end_va": "0x2000c901",
+              "orig_bytes": 129,
+              "comp_bytes": 129,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 129,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetModelBaseVtable",
+              "va": "0x2000e1f0",
+              "end_va": "0x2000e1f7",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmmMeshRenderElement::DeleteSmmMeshRenderElement",
+              "va": "0x2000e300",
+              "end_va": "0x2000e31e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smm_blend.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmmMeshRenderElement::BlendCompressedMeshVertexPositions",
+              "va": "0x2000d510",
+              "end_va": "0x2000d5ec",
+              "orig_bytes": 220,
+              "comp_bytes": 220,
+              "raw_matched_bytes": 220,
+              "masked_matched_bytes": 220,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/smm_visibility.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLSmmModel::CullMeshModelAgainstFrustum",
+              "va": "0x2000d2c0",
+              "end_va": "0x2000d50f",
+              "orig_bytes": 591,
+              "comp_bytes": 591,
+              "raw_matched_bytes": 551,
+              "masked_matched_bytes": 591,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSmmModel::SelectCullAndQueueMeshModel",
+              "va": "0x2000e070",
+              "end_va": "0x2000e1ec",
+              "orig_bytes": 380,
+              "comp_bytes": 380,
+              "raw_matched_bytes": 287,
+              "masked_matched_bytes": 380,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/surface_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CloneRenderElementType1",
+              "va": "0x20013250",
+              "end_va": "0x200132e8",
+              "orig_bytes": 152,
+              "comp_bytes": 152,
+              "raw_matched_bytes": 144,
+              "masked_matched_bytes": 152,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLFaceRenderElement::DeleteRenderElementType1",
+              "va": "0x20013310",
+              "end_va": "0x2001332e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructRenderElementType1",
+              "va": "0x20013330",
+              "end_va": "0x200133a1",
+              "orig_bytes": 113,
+              "comp_bytes": 113,
+              "raw_matched_bytes": 89,
+              "masked_matched_bytes": 113,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructCurveRenderElement",
+              "va": "0x20029a20",
+              "end_va": "0x20029ad5",
+              "orig_bytes": 181,
+              "comp_bytes": 181,
+              "raw_matched_bytes": 146,
+              "masked_matched_bytes": 181,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CloneCurveRenderElementShallow",
+              "va": "0x2002b950",
+              "end_va": "0x2002ba52",
+              "orig_bytes": 258,
+              "comp_bytes": 258,
+              "raw_matched_bytes": 251,
+              "masked_matched_bytes": 258,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCurveRenderElement::DeleteCurveRenderElement",
+              "va": "0x2002ba60",
+              "end_va": "0x2002ba7e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/surface_queue.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLCurveRenderElement::TestCurveBoundsVisibility",
+              "va": "0x20029b40",
+              "end_va": "0x20029bdd",
+              "orig_bytes": 157,
+              "comp_bytes": 157,
+              "raw_matched_bytes": 95,
+              "masked_matched_bytes": 157,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCurveRenderElement::QueueCurveRenderElementWithDlights",
+              "va": "0x20029be0",
+              "end_va": "0x20029cf3",
+              "orig_bytes": 275,
+              "comp_bytes": 275,
+              "raw_matched_bytes": 192,
+              "masked_matched_bytes": 275,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLCurveRenderElement::QueueCurveRenderElement",
+              "va": "0x20029d00",
+              "end_va": "0x20029de2",
+              "orig_bytes": 226,
+              "comp_bytes": 226,
+              "raw_matched_bytes": 149,
+              "masked_matched_bytes": 226,
+              "reloc_bytes": 80,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLFaceRenderElement::QueueFaceRenderElement",
+              "va": "0x200310d0",
+              "end_va": "0x20031259",
+              "orig_bytes": 393,
+              "comp_bytes": 393,
+              "raw_matched_bytes": 254,
+              "masked_matched_bytes": 393,
+              "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLFaceRenderElement::QueueFaceRenderElementWithDlights",
+              "va": "0x20031260",
+              "end_va": "0x20031417",
+              "orig_bytes": 439,
+              "comp_bytes": 439,
+              "raw_matched_bytes": 292,
+              "masked_matched_bytes": 439,
+              "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLFaceRenderElement::TransformElementMatrixRows",
+              "va": "0x20031430",
+              "end_va": "0x200314ee",
+              "orig_bytes": 190,
+              "comp_bytes": 190,
+              "raw_matched_bytes": 190,
+              "masked_matched_bytes": 190,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/world_elements.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "CloneRenderElementType10",
+              "va": "0x200133b0",
+              "end_va": "0x20013475",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 189,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWorldModelRenderElement::DeleteRenderElementType10",
+              "va": "0x20013480",
+              "end_va": "0x2001349e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructRenderElementType10",
+              "va": "0x200134a0",
+              "end_va": "0x20013521",
+              "orig_bytes": 129,
+              "comp_bytes": 129,
+              "raw_matched_bytes": 101,
+              "masked_matched_bytes": 129,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "VirtualForwardSlot14",
+              "va": "0x20022a70",
+              "end_va": "0x20022a7d",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSkyZoneRenderElement::ReturnTrueStub",
+              "va": "0x200322c0",
+              "end_va": "0x200322c8",
+              "orig_bytes": 8,
+              "comp_bytes": 8,
+              "raw_matched_bytes": 8,
+              "masked_matched_bytes": 8,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement",
+              "va": "0x200322d0",
+              "end_va": "0x20032344",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 86,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSkyZoneRenderElement::DeleteSkyZoneRenderElement",
+              "va": "0x20041180",
+              "end_va": "0x2004119e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLSkyZoneRenderElement::DestructSkyZoneRenderElement",
+              "va": "0x200411a0",
+              "end_va": "0x200411f1",
+              "orig_bytes": 81,
+              "comp_bytes": 81,
+              "raw_matched_bytes": 65,
+              "masked_matched_bytes": 81,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/bsp_postload.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AllocateBspFaceVertexAuxiliaryArrays",
+              "va": "0x20012c20",
+              "end_va": "0x20012cad",
+              "orig_bytes": 141,
+              "comp_bytes": 141,
+              "raw_matched_bytes": 137,
+              "masked_matched_bytes": 141,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "PrepareBspSurfaceMaterials",
+              "va": "0x20012cb0",
+              "end_va": "0x20012d35",
+              "orig_bytes": 133,
+              "comp_bytes": 133,
+              "raw_matched_bytes": 95,
+              "masked_matched_bytes": 133,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/brush_visibility.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/Oy-"
+          ],
+          "functions": [
+            {
+              "name": "OGLInlineBrushModel::CullAndQueueInlineBrushModel",
+              "va": "0x2000c160",
+              "end_va": "0x2000c5c4",
+              "orig_bytes": 1124,
+              "comp_bytes": 1185,
+              "raw_matched_bytes": 152,
+              "masked_matched_bytes": 295,
+              "reloc_bytes": 168,
               "exact": false,
               "status": "diff"
             }

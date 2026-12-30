@@ -1,8 +1,6 @@
 #include "ogl_model.h"
 #include "ogl_renderer.h"
 
-OGLModelBase::~OGLModelBase() {}
-
 OGLInlineBrushModel::OGLInlineBrushModel() : OGLModelBase(6) {
     bounds_min[0] = bounds_min[1] = bounds_min[2] = 0;
     bounds_max[0] = bounds_max[1] = bounds_max[2] = 0;

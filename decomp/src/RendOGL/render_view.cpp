@@ -1,20 +1,8 @@
-#include "ogl_lightmap.h"
+#include "ogl_surface_elements.h"
 #include "ogl_view.h"
 #include "ogl_calls.h"
 #include "ogl_cvars.h"
 #include "ogl_effector.h"
-
-struct OGLSkyZoneRenderElement {
-    uchar base[24];
-    float origin[3];
-    uchar unknown_24[40];
-    void* pixels;
-    struct Surface {
-        uchar prefix[0x40];
-        float origin[3];
-    };
-    int ActivateSkyZoneRenderElement(int, int, Surface*);
-};
 
 extern "C" {
 OGLViewState g_OGLViewState, g_OGLSavedViewState;
@@ -23,7 +11,8 @@ int g_nView_vis_stamp, g_nView_leaf_stamp;
 extern int DAT_204bd5e4;
 }
 
-int OGLSkyZoneRenderElement::ActivateSkyZoneRenderElement(int, int, Surface* surface) {
+void* OGLSkyZoneRenderElement::EmitInstance(int, int, int source) {
+    Surface* surface = (Surface*)source;
     origin[0] = surface->origin[0];
     origin[1] = surface->origin[1];
     origin[2] = surface->origin[2];

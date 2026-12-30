@@ -12,7 +12,8 @@ typedef char OGLPackedColor_size_check[sizeof(OGLPackedColor) == 4 ? 1 : -1];
 struct OGLEffector;
 struct OGLLightFlareInstance;
 struct OGLSceneRenderEntry {
-    uchar pad_00[0x24];
+    uchar pad_00[0x20];
+    uint entity_flags;
     OGLPackedColor rgba;
     uchar pad_28[0xc];
     int entity_kind;

@@ -4,6 +4,7 @@
 #include "ogl_texture.h"
 #include "ogl_array.h"
 #include "ogl_model.h"
+#include "ogl_shader_eval.h"
 
 struct OGLSurfaceStyle {
     int index;
@@ -13,17 +14,7 @@ struct OGLSurfaceStyle {
 struct OGLBspSurfaceLightmap {
     int visibility_stamp, alternate_stamp;
     OGLEffector* effector;
-    struct Element {
-        virtual void Reserved0();
-        virtual void AppendToBatch();
-        virtual void Reserved2();
-        virtual void Reserved3();
-        virtual void AccumulateLightMask(uint);
-        virtual void QueueSurface(OGLBspSurfaceLightmap*);
-        virtual void QueueSurfaceWithLights(OGLBspSurfaceLightmap*, uint);
-        int type, flags, is_surface;
-        uint light_mask;
-    } *element;
+    OGLClientEffect* element;
     int fog;
     uint flags;
     OGLTextureInfo* texture;
@@ -46,6 +37,9 @@ struct OGLBspModel : OGLModelBase {
     virtual uchar* GetBspClusterPvs(int);
     virtual uchar* GetBspClusterPhs(int);
     void SetBspNodeParents(struct OGLBspTraversalNode*, OGLBspTraversalNode*);
+    void ResolveBspSurfaceMaterials();
+    void AllocateBspFaceVertexAuxiliaryArrays();
+    void PrepareBspSurfaceMaterials();
     uchar before_leaves[0x20];
     int visibility_cluster_count, leaf_count;
     OGLBspLeaf* leaves;
@@ -94,6 +88,25 @@ extern int g_nLightmap_build_mode;
 extern OGLBspSurfaceLightmap* g_aDirty_lightmap_surface_heads[512];
 extern OGLTextureInfo* g_aLightmap_texture_records[512];
 extern int g_nLightmap_texture_count;
+int __cdecl IsBoundsOutsideViewFrustum(float*, float*);
+int __cdecl ClassifySphereAgainstViewFrustum(float*, float);
+int __cdecl ClassifyTransformedBoundsAgainstFrustum(float*);
+}
+
+static inline int FindFogVolume(float* bounds) {
+    OGLBspModel* world = g_pBsp_world;
+    int result = 0;
+    if (world->fog_volumes.count < 1) return 0;
+    OGLBspFogVolume* fog = world->fog_volumes.data + 1;
+    for (int i = 1; i < world->fog_volume_count; ++i, ++fog) {
+        for (int j = 0; j < 3; ++j)
+            if (bounds[j] > fog->bounds_max[j] || bounds[j + 3] < fog->bounds_min[j]) break;
+        if (j == 3) {
+            result = i;
+            break;
+        }
+    }
+    return result;
 }
 
 #endif

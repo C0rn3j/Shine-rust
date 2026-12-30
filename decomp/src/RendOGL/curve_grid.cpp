@@ -1,4 +1,4 @@
-#include "ogl_types.h"
+#include "ogl_surface_elements.h"
 
 struct OGLBspSurfaceLoader {
     int state;
@@ -6,10 +6,6 @@ struct OGLBspSurfaceLoader {
 };
 
 OGLBspSurfaceLoader g_bspSurfaceLoader;
-
-struct OGLCurveVertex {
-    float components[10];
-};
 
 extern "C" void __stdcall AverageCurveVertexComponents(float* left, float* right, float* result) {
     result[0] = (left[0] + right[0]) * 0.5;

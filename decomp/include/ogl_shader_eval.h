@@ -39,25 +39,27 @@ typedef char OGLVertexWaveDeform_size_check[(sizeof(OGLVertexWaveDeform) == 0x20
 
 struct OGLEffectorLayer;
 struct OGLEffector;
+struct OGLBspSurfaceLightmap;
 struct OGLClientEffect {
-    virtual ~OGLClientEffect();
+    virtual ~OGLClientEffect() {}
     virtual void Slot04();
     virtual int Slot08(uint, uint);
     virtual int Slot0c(uint);
-    virtual void Slot10(uint);
-    virtual void Slot14(uint);
-    virtual void Slot18(uint, uint);
+    virtual void AccumulateLightMask(uint);
+    virtual void QueueSurface(OGLBspSurfaceLightmap*);
+    virtual void QueueSurfaceWithLights(OGLBspSurfaceLightmap*, uint);
     virtual void* EmitInstance(int, int, int);
     virtual OGLClientEffect* CloneRenderElementBase();
-    virtual void WriteDefaultFiveWords(uint*);
-    virtual void ZeroThreeWords(uint*);
-    virtual int Slot2c(uint, uint, uint, uint, uint);
+    virtual void CopyRenderElementPlane(OGLPlane*);
+    virtual void ComputeCenter(float*);
+    virtual int TransformElementMatrixRows(float*, float*, float*, float*, int);
     virtual int UpdateStages(OGLEffector*, OGLSceneRenderEntry*, float);
     virtual void Slot34(uint, uint);
     virtual void Slot38();
     virtual int ParseParameters(OGLEffector*, char*);
     int kind, active, is_surface;
-    uint field_10, field_14;
+    uint light_mask;
+    int light_frame;
     OGLClientEffect() {
         kind = 0;
         active = 0;

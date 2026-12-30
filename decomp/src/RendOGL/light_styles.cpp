@@ -20,7 +20,9 @@ static inline void SyncLightStyle(OGLSurfaceStyle* style, int index) {
     style->rgb[2] = g_OGLRenderFrameInput.lightstyle_colors[index][2];
 }
 
-void __stdcall QueueLightmapIfStylesChanged(OGLBspSurfaceLightmap* surface) {
+} // extern "C"
+
+void CLightOGL::QueueLightmapIfStylesChanged(OGLBspSurfaceLightmap* surface) {
     if (g_cvar_r_NoLightStylesFlare.integer_value && g_cvar_r_NoLightStyles.integer_value)
         return;
     if (g_nLightmap_build_mode) return;
@@ -42,6 +44,7 @@ void __stdcall QueueLightmapIfStylesChanged(OGLBspSurfaceLightmap* surface) {
     if (changed) QueueDirtySurface(surface);
 }
 
+extern "C" {
 static inline void ResetLightStyle(OGLSurfaceStyle* style, int index, uint flags,
                                    uint clear, uint sync, int& changed) {
     if (flags & clear) {
@@ -61,7 +64,7 @@ void __stdcall ResetLightmapStylesAndRefresh(uint flags) {
     memset(g_aDirty_lightmap_surface_heads, 0, sizeof(g_aDirty_lightmap_surface_heads));
     for (int i = 0; i < g_pBsp_world->surface_count; ++i) {
         OGLBspSurfaceLightmap* surface = g_pBsp_world->surfaces + i;
-        if (!surface->element || (surface->element->type != 1 && surface->element->type != 2))
+        if (!surface->element || (surface->element->kind != 1 && surface->element->kind != 2))
             continue;
         int changed = 0;
         for (int j = 0; j < surface->style_count; ++j) {

@@ -7,28 +7,11 @@
 
 extern "C" {
 extern int g_nQueued_3d_fan_count;
-int __cdecl IsBoundsOutsideViewFrustum(float*, float*);
 }
 
 int OGLQueuedFan3D::CountAndTestBoundsOutsideFrustum(float* mins, float* maxs) {
     ++g_client_polygon_counters.tested;
     return IsBoundsOutsideViewFrustum(mins, maxs) != 0;
-}
-
-static inline int FindFogVolume(float* bounds) {
-    OGLBspModel* world = g_pBsp_world;
-    int result = 0;
-    if (world->fog_volumes.count < 1) return 0;
-    OGLBspFogVolume* fog = world->fog_volumes.data + 1;
-    for (int i = 1; i < world->fog_volume_count; ++i, ++fog) {
-        for (int j = 0; j < 3; ++j)
-            if (bounds[j] > fog->bounds_max[j] || bounds[j + 3] < fog->bounds_min[j]) break;
-        if (j == 3) {
-            result = i;
-            break;
-        }
-    }
-    return result;
 }
 
 void OGLRenderer::CollectVisibleWorldAndSceneItems() {

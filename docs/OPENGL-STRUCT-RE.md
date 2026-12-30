@@ -670,6 +670,27 @@ intensity. +0x28 is a working position: `0x20047b80` copies the world position
 there, while `0x20047be0` transforms it to object space. Color scaling and
 potentially inconsistent distance comparisons still require verification.
 
+### SMM mesh selection and compressed vertices
+
+`SelectCullAndQueueMeshModel` (`0x2000e070`) measures the distance between
+the local view origin and the scene entry's origin. It divides by
+`r_MeshModelLodBias`, truncates and follows `pNext_lod` until the requested
+level or the end of the chain. `CullMeshModelAgainstFrustum` (`0x2000d2c0`)
+then uses frame zero for both frame pointers. The compiled comparison of
+the same register against itself leaves a two-frame path in the DLL. The
+reachable path takes each minimum from the frame translation and adds
+255 times the scale for the maximum. A common outside bit across all eight
+transformed corners rejects the mesh. The function returns a full-width
+integer. The visible counter advances even if the selected mesh is null.
+
+`EmitModelSurfaceToRenderBatch` (`0x2000d5f0`) passes the same compressed
+vertex pointer three times to `BlendCompressedMeshVertexPositions`
+(`0x2000d510`). The helper reads three unsigned position bytes per four-byte
+record from each of the first two streams. It writes XYZ at a 32-byte stride,
+leaving the other five words untouched. The call site supplies the mesh in
+ECX; the helper itself uses only the stack arguments. The fourth input byte
+and the unused third stream have no demonstrated role in this calculation.
+
 ### SMD skeleton debug preview
 
 `LoadSmdSkeletalModel` (`0x200170e0`) selects `MBones` strides 0x11c,
@@ -1216,6 +1237,25 @@ multiple handles name the same slot and failure-path cleanup need further
 investigation. No archive runtime tests were run in this pass.
 
 ### BSP visibility records
+
+`TestCurveBoundsVisibility` (`0x20029b40`) returns one for a rejected curve.
+Only a sphere result of one triggers the transformed box test. The two
+curve queue paths inline that test. The world-model path (`0x200322d0`)
+uses the same two tests and reads the effector and fog index from its
+surface argument. Its dynamic-light slot forwards the surface alone.
+Faces use an eight-unit plane tolerance, and an active sun flare with
+effector render flag `0x200` updates the global direction from the face
+center. Faces and curves call `QueueLightmapIfStylesChanged` through
+the lightmap manager when the surface has styles.
+
+`CullAndQueueInlineBrushModel` (`0x2000c160`) treats a unit diagonal as
+unrotated; otherwise it expands the entity origin by the model radius.
+With curves disabled, encountering a curve ends the entire brush walk.
+Face and curve lighting read separate masks at `+0x10` and `+0x6c`.
+Entity render flag `0x200` omits the entity index and shadow pass unless
+the effector's sort order is one. Shadow submission also requires
+`r_Shadows` and at least five stencil bits. These are static observations;
+the inline brush routine still differs in the VC6 build.
 
 `LoadBspNodes` (`0x20011ed0`) builds 0x3c-byte runtime nodes from 0x24-byte
 source records; `LoadBspLeaves` (`0x20011ba0`) builds 0x44-byte leaves from

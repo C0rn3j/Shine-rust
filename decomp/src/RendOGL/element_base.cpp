@@ -1,14 +1,13 @@
 #include "ogl_flare.h"
 #include "ogl_smd.h"
 
-OGLClientEffect::~OGLClientEffect() {}
 OGLLightFlareElement::~OGLLightFlareElement() {}
 void OGLClientEffect::Slot04() {}
 int OGLClientEffect::Slot08(uint, uint) { return 0; }
 int OGLClientEffect::Slot0c(uint) { return 0; }
-void OGLClientEffect::Slot10(uint) {}
-void OGLClientEffect::Slot14(uint) {}
-void OGLClientEffect::Slot18(uint, uint) {}
+void OGLClientEffect::AccumulateLightMask(uint) {}
+void OGLClientEffect::QueueSurface(OGLBspSurfaceLightmap*) {}
+void OGLClientEffect::QueueSurfaceWithLights(OGLBspSurfaceLightmap*, uint) {}
 void* OGLClientEffect::EmitInstance(int, int, int) { return 0; }
 
 OGLClientEffect* OGLClientEffect::CloneRenderElementBase() {
@@ -17,18 +16,18 @@ OGLClientEffect* OGLClientEffect::CloneRenderElementBase() {
     return copy;
 }
 
-void OGLClientEffect::WriteDefaultFiveWords(uint* words) {
-    words[0] = words[1] = 0;
-    words[2] = 0x3f800000;
-    words[3] = 0;
-    words[4] = 0;
+void OGLClientEffect::CopyRenderElementPlane(OGLPlane* plane) {
+    plane->normal[0] = plane->normal[1] = 0;
+    plane->normal[2] = 1;
+    plane->distance = 0;
+    *(uint*)&plane->axial_type = 0;
 }
 
-void OGLClientEffect::ZeroThreeWords(uint* words) {
-    words[0] = words[1] = words[2] = 0;
+void OGLClientEffect::ComputeCenter(float* center) {
+    center[0] = center[1] = center[2] = 0;
 }
 
-int OGLClientEffect::Slot2c(uint, uint, uint, uint, uint) { return 0; }
+int OGLClientEffect::TransformElementMatrixRows(float*, float*, float*, float*, int) { return 0; }
 int OGLClientEffect::UpdateStages(OGLEffector*, OGLSceneRenderEntry*, float) { return 1; }
 void OGLClientEffect::Slot34(uint, uint) {}
 void OGLClientEffect::Slot38() {}
