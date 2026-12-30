@@ -58,4 +58,9 @@ struct OGLResourceFileHandle {
 
 typedef char OGLResourceFileHandle_size_check[(sizeof(OGLResourceFileHandle) == 1036) ? 1 : -1];
 
+extern "C" {
+extern OGLResourceFileHandle* g_pModel_resource;
+int __fastcall CloseResourceFileCacheEntry(int*);
+}
+
 #endif

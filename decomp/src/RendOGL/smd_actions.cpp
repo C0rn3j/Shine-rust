@@ -9,8 +9,8 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 }
 
 int OGLSmdBone::FindBoneMaterialIndexByName(char* name) {
-    for (int i = 0; i < material_count; ++i)
-        if (!_stricmp(materials[i]->name, name)) return i;
+    for (int i = 0; i < materials.count; ++i)
+        if (!_stricmp(materials.data[i]->name, name)) return i;
     return -1;
 }
 

@@ -847,9 +847,9 @@ void __cdecl TransformVertexTexcoords(float* matrix, int uv_set) {
 void __cdecl ApplyTwoPartFogAdditiveRgb(void) {
     uchar* dst = (uchar*)g_pBatch_vertex_buffer + g_batch_color_field_offset;
     for (int i = 0; i < g_render_batch_vertex_count; i++, dst += g_batch_vertex_stride) {
-        dst[0] = (uchar)(int)(g_pBatch_vertex_fog_factors[i] * g_pCurrent_batch_fog_volume->color_rgb[0] * 255.0f);
-        dst[1] = (uchar)(int)(g_pBatch_vertex_fog_factors[i] * g_pCurrent_batch_fog_volume->color_rgb[1] * 255.0f);
-        dst[2] = (uchar)(int)(g_pBatch_vertex_fog_factors[i] * g_pCurrent_batch_fog_volume->color_rgb[2] * 255.0f);
+        dst[0] = (uchar)(int)(g_pBatch_vertex_fog_factors[i] * g_pCurrent_batch_fog_volume->settings.color[0] * 255.0f);
+        dst[1] = (uchar)(int)(g_pBatch_vertex_fog_factors[i] * g_pCurrent_batch_fog_volume->settings.color[1] * 255.0f);
+        dst[2] = (uchar)(int)(g_pBatch_vertex_fog_factors[i] * g_pCurrent_batch_fog_volume->settings.color[2] * 255.0f);
         dst[3] = 0xff;
     }
 }
@@ -879,11 +879,11 @@ void __cdecl ApplySinglePassFogVertexColors(void) {
 // 0x20044410: ComputeBatchVertexFogFactors
 void __cdecl ComputeBatchVertexFogFactors(void) {
     OGLBspFogVolume* fog = g_pCurrent_batch_fog_volume;
-    if (fog->fog_gen_wave.kind != OGL_WAVE_INVALID) {
-        float w = EvaluateEffectorWaveformAtGlobalTime(&fog->fog_gen_wave);
+    if (fog->settings.wave.kind != OGL_WAVE_INVALID) {
+        float w = EvaluateEffectorWaveformAtGlobalTime(&fog->settings.wave);
         if (w < 1.0f)
             w = 1.0f;
-        if (fog->nFog_axis == 0)
+        if (fog->settings.axis == 0)
             fog->density_factor = (float)(1.0 / w);
         else
             fog->density_factor = (float)(2.0 / (w * w));
@@ -937,8 +937,8 @@ void __cdecl GenerateFogVertexTexcoords(float* output_texcoords, int output_stri
     float sx = -g_OGLObjectTransformState.aModelview_matrix[2];
     float sy = -g_OGLObjectTransformState.aModelview_matrix[6];
     float sz = -g_OGLObjectTransformState.aModelview_matrix[10];
-    if (fog->fog_gen_wave.kind != OGL_WAVE_INVALID) {
-        float w = EvaluateEffectorWaveformAtGlobalTime(&fog->fog_gen_wave);
+    if (fog->settings.wave.kind != OGL_WAVE_INVALID) {
+        float w = EvaluateEffectorWaveformAtGlobalTime(&fog->settings.wave);
         if (w < 1.0f)
             w = 1.0f;
         fog->density_factor = (float)(1.0 / (w * 8.0));
@@ -951,7 +951,7 @@ void __cdecl GenerateFogVertexTexcoords(float* output_texcoords, int output_stri
 
     float nx, ny, nz, nd, view_d;
     int view_out = 0;
-    if (fog->nFog_axis == 0) {
+    if (fog->settings.axis == 0) {
         view_d = 1.0f;
     } else {
         nx = g_OGLObjectTransformState.aBasis[0] * fog->aPlane_normal[0] +

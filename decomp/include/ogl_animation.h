@@ -70,6 +70,7 @@ struct OGLSmdAction {
 };
 
 struct OGLSmdAnimationResource {
+    OGLSmdAnimationResource() : owner(0), loaded(0) {}
     ~OGLSmdAnimationResource();
     static OGLTArray<OGLSmdAnimationResource*> registry;
     OGLTArray<OGLSmdAction*> actions;

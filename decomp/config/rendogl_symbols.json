@@ -3336,13 +3336,13 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
       "functions": [
-        { "name": "OGLSmdModel::ReturnOneSmdModelSlot", "symbol": "?ReturnOneSmdModelSlot@OGLSmdModel@@QAEHHHHH@Z", "va": "0x2001c320", "end_va": "0x2001c328" },
-        { "name": "OGLSmdModel::GetSmdBoneGroupDamageFactor", "symbol": "?GetSmdBoneGroupDamageFactor@OGLSmdModel@@QAEMH@Z", "va": "0x2001c330", "end_va": "0x2001c380" },
-        { "name": "OGLSmdModel::GetSmdBoneGroupIndex", "symbol": "?GetSmdBoneGroupIndex@OGLSmdModel@@QAEHH@Z", "va": "0x2001c380", "end_va": "0x2001c3a9" },
-        { "name": "OGLSmdModel::AddSmdBoneGroupValue", "symbol": "?AddSmdBoneGroupValue@OGLSmdModel@@QAEIPAXMHMM@Z", "va": "0x2001c3b0", "end_va": "0x2001c469" },
-        { "name": "OGLSmdModel::AddAllSmdBoneGroupValues", "symbol": "?AddAllSmdBoneGroupValues@OGLSmdModel@@QAEHPAXMMM@Z", "va": "0x2001c470", "end_va": "0x2001c500" },
-        { "name": "OGLSmdModel::GetSmdBoneGroupFlags", "symbol": "?GetSmdBoneGroupFlags@OGLSmdModel@@QAEHH@Z", "va": "0x2001c500", "end_va": "0x2001c53d" },
-        { "name": "OGLSmdModel::GetSmdBoneMaterialCount", "symbol": "?GetSmdBoneMaterialCount@OGLSmdModel@@QAEHH@Z", "va": "0x2001c540", "end_va": "0x2001c567" },
+        { "name": "OGLSmdModel::ReturnOneSmdModelSlot", "symbol": "?ReturnOneSmdModelSlot@OGLSmdModel@@UAEHHHHH@Z", "va": "0x2001c320", "end_va": "0x2001c328" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupDamageFactor", "symbol": "?GetSmdBoneGroupDamageFactor@OGLSmdModel@@UAEMH@Z", "va": "0x2001c330", "end_va": "0x2001c380" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupIndex", "symbol": "?GetSmdBoneGroupIndex@OGLSmdModel@@UAEHH@Z", "va": "0x2001c380", "end_va": "0x2001c3a9" },
+        { "name": "OGLSmdModel::AddSmdBoneGroupValue", "symbol": "?AddSmdBoneGroupValue@OGLSmdModel@@UAEIPAXMHMM@Z", "va": "0x2001c3b0", "end_va": "0x2001c469" },
+        { "name": "OGLSmdModel::AddAllSmdBoneGroupValues", "symbol": "?AddAllSmdBoneGroupValues@OGLSmdModel@@UAEHPAXMMM@Z", "va": "0x2001c470", "end_va": "0x2001c500" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupFlags", "symbol": "?GetSmdBoneGroupFlags@OGLSmdModel@@UAEHH@Z", "va": "0x2001c500", "end_va": "0x2001c53d" },
+        { "name": "OGLSmdModel::GetSmdBoneMaterialCount", "symbol": "?GetSmdBoneMaterialCount@OGLSmdModel@@UAEHH@Z", "va": "0x2001c540", "end_va": "0x2001c567" },
         { "name": "TrimTArrayStride4", "symbol": "?Shrink@?$OGLTArray@UOGLStride4@@@@QAEXXZ", "va": "0x2001c570", "end_va": "0x2001c5c8" },
         { "name": "TrimTArrayStride16", "symbol": "?Shrink@?$OGLTArray@UOGLStride16@@@@QAEXXZ", "va": "0x2001c5d0", "end_va": "0x2001c628" },
         { "name": "TrimTArrayStride32", "symbol": "?Shrink@?$OGLTArray@UOGLStride32@@@@QAEXXZ", "va": "0x2001c630", "end_va": "0x2001c688" },
@@ -3366,8 +3366,8 @@
         { "name": "OrderVector3Bounds", "va": "0x2001cae0", "end_va": "0x2001cb0e" },
         { "name": "RenderElementNoOp", "symbol": "?RenderElementNoOp@OGLRenderElementBase@@UAEXXZ", "va": "0x2001cb10", "end_va": "0x2001cb11" },
         { "name": "QueueSmdBoneSelectedRenderEntry", "symbol": "_QueueSmdBoneSelectedRenderEntry@12", "va": "0x2001cb20", "end_va": "0x2001cbe6" },
-        { "name": "OGLSmdModel::GetSmdBoneCount", "symbol": "?GetSmdBoneCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cbf0", "end_va": "0x2001cbf7" },
-        { "name": "OGLSmdModel::GetSmdBoneGroupCount", "symbol": "?GetSmdBoneGroupCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cc00", "end_va": "0x2001cc07" },
+        { "name": "OGLSmdModel::GetSmdBoneCount", "symbol": "?GetSmdBoneCount@OGLSmdModel@@UAEHXZ", "va": "0x2001cbf0", "end_va": "0x2001cbf7" },
+        { "name": "OGLSmdModel::GetSmdBoneGroupCount", "symbol": "?GetSmdBoneGroupCount@OGLSmdModel@@UAEHXZ", "va": "0x2001cc00", "end_va": "0x2001cc07" },
         { "name": "OGLTArrayHeader::AppendTArrayStride4Word", "symbol": "?Append@?$OGLTArray@I@@QAEXI@Z", "va": "0x20022690", "end_va": "0x200226e7" },
         { "name": "OGLTArrayHeader::AppendTArrayStride12ThreeWords", "symbol": "?Append@?$OGLTArray@UOGLVec3@@@@QAEXUOGLVec3@@@Z", "va": "0x200226f0", "end_va": "0x2002274f" },
         { "name": "OGLTArrayHeader::AppendTArrayStride8TwoWordsProcedural", "symbol": "?Append@?$OGLTArray@UOGLStride8@@@@QAEXUOGLStride8@@@Z", "va": "0x20022750", "end_va": "0x200227a1" },
@@ -4749,16 +4749,16 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "ReturnVoidEffectorStub", "symbol": "?Slot50@OGLModelBase@@UAEXHHH@Z", "va": "0x2000c090", "end_va": "0x2000c093" },
+        { "name": "ReturnVoidEffectorStub", "symbol": "?GetSmdBoneWorldPosition@OGLModelBase@@UAEXHPADPAM@Z", "va": "0x2000c090", "end_va": "0x2000c093" },
         { "name": "ConstructInlineBrushModel", "symbol": "??0OGLInlineBrushModel@@QAE@XZ", "va": "0x2000c0e0", "end_va": "0x2000c12f" },
         { "name": "OGLModelBase::DeleteInlineBrushModel", "symbol": "??_GOGLInlineBrushModel@@UAEPAXI@Z", "va": "0x2000c130", "end_va": "0x2000c14e" },
         { "name": "DestructInlineBrushModel", "symbol": "??1OGLInlineBrushModel@@UAE@XZ", "va": "0x2000c150", "end_va": "0x2000c157" },
         { "name": "ReturnZeroEffectorSlotA", "symbol": "?StartSmdAnimationActionWithFrameRanges@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@PADIHHHHPAUOGLSmdActionFrameEvent@@P6AXPAX@ZMH@Z", "va": "0x2000c5e0", "end_va": "0x2000c5e5" },
         { "name": "ReturnZeroEffectorSlotB", "symbol": "?SetSmdModelActionParameterByName@OGLModelBase@@UAEHPAUOGLSmdModelAnimState@@IPADM@Z", "va": "0x2000c600", "end_va": "0x2000c605" },
-        { "name": "ReturnOneEffectorSlot", "symbol": "?Slot34@OGLModelBase@@UAEHHHHH@Z", "va": "0x2000c610", "end_va": "0x2000c618" },
-        { "name": "ReturnOneFloatEffectorSlot", "symbol": "?Slot3c@OGLModelBase@@UAEMH@Z", "va": "0x2000c620", "end_va": "0x2000c629" },
-        { "name": "ReturnNegOneEffectorSlotA", "symbol": "?Slot44@OGLModelBase@@UAEHHHHHH@Z", "va": "0x2000c630", "end_va": "0x2000c636" },
-        { "name": "ReturnNegOneEffectorSlotB", "symbol": "?Slot40@OGLModelBase@@UAEHHHHH@Z", "va": "0x2000c640", "end_va": "0x2000c646" },
+        { "name": "ReturnOneEffectorSlot", "symbol": "?TraceAgainstAnimatedSmdBoneBounds@OGLModelBase@@UAEHPAXPAUOGLTraceResult@@PAUOGLTraceQuery@@0@Z", "va": "0x2000c610", "end_va": "0x2000c618" },
+        { "name": "ReturnOneFloatEffectorSlot", "symbol": "?GetSmdBoneGroupDamageFactor@OGLModelBase@@UAEMH@Z", "va": "0x2000c620", "end_va": "0x2000c629" },
+        { "name": "ReturnNegOneEffectorSlotA", "symbol": "?AddSmdBoneGroupValue@OGLModelBase@@UAEIPAXMHMM@Z", "va": "0x2000c630", "end_va": "0x2000c636" },
+        { "name": "ReturnNegOneEffectorSlotB", "symbol": "?AddAllSmdBoneGroupValues@OGLModelBase@@UAEHPAXMMM@Z", "va": "0x2000c640", "end_va": "0x2000c646" },
         { "name": "OGLEffector::DestroyEffectorBase", "symbol": "??_GOGLModelBase@@UAEPAXI@Z", "va": "0x2000c650", "end_va": "0x2000c670" },
         { "name": "LoadModelAndGetRegistryIndex", "va": "0x2000f0b0", "end_va": "0x2000f0d0" }
       ]
@@ -5059,6 +5059,120 @@
       ]
     },
     {
+      "source": "src/RendOGL/smd_bone_load.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "LoadSmdBonesRecord11c", "symbol": "?LoadSmdBonesRecord11c@OGLSmdModel@@QAEXXZ", "va": "0x200143b0", "end_va": "0x20014a64" },
+        { "name": "LoadSmdBonesRecord124", "symbol": "?LoadSmdBonesRecord124@OGLSmdModel@@QAEXXZ", "va": "0x20014a70", "end_va": "0x20015142" },
+        { "name": "LoadSmdBonesRecord144", "symbol": "?LoadSmdBonesRecord144@OGLSmdModel@@QAEXXZ", "va": "0x20015150", "end_va": "0x2001583c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_script.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "LoadSmdAnimationScript", "symbol": "?LoadSmdAnimationScript@OGLSmdModel@@QAEXXZ", "va": "0x20015d30", "end_va": "0x200161e7" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_material.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLSmdModel::ApplySmdMaterialSelections", "symbol": "?ApplySmdMaterialSelections@OGLSmdModel@@QAEXPAUOGLSmdModelAnimState@@PAUOGLModelEntityState@@@Z", "va": "0x20014150", "end_va": "0x200143ad" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_influences.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "BuildSmdBoneJointInfluences", "symbol": "?BuildSmdBoneJointInfluences@OGLSmdModel@@QAEXHPAUOGLSmdBone@@PAE@Z", "va": "0x20017820", "end_va": "0x20017cfc" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_coordinates.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHsc-"],
+      "functions": [
+        { "name": "FinalizeSmdModelCoordinates", "symbol": "?FinalizeSmdModelCoordinates@OGLSmdModel@@QAEXXZ", "va": "0x200161f0", "end_va": "0x20016932" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_postload.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "BuildSmdModelFromSections", "symbol": "?BuildSmdModelFromSections@OGLSmdModel@@QAEXXZ", "va": "0x20016b80", "end_va": "0x200170d9" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_model.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "LoadSmdSkeletalModel", "symbol": "?LoadModel@OGLSmdModel@@UAEXXZ", "va": "0x200170e0", "end_va": "0x20017755" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_resource.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "FindOrCreateAnimationResource", "symbol": "?FindOrCreateAnimationResource@OGLSmdModel@@QAEPAUOGLSmdAnimationResource@@PAD@Z", "va": "0x20013a70", "end_va": "0x20013b5a" },
+        { "name": "LoadTemporarySmdAnimationResource", "symbol": "?LoadTemporarySmdAnimationResource@OGLSmdModel@@QAEXPAD@Z", "va": "0x20015c20", "end_va": "0x20015d2d" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_sections.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "AppendSmdSectionStride32Records", "symbol": "?AppendSmdSectionStride32Records@OGLSmdModel@@QAEXXZ", "va": "0x20014070", "end_va": "0x20014149" },
+        { "name": "LinkSmdBoneHierarchy", "symbol": "?LinkSmdBoneHierarchy@OGLSmdModel@@QAEXXZ", "va": "0x20015a90", "end_va": "0x20015b44" },
+        { "name": "LoadSmdDefaultMaterial", "symbol": "?LoadSmdDefaultMaterial@OGLSmdModel@@QAEXXZ", "va": "0x20015b50", "end_va": "0x20015c13" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_joints.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "LoadSmdJointsAndWeights", "symbol": "?LoadSmdJointsAndWeights@OGLSmdModel@@QAEXXZ", "va": "0x20015840", "end_va": "0x20015a90" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/smd_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "InitializeSmdModel", "symbol": "??0OGLSmdModel@@QAE@XZ", "va": "0x200135c0", "end_va": "0x2001368e" },
+        { "name": "OGLSmdModel::DeleteSmdModel", "symbol": "??_GOGLSmdModel@@UAEPAXI@Z", "va": "0x20013690", "end_va": "0x200136ae" },
+        { "name": "DestructSmdModel", "symbol": "??1OGLSmdModel@@UAE@XZ", "va": "0x200136b0", "end_va": "0x200139e8" },
+        { "name": "DestructSmdBone", "symbol": "??1OGLSmdBone@@QAE@XZ", "va": "0x20013b60", "end_va": "0x20013eb0" },
+        { "name": "DestructSmdJoint", "symbol": "??1OGLSmdJoint@@QAE@XZ", "va": "0x20013f10", "end_va": "0x20013f98" },
+        { "name": "ReleaseSmdBoneRenderData", "symbol": "?ReleaseSmdBoneRenderData@OGLSmdModel@@QAEXXZ", "va": "0x20017760", "end_va": "0x20017811" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/model_factory.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "FindOrCreateModelByName", "symbol": "_FindOrCreateModelByName", "va": "0x2000e9c0", "end_va": "0x2000ef33" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/model_lods.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "LoadModelAndRelatedLods", "symbol": "?LoadModelAndRelatedLods@OGLModelBase@@QAEPAU1@H@Z", "va": "0x2000f0d0", "end_va": "0x2000f870" }
+      ]
+    },
+    {
       "source": "src/RendOGL/model_load.cpp",
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/EHsc-"],
@@ -5176,6 +5290,63 @@
         { "name": "OGLWorldModelRenderElement::CullAndQueueWorldModelRenderElement", "symbol": "?QueueSurface@OGLWorldModelRenderElement@@UAEXPAUOGLBspSurfaceLightmap@@@Z", "va": "0x200322d0", "end_va": "0x20032344" },
         { "name": "OGLSkyZoneRenderElement::DeleteSkyZoneRenderElement", "symbol": "??_GOGLSkyZoneRenderElement@@UAEPAXI@Z", "va": "0x20041180", "end_va": "0x2004119e" },
         { "name": "OGLSkyZoneRenderElement::DestructSkyZoneRenderElement", "symbol": "??1OGLSkyZoneRenderElement@@UAE@XZ", "va": "0x200411a0", "end_va": "0x200411f1" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_fog.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLBspModel::LoadBspFogVolumes", "symbol": "?LoadBspFogVolumes@OGLBspModel@@QAEXXZ", "va": "0x2000f870", "end_va": "0x2000fc91" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "DestructBspModel", "symbol": "??1OGLBspModel@@UAE@XZ", "va": "0x2000e370", "end_va": "0x2000e9b1" },
+        { "name": "OGLBspModel::DeleteBspModel", "symbol": "??_GOGLBspModel@@UAEPAXI@Z", "va": "0x20013230", "end_va": "0x2001324e" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_styles.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLBspModel::LoadBspLightStyles", "symbol": "?LoadBspLightStyles@OGLBspModel@@QAEXXZ", "va": "0x20010890", "end_va": "0x20010c8c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_lighting.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLBspModel::LoadAndConvertBspStaticLightmaps", "symbol": "?LoadAndConvertBspStaticLightmaps@OGLBspModel@@QAEXXZ", "va": "0x20010490", "end_va": "0x20010888" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_grid.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLBspModel::LoadBspLightGrid", "symbol": "?LoadBspLightGrid@OGLBspModel@@QAEXXZ", "va": "0x2000fca0", "end_va": "0x2000ffae" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_model.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "LoadSlvBspModel", "symbol": "?LoadModel@OGLBspModel@@UAEXXZ", "va": "0x20012d40", "end_va": "0x2001302a" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/bsp_texture.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "LoadBspTextureInfo", "symbol": "?LoadBspTextureInfo@OGLBspModel@@QAEXXZ", "va": "0x20010150", "end_va": "0x200103bf" }
       ]
     },
     {

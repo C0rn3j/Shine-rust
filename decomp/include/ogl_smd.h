@@ -9,7 +9,11 @@ struct OGLStride2  { uchar b[2];  };
 struct OGLStride4  { uchar b[4];  };
 struct OGLStride8  { uchar b[8];  };
 struct OGLStride12 { uchar b[12]; };
-struct OGLStride14 { uchar b[14]; };
+struct OGLStride14 {
+    short vertices[4];
+    uchar bones[4];
+    short count;
+};
 struct OGLStride16 { uchar b[16]; };
 struct OGLStride24 { uchar b[24]; };
 struct OGLStride32 { uchar b[32]; };
@@ -27,9 +31,45 @@ typedef char OGLStride32_check[(sizeof(OGLStride32) == 32) ? 1 : -1];
 typedef char OGLStride44_check[(sizeof(OGLStride44) == 44) ? 1 : -1];
 typedef char OGLStride68_check[(sizeof(OGLStride68) == 68) ? 1 : -1];
 
-struct OGLSmdBoneLink;
+struct OGLSmdBone;
+struct OGLClientEffect;
+struct OGLSmdBoneLink {
+    OGLSmdBone* bone;
+    short* source_index;
+};
+struct OGLSmdWeight {
+    float weight;
+    int vertex;
+};
+struct OGLSmdJoint {
+    float position[3];
+    int bone_index[2];
+    OGLTArray<OGLSmdWeight> weights[2];
+    uint endpoint_flags[2];
+    ~OGLSmdJoint();
+};
+struct OGLSmdJointInfluence {
+    int child, other_bone, count;
+    OGLSmdWeight* weights;
+};
+struct OGLSmdDependencyGroup {
+    int count, vertex;
+    int bones[3], vertices[3];
+};
+typedef char CheckSmdDependencyGroup[sizeof(OGLSmdDependencyGroup) == 32 ? 1 : -1];
+typedef char CheckSmdJoint[sizeof(OGLSmdJoint) == 52 ? 1 : -1];
+typedef char CheckSmdInfluence[sizeof(OGLSmdJointInfluence) == 16 ? 1 : -1];
 struct OGLSmdAnimationResource;
 struct OGLEffector;
+
+struct OGLSmdFace {
+    short vertices[3], texcoords[3];
+    ~OGLSmdFace() {}
+};
+struct OGLSmdRenderItem { short command; };
+struct OGLSmdShadowEdge { uint value; };
+struct OGLSmdShadowFace { uint value; };
+typedef char CheckSmdFace[sizeof(OGLSmdFace) == 12 ? 1 : -1];
 
 struct OGLSmdBone {
     int index;
@@ -39,16 +79,27 @@ struct OGLSmdBone {
     float position[3], rotation[3];
     short field_144;
     short nAlias_group_index;   // +0x146
-    uchar pad_148[0x8c];
+    float bind_matrix[16], base_translation[3], base_rotation[3];
+    float translation_1a0[12]; // translation followed by three affine columns
+    uint transform_flags;
     uint flags;
     int field_1d8, pose_generation;
-    uchar pad_1e0[0x2c];
+    int first_vertex, vertex_count;
+    OGLTArray<OGLSmdFace> faces;
+    OGLTArray<OGLSmdBoneLink*> parents, children;
     int material_index;
     OGLEffector* selected_material;
-    OGLEffector** materials;
-    int material_count;         // +0x218
-    int material_capacity;
-    uchar pad_220[0x50];
+    OGLTArray<OGLEffector*> materials;
+    OGLTArray<OGLSmdRenderItem> render_items;
+    int visibility_result, batch_index_count;
+    OGLClientEffect *mesh, *shadow;
+    OGLTArray<struct OGLSmdShadowEdge> shadow_edges;
+    OGLTArray<struct OGLSmdShadowFace> shadow_faces;
+    OGLTArray<OGLSmdJointInfluence> influences;
+    OGLTArray<OGLSmdDependencyGroup> depend_groups;
+    int fog_volume_index;
+    OGLSmdBone(const char*);
+    ~OGLSmdBone();
     int FindBoneMaterialIndexByName(char*);
 };
 
@@ -70,6 +121,8 @@ struct OGLSmdVertex {
     uint flags;
     uint field_1c;
 
+    OGLSmdVertex() {}
+    OGLSmdVertex(const OGLSmdVertex& src) { *this = src; }
     ~OGLSmdVertex() {}
     OGLSmdVertex& operator=(const OGLSmdVertex& src) {
         position.flX = src.position.flX;
@@ -87,6 +140,8 @@ struct OGLSmdVertex {
 struct OGLSmdTexCoord {
     float u, v;
 
+    OGLSmdTexCoord() {}
+    OGLSmdTexCoord(const OGLSmdTexCoord& src) { *this = src; }
     ~OGLSmdTexCoord() {}
     OGLSmdTexCoord& operator=(const OGLSmdTexCoord& src) {
         u = src.u;
@@ -99,10 +154,34 @@ typedef char OGLSmdVertex_size_check[(sizeof(OGLSmdVertex) == 32) ? 1 : -1];
 typedef char OGLSmdTexCoord_size_check[(sizeof(OGLSmdTexCoord) == 8) ? 1 : -1];
 
 struct OGLSmdModel : OGLModelBase {
+    OGLSmdModel();
+    virtual ~OGLSmdModel();
+    virtual void LoadModel();
+    virtual void CullAndQueueInlineBrushModel();
+    virtual void Slot0c(uint) {}
+    int TraceAgainstAnimatedSmdBoneBounds(void*, OGLTraceResult*, OGLTraceQuery*, void*);
+    void GetSmdBoneWorldPosition(int, char*, float*);
+    void ReleaseSmdBoneRenderData();
+    void AppendSmdSectionStride32Records();
+    void LoadSmdJointsAndWeights();
+    void LinkSmdBoneHierarchy();
+    void LoadSmdDefaultMaterial();
+    void BuildSmdModelFromSections();
+    void LoadSmdBonesRecord11c();
+    void LoadSmdBonesRecord124();
+    void LoadSmdBonesRecord144();
+    void LoadSmdAnimationScript();
+    void PrepareSmdBoneGeometry();
+    void BuildSmdBoneJointInfluences(int, OGLSmdBone*, uchar*);
+    void FinalizeSmdModelCoordinates();
+    void ApplySmdMaterialSelections(OGLSmdModelAnimState*, struct OGLModelEntityState*);
+    OGLSmdAnimationResource* FindOrCreateAnimationResource(char*);
+    void LoadTemporarySmdAnimationResource(char*);
     OGLTArray<OGLSmdVertex> vertices;           // +0x134
     OGLTArray<OGLSmdTexCoord> texcoords;        // +0x140
     OGLTArray<OGLSmdBone*> bones;               // +0x14c
-    uchar pad_158[0x18];
+    OGLTArray<OGLSmdJoint*> joints;
+    OGLTArray<OGLStride14> depends;
     OGLSmdBoneLink* root;
     float scale;
     int no_joints_or_depends, no_geometry;

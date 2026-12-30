@@ -5,11 +5,19 @@
 
 struct OGLSmdModelAnimState;
 struct OGLSmdActionFrameEvent;
+struct OGLTraceResult;
+struct OGLTraceQuery;
 typedef void (__cdecl *OGLActionCompletion)(void*);
 
 // Base slots at 0x2008f784. Unidentified argument types follow stack cleanup.
 struct OGLModelBase {
-    OGLModelBase(int type = 0) {
+    OGLModelBase() {
+        loaded = 0;
+        needs_load = 1;
+        model_type = 0;
+        registry_index = 0;
+    }
+    OGLModelBase(int type) {
         loaded = 0;
         needs_load = 1;
         registry_index = 0;
@@ -17,7 +25,7 @@ struct OGLModelBase {
     }
     OGLModelBase* LoadModelAndRelatedLods(int);
     virtual ~OGLModelBase() {}
-    virtual void Slot04() {}
+    virtual void LoadModel() {}
     virtual void CullAndQueueInlineBrushModel() {}
     virtual void Slot0c(uint) {}
     virtual int StartSmdAnimationActionWithFrameRanges(OGLSmdModelAnimState*, char*, uint,
@@ -30,19 +38,19 @@ struct OGLModelBase {
     virtual int ApplySmdModelActionTracks(OGLSmdModelAnimState*, int) { return 0; }
     virtual int ApplySmdModelActionPose(OGLSmdModelAnimState*, int, float) { return 0; }
     virtual int SaveSmdModelActionSlotState(OGLSmdModelAnimState*, float) { return 0; }
-    virtual int Slot34(int, int, int, int) { return 1; }
-    virtual int Slot38(int, int, int, int) { return 1; }
-    virtual float Slot3c(int) { return 1.0f; }
-    virtual int Slot40(int, int, int, int) { return -1; }
-    virtual int Slot44(int, int, int, int, int) { return -1; }
-    virtual int Slot48(int) { return 0; }
-    virtual int Slot4c(int) { return 0; }
-    virtual void Slot50(int, int, int) {}
-    virtual int Slot54() { return 0; }
-    virtual int Slot58() { return 0; }
+    virtual int TraceAgainstAnimatedSmdBoneBounds(void*, OGLTraceResult*, OGLTraceQuery*, void*) { return 1; }
+    virtual int ReturnOneSmdModelSlot(int, int, int, int) { return 1; }
+    virtual float GetSmdBoneGroupDamageFactor(int) { return 1.0f; }
+    virtual int AddAllSmdBoneGroupValues(void*, float, float, float) { return -1; }
+    virtual uint AddSmdBoneGroupValue(void*, float, int, float, float) { return (uint)-1; }
+    virtual int GetSmdBoneGroupIndex(int) { return 0; }
+    virtual int GetSmdBoneGroupFlags(int) { return 0; }
+    virtual void GetSmdBoneWorldPosition(int, char*, float*) {}
+    virtual int GetSmdBoneCount() { return 0; }
+    virtual int GetSmdBoneGroupCount() { return 0; }
     virtual int LookupSmdNamedBoneAliasIndex(char*) { return 0; }
     virtual void GetSmdBoneBounds(int, float*, float*) {}
-    virtual int Slot64(int) { return 0; }
+    virtual int GetSmdBoneMaterialCount(int) { return 0; }
     char name[256];
     int registry_index;
     int needs_load, loaded, model_type, unknown_114;

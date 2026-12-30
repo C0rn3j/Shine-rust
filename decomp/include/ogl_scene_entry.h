@@ -12,7 +12,7 @@ typedef char OGLPackedColor_size_check[sizeof(OGLPackedColor) == 4 ? 1 : -1];
 struct OGLEffector;
 struct OGLLightFlareInstance;
 struct OGLSceneRenderEntry;
-struct OGLSceneObject {
+struct OGLModelEntityState {
     int object_id;
     float old_origin[3], old_angles[3];
     int stored_effector_index;
@@ -20,7 +20,13 @@ struct OGLSceneObject {
     OGLPackedColor rgba;
     uchar pad_28[0xc];
     int entity_kind;
-    uchar pad_38[0x128];
+    uchar pad_38[0x54];
+    uchar group_effects[8], model_index, model_index2, model_effect, skin_override;
+    uchar pad_98[0x18];
+};
+typedef char CheckModelEntityState[sizeof(OGLModelEntityState) == 0xb0 ? 1 : -1];
+struct OGLSceneObject : OGLModelEntityState {
+    uchar next_state[0xb0];
     float origin[3], aRender_axis[9];
     uchar pad_190[0x1c0];
     uint render_flags;

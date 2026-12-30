@@ -7,6 +7,8 @@ struct OGLAllocator {
     virtual void* allocate(uint size, const char* tag);
     virtual void* reallocate(void* ptr, int size, const char* tag);
     virtual void free_allocation(void* ptr);
+    virtual void Slot0c();
+    virtual void Slot10();
 };
 
 struct OGLRuntimeImports {

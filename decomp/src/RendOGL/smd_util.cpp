@@ -92,7 +92,7 @@ int OGLSmdModel::GetSmdBoneGroupFlags(int bone_index) {
 int OGLSmdModel::GetSmdBoneMaterialCount(int bone_index) {
     if (bone_index < 0 || bone_index >= bones.count)
         return 0;
-    return bones.data[bone_index]->material_count;
+    return bones.data[bone_index]->materials.count;
 }
 
 // Explicit template instantiations for SMD, procedural mesh and loader arrays.

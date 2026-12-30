@@ -12,11 +12,11 @@ void OGLBspModel::LoadBspLeaves() {
         short first_brush, brush_count;
         int contents;
     };
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SLeafs");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SLeafs");
     if (size % sizeof(DiskLeaf))
         g_pEngine_import->methods->fatal(g_pEngine_import,
             "CModelBsp::mfLoadLeafs: funny data size in resource <%s>", name);
-    DiskLeaf* src = (DiskLeaf*)g_pBsp_resource->GetCachedResourceEntryBufferByName("SLeafs");
+    DiskLeaf* src = (DiskLeaf*)g_pModel_resource->GetCachedResourceEntryBufferByName("SLeafs");
     int count = size / sizeof(DiskLeaf);
     visibility_cluster_count = 0;
     area_count = 0;
@@ -55,11 +55,11 @@ void OGLBspModel::SetBspNodeParents(OGLBspTraversalNode* node, OGLBspTraversalNo
 
 void OGLBspModel::LoadBspNodes() {
     struct DiskNode { int plane, children[2], mins[3], maxs[3]; };
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SNodes");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SNodes");
     if (size % sizeof(DiskNode))
         g_pEngine_import->methods->fatal(g_pEngine_import,
             "CModelBsp::mfLoadNodes: funny data size in resource <%s>", name);
-    DiskNode* src = (DiskNode*)g_pBsp_resource->GetCachedResourceEntryBufferByName("SNodes");
+    DiskNode* src = (DiskNode*)g_pModel_resource->GetCachedResourceEntryBufferByName("SNodes");
     int count = size / sizeof(DiskNode);
     node_count = count;
     AllocateBspArray(nodes, count + 6);
@@ -92,11 +92,11 @@ void OGLBspModel::LoadBspSubmodels() {
         float mins[3], maxs[3], origin[3];
         int head_node, first_surface, surface_count, first_brush, brush_count;
     };
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SModels");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SModels");
     if (size % sizeof(DiskSubmodel))
         g_pEngine_import->methods->fatal(g_pEngine_import,
             "CModelBsp::mfLoadBModels: funny data size in resource <%s>", name);
-    DiskSubmodel* src = (DiskSubmodel*)g_pBsp_resource->GetCachedResourceEntryBufferByName("SModels");
+    DiskSubmodel* src = (DiskSubmodel*)g_pModel_resource->GetCachedResourceEntryBufferByName("SModels");
     int count = size / sizeof(DiskSubmodel);
     submodel_count = count;
     AllocateBspArray(submodels, count);

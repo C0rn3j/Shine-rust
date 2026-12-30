@@ -1,17 +1,16 @@
 #include "ogl_bsp_load.h"
 
 extern "C" {
-OGLResourceFileHandle* g_pBsp_resource;
 OGLBspTextureInfo g_sBsp_clip_texture;
 }
 
 void OGLBspModel::LoadBspPlanes() {
     struct DiskPlane { float normal[3], distance; int type; };
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SPlanes");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SPlanes");
     if (size % sizeof(DiskPlane))
         g_pEngine_import->methods->fatal(g_pEngine_import,
             "CModelBsp::mfLoadPlanes: funny data size in resource <%s>", name);
-    DiskPlane* src = (DiskPlane*)g_pBsp_resource->GetCachedResourceEntryBufferByName("SPlanes");
+    DiskPlane* src = (DiskPlane*)g_pModel_resource->GetCachedResourceEntryBufferByName("SPlanes");
     int count = size / sizeof(DiskPlane);
     plane_count = count;
     AllocateBspArray(planes, count + 12);
@@ -29,11 +28,11 @@ void OGLBspModel::LoadBspPlanes() {
 }
 
 void OGLBspModel::LoadBspLeafFaces() {
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SLeafFaces");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SLeafFaces");
     if (size % sizeof(int))
         g_pEngine_import->methods->fatal(g_pEngine_import,
             "CModelBsp::mfLoadLeafFaces: funny data size in resource <%s>", name);
-    int* src = (int*)g_pBsp_resource->GetCachedResourceEntryBufferByName("SLeafFaces");
+    int* src = (int*)g_pModel_resource->GetCachedResourceEntryBufferByName("SLeafFaces");
     int count = size / sizeof(int);
     leaf_face_count = count;
     AllocateBspArray(leaf_faces, count);
@@ -47,12 +46,12 @@ void OGLBspModel::LoadBspLeafFaces() {
 }
 
 void OGLBspModel::LoadBspVisibility() {
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SVisibility");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SVisibility");
     if (!size) {
         visibility = 0;
         return;
     }
-    void* src = g_pBsp_resource->GetCachedResourceEntryBufferByName("SVisibility");
+    void* src = g_pModel_resource->GetCachedResourceEntryBufferByName("SVisibility");
     visibility = (uchar*)g_ppMemory_allocator->allocate(size, "malloc");
     memcpy(visibility, src, size);
     OGLBspVisibilityHeader* header = (OGLBspVisibilityHeader*)visibility;
@@ -65,12 +64,11 @@ void OGLBspModel::LoadBspVisibility() {
 }
 
 void OGLBspModel::LoadBspBrushes() {
-    struct DiskBrush { int first_side, side_count, contents; };
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SBrushes");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SBrushes");
     if (size % sizeof(DiskBrush))
         g_pEngine_import->methods->fatal(g_pEngine_import,
             "CModelBsp::mfLoadBrushes: funny data size in resource <%s>", name);
-    DiskBrush* src = (DiskBrush*)g_pBsp_resource->GetCachedResourceEntryBufferByName("SBrushes");
+    DiskBrush* src = (DiskBrush*)g_pModel_resource->GetCachedResourceEntryBufferByName("SBrushes");
     int count = size / sizeof(DiskBrush);
     brush_count = count;
     AllocateBspArray(brushes, count + 1);
@@ -82,15 +80,14 @@ void OGLBspModel::LoadBspBrushes() {
 }
 
 void OGLBspModel::LoadBspBrushSides() {
-    struct DiskSide { int plane, texture; };
     g_sBsp_clip_texture.effector = 0;
     g_sBsp_clip_texture.name = "Clip";
     g_sBsp_clip_texture.flags = 0;
-    uint size = g_pBsp_resource->LoadResourceEntryByName("SBrushSides");
+    uint size = g_pModel_resource->LoadResourceEntryByName("SBrushSides");
     if (size % sizeof(DiskSide))
         g_pEngine_import->methods->fatal(g_pEngine_import,
             "CModelBsp::mfLoadBrushSides: funny data size in resource <%s>", name);
-    DiskSide* src = (DiskSide*)g_pBsp_resource->GetCachedResourceEntryBufferByName("SBrushSides");
+    DiskSide* src = (DiskSide*)g_pModel_resource->GetCachedResourceEntryBufferByName("SBrushSides");
     int count = size / sizeof(DiskSide);
     brush_side_count = count;
     AllocateBspArray(brush_sides, count + 6);

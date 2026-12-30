@@ -68,6 +68,14 @@ struct OGLClientEffect {
 };
 typedef char CheckClientEffect[sizeof(OGLClientEffect) == 24 ? 1 : -1];
 
+struct OGLEffectorFog {
+    float color[4];
+    int axis;
+    float density;
+    OGLEffectorWaveform wave;
+};
+typedef char CheckEffectorFog[sizeof(OGLEffectorFog) == 48 ? 1 : -1];
+
 struct OGLEffector {
     virtual int SunFlaresUpdateStageFrames(OGLSceneRenderEntry*, float);
     uint render_sort_key;
@@ -79,7 +87,8 @@ struct OGLEffector {
     void* draw_routine;
     OGLTArray<OGLEffectorLayer> layers;
     OGLTArray<OGLVertexWaveDeform> vertex_deformations;
-    uchar pad_8c[0x84];
+    uchar pad_8c[0x54];
+    OGLEffectorFog fog;
     OGLClientEffect* client_effect;
     void *sound_environment, *material;
     struct OGLLightMaterial* light_material;
@@ -98,11 +107,7 @@ struct OGLBspFogVolume {
     float bounds_min[3], bounds_max[3];
     uint packed_color;
     float density_factor;
-    float color_rgb[3];
-    int pad_30;
-    int nFog_axis;
-    int pad_38;
-    OGLEffectorWaveform fog_gen_wave;
+    OGLEffectorFog settings;
     float aPlane_normal[3];
     float flPlane_distance;
 };

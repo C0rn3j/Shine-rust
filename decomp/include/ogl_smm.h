@@ -45,7 +45,7 @@ struct OGLSmmModel : OGLModelBase {
 
     OGLSmmModel();
     virtual ~OGLSmmModel();
-    virtual void Slot04(); // LoadSmmMeshModel
+    virtual void LoadModel(); // LoadSmmMeshModel
     virtual void CullAndQueueInlineBrushModel(); // SelectCullAndQueueMeshModel
     int CullMeshModelAgainstFrustum(float (*corners)[3], OGLSceneRenderEntry* entity);
 };

@@ -9,7 +9,11 @@
 struct OGLSurfaceStyle {
     int index;
     float rgb[3];
-    uchar samples[36];
+    int destination[2], size[2];
+    uchar* samples;
+    int unknown_24;
+    OGLTextureInfo* atlas;
+    int atlas_x, atlas_y;
 };
 struct OGLBspTextureInfo {
     uint reserved;
@@ -58,8 +62,15 @@ struct OGLBspSubmodel {
 struct OGLBspArea {
     int flood_number, flood_stamp;
 };
+struct OGLWorldLightGridSample {
+    uchar ambient[3], direct[3], direction[2];
+};
+typedef char CheckLightGridPoint[sizeof(OGLWorldLightGridSample) == 8 ? 1 : -1];
 typedef char CheckBspSubmodel[sizeof(OGLBspSubmodel) == 56 ? 1 : -1];
 struct OGLBspModel : OGLModelBase {
+    OGLBspModel();
+    virtual ~OGLBspModel();
+    virtual void LoadModel();
     virtual void DecompressBspVisibilitySet(uchar*, uchar*);
     virtual OGLBspLeaf* FindBspLeafContainingPoint(float*);
     virtual uchar* GetBspClusterPvs(int);
@@ -77,6 +88,14 @@ struct OGLBspModel : OGLModelBase {
     void LoadBspLeaves();
     void LoadBspSubmodels();
     void UploadBspStaticLightmaps();
+    void LoadBspTextureInfo();
+    void LoadAndConvertBspStaticLightmaps();
+    void LoadBspLightStyles();
+    void LoadBspFogVolumes();
+    void LoadBspSurfaces();
+    void LoadBspLightGrid();
+    void LoadBspLeafBrushes();
+    void LoadBspObjects();
     int submodel_count;
     OGLTArray<OGLBspSubmodel> submodels;
     int plane_count;
@@ -99,7 +118,7 @@ struct OGLBspModel : OGLModelBase {
     OGLTArray<OGLBspBrushSide> brush_sides;
     int fog_volume_count;
     OGLTArray<OGLBspFogVolume> fog_volumes;
-    OGLTArray<struct OGLBspLightStyle> light_styles;
+    OGLTArray<OGLSurfaceStyle> light_styles;
     OGLTArray<uchar> light_style_data;
     int area_count;
     OGLTArray<OGLBspArea> areas;
@@ -111,7 +130,7 @@ struct OGLBspModel : OGLModelBase {
     char* entity_text;
     float light_grid_step[3], light_grid_inv_step[3], light_grid_origin[3];
     int light_grid_bounds[3], light_grid_point_count;
-    OGLTArray<struct OGLBspLightGridPoint> light_grid_points;
+    OGLTArray<OGLWorldLightGridSample> light_grid_points;
 };
 typedef char CheckBspWorld[sizeof(OGLBspModel) == 0x274 ? 1 : -1];
 struct OGLSceneRenderEntry;
