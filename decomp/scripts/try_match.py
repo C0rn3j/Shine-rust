@@ -307,11 +307,11 @@ def _default_include_dirs(src_parent: Path | None, target: str, extra: list[Path
             seen.add(rp)
             dirs.append(rp)
 
+    for item in extra:
+        add(item)
     add(src_parent)
     add(DECOMP_ROOT / "include")
     add(DECOMP_ROOT / "src" / target)
-    for item in extra:
-        add(item)
     return dirs
 
 
