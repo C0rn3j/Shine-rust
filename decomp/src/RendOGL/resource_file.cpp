@@ -21,7 +21,7 @@ extern uchar* DAT_20561cc0;
 extern uchar DAT_205660cc[4096];
 
 // 0x20084e10: ResourceFileFallbackOpenStub
-int __cdecl ResourceFileFallbackOpenStub(void) {
+int __cdecl ResourceFileFallbackOpenStub(const char* path, int mode) {
     return 0;
 }
 

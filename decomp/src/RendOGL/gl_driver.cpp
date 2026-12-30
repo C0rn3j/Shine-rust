@@ -1,23 +1,4 @@
-#include "ogl_runtime.h"
-
-struct OGLRenderer {
-    uchar before_log[0x4354];
-    struct _iobuf* opengl_log_file;
-    uchar before_modules[0x60];
-    char driver_path[80];
-    void* gl_library;
-    void* gdi_library;
-    uchar context[0x68];
-    int libraries_loaded;
-
-    int UnloadOpenGLLibrariesAndClearFunctions();
-    int LoadOpenGLDriverLibraries();
-    void CopyRendererSelectionString(const char* src);
-    bool OpenGLHasExtensionSubstring(const char* name);
-    void OpenGLResolveFunctionPointer(void** slot, const char* name, const char* group,
-                                      uchar* available, int reload);
-    void OpenGLResolveCoreAndExtensionFunctions(int reload);
-};
+#include "ogl_renderer.h"
 
 extern "C" {
 __declspec(dllimport) int __stdcall FreeLibrary(void*);
@@ -77,7 +58,7 @@ int OGLRenderer::UnloadOpenGLLibrariesAndClearFunctions() {
 }
 
 // 0x2005ae60
-extern "C" char* GetRendererSelectionPtr() {
+char* OGLRenderer::GetRendererSelectionPtr() {
     return g_nRenderer_selection;
 }
 

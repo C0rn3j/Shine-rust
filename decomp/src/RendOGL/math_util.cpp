@@ -74,6 +74,9 @@ int __cdecl FindBestNormalTableIndex(float* pfNormal) {
 // Forward declarations for RotateVectorAroundAxis.
 void __cdecl SubtractScaledAxisComponent(float* pOut_vec, float* pSrc_vec, float* pAxis);
 void __cdecl MultiplyMatrix3x3(float* a, float* b, float* out);
+void* __cdecl memcpy(void*, const void*, uint);
+void* __cdecl memset(void*, int, uint);
+#pragma intrinsic(memcpy, memset)
 
 // 0x20001a80: RotateVectorAroundAxis
 // Note: in Ghidra parameter names are shifted: pSrc_vec is the axis, pAxis is the input vector.
@@ -83,29 +86,30 @@ void __cdecl RotateVectorAroundAxis(float* pOut_vec, float* pAxis, float* pVec, 
     axis[1] = pAxis[1];
     axis[2] = pAxis[2];
 
-    int minAxis = 0;
-    float minAbs = 1.0f;
-    for (int i = 0; i < 3; i++) {
-        if (fabs(pAxis[i]) < minAbs) {
-            minAxis = i;
-            minAbs = (float)fabs(pAxis[i]);
-        }
-    }
-
-    float basis[3];
-    basis[2] = 0.0f;
-    basis[1] = 0.0f;
-    basis[0] = 0.0f;
-    basis[minAxis] = 1.0f;
-
     float u[3];
-    SubtractScaledAxisComponent(u, basis, pAxis);
-    float len = (float)sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
-    if (len != 0.0f) {
-        float invLen = 1.0f / len;
-        u[0] = invLen * u[0];
-        u[1] = invLen * u[1];
-        u[2] = invLen * u[2];
+    {
+        int minAxis = 0;
+        float minAbs = 1.0f;
+        for (int i = 0; i < 3; i++) {
+            if (fabs(pAxis[i]) < minAbs) {
+                minAxis = i;
+                minAbs = (float)fabs(pAxis[i]);
+            }
+        }
+
+        float basis[3];
+        basis[2] = 0.0f;
+        basis[1] = 0.0f;
+        basis[0] = 0.0f;
+        basis[minAxis] = 1.0f;
+        SubtractScaledAxisComponent(u, basis, pAxis);
+        float len = (float)sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+        if (len != 0.0f) {
+            float invLen = 1.0f / len;
+            u[0] = invLen * u[0];
+            u[1] = invLen * u[1];
+            u[2] = invLen * u[2];
+        }
     }
 
     float cross[3];
@@ -115,18 +119,17 @@ void __cdecl RotateVectorAroundAxis(float* pOut_vec, float* pAxis, float* pVec, 
 
     float m[9];
     m[0] = u[0];
-    m[1] = cross[0];
-    m[2] = axis[0];
     m[3] = u[1];
-    m[4] = cross[1];
-    m[5] = axis[1];
     m[6] = u[2];
+    m[1] = cross[0];
+    m[4] = cross[1];
     m[7] = cross[2];
+    m[2] = axis[0];
+    m[5] = axis[1];
     m[8] = axis[2];
 
     float mt[9];
-    for (int r = 0; r < 9; r++)
-        mt[r] = m[r];
+    memcpy(mt, m, sizeof(m));
     mt[1] = m[3];
     mt[2] = m[6];
     mt[3] = m[1];
@@ -134,18 +137,17 @@ void __cdecl RotateVectorAroundAxis(float* pOut_vec, float* pAxis, float* pVec, 
     mt[6] = m[2];
     mt[7] = m[5];
 
-    double rad = flAngle * 3.141592653589793 * (1.0 / 180.0);
-    float c = (float)cos(rad);
-    float s = (float)sin(rad);
-
     float rot[9];
-    for (int k = 0; k < 9; k++)
-        rot[k] = 0.0f;
-    rot[0] = c;
-    rot[1] = s;
-    rot[3] = -s;
-    rot[4] = c;
+    memset(rot, 0, sizeof(rot));
+    double rad = flAngle * 3.141592653589793;
+    rad /= 180.0;
     rot[8] = 1.0f;
+    float c = (float)cos(rad);
+    rot[0] = c;
+    float s = (float)sin(rad);
+    rot[1] = s;
+    rot[4] = c;
+    rot[3] = -s;
 
     float tmp[9];
     float mat[9];
@@ -221,9 +223,7 @@ int __cdecl ClassifyBoundsAgainstPlane(float* mins, float* maxs, OGLPlane* plane
     if (plane->axial_type < 3) {
         if (plane->distance <= mins[plane->axial_type])
             return 1;
-        if (plane->distance >= maxs[plane->axial_type])
-            return 2;
-        return 3;
+        return plane->distance >= maxs[plane->axial_type] ? 2 : 3;
     }
 
     float dist1, dist2;

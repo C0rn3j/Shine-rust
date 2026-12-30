@@ -162,8 +162,13 @@ updates and relationship to the separate active-effector count at `0x2049ec28`
 remain unproven. These structures are Ghidra analysis views, not yet tested
 Rust ABI declarations.
 
-`OGLRendererVtableStartupPartial` describes the two startup entries of the
-longer vtable at `0x200950d0`. Slot +0x28 (`0x20055590`) is a thiscall
+`OGLRendererVtableStartupPartial` describes two startup entries. The base
+vtable at `0x20094f74` and the OpenGL vtable at `0x200950d0` each contain
+87 slots. `decomp/include/ogl_renderer_slots.inc` distinguishes inherited
+methods from overrides using the base table's `_purecall` entries. The COFF
+verifier resolves methods by name and checks both tables, including the
+weak aliases for the deleting destructors. Some method signatures remain
+provisional. Slot +0x28 (`0x20055590`) is a thiscall
 scalar-deleting destructor, cleaning one stack word, destructing the object and
 freeing it through the supplied allocator if bit 0 is set. Slot +0x2c
 (`0x2007b0d0`) is the thiscall driver initializer, taking one string pointer
@@ -174,6 +179,19 @@ The factory clears the allocation *before* testing it for null. A null return
 would therefore be written through before that test unless allocator behavior
 precludes it; failure behavior has not been runtime-tested. Construction also
 registers renderer configuration variables and sets `FX_GLIDE_NO_SPLASH=0`.
+`InitializeRendererCore` separately clears 0x918 bytes starting at +0x439c.
+During destruction, `DestructRendererCore` (`0x20055490`) unregisters
+variables, restores the base vtable and clears the byte array at +0x20.
+The cleanup handlers distinguish the array's reserve, range removal and
+storage-release steps. The checked byte accessors permit index `count`.
+
+The factory also acquires procedural lookup tables (`0x20023840`). The
+first user initializes 901 sine samples at tenths of a degree and a
+128-byte inverse-square-root table, overriding entry 64 with 255.
+`LookupProceduralSinCosQuadrant` (`0x200239b0`) normalizes negative
+angles modulo 3600 and returns two doubles through caller-provided storage.
+`InterpolateProceduralSinCos` (`0x20023920`) blends consecutive samples.
+
 The separate driver-fallback initialization has a special non-GL branch that
 sets an effective texture limit of 256 and initializes effectors; the meaning
 of its controlling engine input remains unverified. On the normal path,
@@ -193,7 +211,10 @@ effector pointer +0x44, inverse texture dimensions +0x48/+0x4c, a widened
 signed word from the first glyph at +0x50, constants 2 and 4 at +0x54/+0x5c,
 count at +0x58, and up to 255 eight-byte metrics starting at +0x60. The name
 extent follows the next observed field, not a checked copy bound; effector
-ownership and metric interpretation remain unverified.
+ownership remains unverified. `SelectRendererFontIndex` (`0x20058bd0`)
+maps indices outside 0..3 to zero. The glyph accessors (`0x20058c20`,
+`0x20058c70`, `0x20058ca0`) index by character code minus 33 and sign-extend
+the last two shorts of each metric as width and height.
 
 `LoadRendererFontsAndGlyphMetrics` (`0x20044f90`) resolves the effector through
 vtable +0xf4, skips a rejected effector with flag 0x10000, then loads a
@@ -267,6 +288,14 @@ this pass. `OpenGLRegisterConfigurationVariables` passes descriptors to the
 engine-supplied callback; `0x20055da0` is a tiny local callback that ORs bit 2
 into the descriptor's flags. Video-mode setup clears that bit on selected
 variables. Exact flag and registration ownership semantics remain open.
+
+`VisitRendererConsoleVariables` (`0x200468f0`) visits 82 shared descriptors
+once per guard cycle. `OpenGLRegisterConfigurationVariables` (`0x20055e50`)
+calls that visitor before the 49 GL-specific descriptors. The change and
+unregister paths temporarily replace the callback and reset the shared guard.
+`decomp/include/ogl_cvars.inc` records the defaults and flags in storage
+order. The order of callback calls is independently checked in the compiled
+code, including the final `r_CompressTextures` call in the shared group.
 
 The 0x0c-byte `OGLTextureFilterOptionPartial` represents the six entries at
 `0x200ac868`: a name pointer and GL minification/magnification enums.
@@ -1028,6 +1057,15 @@ uncompressed path copies four bytes per pixel even for the RGB24 case.
 repeated RLE pixel. The PNG callback (`0x2008ac20`) advances its input
 pointer and subtracts the number of bytes read from the count at `+0x30`.
 These are static findings; no image files were decoded for this comparison.
+
+The separate compressed texture path (`0x20059a10`) synthesizes a DDS
+header and supplies a shared cursor to `DecodeDdsFromSharedMemory`
+(`0x200824b0`). The latter returns the decoded buffer and writes dimensions,
+channels, mip count and row pitch only on success. `BuildDxtColorPalette`
+(`0x200833c0`) expands RGB565 and branches on endpoint order.
+`BuildDxtInterpolatedAlphaPalette` (`0x20083520`) stores zero for alpha zero
+and sets the low 24 bits for each nonzero alpha. The two interpolation
+branches use integer rounding offsets of 3 and 2 before division by 7 and 5.
 
 Static inspection of `ConstructDdsImageFromMemory` (`0x20089b10`),
 `ConvertImageToTexturePayload` (`0x2007f510`), and

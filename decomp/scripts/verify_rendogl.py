@@ -12,7 +12,7 @@ from pathlib import Path
 from diff_func import CONFIG_PATH, DECOMP_ROOT, obj_path_for
 
 
-PARTIAL = {"math_util", "shader_eval", "targa", "pcx"}
+PARTIAL = {"math_util", "shader_eval", "targa", "pcx", "proc_trig", "dds_texture"}
 
 GUARDS = {
     "procedure_registry": 0x2012EC8C,
@@ -58,6 +58,19 @@ HANDLERS = {
     0x2001C740: (0x2008C250, 0x20096E00),
     0x20021FF0: (0x2008C370, 0x20096F98),
     0x20022090: (0x2008C390, 0x20096FC0),
+    0x20025B80: (0x2008C580, 0x20097328),
+    0x20028AC0: (0x2008C650, 0x20097560),
+    0x20028B70: (0x2008C670, 0x20097588),
+    0x20028C70: (0x2008C680, 0x200975F0),
+    0x20028D70: (0x2008C690, 0x20097658),
+    0x20028DF0: (0x2008C6A0, 0x200976C0),
+    0x20049D90: (0x2008CD00, 0x20098EE0),
+    0x20055490: (0x2008CFA0, 0x20099330),
+    0x200555B0: (0x2008CFD0, 0x20099368),
+    0x20055D00: (0x2008CFF0, 0x20099390),
+    0x20055DB0: (0x2008D000, 0x200993F8),
+    0x20055E50: (0x2008D010, 0x20099460),
+    0x20058CD0: (0x2008D0E0, 0x200999A8),
     0x2005AC90: (0x2008D130, 0x20099AB8),
     0x2005B4C0: (0x2008D150, 0x20099B88),
     0x2005B550: (0x2008D160, 0x20099BF0),
@@ -138,6 +151,30 @@ def addresses(config):
         "_g_pcxUsed": 0x2057F2EC,
         "_g_pcxColorCount": 0x2057F404,
         "_DecomposeMatrixTransform": 0x20001130,
+        "_g_sqrtMantissa": 0x200AE740,
+        "_g_trigTables": 0x20214550,
+        "_g_ddsCursor": 0x204BE3B8,
+        "_g_ddsReader": 0x20552E9C,
+        "_g_ddsDecoded": 0x20552F10,
+        "_g_ddsAlpha": 0x20552F3C,
+        "_DecodeDdsMipLevels": 0x20082600,
+        "_calloc": 0x2008B980,
+        "_LoadModelAndGetRegistryIndex": 0x2000F0B0,
+        "_g_trigUsers": 0x20214554,
+        "_g_sinTable": 0x20214558,
+        "_g_inverseSqrt": 0x2021455C,
+        "__imp__div": 0x2008F0D0,
+        "??_7OGLRendererBase@@6B@": 0x20094F74,
+        "??_7OGLRenderer@@6B@": 0x200950D0,
+        "__purecall": 0x2008B832,
+        "__imp___putenv": 0x2008F05C,
+        "??_7CLightOGL@@6B@": 0x20095650,
+        "?UploadBlock@CLightOGL@@UAEXPAE@Z": 0x2005F9A0,
+        "?InitializePbuffer@CLightOGL@@UAEXH@Z": 0x2005FAB0,
+        "?DisableSecondTextureUnit@CLightOGL@@UAEXXZ": 0x2005FBC0,
+        "?UpdateLightmapTextureStyles@CLightOGL@@UAEHPAUOGLTextureInfo@@@Z": 0x2005FBE0,
+        "__imp__timeGetTime@0": 0x2008F190,
+        "__imp__srand": 0x2008F108,
         "_g_aNormalTable": 0x2009C0DC,
         "_BuildPaletteByHistogramBoxSplitting": 0x20086B60,
         "_DitherPixelsToQuantizedPalette": 0x20088290,
@@ -278,6 +315,107 @@ def image_vtables(obj, weak, known, image, base):
         if address < 0 or image[address:address + 4] != slot:
             raise ValueError(f"{table}: deleting destructor mismatch")
     return 4 * len(IMAGE_CLASSES)
+
+
+def verify_vtable(obj, name, slots, known, image, base, weak=None):
+    """Relocate a function-pointer table in slot order, resolving VC6 destructors."""
+    sections, symbols = obj
+    (section,) = [sec for n, sec, val in symbols.values() if n == name and sec > 0 and not val]
+    data, records = sections[section]
+    if data != bytes(4 * slots) or len(records) != slots:
+        raise ValueError(f"{name}: invalid vtable size or addends")
+    offset = known[name] - base
+    for i, (pos, ref, kind) in enumerate(sorted(records)):
+        target = symbols[ref][0]
+        if target.startswith("??_E"):
+            fallback, search = (weak or {}).get(ref, (None, None))
+            if (search != 2 or fallback not in symbols
+                    or symbols[fallback][0] != "??_G" + target[4:]):
+                raise ValueError(f"{name}: invalid slot {i} destructor alias")
+            target = symbols[fallback][0]
+        if pos != 4 * i or kind != 6 or target not in known:
+            raise ValueError(f"{name}: invalid slot {i} relocation")
+        if offset < 0 or image[offset + pos:offset + pos + 4] != struct.pack("<I", known[target]):
+            raise ValueError(f"{name}: incorrect slot {i} target")
+    return len(data)
+
+
+def renderer_vtables(obj, weak, known, image, base):
+    """Resolve unimplemented methods by name, independently of COFF slot order."""
+    inventory = {}
+    with (DECOMP_ROOT.parent / "progress/RendOGL-vtables.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row["table"] not in ("20094f74", "200950d0"):
+                continue
+            method = row["function"].split("::")[-1]
+            va = int(row["target"], 16)
+            if inventory.setdefault(method, va) != va:
+                raise ValueError(f"Ambiguous renderer method {method}")
+    resolved = known.copy()
+    for symbol, _, _ in obj[1].values():
+        match = re.match(r"^\?(\w+)@OGLRenderer(?:Base)?@@UAE", symbol)
+        if match and match[1] in inventory:
+            resolved.setdefault(symbol, inventory[match[1]])
+    return sum(verify_vtable(obj, f"??_7{cls}@@6B@", 87, resolved, image, base, weak)
+               for cls in ("OGLRendererBase", "OGLRenderer"))
+
+
+def verify_cvars(obj, known, image, base):
+    """Compare both descriptor ranges and the two string pointers per record."""
+    addresses = [start + 40 * i for start, count in ((0x200A4358, 82), (0x200A5E88, 49))
+                 for i in range(count)]
+    expected = sorted((va, name) for name, va in known.items()
+                      if name.startswith("_g_cvar_") and va in addresses)
+    if [va for va, _ in expected] != addresses:
+        raise ValueError("Unexpected console variable inventory")
+    return verify_descriptors(obj, expected, image, base)
+
+
+def verify_descriptors(obj, expected, image, base):
+    sections, symbols = obj
+    locations = [(name, sec, pos) for name, sec, pos in symbols.values()
+                 if name.startswith("_g_cvar_") and sec > 0]
+    if len(locations) != len(expected) or len({sec for _, sec, _ in locations}) != 1:
+        raise ValueError("Unexpected console variable definitions")
+    data, records = sections[locations[0][1]]
+    refs = {pos: ref for pos, ref, kind in records if kind == 6}
+    if len(data) != 40 * len(expected) or len(records) != len(refs) or len(refs) != 2 * len(expected):
+        raise ValueError("Unexpected console variable data or relocation count")
+    for i, ((va, name), (actual, _, start)) in enumerate(
+            zip(expected, sorted(locations, key=lambda x: x[2]))):
+        off = va - base
+        if (start != i * 40 or name != actual or off < 0 or data[start:start+8] != bytes(8)
+                or data[start+8:start+40] != image[off+8:off+40]):
+            raise ValueError(f"{name}: descriptor mismatch")
+        for field in (0, 4):
+            ref = refs.get(start + field)
+            if ref not in symbols or not symbols[ref][0].startswith("??_C@"):
+                raise ValueError(f"{name}: missing string relocation")
+            _, section, pos = symbols[ref]
+            literal = sections[section][0]
+            text = literal[pos:literal.index(0, pos) + 1]
+            address = struct.unpack_from("<I", image, off + field)[0] - base
+            if address < 0 or image[address:address + len(text)] != text:
+                raise ValueError(f"{name}: incorrect string at +{field}")
+    return len(data)
+
+
+def verify_export(image, base, known, definition):
+    """The pinned PE32 has one named export and a file-aligned .rdata RVA."""
+    pe, = struct.unpack_from("<I", image, 0x3c)
+    directory, = struct.unpack_from("<I", image, pe + 24 + 96)
+    dll, ordinal, count, named, funcs, names, ordinals = struct.unpack_from("<7I", image, directory + 12)
+    index, = struct.unpack_from("<H", image, ordinals)
+    if (count, named, index) != (1, 1, 0):
+        raise ValueError("Unexpected RendOGL export count or ordinal index")
+    name_ptr, = struct.unpack_from("<I", image, names)
+    name = image[name_ptr:image.index(0, name_ptr)].decode("ascii")
+    library = image[dll:image.index(0, dll)].decode("ascii")
+    rva, = struct.unpack_from("<I", image, funcs)
+    expected = ["LIBRARY", library, "EXPORTS", name, f"@{ordinal}"]
+    if definition.split() != expected or base + rva != known.get("_" + name):
+        raise ValueError("RendOGL export definition or address differs")
+    return name
 
 
 def verify_handler(obj, known, image, base, va, section, thunk):
@@ -449,6 +587,15 @@ def main():
         data_size += static_data(obj, STATIC_DATA.get(stem, {}), local, image, base)
         if stem == "image":
             data_size += image_vtables(obj, weak, local, image, base)
+        if stem == "renderer_core":
+            data_size += renderer_vtables(obj, weak, local, image, base)
+        if stem == "renderer_cvars":
+            data_size += verify_cvars(obj, local, image, base)
+        if stem == "factory":
+            definition = (DECOMP_ROOT / "src/RendOGL/RendOGL.def").read_text()
+            name = verify_export(image, base, local, definition)
+            print(f"RendOGL export: {name} at {local['_' + name]:#x}")
+            data_size += verify_vtable(obj, "??_7CLightOGL@@6B@", 4, local, image, base)
         for symbol, address in FOLDED.get(stem, {}).items():
             verify(dict(by_va[address], symbol=symbol), obj, local, image, base)
         count = size = relocs = 0

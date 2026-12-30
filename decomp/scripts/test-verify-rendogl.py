@@ -5,7 +5,8 @@ import struct
 import unittest
 from unittest.mock import patch
 
-from verify_rendogl import HANDLERS, image_vtables, initializers, static_data, verify, verify_startup
+from verify_rendogl import (HANDLERS, image_vtables, initializers, static_data, verify,
+                            verify_descriptors, verify_export, verify_startup, verify_vtable)
 
 
 class VerifyTests(unittest.TestCase):
@@ -89,6 +90,71 @@ class VerifyTests(unittest.TestCase):
         known["??_GImage@@UAEPAXI@Z"] += 1
         with self.assertRaisesRegex(ValueError, "destructor mismatch"):
             image_vtables(obj, {2: (3, 2)}, *args)
+
+    def test_direct_vtable_slots(self):
+        obj = ({3: (bytes(8), [(4, 2, 6), (0, 1, 6)])}, {
+            1: ("a", 0, 0), 2: ("b", 0, 0), 3: ("table", 3, 0),
+        })
+        known = {"a": 0x1010, "b": 0x1020, "table": 0x1000}
+        args = (obj, "table", 2, known, struct.pack("<II", 0x1010, 0x1020), 0x1000)
+        self.assertEqual(verify_vtable(*args), 8)
+        known["a"], known["b"] = known["b"], known["a"]
+        with self.assertRaisesRegex(ValueError, "incorrect slot"):
+            verify_vtable(*args)
+        known["a"], known["b"] = known["b"], known["a"]
+        obj[0][3][1][0] = (0, 2, 6)
+        with self.assertRaisesRegex(ValueError, "relocation"):
+            verify_vtable(*args)
+
+    def test_direct_vtable_weak_deleting_destructor(self):
+        obj = ({1: (bytes(4), [(0, 2, 6)])}, {
+            1: ("table", 1, 0), 2: ("??_EBase@@UAEPAXI@Z", 0, 0),
+            3: ("??_GBase@@UAEPAXI@Z", 2, 0),
+        })
+        known = {"table": 0x1000, "??_GBase@@UAEPAXI@Z": 0x2000}
+        args = obj, "table", 1, known, struct.pack("<I", 0x2000), 0x1000
+        self.assertEqual(verify_vtable(*args, {2: (3, 2)}), 4)
+        for weak in ({}, {2: (3, 1)}, {2: (1, 2)}):
+            with self.assertRaisesRegex(ValueError, "alias"):
+                verify_vtable(*args, weak)
+
+    def test_descriptor_layout_strings_and_flags(self):
+        obj = ({1: (bytes(8) + b"\x10" + bytes(31), [(0, 2, 6), (4, 3, 6)]),
+                2: (b"example\0", []), 3: (b"0\0", [])}, {
+            1: ("_g_cvar_example", 1, 0), 2: ("??_C@name", 2, 0), 3: ("??_C@value", 3, 0),
+        })
+        image = bytearray(struct.pack("<III", 0x1028, 0x1030, 16) + bytes(28) + b"example\0" + b"0\0")
+        args = obj, [(0x1000, "_g_cvar_example")], image, 0x1000
+        self.assertEqual(verify_descriptors(*args), 40)
+        for i in (0, 4, 8, 39, 40, 48, 49):
+            image[i] ^= 1
+            with self.assertRaises(ValueError):
+                verify_descriptors(*args)
+            image[i] ^= 1
+        obj[0][1][1][1] = (8, 3, 6)
+        with self.assertRaisesRegex(ValueError, "relocation"):
+            verify_descriptors(*args)
+
+    def test_single_pe_export(self):
+        image = bytearray(0x200)
+        struct.pack_into("<I", image, 0x3c, 0x40)
+        struct.pack_into("<I", image, 0x40 + 120, 0x100)
+        struct.pack_into("<7I", image, 0x10c, 0x160, 1, 1, 1, 0x140, 0x144, 0x148)
+        struct.pack_into("<IIH", image, 0x140, 0x20, 0x170, 0)
+        image[0x160:0x168] = b"Test.dll"
+        image[0x170:0x174] = b"Make"
+        definition = "LIBRARY Test.dll\nEXPORTS\n    Make @1\n"
+        known = {"_Make": 0x1020}
+        self.assertEqual(verify_export(image, 0x1000, known, definition), "Make")
+        for original, wrong in (("Test", "Other"), ("Make", "Fake"), ("@1", "@2")):
+            with self.assertRaisesRegex(ValueError, "definition"):
+                verify_export(image, 0x1000, known, definition.replace(original, wrong))
+        image[0x140] += 1
+        with self.assertRaisesRegex(ValueError, "address"):
+            verify_export(image, 0x1000, known, definition)
+        image[0x148] = 1
+        with self.assertRaisesRegex(ValueError, "ordinal"):
+            verify_export(image, 0x1000, known, definition)
 
     def test_crt_relocations_in_slot_order(self):
         self.symbols.update({5: (".CRT$XCU", 3, 0), 6: ("_$E1", 1, 0), 7: ("_$E2", 4, 0)})

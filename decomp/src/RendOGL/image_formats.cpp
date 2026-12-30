@@ -1,4 +1,5 @@
 #include "ogl_image.h"
+#include "ogl_dds.h"
 
 extern "C" {
 void* __cdecl memcpy(void*, const void*, uint);
@@ -54,16 +55,6 @@ OGLBmpImage::OGLBmpImage(uchar* data, int length) {
     }
     SetImageLoaderStatus(3, "Not a Windows BMP file");
 }
-
-struct OGLDdsHeader {
-    uint size, flags;
-    int height, width, pitch;
-    uint depth, mip_count, reserved[11];
-    uint pixel_format_size, pixel_flags, four_cc, bits;
-    uint red_mask, green_mask, blue_mask, alpha_mask;
-    uint caps[4], reserved2;
-};
-typedef char CheckDdsHeader[sizeof(OGLDdsHeader) == 124 ? 1 : -1];
 
 OGLDdsImage::OGLDdsImage(uchar* data, int length) {
     uint magic = *(uint*)data;

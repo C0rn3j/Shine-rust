@@ -112,13 +112,15 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **787 / 803** tracked functions matched | **93,048 / 102,176** bytes in matched functions (91.1%) | **97,323 / 102,176** masked bytes (95.3%).
+**RendOGL:** **832 / 849** tracked functions matched | **100,300 / 109,660** bytes in matched functions (91.5%) | **105,474 / 109,660** masked bytes (96.2%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
 After rebuilding, run `python3 scripts/verify_rendogl.py` to check the fully matched units at the original addresses. `--all` includes unfinished units and exits nonzero while any comparison fails. `--unit qgl_log` checks a single unit. The verifier resolves COFF calls, local labels, jump tables, imports and globals, checks literal contents at the addresses used in the DLL, and compares mapped VC6 handler thunks and FuncInfo records separately. It relies on the selected image's layout. The linker layout, global data, shared RTTI and PE headers still need independent reconstruction. Run `python3 scripts/test-verify-rendogl.py` for positive and negative tests.
 
 ### Renderer startup and shared data
+
+The only named export is `PackageRenderConstructor` (ordinal 1, `0x2007c570`). `factory.cpp` and `renderer_core.cpp` reproduce allocation, initialization and cleanup. The verifier checks the export definition, four lightmap slots and both 87-slot renderer tables. For pending methods it resolves names against `progress/RendOGL-vtables.csv`; a verified table does not imply a verified implementation of each entry. `renderer_cvars.cpp` defines 131 descriptors in storage order and visits them in registration order. Their 5,240 data bytes include 262 pointers to checked string literals.
 
 The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the complete table, including the two null sentinels, at `0x2009c000`. VC6 `/Ob2` combines construction and exit registration for the early registries. The later resource and name arrays have separate helpers. The type behind the empty initializer at `0x2002d490` is unknown. Several destructors share an address; the verifier checks the folded copies separately and counts the function once.
 
@@ -134,17 +136,17 @@ VC6 emits the named color initializer (`0x20083b30`) as `_$E1`. It inlines the f
 
 `gl_driver.cpp` uses `/GX` for VC6 exception handling. `ogl_driver.inc` supplies 36 groups and 500 export names in lookup order to both `OpenGLResolveCoreAndExtensionFunctions` (`0x2005b640`) and `UnloadOpenGLLibrariesAndClearFunctions` (`0x20059fc0`). Its wrapper names select the active slots shared with `qgl_log.cpp`, including distinct GDI and WGL exports. The loader calls the path helpers with C++ linkage; `CopyPathBeforeExtensionLikeDot` takes its source first.
 
-### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
+### `src/RendOGL/math_util.cpp` (12 / 14 matched — 1,967 / 3,930 B exact)
 
 | Function | VA | Size | Result |
 |---|---:|---:|---|
 | `ExtractMatrixTransformComponents` | `0x20001970` | 168 B | **MATCH** (168/168 masked, 8B reloc) |
 | `FindBestNormalTableIndex` | `0x20001a20` | 89 B | **MATCH** (89/89 masked, 8B reloc) |
-| `RotateVectorAroundAxis` | `0x20001a80` | 609 B | 345/609 B (56.5%) — cross-product / matrix layout WIP |
+| `RotateVectorAroundAxis` | `0x20001a80` | 609 B | 601/609 B (98.7%) — x87 load order in final dot product |
 | `SubtractScaledAxisComponent` | `0x20001cf0` | 137 B | **MATCH** (137/137 masked, 4B `dir32` reloc) |
 | `BuildPerpendicularVectorCandidate` | `0x20001d80` | 197 B | **MATCH** (197/197 masked, 12B `dir32`/`REL32` relocs) |
 | `MultiplyMatrix3x3` | `0x20001e50` | 231 B | **MATCH** (231/231 raw!) |
-| `ClassifyBoundsAgainstPlane` | `0x20001f40` | 552 B | 132/552 B (23.9%) — switch body matches 0 diffs; axial `return 2;` tail-merge WIP |
+| `ClassifyBoundsAgainstPlane` | `0x20001f40` | 552 B | **MATCH** including the switch table |
 | `FindPositiveUnitNormalAxis` | `0x20002170` | 71 B | **MATCH** (71/71 masked, 12B `dir32` relocs) |
 | `SetPlaneNormalSignBits` | `0x200021c0` | 51 B | **MATCH** (51/51 masked, 4B `dir32` reloc) |
 | `RoundUpPowerOfTwoPositive` | `0x20002200` | 41 B | **MATCH** (41/41 raw!) |
@@ -188,6 +190,8 @@ Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
 The base class, format probe and derived destructors match at their original addresses. The verifier checks the nine single-slot vtables at `0x20095780` using the COFF weak aliases for the deleting destructors. The probe requires C++ linkage under `/GX` to emit the eight unwind actions. The separate array allocation and release routines at `0x20004a90` and `0x200048c0` serve both the image loaders and the quantizer.
 
 The TIFF, DDS and JPEG constructors, BMP probe, PNG read callback and four Targa helpers match. `/EHsc-` keeps the TIFF raster spill separate from the constructor's saved `this` pointer. The PCX constructor differs in the order of two register reloads; the Targa constructor still differs in its loops and register allocation. The BMP pixel decoder and the GIF and PNG constructors still need reconstruction.
+
+`dds.cpp` matches the shared reader, allocation, surface-size helpers and DXT palette builders. `dds_texture.cpp` matches the shared cursor; its texture conversion differs in one addressing byte. The mip-level and surface decoders remain external. `proc_trig.cpp` matches table acquisition and quadrant lookup, including the switch table. Interpolation still differs in the scheduling of its stack allocation.
 
 ### `src/RendOGL/color_quantize.cpp` (16 / 16 matched — 3,024 B)
 

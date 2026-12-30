@@ -3463,8 +3463,8 @@
         { "name": "GetOpenGLErrorString", "symbol": "_GetOpenGLErrorString@4", "va": "0x20059ca0", "end_va": "0x20059d11" },
         { "name": "UnloadOpenGLLibrariesAndClearFunctions", "symbol": "?UnloadOpenGLLibrariesAndClearFunctions@OGLRenderer@@QAEHXZ", "va": "0x20059fc0", "end_va": "0x2005ac8c" },
         { "name": "LoadOpenGLDriverLibraries", "symbol": "?LoadOpenGLDriverLibraries@OGLRenderer@@QAEHXZ", "va": "0x2005ac90", "end_va": "0x2005ae54" },
-        { "name": "GetRendererSelectionPtr", "va": "0x2005ae60", "end_va": "0x2005ae66" },
-        { "name": "OGLRenderer::CopyRendererSelectionString", "symbol": "?CopyRendererSelectionString@OGLRenderer@@QAEXPBD@Z", "va": "0x2005ae70", "end_va": "0x2005ae9c" },
+        { "name": "GetRendererSelectionPtr", "symbol": "?GetRendererSelectionPtr@OGLRenderer@@UAEPADXZ", "va": "0x2005ae60", "end_va": "0x2005ae66" },
+        { "name": "OGLRenderer::CopyRendererSelectionString", "symbol": "?CopyRendererSelectionString@OGLRenderer@@UAEXPBD@Z", "va": "0x2005ae70", "end_va": "0x2005ae9c" },
         { "name": "OpenGLHasExtensionSubstring", "symbol": "?OpenGLHasExtensionSubstring@OGLRenderer@@QAE_NPBD@Z", "va": "0x2005b4c0", "end_va": "0x2005b54f" },
         { "name": "OGLRenderer::OpenGLResolveFunctionPointer", "symbol": "?OpenGLResolveFunctionPointer@OGLRenderer@@QAEXPAPAXPBD1PAEH@Z", "va": "0x2005b550", "end_va": "0x2005b63b" },
         { "name": "OGLRenderer::OpenGLResolveCoreAndExtensionFunctions", "symbol": "?OpenGLResolveCoreAndExtensionFunctions@OGLRenderer@@QAEXH@Z", "va": "0x2005b640", "end_va": "0x2005f013" }
@@ -3770,6 +3770,101 @@
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
       "functions": [
         { "name": "OGLImage::ConstructJpegImageWithIntelLibrary", "symbol": "??0OGLJpegImage@@QAE@PAEH@Z", "va": "0x200890a0", "end_va": "0x2008934f" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/factory.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "PackageRenderConstructor", "va": "0x2007c570", "end_va": "0x2007c884" },
+        { "name": "OpenDefaultShineResourceFallback", "va": "0x20085100", "end_va": "0x20085178" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/proc_trig.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "AcquireProceduralTrigTables", "symbol": "??0OGLProceduralTrigTables@@QAE@XZ", "va": "0x20023840", "end_va": "0x2002391c" },
+        { "name": "InterpolateProceduralSinCos", "symbol": "?InterpolateProceduralSinCos@@YA?AUOGLTrigPair@@N@Z", "va": "0x20023920", "end_va": "0x200239a3" },
+        { "name": "LookupProceduralSinCosQuadrant", "symbol": "?LookupProceduralSinCosQuadrant@@YA?AUOGLTrigPair@@H@Z", "va": "0x200239b0", "end_va": "0x20023ae0" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/dds.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "ReadDdsFromSharedMemory", "va": "0x20082490", "end_va": "0x200824a3" },
+        { "name": "DecodeDdsFromSharedMemory", "va": "0x200824b0", "end_va": "0x20082578" },
+        { "name": "AllocateDdsDecodedImage", "va": "0x200825b0", "end_va": "0x200825f2" },
+        { "name": "ComputeDxtBlockDataSize", "va": "0x20082da0", "end_va": "0x20082df1" },
+        { "name": "ComputeDxtSurfaceDataSize", "va": "0x20082e00", "end_va": "0x20082e30" },
+        { "name": "ComputeDecodedSurfaceRgbaSize", "va": "0x20082e30", "end_va": "0x20082e3f" },
+        { "name": "BuildDxtColorPalette", "va": "0x200833c0", "end_va": "0x2008351c" },
+        { "name": "BuildDxtInterpolatedAlphaPalette", "va": "0x20083520", "end_va": "0x20083603" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/dds_texture.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "ReadFromSharedImageMemoryCursor", "va": "0x200599d0", "end_va": "0x20059a01" },
+        { "name": "DecodeCompressedTextureViaDdsMemory", "va": "0x20059a10", "end_va": "0x20059c9d" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/byte_array.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "FreeTArrayStorageAndReset", "symbol": "??1OGLByteStorage@@QAE@XZ", "va": "0x20025b80", "end_va": "0x20025c08" },
+        { "name": "OGLTArrayHeader::InitializeByteArraySized", "symbol": "??0OGLByteArray@@QAE@H@Z", "va": "0x20028a90", "end_va": "0x20028abe" },
+        { "name": "OGLTArrayHeader::GetByteArrayOffsetCheckedMutable", "symbol": "??ROGLByteArray@@QAEAAEH@Z", "va": "0x20028b70", "end_va": "0x20028c62" },
+        { "name": "OGLTArrayHeader::GetByteArrayOffsetCheckedConst", "symbol": "??ROGLByteArray@@QBEABEH@Z", "va": "0x20028c70", "end_va": "0x20028d62" },
+        { "name": "OGLTArrayHeader::ClearByteArrayAndReserve", "symbol": "?ClearByteArrayAndReserve@OGLByteArray@@QAEXH@Z", "va": "0x20028d70", "end_va": "0x20028deb" },
+        { "name": "OGLTArrayHeader::ClearTArrayAndReserveByStride", "symbol": "?ClearTArrayAndReserveByStride@OGLByteStorage@@QAEXHH@Z", "va": "0x20028df0", "end_va": "0x20028e8b" },
+        { "name": "OGLTArrayHeader::RemoveByteArrayRange", "symbol": "?RemoveByteArrayRange@OGLByteArray@@QAEXHH@Z", "va": "0x20028e90", "end_va": "0x20028ec7" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/renderer_cvars.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "VisitRendererVariablesWithLocalCallback", "va": "0x20046870", "end_va": "0x200468ab" },
+        { "name": "VisitRendererVariablesWithEngineCallback", "va": "0x200468b0", "end_va": "0x200468eb" },
+        { "name": "VisitRendererConsoleVariables", "va": "0x200468f0", "end_va": "0x20046ca0" },
+        { "name": "VisitRendererConfigurationWithLocalCallbacks", "symbol": "?VisitRendererConfigurationWithLocalCallbacks@OGLRenderer@@QAEXXZ", "va": "0x20055d00", "end_va": "0x20055d92" },
+        { "name": "MarkConsoleVariableModified", "va": "0x20055da0", "end_va": "0x20055da9" },
+        { "name": "VisitRendererConfigurationWithEngineCallbacks", "symbol": "?VisitRendererConfigurationWithEngineCallbacks@OGLRenderer@@QAEXXZ", "va": "0x20055db0", "end_va": "0x20055e42" },
+        { "name": "OpenGLRegisterConfigurationVariables", "symbol": "?OpenGLRegisterConfigurationVariables@OGLRenderer@@QAEXXZ", "va": "0x20055e50", "end_va": "0x20056171" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/renderer_core.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLTArrayHeader::DestroyByteArrayChecked", "symbol": "??1OGLByteArray@@QAE@XZ", "va": "0x20028ac0", "end_va": "0x20028b66" },
+        { "name": "GetWindowsGLInitializedFlag", "symbol": "?GetWindowsGLInitializedFlag@OGLRendererBase@@UAEHXZ", "va": "0x20049d80", "end_va": "0x20049d87" },
+        { "name": "DestructRendererCore", "symbol": "??1OGLRenderer@@UAE@XZ", "va": "0x20055490", "end_va": "0x20055567" },
+        { "name": "OGLRenderer::GetRendererBuffer448c", "symbol": "?GetRendererBuffer448c@OGLRenderer@@UAEPAEXZ", "va": "0x20055570", "end_va": "0x20055577" },
+        { "name": "OGLRenderer::GetRendererBuffer458c", "symbol": "?GetRendererBuffer458c@OGLRenderer@@UAEPAEXZ", "va": "0x20055580", "end_va": "0x20055587" },
+        { "name": "OGLRenderer::DeleteRendererCore", "symbol": "??_GOGLRenderer@@UAEPAXI@Z", "va": "0x20055590", "end_va": "0x200555ae" },
+        { "name": "OGLRenderer::InitializeRendererCore", "symbol": "??0OGLRenderer@@QAE@II@Z", "va": "0x200555b0", "end_va": "0x20055666" },
+        { "name": "OGLRenderer::SelectRendererFontIndex", "symbol": "?SelectRendererFontIndex@OGLRendererBase@@UAEXH@Z", "va": "0x20058bd0", "end_va": "0x20058be8" },
+        { "name": "GetRendererFontIndex", "symbol": "?GetRendererFontIndex@OGLRendererBase@@UAEHXZ", "va": "0x20058bf0", "end_va": "0x20058bf7" },
+        { "name": "OGLRenderer::GetSelectedRendererFontSlot", "symbol": "?GetSelectedRendererFontSlot@OGLRendererBase@@UAEPAUOGLStartupFont@@XZ", "va": "0x20058c00", "end_va": "0x20058c18" },
+        { "name": "OGLRenderer::GetFontGlyphSizeByCharacterCode", "symbol": "?GetFontGlyphSizeByCharacterCode@OGLRendererBase@@UAEXHPAH0@Z", "va": "0x20058c20", "end_va": "0x20058c69" },
+        { "name": "OGLRenderer::GetFontGlyphWidthByCharacterCode", "symbol": "?GetFontGlyphWidthByCharacterCode@OGLRendererBase@@UAEHH@Z", "va": "0x20058c70", "end_va": "0x20058c91" },
+        { "name": "OGLRenderer::GetFontGlyphHeightByCharacterCode", "symbol": "?GetFontGlyphHeightByCharacterCode@OGLRendererBase@@UAEHH@Z", "va": "0x20058ca0", "end_va": "0x20058cc1" },
+        { "name": "DestructRendererCoreBase", "symbol": "??1OGLRendererBase@@UAE@XZ", "va": "0x20058cd0", "end_va": "0x20058d8e" },
+        { "name": "GetFactoryInitializedValue", "symbol": "?GetFactoryInitializedValue@OGLRendererBase@@UAEHXZ", "va": "0x20058d90", "end_va": "0x20058d96" },
+        { "name": "GetStencilShadowStateForElement", "symbol": "?GetStencilShadowStateForElement@OGLRendererBase@@UAEHXZ", "va": "0x20058da0", "end_va": "0x20058db2" },
+        { "name": "OGLRenderer::DeleteRendererCoreBase", "symbol": "??_GOGLRendererBase@@UAEPAXI@Z", "va": "0x20058dc0", "end_va": "0x20058dde" }
       ]
     }
   ]
