@@ -30,7 +30,7 @@ struct CPlayerMoveLocals {
     Vector3 previousOrigin, previousVelocity;
     int previousWaterLevel;
 
-    bool PlayerSlideMoveWithGravity(int);
+    int PlayerSlideMoveWithGravity(int);
     void PlayerStepSlideMove(int);
     void PushPlayerStateEvent(int, int, CPlayerState*);
     void AddPlayerMoveEvent(int, int);
@@ -73,5 +73,6 @@ struct CPlayerMoveLocals {
 typedef char CheckPlayerMove[sizeof(CPlayerMove) == 0xd8 ? 1 : -1];
 typedef char CheckPlayerMoveLocals[sizeof(CPlayerMoveLocals) == 0x9c ? 1 : -1];
 extern CPlayerMoveLocals g_playerMoveLocals;
+int __stdcall CheckClientPickupTrajectoryOverlap(CPlayerState*, void*, float);
 
 #endif

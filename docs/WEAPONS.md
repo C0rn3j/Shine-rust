@@ -227,6 +227,16 @@ Server uses `slot = 0` (`0x10188b08..0x10188d84`, callbacks `OnPlayerWeaponHolst
 
 ---
 
+### Client weapon effects
+
+The [client effects code](../decomp/src/ShineEng/client_effects.cpp) walks
+sprites backwards at `10014010`, updating attachments, frames and fades
+before queueing or freeing each sprite. The weapon media switch at `10016c80`
+includes the table at `10017000`. The curved sprite path at `10017ef0`
+relies on VC6 stack reuse: the mark flags read the angle's bits at `10018293`
+and OR them with `0x12`. The matching source triggers C4700; its
+uninitialized local has no portable C++ semantics.
+
 ## 5. `ShineNative` Implementation Map
 
 - Viewmodel frame ranges, reversed playback, post-dispatch scaling, and DLL descriptor verification tests: `src/frontend/map_view/view_weapon.rs` (`weapon_switch_frames`, `weapon_switch_duration`, `switch_weapon_frame`, `shotgun_cycle_times`, `grenade_cycle_times`, `rifle_cycle_times_with_delay`, `sonic_cycle_times`, `view_weapon_frame`) and `src/frontend/map_view/weapon_rules.rs`.

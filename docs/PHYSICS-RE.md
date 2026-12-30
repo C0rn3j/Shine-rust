@@ -114,6 +114,12 @@ The original executable has not been run as an oracle for these findings.
   and latches the jump until the input is released. The default is 300.
 * `PlayerSlideMoveWithGravity` (`1011eb00`) integrates airborne displacement
   using average vertical velocity and clips against multiple collision planes.
+  The [movement code](../decomp/src/ShineEng/player_move.cpp) allows six
+  trace attempts per pass and keeps up to five clipping planes. On the first
+  all-solid result it tries stepping up and restarts the pass. A second
+  all-solid result clears vertical velocity and returns 1.
+  `PushPlayerStateEvent` (`1011f8e0`) stores the event and parameter at
+  `eventSequence & 1` before incrementing the sequence.
   `PlayerCategorizeGroundTrace` (`10121e00`) uses a short downward trace and
   considers a surface walkable at normal Z >= 0.7.
   The ground movement path (`10121200`) clips velocity into the ground plane,
@@ -162,6 +168,15 @@ is a preview: it honors initial `run` and toggles on entry into a targeting
 `trigger_multiple`, using submodel bounds rather than exact volumes. Other
 activation sources, trigger timing and dynamic cvars remain incomplete; it has
 not been compared against the original runtime.
+
+## Damage and knockback
+
+[`ApplyEntityDamageAndKnockback`](../decomp/src/ShineEng/player_frame.cpp)
+(`101131e0`) handles knockback before damage absorption. It passes the
+integer part of the damage to power armor, subtracts the saved amount,
+then passes the integer part of the remainder to regular armor with the
+hit location. The fractional part survives both subtractions. The call
+to regular armor at `101135f6` still uses an external address binding.
 
 ## Player versus player box traces
 

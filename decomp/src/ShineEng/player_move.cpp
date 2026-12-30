@@ -8,10 +8,14 @@ extern NetworkCvar g_cvar_pl_maxladderspeed, g_cvar_pl_maxladder_h_speed, g_cvar
 extern NetworkCvar g_cvar_pl_Accelerate, g_cvar_pl_AirAccelerate, g_cvar_pl_WaterAccelerate;
 extern NetworkCvar g_cvar_pl_FlyAccelerate, g_cvar_pl_waterjump_factor;
 extern NetworkCvar g_cvar_VirtuSphere, g_cvar_VirtuSphere_go_forward;
+extern NetworkCvar g_cvar_VirtuSphere_smooth_move, g_cvar_pl_smooth_move;
+extern NetworkCvar g_cvar_pl_WaterFriction, g_cvar_pl_FlightFriction;
+int __cdecl abs(int);
 extern float g_flPlayerHullMinX, g_flPlayerHullMinY, g_flPlayerHullMinZ;
 extern float g_flPlayerHullMaxX, g_flPlayerHullMaxY, g_flPlayerHullMaxZ;
 extern int g_nBotHullRadius, g_nBotHullMinZ, g_nPlayer_move_step_counter;
 extern float g_flTestBrushBestDepth;
+extern unsigned g_aFastSqrtMantissaTable[];
 extern ShineCollisionPlane* g_pTestBrushBestPlane;
 void __cdecl StatusPrintToLocalConsole(char*, ...);
 double __cdecl sqrt(double);
@@ -1005,4 +1009,415 @@ void CPlayerMoveLocals::PlayerAccelerateAirVelocity(float* dir, float wishSpeed)
         increase = remaining;
     for (int i = 0; i < 3; ++i)
         pm->ps->velocity[i] += increase * dir[i];
+}
+
+static inline void Cross3(const float* a, const float* b, float* out) {
+    out[0] = a[1]*b[2] - a[2]*b[1];
+    out[1] = a[2]*b[0] - a[0]*b[2];
+    float ax = a[0], bx = b[0];
+    out[2] = ax*b[1] - a[1]*bx;
+}
+
+static inline void VecCopy(const float* a, float* out) {
+    Copy3(a, out);
+}
+
+int CPlayerMoveLocals::PlayerSlideMoveWithGravity(int applyGravity) {
+    Vector3 clipped = {0, 0, 0}, endVelocity = {0, 0, 0}, clippedEnd = {0, 0, 0};
+    Vector3 original, end, dir, planes[5];
+    ServerTraceResult tr;
+    bool retried = false;
+    Copy3(pm->ps->velocity, original);
+retry:
+    if (applyGravity) {
+        Copy3(pm->ps->velocity, endVelocity);
+        endVelocity[2] -= pm->ps->gravity * frameTime;
+        pm->ps->velocity[2] = (pm->ps->velocity[2] + endVelocity[2]) * 0.5;
+        original[2] = endVelocity[2];
+        if (groundPlane)
+            ClipVelocityVector(pm->ps->velocity, groundTrace.plane.normal, pm->ps->velocity, 1.001f);
+    }
+    float timeLeft = frameTime;
+    int count;
+    if (groundPlane) {
+        count = 1;
+        VecCopy(groundTrace.plane.normal, planes[0]);
+    } else {
+        count = 0;
+    }
+    NormalizeTo(pm->ps->velocity, planes[count]);
+    ++count;
+    for (int bump = 0; bump < 6; ++bump) {
+        AddScaled(pm->ps->origin, timeLeft, pm->ps->velocity, end);
+        tr = pm->trace(pm->ps->origin, pm->mins, pm->maxs, end,
+                       pm->ps->clientEntityIndex, pm->traceMask, 0);
+        if (tr.allSolid) {
+            if (!retried) {
+                retried = true;
+                TryStepUpPlayerMove(false);
+                goto retry;
+            }
+            pm->ps->velocity[2] = 0;
+            return 1;
+        }
+        if (tr.fraction > 0.001024) {
+            Copy3(tr.endPosition, pm->ps->origin);
+            count = 0;
+        }
+        if (tr.fraction == 1)
+            break;
+        if (!pm->isClient)
+            AddPlayerMoveTouchedEntity(((CEntity*)tr.hitObject)->number);
+        else
+            AddPlayerMoveTouchedEntity(*(int*)tr.hitObject);
+        timeLeft = timeLeft - tr.fraction * timeLeft;
+        if (count >= 5) {
+            pm->ps->velocity[0] = pm->ps->velocity[1] = pm->ps->velocity[2] = 0;
+            return 1;
+        }
+        int i;
+        for (i = 0; i < count; ++i) {
+            // These temporaries preserve VC6's x87 order at the plane threshold.
+            float nx = tr.plane.normal[0], ny = tr.plane.normal[1];
+            if (nx*planes[i][0] + ny*planes[i][1] + tr.plane.normal[2]*planes[i][2] > 0.99) {
+                Add3(tr.plane.normal, pm->ps->velocity, pm->ps->velocity);
+                break;
+            }
+        }
+        if (i < count)
+            continue;
+        Copy3(tr.plane.normal, planes[count]);
+        ++count;
+        for (i = 0; i < count; ++i) {
+            float into = Dot3(pm->ps->velocity, planes[i]);
+            if (into >= 0.1)
+                continue;
+            if (-into > impactSpeed)
+                impactSpeed = -into;
+            ClipVelocityVector(pm->ps->velocity, planes[i], clipped, 1.001f);
+            ClipVelocityVector(endVelocity, planes[i], clippedEnd, 1.001f);
+            for (int j = 0; j < count; ++j) {
+                if (j == i)
+                    continue;
+                float other = Dot3(clipped, planes[j]);
+                if (other >= 0.1)
+                    continue;
+                ClipVelocityVector(clipped, planes[j], clipped, 1.001f);
+                ClipVelocityVector(clippedEnd, planes[j], clippedEnd, 1.001f);
+                if (Dot3(clipped, planes[i]) >= 0)
+                    continue;
+                Cross3(planes[i], planes[j], dir);
+                NormalizeWish(dir);
+                Scale3(dir, Dot3(dir, pm->ps->velocity), clipped);
+                float x = endVelocity[0], y = endVelocity[1], z = endVelocity[2];
+                float d = x*dir[0] + y*dir[1] + z*dir[2];
+                Scale3(dir, d, clippedEnd);
+                for (int k = 0; k < count; ++k) {
+                    if (k == i || k == j)
+                        continue;
+                    if (Dot3(clipped, planes[k]) < 0.01) {
+                        pm->ps->velocity[0] = pm->ps->velocity[1] = pm->ps->velocity[2] = 0;
+                        return 1;
+                    }
+                }
+            }
+            Copy3(clipped, pm->ps->velocity);
+            Copy3(clippedEnd, endVelocity);
+            break;
+        }
+    }
+    if (applyGravity)
+        Copy3(endVelocity, pm->ps->velocity);
+    if (pm->ps->movementTime)
+        Copy3(original, pm->ps->velocity);
+    return bump != 0;
+}
+
+static inline float StepDistance(const float* delta) {
+    float square = Dot3(delta, delta);
+    unsigned bits = *(unsigned*)&square;
+    if (!bits)
+        return 0;
+    bits = g_aFastSqrtMantissaTable[(bits >> 8) & 0xffff] |
+           ((((bits - 0x3f800000) >> 1) + 0x3f800000) & 0x7f800000);
+    return *(float*)&bits;
+}
+
+void CPlayerMoveLocals::PlayerStepSlideMove(int applyGravity) {
+    Vector3 start, velocity, up, down, saved, delta;
+    ServerTraceResult tr;
+    Copy3(pm->ps->origin, start);
+    Copy3(pm->ps->velocity, velocity);
+    if (!PlayerSlideMoveWithGravity(applyGravity))
+        return;
+    Copy3(start, down);
+    down[2] -= 18;
+    tr = pm->trace(start, pm->mins, pm->maxs, down, pm->ps->clientEntityIndex, pm->traceMask, 0);
+    up[0] = 0;
+    up[1] = 0;
+    up[2] = 1;
+    if (pm->ps->velocity[2] > 0 && (tr.fraction == 1.0 || tr.plane.normal[2] < 0.7))
+        return;
+    Copy3(start, up);
+    up[2] += 18;
+    tr = pm->trace(up, pm->mins, pm->maxs, up, pm->ps->clientEntityIndex, pm->traceMask, 0);
+    if (tr.allSolid) {
+        if (pm->debugLevel)
+            StatusPrintToLocalConsole("%i:bend can't step\n", g_nPlayer_move_step_counter);
+        return;
+    }
+    Copy3(pm->ps->origin, saved);
+    Copy3(up, pm->ps->origin);
+    Copy3(velocity, pm->ps->velocity);
+    PlayerSlideMoveWithGravity(applyGravity);
+    Copy3(pm->ps->origin, down);
+    down[2] -= 18;
+    tr = pm->trace(pm->ps->origin, pm->mins, pm->maxs, down,
+                   pm->ps->clientEntityIndex, pm->traceMask, 0);
+    if (!tr.allSolid) {
+        Copy3(tr.endPosition, pm->ps->origin);
+    } else {
+        Sub3(pm->ps->origin, up, delta);
+        if (StepDistance(delta) < 1) {
+            Copy3(saved, pm->ps->origin);
+        } else {
+            Add3(pm->ps->origin, up, pm->ps->origin);
+            float* origin = pm->ps->origin;
+            Scale3(origin, 0.5f, origin);
+            Copy3(pm->ps->origin, down);
+            down[2] -= 18;
+            tr = pm->trace(pm->ps->origin, pm->mins, pm->maxs, down,
+                           pm->ps->clientEntityIndex, pm->traceMask, 0);
+            if (!tr.allSolid)
+                Copy3(tr.endPosition, pm->ps->origin);
+            else
+                Copy3(saved, pm->ps->origin);
+        }
+    }
+    if (tr.fraction < 1.0)
+        ClipVelocityVector(pm->ps->velocity, tr.plane.normal, pm->ps->velocity, 1.001f);
+}
+
+struct TrajectoryEvaluator {
+    void Evaluate(int*, float, float*);
+    void EvaluateDelta(int*, float, float*);
+};
+extern TrajectoryEvaluator g_trajectoryEvaluator;
+
+int __stdcall CheckClientPickupTrajectoryOverlap(CPlayerState* ps, void* state, float time) {
+    Vector3 pos;
+    g_trajectoryEvaluator.Evaluate((int*)((char*)state + 0x3c), time, pos);
+    if (ps->origin[0] - pos[0] > 17 || ps->origin[0] - pos[0] < -17 ||
+        ps->origin[1] - pos[1] > 17 || ps->origin[1] - pos[1] < -17 ||
+        ps->origin[2] - pos[2] > 65 || ps->origin[2] - pos[2] < -1)
+        return 0;
+    return 1;
+}
+
+void CPlayerMoveLocals::PushPlayerStateEvent(int event, int param, CPlayerState* ps) {
+    ps->events[ps->eventSequence & 1] = event;
+    ps->eventParams[ps->eventSequence & 1] = param;
+    ++ps->eventSequence;
+}
+
+void CPlayerMoveLocals::AddPlayerMoveEvent(int event, int param) {
+    PushPlayerStateEvent(event, param, pm->ps);
+}
+
+void CPlayerMoveLocals::AddPlayerMoveTouchedEntity(int entity) {
+    if (!entity || pm->touchCount == 32)
+        return;
+    for (int i = 0; i < pm->touchCount; ++i)
+        if (pm->touchedEntities[i] == entity)
+            return;
+    pm->touchedEntities[pm->touchCount] = entity;
+    ++pm->touchCount;
+}
+
+void CPlayerMoveLocals::ClipVelocityVector(float* in, float* normal, float* out, float overbounce) {
+    float backoff = Dot3(in, normal);
+    if (backoff < 0) {
+        backoff *= overbounce;
+        for (int i = 0; i < 3; ++i)
+            out[i] = in[i] - normal[i] * backoff;
+    } else {
+        Copy3(in, out);
+    }
+}
+
+void CPlayerMoveLocals::PlayerApplyMovementFriction() {
+    Vector3 velocity, tangent, normal;
+    CPlayerState* ps = pm->ps;
+    Copy3(ps->velocity, velocity);
+    float speed = Length3(velocity);
+    normal[0] = 0;
+    normal[1] = 0;
+    normal[2] = 0;
+    float tangentSpeed;
+    if (walking) {
+        float projected = Dot3(velocity, groundTrace.plane.normal);
+        Scale3(groundTrace.plane.normal, projected, normal);
+        Sub3(velocity, normal, tangent);
+        tangentSpeed = Length3(tangent);
+    } else {
+        Copy3(ps->velocity, tangent);
+        tangentSpeed = speed;
+    }
+    if (tangentSpeed < 1) {
+        Copy3(normal, ps->velocity);
+        return;
+    }
+    if (speed < 1) {
+        ps->velocity[0] = 0;
+        ps->velocity[1] = 0;
+        return;
+    }
+    float drop = 0;
+    if (pm->waterLevel <= 1 && (onLadder || (walking && !(groundTrace.surface->flags & 2))) &&
+        !(ps->movementFlags & PMF_TIME_KNOCKBACK)) {
+        float control = tangentSpeed < Value(g_cvar_pl_StopSpeed) ? g_cvar_pl_StopSpeed.numericValue : speed;
+        drop += g_cvar_pl_Friction.numericValue * (control * frameTime);
+    }
+    if (pm->waterLevel)
+        drop += tangentSpeed * g_cvar_pl_WaterFriction.numericValue * pm->waterLevel * frameTime;
+    if (ps->powerups[0] || ps->movementType == PM_SPECTATOR)
+        drop += tangentSpeed * g_cvar_pl_FlightFriction.numericValue * frameTime;
+    float newSpeed = tangentSpeed - drop;
+    if (newSpeed < 0)
+        newSpeed = 0;
+    newSpeed /= tangentSpeed;
+    Scale3(tangent, newSpeed, tangent);
+    Add3(tangent, normal, ps->velocity);
+}
+
+void CPlayerMoveLocals::PlayerAccelerateWishVelocity(float* dir, float wishSpeed, float accel) {
+    int grounded = groundPlane;
+    int inWater = pm->waterLevel > 0;
+    if (g_cvar_VirtuSphere.integerValue) {
+        float dt = frameTime;
+        if (dt < 0.001)
+            dt = 0.001f;
+        float inv = 1.0f / dt;
+        Vector3 input;
+        input[0] = 0.1 * (wishSpeed * (inv * dir[0]));
+        input[1] = 0.1 * (wishSpeed * (inv * dir[1]));
+        float old = 0.5f, blend = 0.5f;
+        if (g_cvar_VirtuSphere_smooth_move.integerValue && frameTime < 0.15) {
+            blend = frameTime * 0.5;
+            blend /= 0.15;
+            if (blend < 0.05)
+                blend = 0.05f;
+            old = 1.0 - blend;
+        }
+        pm->ps->velocity[0] = input[0] * blend + old * pm->ps->velocity[0];
+        pm->ps->velocity[1] = input[1] * blend + old * pm->ps->velocity[1];
+        float remaining = wishSpeed - Dot3(pm->ps->velocity, dir);
+        if (remaining <= 0)
+            return;
+        float increase = (float)(wishSpeed * accel) * frameTime;
+        if (increase > remaining)
+            increase = remaining;
+        pm->ps->velocity[2] += increase * dir[2];
+        return;
+    }
+    if ((grounded || inWater) && g_cvar_pl_maxspeed.numericValue < wishSpeed)
+        wishSpeed = g_cvar_pl_maxspeed.numericValue;
+    float remaining = wishSpeed - Dot3(pm->ps->velocity, dir);
+    if (remaining <= 0)
+        return;
+    float increase = accel * frameTime * wishSpeed;
+    if (increase > remaining)
+        increase = remaining;
+    for (int i = 0; i < 3; ++i)
+        pm->ps->velocity[i] += increase * dir[i];
+}
+
+float CPlayerMoveLocals::PlayerCalculateCommandScale(CUserCmd* cmd) {
+    int max = abs(cmd->forward);
+    if (abs(cmd->right) > max)
+        max = abs(cmd->right);
+    if (abs(cmd->up) > max)
+        max = abs(cmd->up);
+    if (!max)
+        return 0;
+    float total = (float)sqrt(cmd->forward * cmd->forward + cmd->right * cmd->right + cmd->up * cmd->up);
+    return pm->ps->speed * max / (127.0 * total);
+}
+
+static inline float NormalizeCommand(const float* in, float* out) {
+    float length = Length3(in);
+    if (length) {
+        float inverse = 1.0f / length;
+        Scale3(in, inverse, out);
+    } else {
+        out[0] = out[1] = out[2] = 0;
+    }
+    return length;
+}
+
+void CPlayerMoveLocals::UpdatePlayerLegAnimDirection() {
+    if (g_cvar_pl_smooth_move.numericValue) {
+        Vector3 v, dir;
+        Copy3(pm->ps->velocity, v);
+        v[2] = 0;
+        float max = g_cvar_pl_maxspeed.numericValue;
+        float speed = (max * 1.2 - Length3(v)) / max;
+        if (pm->ps->smoothMoveCursor < 0)
+            pm->ps->smoothMoveCursor = 0;
+        else if (pm->ps->smoothMoveCursor > 23)
+            pm->ps->smoothMoveCursor = 0;
+        pm->ps->smoothMoveSpeedWeights[pm->ps->smoothMoveCursor] = speed;
+        v[0] = pm->cmd.forward;
+        v[1] = pm->cmd.right;
+        v[2] = 0;
+        NormalizeCommand(v, dir);
+        Copy3(dir, pm->ps->smoothMoveDirections[pm->ps->smoothMoveCursor]);
+        pm->ps->smoothMoveTimes[pm->ps->smoothMoveCursor] = pm->ps->commandTime;
+        dir[0] = 0;
+        dir[1] = 0;
+        dir[2] = 0;
+        CPlayerMove* move = pm;
+        for (int i = 0; i < 24; ++i) {
+            int j = move->ps->smoothMoveCursor + 1 + i;
+            if (j > 23)
+                j -= 24;
+            float age = move->ps->commandTime - move->ps->smoothMoveTimes[j];
+            if (age > 1.2 || age < -0.01)
+                age = 0;
+            else
+                age = 1.2 - age;
+            float weight = (i + 24) * move->ps->smoothMoveSpeedWeights[j] * age;
+            dir[0] += weight * move->ps->smoothMoveDirections[j][0];
+            dir[1] += weight * move->ps->smoothMoveDirections[j][1];
+            dir[2] += weight * move->ps->smoothMoveDirections[j][2];
+        }
+        ++move->ps->smoothMoveCursor;
+        if (pm->ps->smoothMoveCursor > 23)
+            pm->ps->smoothMoveCursor = 0;
+        if (NormalizeWish(dir) > 16 && (pm->cmd.forward || pm->cmd.right)) {
+            if (dir[0] > 0.92) pm->ps->moveDirection = 0;
+            else if (dir[1] < 0 && dir[1] > -0.92 && dir[0] > 0) pm->ps->moveDirection = 1;
+            else if (dir[1] < -0.92) pm->ps->moveDirection = 2;
+            else if (dir[1] < 0 && dir[1] > -0.92 && dir[0] < 0) pm->ps->moveDirection = 3;
+            else if (dir[0] < -0.92) pm->ps->moveDirection = 4;
+            else if (dir[1] > 0 && dir[1] < 0.92 && dir[0] < 0) pm->ps->moveDirection = 5;
+            else if (dir[1] > 0.92) pm->ps->moveDirection = 6;
+            else if (dir[1] > 0 && dir[1] < 0.92 && dir[0] > 0) pm->ps->moveDirection = 7;
+        } else {
+            if (pm->ps->moveDirection == 2) pm->ps->moveDirection = 1;
+            else if (pm->ps->moveDirection == 6) pm->ps->moveDirection = 7;
+        }
+    } else if (!pm->cmd.forward && !pm->cmd.right) {
+        if (pm->ps->moveDirection == 2) pm->ps->moveDirection = 1;
+        else if (pm->ps->moveDirection == 6) pm->ps->moveDirection = 7;
+    } else {
+        if (!pm->cmd.right && pm->cmd.forward > 0) pm->ps->moveDirection = 0;
+        else if (pm->cmd.right < 0 && pm->cmd.forward > 0) pm->ps->moveDirection = 1;
+        else if (pm->cmd.right < 0 && !pm->cmd.forward) pm->ps->moveDirection = 2;
+        else if (pm->cmd.right < 0 && pm->cmd.forward < 0) pm->ps->moveDirection = 3;
+        else if (!pm->cmd.right && pm->cmd.forward < 0) pm->ps->moveDirection = 4;
+        else if (pm->cmd.right > 0 && pm->cmd.forward < 0) pm->ps->moveDirection = 5;
+        else if (pm->cmd.right > 0 && !pm->cmd.forward) pm->ps->moveDirection = 6;
+        else if (pm->cmd.right > 0 && pm->cmd.forward > 0) pm->ps->moveDirection = 7;
+    }
 }
