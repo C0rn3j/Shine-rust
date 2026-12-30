@@ -41,6 +41,7 @@ The new `ShineNative`:
 
 Liberties taken:
 * Press `F3` in any game mode to toggle the map information and WASD controls panel. It starts hidden.
+* The top-center match timer is always shown (counting up from `0:00` when no `TimeLimit` is set). Pass `--legacy` (or `SHINE_LEGACY=1`, or `?legacy` in `ShineWeb`) to restore strict OG parity.
 * Main menu background and fog were made more high res
 * Main menu spinning logo was fixed to render the fire correctly on all of its edges
 * `give all` command sets 200/200 not 100/100 for health/armor

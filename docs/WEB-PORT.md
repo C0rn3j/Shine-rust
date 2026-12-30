@@ -49,7 +49,10 @@ The script uses `emcc` from `PATH`, or automatically adds Arch's
 is necessary for the Arch package. Automatic SDL builds are cached separately
 by Emscripten path and version.
 
-Open `http://localhost:8000/`. The game directory must contain `Bin/` and
+Open `http://localhost:8000/`. Pass `?legacy` (or `?legacy=1`) in the URL
+query string to forward `--legacy` to `ShineWeb` for strict OG parity mode
+(for example, hiding the top-center match timer when `TimeLimit` is unset).
+The game directory must contain `Bin/` and
 `Data/`. Paths with spaces are currently unsupported. The script packages the
 local assets into `ShineWeb.data`; the resulting download is hundreds of MiB.
 If available, `Data/Music/track02.ogg` through `track08.ogg` are packaged for

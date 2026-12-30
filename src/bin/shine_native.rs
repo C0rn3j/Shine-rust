@@ -52,7 +52,10 @@ fn main() {
     let mut filtered = Vec::new();
     let mut i = 1usize;
     while i < args.len() {
-        if args[i] == "--custom-maps" {
+        if args[i] == "--legacy" {
+            shine_launcher::set_legacy_mode(true);
+            i += 1;
+        } else if args[i] == "--custom-maps" {
             let Some(dir) = args.get(i + 1) else {
                 eprintln!("Missing directory after --custom-maps");
                 std::process::exit(2);
@@ -233,6 +236,10 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             "--enhanced-shadows" => { cfg.enhanced_shadows = parse_bool(next(i)?, flag)?; i += 2; }
             "--smoke-trails" => { cfg.smoke_trails = parse_bool(next(i)?, flag)?; i += 2; }
             "--show-weapon" => { cfg.show_weapon = parse_bool(next(i)?, flag)?; i += 2; }
+            "--legacy" => {
+                shine_launcher::set_legacy_mode(true);
+                i += 1;
+            }
             "--gamma" => {
                 cfg.gamma = next(i)?.parse::<f32>().map_err(|_| "invalid --gamma")?;
                 i += 2;
@@ -243,7 +250,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                      \x20 --shots \"name:x,y,z,yaw,pitch,time[,vfov[,material_time[,aspect]]];...\" --out-dir <dir> (defaults to OG 90 deg horizontal FOV)\n\
                      \x20 [--save-shot name] (repeat to save selected shots only; all shots still render)\n\
                      \x20 [--sonic-at x,y,z] (cloud at 0s, burst at 0.1s; chronological shots)\n\
-                     \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\
+                     \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8] [--legacy]\n\
                      \x20 [--portals 1] [--portals-recursive 1] [--detail 1] [--fog 1]\n\
                      \x20 [--coronas 1] [--sky 1] [--sky-quality 1] [--lightmaps 1] [--mipmaps 1] [--bump 0] [--enhanced-shadows 0] [--smoke-trails 0] [--show-weapon 1] [--replay-frames 0] [--spawn-draw 0] [--mirror-player MODEL:COLOR]"
                 );
@@ -343,6 +350,10 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
                 );
                 i += 2;
             }
+            "--legacy" => {
+                shine_launcher::set_legacy_mode(true);
+                i += 1;
+            }
             "--legacy-og-bugs" => {
                 shine_launcher::engine::bot_logic::set_legacy_og_bugs(true);
                 i += 1;
@@ -352,8 +363,8 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
                     "Usage: ShineNative --ai-trace [--data <dir>] [--map <name>] [--mode dm|tdm|ctf|dom]\n\
                      \x20 [--bots \"Baster t=1 s=0 n=Baster;LR300 t=2 s=0 n=LR300\"]\n\
                      \x20 [--duration 10.0] [--dt 0.05] [--start-time 1.0] [--pin-spawns \"x,y,z,yaw;...\"]\n\
-                     \x20 [--legacy-og-bugs]\n\
-                     Env: SHINE_AI_DETERMINISTIC=1 SHINE_AI_TRACE=1 SHINE_AI_TRACE_STEP=0.1 SHINE_AI_TRACE_OUT=<path> SHINE_AI_LEGACY_OG_BUGS=1"
+                     \x20 [--legacy] [--legacy-og-bugs]\n\
+                     Env: SHINE_LEGACY=1 SHINE_AI_DETERMINISTIC=1 SHINE_AI_TRACE=1 SHINE_AI_TRACE_STEP=0.1 SHINE_AI_TRACE_OUT=<path> SHINE_AI_LEGACY_OG_BUGS=1"
                 );
                 return Ok(());
             }

@@ -285,6 +285,7 @@ def native(stage, args, binary, cameras):
     (stage / "capture.txt").write_text("\n".join(lines))
     run(stage, args, [binary, "--exact", "frontend::sdl3_window::demo_capture::capture_timedemo",
                       "--ignored", "--nocapture"], stage, SHINE_GL_BACKEND=args.backend,
+        SHINE_LEGACY="1",
         SHINE_CAPTURE_WIDTH=str(args.width), SHINE_CAPTURE_HEIGHT=str(args.height),
         SHINE_CAPTURE_CORONAS=str(args.coronas))
 

@@ -46,6 +46,7 @@ pub(super) fn readback(width: i32, height: i32) {
 #[test]
 #[ignore = "requires staged game data, isolated XDG directories and a display"]
 fn staged_player_spawn() {
+    let _legacy = crate::ScopedLegacyMode::enter(true);
     let mut engine = tests::staged_engine();
     let mut window = Sdl3Window::open("Player spawn", 1280, 720, false, 24, 8).unwrap();
     let mission = window.sub_menu.missions.iter()
@@ -73,6 +74,7 @@ fn staged_player_spawn() {
 #[test]
 #[ignore = "scripts/compare-demo.py provides an isolated installation and capture list"]
 fn capture_timedemo() {
+    let _legacy = crate::ScopedLegacyMode::enter(true);
     let mut engine = tests::staged_engine();
     let size = |key| std::env::var(key).unwrap().parse::<i32>().unwrap();
     let mut window = Sdl3Window::open(

@@ -53,7 +53,11 @@ zero on ties. The comparator supplies no secondary ordering. See
     `> 100` uses `(1, 82/255, 27/255, 0.85)`, `25..=100` uses `(205/255, 50/255, 0, 0.85)`,
     and `< 25` blinks every 0.3 s (armor hidden when `<= 0`).
   - Top-center countdown uses font 1 at `(width/2, 23)` with `\b0/255/0|M:SS`
-    only when `TimeLimit != 0` and remaining seconds `> 0`.
+    only when `TimeLimit != 0` and remaining seconds `> 0`. By default
+    `ShineNative` / `ShineWeb` always show the top-center match clock (counting
+    up from `0:00` when `TimeLimit` is unset/zero and clamping at `0:00` after
+    expiry); `--legacy` (`SHINE_LEGACY=1` or `?legacy` in `ShineWeb`) restores
+    exact OG visibility.
   - Top-right scores use `LargeNumber` right-aligned from `width - 12`, `y = 7`, stepping
     `-88` px per slot:
     - DM (`2`): own frags (amber), leader frags / `sv_DomPoints` (amber), `FragLimit` (green).

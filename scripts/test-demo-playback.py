@@ -33,7 +33,8 @@ def main():
         config.write_text("[game_options]\nsmoke_trails = true\n")
         env = dict(os.environ, HOME=str(stage), XDG_CONFIG_HOME=str(stage / "config"),
                    XDG_DATA_HOME=str(stage / "local"), XDG_CACHE_HOME=str(stage / "cache"),
-                   SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1")
+                   SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
+                   SHINE_LEGACY="1")
         env.pop("WAYLAND_DISPLAY", None)
         for backend in ("legacy", "modern"):
             result = subprocess.run(

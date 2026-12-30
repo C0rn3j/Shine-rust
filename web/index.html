@@ -10,7 +10,10 @@ canvas { display:block; width:100vw; height:100vh; height:100dvh; }
 <canvas id="canvas" width="640" height="480" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <pre id="status">Loading…</pre>
 <script>
+var shineLegacyParam = new URLSearchParams(window.location.search).get("legacy");
+var shineLegacy = shineLegacyParam !== null && !["0", "false", "no", "off"].includes(shineLegacyParam.trim().toLowerCase());
 var Module = {
+  arguments: shineLegacy ? ["--legacy"] : [],
   canvas: document.getElementById("canvas"),
   print: text => console.log(text),
   printErr: text => console.error(text),

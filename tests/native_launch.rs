@@ -60,6 +60,10 @@ fn starts_without_game_files_and_reports_first_missing_operation() {
     assert!(stderr.contains("native window/renderer and game runtime"), "{stderr}");
     assert!(stderr.contains("dedicated=true"), "{stderr}");
     let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
+        .arg("--legacy").current_dir(&dir).output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("native window/renderer and game runtime"));
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
         .args(["-dedicated", "2", "-listen"]).current_dir(&dir).output().unwrap();
     assert!(String::from_utf8_lossy(&output.stderr).contains("conflicting -dedicated and -listen"));
     std::fs::write(dir.join("Alice.ini"), b"[Host]\nmaxFPS=0x40\n").unwrap();

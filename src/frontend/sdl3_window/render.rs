@@ -70,6 +70,22 @@ fn format_hud_fps(fps: f32) -> Option<String> {
     })
 }
 
+fn hud_top_center_timer_text(time_limit_secs: Option<f32>, match_elapsed: f32, legacy: bool) -> Option<String> {
+    if let Some(limit_secs) = time_limit_secs.filter(|&t| t > 0.0) {
+        let left = (limit_secs as i32) - (match_elapsed as i32);
+        if left > 0 {
+            return Some(format!("{}:{:02}", left / 60, left % 60));
+        }
+        return (!legacy).then(|| "0:00".to_string());
+    }
+    if legacy {
+        None
+    } else {
+        let elapsed = match_elapsed.max(0.0) as u32;
+        Some(format!("{}:{:02}", elapsed / 60, elapsed % 60))
+    }
+}
+
 fn status_hud_score_slots(sc: &StatusHudScores) -> Vec<(i32, [f32; 4])> {
     let mut slots = Vec::with_capacity(4);
     let push_team_totals = |out: &mut Vec<(i32, [f32; 4])>| {
@@ -896,17 +912,16 @@ impl Sdl3Window {
                                 draw_bitmap_text_colored(font, target_name.as_bytes(), (w - tw) * 0.5, (h - 120.0).max(40.0), 1.0, 1.0, col);
                             }
                         }
-                        // Top-center match countdown (`ClientDrawStatusHud` `0x10022430`):
-                        // only drawn when `TimeLimit != 0`, font 1 at cursor `(width / 2, 23)`.
-                        if let Some(limit_secs) = ms.time_limit_secs.filter(|&t| t > 0.0) {
-                            let left = (limit_secs as i32) - (ms.match_elapsed as i32);
-                            if left > 0 {
-                                let (mins, secs) = (left / 60, left % 60);
-                                let timer_str = format!("{mins}:{secs:02}");
-                                let timer_font = self.fonts[1].as_ref().unwrap_or(font);
-                                let tw = measure_bitmap_text_width(timer_font, timer_str.as_bytes(), 1.0);
-                                draw_bitmap_text_colored(timer_font, timer_str.as_bytes(), ((w - tw) * 0.5).floor(), 23.0, 1.0, 1.0, HUD_GREEN);
-                            }
+                        // Top-center match timer: always shown (counting up when no `TimeLimit`)
+                        // by default; restricted to OG `TimeLimit > 0 && left > 0` under `--legacy`.
+                        if let Some(timer_str) = hud_top_center_timer_text(
+                            ms.time_limit_secs,
+                            ms.match_elapsed,
+                            crate::legacy_mode_enabled(),
+                        ) {
+                            let timer_font = self.fonts[1].as_ref().unwrap_or(font);
+                            let tw = measure_bitmap_text_width(timer_font, timer_str.as_bytes(), 1.0);
+                            draw_bitmap_text_colored(timer_font, timer_str.as_bytes(), ((w - tw) * 0.5).floor(), 23.0, 1.0, 1.0, HUD_GREEN);
                         }
                         if let Some(game) = ms.ctf.as_ref() {
                             if let Some(iface) = self.iface_tex {
@@ -1817,5 +1832,17 @@ mod hud_tests {
         assert!(win_fps);
         apply(&mut win_fps, "0");
         assert!(!win_fps);
+    }
+
+    #[test]
+    fn hud_top_center_timer_counts_up_unless_legacy_mode_enabled() {
+        assert_eq!(hud_top_center_timer_text(None, 0.0, false).as_deref(), Some("0:00"));
+        assert_eq!(hud_top_center_timer_text(None, 65.8, false).as_deref(), Some("1:05"));
+        assert_eq!(hud_top_center_timer_text(None, 65.8, true), None);
+        assert_eq!(hud_top_center_timer_text(Some(0.0), 12.0, true), None);
+        assert_eq!(hud_top_center_timer_text(Some(600.0), 65.2, false).as_deref(), Some("8:55"));
+        assert_eq!(hud_top_center_timer_text(Some(600.0), 65.2, true).as_deref(), Some("8:55"));
+        assert_eq!(hud_top_center_timer_text(Some(60.0), 61.0, false).as_deref(), Some("0:00"));
+        assert_eq!(hud_top_center_timer_text(Some(60.0), 61.0, true), None);
     }
 }
