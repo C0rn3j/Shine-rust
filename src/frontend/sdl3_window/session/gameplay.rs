@@ -45,7 +45,6 @@ pub(in crate::frontend::sdl3_window) struct LocalPresentationState {
     pub(in crate::frontend::sdl3_window) underwater_sound_timer: f32,
     pub(in crate::frontend::sdl3_window) step_sound_cooldown: f32,
     pub(in crate::frontend::sdl3_window) pain_sound_cooldown: f32,
-    pub(in crate::frontend::sdl3_window) brass_sound_timer: Option<f32>,
     pub(in crate::frontend::sdl3_window) v_gun_offset: [f32; 3],
     pub(in crate::frontend::sdl3_window) view_weapon_spring: ViewWeaponSpring,
     pub(in crate::frontend::sdl3_window) target_player_hint: Option<(String, u8, f32)>,
@@ -72,7 +71,6 @@ impl Default for LocalPresentationState {
             underwater_sound_timer: 0.0,
             step_sound_cooldown: 0.0,
             pain_sound_cooldown: 0.0,
-            brass_sound_timer: None,
             v_gun_offset: [0.0; 3],
             view_weapon_spring: ViewWeaponSpring::default(),
             target_player_hint: None,
@@ -98,7 +96,6 @@ impl LocalPresentationState {
         self.underwater_sound_timer = 0.0;
         self.step_sound_cooldown = 0.0;
         self.pain_sound_cooldown = 0.0;
-        self.brass_sound_timer = None;
         self.view_weapon_spring = ViewWeaponSpring::default();
         self.target_player_hint = None;
         self.damage_view_kick = (0.0, 0.0, 0.0);

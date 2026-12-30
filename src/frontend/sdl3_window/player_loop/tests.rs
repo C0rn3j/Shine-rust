@@ -406,12 +406,13 @@ fn single_shot_across_multi_tick_frame_produces_one_effect() {
 
     let mut opts = GameOptionsSettings::default();
     opts.shell_ejection = true;
+    opts.smoke_trails = true;
     let loc = LocalizationTable::default();
     let mut hud_feed = Vec::new();
     let mut audio = RecordingAudioSink::default();
     let mut pres = LocalPresentationState::default();
 
-    apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &last_cmd, frame_dt, &opts, &mut audio, frame_dt);
+    apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &last_cmd, frame_dt, &opts, true, &mut audio, frame_dt);
     let out = consume_presentation_events(
         &mut map,
         &ms,
@@ -419,6 +420,7 @@ fn single_shot_across_multi_tick_frame_produces_one_effect() {
         Some(pid),
         &frame_events,
         &opts,
+        3.5,
         &loc,
         &mut hud_feed,
         3.0,
@@ -430,6 +432,12 @@ fn single_shot_across_multi_tick_frame_produces_one_effect() {
     assert_eq!(out.counts.weapon_fire_sounds, 1);
     assert_eq!(out.counts.shell_casings_spawned, 1);
     assert!(pres.recoil_kick > 0.0, "expected recoil_kick applied once, got {}", pres.recoil_kick);
+    assert_eq!(map.shell_casing_count(), 1, "expected unified Cartridge fragment");
+    // Stepping live presentation timers advances the unified casing and emits SmokeGrey puffs.
+    apply_presentation_timers(
+        &mut map, &ms, &mut pres, Some(pid), &last_cmd, frame_dt, &opts, true, &mut audio, frame_dt + 0.06,
+    );
+    assert!(map.smoke_grey_puff_count() > 0, "expected SmokeGrey puff from live casing step");
 }
 
 #[test]
@@ -617,17 +625,17 @@ fn landing_event_drives_weapon_spring_dip_smoothly_for_normal_and_rocket_weapons
             ground_jump_sound: None,
         }];
         let _ = consume_presentation_events(
-            &mut map, &ms, &mut pres, Some(pid), &events, &opts, &loc, &mut hud_feed, 3.0, &mut audio, 0.0,
+            &mut map, &ms, &mut pres, Some(pid), &events, &opts, 3.5, &loc, &mut hud_feed, 3.0, &mut audio, 0.0,
         );
         assert_eq!(pres.view_weapon_spring.vel_z, expected_vel, "weapon {weapon}");
-        apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &cmd, 0.05, &opts, &mut audio, 0.05);
+        apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &cmd, 0.05, &opts, true, &mut audio, 0.05);
         assert!(pres.view_weapon_spring.rendered_z < 0.0, "weapon {weapon} must dip downward");
         assert!(pres.view_weapon_spring.rendered_z >= -max_travel, "weapon {weapon} exceeded limit");
         // Verify smooth recovery across frames and across on_ground toggles.
         let mut prev = pres.view_weapon_spring.rendered_z;
         for f in 0..90 {
             ms.players.get_mut(pid).unwrap().on_ground = f % 2 == 0;
-            apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &cmd, 1.0 / 60.0, &opts, &mut audio, 0.05 + (f + 1) as f32 / 60.0);
+            apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &cmd, 1.0 / 60.0, &opts, true, &mut audio, 0.05 + (f + 1) as f32 / 60.0);
             let cur = pres.view_weapon_spring.rendered_z;
             assert!((cur - prev).abs() < 1.5, "weapon {weapon} jumped {prev} -> {cur} on frame {f}");
             prev = cur;

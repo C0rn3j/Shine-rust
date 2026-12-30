@@ -30,9 +30,34 @@ fn smoke_puff_rgba(alpha: f32, frac: f32) -> [u8; 4] {
     [255, 255, 255, a]
 }
 
+/// Matches OG default `g_cvar_maxFPS = 90` (`app_win32.cpp:540`, `cvar_defs.cpp:296`),
+/// preventing per-frame smoke radius growth from ballooning on high-refresh or uncapped displays.
+const MIN_SMOKE_GROW_INTERVAL: f32 = 1.0 / 90.0;
+
+/// Matches `ClientUpdateAndQueueSpriteEffects` (`0x10014010`, `0x10014201`):
+/// adds `grow_per_frame` once per client frame, rate-limited to OG's 90 FPS cap.
+fn step_smoke_puff_radius(puff: &mut SmokeTrailPuff, now: f32) {
+    match puff.last_step_time {
+        None => {
+            puff.radius += puff.grow_per_frame;
+            puff.last_step_time = Some(now);
+        }
+        Some(prev) if now < prev => {
+            // Clock rewind resync without growing.
+            puff.last_step_time = Some(now);
+        }
+        Some(prev) if now - prev >= MIN_SMOKE_GROW_INTERVAL - 1e-5 => {
+            puff.radius += puff.grow_per_frame;
+            puff.last_step_time = Some(now);
+        }
+        Some(_) => {}
+    }
+}
+
 #[cfg(test)]
 mod smoke_tests {
-    use super::{select_smoke_variant, smoke_puff_rgba};
+    use super::super::types::{SmokePuffKind, SmokeTrailPuff};
+    use super::{select_smoke_variant, smoke_puff_rgba, step_smoke_puff_radius, MIN_SMOKE_GROW_INTERVAL};
 
     #[test]
     fn smoke_variant_and_alpha_match_shine_eng() {
@@ -50,6 +75,64 @@ mod smoke_tests {
         assert_eq!(smoke_puff_rgba(0.4, 0.5), [255, 255, 255, 51]);
         assert_eq!(smoke_puff_rgba(1.0, 0.25), [255, 255, 255, 191]);
         assert_eq!(smoke_puff_rgba(1.0, 1.0), [255, 255, 255, 0]);
+    }
+
+    #[test]
+    fn smoke_radius_growth_matches_og_90fps_cap() {
+        let make_puff = || SmokeTrailPuff {
+            pos: [0.0; 3],
+            radius: 5.0,
+            grow_per_frame: 1.0,
+            angle_deg: 0.0,
+            start_time: 0.0,
+            end_time: 0.5,
+            inv_duration: 2.0,
+            alpha: 0.4,
+            kind: SmokePuffKind::SmokeGrey,
+            last_step_time: None,
+        };
+
+        // First render always grows, and duplicate timestamp is a no-op.
+        let mut p = make_puff();
+        step_smoke_puff_radius(&mut p, 1.0);
+        assert_eq!(p.radius, 6.0);
+        step_smoke_puff_radius(&mut p, 1.0);
+        assert_eq!(p.radius, 6.0);
+
+        // Clock rewind resyncs without growing.
+        step_smoke_puff_radius(&mut p, 0.5);
+        assert_eq!(p.radius, 6.0);
+        assert_eq!(p.last_step_time, Some(0.5));
+        step_smoke_puff_radius(&mut p, 0.5 + MIN_SMOKE_GROW_INTERVAL);
+        assert_eq!(p.radius, 7.0);
+
+        // 20 Hz, 60 Hz, and 90 Hz grow every frame.
+        for fps in [20, 60, 90] {
+            let mut q = make_puff();
+            let frames = fps / 2;
+            for i in 0..frames {
+                step_smoke_puff_radius(&mut q, i as f32 / fps as f32);
+            }
+            assert_eq!(q.radius, 5.0 + frames as f32, "{fps} Hz should grow every frame");
+        }
+
+        // High refresh / uncapped rates are throttled to <= 90 steps/sec (<= 45 steps over 0.5s).
+        for fps in [240, 1000] {
+            let mut q = make_puff();
+            let frames = fps / 2;
+            for i in 0..frames {
+                step_smoke_puff_radius(&mut q, i as f32 / fps as f32);
+            }
+            let growths = (q.radius - 5.0) as usize;
+            assert!(
+                growths <= 46,
+                "{fps} Hz grew {growths} times in 0.5s (expected <= 46)"
+            );
+            assert!(
+                growths >= 30,
+                "{fps} Hz grew only {growths} times in 0.5s"
+            );
+        }
     }
 }
 
@@ -1108,8 +1191,8 @@ impl LoadedMap {
             let step_dt = flare_dt.min(0.05);
             let mut i = 0;
             while i < frags.len() {
-                if matches!(frags[i].kind, DebrisKind::DemoCartridge { .. }) {
-                    // Demo casings step on the demo clock via LoadedMap::step_demo_casings.
+                if matches!(frags[i].kind, DebrisKind::Cartridge { .. }) {
+                    // Shell casings step via LoadedMap::step_shell_casings on their simulation/demo clock.
                     i += 1;
                     continue;
                 }
@@ -1137,10 +1220,7 @@ impl LoadedMap {
                         if !self.point_solid(frags[i].pos) && self.point_solid(next) {
                             let was_falling = axis == 2 && frags[i].vel[2] < 0.0;
                             if !frags[i].bounced_once {
-                                if frags[i].kind == DebrisKind::Cartridge {
-                                    frags[i].bounced_once = true;
-                                    self.pending_brass_sounds.borrow_mut().push(frags[i].pos);
-                                } else if matches!(frags[i].kind, DebrisKind::Gib(_) | DebrisKind::RobotGib(_)) {
+                                if matches!(frags[i].kind, DebrisKind::Gib(_) | DebrisKind::RobotGib(_)) {
                                     frags[i].bounced_once = true;
                                     // `ClientSpawnMovingModelWithRandomLifetime` (0x10011cf0) sets
                                     // `nBounce_sound_media_id = 0x21` (`Misc/gib_sound.wav`);
@@ -1189,7 +1269,6 @@ impl LoadedMap {
                     for axis in 0..3 {
                         frags[i].angles[axis] += frags[i].avel[axis] * step_dt;
                     }
-                    let emit_cartridge = frame.opts.smoke_trails && frame.opts.brass_trail && frags[i].kind == DebrisKind::Cartridge && frags[i].vel != [0.0; 3];
                     let emit_debris = frame.opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3];
                     // OG ClientUpdateTrajectoryTrailEffects (0x10007f60) / ClientEmitTrajectoryMediaTrail
                     // (0x10007e50): emits BloodTrail0 (0x17) / BloodTrail1 (0x57) every 0.15s while
@@ -1214,7 +1293,7 @@ impl LoadedMap {
                             };
                             self.spawn_world_effect(kind, pos, None, frame.time_sec - lag);
                         }
-                    } else if emit_cartridge || emit_debris {
+                    } else if emit_debris {
                         frags[i].trail_accum += step_dt;
                         if frags[i].trail_accum >= 0.06 {
                             frags[i].trail_accum -= 0.06;
@@ -1222,23 +1301,18 @@ impl LoadedMap {
                             let angle_deg = Self::timed_media_random_angle_deg(lcg_next(&mut seed) >> 16);
                             self.break_seed.set(seed);
                             // ClientUpdateTrajectoryTrailEffects (0x10007f60):
-                            // brass uses media 1 flags=0x212 (growth nibble 1), debris uses media 0x22 flags=0x242 (growth nibble 4).
-                            let (kind, radius, grow_per_frame, life) = if emit_cartridge {
-                                (SmokePuffKind::SmokeGrey, 5.0, 1.0, 0.5)
-                            } else {
-                                (SmokePuffKind::DebrisTrail, 30.0, 4.0, 0.4)
-                            };
-                            let (end_time, inv_duration) = Self::smoke_inv_duration(frame.time_sec, life);
+                            // debris uses media 0x22 flags=0x242 (growth nibble 4).
+                            let (end_time, inv_duration) = Self::smoke_inv_duration(frame.time_sec, 0.4);
                             self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
                                 pos: frags[i].pos,
-                                radius,
-                                grow_per_frame,
+                                radius: 30.0,
+                                grow_per_frame: 4.0,
                                 angle_deg,
                                 start_time: frame.time_sec,
                                 end_time,
                                 inv_duration,
                                 alpha: 0.4,
-                                kind,
+                                kind: SmokePuffKind::DebrisTrail,
                                 last_step_time: None,
                             });
                         }
@@ -1248,7 +1322,7 @@ impl LoadedMap {
             }
             let mut drew_demo_cartridge = false;
             for f in frags.iter() {
-                if matches!(f.kind, DebrisKind::DemoCartridge { .. }) {
+                if matches!(f.kind, DebrisKind::Cartridge { .. }) {
                     if let Some(model) = self.cartridge_model.as_ref() {
                         let ([a, b, c], [d, e, g], [h, i, j]) = portal_angles_to_basis(f.angles);
                         let [x, y, z] = f.pos;
@@ -1283,7 +1357,7 @@ impl LoadedMap {
                 }
                 let frag_model = match f.kind {
                     DebrisKind::Debris | DebrisKind::Explosion { .. } => self.debris_model.as_ref(),
-                    DebrisKind::Cartridge | DebrisKind::DemoCartridge { .. } => self.cartridge_model.as_ref(),
+                    DebrisKind::Cartridge { .. } => None,
                     DebrisKind::Gib(idx) => self.gib_models.get(idx),
                     DebrisKind::RobotGib(idx) => self.robot_gib_models.get(idx).or_else(|| self.gib_models.get(idx)),
                 };
@@ -1814,10 +1888,8 @@ impl LoadedMap {
             for p in puffs.iter_mut() {
                 if p.kind == SmokePuffKind::Bubble {
                     p.pos[2] += 6.0 * step_dt;
-                } else if p.last_step_time != Some(frame.time_sec) {
-                    // ClientUpdateAndQueueSpriteEffects (0x10014201): +growth_nibble per client frame.
-                    p.radius += p.grow_per_frame;
-                    p.last_step_time = Some(frame.time_sec);
+                } else {
+                    step_smoke_puff_radius(p, frame.time_sec);
                 }
                 let frac = ((frame.time_sec - p.start_time) * p.inv_duration).clamp(0.0, 1.0);
                 let tex = match p.kind {

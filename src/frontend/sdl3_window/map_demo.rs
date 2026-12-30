@@ -568,7 +568,7 @@ impl Sdl3Window {
             map.advance_effect_rng(1);
             if self.cartridge_case_time > 0.0 && self.game_options.shell_ejection {
                 let pose = snap.player.pose();
-                map.spawn_demo_shell_casing(
+                map.spawn_shell_casing(
                     pose.origin,
                     pose.view_angles,
                     spawn,
@@ -598,7 +598,7 @@ impl Sdl3Window {
                 if self.cartridge_case_time > 0.0 && self.game_options.shell_ejection {
                     let (origin, yaw) = frame.entity_pose(obj);
                     if origin.iter().all(|v| v.is_finite()) && yaw.is_finite() {
-                        map.spawn_demo_shell_casing(
+                        map.spawn_shell_casing(
                             origin,
                             [0.0, yaw, 0.0],
                             spawn,
@@ -786,7 +786,7 @@ impl Sdl3Window {
                 let mut feet = eye;
                 feet[2] -= last.player.pose().view_height as f32;
                 let scene_now = player.scene_time(last);
-                map.step_demo_casings(scene_now, elapsed, self.brass_trail, self.game_options.smoke_trails);
+                map.step_shell_casings(scene_now, elapsed, self.brass_trail, self.game_options.smoke_trails);
                 for pos in map.take_brass_sounds() {
                     self.sfx.play_at("weapon/brass.wav", pos, 0.7);
                 }

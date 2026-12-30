@@ -189,6 +189,7 @@ pub(super) fn apply_presentation_timers(
     _cmd: &PlayerCommand,
     frame_dt: f32,
     options: &GameOptionsSettings,
+    brass_trail: bool,
     audio: &mut impl GameplayAudioSink,
     now_sec: f32,
 ) {
@@ -218,18 +219,12 @@ pub(super) fn apply_presentation_timers(
             gain,
         );
     }
+    map.step_shell_casings(now_sec, frame_dt, brass_trail, options.smoke_trails);
     for pos in map.take_brass_sounds() {
         audio.play_at("weapon/brass.wav", pos, 0.7);
     }
     for pos in map.take_gib_sounds() {
         audio.play_at("misc/gib_sound.wav", pos, 1.0);
-    }
-    if let Some(t) = &mut pres.brass_sound_timer {
-        *t -= frame_dt;
-        if *t <= 0.0 {
-            pres.brass_sound_timer = None;
-            audio.play_with_gain("weapon/brass.wav", 0.25);
-        }
     }
     if let Some(p) = player {
         if p.health <= 0 {
@@ -277,6 +272,7 @@ pub(super) fn consume_presentation_events(
     local_player: Option<PlayerId>,
     events: &[GameplayEvent],
     options: &GameOptionsSettings,
+    cartridge_case_time: f32,
     loc: &LocalizationTable,
     hud_feed: &mut Vec<(Vec<u8>, f32)>,
     scr_centertime: f32,
@@ -474,9 +470,9 @@ pub(super) fn consume_presentation_events(
                 weapon_idx,
                 origin,
                 dir,
-                right,
-                up,
-                hand_sign,
+                right: _,
+                up: _,
+                hand_sign: _,
                 is_projectile,
             } => {
                 let local = is_local(*player_id);
@@ -488,16 +484,33 @@ pub(super) fn consume_presentation_events(
                         play_weapon_fire_sound_sink(audio, *weapon_idx, None);
                         out.counts.weapon_fire_sounds += 1;
                     }
-                    if options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
-                        pres.brass_sound_timer = Some(0.32);
-                    }
                 } else if *weapon_idx != 8 {
                     play_weapon_fire_sound_sink(audio, *weapon_idx, Some(*origin));
                     out.counts.weapon_fire_sounds += 1;
                 }
-                if !is_projectile && options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
-                    let handed_right = right.map(|v| v * *hand_sign);
-                    map.spawn_shell_casing(*origin, *dir, handed_right, *up, *weapon_idx == 2);
+                if !is_projectile
+                    && options.shell_ejection
+                    && cartridge_case_time > 0.0
+                    && matches!(weapon_idx, 0 | 1 | 2 | 4)
+                {
+                    let (owner_origin, owner_angles) = if let Some(p) = match_state.players.get(*player_id) {
+                        // OG ClientEject*ShellCasing (0x10016810 / 0x100163d0) uses entity origin + renderAngles
+                        // (Quake yaw: 0=+X, 90=+Y; native aim_yaw_deg: 0=+Y).
+                        (p.feet_pos, [p.aim_pitch_deg, p.aim_yaw_deg + 90.0, 0.0])
+                    } else {
+                        (
+                            [origin[0], origin[1], origin[2] - PLAYER_EYE_HEIGHT],
+                            [(-dir[2]).clamp(-1.0, 1.0).asin().to_degrees(), dir[1].atan2(dir[0]).to_degrees(), 0.0],
+                        )
+                    };
+                    map.spawn_shell_casing(
+                        owner_origin,
+                        owner_angles,
+                        now_sec,
+                        cartridge_case_time,
+                        *weapon_idx == 2,
+                        true,
+                    );
                     out.counts.shell_casings_spawned += 1;
                 }
             }
@@ -882,12 +895,16 @@ pub(super) fn consume_presentation_events(
             GameplayEvent::MatchEnded { .. } => {}
             GameplayEvent::BotFired { origin, weapon_idx, yaw_deg } => {
                 play_weapon_fire_sound_sink(audio, *weapon_idx, Some(*origin));
-                if options.shell_ejection && matches!(weapon_idx, 0 | 1 | 2 | 4) {
-                    let (sy, cy) = yaw_deg.to_radians().sin_cos();
-                    let fwd = [cy, sy, 0.0];
-                    let right = [sy, -cy, 0.0];
-                    let casing_origin = [origin[0], origin[1], origin[2] - 6.0];
-                    map.spawn_shell_casing(casing_origin, fwd, right, [0.0, 0.0, 1.0], *weapon_idx == 2);
+                if options.shell_ejection && cartridge_case_time > 0.0 && matches!(weapon_idx, 0 | 1 | 2 | 4) {
+                    let owner_origin = [origin[0], origin[1], origin[2] - PLAYER_EYE_HEIGHT];
+                    map.spawn_shell_casing(
+                        owner_origin,
+                        [0.0, *yaw_deg, 0.0],
+                        now_sec,
+                        cartridge_case_time,
+                        *weapon_idx == 2,
+                        true,
+                    );
                     out.counts.shell_casings_spawned += 1;
                 }
             }
@@ -1012,6 +1029,7 @@ impl Sdl3Window {
                     cmd,
                     frame_dt,
                     &self.game_options,
+                    self.brass_trail,
                     &mut self.sfx,
                     now_sec,
                 );
@@ -1023,6 +1041,7 @@ impl Sdl3Window {
                 Some(sess.local_player_id),
                 &events,
                 &self.game_options,
+                self.cartridge_case_time,
                 &self.sub_menu.localization,
                 &mut self.hud_feed,
                 self.scr_centertime,

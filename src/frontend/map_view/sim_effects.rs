@@ -495,14 +495,12 @@ impl LoadedMap {
         }
     }
 
-    /// Eject a `Cartridge.smd` (`0x42`) shell casing (`ClientMuzzleFlashShotgun` `0x100163d0`,
-    /// `ClientMuzzleFlashBulletWeapon` `0x10016810`).
-    /// Eject a `Cartridge.smd` (`0x42`) shell casing during demo playback,
+    /// Eject a `Cartridge.smd` (`0x42`) shell casing for both live gameplay and demo playback,
     /// matching `ClientEjectBulletShellCasing` (`0x10016810`, weapons `0 | 1 | 4`)
     /// and `ClientEjectShotgunShellCasing` (`0x100163d0`, weapon `2`).
     /// Draws directly from `spray_rng` (11 draws for bullet, 8 for shotgun) and
     /// does not mutate `break_seed`.
-    pub fn spawn_demo_shell_casing(
+    pub fn spawn_shell_casing(
         &self,
         owner_origin: [f32; 3],
         owner_angles: [f32; 3],
@@ -557,7 +555,7 @@ impl LoadedMap {
         drop(rng);
         let mut frags = self.debris_fragments.borrow_mut();
         push_capped(&mut frags, 128, DebrisFragment {
-            kind: DebrisKind::DemoCartridge {
+            kind: DebrisKind::Cartridge {
                 base: pos,
                 start,
                 born: now,
@@ -579,16 +577,16 @@ impl LoadedMap {
         });
     }
 
-    /// Advance demo shell casings matching `ClientUpdateBouncingModelObject` (`0x10017480`),
+    /// Advance shell casings matching `ClientUpdateBouncingModelObject` (`0x10017480`),
     /// `ClientReflectObjectTrajectoryOnCollision` (`0x1000dad0`),
     /// `ClientPlayObjectCollisionSound` (`0x100173d0`), and
     /// `ClientUpdateTrajectoryTrailEffects` (`0x10007f60`).
-    pub fn step_demo_casings(&self, now: f32, dt: f32, brass_trail: bool, smoke_trails: bool) {
+    pub fn step_shell_casings(&self, now: f32, dt: f32, brass_trail: bool, smoke_trails: bool) {
         let mut frags = self.debris_fragments.borrow_mut();
         let mut i = 0;
         while i < frags.len() {
             let frag = &mut frags[i];
-            let DebrisKind::DemoCartridge {
+            let DebrisKind::Cartridge {
                 base,
                 start,
                 born,
@@ -659,7 +657,7 @@ impl LoadedMap {
                             // ClientCreateTimedMediaEffect (0x10007bb0) with flags=0x212 draws rand() for base angle.
                             let angle_deg = Self::timed_media_random_angle_deg(self.spray_rng.borrow_mut().next_value());
                             let (end_time, inv_duration) = Self::smoke_inv_duration(t, 0.5);
-                            puffs.push(SmokeTrailPuff {
+                            push_capped(&mut puffs, 384, SmokeTrailPuff {
                                 pos: p,
                                 radius: 5.0,
                                 grow_per_frame: 1.0,
@@ -681,50 +679,22 @@ impl LoadedMap {
         }
     }
 
-    pub fn spawn_shell_casing(
-        &self,
-        origin: [f32; 3],
-        forward: [f32; 3],
-        right: [f32; 3],
-        up: [f32; 3],
-        is_shotgun: bool,
-    ) {
-        if self.cartridge_model.is_none() {
-            return;
-        }
-        let mut seed = self.break_seed.get().wrapping_add(1);
-        let mut next_signed = || lcg_unit_f32(&mut seed) * 2.0 - 1.0;
-        let pos = [
-            origin[0] + forward[0] * 8.0 + up[0] * -4.0 + right[0] * if is_shotgun { 0.0 } else { 4.0 },
-            origin[1] + forward[1] * 8.0 + up[1] * -4.0 + right[1] * if is_shotgun { 0.0 } else { 4.0 },
-            origin[2] + forward[2] * 8.0 + up[2] * -4.0 + right[2] * if is_shotgun { 0.0 } else { 4.0 },
-        ];
-        let water_scale = if (self.point_contents(pos) & CONTENTS_WATER) != 0 { 0.1 } else { 1.0 };
-        let fwd_spd = if is_shotgun { (next_signed() + 1.0) * 60.0 } else { 0.0 };
-        let right_spd = if is_shotgun { next_signed() * 10.0 + 40.0 } else { next_signed() * 40.0 + 50.0 };
-        let up_spd = next_signed() * 50.0 + 100.0;
-        let vel = [
-            (forward[0] * fwd_spd + right[0] * right_spd + up[0] * up_spd) * water_scale,
-            (forward[1] * fwd_spd + right[1] * right_spd + up[1] * up_spd) * water_scale,
-            (forward[2] * fwd_spd + right[2] * right_spd + up[2] * up_spd) * water_scale,
-        ];
-        let mut frags = self.debris_fragments.borrow_mut();
-        push_capped(&mut frags, 128, DebrisFragment {
-            kind: DebrisKind::Cartridge,
-            pos,
-            vel,
-            angles: [next_signed() * 30.0, next_signed() * 30.0, next_signed() * 30.0],
-            avel: [
-                next_signed() * 180.0 + 40.0,
-                next_signed() * 180.0 + 20.0,
-                next_signed() * 180.0 + 150.0,
-            ],
-            ttl: 2.5 + (next_signed() + 1.0) * 0.5,
-            trail_accum: 0.0,
-            bounced_once: false,
-            restitution: if is_shotgun { 0.6 } else { 0.4 * water_scale },
-        });
-        self.break_seed.set(seed);
+    #[cfg(test)]
+    pub(crate) fn shell_casing_count(&self) -> usize {
+        self.debris_fragments
+            .borrow()
+            .iter()
+            .filter(|f| matches!(f.kind, DebrisKind::Cartridge { .. }))
+            .count()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn smoke_grey_puff_count(&self) -> usize {
+        self.smoke_puffs
+            .borrow()
+            .iter()
+            .filter(|p| p.kind == SmokePuffKind::SmokeGrey)
+            .count()
     }
 
     pub(crate) fn replay_explosion_sprays(&mut self, draws: &[u32]) {

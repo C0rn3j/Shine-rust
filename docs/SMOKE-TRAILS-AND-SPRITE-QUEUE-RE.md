@@ -106,6 +106,9 @@ Lifetime reciprocal is computed once at spawn as
 - **Expiry (`0x10014063`):** retained while `end_time > now && radius != 0.0`.
 - **Radius growth (`0x10014201`):** incremented once per client frame by the
   growth nibble `(flags >> 4) & 0xf` (`1.0` for `0x212`, `4.0` for `0x242`).
+  In OG this is bounded by the default `g_cvar_maxFPS = 90` cap
+  (`app_win32.cpp:540`, `cvar_defs.cpp:296`); `ShineNative` mirrors that with
+  `MIN_SMOKE_GROW_INTERVAL = 1.0 / 90.0` in `step_smoke_puff_radius`.
 - **Normalized age:** `frac = ((now - start_time) * inv_duration).clamp(0.0, 1.0)`.
 - **Variant selection (`0x1001414d..0x10014195`):** when `flFrame_rate < 0.0`,
   `idx = clamp(ftol(frac * count), 0, count - 1)`.
@@ -190,8 +193,8 @@ drawn in that window decrement stencil pixels just like opaque bone meshes
 |---|---|---|
 | Media `1` & `0x22` variant texture loading | `0x1000b770` | `src/frontend/map_view/loader.rs` (`smoke_grey_sp_textures`, `smoke_debris_sp_textures`), `src/frontend/map_view/mod.rs` |
 | Smoke puff types & replay record | `0x10014010` | `src/frontend/map_view/types/effects.rs` (`SmokePuffKind`, `SmokeTrailPuff`, `ReplaySmokeSprite`) |
-| Random base angle, `inv_duration`, spawn, casing trails | `0x10007bb0`, `0x10007ce0`, `0x10007f60` | `src/frontend/map_view/sim_effects.rs` (`timed_media_random_angle_deg`, `smoke_inv_duration`, `spawn_smoke_puff`, `spawn_bubble_puff`, `step_demo_casings`) |
-| Variant index & two-step `ftol` alpha fade | `0x10014010` | `src/frontend/map_view/render/effects.rs` (`select_smoke_variant`, `smoke_puff_rgba`) |
+| Random base angle, `inv_duration`, spawn, unified live + demo casing trails | `0x10007bb0`, `0x10007ce0`, `0x10007f60`, `0x100163d0`, `0x10016810`, `0x10017480` | `src/frontend/map_view/sim_effects.rs` (`timed_media_random_angle_deg`, `smoke_inv_duration`, `spawn_smoke_puff`, `spawn_bubble_puff`, `spawn_shell_casing`, `step_shell_casings`) |
+| Variant index, two-step `ftol` alpha fade, 90 Hz growth cap | `0x10014010`, `g_cvar_maxFPS` | `src/frontend/map_view/render/effects.rs` (`select_smoke_variant`, `smoke_puff_rgba`, `step_smoke_puff_radius`) |
 | Billboard basis & asymmetric x87 corners | `0x20046ca0`, `0x20001a80` | `src/frontend/map_view/render/math.rs` (`billboard_corner`), `src/frontend/map_view/render/effects.rs` (`render_smoke_puffs`) |
 | Sort split around `SORT_ADDITIVE = 9` & projectile split | `weapon_actions.ses:501` | `src/frontend/map_view/render/effects.rs` (`render_projectile_models`, `step_particle_sprays`, `render_particle_sprays_range`), `src/frontend/map_view/render.rs` |
 | Win32 `ResetAndFlush` vtable `+0xa0` hook | `0x2004b640`, `0x2004c860` | `src/win32_bridge/demo_capture.rs` (`reset_and_flush_hook`) |

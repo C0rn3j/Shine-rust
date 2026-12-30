@@ -1029,8 +1029,7 @@ impl BreakableBrush {
 pub(in crate::frontend::map_view) enum DebrisKind {
     Explosion { base: [f32; 3], start: f32, born: f32, angles: [f32; 3] },
     Debris,
-    Cartridge,
-    DemoCartridge {
+    Cartridge {
         base: [f32; 3],
         start: f32,
         born: f32,
