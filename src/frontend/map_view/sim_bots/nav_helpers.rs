@@ -406,6 +406,19 @@ impl MapWorld {
         }
     }
 
+    /// Matches OG `UpdateBotMovementAndAimControls` (`ideal_bot_aim_wip.cpp:218`):
+    /// returns `true` when the graph refpoint at `wp` has an edge/breakaway primary
+    /// environment flag (`(env_points[0].1 & 3) != 0`), triggering `SpeedButton` slow walk.
+    pub(super) fn is_waypoint_edge_slow(&self, wp: [f32; 3]) -> bool {
+        self.bot_patrol_graph.iter().any(|n| {
+            (n.origin[0] - wp[0]).powi(2)
+                + (n.origin[1] - wp[1]).powi(2)
+                + (n.origin[2] - wp[2]).powi(2)
+                <= 16.0 * 16.0
+                && n.env_points.first().is_some_and(|&(_, f)| (f & 3) != 0)
+        })
+    }
+
     pub(super) fn select_bot_nav_8way_wish(
         &self,
         bot: &BotActor,
@@ -427,7 +440,9 @@ impl MapWorld {
             && bot.ai.nav_jump_point.is_none()
             && !next_is_drop
             && goal[2] >= bot.feet[2] - 48.0;
-        let slow_mode = bot.partial_ground && bot.on_ground;
+        let slow_mode = bot.on_ground
+            && bot.water_level == 0
+            && (bot.partial_ground || self.is_waypoint_edge_slow(goal));
         if !enable_step_probe {
             return crate::engine::bot_logic::og_select_8way_move_wish(
                 bot.yaw,

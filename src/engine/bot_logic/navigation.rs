@@ -351,6 +351,21 @@ pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
     (s + 2.0) * (s + 2.0) * 0.5 + 8.0
 }
 
+/// Exact OG `UpdateBotMovementAndAimControls` (`0x100ce580`) `SpeedButton` (`slow`)
+/// wish speed from `BuildBotUserCmd` (`cl_forwardspeed=80`, `cl_sidespeed=100`,
+/// `cl_movespeedkey=2.0`) and `PlayerCalculateCommandScale` (`max_speed * max / 127.0`):
+/// `201.57 u/s` for pure forward/back, `251.97 u/s` for strafe/diagonal at `max_speed = 320.0`.
+pub fn og_slow_mode_wish_speed(yaw_deg: f32, wish_xy: [f32; 2], max_speed: f32) -> f32 {
+    let wlen = wish_xy[0].hypot(wish_xy[1]);
+    if wlen <= 1e-4 {
+        return max_speed;
+    }
+    let (sy, cy) = yaw_deg.to_radians().sin_cos();
+    let fwd_dot = ((wish_xy[0] / wlen) * cy + (wish_xy[1] / wlen) * sy).abs();
+    let cmd_max = if fwd_dot >= 0.92 { 80.0f32 } else { 100.0f32 };
+    max_speed * (cmd_max / 127.0)
+}
+
 /// Exact OG `CIdealWorld::HasBotReachedPathDescriptor` (`0x100d6fd0:26-30, 102-135`)
 /// proximity test for standard floor/envpoint navigation waypoints (`CHANGE_BY_ENVPOINT`).
 ///

@@ -1266,8 +1266,47 @@ impl MapWorld {
                     bot_jump = true;
                 }
             }
-            self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
-                wish, bot_jump, false, bot_pitch, dt, &solid_actors, &mut bot.knockback_time, &mut bot.landing_time);
+            let active_wp_is_ladder = trace_wp.is_some_and(|p| self.player_on_ladder(p));
+            let prev_wp_is_ladder = bot
+                .nav_path_cursor
+                .checked_sub(1)
+                .and_then(|pi| bot.active_nav_path.get(pi))
+                .is_some_and(|&p| self.player_on_ladder(p));
+            let entering_ladder = (bot.on_ground || bot.water_level > 0)
+                && !on_ladder_now
+                && active_wp_is_ladder
+                && !prev_wp_is_ladder;
+            let slow_walk = ((bot.on_ground
+                && bot.water_level == 0
+                && (bot.partial_ground || trace_wp.is_some_and(|p| self.is_waypoint_edge_slow(p))))
+                || entering_ladder)
+                && (!on_ladder_now || entering_ladder)
+                && wish != [0.0, 0.0];
+            let bot_wish_speed = slow_walk.then(|| {
+                crate::engine::bot_logic::og_slow_mode_wish_speed(
+                    bot.yaw,
+                    wish,
+                    self.movement.player_speed,
+                )
+            });
+            self.step_player_with_actors_full(
+                &mut bot.feet,
+                &mut bot.velocity,
+                &mut bot.on_ground,
+                wish,
+                bot_jump,
+                false,
+                bot_pitch,
+                dt,
+                &solid_actors,
+                &mut bot.knockback_time,
+                &mut bot.landing_time,
+                bot_wish_speed,
+                false,
+                None,
+                None,
+                !bot_jump,
+            );
             if !was_on_ground && bot.on_ground {
                 let (ground_normal, ground_flags, ground_mat) = self.ground_surface_info(bot.feet);
                 // ComputePlayerCrashLandDamage (0x10121b00) -> ServerProcessRecentPlayerEvents (0x1004d5e0):

@@ -886,6 +886,10 @@ fn per_bot_item_goal_scores_match_og_baster_and_lr300_logs() {
     // `UpdateBotMovementAndAimControls` (`0x100ce580`) turn clamp.
     assert!((og_nav_turn_rate_deg(0) - 10.0).abs() < 1e-3);
     assert!((og_nav_turn_rate_deg(9) - 68.5).abs() < 1e-3);
+    // `SpeedButton` (`slow`) wish speed (`cl_forwardspeed=80`, `cl_sidespeed=100`, `/127.0`).
+    assert!((og_slow_mode_wish_speed(0.0, [1.0, 0.0], 320.0) - 201.5748).abs() < 1e-2);
+    assert!((og_slow_mode_wish_speed(0.0, [0.0, 1.0], 320.0) - 251.9685).abs() < 1e-2);
+    assert!((og_slow_mode_wish_speed(0.0, [0.7071, 0.7071], 320.0) - 251.9685).abs() < 1e-2);
     // `UpdateBotMovementAndAimControls` (`0x100ce580:1118-1635`) 8-way steering & braking.
     let s2 = std::f32::consts::FRAC_1_SQRT_2;
     let w_straight = og_select_8way_move_wish(0.0, [1.0, 0.0], [320.0, 0.0, 0.0], false, false, 10.0);
