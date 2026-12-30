@@ -572,7 +572,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,68,20094fb8,94fb8,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,72,20094fbc,94fbc,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,76,20094fc0,94fc0,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
-20094f74,g_sOGLRendererBaseVtable,80,20094fc4,94fc4,20049d90,LoadModelByNameWithInvertedFlag,"void __stdcall LoadModelByNameWithInvertedFlag(uint dwModelIndex, int bInverted)",False
+20094f74,g_sOGLRendererBaseVtable,80,20094fc4,94fc4,20049d90,OGLRenderer::LoadModelByNameWithInvertedFlag,"uint __thiscall LoadModelByNameWithInvertedFlag(OGLRenderer * this, char * name, int flags)",False
 20094f74,g_sOGLRendererBaseVtable,84,20094fc8,94fc8,20049d80,GetWindowsGLInitializedFlag,int __fastcall GetWindowsGLInitializedFlag(int nUnused),False
 20094f74,g_sOGLRendererBaseVtable,88,20094fcc,94fcc,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,92,20094fd0,94fd0,2004bd50,OGLRenderer::DrawRendererStatusOverlay,"void __thiscall DrawRendererStatusOverlay(OGLRenderer * this, int * pStats)",False
@@ -598,7 +598,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,172,20095020,95020,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,176,20095024,95024,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,180,20095028,95028,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
-20094f74,g_sOGLRendererBaseVtable,184,2009502c,9502c,20049e20,LoadWildcardTextureSequenceVirtual,"void __stdcall LoadWildcardTextureSequenceVirtual(int nMax_frames, uint dwFlags, OGLTextureInfo * * ppOut_textures, char * pszPattern)",False
+20094f74,g_sOGLRendererBaseVtable,184,2009502c,9502c,20049e20,OGLRenderer::LoadWildcardTextureSequenceVirtual,"int __thiscall LoadWildcardTextureSequenceVirtual(OGLRenderer * this, OGLEffector * effect, OGLTextureLayer * texture_layer, OGLTextureInfo * * head_out, char * wildcard_path)",False
 20094f74,g_sOGLRendererBaseVtable,188,20095030,95030,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,192,20095034,95034,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,196,20095038,95038,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
@@ -659,7 +659,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,68,20095114,95114,20058670,OGLRenderer::ConfigureWorldFogAndResetLightmaps,"void __thiscall ConfigureWorldFogAndResetLightmaps(OGLRenderer * this, OGLWorldFogConfig * pFogConfig)",False
 200950d0,g_sOGLRendererVtable,72,20095118,95118,2006f5f0,InitializeRenderBuffersAndLookupTables,void __fastcall InitializeRenderBuffersAndLookupTables(OGLRenderer * pRenderer),False
 200950d0,g_sOGLRendererVtable,76,2009511c,9511c,20058370,OGLRenderer::RenderWorldFrame,"void __thiscall RenderWorldFrame(OGLRenderer * this, OGLRenderFrameInput * frame_input)",False
-200950d0,g_sOGLRendererVtable,80,20095120,95120,20049d90,LoadModelByNameWithInvertedFlag,"void __stdcall LoadModelByNameWithInvertedFlag(uint dwModelIndex, int bInverted)",False
+200950d0,g_sOGLRendererVtable,80,20095120,95120,20049d90,OGLRenderer::LoadModelByNameWithInvertedFlag,"uint __thiscall LoadModelByNameWithInvertedFlag(OGLRenderer * this, char * name, int flags)",False
 200950d0,g_sOGLRendererVtable,84,20095124,95124,20049d80,GetWindowsGLInitializedFlag,int __fastcall GetWindowsGLInitializedFlag(int nUnused),False
 200950d0,g_sOGLRendererVtable,88,20095128,95128,20058330,OGLRenderer::SetClearColorAndClearBuffers,"void __thiscall SetClearColorAndClearBuffers(OGLRenderer * this, int p1, int p2, int p3, int p4, int p5)",False
 200950d0,g_sOGLRendererVtable,92,2009512c,9512c,2004bd50,OGLRenderer::DrawRendererStatusOverlay,"void __thiscall DrawRendererStatusOverlay(OGLRenderer * this, int * pStats)",False
@@ -685,7 +685,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,172,2009517c,9517c,200580b0,LoadTextureAndGetRegistryIndex,"int __stdcall LoadTextureAndGetRegistryIndex(char * pszTextureName, int nFlags)",False
 200950d0,g_sOGLRendererVtable,176,20095180,95180,200581a0,OGLRenderer::ReadTextureImageAndMetadata,"int __thiscall ReadTextureImageAndMetadata(OGLRenderer * this, int nTextureIndex, void * * pRgbaPixelsOut, int * pWidthOut, int * pHeightOut, uint * pGlHandleOut)",False
 200950d0,g_sOGLRendererVtable,180,20095184,95184,20057a50,OGLRenderer::ReadFramebufferRgbaFlipped,"void __thiscall ReadFramebufferRgbaFlipped(OGLRenderer * this, uchar * pPixelsOut)",False
-200950d0,g_sOGLRendererVtable,184,20095188,95188,20049e20,LoadWildcardTextureSequenceVirtual,"void __stdcall LoadWildcardTextureSequenceVirtual(int nMax_frames, uint dwFlags, OGLTextureInfo * * ppOut_textures, char * pszPattern)",False
+200950d0,g_sOGLRendererVtable,184,20095188,95188,20049e20,OGLRenderer::LoadWildcardTextureSequenceVirtual,"int __thiscall LoadWildcardTextureSequenceVirtual(OGLRenderer * this, OGLEffector * effect, OGLTextureLayer * texture_layer, OGLTextureInfo * * head_out, char * wildcard_path)",False
 200950d0,g_sOGLRendererVtable,188,2009518c,9518c,200812a0,OGLRenderer::LoadTextureArchiveOrImageVirtual,"void __thiscall LoadTextureArchiveOrImageVirtual(OGLRenderer * this, char * texture_name, uint flags, uint extra_flags, int variant_key)",False
 200950d0,g_sOGLRendererVtable,192,20095190,95190,2007e3d0,OGLRenderer::UpdateTextureRecordFromPixelsVirtual,"bool __thiscall UpdateTextureRecordFromPixelsVirtual(OGLRenderer * this, uint existing_gl_handle, int width, uint height, OGLTextureInfo * texture_info, byte * pixels, uint compressed_payload_size)",False
 200950d0,g_sOGLRendererVtable,196,20095194,95194,20081270,OGLRenderer::LoadIndexedTextureArchiveVirtual,"void __thiscall LoadIndexedTextureArchiveVirtual(OGLRenderer * this, char * pszTextureName, uint dwFlags, uint dwExistingGlHandle, int nUnused, int nVariantKey)",False

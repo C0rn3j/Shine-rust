@@ -2210,7 +2210,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20094fb8,94fb8,aligned-word,,20094f74,68,2008b832,MSVCRT.DLL::_purecall,True
 20094fbc,94fbc,aligned-word,,20094f74,72,2008b832,MSVCRT.DLL::_purecall,True
 20094fc0,94fc0,aligned-word,,20094f74,76,2008b832,MSVCRT.DLL::_purecall,True
-20094fc4,94fc4,aligned-word,,20094f74,80,20049d90,LoadModelByNameWithInvertedFlag,False
+20094fc4,94fc4,aligned-word,,20094f74,80,20049d90,OGLRenderer::LoadModelByNameWithInvertedFlag,False
 20094fc8,94fc8,aligned-word,,20094f74,84,20049d80,GetWindowsGLInitializedFlag,False
 20094fcc,94fcc,aligned-word,,20094f74,88,2008b832,MSVCRT.DLL::_purecall,True
 20094fd0,94fd0,aligned-word,,20094f74,92,2004bd50,OGLRenderer::DrawRendererStatusOverlay,False
@@ -2236,7 +2236,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20095020,95020,aligned-word,,20094f74,172,2008b832,MSVCRT.DLL::_purecall,True
 20095024,95024,aligned-word,,20094f74,176,2008b832,MSVCRT.DLL::_purecall,True
 20095028,95028,aligned-word,,20094f74,180,2008b832,MSVCRT.DLL::_purecall,True
-2009502c,9502c,aligned-word,,20094f74,184,20049e20,LoadWildcardTextureSequenceVirtual,False
+2009502c,9502c,aligned-word,,20094f74,184,20049e20,OGLRenderer::LoadWildcardTextureSequenceVirtual,False
 20095030,95030,aligned-word,,20094f74,188,2008b832,MSVCRT.DLL::_purecall,True
 20095034,95034,aligned-word,,20094f74,192,2008b832,MSVCRT.DLL::_purecall,True
 20095038,95038,aligned-word,,20094f74,196,2008b832,MSVCRT.DLL::_purecall,True
@@ -2297,7 +2297,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20095114,95114,aligned-word,,200950d0,68,20058670,OGLRenderer::ConfigureWorldFogAndResetLightmaps,False
 20095118,95118,aligned-word,,200950d0,72,2006f5f0,InitializeRenderBuffersAndLookupTables,False
 2009511c,9511c,aligned-word,,200950d0,76,20058370,OGLRenderer::RenderWorldFrame,False
-20095120,95120,aligned-word,,200950d0,80,20049d90,LoadModelByNameWithInvertedFlag,False
+20095120,95120,aligned-word,,200950d0,80,20049d90,OGLRenderer::LoadModelByNameWithInvertedFlag,False
 20095124,95124,aligned-word,,200950d0,84,20049d80,GetWindowsGLInitializedFlag,False
 20095128,95128,aligned-word,,200950d0,88,20058330,OGLRenderer::SetClearColorAndClearBuffers,False
 2009512c,9512c,aligned-word,,200950d0,92,2004bd50,OGLRenderer::DrawRendererStatusOverlay,False
@@ -2323,7 +2323,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2009517c,9517c,aligned-word,,200950d0,172,200580b0,LoadTextureAndGetRegistryIndex,False
 20095180,95180,aligned-word,,200950d0,176,200581a0,OGLRenderer::ReadTextureImageAndMetadata,False
 20095184,95184,aligned-word,,200950d0,180,20057a50,OGLRenderer::ReadFramebufferRgbaFlipped,False
-20095188,95188,aligned-word,,200950d0,184,20049e20,LoadWildcardTextureSequenceVirtual,False
+20095188,95188,aligned-word,,200950d0,184,20049e20,OGLRenderer::LoadWildcardTextureSequenceVirtual,False
 2009518c,9518c,aligned-word,,200950d0,188,200812a0,OGLRenderer::LoadTextureArchiveOrImageVirtual,False
 20095190,95190,aligned-word,,200950d0,192,2007e3d0,OGLRenderer::UpdateTextureRecordFromPixelsVirtual,False
 20095194,95194,aligned-word,,200950d0,196,20081270,OGLRenderer::LoadIndexedTextureArchiveVirtual,False

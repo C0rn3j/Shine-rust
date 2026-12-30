@@ -356,8 +356,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2001cc00,1cc00,OGLSmdModel::GetSmdBoneGroupCount,7,__fastcall,False,True,,
 2001cc10,1cc10,InitializeAnimationResourceRegistryStatic,29,__cdecl,False,True,,
 2001cc30,1cc30,CleanupAnimationResourceRegistryAtExit,74,__cdecl,False,True,,
-2001cc80,1cc80,DestroySmdAnimationActions,285,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
-2001cda0,1cda0,ParseSmdActionParameters,608,__stdcall,False,True,,
+2001cc80,1cc80,OGLSmdAnimationResource::DestroySmdAnimationActions,285,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
+2001cda0,1cda0,OGLSmdAnimationResource::ParseSmdActionParameters,608,__thiscall,False,True,,
 2001d000,1d000,OGLSmdAnimationResource::ParseSmdBoneKeyFrame,1000,__thiscall,False,True,decompiler-warning,
 2001d420,1d420,OGLSmdAnimationResource::ParseSmdActionBoneTrack,529,__thiscall,False,True,,
 2001d640,1d640,OGLSmdAnimationResource::ParseSmdBoneAliases,439,__thiscall,False,True,,
@@ -383,7 +383,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2001fe30,1fe30,OGLSmdAnimationResource::BindSmdActionSlotsAndApplyPose,130,__thiscall,False,True,,
 2001fec0,1fec0,OGLSmdBoneTrack::DeleteSmdAnimationBoneTrack,30,__thiscall,False,True,,
 2001fee0,1fee0,DestructSmdAnimationBoneTrack,117,__fastcall,False,True,register-or-stack,unaff_FS_OFFSET
-2001ff60,1ff60,LoadSmaActionParameter,338,__stdcall,False,True,,
+2001ff60,1ff60,OGLSmdAnimationResource::LoadSmaActionParameter,338,__thiscall,False,True,,
 200200c0,200c0,OGLSmdAnimationResource::LoadSmaBoneKeyFrame,405,__thiscall,False,True,decompiler-warning,
 20020260,20260,OGLSmdAnimationResource::LoadSmaActionBoneTrack,496,__thiscall,False,True,decompiler-warning,
 20020450,20450,OGLSmdAnimationResource::LoadSmaAnimationAction,256,__thiscall,False,True,,
@@ -721,7 +721,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2003c4b0,3c4b0,ParseEffectorTextureCoordinateModifiers,1343,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 2003c9ef,3c9ef,Catch@2003c9ef,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003ca03,3ca03,Catch@2003ca03,33,unknown,False,True,decompiler-warning|undefined-return,
-2003ca40,3ca40,OGLEffectorManagerHeader::ParseEffectorTextureSequence,1099,__thiscall,False,True,,
+2003ca40,3ca40,OGLEffectorManagerHeader::ParseEffectorTextureSequence,1099,__thiscall,False,True,decompiler-warning,
 2003ce8b,3ce8b,Catch@2003ce8b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003ce9f,3ce9f,Catch@2003ce9f,33,unknown,False,True,decompiler-warning|undefined-return,
 2003ced0,3ced0,EffectorCompileLayer,6390,__stdcall,False,True,decompiler-warning,
@@ -737,10 +737,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2003f230,3f230,OGLEffectorManagerHeader::EffectorCompileScript,1432,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 2003f7c8,3f7c8,Catch@2003f7c8,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003f7dc,3f7dc,Catch@2003f7dc,33,unknown,False,True,decompiler-warning|undefined-return,
-2003f840,3f840,LoadNumberedTextureSequence,669,__stdcall,False,True,,
+2003f840,3f840,OGLEffectorManagerHeader::LoadNumberedTextureSequence,669,__thiscall,False,True,decompiler-warning,
 2003faba,3faba,Catch@2003faba,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003face,3face,Catch@2003face,33,unknown,False,True,decompiler-warning|undefined-return,
-2003fb20,3fb20,LoadWildcardTextureSequence,795,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
+2003fb20,3fb20,OGLEffectorManagerHeader::LoadWildcardTextureSequence,795,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 2003fe3b,3fe3b,Catch@2003fe3b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003fe4f,3fe4f,Catch@2003fe4f,33,unknown,False,True,decompiler-warning|undefined-return,
 2003fe70,3fe70,CreateClientEffectRenderElement,932,__stdcall,False,True,register-or-stack,extraout_EAX unaff_FS_OFFSET
@@ -899,10 +899,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20049420,49420,OGLRenderer::SampleWorldAndDynamicLightingAtPoint,2060,__thiscall,False,True,decompiler-warning,
 20049c30,49c30,DrawFrameViewportBorderRegions,329,__fastcall,False,True,,
 20049d80,49d80,GetWindowsGLInitializedFlag,7,__fastcall,False,True,,
-20049d90,49d90,LoadModelByNameWithInvertedFlag,85,__stdcall,False,True,,
+20049d90,49d90,OGLRenderer::LoadModelByNameWithInvertedFlag,85,__thiscall,False,True,,
 20049de5,49de5,Catch@20049de5,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20049df9,49df9,Catch@20049df9,33,unknown,False,True,decompiler-warning|undefined-return,
-20049e20,49e20,LoadWildcardTextureSequenceVirtual,33,__stdcall,False,True,,
+20049e20,49e20,OGLRenderer::LoadWildcardTextureSequenceVirtual,33,__thiscall,False,True,,
 20049e50,49e50,OGLRenderer::FindOrCreateEffectorVirtual,33,__thiscall,False,True,,
 20049e80,49e80,CloneEffectorVirtual,18,__stdcall,False,True,,
 20049ea0,49ea0,UnregisterAndDeleteEffectorVirtual,14,__stdcall,False,True,,

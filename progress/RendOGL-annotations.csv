@@ -1980,3 +1980,5 @@ untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void *
 untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int unused_arg1, int unused_arg2)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
+decompiler-warning,2003ca40,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
+decompiler-warning,2003f840,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
