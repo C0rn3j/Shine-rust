@@ -35,8 +35,19 @@ struct WaypointGridScratch {
 template<class T> struct WaypointArray {
     T* data;
     int count, capacity;
+    WaypointArray() { data = 0; count = capacity = 0; }
+    ~WaypointArray();
     void Clear();
+    void Add(T);
 };
+
+struct WaypointAttachment {
+    int kind;
+    ShineIntrusiveLink link;
+    CEntity* parent;
+};
+
+struct CNavPathState;
 
 struct CWaypointNode : CShineObject {
     int markedGeneration;
@@ -46,15 +57,21 @@ struct CWaypointNode : CShineObject {
     WaypointArray<CWaypointMgmFrame> frames;
     CWaypointNode* candidateNext;
     float landingScore;
-    int navFlags;
-    char field34[0x5a - 0x34];
+    signed char navFlags;
+    short triggerNumber0;
+    char *triggerClass0, *triggerTarget0, *triggerClass1;
+    short triggerNumber1, triggerNumber2;
+    char *triggerTarget1, *triggerClass2, *triggerTarget2, *triggerClass3, *triggerTarget3;
+    short triggerNumber3;
     short groundEntityNumber;
     CEntity* triggers[4];
     float maxZOffset, minZOffset;
     Vector3 ladderDir;
     char *groundClass, *groundTarget;
     Vector3 cargoOrigin, cargoAngles;
-    char fieldA0[0xd4 - 0xa0];
+    Vector3 angles;
+    WaypointAttachment attachment;
+    char fieldBC[0xd4 - 0xbc];
     CWaypointCluster* cluster;
     CEntity* groundObject;
     unsigned short number;
@@ -68,10 +85,12 @@ struct CWaypointNode : CShineObject {
     float waterLevel;
     CWaypointNode* predecessor;
     Vector3 center;
-    unsigned char field114, coverOrDuel, field116[6];
+    unsigned char field114;
+    signed char coverOrDuel;
+    int field118;
     float maxLinkDistance;
     CWaypointNode* neighbors[30];
-    int parentPoi;
+    CWaypointNode* parentPoi;
     Vector3 averagePoi;
     Vector3 envPoints[256];
     unsigned char envFlags[256];
@@ -82,9 +101,25 @@ struct CWaypointNode : CShineObject {
     CWaypointNode* backlinks[8];
     CWaypointNode* gridNext;  // +0xf74
 
+    CWaypointNode();
+    explicit CWaypointNode(const float*);
+    virtual ~CWaypointNode();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    int ParseWaypointNodeField(char*, char*, ShineTypedFieldDescriptor*);
+    void WriteWaypointNodeDebugToFile(_iobuf*, char);
+    void FixupWaypointNodeReferences(CReferenceMap*);
+    void MarkBlockedWaypointEnvPoints();
+    bool CheckPointNearWaypointCluster(float*, float);
+    bool CheckWorldWaypointClusterMergeable(float*, CReferenceMap*);
+    bool CheckObjectWaypointClusterMergeable(float*);
+    bool ReconstructWaypointPathDescriptors(CNavPathState*);
+    int FindValidWorldWaypointOffset(float*);
+    void SampleLadderWaypointEnvironmentPoints(CReferenceMap*);
     int CollectWaypointsBfs(CWaypointNode**, int, int);
-    void SampleWorldWaypointEnvironmentPoints(CReferenceMap*);
-    void SampleObjectWaypointEnvironmentPoints(CReferenceMap*);
+    int SampleWorldWaypointEnvironmentPoints(CReferenceMap*);
+    int SampleObjectWaypointEnvironmentPoints(CReferenceMap*);
     int MergeDenseWaypointCluster(CReferenceMap*);
     int MergeGlobalWaypointClusters();
     void PruneWaypointEnvironmentPoints(CReferenceMap*);
@@ -107,12 +142,6 @@ struct CWaypointNode : CShineObject {
     bool IsWaypointLinkAvailableAtTime(int, float);
     void RefineDenseWaypointHeight();
     void GetMoverWaypointZAtEndpoint(int, float*);
-};
-
-struct WaypointAttachment {
-    int kind;
-    ShineIntrusiveLink link;
-    CEntity* parent;
 };
 
 struct CWaypointCluster : CShineObject {
@@ -173,6 +202,7 @@ struct CReferenceMap {
     int gridWidth, gridHeight;
     float gridMinX, gridMinY;
     CWaypointNode* movingNodes;
+    CEntity* QueryAreaAttachedEntitiesChain(float*, float*, CEntity*);
 
     int CreateWorldEnvironmentWaypoints(CEntity*);
     int EvaluateAndPlaceWorldWaypoint(CEntity*, float, float, float, float, int);
@@ -183,6 +213,8 @@ struct CReferenceMap {
     void AllocateWaypointGridScratchBuffer();
     void FreeWaypointGridScratchBuffer();
     CWaypointNode* FindNearestWaypointInGrid(const float*);
+    CWaypointNode* SearchIdealWaypointGraph(float*, CWaypointNode*, CEntity*, unsigned char*, char);
+    void ScanNearbyNavigationTargets(float*, float*, CEntity*);
     int SymmetrizeWaypointGraphLinks();
     void RemoveUntraversableWaypointLinks(int);
     void LoadWaypointReferenceMap(char*);

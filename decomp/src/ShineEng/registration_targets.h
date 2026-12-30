@@ -32,8 +32,8 @@ struct ShineCollisionSurface;
 
 extern "C" {
 void __cdecl SPI_jnmInit();  // 100041f0
-void __cdecl AssaultFlagTouch(CSFlagObject*, int, int);  // 100065c0
-void __cdecl CtfHandleDroppedFlagTouch(CSFlagObject*, CEntity*, void*, void*);  // 100071e0
+void __cdecl AssaultFlagTouch(CEntity*, CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);  // 100065c0
+void __cdecl CtfHandleDroppedFlagTouch(CEntity*, CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);  // 100071e0
 CEntity* __cdecl EntityFactory_player_start(char*, int, int);  // 100484f0
 CEntity* __cdecl EntityFactory_info_player_start(char*, int, int);  // 100485f0
 CEntity* __cdecl EntityFactory_info_player_intermission(char*, int, int);  // 100486f0

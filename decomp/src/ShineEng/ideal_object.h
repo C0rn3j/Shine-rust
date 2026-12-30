@@ -80,7 +80,9 @@ struct CIdealWorld {
     int traceLines, tracePage;
     short debugSubindex, lastThinkPass;
     int framesSinceHeader, debugFrame;
-    char field560[0x574 - 0x560];
+    char field560[0x56c - 0x560];
+    unsigned motionFlags;
+    int field570;
     short operationTraceCount;
     struct OperationTrace { char data[0x14c]; };
     OperationTrace* operationTraces;

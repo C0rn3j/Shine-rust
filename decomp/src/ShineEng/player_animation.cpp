@@ -102,7 +102,7 @@ void FormatAndApplyClientDamageReport(CEntity*, CEntity*, float);
 CEntity* CtfSelectTeamSpawnPoint(CEntity*);
 void PlayerThink(CEntity*);
 void OnPlayerRespawn(CEntity*);
-void KillEntitiesInTeleporterBox(CEntity*);
+int KillEntitiesInTeleporterBox(CEntity*);
 void UpdatePlayerTimersAndPowerups(CEntity*);
 
 CEntity* FindNextEntityByStringField(CEntity*, int, char*);

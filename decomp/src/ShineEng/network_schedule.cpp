@@ -350,10 +350,10 @@ void CNetworkSubsystem::NetworkBeginMasterListQuery() {
     if (g_nServer_active || !g_lanSocketActive)
         return;
     RESOLVE_MASTER((void)0)
-    masterListCount = 0;
+    masterListCursor = 0;
     masterQueryActive = 1;
     masterRequestPending = 1;
-    masterListCursor = 0;
+    masterListCount = 0;
     masterListCapacity = 1024;
     if (!masterListEntries)
         masterListEntries = (ShineServerListEntry*)malloc(masterListCapacity * sizeof(ShineServerListEntry));

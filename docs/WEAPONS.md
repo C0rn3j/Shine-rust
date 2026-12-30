@@ -158,6 +158,17 @@ The original double-precision delta passes through a `float` when saved.
 
 ---
 
+### Server hitscan
+
+[`ServerFireHitscanAndSpawnImpact`](../decomp/src/ShineEng/weapon_projectiles.cpp)
+(`1011b060`) exits during local weapon prediction. The server first traces
+from the shooter's origin to the muzzle. If the muzzle is clear, tactical
+mode adds `min(speed, pl_maxspeed) * w_run_spread / pl_maxspeed` to both
+spread axes for effects other than 5. Effect 5 (pistol) uses
+`w_max_lead_dist` for range; the default range is 8192. A blocked muzzle
+skips the spread calculation and leaves the forward vector uninitialized
+for subsequent impact processing.
+
 ## 3. Complete Per-Weapon Viewmodel Descriptors & Reload/Delay Timings
 
 There is **no manual reload command or key** in Hired Team: Trial Gold; all reloading/cycling is post-fire animation driven by `CClientAnimDescriptor` + `CSmdActionFrameEvent`.

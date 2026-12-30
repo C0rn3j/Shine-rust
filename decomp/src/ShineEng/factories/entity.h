@@ -46,6 +46,7 @@ struct CEntity : CShineObject {
     void ServerObjectWriteSaveRecord(_iobuf*, int);
     void RecordPlayerItemPickupEvent(int, int);
     void ServerObjectAddNetworkEvent(int, int);
+    bool BotTraceVisibilityToObject(CEntity*);
     void ServerCreatePositionalSoundEvent(unsigned, char*, float*, float);
     void ServerObjectAddSoundEvent(int, char*, float);
     void SetOriginAndResetTrajectory(float*);

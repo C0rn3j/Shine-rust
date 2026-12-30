@@ -47,7 +47,7 @@ void __cdecl ServerQueueCurrentClientFormattedOpcode4(char*, ...);
 void __cdecl ServerBroadcastFormattedPrint(CServer*, int, int, const char*, ...);
 void __cdecl DispatchPlayerWeaponAction(CEntity*);
 void __cdecl ApplyMedipackTacticalHealing(CEntity*);
-bool __cdecl SelectEntityNextWeapon(CEntity*, int);
+int __cdecl SelectEntityNextWeapon(CEntity*, int);
 void __cdecl PathCopyWithBackslashes(char*, const char*);
 char* __cdecl ParseNextTextToken(char*);
 extern void (__cdecl* g_pfnClient_disconnect_callback)(CEntity*);

@@ -199,6 +199,10 @@ and HUD. No packets are sent and bots do not process chat.
   Uses the first free filename from `Shine00.tga` to `Shine99.tga` in
   `Screenshots/` beside `Shine.toml`. Reports an error if all slots are taken.
   Multiple requests before the next frame produce one image.
+  The original [ShineEng command](../decomp/src/ShineEng/console_draw.cpp)
+  (`10141790`) checks the same 100 names with `fopen` in the configured
+  save path, calls the renderer capture slot immediately and passes its
+  buffer to `WriteTgaImageFile24`.
 - `quit` / `exit`: Exits `ShineNative`.
 - `map <mapname>`: Loads a `.slv` map directly into a single-player match.
 - `disconnect`: Leaves the current match and returns to the main menu.

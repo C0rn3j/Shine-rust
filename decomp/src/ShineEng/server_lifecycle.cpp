@@ -251,7 +251,7 @@ void CServer::ServerInitializeConnectedClient(int index) {
         for (i = 0; i < 1; ++i)
             client->allocatedPlayers[i] = allocated[i];
         client->connection = socket;
-        if (((SocketAddress*)&socket->peerAddress)->address == 0x0100007f)
+        if (socket->peerAddress.address == 0x0100007f)
             socket->channel.loopback = 1;
         else
             socket->channel.loopback = 2;

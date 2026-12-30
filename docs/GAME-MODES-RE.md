@@ -28,6 +28,19 @@ description pointer, and announces Tactical only when the profile's
 tactical field equals 1. The custom mode reader (`1004f280`) treats any
 string except `Arcade` as tactical.
 
+### Flag returns
+
+The [dropped flag handlers](../decomp/src/ShineEng/game_flags.cpp) for
+Assault (`100069e0`) and CTF (`10007820`) clear both carrier powerups on
+a successful drop. They schedule a return after 30 seconds, reduced to
+one second if the carrier died from `MOD_TRIGGER_HURT`. In CTF, a teammate
+touch restores the base flag; an opponent takes the powerup. Both paths
+mark the dropped entity for removal.
+
+Despite its name, `StartCtfFlagReturnTimer` (`10005dd0`) runs on the
+Assault base flag. If the red flag is visible, the callback awards red
+10 points and schedules another check 60 seconds later.
+
 ### Leaving intermission
 
 `10051640` sets up the camera once and respawns active players there.
@@ -57,4 +70,4 @@ and 32 otherwise. Without a task it sends 257 and queues `nextmap`.
 
 - Trace the single-player briefing and `coment/fight.wav` transition.
 - Verify Assault objective progression and team balancing.
-- Check CTF drop/return timers, flag models and overtime tie-breakers.
+- Check CTF flag models and overtime tie-breakers.

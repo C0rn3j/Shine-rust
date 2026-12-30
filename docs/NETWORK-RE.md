@@ -92,7 +92,7 @@ perform a real Winsock bind or install a bridge.
 It is not necessary to rewrite the whole network stack to experiment, but a
 safe implementation needs these specific pieces:
 
-1. Recover and test the original client connect-send and connect-poll paths
+1. Exercise the [reconstructed client connect and poll paths](../decomp/src/ShineEng/datagram.cpp)
    (`10005b50`, `100059d0`) and the server listener dispatcher (`100049a0`),
    including discovery/ping branches, duplicate requests, timing, shared
    buffers, error paths and the 32-bit thiscall/vtable contracts.
@@ -485,13 +485,19 @@ seconds. Both skip driver zero when local search is disabled. The queue
 insertion at `10002db0` writes the due time before scanning for the same
 record and places a new item before equal deadlines.
 
-`10004f70` implements part of LAN discovery: its disassembly shows message
-writer calls with 32-bit `-1`, byte `2`, string `SHINE`, byte `3`, followed
-by LAN vtable slot `+0x24`. Its receive loop uses slot `+0x1c`, accepts
-32-bit `-1` and byte `0x83`, and reads strings and bytes into a table of
-`0xf0`-byte entries. `10005430` stops iterating when the count reaches 8.
-The branch controlling request transmission and exact packet layout need
-verification; Ghidra's decompiled stack arguments are unreliable here.
+In [LAN discovery](../decomp/src/ShineEng/datagram.cpp) (`10004f70`), a
+nonzero argument broadcasts `-1` (32 bits), byte `2`, string `SHINE` and
+byte `3`. Both calls drain replies. `100049a0` answers with `-1`, `0x83`,
+three strings (address, hostname, map), then five bytes (current and maximum
+players, version, game type, tactical). The client deduplicates by advertised
+address, limits the list to eight entries and prefixes incompatible names
+with `*`, keeping at most 14 characters of the original name.
+
+The same listener echoes `0x60` as `0x61`. For a version-3 connect request
+from an existing endpoint on the same transport, it resends acceptance
+from the game socket if the connection is less than two seconds old.
+At two seconds or later it closes the record and returns. These branches
+were checked statically; packet delivery and retry timing remain untested.
 
 ### Server precache and reliable updates (static analysis)
 

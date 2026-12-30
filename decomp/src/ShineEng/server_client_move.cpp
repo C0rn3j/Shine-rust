@@ -1,8 +1,9 @@
 #include "startup.h"
 #include "server_movement.h"
 #include "player_move.h"
-#include "network_schedule.h"
+#include "datagram.h"
 #include "item_defs.h"
+#include "server_services.h"
 
 struct AppStringPool {
     void InitializeGlobalBuffer();
@@ -15,17 +16,6 @@ struct PhysicsMover : CSMovedObject {
     void ServerObjectBakeRotationIntoBaseAngles();
     void ServerObjectUpdateAnglesFromAxisRotation();
 };
-
-struct IdealRuleSettings {
-    char field00[0x50];
-    int tactical;
-};
-struct IdealServerRules {
-    int gameType;
-    char field04[0x48 - 4];
-    IdealRuleSettings* settings;
-};
-extern IdealServerRules* g_pServer_game_rules;
 
 static inline int IsTactical(const IdealServerRules* rules) {
     return rules->settings->tactical;

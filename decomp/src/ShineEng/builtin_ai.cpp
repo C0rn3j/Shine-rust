@@ -1,6 +1,8 @@
 #include "builtin_ai.h"
 #include "registration_targets.h"
 
+struct CIdealProcedure;
+
 extern "C" {
 void __cdecl AICallback_Baster_Fighting_Control_Think(void*, int);
 void __cdecl AICallback_Baster_Fighting_Control_event_entry(void*, void*);
@@ -106,19 +108,19 @@ void __cdecl AICallback_ASS_S_UpdateSoldier(CIdealObject*, int);
 void __cdecl AICallback_ASS_C_TeamState_Init(CIdealObject*);
 void __cdecl AICallback_EE_Main_Think(CIdealObject*);
 void __cdecl AICallback_EE_Main_Init(CIdealObject*);
-void __cdecl AICallback_EE_R_LOVE_Process(CIdealObject*);
-void __cdecl AICallback_EE_WOMAN_Control_Think(CIdealObject*);
-int __cdecl AICallback_EE_WOMAN_Control_CheckChild(CIdealObject*, CIdealObject*);
+void __cdecl AICallback_EE_R_LOVE_Process(CIdealRule*);
+void __cdecl AICallback_EE_WOMAN_Control_Think(CIdealObjective*);
+void __cdecl AICallback_EE_WOMAN_Control_CheckChild(CIdealObject*, IdealEventRecord*);
 void __cdecl AICallback_EE_WOMAN_Process_Think(CIdealObject*);
 void __cdecl AICallback_EE_WOMAN_Process_EventEntry(CIdealObjective*, int);
-int __cdecl AICallback_EE_WOMAN_Process_CheckChild(CIdealObject*, CIdealObject*);
-int __cdecl AICallback_EE_WOMAN_Process_Check(CIdealObject*, int, int);
-int __cdecl AICallback_EE_WOMAN_Go_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_EE_WOMAN_Process_CheckChild(CIdealObject*, IdealEventRecord*);
+void __cdecl AICallback_EE_WOMAN_Process_Check(CIdealObject*, void*, CIdealProcedure*);
+void __cdecl AICallback_EE_WOMAN_Go_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_WOMAN_Go_GetTargetsFild(CIdealObjective*);
-int __cdecl AICallback_EE_WOMAN_Wait_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_EE_WOMAN_Wait_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_WOMAN_Play_Init(CIdealObject*);
-int __cdecl AICallback_EE_WOMAN_Play_CheckChild(CIdealObject*, CIdealObject*);
-int __cdecl AICallback_EE_WOMAN_Play_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_EE_WOMAN_Play_CheckChild(CIdealObject*, IdealEventRecord*);
+void __cdecl AICallback_EE_WOMAN_Play_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_WOMAN_Play_Think(CIdealObjective*);
 int __cdecl AICallback_EE_WOMAN_DrinkingDeer_Check(CIdealObjective*, int, int);
 void __cdecl AICallback_EE_WOMAN_DrinkingDeer_Think(CIdealObjective*);
@@ -132,16 +134,16 @@ void __cdecl AICallback_EE_MAN_Control_Think(CIdealObject*);
 void __cdecl AICallback_EE_MAN_Control_EventEntry(CIdealObject*, int);
 int __cdecl AICallback_EE_MAN_Control_CheckChild(CIdealObject*, CIdealObject*);
 void __cdecl AICallback_EE_MAN_Process_EventEntry(CIdealObjective*, int);
-int __cdecl AICallback_EE_MAN_Process_Check(CIdealObjective*, int, int);
-int __cdecl AICallback_EE_MAN_Go_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_EE_MAN_Process_Check(CIdealObjective*, void*, CIdealProcedure*);
+void __cdecl AICallback_EE_MAN_Go_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_MAN_Go_GetTargetsFild(CIdealObjective*);
 void __cdecl AICallback_EE_MAN_Go_Think(CIdealObjective*);
-int __cdecl AICallback_EE_MAN_Play_Check(CIdealObjective*, int, int);
-int __cdecl AICallback_EE_MAN_Deer_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_EE_MAN_Play_Check(CIdealObjective*, void*, CIdealProcedure*);
+void __cdecl AICallback_EE_MAN_Deer_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_MAN_Deer_Think(CIdealObjective*);
-int __cdecl AICallback_EE_MAN_Bill_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_EE_MAN_Bill_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_MAN_Bill_Think(CIdealObjective*);
-int __cdecl AICallback_EE_MAN_Skheta_Check(CIdealObjective*, int, int);
+void __cdecl AICallback_EE_MAN_Skheta_Check(CIdealObjective*, void*, CIdealProcedure*);
 void __cdecl AICallback_EE_MAN_Skheta_Think(CIdealObjective*);
 }
 

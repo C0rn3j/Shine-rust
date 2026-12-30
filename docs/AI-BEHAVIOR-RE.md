@@ -324,6 +324,12 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 
 ## 7. Item Goal Scoring (`EvaluateBotItemGoalScore`, `0x100c0d20`)
 
+The [candidate sorters](../decomp/src/ShineEng/ideal_actor_callbacks.cpp)
+reuse each entity's `chain` and store a squared distance. `100a56a0`
+scales the vertical delta by 1.25 for items. `100a5a50` scales it by 2
+for bots and by 1 for clients; game types 3 and above exclude teammates.
+Insertion puts a new candidate before a previous one at equal distance.
+
 | Item Type ID | Category | Scoring Rule |
 | --- | --- | --- |
 | `0` | Medipack | None owned: `1500` (`+ (80 - hp) * 15` if `hp < 75`). Owned: `-300` if `hp >= 75`, else `(80 - hp) * 15 + 700`. |
@@ -404,6 +410,12 @@ Returns `true` only when all conditions hold:
 - **`AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`)**: runs every `1.0s`. Maintains a 3-slot ring buffer of recently visited points (slots `0..2`, cursor slot `7`) with `-350.0` penalty, and spreads attackers across points (`+250` if 0 assigned teammates, `-200` per teammate).
 
 ## 12. Waypoint Graph & `BotMaps/*_rmp.map` Format
+
+The [node writer and parser](../decomp/src/ShineEng/waypoint_nodes.cpp)
+(`10108740`, `1010a530`) use numbered trigger names. The writer emits each
+trigger's target separately, but all four `trigger0targetname` through
+`trigger3targetname` descriptors use offset `0x38`. The original table at
+`10186150` contains 161 named descriptors and a sentinel.
 
 The [reference map](../decomp/src/ShineEng/server_waypoints.cpp) occupies
 `0xb14c` bytes at collision world offset `+0x424`. The spatial grid uses

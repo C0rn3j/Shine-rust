@@ -21,9 +21,10 @@ struct SocketChannel {
     unsigned short localPort, peerPort;
 };
 
-struct NetworkSocketAddress {
-    unsigned short family;
-    char data[14];
+struct SocketAddress {
+    unsigned short family, port;
+    unsigned int address;
+    char sin_zero[8];
 };
 
 struct ShineNetworkSocket {
@@ -34,7 +35,7 @@ struct ShineNetworkSocket {
     unsigned char sendMessage[8192];
     int unreliableSendSequence, unreliableReceiveSequence, receiveLength;
     unsigned char receiveMessage[8192];
-    NetworkSocketAddress peerAddress;
+    SocketAddress peerAddress;
     char peerText[128];
     SocketChannel channel;
 };
@@ -79,15 +80,12 @@ struct CClient {
 typedef char CheckClientSlot[sizeof(CClient) == 0xf6f8 ? 1 : -1];
 
 struct ShineServerListEntry {
-    char host[64], map[128];
+    char host[64], map[64], addressText[64];
     int players, maxPlayers;
-    unsigned char extra[40];
-};
-
-struct SocketAddress {
-    unsigned short family, port;
-    unsigned int address;
-    char sin_zero[8];
+    int transportDriver, lanDriver;
+    SocketAddress address;
+    int gameType, tactical, ping;
+    unsigned lastProbe;
 };
 
 // The subsystem starts at 1019c6d8. Its allocatedSockets field overlaps
@@ -104,13 +102,15 @@ struct CNetworkSubsystem {
     int connectAttemptActive;
     float connectStart;
     ShineNetworkSocket* pendingConnectSocket;
-    char connectAddress[272];
+    char connectAddress[256];
+    SocketAddress resolvedAddress;
     int vcrFile, recording, hostCount;
     ShineServerListEntry hosts[8];
     int reliableSent, reliableReceived, unreliableSent, unreliableReceived;
     int masterQueryActive, masterRequestPending;
     ShineServerListEntry* masterListEntries;
-    int masterSocket, masterListCount, masterListCursor, masterListCapacity;
+    ShineNetworkSocket* masterSocket;
+    int masterListCursor, masterListCount, masterListCapacity;
     int masterPublishFailed;
     SocketAddress masterAddress;
     void* winsockFunctions[20];
@@ -147,6 +147,7 @@ struct CNetworkSubsystem {
     int NetworkHasPendingReliableData(ShineNetworkSocket*);
     int NetworkSocketHasQueuedOrPendingData(ShineNetworkSocket*);
     int NetworkBuildAndSendGameMessage(ShineNetworkSocket*, int, unsigned char*);
+    int NetworkValidateGameMessageHeader(ShineNetworkSocket*, ShineSizeBuffer*);
     int NetworkBroadcastReconnect(ShineSizeBuffer*, int);
     void NetworkInitHook(); // Shared empty function at 100041f0, called with ECX = this.
 };
@@ -158,11 +159,11 @@ struct NetworkDriverView {
     virtual int Initialize();
     virtual void Listen(int enable);
     virtual void Discover(int);
-    virtual int Connect(int);
+    virtual int Connect(SocketAddress*);
     virtual int SendConnectRequest(char*);
     virtual ShineNetworkSocket* PollDiscovery();
     virtual int Receive(ShineNetworkSocket*);
-    virtual int Send(ShineNetworkSocket*, int);
+    virtual int Send(ShineNetworkSocket*, ShineSizeBuffer*);
     virtual void Close(ShineNetworkSocket*);
     virtual void Shutdown();
     virtual int PollConnectReply();

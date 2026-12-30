@@ -11,7 +11,7 @@ extern NetworkCvar g_cvar_TeamPlay;
 extern CClient* g_pServer_clients;
 extern int g_nServer_max_clients;
 void __cdecl ApplyMedipackTacticalHealing(CEntity*);
-bool __cdecl SelectEntityNextWeapon(CEntity*, int);
+int __cdecl SelectEntityNextWeapon(CEntity*, int);
 void __cdecl ServerQueueCurrentClientFormattedPrint(int, int, const char*, ...);
 __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 char* __cdecl strcat(char*, const char*);
