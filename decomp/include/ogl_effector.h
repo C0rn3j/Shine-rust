@@ -80,6 +80,7 @@ struct OGLEffectorManager {
     void EffectorIndexScriptDeclarations(char*, int);
     int EffectorScanAndReadScriptFiles(char*, int);
     void EffectorsLoadScriptDirectory(int);
+    void EffectorsInitializeDefaultsAndSystemScripts();
     char* EffectorFindScriptText(char*);
     OGLEffector* EffectorLoadAndCompileByName(char*, OGLEffector*);
     OGLEffector* EffectorCompileScript(OGLEffector*, char*);

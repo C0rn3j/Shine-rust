@@ -178,6 +178,15 @@ struct OGLRenderer : OGLRendererBase {
     void OpenGLResolveFunctionPointer(void** slot, const char* name, const char* group,
                                       uchar* available, int reload);
     void OpenGLResolveCoreAndExtensionFunctions(int reload);
+    void DrawMeshUntexturedWhite(void* mesh);
+    void DrawMeshNormalLines(void* mesh);
+    void DrawEffectorStripsDualTexture(struct OGLEffectorLayer* layer);
+    void DrawEffectorTrianglesDualTexture(OGLEffectorLayer* layer);
+    void DrawEffectorFogPass();
+    void OpenGLRenderBumpMappedSurface(OGLEffectorLayer* layer);
+    void CaptureAndValidateDeviceGammaRamp();
+    void SetDeviceGammaRampFromByteTables(uchar* red, uchar* green, uchar* blue);
+    void UpdateRendererGammaTables();
 };
 typedef char CheckRendererSize[sizeof(OGLRenderer) == 0x4cc4 ? 1 : -1];
 

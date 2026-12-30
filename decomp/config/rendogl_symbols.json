@@ -5678,6 +5678,41 @@
         { "name": "FreeNvidiaRenderBuffers", "va": "0x2006f590", "end_va": "0x2006f5f0" },
         { "name": "OGLRenderer::HandleFullscreenActivationChange", "symbol": "?HandleFullscreenActivationChange@OGLRenderer@@UAEHH@Z", "va": "0x2007b050", "end_va": "0x2007b0c7" }
       ]
+    },
+    {
+      "source": "src/RendOGL/effector_draw.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLRenderer::DrawMeshUntexturedWhite", "symbol": "?DrawMeshUntexturedWhite@OGLRenderer@@QAEXPAX@Z", "va": "0x200723b0", "end_va": "0x20072504" },
+        { "name": "DrawEffectorLayerIndexedStrips", "va": "0x20072600", "end_va": "0x200726e3" },
+        { "name": "DrawEffectorLayerIndexedTriangles", "va": "0x200726f0", "end_va": "0x200727f4" },
+        { "name": "EffectorDrawCb_20072800", "va": "0x20072800", "end_va": "0x20072930" },
+        { "name": "EffectorDrawCb_20072ba0", "symbol": "?EffectorDrawCb_20072ba0@@YGXH@Z", "va": "0x20072ba0", "end_va": "0x20072c1a" },
+        { "name": "EmitTriangleIndicesAsStrips", "symbol": "?EmitTriangleIndicesAsStrips@@YAXHPBIP6GXI@Z@Z", "va": "0x20072c20", "end_va": "0x20072ce4" },
+        { "name": "OGLRenderer::DrawEffectorStripsDualTexture", "symbol": "?DrawEffectorStripsDualTexture@OGLRenderer@@QAEXPAUOGLEffectorLayer@@@Z", "va": "0x20072cf0", "end_va": "0x20072e84" },
+        { "name": "OGLRenderer::DrawEffectorTrianglesDualTexture", "symbol": "?DrawEffectorTrianglesDualTexture@OGLRenderer@@QAEXPAUOGLEffectorLayer@@@Z", "va": "0x20072e90", "end_va": "0x20073030" },
+        { "name": "OGLRenderer::DrawEffectorFogPass", "symbol": "?DrawEffectorFogPass@OGLRenderer@@QAEXXZ", "va": "0x20073090", "end_va": "0x200731fc" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/gamma_ramp.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLRenderer::CaptureAndValidateDeviceGammaRamp", "symbol": "?CaptureAndValidateDeviceGammaRamp@OGLRenderer@@QAEXXZ", "va": "0x20079b50", "end_va": "0x20079cc3" },
+        { "name": "OGLRenderer::SetDeviceGammaRampFromByteTables", "symbol": "?SetDeviceGammaRampFromByteTables@OGLRenderer@@QAEXPAE00@Z", "va": "0x20079cd0", "end_va": "0x20079da0" },
+        { "name": "OGLRenderer::UpdateRendererGammaTables", "symbol": "?UpdateRendererGammaTables@OGLRenderer@@QAEXXZ", "va": "0x20079da0", "end_va": "0x20079f8d" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/renderer_resources.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLRenderer::ReloadRegisteredTexturesAndEffectors", "symbol": "?ReloadRegisteredTexturesAndEffectors@OGLRenderer@@UAEXXZ", "va": "0x2007c120", "end_va": "0x2007c2c2" },
+        { "name": "ReleaseTextureRegistryResources", "va": "0x2007c2d0", "end_va": "0x2007c45c" }
+      ]
     }
   ]
 }

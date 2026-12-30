@@ -15,6 +15,7 @@ extern "C" {
 #define OGL_CALL(name, args) ((void (__stdcall *) args)g_pfnActive_LogGl##name)
 #define glActiveTextureARB OGL_CALL(ActiveTextureARB, (uint))
 #define glAlphaFunc OGL_CALL(AlphaFunc, (uint, float))
+#define glArrayElement OGL_CALL(ArrayElement, (int))
 #define glBlendFunc OGL_CALL(BlendFunc, (uint, uint))
 #define glClientActiveTextureARB OGL_CALL(ClientActiveTextureARB, (uint))
 #define glBegin OGL_CALL(Begin, (uint))
@@ -34,6 +35,8 @@ extern "C" {
 #define glColor3ubv OGL_CALL(Color3ubv, (const uchar*))
 #define glColor4f OGL_CALL(Color4f, (float, float, float, float))
 #define glColor4fv OGL_CALL(Color4fv, (const float*))
+#define glColor4ubv OGL_CALL(Color4ubv, (const uchar*))
+#define glColorPointer OGL_CALL(ColorPointer, (int, uint, int, const void*))
 #define glCombinerInputNV OGL_CALL(CombinerInputNV, (uint, uint, uint, uint, uint, uint))
 #define glCombinerOutputNV OGL_CALL(CombinerOutputNV, (uint, uint, uint, uint, uint, uint, uint, uchar, uchar, uchar))
 #define glCombinerParameterfvNV OGL_CALL(CombinerParameterfvNV, (uint, const float*))
@@ -74,6 +77,7 @@ extern "C" {
 #define glMaterialf OGL_CALL(Materialf, (uint, uint, float))
 #define glMaterialfv OGL_CALL(Materialfv, (uint, uint, const float*))
 #define glMatrixMode OGL_CALL(MatrixMode, (uint))
+#define glMultiTexCoord2fARB OGL_CALL(MultiTexCoord2fARB, (uint, float, float))
 #define glNewList ((void (__stdcall *)(uint, uint))g_pfnActive_FormatGlListModeName)
 #define glNormal3fv OGL_CALL(Normal3fv, (const float*))
 #define glNormalPointer ((void (__stdcall *)(uint, int, const void*))g_pfnActive_FormatGlPixelTypeName)
@@ -102,5 +106,7 @@ extern "C" {
 #define glVertex3fv OGL_CALL(Vertex3fv, (const float*))
 #define glVertexPointer OGL_CALL(VertexPointer, (int, uint, int, const void*))
 #define glViewport OGL_CALL(Viewport, (int, int, int, int))
+#define wglGetDeviceGammaRamp3DFX ((int (__stdcall *)(void*, void*))g_pfnActive_LogWglGetDeviceGammaRamp3DFX)
+#define wglSetDeviceGammaRamp3DFX ((int (__stdcall *)(void*, void*))g_pfnActive_LogWglSetDeviceGammaRamp3DFX)
 
 #endif

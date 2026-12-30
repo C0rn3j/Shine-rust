@@ -1673,7 +1673,19 @@
     "??_C@_09HCGO@Amplitude?$AA@": "0x2009d090",
     "??_C@_0BL@BIHO@CRETerrain?3?3mfLoadTextures?$AA@": "0x2008fe9c",
     "__real@4@3ff78080808080808000": "0x2008f6a8",
-    "??_C@_0BJ@MFAM@CRModelMotion?3?3mfOcclude?$AA@": "0x2008fbc4"
+    "??_C@_0BJ@MFAM@CRModelMotion?3?3mfOcclude?$AA@": "0x2008fbc4",
+    "??_C@_0DI@FLFC@Device?5has?5broken?5gamma?5support?0@": "0x200abb1c",
+    "??_C@_02IAAH@wt?$AA@": "0x200abb18",
+    "??_C@_09FOKF@Gamma?4dat?$AA@": "0x200abb0c",
+    "??_C@_0BA@EHJJ@?$CF04x?5?$CF04x?5?$CF04x?6?$AA@": "0x200abafc",
+    "??_C@_0M@HPFC@r_intensity?$AA@": "0x200abb58",
+    "??_C@_09OPPC@vid_gamma?$AA@": "0x200a6c1c",
+    "__real@4@4000c000000000000000": "0x2008fe80",
+    "??_C@_03HJON@3?40?$AA@": "0x200abb54",
+    "__real@8@3ff78080808080808000": "0x20095478",
+    "__real@8@4006ff00000000000000": "0x20090660",
+    "??_C@_0CA@BMLA@CRender3DOpenGL?3?3mfBuildDefault?$AA@": "0x200955dc",
+    "??_C@_0CA@CKJC@CRender3DOpenGL?3?3mfFreeTextures?$AA@": "0x200955fc"
   },
   "overrides": {
     "0x2000107b": "0x2008f218",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "d7864b73dda10f9054c210ff81f64b61059ebfce",
+  "revision": "a64471dd305dba608b261d89df2dc0c58e6090dc",
   "targets": [
     {
       "name": "RendOGL",
@@ -13797,8 +13797,8 @@
               "end_va": "0x2004b7ec",
               "orig_bytes": 396,
               "comp_bytes": 396,
-              "raw_matched_bytes": 101,
-              "masked_matched_bytes": 172,
+              "raw_matched_bytes": 99,
+              "masked_matched_bytes": 170,
               "reloc_bytes": 88,
               "exact": false,
               "status": "diff"
@@ -20678,6 +20678,217 @@
               "raw_matched_bytes": 91,
               "masked_matched_bytes": 119,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/effector_draw.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::DrawMeshUntexturedWhite",
+              "va": "0x200723b0",
+              "end_va": "0x20072504",
+              "orig_bytes": 340,
+              "comp_bytes": 340,
+              "raw_matched_bytes": 254,
+              "masked_matched_bytes": 340,
+              "reloc_bytes": 88,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawEffectorLayerIndexedStrips",
+              "va": "0x20072600",
+              "end_va": "0x200726e3",
+              "orig_bytes": 227,
+              "comp_bytes": 227,
+              "raw_matched_bytes": 159,
+              "masked_matched_bytes": 227,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawEffectorLayerIndexedTriangles",
+              "va": "0x200726f0",
+              "end_va": "0x200727f4",
+              "orig_bytes": 260,
+              "comp_bytes": 260,
+              "raw_matched_bytes": 160,
+              "masked_matched_bytes": 260,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EffectorDrawCb_20072800",
+              "va": "0x20072800",
+              "end_va": "0x20072930",
+              "orig_bytes": 304,
+              "comp_bytes": 304,
+              "raw_matched_bytes": 192,
+              "masked_matched_bytes": 304,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EffectorDrawCb_20072ba0",
+              "va": "0x20072ba0",
+              "end_va": "0x20072c1a",
+              "orig_bytes": 122,
+              "comp_bytes": 122,
+              "raw_matched_bytes": 78,
+              "masked_matched_bytes": 122,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "EmitTriangleIndicesAsStrips",
+              "va": "0x20072c20",
+              "end_va": "0x20072ce4",
+              "orig_bytes": 196,
+              "comp_bytes": 196,
+              "raw_matched_bytes": 172,
+              "masked_matched_bytes": 196,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawEffectorStripsDualTexture",
+              "va": "0x20072cf0",
+              "end_va": "0x20072e84",
+              "orig_bytes": 404,
+              "comp_bytes": 404,
+              "raw_matched_bytes": 300,
+              "masked_matched_bytes": 404,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawEffectorTrianglesDualTexture",
+              "va": "0x20072e90",
+              "end_va": "0x20073030",
+              "orig_bytes": 416,
+              "comp_bytes": 416,
+              "raw_matched_bytes": 275,
+              "masked_matched_bytes": 416,
+              "reloc_bytes": 152,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawEffectorFogPass",
+              "va": "0x20073090",
+              "end_va": "0x200731fc",
+              "orig_bytes": 364,
+              "comp_bytes": 364,
+              "raw_matched_bytes": 216,
+              "masked_matched_bytes": 364,
+              "reloc_bytes": 148,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/gamma_ramp.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::CaptureAndValidateDeviceGammaRamp",
+              "va": "0x20079b50",
+              "end_va": "0x20079cc3",
+              "orig_bytes": 371,
+              "comp_bytes": 371,
+              "raw_matched_bytes": 311,
+              "masked_matched_bytes": 371,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::SetDeviceGammaRampFromByteTables",
+              "va": "0x20079cd0",
+              "end_va": "0x20079da0",
+              "orig_bytes": 208,
+              "comp_bytes": 208,
+              "raw_matched_bytes": 196,
+              "masked_matched_bytes": 208,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::UpdateRendererGammaTables",
+              "va": "0x20079da0",
+              "end_va": "0x20079f8d",
+              "orig_bytes": 493,
+              "comp_bytes": 493,
+              "raw_matched_bytes": 385,
+              "masked_matched_bytes": 493,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/renderer_resources.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::ReloadRegisteredTexturesAndEffectors",
+              "va": "0x2007c120",
+              "end_va": "0x2007c2c2",
+              "orig_bytes": 418,
+              "comp_bytes": 418,
+              "raw_matched_bytes": 368,
+              "masked_matched_bytes": 418,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ReleaseTextureRegistryResources",
+              "va": "0x2007c2d0",
+              "end_va": "0x2007c45c",
+              "orig_bytes": 396,
+              "comp_bytes": 396,
+              "raw_matched_bytes": 284,
+              "masked_matched_bytes": 396,
+              "reloc_bytes": 128,
               "exact": true,
               "status": "match"
             }
