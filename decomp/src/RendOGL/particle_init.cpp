@@ -1,7 +1,7 @@
-// The CRT entry at 0x2002d490 is a single RET. The type of the original
-// object cannot be inferred from its empty initializer.
-struct OGLParticleInitializer {
-    OGLParticleInitializer() {}
-};
+#include "ogl_types.h"
 
-OGLParticleInitializer g_particleInitializer;
+// Inferred owner of the empty CRT initializer between the particle movement
+// and spawn routines. Collision calls OGLVec3::CopyThreeWordsProcedural on it.
+extern "C" {
+OGLVec3 g_afParticle_collision_pos;
+}

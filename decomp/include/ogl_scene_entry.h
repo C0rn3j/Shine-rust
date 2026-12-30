@@ -12,7 +12,9 @@ typedef char OGLPackedColor_size_check[sizeof(OGLPackedColor) == 4 ? 1 : -1];
 struct OGLEffector;
 struct OGLLightFlareInstance;
 struct OGLSceneRenderEntry {
-    uchar pad_00[0x20];
+    int object_id;
+    float old_origin[3], old_angles[3];
+    int stored_effector_index;
     uint entity_flags;
     OGLPackedColor rgba;
     uchar pad_28[0xc];
@@ -24,7 +26,8 @@ struct OGLSceneRenderEntry {
     OGLEffector* effector;
     OGLLightFlareInstance* light_flare;
     float flStart_time;
-    uchar pad_360[0x5c];
+    uchar pad_360[0x58];
+    OGLSceneRenderEntry* beam_target;
     int particle_emit_count;
     uchar pad_3c0[0x20];
     float world_shadow_light_dir[3], aLocal_shadow_light_dir[3];

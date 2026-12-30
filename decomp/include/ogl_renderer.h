@@ -18,7 +18,7 @@ struct OGLWorldFogConfig {
 struct OGLRenderFrameInput;
 struct OGLViewState;
 struct OGLDynamicLight;
-struct OGLParticleStage;
+struct OGLParticleSprayData;
 struct OGLBspTraversalNode;
 struct OGLBspLeaf;
 struct OGLRectXYWH { int x, y, width, height; };
@@ -143,7 +143,6 @@ struct OGLRenderer : OGLRendererBase {
     void InitializeOpenGLRenderState();
     void SetCullModeCached(int mode);
     void DrawStencilShadowFullscreenOverlay();
-    int RenderParticlePointsOrLines(OGLParticleStage*, int);
     void ConfigureAndEnableGlLight(int, float*, float*, float*, float, float, float);
     void SetOrthographic2DViewport(int width, int height);
     void ApplyRendererFogState();

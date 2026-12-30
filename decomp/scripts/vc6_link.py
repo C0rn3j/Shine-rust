@@ -60,7 +60,8 @@ class Image:
         if stop > end:
             self.place(self.offset(self.base + end, stop - end), bytes([fill]) * (stop - end))
 
-    def section(self, obj, weak, section, address, local, locations, start=0, size=None):
+    def section(self, obj, weak, section, address, local, locations, start=0, size=None,
+                literal_targets=None):
         sections, symbols = obj
         raw, records = sections[section]
         end = len(raw) if size is None else start + size
@@ -77,6 +78,8 @@ class Image:
             name, sec, value = symbols[index]
             if sec in locations:
                 target = locations[sec] + value
+            elif literal_targets is not None and name.startswith(("??_C@", "__real@")):
+                target = literal_targets[pos]
             else:
                 if index in weak and name not in local:
                     name = symbols[weak[index][0]][0]

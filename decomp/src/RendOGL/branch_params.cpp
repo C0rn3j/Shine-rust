@@ -1,10 +1,19 @@
 #include "ogl_types.h"
 
-struct OGLProceduralBranch {
+// Terrain and procedural branches share the dispatch prefix at slots 0..3.
+struct OGLProceduralElement {
     virtual void Slot0();
     virtual void Slot4();
     virtual void Slot8(void* object, int flags);
+    virtual void InvokeSlot8WithZeroFlag(void* object);
     uint header[5];
+};
+
+struct OGLTerrain : OGLProceduralElement {
+    void InvokeSlot8WithOffset2cAnd8(void** context);
+};
+
+struct OGLProceduralBranch : OGLProceduralElement {
     int detail_level;
     float step;
     int detail, circular, iterations, subdivisions;
@@ -93,4 +102,12 @@ void OGLProceduralBranch::SetProceduralBranchAngle(float* value) {
 
 void OGLProceduralBranch::InvokeSlot8WithOffset2c(void** context) {
     Slot8(context[11], 0);
+}
+
+void OGLTerrain::InvokeSlot8WithOffset2cAnd8(void** context) {
+    Slot8(context[11], (int)context[2]);
+}
+
+void OGLProceduralElement::InvokeSlot8WithZeroFlag(void* object) {
+    Slot8(object, 0);
 }

@@ -35,6 +35,15 @@ scan copies records with type ≥31 **into** the decremented active tail.
 subtracts twice the initial error from the straight step for the diagonal
 increment; the steep branch subtracts twice the major-axis length.
 
+The DLL stores kernel parameters in its unprefixed `data` section. The
+water dispatch at `0x20005990` supplies `pixel_data` as both the lookup key
+and output buffer. Even and odd frames keep separate cached keys and output
+pointers in the 48-byte block at `0x20580000`. The spark filter state at
+`0x205809b0` precedes scratch rows at `0x205809d4`. The space before the
+next aligned loop supports a 65,536-byte scratch array. Variant A
+(`0x2008e8e0`) saves `width >> 2` DWORDs; B (`0x2008e780`) saves
+`width >> 1`. The scratch capacity is inferred from placement.
+
 ### 1.1 `OGLWaterProcedure` (`TexProcedure 'Water::*'`)
 - **Simulation buffers (`ConstructWaterBaseProcedure` `0x20003880`, `InitWaterProcedureBuffers` `0x20004960`):**
   - Two row-interleaved half-resolution (`width/2 x height/2`) `u8` height
@@ -136,14 +145,36 @@ increment; the steep branch subtracts twice the major-axis length.
 - `SpawnParticleFromPool` (`0x2002d4a0`) and `RenderParticleSpray`
   (`0x2002dd70`) operate in entity-local space rotated by `entity_yaw_deg`
   (`270°` rotates `VarStartPos` Y=`12` into world X=`±12` across the hole).
-- `UpdateParticleAndHandleCollision` (`0x2002ccb0`) detects plane crossings
-  (`prev_dist >= 0 && curr_dist <= 0`), terminates the primary particle at the
-  intersection, and spawns `NumSparks` secondary `Sparks` particles.
+- `UpdateParticleAndHandleCollision` (`0x2002ccb0`) passes the pool selector
+  as a third, unused argument to `AdvanceParticleMotion`. Only primary
+  particles test collisions. For plane crossings (`prev_dist >= 0` and
+  `curr_dist <= 0`), a nonzero difference gives the interpolation weight
+  `(prev_dist - 0.1) / (prev_dist - curr_dist)`. The calculation starts at
+  the **current** position and moves toward the previous one. The `True`
+  collision mode traces with mask `0x119` and interpolates forward from the
+  previous position when the fraction is below `0.99f`. Both paths save the
+  local position, set life to zero and request `NumSparks` particles. The
+  next update unlinks the dead particle and returns it to its pool.
+- For `Beam`, motion skips the usual history shift. With a target entity,
+  it writes `target_origin + 5*forward + 2*right - 4*up` to history slot
+  zero using the frame angles. Movement stages and lifetime scaling still
+  run afterward.
 - `RenderParticleSpray` (`0x2002dd70`) dispatches on `primary_stage_prefix.mode`:
   when primary is `OGL_PARTICLE_POINTS` or `OGL_PARTICLE_LINES`, it calls
   `RenderParticlePointsOrLines` (`0x20076f50`), which draws **all** active
   particles (including `Sparks`) using the primary stage's `Lines`/`Points` mode
   and `Size`, ignoring `Sparks`'s `Polygons` token.
+- The billboard path chooses each particle's own stage. `Polygons` draws
+  one quad at the current position. Trails start at history slot `StackSize - 1`
+  (the origin at `StackSize = 0`). When the length divided by `SegmOffs * size`
+  exceeds one, the renderer uses the unrounded ratio to compute the
+  step, then rounds the count and applies `SegmsMax`. Clamping the count
+  can therefore shorten the trail. Each quad uses indices `3, 0, 2, 2, 0, 1`.
+- The capacity checks at `0x2002e400` restart a batch even on an exact fit.
+  The code reloads the vertex cursor after the restart and retains the color
+  cursor in EDI. The negative-duration branch reads a local particle count
+  initialized only when the active list was nonempty. These are static
+  observations; the empty-list outcome depends on the previous stack contents.
 
 ---
 

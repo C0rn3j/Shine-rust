@@ -6,8 +6,8 @@ import unittest
 from unittest.mock import patch
 
 from verify_rendogl import (HANDLERS, image_vtables, initializers, static_data, verify,
-                            verify_descriptors, verify_export, verify_startup,
-                            verify_script_data, verify_texture_filters, verify_vtable)
+                            verify_descriptors, verify_export, verify_seh, verify_startup,
+                            verify_script_data, verify_texture_filters, verify_type_data, verify_vtable)
 
 
 class VerifyTests(unittest.TestCase):
@@ -104,6 +104,51 @@ class VerifyTests(unittest.TestCase):
         self.sections[3] = (b"xx_GL\0", [(0, 2, 6)])
         with self.assertRaisesRegex(ValueError, "unexpected data relocation"):
             static_data(obj, *args)
+
+    def test_kernel_storage_uses_raw_offset(self):
+        image = bytearray(0xd4000)
+        image[0xaf9d4] = 17
+        obj = ({1: (bytes(image[0xaf9d4:0xbf9d4]), [])}, {1: ("rows", 1, 0)})
+        known = {"rows": 0x205809d4}
+        args = (obj, {"rows": 65536}, known, image, 0x20000000)
+        self.assertEqual(static_data(*args, []), 65536)
+        with self.assertRaisesRegex(ValueError, "HIGHLOW"):
+            static_data(*args, [0x205809d4])
+        known["rows"] = 0x20581001
+        with self.assertRaisesRegex(ValueError, "past kernel data"):
+            static_data(*args, [])
+
+    def test_rtti_locator_and_destructor_alias(self):
+        table, locator = "??_7type_info@@6B@", "??_R4type_info@@6B@"
+        scalar = "??_Gtype_info@@UAEPAXI@Z"
+        sections = {1: (bytes(8), [(0, 2, 6), (4, 3, 6)])}
+        symbols = {1: (table, 1, 4), 2: (locator, 0, 0), 3: ("??_Etype_info@@UAEPAXI@Z", 0, 0),
+                   4: (scalar, 0, 0)}
+        known = {table: 0x1004, locator: 0x2000, scalar: 0x3000}
+        weak = {3: (4, 2)}
+        args = ((sections, symbols), "test", known, weak, struct.pack("<II", 0x2000, 0x3000),
+                0x1000, [0x1000, 0x1004])
+        with patch("verify_rendogl.TYPE_DATA", {"test": {table: 8}}):
+            self.assertEqual(verify_type_data(*args), 8)
+            weak.clear()
+            with self.assertRaisesRegex(ValueError, "destructor alias"):
+                verify_type_data(*args)
+            symbols[1] = (table, 1, 0)
+            with self.assertRaisesRegex(ValueError, "descriptor layout"):
+                verify_type_data(*args)
+
+    def test_array_scope_targets_parent_code(self):
+        unit = {"functions": [dict(self.fn, symbol="_Test", seh="0x1010")]}
+        self.symbols[4] = ("$T123", 2, 0)
+        self.sections[2] = (struct.pack("<iII", -1, 0, 0), [(8, 3, 6)])
+        image = bytes(16) + struct.pack("<iII", -1, 0, 0x100d)
+        args = (unit, (self.sections, self.symbols), image, 0x1000)
+        self.assertEqual(verify_seh(*args, [0x1018]), 12)
+        with self.assertRaisesRegex(ValueError, "HIGHLOW"):
+            verify_seh(*args, [])
+        self.symbols[3] = ("$case", 2, 13)
+        with self.assertRaisesRegex(ValueError, "SEH handler target"):
+            verify_seh(*args, [0x1018])
 
     @patch("verify_rendogl.IMAGE_CLASSES", (("Image", 0x1100),))
     def test_vtable_requires_correct_weak_fallback_and_target(self):

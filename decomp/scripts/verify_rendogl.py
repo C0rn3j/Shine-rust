@@ -11,6 +11,7 @@ from pathlib import Path
 
 from diff_func import CONFIG_PATH, DECOMP_ROOT, obj_path_for
 from pe_relocations import check_section_sites, check_sites, highlow_sites
+import rendogl_pe
 
 
 # Keep the regression check active for matched siblings in unfinished units.
@@ -19,7 +20,9 @@ PENDING = {
     0x20001A80, 0x20002230, 0x20002F40, 0x20003060,
     0x20006E80, 0x2000AE30, 0x2000BFF0, 0x2000C160, 0x200139F0, 0x20013FA0,
     0x2001CC80, 0x2001D420, 0x2001D800, 0x2001DB40, 0x2001F4D0,
-    0x20020260, 0x20020790, 0x20023920, 0x2002C180, 0x2002C9C0, 0x200305C0,
+    0x20020260, 0x20020790, 0x20023920, 0x2002C180, 0x2002C5B0,
+    0x2002D060, 0x2002D4A0, 0x2002DC90, 0x2002DD70, 0x2002EC50, 0x200305C0,
+    0x20032D10, 0x20032FA0, 0x20059300,
     0x200369C0, 0x20038780, 0x200389D0, 0x20038D40, 0x20039570, 0x2003A3A0,
     0x2003CA40, 0x2003EBE0, 0x2003F230, 0x2003F840, 0x200407C0, 0x200409A0, 0x20040DC0,
     0x20042050, 0x20042840, 0x20042AA0, 0x200430E0, 0x200438D0, 0x20043A70,
@@ -28,7 +31,7 @@ PENDING = {
     0x2004B250, 0x2004B660, 0x2004B7F0, 0x2004BB30, 0x2004C860,
     0x2004EDE0, 0x20051BE0, 0x20054460, 0x200563B0, 0x20056660, 0x20056B90,
     0x20058370, 0x20058930, 0x20059A10, 0x200604A0, 0x20060580,
-    0x2006CD80, 0x2006E400, 0x20076C50, 0x20076D10, 0x20076F50, 0x2007C9B0, 0x2007CD10,
+    0x2006CD80, 0x2006E400, 0x20076C50, 0x20076D10, 0x2007C9B0, 0x2007CD10,
     0x200817F0, 0x20081A50, 0x20081DB0, 0x200888A0, 0x20089380,
 }
 
@@ -47,6 +50,8 @@ GUARDS = {
 # Verify folded COMDATs against the same code as the primary function,
 # without counting those bytes a second time.
 FOLDED = {
+    "particle_defaults": {"??0Secondary@OGLParticleSprayData@@QAE@XZ": 0x2002F230},
+    "particle_lifetime": {"??0OGLVec3@@QAE@XZ": 0x2002F230},
     "proc_base": {
         "?Reset@OGLTextureProcedure@@UAEXE@Z": 0x200036D0,
         "?StepFixedTimestep@OGLTextureProcedure@@UAEXH@Z": 0x200036D0,
@@ -126,6 +131,7 @@ FOLDED = {
 }
 
 ELEMENT_TABLES = {
+    "particle_lifetime": [("OGLParticleSpray", 16)],
     "model_base": (("OGLModelBase", 26), ("OGLInlineBrushModel", 26)),
     "element_base": (("OGLClientEffect", 16),),
     "effector_script": (("OGLLightFlareElement", 16),),
@@ -154,6 +160,8 @@ PROGRAM_TABLES = {
 # Each unit's keyword arrays are contiguous. Counts omit the final null
 # record. The parser's default delimiter is a single string pointer.
 SCRIPT_DATA = {
+    "particle_movement": [(0x2009FF60, 1), (0x2009FF70, 1), (0x2009FF80, 1),
+                          (0x2009FF90, 3), (0x2009FFB0, 4), (0x2009FFD8, 28), (0x200A00C0, 9)],
     "smd_text": [(0x2009EFA0, 1), (0x2009EFB0, 14), (0x2009F028, 1),
                  (0x2009F038, 2), (0x2009F050, 2), (0x2009F068, 4), (0x2009F090, 5)],
     "script_tokens": [(0x200AD578, None)],
@@ -192,7 +200,37 @@ SCANNER_TABLES = {
     "_ts_check": (0x20093D84, 1784),
 }
 
+# COMDAT sizes before alignment. The type_info vftable symbol has a four-byte
+# complete object locator immediately before it. The pointer exception types
+# occur in many objects; retain one copy of each from procedure_frame.
+TYPE_DATA = {
+    "renderer_rtti": {
+        "??_R0?AVtype_info@@@8": 24, "??_R1A@?0A@A@type_info@@8": 24,
+        "??_R2type_info@@8": 5, "??_R3type_info@@8": 16,
+        "??_R4type_info@@6B@": 20, "??_7type_info@@6B@": 8,
+    },
+    "procedure_frame": {
+        "??_R0PAX@8": 13, "??_R0PAD@8": 13, "__CT??_R0PAX@84": 28,
+        "__CT??_R0PAD@84": 28, "__CTA2PAD": 12, "__TI2PAD": 16,
+    },
+}
+
 STATIC_DATA = {
+    "particle_render": {"_g_anParticle_quad_indices": 24},
+    "proc_base": {
+        "_g_pWaterKernelPixelData": 4, "_g_pWaterKernelSimBuffer": 4,
+        "_g_pWaterKernelWaveLookup": 4, "_g_pWaterKernelColorLookup": 4,
+        "_g_nWaterKernelHalfWidth": 4, "_g_nWaterKernelHalfHeight": 4,
+        "_g_pWaterKernelKey": 4, "_g_pWaterKernelEvenKey": 4, "_g_pWaterKernelOddKey": 4,
+        "_g_pWaterKernelEvenPixels": 4, "_g_pWaterKernelOddPixels": 4,
+        "_g_nWaterKernelSimByteSize": 4,
+    },
+    "procedure_frame": {
+        "_g_pSparkFilterPixels": 4, "_g_pSparkFilterHeat": 4,
+        "_g_nSparkFilterWidth": 4, "_g_nSparkFilterHeight": 4, "_g_pSparkFilterEnd": 4,
+        "_g_nSparkFilterSpanA": 4, "_g_nSparkFilterSpanB": 4, "_g_pSparkFilterRowEnd": 4,
+        "_g_dwSparkFilterFirstPixel": 4, "_g_abSparkFilterRows": 65536,
+    },
     "procedure_lookup": {"_DAT_2009cdb8": 28},
     "world_transform": {"_g_aEngine_to_gl_matrix": 64},
     "scene": {"_g_aflDefault_sun_dir": 12},
@@ -237,6 +275,17 @@ HANDLERS = {
     0x2000AE30: (0x2008BCC0, 0x20096218),
     0x2000AF80: (0x2008BCD0, 0x20096280),
     0x2002C180: (0x2008C6D0, 0x20097750),
+    0x2002C540: (0x2008C6E0, 0x200977B8),
+    0x2002C5B0: (0x2008C700, 0x200977E0),
+    0x2002C7D0: (0x2008C730, 0x20097818),
+    0x2002F640: (0x2008C7C0, 0x20097B20),
+    0x2002E860: (0x2008C750, 0x20097848),
+    0x2002E910: (0x2008C760, 0x200978B0),
+    0x2002E9C0: (0x2008C770, 0x20097918),
+    0x2002EA70: (0x2008C780, 0x20097980),
+    0x2002EC50: (0x2008C790, 0x200979E8),
+    0x2002EE60: (0x2008C7A0, 0x20097A50),
+    0x2002F240: (0x2008C7B0, 0x20097AB8),
     0x2000C730: (0x2008BD00, 0x20096310),
     0x2000C880: (0x2008BD50, 0x20096358),
     0x2000E070: (0x2008BD70, 0x20096388),
@@ -366,7 +415,22 @@ def addresses(config):
     result.update({name: va for name, (va, _) in SCANNER_TABLES.items()})
     result.update({
         "__except_list": 0,  # FS:[0]
+        "_iplDeallocateHeader@4": 0x20083610,
+        "_iplResize@28": 0x20083616,
+        "_iplCreateImageHeader@56": 0x2008361C,
+        "??1type_info@@UAE@XZ": 0x2008B99C,
+        "??_7type_info@@6B@": 0x200957A8,
+        "??_R0?AVtype_info@@@8": 0x200AE6D0,
+        "??_R1A@?0A@A@type_info@@8": 0x200957E0,
+        "??_R2type_info@@8": 0x200957F8,
+        "??_R3type_info@@8": 0x20095800,
+        "??_R4type_info@@6B@": 0x20095810,
+        "??_R0PAX@8": 0x2009C088,
+        "__CT??_R0PAX@84": 0x20095828,
+        "__CT??_R0PAD@84": 0x20095848,
+        "__CTA2PAD": 0x20095868,
         "__TI2PAD": 0x20095878,
+        "__imp__ChangeDisplaySettingsA@8": 0x2008F15C,
         "___CxxFrameHandler": 0x2008B61C,
         "??_R0PAD@8": 0x2009C098,
         "??1OGLSmdVertex@@QAE@XZ": 0x2001CB10,
@@ -375,10 +439,6 @@ def addresses(config):
         "_DAT_200ee778": 0x200EE778,
         "_DAT_200ee77c": 0x200EE77C,
         "_DAT_200ee780": 0x200EE780,
-        "_g_pSparkFilterPixels": 0x205809B0,
-        "_g_pSparkFilterHeat": 0x205809B4,
-        "_g_nSparkFilterWidth": 0x205809B8,
-        "_g_nSparkFilterHeight": 0x205809BC,
         "_SparksRunPatchedFilterVariantB": 0x2008E780,
         "_SparksRunPatchedFilterVariantA": 0x2008E8E0,
         "?UploadOrBind@OGLTextureProcedure@@UAEXH@Z": 0x200031C0,
@@ -406,7 +466,14 @@ def addresses(config):
         "__ftol": 0x2008B636,
         "__CIpow": 0x2008B826,
         "__chkstk": 0x2008B680,
-        "_atexit": 0x2008B668,
+        "_exitBegin": 0x2057F530, "_exitEnd": 0x2057F52C,
+        "_processCount": 0x2057F51C, "_adjustFdiv": 0x2057F524,
+        "_rawDllMain": 0x2057F528,
+        "___xc_a": 0x2009C000, "___xc_z": 0x2009C06C,
+        "__imp___onexit": 0x2008F070, "__imp___adjust_fdiv": 0x2008F06C,
+        "__imp__DisableThreadLibraryCalls@4": 0x2008F02C,
+        "___dllonexit": 0x2008B9A2, "__initterm": 0x2008B9B4,
+        "__except_handler3": 0x2008B9A8, "?terminate@@YAXXZ": 0x2008B9AE,
         "__imp__strncpy": 0x2008F0A0,
         "__imp__memmove": 0x2008F0A8,
         "__imp__toupper": 0x2008F0B4,
@@ -488,6 +555,9 @@ def addresses(config):
         "?FinalizeEffectorRenderLayers@OGLEffectorManager@@QAEXPAUOGLEffector@@@Z": 0x200371C0,
         "??_7OGLLightFlareElement@@6B@": 0x20090668,
         "??_7OGLClientEffect@@6B@": 0x2008F878,
+        "??_7OGLParticleSpray@@6B@": 0x20090248,
+        "_BeginEffectorRenderBuffersWithLightmap": 0x2006FBC0,
+        "??0Secondary@OGLParticleSprayData@@QAE@XZ": 0x2002F230,
         "??_7OGLModelBase@@6B@": 0x2008F784,
         "??_7OGLSmmModel@@6B@": 0x2008F810,
         "??_7OGLSmmMeshRenderElement@@6B@": 0x2008F8B8,
@@ -715,7 +785,7 @@ def verify_vtable(obj, name, slots, known, image, base, weak=None):
     return len(data)
 
 
-def renderer_vtables(obj, weak, known, image, base):
+def renderer_addresses(obj, known):
     """Resolve unimplemented methods by name, independently of COFF slot order."""
     inventory = {}
     with (DECOMP_ROOT.parent / "progress/RendOGL-vtables.csv").open(newline="") as stream:
@@ -731,6 +801,11 @@ def renderer_vtables(obj, weak, known, image, base):
         match = re.match(r"^\?(\w+)@OGLRenderer(?:Base)?@@UAE", symbol)
         if match and match[1] in inventory:
             resolved.setdefault(symbol, inventory[match[1]])
+    return resolved
+
+
+def renderer_vtables(obj, weak, known, image, base):
+    resolved = renderer_addresses(obj, known)
     return sum(verify_vtable(obj, f"??_7{cls}@@6B@", 87, resolved, image, base, weak)
                for cls in ("OGLRendererBase", "OGLRenderer"))
 
@@ -936,10 +1011,46 @@ def verify(fn, obj, known, image, base, sites=None):
     return len(linked), len(records)
 
 
+def seh_sections(unit, obj):
+    """VC6 __try scope tables point back into their parent code COMDAT."""
+    sections, symbols = obj
+    for fn in unit["functions"]:
+        if "seh" not in fn:
+            continue
+        (body,) = [s for n, s, v in symbols.values() if n == fn["symbol"] and s > 0 and not v]
+        (ref,) = [i for _, i, k in sections[body][1] if k == 6 and symbols[i][0].startswith("$T")]
+        name, sec, start = symbols[ref]
+        if sec <= 0 or start or len(sections[sec][0]) != 12:
+            raise ValueError(f"{name}: invalid SEH scope table")
+        yield name, sec, int(fn["seh"], 16), body, int(fn["va"], 16)
+
+
+def verify_seh(unit, obj, image, base, sites):
+    sections, symbols = obj
+    total = 0
+    for name, sec, address, body, va in seh_sections(unit, obj):
+        data, records = sections[sec]
+        linked = bytearray(data)
+        if [pos for pos, _, _ in sorted(records)] not in ([8], [4, 8]):
+            raise ValueError(f"{name}: invalid SEH handler offsets")
+        for pos, ref, kind in records:
+            _, target, offset = symbols[ref]
+            if target != body or kind != 6 or offset >= len(sections[body][0]) or any(data[pos:pos+4]):
+                raise ValueError(f"{name}: invalid SEH handler target")
+            struct.pack_into("<I", linked, pos, va + offset)
+        if address < base or linked != image[address-base:address-base+len(data)]:
+            raise ValueError(f"{name}: SEH scope mismatch")
+        check_section_sites(sites, address, len(data), records, symbols)
+        total += len(data)
+    return total
+
+
 def unit_addresses(stem, unit, obj, known):
     _, symbols = obj
     local = known.copy()
     local.update(FOLDED.get(stem, {}))
+    for name, _, address, _, _ in seh_sections(unit, obj):
+        local[name] = address
     for fn in unit["functions"]:
         symbol = fn.get("symbol", "")
         if symbol.startswith("_$E"):
@@ -953,13 +1064,55 @@ def unit_addresses(stem, unit, obj, known):
     return local
 
 
-def static_data(obj, items, known, image, base):
-    """Compare initialized constant tables without pointer fixups."""
+def type_sections(obj, stem, known):
+    sections, symbols = obj
+    for symbol, size in TYPE_DATA.get(stem, {}).items():
+        (sec, value), = [(s, v) for n, s, v in symbols.values() if n == symbol and s > 0]
+        prefix = 4 if symbol == "??_7type_info@@6B@" else 0
+        if value != prefix or len(sections[sec][0]) != size:
+            raise ValueError(f"{symbol}: invalid type descriptor layout")
+        yield sec, known[symbol] - prefix
+
+
+def verify_type_data(obj, stem, known, weak, image, base, sites):
+    sections, symbols = obj
+    total = 0
+    for sec, address in type_sections(obj, stem, known):
+        data, records = sections[sec]
+        linked = bytearray(data)
+        for pos, ref, kind in records:
+            target = symbols[ref][0]
+            if target == "??_Etype_info@@UAEPAXI@Z":
+                fallback, search = weak.get(ref, (None, None))
+                if search != 2 or symbols[fallback][0] != "??_Gtype_info@@UAEPAXI@Z":
+                    raise ValueError("Invalid type_info deleting destructor alias")
+                target = symbols[fallback][0]
+            if kind != 6 or target not in known or data[pos:pos+4] != bytes(4):
+                raise ValueError(f"{address:#x}: invalid type relocation")
+            struct.pack_into("<I", linked, pos, known[target])
+        offset = address - base
+        if offset < 0 or linked != image[offset:offset+len(data)]:
+            raise ValueError(f"{address:#x}: type data mismatch")
+        check_section_sites(sites, address, len(data), records, symbols)
+        total += len(data)
+    return total
+
+
+def static_data(obj, items, known, image, base, sites=None):
+    """Compare initialized storage without pointer fixups, including kernel data."""
     sections, symbols = obj
     for name, size in items.items():
         (sec, start), = [(s, x) for n, s, x in symbols.values() if n == name and s > 0]
         data, records = sections[sec]
         offset = known[name] - base
+        if sites is not None:
+            check_sites(sites, known[name], size, ())
+        # Unlike .data, the procedural data segment follows a large BSS range.
+        _, rva, raw, pos, _ = rendogl_pe.SECTIONS["data"]
+        if rva <= offset < rva + raw:
+            if offset + size > rva + raw:
+                raise ValueError(f"{name}: extends past kernel data")
+            offset += pos - rva
         if any(start - 4 < pos < start + size for pos, _, _ in records):
             raise ValueError(f"{name}: unexpected data relocation")
         if (offset < 0 or start + size > len(data)
@@ -1025,7 +1178,9 @@ def main():
         entries = initializers(obj, local)
         if entries:
             slots[stem] = entries
-        data_size += static_data(obj, STATIC_DATA.get(stem, {}), local, image, base)
+        data_size += static_data(obj, STATIC_DATA.get(stem, {}), local, image, base, sites)
+        data_size += verify_type_data(obj, stem, local, weak, image, base, sites)
+        data_size += verify_seh(unit, obj, image, base, sites)
         if stem in SCRIPT_DATA:
             data_size += verify_script_data(obj, SCRIPT_DATA[stem], image, base, sites)
         if stem == "image":

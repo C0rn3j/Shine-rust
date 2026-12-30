@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "f733b4f55f02e5419c0473a065c6275b717340d0",
+  "revision": "0db8e36be074f059d85f708508eb0452a73eee6d",
   "targets": [
     {
       "name": "RendOGL",
@@ -8942,6 +8942,30 @@
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "OGLTerrain::InvokeSlot8WithOffset2cAnd8",
+              "va": "0x20023f30",
+              "end_va": "0x20023f46",
+              "orig_bytes": 22,
+              "comp_bytes": 22,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 22,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderElementBase::InvokeSlot8WithZeroFlag",
+              "va": "0x20023f50",
+              "end_va": "0x20023f5f",
+              "orig_bytes": 15,
+              "comp_bytes": 15,
+              "raw_matched_bytes": 15,
+              "masked_matched_bytes": 15,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -13441,12 +13465,12 @@
               "va": "0x20076f50",
               "end_va": "0x200770f8",
               "orig_bytes": 424,
-              "comp_bytes": 416,
-              "raw_matched_bytes": 290,
-              "masked_matched_bytes": 384,
+              "comp_bytes": 424,
+              "raw_matched_bytes": 330,
+              "masked_matched_bytes": 424,
               "reloc_bytes": 96,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -17094,11 +17118,11 @@
               "end_va": "0x2002ca91",
               "orig_bytes": 209,
               "comp_bytes": 209,
-              "raw_matched_bytes": 124,
-              "masked_matched_bytes": 124,
+              "raw_matched_bytes": 209,
+              "masked_matched_bytes": 209,
               "reloc_bytes": 0,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -18387,6 +18411,664 @@
               "reloc_bytes": 168,
               "exact": false,
               "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/ipl_resize.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ResizeFourChannelImageWithIPL",
+              "va": "0x20035f70",
+              "end_va": "0x20036006",
+              "orig_bytes": 150,
+              "comp_bytes": 150,
+              "raw_matched_bytes": 119,
+              "masked_matched_bytes": 150,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_resample.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ResampleTextureRgba",
+              "va": "0x20059300",
+              "end_va": "0x200599c6",
+              "orig_bytes": 1734,
+              "comp_bytes": 1697,
+              "raw_matched_bytes": 164,
+              "masked_matched_bytes": 267,
+              "reloc_bytes": 112,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/patch_grid.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "TransposePatchCollisionGrid",
+              "va": "0x20032b60",
+              "end_va": "0x20032d0d",
+              "orig_bytes": 429,
+              "comp_bytes": 429,
+              "raw_matched_bytes": 429,
+              "masked_matched_bytes": 429,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SubdividePatchCollisionGridRows",
+              "va": "0x20032d10",
+              "end_va": "0x20032f92",
+              "orig_bytes": 642,
+              "comp_bytes": 640,
+              "raw_matched_bytes": 51,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 24,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "RemoveCoincidentPatchGridRows",
+              "va": "0x20032fa0",
+              "end_va": "0x20033183",
+              "orig_bytes": 483,
+              "comp_bytes": 423,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 58,
+              "reloc_bytes": 24,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "ComparePatchPlanesWithFlip",
+              "va": "0x20033a10",
+              "end_va": "0x20033b0d",
+              "orig_bytes": 253,
+              "comp_bytes": 253,
+              "raw_matched_bytes": 221,
+              "masked_matched_bytes": 253,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ComputeWindingBounds",
+              "va": "0x20035b40",
+              "end_va": "0x20035bc8",
+              "orig_bytes": 136,
+              "comp_bytes": 136,
+              "raw_matched_bytes": 136,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/renderer_crt_start.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O1",
+            "/G5",
+            "/Gy"
+          ],
+          "functions": [
+            {
+              "name": "MsvcRegisterOnExitCallback",
+              "va": "0x2008b63c",
+              "end_va": "0x2008b668",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MsvcAtExit",
+              "va": "0x2008b668",
+              "end_va": "0x2008b67a",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 14,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MsvcDllCrtAttachDetach",
+              "va": "0x2008b838",
+              "end_va": "0x2008b8e3",
+              "orig_bytes": 171,
+              "comp_bytes": 171,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 171,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "entry",
+              "va": "0x2008b8e3",
+              "end_va": "0x2008b980",
+              "orig_bytes": 157,
+              "comp_bytes": 157,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 157,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DllDisableThreadNotificationsOnAttach",
+              "va": "0x2008b9ba",
+              "end_va": "0x2008b9da",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/renderer_crt_arrays.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O1",
+            "/G5",
+            "/Gy"
+          ],
+          "functions": [
+            {
+              "name": "MsvcConstructArrayWithUnwind",
+              "va": "0x2008b6af",
+              "end_va": "0x2008b731",
+              "orig_bytes": 130,
+              "comp_bytes": 130,
+              "raw_matched_bytes": 121,
+              "masked_matched_bytes": 130,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MsvcDestructArrayWithUnwind",
+              "va": "0x2008b731",
+              "end_va": "0x2008b7b1",
+              "orig_bytes": 128,
+              "comp_bytes": 128,
+              "raw_matched_bytes": 119,
+              "masked_matched_bytes": 128,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MsvcDestructArrayReverse",
+              "va": "0x2008b7b1",
+              "end_va": "0x2008b80f",
+              "orig_bytes": 94,
+              "comp_bytes": 94,
+              "raw_matched_bytes": 85,
+              "masked_matched_bytes": 94,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FilterArrayException",
+              "va": "0x2008b80f",
+              "end_va": "0x2008b825",
+              "orig_bytes": 22,
+              "comp_bytes": 22,
+              "raw_matched_bytes": 20,
+              "masked_matched_bytes": 22,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/renderer_rtti.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O1",
+            "/G5",
+            "/GR"
+          ],
+          "functions": [
+            {
+              "name": "type_info::DeleteMsvcTypeInfo",
+              "va": "0x2008b600",
+              "end_va": "0x2008b61c",
+              "orig_bytes": 28,
+              "comp_bytes": 28,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 28,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_movement.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLParticleSpray::ParseParticleWaveMovement",
+              "va": "0x2002e860",
+              "end_va": "0x2002e90c",
+              "orig_bytes": 172,
+              "comp_bytes": 172,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 172,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::ParseParticleWhirlMovement",
+              "va": "0x2002e910",
+              "end_va": "0x2002e9bc",
+              "orig_bytes": 172,
+              "comp_bytes": 172,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 172,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::ParseParticleSqueezeMovement",
+              "va": "0x2002e9c0",
+              "end_va": "0x2002ea6c",
+              "orig_bytes": 172,
+              "comp_bytes": 172,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 172,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::ParseParticleMovementStage",
+              "va": "0x2002ea70",
+              "end_va": "0x2002ec4a",
+              "orig_bytes": 474,
+              "comp_bytes": 474,
+              "raw_matched_bytes": 383,
+              "masked_matched_bytes": 474,
+              "reloc_bytes": 112,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::ParseParticleCollisionParameters",
+              "va": "0x2002ec50",
+              "end_va": "0x2002ee54",
+              "orig_bytes": 516,
+              "comp_bytes": 516,
+              "raw_matched_bytes": 413,
+              "masked_matched_bytes": 512,
+              "reloc_bytes": 120,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLParticleSpray::ParseParticleStageParameters",
+              "va": "0x2002ee60",
+              "end_va": "0x2002f228",
+              "orig_bytes": 968,
+              "comp_bytes": 968,
+              "raw_matched_bytes": 737,
+              "masked_matched_bytes": 968,
+              "reloc_bytes": 268,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::ParseParticleSprayParameters",
+              "va": "0x2002f240",
+              "end_va": "0x2002f3fc",
+              "orig_bytes": 444,
+              "comp_bytes": 444,
+              "raw_matched_bytes": 334,
+              "masked_matched_bytes": 444,
+              "reloc_bytes": 132,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_lifetime.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "OGLParticleSprayRenderElement::DestructParticleSpray",
+              "va": "0x2002c540",
+              "end_va": "0x2002c5a7",
+              "orig_bytes": 103,
+              "comp_bytes": 103,
+              "raw_matched_bytes": 83,
+              "masked_matched_bytes": 103,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::ConstructParticleSprayClone",
+              "va": "0x2002c5b0",
+              "end_va": "0x2002c7c2",
+              "orig_bytes": 530,
+              "comp_bytes": 530,
+              "raw_matched_bytes": 487,
+              "masked_matched_bytes": 525,
+              "reloc_bytes": 52,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "OGLParticleSpray::InitializeParticleSprayPools",
+              "va": "0x2002c7d0",
+              "end_va": "0x2002c993",
+              "orig_bytes": 451,
+              "comp_bytes": 451,
+              "raw_matched_bytes": 423,
+              "masked_matched_bytes": 451,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::AllocateParticleSprayClone",
+              "va": "0x2002f640",
+              "end_va": "0x2002f6a0",
+              "orig_bytes": 96,
+              "comp_bytes": 96,
+              "raw_matched_bytes": 80,
+              "masked_matched_bytes": 96,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSprayRenderElement::DeleteParticleSpray",
+              "va": "0x2002f6a0",
+              "end_va": "0x2002f6be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_update.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLParticleSpray::UpdateAndCullParticleSpray",
+              "va": "0x2002caa0",
+              "end_va": "0x2002cc75",
+              "orig_bytes": 469,
+              "comp_bytes": 469,
+              "raw_matched_bytes": 444,
+              "masked_matched_bytes": 469,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ApplyParticleMovementStages",
+              "va": "0x2002d380",
+              "end_va": "0x2002d48f",
+              "orig_bytes": 271,
+              "comp_bytes": 271,
+              "raw_matched_bytes": 258,
+              "masked_matched_bytes": 271,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLParticleSpray::UpdateParticleSprayOncePerFrame",
+              "va": "0x2002dc90",
+              "end_va": "0x2002dd6c",
+              "orig_bytes": 220,
+              "comp_bytes": 220,
+              "raw_matched_bytes": 176,
+              "masked_matched_bytes": 207,
+              "reloc_bytes": 32,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_collision.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLParticleSpray::UpdateParticleAndHandleCollision",
+              "va": "0x2002ccb0",
+              "end_va": "0x2002d05c",
+              "orig_bytes": 940,
+              "comp_bytes": 940,
+              "raw_matched_bytes": 870,
+              "masked_matched_bytes": 940,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_spawn.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLParticleSpray::SpawnParticleFromPool",
+              "va": "0x2002d4a0",
+              "end_va": "0x2002dc88",
+              "orig_bytes": 2024,
+              "comp_bytes": 1947,
+              "raw_matched_bytes": 122,
+              "masked_matched_bytes": 344,
+              "reloc_bytes": 240,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_render.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Oy-"
+          ],
+          "functions": [
+            {
+              "name": "OGLParticleSpray::RenderParticleSpray",
+              "va": "0x2002dd70",
+              "end_va": "0x2002e706",
+              "orig_bytes": 2454,
+              "comp_bytes": 2484,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 434,
+              "reloc_bytes": 348,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/particle_motion.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AdvanceParticleMotion",
+              "va": "0x2002d060",
+              "end_va": "0x2002d374",
+              "orig_bytes": 788,
+              "comp_bytes": 788,
+              "raw_matched_bytes": 707,
+              "masked_matched_bytes": 784,
+              "reloc_bytes": 84,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/video_activation.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ReturnThisPointerStub2",
+              "va": "0x20046860",
+              "end_va": "0x20046863",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeNvidiaRenderBuffers",
+              "va": "0x2006f590",
+              "end_va": "0x2006f5f0",
+              "orig_bytes": 96,
+              "comp_bytes": 96,
+              "raw_matched_bytes": 56,
+              "masked_matched_bytes": 96,
+              "reloc_bytes": 40,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::HandleFullscreenActivationChange",
+              "va": "0x2007b050",
+              "end_va": "0x2007b0c7",
+              "orig_bytes": 119,
+              "comp_bytes": 119,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 119,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
             }
           ]
         }

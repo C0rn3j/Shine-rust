@@ -1321,6 +1321,24 @@ The loader visibly checks the starting side index but not the full six-element
 range; negative indices, error-callback behavior, malformed files, and runtime
 effects remain unverified. No BSP runtime tests were run in this pass.
 
+### Collision grids and image resizing
+
+`TransposePatchCollisionGrid` (`0x20032b60`) handles rectangular grids by
+swapping the common square and copying the excess strip into the transposed
+region. Both wrap flags follow their dimensions. The scratch grid keeps a
+fixed stride of 129 three-float points even when the working width shrinks.
+Subdivision compares the linear and quadratic midpoints against a 16-unit
+threshold; inserting two rows retries the same span. Coincidence testing
+checks each component against ±0.1.
+
+`ResizeFourChannelImageWithIPL` (`0x20035f70`) takes the destination first.
+It wraps the two borrowed pixel buffers in four-channel, eight-bit headers,
+passes width and height ratios to `iplResize`, then releases both headers.
+`ResampleTextureRgba` (`0x20059300`) selects this path for resampling mode
+zero and CPU flag 1. Its software fallback writes four output pixels per
+iteration. The weighted path uses five arrays sized by the maximum texture
+size.
+
 ### Particle records and movement
 
 `InitializeParticleSprayPools` (`0x2002c7d0`) allocates primary and optional
@@ -1333,24 +1351,23 @@ linked list; particle +0xd0 selects the primary or secondary pool when it is
 returned (`0x2002ccb0`). The pool allocations are freed by the spray destructor
 (`0x2002c540`).
 
-The new `OGLParticleMotionConfigPartial` describes only an observed 0x120-byte
-configuration prefix, not the full parent object. It captures lifetime and
+Each `OGLParticleMotionConfig` occupies 0x120 bytes. It captures lifetime and
 color inputs, per-update velocity increment, four 0x1c-byte movement stages at
 +0x74, their count at +0xe4, axis inputs, size inputs, trail index and a
 life-dependent x/y scale. The prefix also contains yaw, pitch and speed with
 variation at +0x00–0x17, and script `SegmOffs`/`SegmsMax` at +0x110/+0x114.
 Each movement stage contains the existing 0x18-byte
-`OGLEffectorWaveformPartial` at +4; this is supported by all three movement
+`OGLEffectorWaveform` at +4; this is supported by all three movement
 parsers (`0x2002e860`, `0x2002e910`, `0x2002e9c0`).
 
 `ApplyParticleMovementStages` (`0x2002d380`) uses the global-time waveform for
 wave displacement and whirl rotation; squeeze evaluates at remaining/initial
 lifetime. Its x87 instructions at `0x2002d3d3`–`0x2002d3f1` and common store
 at `0x2002d472` scale x and y, temporarily store scaled z, then restore the
-original z. This is a static instruction-level observation; no runtime test or
-asset reachability test was performed. Some color helper calling conventions,
-configured history bounds, zero lifetime, exceptional floating-point behavior,
-and the particle's unknown +0xb0–0xbf range remain unresolved.
+original z. `AdvanceParticleMotion` copies current RGBA to +0xb0 before
+adding the delta. `RenderParticlePointsOrLines` (`0x20076f50`) pairs this
+previous color with history slot zero and the updated color with the current
+position. These observations come from static analysis.
 
 The script token `StackSize` writes a signed integer to configuration +0x118
 without a local range clamp (`0x2002f102`–`0x2002f111`); parser default is 1.
@@ -1365,7 +1382,7 @@ static address calculations, not a confirmed valid-input range or a
 runtime-confirmed defect; actual scripts, other modes and malformed input
 remain to be checked.
 
-The new `OGLParticleSprayPartial` describes the enclosing 0x2c4-byte runtime
+`OGLParticleSpray` describes the enclosing 0x2c4-byte runtime
 allocation (`0x2002f640`). It contains stage prefixes at object +0x18 and
 +0x188, start-position vectors at +0x138/+0x144, active-list head at +0x150,
 pool capacities/counts at +0x154–0x160, collision mode and plane parameters at
@@ -1373,10 +1390,10 @@ pool capacities/counts at +0x154–0x160, collision mode and plane parameters at
 +0x2b0–0x2bf. `0x2002c7d0` initializes those pools and `0x2002c540` frees
 the allocation bases; free-list pointers are not separately owned. The clone
 constructor (`0x2002c5b0`) allocates fresh pools, copies 0x298 bytes of
-configuration from +0x18, and resets its active-list head. Initialization of
-copied active counters, allocator-failure paths and unknown fields still need
-verification. The parser maps stage modes to Points=0, Lines=1, Polygons=2,
-PolySegs=3, Beam=4; this mapping is annotated as `OGLParticleRenderMode`.
+configuration from +0x18, and resets its active-list head. The copy includes
+both active counters. Pool initialization writes the primary tail link even
+when capacity is zero. The parser maps stage modes to Points=0, Lines=1,
+PolySegs=2, Polygons=3, Beam=4 (`OGLParticleRenderMode`).
 
 Follow-up assembly of `UpdateParticleSprayOncePerFrame` (`0x2002dc90`) identifies
 object +0x2c0 as the last-update frame stamp. It compares and writes this stamp

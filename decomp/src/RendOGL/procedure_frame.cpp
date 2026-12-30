@@ -2,8 +2,18 @@
 #include "ogl_texture.h"
 
 extern "C" {
-uchar *g_pSparkFilterPixels, *g_pSparkFilterHeat;
-int g_nSparkFilterWidth, g_nSparkFilterHeight;
+#pragma data_seg("data")
+uchar *g_pSparkFilterPixels = 0, *g_pSparkFilterHeat = 0;
+int g_nSparkFilterWidth = 0, g_nSparkFilterHeight = 0;
+uchar* g_pSparkFilterEnd = 0;
+int g_nSparkFilterSpanA = 0, g_nSparkFilterSpanB = 0;
+uchar* g_pSparkFilterRowEnd = 0;
+uint g_dwSparkFilterFirstPixel = 0;
+// Variant A preserves one row for wraparound; variant B preserves two.
+// Inferred capacity from the next aligned kernel at 0x205909e0.
+uchar g_abSparkFilterRows[65536] = { 0 };
+#pragma data_seg()
+
 void __cdecl SparksRunPatchedFilterVariantA();
 void __cdecl SparksRunPatchedFilterVariantB();
 }

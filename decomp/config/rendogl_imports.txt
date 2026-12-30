@@ -1,0 +1,147 @@
+# VC6 name pool order. Each record: IAT slot within the DLL, hint, name.
+# DLL places the library string. Late CRT objects resume existing libraries.
+[WINMM.dll]
+0 152 timeGetTime
+DLL
+[Sipl.dll]
+1 2 iplDeallocateHeader
+0 5 iplResize
+2 0 iplCreateImageHeader
+DLL
+[KERNEL32.dll]
+3 180 FreeLibrary
+4 450 LoadLibraryA
+5 318 GetProcAddress
+1 282 GetLastError
+0 373 GetVersionExA
+DLL
+[USER32.dll]
+3 515 ReleaseDC
+4 253 GetDC
+2 255 GetDesktopWindow
+5 27 ChangeDisplaySettingsA
+6 651 UnregisterClassA
+0 142 DestroyWindow
+16 559 SetFocus
+1 560 SetForegroundWindow
+13 657 UpdateWindow
+15 618 ShowWindow
+14 89 CreateWindowExA
+10 1 AdjustWindowRect
+12 498 RegisterClassA
+11 410 LoadCursorA
+7 414 LoadIconA
+9 197 EnumDisplaySettingsA
+8 446 MessageBoxA
+DLL
+[GDI32.dll]
+6 516 SwapBuffers
+0 489 SetPixelFormat
+1 23 ChoosePixelFormat
+7 84 DescribePixelFormat
+5 294 GetDeviceGammaRamp
+4 472 SetDeviceGammaRamp
+3 351 GetStockObject
+2 293 GetDeviceCaps
+DLL
+[MSVCRT.dll]
+20 73 __CxxFrameHandler
+21 65 _CxxThrowException
+22 241 _ftol
+23 690 sprintf
+24 705 strncpy
+25 678 rand
+26 664 memmove
+27 577 ceil
+28 597 floor
+29 724 toupper
+30 588 fclose
+31 605 fread
+32 599 fopen
+33 695 strchr
+34 693 sscanf
+35 600 fprintf
+36 584 div
+37 594 fgets
+38 59 _CIpow
+39 223 _findclose
+18 226 _findnext
+3 612 ftell
+5 610 fseek
+42 224 _findfirst
+43 627 isdigit
+44 709 strstr
+45 711 strtok
+46 712 strtol
+47 441 _splitpath
+0 732 vsprintf
+48 704 strncmp
+49 729 vfprintf
+41 572 atof
+40 614 fwrite
+52 585 exit
+53 275 _iob
+54 657 malloc
+1 679 realloc
+2 606 free
+57 402 _purecall
+58 446 _strdate
+59 458 _strtime
+60 591 fflush
+50 692 srand
+51 576 calloc
+19 676 qsort
+56 453 _strnicmp
+55 625 isalpha
+16 424 _setjmp3
+15 74 __CxxLongjmpUnwind
+17 14 ??1type_info@@UAE@XZ
+DLL
+13 85 __dllonexit
+12 390 _onexit
+14 202 _except_handler3
+10 46 ?terminate@@YAXXZ
+9 271 _initterm
+11 157 _adjust_fdiv
+[tiff.dll]
+4 0 TIFFClose
+3 4 _TIFFfree
+2 3 TIFFReadRGBAImage
+1 5 _TIFFmalloc
+0 1 TIFFGetField
+5 2 TIFFOpen
+DLL
+[ijl15.dll]
+0 ordinal 2
+1 ordinal 4
+2 ordinal 3
+DLL
+[png.dll]
+1 150 png_read_end
+2 153 png_read_image
+0 26 png_destroy_read_struct
+7 80 png_get_rowbytes
+3 160 png_read_update_info
+4 196 png_set_packing
+5 182 png_set_filler
+6 187 png_set_gamma
+11 68 png_get_gAMA
+8 188 png_set_gray_to_rgb
+9 87 png_get_valid
+10 181 png_set_expand
+19 205 png_set_strip_16
+12 58 png_get_IHDR
+13 154 png_read_info
+14 199 png_set_read_fn
+15 21 png_create_info_struct
+16 22 png_create_read_struct
+17 11 png_check_sig
+18 54 png_error
+DLL
+continue KERNEL32.dll
+2 93 DisableThreadLibraryCalls
+continue MSVCRT.dll
+4 449 _stricmp
+8 451 _strlwr
+6 447 _strdup
+7 404 _putenv

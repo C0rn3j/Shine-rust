@@ -1,4 +1,5 @@
 #include "ogl_shader_eval.h"
+#include "ogl_fast_math.h"
 
 extern "C" {
 
@@ -45,32 +46,12 @@ extern uint g_dwSampled_ambient_rgba;
 extern float g_flSampled_direct_r;
 extern float g_flSampled_direct_g;
 extern float g_flSampled_direct_b;
-extern uint g_aFast_sqrt_table[65536];
 extern float g_aFog_table[256];
 extern float g_vDeform_center[3];
-
-static __forceinline int QRound(float x) {
-    double d = (double)(x + 4503601774854144.0f);
-    return *(int*)&d;
-}
 
 static __forceinline int QRoundSigned(float x) {
     double d = (double)(x + 4503601774854144.0f);
     return (*(int*)&d) + (int)0x80000000;
-}
-
-static __forceinline float FastSqrtRaw(float x) {
-    uint u = *(uint*)&x;
-    uint r = (((u + 0xc0800000u) >> 1) + 0x3f800000u) & 0x7f800000u;
-    r |= g_aFast_sqrt_table[(u >> 8) & 0xffffu];
-    return *(float*)&r;
-}
-
-static __forceinline float FastSqrt(float x) {
-    uint u = *(uint*)&x;
-    if (u == 0)
-        return 0.0f;
-    return FastSqrtRaw(x);
 }
 
 static __forceinline float LookupFogFactorImpl(float s, float t) {

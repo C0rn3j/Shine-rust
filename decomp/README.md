@@ -24,6 +24,8 @@ decomp/
 ├── .gitignore                  # ignores tools/, build/, *.obj
 ├── tools/                      # gitignored: msvc6.4/, msvc6.5/, wineprefix/
 ├── config/
+│   ├── rendogl_imports.txt     # import table ordering and hints
+│   ├── rendogl_literals.json   # COFF literal addresses and per-site overrides
 │   └── rendogl_symbols.json    # target binary, units, compiler flags, VA ranges
 ├── include/
 │   ├── ogl_array.h             # shared TArray storage and lifetime
@@ -65,6 +67,8 @@ decomp/
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
 │   ├── diff_func.py            # relocation-masked byte matcher (dir32/REL32/DISP32)
+│   ├── link_rendogl.py         # place renderer COFF sections and check the PE
+│   ├── rendogl_pe.py           # renderer PE layout, headers, imports and export
 │   └── verify_rendogl.py       # check function operands at original addresses
 └── build/                      # gitignored: compiled COFF .obj files
 ```
@@ -85,6 +89,8 @@ From `shine-rust/decomp/`:
 python3 scripts/build.py --no-warm            # all targets
 python3 scripts/build.py --target ShineEng --no-warm
 python3 scripts/verify_shineeng.py             # resolve COFF fixups at original VAs
+python3 scripts/verify_rendogl.py
+python3 scripts/link_rendogl.py --partial      # compare all assigned file bytes
 python3 scripts/diff_func.py                  # all targets
 python3 scripts/diff_func.py --target RendD3D8 -v
 python3 scripts/diff_func.py --write-progress # updates all targets in progress.json
@@ -139,17 +145,25 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **1,261 / 1,339** tracked functions matched | **181,819 / 225,912** bytes in matched functions (80.5%) | **203,280 / 225,912** masked bytes (90.0%).
+**RendOGL:** **1,295 / 1,380** tracked functions matched | **189,261 / 242,112** bytes in matched functions (78.2%) | **213,419 / 242,112** masked bytes (88.1%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
-After rebuilding, run `python3 scripts/verify_rendogl.py` to check matched functions at the original addresses. Only the individual addresses in `PENDING` are skipped. `--all` includes unfinished functions and exits nonzero while any comparison fails. `--unit qgl_log` checks every function in a single unit. The verifier resolves COFF calls, local labels, jump tables, imports and globals, checks literal contents at the addresses used in the DLL, and compares mapped VC6 handler thunks and FuncInfo records separately. It checks rebasing sites against the PE HIGHLOW directory using `pe_relocations.py`. The linker layout, remaining global data, shared RTTI and PE headers still need independent reconstruction. Run `python3 scripts/test-verify-rendogl.py` for positive and negative tests.
+After rebuilding, run `python3 scripts/verify_rendogl.py` to check matched functions at the original addresses. Only the individual addresses in `PENDING` are skipped. `--all` includes unfinished functions and exits nonzero while any comparison fails. `--unit qgl_log` checks every function in a single unit. The verifier resolves COFF calls, local labels, jump tables, imports and globals, checks literal contents at the addresses used in the DLL, and compares mapped VC6 handler thunks, FuncInfo records and SEH scope tables separately. It checks rebasing sites against the PE HIGHLOW directory using `pe_relocations.py`.
+
+`link_rendogl.py` constructs a sparse PE from the objects, layout manifests and toolchain metadata before opening the reference for comparison. It generates the headers, six section descriptors, nine DLL import lists, import jumps and export directory. The unprefixed `data` section maps RVA `0x580000` to file offset `0xaf000`; `.reloc` starts at file offset `0xc0000`. Literal placement uses decorated symbols with site overrides for duplicate strings. `--partial --gaps <new-file>` writes unassigned file ranges as JSON. The relocation directory requires the complete set of fixups. `--output <new-file>` refuses to write a DLL until every byte and all 29,708 HIGHLOW entries agree. Run `python3 scripts/test-verify-rendogl.py` and `python3 scripts/test-link-rendogl.py` for regression tests.
 
 ### Renderer startup and shared data
 
 The only named export is `PackageRenderConstructor` (ordinal 1, `0x2007c570`). `factory.cpp` and `renderer_core.cpp` reproduce allocation, initialization and cleanup. The verifier checks the export definition, four lightmap slots and both 87-slot renderer tables. For pending methods it resolves names against `progress/RendOGL-vtables.csv`; a verified table does not imply a verified implementation of each entry. `renderer_cvars.cpp` defines 131 descriptors in storage order and visits them in registration order. Their 5,240 data bytes include 262 pointers to checked string literals.
 
-The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the complete table, including the two null sentinels, at `0x2009c000`. VC6 `/Ob2` combines construction and exit registration for the early registries. The later resource and name arrays have separate helpers. The type behind the empty initializer at `0x2002d490` is unknown. Several destructors share an address; the verifier checks the folded copies separately and counts the function once.
+The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the complete table, including the two null sentinels, at `0x2009c000`. VC6 `/Ob2` combines construction and exit registration for the early registries. The later resource and name arrays have separate helpers. The particle collision vector is the inferred owner of the empty initializer at `0x2002d490`; its single `ret` cannot identify the type. Several destructors share an address; the verifier checks the folded copies separately and counts the function once.
+
+`renderer_crt_start.cpp` and `renderer_crt_arrays.cpp` compile the shared VC6 runtime source with `/O1 /G5 /Gy`. The renderer's `DllMain` disables thread callbacks on process attach when there is no raw entry callback. The three SEH tables at `0x200957b0`–`0x200957db` reference labels inside the array routines. The unwind filter uses the parent's EBP, and its C++ exception path jumps through the `terminate` import. `renderer_rtti.cpp` uses `/GR` to emit the `type_info` hierarchy, locator and deleting destructor. The stack probe remains external.
+
+### Particle effects and patch helpers
+
+`ogl_particle.h` separates the 664-byte clone copy from the pool pointers and frame stamp. The verifier checks the spray's 16 virtual slots, seven parser tables, pool initialization, allocating clone, destruction, stage defaults, movement stages, collision handling, culling and point/line drawing. The copy constructor, collision parser, motion, spawn, billboard drawing and once-per-frame update still differ. The patch-grid transpose, plane comparison, winding bounds and IPL resize helper match. Grid subdivision, coincident-row removal and software resampling remain pending.
 
 `names.cpp` reproduces the predefined `None` entry, sentinel and reflected CRC-32 table. The verifier compares their 1,176 bytes and both double constants used by `random_fraction.cpp`. Separate compilation keeps the two x87 divisions and the calls from `random_tree.cpp`. Both lazy child allocations have exception cleanup paths that call the renderer's `operator delete`.
 

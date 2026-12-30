@@ -99,12 +99,15 @@ extern OGLRenderer* g_pActive_renderer;
 extern CLightOGL* g_pLightmap_manager;
 extern uint g_texture_upload_pixel_format;
 extern int g_nMax_texture_size;
+extern int* g_pCpu_info;
 extern struct OGLBspModel* g_pBsp_world;
 OGLTextureInfo* __cdecl CreateOrUpdateTextureFromPixels(char*, int, uint, uint, uchar*, int,
                                                        uint, OGLTextureInfo*, uint);
 OGLTextureInfo* __cdecl LoadTextureFromArchiveOrImage(char*, uint, int, uint, int, uint);
 OGLTextureInfo* __cdecl LoadIndexedTextureFromArchive(char*, uint, int, uint, int);
 void __cdecl UpdateRgbaTextureWithMipmaps(uchar*, int, int);
+void __cdecl ResizeFourChannelImageWithIPL(void*, int, int, void*, int, int);
+void __cdecl ResampleTextureRgba(uint*, int, int, uint*, int, int);
 void __cdecl UploadIndexedTextureWithMipmaps(uint, OGLTextureInfo*, uchar*, int);
 void __cdecl UploadGeneratedRgbaTextureWithMipmaps(uchar*, int, int, int, int, float, int, int);
 void __cdecl SelectGlobalTextureUnitCached(int);

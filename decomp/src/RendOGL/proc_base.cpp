@@ -19,14 +19,22 @@ extern uchar g_abSparkHeatSinTable[256];
 extern uchar g_abProcedureRandomTable[512];
 extern uint g_dwProcedureRandomIndex;
 
-extern void* g_pWaterKernelPixelData;
-extern void* g_pWaterKernelSimBuffer;
-extern uchar* g_pWaterKernelColorLookup;
-extern uchar* g_pWaterKernelWaveLookup;
-extern int g_nWaterKernelHalfWidth;
-extern int g_nWaterKernelHalfHeight;
-extern void* DAT_20580018;
-extern int g_nWaterKernelSimByteSize;
+// The unprefixed data segment starts with the shared kernel arguments.
+// Each parity keeps its own last key and destination for operand updates.
+#pragma data_seg("data")
+void* g_pWaterKernelPixelData = 0;
+void* g_pWaterKernelSimBuffer = 0;
+uchar* g_pWaterKernelWaveLookup = 0;
+uchar* g_pWaterKernelColorLookup = 0;
+int g_nWaterKernelHalfWidth = 0;
+int g_nWaterKernelHalfHeight = 0;
+void* g_pWaterKernelKey = 0;
+void* g_pWaterKernelEvenKey = 0;
+void* g_pWaterKernelOddKey = 0;
+void* g_pWaterKernelEvenPixels = 0;
+void* g_pWaterKernelOddPixels = 0;
+int g_nWaterKernelSimByteSize = 0;
+#pragma data_seg()
 
 extern void __cdecl RunPatchedWaterKernelEvenFrame(void);
 extern void __cdecl RunPatchedWaterKernelOddFrame(void);
@@ -86,7 +94,7 @@ extern "C" void __cdecl DispatchWaterSimulationKernel(
     g_nWaterKernelHalfWidth = width >> 1;
     g_nWaterKernelHalfHeight = height >> 1;
     g_nWaterKernelSimByteSize = g_nWaterKernelHalfHeight * g_nWaterKernelHalfWidth * 2;
-    DAT_20580018 = pixel_data;
+    g_pWaterKernelKey = pixel_data;
     if (sim_frame & 1)
         RunPatchedWaterKernelOddFrame();
     else

@@ -1,26 +1,7 @@
-#include "ogl_types.h"
+#include "ogl_particle.h"
+#include "ogl_color.h"
 
-struct OGLParticleMotionConfig {
-    float yaw, yaw_variation, pitch, pitch_variation, speed, speed_variation;
-    int lifetime, lifetime_variation;
-    float color[4], color_variation[4], target[4], target_variation[4];
-    float velocity_increment[3];
-    uchar pad_6c[0xb4];
-};
-
-struct OGLParticleSprayData {
-    OGLParticleMotionConfig primary;
-    float position[3], position_variation[3];
-    struct OGLParticle* head;
-    int capacity, secondary_capacity, active, secondary_active;
-    int emits, variation, collision_mode;
-    float plane_axis[3], plane_offset[3];
-    OGLParticleMotionConfig secondary;
-    int secondary_multiplier;
-    float duration;
-    uchar tail[20];
-};
-typedef char CheckParticleSprayData[sizeof(OGLParticleSprayData) == 684 ? 1 : -1];
+OGLParticleSprayData::Secondary::Secondary() {}
 
 extern "C" {
 int __stdcall InitializeParticleStageDefaults(OGLParticleSprayData* data) {
@@ -39,22 +20,10 @@ int __stdcall InitializeParticleStageDefaults(OGLParticleSprayData* data) {
     data->emits = 100;
     stage.lifetime = 60;
     stage.lifetime_variation = 15;
-    stage.color[0] = .6f;
-    stage.color[1] = .6f;
-    stage.color[2] = .8f;
-    stage.color[3] = 1;
-    stage.color_variation[0] = .1f;
-    stage.color_variation[1] = .1f;
-    stage.color_variation[2] = .1f;
-    stage.color_variation[3] = .1f;
-    stage.target[0] = 0;
-    stage.target[1] = 0;
-    stage.target[2] = .8f;
-    stage.target[3] = .1f;
-    stage.target_variation[0] = .1f;
-    stage.target_variation[1] = .1f;
-    stage.target_variation[2] = .2f;
-    stage.target_variation[3] = .1f;
+    *(OGLColorRGBA*)stage.color = OGLColorRGBA(.6f, .6f, .8f, 1);
+    *(OGLColorRGBA*)stage.color_variation = OGLColorRGBA(.1f, .1f, .1f, .1f);
+    *(OGLColorRGBA*)stage.target = OGLColorRGBA(0, 0, .8f, .1f);
+    *(OGLColorRGBA*)stage.target_variation = OGLColorRGBA(.1f, .1f, .2f, .1f);
     stage.velocity_increment[0] = 0;
     stage.velocity_increment[1] = 0;
     stage.velocity_increment[2] = -.001f;

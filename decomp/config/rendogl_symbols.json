@@ -3523,7 +3523,9 @@
         { "name": "OGLProceduralBranch::SetProceduralBranchParam38", "symbol": "?SetProceduralBranchParam38@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023160", "end_va": "0x20023173" },
         { "name": "OGLProceduralBranch::SetProceduralBranchParam48", "symbol": "?SetProceduralBranchParam48@OGLProceduralBranch@@QAEXPAH@Z", "va": "0x20023180", "end_va": "0x20023193" },
         { "name": "OGLProceduralBranch::SetProceduralBranchAngle", "symbol": "?SetProceduralBranchAngle@OGLProceduralBranch@@QAEXPAM@Z", "va": "0x200231a0", "end_va": "0x200231b3" },
-        { "name": "OGLProceduralBranch::InvokeSlot8WithOffset2c", "symbol": "?InvokeSlot8WithOffset2c@OGLProceduralBranch@@QAEXPAPAX@Z", "va": "0x200231c0", "end_va": "0x200231d2" }
+        { "name": "OGLProceduralBranch::InvokeSlot8WithOffset2c", "symbol": "?InvokeSlot8WithOffset2c@OGLProceduralBranch@@QAEXPAPAX@Z", "va": "0x200231c0", "end_va": "0x200231d2" },
+        { "name": "OGLTerrain::InvokeSlot8WithOffset2cAnd8", "symbol": "?InvokeSlot8WithOffset2cAnd8@OGLTerrain@@QAEXPAPAX@Z", "va": "0x20023f30", "end_va": "0x20023f46" },
+        { "name": "OGLRenderElementBase::InvokeSlot8WithZeroFlag", "symbol": "?InvokeSlot8WithZeroFlag@OGLProceduralElement@@UAEXPAX@Z", "va": "0x20023f50", "end_va": "0x20023f5f" }
       ]
     },
     {
@@ -4290,8 +4292,8 @@
       "compiler": "msvc6.4",
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
       "functions": [
-        { "name": "OGLParticleSpray::CheckParticleElementVisible", "symbol": "?CheckParticleElementVisible@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x2002cc80", "end_va": "0x2002cca5" },
-        { "name": "OGLRenderer::RenderParticlePointsOrLines", "symbol": "?RenderParticlePointsOrLines@OGLRenderer@@QAEHPAUOGLParticleStage@@H@Z", "va": "0x20076f50", "end_va": "0x200770f8" }
+        { "name": "OGLParticleSpray::CheckParticleElementVisible", "symbol": "?UpdateStages@OGLParticleSpray@@UAEHPAUOGLEffector@@PAUOGLSceneRenderEntry@@M@Z", "va": "0x2002cc80", "end_va": "0x2002cca5" },
+        { "name": "OGLRenderer::RenderParticlePointsOrLines", "symbol": "?RenderParticlePointsOrLines@OGLRenderer@@UAEHPAUOGLParticleSprayData@@H@Z", "va": "0x20076f50", "end_va": "0x200770f8" }
       ]
     },
     {
@@ -5176,6 +5178,143 @@
       "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/Oy-"],
       "functions": [
         { "name": "OGLInlineBrushModel::CullAndQueueInlineBrushModel", "symbol": "?CullAndQueueInlineBrushModel@OGLInlineBrushModel@@UAEXXZ", "va": "0x2000c160", "end_va": "0x2000c5c4" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/ipl_resize.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "ResizeFourChannelImageWithIPL", "va": "0x20035f70", "end_va": "0x20036006" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/texture_resample.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "ResampleTextureRgba", "va": "0x20059300", "end_va": "0x200599c6" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/patch_grid.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "TransposePatchCollisionGrid", "symbol": "_TransposePatchCollisionGrid@4", "va": "0x20032b60", "end_va": "0x20032d0d" },
+        { "name": "SubdividePatchCollisionGridRows", "symbol": "_SubdividePatchCollisionGridRows@4", "va": "0x20032d10", "end_va": "0x20032f92" },
+        { "name": "RemoveCoincidentPatchGridRows", "symbol": "_RemoveCoincidentPatchGridRows@4", "va": "0x20032fa0", "end_va": "0x20033183" },
+        { "name": "ComparePatchPlanesWithFlip", "symbol": "_ComparePatchPlanesWithFlip@12", "va": "0x20033a10", "end_va": "0x20033b0d" },
+        { "name": "ComputeWindingBounds", "symbol": "_ComputeWindingBounds@12", "va": "0x20035b40", "end_va": "0x20035bc8" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/renderer_crt_start.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O1", "/G5", "/Gy"],
+      "functions": [
+        { "name": "MsvcRegisterOnExitCallback", "symbol": "_RegisterDllExit", "va": "0x2008b63c", "end_va": "0x2008b668" },
+        { "name": "MsvcAtExit", "symbol": "_atexit", "va": "0x2008b668", "end_va": "0x2008b67a" },
+        { "name": "MsvcDllCrtAttachDetach", "symbol": "__CRT_INIT@12", "va": "0x2008b838", "end_va": "0x2008b8e3" },
+        { "name": "entry", "symbol": "__DllMainCRTStartup@12", "va": "0x2008b8e3", "end_va": "0x2008b980" },
+        { "name": "DllDisableThreadNotificationsOnAttach", "symbol": "_DllMain@12", "va": "0x2008b9ba", "end_va": "0x2008b9da", "align_next": 16 }
+      ]
+    },
+    {
+      "source": "src/RendOGL/renderer_crt_arrays.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O1", "/G5", "/Gy"],
+      "functions": [
+        { "name": "MsvcConstructArrayWithUnwind", "symbol": "_ConstructArray@20", "va": "0x2008b6af", "end_va": "0x2008b731", "seh": "0x200957b0" },
+        { "name": "MsvcDestructArrayWithUnwind", "symbol": "_DestroyArray@16", "va": "0x2008b731", "end_va": "0x2008b7b1", "seh": "0x200957c0" },
+        { "name": "MsvcDestructArrayReverse", "symbol": "_UnwindArray@16", "va": "0x2008b7b1", "end_va": "0x2008b80f", "seh": "0x200957d0" },
+        { "name": "FilterArrayException", "symbol": "_FilterArrayException", "va": "0x2008b80f", "end_va": "0x2008b825", "align_next": 2 }
+      ]
+    },
+    {
+      "source": "src/RendOGL/renderer_rtti.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O1", "/G5", "/GR"],
+      "functions": [
+        { "name": "type_info::DeleteMsvcTypeInfo", "symbol": "??_Gtype_info@@UAEPAXI@Z", "va": "0x2008b600", "end_va": "0x2008b61c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_movement.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLParticleSpray::ParseParticleWaveMovement", "symbol": "?ParseParticleWaveMovement@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAD@Z", "va": "0x2002e860", "end_va": "0x2002e90c" },
+        { "name": "OGLParticleSpray::ParseParticleWhirlMovement", "symbol": "?ParseParticleWhirlMovement@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAD@Z", "va": "0x2002e910", "end_va": "0x2002e9bc" },
+        { "name": "OGLParticleSpray::ParseParticleSqueezeMovement", "symbol": "?ParseParticleSqueezeMovement@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAD@Z", "va": "0x2002e9c0", "end_va": "0x2002ea6c" },
+        { "name": "OGLParticleSpray::ParseParticleMovementStage", "symbol": "?ParseParticleMovementStage@OGLParticleSpray@@QAEHPAUOGLEffector@@PAUOGLParticleMovementStage@@PAUOGLParticleMotionConfig@@PAD@Z", "va": "0x2002ea70", "end_va": "0x2002ec4a" },
+        { "name": "OGLParticleSpray::ParseParticleCollisionParameters", "symbol": "?ParseParticleCollisionParameters@OGLParticleSpray@@QAEXPAUOGLEffector@@PAUOGLParticleSprayData@@PAD2@Z", "va": "0x2002ec50", "end_va": "0x2002ee54" },
+        { "name": "OGLParticleSpray::ParseParticleStageParameters", "symbol": "?ParseParticleStageParameters@OGLParticleSpray@@QAEXPAUOGLEffector@@PAUOGLParticleMotionConfig@@PAD@Z", "va": "0x2002ee60", "end_va": "0x2002f228" },
+        { "name": "OGLParticleSpray::ParseParticleSprayParameters", "symbol": "?ParseParameters@OGLParticleSpray@@UAEHPAUOGLEffector@@PAD@Z", "va": "0x2002f240", "end_va": "0x2002f3fc" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_lifetime.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2", "/EHsc-"],
+      "functions": [
+        { "name": "OGLParticleSprayRenderElement::DestructParticleSpray", "symbol": "??1OGLParticleSpray@@UAE@XZ", "va": "0x2002c540", "end_va": "0x2002c5a7" },
+        { "name": "OGLParticleSpray::ConstructParticleSprayClone", "symbol": "??0OGLParticleSpray@@QAE@ABU0@@Z", "va": "0x2002c5b0", "end_va": "0x2002c7c2" },
+        { "name": "OGLParticleSpray::InitializeParticleSprayPools", "symbol": "?InitializeParticleSprayPools@OGLParticleSpray@@QAEHXZ", "va": "0x2002c7d0", "end_va": "0x2002c993" },
+        { "name": "OGLParticleSpray::AllocateParticleSprayClone", "symbol": "?CloneRenderElementBase@OGLParticleSpray@@UAEPAUOGLClientEffect@@XZ", "va": "0x2002f640", "end_va": "0x2002f6a0" },
+        { "name": "OGLParticleSprayRenderElement::DeleteParticleSpray", "symbol": "??_GOGLParticleSpray@@UAEPAXI@Z", "va": "0x2002f6a0", "end_va": "0x2002f6be" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_update.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Ob2"],
+      "functions": [
+        { "name": "OGLParticleSpray::UpdateAndCullParticleSpray", "symbol": "?Slot0c@OGLParticleSpray@@UAEHI@Z", "va": "0x2002caa0", "end_va": "0x2002cc75" },
+        { "name": "ApplyParticleMovementStages", "va": "0x2002d380", "end_va": "0x2002d48f" },
+        { "name": "OGLParticleSpray::UpdateParticleSprayOncePerFrame", "symbol": "?UpdateParticleSprayOncePerFrame@OGLParticleSpray@@QAEHPAUOGLParticleSprayData@@@Z", "va": "0x2002dc90", "end_va": "0x2002dd6c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_collision.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLParticleSpray::UpdateParticleAndHandleCollision", "symbol": "?UpdateParticleAndHandleCollision@OGLParticleSpray@@QAEHPAUOGLParticle@@PAUOGLParticleSprayData@@@Z", "va": "0x2002ccb0", "end_va": "0x2002d05c" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_spawn.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "OGLParticleSpray::SpawnParticleFromPool", "symbol": "?SpawnParticleFromPool@OGLParticleSpray@@QAEHPAUOGLParticleSprayData@@PAUOGLParticleMotionConfig@@@Z", "va": "0x2002d4a0", "end_va": "0x2002dc88" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_render.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX", "/Oy-"],
+      "functions": [
+        { "name": "OGLParticleSpray::RenderParticleSpray", "symbol": "?Slot04@OGLParticleSpray@@UAEXXZ", "va": "0x2002dd70", "end_va": "0x2002e706" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/particle_motion.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "AdvanceParticleMotion", "va": "0x2002d060", "end_va": "0x2002d374" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/video_activation.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "ReturnThisPointerStub2", "symbol": "@ReturnThisPointerStub2@4", "va": "0x20046860", "end_va": "0x20046863" },
+        { "name": "FreeNvidiaRenderBuffers", "va": "0x2006f590", "end_va": "0x2006f5f0" },
+        { "name": "OGLRenderer::HandleFullscreenActivationChange", "symbol": "?HandleFullscreenActivationChange@OGLRenderer@@UAEHH@Z", "va": "0x2007b050", "end_va": "0x2007b0c7" }
       ]
     }
   ]
