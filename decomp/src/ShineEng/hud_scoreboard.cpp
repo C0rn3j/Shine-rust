@@ -360,6 +360,16 @@ void ScreenHud::DrawVelocity(HudRect* viewport) {
     AdvanceGraph(viewport);
 }
 
+extern "C" {
+// Inferred HUD coordinates at 0x1016f748. No direct references identified.
+int g_hudRowPoints[9][2] = {
+    {6, 22}, {22, 22}, {35, 22}, {49, 22}, {64, 22},
+    {77, 22}, {91, 22}, {105, 22}, {119, 22}
+};
+int g_fpsFrames = 1;
+float g_lastFpsTime = -1;
+}
+
 static DigitRect largeDigits[] = {
     {172,30,19,16}, {1,30,19,16}, {20,30,19,16}, {39,30,19,16},
     {58,30,19,16}, {77,30,19,16}, {96,30,19,16}, {115,30,19,16},
@@ -887,8 +897,8 @@ struct HudWeaponInfo { int fields00[15], ammo, fields40[9]; };
 extern "C" {
 extern HudWeaponInfo g_hudWeaponInfo[];
 extern short g_hudAmmo[], g_hudFrags;
-extern int g_hudBlink, g_fpsFrames;
-extern float g_blinkTime, g_lastFpsTime, g_hudFps, g_matchStart;
+extern int g_hudBlink;
+extern float g_blinkTime, g_hudFps, g_matchStart;
 extern NetworkCvar g_cvar_TimeLimit, g_cvar_FragLimit, g_cvar_CaptureLimit;
 extern NetworkCvar g_cvar_PointsOfVictory, g_cvar_sv_ScoreBlue, g_cvar_sv_ScoreRed;
 extern NetworkCvar g_cvar_scr_drawfps;

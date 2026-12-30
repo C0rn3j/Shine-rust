@@ -45,20 +45,14 @@ NetworkCvar g_cvar_Paused = {"Paused", "0"};
 
 int g_nApp_active = 1;
 int g_ringImage = -1, g_crosshairImage = -1;
-// Inferred coordinate pairs in the HUD data. No direct code references
-// identified for these two tables or the index between the chat globals.
+// Inferred coordinate pairs. No direct code references identified for
+// this table or the index between the chat globals.
 int g_hudPanelPoints[4][3][2] = {
     {{4, 8}, {230, 10}, {210, 10}},
     {{4, 98}, {230, 100}, {210, 100}},
     {{-23, 8}, {230, 10}, {210, 10}},
     {{-23, 98}, {230, 100}, {210, 100}}
 };
-int g_hudRowPoints[9][2] = {
-    {6, 22}, {22, 22}, {35, 22}, {49, 22}, {64, 22},
-    {77, 22}, {91, 22}, {105, 22}, {119, 22}
-};
-int g_fpsFrames = 1;
-float g_lastFpsTime = -1;
 int g_skipChatKey = 1, g_hudIndex16f870 = -1, g_radioRecipient = -1;
 char g_loadingAreaMask[] = {-1,-1,-1,-1,-1,-1,-1,-1};
 

@@ -548,6 +548,17 @@ static inline void AppendObjective(ShineIntrusiveLink* link, ShineIntrusiveLink*
     link->next->prev = link;
 }
 
+// Copy the main objective pointer by value so VC6 loads it before
+// extracting the two signed priority fields.
+struct IdealObjectiveRef {
+    CIdealObjective* objective;
+};
+
+static inline IdealObjectiveRef ReadMainObjective(const CIdealWorld* world) {
+    IdealObjectiveRef current = { world->mainObjective };
+    return current;
+}
+
 CIdealObjective* CIdealWorld::AIFindOrCreateObjective(char* name, float priority, int mode, CIdealObject* parent) {
     ShineIntrusiveLink* head = &buckets[3];
     CIdealObjective* obj = 0;
@@ -586,7 +597,7 @@ CIdealObjective* CIdealWorld::AIFindOrCreateObjective(char* name, float priority
         break;
     case 1:
         AppendObjective(&obj->bucketLink, head);
-        if (obj->priority >= mainObjective->priority) {
+        if (obj->priority >= ReadMainObjective(this).objective->priority) {
             path.stuck = -1;
             mainObjective = obj;
             if (!parent) obj->prevMainGoal = mainObjective;

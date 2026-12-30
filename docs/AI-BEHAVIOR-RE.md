@@ -224,6 +224,15 @@ also requires a player state.
 
 ### Frame and objective lifetime (static analysis)
 
+[`AIFindOrCreateObjective`](../decomp/src/ShineEng/ideal_frame.cpp)
+(`100d2410`) reuses a case-insensitive name match in bucket 3. Mode 1
+replaces the main objective on equal or higher signed priority. With no
+parent, it assigns `mainObjective` before saving `prevMainGoal`, so that
+link points back to the new objective. Mode 2 always replaces the main
+objective and, with no parent, saves the previous one first. In either
+mode a supplied parent goes into `prevGoal` and clears `prevMainGoal`
+when the objective takes over.
+
 [ThinkIdealWorldFrame](../decomp/src/ShineEng/ideal_think.cpp) (`0x100cd300`)
 resets inputs and processes perception once per frame. Each pass resets the
 operation pool, runs the main objective's autorun callback when present,

@@ -2263,7 +2263,6 @@
     "_g_eeControlLine": "0x10341da4",
     "__imp___strupr": "0x1015614c",
     "?SearchIdealWaypointGraph@CReferenceMap@@QAEPAUCWaypointNode@@PAMPAU2@PAUCEntity@@PAED@Z": "0x100ff270",
-    "?AIFindOrCreateObjective@CIdealWorld@@QAEPAUCIdealObjective@@PADMHPAUCIdealObject@@@Z": "0x100d2410",
     "_g_consoleValueX": "0x1046a31c",
     "_g_consoleValueWidth": "0x1046a318",
     "_g_consoleDownFrames": "0x10198de8",

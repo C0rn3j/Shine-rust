@@ -58,28 +58,12 @@ double __cdecl sqrt(double);
 
 extern "C" {
 extern NetworkCvar g_cvar_new_game_test;
-static char sv_maxvelocityName[] = "sv_maxvelocity";
-static char sv_maxvelocityDefault[] = "2000";
-NetworkCvar g_cvar_sv_maxvelocity = {sv_maxvelocityName, sv_maxvelocityDefault, 0};
-
-static char sv_gravityName[] = "sv_gravity";
-static char sv_gravityDefault[] = "800";
-NetworkCvar g_cvar_sv_gravity = {sv_gravityName, sv_gravityDefault, 516};
-
-static char sv_nostepName[] = "sv_nostep";
-NetworkCvar g_cvar_sv_nostep = {sv_nostepName, "0", 0};
-
-static char sv_laddercontrolName[] = "sv_laddercontrol";
-static char sv_laddercontrolDefault[] = "0.33";
-NetworkCvar g_cvar_sv_laddercontrol = {sv_laddercontrolName, sv_laddercontrolDefault, 0};
-
-static char sv_floor_stopvelocityName[] = "sv_floor_stopvelocity";
-static char sv_floor_stopvelocityDefault[] = "100";
-NetworkCvar g_cvar_sv_floor_stopvelocity = {sv_floor_stopvelocityName, sv_floor_stopvelocityDefault, 0};
-
-static char sv_SpeedName[] = "sv_Speed";
-static char sv_SpeedDefault[] = "320";
-NetworkCvar g_cvar_sv_Speed = {sv_SpeedName, sv_SpeedDefault, 0};
+NetworkCvar g_cvar_sv_maxvelocity = {"sv_maxvelocity", "2000", 0};
+NetworkCvar g_cvar_sv_gravity = {"sv_gravity", "800", 516};
+NetworkCvar g_cvar_sv_nostep = {"sv_nostep", "0", 0};
+NetworkCvar g_cvar_sv_laddercontrol = {"sv_laddercontrol", "0.33", 0};
+NetworkCvar g_cvar_sv_floor_stopvelocity = {"sv_floor_stopvelocity", "100", 0};
+NetworkCvar g_cvar_sv_Speed = {"sv_Speed", "320", 0};
 
 extern NetworkCvar g_cvar_w_sonicmaxdamage;
 extern NetworkCvar g_cvar_w_sonicinitdamageradius;

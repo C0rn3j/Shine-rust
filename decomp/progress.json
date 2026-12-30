@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "636c2a4aa6667b5011d447ceafb2e907a84cdfc5",
+  "revision": "6a28b7084c3e2874baa9fdf8bf78376ccb9df23d",
   "targets": [
     {
       "name": "RendOGL",
@@ -65633,6 +65633,18 @@
               "raw_matched_bytes": 392,
               "masked_matched_bytes": 453,
               "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CIdealWorld::AIFindOrCreateObjective",
+              "va": "0x100d2410",
+              "end_va": "0x100d272c",
+              "orig_bytes": 796,
+              "comp_bytes": 796,
+              "raw_matched_bytes": 733,
+              "masked_matched_bytes": 796,
+              "reloc_bytes": 76,
               "exact": true,
               "status": "match"
             },

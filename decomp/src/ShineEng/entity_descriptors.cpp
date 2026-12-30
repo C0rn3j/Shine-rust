@@ -141,21 +141,6 @@ ShineTypedFieldDescriptor itemFields[] = {
     {0, 0, 41}
 };
 
-ShineTypedFieldDescriptor botFields[] = {
-    {"mangle", 0x5c, 5},
-    {"team", 0x394, 2},
-    {0, 0, 41}
-};
-
-ShineTypedFieldDescriptor botSaveFields[] = {
-    {"LastCheckPARTIALGROUND_Time", 0x4ec, 2},
-    {"BotInterfaceNum", 0x4f0, 0},
-    {"bot_skill", 0x4fc, 2},
-    {"bot_plan", 0x500, 0},
-    {"bot_action", 0x504, 0},
-    {0, 0, 41}
-};
-
 ShineTypedFieldDescriptor movedSaveFields[] = {
     {"init_angles", 0x468, 5},
     {"rotation_angle", 0x474, 2},

@@ -34239,12 +34239,12 @@
       ],
       "data": [
         {
-          "symbol": "_sv_maxvelocityName",
+          "symbol": "??_C@_0P@NFJM@sv_maxvelocity?$AA@",
           "va": "0x10173540",
           "size": 15
         },
         {
-          "symbol": "_sv_maxvelocityDefault",
+          "symbol": "??_C@_04JCBD@2000?$AA@",
           "va": "0x10173538",
           "size": 5
         },
@@ -34254,12 +34254,12 @@
           "size": 40
         },
         {
-          "symbol": "_sv_gravityName",
+          "symbol": "??_C@_0L@GIJ@sv_gravity?$AA@",
           "va": "0x1017352c",
           "size": 11
         },
         {
-          "symbol": "_sv_gravityDefault",
+          "symbol": "??_C@_03LHGB@800?$AA@",
           "va": "0x10173528",
           "size": 4
         },
@@ -34269,7 +34269,7 @@
           "size": 40
         },
         {
-          "symbol": "_sv_nostepName",
+          "symbol": "??_C@_09BDEA@sv_nostep?$AA@",
           "va": "0x1017350c",
           "size": 10
         },
@@ -34279,12 +34279,12 @@
           "size": 40
         },
         {
-          "symbol": "_sv_laddercontrolName",
+          "symbol": "??_C@_0BB@ODNN@sv_laddercontrol?$AA@",
           "va": "0x101734f8",
           "size": 17
         },
         {
-          "symbol": "_sv_laddercontrolDefault",
+          "symbol": "??_C@_04EBFJ@0?433?$AA@",
           "va": "0x101734f0",
           "size": 5
         },
@@ -34294,12 +34294,12 @@
           "size": 40
         },
         {
-          "symbol": "_sv_floor_stopvelocityName",
+          "symbol": "??_C@_0BG@NJP@sv_floor_stopvelocity?$AA@",
           "va": "0x101734d8",
           "size": 22
         },
         {
-          "symbol": "_sv_floor_stopvelocityDefault",
+          "symbol": "??_C@_03HFMC@100?$AA@",
           "va": "0x1016e10c",
           "size": 4
         },
@@ -34309,12 +34309,12 @@
           "size": 40
         },
         {
-          "symbol": "_sv_SpeedName",
+          "symbol": "??_C@_08KJEM@sv_Speed?$AA@",
           "va": "0x1017351c",
           "size": 9
         },
         {
-          "symbol": "_sv_SpeedDefault",
+          "symbol": "??_C@_03PMLK@320?$AA@",
           "va": "0x10173518",
           "size": 4
         },
@@ -41114,6 +41114,12 @@
           "va": "0x100d1d40",
           "end_va": "0x100d1f05",
           "symbol": "?ProcessIdealObjectActionQueue@CIdealWorld@@QAEXXZ"
+        },
+        {
+          "name": "CIdealWorld::AIFindOrCreateObjective",
+          "va": "0x100d2410",
+          "end_va": "0x100d272c",
+          "symbol": "?AIFindOrCreateObjective@CIdealWorld@@QAEPAUCIdealObjective@@PADMHPAUCIdealObject@@@Z"
         },
         {
           "name": "CIdealWorld::ResetBotNavigationTargets",
@@ -57835,6 +57841,21 @@
       ],
       "data": [
         {
+          "symbol": "_g_hudRowPoints",
+          "va": "0x1016f748",
+          "size": 72
+        },
+        {
+          "symbol": "_g_fpsFrames",
+          "va": "0x1016f790",
+          "size": 4
+        },
+        {
+          "symbol": "_g_lastFpsTime",
+          "va": "0x1016f794",
+          "size": 4
+        },
+        {
           "symbol": "__real@4@bfff8000000000000000",
           "va": "0x10156370",
           "size": 4
@@ -67644,41 +67665,6 @@
           "symbol": "??_C@_0P@MLGG@Int_Item_Count?$AA@",
           "va": "0x10177a28",
           "size": 15
-        },
-        {
-          "symbol": "_botFields",
-          "va": "0x10177d70",
-          "size": 60
-        },
-        {
-          "symbol": "_botSaveFields",
-          "va": "0x10177db0",
-          "size": 120
-        },
-        {
-          "symbol": "??_C@_0L@KEOJ@bot_action?$AA@",
-          "va": "0x10177e28",
-          "size": 11
-        },
-        {
-          "symbol": "??_C@_08GPCM@bot_plan?$AA@",
-          "va": "0x10177e34",
-          "size": 9
-        },
-        {
-          "symbol": "??_C@_09HDJK@bot_skill?$AA@",
-          "va": "0x10177e40",
-          "size": 10
-        },
-        {
-          "symbol": "??_C@_0BA@GKIM@BotInterfaceNum?$AA@",
-          "va": "0x10177e4c",
-          "size": 16
-        },
-        {
-          "symbol": "??_C@_0BM@CKHA@LastCheckPARTIALGROUND_Time?$AA@",
-          "va": "0x10177e5c",
-          "size": 28
         },
         {
           "symbol": "_movedSaveFields",
@@ -83828,6 +83814,51 @@
           "symbol": "??_C@_06FIMD@Gregor?$AA@",
           "va": "0x10177f44",
           "size": 7
+        },
+        {
+          "symbol": "??_C@_06KLA@mangle?$AA@",
+          "va": "0x10176630",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_04CJJD@team?$AA@",
+          "va": "0x10176648",
+          "size": 5
+        },
+        {
+          "symbol": "_botFields",
+          "va": "0x10177d70",
+          "size": 60
+        },
+        {
+          "symbol": "_botSaveFields",
+          "va": "0x10177db0",
+          "size": 120
+        },
+        {
+          "symbol": "??_C@_0L@KEOJ@bot_action?$AA@",
+          "va": "0x10177e28",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_08GPCM@bot_plan?$AA@",
+          "va": "0x10177e34",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_09HDJK@bot_skill?$AA@",
+          "va": "0x10177e40",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0BA@GKIM@BotInterfaceNum?$AA@",
+          "va": "0x10177e4c",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BM@CKHA@LastCheckPARTIALGROUND_Time?$AA@",
+          "va": "0x10177e5c",
+          "size": 28
         }
       ]
     },
@@ -88183,21 +88214,6 @@
           "symbol": "_g_hudPanelPoints",
           "va": "0x1016f6e0",
           "size": 96
-        },
-        {
-          "symbol": "_g_hudRowPoints",
-          "va": "0x1016f748",
-          "size": 72
-        },
-        {
-          "symbol": "_g_fpsFrames",
-          "va": "0x1016f790",
-          "size": 4
-        },
-        {
-          "symbol": "_g_lastFpsTime",
-          "va": "0x1016f794",
-          "size": 4
         },
         {
           "symbol": "_g_skipChatKey",
