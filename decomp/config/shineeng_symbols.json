@@ -36771,6 +36771,2030 @@
           "size": 10
         }
       ]
+    },
+    {
+      "source": "src/ShineEng/entity_objects.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CSBoxObject::ConstructCSBoxObject",
+          "va": "0x10060040",
+          "end_va": "0x10060052",
+          "symbol": "??0CSAnyThingObject@@QAE@XZ"
+        },
+        {
+          "name": "CEntity::DeletingDestructCSBoxObject",
+          "va": "0x10060090",
+          "end_va": "0x100600ae",
+          "symbol": "??_GCSAnyThingObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBoxObject::DestructCSBoxObject",
+          "va": "0x100600b0",
+          "end_va": "0x100600bb",
+          "symbol": "??1CSAnyThingObject@@UAE@XZ"
+        },
+        {
+          "name": "CSBoxObjectConstruct",
+          "va": "0x10060320",
+          "end_va": "0x10060350",
+          "symbol": "??0CSBoxObject@@QAE@XZ"
+        },
+        {
+          "name": "CSBoxObject::CSBoxObjectScalarDeletingDestructor",
+          "va": "0x10060380",
+          "end_va": "0x1006039e",
+          "symbol": "??_GCSBoxObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBoxObjectDestruct",
+          "va": "0x100603a0",
+          "end_va": "0x100603ab",
+          "symbol": "??1CSBoxObject@@UAE@XZ"
+        },
+        {
+          "name": "CSBoxObjectSpawn",
+          "va": "0x100603b0",
+          "end_va": "0x10060477",
+          "symbol": "?OnSpawn@CSBoxObject@@UAEXXZ"
+        },
+        {
+          "name": "GetEntityClassSize4f8",
+          "va": "0x100606e0",
+          "end_va": "0x100606e6",
+          "symbol": "?GetClassSize@CSBoxObject@@UAEHXZ"
+        },
+        {
+          "name": "CSBuhhObject::ConstructBuhhBase",
+          "va": "0x100607b0",
+          "end_va": "0x100607c2",
+          "symbol": "??0CSBuhhObject@@QAE@XZ"
+        },
+        {
+          "name": "CSBuhhObject::DeleteBuhhBase",
+          "va": "0x10060800",
+          "end_va": "0x1006081e",
+          "symbol": "??_GCSBuhhObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBuhhObject::DestructBuhhBase",
+          "va": "0x10060820",
+          "end_va": "0x1006082b",
+          "symbol": "??1CSBuhhObject@@UAE@XZ"
+        },
+        {
+          "name": "CSBuhhObject::InitializeBuhhBaseBounds",
+          "va": "0x10060830",
+          "end_va": "0x100608b3",
+          "symbol": "?OnSpawn@CSBuhhObject@@UAEXXZ"
+        },
+        {
+          "name": "CSBuhhObject::RunBuhhEffectAndRemove",
+          "va": "0x100609a0",
+          "end_va": "0x100609b7",
+          "symbol": "?OnThink@CSBuhhObject@@UAEXXZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhObjectConstruct",
+          "va": "0x10060b20",
+          "end_va": "0x10060b89",
+          "symbol": "??0CSVolumeBuhhObject@@QAE@XZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhObjectDeletingDestructor",
+          "va": "0x10060bc0",
+          "end_va": "0x10060bde",
+          "symbol": "??_GCSVolumeBuhhObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhObjectDestruct",
+          "va": "0x10060be0",
+          "end_va": "0x10060beb",
+          "symbol": "??1CSVolumeBuhhObject@@UAE@XZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhScaleFromRadialTraces",
+          "va": "0x10060dc0",
+          "end_va": "0x10060e22",
+          "symbol": "?VolumeBuhhScaleFromRadialTraces@CSVolumeBuhhObject@@QAEXPAUServerTraceResult@@@Z"
+        },
+        {
+          "name": "CSVolumeBuhhObject::SonicWaveSpawnOrPrepare",
+          "va": "0x10061c00",
+          "end_va": "0x10061cb3",
+          "symbol": "?OnSpawn@CSVolumeBuhhObject@@UAEXXZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhComputeTimeFactor",
+          "va": "0x100628f0",
+          "end_va": "0x1006293e",
+          "symbol": "?VolumeBuhhComputeTimeFactor@CSVolumeBuhhObject@@QAEMXZ"
+        },
+        {
+          "name": "CSVolumeBuhhObject::VolumeBuhhComputeDistanceTimeFactor",
+          "va": "0x10062940",
+          "end_va": "0x100629cb",
+          "symbol": "?VolumeBuhhComputeDistanceTimeFactor@CSVolumeBuhhObject@@QAEMPAM@Z"
+        },
+        {
+          "name": "GetVolumeBuhhClassSize",
+          "va": "0x100629d0",
+          "end_va": "0x100629d6",
+          "symbol": "?GetClassSize@CSVolumeBuhhObject@@UAEHXZ"
+        },
+        {
+          "name": "CSBaseItemObject::CSBaseItemObjectParseFields",
+          "va": "0x10062a90",
+          "end_va": "0x10062ace",
+          "symbol": "?ParseKeyValue@CSBaseItemObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSBaseItemObject::PrintItemCountObjectFieldDescriptors",
+          "va": "0x10062ad0",
+          "end_va": "0x10062af4",
+          "symbol": "?PrintFieldDescriptors@CSBaseItemObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSBaseItemObject::PickupOrActivateItemEntityWrapper",
+          "va": "0x10063030",
+          "end_va": "0x10063047",
+          "symbol": "?Pickup@CSPowerupItemObject@@UAE_NPAUCEntity@@@Z"
+        },
+        {
+          "name": "CSAmmoItemObjectConstruct",
+          "va": "0x100637b0",
+          "end_va": "0x100637c2",
+          "symbol": "??0CSAmmoItemObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObject::CSAmmoItemObjectScalarDeletingDestructor",
+          "va": "0x10063800",
+          "end_va": "0x1006381e",
+          "symbol": "??_GCSAmmoItemObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSAmmoItemObjectDestruct",
+          "va": "0x10063820",
+          "end_va": "0x1006382b",
+          "symbol": "??1CSAmmoItemObject@@UAE@XZ"
+        },
+        {
+          "name": "CSAmmoItemObject::ItemTryPickupAndNotify",
+          "va": "0x10063830",
+          "end_va": "0x100638dc",
+          "symbol": "?Pickup@CSAmmoItemObject@@UAE_NPAUCEntity@@@Z"
+        },
+        {
+          "name": "CSBaseItemObject::ItemInvokePickupCallback",
+          "va": "0x100638e0",
+          "end_va": "0x10063914",
+          "symbol": "?ItemInvokePickupCallback@CSBaseItemObject@@QAE_NPAUCEntity@@H@Z"
+        },
+        {
+          "name": "CSArmorItemObjectConstruct",
+          "va": "0x10063dd0",
+          "end_va": "0x10063de2",
+          "symbol": "??0CSArmorItemObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObject::CSArmorItemObjectScalarDeletingDestructor",
+          "va": "0x10063e20",
+          "end_va": "0x10063e3e",
+          "symbol": "??_GCSArmorItemObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSArmorItemObjectDestruct",
+          "va": "0x10063e40",
+          "end_va": "0x10063e4b",
+          "symbol": "??1CSArmorItemObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObject::ItemPickupTouch",
+          "va": "0x10064030",
+          "end_va": "0x1006414f",
+          "symbol": "?Pickup@CSArmorItemObject@@UAE_NPAUCEntity@@@Z"
+        },
+        {
+          "name": "CSBaseItemObject::CSBaseItemObjectConstruct",
+          "va": "0x100641b0",
+          "end_va": "0x10064218",
+          "symbol": "??0CSBaseItemObject@@QAE@XZ",
+          "eh": {
+            "code": "0x101533f0",
+            "data": "0x10160e68"
+          }
+        },
+        {
+          "name": "CSBaseItemObject::CSBaseItemObjectScalarDeletingDestructor",
+          "va": "0x10064250",
+          "end_va": "0x1006426e",
+          "symbol": "??_GCSBaseItemObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBaseItemObjectDestruct",
+          "va": "0x10064270",
+          "end_va": "0x10064298",
+          "symbol": "??1CSBaseItemObject@@UAE@XZ"
+        },
+        {
+          "name": "ReturnZeroEntityByte100642a0",
+          "va": "0x100642a0",
+          "end_va": "0x100642a5",
+          "symbol": "?Pickup@CSBaseItemObject@@UAE_NPAUCEntity@@@Z"
+        },
+        {
+          "name": "CSMedicalPackObject::ItemHideAndScheduleRespawn",
+          "va": "0x100642b0",
+          "end_va": "0x100642f8",
+          "symbol": "?HideAndScheduleRespawn@CSBaseItemObject@@UAEXM@Z"
+        },
+        {
+          "name": "CSMedicalPackObject::ItemRespawnThink",
+          "va": "0x10064300",
+          "end_va": "0x10064365",
+          "symbol": "?RespawnThink@CSBaseItemObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMedicalPackObject::ItemHandleTouch",
+          "va": "0x10064370",
+          "end_va": "0x1006440c",
+          "symbol": "?OnTouch@CSBaseItemObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "InvokeEntitySlot10064410",
+          "va": "0x10064410",
+          "end_va": "0x10064440",
+          "symbol": "?OnThink@CSBaseItemObject@@UAEXXZ"
+        },
+        {
+          "name": "CSBaseItemObject::GetItemRespawnDelay",
+          "va": "0x10064650",
+          "end_va": "0x10064695",
+          "symbol": "?GetRespawnDelay@CSBaseItemObject@@UAEMM@Z"
+        },
+        {
+          "name": "CEntity::ItemDropToWorld",
+          "va": "0x100646a0",
+          "end_va": "0x10064730",
+          "symbol": "?DropToWorld@CSBaseItemObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMedicalPackObject::ActivateBaseItemOnSpawn",
+          "va": "0x10064730",
+          "end_va": "0x10064756",
+          "symbol": "?ResolveTarget@CSBaseItemObject@@UAEXXZ"
+        },
+        {
+          "name": "GetItemRespawnDurationById",
+          "va": "0x10064760",
+          "end_va": "0x10064805",
+          "symbol": "_GetItemRespawnDurationById"
+        },
+        {
+          "name": "CSBaseItemObject::WriteEntityItemCountFields",
+          "va": "0x10064810",
+          "end_va": "0x10064832",
+          "symbol": "?WriteFields@CSBaseItemObject@@UAEXPAX@Z"
+        },
+        {
+          "name": "CSBaseItemObject::ReadBaseItemFields",
+          "va": "0x10064840",
+          "end_va": "0x10064874",
+          "symbol": "?ReadFields@CSBaseItemObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "GetEntityClassSize504",
+          "va": "0x10065170",
+          "end_va": "0x10065176",
+          "symbol": "?GetClassSize@CSBaseItemObject@@UAEHXZ"
+        },
+        {
+          "name": "CSHealthItemObjectConstruct",
+          "va": "0x100655e0",
+          "end_va": "0x100655f2",
+          "symbol": "??0CSHealthItemObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObject::CSHealthItemObjectScalarDeletingDestructor",
+          "va": "0x10065630",
+          "end_va": "0x1006564e",
+          "symbol": "??_GCSHealthItemObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSHealthItemObjectDestruct",
+          "va": "0x10065650",
+          "end_va": "0x1006565b",
+          "symbol": "??1CSHealthItemObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObjectConstruct",
+          "va": "0x10065c00",
+          "end_va": "0x10065c38",
+          "symbol": "??0CSMedicalPackObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObject::CSMedicalPackObjectScalarDeletingDestructor",
+          "va": "0x10065c70",
+          "end_va": "0x10065c8e",
+          "symbol": "??_GCSMedicalPackObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMedicalPackObjectDestruct",
+          "va": "0x10065c90",
+          "end_va": "0x10065c9b",
+          "symbol": "??1CSMedicalPackObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObject::TryPickupDefaultItemByEntity",
+          "va": "0x10065ca0",
+          "end_va": "0x10065d8c",
+          "symbol": "?Pickup@CSMedicalPackObject@@UAE_NPAUCEntity@@@Z"
+        },
+        {
+          "name": "CSWeaponItemObjectConstruct",
+          "va": "0x10066ae0",
+          "end_va": "0x10066af2",
+          "symbol": "??0CSWeaponItemObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMedicalPackObject::CSWeaponItemObjectScalarDeletingDestructor",
+          "va": "0x10066b30",
+          "end_va": "0x10066b4e",
+          "symbol": "??_GCSWeaponItemObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSWeaponItemObjectDestruct",
+          "va": "0x10066b50",
+          "end_va": "0x10066b5b",
+          "symbol": "??1CSWeaponItemObject@@UAE@XZ"
+        },
+        {
+          "name": "CSBotObject::BotWritePartialGroundFields",
+          "va": "0x10066d00",
+          "end_va": "0x10066d22",
+          "symbol": "?WriteFields@CSBotObject@@UAEXPAX@Z"
+        },
+        {
+          "name": "CSBotObject::BotReadPartialGroundFields",
+          "va": "0x10066d30",
+          "end_va": "0x10066d64",
+          "symbol": "?ReadFields@CSBotObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSBotObject::BotResolvePartialGroundSavedFields",
+          "va": "0x10066d70",
+          "end_va": "0x10066d86",
+          "symbol": "?ResolveSavedFields@CSBotObject@@UAEXXZ"
+        },
+        {
+          "name": "BotGenerateRandomAimOffset",
+          "va": "0x10066d90",
+          "end_va": "0x10066e14",
+          "symbol": "_BotGenerateRandomAimOffset"
+        },
+        {
+          "name": "BotObjectConstruct",
+          "va": "0x10066f80",
+          "end_va": "0x10066fea",
+          "symbol": "??0CSBotObject@@QAE@XZ",
+          "eh": {
+            "code": "0x101536d0",
+            "data": "0x10161200"
+          }
+        },
+        {
+          "name": "CSBotObject::ParseBotObjectKeyValue",
+          "va": "0x10067020",
+          "end_va": "0x1006705e",
+          "symbol": "?ParseKeyValue@CSBotObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSBotObject::PrintMangleObjectFieldDescriptors",
+          "va": "0x10067060",
+          "end_va": "0x10067084",
+          "symbol": "?PrintFieldDescriptors@CSBotObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSBotObject::BotObjectDeletingDestructor",
+          "va": "0x10067090",
+          "end_va": "0x100670ae",
+          "symbol": "??_GCSBotObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "BotObjectDestruct",
+          "va": "0x100670b0",
+          "end_va": "0x10067120",
+          "symbol": "??1CSBotObject@@UAE@XZ",
+          "eh": {
+            "code": "0x101536f0",
+            "data": "0x10161228"
+          }
+        },
+        {
+          "name": "ReturnZeroEntityByte100675b0",
+          "va": "0x100675b0",
+          "end_va": "0x100675b3",
+          "symbol": "?SlotB4@CSBotObject@@UAE_NXZ"
+        },
+        {
+          "name": "GetEntityClassSize508",
+          "va": "0x10067a70",
+          "end_va": "0x10067a76",
+          "symbol": "?GetClassSize@CSBotObject@@UAEHXZ"
+        },
+        {
+          "name": "CSMovedObject::ConstructBotObjectBase10158554",
+          "va": "0x10067d40",
+          "end_va": "0x10067d52",
+          "symbol": "??0CSEntityObject@@QAE@XZ"
+        },
+        {
+          "name": "CSEntityObject::DeletingDestructBotObjectBase10158554",
+          "va": "0x10067d90",
+          "end_va": "0x10067dae",
+          "symbol": "??_GCSEntityObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMovedObject::DestructBotObjectBase10158554",
+          "va": "0x10067db0",
+          "end_va": "0x10067dbb",
+          "symbol": "??1CSEntityObject@@UAE@XZ"
+        },
+        {
+          "name": "CEntity::ServerObjectWriteInitialAngleFields",
+          "va": "0x10067e80",
+          "end_va": "0x10067ea2",
+          "symbol": "?WriteFields@CSMovedObject@@UAEXPAX@Z"
+        },
+        {
+          "name": "CEntity::ServerObjectReadInitialAngleFields",
+          "va": "0x10067eb0",
+          "end_va": "0x10067ee4",
+          "symbol": "?ReadFields@CSMovedObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CEntity::ServerObjectResolveInitialAngleSavedFields",
+          "va": "0x10067ef0",
+          "end_va": "0x10067f06",
+          "symbol": "?ResolveSavedFields@CSMovedObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMovedObject::ConstructServerItemObjectBase",
+          "va": "0x10067f70",
+          "end_va": "0x10068050",
+          "symbol": "??0CSMovedObject@@QAE@XZ"
+        },
+        {
+          "name": "CEntity::DeletingDestructServerItemObjectBase",
+          "va": "0x10068080",
+          "end_va": "0x1006809e",
+          "symbol": "??_GCSMovedObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CEntity::DestructServerItemObjectBase",
+          "va": "0x100680a0",
+          "end_va": "0x100680ab",
+          "symbol": "??1CSMovedObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMovedObject::ClearEntityPhysicsVector4CC",
+          "va": "0x10068e80",
+          "end_va": "0x10068e91",
+          "symbol": "?ClearEntityPhysicsVector4CC@CSMovedObject@@QAEPAMXZ"
+        },
+        {
+          "name": "CSAirCarLandingObjectConstruct",
+          "va": "0x10069000",
+          "end_va": "0x10069020",
+          "symbol": "??0CSAirCarLandingObject@@QAE@XZ"
+        },
+        {
+          "name": "CSAirCarLandingObject::ParseAirCarPathCornerKeyValue",
+          "va": "0x10069050",
+          "end_va": "0x100690ca",
+          "symbol": "?ParseKeyValue@CSAirCarLandingObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSAirCarLandingObject::PrintMangleAndTargetObjectDescriptors",
+          "va": "0x100690d0",
+          "end_va": "0x1006911b",
+          "symbol": "?PrintFieldDescriptors@CSAirCarLandingObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSAirCarLandingObject::DeletingDestructCSAirCarLandingObject",
+          "va": "0x10069120",
+          "end_va": "0x1006913e",
+          "symbol": "??_GCSAirCarLandingObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSAirCarLandingObject::DestructCSAirCarLandingObject",
+          "va": "0x10069140",
+          "end_va": "0x1006914b",
+          "symbol": "??1CSAirCarLandingObject@@UAE@XZ"
+        },
+        {
+          "name": "CSAirCarLandingObject::InitializeAirCarTriggerOnSpawn",
+          "va": "0x10069150",
+          "end_va": "0x10069195",
+          "symbol": "?OnSpawn@CSAirCarLandingObject@@UAEXXZ"
+        },
+        {
+          "name": "CSAirCarLandingObject::LinkEntityToRandomTargetBacklink",
+          "va": "0x100691a0",
+          "end_va": "0x1006922e",
+          "symbol": "?ResolveTarget@CSAirCarLandingObject@@UAEXXZ"
+        },
+        {
+          "name": "GetEntityClassSize514",
+          "va": "0x10069230",
+          "end_va": "0x10069236",
+          "symbol": "?GetClassSize@CSAirCarLandingObject@@UAEHXZ"
+        },
+        {
+          "name": "CSAirCarPathCornerObjectConstruct",
+          "va": "0x100693a0",
+          "end_va": "0x100693de",
+          "symbol": "??0CSAirCarPathCornerObject@@QAE@XZ"
+        },
+        {
+          "name": "CSAirCarPathCornerObject::ParseEntityTargetRadiusKeyValue",
+          "va": "0x10069410",
+          "end_va": "0x10069476",
+          "symbol": "?ParseKeyValue@CSAirCarPathCornerObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSAirCarPathCornerObject::PrintLightAndAimTargetObjectDescriptors",
+          "va": "0x10069480",
+          "end_va": "0x100694be",
+          "symbol": "?PrintFieldDescriptors@CSAirCarPathCornerObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSAirCarPathCornerObject::DeletingDestructCSAirCarPathCornerObject",
+          "va": "0x100694c0",
+          "end_va": "0x100694de",
+          "symbol": "??_GCSAirCarPathCornerObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSAirCarPathCornerObject::DestructCSAirCarPathCornerObject",
+          "va": "0x100694e0",
+          "end_va": "0x100694eb",
+          "symbol": "??1CSAirCarPathCornerObject@@UAE@XZ"
+        },
+        {
+          "name": "CSAirCarBirthObject::CSAirCarBirthObjectConstruct",
+          "va": "0x10069790",
+          "end_va": "0x100697d4",
+          "symbol": "??0CSAirCarBirthObject@@QAE@XZ"
+        },
+        {
+          "name": "CSAirCarBirthObject::ParseModelDonorRadiusKeyValue",
+          "va": "0x10069810",
+          "end_va": "0x10069862",
+          "symbol": "?ParseKeyValue@CSAirCarBirthObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSAirCarBirthObject::PrintModelDonorAndRadiusDescriptors",
+          "va": "0x10069870",
+          "end_va": "0x100698a1",
+          "symbol": "?PrintFieldDescriptors@CSAirCarBirthObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSAirCarBirthObject::CSAirCarBirthObjectScalarDeletingDestructor",
+          "va": "0x100698b0",
+          "end_va": "0x100698ce",
+          "symbol": "??_GCSAirCarBirthObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSAirCarBirthObjectDestruct",
+          "va": "0x100698d0",
+          "end_va": "0x100698db",
+          "symbol": "??1CSAirCarBirthObject@@UAE@XZ"
+        },
+        {
+          "name": "SpawnDonorLinkedEntityDelayed",
+          "va": "0x10069a90",
+          "end_va": "0x10069ac1",
+          "symbol": "?OnThink@CSAirCarBirthObject@@UAEXXZ"
+        },
+        {
+          "name": "CSAirCarBirthObject::ResolveEntityModelDonorTarget",
+          "va": "0x10069ad0",
+          "end_va": "0x10069b36",
+          "symbol": "?ResolveTarget@CSAirCarBirthObject@@UAEXXZ"
+        },
+        {
+          "name": "GetEntityClassSize4e8",
+          "va": "0x10069b40",
+          "end_va": "0x10069b46",
+          "symbol": "?GetClassSize@CSAirCarBirthObject@@UAEHXZ"
+        },
+        {
+          "name": "CSBoxStackObject::CSBoxStackObjectConstruct",
+          "va": "0x10069cb0",
+          "end_va": "0x10069cd6",
+          "symbol": "??0CSBoxStackObject@@QAE@XZ"
+        },
+        {
+          "name": "CSBoxStackObject::ParseTriggerRadiusKeyValue",
+          "va": "0x10069d10",
+          "end_va": "0x10069d62",
+          "symbol": "?ParseKeyValue@CSBoxStackObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSBoxStackObject::PrintEntityFieldsAndRadiusDescriptors",
+          "va": "0x10069d70",
+          "end_va": "0x10069da1",
+          "symbol": "?PrintFieldDescriptors@CSBoxStackObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSBoxStackObject::CSBoxStackObjectScalarDeletingDestructor",
+          "va": "0x10069db0",
+          "end_va": "0x10069dce",
+          "symbol": "??_GCSBoxStackObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSBoxStackObjectDestruct",
+          "va": "0x10069dd0",
+          "end_va": "0x10069ddb",
+          "symbol": "??1CSBoxStackObject@@UAE@XZ"
+        },
+        {
+          "name": "InitializeEntitySpawner10069de0",
+          "va": "0x10069de0",
+          "end_va": "0x10069eb7",
+          "symbol": "?OnSpawn@CSBoxStackObject@@UAEXXZ"
+        },
+        {
+          "name": "GetEntityClassSize4a4",
+          "va": "0x10069fc0",
+          "end_va": "0x10069fc6",
+          "symbol": "?GetClassSize@CSBoxStackObject@@UAEHXZ"
+        },
+        {
+          "name": "CSCranPathCornerObject::CSCranPathCornerObjectConstruct",
+          "va": "0x1006a230",
+          "end_va": "0x1006a242",
+          "symbol": "??0CSCranPathCornerObject@@QAE@XZ"
+        },
+        {
+          "name": "CEntity::ParsePathCornerTargetAndRadiusFields",
+          "va": "0x1006a250",
+          "end_va": "0x1006a2a2",
+          "symbol": "?ParseKeyValue@CSPathCornerObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "PrintAimTargetAndRadiusDescriptors",
+          "va": "0x1006a2b0",
+          "end_va": "0x1006a2e1",
+          "symbol": "?PrintFieldDescriptors@CSPathCornerObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSCranPathCornerObject::CSCranPathCornerObjectScalarDeletingDestructor",
+          "va": "0x1006a320",
+          "end_va": "0x1006a33e",
+          "symbol": "??_GCSCranPathCornerObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSCranPathCornerObjectDestruct",
+          "va": "0x1006a340",
+          "end_va": "0x1006a34b",
+          "symbol": "??1CSCranPathCornerObject@@UAE@XZ"
+        },
+        {
+          "name": "CSCranPathCornerObject::KranPathCornerSpawn",
+          "va": "0x1006a350",
+          "end_va": "0x1006a3cb",
+          "symbol": "?OnSpawn@CSCranPathCornerObject@@UAEXXZ"
+        },
+        {
+          "name": "CEntity::AimEntityAtTargetByName1006a3d0",
+          "va": "0x1006a3d0",
+          "end_va": "0x1006a432",
+          "symbol": "?OnTouch@CSCranPathCornerObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "CEntity::ResolveEntityTargetAndSetMatchingBacklink",
+          "va": "0x1006a440",
+          "end_va": "0x1006a445",
+          "symbol": "?ResolveTarget@CSCranPathCornerObject@@UAEXXZ"
+        },
+        {
+          "name": "GetEntityClassSize518",
+          "va": "0x1006a450",
+          "end_va": "0x1006a456",
+          "symbol": "?GetClassSize@CSCranPathCornerObject@@UAEHXZ"
+        },
+        {
+          "name": "CEntity::ParsePathCornerRadiusField",
+          "va": "0x1006a4c0",
+          "end_va": "0x1006a4fe",
+          "symbol": "?ParseKeyValue@CSServiceObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "PrintRadiusObjectFieldDescriptors",
+          "va": "0x1006a500",
+          "end_va": "0x1006a524",
+          "symbol": "?PrintFieldDescriptors@CSServiceObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSCranPathCornerObject::ConstructCSCranPathCornerObject",
+          "va": "0x1006a590",
+          "end_va": "0x1006a5c3",
+          "symbol": "??0CSPathCornerObject@@QAE@XZ"
+        },
+        {
+          "name": "CSCranPathCornerObject::DeletingDestructCSCranPathCornerObject",
+          "va": "0x1006a600",
+          "end_va": "0x1006a61e",
+          "symbol": "??_GCSPathCornerObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSCranPathCornerObject::DestructCSCranPathCornerObject",
+          "va": "0x1006a620",
+          "end_va": "0x1006a62b",
+          "symbol": "??1CSPathCornerObject@@UAE@XZ"
+        },
+        {
+          "name": "InitializePathCornerEntity",
+          "va": "0x1006a630",
+          "end_va": "0x1006a750",
+          "symbol": "?OnSpawn@CSPathCornerObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMovedObject::ConstructServerTriggerOrMoverBase",
+          "va": "0x1006a870",
+          "end_va": "0x1006a890",
+          "symbol": "??0CSServiceObject@@QAE@XZ"
+        },
+        {
+          "name": "CEntity::DeletingDestructServerTriggerOrMoverBase",
+          "va": "0x1006a8c0",
+          "end_va": "0x1006a8de",
+          "symbol": "??_GCSServiceObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CEntity::DestructServerTriggerOrMoverBase",
+          "va": "0x1006a8e0",
+          "end_va": "0x1006a8eb",
+          "symbol": "??1CSServiceObject@@UAE@XZ"
+        },
+        {
+          "name": "CSJumpPadTriggerObject::CSJumpPadTriggerObjectConstruct",
+          "va": "0x1006aab0",
+          "end_va": "0x1006aae8",
+          "symbol": "??0CSJumpPadTriggerObject@@QAE@XZ"
+        },
+        {
+          "name": "CEntity::ParseJumpPadKeyValue",
+          "va": "0x1006ab20",
+          "end_va": "0x1006ab86",
+          "symbol": "?ParseKeyValue@CSJumpPadTriggerObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSJumpPadTriggerObject::PrintCSJumpPadTriggerObjectFields",
+          "va": "0x1006ab90",
+          "end_va": "0x1006abce",
+          "symbol": "?PrintFieldDescriptors@CSJumpPadTriggerObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CEntity::CSJumpPadTriggerObjectScalarDeletingDestructor",
+          "va": "0x1006abd0",
+          "end_va": "0x1006abee",
+          "symbol": "??_GCSJumpPadTriggerObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CEntity::CSJumpPadTriggerObjectDestruct",
+          "va": "0x1006abf0",
+          "end_va": "0x1006abfb",
+          "symbol": "??1CSJumpPadTriggerObject@@UAE@XZ"
+        },
+        {
+          "name": "GetJumpPadObjectSize",
+          "va": "0x1006af40",
+          "end_va": "0x1006af46",
+          "symbol": "?GetClassSize@CSJumpPadTriggerObject@@UAEHXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::CSTeleportTriggerObjectConstruct",
+          "va": "0x1006b2b0",
+          "end_va": "0x1006b2c2",
+          "symbol": "??0CSTeleportTriggerObject@@QAE@XZ"
+        },
+        {
+          "name": "CSTriggerObject::ParseMoverObjectTwoKeyFields",
+          "va": "0x1006b2d0",
+          "end_va": "0x1006b322",
+          "symbol": "?ParseKeyValue@CSTriggerObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSTriggerObject::PrintEntityDescriptors1006b330",
+          "va": "0x1006b330",
+          "end_va": "0x1006b361",
+          "symbol": "?PrintFieldDescriptors@CSTriggerObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::DeletingDestructCSTeleportTriggerObject",
+          "va": "0x1006b3a0",
+          "end_va": "0x1006b3be",
+          "symbol": "??_GCSTeleportTriggerObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::DestructCSTeleportTriggerObject",
+          "va": "0x1006b3c0",
+          "end_va": "0x1006b3cb",
+          "symbol": "??1CSTeleportTriggerObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::InitializeTriggerPushEntityOnSpawn",
+          "va": "0x1006b3d0",
+          "end_va": "0x1006b419",
+          "symbol": "?OnSpawn@CSTeleportTriggerObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::ResolveTeleporterDestination",
+          "va": "0x1006b6b0",
+          "end_va": "0x1006b6c8",
+          "symbol": "?ResolveTarget@CSTeleportTriggerObject@@UAEXXZ"
+        },
+        {
+          "name": "CSTeleporterDestObject::CSTeleporterDestObjectConstruct",
+          "va": "0x1006b830",
+          "end_va": "0x1006b842",
+          "symbol": "??0CSTeleporterDestObject@@QAE@XZ"
+        },
+        {
+          "name": "CSTeleporterDestObject::CSTeleporterDestObjectScalarDeletingDestructor",
+          "va": "0x1006b880",
+          "end_va": "0x1006b89e",
+          "symbol": "??_GCSTeleporterDestObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSTeleporterDestObjectDestruct",
+          "va": "0x1006b8a0",
+          "end_va": "0x1006b8ab",
+          "symbol": "??1CSTeleporterDestObject@@UAE@XZ"
+        },
+        {
+          "name": "CSTeleporterDestObjectSpawn",
+          "va": "0x1006b8b0",
+          "end_va": "0x1006b936",
+          "symbol": "?OnSpawn@CSTeleporterDestObject@@UAEXXZ"
+        },
+        {
+          "name": "GetTriggerObjectClassSize470",
+          "va": "0x1006b940",
+          "end_va": "0x1006b946",
+          "symbol": "?GetClassSize@CSServiceObject@@UAEHXZ"
+        },
+        {
+          "name": "CSTriggerObject::CSTriggerObjectConstruct",
+          "va": "0x1006bab0",
+          "end_va": "0x1006bad0",
+          "symbol": "??0CSTriggerObject@@QAE@XZ"
+        },
+        {
+          "name": "CSTriggerObject::DeleteTriggerObject",
+          "va": "0x1006bb00",
+          "end_va": "0x1006bb1e",
+          "symbol": "??_GCSTriggerObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSTriggerObject::DestructTriggerObject",
+          "va": "0x1006bb20",
+          "end_va": "0x1006bb2b",
+          "symbol": "??1CSTriggerObject@@UAE@XZ"
+        },
+        {
+          "name": "CSTriggerObject::TriggerDispatchThinkState",
+          "va": "0x1006bc70",
+          "end_va": "0x1006bc7e",
+          "symbol": "?OnThink@CSTriggerObject@@UAEXXZ"
+        },
+        {
+          "name": "GetCSTriggerOrDoorObjectSize",
+          "va": "0x1006be00",
+          "end_va": "0x1006be06",
+          "symbol": "?GetClassSize@CSTriggerObject@@UAEHXZ"
+        },
+        {
+          "name": "CSTriggerPushObject::WriteMovedGeomExpFactorField",
+          "va": "0x1006bf10",
+          "end_va": "0x1006bf32",
+          "symbol": "?WriteFields@CSTriggerPushObject@@UAEXPAX@Z"
+        },
+        {
+          "name": "CSTriggerPushObject::ReadMovedGeomModelExpFactorField",
+          "va": "0x1006bf40",
+          "end_va": "0x1006bf74",
+          "symbol": "?ReadFields@CSTriggerPushObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSTriggerPushObject::ResolveMovedGeomModelExpFactorFields",
+          "va": "0x1006bf80",
+          "end_va": "0x1006bf96",
+          "symbol": "?ResolveSavedFields@CSTriggerPushObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::CSTriggerPushObjectConstruct",
+          "va": "0x1006c000",
+          "end_va": "0x1006c033",
+          "symbol": "??0CSTriggerPushObject@@QAE@XZ"
+        },
+        {
+          "name": "CSTriggerPushObject::ParseMovedGeomModelKeyValue",
+          "va": "0x1006c070",
+          "end_va": "0x1006c0d6",
+          "symbol": "?ParseKeyValue@CSTriggerPushObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSTriggerPushObject::PrintMangleAndEntityDescriptors1006c0e0",
+          "va": "0x1006c0e0",
+          "end_va": "0x1006c11e",
+          "symbol": "?PrintFieldDescriptors@CSTriggerPushObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSTriggerPushObject::CSTriggerPushObjectScalarDeletingDestructor",
+          "va": "0x1006c120",
+          "end_va": "0x1006c13e",
+          "symbol": "??_GCSTriggerPushObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::CSTriggerPushObjectDestruct",
+          "va": "0x1006c140",
+          "end_va": "0x1006c14b",
+          "symbol": "??1CSTriggerPushObject@@UAE@XZ"
+        },
+        {
+          "name": "GetKranEntityClassSize7c4",
+          "va": "0x1006c4a0",
+          "end_va": "0x1006c4a6",
+          "symbol": "?GetClassSize@CSTriggerPushObject@@UAEHXZ"
+        },
+        {
+          "name": "CSMGMBreakableObject::CSMGMBreakableObjectConstruct",
+          "va": "0x1006c770",
+          "end_va": "0x1006c7a0",
+          "symbol": "??0CSMGMBreakableObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMGMBreakableObject::ParseBreakableBrushKeyValue",
+          "va": "0x1006c7d0",
+          "end_va": "0x1006c822",
+          "symbol": "?ParseKeyValue@CSMGMBreakableObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSMGMBreakableObject::CSMGMBreakableObjectPrintFields",
+          "va": "0x1006c830",
+          "end_va": "0x1006c861",
+          "symbol": "?PrintFieldDescriptors@CSMGMBreakableObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSMGMBreakableObject::CSMGMBreakableObjectScalarDeletingDestructor",
+          "va": "0x1006c870",
+          "end_va": "0x1006c88e",
+          "symbol": "??_GCSMGMBreakableObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMGMBreakableObjectDestruct",
+          "va": "0x1006c890",
+          "end_va": "0x1006c89b",
+          "symbol": "??1CSMGMBreakableObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMGMBreakableObjectGetSize",
+          "va": "0x1006cb70",
+          "end_va": "0x1006cb76",
+          "symbol": "?GetClassSize@CSMGMBreakableObject@@UAEHXZ"
+        },
+        {
+          "name": "CSMGMBreakableObject::TriggerBreakableDamageUse",
+          "va": "0x1006cb80",
+          "end_va": "0x1006cbbc",
+          "symbol": "?OnUse@CSMGMBreakableObject@@UAEXPAUCEntity@@0@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::CSMGMButtonObjectConstruct",
+          "va": "0x1006cd20",
+          "end_va": "0x1006cd32",
+          "symbol": "??0CSMGMButtonObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMGMDoorObject::ReadServerMapCvarObjectFields",
+          "va": "0x1006cd40",
+          "end_va": "0x1006cd7e",
+          "symbol": "?ParseKeyValue@CSMovedGeomModelObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSMGMDoorObject::PrintCSMGMButtonObjectFields",
+          "va": "0x1006cd80",
+          "end_va": "0x1006cda4",
+          "symbol": "?PrintFieldDescriptors@CSMovedGeomModelObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::DeletingDestructCSMGMButtonObject",
+          "va": "0x1006cde0",
+          "end_va": "0x1006cdfe",
+          "symbol": "??_GCSMGMButtonObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::DestructCSMGMButtonObject",
+          "va": "0x1006ce00",
+          "end_va": "0x1006ce0b",
+          "symbol": "??1CSMGMButtonObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::StartMovedGeomModelMotion",
+          "va": "0x1006ce10",
+          "end_va": "0x1006ce6c",
+          "symbol": "?StartMovedGeomModelMotion@CSMGMButtonObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::StartMovedGeomModelReturn",
+          "va": "0x1006ce70",
+          "end_va": "0x1006cef9",
+          "symbol": "?StartMovedGeomModelReturn@CSMGMButtonObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::FinishMovedGeomModelMotion",
+          "va": "0x1006cf00",
+          "end_va": "0x1006cfde",
+          "symbol": "?FinishMovedGeomModelMotion@CSMGMButtonObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::StartDoorOrMoverOpenMotion",
+          "va": "0x1006cfe0",
+          "end_va": "0x1006d05e",
+          "symbol": "?StartDoorOrMoverOpenMotion@CSMGMButtonObject@@QAEXXZ"
+        },
+        {
+          "name": "ButtonUseCallback",
+          "va": "0x1006d0b0",
+          "end_va": "0x1006d0bf",
+          "symbol": "_ButtonUseCallback"
+        },
+        {
+          "name": "ButtonTouchCallback",
+          "va": "0x1006d110",
+          "end_va": "0x1006d139",
+          "symbol": "_ButtonTouchCallback"
+        },
+        {
+          "name": "ButtonKilledCallback",
+          "va": "0x1006d190",
+          "end_va": "0x1006d1b6",
+          "symbol": "_ButtonKilledCallback"
+        },
+        {
+          "name": "CSMovedGeomModelObject::ButtonOnUse",
+          "va": "0x1006d460",
+          "end_va": "0x1006d472",
+          "symbol": "?OnUse@CSMGMButtonObject@@UAEXPAUCEntity@@0@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::ButtonOnTouch",
+          "va": "0x1006d480",
+          "end_va": "0x1006d4ac",
+          "symbol": "?OnTouch@CSMGMButtonObject@@UAEXPAUCEntity@@PAUShineCollisionPlane@@PAUShineCollisionSurface@@@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::ButtonDispatchThinkState",
+          "va": "0x1006d4b0",
+          "end_va": "0x1006d579",
+          "symbol": "?OnThink@CSMGMButtonObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMGMButtonObjectGetSize",
+          "va": "0x1006d580",
+          "end_va": "0x1006d586",
+          "symbol": "?GetClassSize@CSMovedGeomModelObject@@UAEHXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::CSMGMCranObjectConstruct",
+          "va": "0x1006d7f0",
+          "end_va": "0x1006d802",
+          "symbol": "??0CSMGMCranObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMGMCranObject::ParseKranKeyValue",
+          "va": "0x1006d840",
+          "end_va": "0x1006d892",
+          "symbol": "?ParseKeyValue@CSMGMCranObject@@UAEHPAD0@Z"
+        },
+        {
+          "name": "CSMGMCranObject::PrintPausizeObjectFieldDescriptors",
+          "va": "0x1006d8a0",
+          "end_va": "0x1006d8d1",
+          "symbol": "?PrintFieldDescriptors@CSMGMCranObject@@UAEXPAU_iobuf@@@Z"
+        },
+        {
+          "name": "CSMGMCranObject::DeletingDestructCSMGMCranObject",
+          "va": "0x1006d8e0",
+          "end_va": "0x1006d8fe",
+          "symbol": "??_GCSMGMCranObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::DestructCSMGMCranObject",
+          "va": "0x1006d900",
+          "end_va": "0x1006d90b",
+          "symbol": "??1CSMGMCranObject@@UAE@XZ"
+        },
+        {
+          "name": "CEntity::ResetKranEntityWhenInactive",
+          "va": "0x1006da50",
+          "end_va": "0x1006da80",
+          "symbol": "?OnUse@CSMGMCranObject@@UAEXPAUCEntity@@0@Z"
+        },
+        {
+          "name": "CSMovedGeomModelObject::ResetKranStateFlags",
+          "va": "0x1006da80",
+          "end_va": "0x1006da93",
+          "symbol": "?ResetKranStateFlags@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "MoveEntityAttachedChildrenByDelta",
+          "va": "0x1006dd30",
+          "end_va": "0x1006dda9",
+          "symbol": "?MoveLinearMoverAndAttachedChildren@CSMGMCranObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranStepMovement",
+          "va": "0x1006dfe0",
+          "end_va": "0x1006e081",
+          "symbol": "?UpdateMoverStepThresholdState@CSMGMCranObject@@UAEXXZ"
+        },
+        {
+          "name": "CSMovedGeomModelObject::SetMoverDestinationDelta",
+          "va": "0x1006e090",
+          "end_va": "0x1006e15e",
+          "symbol": "?SetMoverDestinationDelta@CSMGMCranObject@@UAEXPAM@Z"
+        },
+        {
+          "name": "CSMGMCranObject::KranPopPathWaypoint",
+          "va": "0x1006e940",
+          "end_va": "0x1006e97e",
+          "symbol": "?KranPopPathWaypoint@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState4To5",
+          "va": "0x1006eb90",
+          "end_va": "0x1006ec9c",
+          "symbol": "?KranAdvanceState4To5@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState5To6",
+          "va": "0x1006eca0",
+          "end_va": "0x1006ece4",
+          "symbol": "?KranAdvanceState5To6@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAttachCargoToHook",
+          "va": "0x1006ecf0",
+          "end_va": "0x1006ed7d",
+          "symbol": "?KranAttachCargoToHook@CSMGMCranObject@@QAEXPAUCEntity@@@Z"
+        },
+        {
+          "name": "CSMGMCranObject::KranDetachCargoFromHook",
+          "va": "0x1006ed80",
+          "end_va": "0x1006ee2c",
+          "symbol": "?KranDetachCargoFromHook@CSMGMCranObject@@QAEXPAUCEntity@@0@Z"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState6To7",
+          "va": "0x1006ee30",
+          "end_va": "0x1006ee65",
+          "symbol": "?KranAdvanceState6To7@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState7To8",
+          "va": "0x1006ee70",
+          "end_va": "0x1006ef40",
+          "symbol": "?KranAdvanceState7To8@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState8To9",
+          "va": "0x1006ef40",
+          "end_va": "0x1006f034",
+          "symbol": "?KranAdvanceState8To9@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState11To12",
+          "va": "0x1006f040",
+          "end_va": "0x1006f084",
+          "symbol": "?KranAdvanceState11To12@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState15To16",
+          "va": "0x1006f3a0",
+          "end_va": "0x1006f4b8",
+          "symbol": "?KranAdvanceState15To16@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState16To17",
+          "va": "0x1006f4c0",
+          "end_va": "0x1006f504",
+          "symbol": "?KranAdvanceState16To17@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState17To18",
+          "va": "0x1006f510",
+          "end_va": "0x1006f54b",
+          "symbol": "?KranAdvanceState17To18@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceState19To20",
+          "va": "0x1006f620",
+          "end_va": "0x1006f714",
+          "symbol": "?KranAdvanceState19To20@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "CSMGMCranObject::KranAdvanceStateToIdle",
+          "va": "0x1006f720",
+          "end_va": "0x1006f764",
+          "symbol": "?KranAdvanceStateToIdle@CSMGMCranObject@@QAEXXZ"
+        },
+        {
+          "name": "GetMoverEntityClassSize908",
+          "va": "0x1006f770",
+          "end_va": "0x1006f776",
+          "symbol": "?GetClassSize@CSMGMCranObject@@UAEHXZ"
+        },
+        {
+          "name": "CSMGMDoorObject::CSMGMDoorObjectConstruct",
+          "va": "0x1006f8e0",
+          "end_va": "0x1006f906",
+          "symbol": "??0CSMGMDoorObject@@QAE@XZ"
+        },
+        {
+          "name": "CSMGMDoorObject::CSMGMDoorObjectScalarDeletingDestructor",
+          "va": "0x1006f940",
+          "end_va": "0x1006f95e",
+          "symbol": "??_GCSMGMDoorObject@@UAEPAXI@Z"
+        },
+        {
+          "name": "CSMGMDoorObject::CSMGMDoorObjectDestruct",
+          "va": "0x1006f960",
+          "end_va": "0x1006f96b",
+          "symbol": "??1CSMGMDoorObject@@UAE@XZ"
+        },
+        {
+          "name": "CSMGMDoorObject::DoorDispatchThinkState",
+          "va": "0x1006fe90",
+          "end_va": "0x1006ffbc",
+          "symbol": "?OnThink@CSMGMDoorObject@@UAEXXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7CSAnyThingObject@@6B@",
+          "va": "0x10157bc8",
+          "size": 160
+        },
+        {
+          "symbol": "??_7CSBoxObject@@6B@",
+          "va": "0x10157c68",
+          "size": 160
+        },
+        {
+          "symbol": "??_7CSBuhhObject@@6B@",
+          "va": "0x10157d08",
+          "size": 168
+        },
+        {
+          "symbol": "??_7CSVolumeBuhhObject@@6B@",
+          "va": "0x10157db0",
+          "size": 168
+        },
+        {
+          "symbol": "??_7CSAmmoItemObject@@6B@",
+          "va": "0x10157f50",
+          "size": 184
+        },
+        {
+          "symbol": "??_7CSArmorItemObject@@6B@",
+          "va": "0x10158008",
+          "size": 184
+        },
+        {
+          "symbol": "??_7CSBaseItemObject@@6B@",
+          "va": "0x101580c0",
+          "size": 184
+        },
+        {
+          "symbol": "??_7CSHealthItemObject@@6B@",
+          "va": "0x10158230",
+          "size": 184
+        },
+        {
+          "symbol": "??_7CSMedicalPackObject@@6B@",
+          "va": "0x101582e8",
+          "size": 184
+        },
+        {
+          "symbol": "??_7CSWeaponItemObject@@6B@",
+          "va": "0x101583a0",
+          "size": 184
+        },
+        {
+          "symbol": "??_7CSBotObject@@6B@",
+          "va": "0x10158488",
+          "size": 196
+        },
+        {
+          "symbol": "??_7CSEntityObject@@6B@",
+          "va": "0x10158554",
+          "size": 160
+        },
+        {
+          "symbol": "??_7CSMovedObject@@6B@",
+          "va": "0x101585fc",
+          "size": 160
+        },
+        {
+          "symbol": "??_7CSAirCarLandingObject@@6B@",
+          "va": "0x1015869c",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSAirCarPathCornerObject@@6B@",
+          "va": "0x10158738",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSAirCarBirthObject@@6B@",
+          "va": "0x101587d4",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSBoxStackObject@@6B@",
+          "va": "0x10158870",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSCranPathCornerObject@@6B@",
+          "va": "0x1015890c",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSPathCornerObject@@6B@",
+          "va": "0x101589a8",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSServiceObject@@6B@",
+          "va": "0x10158a44",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSJumpPadTriggerObject@@6B@",
+          "va": "0x10158ae0",
+          "size": 216
+        },
+        {
+          "symbol": "??_7CSTeleportTriggerObject@@6B@",
+          "va": "0x10158bb8",
+          "size": 216
+        },
+        {
+          "symbol": "??_7CSTeleporterDestObject@@6B@",
+          "va": "0x10158c90",
+          "size": 156
+        },
+        {
+          "symbol": "??_7CSTriggerObject@@6B@",
+          "va": "0x10158d2c",
+          "size": 216
+        },
+        {
+          "symbol": "??_7CSTriggerPushObject@@6B@",
+          "va": "0x10158e04",
+          "size": 216
+        },
+        {
+          "symbol": "??_7CSMGMBreakableObject@@6B@",
+          "va": "0x10158edc",
+          "size": 216
+        },
+        {
+          "symbol": "??_7CSMGMButtonObject@@6B@",
+          "va": "0x10158fb4",
+          "size": 216
+        },
+        {
+          "symbol": "??_7CSMGMCranObject@@6B@",
+          "va": "0x1015908c",
+          "size": 220
+        },
+        {
+          "symbol": "??_7CSMGMDoorObject@@6B@",
+          "va": "0x10159170",
+          "size": 220
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/weapon_callbacks.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "StopMachineGunFireAnim",
+          "va": "0x1011c010",
+          "end_va": "0x1011c056",
+          "symbol": "_StopMachineGunFireAnim"
+        },
+        {
+          "name": "PlayMachineGunIdleAndReady",
+          "va": "0x1011c060",
+          "end_va": "0x1011c093",
+          "symbol": "_PlayMachineGunIdleAndReady"
+        },
+        {
+          "name": "StartMachineGunFireLoopAnim",
+          "va": "0x1011c0a0",
+          "end_va": "0x1011c0e0",
+          "symbol": "_StartMachineGunFireLoopAnim"
+        },
+        {
+          "name": "ThinkWeaponMachineGun",
+          "va": "0x1011c0e0",
+          "end_va": "0x1011c22e",
+          "symbol": "_ThinkWeaponMachineGun"
+        },
+        {
+          "name": "SpawnOwnedProjectileEntity",
+          "va": "0x1011c3c0",
+          "end_va": "0x1011c4ed",
+          "symbol": "_SpawnOwnedProjectileEntity"
+        },
+        {
+          "name": "PlayGrenadeLauncherIdleAnim",
+          "va": "0x1011c4f0",
+          "end_va": "0x1011c516",
+          "symbol": "_PlayGrenadeLauncherIdleAnim"
+        },
+        {
+          "name": "PlayGrenadePostFireReloadAnim",
+          "va": "0x1011c520",
+          "end_va": "0x1011c57c",
+          "symbol": "_PlayGrenadePostFireReloadAnim"
+        },
+        {
+          "name": "PlayGrenadeLauncherIdleAndReady",
+          "va": "0x1011c580",
+          "end_va": "0x1011c5b3",
+          "symbol": "_PlayGrenadeLauncherIdleAndReady"
+        },
+        {
+          "name": "WeaponUse_GrenadeLauncher",
+          "va": "0x1011c5c0",
+          "end_va": "0x1011c6eb",
+          "symbol": "_WeaponUse_GrenadeLauncher"
+        },
+        {
+          "name": "PlayShotgunIdleAnim",
+          "va": "0x1011c6f0",
+          "end_va": "0x1011c716",
+          "symbol": "_PlayShotgunIdleAnim"
+        },
+        {
+          "name": "OnShotgunFireComplete",
+          "va": "0x1011c8f0",
+          "end_va": "0x1011c986",
+          "symbol": "_OnShotgunFireComplete"
+        },
+        {
+          "name": "OnShotgunReloadComplete",
+          "va": "0x1011c990",
+          "end_va": "0x1011c9cd",
+          "symbol": "_OnShotgunReloadComplete"
+        },
+        {
+          "name": "ThinkWeaponShotgun",
+          "va": "0x1011c9d0",
+          "end_va": "0x1011cafb",
+          "symbol": "_ThinkWeaponShotgun"
+        },
+        {
+          "name": "PlayRifleIdleAnim",
+          "va": "0x1011cb00",
+          "end_va": "0x1011cb26",
+          "symbol": "_PlayRifleIdleAnim"
+        },
+        {
+          "name": "PlayRifleIdleAndReady",
+          "va": "0x1011cb30",
+          "end_va": "0x1011cb63",
+          "symbol": "_PlayRifleIdleAndReady"
+        },
+        {
+          "name": "OnRifleFireComplete",
+          "va": "0x1011cb70",
+          "end_va": "0x1011cbab",
+          "symbol": "_OnRifleFireComplete"
+        },
+        {
+          "name": "WeaponUse_Railgun",
+          "va": "0x1011cd00",
+          "end_va": "0x1011ce2b",
+          "symbol": "_WeaponUse_Railgun"
+        },
+        {
+          "name": "PlayRocketLauncherIdleAnim",
+          "va": "0x1011ce30",
+          "end_va": "0x1011ce56",
+          "symbol": "_PlayRocketLauncherIdleAnim"
+        },
+        {
+          "name": "PlayRocketLauncherIdleAndReady",
+          "va": "0x1011ce60",
+          "end_va": "0x1011ce93",
+          "symbol": "_PlayRocketLauncherIdleAndReady"
+        },
+        {
+          "name": "OnRocketLauncherReadyEvent",
+          "va": "0x1011cea0",
+          "end_va": "0x1011ceb5",
+          "symbol": "_OnRocketLauncherReadyEvent"
+        },
+        {
+          "name": "ThinkWeaponRocketLauncher",
+          "va": "0x1011d030",
+          "end_va": "0x1011d15b",
+          "symbol": "_ThinkWeaponRocketLauncher"
+        },
+        {
+          "name": "PlayPistolIdleAnim",
+          "va": "0x1011d160",
+          "end_va": "0x1011d186",
+          "symbol": "_PlayPistolIdleAnim"
+        },
+        {
+          "name": "PlayPistolIdleAndReady",
+          "va": "0x1011d2e0",
+          "end_va": "0x1011d313",
+          "symbol": "_PlayPistolIdleAndReady"
+        },
+        {
+          "name": "WeaponUse_Pistol",
+          "va": "0x1011d320",
+          "end_va": "0x1011d421",
+          "symbol": "_WeaponUse_Pistol"
+        },
+        {
+          "name": "PlayHyperblasterIdleAnim",
+          "va": "0x1011d430",
+          "end_va": "0x1011d456",
+          "symbol": "_PlayHyperblasterIdleAnim"
+        },
+        {
+          "name": "StartHyperblasterSpinAndLoopSound",
+          "va": "0x1011d640",
+          "end_va": "0x1011d685",
+          "symbol": "_StartHyperblasterSpinAndLoopSound"
+        },
+        {
+          "name": "StopHyperblasterFireAnimationAndSound",
+          "va": "0x1011d690",
+          "end_va": "0x1011d6f0",
+          "symbol": "_StopHyperblasterFireAnimationAndSound"
+        },
+        {
+          "name": "WeaponUse_Hyperblaster",
+          "va": "0x1011d6f0",
+          "end_va": "0x1011d84a",
+          "symbol": "_WeaponUse_Hyperblaster"
+        },
+        {
+          "name": "PlaySupersonicIdleAndHum",
+          "va": "0x1011d850",
+          "end_va": "0x1011d88d",
+          "symbol": "_PlaySupersonicIdleAndHum"
+        },
+        {
+          "name": "OnSonicFlySoundEvent",
+          "va": "0x1011d890",
+          "end_va": "0x1011d8a3",
+          "symbol": "_OnSonicFlySoundEvent"
+        },
+        {
+          "name": "OnSonicFinishFireAnim",
+          "va": "0x1011d8b0",
+          "end_va": "0x1011d8e3",
+          "symbol": "_OnSonicFinishFireAnim"
+        },
+        {
+          "name": "ThinkWeaponSupersonic",
+          "va": "0x1011daa0",
+          "end_va": "0x1011dc10",
+          "symbol": "_ThinkWeaponSupersonic"
+        },
+        {
+          "name": "OnElektraStartLoopAnim",
+          "va": "0x1011dc10",
+          "end_va": "0x1011dc5a",
+          "symbol": "_OnElektraStartLoopAnim"
+        },
+        {
+          "name": "OnElektraFinishStopAnim",
+          "va": "0x1011dc60",
+          "end_va": "0x1011dc90",
+          "symbol": "_OnElektraFinishStopAnim"
+        },
+        {
+          "name": "OnElektraFinishSwitchAnim",
+          "va": "0x1011dc90",
+          "end_va": "0x1011dcb6",
+          "symbol": "_OnElektraFinishSwitchAnim"
+        },
+        {
+          "name": "StopElektraFireAnimationAndSound",
+          "va": "0x1011dcc0",
+          "end_va": "0x1011dd0d",
+          "symbol": "_StopElektraFireAnimationAndSound"
+        },
+        {
+          "name": "ThinkWeaponElektra",
+          "va": "0x1011df00",
+          "end_va": "0x1011e056",
+          "symbol": "_ThinkWeaponElektra"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ui_wrapped.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "DestroyOwnedList_10044710",
+          "va": "0x10044710",
+          "end_va": "0x100447e1",
+          "symbol": "??1UiOwnedList@@UAE@XZ"
+        },
+        {
+          "name": "UIWrappedTextListScrollbar::UIWrappedTextListScrollbarConstruct",
+          "va": "0x100447f0",
+          "end_va": "0x10044892",
+          "symbol": "??0UIWrappedBar@@QAE@HHHHPAUUIWrappedTextList@@@Z",
+          "eh": {
+            "code": "0x101525d0",
+            "data": "0x1015f078"
+          }
+        },
+        {
+          "name": "UIWrappedTextListScrollbar::UIWrappedTextListScrollbarScalarDeletingDestructor",
+          "va": "0x100448a0",
+          "end_va": "0x100448be",
+          "symbol": "??_GUIWrappedBar@@UAEPAXI@Z"
+        },
+        {
+          "name": "UIScrollbarDestruct",
+          "va": "0x100448c0",
+          "end_va": "0x100448c5",
+          "symbol": "??1UIWrappedBar@@UAE@XZ"
+        },
+        {
+          "name": "UIWrappedTextListScrollbar::UIWrappedTextListScrollbarSetValue",
+          "va": "0x100448d0",
+          "end_va": "0x10044918",
+          "symbol": "?SetValue@UIWrappedBar@@UAEXH@Z"
+        },
+        {
+          "name": "InitializeUIScrollbarResources",
+          "va": "0x10044920",
+          "end_va": "0x10044b87",
+          "symbol": "?Attached@UIWrappedBar@@UAEXXZ"
+        },
+        {
+          "name": "UIWrappedTextListScrollbar::UIWrappedTextListScrollbarSetDimmed",
+          "va": "0x10044b90",
+          "end_va": "0x10044b9d",
+          "symbol": "?SetDimmed@UIWrappedBar@@QAEX_N@Z"
+        },
+        {
+          "name": "UIWrappedTextListScrollbar::UIWrappedTextListScrollbarDraw",
+          "va": "0x10044ba0",
+          "end_va": "0x10044ca7",
+          "symbol": "?Draw@UIWrappedBar@@UAEXXZ"
+        },
+        {
+          "name": "UIScrollbar::HandleUIScrollbarPointerPressWrapper",
+          "va": "0x10044cb0",
+          "end_va": "0x10044cc7",
+          "symbol": "?PointerDown@UIWrappedBar@@UAEXHHH@Z"
+        },
+        {
+          "name": "UIScrollbar::StopUIScrollbarDraggingWrapper",
+          "va": "0x10044cd0",
+          "end_va": "0x10044ce7",
+          "symbol": "?PointerUp@UIWrappedBar@@UAEXHHH@Z"
+        },
+        {
+          "name": "UITextListControl::UIWrappedTextListSetSizeAndScrollbarLayout",
+          "va": "0x10044cf0",
+          "end_va": "0x10044d5d",
+          "symbol": "?SetSize@UIWrappedTextList@@UAEXHH@Z"
+        },
+        {
+          "name": "InitializeUIWindowWithScrollbarResources",
+          "va": "0x10044d60",
+          "end_va": "0x10044f05",
+          "symbol": "?Attached@UIWrappedTextList@@UAEXXZ"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListSetVisibleStart",
+          "va": "0x10044f10",
+          "end_va": "0x10044f2b",
+          "symbol": "?SetStart@UIWrappedTextList@@QAEXH@Z"
+        },
+        {
+          "name": "UIElementDetachAndDestroy",
+          "va": "0x10044f30",
+          "end_va": "0x10044f47",
+          "symbol": "?Detached@UIWrappedTextList@@UAEXXZ"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListConstruct",
+          "va": "0x10044f50",
+          "end_va": "0x1004504a",
+          "symbol": "??0UIWrappedTextList@@QAE@HHHH@Z",
+          "eh": {
+            "code": "0x101525f0",
+            "data": "0x1015f0a0"
+          }
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListScalarDeletingDestructor",
+          "va": "0x10045050",
+          "end_va": "0x1004506e",
+          "symbol": "??_GUIWrappedTextList@@UAEPAXI@Z"
+        },
+        {
+          "name": "UIWrappedTextListDestruct",
+          "va": "0x10045070",
+          "end_va": "0x1004513c",
+          "symbol": "??1UIWrappedTextList@@UAE@XZ",
+          "eh": {
+            "code": "0x10152630",
+            "data": "0x1015f0e0"
+          }
+        },
+        {
+          "name": "DrawUIControlWithUpdateCallback",
+          "va": "0x10045140",
+          "end_va": "0x10045242",
+          "symbol": "?Draw@UIWrappedTextList@@UAEXXZ"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListAppendWrappedSourceLines",
+          "va": "0x10045510",
+          "end_va": "0x10045621",
+          "symbol": "?AppendLines@UIWrappedTextList@@QAEXH@Z"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListRebuildWrappedLines",
+          "va": "0x10045630",
+          "end_va": "0x100456ad",
+          "symbol": "?Rebuild@UIWrappedTextList@@QAEXXZ"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListAppendText",
+          "va": "0x100456b0",
+          "end_va": "0x100457d2",
+          "symbol": "?Append@UIWrappedTextList@@UAEXPBD@Z"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListUpdateVisibleRange",
+          "va": "0x100457e0",
+          "end_va": "0x10045883",
+          "symbol": "?UpdateRange@UIWrappedTextList@@QAEXXZ"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListClearText",
+          "va": "0x10045890",
+          "end_va": "0x10045943",
+          "symbol": "?Clear@UIWrappedTextList@@QAEXXZ"
+        },
+        {
+          "name": "UIWrappedTextList::UIWrappedTextListResolveImages",
+          "va": "0x10045950",
+          "end_va": "0x10045970",
+          "symbol": "?Update@UIWrappedTextList@@UAEXXZ"
+        },
+        {
+          "name": "Copy40ByteRecord",
+          "va": "0x10045970",
+          "end_va": "0x100459b3",
+          "symbol": "??4UISegment@@QAEAAU0@ABU0@@Z"
+        },
+        {
+          "name": "Copy48ByteRecord",
+          "va": "0x100459c0",
+          "end_va": "0x10045a0f",
+          "symbol": "??4UIRowColors@@QAEAAU0@ABU0@@Z"
+        },
+        {
+          "name": "Array48ByteElementsGrowCount",
+          "va": "0x10045a10",
+          "end_va": "0x10045a56",
+          "symbol": "?Extend@UIColors@@QAEXH@Z"
+        },
+        {
+          "name": "ShinePointerVector::PointerVectorGrowCount",
+          "va": "0x10045a60",
+          "end_va": "0x10045aa3",
+          "symbol": "?Extend@UIPointers@@QAEXH@Z"
+        },
+        {
+          "name": "Array40ByteElementsReallocateCapacity",
+          "va": "0x10045ab0",
+          "end_va": "0x10045ad6",
+          "symbol": "?Grow@UISegments@@QAEXXZ"
+        },
+        {
+          "name": "Array4ByteElementsReallocateCapacity",
+          "va": "0x10045ae0",
+          "end_va": "0x10045b03",
+          "symbol": "?Grow@UIStrings@@QAEXXZ"
+        },
+        {
+          "name": "Array48ByteElementsReallocateCapacity",
+          "va": "0x10045b10",
+          "end_va": "0x10045b36",
+          "symbol": "?Grow@UIColors@@QAEXXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7UiOwnedList@@6B@",
+          "va": "0x101571c8",
+          "size": 4
+        },
+        {
+          "symbol": "??_7UIWrappedBar@@6B@",
+          "va": "0x101571cc",
+          "size": 84
+        },
+        {
+          "symbol": "??_7UIWrappedTextList@@6B@",
+          "va": "0x10157220",
+          "size": 80
+        },
+        {
+          "symbol": "??_C@_06KHKC@TArray?$AA@",
+          "va": "0x1016a678",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0BF@JKEO@new?5CMessageReceiver?$AA@",
+          "va": "0x101707d0",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_05CGP@White?$AA@",
+          "va": "0x10170808",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_06FCEH@Window?$AA@",
+          "va": "0x10172514",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_0BC@NFGC@ConsoleBackground?$AA@",
+          "va": "0x101728e4",
+          "size": 18
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/screen.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "InitializeScreenCommandsAndVariables",
+          "va": "0x10045b40",
+          "end_va": "0x10045bf2",
+          "symbol": "?Initialize@ScreenState@@QAEXXZ"
+        },
+        {
+          "name": "CaptureWindowClientBitmap",
+          "va": "0x10045c00",
+          "end_va": "0x10045cd5",
+          "symbol": "?CaptureWindowClientBitmap@@YAPAXPAX0@Z"
+        },
+        {
+          "name": "AviRecorderCaptureWindowFrame",
+          "va": "0x10045ce0",
+          "end_va": "0x10045d39",
+          "symbol": "?AviRecorderCaptureWindowFrame@@YAXXZ"
+        },
+        {
+          "name": "CreateDIBFromBitmap",
+          "va": "0x10045d40",
+          "end_va": "0x10045e45",
+          "symbol": "?CreateDIBFromBitmap@@YAPAXPAXI@Z"
+        },
+        {
+          "name": "SetSystemOverlayStatusMessage",
+          "va": "0x10045e50",
+          "end_va": "0x10045e93",
+          "symbol": "?SetSystemOverlayStatusMessage@LogScreen@@QAEXPAD@Z"
+        },
+        {
+          "name": "ClientDrawTimedOverlayText",
+          "va": "0x10045ea0",
+          "end_va": "0x10045ed5",
+          "symbol": "?ClientDrawTimedOverlayText@@YAXXZ"
+        },
+        {
+          "name": "ClientUpdateAndDrawTimedOverlayText",
+          "va": "0x10045ee0",
+          "end_va": "0x10045f17",
+          "symbol": "?ClientUpdateAndDrawTimedOverlayText@@YAXXZ"
+        },
+        {
+          "name": "DrawPauseOverlayIfActive",
+          "va": "0x10045f20",
+          "end_va": "0x10045f6a",
+          "symbol": "?DrawPauseOverlayIfActive@@YAXXZ"
+        },
+        {
+          "name": "IncreaseViewSizeCommand",
+          "va": "0x10045f70",
+          "end_va": "0x10045f8e",
+          "symbol": "?IncreaseViewSizeCommand@@YAXXZ"
+        },
+        {
+          "name": "DecreaseViewSizeCommand",
+          "va": "0x10045f90",
+          "end_va": "0x10045fae",
+          "symbol": "?DecreaseViewSizeCommand@@YAXXZ"
+        },
+        {
+          "name": "ClientBeginRenderFrame",
+          "va": "0x10045fb0",
+          "end_va": "0x1004600b",
+          "symbol": "?BeginFrame@ScreenState@@QAEHH@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_08NKJJ@viewsize?$AA@",
+          "va": "0x10170930",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_08POMM@sizedown?$AA@",
+          "va": "0x10172b9c",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_06IFPB@sizeup?$AA@",
+          "va": "0x10172ba8",
+          "size": 7
+        },
+        {
+          "symbol": "??_C@_05JKKC@PAUSE?$AA@",
+          "va": "0x10172bb0",
+          "size": 6
+        }
+      ]
     }
   ]
 }

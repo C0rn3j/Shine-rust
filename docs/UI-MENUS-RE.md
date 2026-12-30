@@ -56,6 +56,13 @@ the focused child passes zero for the flags argument.
 
 ### Scrollbar input
 
+The [wrapped text list](../decomp/src/ShineEng/ui_wrapped.cpp) keeps
+source strings separate from displayed lines. Appending a 2,001st source
+string (`100456b0`) discards the oldest 1,000 and rebuilds the lines if
+the parent has a container. `UpdateRange` (`100457e0`) sets the page step
+to the number of visible rows and selects the last page on overflow.
+When all lines fit, it dims the scrollbar and starts at row zero.
+
 The [scrollbar](../decomp/src/ShineEng/ui_label.cpp) starts dragging when
 the pointer lands inside the thumb (`0x1003dbb0`). A track click moves one
 unit for button 1 or one page for other buttons. `SetValue` (`0x1003d940`)

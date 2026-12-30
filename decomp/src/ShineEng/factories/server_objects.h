@@ -8,9 +8,17 @@
 // creator constrains the complete object, including embedded state whose
 // contents are private to the constructor and later methods.
 struct CSMovedObject : CEntity {
+    CSMovedObject();
+    virtual int GetClassSize();
     virtual int ReadFields(char*, char*);
     virtual void WriteFields(void*);
+    virtual ~CSMovedObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
     virtual void ResolveSavedFields();
+    virtual void Slot9c(int);
+    float* ClearEntityPhysicsVector4CC();
+
     float baseAngles[3], rotationAngle, rotationAxis[3], rotationSpeed;
     void* collisionSpheres;
     unsigned char limitSpeed;
@@ -44,13 +52,36 @@ struct CSGrenadeObject : CSMissileObject {
     unsigned char state;
 };
 
-struct CSAnyThingObject : CSMovedObject {};
+struct CSAnyThingObject : CSMovedObject {
+    CSAnyThingObject();
+    virtual ~CSAnyThingObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+};
 struct CSTorchObject : CSAnyThingObject { CSTorchObject(); };
 struct CSBoxObject : CSAnyThingObject {
     CSBoxObject();
+    virtual int GetClassSize();
+    virtual ~CSBoxObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+
     unsigned boxState[3];
 };
 struct CSBuhhObject : CSMovedObject {
+    CSBuhhObject();
+    virtual int GetClassSize();
+    virtual ~CSBuhhObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void RunBuhhEffect();
+    virtual void ConfigureBuhhPolyAnim(int, int, float, char**, float*, float*, int);
+
     float radiusDefaults[3], baseRadius, effectiveRadius;
     float damageDefaults[3], baseDamage, effectiveDamage;
 };
@@ -62,6 +93,17 @@ struct VolumeBuhhRayContribution {
 };
 struct CSVolumeBuhhObject : CSBuhhObject {
     CSVolumeBuhhObject();
+    virtual int GetClassSize();
+    virtual ~CSVolumeBuhhObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void RunBuhhEffect();
+    float VolumeBuhhComputeTimeFactor();
+    float VolumeBuhhComputeDistanceTimeFactor(float*);
+    void VolumeBuhhScaleFromRadialTraces(ServerTraceResult*);
+
     float windTimeFactor;
     ServerTraceResult traces[26];
     VolumeBuhhRayContribution reflections[26];
@@ -73,24 +115,28 @@ struct CSVolumeBuhhObject : CSBuhhObject {
 struct CItemDef;
 struct CSBaseItemObject : CSMovedObject {
     CSBaseItemObject();
-    virtual ~CSBaseItemObject();
     virtual void PrintFieldDescriptors(_iobuf*);
     virtual int GetClassSize();
     virtual int ReadFields(char*, char*);
     virtual void WriteFields(void*);
     virtual int ParseKeyValue(char*, char*);
+    virtual ~CSBaseItemObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
     virtual void ResolveTarget();
     virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
     virtual void OnThink();
-    virtual void Slot9c(int);
     virtual void InitializeWorldPlacement();
     virtual void DropToWorld();
     virtual float GetRespawnDelay(float);
     virtual void RespawnThink();
-    virtual void HideAndScheduleRespawn(unsigned);
+    virtual void HideAndScheduleRespawn(float);
     virtual bool Pickup(CEntity*);
+    bool ItemInvokePickupCallback(CEntity*, int);
+    void NotifyPickup(CEntity*);
 
-    void *itemNext, *itemPrev;
+    ShineIntrusiveLink itemLink;
     CItemDef* itemDef;
     int itemCount;
     float respawnDelay, randomRespawnDelay;
@@ -111,18 +157,78 @@ struct CSFlagObject : CSBaseItemObject {
     virtual void OnSpawn();
     virtual bool Pickup(CEntity*);
 };
-struct CSAmmoItemObject : CSBaseItemObject { CSAmmoItemObject(); };
-struct CSArmorItemObject : CSBaseItemObject { CSArmorItemObject(); };
-struct CSHealthItemObject : CSBaseItemObject { CSHealthItemObject(); };
-struct CSMedicalPackObject : CSHealthItemObject { CSMedicalPackObject(); };
-struct CSWeaponItemObject : CSBaseItemObject { CSWeaponItemObject(); };
+struct CSAmmoItemObject : CSBaseItemObject {
+    CSAmmoItemObject();
+    virtual ~CSAmmoItemObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    virtual bool Pickup(CEntity*);
+};
+struct CSArmorItemObject : CSBaseItemObject {
+    CSArmorItemObject();
+    virtual ~CSArmorItemObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    virtual bool Pickup(CEntity*);
+};
+struct CSHealthItemObject : CSBaseItemObject {
+    CSHealthItemObject();
+    virtual ~CSHealthItemObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    virtual bool Pickup(CEntity*);
+};
+struct CSMedicalPackObject : CSHealthItemObject {
+    CSMedicalPackObject();
+    virtual ~CSMedicalPackObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+    virtual bool Pickup(CEntity*);
+};
+struct CSWeaponItemObject : CSBaseItemObject {
+    CSWeaponItemObject();
+    virtual ~CSWeaponItemObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual bool Pickup(CEntity*);
+};
 
-struct CSEntityObject : CSMovedObject {};
+struct CSEntityObject : CSMovedObject {
+    CSEntityObject();
+    virtual ~CSEntityObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+};
 struct CSBotObject : CSEntityObject {
     CSBotObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSBotObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void ResolveSavedFields();
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void BotBroadcastRemovalMessages();
+    virtual void BotBroadcastPlayerInfo();
+    virtual char* BotChooseRandomUnusedName();
+    virtual void SlotAc();
+    virtual bool SlotB0(int);
+    virtual bool SlotB4();
+    virtual int SlotB8(int);
+    virtual int TraceBotWeaponAimAndRecordHit(CEntity*, int);
+    virtual void UpdateEntityTimedThink();
+
     float lastPartialGroundCheckTime;
     int botSlot;
-    void *botNext, *botPrev;
+    ShineIntrusiveLink botLink;
     float param4fc;
     int state, mode;
 };
@@ -144,17 +250,40 @@ struct CSVPIdealBotObject : CSBotObject {
 
 struct CSServiceObject : CEntity {
     CSServiceObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
     virtual ~CSServiceObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+
     float serviceSpeed;
     unsigned unknown46c;
 };
 struct CSPathCornerObject : CSServiceObject {
+    CSPathCornerObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSPathCornerObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+
     // 1006a590 clears ten 12-byte entries and the field at +0x4e8.
     unsigned pathData[10][3];
     int targetId;
 };
 struct CSAirCarPathCornerObject : CSPathCornerObject {
     CSAirCarPathCornerObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSAirCarPathCornerObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+
     int unknown4ec;
     float turnSpeed;
     unsigned char occupied;
@@ -162,24 +291,72 @@ struct CSAirCarPathCornerObject : CSPathCornerObject {
 };
 struct CSAirCarLandingObject : CSAirCarPathCornerObject {
     CSAirCarLandingObject();
-    unsigned landingState[3];
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSAirCarLandingObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void ResolveTarget();
+    virtual void OnSpawn();
+
+    char* landingPlatform;
+    CEntity* platform;
+    int landingState;
 };
 struct CSAirCarBirthObject : CSServiceObject {
     CSAirCarBirthObject();
-    int carCount, maxCars;
-    float spawnOffsetZ;
-    CEntity* cars[27];
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSAirCarBirthObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void ResolveTarget();
+    virtual void OnSpawn();
+    virtual void OnThink();
+    void SpawnDonorLinkedEntityType2E();
+
+    char *modelName, *modelDonor;
+    unsigned unknown478, unknown47c, unknown480, unknown484, unknown488;
+    float birthFreq2, birthFreq1;
+    int totalWeight;
+    struct { int type, weight; } cars[10];
 };
 struct CSBoxStackObject : CSServiceObject {
     CSBoxStackObject();
-    unsigned stackState[13];
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSBoxStackObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void ResolveTarget();
+    virtual void OnSpawn();
+
+    int boxCount, maxBoxCount, stackHeight;
+    CEntity* boxes[10];
 };
 struct CSCranPathCornerObject : CSPathCornerObject {
     CSCranPathCornerObject();
+    virtual int GetClassSize();
+    virtual ~CSCranPathCornerObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void ResolveTarget();
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+
     int linkCount;
     CEntity* linkedTargets[10];
 };
-struct CSTeleporterDestObject : CSServiceObject { CSTeleporterDestObject(); };
+struct CSTeleporterDestObject : CSServiceObject {
+    CSTeleporterDestObject();
+    virtual ~CSTeleporterDestObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+};
 struct CSSoundEmitter : CSServiceObject {
     CSSoundEmitter();
     virtual ~CSSoundEmitter();
@@ -243,11 +420,19 @@ struct CWaypointClusterList {
     CWaypointClusterEntry entries[20];
 };
 struct CSMovedGeomModelObject : CEntity {
+    CSMovedGeomModelObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
     virtual int ReadFields(char*, char*);
     virtual void WriteFields(void*);
-    virtual void ResolveSavedFields();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSMovedGeomModelObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
     virtual void InvokeBlocked(void*);
+    virtual void ResolveSavedFields();
     virtual void ResolveTarget();
+    virtual void OnThink();
     virtual void PrecacheMovedGeomModelSounds();
     virtual void DispatchMoverPendingState();
     virtual void ComputeMoverTravelDuration();
@@ -263,6 +448,7 @@ struct CSMovedGeomModelObject : CEntity {
     virtual void UpdateMoverTargetAndVelocity();
     virtual void UpdateMoverDecelerationPhase();
     virtual void UpdateMoverAccelerationPhase();
+
     unsigned unknown468;
     float moveDirection[3], pos1[3], angles1[3], pos2[3], angles2[3], finalPosition[3];
     float speedUp, acceleration, deceleration, distance, wait;
@@ -271,7 +457,7 @@ struct CSMovedGeomModelObject : CEntity {
     unsigned unknown4ec;
     void* moveDone;
     float lip, lipKey;
-    unsigned unknown4fc;
+    unsigned char stepPending, unknown4fd[3];
     void *moverPrev, *moverNext;
     char* cargoNames[16];
     char *runSound, *stopSound, *startSound, *idleSound, *lockedSound;
@@ -280,18 +466,54 @@ struct CSMovedGeomModelObject : CEntity {
 };
 struct CSTriggerObject : CSMovedGeomModelObject {
     CSTriggerObject();
-    virtual ~CSTriggerObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
     virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSTriggerObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
     virtual void OnThink();
+
     char* triggerName;
 };
 struct CSJumpPadTriggerObject : CSTriggerObject {
     CSJumpPadTriggerObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSJumpPadTriggerObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+
     float jumpAngles[3], jumpVelocity[3];
 };
-struct CSTeleportTriggerObject : CSTriggerObject { CSTeleportTriggerObject(); };
+struct CSTeleportTriggerObject : CSTriggerObject {
+    CSTeleportTriggerObject();
+    virtual ~CSTeleportTriggerObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void ResolveTarget();
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+};
 struct CSTriggerPushObject : CSTriggerObject {
     CSTriggerPushObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ReadFields(char*, char*);
+    virtual void WriteFields(void*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSTriggerPushObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void ResolveSavedFields();
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+
     float gamma, pushSpeed, pushVelocity[3], pushDirection[3];
 };
 struct CSTriggerGravityObject : CSTriggerObject {
@@ -310,25 +532,100 @@ struct CSTriggerGravityObject : CSTriggerObject {
     int enabled;
     float gravity;
 };
-struct CSMGMWallObject : CSMovedGeomModelObject { CSMGMWallObject(); };
+struct CSMGMWallObject : CSMovedGeomModelObject {
+    CSMGMWallObject();
+    virtual ~CSMGMWallObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnSpawn();
+};
 struct CSMGMBreakableObject : CSMGMWallObject {
     CSMGMBreakableObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSMGMBreakableObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void InvokeDie(void*, void*, void*, void*, void*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+
     float initialHealth, respawnTime;
     unsigned savedSolidType;
     int debrisCount;
 };
-struct CSMGMButtonObject : CSMovedGeomModelObject { CSMGMButtonObject(); };
+struct CSMGMButtonObject : CSMovedGeomModelObject {
+    CSMGMButtonObject();
+    virtual ~CSMGMButtonObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    void StartDoorOrMoverOpenMotion();
+    void StartMovedGeomModelMotion();
+    void StartMovedGeomModelReturn();
+    void FinishMovedGeomModelMotion();
+    void PlayMoverSounds(char*, char*&);
+};
 struct CSMGMCranObject : CSMovedGeomModelObject {
     CSMGMCranObject();
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ~CSMGMCranObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void UpdateMoverStepThresholdState();
+    virtual void MoveLinearMoverAndAttachedChildren();
+    virtual void SetMoverDestinationDelta(float*);
+    void ResetKranStateFlags();
+    void KranPopPathWaypoint();
+    void KranAttachCargoToHook(CEntity*);
+    void KranDetachCargoFromHook(CEntity*, CEntity*);
+    void KranAdvanceState6To7();
+    void KranAdvanceState17To18();
+    int KranMoveTowardDestination(int);
+    void KranAdvanceState5To6();
+    void KranAdvanceState11To12();
+    void KranAdvanceState16To17();
+    void KranAdvanceStateToIdle();
+    void MoveToCargo(int, int, bool, bool);
+    void KranAdvanceState4To5();
+    void KranAdvanceState15To16();
+    void KranAdvanceState7To8();
+    void KranAdvanceState8To9();
+    void KranAdvanceState19To20();
+
     unsigned unknown7a0;
     float default7a4, speedAndAcceleration[20];
     int queueCount;
     CEntity* queue[64];
-    int unknown8fc, targetIndex;
-    CEntity* activeCargo;
+    int unknown8fc;
+    CEntity *craneTarget, *activeCargo;
 };
 struct CSMGMDoorObject : CSMovedGeomModelObject {
     CSMGMDoorObject();
+    virtual int GetClassSize();
+    virtual ~CSMGMDoorObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void InvokeBlocked(void*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    virtual void CreateDoorProximityTrigger();
+    void FinishDoorMoveToFirstEndpoint();
+    void FinishDoorMoveToSecondEndpoint();
+    void StartDoorMotionTowardFirstEndpoint();
+
     char* modelName;
 };
 struct CSMGMPlatObject : CSMovedGeomModelObject {
@@ -343,7 +640,20 @@ struct CSMGMRotDoorObject : CSMGMDoorObject {
 struct CSMGMTrainObject : CSMovedGeomModelObject { CSMGMTrainObject(); };
 
 typedef char CheckMovedObjectSize[sizeof(CSMovedObject) == 0x4ec ? 1 : -1];
+typedef char CheckBoxObjectSize[sizeof(CSBoxObject) == 0x4f8 ? 1 : -1];
+typedef char CheckVolumeBuhhSize[sizeof(CSVolumeBuhhObject) == 0xfb8 ? 1 : -1];
 typedef char CheckItemSize[sizeof(CSBaseItemObject) == 0x504 ? 1 : -1];
+typedef char CheckBotObjectSize[sizeof(CSBotObject) == 0x508 ? 1 : -1];
+typedef char CheckServiceObjectSize[sizeof(CSServiceObject) == 0x470 ? 1 : -1];
+typedef char CheckAirCarLandingSize[sizeof(CSAirCarLandingObject) == 0x514 ? 1 : -1];
+typedef char CheckAirCarBirthSize[sizeof(CSAirCarBirthObject) == 0x4e8 ? 1 : -1];
+typedef char CheckBoxStackSize[sizeof(CSBoxStackObject) == 0x4a4 ? 1 : -1];
+typedef char CheckCranPathCornerSize[sizeof(CSCranPathCornerObject) == 0x518 ? 1 : -1];
 typedef char CheckMoverSize[sizeof(CSMovedGeomModelObject) == 0x7a0 ? 1 : -1];
+typedef char CheckTriggerSize[sizeof(CSTriggerObject) == 0x7a4 ? 1 : -1];
+typedef char CheckJumpPadSize[sizeof(CSJumpPadTriggerObject) == 0x7bc ? 1 : -1];
+typedef char CheckTriggerPushSize[sizeof(CSTriggerPushObject) == 0x7c4 ? 1 : -1];
+typedef char CheckBreakableSize[sizeof(CSMGMBreakableObject) == 0x7b0 ? 1 : -1];
+typedef char CheckCranSize[sizeof(CSMGMCranObject) == 0x908 ? 1 : -1];
 
 #endif

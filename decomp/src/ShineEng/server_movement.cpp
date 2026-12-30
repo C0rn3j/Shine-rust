@@ -32,10 +32,6 @@ struct MapEntity : CEntity {
     void ApplyMapKeyValuePairs(ServerMapParser*);
 };
 
-struct SpawnEntry {
-    char* name;
-    void (__cdecl* spawn)(CEntity*);
-};
 struct PushedState {
     CEntity* entity;
     float origin[3], angles[3], yaw;
@@ -957,7 +953,6 @@ bool ServerMovement::EntityMoveAttachedChildren(CEntity* ent, float* move, float
 }
 
 struct PhysicsMover : CSMovedObject {
-    void ClearEntityPhysicsVector4CC();
     void ServerPhysicsIntegrateVelocityAndDamping(float);
     void ComputeRotatedEntityVectorsAndAngles(void*, Vector3*, Vector3*, float*, float*, float);
     void ComputeRotatedBasisAndWrapAngles(void*, float*, float*, float*, float*, float, int);

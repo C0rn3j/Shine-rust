@@ -56,6 +56,8 @@ struct UIHorizontalBar : UIScrollbar {
 };
 
 struct UIColumnBar : UIScrollbar {
+    UIFramePart backing;
+    UIChild* owner;
     static void* operator new(unsigned size);
     UIColumnBar(int x, int y, int width, int height, UIMultiColumnList* list);
     virtual void PointerDown(int x, int y, int button);
@@ -68,6 +70,8 @@ struct UIColumnBar : UIScrollbar {
 };
 
 struct UITextListBar : UIScrollbar {
+    UIFramePart backing;
+    UIChild* owner;
     static void* operator new(unsigned size);
     UITextListBar(int x, int y, int width, int height, UITextList* list);
     virtual void PointerDown(int x, int y, int button);
@@ -287,6 +291,9 @@ typedef char CheckUIChoiceItem[sizeof(UIChoiceItem) == 0x28 ? 1 : -1];
 typedef char CheckUIChoiceControl[sizeof(UIChoiceControl) == 0x65c ? 1 : -1];
 typedef char CheckUIKeyBindingControl[sizeof(UIKeyBindingControl) == 0x664 ? 1 : -1];
 typedef char CheckUIRowColors[sizeof(UIRowColors) == 0x30 ? 1 : -1];
+typedef char CheckUIHorizontalBar[sizeof(UIHorizontalBar) == 0x348 ? 1 : -1];
+typedef char CheckUIColumnBar[sizeof(UIColumnBar) == 0x3c0 ? 1 : -1];
+typedef char CheckUITextListBar[sizeof(UITextListBar) == 0x3c0 ? 1 : -1];
 typedef char CheckUITextList[sizeof(UITextList) == 0x2c8 ? 1 : -1];
 typedef char CheckUIMultiColumnList[sizeof(UIMultiColumnList) == 0x2d4 ? 1 : -1];
 

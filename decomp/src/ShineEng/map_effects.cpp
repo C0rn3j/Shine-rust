@@ -43,7 +43,9 @@ static ShineTypedFieldDescriptor gravityFields[] = {
 static ShineTypedFieldDescriptor voiceFields[] = {
     {"voice", 0x468, 3}, {0, 0, 41}
 };
-extern ShineTypedFieldDescriptor g_serviceFields[], g_triggerFields[], g_moverFields[];
+extern "C" {
+extern ShineTypedFieldDescriptor serviceFields[], triggerFields[], moverFields[];
+}
 
 #define MAP_HIERARCHY(T, M) \
     ShineClassHierarchyNode* T::GetNode() { return &M##Metadata::node; } \
@@ -141,14 +143,14 @@ int CSSoundEmitter::GetClassSize() { return sizeof(*this); }
 
 int CSSoundEmitter::ParseKeyValue(char* key, char* value) {
     if (!key || !value || !FindCaseInsensitiveEntry(key, value, speakerFields, 0) ||
-        !FindCaseInsensitiveEntry(key, value, g_serviceFields, 0)) return 0;
+        !FindCaseInsensitiveEntry(key, value, serviceFields, 0)) return 0;
     return CEntity::ParseKeyValue(key, value);
 }
 
 void CSSoundEmitter::PrintFieldDescriptors(_iobuf* file) {
     if (!file) return;
     PrintTypedFieldDescriptors(file, speakerFields);
-    PrintTypedFieldDescriptors(file, g_serviceFields);
+    PrintTypedFieldDescriptors(file, serviceFields);
     CEntity::PrintFieldDescriptors(file);
 }
 
@@ -230,16 +232,16 @@ CSTriggerGravityObject::~CSTriggerGravityObject() {}
 
 int CSTriggerGravityObject::ParseKeyValue(char* key, char* value) {
     if (!key || !value || !FindCaseInsensitiveEntry(key, value, gravityFields, 0) ||
-        !FindCaseInsensitiveEntry(key, value, g_triggerFields, 0) ||
-        !FindCaseInsensitiveEntry(key, value, g_moverFields, 0)) return 0;
+        !FindCaseInsensitiveEntry(key, value, triggerFields, 0) ||
+        !FindCaseInsensitiveEntry(key, value, moverFields, 0)) return 0;
     return CEntity::ParseKeyValue(key, value);
 }
 
 void CSTriggerGravityObject::PrintFieldDescriptors(_iobuf* file) {
     if (!file) return;
     PrintTypedFieldDescriptors(file, gravityFields);
-    PrintTypedFieldDescriptors(file, g_triggerFields);
-    PrintTypedFieldDescriptors(file, g_moverFields);
+    PrintTypedFieldDescriptors(file, triggerFields);
+    PrintTypedFieldDescriptors(file, moverFields);
     CEntity::PrintFieldDescriptors(file);
 }
 

@@ -104,6 +104,14 @@ Relevant `dwFlags` bits (verified in `RendOGL.dll` `OpenSmdAnimationAction` `0x2
 
 ### Server Execution Flow (`SelectEntityNextWeapon` → `ThinkWeapon*`)
 
+The [weapon callbacks](../decomp/src/ShineEng/weapon_callbacks.cpp) use the
+same [item records](../decomp/src/ShineEng/item_defs.h) as pickup logic.
+`SpawnOwnedProjectileEntity` (`1011c3c0`) limits the owner's time offset
+to 100 ms and the available frame delta, with a lower bound of zero.
+It backdates game time for `OnSpawn`, restores it before `LinkToWorld`,
+then runs the first movement step with the offset as the frame delta.
+The original double-precision delta passes through a `float` when saved.
+
 1. **`SelectEntityNextWeapon(ent, nWeaponId)` (`0x1011ab90`)**:
    - Validates `0 <= nWeaponId < 11`, `g_aItem_defs[nWeaponId].nItem_type == 1`, `aStats[2] != nWeaponId`.
    - If `aStats[1] == nWeaponId && nPending_weapon == nWeaponId`, returns `true` (dedupe; does not restart holster).

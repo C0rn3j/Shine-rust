@@ -198,6 +198,7 @@ struct CConsole {
     virtual void ResetViewport();
     virtual ~CConsole();
     int HandleConsoleKeyInput(int key);
+    void UpdateConsoleActiveVisibility();
     void FreeConsoleHistoryBuffers();
     void ConsoleLoadInterfaceLogo();
 

@@ -59,6 +59,13 @@ includes the eight switch targets and the mapping of 26 type values to them.
 
 ### Trigger callbacks
 
+The [base item touch method](../decomp/src/ShineEng/entity_objects.cpp)
+(`10064370`) gives an installed touch callback first refusal: it returns
+immediately after the call. Otherwise, for `spawnFlags & 0x8000`, a surface
+with flag 4 and a plane normal whose Z component differs from −1 marks
+the item for removal. The remaining path skips dead entities and type 42.
+It calls `Pickup` only for entities with player state.
+
 The [trigger code](../decomp/src/ShineEng/triggers.cpp) gives these static
 conditions and timing rules. Actual firing times also depend on frame scheduling.
 
@@ -79,6 +86,12 @@ conditions and timing rules. Actual firing times also depend on frame scheduling
   conversion supplies knockback. The means of death is 0x17.
 
 ### Movers
+
+At `1006cf00`, a button reaching its destination switches to idle sound,
+checks the activator against the server object hash, and clears a stale
+activator before firing targets. A message requires a surviving activator
+with a client. A nonnegative `wait` schedules think function 51 at game
+time plus `wait`.
 
 - **Door sounds (`func_door`):** Static analysis of `ShineEng.dll` shows the
   same start and run sound fields used for both directions (`0x10070330`,

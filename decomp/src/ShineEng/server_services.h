@@ -6,6 +6,8 @@ struct ServerGameServices {
     char* ResolveEntityModelOrInlineName(char*);
     int ServerFindOrPrecacheSoundIndex(char*);
     void ServerPrecacheSound(char*);
+    void ServerPrecacheModel(char*);
+    bool ServerObjectHashContainsPointer(CEntity*);
     int ServerAllocateObjectIndex();
     CEntity* ServerCreateAndLinkObjectByClassName(char*);
     int GameRulesGetCurrentType();
@@ -13,5 +15,11 @@ struct ServerGameServices {
 };
 
 extern "C" ServerGameServices g_serverServices;
+
+struct SpawnEntry {
+    char* name;
+    void (__cdecl* spawn)(CEntity*);
+};
+extern "C" SpawnEntry g_spawnTable[];
 
 #endif

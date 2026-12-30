@@ -5,6 +5,7 @@
 #include "static_arrays.h"
 
 struct UISegment {
+    UISegment& operator=(const UISegment&);
     char* text;
     int x, y, width, field10;
     float color[4];
@@ -12,6 +13,7 @@ struct UISegment {
 };
 
 struct UISegments : ShineArray {
+    void Grow();
     UISegment& operator[](int i) { return static_cast<UISegment*>(data)[i]; }
 };
 
@@ -99,8 +101,7 @@ struct UIScrollbar : UIChild {
     int trackWidth, trackHeight, trackX, trackY;
     void (*onChange)();
     UIImageDescriptor thumbImage;
-    UIFramePart track, leading, trailing, backing;
-    UIChild* owner;
+    UIFramePart track, leading, trailing;
 };
 
 struct UIImageControl : UIChild {
@@ -192,7 +193,7 @@ typedef char CheckUIChild[sizeof(UIChild) == 0x144 ? 1 : -1];
 typedef char CheckUISegment[sizeof(UISegment) == 0x28 ? 1 : -1];
 typedef char CheckUILabel[sizeof(UILabel) == 0x174 ? 1 : -1];
 typedef char CheckUITextImageControl[sizeof(UITextImageControl) == 0x44c ? 1 : -1];
-typedef char CheckUIScrollbar[sizeof(UIScrollbar) == 0x3c0 ? 1 : -1];
+typedef char CheckUIScrollbar[sizeof(UIScrollbar) == 0x348 ? 1 : -1];
 typedef char CheckUIImageControl[sizeof(UIImageControl) == 0x19c ? 1 : -1];
 typedef char CheckUIToggle[sizeof(UIToggle) == 0x55c ? 1 : -1];
 typedef char CheckUITextEdit[sizeof(UITextEdit) == 0x528 ? 1 : -1];

@@ -158,7 +158,7 @@ struct CEntity : CShineObject {
     CWaypointNode* currentWaypoint;
     CEntity* chain;
     float cargoOrigin[3], cargoAngles[3], savedOrigin[3], savedAngles[3];
-    unsigned unknown454;
+    union { unsigned unknown454; CEntity* landingObject; };
     float lastTeleportTime;
     int thinkFunctionId;
     int spawnParam, entityType;             // +0x460, +0x464

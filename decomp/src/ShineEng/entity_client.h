@@ -4,6 +4,14 @@
 #include "console_variables.h"
 #include "factories/server_objects.h"
 
+struct CSmdModelAnimState {
+    void* model;
+    unsigned actionFlags;
+    float position[3];
+    CSmdActionSlot slots[4];
+};
+typedef char CheckModelAnimState[sizeof(CSmdModelAnimState) == 0x114 ? 1 : -1];
+
 // Save-field base 2. Players are allocated on the first field that needs
 // their state. The saved ps->numObj is the client entity index at +0x20.
 struct CPlayerState {
@@ -37,10 +45,7 @@ struct CPlayerState {
     int organState;
     float weaponStateTime;
     int pendingWeapon, weaponModelIndex;
-    void* viewModel;
-    unsigned viewModelActionFlags;
-    float viewModelPosition[3];
-    CSmdActionSlot viewModelActions[4];
+    CSmdModelAnimState viewModel;
     CSmdBoneRotationOverride viewModelBoneOverrides[8];
     int weaponState, oldWeaponState, field3ec;
     unsigned weaponButtons, oldWeaponButtons, latchedWeaponButtons;
