@@ -698,25 +698,24 @@ void __cdecl DeformVerticesFromCenter(OGLVertexWaveDeform* deform) {
 void __cdecl ComputeEnvironmentMapTexcoords(int nTexCoordSet) {
     float* uv = (float*)((uchar*)g_pBatch_vertex_buffer + g_batch_uv_field_offset + nTexCoordSet * 8);
     float* pos = (float*)g_pBatch_vertex_buffer;
-    for (int i = 0; i < g_render_batch_vertex_count; i++) {
-        float dx = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
-        float dy = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
-        float dz = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
-        float len2 = dz * dz + dy * dy + dx * dx;
+    for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride), uv = (float*)((uchar*)uv + g_batch_vertex_stride)) {
+        float v[3];
+        v[0] = g_OGLObjectTransformState.aLocal_view_origin[0] - pos[0];
+        v[1] = g_OGLObjectTransformState.aLocal_view_origin[1] - pos[1];
+        v[2] = g_OGLObjectTransformState.aLocal_view_origin[2] - pos[2];
+        float len2 = v[2] * v[2] + v[1] * v[1] + v[0] * v[0];
+        float x2 = len2 * 0.5f;
         uint bits = 0x5f3759dfu - (*(uint*)&len2 >> 1);
         float inv = *(float*)&bits;
-        inv = (1.5f - (len2 * 0.5f * inv * inv)) * inv;
+        inv = inv * (1.5f - (x2 * inv * inv));
         if (inv != 0.0f) {
-            dx *= inv;
-            dy *= inv;
-            dz *= inv;
+            v[0] *= inv;
+            v[1] *= inv;
+            v[2] *= inv;
         }
-        float* n = g_pBatch_vertex_buffer_base + i * 4;
-        float d = dz * n[2] + dy * n[1] + dx * n[0];
-        uv[0] = ((2.0f * d * n[1] - dy) + 1.0f) * 0.5f;
-        uv[1] = 0.5f - (2.0f * d * n[2] - dz) * 0.5f;
-        pos = (float*)((uchar*)pos + g_batch_vertex_stride);
-        uv = (float*)((uchar*)uv + g_batch_vertex_stride);
+        float d = v[2] * g_pBatch_vertex_buffer_base[i * 4 + 2] + v[1] * g_pBatch_vertex_buffer_base[i * 4 + 1] + v[0] * g_pBatch_vertex_buffer_base[i * 4 + 0];
+        uv[0] = ((d * g_pBatch_vertex_buffer_base[i * 4 + 1] * 2.0f - v[1]) + 1.0f) * 0.5f;
+        uv[1] = 0.5f - (d * g_pBatch_vertex_buffer_base[i * 4 + 2] * 2.0f - v[2]) * 0.5f;
     }
 }
 
@@ -931,12 +930,18 @@ void __cdecl ComputeBatchVertexFogFactors(void) {
 // 0x20044670: GenerateFogVertexTexcoords
 void __cdecl GenerateFogVertexTexcoords(float* output_texcoords, int output_stride) {
     OGLBspFogVolume* fog = g_pCurrent_batch_fog_volume;
-    float base_s = g_OGLViewState.aForward[2] * (g_OGLObjectTransformState.aOrigin[2] - g_OGLViewState.aOrigin[2]) +
-                   g_OGLViewState.aForward[1] * (g_OGLObjectTransformState.aOrigin[1] - g_OGLViewState.aOrigin[1]) +
-                   g_OGLViewState.aForward[0] * (g_OGLObjectTransformState.aOrigin[0] - g_OGLViewState.aOrigin[0]);
-    float sx = -g_OGLObjectTransformState.aModelview_matrix[2];
-    float sy = -g_OGLObjectTransformState.aModelview_matrix[6];
-    float sz = -g_OGLObjectTransformState.aModelview_matrix[10];
+    float local[3];
+    float fogDistanceVector[3], fogDepthVector[3];
+    float fogDistW, fogDepthW;
+    float eyeT;
+    int eyeOutside;
+    local[0] = g_OGLObjectTransformState.aOrigin[0] - g_OGLViewState.aOrigin[0];
+    local[1] = g_OGLObjectTransformState.aOrigin[1] - g_OGLViewState.aOrigin[1];
+    local[2] = g_OGLObjectTransformState.aOrigin[2] - g_OGLViewState.aOrigin[2];
+    fogDistanceVector[0] = -g_OGLObjectTransformState.aModelview_matrix[2];
+    fogDistanceVector[1] = -g_OGLObjectTransformState.aModelview_matrix[6];
+    fogDistanceVector[2] = -g_OGLObjectTransformState.aModelview_matrix[10];
+    fogDistW = local[0] * g_OGLViewState.aForward[0] + local[1] * g_OGLViewState.aForward[1] + local[2] * g_OGLViewState.aForward[2];
     if (fog->settings.wave.kind != OGL_WAVE_INVALID) {
         float w = EvaluateEffectorWaveformAtGlobalTime(&fog->settings.wave);
         if (w < 1.0f)
@@ -944,50 +949,43 @@ void __cdecl GenerateFogVertexTexcoords(float* output_texcoords, int output_stri
         fog->density_factor = (float)(1.0 / (w * 8.0));
     }
     float d = fog->density_factor;
-    sx *= d;
-    sy *= d;
-    sz *= d;
-    base_s = base_s * d + 0.001953125f;
-
-    float nx, ny, nz, nd, view_d;
-    int view_out = 0;
-    if (fog->settings.axis == 0) {
-        view_d = 1.0f;
+    fogDistanceVector[0] *= d;
+    fogDistanceVector[1] *= d;
+    fogDistanceVector[2] *= d;
+    fogDistW *= d;
+    if (fog->settings.axis != 0) {
+        fogDepthVector[0] = g_OGLObjectTransformState.aBasis[0] * fog->aPlane_normal[0] + g_OGLObjectTransformState.aBasis[1] * fog->aPlane_normal[1] + g_OGLObjectTransformState.aBasis[2] * fog->aPlane_normal[2];
+        fogDepthVector[1] = g_OGLObjectTransformState.aBasis[3] * fog->aPlane_normal[0] + g_OGLObjectTransformState.aBasis[4] * fog->aPlane_normal[1] + g_OGLObjectTransformState.aBasis[5] * fog->aPlane_normal[2];
+        fogDepthVector[2] = g_OGLObjectTransformState.aBasis[6] * fog->aPlane_normal[0] + g_OGLObjectTransformState.aBasis[7] * fog->aPlane_normal[1] + g_OGLObjectTransformState.aBasis[8] * fog->aPlane_normal[2];
+        fogDepthW = (g_OGLObjectTransformState.aOrigin[0] * fog->aPlane_normal[0] + g_OGLObjectTransformState.aOrigin[1] * fog->aPlane_normal[1] + g_OGLObjectTransformState.aOrigin[2] * fog->aPlane_normal[2]) - fog->flPlane_distance;
+        eyeT = g_OGLObjectTransformState.aLocal_view_origin[0] * fogDepthVector[0] + g_OGLObjectTransformState.aLocal_view_origin[1] * fogDepthVector[1] + g_OGLObjectTransformState.aLocal_view_origin[2] * fogDepthVector[2] + fogDepthW;
     } else {
-        nx = g_OGLObjectTransformState.aBasis[0] * fog->aPlane_normal[0] +
-             g_OGLObjectTransformState.aBasis[1] * fog->aPlane_normal[1] +
-             g_OGLObjectTransformState.aBasis[2] * fog->aPlane_normal[2];
-        ny = g_OGLObjectTransformState.aBasis[3] * fog->aPlane_normal[0] +
-             g_OGLObjectTransformState.aBasis[4] * fog->aPlane_normal[1] +
-             g_OGLObjectTransformState.aBasis[5] * fog->aPlane_normal[2];
-        nz = g_OGLObjectTransformState.aBasis[6] * fog->aPlane_normal[0] +
-             g_OGLObjectTransformState.aBasis[7] * fog->aPlane_normal[1] +
-             g_OGLObjectTransformState.aBasis[8] * fog->aPlane_normal[2];
-        nd = (g_OGLObjectTransformState.aOrigin[0] * fog->aPlane_normal[0] +
-              g_OGLObjectTransformState.aOrigin[1] * fog->aPlane_normal[1] +
-              g_OGLObjectTransformState.aOrigin[2] * fog->aPlane_normal[2]) - fog->flPlane_distance;
-        view_d = g_OGLObjectTransformState.aLocal_view_origin[0] * nx +
-                 g_OGLObjectTransformState.aLocal_view_origin[1] * ny +
-                 g_OGLObjectTransformState.aLocal_view_origin[2] * nz + nd;
-        if (view_d < 0.0f)
-            view_out = 1;
+        eyeT = 1.0f;
     }
-
+    if (eyeT < 0.0f)
+        eyeOutside = 1;
+    else
+        eyeOutside = 0;
+    fogDistW += 1.0f / 512.0f;
     float* pos = (float*)g_pBatch_vertex_buffer;
-    for (int i = 0; i < g_render_batch_vertex_count; i++) {
-        float vd = ny * pos[1] + nz * pos[2] + nx * pos[0] + nd;
-        float t = 0.03125f;
-        if (view_out) {
-            if (vd >= 1.0f)
-                t = (vd * 0.96875f) / (vd - view_d) + 0.03125f;
+    for (int i = 0; i < g_render_batch_vertex_count; i++, pos = (float*)((uchar*)pos + g_batch_vertex_stride), output_texcoords = (float*)((uchar*)output_texcoords + output_stride)) {
+        float s = pos[0] * fogDistanceVector[0] + pos[1] * fogDistanceVector[1] + pos[2] * fogDistanceVector[2] + fogDistW;
+        float t = pos[0] * fogDepthVector[0] + pos[1] * fogDepthVector[1] + pos[2] * fogDepthVector[2] + fogDepthW;
+        if (eyeOutside) {
+            if (t < 1.0f) {
+                t = 1.0f / 32.0f;
+            } else {
+                t = 1.0f / 32.0f + 0.96875f * t / (t - eyeT);
+            }
         } else {
-            if (vd >= 0.0f)
+            if (t < 0.0f) {
+                t = 1.0f / 32.0f;
+            } else {
                 t = 0.96875f;
+            }
         }
-        output_texcoords[0] = sy * pos[1] + sz * pos[2] + sx * pos[0] + base_s;
+        output_texcoords[0] = s;
         output_texcoords[1] = t;
-        output_texcoords = (float*)((uchar*)output_texcoords + output_stride);
-        pos = (float*)((uchar*)pos + g_batch_vertex_stride);
     }
 }
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "cc1f2ad64b5300b0f000305130b69174af64e71e",
+  "revision": "82ca26aae3a6488a714e6ef8370d9508a1315b8e",
   "targets": [
     {
       "name": "RendOGL",
@@ -7347,12 +7347,12 @@
               "va": "0x20043bc0",
               "end_va": "0x20043cf3",
               "orig_bytes": 307,
-              "comp_bytes": 308,
-              "raw_matched_bytes": 33,
-              "masked_matched_bytes": 97,
-              "reloc_bytes": 64,
-              "exact": false,
-              "status": "diff"
+              "comp_bytes": 307,
+              "raw_matched_bytes": 239,
+              "masked_matched_bytes": 307,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "ComputeSphereMapModelviewTexcoords",
@@ -7515,12 +7515,12 @@
               "va": "0x20044670",
               "end_va": "0x200448fc",
               "orig_bytes": 652,
-              "comp_bytes": 633,
-              "raw_matched_bytes": 26,
-              "masked_matched_bytes": 208,
-              "reloc_bytes": 184,
-              "exact": false,
-              "status": "diff"
+              "comp_bytes": 652,
+              "raw_matched_bytes": 464,
+              "masked_matched_bytes": 652,
+              "reloc_bytes": 188,
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "LookupFogFactor",
