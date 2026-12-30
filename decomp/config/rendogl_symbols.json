@@ -11991,6 +11991,32 @@
       ]
     },
     {
+      "source": "src/RendOGL/map_name_extra.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX",
+        "/Ob2"
+      ],
+      "functions": [
+        {
+          "name": "OGLTArrayHeader::InitializeByteArrayFromCString",
+          "symbol": "??0OGLMapNameExtra@@QAE@PBD@Z",
+          "va": "0x200265a0",
+          "end_va": "0x2002663c"
+        },
+        {
+          "name": "GetByteArrayDataOrEmpty",
+          "symbol": "?GetDataOrEmpty@OGLMapNameExtra@@QBEPBDXZ",
+          "va": "0x20026770",
+          "end_va": "0x200267e1"
+        }
+      ]
+    },
+    {
       "source": "src/RendOGL/terrain_ctor.cpp",
       "compiler": "msvc6.4",
       "flags": [

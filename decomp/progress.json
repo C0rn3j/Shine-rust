@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "00d122f13678a25fbbd38e9e378f14afcbae437d",
+  "revision": "78075abe17340255e5c59445ac659d11db5a1c15",
   "targets": [
     {
       "name": "RendOGL",
@@ -21186,6 +21186,44 @@
               "raw_matched_bytes": 206,
               "masked_matched_bytes": 222,
               "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/map_name_extra.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTArrayHeader::InitializeByteArrayFromCString",
+              "va": "0x200265a0",
+              "end_va": "0x2002663c",
+              "orig_bytes": 156,
+              "comp_bytes": 156,
+              "raw_matched_bytes": 142,
+              "masked_matched_bytes": 156,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetByteArrayDataOrEmpty",
+              "va": "0x20026770",
+              "end_va": "0x200267e1",
+              "orig_bytes": 113,
+              "comp_bytes": 113,
+              "raw_matched_bytes": 75,
+              "masked_matched_bytes": 113,
+              "reloc_bytes": 40,
               "exact": true,
               "status": "match"
             }
