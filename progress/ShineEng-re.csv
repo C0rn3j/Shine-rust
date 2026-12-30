@@ -329,7 +329,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10014a80,CClientGame::ClientQueueFirstPersonWeaponModel,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10014c30,CClientGame::ClientCalculateCenteredViewport,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10014cf0,CClientGame::ClientCalculateThirdPersonCamera,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10015030,ClientApplyFirstPersonViewOffsets,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10015030,CClientGame::ClientApplyFirstPersonViewOffsets,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10015940,CClientGame::ClientCalculateViewFieldOfView,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10015ae0,CClientGame::ClientBuildCameraView,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10015ed2,Catch@10015ed2,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5280,11 +5280,11 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10126980,DestructRootObjectBase,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10126990,CShineObject::IterateAndInvokeLinkedList10126990,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10126a00,WriteNonDefaultTypedFieldText,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10126a00,CShineObject::WriteNonDefaultTypedFieldText,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127100,CShineObject::FindCaseInsensitiveEntry10127100,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10127180,ParseTextIntoTypedField,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10127180,CShineObject::ParseTextIntoTypedField,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101277b0,ReturnNegOneStub101277b0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-101277c0,PrintTypedFieldDescriptors,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+101277c0,CShineObject::PrintTypedFieldDescriptors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127840,GetGlobalNode103a9900,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127850,CShineObject::PrintHierarchyTree10127850,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10127870,InitStatic_ResetGlobalTArray103a9930_10127870,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

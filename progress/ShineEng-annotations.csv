@@ -3991,7 +3991,6 @@ untyped-this,100f4a20,"void __thiscall UnlinkPackedBucketEntry(void * this, uint
 untyped-this,101245a0,"void __thiscall CommandExecuteText(void * this, char * pszText, int bExecNow)"
 untyped-this,10126720,void * __thiscall BaseListNodeConstructNoOp(void * this)
 untyped-this,10126950,void __thiscall ConstructRootObjectBase(void * this)
-untyped-this,101277c0,"void __thiscall PrintTypedFieldDescriptors(void * this, FILE * file, ShineTypedFieldDescriptor * fields)"
 untyped-this,1012d2c0,void __thiscall WinsockDrainListenSocket(void * this)
 untyped-this,10130ad0,"void * __thiscall DeletingDestructEngineSystemBase(void * this, uint flags)"
 untyped-this,10130af0,void __thiscall DestructEngineSystemBase(void * this)

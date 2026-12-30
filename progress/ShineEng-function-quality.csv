@@ -329,7 +329,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10014a80,14a80,CClientGame::ClientQueueFirstPersonWeaponModel,428,__thiscall,False,True,decompiler-warning,
 10014c30,14c30,CClientGame::ClientCalculateCenteredViewport,182,__thiscall,False,True,,
 10014cf0,14cf0,CClientGame::ClientCalculateThirdPersonCamera,817,__thiscall,False,True,decompiler-warning,
-10015030,15030,ClientApplyFirstPersonViewOffsets,2316,__fastcall,False,True,decompiler-warning,
+10015030,15030,CClientGame::ClientApplyFirstPersonViewOffsets,2316,__thiscall,False,True,decompiler-warning,
 10015940,15940,CClientGame::ClientCalculateViewFieldOfView,411,__thiscall,False,True,decompiler-warning,
 10015ae0,15ae0,CClientGame::ClientBuildCameraView,1010,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 10015ed2,15ed2,Catch@10015ed2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -5280,11 +5280,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10126980,126980,DestructRootObjectBase,7,__fastcall,False,True,,
 10126990,126990,CShineObject::IterateAndInvokeLinkedList10126990,63,__thiscall,False,True,,
 101269d0,1269d0,CIdealWorld::CheckLinkedNodeValue101269d0,34,__thiscall,False,True,,
-10126a00,126a00,WriteNonDefaultTypedFieldText,1667,__stdcall,False,True,decompiler-warning,
+10126a00,126a00,CShineObject::WriteNonDefaultTypedFieldText,1667,__thiscall,False,True,decompiler-warning,
 10127100,127100,CShineObject::FindCaseInsensitiveEntry10127100,118,__thiscall,False,True,,
-10127180,127180,ParseTextIntoTypedField,1459,__stdcall,False,True,,
+10127180,127180,CShineObject::ParseTextIntoTypedField,1459,__thiscall,False,True,,
 101277b0,1277b0,ReturnNegOneStub101277b0,6,__stdcall,False,True,,
-101277c0,1277c0,PrintTypedFieldDescriptors,113,__thiscall,False,True,untyped-this,
+101277c0,1277c0,CShineObject::PrintTypedFieldDescriptors,113,__thiscall,False,True,,
 10127840,127840,GetGlobalNode103a9900,6,__cdecl,False,True,,
 10127850,127850,CShineObject::PrintHierarchyTree10127850,23,__thiscall,False,True,,
 10127870,127870,InitStatic_ResetGlobalTArray103a9930_10127870,10,__cdecl,False,True,,
