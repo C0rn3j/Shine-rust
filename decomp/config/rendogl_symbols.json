@@ -3358,6 +3358,35 @@
         { "name": "OGLSmdModel::GetSmdBoneCount", "symbol": "?GetSmdBoneCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cbf0", "end_va": "0x2001cbf7" },
         { "name": "OGLSmdModel::GetSmdBoneGroupCount", "symbol": "?GetSmdBoneGroupCount@OGLSmdModel@@QAEHXZ", "va": "0x2001cc00", "end_va": "0x2001cc07" }
       ]
+    },
+    {
+      "source": "src/RendOGL/path_util.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "FindLastForwardSlashBasename", "va": "0x20041cb0", "end_va": "0x20041ccd" },
+        { "name": "CopyPathWithForwardSlashes", "va": "0x20041cd0", "end_va": "0x20041cfd" },
+        { "name": "FormatIntoSharedStringBuffer", "va": "0x20041d00", "end_va": "0x20041d1e" },
+        { "name": "CopyPathWithBackslashes", "va": "0x20041d20", "end_va": "0x20041d4d" },
+        { "name": "CopyPathBeforeExtensionLikeDot", "symbol": "?CopyPathBeforeExtensionLikeDot@@YAXPBDPAD@Z", "va": "0x20041d50", "end_va": "0x20041d8d" },
+        { "name": "AppendExtensionIfMissing", "symbol": "?AppendExtensionIfMissing@@YAXPADPBD@Z", "va": "0x20041d90", "end_va": "0x20041df0" },
+        { "name": "GetFileLengthPreservePosition", "va": "0x20041df0", "end_va": "0x20041e25" }
+      ]
+    },
+    {
+      "source": "src/RendOGL/gl_driver.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5", "/GX"],
+      "functions": [
+        { "name": "GetOpenGLErrorString", "symbol": "_GetOpenGLErrorString@4", "va": "0x20059ca0", "end_va": "0x20059d11" },
+        { "name": "UnloadOpenGLLibrariesAndClearFunctions", "symbol": "?UnloadOpenGLLibrariesAndClearFunctions@OGLRenderer@@QAEHXZ", "va": "0x20059fc0", "end_va": "0x2005ac8c" },
+        { "name": "LoadOpenGLDriverLibraries", "symbol": "?LoadOpenGLDriverLibraries@OGLRenderer@@QAEHXZ", "va": "0x2005ac90", "end_va": "0x2005ae54" },
+        { "name": "GetRendererSelectionPtr", "va": "0x2005ae60", "end_va": "0x2005ae66" },
+        { "name": "OGLRenderer::CopyRendererSelectionString", "symbol": "?CopyRendererSelectionString@OGLRenderer@@QAEXPBD@Z", "va": "0x2005ae70", "end_va": "0x2005ae9c" },
+        { "name": "OpenGLHasExtensionSubstring", "symbol": "?OpenGLHasExtensionSubstring@OGLRenderer@@QAE_NPBD@Z", "va": "0x2005b4c0", "end_va": "0x2005b54f" },
+        { "name": "OGLRenderer::OpenGLResolveFunctionPointer", "symbol": "?OpenGLResolveFunctionPointer@OGLRenderer@@QAEXPAPAXPBD1PAEH@Z", "va": "0x2005b550", "end_va": "0x2005b63b" },
+        { "name": "OGLRenderer::OpenGLResolveCoreAndExtensionFunctions", "symbol": "?OpenGLResolveCoreAndExtensionFunctions@OGLRenderer@@QAEXH@Z", "va": "0x2005b640", "end_va": "0x2005f013" }
+      ]
     }
   ]
 }

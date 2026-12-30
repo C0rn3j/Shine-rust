@@ -26,6 +26,7 @@ decomp/
 ├── config/
 │   └── rendogl_symbols.json    # target binary, units, compiler flags, VA ranges
 ├── include/
+│   ├── ogl_driver.inc          # ordered GL/WGL groups, exports and logging slots
 │   ├── ogl_proc.h              # texture procedure structs & vtable (VC6 size checks)
 │   ├── ogl_quantize.h          # color quantization structs (VC6 size checks)
 │   ├── ogl_resfile.h           # resource file cache/handle structs (VC6 size checks)
@@ -34,7 +35,9 @@ decomp/
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
 │   ├── color_quantize.cpp      # median-cut color quantization unit (16 functions)
+│   ├── gl_driver.cpp           # driver modules, extension lookup and errors (8 functions)
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
+│   ├── path_util.cpp           # path, formatting and file-length helpers (7 functions)
 │   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
 │   ├── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
 │   ├── resource_file.cpp       # resource file cache/lookup/LZSS helpers (19 functions)
@@ -75,7 +78,13 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**Total:** **609 / 636** tracked functions matched | **55,462 / 65,557** exact bytes (84.6%) | **60,063 / 65,557** masked bytes (91.6%) | **10.20%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **36.25%** of code functions.
+**RendOGL:** **624 / 651** tracked functions matched | **74,893 / 84,988** bytes in matched functions (88.1%) | **79,494 / 84,988** masked bytes (93.5%).
+
+The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
+
+### `src/RendOGL/gl_driver.cpp` and `path_util.cpp` (15 / 15 matched — 19,431 B)
+
+`gl_driver.cpp` uses `/GX` for VC6 exception handling. `ogl_driver.inc` supplies 36 groups and 500 export names in lookup order to both `OpenGLResolveCoreAndExtensionFunctions` (`0x2005b640`) and `UnloadOpenGLLibrariesAndClearFunctions` (`0x20059fc0`). Its wrapper names select the active slots shared with `qgl_log.cpp`, including distinct GDI and WGL exports. The loader calls the path helpers with C++ linkage; `CopyPathBeforeExtensionLikeDot` takes its source first.
 
 ### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
 

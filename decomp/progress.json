@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "b072f500173183fff84dae58c0e7ea55871048fd",
+  "revision": "b18c7dade8b589ba194f0c85693b81c3ea9466e6",
   "targets": [
     {
       "name": "RendOGL",
@@ -7721,6 +7721,211 @@
               "raw_matched_bytes": 7,
               "masked_matched_bytes": 7,
               "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/path_util.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "FindLastForwardSlashBasename",
+              "va": "0x20041cb0",
+              "end_va": "0x20041ccd",
+              "orig_bytes": 29,
+              "comp_bytes": 29,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 29,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyPathWithForwardSlashes",
+              "va": "0x20041cd0",
+              "end_va": "0x20041cfd",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FormatIntoSharedStringBuffer",
+              "va": "0x20041d00",
+              "end_va": "0x20041d1e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 18,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyPathWithBackslashes",
+              "va": "0x20041d20",
+              "end_va": "0x20041d4d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyPathBeforeExtensionLikeDot",
+              "va": "0x20041d50",
+              "end_va": "0x20041d8d",
+              "orig_bytes": 61,
+              "comp_bytes": 61,
+              "raw_matched_bytes": 61,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "AppendExtensionIfMissing",
+              "va": "0x20041d90",
+              "end_va": "0x20041df0",
+              "orig_bytes": 96,
+              "comp_bytes": 96,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 96,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetFileLengthPreservePosition",
+              "va": "0x20041df0",
+              "end_va": "0x20041e25",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 45,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/gl_driver.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "GetOpenGLErrorString",
+              "va": "0x20059ca0",
+              "end_va": "0x20059d11",
+              "orig_bytes": 113,
+              "comp_bytes": 113,
+              "raw_matched_bytes": 85,
+              "masked_matched_bytes": 113,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UnloadOpenGLLibrariesAndClearFunctions",
+              "va": "0x20059fc0",
+              "end_va": "0x2005ac8c",
+              "orig_bytes": 3276,
+              "comp_bytes": 3276,
+              "raw_matched_bytes": 1136,
+              "masked_matched_bytes": 3276,
+              "reloc_bytes": 2148,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadOpenGLDriverLibraries",
+              "va": "0x2005ac90",
+              "end_va": "0x2005ae54",
+              "orig_bytes": 452,
+              "comp_bytes": 452,
+              "raw_matched_bytes": 366,
+              "masked_matched_bytes": 452,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetRendererSelectionPtr",
+              "va": "0x2005ae60",
+              "end_va": "0x2005ae66",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::CopyRendererSelectionString",
+              "va": "0x2005ae70",
+              "end_va": "0x2005ae9c",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OpenGLHasExtensionSubstring",
+              "va": "0x2005b4c0",
+              "end_va": "0x2005b54f",
+              "orig_bytes": 143,
+              "comp_bytes": 143,
+              "raw_matched_bytes": 110,
+              "masked_matched_bytes": 143,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::OpenGLResolveFunctionPointer",
+              "va": "0x2005b550",
+              "end_va": "0x2005b63b",
+              "orig_bytes": 235,
+              "comp_bytes": 235,
+              "raw_matched_bytes": 190,
+              "masked_matched_bytes": 235,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::OpenGLResolveCoreAndExtensionFunctions",
+              "va": "0x2005b640",
+              "end_va": "0x2005f013",
+              "orig_bytes": 14803,
+              "comp_bytes": 14803,
+              "raw_matched_bytes": 4366,
+              "masked_matched_bytes": 14803,
+              "reloc_bytes": 10472,
               "exact": true,
               "status": "match"
             }
