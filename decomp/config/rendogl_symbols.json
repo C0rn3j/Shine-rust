@@ -3277,6 +3277,42 @@
         { "name": "DecompressResourceLzssSharedState", "va": "0x20085df0", "end_va": "0x20085f64" },
         { "name": "DecompressResourceLzss", "va": "0x20085f70", "end_va": "0x20085f9c" }
       ]
+    },
+    {
+      "source": "src/RendOGL/shader_eval.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "BatchColorFillFromEntityRgba", "va": "0x20042f70", "end_va": "0x20042fd7" },
+        { "name": "BatchColorFillFromEntityRgbaZeroFlag", "va": "0x20042fe0", "end_va": "0x2004304e" },
+        { "name": "BatchAlphaFillFromEntityAlpha", "va": "0x20043050", "end_va": "0x2004308f" },
+        { "name": "BatchAlphaFillFromEntityOneMinusAlpha", "va": "0x20043090", "end_va": "0x200430d5" },
+        { "name": "GenerateVertDecayAlpha", "va": "0x200430e0", "end_va": "0x200431d5" },
+        { "name": "ApplyRgbGenWaveformToBatchColors", "va": "0x200431e0", "end_va": "0x20043276" },
+        { "name": "ApplyAlphaGenWaveformToBatchColors", "va": "0x20043280", "end_va": "0x200432e1" },
+        { "name": "ApplyVertexWaveDeformPosition", "va": "0x20043800", "end_va": "0x200438cd" },
+        { "name": "DeformVerticesAlongNormalsWaveWithTexcoords", "va": "0x200438d0", "end_va": "0x20043a67" },
+        { "name": "DeformVerticesFromCenter", "va": "0x20043a70", "end_va": "0x20043bb4" },
+        { "name": "ComputeEnvironmentMapTexcoords", "va": "0x20043bc0", "end_va": "0x20043cf3" },
+        { "name": "ComputeSphereMapModelviewTexcoords", "va": "0x20043d00", "end_va": "0x20043dd4" },
+        { "name": "ComputeSphereMapEntityAxisTexcoords", "va": "0x20043de0", "end_va": "0x20043ebb" },
+        { "name": "ApplyPositionWaveToTexcoords", "va": "0x20043ec0", "end_va": "0x20043f8d" },
+        { "name": "ScaleVertexTexcoords", "va": "0x20043f90", "end_va": "0x20043fda" },
+        { "name": "ScrollVertexTexcoords", "va": "0x20043fe0", "end_va": "0x20044085" },
+        { "name": "OffsetVertexTexcoords", "va": "0x20044090", "end_va": "0x200440ea" },
+        { "name": "RotateVertexTexcoords", "va": "0x200440f0", "end_va": "0x200441c5" },
+        { "name": "StretchVertexTexcoords", "va": "0x200441d0", "end_va": "0x20044246" },
+        { "name": "TransformVertexTexcoords", "va": "0x20044250", "end_va": "0x200442b0" },
+        { "name": "ApplyTwoPartFogAdditiveRgb", "va": "0x200442b0", "end_va": "0x20044341" },
+        { "name": "ApplyTwoPartFogAttenuationRgb", "va": "0x20044350", "end_va": "0x200443a6" },
+        { "name": "ApplySinglePassFogVertexColors", "va": "0x200443b0", "end_va": "0x20044403" },
+        { "name": "ComputeBatchVertexFogFactors", "va": "0x20044410", "end_va": "0x20044669" },
+        { "name": "GenerateFogVertexTexcoords", "va": "0x20044670", "end_va": "0x200448fc" },
+        { "name": "LookupFogFactor", "va": "0x20044900", "end_va": "0x20044992" },
+        { "name": "AttenuateVertexRgbByFog", "va": "0x200449a0", "end_va": "0x20044bab" },
+        { "name": "AttenuateVertexAlphaByFog", "va": "0x20044bb0", "end_va": "0x20044d34" },
+        { "name": "AttenuateVertexRgbaByFog", "va": "0x20044d40", "end_va": "0x20044f8b" }
+      ]
     }
   ]
 }
