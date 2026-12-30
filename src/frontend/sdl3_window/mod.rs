@@ -741,7 +741,7 @@ impl Sdl3Window {
 
     fn to_shine_config(&self) -> ShineConfig {
         let mut render_flags = std::collections::BTreeMap::new();
-        for &(_, key, get, _) in console::BOOL_RENDER_CVARS {
+        for &(_, key, _, get, _) in console::BOOL_RENDER_CVARS {
             render_flags.insert(key.to_string(), get(self));
         }
         let mut render_ints = std::collections::BTreeMap::new();

@@ -43,7 +43,11 @@ impl Sdl3Window {
                     }
                 },
             }.clamp(30, 100);
-            self.push_console_line(format!("\"viewsize\" is \"{}\"", self.view_size));
+            if verb == "viewsize" && arg.is_empty() {
+                self.push_console_line(format_cvar_query("viewsize", self.view_size, "100"));
+            } else {
+                self.push_console_line(format!("\"viewsize\" is \"{}\"", self.view_size));
+            }
         } else if matches!(verb, "aviplay" | "playintro") {
             let files = if verb == "playintro" {
                 if self.active_map.is_some() {
@@ -147,8 +151,10 @@ impl Sdl3Window {
                     return;
                 };
                 self.zoom_fov = value.clamp(1.0, 160.0);
+                self.push_console_line(format!("\"v_zoomfov\" is \"{}\"", self.zoom_fov));
+            } else {
+                self.push_console_line(format_cvar_query("v_zoomfov", self.zoom_fov, "22"));
             }
-            self.push_console_line(format!("\"v_zoomfov\" is \"{}\"", self.zoom_fov));
         } else if matches!(verb, "weapon" | "weapnext" | "weapprev") {
             let Some(sess) = self.game_session.as_mut() else {
                 self.push_console_line("Not in a map.");
@@ -197,6 +203,7 @@ impl Sdl3Window {
                     sess.presentation.v_gun_offset[axis] = val;
                 }
                 let name = ["v_Gun_X", "v_Gun_Y", "v_Gun_Z"][axis];
+                self.cvar_store.insert(["v_gun_x", "v_gun_y", "v_gun_z"][axis].to_string(), val.to_string());
                 self.push_console_line(format!("{name} = {val}"));
             }
         } else if lower == "usemedipack" {
@@ -460,7 +467,12 @@ impl Sdl3Window {
             }
             if arg.is_empty() {
                 let cur = self.game_session.as_ref().and_then(|s| s.match_state.score_limit).unwrap_or(0);
-                self.push_console_line(format!("{name} is {cur}"));
+                let (canonical, default) = if points {
+                    ("PointsOfVictory", "100")
+                } else {
+                    ("FragLimit", "0")
+                };
+                self.push_console_line(format_cvar_query(canonical, cur, default));
             } else if let Ok(v) = arg.parse::<i32>() {
                 if let Some(sess) = self.game_session.as_mut() {
                     sess.match_state.score_limit = (v > 0).then_some(v);
@@ -476,7 +488,7 @@ impl Sdl3Window {
                     .as_ref()
                     .and_then(|s| s.match_state.time_limit_secs)
                     .map_or(0.0, |s| s / 60.0);
-                self.push_console_line(format!("timelimit is {cur:.1} min"));
+                self.push_console_line(format_cvar_query("TimeLimit", cur, "0"));
             } else if let Ok(v) = arg.parse::<f32>() {
                 if let Some(sess) = self.game_session.as_mut() {
                     sess.match_state.time_limit_secs = (v.is_finite() && v > 0.0).then_some(v * 60.0);
@@ -488,7 +500,7 @@ impl Sdl3Window {
         } else if let Some(arg) = cmd_arg("og_inaccuracy") {
             if arg.is_empty() {
                 let cur = self.game_session.as_ref().is_none_or(|s| s.match_state.weapon_rules.og_inaccuracy);
-                self.push_console_line(format!("og_inaccuracy is {}", u8::from(cur)));
+                self.push_console_line(format_cvar_query("og_inaccuracy", u8::from(cur), "1"));
             } else if let Ok(v) = arg.parse::<i32>() {
                 let on = v != 0;
                 if let Some(sess) = self.game_session.as_mut() {
@@ -500,7 +512,11 @@ impl Sdl3Window {
             }
         } else if let Some(arg) = cmd_arg("color").or_else(|| cmd_arg("cl_color")) {
             if arg.is_empty() {
-                self.push_console_line(format!("\"{verb}\" is \"{}\"", self.player_setup.color));
+                if verb == "cl_color" {
+                    self.push_console_line(format_cvar_query("cl_Color", self.player_setup.color, "0"));
+                } else {
+                    self.push_console_line(format!("\"color\" is \"{}\"", self.player_setup.color));
+                }
             } else if let Ok(mut val) = arg.parse::<i32>() {
                 if verb == "color" && !matches!(val, 1 | 2)
                     && self.game_session.as_ref().is_some_and(|s| is_team_game(&s.match_state.task_type))
@@ -689,8 +705,10 @@ impl Sdl3Window {
                 self.cartridge_case_time = val;
                 self.game_options.shell_ejection = val > 0.0;
                 let _ = self.persist_config();
+                self.push_console_line(format!("\"cg_cartridgeCaseTime\" is \"{}\"", self.cartridge_case_time));
+            } else {
+                self.push_console_line(format_cvar_query("cg_cartridgeCaseTime", self.cartridge_case_time, "3.5"));
             }
-            self.push_console_line(format!("\"cg_cartridgeCaseTime\" is \"{}\"", self.cartridge_case_time));
         } else if let Some((cvar_name, arg)) = cmd_arg("fov")
             .map(|a| ("fov", a))
             .or_else(|| cmd_arg("v_fov").map(|a| ("v_fov", a)))
@@ -706,8 +724,10 @@ impl Sdl3Window {
                 };
                 self.display_settings.fov = val.round() as i32;
                 let _ = self.persist_config();
+                self.push_console_line(format!("\"{cvar_name}\" is \"{}\"", self.display_settings.fov));
+            } else {
+                self.push_console_line(format_cvar_query(cvar_name, self.display_settings.fov, "90"));
             }
-            self.push_console_line(format!("\"{cvar_name}\" is \"{}\"", self.display_settings.fov));
         } else if let Some(arg) = cmd_arg("cl_crosshairetype") {
             if !arg.is_empty() {
                 let Some(val) = arg.parse::<u8>().ok().filter(|v| (0..=12).contains(v)) else {
@@ -716,8 +736,10 @@ impl Sdl3Window {
                 };
                 self.player_setup.crosshair_type = val;
                 self.persist_player_setup();
+                self.push_console_line(format!("\"cl_CrosshaireType\" is \"{}\"", self.player_setup.crosshair_type));
+            } else {
+                self.push_console_line(format_cvar_query("cl_CrosshaireType", self.player_setup.crosshair_type, "1"));
             }
-            self.push_console_line(format!("\"cl_CrosshaireType\" is \"{}\"", self.player_setup.crosshair_type));
         } else if let Some(arg) = cmd_arg("cl_name") {
             if !arg.is_empty() {
                 let val = arg.trim_matches('"').trim();
@@ -725,8 +747,10 @@ impl Sdl3Window {
                     self.player_setup.name = val.to_string();
                     self.persist_player_setup();
                 }
+                self.push_console_line(format!("\"cl_Name\" is \"{}\"", self.player_setup.name));
+            } else {
+                self.push_console_line(format_cvar_query("cl_Name", &self.player_setup.name, "player"));
             }
-            self.push_console_line(format!("\"cl_Name\" is \"{}\"", self.player_setup.name));
         } else if let Some(arg) = cmd_arg("cl_model") {
             if !arg.is_empty() {
                 let val = arg.trim_matches('"').trim();
@@ -736,8 +760,10 @@ impl Sdl3Window {
                     self.persist_player_setup();
                     self.refresh_player_preview();
                 }
+                self.push_console_line(format!("\"cl_Model\" is \"{}\"", String::from_utf8_lossy(&self.player_setup.model)));
+            } else {
+                self.push_console_line(format_cvar_query("cl_Model", String::from_utf8_lossy(&self.player_setup.model), "players/soldier"));
             }
-            self.push_console_line(format!("\"cl_Model\" is \"{}\"", String::from_utf8_lossy(&self.player_setup.model)));
         } else if let Some(arg) = cmd_arg("sv_gametype") {
             if !arg.is_empty() {
                 let val = arg.trim_matches('"').to_string();
@@ -745,8 +771,10 @@ impl Sdl3Window {
                 if let Some(map) = self.active_map.as_mut() {
                     map.sv_game_type = val;
                 }
+                self.push_console_line(format!("\"sv_GameType\" is \"{}\"", self.sv_game_type));
+            } else {
+                self.push_console_line(format_cvar_query("sv_GameType", &self.sv_game_type, "DM"));
             }
-            self.push_console_line(format!("\"sv_GameType\" is \"{}\"", self.sv_game_type));
         } else if let Some(arg) = cmd_arg("developer") {
             if !arg.is_empty() {
                 let Some(val) = arg.parse::<f32>().ok().filter(|v| v.is_finite()) else {
@@ -757,8 +785,10 @@ impl Sdl3Window {
                 if let Some(map) = self.active_map.as_mut() {
                     map.developer_cvar = val;
                 }
+                self.push_console_line(format!("\"Developer\" is \"{}\"", self.developer_cvar));
+            } else {
+                self.push_console_line(format_cvar_query("Developer", self.developer_cvar, "0"));
             }
-            self.push_console_line(format!("\"Developer\" is \"{}\"", self.developer_cvar));
         } else if let Some(arg) = cmd_arg("g_forcerespawn") {
             if !arg.is_empty() {
                 let Some(delay) = arg.parse::<f32>().ok().filter(|v| v.is_finite()) else {
@@ -766,8 +796,10 @@ impl Sdl3Window {
                     return;
                 };
                 self.force_respawn_delay = delay;
+                self.push_console_line(format!("\"g_forceRespawn\" is \"{}\"", self.force_respawn_delay));
+            } else {
+                self.push_console_line(format_cvar_query("g_forceRespawn", self.force_respawn_delay, "0"));
             }
-            self.push_console_line(format!("g_forceRespawn = {}", self.force_respawn_delay));
         } else if let Some(arg) = cmd_arg("drop") {
             let msg = self.drop_weapon_command((!arg.is_empty()).then_some(arg));
             self.push_console_line(msg);
@@ -885,8 +917,8 @@ impl Sdl3Window {
                 Ok(path) => format!("Wrote config to '{}'.", path.display()),
                 Err(e) => format!("writeconfig failed: {e}"),
             });
-        } else if let Some(val) = self.query_renderer_cvar(&lower) {
-            self.push_console_line(format!("\"{lower}\" is \"{val}\""));
+        } else if let Some(line) = self.query_renderer_cvar(&lower) {
+            self.push_console_line(line);
         } else if let Some(canonical) = self.try_handle_savegame_cvar(cmd) {
             self.push_console_line(canonical);
         } else {

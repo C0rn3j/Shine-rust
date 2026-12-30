@@ -170,6 +170,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("cl_yawspeed", ConsoleItemKind::ClientCvar),
     ("color", ConsoleItemKind::Command),
     ("demos", ConsoleItemKind::Command),
+    ("developer", ConsoleItemKind::ClientCvar),
     ("dir", ConsoleItemKind::Command),
     ("disconnect", ConsoleItemKind::Command),
     ("echo", ConsoleItemKind::Command),
@@ -307,7 +308,13 @@ pub(super) fn console_autocomplete_matches(input: &str) -> Vec<(&'static str, Co
         .collect()
 }
 
+/// Formats a console variable query line matching OG `ConsoleVariableHandleCommand` (`0x101262c0`).
+pub(super) fn format_cvar_query(name: &str, value: impl std::fmt::Display, default: &str) -> String {
+    format!("\"{name}\" is \"{value}\" default is \"{default}\"")
+}
+
 type BoolRenderCvar = (
+    &'static str,
     &'static str,
     &'static str,
     fn(&Sdl3Window) -> bool,
@@ -315,20 +322,20 @@ type BoolRenderCvar = (
 );
 
 pub(super) const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
-    ("r_nodraw", "NoDraw", |s| s.no_draw, |s| &mut s.no_draw),
-    ("r_drawworld", "DrawWorld", |s| s.draw_world, |s| &mut s.draw_world),
-    ("r_nocull", "NoCull", |s| s.no_cull, |s| &mut s.no_cull),
-    ("r_lockpvs", "LockPVS", |s| s.lock_pvs, |s| &mut s.lock_pvs),
-    ("r_showlines", "ShowLines", |s| s.show_lines, |s| &mut s.show_lines),
-    ("r_shownormals", "ShowNormals", |s| s.show_normals, |s| &mut s.show_normals),
-    ("r_fullbright", "FullBright", |s| s.full_bright, |s| &mut s.full_bright),
-    ("r_nobindtextures", "NoBindTextures", |s| s.no_bind_textures, |s| &mut s.no_bind_textures),
-    ("r_nomeshmodel", "NoMeshModel", |s| s.no_mesh_model, |s| &mut s.no_mesh_model),
-    ("r_portalsrecursive", "PortalsRecursive", |s| s.portals_recursive, |s| &mut s.portals_recursive),
-    ("r_twopartfog", "TwoPartFog", |s| s.two_part_fog, |s| &mut s.two_part_fog),
-    ("r_nolightstylesflare", "NoLightStylesFlare", |s| s.no_light_styles_flare, |s| &mut s.no_light_styles_flare),
-    ("r_smoothdlights", "SmoothDlights", |s| s.smooth_dlights, |s| &mut s.smooth_dlights),
-    ("r_skyalways", "SkyAlways", |s| s.sky_always, |s| &mut s.sky_always),
+    ("r_nodraw", "NoDraw", "0", |s| s.no_draw, |s| &mut s.no_draw),
+    ("r_drawworld", "DrawWorld", "1", |s| s.draw_world, |s| &mut s.draw_world),
+    ("r_nocull", "NoCull", "0", |s| s.no_cull, |s| &mut s.no_cull),
+    ("r_lockpvs", "LockPVS", "0", |s| s.lock_pvs, |s| &mut s.lock_pvs),
+    ("r_showlines", "ShowLines", "0", |s| s.show_lines, |s| &mut s.show_lines),
+    ("r_shownormals", "ShowNormals", "0", |s| s.show_normals, |s| &mut s.show_normals),
+    ("r_fullbright", "FullBright", "0", |s| s.full_bright, |s| &mut s.full_bright),
+    ("r_nobindtextures", "NoBindTextures", "0", |s| s.no_bind_textures, |s| &mut s.no_bind_textures),
+    ("r_nomeshmodel", "NoMeshModel", "0", |s| s.no_mesh_model, |s| &mut s.no_mesh_model),
+    ("r_portalsrecursive", "PortalsRecursive", "0", |s| s.portals_recursive, |s| &mut s.portals_recursive),
+    ("r_twopartfog", "TwoPartFog", "0", |s| s.two_part_fog, |s| &mut s.two_part_fog),
+    ("r_nolightstylesflare", "NoLightStylesFlare", "0", |s| s.no_light_styles_flare, |s| &mut s.no_light_styles_flare),
+    ("r_smoothdlights", "SmoothDlights", "0", |s| s.smooth_dlights, |s| &mut s.smooth_dlights),
+    ("r_skyalways", "SkyAlways", "0", |s| s.sky_always, |s| &mut s.sky_always),
 ];
 
 /// OG `ShineEng.dll` savegame-persisted (`CVAR_SAVEGAME = 0x1000` and `CServer.sve` header)
@@ -426,26 +433,28 @@ impl Sdl3Window {
     }
 
     pub(super) fn query_renderer_cvar(&self, name: &str) -> Option<String> {
-        if let Some(&(_, _, get, _)) = BOOL_RENDER_CVARS.iter().find(|&&(c, _, _, _)| c == name) {
-            return Some(i32::from(get(self)).to_string());
+        if let Some(&(_, key, default, get, _)) = BOOL_RENDER_CVARS.iter().find(|&&(c, _, _, _, _)| c == name) {
+            let canonical = format!("r_{key}");
+            return Some(format_cvar_query(&canonical, i32::from(get(self)), default));
         }
-        Some(match name {
-            "r_ambientlightscale" => format!("{:.3}", self.ambient_light_scale),
-            "r_directlightscale" => format!("{:.3}", self.direct_light_scale),
-            "r_wavescale" => format!("{:.3}", self.wave_scale),
-            "r_znear" => format!("{:.3}", self.z_near),
-            "r_zfar" => format!("{:.1}", self.z_far),
-            "r_coronafade" => format!("{:.3}", self.corona_fade),
-            "r_meshmodellodbias" => format!("{:.1}", self.mesh_model_lod_bias),
-            "r_detaildistance" => format!("{:.1}", self.detail_distance),
-            "r_detailscale" => format!("{:.3}", self.detail_scale),
+        let (canonical, val, default) = match name {
+            "r_ambientlightscale" => ("r_AmbientLightScale", format!("{:.3}", self.ambient_light_scale), "0.5"),
+            "r_directlightscale" => ("r_DirectLightScale", format!("{:.3}", self.direct_light_scale), "1"),
+            "r_wavescale" => ("r_WaveScale", format!("{:.3}", self.wave_scale), "1"),
+            "r_znear" => ("r_ZNear", format!("{:.3}", self.z_near), "4"),
+            "r_zfar" => ("r_ZFar", format!("{:.1}", self.z_far), "8192"),
+            "r_coronafade" => ("r_CoronaFade", format!("{:.3}", self.corona_fade), "8"),
+            "r_meshmodellodbias" => ("r_MeshModelLodBias", format!("{:.1}", self.mesh_model_lod_bias), "250"),
+            "r_detaildistance" => ("r_DetailDistance", format!("{:.1}", self.detail_distance), "200"),
+            "r_detailscale" => ("r_DetailScale", format!("{:.3}", self.detail_scale), "8"),
             _ => return None,
-        })
+        };
+        Some(format_cvar_query(canonical, val, default))
     }
 
     pub(super) fn try_set_renderer_cvar(&mut self, cvar: &str, val_str: &str) -> bool {
         let trimmed = val_str.trim();
-        if let Some(&(_, _, _, get_mut)) = BOOL_RENDER_CVARS.iter().find(|&&(c, _, _, _)| c == cvar) {
+        if let Some(&(_, _, _, _, get_mut)) = BOOL_RENDER_CVARS.iter().find(|&&(c, _, _, _, _)| c == cvar) {
             if let Ok(v) = trimmed.parse::<i32>() {
                 let on = v != 0;
                 *get_mut(self) = on;
@@ -510,32 +519,36 @@ impl Sdl3Window {
                 .get(&key)
                 .map(String::as_str)
                 .unwrap_or(default);
-            return Some(format!("\"{canonical}\" is \"{cur}\""));
+            return Some(format_cvar_query(canonical, cur, default));
         }
         if arg.is_some() {
             return None;
         }
         let lower = name.to_ascii_lowercase();
         let b = |v: bool| i32::from(v).to_string();
-        let (canonical, val) = match lower.as_str() {
-            "cg_blood" => ("cg_Blood", b(self.game_options.show_blood)),
-            "cg_brasstrail" => ("cg_BrassTrail", b(self.brass_trail)),
-            "cg_gibs" => ("cg_Gibs", b(self.game_options.gibs)),
-            "cg_iconitems" => ("cg_IconItems", b(self.game_options.simple_items)),
-            "cg_nomarks" => ("cg_NoMarks", b(!self.game_options.bullet_marks)),
-            "cg_noshadows" => ("cg_NoShadows", b(!self.game_options.show_shadows)),
-            "cg_nosplash" => ("cg_NoSplash", b(!self.game_options.water_splashes)),
-            "cg_smoketrail" => ("cg_SmokeTrail", b(self.game_options.smoke_trails)),
-            "cl_alwaysrun" => ("cl_alwaysrun", b(self.game_options.always_run)),
-            "cl_autoswitch" => ("cl_AutoSwitch", b(self.game_options.auto_switch_weapon)),
-            "cl_identitytarget" => ("cl_IdentityTarget", b(self.game_options.target_id)),
-            "fov" => ("fov", self.display_settings.fov.to_string()),
-            "scr_drawfps" => ("scr_drawfps", b(self.game_options.show_fps)),
-            "v_drawgun" => ("v_DrawGun", b(self.game_options.show_weapon)),
-            "v_fov" => ("v_fov", self.display_settings.fov.to_string()),
+        let (canonical, val, default) = match lower.as_str() {
+            "cg_blood" => ("cg_Blood", b(self.game_options.show_blood), "1"),
+            "cg_brasstrail" => ("cg_BrassTrail", b(self.brass_trail), "1"),
+            "cg_gibs" => ("cg_Gibs", b(self.game_options.gibs), "1"),
+            "cg_iconitems" => ("cg_IconItems", b(self.game_options.simple_items), "0"),
+            "cg_nomarks" => ("cg_NoMarks", b(!self.game_options.bullet_marks), "0"),
+            "cg_noshadows" => ("cg_NoShadows", b(!self.game_options.show_shadows), "0"),
+            "cg_nosplash" => ("cg_NoSplash", b(!self.game_options.water_splashes), "0"),
+            "cg_smoketrail" => ("cg_SmokeTrail", b(self.game_options.smoke_trails), "1"),
+            "cl_alwaysrun" => ("cl_alwaysrun", b(self.game_options.always_run), "0"),
+            "cl_autoswitch" => ("cl_AutoSwitch", b(self.game_options.auto_switch_weapon), "0"),
+            "cl_identitytarget" => ("cl_IdentityTarget", b(self.game_options.target_id), "1"),
+            "fov" => ("fov", self.display_settings.fov.to_string(), "90"),
+            "scr_centertime" => ("scr_centertime", self.scr_centertime.to_string(), "3.5"),
+            "scr_drawfps" => ("scr_drawfps", b(self.game_options.show_fps), "0"),
+            "scr_graphframetime" => ("scr_GraphFrameTime", b(self.scr_graph_frametime), "0"),
+            "scr_graphvelocity" => ("scr_GraphVelocity", b(self.scr_graph_velocity), "0"),
+            "scr_printspeed" => ("scr_printspeed", b(self.scr_printspeed), "0"),
+            "v_drawgun" => ("v_DrawGun", b(self.game_options.show_weapon), "1"),
+            "v_fov" => ("v_fov", self.display_settings.fov.to_string(), "90"),
             _ => return None,
         };
-        Some(format!("\"{canonical}\" is \"{val}\""))
+        Some(format_cvar_query(canonical, val, default))
     }
 
     fn apply_savegame_cvar(&mut self, name: &str, val: &str) {
@@ -1317,5 +1330,33 @@ mod savegame_cvar_tests {
             "v_fov must be backed directly by display_settings.fov, not OG_SAVEGAME_CVARS"
         );
         assert_eq!(OG_SAVEGAME_CVARS.len(), 46);
+    }
+
+    #[test]
+    fn format_cvar_query_matches_og_format() {
+        assert_eq!(
+            format_cvar_query("Developer", 0.0f32, "0"),
+            "\"Developer\" is \"0\" default is \"0\""
+        );
+        assert_eq!(
+            format_cvar_query("Developer", 2.0f32, "0"),
+            "\"Developer\" is \"2\" default is \"0\""
+        );
+    }
+
+    #[test]
+    fn console_autocomplete_includes_developer() {
+        assert_eq!(
+            console_autocomplete_matches("dev"),
+            vec![("developer", ConsoleItemKind::ClientCvar)]
+        );
+    }
+
+    #[test]
+    fn bool_render_cvar_defaults_match_og() {
+        for &(name, _key, default, _, _) in BOOL_RENDER_CVARS {
+            let expected = if name == "r_drawworld" { "1" } else { "0" };
+            assert_eq!(default, expected, "unexpected OG default for {name}");
+        }
     }
 }
