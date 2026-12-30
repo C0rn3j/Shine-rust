@@ -247,6 +247,7 @@ fn bot_progressive_body_blood_thresholds_and_reset() {
         step_sound_cooldown: 0.0,
         bob_cycle: 0.0,
         pain_voice_cooldown: 0.0,
+        client_pain_sound_cooldown: 0.0,
         patrol_index: 0,
         stuck_time: 0.0,
         patrol_target: None,
@@ -874,6 +875,7 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
         step_sound_cooldown: 0.0,
         bob_cycle: 0.0,
         pain_voice_cooldown: 0.0,
+        client_pain_sound_cooldown: 0.0,
         patrol_index: 0,
         stuck_time: 0.0,
         patrol_target: None,
@@ -1553,6 +1555,122 @@ fn ee_mode_real_spawns_on_enter_pair_and_transition_with_shrunk_hull_collision()
     );
     assert!(saw_waist_rot, "expected real-spawn bots to animate Waist/Neck pitch in Playing");
     assert!(saw_collision_spacing, "expected shrunk-hull collision spacing between paired bots");
+}
+
+#[test]
+fn ee_mode_throttles_pain_voices_and_prevents_stationary_footstep_spam() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=cat n=Cat").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+    let spawn0 = map.bots[0].feet;
+    map.bots[1].feet = [spawn0[0] + 16.0, spawn0[1], spawn0[2]];
+    map.bots[0].yaw = 0.0;
+    map.bots[1].yaw = 180.0;
+    map.sv_game_type = "sex".to_string();
+    map.developer_cvar = std::f32::consts::PI;
+
+    let player = [9000.0, 9000.0, 500.0];
+    let mut t = 1.0f32;
+    let mut last_woman_pain: Option<f32> = None;
+    let mut last_man_pain: Option<f32> = None;
+    let mut playing_footsteps = 0usize;
+    let mut saw_playing_ticks = 0usize;
+    let mut saw_woman_pain = 0usize;
+
+    // Force DrinkingDeer act directly once bots enter Playing so the test deterministically
+    // exercises `clear_pain_debounce` + fast_pain_sound (`0.3s` client throttle) and stationary pull.
+    for _ in 0..800 {
+        t += 0.05;
+        map.set_sim_time(t);
+        let in_playing = map.bots[0].ai.ee.woman_phase == crate::engine::ee_logic::EeWomanPhase::Playing
+            && map.bots[1].ai.ee.man_playing;
+        if in_playing {
+            map.bots[0].ai.ee.woman_play_act = crate::engine::ee_logic::EeWomanPlayAct::DrinkingDeer;
+            map.bots[0].ai.ee.woman_sub_act_timeout = t + 30.0;
+            map.bots[1].ai.ee.man_play_act = crate::engine::ee_logic::EeManPlayAct::Deer;
+            saw_playing_ticks += 1;
+        }
+        let step = map.step_bots(player, false, false, 0.05, None);
+        if in_playing {
+            for &(sound, _) in &step.surface_sounds {
+                let s = sound.to_ascii_lowercase();
+                if s.contains("_run_") || s.contains("stepwade") || s.contains("stepladder") {
+                    playing_footsteps += 1;
+                }
+            }
+        }
+        if let Some(BotVoice::Pain(_)) = map.bots[0].take_voice() {
+            if let Some(prev) = last_woman_pain {
+                assert!(
+                    t - prev >= 0.299,
+                    "woman EE pain voice spammed too fast: dt={:.4}s (expected >= 0.3s)",
+                    t - prev
+                );
+            }
+            last_woman_pain = Some(t);
+            saw_woman_pain += 1;
+        }
+        if let Some(BotVoice::Pain(_)) = map.bots[1].take_voice() {
+            if let Some(prev) = last_man_pain {
+                assert!(
+                    t - prev >= 0.699,
+                    "man EE pain voice spammed too fast: dt={:.4}s (expected >= 0.7s)",
+                    t - prev
+                );
+            }
+            last_man_pain = Some(t);
+        }
+    }
+    assert!(saw_playing_ticks >= 40, "expected bots to spend time in EE Playing phase, got {saw_playing_ticks}");
+    let _ = saw_woman_pain;
+    assert!(
+        playing_footsteps == 0,
+        "expected no footstep spam while EE bots hold position in Playing, got {playing_footsteps}"
+    );
+}
+
+#[test]
+fn ee_mode_dual_pain_debounce_enforces_client_and_server_limits() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=cat n=Cat").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+
+    // Woman with fast_pain_sound=true (EE DrinkingDeer clears server debounce every tick):
+    // client painTime still enforces 0.3s spacing.
+    map.bots[0].queue_ee_impulse_pain_voice(true);
+    assert!(matches!(map.bots[0].take_voice(), Some(BotVoice::Pain(_))));
+    assert!((map.bots[0].pain_voice_cooldown - 0.7).abs() < 1e-4);
+    assert!((map.bots[0].client_pain_sound_cooldown - 0.3).abs() < 1e-4);
+    // Simulate DrinkingDeer clearing server debounce after 0.1s.
+    map.bots[0].pain_voice_cooldown = 0.0;
+    map.bots[0].client_pain_sound_cooldown -= 0.1;
+    map.bots[0].queue_ee_impulse_pain_voice(true);
+    assert_eq!(map.bots[0].take_voice(), None, "0.3s client pain throttle must block 0.1s spam");
+    map.bots[0].client_pain_sound_cooldown = 0.0;
+    map.bots[0].queue_ee_impulse_pain_voice(true);
+    assert!(matches!(map.bots[0].take_voice(), Some(BotVoice::Pain(_))));
+
+    // Man (fast_pain_sound=false) enforces 0.7s server painDebounceTime.
+    map.bots[0].pain_voice_cooldown = 0.0;
+    map.bots[0].client_pain_sound_cooldown = 0.0;
+    map.bots[0].queue_ee_impulse_pain_voice(false);
+    assert!(matches!(map.bots[0].take_voice(), Some(BotVoice::Pain(_))));
+    assert!((map.bots[0].pain_voice_cooldown - 0.7).abs() < 1e-4);
+    assert!((map.bots[0].client_pain_sound_cooldown - 0.5).abs() < 1e-4);
+    // Even after 0.5s client cooldown expires, 0.7s server debounce still blocks.
+    map.bots[0].client_pain_sound_cooldown = 0.0;
+    map.bots[0].pain_voice_cooldown -= 0.5;
+    map.bots[0].queue_ee_impulse_pain_voice(false);
+    assert_eq!(map.bots[0].take_voice(), None, "0.7s server pain debounce must block at 0.5s");
 }
 
 #[test]

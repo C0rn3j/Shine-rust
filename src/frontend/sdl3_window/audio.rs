@@ -371,7 +371,7 @@ pub(super) struct SfxPlayer {
     pub(super) localized_sounds_dir: Option<PathBuf>,
     pub(super) overlay_sounds_dirs: Vec<PathBuf>,
     pub(super) cache: std::collections::HashMap<String, Option<CachedWav>>,
-    pub(super) streams: Vec<(*mut c_void, f32)>,
+    pub(super) streams: Vec<(*mut c_void, f32, Option<u32>)>,
     pub(super) door_loop: LoopStream,
     pub(super) elektra_loop: LoopStream,
     pub(super) hyperblaster_loop: LoopStream,
@@ -522,7 +522,7 @@ impl SfxPlayer {
     pub(super) fn set_volume(&mut self, volume: f32) {
         self.volume = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
         unsafe {
-            for &(stream, gain) in &self.streams {
+            for &(stream, gain, _) in &self.streams {
                 SDL_SetAudioStreamGain(stream, self.volume * gain);
             }
             for lp in [
@@ -640,7 +640,7 @@ impl SfxPlayer {
     }
 
     pub(super) fn stop_one_shots(&mut self) {
-        for (stream, _) in self.streams.drain(..) {
+        for (stream, _, _) in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(stream); }
         }
     }
@@ -668,6 +668,17 @@ impl SfxPlayer {
     }
 
     pub(super) fn play_player_model_sound_panned(&mut self, model: &[u8], filename: &str, gain: f32, pan: Option<(f32, f32)>) {
+        self.play_player_model_sound_panned_for_voice(model, filename, gain, pan, None);
+    }
+
+    pub(super) fn play_player_model_sound_panned_for_voice(
+        &mut self,
+        model: &[u8],
+        filename: &str,
+        gain: f32,
+        pan: Option<(f32, f32)>,
+        voice_owner: Option<u32>,
+    ) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 { return; }
         let model = player_voice_directory(model);
         let path = format!("player/{model}/{filename}");
@@ -682,13 +693,19 @@ impl SfxPlayer {
             self.cache.insert(key.clone(), loaded);
         }
         if self.cache.get(&key).is_some_and(Option::is_some) {
-            self.play_with_gain_panned(&path, gain, pan);
+            self.play_with_gain_panned_for_voice(&path, gain, pan, voice_owner);
         } else {
-            self.play_with_gain_panned(&format!("player/default/{filename}"), gain, pan);
+            self.play_with_gain_panned_for_voice(&format!("player/default/{filename}"), gain, pan, voice_owner);
         }
     }
 
-    pub(super) fn play_bot_voice_at(&mut self, model: &[u8], voice: crate::frontend::map_view::BotVoice, pos: [f32; 3]) {
+    pub(super) fn play_bot_voice_at(
+        &mut self,
+        bot_id: u32,
+        model: &[u8],
+        voice: crate::frontend::map_view::BotVoice,
+        pos: [f32; 3],
+    ) {
         let (l, r) = self.spatial_gains(pos, 1000.0);
         let max_lr = l.max(r);
         if max_lr <= 0.001 { return; }
@@ -703,7 +720,7 @@ impl SfxPlayer {
             }
             other => bot_voice_filename(other),
         };
-        self.play_player_model_sound_panned(model, filename, max_lr, pan);
+        self.play_player_model_sound_panned_for_voice(model, filename, max_lr, pan, Some(bot_id));
     }
 
     pub(super) fn play_at(&mut self, rel: &str, pos: [f32; 3], gain: f32) {
@@ -744,6 +761,16 @@ impl SfxPlayer {
     }
 
     pub(super) fn play_with_gain_panned(&mut self, rel: &str, gain: f32, pan: Option<(f32, f32)>) {
+        self.play_with_gain_panned_for_voice(rel, gain, pan, None);
+    }
+
+    pub(super) fn play_with_gain_panned_for_voice(
+        &mut self,
+        rel: &str,
+        gain: f32,
+        pan: Option<(f32, f32)>,
+        voice_owner: Option<u32>,
+    ) {
         if self.volume <= 0.0 || !gain.is_finite() || gain <= 0.0 {
             return;
         }
@@ -777,12 +804,23 @@ impl SfxPlayer {
             &wav.pcm
         };
         unsafe {
-            self.streams.retain(|&(s, _)| SDL_GetAudioStreamQueued(s) > 0 || {
+            self.streams.retain(|&(s, _, _)| SDL_GetAudioStreamQueued(s) > 0 || {
                 SDL_DestroyAudioStream(s);
                 false
             });
+            // Replace any active voice clip from the same bot so a bot never overlaps itself.
+            if let Some(owner) = voice_owner {
+                self.streams.retain(|&(s, _, stream_owner)| {
+                    if stream_owner == Some(owner) {
+                        SDL_DestroyAudioStream(s);
+                        false
+                    } else {
+                        true
+                    }
+                });
+            }
             if self.streams.len() >= 12 {
-                let (oldest, _) = self.streams.remove(0);
+                let (oldest, _, _) = self.streams.remove(0);
                 SDL_DestroyAudioStream(oldest);
             }
             let spec = SdlAudioSpec {
@@ -800,7 +838,7 @@ impl SfxPlayer {
                 SDL_SetAudioStreamGain(stream, self.volume * gain);
                 SDL_PutAudioStreamData(stream, pcm_slice.as_ptr().cast(), pcm_slice.len() as c_int);
                 SDL_ResumeAudioStreamDevice(stream);
-                self.streams.push((stream, gain));
+                self.streams.push((stream, gain, voice_owner));
             }
         }
     }
@@ -1080,7 +1118,7 @@ impl SfxPlayer {
 impl SfxPlayer {
     pub(super) fn shutdown(&mut self) {
         self.stop_all_loops();
-        for (s, _) in self.streams.drain(..) {
+        for (s, _, _) in self.streams.drain(..) {
             unsafe { SDL_DestroyAudioStream(s); }
         }
     }

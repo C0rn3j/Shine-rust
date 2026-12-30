@@ -35,7 +35,7 @@ pub(super) trait GameplayAudioSink {
         gain: f32,
         pan: Option<(f32, f32)>,
     );
-    fn play_bot_voice_at(&mut self, model: &[u8], voice: BotVoice, pos: [f32; 3]);
+    fn play_bot_voice_at(&mut self, bot_id: u32, model: &[u8], voice: BotVoice, pos: [f32; 3]);
     fn spatial_gains(&self, pos: [f32; 3], clip_dist: f32) -> (f32, f32);
     fn stop_door_loop(&mut self);
     fn update_door_sounds(&mut self, sounds: crate::frontend::map_view::DoorSounds);
@@ -68,8 +68,8 @@ impl GameplayAudioSink for SfxPlayer {
     ) {
         SfxPlayer::play_player_model_sound_panned(self, model, filename, gain, pan);
     }
-    fn play_bot_voice_at(&mut self, model: &[u8], voice: BotVoice, pos: [f32; 3]) {
-        SfxPlayer::play_bot_voice_at(self, model, voice, pos);
+    fn play_bot_voice_at(&mut self, bot_id: u32, model: &[u8], voice: BotVoice, pos: [f32; 3]) {
+        SfxPlayer::play_bot_voice_at(self, bot_id, model, voice, pos);
     }
     fn spatial_gains(&self, pos: [f32; 3], clip_dist: f32) -> (f32, f32) {
         SfxPlayer::spatial_gains(self, pos, clip_dist)
@@ -960,14 +960,14 @@ pub(super) fn consume_presentation_events(
                     map.spawn_player_gibs_ex(*pos, *is_robot);
                 }
             }
-            GameplayEvent::BotVoice { pos, model, voice } => {
+            GameplayEvent::BotVoice { bot_id, pos, model, voice } => {
                 let mapped = match voice {
                     BotVoiceCue::Pain(hp) => BotVoice::Pain(*hp),
                     BotVoiceCue::Death => BotVoice::Death,
                     BotVoiceCue::Drown => BotVoice::Drown,
                     BotVoiceCue::Gurp => BotVoice::Gurp,
                 };
-                audio.play_bot_voice_at(model, mapped, *pos);
+                audio.play_bot_voice_at(*bot_id, model, mapped, *pos);
             }
             GameplayEvent::BotSurfaceSound { sound, pos } => {
                 audio.play_at(sound, *pos, 0.85);
@@ -1177,7 +1177,7 @@ impl GameplayAudioSink for RecordingAudioSink {
     ) {
         self.record(filename);
     }
-    fn play_bot_voice_at(&mut self, _model: &[u8], voice: BotVoice, _pos: [f32; 3]) {
+    fn play_bot_voice_at(&mut self, _bot_id: u32, _model: &[u8], voice: BotVoice, _pos: [f32; 3]) {
         self.record(&format!("bot_voice:{voice:?}"));
     }
     fn spatial_gains(&self, _pos: [f32; 3], _clip_dist: f32) -> (f32, f32) { (1.0, 1.0) }

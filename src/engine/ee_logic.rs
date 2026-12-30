@@ -281,6 +281,8 @@ pub struct EeActorSnapshot {
     pub on_ground: bool,
     pub current_wp: Option<usize>,
     pub current_cluster: Option<usize>,
+    pub hull_radius: f32,
+    pub hull_min_z: f32,
 }
 
 /// Per-tick side-effect directives returned by `step_ee_bot`.
@@ -302,8 +304,13 @@ pub struct EeBotOutput {
     /// True when OG writes `ps->stats[2] = 13` (`ammo_cells`, `handsIndex == 0`),
     /// hiding the third-person held weapon while falling back to pistol arms.
     pub hide_held_weapon: bool,
-    pub trigger_pain_voice: bool,
+    /// Target bot indices hit by OG `ApplyBotImpulseDamageAtPosition` (`radius = 8.0`,
+    /// `ignore = self`, `points > 5.0`).
+    pub impulse_pain_targets: Vec<usize>,
     pub clear_pain_debounce: bool,
+    /// True when OG sets `bot->aiDistanceLimit = 511` (`EE_WOMAN_Wait` / `DrinkingDeer` /
+    /// `Monika` / `Skheta` / `BackSkheta`), lowering client pain throttle from `0.5s` to `0.3s`.
+    pub fast_pain_sound: bool,
     pub trigger_gibs: bool,
     pub trigger_fuckme_chat: bool,
     pub outgoing_events: Vec<EeEvent>,
@@ -326,6 +333,63 @@ fn dist_within(a: [f32; 3], b: [f32; 3], limit: f32) -> bool {
         && dy.abs() <= limit
         && dz.abs() <= limit
         && dx * dx + dy * dy + dz * dz <= limit * limit
+}
+
+/// Exact OG `ApplyBotImpulseDamageAtPosition` (`0x100a1a50`) -> `ApplyRadiusDamageToEntities`
+/// (`radius = 8.0`, `ignore = attacker_idx`) filtered by `ApplyEntityDamageAndKnockback`'s
+/// `damage > 5.0` pain feedback gate.
+fn collect_ee_impulse_pain_targets(
+    attacker_idx: usize,
+    point: [f32; 3],
+    damage: f32,
+    snapshots: &[EeActorSnapshot],
+    out_targets: &mut Vec<usize>,
+) {
+    const RADIUS: f32 = 8.0;
+    const RADIUS_SQ: f32 = RADIUS * RADIUS;
+    if damage <= 5.0 {
+        return;
+    }
+    for (i, snap) in snapshots.iter().enumerate() {
+        if i == attacker_idx || !snap.alive {
+            continue;
+        }
+        let r = snap.hull_radius.clamp(4.0, 16.0);
+        let min_x = snap.feet[0] - r;
+        let max_x = snap.feet[0] + r;
+        let min_y = snap.feet[1] - r;
+        let max_y = snap.feet[1] + r;
+        let min_z = snap.feet[2] + snap.hull_min_z.clamp(-32.0, 32.0);
+        let max_z = snap.feet[2] + 64.0;
+        let dx = if point[0] < min_x {
+            min_x - point[0]
+        } else if point[0] > max_x {
+            point[0] - max_x
+        } else {
+            0.0
+        };
+        let dy = if point[1] < min_y {
+            min_y - point[1]
+        } else if point[1] > max_y {
+            point[1] - max_y
+        } else {
+            0.0
+        };
+        let dz = if point[2] < min_z {
+            min_z - point[2]
+        } else if point[2] > max_z {
+            point[2] - max_z
+        } else {
+            0.0
+        };
+        let dist_sq = dx * dx + dy * dy + dz * dz;
+        if dist_sq < RADIUS_SQ {
+            let points = (RADIUS_SQ - dist_sq) / RADIUS_SQ * damage;
+            if points > 5.0 && !out_targets.contains(&i) {
+                out_targets.push(i);
+            }
+        }
+    }
 }
 
 fn update_oscillator_man(
@@ -555,9 +619,36 @@ fn step_ee_woman(
                     .and_then(|p| snapshots.get(p))
                     .map_or(me.feet, |s| s.feet);
                 if dist_within(me.feet, partner_pos, 80.0) {
-                    // Both bots hold `FL_NO_KNOCKBACK` (`0x40000`), so OG
-                    // `ApplyEntityDamageAndKnockback` zeroes knockback and only fires pain voice.
-                    out.trigger_pain_voice = true;
+                    // Exact OG `EE_WOMAN_Process_EventEntry` (`0x100a23d0`):
+                    // `ApplyBotImpulseDamageAtPosition` projects `front` (`0.2 * weight`) and
+                    // `back` (`weight`) from the woman with `ignore = self`, hitting the partner.
+                    let yaw_rad = me.yaw.to_radians();
+                    let fwd = [yaw_rad.cos(), yaw_rad.sin()];
+                    let offset = me.hull_radius.clamp(4.0, 16.0) * 2.0 + 8.0;
+                    let front = [
+                        me.feet[0] + fwd[0] * offset,
+                        me.feet[1] + fwd[1] * offset,
+                        me.feet[2] + 32.0,
+                    ];
+                    let back = [
+                        me.feet[0] - fwd[0] * offset,
+                        me.feet[1] - fwd[1] * offset,
+                        me.feet[2] + 32.0,
+                    ];
+                    collect_ee_impulse_pain_targets(
+                        bot_idx,
+                        front,
+                        ev.weight * 0.2,
+                        snapshots,
+                        &mut out.impulse_pain_targets,
+                    );
+                    collect_ee_impulse_pain_targets(
+                        bot_idx,
+                        back,
+                        ev.weight,
+                        snapshots,
+                        &mut out.impulse_pain_targets,
+                    );
                     state.slot0 = -30;
                 }
             }
@@ -685,6 +776,7 @@ fn step_ee_woman(
             out.hull_radius_override = Some(5.0);
             out.hull_min_z_offset = 0.0;
             out.hold_position = true;
+            out.fast_pain_sound = true;
             if now >= state.woman_wait_timeout {
                 state.woman_phase = EeWomanPhase::Playing;
                 state.woman_play_timeout = now + 60.0 + rand01() * 40.0;
@@ -717,6 +809,7 @@ fn step_ee_woman(
             out.hold_position = true;
             out.disallow_jump = true;
             out.no_knockback = true;
+            out.fast_pain_sound = true;
             if now >= state.woman_play_timeout {
                 state.woman_phase = EeWomanPhase::Done;
                 return;
@@ -976,7 +1069,21 @@ fn step_ee_man(
                 if let Some(ps) = snapshots.get(ev.source_bot)
                     && dist_within(me.feet, ps.feet, 80.0)
                 {
-                    out.trigger_pain_voice = true;
+                    let yaw_rad = me.yaw.to_radians();
+                    let fwd = [yaw_rad.cos(), yaw_rad.sin()];
+                    let offset = me.hull_radius.clamp(4.0, 16.0) * 2.0 + 4.0;
+                    let point = [
+                        me.feet[0] + fwd[0] * offset,
+                        me.feet[1] + fwd[1] * offset,
+                        me.feet[2] + 32.0,
+                    ];
+                    collect_ee_impulse_pain_targets(
+                        bot_idx,
+                        point,
+                        ev.weight,
+                        snapshots,
+                        &mut out.impulse_pain_targets,
+                    );
                     if state.man_play_act == EeManPlayAct::Deer {
                         state.slot0 = 120;
                     }
@@ -1209,8 +1316,8 @@ mod tests {
         for _ in 0..1200 {
             t += 0.1;
             let snaps = [
-                EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: Some(1), current_cluster: Some(0) },
-                EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: Some(1), current_cluster: Some(0) },
+                EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: Some(1), current_cluster: Some(0), hull_radius: 4.0, hull_min_z: 0.0 },
+                EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: Some(1), current_cluster: Some(0), hull_radius: 4.0, hull_min_z: 0.0 },
             ];
             let in_w: Vec<EeEvent> = queue.iter().copied().filter(|e| e.target_bot == 0).collect();
             let in_m: Vec<EeEvent> = queue.iter().copied().filter(|e| e.target_bot == 1).collect();
@@ -1238,8 +1345,8 @@ mod tests {
 
         // Deactivating resets both bots cleanly.
         let snaps = [
-            EeActorSnapshot { feet: [0.0; 3], yaw: 0.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0) },
-            EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0) },
+            EeActorSnapshot { feet: [0.0; 3], yaw: 0.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0), hull_radius: 4.0, hull_min_z: 0.0 },
+            EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0), hull_radius: 4.0, hull_min_z: 0.0 },
         ];
         step_ee_bot(0, b"cat", true, false, t + 1.0, &mut s_woman, &snaps, &graph, &[], &mut rand01);
         assert_eq!(s_woman.role, EeRole::Inactive);
@@ -1269,8 +1376,8 @@ mod tests {
         // Verify Skheta vs BackSkheta negative hullMinZ and weapon-13 hide flag.
         let graph = vec![PatrolPoint { origin: [0.0; 3], neighbors: vec![], env_point_count: 1, ..Default::default() }];
         let snaps = [
-            EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0) },
-            EeActorSnapshot { feet: [10.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0) },
+            EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0), hull_radius: 5.0, hull_min_z: 0.0 },
+            EeActorSnapshot { feet: [10.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: Some(0), current_cluster: Some(0), hull_radius: 4.0, hull_min_z: 0.0 },
         ];
         for (act, expected_min_z) in [
             (EeWomanPlayAct::Skheta, -20.0f32),
@@ -1315,8 +1422,8 @@ mod tests {
 
         let graph = Vec::new();
         let snaps = [
-            EeActorSnapshot { feet: [0.0; 3], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None },
-            EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: None, current_cluster: None },
+            EeActorSnapshot { feet: [0.0; 3], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+            EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
         ];
         let ev = [EeEvent { target_bot: 0, source_bot: 1, kind: 0x27, subtype: 5, weight: 50.0 }];
         let make_woman = || BotEeState {
@@ -1335,6 +1442,78 @@ mod tests {
         let out_high = step_ee_bot(0, b"cat", true, true, 1.0, &mut make_woman(), &snaps, &graph, &ev, &mut high_rng);
         assert!(!out_low.trigger_fuckme_chat, "OG triggers FUCKME only when rand > 0.9");
         assert!(out_high.trigger_fuckme_chat, "expected FUCKME trigger when rand > 0.9");
-        assert!(out_low.trigger_pain_voice, "expected pain voice on subtype 5 within 80u");
+        assert!(out_low.fast_pain_sound, "expected fast_pain_sound in Playing phase");
+        // Woman at x=0 yaw=0 with r=4 projects front (+16) and back (-16); man at x=16 r=4 is hit.
+        assert_eq!(out_low.impulse_pain_targets, vec![1], "expected woman impulse to hit partner, not self");
+    }
+
+    #[test]
+    fn ee_impulse_targets_partner_respects_radius_and_damage_gate() {
+        let graph = Vec::new();
+        let make_woman = || BotEeState {
+            role: EeRole::Woman,
+            main_next_think: 100.0,
+            process_next_think: 100.0,
+            woman_phase: EeWomanPhase::Playing,
+            woman_partners: [Some(1), None],
+            woman_play_timeout: 100.0,
+            woman_sub_act_timeout: 100.0,
+            ..Default::default()
+        };
+        let make_man = || BotEeState {
+            role: EeRole::Man,
+            main_next_think: 100.0,
+            man_state: EeManControlState::Paired,
+            man_partner: Some(0),
+            man_last_msg_time: 1.0,
+            man_playing: true,
+            ..Default::default()
+        };
+        let mut r = || 0.5f32;
+
+        // 1. Woman facing +X projects front (+16, 0.2*weight) and back (-16, weight).
+        //    Man behind at x=-16 is hit with full weight; man far away at x=60 is missed.
+        let snaps_back = [
+            EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+            EeActorSnapshot { feet: [-16.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+        ];
+        let ev_w = [EeEvent { target_bot: 0, source_bot: 1, kind: 0x27, subtype: 5, weight: 10.0 }];
+        let ow_back = step_ee_bot(0, b"cat", true, true, 1.0, &mut make_woman(), &snaps_back, &graph, &ev_w, &mut r);
+        assert_eq!(ow_back.impulse_pain_targets, vec![1]);
+
+        // Weak front hit (0.2 * 10 = 2 <= 5.0) must NOT trigger pain voice.
+        let snaps_front = [
+            EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+            EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+        ];
+        let ow_weak = step_ee_bot(0, b"cat", true, true, 1.0, &mut make_woman(), &snaps_front, &graph, &ev_w, &mut r);
+        assert!(ow_weak.impulse_pain_targets.is_empty(), "0.2 * 10 = 2 <= 5 must not trigger pain");
+
+        // Strong front hit (0.2 * 50 = 10 > 5.0) DOES trigger pain voice on partner.
+        let ev_w_strong = [EeEvent { target_bot: 0, source_bot: 1, kind: 0x27, subtype: 5, weight: 50.0 }];
+        let ow_strong = step_ee_bot(0, b"cat", true, true, 1.0, &mut make_woman(), &snaps_front, &graph, &ev_w_strong, &mut r);
+        assert_eq!(ow_strong.impulse_pain_targets, vec![1]);
+
+        // Partner within 80u event gate but outside radius=8 around projected point (+16) must miss.
+        let snaps_far = [
+            EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+            EeActorSnapshot { feet: [50.0, 0.0, 0.0], yaw: 180.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+        ];
+        let ow_far = step_ee_bot(0, b"cat", true, true, 1.0, &mut make_woman(), &snaps_far, &graph, &ev_w_strong, &mut r);
+        assert!(ow_far.impulse_pain_targets.is_empty(), "partner outside radius=8 must not be hit");
+
+        // 2. Man facing -X (yaw=180) with r=4 projects point = man + fwd * (2*4+4) = (16-12, 0, 32) = (4, 0, 32), hitting woman at x=0 (r=4).
+        let ev_m = [EeEvent { target_bot: 1, source_bot: 0, kind: 0x28, subtype: 5, weight: 50.0 }];
+        let om_hit = step_ee_bot(1, b"LR300", true, true, 1.0, &mut make_man(), &snaps_front, &graph, &ev_m, &mut r);
+        assert_eq!(om_hit.impulse_pain_targets, vec![0], "expected man impulse to hit woman, not self");
+        assert!(!om_hit.fast_pain_sound, "men do not set aiDistanceLimit = 511");
+
+        // Man facing away (yaw=0) projects to +28, missing woman at x=0.
+        let snaps_away = [
+            EeActorSnapshot { feet: [0.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+            EeActorSnapshot { feet: [16.0, 0.0, 0.0], yaw: 0.0, alive: true, on_ground: true, current_wp: None, current_cluster: None, hull_radius: 4.0, hull_min_z: 0.0 },
+        ];
+        let om_miss = step_ee_bot(1, b"LR300", true, true, 1.0, &mut make_man(), &snaps_away, &graph, &ev_m, &mut r);
+        assert!(om_miss.impulse_pain_targets.is_empty(), "man facing away must miss woman");
     }
 }

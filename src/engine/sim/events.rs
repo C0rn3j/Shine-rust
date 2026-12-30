@@ -284,6 +284,7 @@ pub enum GameplayEvent {
         model: Vec<u8>,
     },
     BotVoice {
+        bot_id: u32,
         pos: [f32; 3],
         model: Vec<u8>,
         voice: BotVoiceCue,

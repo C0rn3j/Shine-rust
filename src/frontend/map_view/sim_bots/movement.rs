@@ -44,6 +44,12 @@ impl MapWorld {
                         on_ground: b.on_ground,
                         current_wp: cur_wp,
                         current_cluster: cur_cluster,
+                        hull_radius: b
+                            .ai
+                            .ee_hull_radius_override
+                            .unwrap_or(PLAYER_RADIUS)
+                            .clamp(4.0, PLAYER_RADIUS),
+                        hull_min_z: b.ai.ee_hull_min_z_offset.clamp(-32.0, 32.0),
                     }
                 })
                 .collect();
@@ -182,6 +188,7 @@ impl MapWorld {
                     bot.pain_animation_remaining = 0.0;
                     bot.anim.reset(0, bot.yaw);
                     bot.pain_voice_cooldown = 0.0;
+                    bot.client_pain_sound_cooldown = 0.0;
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
                     bot.patrol_previous = None;
@@ -264,15 +271,6 @@ impl MapWorld {
             // Emits gib particles/sound without killing the living bot.
             bot.gibbed_now = true;
             death_splatters.push((bot.feet, bot.is_robotic()));
-            surface_sounds.push(("misc/gibs.wav", bot.feet));
-        }
-        if ee_out.clear_pain_debounce {
-            // `AICallback_EE_WOMAN_DrinkingDeer_Think` clears `painDebounceTime = 0`.
-            bot.pain_voice_cooldown = 0.0;
-        }
-        if ee_out.trigger_pain_voice && bot.pain_voice_cooldown <= 0.0 {
-            bot.pending_voice = Some(BotVoice::Pain(bot.health));
-            bot.pain_voice_cooldown = 0.5;
         }
         if ee_out.trigger_fuckme_chat {
             let now_say = self.last_time.get().max(self.rotator_time).max(ctx.now);
@@ -631,19 +629,32 @@ impl MapWorld {
                 bot.step_sound_cooldown = 0.35;
             }
         } else if bot.on_ground {
-            let speed = (bot.velocity[0] * bot.velocity[0]
+            let vel_speed = (bot.velocity[0] * bot.velocity[0]
                 + bot.velocity[1] * bot.velocity[1]
                 + bot.velocity[2] * bot.velocity[2])
                 .sqrt();
-            if speed < 5.0 {
+            let moved_speed = ((bot.feet[0] - previous[0]).powi(2)
+                + (bot.feet[1] - previous[1]).powi(2)
+                + (bot.feet[2] - previous[2]).powi(2))
+                .sqrt()
+                / dt.max(1e-4);
+            let step_speed = vel_speed.min(moved_speed);
+            if step_speed < 5.0 {
                 bot.bob_cycle = 0.0;
             } else {
                 let prev_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
-                bot.bob_cycle = (bot.bob_cycle + speed * dt * 0.0055).fract();
+                bot.bob_cycle = (bot.bob_cycle + step_speed * dt * 0.0055).fract();
                 let new_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
-                if prev_half != new_half && speed >= 120.0 {
+                if prev_half != new_half && step_speed >= 120.0 && bot.step_sound_cooldown <= 0.0 {
                     if new_wl >= 1 {
                         surface_sounds.push(("player/stepwade.wav", bot.feet));
+                        bot.step_sound_cooldown = if new_wl >= 2 {
+                            0.6
+                        } else if step_speed < 210.0 {
+                            0.4
+                        } else {
+                            0.3
+                        };
                     } else {
                         let mat = if bot.is_robotic() {
                             Some(SurfaceMaterial::Metal)
@@ -653,6 +664,7 @@ impl MapWorld {
                         if let Some(mat) = mat {
                             let sounds = mat.footstep_sounds();
                             surface_sounds.push((sounds[(new_half as usize) & 1], bot.feet));
+                            bot.step_sound_cooldown = if step_speed < 210.0 { 0.5 } else { 0.3 };
                         }
                     }
                 }
@@ -1323,21 +1335,35 @@ impl MapWorld {
                     bot.step_sound_cooldown = 0.35;
                 }
             } else if bot.on_ground {
-                let speed = (bot.velocity[0] * bot.velocity[0] + bot.velocity[1] * bot.velocity[1] + bot.velocity[2] * bot.velocity[2]).sqrt();
-                if speed < 5.0 {
+                let vel_speed = (bot.velocity[0] * bot.velocity[0] + bot.velocity[1] * bot.velocity[1] + bot.velocity[2] * bot.velocity[2]).sqrt();
+                let moved_speed = ((bot.feet[0] - previous[0]).powi(2)
+                    + (bot.feet[1] - previous[1]).powi(2)
+                    + (bot.feet[2] - previous[2]).powi(2))
+                    .sqrt()
+                    / dt.max(1e-4);
+                let step_speed = vel_speed.min(moved_speed);
+                if step_speed < 5.0 {
                     bot.bob_cycle = 0.0;
                 } else {
                     let prev_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
-                    bot.bob_cycle = (bot.bob_cycle + speed * dt * 0.0055).fract();
+                    bot.bob_cycle = (bot.bob_cycle + step_speed * dt * 0.0055).fract();
                     let new_half = (bot.bob_cycle * 2.0).floor() as u32 & 1;
-                    if prev_half != new_half && speed >= 120.0 {
+                    if prev_half != new_half && step_speed >= 120.0 && bot.step_sound_cooldown <= 0.0 {
                         if new_wl >= 1 {
                             surface_sounds.push(("player/stepwade.wav", bot.feet));
+                            bot.step_sound_cooldown = if new_wl >= 2 {
+                                0.6
+                            } else if step_speed < 210.0 {
+                                0.4
+                            } else {
+                                0.3
+                            };
                         } else {
                             let mat = if bot.is_robotic() { Some(SurfaceMaterial::Metal) } else { self.ground_surface_material(bot.feet) };
                             if let Some(mat) = mat {
                                 let sounds = mat.footstep_sounds();
                                 surface_sounds.push((sounds[(new_half as usize) & 1], bot.feet));
+                                bot.step_sound_cooldown = if step_speed < 210.0 { 0.5 } else { 0.3 };
                             }
                         }
                     }

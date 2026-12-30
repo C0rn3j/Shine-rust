@@ -415,7 +415,7 @@ impl MapWorld {
                 active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, anim: PlayerAnimState::new(0, yaw), death_variant: 0, death_raw_health: 0,
                 pending_voice: None, gibbed_now: false, gibbed: false, drop_weapon_pending: false,
                 water_level: 0, air_timer: 20.0, drown_tick_timer: 0.0, underwater_sound_timer: 0.0,
-                step_sound_cooldown: 0.0, bob_cycle: 0.0, pain_voice_cooldown: 0.0,
+                step_sound_cooldown: 0.0, bob_cycle: 0.0, pain_voice_cooldown: 0.0, client_pain_sound_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
                 dom_recent_points: [None; 3], dom_recent_cursor: 0, dom_active_point: None,

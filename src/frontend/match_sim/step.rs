@@ -778,7 +778,12 @@ pub fn step_match(
                 BotVoice::Drown => BotVoiceCue::Drown,
                 BotVoice::Gurp => BotVoiceCue::Gurp,
             };
-            events.push(GameplayEvent::BotVoice { pos: source, model, voice: cue });
+            events.push(GameplayEvent::BotVoice {
+                bot_id: u32::from(bot.entity_id.slot_u16()),
+                pos: source,
+                model,
+                voice: cue,
+            });
         }
     }
     for (pos, is_robot) in map.take_gibbed_corpses() {

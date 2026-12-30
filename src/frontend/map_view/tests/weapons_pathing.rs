@@ -1417,6 +1417,7 @@ fn enter_loads_first_mission_bot_previews() {
     assert_eq!(map.bots[1].health, 80);
     map.bots[1].health = 100;
     map.bots[1].pain_voice_cooldown = 0.0;
+    map.bots[1].client_pain_sound_cooldown = 0.0;
     let before = map.bots[1].health;
     let center = [map.bots[1].feet[0], map.bots[1].feet[1], map.bots[1].feet[2] + PLAYER_HEIGHT * 0.5];
     map.damage_bots_splash(center, 100.0, 10);

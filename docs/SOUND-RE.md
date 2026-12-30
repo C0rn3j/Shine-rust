@@ -210,13 +210,18 @@ Implemented across [`src/frontend/sdl3_window/audio.rs`](../src/frontend/sdl3_wi
     ricochets (`weapon/ricochet1..2.wav`), and shell casing bounce (`weapon/brass.wav`).
   - Positional 3D bot weapon fire sounds.
 - **Player, Movement & Hazards:**
-  - Model-mapped jump, thresholded pain (`pain25/50/75/100` with 0.5s cooldown),
-    rotating `death1..3.wav`, spawn/respawn (`misc/spawn.wav`), and overkill
-    gibbing (`misc/gib_sound.wav`, `misc/gib_sound_2.wav` at `health <= -40`).
+  - Model-mapped jump, thresholded pain (`pain25/50/75/100` with `0.7s` server
+    `painDebounceTime` plus per-entity `0.5s` client throttle, or `0.3s` for
+    `EE_WOMAN_*` `aiDistanceLimit = 511`), per-bot voice channel replacement
+    (so a bot's own pain/death clips never overlap), rotating `death1..3.wav`,
+    spawn/respawn (`misc/spawn.wav`), and overkill gibbing (`misc/gib_sound.wav`,
+    `misc/gib_sound_2.wav` at `health <= -40`).
   - Surface-specific footsteps and hard landings (`Beton`, `Metal`, `Wood`,
     `Sand`, `Mud` from `Effectors/basic/Materials.ses`), ladder (`stepladder.wav`),
-    wading (`stepwade.wav`), and quadratic fall damage (`beton_jump.wav`,
-    `pain_1.wav`, `pain_2.wav`).
+    wading (`stepwade.wav`), OG bot footstep cadence (`0.5s` walk / `0.3s` run /
+    `0.4s` shallow wade / `0.6s` deep wade using displacement-capped speed so
+    stationary pushed bots do not spam footsteps), and quadratic fall damage
+    (`beton_jump.wav`, `pain_1.wav`, `pain_2.wav`).
   - Water entry/exit (`water_in.wav`, `water_out.wav`), underwater 12s loop
     (`player_underwater.wav`), and drowning (`gurp1`/`gurp2`, `drown.wav`).
 - **Items & World Entities:**

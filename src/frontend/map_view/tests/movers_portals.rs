@@ -437,6 +437,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         step_sound_cooldown: 0.0,
         bob_cycle: 0.0,
         pain_voice_cooldown: 0.0,
+        client_pain_sound_cooldown: 0.0,
         patrol_index: 0,
         stuck_time: 0.0,
         patrol_target: None,

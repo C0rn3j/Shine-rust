@@ -228,6 +228,28 @@ impl MapWorld {
             }
         }
         let ee_outputs = self.step_ee_bots(&mut bots, now);
+        for bot in bots.iter_mut() {
+            bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
+            bot.client_pain_sound_cooldown = (bot.client_pain_sound_cooldown - dt).max(0.0);
+        }
+        // Apply `AICallback_EE_WOMAN_DrinkingDeer_Think` server debounce reset (never clears
+        // client `painTime`) across all bots before dispatching `ApplyBotImpulseDamageAtPosition`
+        // pain voices so same-tick impulses respect the cleared server debounce.
+        for (i, ee_out) in ee_outputs.iter().enumerate() {
+            if ee_out.clear_pain_debounce && i < bots.len() {
+                bots[i].pain_voice_cooldown = 0.0;
+            }
+        }
+        for ee_out in &ee_outputs {
+            for &target_idx in &ee_out.impulse_pain_targets {
+                if let Some(target_bot) = bots.get_mut(target_idx) {
+                    let fast = ee_outputs
+                        .get(target_idx)
+                        .is_some_and(|o| o.fast_pain_sound);
+                    target_bot.queue_ee_impulse_pain_voice(fast);
+                }
+            }
+        }
         let ctx = BotTickCtx {
             humans,
             team_game,
@@ -248,7 +270,6 @@ impl MapWorld {
         };
         let mut out = BotTickOut::default();
         for (index, bot) in bots.iter_mut().enumerate() {
-            bot.pain_voice_cooldown = (bot.pain_voice_cooldown - dt).max(0.0);
             if bot.drop_weapon_pending {
                 bot.drop_weapon_pending = false;
                 out.dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));

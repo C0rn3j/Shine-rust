@@ -224,6 +224,7 @@ pub struct BotActor {
     pub(in crate::frontend::map_view) step_sound_cooldown: f32,
     pub(in crate::frontend::map_view) bob_cycle: f32,
     pub(in crate::frontend::map_view) pain_voice_cooldown: f32,
+    pub(in crate::frontend::map_view) client_pain_sound_cooldown: f32,
     pub(in crate::frontend::map_view) patrol_index: usize,
     pub(in crate::frontend::map_view) stuck_time: f32,
     pub(in crate::frontend::map_view) patrol_target: Option<usize>,
@@ -454,11 +455,21 @@ impl BotActor {
     pub(in crate::frontend::map_view) fn queue_damage_voice(&mut self, previous_health: i32) {
         if previous_health <= 0 || self.health >= previous_health { return; }
         if self.health <= 0 { self.pending_voice = Some(BotVoice::Death); }
-        else if self.pain_voice_cooldown <= 0.0 {
+        else if self.pain_voice_cooldown <= 0.0 && self.client_pain_sound_cooldown <= 0.0 {
             self.pending_voice = Some(BotVoice::Pain(self.health));
-            self.pain_voice_cooldown = 0.5;
+            self.pain_voice_cooldown = 0.7;
+            self.client_pain_sound_cooldown = 0.5;
         } else if matches!(self.pending_voice, Some(BotVoice::Pain(_))) {
             self.pending_voice = Some(BotVoice::Pain(self.health));
+        }
+    }
+
+    pub(in crate::frontend::map_view) fn queue_ee_impulse_pain_voice(&mut self, fast_pain_sound: bool) {
+        if self.health <= 0 { return; }
+        if self.pain_voice_cooldown <= 0.0 && self.client_pain_sound_cooldown <= 0.0 {
+            self.pending_voice = Some(BotVoice::Pain(self.health.max(100)));
+            self.pain_voice_cooldown = 0.7;
+            self.client_pain_sound_cooldown = if fast_pain_sound { 0.3 } else { 0.5 };
         }
     }
 
