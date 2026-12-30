@@ -714,8 +714,13 @@ fn target_bot_under_crosshair_and_telefrag_work_as_expected() {
 fn armor_pickups_cap_at_200_even_from_197() {
     let (_, combat) = pickup_spec_for_classname("item_armor_combat").unwrap();
     let (_, jacket) = pickup_spec_for_classname("item_armor_jacket").unwrap();
+    let (_, body) = pickup_spec_for_classname("item_armor_body").unwrap();
     assert_eq!(combat, PickupKind::Armor { amount: 50, max_armor: 200 });
     assert_eq!(jacket, PickupKind::Armor { amount: 25, max_armor: 200 });
+    assert_eq!(body, PickupKind::Armor { amount: 100, max_armor: 200 });
+    assert_eq!(jacket.og_classname(), "item_armor_jacket");
+    assert_eq!(combat.og_classname(), "item_armor_combat");
+    assert_eq!(body.og_classname(), "item_armor_body");
 }
 
 #[test]

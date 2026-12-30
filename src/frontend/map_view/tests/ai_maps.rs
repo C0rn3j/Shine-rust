@@ -2377,7 +2377,7 @@ fn requiem_stopped_lift_wait_aborts_after_three_seconds() {
     let armor_pos = map
         .pickups
         .iter()
-        .find(|p| matches!(p.kind, PickupKind::Armor { max_armor, .. } if max_armor >= 200) && p.origin[2] < 0.0)
+        .find(|p| matches!(p.kind, PickupKind::Armor { amount, .. } if amount >= 100) && p.origin[2] < 0.0)
         .expect("Requiem lower item_armor_body")
         .origin;
 

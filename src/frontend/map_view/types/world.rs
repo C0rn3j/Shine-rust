@@ -499,10 +499,10 @@ impl PickupKind {
                     "item_health_small"
                 }
             }
-            PickupKind::Armor { max_armor, .. } => {
-                if *max_armor >= 200 {
+            PickupKind::Armor { amount, .. } => {
+                if *amount >= 100 {
                     "item_armor_body"
-                } else if *max_armor >= 100 {
+                } else if *amount >= 50 {
                     "item_armor_combat"
                 } else {
                     "item_armor_jacket"
