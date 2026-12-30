@@ -23,6 +23,14 @@ and `10342878` for ideal extended data. Some factories appear before their
 registry constructor. Preserve this order when linking. Matching a registration
 verifies the call site; the callback body needs its own comparison.
 
+The [registry methods](../decomp/src/ShineEng/registry.cpp) explain this
+ordering. Insertion checks the first link and initializes the buckets on
+first use. `RegistryConstructDualIndex` (`10149c60`) preserves the existing
+contents if all 512 sentinels have both links. The hierarchy constructor
+(`1014c1c0`) also preserves links established by children registered before
+their parent. The root is its own parent. `HierarchyNodePrintTree` walks
+children in reverse registration order and marks the last child with `!`.
+
 `ClientInitializeGlobalVectorArrayRecords` (`1000a540`) passes
 `CLightStyle::InitializeLightStyleFrames` (`1000a590`) and `FreeArrayAtObject4`
 to the CRT array constructor iterator. The constructor clears the frame array
@@ -196,11 +204,16 @@ are examples from this installation, not immutable defaults.
   The executable exports getters for those three stored values; the imported
   engine calls the getters. This is not evidence of single-instance enforcement.
 * `ShineRun` (`101498b0`) takes the executable's mutable command line and
-  splits it in place, beginning `argc` at 1 with a fixed argv[0]. It skips
+  splits it in place, beginning `argc` at 1 with an empty argv[0]. It skips
   signed bytes outside `!` through `~`, then consumes bytes greater than
   space except DEL, overwriting delimiters with NUL. It caps argc at 50;
   it does not implement Windows quote parsing. It passes argc/argv to
-  `RunShineEngine` (`1013df70`).
+  `RunShineEngine` (`1013df70`). The VC6 scope record at `1015c9e0` points
+  to the exception filter at `10149975` and handler at `1014998c` inside
+  [ShineRun](../decomp/src/ShineEng/entry.cpp). The filter calls `1005db80`
+  (returns 1); the handler calls host slot +0x48 with `"RunShineEngine"`.
+  The alternate export `SPI_jnmShineRun` (`10149880`) gets the same launcher
+  values but passes MSVCRT's `__argc` and `__argv` directly.
 * `RunShineEngine` loads `Profiles.ini`, reads `[CurProfile] Profile` with
   default `Shine`, appends `.ini`, loads that profile, and releases the first
   config object. It initializes command-line state, recognizes `-dedicated`,

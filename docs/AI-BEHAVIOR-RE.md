@@ -34,6 +34,15 @@ Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 - **AI callback registry (`0x10149ba0`):** Registers **170** script callbacks (**163 unique** `AICallback_*` functions across `CTF_*`, `DOM_*`, `ASS_*`, `C_*`, `GL_*`, `RL_*`, `OTHER_*`, `S_*`). Shared stub `0x100041f0` (`SPI_jnmInit`) is reused for 6 callbacks (`GL_Deviation_Check`, `RL_Deviation_Check`, `Debug_Proc`, `C_BotSay`, `S_FindItem`, `S_CheckCombat`).
 - **Entity factory registration (`0x1014a030`):** `ECX` points to the individual `ShineEntityFactory`. The registry argument selects `0x1033ccf8` for 101 server factories and `0x10342878` for 5 extended-data factories. The 106 creators use 28 allocation sizes (`0x284` `EnemyPredict` .. `0x487c` `BotSay`).
 - **Team / rule object registry:** `g_idealObjectRegistry` (`0x10342878`, `ShineDualIndexRegistry`) holds `CTF_TeamInfo`, `DOM_TeamInfo`, and `ASS_TeamInfo`.
+
+The [registry implementation](../decomp/src/ShineEng/registry.cpp) hashes
+names by summing bytes with bit 5 cleared, taking the low byte, then uses
+`_stricmp` within the bucket. `RegistryFindNameAndShortTag` (`10149a20`)
+matches the object tag or accepts `-1` on either side. It ignores the
+procedure tag. `RegistryInsertNameAndShortTag` (`10149ab0`) rejects only
+an equal name and equal object tag; `-1` has no special treatment there.
+Factory registration (`10149e10`) checks both numeric fields along with
+the name and also indexes by the pair for `RegistryCreateByNumericPair`.
 - **`CIdealXData_*_TeamInfo` layout note:** `CIdealXData_ASS_TeamInfo` and `CIdealXData_CTF_TeamInfo` (`692` / `0x2b4` bytes each) store `char * pszTeam_name` at `+0x68` (`104`), printed with `%s` right before `nCommander_num` at `+0x70`.
 - **AI dump/load `FILE *` globals:** `g_pFileIdealAssTeamInfo` (`0x103438fc`) / `In` (`0x10343900`), `g_pFileIdealBotSay` (`0x1034395c`) / `In` (`0x10343960`), `g_pFileIdealCtfTeamInfo` (`0x103439bc`), `g_pFileIdealEnemyPredict` (`0x10343a6c`) / `In` (`0x10343a70`), `g_pFileWorldEventHeap` (`0x10348404`), `g_pFileWorldEventHeapMap` (`0x1034840c`).
 - **Debug source-line trackers:** `g_nAiCtfMainThinkLine` (`0x10341a2c`), `g_nAiAssMainThinkLine` (`0x10341d88`), `g_nAiOtherDeviationThinkLine` (`0x10341fc0`), `g_nAiRLauncherFireCheck3Line` (`0x103421d8`).

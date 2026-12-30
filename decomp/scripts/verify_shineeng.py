@@ -33,7 +33,7 @@ def global_addresses(config, layout):
 def unit_addresses(unit, obj, known, guards):
     _, symbols = obj
     local = known.copy()
-    for fn in unit["functions"]:
+    for fn in unit["functions"] + unit.get("data", []):
         bind(local, fn["symbol"], int(fn["va"], 16))
     # VC6 numbers _$E helpers and _$S data independently in each .obj.
     # The guard is a byte in .bss; _$S also labels .CRT$XCU slots.
@@ -46,6 +46,71 @@ def unit_addresses(unit, obj, known, guards):
             raise ValueError(f"{source}: expected one destructor guard, found {names}")
         bind(local, names.pop(), int(guards[source], 16))
     return local
+
+
+def verify_data(unit, obj, local, image, base, raw):
+    """Resolve static pointers, VC6 SEH scope records and vtables."""
+    sections, symbols = obj
+    symtab, = struct.unpack_from("<I", raw, 8)
+    starts = {}
+    for fn in unit["functions"]:
+        for name, sec, value in symbols.values():
+            if name == fn["symbol"] and sec > 0 and not value:
+                starts[sec] = local[name]
+    total = 0
+    for item in unit["data"]:
+        symbol = item["symbol"]
+        (sec, start), = [(s, v) for n, s, v in symbols.values() if n == symbol and s > 0]
+        data, records = sections[sec]
+        end = start + item["size"]
+        if end > len(data):
+            raise ValueError(f"{symbol}: missing initialized data")
+        linked = bytearray(data[start:end])
+        for pos, index, kind in records:
+            if not start <= pos < end:
+                continue
+            name, target_sec, offset = symbols[index]
+            if kind != 6 or pos + 4 > end:
+                raise ValueError(f"{symbol}: invalid data relocation at {pos:#x}")
+            if target_sec in starts:
+                target = starts[target_sec] + offset
+            else:
+                # Deleting destructors have a weak vector alias pointing
+                # to the scalar implementation in the auxiliary record.
+                sym = symtab + 18 * index
+                if name not in local and raw[sym + 16:sym + 18] == b"\x69\x01":
+                    fallback, = struct.unpack_from("<I", raw, sym + 18)
+                    name = symbols[fallback][0]
+                target = local[name]
+            addend, = struct.unpack_from("<I", data, pos)
+            struct.pack_into("<I", linked, pos - start, (target + addend) & 0xFFFFFFFF)
+        at = local[symbol] - base
+        if at < 0 or image[at:at + len(linked)] != linked:
+            raise ValueError(f"{symbol}: data mismatch at {local[symbol]:#x}")
+        total += len(linked)
+    return total
+
+
+def check_exports(image, base, known, definition):
+    # ShineEng's export directory and name/address tables reside in .rdata
+    # where file offsets equal RVAs. The hash check pins this layout.
+    pe, = struct.unpack_from("<I", image, 0x3c)
+    directory, = struct.unpack_from("<I", image, pe + 24 + 96)
+    first, count, named, funcs, names, ordinals = struct.unpack_from("<6I", image, directory + 16)
+    expected = {}
+    for i in range(named):
+        pos, = struct.unpack_from("<I", image, names + 4 * i)
+        name = image[pos:image.index(0, pos)].decode("ascii")
+        index, = struct.unpack_from("<H", image, ordinals + 2 * i)
+        rva, = struct.unpack_from("<I", image, funcs + 4 * index)
+        expected[name] = (first + index, base + rva, rva >= 0x168000)
+    declared = {}
+    for line in definition.splitlines()[2:]:
+        name, ordinal, *rest = line.split()
+        declared[name] = (int(ordinal.removeprefix("@")), known["_" + name], rest == ["DATA"])
+    if count != len(declared) or declared != expected:
+        raise ValueError("Export names, ordinals, types or addresses differ")
+    return count
 
 
 def initializer_targets(obj, local):
@@ -81,10 +146,12 @@ def main():
     base = int(config["image_base"], 16)
     known = global_addresses(config, layout)
     targets = []
-    count = size = fixes = 0
+    count = size = fixes = data_size = 0
     for unit in config["units"]:
         obj = read_coff(obj_path_for(unit))
         local = unit_addresses(unit, obj, known, layout["destructor_guards"])
+        if unit.get("data"):
+            data_size += verify_data(unit, obj, local, image, base, obj_path_for(unit).read_bytes())
         targets.extend(initializer_targets(obj, local))
         for fn in unit["functions"]:
             try:
@@ -95,7 +162,10 @@ def main():
             size += length
             fixes += records
     check_order(image, base, targets)
+    definition = (DECOMP_ROOT / "src/ShineEng/ShineEng.def").read_text()
+    exports = check_exports(image, base, known, definition)
     print(f"ShineEng: {count} functions, {size} bytes identical after {fixes} fixups; "
+          f"{data_size} data bytes, {exports} exports mapped; "
           f"{len(targets)}/450 CRT initializers in order")
 
 

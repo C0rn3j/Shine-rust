@@ -2,12 +2,25 @@
 #define SHINE_DECOMP_REGISTRY_H
 
 struct _iobuf;
+struct ShineAiCallbackRegistration;
+struct ShineEntityFactory;
 
 struct ShineIntrusiveLink {
     ShineIntrusiveLink* prev;
     ShineIntrusiveLink* next;
 
     ShineIntrusiveLink();
+    void Reset() { prev = next = this; }
+    void Unlink() {
+        next->prev = prev;
+        prev->next = next;
+    }
+    void InsertAfter(ShineIntrusiveLink* head) {
+        next = head->next;
+        prev = head;
+        head->next = this;
+        next->prev = this;
+    }
 };
 
 struct ShineClassHierarchyNode {
@@ -34,6 +47,9 @@ struct ShineAiCallbackRegistry {
 
     ShineAiCallbackRegistry();
     virtual ~ShineAiCallbackRegistry();
+    void InitializeBuckets();
+    void Insert(ShineAiCallbackRegistration*);
+    ShineAiCallbackRegistration* Find(const char*, short objectType, short procedureType);
 };
 
 struct ShineAiCallbackRegistration {
@@ -51,6 +67,12 @@ struct ShineDualIndexRegistry {
 
     ShineDualIndexRegistry();
     virtual ~ShineDualIndexRegistry();
+    void InitializeBuckets();
+    void Insert(ShineEntityFactory*);
+    void* Create(const char*, int*, int*);
+    void* Create(int, int);
+    void* Create(const char*, int, int);
+    const char* FindName(const char*);
 };
 
 struct ShineEntityFactory {

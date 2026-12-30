@@ -16,8 +16,11 @@ struct ShineSizeBuffer {
 typedef char ShineSizeBuffer_size_check[(sizeof(ShineSizeBuffer) == 32) ? 1 : -1];
 
 struct ShineEngineHostVtable {
-    void* _slots[16];
+    void* _slots[15];
+    void (__cdecl* PrintFormatted)(void* self, int level, const char* fmt, ...);
     void (__cdecl* ErrorFormatted)(void* self, const char* fmt, ...);
+    void* slot44;
+    void (__cdecl* ReportException)(void* self, const char* context, ...);
 };
 
 struct ShineEngineHost {

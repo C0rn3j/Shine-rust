@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from verify_shineeng import bind, check_order, initializer_targets, unit_addresses
+from verify_shineeng import bind, check_exports, check_order, initializer_targets, unit_addresses, verify_data
 
 
 class ShineEngChecks(unittest.TestCase):
@@ -42,6 +42,46 @@ class ShineEngChecks(unittest.TestCase):
         for invalid in [[11, 10], [2, 2], [451]]:
             with self.assertRaises(ValueError):
                 check_order(image, base, invalid)
+
+    def test_scope_record(self):
+        unit = {"functions": [{"symbol": "_fn"}],
+                "data": [{"symbol": "$T1", "size": 12}]}
+        symbols = {0: ("_fn", 1, 0), 1: ("$L1", 1, 16), 2: ("$L2", 1, 28), 3: ("$T1", 2, 0)}
+        sections = {2: (struct.pack("<iII", -1, 0, 0), [(4, 1, 6), (8, 2, 6)])}
+        image = struct.pack("<iII", -1, 0x1010, 0x101c)
+        args = (unit, (sections, symbols), {"_fn": 0x1000, "$T1": 0x2000}, image, 0x2000, bytes(20))
+        self.assertEqual(verify_data(*args), 12)
+        symbols[1] = ("$L1", 1, 17)
+        with self.assertRaises(ValueError):
+            verify_data(*args)
+
+    def test_weak_destructor_alias(self):
+        unit = {"functions": [], "data": [{"symbol": "vtable", "size": 4}]}
+        symbols = {0: ("vector", 0, 0), 2: ("scalar", 0, 0), 3: ("vtable", 4, 0)}
+        sections = {4: (bytes(4), [(0, 0, 6)])}
+        raw = bytearray(56)
+        struct.pack_into("<I", raw, 8, 20)
+        struct.pack_into("<BBII", raw, 36, 105, 1, 2, 2)
+        image = struct.pack("<I", 0x1010)
+        known = {"scalar": 0x1010, "vtable": 0x2000}
+        self.assertEqual(verify_data(unit, (sections, symbols), known, image, 0x2000, raw), 4)
+        known["vector"] = 0x1020
+        with self.assertRaises(ValueError):
+            verify_data(unit, (sections, symbols), known, image, 0x2000, raw)
+
+    def test_export_ordinals_and_data(self):
+        image = bytearray(400)
+        struct.pack_into("<I", image, 0x3c, 64)
+        struct.pack_into("<I", image, 64 + 24 + 96, 200)
+        struct.pack_into("<6I", image, 216, 1, 2, 2, 240, 248, 256)
+        struct.pack_into("<4I2H", image, 240, 0x1010, 0x200000, 260, 265, 1, 0)
+        image[260:268] = b"data\0fn\0"
+        args = (image, 0x10000000, {"_data": 0x10200000, "_fn": 0x10001010})
+        definition = "LIBRARY test\nEXPORTS\nfn @1\ndata @2 DATA\n"
+        self.assertEqual(check_exports(*args, definition), 2)
+        for invalid in [definition.replace(" DATA", ""), definition.replace("@1", "@2")]:
+            with self.assertRaises(ValueError):
+                check_exports(*args, invalid)
 
 
 if __name__ == "__main__":

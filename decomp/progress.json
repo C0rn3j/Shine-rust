@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "e38a7644fa34c477e4f6a403388535e56416b3d5",
+  "revision": "a0876f5b51eec4897e2ae01d6d9d8f0118e41552",
   "targets": [
     {
       "name": "RendOGL",
@@ -8641,6 +8641,78 @@
           ]
         },
         {
+          "source": "src/ShineEng/entry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "SPI_jnmInit",
+              "va": "0x100041f0",
+              "end_va": "0x100041f1",
+              "orig_bytes": 1,
+              "comp_bytes": 1,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 1,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RNIGetCompatibleVersion",
+              "va": "0x10149850",
+              "end_va": "0x10149856",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "StoreDllInstanceOnAttach",
+              "va": "0x10149860",
+              "end_va": "0x1014987a",
+              "orig_bytes": 26,
+              "comp_bytes": 26,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 26,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SPI_jnmShineRun",
+              "va": "0x10149880",
+              "end_va": "0x101498af",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 23,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineRun",
+              "va": "0x101498b0",
+              "end_va": "0x101499ba",
+              "orig_bytes": 266,
+              "comp_bytes": 266,
+              "raw_matched_bytes": 198,
+              "masked_matched_bytes": 266,
+              "reloc_bytes": 84,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/flag_callbacks.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -10971,6 +11043,30 @@
               "raw_matched_bytes": 24,
               "masked_matched_bytes": 44,
               "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/exception.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ReturnTrueStub_1005db80",
+              "va": "0x1005db80",
+              "end_va": "0x1005db86",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             }
@@ -30077,6 +30173,54 @@
           ]
         },
         {
+          "source": "src/ShineEng/named_callbacks.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ShineNamedCallbackNode::RegisterNamedCallbackNode",
+              "va": "0x10112250",
+              "end_va": "0x10112277",
+              "orig_bytes": 39,
+              "comp_bytes": 39,
+              "raw_matched_bytes": 27,
+              "masked_matched_bytes": 39,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineNamedCallbackNode::DeletingDestructNamedCallbackNode",
+              "va": "0x10112280",
+              "end_va": "0x1011229e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructNamedCallbackNode",
+              "va": "0x101122a0",
+              "end_va": "0x101122a7",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/entity_callbacks.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -31207,6 +31351,30 @@
           ]
         },
         {
+          "source": "src/ShineEng/list.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "BaseListNodeConstructNoOp",
+              "va": "0x10126720",
+              "end_va": "0x10126723",
+              "orig_bytes": 3,
+              "comp_bytes": 3,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 3,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/CShineObject.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -31347,6 +31515,270 @@
               "raw_matched_bytes": 46,
               "masked_matched_bytes": 74,
               "reloc_bytes": 28,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/registry.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ShineAiCallbackRegistry::ConstructHashBucket256",
+              "va": "0x101499c0",
+              "end_va": "0x101499e6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 30,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineAiCallbackRegistry::DeletingDestructHashBucket256",
+              "va": "0x101499f0",
+              "end_va": "0x10149a0e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructHashBucket256",
+              "va": "0x10149a10",
+              "end_va": "0x10149a17",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineAiCallbackRegistry::RegistryFindNameAndShortTag",
+              "va": "0x10149a20",
+              "end_va": "0x10149aa8",
+              "orig_bytes": 136,
+              "comp_bytes": 136,
+              "raw_matched_bytes": 132,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineAiCallbackRegistry::RegistryInsertNameAndShortTag",
+              "va": "0x10149ab0",
+              "end_va": "0x10149b72",
+              "orig_bytes": 194,
+              "comp_bytes": 194,
+              "raw_matched_bytes": 181,
+              "masked_matched_bytes": 194,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineAiCallbackRegistry::RegistryInitializeNameBuckets",
+              "va": "0x10149b80",
+              "end_va": "0x10149b94",
+              "orig_bytes": 20,
+              "comp_bytes": 20,
+              "raw_matched_bytes": 20,
+              "masked_matched_bytes": 20,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineAiCallbackRegistration::RegistryConstructNamedTaggedEntry",
+              "va": "0x10149ba0",
+              "end_va": "0x10149bee",
+              "orig_bytes": 78,
+              "comp_bytes": 78,
+              "raw_matched_bytes": 66,
+              "masked_matched_bytes": 78,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineAiCallbackRegistration::DeletingDestructBucketEntry10149bf0",
+              "va": "0x10149bf0",
+              "end_va": "0x10149c0e",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineAiCallbackRegistration::DestructAndUnlinkBucketEntry",
+              "va": "0x10149c10",
+              "end_va": "0x10149c28",
+              "orig_bytes": 24,
+              "comp_bytes": 24,
+              "raw_matched_bytes": 20,
+              "masked_matched_bytes": 24,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineDualIndexRegistry::RegistryInitializeDualBuckets",
+              "va": "0x10149c30",
+              "end_va": "0x10149c55",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RegistryConstructDualIndex",
+              "va": "0x10149c60",
+              "end_va": "0x10149ce0",
+              "orig_bytes": 128,
+              "comp_bytes": 128,
+              "raw_matched_bytes": 112,
+              "masked_matched_bytes": 128,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineDualIndexRegistry::DeletingDestructRegistryDualIndex",
+              "va": "0x10149ce0",
+              "end_va": "0x10149cfe",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructRegistryDualIndex",
+              "va": "0x10149d00",
+              "end_va": "0x10149d07",
+              "orig_bytes": 7,
+              "comp_bytes": 7,
+              "raw_matched_bytes": 3,
+              "masked_matched_bytes": 7,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineDualIndexRegistry::RegistryCreateByName",
+              "va": "0x10149d10",
+              "end_va": "0x10149dac",
+              "orig_bytes": 156,
+              "comp_bytes": 156,
+              "raw_matched_bytes": 152,
+              "masked_matched_bytes": 156,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineDualIndexRegistry::RegistryCreateByNumericPair",
+              "va": "0x10149db0",
+              "end_va": "0x10149e06",
+              "orig_bytes": 86,
+              "comp_bytes": 86,
+              "raw_matched_bytes": 86,
+              "masked_matched_bytes": 86,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineDualIndexRegistry::RegistryInsertDualIndexedFactory",
+              "va": "0x10149e10",
+              "end_va": "0x10149f25",
+              "orig_bytes": 277,
+              "comp_bytes": 277,
+              "raw_matched_bytes": 261,
+              "masked_matched_bytes": 277,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineDualIndexRegistry::RegistryCreateByNameAndNumericPair",
+              "va": "0x10149f30",
+              "end_va": "0x10149fb9",
+              "orig_bytes": 137,
+              "comp_bytes": 137,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 137,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineDualIndexRegistry::RegistryFindNameString",
+              "va": "0x10149fc0",
+              "end_va": "0x1014a02e",
+              "orig_bytes": 110,
+              "comp_bytes": 110,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 110,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineEntityFactory::RegistryConstructDualIndexedFactory",
+              "va": "0x1014a030",
+              "end_va": "0x1014a092",
+              "orig_bytes": 98,
+              "comp_bytes": 98,
+              "raw_matched_bytes": 82,
+              "masked_matched_bytes": 98,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineEntityFactory::DeletingDestructTwoListLinks1014a0a0",
+              "va": "0x1014a0a0",
+              "end_va": "0x1014a0be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineEntityFactory::DestructTwoListLinks_1014a0c0",
+              "va": "0x1014a0c0",
+              "end_va": "0x1014a0e9",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 37,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 4,
               "exact": true,
               "status": "match"
             }
@@ -32007,6 +32439,90 @@
           ]
         },
         {
+          "source": "src/ShineEng/hierarchy.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ThunkInitStatic_1014c1a0",
+              "va": "0x1014c1a0",
+              "end_va": "0x1014c1a5",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitStatic_BaseListNodeConstructNoOp_1014c1b0",
+              "va": "0x1014c1b0",
+              "end_va": "0x1014c1ba",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineClassHierarchyNode::HierarchyNodeConstructAndLink",
+              "va": "0x1014c1c0",
+              "end_va": "0x1014c292",
+              "orig_bytes": 210,
+              "comp_bytes": 210,
+              "raw_matched_bytes": 163,
+              "masked_matched_bytes": 210,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor",
+              "va": "0x1014c2a0",
+              "end_va": "0x1014c2be",
+              "orig_bytes": 30,
+              "comp_bytes": 30,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 30,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestructThreeListLinks_1014c2c0",
+              "va": "0x1014c2c0",
+              "end_va": "0x1014c324",
+              "orig_bytes": 100,
+              "comp_bytes": 100,
+              "raw_matched_bytes": 97,
+              "masked_matched_bytes": 100,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ShineClassHierarchyNode::HierarchyNodePrintTree",
+              "va": "0x1014c330",
+              "end_va": "0x1014c463",
+              "orig_bytes": 307,
+              "comp_bytes": 307,
+              "raw_matched_bytes": 291,
+              "masked_matched_bytes": 307,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
           "source": "src/ShineEng/registration/NameTable.cpp",
           "compiler": "msvc6.4",
           "flags": [
@@ -32195,6 +32711,78 @@
               "raw_matched_bytes": 45,
               "masked_matched_bytes": 49,
               "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/colors.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "InitNamedColorTableThunk",
+              "va": "0x1014f570",
+              "end_va": "0x1014f575",
+              "orig_bytes": 5,
+              "comp_bytes": 5,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 5,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitNamedColorTable",
+              "va": "0x1014f580",
+              "end_va": "0x1015050d",
+              "orig_bytes": 3981,
+              "comp_bytes": 3981,
+              "raw_matched_bytes": 2949,
+              "masked_matched_bytes": 3981,
+              "reloc_bytes": 1196,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructColorRgba",
+              "va": "0x10150540",
+              "end_va": "0x10150560",
+              "orig_bytes": 32,
+              "comp_bytes": 32,
+              "raw_matched_bytes": 32,
+              "masked_matched_bytes": 32,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CopyVector4ToObjectAndOutput",
+              "va": "0x100089e0",
+              "end_va": "0x10008a1b",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ConstructNamedColorEntry",
+              "va": "0x10150510",
+              "end_va": "0x10150536",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 0,
               "exact": true,
               "status": "match"
             }

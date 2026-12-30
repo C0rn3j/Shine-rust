@@ -138,6 +138,60 @@
       ]
     },
     {
+      "source": "src/ShineEng/entry.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "SPI_jnmInit",
+          "va": "0x100041f0",
+          "end_va": "0x100041f1",
+          "symbol": "_SPI_jnmInit"
+        },
+        {
+          "name": "RNIGetCompatibleVersion",
+          "va": "0x10149850",
+          "end_va": "0x10149856",
+          "symbol": "_RNIGetCompatibleVersion"
+        },
+        {
+          "name": "StoreDllInstanceOnAttach",
+          "va": "0x10149860",
+          "end_va": "0x1014987a",
+          "symbol": "_DllMain@12"
+        },
+        {
+          "name": "SPI_jnmShineRun",
+          "va": "0x10149880",
+          "end_va": "0x101498af",
+          "symbol": "_SPI_jnmShineRun"
+        },
+        {
+          "name": "ShineRun",
+          "va": "0x101498b0",
+          "end_va": "0x101499ba",
+          "symbol": "_ShineRun"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_programName",
+          "va": "0x1019a7e0",
+          "size": 4
+        },
+        {
+          "symbol": "$T453",
+          "va": "0x1015c9e0",
+          "size": 12
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/registration/flag_callbacks.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -1354,6 +1408,24 @@
           "va": "0x1005c7e0",
           "end_va": "0x1005c80c",
           "symbol": "_$E6"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/exception.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ReturnTrueStub_1005db80",
+          "va": "0x1005db80",
+          "end_va": "0x1005db86",
+          "symbol": "_EngineExceptionFilter"
         }
       ]
     },
@@ -11506,6 +11578,43 @@
       ]
     },
     {
+      "source": "src/ShineEng/named_callbacks.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ShineNamedCallbackNode::RegisterNamedCallbackNode",
+          "va": "0x10112250",
+          "end_va": "0x10112277",
+          "symbol": "??0ShineNamedCallbackNode@@QAE@PAXPBD@Z"
+        },
+        {
+          "name": "ShineNamedCallbackNode::DeletingDestructNamedCallbackNode",
+          "va": "0x10112280",
+          "end_va": "0x1011229e",
+          "symbol": "??_GShineNamedCallbackNode@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructNamedCallbackNode",
+          "va": "0x101122a0",
+          "end_va": "0x101122a7",
+          "symbol": "??1ShineNamedCallbackNode@@UAE@XZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7ShineNamedCallbackNode@@6B@",
+          "va": "0x1015bb54",
+          "size": 4
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/registration/entity_callbacks.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -12084,6 +12193,24 @@
       ]
     },
     {
+      "source": "src/ShineEng/list.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "BaseListNodeConstructNoOp",
+          "va": "0x10126720",
+          "end_va": "0x10126723",
+          "symbol": "??0ShineIntrusiveLink@@QAE@XZ"
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/registration/CShineObject.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -12166,6 +12293,166 @@
           "va": "0x101278b0",
           "end_va": "0x101278fa",
           "symbol": "_$E6"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/registry.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ShineAiCallbackRegistry::ConstructHashBucket256",
+          "va": "0x101499c0",
+          "end_va": "0x101499e6",
+          "symbol": "??0ShineAiCallbackRegistry@@QAE@XZ"
+        },
+        {
+          "name": "ShineAiCallbackRegistry::DeletingDestructHashBucket256",
+          "va": "0x101499f0",
+          "end_va": "0x10149a0e",
+          "symbol": "??_GShineAiCallbackRegistry@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructHashBucket256",
+          "va": "0x10149a10",
+          "end_va": "0x10149a17",
+          "symbol": "??1ShineAiCallbackRegistry@@UAE@XZ"
+        },
+        {
+          "name": "ShineAiCallbackRegistry::RegistryFindNameAndShortTag",
+          "va": "0x10149a20",
+          "end_va": "0x10149aa8",
+          "symbol": "?Find@ShineAiCallbackRegistry@@QAEPAUShineAiCallbackRegistration@@PBDFF@Z"
+        },
+        {
+          "name": "ShineAiCallbackRegistry::RegistryInsertNameAndShortTag",
+          "va": "0x10149ab0",
+          "end_va": "0x10149b72",
+          "symbol": "?Insert@ShineAiCallbackRegistry@@QAEXPAUShineAiCallbackRegistration@@@Z"
+        },
+        {
+          "name": "ShineAiCallbackRegistry::RegistryInitializeNameBuckets",
+          "va": "0x10149b80",
+          "end_va": "0x10149b94",
+          "symbol": "?InitializeBuckets@ShineAiCallbackRegistry@@QAEXXZ"
+        },
+        {
+          "name": "ShineAiCallbackRegistration::RegistryConstructNamedTaggedEntry",
+          "va": "0x10149ba0",
+          "end_va": "0x10149bee",
+          "symbol": "??0ShineAiCallbackRegistration@@QAE@PAXPAUShineAiCallbackRegistry@@PBDFF@Z"
+        },
+        {
+          "name": "ShineAiCallbackRegistration::DeletingDestructBucketEntry10149bf0",
+          "va": "0x10149bf0",
+          "end_va": "0x10149c0e",
+          "symbol": "??_GShineAiCallbackRegistration@@UAEPAXI@Z"
+        },
+        {
+          "name": "ShineAiCallbackRegistration::DestructAndUnlinkBucketEntry",
+          "va": "0x10149c10",
+          "end_va": "0x10149c28",
+          "symbol": "??1ShineAiCallbackRegistration@@UAE@XZ"
+        },
+        {
+          "name": "ShineDualIndexRegistry::RegistryInitializeDualBuckets",
+          "va": "0x10149c30",
+          "end_va": "0x10149c55",
+          "symbol": "?InitializeBuckets@ShineDualIndexRegistry@@QAEXXZ"
+        },
+        {
+          "name": "RegistryConstructDualIndex",
+          "va": "0x10149c60",
+          "end_va": "0x10149ce0",
+          "symbol": "??0ShineDualIndexRegistry@@QAE@XZ"
+        },
+        {
+          "name": "ShineDualIndexRegistry::DeletingDestructRegistryDualIndex",
+          "va": "0x10149ce0",
+          "end_va": "0x10149cfe",
+          "symbol": "??_GShineDualIndexRegistry@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructRegistryDualIndex",
+          "va": "0x10149d00",
+          "end_va": "0x10149d07",
+          "symbol": "??1ShineDualIndexRegistry@@UAE@XZ"
+        },
+        {
+          "name": "ShineDualIndexRegistry::RegistryCreateByName",
+          "va": "0x10149d10",
+          "end_va": "0x10149dac",
+          "symbol": "?Create@ShineDualIndexRegistry@@QAEPAXPBDPAH1@Z"
+        },
+        {
+          "name": "ShineDualIndexRegistry::RegistryCreateByNumericPair",
+          "va": "0x10149db0",
+          "end_va": "0x10149e06",
+          "symbol": "?Create@ShineDualIndexRegistry@@QAEPAXHH@Z"
+        },
+        {
+          "name": "ShineDualIndexRegistry::RegistryInsertDualIndexedFactory",
+          "va": "0x10149e10",
+          "end_va": "0x10149f25",
+          "symbol": "?Insert@ShineDualIndexRegistry@@QAEXPAUShineEntityFactory@@@Z"
+        },
+        {
+          "name": "ShineDualIndexRegistry::RegistryCreateByNameAndNumericPair",
+          "va": "0x10149f30",
+          "end_va": "0x10149fb9",
+          "symbol": "?Create@ShineDualIndexRegistry@@QAEPAXPBDHH@Z"
+        },
+        {
+          "name": "ShineDualIndexRegistry::RegistryFindNameString",
+          "va": "0x10149fc0",
+          "end_va": "0x1014a02e",
+          "symbol": "?FindName@ShineDualIndexRegistry@@QAEPBDPBD@Z"
+        },
+        {
+          "name": "ShineEntityFactory::RegistryConstructDualIndexedFactory",
+          "va": "0x1014a030",
+          "end_va": "0x1014a092",
+          "symbol": "??0ShineEntityFactory@@QAE@PAXPAUShineDualIndexRegistry@@PBDHHPAUShineClassHierarchyNode@@@Z"
+        },
+        {
+          "name": "ShineEntityFactory::DeletingDestructTwoListLinks1014a0a0",
+          "va": "0x1014a0a0",
+          "end_va": "0x1014a0be",
+          "symbol": "??_GShineEntityFactory@@UAEPAXI@Z"
+        },
+        {
+          "name": "ShineEntityFactory::DestructTwoListLinks_1014a0c0",
+          "va": "0x1014a0c0",
+          "end_va": "0x1014a0e9",
+          "symbol": "??1ShineEntityFactory@@UAE@XZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7ShineAiCallbackRegistry@@6B@",
+          "va": "0x1015c9ec",
+          "size": 4
+        },
+        {
+          "symbol": "??_7ShineAiCallbackRegistration@@6B@",
+          "va": "0x1015c9f0",
+          "size": 4
+        },
+        {
+          "symbol": "??_7ShineDualIndexRegistry@@6B@",
+          "va": "0x1015c9f4",
+          "size": 4
+        },
+        {
+          "symbol": "??_7ShineEntityFactory@@6B@",
+          "va": "0x1015c9f8",
+          "size": 4
         }
       ]
     },
@@ -12536,6 +12823,61 @@
       ]
     },
     {
+      "source": "src/ShineEng/hierarchy.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ThunkInitStatic_1014c1a0",
+          "va": "0x1014c1a0",
+          "end_va": "0x1014c1a5",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "InitStatic_BaseListNodeConstructNoOp_1014c1b0",
+          "va": "0x1014c1b0",
+          "end_va": "0x1014c1ba",
+          "symbol": "_$E1"
+        },
+        {
+          "name": "ShineClassHierarchyNode::HierarchyNodeConstructAndLink",
+          "va": "0x1014c1c0",
+          "end_va": "0x1014c292",
+          "symbol": "??0ShineClassHierarchyNode@@QAE@PBDPAU0@@Z"
+        },
+        {
+          "name": "ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor",
+          "va": "0x1014c2a0",
+          "end_va": "0x1014c2be",
+          "symbol": "??_GShineClassHierarchyNode@@UAEPAXI@Z"
+        },
+        {
+          "name": "DestructThreeListLinks_1014c2c0",
+          "va": "0x1014c2c0",
+          "end_va": "0x1014c324",
+          "symbol": "??1ShineClassHierarchyNode@@UAE@XZ"
+        },
+        {
+          "name": "ShineClassHierarchyNode::HierarchyNodePrintTree",
+          "va": "0x1014c330",
+          "end_va": "0x1014c463",
+          "symbol": "?PrintTree@ShineClassHierarchyNode@@QAEXPAU_iobuf@@PBD@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_7ShineClassHierarchyNode@@6B@",
+          "va": "0x1015cd00",
+          "size": 4
+        }
+      ]
+    },
+    {
       "source": "src/ShineEng/registration/NameTable.cpp",
       "compiler": "msvc6.4",
       "flags": [
@@ -12642,6 +12984,48 @@
           "va": "0x1014cf50",
           "end_va": "0x1014cf81",
           "symbol": "??1ResourceCacheSlot@@QAE@XZ"
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/colors.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "InitNamedColorTableThunk",
+          "va": "0x1014f570",
+          "end_va": "0x1014f575",
+          "symbol": "_$E2"
+        },
+        {
+          "name": "InitNamedColorTable",
+          "va": "0x1014f580",
+          "end_va": "0x1015050d",
+          "symbol": "_$E1"
+        },
+        {
+          "name": "ConstructColorRgba",
+          "va": "0x10150540",
+          "end_va": "0x10150560",
+          "symbol": "??0ShineColor@@QAE@MMMM@Z"
+        },
+        {
+          "name": "CopyVector4ToObjectAndOutput",
+          "va": "0x100089e0",
+          "end_va": "0x10008a1b",
+          "symbol": "??4ShineColor@@QAE?AU0@AAU0@@Z"
+        },
+        {
+          "name": "ConstructNamedColorEntry",
+          "va": "0x10150510",
+          "end_va": "0x10150536",
+          "symbol": "??0ShineNamedColor@@QAE@PADAAUShineColor@@@Z"
         }
       ]
     }

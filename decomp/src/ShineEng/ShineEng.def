@@ -1,0 +1,7 @@
+LIBRARY ShineEng
+EXPORTS
+    ShineRun                 @1
+    ghWnd                    @2 DATA
+    RNIGetCompatibleVersion  @3
+    SPI_jnmInit              @4
+    SPI_jnmShineRun          @5
