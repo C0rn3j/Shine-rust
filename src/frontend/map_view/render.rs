@@ -303,7 +303,8 @@ impl LoadedMap {
             glDisable(GL_BLEND);
 
             self.render_sky(&frame);
-            self.render_opaque_surfaces(&frame);
+            let order = self.surface_order(&frame);
+            self.render_opaque_surfaces(&frame, &order);
             self.render_overlay_surfaces(&frame);
             self.render_debug_wireframe_and_normals(&frame);
 
@@ -373,7 +374,7 @@ impl LoadedMap {
 
             let mut view = [0.0f32; 16];
             glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());
-            let (waves, wave_order, wave_normals) = self.render_translucent_surfaces(&frame, &view);
+            let (waves, wave_order, wave_normals) = self.render_translucent_surfaces(&frame, &view, order);
 
             self.render_simple_items(&frame, &view);
 

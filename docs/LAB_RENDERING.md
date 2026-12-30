@@ -4,19 +4,17 @@ Fresh full-suite re-run against the current 871 KB spine/z-fighting-fixed
 `EffectLab.slv` (**304 generated bays**: 299 non-missing + 5 in the `Missing`
 room; release binaries built from current `src/`):
 
-- **Standard sweep (`target/lab-b18c7dad/std` plus the projectile replay
-  `target/lab-gravity-std` against `target/lab-full-std`):**
-  **289 of 299 matched exactly** (`0/0 · 0/0 · 0`), **10 bays differed**, and
+- **Standard sweep (`target/lab-final-order/std` against `target/lab-full-std`):**
+  **291 of 299 matched exactly** (`0/0 · 0/0 · 0`), **8 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
   with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
-  Breakdown of the 10 differing standard bays: 8 `Animation01–08` (`Morph`
-  `NoDeformEdges` OG UB; `Animation08` `7/12` `max=1` sits on the adjacent
-  `Animation07` edge) and two single-pixel residuals (`Physics02`, `Sprays02`).
-  All 23 `Players` bays
-  and all 8 `Particles` bays match `0/0 · 0/0 · 0`.
-- **Enhanced stencil-shadow sweep (`target/lab-b18c7dad/enh` plus `target/lab-gravity-enh` replaying
+  Only `Animation01–08` differ due to original `Morph` `NoDeformEdges`
+  undefined behavior. `Animation08` (`7/12`, `max=1`) sees the adjacent
+  `Animation07` edge. All 10 `Projectiles`, 23 `Players` and 8 `Particles`
+  bays match `0/0 · 0/0 · 0`.
+- **Enhanced stencil-shadow sweep (`target/lab-final-order/enh` replaying
   `target/lab-full-enh`, 56 model bays + `Materials44` control = 57 bays):**
   **57 of 57 matched exactly** (**56 of 56 model bays** + `Materials44`
   control: `Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
@@ -96,8 +94,8 @@ room; release binaries built from current `src/`):
    spurious cross-pass re-stepping/rewarping of shared `Water::Pattern01`
    (`T50/WYell01`) at the same material timestamp. See
    [PORTALS-AND-PVS-RE.md](PORTALS-AND-PVS-RE.md).
-6. **Row 2 `Morph` edge/phase deltas (`Animation01–07`, `2720–19504 px`,
-   plus `Animation08` `13/1` `max=1` — OG UB):** `MorphN01, 03–07` set
+6. **Row 2 `Morph` edge/phase deltas (`Animation01–07`, `2720–22057 px`,
+   plus `Animation08` `7/12` `max=1` — OG UB):** `MorphN01, 03–07` set
    `NoDeformEdges` (`EF_NO_DEFORM_EDGES = 0x8000`); OG leaves
    `g_pBatch_vertex_buffer_base[i][3]` uninitialized in `0x200314f0`, reading
    stale bucket headers from `EffectorDrawCb_20072930` (`0x20072930`) in
@@ -167,9 +165,11 @@ room; release binaries built from current `src/`):
       differences unchanged. The enhanced burn mark requires degree-based
       rotation; standard also needs `mark_clip_planes` to keep length and
       reciprocal wide through normalization (`0x10128f9c..0x10128fc9`).
-    - Remaining single-pixel residuals: `Physics02` (`1/0`, `max=49` at `(48, 357)`,
-      pedestal edge passing `0.00018 px` from pixel center), `Sprays02` (`1/0`,
-      `max=3` at `(48, 357)`).
+12. **Opaque depth ties (`Physics02`, `Sprays02`):** At `(48, 357)` the
+    pedestal and floor have equal 24-bit depth on `live20`. Sorting by
+    effector registration rank and full-view queue position preserves
+    `GL_LEQUAL` and matches the original in both bays. See
+    [opaque depth ties](RENDER-PIPELINE-AND-SORT-QUEUE-RE.md#3-opaque-depth-ties).
 
 Prior milestone baseline notes (before `82931853` row reorganization):
 **254 of 254 previously verified standard bays matched across both saved
@@ -784,7 +784,7 @@ earlier capture is unavailable, so the cause of the variation remains open.
 ## Physics
 
 - [x] Physics01 `ladder` — 0/0 · 0/0 · 0
-- [ ] Physics02 `playerclip` — 1/0 · 1/0 · 0
+- [x] Physics02 `playerclip` — 0/0 · 0/0 · 0
 - [x] Physics03 `jump` — 0/0 · 0/0 · 0
 
 ## Gameplay
@@ -917,7 +917,7 @@ Sprays01 matches the saved pair and a fresh pair at frame-23 scene time
 on both backends. The checklist counts the saved pair only.
 
 - [x] Sprays01 `LabImpact` — 0/0 · 0/0 · 0
-- [ ] Sprays02 `LabBeam` — 1/0 · 1/0 · 0
+- [x] Sprays02 `LabBeam` — 0/0 · 0/0 · 0
 - [x] Sprays03 `Droplets01` — 0/0 · 0/0 · 0
 
 ## Blood

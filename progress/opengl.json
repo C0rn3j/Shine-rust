@@ -1058,6 +1058,21 @@
       ],
       "notes": "AdvanceAndBindAnimatedTextureLayer divides the material clock at 0x2054287c by the layer duration before truncation and modulo. Snapshot replay uses this clock for base and extra wall sequences, including portals. Without a recorded clock, Native falls back to scene time. Animation01, Animation03, Animation12\u201314 and Fire05\u201306 match both saved frames."
     },
+    "0x4c860": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/water/queue.rs::sort_render_key_pairs",
+        "src/frontend/map_view/water_order.rs::world_order",
+        "src/frontend/map_view/render/world.rs::render_opaque_surfaces"
+      ],
+      "evidence": [
+        "src/renderer/water/queue.rs::equal_keys_at_partition_cutoff",
+        "docs/RENDER-PIPELINE-AND-SORT-QUEUE-RE.md"
+      ],
+      "notes": "Full-view partition swaps affect equal-key faces. Physics02 and Sprays02 sample opaque depth ties; native rendering still uses separate passes."
+    },
     "0x56660": {
       "implementation": "candidate",
       "verification": "unverified",

@@ -46,7 +46,7 @@ renderer. For subsystem specifics see:
 3. `SortRenderKeyPointerPairs` (`0x2004c860`) runs an unstable quicksort over
    `g_aRender_key_queue`. Because it is unstable, unrelated entries sharing a
    frame queue (opaque models, sprites, fog volumes, `spawn_spray`, view
-   weapon) can permute equal-key `Sort = Water` faces.
+   weapon) can permute equal-key opaque and `Sort = Water` faces.
 4. `RenderSortedSurfaceRange` (`0x200747d0`) draws every item in sorted order,
    updating procedural textures on bind via `UpdateAndApplyTextureProcedure`
    (`0x200032f0`). When `gl_Log` is enabled (`opengl_log_file != NULL`), it
@@ -90,12 +90,18 @@ requirements discovered during EffectLab parity work:
 | Complete `water_order.rs` queue (skip `Sky`, `Additive` = `9`, numeric `Sort = N + 6`, `player_spawn` before snapshot pickups, `client_effect` sprays, and `PolyBlend`/`AnimPolyBlend`, `Beam` double-origin AABB, `step_particle_sprays` before sort) | `0x1000a4d0`, `0x2002caa0`, `0x2002d4a0`, `0x20030540`, `0x200371c0`, `0x2003ab10`, `0x200483b0`, `0x2004c860` | `src/renderer/formats/effector/ui.rs`, `src/renderer/formats/resource/world_specs.rs`, `src/frontend/map_view/render.rs`, `src/frontend/map_view/water_order.rs` | Implemented | `Liquids01`, `Pools06–07`, `Water01–05` (`0/0`) |
 | Standalone `FogOnly` drawn after opaque pickups/actors/dlights | `Sort = 12` | `render/world.rs` (`render_fog_only_volumes`), `render.rs` (after `render_dynamic_lights`) | Implemented | `Atmosphere03` (`0/0`) |
 
-## 3. Remaining EffectLab Parity Follow-Up
+## 3. Opaque depth ties
 
-Verified against the current 871 KB spine/z-fighting-fixed `EffectLab.slv`:
-**283/299** standard bays and **53/57** enhanced bays (**52/56** model bays +
-`Materials44` control) match exactly with 0 backend divergences. Remaining
-diffs are limited to the known `Animation01–08` OG `NoDeformEdges` UB and minor
-1–3 px residuals (`Particles07`, `Physics02`, `Players20`, `Sprays02`,
-`Projectiles02, 05, 07, 09` standard; `Mirrors10`, `Mirrors11`,
-`Projectiles02, 05` enhanced).
+The original renderer uses `GL_LEQUAL`, so the last fragment wins a depth
+tie. On `Physics02` and `Sprays02` at `live20` pixel `(48, 357)`, the floor
+and pedestal produce the same 24-bit native depth (`16,558,845`). Sorting
+opaque batches by GL texture ID lets the floor overwrite the pedestal.
+
+`loader.rs` retains the effector registration rank including lightmap
+variants. `render/world.rs::surface_order` builds one view queue before
+the opaque pass. `water_order.rs::world_order` sorts all participating
+keys together and records opaque face positions, water order and wave data.
+Static opaque batches use registration rank, then queue position. Faces
+missing from the queue retain their relative order within a rank. The
+translucent pass consumes the same ordering and still performs procedural
+water rebinds there. See [EffectLab results](LAB_RENDERING.md).

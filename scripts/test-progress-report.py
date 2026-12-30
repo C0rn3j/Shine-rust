@@ -179,6 +179,7 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "75580", "address": "20075580", "name": "OpenGLRenderBumpMappedSurface"},
                           {"rva": "4a040", "address": "2004a040", "name": "GenerateAndModifyLayerTexcoords"},
                           {"rva": "4c490", "address": "2004c490", "name": "AdvanceAndBindAnimatedTextureLayer"},
+                          {"rva": "4c860", "address": "2004c860", "name": "SortRenderKeyPointerPairs"},
                           {"rva": "6ea10", "address": "2006ea10", "name": "OpenGLConfigureBumpCombinerPass"},
                           {"rva": "2d380", "address": "2002d380", "name": "ApplyParticleMovementStages"},
                           {"rva": "2d4a0", "address": "2002d4a0", "name": "OGLParticleSpray::SpawnParticleFromPool"},

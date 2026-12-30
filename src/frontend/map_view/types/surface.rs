@@ -62,6 +62,7 @@ pub(in crate::frontend::map_view) struct PortalCamera {
 }
 
 pub(in crate::frontend::map_view) struct LoadedSurface {
+    pub(in crate::frontend::map_view) effector_rank: u32,
     pub(in crate::frontend::map_view) texture_id: u32,
     pub(in crate::frontend::map_view) decal_texture_id: u32,
     pub(in crate::frontend::map_view) animation: Option<std::sync::Arc<WallAnimation>>,

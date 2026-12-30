@@ -8,6 +8,7 @@ use super::super::types::*;
 use super::super::*;
 use super::math::{aabb_outside_frustum, frustum_planes_world, overlay_uv};
 use super::RenderFrame;
+use super::water_order::WorldOrder;
 
 impl LoadedMap {
     pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, lod_indices: &[u32], cam_pos: [f32; 3], time_sec: f32, material_time: f32) { unsafe {
@@ -77,7 +78,20 @@ impl LoadedMap {
     }
     }}
 
-    pub(super) unsafe fn render_opaque_surfaces(&self, frame: &RenderFrame<'_>) { unsafe {
+    pub(super) fn surface_order(&self, frame: &RenderFrame<'_>) -> WorldOrder {
+        // 20048dd0 truncates (180 - field of view) before integer
+        // division by two when rotating the four culling planes.
+        let rounded = |angle:f32| 180.0 - 2.0 * ((180.0-angle)*0.5).trunc();
+        let vfov = rounded(frame.fov);
+        let hfov = rounded(2.0*((frame.fov*0.5).to_radians().tan()*frame.aspect as f32).atan().to_degrees());
+        let ratio = (hfov*0.5).to_radians().tan() / (vfov*0.5).to_radians().tan();
+        let planes = frustum_planes_world(frame.eff_cam_pos,frame.camera.yaw_deg,frame.eff_pitch_deg,frame.eff_roll_deg,vfov,ratio);
+        self.world_order(&planes, frame.pvs_src, RenderCamera {
+            pos: frame.eff_cam_pos, pitch_deg: frame.eff_pitch_deg, ..frame.camera
+        }, frame.weapon, frame.time_sec, frame.opts)
+    }
+
+    pub(super) unsafe fn render_opaque_surfaces(&self, frame: &RenderFrame<'_>, order: &WorldOrder) { unsafe {
     // Pass 1+1a+1b+2: Opaque/cutout surfaces rendered atomically per surface
     // (base, additive/extra wall layers, fog, decal, static lightmap).
     // Keeping the lightmap multiply inside the same per-surface loop ensures
@@ -287,9 +301,14 @@ impl LoadedMap {
         }
     }
     if !batched_opaque.is_empty() {
-        // Sort static single-pass opaque surfaces by (cull_mode, texture, lightmap) so
-        // the modern backend merges them into tens of draw calls instead of thousands.
-        batched_opaque.sort_by_key(|&(cull, tex, lm, _)| (cull, tex, lm));
+        // GL_LEQUAL gives the last batch equal-depth pixels. RendOGL submits
+        // these in effector registration order, including lightmap variants.
+        // Within one effector, partition swaps in the full view queue
+        // determine which face wins. Keep registration order as a fallback
+        // for surfaces absent from the reconstructed queue.
+        batched_opaque.sort_by_cached_key(|&(_, _, _, i)| {
+            (self.surfaces[i].effector_rank, order.opaque.get(&i).copied())
+        });
         glDisable(GL_ALPHA_TEST);
         glEnable(GL_TEXTURE_2D);
         for &(cull, texture_id, lightmap_id, surf_idx) in &batched_opaque {
@@ -999,7 +1018,7 @@ impl LoadedMap {
 
     }}
 
-    pub(super) unsafe fn render_translucent_surfaces(&self, frame: &RenderFrame<'_>, view: &[f32; 16]) -> (bool, Vec<usize>, Vec<[f32; 3]>) { unsafe {
+    pub(super) unsafe fn render_translucent_surfaces(&self, frame: &RenderFrame<'_>, view: &[f32; 16], order: WorldOrder) -> (bool, Vec<usize>, Vec<[f32; 3]>) { unsafe {
     // Pass 4: Sort translucent and additive surfaces by their
     // transformed center in eye space. Intersections remain approximate.
     let mut translucent = Vec::with_capacity(self.translucent_surfaces.len());
@@ -1051,21 +1070,10 @@ impl LoadedMap {
         self.bind_deferred_water(frame, true);
     }
     sort_back_to_front(&mut translucent);
-    let mut wave_order = Vec::new();
     let waves = self.world_effects.borrow().iter().any(|e| matches!(e, MovingWorldEffect::ShockWave(_)));
-    let mut wave_normals = Vec::new();
     if waves || self.live_spark_rng.borrow().is_some() && self.water_procedures.borrow().iter()
         .any(|(id,_)| translucent.iter().any(|(_, (s,t,_))| t == id && !frame.is_hidden_layer(s))) {
-        // 20048dd0 truncates (180 - field of view) before integer
-        // division by two when rotating the four culling planes.
-        let rounded = |angle:f32| 180.0 - 2.0 * ((180.0-angle)*0.5).trunc();
-        let vfov = rounded(frame.fov);
-        let hfov = rounded(2.0*((frame.fov*0.5).to_radians().tan()*frame.aspect as f32).atan().to_degrees());
-        let ratio = (hfov*0.5).to_radians().tan() / (vfov*0.5).to_radians().tan();
-        let planes = frustum_planes_world(frame.eff_cam_pos,frame.camera.yaw_deg,frame.eff_pitch_deg,frame.eff_roll_deg,vfov,ratio);
-        let ranks = self.water_order(&planes, frame.pvs_src, RenderCamera {
-            pos: frame.eff_cam_pos, pitch_deg: frame.eff_pitch_deg, ..frame.camera
-        }, frame.weapon, frame.time_sec, frame.opts, &mut wave_order, &mut wave_normals);
+        let ranks = self.water_order(&order, frame.opts);
         // Water materials can overlap in projection. Respect the
         // complete key order while leaving non-water slots untouched.
         let rank = |s: &LoadedSurface| ranks.get(&std::ptr::from_ref(s)).copied();
@@ -1282,7 +1290,7 @@ impl LoadedMap {
             glEnable(GL_BLEND);
             glDepthMask(0);
         }
-        (waves, wave_order, wave_normals)
+        (waves, order.wave_order, order.wave_normals)
     }}
 }
 

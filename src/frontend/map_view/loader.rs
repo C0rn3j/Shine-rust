@@ -528,6 +528,7 @@ where
             }
         }
         surfaces.push(LoadedSurface {
+            effector_rank: 0,
             texture_id,
             decal_texture_id: decal_textures.get(mesh.texture_info).copied().unwrap_or(0),
             animation: animations.get(mesh.texture_info).cloned().flatten(),
@@ -729,6 +730,9 @@ where
         register_face_variants(&mut next, &group, |i| lit.geometry.surfaces[i].lightmap, |i, rank| {
             queue_faces[i].1 = rank;
             queue_faces[i].3 = water;
+            if let Some(surface) = surfaces.get_mut(queue_faces[i].0) {
+                surface.effector_rank = rank;
+            }
         });
     }
     let procedure_ids: std::collections::HashSet<_> = spark_procedures.iter().map(|p| p.0)

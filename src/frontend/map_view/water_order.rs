@@ -1,11 +1,19 @@
 use super::*;
 use crate::renderer::formats::skeleton::smd_pose;
 
+#[derive(Default)]
+pub(super) struct WorldOrder {
+    pub(super) opaque: HashMap<usize, usize>,
+    water: Vec<usize>,
+    reflected: bool,
+    pub(super) wave_order: Vec<usize>,
+    pub(super) wave_normals: Vec<[f32; 3]>,
+}
+
 impl LoadedMap {
     // Reconstruct relative keys. Only comparisons matter to 2004c860.
-    // Non-water entries participate in partition swaps, but keep their
-    // existing draw passes. Dynamic world entities still need individual keys.
-    pub(super) fn water_order(
+    // All entries participate in partition swaps, including other passes.
+    pub(super) fn world_order(
         &self,
         planes: &[[f32; 4]; 4],
         pvs: Option<(i32, i32)>,
@@ -13,12 +21,10 @@ impl LoadedMap {
         weapon: ViewWeaponFrame,
         time: f32,
         opts: &RenderOptions,
-        wave_order: &mut Vec<usize>,
-        wave_normals: &mut Vec<[f32; 3]>,
-    ) -> HashMap<*const LoadedSurface, usize> {
+    ) -> WorldOrder {
+        let mut order = WorldOrder::default();
         let mut queue = Vec::new();
         let mut seen = std::collections::HashSet::new();
-        let mut waters = self.water_procedures.borrow_mut();
         let mut reflected = false;
         let mut stack = vec![0i32];
         let mut visited = vec![false; self.collision.nodes.len()];
@@ -103,15 +109,12 @@ impl LoadedMap {
         let waves = effects
             .iter()
             .any(|e| matches!(e, MovingWorldEffect::ShockWave(_)));
-        if !waves && !queue.iter().any(|(k, _)| k >> 28 == 8) {
-            return HashMap::new();
-        }
         // A spawn spray precedes map snapshot objects and the first-person model
         // (attached to local player entity #1). Snapshot replay approximates its
         // lifetime from emission time and particle ticks.
         if waves {
             for spray in self.particle_sprays.borrow().iter() {
-                // step_with_time advances life_remaining before water_order runs, so
+                // step_with_time advances life_remaining before world_order runs, so
                 // particles on their final rendered frame have life_remaining == 0.
                 if spray.player_spawn && !spray.particles.is_empty() {
                     queue.push((0x90010000, usize::MAX));
@@ -317,7 +320,7 @@ impl LoadedMap {
                     }
                 }
                 if waves {
-                    *wave_normals = view.build_batch_normals(Some(&visible)).unwrap_or_default();
+                    order.wave_normals = view.build_batch_normals(Some(&visible)).unwrap_or_default();
                 }
             }
         }
@@ -341,22 +344,38 @@ impl LoadedMap {
         }
         crate::renderer::water::sort_render_key_pairs(&mut queue);
         if waves {
-            wave_order.extend(queue.iter().filter_map(|&(_, i)| {
+            order.wave_order.extend(queue.iter().filter_map(|&(_, i)| {
                 i.checked_sub(self.surfaces.len())
                     .filter(|&idx| idx < effects.len())
             }));
         }
+        order.reflected = reflected;
+        for (rank, (key, i)) in queue.into_iter().enumerate() {
+            if i >= self.surfaces.len() {
+                continue;
+            }
+            match key >> 28 {
+                3 => { order.opaque.insert(i, rank); }
+                8 => order.water.push(i),
+                _ => {}
+            }
+        }
+        order
+    }
+
+    pub(super) fn water_order(&self, order: &WorldOrder, opts: &RenderOptions)
+        -> HashMap<*const LoadedSurface, usize>
+    {
         // A reflected view has already bound the liquid sources. Switching
         // back to the main view at the same clock rewarps a shared procedure
         // in place, without a new simulation step (200032f0, 200058b0).
-        if reflected && opts.tex_procedures && !opts.no_bind_textures {
+        if order.reflected && !order.water.is_empty() && opts.tex_procedures && !opts.no_bind_textures {
+            let mut waters = self.water_procedures.borrow_mut();
             let mut ids = Vec::new();
-            for &(key, index) in &queue {
-                if key >> 28 == 8 {
-                    let id = self.surfaces[index].texture_id;
-                    if !ids.contains(&id) {
-                        ids.push(id);
-                    }
+            for &index in &order.water {
+                let id = self.surfaces[index].texture_id;
+                if !ids.contains(&id) {
+                    ids.push(id);
                 }
             }
             for group in waters.chunk_by_mut(|a, b| a.1.name == b.1.name) {
@@ -395,11 +414,9 @@ impl LoadedMap {
                 }
             }
         }
-        queue
-            .into_iter()
+        order.water.iter()
             .enumerate()
-            .filter(|(_, (k, _))| k >> 28 == 8)
-            .map(|(rank, (_, i))| (std::ptr::from_ref(&self.surfaces[i]), rank))
+            .map(|(rank, &i)| (std::ptr::from_ref(&self.surfaces[i]), rank))
             .collect()
     }
 }
