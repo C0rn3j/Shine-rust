@@ -333,6 +333,17 @@ The [nearby-item callback](../decomp/src/ShineEng/ideal_enemy_prediction.cpp)
 (`0x100a57d0`) keeps up to 24 candidates from the distance-sorted chain.
 It skips invalid attachments, items more than 20 seconds from respawn
 and entries whose last recorded point is within 64 units of the bot.
+
+The [enemy route predictor](../decomp/src/ShineEng/ideal_enemy_route.cpp)
+(`0x100adea0`) keeps its current route if the observation is no newer
+than the first sample, or if the interpolated position is within 64 units
+of the observation. It combines velocity and three position changes,
+scaling vertical motion by a quarter before normalizing. Each step
+favors unvisited neighbors and blends speed halfway toward 368. A type
+`0x48` trigger makes the step instantaneous; `0x46` uses the trigger's
+speed. The predictor saves points 31 units below the waypoint after
+strictly more than 0.6 seconds of travel since the previous sample.
+
 `C_EnemyPredict_Think` (`0x100aeb20`) schedules its next update 0.1 seconds
 ahead. With at least one predicted point, the first distance calculation
 reads the three floats immediately preceding `points[0]` as a position.
@@ -463,6 +474,13 @@ entries within 192 units when the cached score is zero, or 64 otherwise.
   - The descriptor table at `0x1017bd88` contains 12-byte entries (key pointer, float default, index). The 11 weighted choices include keeping course, braking, stopping and jumping, following or reversing a path, and four view-relative jumps. Switch choices 2 and 3 use descriptor indices 10 and 9 respectively. A repeated choice gets a 0.15 multiplier, with an additional 0.5 for repeated braking.
   - Native bots accumulate visible-enemy danger using weapon, targeting and range, apply skill and gravity gates, then sample the script weights. Stored decisions persist between ticks. Landing checks use swept hulls, floor normals, damaging volumes and nearby hurt waypoints.
   - **Remaining differences:** native uses per-bot deterministic-capable RNG, current visibility and crosshair targeting, and a shared movement override. It lacks the original random table sequence, hidden projectile memory, full ideal-world event arbitration and waypoint cost scan. Prediction approximates bounces and floor height, omits future actor collisions and teleport transitions, and uses an apex trace for native feet coordinates. No paired runtime trace establishes identical decisions. The headless trace CLI supplies an empty projectile list; the SDL loop supplies live shots.
+- **[Gregor's fighting target selection](../decomp/src/ShineEng/ai_gregor_fighting.cpp) (`0x1008f840`)**:
+  Gregor scores up to 256 waypoints within 12 hops of the bot. A second
+  search from the enemy's waypoint supplies the hop bonus: `(4 - hops) * 50`
+  for nodes it reaches, `-400` otherwise. He favors positions behind the
+  enemy with `(1 - dot) * 200` and adds up to 250 for a side approach
+  using `max(0, 1 - dot²)⁴`. If an item occupies the winning waypoint,
+  the objective switches from moving to a point (1) to pursuing the item (6).
 - **`AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`)**:
   - Runs two 12-hop, 256-node BFS sweeps from the bot's and enemy's nearest reference points.
   - Scores each candidate waypoint by: inverse enemy distance `min(bot_enemy_d2 / (max(d2, 10000) + 10000), 20) * 10`, enemy reachability `(32 - enemy_hops) * 10` (or `-400`), water escape `min(z - (bot.z + 40), 256) * 1.2`, `trigger_hurt` penalty (`-450`), high ground `clamp((z - bot.z) * 0.3, -512, 512)`, enemy proximity `(1000 - d) * 0.1`, enemy `dz * 0.05`, flanking bonus `(1 - dot(enemy_forward, dir_enemy_to_v)) * 100`, and leave-current-node penalty (`-200`).
@@ -660,6 +678,14 @@ The [node writer and parser](../decomp/src/ShineEng/waypoint_nodes.cpp)
 trigger's target separately, but all four `trigger0targetname` through
 `trigger3targetname` descriptors use offset `0x38`. The original table at
 `10186150` contains 161 named descriptors and a sentinel.
+
+[`ScanNearbyNavigationTargets`](../decomp/src/ShineEng/waypoint_scan.cpp)
+(`101036e0`) sorts reachable candidates by descending height in 256
+buckets. On descent it intersects each step with the waypoint heights.
+The first pass reserves slot zero for the closest crossing within 70%
+of the node radius. The wider pass uses 90% of the radius plus 32 units
+and a time-dependent air acceleration allowance. It checks slot zero
+even when the first pass selected nothing, and stops at ten candidates.
 
 `PruneWaypointEnvironmentPoints` (`10107e00`) leaves fewer than three
 samples alone and delegates ladders to a separate pruner. Four passes

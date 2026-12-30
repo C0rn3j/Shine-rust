@@ -113,10 +113,13 @@ struct ClientEntityMedia {
     int visibleCount, visibleCapacity;
     int thirdPerson, bobSide;
     float bobSpeed, bobSin;
-    int field2b4f8, fields2b4fc[15];
+    int field2b4f8, fields2b4fc[3];
+    float damageAngles[3], damageOrigin[3], previousOrigin[3], previousVelocity[3];
     ShineArray trailNodes;
     MediaTrailNode* freeTrails;
-    unsigned char fields2b548[0x18];
+    unsigned char fields2b548[8];
+    float damageRoll, damagePitch;
+    unsigned char fields2b558[8];
     float damageTime, field2b564, lastFire, field2b56c;
     float time;
     int field2b574;
@@ -160,6 +163,8 @@ struct ClientEntityMedia {
     void ClientClearWeaponMediaInitializedFlags();
     void ClientUpdateScheduledThunderSounds();
     void ClientPrepareSnapshotObjectsForFrame();
+    void ClientCalculateViewWeaponTransform(float*, float*);
+    void ApplyFirstPersonViewOffsets();
     void ClientCalculateThirdPersonCamera(int);
     void ClientCalculateViewFieldOfView();
     void ClientBuildCameraView(float);

@@ -196,11 +196,12 @@ void CShineObject::WriteNonDefaultFields(_iobuf* file, void* base, ShineTypedFie
                     }
             if (last >= 0) {
                 fprintf(file, " \"%s\" \"", field->name);
-                int offset = 0;
+                // VC6 reloads the field offset for each component.
+                const volatile int& fieldOffset = field->offset;
                 for (row = 0; row <= last; ++row) {
                     fprintf(file, "  ");
-                    for (component = 0; component < 3; ++component, offset += sizeof(float))
-                        fprintf(file, " %f", *(float*)((char*)base + field->offset + offset));
+                    for (component = 0; component < 3; ++component)
+                        fprintf(file, " %f", ((float*)((char*)base + fieldOffset))[row * 3 + component]);
                 }
                 fprintf(file, "\"\n");
             }

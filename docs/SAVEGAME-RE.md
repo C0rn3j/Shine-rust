@@ -72,6 +72,15 @@ before resolving the main objective. It clears out-of-range waypoint
 references and reports an owner mismatch but continues loading. A missing
 script name produces a blank line, which the loader's `%s` skips.
 
+### Typed text fields
+
+The [field writer](../decomp/src/ShineEng/typed_fields.cpp) (`0x10126a00`)
+takes a file, an object base address and a field descriptor. For a vector
+list, it finds the last row with any nonzero component and prints all
+triples through that row, including intervening zero vectors. It omits
+an entirely zero list. String lists likewise omit trailing nulls and
+print `NULL` for missing entries before the last string.
+
 ### Diagnostic output
 
 The [diagnostic routine](../decomp/src/ShineEng/server_dump.cpp)

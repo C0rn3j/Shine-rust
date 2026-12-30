@@ -111,7 +111,6 @@ void ClientEntityMedia::ClientCalculateViewFieldOfView() {
 extern "C" {
 extern float g_afTracker_viewangles[3];
 extern NetworkCvar g_cvar_vr_InitTracker, g_cvar_vr_WeaponTracker;
-void __fastcall ClientApplyFirstPersonViewOffsets(ClientEntityMedia*);
 }
 
 // Keep the separate cvar reads used for the decay numerator and divisor.
@@ -167,7 +166,7 @@ void ClientEntityMedia::ClientBuildCameraView(float offset) {
             g_viewFrame.flags |= 16;
         } else {
             g_viewFrame.flags &= ~16;
-            ClientApplyFirstPersonViewOffsets(this);
+            ApplyFirstPersonViewOffsets();
         }
         ViewAxis(offset);
         g_viewFrame.frameDelta = (float)g_dEngine_frame_delta_sec;

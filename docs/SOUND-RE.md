@@ -150,6 +150,22 @@ vector scales the two sides by `1 - dot` and `1 + dot`. Each side is
 clamped to zero after distance attenuation. Local player sounds bypass
 that calculation.
 
+Two contiguous routines (`0x101388f0` and `0x101389d8`) closely follow
+the [QuakeWorld x86 mixer](https://github.com/id-Software/Quake/blob/bf4ac424ce754894ac8f1dae6a3981954bc9852d/QW/client/snd_mixa.asm#L235-L344).
+The instruction order, explicit DS overrides on stack arguments and
+unaligned second entry strongly suggest an assembly source. The first
+routine takes a channel, a `SoundEntry` and a count. It loads the sample
+pointer from `SoundEntry + 0x54`, clamps each volume as unsigned to 255,
+then uses the high five bits to select a lookup row. It advances the
+channel cursor before adding samples in reverse. The final iteration
+also reads one unused byte before the start of this batch.
+
+The second routine walks backward through a positive even count of
+interleaved samples. It multiplies each by the mix scale, shifts the low
+32 bits right arithmetically by eight, saturates to signed 16-bit range
+and writes the stereo pair in one DWORD. The caller advances the paint
+cursor.
+
 ### DirectSound software mixing
 
 [The non-3D DirectSound backend](../decomp/src/ShineEng/sound_direct.cpp)

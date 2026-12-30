@@ -88,6 +88,21 @@ intermission branch skips these corrections and builds the basis directly
 from the predicted pose. Both paths apply the lateral offset and calculate
 FOV. Only the normal path writes frame delta, scene time and area mask.
 
+[First-person positioning](../decomp/src/ShineEng/client_camera_view.cpp)
+(`0x10015030`) ramps damage kick up over 0.1 seconds and down over 0.4.
+The landing calculation truncates the elapsed time to whole seconds
+before comparing it with 0.1. Consequently a nonnegative elapsed time
+below one second applies the whole landing displacement. On a type-8
+moving surface, the camera adds the surface's displacement to the
+previous predicted position before calculating the spring correction.
+
+`ClientCalculateViewWeaponTransform` (`0x10014650`) moves each spring
+component toward zero by 0.02 per update, then adds the same sine wave
+to all three angles. `ClientQueueFirstPersonWeaponModel` (`0x10014a80`)
+lowers the gun along the view's up axis by 0.2 units per FOV degree
+above 90. Movement types 3 and 5, third-person view and a disabled
+`v_DrawGun` suppress the model.
+
 [Third-person positioning](../decomp/src/ShineEng/client_camera.cpp)
 (`0x10014cf0`) traces a box extending four units from the camera in each
 direction. If blocked, it raises the first hit by `32 * (1 - fraction)`

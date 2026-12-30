@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "f62d518c78eb7162dcf6a21b509df511eb7fe5ea",
+  "revision": "4f12b7602c6e71c4104066c3f994fa555acb2082",
   "targets": [
     {
       "name": "RendOGL",
@@ -52578,6 +52578,18 @@
               "status": "match"
             },
             {
+              "name": "WriteNonDefaultTypedFieldText",
+              "va": "0x10126a00",
+              "end_va": "0x101270f6",
+              "orig_bytes": 1782,
+              "comp_bytes": 1782,
+              "raw_matched_bytes": 1438,
+              "masked_matched_bytes": 1782,
+              "reloc_bytes": 344,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ParseTextIntoTypedField",
               "va": "0x10127180",
               "end_va": "0x101277a6",
@@ -92140,6 +92152,131 @@
               "raw_matched_bytes": 1539,
               "masked_matched_bytes": 1642,
               "reloc_bytes": 140,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ai_gregor_fighting.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_Gregor_FightingPros_GetTargetsFild",
+              "va": "0x1008f840",
+              "end_va": "0x1008ff0d",
+              "orig_bytes": 1741,
+              "comp_bytes": 1741,
+              "raw_matched_bytes": 1508,
+              "masked_matched_bytes": 1741,
+              "reloc_bytes": 256,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_enemy_route.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "AICallback_C_EnemyPredict",
+              "va": "0x100adea0",
+              "end_va": "0x100aeac9",
+              "orig_bytes": 3113,
+              "comp_bytes": 3113,
+              "raw_matched_bytes": 2791,
+              "masked_matched_bytes": 3113,
+              "reloc_bytes": 336,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/waypoint_scan.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHc-"
+          ],
+          "functions": [
+            {
+              "name": "CReferenceMap::ScanNearbyNavigationTargets",
+              "va": "0x101036e0",
+              "end_va": "0x10104739",
+              "orig_bytes": 4185,
+              "comp_bytes": 4185,
+              "raw_matched_bytes": 3895,
+              "masked_matched_bytes": 4185,
+              "reloc_bytes": 296,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/client_camera_view.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CClientGame::ClientCalculateViewWeaponTransform",
+              "va": "0x10014650",
+              "end_va": "0x100149aa",
+              "orig_bytes": 858,
+              "comp_bytes": 858,
+              "raw_matched_bytes": 604,
+              "masked_matched_bytes": 858,
+              "reloc_bytes": 260,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CClientGame::ClientQueueFirstPersonWeaponModel",
+              "va": "0x10014a80",
+              "end_va": "0x10014c2c",
+              "orig_bytes": 428,
+              "comp_bytes": 428,
+              "raw_matched_bytes": 331,
+              "masked_matched_bytes": 428,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClientApplyFirstPersonViewOffsets",
+              "va": "0x10015030",
+              "end_va": "0x1001593c",
+              "orig_bytes": 2316,
+              "comp_bytes": 2316,
+              "raw_matched_bytes": 1552,
+              "masked_matched_bytes": 2316,
+              "reloc_bytes": 768,
               "exact": true,
               "status": "match"
             }
