@@ -6,6 +6,21 @@ Ghidra is the canonical source for names, inferred types, and comments.
 This investigation covers the AVI player and its direct game/renderer/audio
 boundaries, not every implementation behind the renderer or Windows APIs.
 
+## Recording and playback reconstruction
+
+The [VC6 implementation](../decomp/src/ShineEng/video_avi.cpp) covers the
+recorder, player and `CommandPlayAvi`. Its [declarations](../decomp/src/ShineEng/video_avi.h)
+describe a 208-byte recorder and a 440-byte player. The object-code comparison
+checks the calls into Video for Windows and waveOut. Codec availability,
+device timing and playback behavior still depend on the runtime.
+
+`AviRecorderInitializeLibrary` (`0x10018d40`) requires a Video for Windows
+version of at least `0x010a` in the high word. The recorder opens a video
+stream with scale 1 and the caller's frame rate, asks `AVISaveOptions` for
+compression settings, and supplies the bitmap header and palette to the
+compressed stream. `AviRecorderWriteVideoFrame` (`0x10018e80`) writes one
+keyframe at sample `2 * frameCount` and increments the count only on success.
+
 ## Ghidra coverage index
 
 The following player routines now have descriptive names and entry comments in

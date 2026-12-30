@@ -1,13 +1,14 @@
 #ifndef SHINE_ENGINE_SOUND_A3D_H
 #define SHINE_ENGINE_SOUND_A3D_H
 
-#include "sound_mixer.h"
+#include "sound_interfaces.h"
 
-struct IA3d4;
+struct A3DCaps;
+struct IA3dSource;
 struct IA3dListener;
-struct IA3dGeom;
 struct IA3dMaterial;
 struct IA3dList;
+struct SoundEntry;
 struct CA3DSoundChannel;
 struct EngineSlvBspCollisionFields;
 struct ShineBspNode;
@@ -20,6 +21,66 @@ extern "C" {
 extern NetworkCvar g_cvar_a3d_Distance;  // 0x101963c0
 extern NetworkCvar g_cvar_a3d_Geometry;  // 0x101963e8
 }
+
+// Playback and geometry share these COM vtables. Slot labels are byte offsets.
+// The mode, tag and reflection names are inferred from the call sites.
+#define A3D_SLOT(off) virtual void __stdcall Slot##off() = 0
+#define A3D_METHOD virtual long __stdcall
+struct IA3d4 : IUnknown {
+    A3D_SLOT(0c); A3D_SLOT(10); A3D_SLOT(14); A3D_SLOT(18);
+    A3D_SLOT(1c); A3D_SLOT(20); A3D_SLOT(24); A3D_SLOT(28);
+    A3D_METHOD GetCaps(A3DCaps*) = 0;
+    A3D_METHOD Flush() = 0;
+    A3D_METHOD FlushChannels() = 0;
+    A3D_METHOD SetOption(unsigned, unsigned) = 0;
+    A3D_METHOD Initialize(void*, unsigned, unsigned) = 0;
+    A3D_METHOD IsFeatureAvailable(unsigned) = 0;
+    A3D_METHOD NewSource(unsigned, IA3dSource**) = 0;
+    A3D_SLOT(48);
+    A3D_METHOD SetCooperativeLevel(void*, unsigned) = 0;
+    A3D_SLOT(50); A3D_SLOT(54); A3D_SLOT(58); A3D_SLOT(5c);
+    A3D_SLOT(60); A3D_SLOT(64); A3D_SLOT(68); A3D_SLOT(6c);
+    A3D_SLOT(70); A3D_SLOT(74); A3D_SLOT(78); A3D_SLOT(7c);
+    A3D_SLOT(80); A3D_SLOT(84);
+    A3D_METHOD SetDopplerScale(float) = 0;
+};
+
+struct IA3dGeom : IUnknown {
+    A3D_METHOD Enable(unsigned) = 0;
+    A3D_METHOD Disable(unsigned) = 0;
+    A3D_SLOT(14); A3D_SLOT(18); A3D_SLOT(1c); A3D_SLOT(20); A3D_SLOT(24);
+    A3D_METHOD SetReflectionGain(float) = 0;
+    A3D_SLOT(2c);
+    A3D_METHOD SetReflectionDelay(float) = 0;
+    A3D_SLOT(34); A3D_SLOT(38); A3D_SLOT(3c);
+    A3D_METHOD LoadIdentity() = 0;
+    A3D_SLOT(44); A3D_SLOT(48); A3D_SLOT(4c); A3D_SLOT(50); A3D_SLOT(54);
+    A3D_METHOD Rotate3f(float, float, float, float) = 0;
+    A3D_SLOT(5c);
+    A3D_METHOD Scale3f(float, float, float) = 0;
+    A3D_SLOT(64);
+    A3D_METHOD Begin(unsigned) = 0;
+    A3D_METHOD End() = 0;
+    A3D_METHOD Vertex3f(float, float, float) = 0;
+    A3D_SLOT(74); A3D_SLOT(78);
+    A3D_METHOD SetSubTag(unsigned) = 0;
+    A3D_METHOD SetTag(unsigned) = 0;
+    A3D_SLOT(84); A3D_SLOT(88);
+    A3D_METHOD NewMaterial(IA3dMaterial**) = 0;
+    A3D_METHOD BindMaterial(IA3dMaterial*) = 0;
+    A3D_METHOD NewList(IA3dList**) = 0;
+    A3D_METHOD PushMatrix() = 0;
+    A3D_SLOT(9c); A3D_SLOT(a0); A3D_SLOT(a4);
+    A3D_METHOD SetMode(unsigned) = 0;
+    A3D_SLOT(ac);
+    A3D_METHOD SetBloat(float) = 0;
+    A3D_SLOT(b4);
+    A3D_METHOD SetReflectionLimit(int) = 0;
+    A3D_SLOT(bc);
+    A3D_METHOD SetReflectionMode(int) = 0;
+};
+#undef A3D_SLOT
+#undef A3D_METHOD
 
 struct CA3DGeomCacheEntry {
     IA3dList* list;
@@ -64,6 +125,18 @@ struct CA3DSoundBackend : CSoundBackend {
     virtual void SoftwareSoundMixerUpdate();      // 0x10139850
     virtual void SoftwareSoundMixerSetListener(const float*, const float*, const float*); // 0x10139810
 
+    unsigned InitializeA3DGeometryAndChannels(); // 0x10138c00
+    void ClearChannel(CA3DSoundChannel*);
+    void ClearA3DSoundChannels();
+    void ApplyA3DConsoleVariables();
+    int SyncA3DSoundChannelWithEntity(CA3DSoundChannel*);
+    int UpdateA3DListenerTransform(const float*, const float*, const float*);
+    void UpdateA3DChannelVolume(CA3DSoundChannel*, float);
+    void UpdateA3DSourcePlayState(CA3DSoundChannel*);
+    void ShutdownDirectSoundComObjects();
+    int AllocateWaveOutBufferAndDoppler(int, CA3DSoundChannel*, SoundEntry*);
+    int AllocateWaveOutChannelSlot(int, SoundEntry*, int);
+
     int SetA3DInterfacePointer(IA3d4*);          // 0x1013a330
     void UpdateA3DBspGeometryCache();            // 0x1013a350
     int CheckA3DListenerMovedSignificantly();    // 0x1013a470
@@ -83,7 +156,7 @@ struct CA3DSoundBackend : CSoundBackend {
     int InsertA3DGeometryListCacheEntry(EngineCollisionLeafKeyFields*, IA3dList*); // 0x1013aca0
     int RemoveA3DCachedSoundEntry(EngineCollisionLeafKeyFields*); // 0x1013ad20
     int PruneExpiredA3DGeometryCache();          // 0x1013ad80
-    void ClearSoundSystemChannelArray();         // 0x1013ae40
+    unsigned ClearSoundSystemChannelArray();     // 0x1013ae40
     void ClearA3DGeometryCache();                // 0x1013ae60
     int HashSoundChannelHandle(EngineCollisionLeafKeyFields*); // 0x1013aeb0
     int FindEntryInSoundHashBucket(CA3DGeomHashBucket*, EngineCollisionLeafKeyFields*,

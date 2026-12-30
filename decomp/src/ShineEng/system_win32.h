@@ -2,6 +2,30 @@
 #define SHINE_ENGINE_SYSTEM_WIN32_H
 
 #include "eng_types.h"
+#include "input_events.h"
+
+struct WinRect { int left, top, right, bottom; };
+struct CWin32MouseInputDevice : CSystemServiceBase {
+    CWin32MouseInputDevice();
+    virtual ~CWin32MouseInputDevice();
+    virtual int Initialize();
+    virtual void Shutdown();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual int GetStatus();
+    virtual void Slot20() {}
+    void CaptureAndConfineWin32Cursor();
+    void ReleaseWin32MouseCaptureAndClip();
+
+    int haveOriginal, restoreParams, paramCount;
+    int original[3], replacement[3];
+    WinRect clip;
+    int lastX, lastY, centerX, centerY;
+    int deltaX, deltaY, rawX, rawY, pendingX, pendingY;
+    int captured;
+};
+typedef char CheckMouseDevice[sizeof(CWin32MouseInputDevice) == 104 ? 1 : -1];
 
 struct UIPathHost;
 extern UIPathHost* g_pRealShineApp;

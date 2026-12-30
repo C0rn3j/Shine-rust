@@ -1,4 +1,5 @@
-#include "ideal_object.h"
+#include "ideal_classes.h"
+#include "guard.h"
 #include "class_metadata.h"
 #include "entity_client.h"
 #include "path_host.h"
@@ -265,6 +266,79 @@ CIdealObject* CIdealWorld::ResolveIdealObjectClassOrTemplate(char* name) {
     }
     WriteIdealDebugLogFileFormatted(this, "AI procedure not found: %s\n", name);
     return 0;
+}
+
+static const char worldContext[] = "unguarded";
+
+CIdealObject* CIdealWorld::FindOrCreateNamedAIProcedure(char* name, CIdealObject* parent) {
+    if (!name) return 0;
+    unsigned char hash = NameHash(name);
+    CIdealProcedure* proc = (CIdealProcedure*)FindIdealObjectInHashBucket(name, 0, 8, hash);
+    while (proc) {
+        if (proc->sharing < 250 && !proc->key) break;
+        proc = (CIdealProcedure*)FindIdealObjectInPoolByName(8, name, 0, proc);
+    }
+    if (proc) {
+        ++proc->sharing;
+        return proc;
+    }
+    proc = (CIdealProcedure*)AllocateIdealObjectIndexedSlot(8);
+    if (!proc) return 0;
+    proc->name = name;
+    proc->mode = NameHash(name);
+    InitializeIdealObjectFromTemplate(proc);
+    if (++proc->calls > 30) g_pEngineHost->ErrorFormatted("CIdealObject CallCounter overflow!");
+    proc->LinkToTypeBucket();
+    if (proc->deleted) {
+        if (proc->calls) --proc->calls;
+        if (!proc->calls && proc->deleted) {
+            if (g_cvar_ai_write_bot_log.integerValue)
+                proc->DebugMessage("mfUnProtect used at: %s (%s line %i)\n", proc->name, worldContext, 4255);
+            proc->UnlinkAndDestroy();
+        }
+        return 0;
+    }
+    if (proc->calls) --proc->calls;
+    proc->resolved = 0;
+    ShineAiCallbackRegistration* registered = CIdeal_AI_WorldMetadata::registry.Find(name, -1, -1);
+    if (registered) {
+        proc->resolved = (CIdealObject*)registered->callback;
+    } else {
+        BuiltInAIProcedureEntry** slot = &g_idealProcedureCache[hash];
+        if (*slot && (*slot)->hash == hash && !_stricmp((*slot)->name, name)) {
+            proc->name = name;
+            proc->resolved = (CIdealObject*)(*slot)->callback;
+        }
+        if (!proc->resolved) {
+            for (BuiltInAIProcedureEntry* entry = g_aBuiltInAIProcedureTable; entry->name; ++entry) {
+                if (hash == entry->hash && !_stricmp(entry->name, name)) {
+                    proc->resolved = (CIdealObject*)entry->callback;
+                    proc->name = entry->name;
+                    *slot = entry;
+                    break;
+                }
+            }
+        }
+        if (!proc->resolved) {
+            for (BuiltInAIProcedureEntry* entry = g_aBuiltInAIProcedureTable; entry->name; ++entry) {
+                entry->hash = NameHash(entry->name);
+                if (hash == entry->hash && !_stricmp(entry->name, name)) {
+                    proc->resolved = (CIdealObject*)entry->callback;
+                    proc->name = entry->name;
+                    *slot = entry;
+                    break;
+                }
+            }
+        }
+    }
+    if (!proc->resolved) {
+        WriteIdealDebugLogFileFormatted(this, "AI procedure not found: %s\n", name);
+        proc->UnlinkAndDestroy();
+        return 0;
+    }
+    proc->procedureType = 1;
+    proc->parent = parent;
+    return proc;
 }
 
 IdealEventSlot* CIdealWorld::AllocateIdealEventSlot(float expires) {

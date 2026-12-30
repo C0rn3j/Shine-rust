@@ -546,12 +546,21 @@ allocate the widgets.
 The app's virtual +0x24 (`10130fc0`) creates an event, pumps Win32 messages
 with `PeekMessageA`/`TranslateMessage`/`DispatchMessageA`, marks shutdown on
 `WM_QUIT`, handles inactive/minimized conditions and calls virtual +0x28 with
-elapsed time. The concrete frame method `1013d710` dispatches input, executes
+elapsed time. The [concrete frame method](../decomp/src/ShineEng/app_win32.cpp)
+`1013d710` dispatches input, executes
 pending commands, updates display mode and network callbacks, runs a server
 frame if active, a client frame unless dedicated, and CD-audio update. The
 exact route and flags from the client frame to the first menu draw still need
 verification; do not treat the presence of `UIMenuDrawIfActive` as runtime
 proof that a frame reaches it.
+
+`AdvanceEngineFrameClock` (`1013d430`) accumulates elapsed seconds even on
+rejected frames. With `FilterTime` enabled, it waits for 10 ms (20 ms on a
+dedicated server) unless timedemo is running. The demo FPS override takes
+precedence over `maxFPS`. Accepted frame deltas are capped at 200 ms; the
+10 ms floor applies only when both FPS limits are off. The frame publishes
+the raw clock and previous frame count before polling devices and increments
+the count after diagnostics.
 
 In the DLL, `PumpWin32WindowMessagesAndFrame` (`10130fc0`) sets the exit
 flag on `WM_QUIT` and continues draining the queue. Outside dedicated mode,

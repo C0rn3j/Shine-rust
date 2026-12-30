@@ -112,6 +112,13 @@ order. A later pass (`0x100f0260`) resolves integer references to server
 entities, AI objects and waypoints. Extended data uses a separate
 `<index>.xfile` (`0x100eff40`, `0x100f0010`).
 
+The [typed field reader and writer](../decomp/src/ShineEng/serialization/ideal_fields.cpp)
+at `0x100ed980` and `0x100efc30` handle the AI-specific cases. Reads retain
+numeric references for the later resolution pass. Writes trim trailing empty
+slots but preserve interior gaps with `-1` for object IDs and `NULL` for
+string indices. The reader scans lists to end of input even when the
+descriptor specifies a smaller count.
+
 ### Objective setup and event dispatch (static analysis)
 
 [Objective setup](../decomp/src/ShineEng/ideal_callbacks.cpp) at `0x100e98e0`
@@ -137,9 +144,18 @@ and queues the object again if the callback scheduled another think.
 
 The [world's event list](../decomp/src/ShineEng/ideal_world.cpp) reserves
 slot zero. With 63 slots in use, `AllocateIdealEventSlot` rejects an event
-whose expiry precedes the tail's expiry. Otherwise it removes the tail
+whose perception score is below the tail's score. Otherwise it removes the tail
 and reuses its index. This fixed list is separate from the variable-sized
 [event heap](SAVEGAME-RE.md).
+
+`ProcessIdealWorldEventsAndPerception` (`0x100cc9c0`) scans local events
+first. Shared events also pass a range test scaled by the fourth skill
+digit and a random test outside the inner radius. Each accepted event
+precedes existing entries of equal score. The dispatch pass at `0x100ccdf0`
+(`mfTreatEvents`) walks the slot array, marks the world's channel bit before
+looking for subscribers, validates entity references and invokes the first
+instruction before visiting the other subscribers. The loop protects the
+next subscriber before releasing the current one and stops after 256 visits.
 
 The action step at `0x100ea320` constructs an event of type 27 and subtype
 zero. The callback receives the command and a borrowed buffer. The caller
@@ -147,6 +163,32 @@ clears the buffer pointer before the event destructor runs. The objective's
 target checks (`0x100eaff0`, `0x100eb050`) first look up the pointer in the
 server's hash buckets before reading its entity number. The enemy check
 also requires a player state.
+
+### Frame and objective lifetime (static analysis)
+
+[ThinkIdealWorldFrame](../decomp/src/ShineEng/ideal_think.cpp) (`0x100cd300`)
+resets inputs and processes perception once per frame. Each pass resets the
+operation pool, runs the main objective's autorun callback when present,
+and handles navigation within the pass budget. A frame procedure that changes
+the main objective can cause another procedure to run in the same pass.
+After navigation, the frame checks objective completion, rebuilds priorities
+and visits think buckets 0, 2, 3, 4 and 5, with extended data updates and
+sentence execution interleaved. An unchanged objective allows an early exit
+once the navigation budget has been consumed.
+
+The [completion check](../decomp/src/ShineEng/ideal_frame.cpp) (`0x100ead00`)
+passes a nonzero result to a live parent objective before marking the child
+for deletion. Removing the main objective (`0x100d1b60`) invalidates the path
+and tries links at `+0xac`, `+0xa8`, `+0xa4`, then bucket neighbors. A
+sentence (`0x100ec880`) passes its operation's event to the procedure and
+clears the operation pointer on return.
+
+[Named procedures](../decomp/src/ShineEng/ideal_world.cpp) (`0x100d2730`)
+reuse a type-8 object with a zero key and a signed sharing count below 250.
+Reuse increments the count and retains the original parent. A newly allocated
+procedure searches the registry, then the built-in cache and table. The
+last scan recomputes name hashes. A failed lookup logs the name and destroys
+the new object.
 
 ### Movement call order (static analysis)
 

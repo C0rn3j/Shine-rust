@@ -19,7 +19,7 @@ typedef char ShineSizeBuffer_size_check[(sizeof(ShineSizeBuffer) == 32) ? 1 : -1
 // Signatures preceding PrintFormatted remain provisional.
 struct ShineEngineHost {
     virtual ~ShineEngineHost();
-    virtual void InitDevices();
+    virtual void InitDevices(int, char**);
     virtual void Slot08();
     virtual void ConstructInput();
     virtual void LoadInputConfig();
@@ -28,7 +28,7 @@ struct ShineEngineHost {
     virtual int Slot1c(int, int, int);
     virtual void Slot20();
     virtual void PumpFrame();
-    virtual void Slot28(double);
+    virtual void RunEngineMainFrame(double);
     virtual void StartupConfig();
     virtual void LogMessage();
     virtual unsigned GetTimeMs();

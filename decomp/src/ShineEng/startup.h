@@ -63,6 +63,9 @@ struct ClientRuntime {
     ClientRuntime();
     ~ClientRuntime();
     void ClientDisconnectAndReset(const char* reason, int notify);
+    void ClientRunFrameAndPollServer();
+    void ClientInitialize();
+    void ClientFreeGameAndStopAviRecording();
     int enabled;
     unsigned char state[0x92cb4 - 4];
     ClientEffectGroup effects;
@@ -90,12 +93,16 @@ struct UiComposite {
     UiComposite();
     virtual ~UiComposite();
     void UiSetMenuState(int state);
+    void UpdateCalibrationUiLayout();
+    void UIInitializeMenuSystem();
     void UIMenuDispatchKey(int key, int modifiers);
     void UIMenuDispatchCharacter(int key);
     void UIMenuDispatchPointerMove(int x, int y);
     void UIMenuDispatchPointerPress(int x, int y, int button);
     void UIMenuDispatchPointerRelease(int x, int y, int button);
-    int fields04[3];
+    void UIMenuDrawIfActive();
+    void UiShowStatusMessage(const char* message);
+    int menuState, pointerX, pointerY;
     UiContainer first, second;
     int field458, field45c;
 };
@@ -126,6 +133,13 @@ struct CServer {
     virtual ~CServer();
     CEntity* ServerAllocateIndexedObjectByType(int type, int subtype, int spawnParam);
     CEntity* ServerFindLiveObjectById(int);
+    void ServerRunFrame();
+    void InitializeGameProtocolAndRuleState();
+    void ServerSendClientMessages();
+    void ServerDropCurrentClient(int immediate, const char* reason);
+    void ServerFreeGameRulesAndObjectTables();
+    void ClearObjectPointerTable();
+    void ResetGameStateTables();
     unsigned char state[0x24];
     ShineIntrusiveLink objectBuckets[256];
     unsigned char field828[0x10];
@@ -184,6 +198,8 @@ struct CConsole {
     virtual void ResetViewport();
     virtual ~CConsole();
     int HandleConsoleKeyInput(int key);
+    void FreeConsoleHistoryBuffers();
+    void ConsoleLoadInterfaceLogo();
 
     int fields04[10];
     int active, font, initialized, drawBackground;

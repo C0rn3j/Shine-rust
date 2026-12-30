@@ -14,6 +14,21 @@ The following describes the compiled window routines in
 [`ui_control.cpp`](../decomp/src/ShineEng/ui_control.cpp). These are static
 findings; the behavior of individual menus depends on their child controls.
 
+### Menu input routing
+
+The [menu dispatcher](../decomp/src/ShineEng/ui_dispatch.cpp) routes console
+state 3 to the second container and other states to the first. Movement
+(`0x10039180`) scales and clamps the stored cursor position. Only movement
+with **both** deltas nonzero updates the activity timer and closes the
+message window. Button events use the stored coordinates for dispatch;
+presses `0x407` and `0x408` also use the supplied coordinates for the mark.
+Key and character dispatch skip input when the server state equals 1.
+
+`UiSetMenuState` (`0x10039870`) falls back to the main menu if the client
+isn't in state 2 when the in-game menu is requested. The first visit to the
+main menu checks `Player/WelcomeWin` and queues `cd play 2`. Drawing
+(`0x10039600`) requires key destination 3 and guards against reentry.
+
 ### Child ownership and input
 
 `UpdateUIElementPulseSine` (`0x10039b50`) takes the sine of elapsed

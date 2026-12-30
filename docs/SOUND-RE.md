@@ -72,6 +72,22 @@ diagnostic globals. Unknown nonzero codes select `DDERR_GENERIC` and
 store the supplied code. Its switch includes DirectInput and Direct3D
 errors as well as audio errors.
 
+### A3D playback (static analysis)
+
+[Playback](../decomp/src/ShineEng/sound_a3d.cpp) and
+[geometry](../decomp/src/ShineEng/sound_a3d_geometry.cpp) share the
+[A3D interfaces](../decomp/src/ShineEng/sound_a3d.h). Geometry flushes
+through slot `+0x30`; playback uses `+0x34`. The initializer at `0x10138c00`
+returns early without a geometry interface. The successful path leaves
+the cleared generation from `0x1013ae40` in EAX. The C++ unsigned return
+type is inferred because the callers ignore that value.
+
+The initial channel allocation clears only four bytes per channel. A3D
+interprets two float-sized arguments of the shared play interface as
+velocity and angle pointers. The source creation calls pass mode zero,
+and the volume update ignores its extra gain argument. Device behavior
+has not been tested with an A3D driver.
+
 ### A3D geometry (static analysis)
 
 The [geometry code](../decomp/src/ShineEng/sound_a3d_geometry.cpp)

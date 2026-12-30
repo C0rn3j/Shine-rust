@@ -162,6 +162,7 @@ struct UIComponentContainer : UiContainer {
     int AddWindow(UIWindow* window, bool owned);
     bool RemoveWindow(int index);
     void Update();
+    void DrawWindowsAndCursor();
     void PointerMove(int x, int y);
     void PointerDown(int x, int y, int button);
     void PointerUp(int x, int y, int button);

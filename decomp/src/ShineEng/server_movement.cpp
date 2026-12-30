@@ -3,16 +3,6 @@
 #include "world_collision.h"
 #include "server_movement.h"
 
-// Only the state, socket and player state are needed for outgoing messages.
-struct CClient {
-    int state, active;
-    unsigned char fields08[0x20 - 8];
-    ShineNetworkSocket* connection;
-    unsigned char fields24[0x2048 - 0x24];
-    CPlayerState* playerState;
-    unsigned char fields204c[0xf6f8 - 0x204c];
-};
-typedef char CheckMovementClient[sizeof(CClient) == 0xf6f8 ? 1 : -1];
 typedef char CheckMovementTrace[sizeof(ServerTraceResult) == 60 ? 1 : -1];
 
 // Virtual call at +0xac is specific to entity type 41.

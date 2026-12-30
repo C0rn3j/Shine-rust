@@ -6,7 +6,6 @@
 #include "cycle_timer.h"
 
 struct WinPoint { int x, y; };
-struct WinRect { int left, top, right, bottom; };
 struct WinMessage {
     void* window;
     unsigned message, wParam, lParam, time;
@@ -135,28 +134,6 @@ void CWin32SystemDriver::ShowFatalMessage(const char* message) {
 void CWin32SystemDriver::SystemMessageCandidate(const char* message) {
     MessageBoxA(0, message, "Warning", 0x30);
 }
-
-struct CWin32MouseInputDevice : CSystemServiceBase {
-    CWin32MouseInputDevice();
-    virtual ~CWin32MouseInputDevice();
-    virtual int Initialize();
-    virtual void Shutdown();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void Slot14();
-    virtual int GetStatus();
-    virtual void Slot20() {}
-    void CaptureAndConfineWin32Cursor();
-    void ReleaseWin32MouseCaptureAndClip();
-
-    int haveOriginal, restoreParams, paramCount;
-    int original[3], replacement[3];
-    WinRect clip;
-    int lastX, lastY, centerX, centerY;
-    int deltaX, deltaY, rawX, rawY, pendingX, pendingY;
-    int captured;
-};
-typedef char CheckMouseDevice[sizeof(CWin32MouseInputDevice) == 104 ? 1 : -1];
 
 CWin32MouseInputDevice::CWin32MouseInputDevice() {
     initialized = 0;
@@ -314,7 +291,7 @@ void CWin32SystemDriver::PumpFrame() {
             unsigned lo, hi;
             SHINE_READ_COUNTER(lo, hi)
             double now = SHINE_COUNTER_SECONDS(lo, hi);
-            Slot28(now - previous);
+            RunEngineMainFrame(now - previous);
             previous = now;
         }
     } SHINE_UNGUARD

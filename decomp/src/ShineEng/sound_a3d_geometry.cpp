@@ -19,44 +19,11 @@ __declspec(dllimport) long __stdcall RegCloseKey(void*);
 __declspec(dllimport) long __stdcall CoInitialize(void*);
 }
 
-// Only the COM slots used by this path have signatures. Names for the tag
-// and mode calls are inferred from the arguments passed to IA3dGeom.
-#define A3D_SLOT(offset) virtual void __stdcall Slot##offset() = 0
-struct IA3d4 : IUnknown {
-    A3D_SLOT(0c); A3D_SLOT(10); A3D_SLOT(14); A3D_SLOT(18); A3D_SLOT(1c);
-    A3D_SLOT(20); A3D_SLOT(24); A3D_SLOT(28); A3D_SLOT(2c);
-    virtual long __stdcall Flush() = 0;
-};
-
 struct IA3dList : IUnknown {
     virtual long __stdcall Begin() = 0;
     virtual long __stdcall End() = 0;
     virtual long __stdcall Call() = 0;
 };
-
-struct IA3dGeom : IUnknown {
-    A3D_SLOT(0c); A3D_SLOT(10); A3D_SLOT(14); A3D_SLOT(18); A3D_SLOT(1c);
-    A3D_SLOT(20); A3D_SLOT(24); A3D_SLOT(28); A3D_SLOT(2c);
-    A3D_SLOT(30); A3D_SLOT(34); A3D_SLOT(38); A3D_SLOT(3c);
-    virtual long __stdcall LoadIdentity() = 0;
-    A3D_SLOT(44); A3D_SLOT(48); A3D_SLOT(4c); A3D_SLOT(50); A3D_SLOT(54);
-    virtual long __stdcall Rotate3f(float, float, float, float) = 0;
-    A3D_SLOT(5c);
-    virtual long __stdcall Scale3f(float, float, float) = 0;
-    A3D_SLOT(64);
-    virtual long __stdcall Begin(unsigned) = 0;
-    virtual long __stdcall End() = 0;
-    virtual long __stdcall Vertex3f(float, float, float) = 0;
-    A3D_SLOT(74); A3D_SLOT(78);
-    virtual long __stdcall SetSubTag(unsigned) = 0;
-    virtual long __stdcall SetTag(unsigned) = 0;
-    A3D_SLOT(84); A3D_SLOT(88); A3D_SLOT(8c);
-    virtual long __stdcall BindMaterial(IA3dMaterial*) = 0;
-    virtual long __stdcall NewList(IA3dList**) = 0;
-    A3D_SLOT(98); A3D_SLOT(9c); A3D_SLOT(a0); A3D_SLOT(a4);
-    virtual long __stdcall SetMode(unsigned) = 0;
-};
-#undef A3D_SLOT
 
 struct A3DVertex {
     Vector3 position;
@@ -363,9 +330,10 @@ int CA3DSoundBackend::PruneExpiredA3DGeometryCache() {
     return 1;
 }
 
-void CA3DSoundBackend::ClearSoundSystemChannelArray() {
+unsigned CA3DSoundBackend::ClearSoundSystemChannelArray() {
     memset(buckets, 0, sizeof(buckets));
     generation = 0;
+    return generation;
 }
 
 void CA3DSoundBackend::ClearA3DGeometryCache() {

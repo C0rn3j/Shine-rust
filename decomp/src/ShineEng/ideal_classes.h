@@ -78,6 +78,7 @@ struct CIdealObjective : CIdealObject {
     void RunFrameProcedure();
     void RunAutorun();
     void RunActionStep(int, void*);
+    int CheckCompletion();
     void ValidateEnemy();
     void ValidateItem();
     void RunEvent(void*, CIdealInstructionObject*);
@@ -144,7 +145,9 @@ struct CIdealSentence : CIdealObject {
     virtual void CopyTo(CIdealObject*);
 
     void QueueOperation(void*, CIdealInstructionObject*, ShineIntrusiveLink*);
-    int field6c, flags;
+    void RunSentence();
+    union { int field6c; CIdealOperationEntry* operation; };
+    int flags;
     char* procedureName;
     CIdealObject* procedure;
 };

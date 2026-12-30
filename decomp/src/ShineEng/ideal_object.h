@@ -27,8 +27,9 @@ struct CIdealOperationEntry {
     ShineIntrusiveLink child, world;
     float score;
 };
+struct IdealRuleHistory;
 struct IdealOperationSlot : CIdealOperationEntry {
-    int field40;
+    union { int field40; IdealRuleHistory* history; };
 };
 typedef char CheckOperationEntry[sizeof(CIdealOperationEntry) == 64 ? 1 : -1];
 typedef char CheckOperationSlot[sizeof(IdealOperationSlot) == 68 ? 1 : -1];
@@ -64,7 +65,11 @@ struct IdealEventSlot {
 };
 
 struct CIdealWorld {
-    char prefix[0x88];
+    struct Methods {
+        void (*slots00[23])();
+        void (CIdealWorld::*updateMovementAndAim)();
+    }* methods;
+    char prefix[0x84];
     unsigned char eventIndices[64];
     unsigned short hashSlots[256];
     short templateHashSlots[256];
@@ -73,12 +78,20 @@ struct CIdealWorld {
     int traceLines, tracePage;
     short debugSubindex, lastThinkPass;
     int framesSinceHeader, debugFrame;
-    char field560[0xe95 - 0x560];
+    char field560[0x584 - 0x560];
+    unsigned eventChannel;
+    char field588[0xe95 - 0x588];
     unsigned char directPath;
     short traceValid;
     char fieldE98[0x13b4 - 0xe98];
     short tracePosition, traceLength;
-    char field13b8[0x140c - 0x13b8];
+    int field13b8;
+    float aimTarget[3], evasionTarget[3];
+    char field13d4[0x18];
+    int field13ec, field13f0;
+    unsigned actionButtons, allowedButtons;
+    int field13fc, field1400;
+    unsigned controlFlags, field1408;
     ShineIntrusiveLink buckets[11];
     ShineIntrusiveLink templates[11];
     CIdealObjective* mainObjective;
@@ -144,6 +157,24 @@ struct CIdealWorld {
     void ResetIdealOperationPool();
     void ResetIdealWorldPools();
     void RebuildIdealEventPriorityBuckets();
+    void UpdateIdealXDataEntries();
+    void CountActiveIdealXDataByType();
+    void RunIdealWorldSentences();
+    void RunIdealObjectThinkBucket(int);
+    void ProcessIdealObjectActionQueue();
+    CIdealObjective* AIFindOrCreateObjective(char*, float, int, CIdealObject*);
+    void SetIdealMainObjective(CIdealObjective*);
+    void ResetBotNavigationTargets();
+    void ResetBotNavigationFlags();
+    bool MatchesBotSkillRanges(char*);
+    void DeleteIdenticalTemplates();
+    void ThinkIdealWorldFrame();
+    void ProcessIdealWorldEventsAndPerception();
+    void DebugDrawBotNavigationMarkers();
+    int StepBotNavigationPath();
+    bool UpdateBotIdealNavigationAndCombat(CIdealObjective*);
+    void DumpIdealWorldStateDebug();
+    void CheckBotStuckAndJump();
     float EvaluateIdealPerceptionScore(IdealEventRecord*);
     bool ValidateOperation(CIdealOperationEntry*);
     void ValidateOperations();

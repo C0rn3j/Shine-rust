@@ -42,6 +42,18 @@ struct ShineNetworkSocket {
 typedef char NetworkSocketSize[(sizeof(ShineNetworkSocket) == 0x2a1a0) ? 1 : -1];
 typedef char NetworkChannelSize[(sizeof(SocketChannel) == 0x260b8) ? 1 : -1];
 
+// Server slot shared by frame shutdown and outgoing messages.
+struct CPlayerState;
+struct CClient {
+    int state, active;
+    unsigned char fields08[0x20 - 8];
+    ShineNetworkSocket* connection;
+    unsigned char fields24[0x2048 - 0x24];
+    CPlayerState* playerState;
+    unsigned char fields204c[0xf6f8 - 0x204c];
+};
+typedef char CheckClientSlot[sizeof(CClient) == 0xf6f8 ? 1 : -1];
+
 struct ShineServerListEntry {
     char host[64], map[128];
     int players, maxPlayers;
