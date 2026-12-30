@@ -53,8 +53,8 @@ mod smoke_tests {
     }
 }
 
-fn projectile_basis(proj: &Projectile, time_sec: f32) -> ([f32; 3], [f32; 3], [f32; 3]) {
-    let (yaw_deg, pitch_deg, roll_deg) = if proj.weapon_idx == 3 {
+fn projectile_angles(proj: &Projectile, time_sec: f32) -> [f32; 3] {
+    if proj.weapon_idx == 3 {
         // InitializeGrenadeProjectile (0x1005e9e0) fixes pitch/yaw to rounded launch
         // velocity angles and spins roll at 300 deg/s from spawn time (UpdateAndQueueSmdModel 0x2001ac40).
         let (pitch, yaw) = if let Some([p, y]) = proj.launch_angles {
@@ -63,23 +63,57 @@ fn projectile_basis(proj: &Projectile, time_sec: f32) -> ([f32; 3], [f32; 3], [f
             let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
             ((-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(), proj.vel[1].atan2(proj.vel[0]).to_degrees())
         };
-        (yaw, pitch, (time_sec - proj.spawn_time).max(0.0) * 300.0)
+        [pitch, yaw, (time_sec - proj.spawn_time).max(0.0) * 300.0]
     } else {
         let horiz = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1]).sqrt();
-        (
-            proj.vel[1].atan2(proj.vel[0]).to_degrees(),
+        [
             (-proj.vel[2]).atan2(horiz.max(1e-4)).to_degrees(),
+            proj.vel[1].atan2(proj.vel[0]).to_degrees(),
             0.0,
-        )
-    };
-    let (sy, cy) = axis_sin_cos(yaw_deg);
-    let (sp, cp) = axis_sin_cos(pitch_deg);
-    let (sr, cr) = axis_sin_cos(roll_deg);
-    // Basis columns matching glRotatef(yaw, Z) * glRotatef(pitch, Y) * glRotatef(roll, X).
-    let bx = [cy * cp, sy * cp, -sp];
-    let by = [cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr];
-    let bz = [cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr];
-    (bx, by, bz)
+        ]
+    }
+}
+
+fn projectile_world_matrix(proj: &Projectile, time_sec: f32) -> [f32; 16] {
+    super::super::view_weapon::weapon_entity_matrix(proj.pos, projectile_angles(proj, time_sec))
+        .unwrap_or([
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            proj.pos[0], proj.pos[1], proj.pos[2], 1.0,
+        ])
+}
+
+#[cfg(test)]
+mod projectile_matrix_tests {
+    use super::{Projectile, projectile_world_matrix};
+    use crate::frontend::map_view::view_weapon::weapon_entity_matrix;
+
+    #[test]
+    fn grenade_world_matrix_matches_weapon_entity_matrix() {
+        let proj = Projectile {
+            id: Default::default(),
+            clock: Default::default(),
+            weapon_idx: 3,
+            pos: [-1764.1005, 2740.0, 113.34584],
+            vel: [180.0, 0.0, 359.9998],
+            gravity: 800.0,
+            bounce: true,
+            color: [1.0, 1.0, 1.0],
+            spawn_time: 1.749_999_3,
+            launch_angles: Some([-34.0, 0.0]),
+            ttl: 3.0,
+            in_water: false,
+            next_trail_time: 0.0,
+            owner_actor: None,
+            owner_bot: None,
+        };
+        let time_sec = 2.038_33;
+        let expected_roll = (time_sec - proj.spawn_time).max(0.0) * 300.0;
+        let expected = weapon_entity_matrix(proj.pos, [-34.0, 0.0, expected_roll]).unwrap();
+        let actual = projectile_world_matrix(&proj, time_sec);
+        assert_eq!(actual.map(f32::to_bits), expected.map(f32::to_bits));
+    }
 }
 
 impl LoadedMap {
@@ -108,13 +142,7 @@ impl LoadedMap {
             } else {
                 glDisable(GL_TEXTURE_2D);
             }
-            let (bx, by, bz) = projectile_basis(proj, time_sec);
-            let world = [
-                bx[0], bx[1], bx[2], 0.,
-                by[0], by[1], by[2], 0.,
-                bz[0], bz[1], bz[2], 0.,
-                proj.pos[0], proj.pos[1], proj.pos[2], 1.,
-            ];
+            let world = projectile_world_matrix(proj, time_sec);
             let grenade_bones = (proj.weapon_idx == 3 && !(opts.model_lighting && model.lighting_diffuse))
                 .then(|| {
                     use crate::renderer::formats::skeleton::smd_pose::{mul, pose_matrices};
@@ -341,12 +369,12 @@ impl LoadedMap {
                 if proj.weapon_idx == 5
                     && let Some((spec, frames)) = self.impact_anims.rocket_glow.as_ref()
                 {
-                    let (bx, by, bz) = projectile_basis(proj, time_sec);
+                    let world = projectile_world_matrix(proj, time_sec);
                     let off = self.impact_anims.rocket_glow_offset;
                     let glow_pos = [
-                        proj.pos[0] + bx[0] * off[0] + by[0] * off[1] + bz[0] * off[2],
-                        proj.pos[1] + bx[1] * off[0] + by[1] * off[1] + bz[1] * off[2],
-                        proj.pos[2] + bx[2] * off[0] + by[2] * off[1] + bz[2] * off[2],
+                        world[12] + world[0] * off[0] + world[4] * off[1] + world[8] * off[2],
+                        world[13] + world[1] * off[0] + world[5] * off[1] + world[9] * off[2],
+                        world[14] + world[2] * off[0] + world[6] * off[1] + world[10] * off[2],
                     ];
                     let inst = PolyBlendInstance::simple(glow_pos, spec.clone(), frames.clone(), 0.0);
                     glEnable(GL_BLEND);

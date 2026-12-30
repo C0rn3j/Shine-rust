@@ -1291,15 +1291,15 @@ see [SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md](./SMOKE-TRAILS-AND-SPRITE-QUEUE-RE.md)
   `Projectiles06` all verified at **`0/0 · 0/0`**.
 - `target/check-b01`: `Blood01` verified at **`0/0 · 0/0`**.
 
-Open handoff items (both persist identically with `smoketrail=0, BrassTrail=0`,
-unrelated to smoke trails; full 35 enhanced + 308 standard sweeps follow once
-closed):
-- `Projectiles02` (`GrenadeFly`): `Legacy 1/1 · Modern 1/1` (`live20`
-  `(325, 99)`: `OG=(172,214,245)` vs `NAT=(173,214,245)`; `live23` `(361, 164)`:
-  `OG=(196,226,244)` vs `NAT=(197,226,244)`).
-- `Players04` (`BasterFire`, standard & enhanced): `Legacy 0/1 · Modern 0/1`
-  (`live23` `(269, 255)`: `OG=(255,255,158)` vs `NAT=(255,255,159)`, on
-  `FlashGun` edge outside all smoke puff bounds).
+`Projectiles02` uses `weapon_entity_matrix` for the projectile transform
+(`UpdateAndQueueSmdModel`, `0x2001ac40`). At `live20` the interpolated
+origin is `(-1764.1005, 2740, 113.34584)` and roll is `86.49924°`.
+Both shadow modes retain one difference at `(312, 111)` on both backends:
+OG `(54, 67, 93)` vs native `(54, 68, 93)`. In standard Legacy, removing
+the smoke records left the pixel unchanged; skipping the projectile mesh
+changed it to `(81, 79, 86)`. Neither single-precision view multiplication
+nor composing the bind pose directly under the entity cleared the difference.
+Comparing the original bone modelview and UVs at this frame remains open.
 
 The original GL trace (`target/og168`, `target/og171`) shows each bone's
 silhouette immediately before its mesh. RendOGL extrudes edges 512 units
