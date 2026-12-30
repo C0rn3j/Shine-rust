@@ -1,0 +1,13 @@
+// Active GL slot, saved address used while recording a shader script.
+NV_SLOT(TexEnvi, DAT_204bdeac)
+NV_SLOT(TexEnvf, DAT_204bdea8)
+NV_SLOT(TexEnvfv, DAT_204bdea4)
+NV_SLOT(ActiveTextureARB, DAT_204bdea0)
+NV_SLOT(CombinerInputNV, DAT_204bde9c)
+NV_SLOT(CombinerOutputNV, DAT_204bde98)
+NV_SLOT(CombinerParameterfvNV, DAT_204bde94)
+NV_SLOT(CombinerParameteriNV, DAT_204bde90)
+NV_SLOT(FinalCombinerInputNV, DAT_204bde8c)
+NV_SLOT(CombinerStageParameterfvNV, DAT_204bde88)
+NV_SLOT(Disable, DAT_204bde84)
+NV_SLOT(Enable, DAT_204bde80)

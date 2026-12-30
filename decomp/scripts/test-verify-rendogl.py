@@ -6,7 +6,8 @@ import unittest
 from unittest.mock import patch
 
 from verify_rendogl import (HANDLERS, image_vtables, initializers, static_data, verify,
-                            verify_descriptors, verify_export, verify_startup, verify_vtable)
+                            verify_descriptors, verify_export, verify_startup,
+                            verify_texture_filters, verify_vtable)
 
 
 class VerifyTests(unittest.TestCase):
@@ -117,6 +118,31 @@ class VerifyTests(unittest.TestCase):
         for weak in ({}, {2: (3, 1)}, {2: (1, 2)}):
             with self.assertRaisesRegex(ValueError, "alias"):
                 verify_vtable(*args, weak)
+
+    def test_filter_names_enums_and_pointer_relocations(self):
+        symbol = "_g_textureFilters"
+        records = [(12 * i, i + 2, 6) for i in range(6)]
+        table = bytearray().join(struct.pack("<III", 0, i, 1) for i in range(6))
+        sections = {1: (table, records)}
+        symbols = {1: (symbol, 1, 0)}
+        image = table.copy()
+        for i in range(6):
+            text = f"filter{i}\0".encode()
+            symbols[i + 2] = (f"??_C@{i}", i + 2, 0)
+            sections[i + 2] = (text, [])
+            struct.pack_into("<I", image, 12 * i, 0x1000 + len(image))
+            image.extend(text)
+        args = (sections, symbols), {symbol: 0x1000}, image, 0x1000
+        self.assertEqual(verify_texture_filters(*args), 72)
+        for i in range(len(image)):
+            image[i] ^= 1
+            with self.assertRaises(ValueError):
+                verify_texture_filters(*args)
+            image[i] ^= 1
+        for invalid in ((12, 3, 20), (13, 3, 6), (0, 3, 6), (12, 2, 6)):
+            records[1] = invalid
+            with self.assertRaises(ValueError):
+                verify_texture_filters(*args)
 
     def test_descriptor_layout_strings_and_flags(self):
         obj = ({1: (bytes(8) + b"\x10" + bytes(31), [(0, 2, 6), (4, 3, 6)]),

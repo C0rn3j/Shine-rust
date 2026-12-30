@@ -12,7 +12,10 @@ from pathlib import Path
 from diff_func import CONFIG_PATH, DECOMP_ROOT, obj_path_for
 
 
-PARTIAL = {"math_util", "shader_eval", "targa", "pcx", "proc_trig", "dds_texture"}
+PARTIAL = {
+    "math_util", "shader_eval", "targa", "pcx", "proc_trig", "dds_texture",
+    "renderer_effector", "texture_pixels", "video_surface", "nv_lexer",
+}
 
 GUARDS = {
     "procedure_registry": 0x2012EC8C,
@@ -34,7 +37,26 @@ FOLDED = {
     "image_init": {"?instance@?$OGLImageStatics@UOGLImageLifetime@@@@$E": 0x2001CB10},
 }
 
+SCANNER_TABLES = {
+    "_rc_accept": (0x20090968, 604),
+    "_rc_classes": (0x20090BC4, 1024),
+    "_rc_meta": (0x20090FC4, 192),
+    "_rc_base": (0x20091084, 606),
+    "_rc_fallback": (0x200912E4, 606),
+    "_rc_next": (0x20091544, 1166),
+    "_rc_check": (0x200919D4, 1166),
+    "_ts_accept": (0x20092860, 794),
+    "_ts_classes": (0x20092B7C, 1024),
+    "_ts_meta": (0x20092F7C, 216),
+    "_ts_base": (0x20093054, 796),
+    "_ts_fallback": (0x20093370, 796),
+    "_ts_next": (0x2009368C, 1784),
+    "_ts_check": (0x20093D84, 1784),
+}
+
 STATIC_DATA = {
+    "nv_lexer": {name: size for name, (_, size) in SCANNER_TABLES.items()},
+    "texture_pixels": {"_g_anMipmap_filter_kernel": 36},
     "names": {"_g_aBuiltinNames": 152, "_g_aNameCrcTable": 1024},
     "random_fraction": {"?g_randomMultiplier@@3NB": 8, "?g_randomModulus@@3NB": 8},
 }
@@ -64,7 +86,10 @@ HANDLERS = {
     0x20028C70: (0x2008C680, 0x200975F0),
     0x20028D70: (0x2008C690, 0x20097658),
     0x20028DF0: (0x2008C6A0, 0x200976C0),
+    0x200464C0: (0x2008CCD0, 0x20098DA8),
+    0x20046770: (0x2008CCE0, 0x20098E10),
     0x20049D90: (0x2008CD00, 0x20098EE0),
+    0x200552B0: (0x2008CF80, 0x20099308),
     0x20055490: (0x2008CFA0, 0x20099330),
     0x200555B0: (0x2008CFD0, 0x20099368),
     0x20055D00: (0x2008CFF0, 0x20099390),
@@ -75,6 +100,7 @@ HANDLERS = {
     0x2005B4C0: (0x2008D150, 0x20099B88),
     0x2005B550: (0x2008D160, 0x20099BF0),
     0x2005B640: (0x2008D170, 0x20099C58),
+    0x2005FAB0: (0x2008D180, 0x20099CC0),
     0x20086790: (0x2008D4D0, 0x2009A718),
     0x200886E0: (0x2008D560, 0x2009A7A0),
     0x200888A0: (0x2008D580, 0x2009A7C8),
@@ -97,6 +123,7 @@ def addresses(config):
         for name in duplicates:
             del globals_by_name[name]
     result = {"_" + name: va for name, va in globals_by_name.items()}
+    result.update({name: va for name, (va, _) in SCANNER_TABLES.items()})
     result.update({
         "__except_list": 0,  # FS:[0]
         "__TI2PAD": 0x20095878,
@@ -160,6 +187,14 @@ def addresses(config):
         "_DecodeDdsMipLevels": 0x20082600,
         "_calloc": 0x2008B980,
         "_LoadModelAndGetRegistryIndex": 0x2000F0B0,
+        "_FindAndLoadModelByName": 0x2000EF40,
+        "_FindOrCreateNamedTextureProcedure": 0x20002F40,
+        "_UnregisterAndDeleteEffector": 0x20036610,
+        "?LoadWildcardTextureSequence@OGLEffectorManager@@QAEHHIPAPAUOGLTextureInfo@@PAD@Z": 0x2003FB20,
+        "?EffectorFindOrCreate@OGLEffectorManager@@QAEPAUOGLEffector@@PADHHI@Z": 0x200391B0,
+        "?CloneEffectorPreservingRegistryIndex@OGLEffectorManager@@QAEPAUOGLEffector@@PAU2@@Z": 0x20036770,
+        "?FinalizeEffectorRenderLayers@OGLEffectorManager@@QAEXPAUOGLEffector@@@Z": 0x200371C0,
+        "?ParseEffectorScriptNameList@OGLEffectorManager@@QAEHPAD@Z": 0x20039570,
         "_g_trigUsers": 0x20214554,
         "_g_sinTable": 0x20214558,
         "_g_inverseSqrt": 0x2021455C,
@@ -169,9 +204,28 @@ def addresses(config):
         "__purecall": 0x2008B832,
         "__imp___putenv": 0x2008F05C,
         "??_7CLightOGL@@6B@": 0x20095650,
-        "?UploadBlock@CLightOGL@@UAEXPAE@Z": 0x2005F9A0,
-        "?InitializePbuffer@CLightOGL@@UAEXH@Z": 0x2005FAB0,
-        "?DisableSecondTextureUnit@CLightOGL@@UAEXXZ": 0x2005FBC0,
+        "__imp__GetLastError@0": 0x2008F028,
+        "__imp__strncmp": 0x2008F100,
+        "__imp___iob": 0x2008F114,
+        "__imp__realloc": 0x2008F044,
+        "_g_combinerScanner": 0x204BD610,
+        "_g_textureScanner": 0x204BDE40,
+        "__imp__fprintf": 0x2008F0CC,
+        "__imp__exit": 0x2008F110,
+        "_ParseNvRegisterCombinerScript": 0x2004F330,
+        "_ParseNvTextureShaderScript": 0x200521B0,
+        "_EffectorDrawCb_20072800": 0x20072800,
+        "_EffectorDrawCb_20072930": 0x20072930,
+        "_EffectorDrawCb_20073b10": 0x20073B10,
+        "_DrawEffectorLayerIndexedStrips": 0x20072600,
+        "_DrawEffectorLayerIndexedTriangles": 0x200726F0,
+        "?OpenGLApplyPackedRenderState@OGLRenderer@@QAEXI@Z": 0x20055670,
+        "_CreateOrUpdateTextureFromPixels": 0x2007D6A0,
+        "_LoadTextureFromArchiveOrImage": 0x2007E450,
+        "_LoadIndexedTextureFromArchive": 0x2007EE90,
+        "_UploadGeneratedRgbaTextureWithMipmaps": 0x2006C470,
+        "_g_textureFilters": 0x200AC868,
+        "?UpdateAndApplyTextureProcedure@OGLTextureProcedure@@QAEXNPAUOGLTextureLayer@@H@Z": 0x200032F0,
         "?UpdateLightmapTextureStyles@CLightOGL@@UAEHPAUOGLTextureInfo@@@Z": 0x2005FBE0,
         "__imp__timeGetTime@0": 0x2008F190,
         "__imp__srand": 0x2008F108,
@@ -207,7 +261,7 @@ def addresses(config):
         "?g_effectorRegistry@@3U?$OGLTArray@PAUOGLEffector@@@@A": 0x2049EC08,
         "_g_pEffector_2049ec1c": 0x2049EC1C,
         "?list@OGLSystemFlare@@2U?$OGLTArray@PAUOGLSystemFlare@@@@A": 0x2049CBE8,
-        "?materials@OGLLightMaterial@@2U?$OGLTArray@PAUOGLLightMaterial@@@@A": 0x204B8E98,
+        "?materials@OGLLightMaterial@@2U?$OGLTArray@UOGLLightMaterial@@@@A": 0x204B8E98,
         "?g_bspSurfaceLoader@@3UOGLBspSurfaceLoader@@A": 0x204BD60C,
         "?g_combinerErrors@@3UOGLCombinerErrorList@@A": 0x204BDEB8,
         "?g_defaultClearColor@@3UOGLColorRGBA@@A": 0x204BDEF8,
@@ -397,6 +451,30 @@ def verify_descriptors(obj, expected, image, base):
             address = struct.unpack_from("<I", image, off + field)[0] - base
             if address < 0 or image[address:address + len(text)] != text:
                 raise ValueError(f"{name}: incorrect string at +{field}")
+    return len(data)
+
+
+def verify_texture_filters(obj, known, image, base):
+    """Validate all six name pointers and the minification/magnification enum pairs."""
+    sections, symbols = obj
+    name = "_g_textureFilters"
+    (section,) = [sec for symbol, sec, pos in symbols.values() if symbol == name and sec > 0 and not pos]
+    data, records = sections[section]
+    start = known[name] - base
+    if len(data) != 72 or len(records) != 6 or start < 0 or start + 72 > len(image):
+        raise ValueError("Invalid texture filter table layout")
+    for i, (pos, ref, kind) in enumerate(sorted(records)):
+        if (pos != 12 * i or kind != 6 or data[pos:pos+4] != bytes(4)
+                or data[pos+4:pos+12] != image[start+pos+4:start+pos+12]):
+            raise ValueError(f"Texture filter {i}: invalid record or relocation")
+        symbol, sec, offset = symbols[ref]
+        if not symbol.startswith("??_C@") or sec <= 0:
+            raise ValueError(f"Texture filter {i}: expected a string")
+        literal = sections[sec][0]
+        text = literal[offset:literal.index(0, offset) + 1]
+        target = struct.unpack_from("<I", image, start + pos)[0] - base
+        if target < 0 or image[target:target + len(text)] != text:
+            raise ValueError(f"Texture filter {i}: incorrect name")
     return len(data)
 
 
@@ -591,6 +669,8 @@ def main():
             data_size += renderer_vtables(obj, weak, local, image, base)
         if stem == "renderer_cvars":
             data_size += verify_cvars(obj, local, image, base)
+        if stem == "texture_state":
+            data_size += verify_texture_filters(obj, local, image, base)
         if stem == "factory":
             definition = (DECOMP_ROOT / "src/RendOGL/RendOGL.def").read_text()
             name = verify_export(image, base, local, definition)

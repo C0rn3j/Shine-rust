@@ -1,4 +1,5 @@
 #include "ogl_renderer.h"
+#include "ogl_tagged_new.h"
 #include "ogl_array.h"
 #include "ogl_cvars.h"
 
@@ -99,12 +100,6 @@ void __cdecl OpenDefaultShineResourceFallback(const char* base) {
     strcat(path, "/Shine.spk");
     ResourceFileFallbackOpenStub(path, 1);
 }
-}
-
-inline void* __cdecl operator new(uint size, const char* tag) {
-    void* memory = g_ppMemory_allocator->allocate(size, tag);
-    memset(memory, 0, size);
-    return memory;
 }
 
 extern "C" OGLRenderer* __cdecl PackageRenderConstructor(uint first, uint second,

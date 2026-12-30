@@ -4,6 +4,7 @@
 #include "ogl_array.h"
 
 struct OGLTextureInfo;
+struct OGLTextureLayer;
 struct OGLTextureProcedure;
 struct OGLTextureProcedureVtable;
 
@@ -59,6 +60,7 @@ struct OGLTextureProcedure {
 
     OGLTextureProcedure* DestroyTextureProcedureBase(uchar flags);
     OGLTextureProcedure();
+    void UpdateAndApplyTextureProcedure(double, OGLTextureLayer*, int);
     void* DeleteTextureProcedureBase(uchar flags);
     void DestructTextureProcedureBase();
 };

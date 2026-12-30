@@ -112,7 +112,7 @@ and guard references before updating any symbol mappings. See
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**RendOGL:** **832 / 849** tracked functions matched | **100,300 / 109,660** bytes in matched functions (91.5%) | **105,474 / 109,660** masked bytes (96.2%).
+**RendOGL:** **938 / 961** tracked functions matched | **117,118 / 130,261** bytes in matched functions (89.9%) | **123,228 / 130,261** masked bytes (94.6%).
 
 The matcher compares COFF function bodies with relocation operands masked. For protected routines, the ranges include contiguous catch handlers. The Ghidra inventory counts those handlers separately. Neither metric establishes byte equality of a linked DLL.
 
@@ -127,6 +127,12 @@ The verifier resolves the 26 `.CRT$XCU` pointers in `crt_order` and compares the
 `names.cpp` reproduces the predefined `None` entry, sentinel and reflected CRC-32 table. The verifier compares their 1,176 bytes and both double constants used by `random_fraction.cpp`. Separate compilation keeps the two x87 divisions and the calls from `random_tree.cpp`. Both lazy child allocations have exception cleanup paths that call the renderer's `operator delete`.
 
 `OGLCombinerErrorList::AppendLine` passes only the line number to `sprintf` despite the additional `%s` in the format string. This reproduces the call at `0x20053e28`; using this routine can read an unintended pointer.
+
+### Renderer state, lightmaps and NVIDIA scripts
+
+`renderer_draw.cpp`, `texture_state.cpp`, `pbuffer.cpp`, `lightmap.cpp`, `light_styles.cpp` and `material_lookup.cpp` match at their original addresses. The verifier checks the six filter records, including their name pointers, and the 3×3 mipmap shift table. The model-loading flag conversion, video pixel upload and both RGBA mipmap loops still differ. The lightmap style update itself remains external.
+
+`nv_commands.cpp` reproduces script selection, redirection of 12 active GL slots, command recording and replay. `nv_texture.cpp` and `nv_stages.cpp` reproduce the instruction and stage arrays, validation, padding and dispatch, including three switch tables. `nv_lexer.cpp` shares scanner operations between both languages. Its two refill routines still differ; tokenization and parsing remain external. `verify_rendogl.py --all` checks 12,558 bytes of scanner tables along with the matching functions in this partial unit.
 
 ### `src/RendOGL/color.cpp` and `script_values.cpp` (16 / 16 matched — 5,597 B)
 

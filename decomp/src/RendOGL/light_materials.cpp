@@ -1,7 +1,3 @@
-#include "ogl_array.h"
+#include "ogl_material.h"
 
-struct OGLLightMaterial {
-    static OGLTArray<OGLLightMaterial*> materials;
-};
-
-OGLTArray<OGLLightMaterial*> OGLLightMaterial::materials;
+OGLTArray<OGLLightMaterial> OGLLightMaterial::materials;

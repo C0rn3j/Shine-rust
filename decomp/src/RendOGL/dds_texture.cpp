@@ -1,24 +1,11 @@
 #include "ogl_dds.h"
-#include "ogl_runtime.h"
-
-struct OGLTextureInfo {
-    uchar prefix[0x48];
-    uint flags;
-    uchar unknown[0x90 - 0x4c];
-    int width, height;
-};
-
-static inline uchar* AllocateTextureBytes(uint count) {
-    if (!count) return 0;
-    return (uchar*)g_ppMemory_allocator->allocate(count, "malloc");
-}
+#include "ogl_texture.h"
 
 extern "C" {
 void* __cdecl memcpy(void*, const void*, uint);
 void* __cdecl memset(void*, int, uint);
 #pragma intrinsic(memcpy, memset)
 __declspec(dllimport) void __cdecl free(void*);
-extern uint g_texture_upload_pixel_format;
 uchar* g_ddsCursor;
 
 void __cdecl ReadFromSharedImageMemoryCursor(uint size, void* dest) {

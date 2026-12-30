@@ -1,4 +1,5 @@
 #include "ogl_types.h"
+#include "ogl_pow2.h"
 
 extern "C" {
 
@@ -296,21 +297,7 @@ void __cdecl SetPlaneNormalSignBits(OGLPlane* plane) {
 
 // 0x20002200: RoundUpPowerOfTwoPositive
 int __cdecl RoundUpPowerOfTwoPositive(int nValue) {
-    if (nValue <= 0)
-        return 0;
-    int bits = 0;
-    int shift = 0;
-    while (true) {
-        if (nValue & 1)
-            bits++;
-        nValue >>= 1;
-        if (nValue == 0)
-            break;
-        shift++;
-    }
-    if (bits > 1)
-        shift++;
-    return 1 << shift;
+    return RoundUpPowerOfTwoImpl(nValue);
 }
 
 static const float g_aIdentity4x4[16] = {

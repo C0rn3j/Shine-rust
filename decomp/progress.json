@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "8c5310af046535e1eaab65fb11e266b93fa5cd96",
+  "revision": "340e32f6108e960d4f57fa4e0471f77c38f083c7",
   "targets": [
     {
       "name": "RendOGL",
@@ -10828,6 +10828,1528 @@
               "raw_matched_bytes": 22,
               "masked_matched_bytes": 30,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/renderer_draw.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "NoopWaterProcedureMethod",
+              "va": "0x20004950",
+              "end_va": "0x20004951",
+              "orig_bytes": 1,
+              "comp_bytes": 1,
+              "raw_matched_bytes": 1,
+              "masked_matched_bytes": 1,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawTextureSubrectByRegistryIndex",
+              "va": "0x20058050",
+              "end_va": "0x20058078",
+              "orig_bytes": 40,
+              "comp_bytes": 40,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 40,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawTextureQuadByRegistryIndex",
+              "va": "0x20058080",
+              "end_va": "0x200580ad",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadTextureAndGetRegistryIndex",
+              "va": "0x200580b0",
+              "end_va": "0x200580d7",
+              "orig_bytes": 39,
+              "comp_bytes": 39,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 39,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawImmediatePoints3D",
+              "va": "0x200580e0",
+              "end_va": "0x20058133",
+              "orig_bytes": 83,
+              "comp_bytes": 83,
+              "raw_matched_bytes": 63,
+              "masked_matched_bytes": 83,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawImmediateLineStrip3D",
+              "va": "0x20058140",
+              "end_va": "0x20058193",
+              "orig_bytes": 83,
+              "comp_bytes": 83,
+              "raw_matched_bytes": 63,
+              "masked_matched_bytes": 83,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::LoadAndDrawTextureQuadByName",
+              "va": "0x200582e0",
+              "end_va": "0x2005832a",
+              "orig_bytes": 74,
+              "comp_bytes": 74,
+              "raw_matched_bytes": 71,
+              "masked_matched_bytes": 74,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::SetClearColorAndClearBuffers",
+              "va": "0x20058330",
+              "end_va": "0x2005836f",
+              "orig_bytes": 63,
+              "comp_bytes": 63,
+              "raw_matched_bytes": 55,
+              "masked_matched_bytes": 63,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetEffectorDrawRoutineByMode",
+              "va": "0x20058600",
+              "end_va": "0x20058664",
+              "orig_bytes": 100,
+              "comp_bytes": 100,
+              "raw_matched_bytes": 47,
+              "masked_matched_bytes": 100,
+              "reloc_bytes": 56,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DisableSecondTextureUnit",
+              "va": "0x2005fbc0",
+              "end_va": "0x2005fbd2",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 12,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DrawTextureAndEffectorUsageOverlay",
+              "va": "0x20081550",
+              "end_va": "0x20081603",
+              "orig_bytes": 179,
+              "comp_bytes": 179,
+              "raw_matched_bytes": 127,
+              "masked_matched_bytes": 179,
+              "reloc_bytes": 52,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_state.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::BindTexture2DCached",
+              "va": "0x20056ef0",
+              "end_va": "0x20056f1d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::SelectOpenGLTextureUnitCached",
+              "va": "0x20073030",
+              "end_va": "0x20073083",
+              "orig_bytes": 83,
+              "comp_bytes": 83,
+              "raw_matched_bytes": 63,
+              "masked_matched_bytes": 83,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::UpdateTextureRecordFromPixelsVirtual",
+              "va": "0x2007e3d0",
+              "end_va": "0x2007e444",
+              "orig_bytes": 116,
+              "comp_bytes": 116,
+              "raw_matched_bytes": 112,
+              "masked_matched_bytes": 116,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BindGlobalTexture2DCached",
+              "va": "0x20080460",
+              "end_va": "0x20080494",
+              "orig_bytes": 52,
+              "comp_bytes": 52,
+              "raw_matched_bytes": 44,
+              "masked_matched_bytes": 52,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetSecondTextureUnitEnabled",
+              "va": "0x200804a0",
+              "end_va": "0x20080578",
+              "orig_bytes": 216,
+              "comp_bytes": 216,
+              "raw_matched_bytes": 168,
+              "masked_matched_bytes": 216,
+              "reloc_bytes": 48,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SelectGlobalTextureUnitCached",
+              "va": "0x20080580",
+              "end_va": "0x200805d9",
+              "orig_bytes": 89,
+              "comp_bytes": 89,
+              "raw_matched_bytes": 65,
+              "masked_matched_bytes": 89,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::SetTextureFilterByName",
+              "va": "0x200805e0",
+              "end_va": "0x2008073a",
+              "orig_bytes": 346,
+              "comp_bytes": 346,
+              "raw_matched_bytes": 283,
+              "masked_matched_bytes": 346,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::InitializeDefaultAndFogTextures",
+              "va": "0x20080ad0",
+              "end_va": "0x20080c0b",
+              "orig_bytes": 315,
+              "comp_bytes": 315,
+              "raw_matched_bytes": 255,
+              "masked_matched_bytes": 315,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::BindActiveRegistryTexturesSequentially",
+              "va": "0x20080c10",
+              "end_va": "0x20080c75",
+              "orig_bytes": 101,
+              "comp_bytes": 101,
+              "raw_matched_bytes": 85,
+              "masked_matched_bytes": 101,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::SetTextureEnvironmentModeCached",
+              "va": "0x20080c80",
+              "end_va": "0x20080e94",
+              "orig_bytes": 532,
+              "comp_bytes": 532,
+              "raw_matched_bytes": 424,
+              "masked_matched_bytes": 532,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureLayer::DisableTextureLayerTexgen",
+              "va": "0x20080ea0",
+              "end_va": "0x20080f43",
+              "orig_bytes": 163,
+              "comp_bytes": 163,
+              "raw_matched_bytes": 131,
+              "masked_matched_bytes": 163,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureLayer::BindTextureLayerAndApplyTexgen",
+              "va": "0x20080f50",
+              "end_va": "0x200811ad",
+              "orig_bytes": 605,
+              "comp_bytes": 605,
+              "raw_matched_bytes": 497,
+              "masked_matched_bytes": 605,
+              "reloc_bytes": 108,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureLayer::OpenGLBindTextureForLayer",
+              "va": "0x200811b0",
+              "end_va": "0x20081233",
+              "orig_bytes": 131,
+              "comp_bytes": 131,
+              "raw_matched_bytes": 119,
+              "masked_matched_bytes": 131,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::CreateTextureFromPixelsVirtual",
+              "va": "0x20081240",
+              "end_va": "0x2008126f",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 43,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::LoadIndexedTextureArchiveVirtual",
+              "va": "0x20081270",
+              "end_va": "0x20081291",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 29,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::LoadTextureArchiveOrImageVirtual",
+              "va": "0x200812a0",
+              "end_va": "0x200812c3",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 31,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::UpdateTextureHandlePixelsVirtual",
+              "va": "0x200812d0",
+              "end_va": "0x20081355",
+              "orig_bytes": 133,
+              "comp_bytes": 133,
+              "raw_matched_bytes": 109,
+              "masked_matched_bytes": 133,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::UpdateTextureRecordPixelsVirtual",
+              "va": "0x20081360",
+              "end_va": "0x2008151b",
+              "orig_bytes": 443,
+              "comp_bytes": 443,
+              "raw_matched_bytes": 367,
+              "masked_matched_bytes": 443,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::BindTextureHandleCachedVirtual",
+              "va": "0x20081520",
+              "end_va": "0x2008154d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/renderer_effector.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/EHsc-"
+          ],
+          "functions": [
+            {
+              "name": "ClearQueuedPolygonCounts",
+              "va": "0x20049290",
+              "end_va": "0x2004929d",
+              "orig_bytes": 13,
+              "comp_bytes": 13,
+              "raw_matched_bytes": 5,
+              "masked_matched_bytes": 13,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "QueueIndexedEffectorTriangleFan",
+              "va": "0x200492a0",
+              "end_va": "0x2004935d",
+              "orig_bytes": 189,
+              "comp_bytes": 189,
+              "raw_matched_bytes": 169,
+              "masked_matched_bytes": 189,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadModelByNameWithInvertedFlag",
+              "va": "0x20049d90",
+              "end_va": "0x20049e1a",
+              "orig_bytes": 138,
+              "comp_bytes": 138,
+              "raw_matched_bytes": 108,
+              "masked_matched_bytes": 137,
+              "reloc_bytes": 44,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "LoadWildcardTextureSequenceVirtual",
+              "va": "0x20049e20",
+              "end_va": "0x20049e41",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::FindOrCreateEffectorVirtual",
+              "va": "0x20049e50",
+              "end_va": "0x20049e71",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CloneEffectorVirtual",
+              "va": "0x20049e80",
+              "end_va": "0x20049e92",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UnregisterAndDeleteEffectorVirtual",
+              "va": "0x20049ea0",
+              "end_va": "0x20049eae",
+              "orig_bytes": 14,
+              "comp_bytes": 14,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 14,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetAndFlushEffectorRenderQueue",
+              "va": "0x2004b640",
+              "end_va": "0x2004b652",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 14,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::ResolveMaterialAndDispatchDraw8c",
+              "va": "0x2004bc30",
+              "end_va": "0x2004bc70",
+              "orig_bytes": 64,
+              "comp_bytes": 64,
+              "raw_matched_bytes": 64,
+              "masked_matched_bytes": 64,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawEffectorQuadByRegistryIndex",
+              "va": "0x2004bc70",
+              "end_va": "0x2004bcd3",
+              "orig_bytes": 99,
+              "comp_bytes": 99,
+              "raw_matched_bytes": 91,
+              "masked_matched_bytes": 99,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::QueuePartialEffectorQuadByIndex",
+              "va": "0x2004bce0",
+              "end_va": "0x2004bd0e",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::ResolveMaterialAndDispatchDraw98",
+              "va": "0x2004bd10",
+              "end_va": "0x2004bd4a",
+              "orig_bytes": 58,
+              "comp_bytes": 58,
+              "raw_matched_bytes": 58,
+              "masked_matched_bytes": 58,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DrawEchoReplyOverlay",
+              "va": "0x2004c220",
+              "end_va": "0x2004c292",
+              "orig_bytes": 114,
+              "comp_bytes": 114,
+              "raw_matched_bytes": 98,
+              "masked_matched_bytes": 114,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::GetStringSlotByIndex400",
+              "va": "0x2004c2a0",
+              "end_va": "0x2004c2af",
+              "orig_bytes": 15,
+              "comp_bytes": 15,
+              "raw_matched_bytes": 11,
+              "masked_matched_bytes": 15,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseNamedEffectorScriptFromRegistry",
+              "va": "0x2004c2b0",
+              "end_va": "0x2004c37d",
+              "orig_bytes": 205,
+              "comp_bytes": 205,
+              "raw_matched_bytes": 173,
+              "masked_matched_bytes": 205,
+              "reloc_bytes": 32,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetRendererSkyParameterPtr",
+              "va": "0x2004c380",
+              "end_va": "0x2004c44c",
+              "orig_bytes": 204,
+              "comp_bytes": 204,
+              "raw_matched_bytes": 80,
+              "masked_matched_bytes": 204,
+              "reloc_bytes": 124,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FinalizeEffectorRenderLayersVirtual",
+              "va": "0x2004c450",
+              "end_va": "0x2004c462",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 10,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetGlobalPtrAt2049cbe8",
+              "va": "0x2004c470",
+              "end_va": "0x2004c476",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetActiveSunFlareSlotPtr",
+              "va": "0x2004c480",
+              "end_va": "0x2004c486",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::AdvanceAndBindAnimatedTextureLayer",
+              "va": "0x2004c490",
+              "end_va": "0x2004c4ee",
+              "orig_bytes": 94,
+              "comp_bytes": 94,
+              "raw_matched_bytes": 80,
+              "masked_matched_bytes": 94,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrCreateNamedTextureProcedureVirtual",
+              "va": "0x2004c4f0",
+              "end_va": "0x2004c505",
+              "orig_bytes": 21,
+              "comp_bytes": 21,
+              "raw_matched_bytes": 17,
+              "masked_matched_bytes": 21,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetGlobalValue2012ec88",
+              "va": "0x2004c840",
+              "end_va": "0x2004c846",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetGlobalValue2049ec24",
+              "va": "0x2004c850",
+              "end_va": "0x2004c856",
+              "orig_bytes": 6,
+              "comp_bytes": 6,
+              "raw_matched_bytes": 2,
+              "masked_matched_bytes": 6,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_pixels.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "ApplyTextureColorLookupTables",
+              "va": "0x2007c890",
+              "end_va": "0x2007c9a3",
+              "orig_bytes": 275,
+              "comp_bytes": 275,
+              "raw_matched_bytes": 267,
+              "masked_matched_bytes": 275,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UploadRgbaTextureWithMipmaps",
+              "va": "0x2007c9b0",
+              "end_va": "0x2007cd0e",
+              "orig_bytes": 862,
+              "comp_bytes": 977,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 44,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "UpdateRgbaTextureWithMipmaps",
+              "va": "0x2007cd10",
+              "end_va": "0x2007ce8d",
+              "orig_bytes": 381,
+              "comp_bytes": 410,
+              "raw_matched_bytes": 13,
+              "masked_matched_bytes": 25,
+              "reloc_bytes": 16,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "DownsampleIndexedTextureInPlace",
+              "va": "0x2007ce90",
+              "end_va": "0x2007cfd6",
+              "orig_bytes": 326,
+              "comp_bytes": 326,
+              "raw_matched_bytes": 326,
+              "masked_matched_bytes": 326,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UploadIndexedTextureWithMipmaps",
+              "va": "0x2007cfe0",
+              "end_va": "0x2007d0b4",
+              "orig_bytes": 212,
+              "comp_bytes": 212,
+              "raw_matched_bytes": 192,
+              "masked_matched_bytes": 212,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ExtractTextureChannelOrRgbAverage",
+              "va": "0x2007d0c0",
+              "end_va": "0x2007d1c4",
+              "orig_bytes": 260,
+              "comp_bytes": 260,
+              "raw_matched_bytes": 252,
+              "masked_matched_bytes": 260,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RoundTextureDimensionToPowerOfTwo",
+              "va": "0x2007d1d0",
+              "end_va": "0x2007d22d",
+              "orig_bytes": 93,
+              "comp_bytes": 93,
+              "raw_matched_bytes": 89,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/video_surface.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::CreateVideoSurfaceTexture",
+              "va": "0x20058770",
+              "end_va": "0x200588de",
+              "orig_bytes": 366,
+              "comp_bytes": 366,
+              "raw_matched_bytes": 290,
+              "masked_matched_bytes": 366,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::DeleteVideoSurfaceTexture",
+              "va": "0x200588e0",
+              "end_va": "0x20058921",
+              "orig_bytes": 65,
+              "comp_bytes": 65,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 65,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLRenderer::UploadVideoSurfacePixels",
+              "va": "0x20058930",
+              "end_va": "0x20058bc6",
+              "orig_bytes": 662,
+              "comp_bytes": 641,
+              "raw_matched_bytes": 106,
+              "masked_matched_bytes": 139,
+              "reloc_bytes": 36,
+              "exact": false,
+              "status": "diff"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/pbuffer.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLWindowsPbuffer::ConstructWindowsPbuffer",
+              "va": "0x2006de00",
+              "end_va": "0x2006de24",
+              "orig_bytes": 36,
+              "comp_bytes": 36,
+              "raw_matched_bytes": 36,
+              "masked_matched_bytes": 36,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "DestroyWindowsPbufferResources",
+              "va": "0x2006de30",
+              "end_va": "0x2006de5d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 33,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWindowsPbuffer::RecreateLostWindowsPbuffer",
+              "va": "0x2006de60",
+              "end_va": "0x2006debc",
+              "orig_bytes": 92,
+              "comp_bytes": 92,
+              "raw_matched_bytes": 75,
+              "masked_matched_bytes": 92,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLWindowsPbuffer::CreateWindowsPbufferResources",
+              "va": "0x2006dec0",
+              "end_va": "0x2006e177",
+              "orig_bytes": 695,
+              "comp_bytes": 695,
+              "raw_matched_bytes": 591,
+              "masked_matched_bytes": 695,
+              "reloc_bytes": 104,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MakeWindowsPbufferCurrent",
+              "va": "0x2006e180",
+              "end_va": "0x2006e1af",
+              "orig_bytes": 47,
+              "comp_bytes": 47,
+              "raw_matched_bytes": 35,
+              "masked_matched_bytes": 47,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/lightmap.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "OGLRenderer::FindOrCreateLightTextureImage",
+              "va": "0x20045ed0",
+              "end_va": "0x200460a1",
+              "orig_bytes": 465,
+              "comp_bytes": 465,
+              "raw_matched_bytes": 390,
+              "masked_matched_bytes": 465,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CLightOGL::CLightOGL_mfUploadBlock",
+              "va": "0x2005f9a0",
+              "end_va": "0x2005faaf",
+              "orig_bytes": 271,
+              "comp_bytes": 271,
+              "raw_matched_bytes": 200,
+              "masked_matched_bytes": 271,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializePbufferAndSecondTextureUnit",
+              "va": "0x2005fab0",
+              "end_va": "0x2005fbb4",
+              "orig_bytes": 260,
+              "comp_bytes": 260,
+              "raw_matched_bytes": 186,
+              "masked_matched_bytes": 260,
+              "reloc_bytes": 96,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/light_styles.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "QueueLightmapIfStylesChanged",
+              "va": "0x200460b0",
+              "end_va": "0x200461af",
+              "orig_bytes": 255,
+              "comp_bytes": 255,
+              "raw_matched_bytes": 211,
+              "masked_matched_bytes": 255,
+              "reloc_bytes": 44,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ResetLightmapStylesAndRefresh",
+              "va": "0x200461b0",
+              "end_va": "0x20046399",
+              "orig_bytes": 489,
+              "comp_bytes": 489,
+              "raw_matched_bytes": 425,
+              "masked_matched_bytes": 489,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetCachedRendererEffectOverride",
+              "va": "0x20046460",
+              "end_va": "0x20046481",
+              "orig_bytes": 33,
+              "comp_bytes": 33,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 33,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClearCachedRendererEffectOverride",
+              "va": "0x20046490",
+              "end_va": "0x200464b6",
+              "orig_bytes": 38,
+              "comp_bytes": 38,
+              "raw_matched_bytes": 26,
+              "masked_matched_bytes": 38,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/material_lookup.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLLightMaterial::InitializeLightMaterialColors",
+              "va": "0x200463a0",
+              "end_va": "0x200463e6",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 70,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindOrAddLightMaterial",
+              "va": "0x200464c0",
+              "end_va": "0x2004676e",
+              "orig_bytes": 686,
+              "comp_bytes": 686,
+              "raw_matched_bytes": 552,
+              "masked_matched_bytes": 686,
+              "reloc_bytes": 152,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindLightMaterialByName",
+              "va": "0x20046770",
+              "end_va": "0x2004685a",
+              "orig_bytes": 234,
+              "comp_bytes": 234,
+              "raw_matched_bytes": 180,
+              "masked_matched_bytes": 234,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/nv_commands.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "ExecuteRecordedNvShaderCommands",
+              "va": "0x20053120",
+              "end_va": "0x20053354",
+              "orig_bytes": 564,
+              "comp_bytes": 564,
+              "raw_matched_bytes": 464,
+              "masked_matched_bytes": 564,
+              "reloc_bytes": 100,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlTexEnvi",
+              "va": "0x20053360",
+              "end_va": "0x200533d0",
+              "orig_bytes": 112,
+              "comp_bytes": 112,
+              "raw_matched_bytes": 96,
+              "masked_matched_bytes": 112,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlTexEnvf",
+              "va": "0x200533d0",
+              "end_va": "0x2005343e",
+              "orig_bytes": 110,
+              "comp_bytes": 110,
+              "raw_matched_bytes": 94,
+              "masked_matched_bytes": 110,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlTexEnvfv",
+              "va": "0x20053440",
+              "end_va": "0x200534c0",
+              "orig_bytes": 128,
+              "comp_bytes": 128,
+              "raw_matched_bytes": 112,
+              "masked_matched_bytes": 128,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlActiveTextureARB",
+              "va": "0x200534c0",
+              "end_va": "0x2005351d",
+              "orig_bytes": 93,
+              "comp_bytes": 93,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlCombinerInputNV",
+              "va": "0x20053520",
+              "end_va": "0x200535ab",
+              "orig_bytes": 139,
+              "comp_bytes": 139,
+              "raw_matched_bytes": 123,
+              "masked_matched_bytes": 139,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlCombinerOutputNV",
+              "va": "0x200535b0",
+              "end_va": "0x20053659",
+              "orig_bytes": 169,
+              "comp_bytes": 169,
+              "raw_matched_bytes": 153,
+              "masked_matched_bytes": 169,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlCombinerParameterfvNV",
+              "va": "0x20053660",
+              "end_va": "0x200536d7",
+              "orig_bytes": 119,
+              "comp_bytes": 119,
+              "raw_matched_bytes": 103,
+              "masked_matched_bytes": 119,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlCombinerParameteriNV",
+              "va": "0x200536e0",
+              "end_va": "0x20053745",
+              "orig_bytes": 101,
+              "comp_bytes": 101,
+              "raw_matched_bytes": 85,
+              "masked_matched_bytes": 101,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlFinalCombinerInputNV",
+              "va": "0x20053750",
+              "end_va": "0x200537c9",
+              "orig_bytes": 121,
+              "comp_bytes": 121,
+              "raw_matched_bytes": 105,
+              "masked_matched_bytes": 121,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlCombinerStageParameterfvNV",
+              "va": "0x200537d0",
+              "end_va": "0x2005384f",
+              "orig_bytes": 127,
+              "comp_bytes": 127,
+              "raw_matched_bytes": 111,
+              "masked_matched_bytes": 127,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlDisable",
+              "va": "0x20053850",
+              "end_va": "0x200538ad",
+              "orig_bytes": 93,
+              "comp_bytes": 93,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RecordGlEnable",
+              "va": "0x200538b0",
+              "end_va": "0x2005390d",
+              "orig_bytes": 93,
+              "comp_bytes": 93,
+              "raw_matched_bytes": 77,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ParseOrRecordNvShaderScript",
+              "va": "0x20053910",
+              "end_va": "0x20053cea",
+              "orig_bytes": 986,
+              "comp_bytes": 986,
+              "raw_matched_bytes": 393,
+              "masked_matched_bytes": 986,
+              "reloc_bytes": 600,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "GetNvShaderParserErrors",
+              "va": "0x20053cf0",
+              "end_va": "0x20053cfa",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 4,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/nv_lexer.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "RefillCombinerLexerBuffer",
+              "va": "0x2004ede0",
+              "end_va": "0x2004f146",
+              "orig_bytes": 870,
+              "comp_bytes": 851,
+              "raw_matched_bytes": 33,
+              "masked_matched_bytes": 291,
+              "reloc_bytes": 264,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "RecomputeCombinerLexerState",
+              "va": "0x2004f150",
+              "end_va": "0x2004f229",
+              "orig_bytes": 217,
+              "comp_bytes": 217,
+              "raw_matched_bytes": 157,
+              "masked_matched_bytes": 217,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "LoadCurrentCombinerLexerBufferState",
+              "va": "0x2004f230",
+              "end_va": "0x2004f25d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InitializeCombinerLexerBuffer",
+              "va": "0x2004f260",
+              "end_va": "0x2004f2cf",
+              "orig_bytes": 111,
+              "comp_bytes": 111,
+              "raw_matched_bytes": 87,
+              "masked_matched_bytes": 111,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FlushCombinerLexerBuffer",
+              "va": "0x2004f2d0",
+              "end_va": "0x2004f328",
+              "orig_bytes": 88,
+              "comp_bytes": 88,
+              "raw_matched_bytes": 64,
+              "masked_matched_bytes": 88,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TextureShaderLexerRefillBuffer",
+              "va": "0x20051be0",
+              "end_va": "0x20051f46",
+              "orig_bytes": 870,
+              "comp_bytes": 851,
+              "raw_matched_bytes": 33,
+              "masked_matched_bytes": 291,
+              "reloc_bytes": 264,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "TextureShaderLexerRecoverPreviousState",
+              "va": "0x20051f50",
+              "end_va": "0x20052029",
+              "orig_bytes": 217,
+              "comp_bytes": 217,
+              "raw_matched_bytes": 157,
+              "masked_matched_bytes": 217,
+              "reloc_bytes": 60,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TextureShaderLexerLoadBufferState",
+              "va": "0x20052030",
+              "end_va": "0x2005205d",
+              "orig_bytes": 45,
+              "comp_bytes": 45,
+              "raw_matched_bytes": 21,
+              "masked_matched_bytes": 45,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TextureShaderLexerCreateBuffer",
+              "va": "0x20052060",
+              "end_va": "0x2005213f",
+              "orig_bytes": 223,
+              "comp_bytes": 223,
+              "raw_matched_bytes": 155,
+              "masked_matched_bytes": 223,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "TextureShaderLexerFlushBuffer",
+              "va": "0x20052140",
+              "end_va": "0x20052198",
+              "orig_bytes": 88,
+              "comp_bytes": 88,
+              "raw_matched_bytes": 64,
+              "masked_matched_bytes": 88,
+              "reloc_bytes": 24,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetTextureShaderLexerInput",
+              "va": "0x200521a0",
+              "end_va": "0x200521aa",
+              "orig_bytes": 10,
+              "comp_bytes": 10,
+              "raw_matched_bytes": 6,
+              "masked_matched_bytes": 10,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/nv_texture.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "OGLTextureShaderInstruction::InitializeTextureShaderInstruction",
+              "va": "0x20054c70",
+              "end_va": "0x20054cb5",
+              "orig_bytes": 69,
+              "comp_bytes": 69,
+              "raw_matched_bytes": 69,
+              "masked_matched_bytes": 69,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureShaderInstruction::InitializeTextureShaderInstructionWithMappedOperand",
+              "va": "0x20054cc0",
+              "end_va": "0x20054d06",
+              "orig_bytes": 70,
+              "comp_bytes": 70,
+              "raw_matched_bytes": 70,
+              "masked_matched_bytes": 70,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ApplyNvTextureShaderInstruction",
+              "va": "0x20054d10",
+              "end_va": "0x200551cc",
+              "orig_bytes": 1212,
+              "comp_bytes": 1212,
+              "raw_matched_bytes": 988,
+              "masked_matched_bytes": 1212,
+              "reloc_bytes": 228,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/nv_stages.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX",
+            "/Ob2"
+          ],
+          "functions": [
+            {
+              "name": "InitializeTextureShaderInstructionArray",
+              "va": "0x200551d0",
+              "end_va": "0x200551f5",
+              "orig_bytes": 37,
+              "comp_bytes": 37,
+              "raw_matched_bytes": 33,
+              "masked_matched_bytes": 37,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FreeTextureShaderInstructionArray",
+              "va": "0x20055200",
+              "end_va": "0x2005520b",
+              "orig_bytes": 11,
+              "comp_bytes": 11,
+              "raw_matched_bytes": 7,
+              "masked_matched_bytes": 11,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureShaderInstructionArray::AppendTextureShaderInstruction",
+              "va": "0x20055210",
+              "end_va": "0x2005525f",
+              "orig_bytes": 79,
+              "comp_bytes": 79,
+              "raw_matched_bytes": 75,
+              "masked_matched_bytes": 79,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLTextureShaderInstructionArray::ApplyTextureShaderInstructions",
+              "va": "0x20055260",
+              "end_va": "0x200552a2",
+              "orig_bytes": 66,
+              "comp_bytes": 66,
+              "raw_matched_bytes": 54,
+              "masked_matched_bytes": 66,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ValidateAndPadTextureShaderInstructions",
+              "va": "0x200552b0",
+              "end_va": "0x20055451",
+              "orig_bytes": 417,
+              "comp_bytes": 417,
+              "raw_matched_bytes": 334,
+              "masked_matched_bytes": 417,
+              "reloc_bytes": 96,
               "exact": true,
               "status": "match"
             }

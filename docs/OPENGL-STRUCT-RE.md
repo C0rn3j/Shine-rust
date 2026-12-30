@@ -90,6 +90,35 @@ The portable Rust helper models only pixel transformation, not the DLL's
 allocation, unchecked dimensions or failure behavior. Neither helper is yet
 connected to the incomplete renderer.
 
+The indexed uploader (`0x2007cfe0`) continues while either dimension exceeds
+one. It averages four palette entries in place, reduces each RGB sum to five
+bits and indexes the inverse palette with red in the low bits. The two RGBA
+paths (`0x2007c9b0`, `0x2007cd10`) stop as soon as either dimension reaches
+one. The weighted path uses a 3×3 table of shifts at `0x200ac968`, giving the
+center four times the weight of a corner. These are static findings.
+
+### NVIDIA shader scripts and recorded commands
+
+`ParseOrRecordNvShaderScript` (`0x20053910`) recognizes the seven-byte
+prefixes `!!RC1.0` and `!!TS1.0`. Both scanners read from a shared input
+cursor. For a non-null command array the parser temporarily replaces 12
+active GL callbacks, saving and restoring the current pointers. This includes
+any logging wrappers already selected. The shared input, error list and saved
+slots make this path non-reentrant.
+
+`ExecuteRecordedNvShaderCommands` (`0x20053120`) reads byte opcodes followed
+by packed operands. It returns one at opcode zero and zero for an unknown
+opcode. The combiner stage parameter writer (`0x200537d0`) reserves 21 bytes
+but copies four floats at +3, overwriting the parameter name. Replay reads
+the floats at +5. Both offsets are confirmed in the matched machine code.
+
+`ValidateAndPadTextureShaderInstructions` (`0x200552b0`) pads short programs
+to four stages with opcode `0x8000`. `ApplyTextureShaderInstructions`
+(`0x20055260`) selects successive texture units and then reselects unit zero.
+The low 16 bits of the instruction select the operation; bits 10–13 encode
+the stage within a multi-stage operation. The matched dispatch at `0x20054d10`
+includes separate cases for each intermediate dot-product stage.
+
 ### Startup renderer allocation and initialization
 
 The new `OGLRendererStartupPartial` is a startup-oriented overlapping view of

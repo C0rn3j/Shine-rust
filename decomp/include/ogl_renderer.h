@@ -61,7 +61,7 @@ struct OGLRendererBase {
     struct ManagedArray : OGLByteArray {
         ~ManagedArray() { ClearByteArrayAndReserve(0); }
     } byte_array;
-    uchar before_fonts[12];
+    uchar unknown_2c[4], texture_environment[2], unknown_32[6];
     OGLStartupFont fonts[8];
     uint unknown_42f8;
     int selected_font_index;
@@ -71,7 +71,8 @@ struct OGLRendererBase {
     int unknown_4324, unknown_4328;
     uchar fog_and_view[0x28];
     struct _iobuf* opengl_log_file;
-    uchar before_overbright[0x34];
+    uchar batch_counters[0x20];
+    OGLTextureInfo *missing_texture, *white_texture, *spot_texture, *unknown_4384, *fog_texture;
     int overbright_bits;
     float identity_light;
     int identity_light_byte, windows_gl_initialized;
@@ -95,9 +96,11 @@ struct OGLRenderer : OGLRendererBase {
     uchar context_tail[0x10];
     uchar gamma_table[256], identity_table[256];
     unsigned short saved_device_ramp[3][256];
-    uint filter_enums[2], bound_texture[2];
+    int filter_enums[2];
+    uint bound_texture[2];
     int active_texture_unit;
-    uchar tail[0x4cc4 - 0x4ca0];
+    uchar tail[0x20];
+    uchar texgen_mode[2], unknown_4cc2[2];
 
     OGLRenderer(uint arg1, uint arg2);
     int UnloadOpenGLLibrariesAndClearFunctions();
@@ -108,6 +111,9 @@ struct OGLRenderer : OGLRendererBase {
     void OpenGLApplyPackedRenderState(uint flags);
     void BindTexture2DCached(uint handle);
     void SelectOpenGLTextureUnitCached(int unit);
+    void SetTextureEnvironmentModeCached(uchar mode, int unit);
+    void SetTextureFilterByName(char* name);
+    void InitializeDefaultAndFogTextures();
     bool OpenGLHasExtensionSubstring(const char* name);
     void OpenGLResolveFunctionPointer(void** slot, const char* name, const char* group,
                                       uchar* available, int reload);
@@ -116,6 +122,7 @@ struct OGLRenderer : OGLRendererBase {
 typedef char CheckRendererSize[sizeof(OGLRenderer) == 0x4cc4 ? 1 : -1];
 
 struct CLightOGL {
+    OGLTextureInfo* FindOrCreateLightTextureImage(char*, int, int, uint);
     virtual void UploadBlock(uchar*);
     virtual void InitializePbuffer(int);
     virtual void DisableSecondTextureUnit();
