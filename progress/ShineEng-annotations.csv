@@ -1992,7 +1992,6 @@ register-or-stack,10113cf0,extraout_ST0 extraout_ST0_00 extraout_ST0_01
 register-or-stack,10113e50,extraout_var
 register-or-stack,10114600,in_stack_0000101c
 register-or-stack,10115150,extraout_ST0 extraout_ST1
-register-or-stack,10117560,in_stack_0000000c
 register-or-stack,101187d0,extraout_ST0 extraout_ST1 extraout_ST1_00 extraout_ST1_01
 register-or-stack,10118e50,extraout_EAX extraout_EAX_00 extraout_EAX_01
 register-or-stack,10119ca0,in_stack_00001044

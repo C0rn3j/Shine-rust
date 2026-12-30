@@ -4948,7 +4948,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10117520,117520,RegisterBodyQueDieCallback,21,__cdecl,False,True,,
 10117540,117540,RegisterExitCallback_10117550,12,__cdecl,False,True,,
 10117550,117550,ExitCallback_10117550,10,__cdecl,False,True,,
-10117560,117560,SpawnPlayerCorpseAndResetModel,91,__cdecl,False,True,register-or-stack,in_stack_0000000c
+10117560,117560,SpawnPlayerCorpseAndResetModel,91,__cdecl,False,True,,
 101175c0,1175c0,CopyPlayerToBodyQue,486,__cdecl,False,True,decompiler-warning|structure-access,
 101177b0,1177b0,InitializePlayerModelAndRespawnState,334,__cdecl,False,True,,
 10117900,117900,DisconnectAndCleanupClientEntity,240,__cdecl,False,True,,
@@ -6904,3 +6904,4 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10155260,155260,Unwind@10155260,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 1000a590,a590,CLightStyle::InitializeLightStyleFrames,14,__thiscall,False,True,,
 1011e0b0,11e0b0,HandleLightThink,20,__cdecl,False,True,,
+10140cb0,140cb0,CNetworkSubsystem::GetActiveClientCount,3,__thiscall,False,True,,
