@@ -89,10 +89,22 @@ class ReferenceTests(unittest.TestCase):
                 self.assertEqual(buf, self.original[pos:pos + len(buf)])
         image = Image()
         link_import_thunks(image, self.known.copy(), imports)
+        self.assertEqual(len(image.sites), 35)
+        self.assertEqual(sum(image.assigned), 35 * 6)
         self.assertEqual(compare(image, self.original), 57762)
         image.sites.pop()
         with self.assertRaisesRegex(ValueError, "Missing HIGHLOW"):
             compare(image, self.original)
+
+    def test_import_jump_layout(self):
+        imports = pe.imports((DECOMP_ROOT / "config/shineeng_imports.txt").read_text())[3]
+        known = self.known.copy()
+        del known["_VideoForWindowsVersion@0"]
+        with self.assertRaisesRegex(ValueError, "Unexpected executable or AVI"):
+            link_import_thunks(Image(), known, imports)
+        known["_VideoForWindowsVersion@0"] = known["_AVIFileInit@0"]
+        with self.assertRaisesRegex(ValueError, "Duplicate import jump"):
+            link_import_thunks(Image(), known, imports)
 
     def test_unassigned_zero_does_not_count(self):
         image = Image()

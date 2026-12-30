@@ -1,4 +1,4 @@
-#include "entity_client.h"
+#include "player_move.h"
 #include "item_defs.h"
 #include "startup.h"
 #include "server_movement.h"
@@ -47,9 +47,6 @@ extern ClientMovementProcessor g_clientMovementProcessor;
 struct PlayerLocalizer {
     char* Token(char*);
 };
-struct PlayerSnapshotWriter {
-    void PlayerStateToClientEntityState(CPlayerState*, void*, int);
-};
 struct CSBodyQueObject : CSMovedObject {
     CSBodyQueObject* nextBody;
 };
@@ -85,7 +82,6 @@ extern NetworkCvar g_cvar_new_game_test, g_cvar_bodyque_time;
 extern int g_nServer_steparound_anim_slot, g_nMeans_of_death;
 extern float g_afServer_waist_fire_rotation_angles[3];
 extern CWorldEventHeap g_Ideal_ai_event_heap;
-extern PlayerSnapshotWriter g_snapshotWriter;
 extern CSBodyQueObject* g_pBodyque_cursor;
 extern CClientAnimDescriptor g_aPlayer_death_anim_descriptors[6];
 extern int g_nLevel_freeze_players;
@@ -822,7 +818,7 @@ void SpawnPlayerGibVoiceEvent(CEntity* ent) {
 
 void CommitPlayerEntityRespawnState(CEntity* ent) {
     SpawnPlayerGibVoiceEvent(ent);
-    g_snapshotWriter.PlayerStateToClientEntityState(ent->playerState, &ent->number, 1);
+    g_playerMoveLocals.PlayerStateToClientEntityState(ent->playerState, &ent->number, 1);
     ent->deadFlag = 2;
     ent->modelIndex = 0;
     ent->takeDamage = 0;
@@ -855,7 +851,7 @@ void PlayerDie(CEntity* ent, CEntity* inflictor, CEntity* attacker) {
     if (ent->health <= ent->gibHealth) {
         SpawnPlayerGibVoiceEvent(ent);
         CPlayerState* ps = ent->playerState;
-        g_snapshotWriter.PlayerStateToClientEntityState(ps, &ent->number, 1);
+        g_playerMoveLocals.PlayerStateToClientEntityState(ps, &ent->number, 1);
         ps->latchedWeaponButtons = 0;
         ps->weaponButtons = 0;
         CLEAR(-1);
@@ -1201,11 +1197,11 @@ int RespawnClientEntity(CEntity* ent, int clientData) {
         ps->command.serverTime = g_flServer_game_time;
         g_clientMovementProcessor.ServerProcessClientMoveCommand(ent, &ps->command);
     }
-    g_snapshotWriter.PlayerStateToClientEntityState(ps, &ent->number, 1);
+    g_playerMoveLocals.PlayerStateToClientEntityState(ps, &ent->number, 1);
     COPY3(ent->origin, ps->origin);
     ent->LinkToWorld();
     UpdatePlayerTimersAndPowerups(ent);
-    g_snapshotWriter.PlayerStateToClientEntityState(ps, &ent->number, 1);
+    g_playerMoveLocals.PlayerStateToClientEntityState(ps, &ent->number, 1);
     if (ent->client && g_flIntermission_time)
         RespawnPlayerAtIntermissionCamera(ent->client);
     return 1;

@@ -1,4 +1,5 @@
 #include "network_schedule.h"
+#include "entity_delta.h"
 
 extern "C" {
 extern ShineEngineHost* g_pEngineHost;
@@ -23,7 +24,6 @@ struct CUserCmd {
 
 typedef char UserCmdSize[(sizeof(CUserCmd) == 16) ? 1 : -1];
 
-struct EntityDeltaState;
 struct PlayerDeltaState;
 
 // Local method declarations for the network message receiver. The readers
@@ -103,24 +103,6 @@ struct NetObjectMask {
     int uses;
 };
 
-struct NetTrajectory {
-    int type;
-    float time, duration, base[3], delta[3], gravity;
-};
-
-// Local layouts for the field tables and the full baseline copies.
-struct EntityDeltaState {
-    int number;
-    float origin2[3], angles2[3];
-    int clefIndex, renderFx, color, solid;
-    float time, time2;
-    int type, flags;
-    NetTrajectory position, rotation;
-    unsigned char groupEffects[8], model, model2, effects, boneEffects;
-    unsigned char spawnCount, weapon, weaponSwitch, loopSound, lightStyle;
-    int event, eventParm, groundObject, powerupBits;
-};
-
 // The baseline copy includes all four action slots and eight bone overrides.
 struct PlayerActionSlot {
     int action, currentFrame, nextFrame;
@@ -193,7 +175,6 @@ struct PlayerDeltaState {
     float weights[24], directions[24][3], times[24];
 };
 
-typedef char EntityDeltaSize[(sizeof(EntityDeltaState) == 176) ? 1 : -1];
 typedef char PlayerDeltaSize[(sizeof(PlayerDeltaState) == 1660) ? 1 : -1];
 
 extern "C" {

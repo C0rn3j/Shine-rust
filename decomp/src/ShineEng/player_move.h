@@ -20,7 +20,8 @@ struct CPlayerMove {
 
 struct CPlayerMoveLocals {
     void RegisterVariablesOnce_1011e730();
-    void* field00;
+    void PlayerStateToClientEntityState(CPlayerState*, void*, int);
+    int variablesRegistered;
     CPlayerMove* pm;
     Vector3 forward, right, up;
     float frameTime, dt;

@@ -10,6 +10,7 @@ struct ClientObjectTransform {
 
 // Snapshot object, including the client-side pose and attachment state.
 struct CCObject {
+    void ClientPlayPlayerModelSound(int, int, int);
     void EffectEntityAssignEffectorFromMedia(int, int, int);
     void QueueClientFrameMediaObject(int);
     void ClientEmitEntitySpriteEffect(int);
@@ -19,18 +20,26 @@ struct CCObject {
     float origin2[6];
     int storedEffector;
     unsigned renderFlags;
-    unsigned char fields24[0x70 - 0x24];
+    int field24, packedBounds, fields2c[2], kind, effects, trajectory;
+    float positionStart, positionDuration, positionBase[3], positionDelta[3], gravity;
+    int angleTrajectory;
+    float angleStart, angleDuration;
     float angleBase[3];
     unsigned char fields7c[0x94 - 0x7c];
     unsigned char modelIndex, model2, modelEffect, boneEffect, spawnCount, weapon;
-    unsigned char fields9a[0xac - 0x9a];
+    unsigned char fields9a[6];
+    int eventId, eventParam, fielda8;
     unsigned powerups;
-    unsigned char fieldsb0[0x160 - 0xb0];
+    unsigned char fieldsb0[0xd8 - 0xb0];
+    int nextPackedBounds;
+    unsigned char fieldsdc[0x160 - 0xdc];
     ClientObjectTransform transform;
     float angles[3];
     CSmdModelAnimState anim;
     CSmdBoneRotationOverride boneOverrides[8];
-    unsigned char fields350[0x384 - 0x350];
+    unsigned char fields350[0x36c - 0x350];
+    float pickupTime, painTime;
+    int field374, painToggle, fields37c[2];
     float legsAngles[3], previousOrigin[3], velocity[3], previousTime;
     unsigned animFlags;
     unsigned char valid, interpolate, weaponBone, weaponModel;
@@ -86,6 +95,8 @@ void ClientSelectLocomotionAnimation(CCObject*);
 void ClientUpdateDeathCameraAngles(CCObject*);
 void ClientOnDeathAnimComplete(CCObject*);
 void ClientStartPlayerDeathAnimation(CCObject*, int deathType);
+void ClientStartObjectDeathAnimation(CCObject*, int deathType);
+void __fastcall ClientUpdatePlayerModelAnimation(CCObject*);
 }
 
 #endif

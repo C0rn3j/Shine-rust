@@ -1,4 +1,4 @@
-#include "entity_client.h"
+#include "player_move.h"
 #include "item_defs.h"
 #include "server_trace.h"
 #include "world_events.h"
@@ -6,9 +6,6 @@
 #include "network_schedule.h"
 #include "server_services.h"
 
-struct PlayerSnapshotWriter {
-    void PlayerStateToClientEntityState(CPlayerState*, void*, int);
-};
 struct PlayerLocalizer {
     char* Token(char*);
 };
@@ -44,7 +41,6 @@ double __cdecl sqrt(double);
 double __cdecl fabs(double);
 #pragma intrinsic(strcpy, strcat, sqrt, fabs)
 
-extern PlayerSnapshotWriter g_snapshotWriter;
 extern CWorldEventHeap g_Ideal_ai_event_heap;
 extern int g_nLevel_freeze_players, g_nMeans_of_death;
 extern float g_flServer_game_time, g_flIntermission_time;
@@ -455,7 +451,7 @@ void UpdatePlayerTimersAndPowerups(CEntity* ent) {
     else ps->stats[0] = (short)ent->health;
     UpdatePlayerWaterAndHazardDamage(ent);
     UpdatePlayerDamageFeedback(ent);
-    g_snapshotWriter.PlayerStateToClientEntityState(ps, &ent->number, 1);
+    g_playerMoveLocals.PlayerStateToClientEntityState(ps, &ent->number, 1);
     COPY3(ps->origin, ent->origin);
     ps->organState = ent->GetEntityOrganStateFlags();
     if (ent->modelIndex) ent->modelIndex2 = ent->modelIndex;

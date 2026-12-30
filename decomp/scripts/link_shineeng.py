@@ -114,8 +114,31 @@ def link_unit(image, unit, known, guards):
 
 
 def link_import_thunks(image, known, imports):
-    # i386 import-library jump entries in the CRT contribution. The operand
-    # of each FF /4 absolute indirect jump is the address of its IAT slot.
+    # Each i386 import-library jump uses the absolute address of its IAT slot.
+    def jump(rva, dll, name):
+        image.place(rva, struct.pack("<BBI", 0xff, 0x25, imports[dll, name]))
+        image.sites.add(pe.BASE + rva + 2)
+
+    # The executable and AVI wrappers use ordinary calls to import thunks.
+    # VideoForWindowsVersion is the sole MSVFW32 ordinal used by the DLL.
+    wrappers = {}
+    for symbol, address in known.items():
+        if not symbol.startswith(("_EXEget_", "_AVI", "_VideoForWindowsVersion@")):
+            continue
+        name = symbol[1:].split("@")[0]
+        dll = "Shine.exe" if name.startswith("EXEget_") else "AVIFIL32.dll"
+        if name == "VideoForWindowsVersion":
+            dll, name = "MSVFW32.dll", "#2"
+        rva = address - pe.BASE
+        if rva in wrappers:
+            raise ValueError(f"Duplicate import jump at {rva:#x}")
+        wrappers[rva] = dll, name
+    expected = set(range(0x14c470, 0x14c47c, 6)) | set(range(0x14c7b0, 0x14c834, 6))
+    if wrappers.keys() != expected:
+        raise ValueError("Unexpected executable or AVI import jumps")
+    for rva, (dll, name) in wrappers.items():
+        jump(rva, dll, name)
+
     crt = {
         0x150990: "_ftol", 0x1509b2: "__CxxFrameHandler", 0x1509b8: "_CxxThrowException",
         0x150ba4: "_purecall", 0x150baa: "_CIpow", 0x150be4: "_except_handler3",
@@ -127,8 +150,7 @@ def link_import_thunks(image, known, imports):
         if name == "_CxxThrowException":
             symbol += "@8"
         bind(known, symbol, pe.BASE + rva)
-        image.place(rva, struct.pack("<BBI", 0xff, 0x25, imports["MSVCRT.dll", name]))
-        image.sites.add(pe.BASE + rva + 2)
+        jump(rva, "MSVCRT.dll", name)
 
 
 def link(config, layout, root=DECOMP_ROOT):

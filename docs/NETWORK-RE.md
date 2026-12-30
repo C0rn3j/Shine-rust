@@ -747,13 +747,18 @@ per-client diagnostic series labeled reliable/unreliable messages or object
 messages when its display is enabled. This observation concerns graph display,
 not packet format or network behavior; see `HUD-RE.md`.
 
-The subsequent review found `ClientPredictPlayerStateFromCommands`
-(`0x10012ef0`), which initializes from snapshot state, replays eligible queued
-input commands, and accumulates prediction correction. It falls back to
-interpolating snapshot state under other conditions. These are static findings;
-prediction behavior has not been verified at runtime. See `CLIENT-OBJECT-RE.md`.
+The [server snapshot writer](../decomp/src/ShineEng/player_snapshot.cpp)
+(`1011e900`) optionally rounds both position and view angles to whole units,
+with ties away from zero. External events above 32 take precedence. Otherwise
+it copies the latest of two event slots and puts the low two sequence bits
+in bits 8–9 of the event ID.
 
-Static client-side snapshot review is indexed in `CLIENT-OBJECT-RE.md`.
+[Client prediction](../decomp/src/ShineEng/client_models.cpp) (`10012ef0`)
+replays up to 64 commands. It prefers the next snapshot when neither
+snapshot marks a teleport and keeps the local smoothing history across the
+copy. A demo, `cg_NoPredict` or movement flag `0x1000` selects interpolation
+instead. This behavior was checked statically.
+
 `ClientAdvanceSnapshotsForTime` (`0x1000e5c0`) reads available snapshots,
 stages the next, and transitions until client time falls between their times.
 `ClientInterpolateSnapshotObjectTransform` (`0x1000e9e0`) blends positions

@@ -113,11 +113,12 @@ struct EffectSprite {
     float start, duration, base[3], velocity[3];
     int fielda8;
     unsigned flags;
-    float angle, radius, position[3], fieldsc4[3];
+    float angle, radius, position[3], endPosition[3];
     EffectRGBA packed, altPacked;
     short handle, altHandle;
     int kind;
-    unsigned char fieldse0[0x134 - 0xe0];
+    float startWeight, endWeight, radiusRate;
+    float controlA[3], controlB[3], velocityA[3], velocityB[3], accelA[3], accelB[3];
 };
 struct EffectTrace {
     int fields00[2];
@@ -128,9 +129,11 @@ struct EffectMedia { int field00, handle, type; };
 struct EffectSnapshot { int header[19]; EffectPlayer player; };
 
 struct ClientEffects {
-    unsigned char fields00[0x11b8];
+    unsigned char fields00[0x11b4];
+    EffectSprite* freeSprites;
     EffectSprite *first, *last;
-    unsigned char fields11c0[0x2b45c - 0x11c0];
+    EffectSprite sprites[384];
+    unsigned char fields1dfc0[0x2b45c - 0x11c0 - sizeof(EffectSprite) * 384];
     EffectObject* view;
     unsigned char fields2b460[0x2b568 - 0x2b460];
     float lastFire, field2b56c, time;
@@ -144,6 +147,12 @@ struct ClientEffects {
     int playerId;
 
     void ClientCalculateCenteredViewport();
+    void ClientInitializeSpriteObjectPool();
+    EffectSprite* ClientAllocateSpriteObject();
+    int ClientMediaCollectVariantHandles(int, short*, int, int);
+    void ClientSpawnVectorSpriteEffect(float*, float*, int);
+    void ClientSpawnGibFragment(float*, float*, int, int);
+    void ClientSpawnPlayerGibs(float*, int);
     void ClientUpdateCurvedSpriteEffect(EffectSprite*);
     void ClientFreeSpriteObject(EffectSprite*);
     void ClientQueueSprite(unsigned*);

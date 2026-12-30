@@ -14,6 +14,24 @@ See [SLV format](file-formats/SLV.md) for `SObjects` lump storage and
 
 ## Original Engine (`ShineEng.dll`)
 
+### Map fields and spawn callbacks
+
+The [entity descriptors](../decomp/src/ShineEng/entity_descriptors.cpp)
+separate map input (`10175788`) from saved state (`10175990`). The map
+keys `angles`, `mangle` and `angle` share a destination; `angle` uses a
+different conversion. The save table switches to the player state for
+base 2 and lists `ps->origin` twice. In the mover table (`10179e88`),
+`sound`, `runsound` and `noise` all select the same field. The floor and
+real-lift arrays are identifiable by their keys and nearby class names;
+direct use of those two arrays remains unconfirmed.
+
+[Light and portal setup](../decomp/src/ShineEng/misc_spawn.cpp) uses two
+registered callbacks. `Spawn_light` (`1011e1b0`) installs `light_use` for
+styles 32 and above and broadcasts `|0|` or `|1|` according to spawn flag
+bit 0. `SpawnMiscPortalEntity` (`1011e500`) schedules `portal_think` for
+0.1 seconds later. `1011e430` checks the first matching destination's
+classname, rounds its position to whole units and copies its angles.
+
 ### Creation and class metadata
 
 The [factory registrations](../decomp/src/ShineEng/registration/) map names

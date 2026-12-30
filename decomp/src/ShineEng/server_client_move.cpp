@@ -21,10 +21,6 @@ static inline int IsTactical(const IdealServerRules* rules) {
     return rules->settings->tactical;
 }
 
-struct PlayerSnapshotWriter {
-    void PlayerStateToClientEntityState(CPlayerState*, void*, int);
-};
-
 struct EntityDeltaState;
 struct PlayerDeltaState;
 struct NetworkDelta : CNet {
@@ -50,7 +46,6 @@ extern double g_dEngine_frame_delta_sec;
 extern float g_flServer_game_time, g_flServer_sim_time, g_flIntermission_time;
 extern NetworkCvar g_cvar_sv_gravity, g_cvar_sv_Speed, g_cvar_sv_Inactivity, g_cvar_g_forceRespawn;
 extern CWorldEventHeap g_Ideal_ai_event_heap;
-extern PlayerSnapshotWriter g_snapshotWriter;
 extern void (__cdecl* g_pfnClient_init_callback)(CEntity*);
 extern int (__cdecl* g_pfnBot_spawn_callback)(CEntity*, int);
 extern void (__cdecl* g_pfnClient_disconnect_callback)(CEntity*);
@@ -274,7 +269,7 @@ void ClientMovementProcessor::ServerProcessClientMoveCommand(CEntity* ent, CUser
     g_playerMoveLocals.StepPlayerMovementSimulation(&pm);
     if (ps->eventSequence != firstEvent)
         ent->eventTime = g_flServer_sim_time;
-    g_snapshotWriter.PlayerStateToClientEntityState(ps, &ent->number, 1);
+    g_playerMoveLocals.PlayerStateToClientEntityState(ps, &ent->number, 1);
     if (!(ps->renderFlags & 0x8000))
         ps->field440 = 0;
     Copy3(ent->origin, ps->origin);

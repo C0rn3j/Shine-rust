@@ -122,8 +122,8 @@ struct CEntity : CShineObject {
     CSmdBoneRotationOverride boneOverrides[8];
 
     int number;
-    float origin2[3], aiDistanceLimit;
-    unsigned unknown2bc, unknown2c0;
+    float origin2[3];
+    union { float aiDistanceLimit; float portalAngles[3]; };
     int clefIndex, renderEffects, color;
     unsigned packedBounds, unknown2d4, unknown2d8;
     int tempEventType;

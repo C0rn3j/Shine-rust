@@ -27,6 +27,13 @@ in `ServerClipBoxTraceToAreaObjects`.
 
 ## Area queries and movement (static analysis)
 
+The [shared movement trace](../decomp/src/ShineEng/player_snapshot.cpp)
+(`1011e840`) interprets the ignored object number according to the active
+move context. Client prediction looks it up in the client object array and
+calls `100122d0`; the server indexes its entity array and calls `10059a80`.
+Both paths return the same 60-byte trace by value. `1011e730` registers
+25 movement, injury and VirtuSphere cvars once per movement context.
+
 The [server area tree](../decomp/src/ShineEng/server_trace.cpp) at `10059060`
 splits the longer horizontal axis at its midpoint, choosing Y on ties.
 It stops at depth four, giving 31 nodes with separate trigger and solid
