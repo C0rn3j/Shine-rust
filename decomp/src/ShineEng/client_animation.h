@@ -9,7 +9,16 @@ struct ClientObjectTransform {
 };
 
 // Snapshot object, including the client-side pose and attachment state.
+struct PlaybackEffector;
 struct CCObject {
+    void ClientEmitTrajectoryMediaTrail(float, int);
+    void ClientUpdateTrajectoryTrailEffects(float);
+    void EffectEntityAssignEffector(int, int, int);
+    void EffectEntityAssignStoredEffector(int);
+    void EffectEntityReleaseEffector();
+    void EffectEntityUpdateEffector(int);
+    void UpdateClientEntityEffectorAndSound(int);
+    void ClientDispatchChangedSnapshotEvent();
     void ClientPlayPlayerModelSound(int, int, int);
     void EffectEntityAssignEffectorFromMedia(int, int, int);
     void QueueClientFrameMediaObject(int);
@@ -27,7 +36,7 @@ struct CCObject {
     float angleBase[3];
     unsigned char fields7c[0x94 - 0x7c];
     unsigned char modelIndex, model2, modelEffect, boneEffect, spawnCount, weapon;
-    unsigned char fields9a[6];
+    unsigned char field9a, loopSound, lightStyle, fields9d[3];
     int eventId, eventParam, fielda8;
     unsigned powerups;
     unsigned char fieldsb0[0xd8 - 0xb0];
@@ -37,14 +46,20 @@ struct CCObject {
     float angles[3];
     CSmdModelAnimState anim;
     CSmdBoneRotationOverride boneOverrides[8];
-    unsigned char fields350[0x36c - 0x350];
+    int field350;
+    PlaybackEffector* effector;
+    int field358;
+    float effectStart, effectEnd, field364, trailTime;
     float pickupTime, painTime;
-    int field374, painToggle, fields37c[2];
+    int field374, painToggle, field37c, snapshotEvent;
     float legsAngles[3], previousOrigin[3], velocity[3], previousTime;
     unsigned animFlags;
     unsigned char valid, interpolate, weaponBone, weaponModel;
     short weaponId, pendingWeapon;
-    unsigned char fields3b8[0x400 - 0x3b8];
+    int field3b8, bounceCount, field3c0, fields3c4[2];
+    short effectorIndex, field3ce;
+    float bounce;
+    int collisionMark, markSize, bounceSound, fields3e0[8];
 };
 typedef char CheckClientObjectSize[sizeof(CCObject) == 0x400 ? 1 : -1];
 

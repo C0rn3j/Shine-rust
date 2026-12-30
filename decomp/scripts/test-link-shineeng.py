@@ -25,6 +25,15 @@ class LinkTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Bad handler"):
                 image.align_contribution(".text$x", rva, 10)
 
+    def test_thunk_alignment(self):
+        image = Image()
+        image.align_contribution("adjustor thunk", 0x135000, 11)
+        self.assertEqual(image.content[0x13500b:0x135010], b"\xcc" * 5)
+        self.assertEqual(sum(image.assigned), 5)
+        self.assertFalse(image.assigned[0x135010])
+        with self.assertRaisesRegex(ValueError, "Bad adjustor thunk"):
+            image.align_contribution("adjustor thunk", 0x135008, 8)
+
     def test_string_alignment(self):
         image = Image()
         image.place(0x169000, b"test\0")
@@ -113,7 +122,10 @@ class ReferenceTests(unittest.TestCase):
         image = Image()
         link_import_thunks(image, self.known.copy(), imports)
         self.assertEqual(len(image.sites), 35)
-        self.assertEqual(sum(image.assigned), 35 * 6)
+        self.assertEqual(sum(image.assigned), 35 * 6 + 4 + 12)
+        self.assertEqual(image.content[0x14c47c:0x14c480], b"\xcc" * 4)
+        self.assertEqual(image.content[0x14c834:0x14c840], b"\xcc" * 12)
+        self.assertFalse(image.assigned[0x150996])  # CRT code immediately follows _ftol.
         self.assertEqual(compare(image, self.original), 57762)
         image.sites.pop()
         with self.assertRaisesRegex(ValueError, "Missing HIGHLOW"):

@@ -42,13 +42,15 @@ class Image:
         return [(m.start(), m.end()) for m in re.finditer(b"\0+", self.assigned)]
 
     def align_contribution(self, kind, rva, size):
-        # VC6 aligns handler contributions with INT3 up to the virtual end
-        # of .text. The rest of the last file page is zero-filled separately.
+        # VC6 aligns the next code contribution with INT3 after handlers,
+        # adjustor thunks and contiguous groups of import-library jumps.
+        # The rest of the last file page is zero-filled separately.
         end = rva + size
-        if kind == ".text$x":
+        if kind in (".text$x", "adjustor thunk", "import jumps"):
             length, start, *_ = pe.SECTIONS[".text"]
-            if rva % 16 or rva < start or end > start + length:
-                raise ValueError(f"Bad handler contribution at {rva:#x}")
+            if size <= 0 or rva % 16 or rva < start or end > start + length:
+                label = "handler" if kind == ".text$x" else kind
+                raise ValueError(f"Bad {label} contribution at {rva:#x}")
             stop = min(pe.align(end, 16), start + length)
             fill = 0xcc
         elif kind.startswith(("??_C@", "_?functionName@")):
@@ -129,6 +131,8 @@ def link_unit(image, unit, known, guards):
             image.section(obj, weak, section, address, local, locations)
             if section != body and kinds[section] == ".text$x":
                 image.align_contribution(".text$x", address - pe.BASE, len(sections[section][0]))
+            elif section == body and fn["symbol"].startswith("??_E") and "@@W" in fn["symbol"]:
+                image.align_contribution("adjustor thunk", address - pe.BASE, len(sections[body][0]))
     for item in unit.get("data", []):
         sec, start = defined[item["symbol"]]
         address = int(item["va"], 16)
@@ -157,11 +161,14 @@ def link_import_thunks(image, known, imports):
         if rva in wrappers:
             raise ValueError(f"Duplicate import jump at {rva:#x}")
         wrappers[rva] = dll, name
-    expected = set(range(0x14c470, 0x14c47c, 6)) | set(range(0x14c7b0, 0x14c834, 6))
+    groups = (range(0x14c470, 0x14c47c, 6), range(0x14c7b0, 0x14c834, 6))
+    expected = {rva for group in groups for rva in group}
     if wrappers.keys() != expected:
         raise ValueError("Unexpected executable or AVI import jumps")
     for rva, (dll, name) in wrappers.items():
         jump(rva, dll, name)
+    for group in groups:
+        image.align_contribution("import jumps", group.start, len(group) * 6)
 
     crt = {
         0x150990: "_ftol", 0x1509b2: "__CxxFrameHandler", 0x1509b8: "_CxxThrowException",

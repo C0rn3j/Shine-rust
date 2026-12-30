@@ -547,7 +547,12 @@ to 0–5. It delta-encodes subsequent commands starting from a zero command.
 Prediction and the HUD read the same command history through
 `ClientInputGetUserCommand` (`0x1001d310`). The snapshot event names at
 `0x1016a000` cover IDs 32–88. The next bytes spell `LastEvent`, so ID 89
-has no string pointer.
+has no string pointer. The [event dispatcher](../decomp/src/ShineEng/client_event_playback.cpp)
+(`0x10008e40`) still accepts 89 for the debug name lookup. For ordinary
+objects, `0x10008dd0` compares the full event word with the previous one
+before clearing bits `0x300` for dispatch. A change to those bits can
+therefore replay the same event. Objects with a kind above 32 dispatch
+once until their stored event returns to 32 or below.
 
 `ClientAdjustServerTimeDelta` (`0x1001a410`) skips adjustment during demo
 playback. Errors over 500 ms reset the client clock; errors over 100 ms

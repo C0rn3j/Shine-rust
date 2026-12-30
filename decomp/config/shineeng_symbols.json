@@ -47324,17 +47324,17 @@
           "size": 8
         },
         {
-          "symbol": "$T3578",
+          "symbol": "$T3598",
           "va": "0x1015c7a0",
           "size": 12
         },
         {
-          "symbol": "$T3595",
+          "symbol": "$T3615",
           "va": "0x1015c7b0",
           "size": 24
         },
         {
-          "symbol": "$T3606",
+          "symbol": "$T3626",
           "va": "0x1015c7c8",
           "size": 12
         },
@@ -78574,6 +78574,889 @@
           "symbol": "??_C@_05JKGE@?$CFs?5?$CFs?$AA@",
           "va": "0x101756c0",
           "size": 6
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/ui_control_extra.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "UIWrapTextToSharedLineBuffer",
+          "va": "0x10045250",
+          "end_va": "0x10045507",
+          "symbol": "?WrapText@@YAPAPADPBDHPAHH@Z"
+        },
+        {
+          "name": "UILabel::UILabelRebuildTextLayout",
+          "va": "0x1003cb60",
+          "end_va": "0x1003cf12",
+          "symbol": "?Rebuild@UILabel@@QAEXXZ"
+        },
+        {
+          "name": "UITextImageControl::UITextImageControlUpdateLayout",
+          "va": "0x1003d250",
+          "end_va": "0x1003d52a",
+          "symbol": "?Layout@UITextImageControl@@QAEXXZ"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "??_C@_04JDHC@Test?$AA@",
+          "va": "0x10172680",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_01FCOA@?5?$AA@",
+          "va": "0x1017267c",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_01PFH@A?$AA@",
+          "va": "0x10170854",
+          "size": 2
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/waypoint_build.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CReferenceMap::AddNavigationWaypointNode",
+          "va": "0x100fd2c0",
+          "end_va": "0x100fd592",
+          "symbol": "?AddNavigationWaypointNode@CReferenceMap@@QAEHPAMPAPAUCEntity@@PAU2@H0@Z",
+          "eh": {
+            "code": "0x10154850",
+            "data": "0x10164a98"
+          }
+        },
+        {
+          "name": "CReferenceMap::LinkDenseEnvironmentWaypoints",
+          "va": "0x100fe550",
+          "end_va": "0x100fe858",
+          "symbol": "?LinkDenseEnvironmentWaypoints@CReferenceMap@@QAEXXZ"
+        },
+        {
+          "name": "CReferenceMap::DumpWaypointGraphToFile",
+          "va": "0x100fe860",
+          "end_va": "0x100fee1f",
+          "symbol": "?DumpWaypointGraphToFile@CReferenceMap@@QAEXPAD@Z",
+          "eh": {
+            "code": "0x10154870",
+            "data": "0x10164ac0"
+          }
+        },
+        {
+          "name": "CReferenceMap::ParseWaypointReferenceMapEntities",
+          "va": "0x10100050",
+          "end_va": "0x101003ea",
+          "symbol": "?ParseWaypointReferenceMapEntities@CReferenceMap@@QAEXPAD@Z",
+          "eh": {
+            "code": "0x101548b0",
+            "data": "0x10164c00"
+          }
+        },
+        {
+          "name": "CReferenceMap::RebuildWaypointReferenceMap",
+          "va": "0x101004f0",
+          "end_va": "0x10100857",
+          "symbol": "?RebuildWaypointReferenceMap@CReferenceMap@@QAEXXZ",
+          "eh": {
+            "code": "0x101548f0",
+            "data": "0x10164ce8"
+          }
+        },
+        {
+          "name": "TraceNavigationStepAgainstObjects",
+          "va": "0x10100df0",
+          "end_va": "0x101013dd",
+          "symbol": "?TraceNavigationStepAgainstObjects@@YA_NPAM0@Z"
+        },
+        {
+          "name": "CReferenceMap::CreateLadderWaypointsForBounds",
+          "va": "0x10102450",
+          "end_va": "0x10102820",
+          "symbol": "?CreateLadderWaypointsForBounds@CReferenceMap@@QAEXPAM0@Z"
+        },
+        {
+          "name": "TraceNavigationStepAndSlope",
+          "va": "0x10103110",
+          "end_va": "0x1010344c",
+          "symbol": "?TraceNavigationStepAndSlope@@YA_NPAM00@Z"
+        },
+        {
+          "name": "CReferenceMap::QueryAreaAttachedEntitiesChain",
+          "va": "0x10103450",
+          "end_va": "0x10103526",
+          "symbol": "?QueryAreaAttachedEntitiesChain@CReferenceMap@@QAEPAUCEntity@@PAM0PAU2@@Z"
+        },
+        {
+          "name": "CReferenceMap::CheckWaypointLinkTraversable",
+          "va": "0x10105070",
+          "end_va": "0x1010541c",
+          "symbol": "?CheckWaypointLinkTraversable@CReferenceMap@@QAE_NPAUCWaypointNode@@0HH@Z"
+        },
+        {
+          "name": "CReferenceMap::CheckMoverWaypointLinkTraversable",
+          "va": "0x10105460",
+          "end_va": "0x101057ff",
+          "symbol": "?CheckMoverWaypointLinkTraversable@CReferenceMap@@QAE_NPAUCWaypointNode@@0@Z"
+        },
+        {
+          "name": "InsertSortedWaypointSearchCandidate",
+          "va": "0x10105800",
+          "end_va": "0x101059f4",
+          "symbol": "?InsertSortedWaypointSearchCandidate@@YAXPAUCWaypointNode@@HHPAMM@Z"
+        }
+      ],
+      "data": [
+        {
+          "symbol": "_?functionName@?1??DumpWaypointGraphToFile@CReferenceMap@@QAEXPAD@Z@4QBDB",
+          "va": "0x1015b7b0",
+          "size": 26
+        },
+        {
+          "symbol": "_?functionName@?1??ParseWaypointReferenceMapEntities@CReferenceMap@@QAEXPAD@Z@4QBDB",
+          "va": "0x1015b808",
+          "size": 45
+        },
+        {
+          "symbol": "_?functionName@?1??RebuildWaypointReferenceMap@CReferenceMap@@QAEXXZ@4QBDB",
+          "va": "0x1015b850",
+          "size": 26
+        },
+        {
+          "symbol": "__real@8@3ff9fdf3b645a1cac000",
+          "va": "0x10156628",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_0CL@ODLJ@CReferenceMap?3?5name?5of?5map?5file?5@",
+          "va": "0x10185e2c",
+          "size": 43
+        },
+        {
+          "symbol": "??_C@_01LLF@w?$AA@",
+          "va": "0x1016c56c",
+          "size": 2
+        },
+        {
+          "symbol": "??_C@_0BI@FDOA@map?5file?5?$CFs?5not?5saved?$CB?6?$AA@",
+          "va": "0x10185e14",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_02JKGD@?$HL?6?$AA@",
+          "va": "0x101767f4",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0BL@KBIP@?7?$CCclassname?$CC?5?$CCworldspawn?$CC?6?$AA@",
+          "va": "0x10185df8",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0CG@HNOP@?1?1?5reference?5map?5for?5Shine?5level@",
+          "va": "0x10185dd0",
+          "size": 38
+        },
+        {
+          "symbol": "??_C@_0BD@BDFO@?1?1?5Is?5created?5?$CFs?5?5?$AA@",
+          "va": "0x10185dbc",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_04BMBJ@?$CFs?4?6?$AA@",
+          "va": "0x10185db4",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0CA@CMNC@?1?1?5?$CFi?5reference?5points?5created?6?$AA@",
+          "va": "0x10185d94",
+          "size": 32
+        },
+        {
+          "symbol": "??_C@_0CC@MPH@?1?1?5?$CFi?5reference?5clusters?5created@",
+          "va": "0x10185d70",
+          "size": 34
+        },
+        {
+          "symbol": "??_C@_0BC@IKIN@?1?1?5NJumpPoi?5?$DN?5?$CFi?6?$AA@",
+          "va": "0x10185d5c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0CF@OFDB@?1?1_____Clusters?5by?5NOfPoint?3____@",
+          "va": "0x10185d34",
+          "size": 37
+        },
+        {
+          "symbol": "??_C@_03KCGN@?$CF5i?$AA@",
+          "va": "0x10185d30",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_03GGHG@?6?1?1?$AA@",
+          "va": "0x10185d2c",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_04MPA@?6?1?1?6?$AA@",
+          "va": "0x10185d24",
+          "size": 5
+        },
+        {
+          "symbol": "??_C@_0CL@OIBA@?1?1_____Clusters?5by?5NOfNeiCluster@",
+          "va": "0x10185cf8",
+          "size": 43
+        },
+        {
+          "symbol": "??_C@_03LEMH@?$CF4i?$AA@",
+          "va": "0x10185cf4",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0CK@NKJ@?1?1_____Isolated?5clusters?5by?5size@",
+          "va": "0x10185cc8",
+          "size": 42
+        },
+        {
+          "symbol": "??_C@_0BI@PEPJ@?7?$CCinitMaxClients?$CC?5?$CC?$CFi?$CC?6?$AA@",
+          "va": "0x10185cb0",
+          "size": 24
+        },
+        {
+          "symbol": "??_C@_0M@DIAG@?7?$CC?$CFs?$CC?5?$CC?$CFf?$CC?6?$AA@",
+          "va": "0x10185ca4",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_02ONJM@?$HN?6?$AA@",
+          "va": "0x101767f0",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_0DJ@BKNL@?1?1?5special?5entities?5for?5right?5po@",
+          "va": "0x10185c68",
+          "size": 57
+        },
+        {
+          "symbol": "??_C@_0CF@GJJP@?6?$HL?6?7?$CCclassname?$CC?5?$CCworldminmaxmark@",
+          "va": "0x10185c40",
+          "size": 37
+        },
+        {
+          "symbol": "??_C@_0BM@JEGK@?7?$CCorigin?$CC?5?$CC?$CF?42f?5?$CF?42f?5?$CF?42f?$CC?6?$AA@",
+          "va": "0x10185c24",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_02DILL@?$CFs?$AA@",
+          "va": "0x101696b8",
+          "size": 3
+        },
+        {
+          "symbol": "??_C@_08DDNP@refpoint?$AA@",
+          "va": "0x10185f28",
+          "size": 9
+        },
+        {
+          "symbol": "??_C@_0O@EGCM@ERROR?$CB?$CB?$CB?5?5?$CFi?6?$AA@",
+          "va": "0x10185f18",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0BA@JIOC@refpointcluster?$AA@",
+          "va": "0x10185f08",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0L@LME@worldspawn?$AA@",
+          "va": "0x10170f34",
+          "size": 11
+        },
+        {
+          "symbol": "??_C@_0O@LOEI@?$CFs?5at?5line?5?$CFi?$AA@",
+          "va": "0x1016e624",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0CE@PNBN@?9?9?9Beginning?5of?5calculations?3?$CFs?9@",
+          "va": "0x10186038",
+          "size": 36
+        },
+        {
+          "symbol": "??_C@_0BF@MJGK@Ref_Map?4mfReset?4?4?4?5?6?$AA@",
+          "va": "0x10186020",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BP@JEEF@Ref_Map?4mfCreateRefPoints?4?4?4?5?6?$AA@",
+          "va": "0x10186000",
+          "size": 31
+        },
+        {
+          "symbol": "??_C@_0BM@PGP@Ref_Map?4mfCheckLadders?4?4?4?5?6?$AA@",
+          "va": "0x10185fe4",
+          "size": 28
+        },
+        {
+          "symbol": "??_C@_0CB@PHMF@?4?4?4?$CFi?5Reference?5points?5created?5?6@",
+          "va": "0x10185fc0",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_0BH@NOEO@Ref_Map?4mfMakeNeis?4?4?4?5?$AA@",
+          "va": "0x10185fa8",
+          "size": 23
+        },
+        {
+          "symbol": "??_C@_0BL@GJPH@Ref_Map?4mfMakeClusters?4?4?4?5?$AA@",
+          "va": "0x10185f8c",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0BJ@GDNA@?4?4?4?$CFi?5clusters?5created?5?6?$AA@",
+          "va": "0x10185f70",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0BD@HBHK@?4?4?4?$CFi?5memory?5used?6?$AA@",
+          "va": "0x10185f5c",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0CF@KDGM@?9?9?9Completion?5of?5calculations?3?$CFs@",
+          "va": "0x10185f34",
+          "size": 37
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40049000000000000000",
+          "va": "0x1015abe8",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40039000000000000000",
+          "va": "0x10157e8c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffa8000000000000000",
+          "va": "0x1015ab18",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40078000000000000000",
+          "va": "0x101569fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40039000000000000000",
+          "va": "0x10159e10",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ff98000000000000000",
+          "va": "0x10156378",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c000000000000000",
+          "va": "0x10159f44",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4004c000000000000000",
+          "va": "0x10159a08",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@40028000000000000000",
+          "va": "0x101573b8",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40038000000000000000",
+          "va": "0x10156634",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40038800000000000000",
+          "va": "0x1015ac0c",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0FM@MJBC@F?3?2prejects?2shine2?2ShineDll?2Engi@",
+          "va": "0x10185a30",
+          "size": 92
+        },
+        {
+          "symbol": "__real@4@40058000000000000000",
+          "va": "0x10156368",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@40048ccccd0000000000",
+          "va": "0x1015ac00",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@40099ae1481eb8520000",
+          "va": "0x1015abfc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@40048000000000000000",
+          "va": "0x10156648",
+          "size": 4
+        }
+      ]
+    },
+    {
+      "source": "src/ShineEng/client_event_playback.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5",
+        "/GX"
+      ],
+      "functions": [
+        {
+          "name": "CClientGame::ClientAddDynamicLight",
+          "va": "0x100078a0",
+          "end_va": "0x10007906",
+          "symbol": "?ClientAddDynamicLight@ClientEffects@@QAEXPAMM0@Z"
+        },
+        {
+          "name": "ClientCreateTimedMediaEffect",
+          "va": "0x10007bb0",
+          "end_va": "0x10007cd4",
+          "symbol": "?ClientCreateTimedMediaEffect@PlaybackGame@@QAEPAUEffectSprite@@PAM0M0MMIH@Z"
+        },
+        {
+          "name": "ClientSpawnProjectileSmokeTrail",
+          "va": "0x10007ce0",
+          "end_va": "0x10007e4f",
+          "symbol": "?ClientSpawnProjectileSmokeTrail@@YAXPAUEffectObject@@PAUWeaponMedia@@@Z"
+        },
+        {
+          "name": "CCObject::ClientEmitTrajectoryMediaTrail",
+          "va": "0x10007e50",
+          "end_va": "0x10007f5c",
+          "symbol": "?ClientEmitTrajectoryMediaTrail@CCObject@@QAEXMH@Z"
+        },
+        {
+          "name": "CCObject::ClientUpdateTrajectoryTrailEffects",
+          "va": "0x10007f60",
+          "end_va": "0x1000818a",
+          "symbol": "?ClientUpdateTrajectoryTrailEffects@CCObject@@QAEXM@Z"
+        },
+        {
+          "name": "CCObject::EffectEntityAssignEffector",
+          "va": "0x10008190",
+          "end_va": "0x100082bd",
+          "symbol": "?EffectEntityAssignEffector@CCObject@@QAEXHHH@Z"
+        },
+        {
+          "name": "CCObject::EffectEntityAssignEffectorFromMedia",
+          "va": "0x100082c0",
+          "end_va": "0x10008343",
+          "symbol": "?EffectEntityAssignEffectorFromMedia@CCObject@@QAEXHHH@Z"
+        },
+        {
+          "name": "CCObject::EffectEntityAssignStoredEffector",
+          "va": "0x10008350",
+          "end_va": "0x1000836b",
+          "symbol": "?EffectEntityAssignStoredEffector@CCObject@@QAEXH@Z"
+        },
+        {
+          "name": "EffectEntityReleaseEffector",
+          "va": "0x10008370",
+          "end_va": "0x100083a1",
+          "symbol": "?EffectEntityReleaseEffector@CCObject@@QAEXXZ"
+        },
+        {
+          "name": "CCObject::EffectEntityUpdateEffector",
+          "va": "0x100083b0",
+          "end_va": "0x1000845a",
+          "symbol": "?EffectEntityUpdateEffector@CCObject@@QAEXH@Z"
+        },
+        {
+          "name": "CCObject::UpdateClientEntityEffectorAndSound",
+          "va": "0x10008460",
+          "end_va": "0x10008859",
+          "symbol": "?UpdateClientEntityEffectorAndSound@CCObject@@QAEXH@Z"
+        },
+        {
+          "name": "ClientUpdateScheduledThunderSounds",
+          "va": "0x10008860",
+          "end_va": "0x100089c1",
+          "symbol": "?ClientUpdateScheduledThunderSounds@PlaybackGame@@QAEXXZ"
+        },
+        {
+          "name": "ClientUpdateScheduledThunderSoundsThunk",
+          "va": "0x100089d0",
+          "end_va": "0x100089d5",
+          "symbol": "?UpdateThunder@PlaybackGame@@QAEXXZ"
+        },
+        {
+          "name": "CClientGame::ClientPlayEntitySoundByMediaId",
+          "va": "0x10008a20",
+          "end_va": "0x10008a82",
+          "symbol": "?ClientPlaySound@ClientEffects@@QAEXHHHH@Z"
+        },
+        {
+          "name": "ClientPlayEntitySoundByIndex",
+          "va": "0x10008a90",
+          "end_va": "0x10008b53",
+          "symbol": "?ClientPlayEntitySoundByIndex@PlaybackGame@@QAEXHHHH@Z"
+        },
+        {
+          "name": "CClientGame::ClientPlayGlobalSoundByMediaId",
+          "va": "0x10008b60",
+          "end_va": "0x10008ba4",
+          "symbol": "?ClientPlayGlobalSoundByMediaId@PlaybackGame@@QAEXHHH@Z"
+        },
+        {
+          "name": "ClientObjectObservedPartial::ClientPlayPlayerModelSound",
+          "va": "0x10008bb0",
+          "end_va": "0x10008d89",
+          "symbol": "?ClientPlayPlayerModelSound@CCObject@@QAEXHHH@Z"
+        },
+        {
+          "name": "ClientPlayGlobalSoundByIndex",
+          "va": "0x10008d90",
+          "end_va": "0x10008dc9",
+          "symbol": "?ClientPlayGlobalSoundByIndex@PlaybackGame@@QAEXHHH@Z"
+        },
+        {
+          "name": "ClientDispatchChangedSnapshotEvent",
+          "va": "0x10008dd0",
+          "end_va": "0x10008e3e",
+          "symbol": "?ClientDispatchChangedSnapshotEvent@CCObject@@QAEXXZ"
+        },
+        {
+          "name": "CClientGame::ClientDispatchSnapshotEvent",
+          "va": "0x10008e40",
+          "end_va": "0x10009e84",
+          "symbol": "?ClientDispatchSnapshotEvent@ClientModels@@QAEXPAUCCObject@@PAM@Z"
+        },
+        {
+          "name": "ClientClearWeaponMediaCache",
+          "va": "0x10009e90",
+          "end_va": "0x10009eaf",
+          "symbol": "?ClientClearWeaponMediaCache@@YAXXZ"
+        },
+        {
+          "name": "ClientFindWeaponByCachedMedia",
+          "va": "0x10009eb0",
+          "end_va": "0x10009f00",
+          "symbol": "?ClientFindWeaponByCachedMedia@ClientModels@@QAEPAUCItemDef@@H@Z"
+        },
+        {
+          "name": "CClientGame::ClientSelectWeaponAndNotify",
+          "va": "0x10009f00",
+          "end_va": "0x1000a036",
+          "symbol": "?ClientSelectWeaponAndNotify@PickupGame@@QAEXH@Z",
+          "eh": {
+            "code": "0x10150e30",
+            "data": "0x1015d010"
+          }
+        }
+      ],
+      "data": [
+        {
+          "symbol": "__real@8@3ffe8000000000000000",
+          "va": "0x10156390",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4002a000000000000000",
+          "va": "0x101563f4",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@00000000000000000000",
+          "va": "0x101563fc",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3fff8000000000000000",
+          "va": "0x10156400",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffbccccccccccccd000",
+          "va": "0x10156418",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3fff8000000000000000",
+          "va": "0x10156420",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@4007b400000000000000",
+          "va": "0x10156430",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ff08001000000000000",
+          "va": "0x10156438",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffacccccd0000000000",
+          "va": "0x1015643c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffd8000000000000000",
+          "va": "0x10156440",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffc99999a0000000000",
+          "va": "0x10156444",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffaf5c28f0000000000",
+          "va": "0x10156448",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ff78080810000000000",
+          "va": "0x1015644c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006ff00000000000000",
+          "va": "0x10156450",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@3ffe8000000000000000",
+          "va": "0x10156454",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@3ffcccccccccccccd000",
+          "va": "0x10156458",
+          "size": 8
+        },
+        {
+          "symbol": "__real@8@3ff5c49ba5e353f7d000",
+          "va": "0x10156460",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@4005f000000000000000",
+          "va": "0x10156468",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4003a000000000000000",
+          "va": "0x1015646c",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4006c800000000000000",
+          "va": "0x10156470",
+          "size": 4
+        },
+        {
+          "symbol": "__real@4@4001e000000000000000",
+          "va": "0x10156474",
+          "size": 4
+        },
+        {
+          "symbol": "__real@8@4002a000000000000000",
+          "va": "0x10156478",
+          "size": 8
+        },
+        {
+          "symbol": "__real@4@3ff8b401680000000000",
+          "va": "0x10156480",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0DH@BNFK@Assert?3?5Shine?5fatal?5error?5?$DM?$CFs?$DO?4?5@",
+          "va": "0x10169f0c",
+          "size": 55
+        },
+        {
+          "symbol": "??_C@_03ENLP@obj?$AA@",
+          "va": "0x10169f44",
+          "size": 4
+        },
+        {
+          "symbol": "??_C@_0ED@IHMA@F?3?2prejects?2shine2?2ShineDll?2engi@",
+          "va": "0x10169f48",
+          "size": 67
+        },
+        {
+          "symbol": "??_C@_0BJ@OOOB@Effector?5?8?$CFs?8?5not?5found?6?$AA@",
+          "va": "0x10169f8c",
+          "size": 25
+        },
+        {
+          "symbol": "??_C@_0CB@FMFL@Media?9?$DOMediaType?5?$DN?$DN?5eMT_Effector@",
+          "va": "0x10169fa8",
+          "size": 33
+        },
+        {
+          "symbol": "??_C@_05GIII@Media?$AA@",
+          "va": "0x10169fcc",
+          "size": 6
+        },
+        {
+          "symbol": "??_C@_0CK@JNEC@Sound?5for?5ind?3?5?$CFs?0?5obj?3?5?$CFi?5at?5?$CI?$CF@",
+          "va": "0x1016a3cc",
+          "size": 42
+        },
+        {
+          "symbol": "??_C@_0BA@ODHD@player?1default?1?$AA@",
+          "va": "0x1016a3f8",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BB@NJFN@players?1paul?4smd?$AA@",
+          "va": "0x1016a408",
+          "size": 17
+        },
+        {
+          "symbol": "??_C@_0BD@NAIL@players?1fatman?4smd?$AA@",
+          "va": "0x1016a41c",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0BF@OCJC@players?1Rock_Ray?4smd?$AA@",
+          "va": "0x1016a430",
+          "size": 21
+        },
+        {
+          "symbol": "??_C@_0BE@BNGO@players?1kc_301f?4smd?$AA@",
+          "va": "0x1016a448",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0M@LMIN@player?1cat?1?$AA@",
+          "va": "0x1016a45c",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BA@HNCL@players?1cat?4smd?$AA@",
+          "va": "0x1016a468",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BE@BFEG@players?1RD_600M?4smd?$AA@",
+          "va": "0x1016a478",
+          "size": 20
+        },
+        {
+          "symbol": "??_C@_0O@HGOI@player?1lr300?1?$AA@",
+          "va": "0x1016a48c",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_0BC@IMJL@players?1lr300?4smd?$AA@",
+          "va": "0x1016a49c",
+          "size": 18
+        },
+        {
+          "symbol": "??_C@_0P@JGLE@player?1baster?1?$AA@",
+          "va": "0x1016a4b0",
+          "size": 15
+        },
+        {
+          "symbol": "??_C@_0BD@HBED@players?1baster?4smd?$AA@",
+          "va": "0x1016a4c0",
+          "size": 19
+        },
+        {
+          "symbol": "??_C@_0M@ECJE@player?1ron?1?$AA@",
+          "va": "0x1016a4d4",
+          "size": 12
+        },
+        {
+          "symbol": "??_C@_0BA@CJBA@players?1ron?4smd?$AA@",
+          "va": "0x1016a4e0",
+          "size": 16
+        },
+        {
+          "symbol": "??_C@_0BL@NIDL@Unknown?5SnapEvent?5type?5?$CFd?6?$AA@",
+          "va": "0x1016a4f0",
+          "size": 27
+        },
+        {
+          "symbol": "??_C@_0O@MOKJ@players?1lr300?$AA@",
+          "va": "0x1016a50c",
+          "size": 14
+        },
+        {
+          "symbol": "??_C@_09CNLH@BarrelEnd?$AA@",
+          "va": "0x1016a51c",
+          "size": 10
+        },
+        {
+          "symbol": "??_C@_0EC@HMAH@F?3?2prejects?2shine2?2ShineDll?2engi@",
+          "va": "0x1016a528",
+          "size": 66
+        },
+        {
+          "symbol": "??_C@_0CH@NBHI@Event?3?5?$CFi?5?$CI?$CFs?$CJ?0?5obj?3?5?$CFi?5at?5?$CI?$CFd?5?$CF@",
+          "va": "0x1016a56c",
+          "size": 39
+        },
+        {
+          "symbol": "??_C@_07PCHH@Unknown?$AA@",
+          "va": "0x1016a594",
+          "size": 8
+        },
+        {
+          "symbol": "??_C@_03HHKO@?$CFs?6?$AA@",
+          "va": "0x1016a5d8",
+          "size": 4
         }
       ]
     }

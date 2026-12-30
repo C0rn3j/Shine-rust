@@ -421,6 +421,20 @@ Returns `true` only when all conditions hold:
 
 ## 12. Waypoint Graph & `BotMaps/*_rmp.map` Format
 
+The [graph builder](../decomp/src/ShineEng/waypoint_build.cpp) (`101004f0`)
+temporarily clears solidity on selected moving entities before generating
+world, ladder and pickup nodes. It records the environment node count,
+then restores eligible solid type 4 objects one at a time to build their
+own nodes and clusters. After restoring all saved solids it marks blocked
+points, recomputes cluster centers, adds special links and rebuilds the
+spatial grid.
+
+`CheckWaypointLinkTraversable` (`10105070`) tests a cached endpoint pair
+first when caching is enabled. It searches other pairs if the cached
+indices or distances fail. The vertical difference must lie strictly
+between −18 and 18; type 7 extends the upper bound to 32 at the source
+and the lower bound to −32 at the destination.
+
 The [node writer and parser](../decomp/src/ShineEng/waypoint_nodes.cpp)
 (`10108740`, `1010a530`) use numbered trigger names. The writer emits each
 trigger's target separately, but all four `trigger0targetname` through

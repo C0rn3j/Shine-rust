@@ -104,6 +104,13 @@ the parent has a container. `UpdateRange` (`100457e0`) sets the page step
 to the number of visible rows and selects the last page on overflow.
 When all lines fit, it dims the scrollbar and starts at row zero.
 
+[`WrapText`](../decomp/src/ShineEng/ui_control_extra.cpp) (`10045250`)
+returns pointers into a shared buffer overwritten by the next call.
+It measures `\t` followed by a positive decimal number as an absolute tab
+position and skips `\b` and `\c` formatting up to `|`. On overflow it
+breaks at the last space. With no space it copies up to the overflowing
+character and resumes **after** it, dropping that character.
+
 The [scrollbar](../decomp/src/ShineEng/ui_label.cpp) starts dragging when
 the pointer lands inside the thumb (`0x1003dbb0`). A track click moves one
 unit for button 1 or one page for other buttons. `SetValue` (`0x1003d940`)

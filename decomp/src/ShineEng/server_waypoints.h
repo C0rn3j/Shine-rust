@@ -111,6 +111,8 @@ struct CWaypointNode : CShineObject {
     void WriteWaypointNodeDebugToFile(_iobuf*, char);
     void FixupWaypointNodeReferences(CReferenceMap*);
     void MarkBlockedWaypointEnvPoints();
+    void ComputeWaypointEnvironmentBounds();
+    void ApplyWaypointNodeKeyValues(CSObjectParser*);
     bool CheckPointNearWaypointCluster(float*, float);
     bool CheckWorldWaypointClusterMergeable(float*, CReferenceMap*);
     bool CheckObjectWaypointClusterMergeable(float*);
@@ -210,6 +212,9 @@ struct CReferenceMap {
     void LinkSingleWaypointToNearbyEntities(int);
     void BuildEnvironmentWaypointLinks(int);
     void BuildWaypointNavigationLinks(int);
+    void LinkDenseEnvironmentWaypoints();
+    void BuildWaypointClustersAndAdjacency(int);
+    void CreateItemPickupWaypoints();
     void AllocateWaypointGridScratchBuffer();
     void FreeWaypointGridScratchBuffer();
     CWaypointNode* FindNearestWaypointInGrid(const float*);
@@ -225,6 +230,8 @@ struct CReferenceMap {
     void BuildObjectEnvironmentWaypointLinks(int);
     void CreateLadderWaypointsForAllBrushes();
     void CreateLadderWaypointsForBounds(float*, float*);
+    void PlaceLadderWaypointColumn(float*, float*, float*, float, float);
+    bool CheckMoverWaypointLinkTraversable(CWaypointNode*, CWaypointNode*);
     void CreateTeleportAndJumpPadWaypoints();
     void LinkSpecialEntitiesToWaypoints();
     bool CheckWaypointLinkTraversable(CWaypointNode*, CWaypointNode*, int, int);
@@ -248,6 +255,7 @@ struct CReferenceMap {
 
 bool ShouldRejectWaypointBoxPlacement(float*, CEntity*, float*, float*);
 bool TraceNavigationStepAgainstObjects(float*, float*);
+bool TraceNavigationStepAndSlope(float*, float*, float*);
 
 typedef char CheckWaypointTrajectory[sizeof(CBotTrajectorySample) == 80 ? 1 : -1];
 typedef char CheckWaypointScratch[sizeof(WaypointGridScratch) == 36 ? 1 : -1];
