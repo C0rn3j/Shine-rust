@@ -576,12 +576,12 @@ and byte order, malformed inputs and other handshake paths remain open.
 
 | Address | Ghidra function | Evidence / qualification |
 |---|---|---|
-| `10001070` | `NetworkMessageWriteBits` | Writes low bits LSB-first. Checks at least four bytes of remaining capacity before writing regardless of width; signed-width/error quirks need an oracle. |
+| `10001070` | `NetworkMessageWriteBits` | Writes low bits LSB-first. Requires four free bytes before validating the width. Outside width 32, the positive-width warning uses `value > (1 << width)` or a negative value. The negative-width check shifts by `width - 1` before negating the width; x86 masks the shift count. |
 | `10001170` | `NetworkMessageWriteByte` | Named wrapper, underlying behavior requires detailed review. |
 | `10001190` | `NetworkMessageWrite16Bits` | Named wrapper, requires detailed review. |
 | `100011b0`, `100011d0` | `NetworkMessageWrite32Bits_*` | Two named wrappers, distinction requires review. |
 | `100011f0` | `NetworkMessageWriteString` | Writes NUL-terminated text, fatal check for length above `0x7ff`; a nonzero bit offset causes an additional `used` increment before writing. |
-| `10001340` | `NetworkMessageReadBits` | LSB-first, no internal bounds check; existing Ghidra analysis notes a peculiar signed-mode branch. Verify machine behavior before implementing. |
+| `10001340` | `NetworkMessageReadBits` | LSB-first, no internal bounds check. Negative widths request signed mode. If the high bit is set, the routine ORs in logical `!((1 << width) - 1)` after taking the absolute width. This leaves widths 1–31 unsigned and sets bit 0 for width 32. See [the VC6 reconstruction](../decomp/src/ShineEng/net_msg.cpp); this is static evidence. |
 | `10001410`, `10001440`, `10001470` | `NetworkMessageReadSignedByte`, `ReadUnsignedByte`, `ReadSigned16` | Wrappers; byte reader has a bounds check, but do not assume all wrappers do. |
 | `100014a0`, `100014d0` | `NetworkMessageRead32`, `ReadFloat32` | Named wrappers; floating-point representation and failure paths need review. |
 | `10001510` | `NetworkMessageReadString` | Returns a shared static buffer, overwritten by subsequent calls; alignment adjustment and direct unchecked bit reads are important. |

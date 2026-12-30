@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "b18c7dade8b589ba194f0c85693b81c3ea9466e6",
+  "revision": "8f64004f0a861fe9a580023a575bee737f84f1b3",
   "targets": [
     {
       "name": "RendOGL",
@@ -7957,11 +7957,11 @@
               "end_va": "0x1000116d",
               "orig_bytes": 253,
               "comp_bytes": 253,
-              "raw_matched_bytes": 236,
-              "masked_matched_bytes": 248,
+              "raw_matched_bytes": 241,
+              "masked_matched_bytes": 253,
               "reloc_bytes": 12,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "NetworkMessageWriteByte",
@@ -8076,12 +8076,12 @@
               "va": "0x10001340",
               "end_va": "0x10001401",
               "orig_bytes": 193,
-              "comp_bytes": 189,
-              "raw_matched_bytes": 61,
-              "masked_matched_bytes": 61,
+              "comp_bytes": 193,
+              "raw_matched_bytes": 193,
+              "masked_matched_bytes": 193,
               "reloc_bytes": 0,
-              "exact": false,
-              "status": "diff"
+              "exact": true,
+              "status": "match"
             },
             {
               "name": "NetworkMessageReadSignedByte",

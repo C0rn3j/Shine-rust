@@ -15,7 +15,7 @@ Experimental 1:1 matching C++ reconstruction harness. Targets (each configured i
 | `ShineEng` | `Bin/ShineEng.dll` | `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70` |
 | `RendD3D8` | `NMG/HTT/Bin/RendD3D8.dll` | `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06` |
 
-Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 18/20 matched; `NetworkMessageWriteBits` and `NetworkMessageReadBits` are WIP) and `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP). Objects are built to `build/<Binary>/<unit>.obj`.
+Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 20/20 matched after relocation masking) and `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP). Objects are built to `build/<Binary>/<unit>.obj`.
 
 ## Layout
 

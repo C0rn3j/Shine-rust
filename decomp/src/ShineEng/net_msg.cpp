@@ -39,9 +39,8 @@ void CNet::NetworkMessageWriteBits(ShineSizeBuffer* msg, int value, int num_bits
     }
 
     if (num_bits != 32) {
-        if (num_bits > 0) {
-            if (value > (1 << num_bits) || value < 0)
-                g_nNetMsgRangeWarnings++;
+        if (num_bits > 0 && (value > (1 << num_bits) || value < 0)) {
+            g_nNetMsgRangeWarnings++;
         } else if (num_bits < 0) {
             int shift = num_bits - 1;
             if (value > (1 << shift) || value < (-1 << shift))
@@ -159,17 +158,19 @@ int CNet::NetworkMessageReadBits(ShineSizeBuffer* msg, int num_bits) {
         sgn = 0;
     }
 
-    while (nbits < num_bits) {
+    while (num_bits > nbits) {
         int bitOffset = msg->bit_offset;
         if (bitOffset == 0)
             msg->read_byte_position++;
         int get = 8 - bitOffset;
-        if (get > num_bits - nbits)
-            get = num_bits - nbits;
+        int left = num_bits - nbits;
+        if (get > left)
+            get = left;
+        int shift = nbits;
         int t = (msg->data[msg->read_byte_position - 1] >> bitOffset) & ((1 << get) - 1);
-        value |= (t << nbits);
         nbits += get;
         msg->bit_offset = (get + bitOffset) & 7;
+        value |= (t << shift);
     }
 
     if (sgn) {
