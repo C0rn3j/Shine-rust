@@ -78,28 +78,28 @@ struct OGLBatchElement {
 };
 
 void OGLRendererBase::SortAndRenderQueuedEffectors(int sort) {
-    OGLEffector* active = 0;
     for (int i = 0; i < g_nQueued_2d_fan_count; ++i) {
         OGLQueuedFan2D* fan = &OGLQueuedFan2D::queue[i];
-        Pair& pair = g_aRender_key_queue[g_render_key_queue_count++ & 0xffff];
-        pair.key = fan->effector->render_sort_key;
-        pair.element = (uint)fan;
+        uint idx = g_render_key_queue_count++ & 0xffff;
+        g_aRender_key_queue[idx].key = fan->effector->render_sort_key;
+        g_aRender_key_queue[idx].element = (uint)fan;
     }
     if (!g_render_key_queue_count) return;
     if (sort) SortRenderKeyPointerPairs(g_aRender_key_queue, g_render_key_queue_count);
+    OGLEffector* active = 0;
     uint previous = ~0u;
     for (i = 0; i < (int)g_render_key_queue_count; ++i) {
-        Pair* pair = &g_aRender_key_queue[i];
-        if (pair->key != previous) {
-            previous = pair->key;
-            OGLEffector* effect = g_effectorRegistry[(previous >> 7) & 0x7ff];
-            if (effect) {
+        uint key = g_aRender_key_queue[i].key;
+        if (key != previous) {
+            previous = key;
+            OGLEffector* effect = g_effectorRegistry[(key >> 7) & 0x7ff];
+            if (effect != active) {
                 if (active) EndEffectorRenderBuffers();
                 BeginEffectorRenderBuffers(effect);
                 active = effect;
             }
         }
-        ((OGLBatchElement*)pair->element)->AppendToBatch();
+        ((OGLBatchElement*)g_aRender_key_queue[i].element)->AppendToBatch();
     }
     if (active) EndEffectorRenderBuffers();
     ResetAndFlushEffectorRenderQueue();
