@@ -269,6 +269,7 @@ fn bot_progressive_body_blood_thresholds_and_reset() {
         dom_recent_cursor: 0,
         dom_active_point: None,
         dom_last_failed_point: None,
+        dom_stuck_count: 0,
         last_enemy_pos: None,
         last_enemy_lost_time: 0.0,
         ctf_defend_returning: false,
@@ -897,6 +898,7 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
         dom_recent_cursor: 0,
         dom_active_point: None,
         dom_last_failed_point: None,
+        dom_stuck_count: 0,
         last_enemy_pos: None,
         last_enemy_lost_time: 0.0,
         ctf_defend_returning: false,
@@ -2311,4 +2313,35 @@ fn requiem_bsod_retracted_bridge_is_not_traversed_and_live_func_door_up_blocks_l
     );
     map.lifts[lift_idx].phase = orig_phase;
     map.lifts[lift_idx].wait = orig_wait;
+}
+
+#[test]
+fn tmm_dom_start_waypoint_lookup_does_not_snap_through_wall_to_344() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+        return;
+    };
+    let data = std::path::Path::new(&data);
+    let mut map = load_slv_map("tmm_dom", &data.join("Maps"), Some(data), |_| None).unwrap();
+    map.spawn_bot_previews(data, &[], false, |_| None);
+
+    let feet = [-266.0f32, 1008.0, -112.0];
+    let eye = [feet[0], feet[1], feet[2] + 30.0];
+    let start_idx = super::super::sim::select_og_start_waypoint_index(
+        &map.bot_patrol_graph,
+        feet,
+        &|wp| {
+            let d = [wp[0] - eye[0], wp[1] - eye[1], wp[2] - eye[2]];
+            let dist = len3(d);
+            dist <= 1.0
+                || map
+                    .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                    .is_none()
+        },
+    )
+    .expect("start waypoint");
+    let chosen_id = map.bot_patrol_graph[start_idx].source_id;
+    assert_ne!(
+        chosen_id, 344,
+        "select_og_start_waypoint_index must not snap through the wall from (-266,1008,-112) to #344"
+    );
 }

@@ -287,6 +287,9 @@ impl MapWorld {
                     st.fail_count = 0;
                 }
                 if pt_idx != usize::MAX {
+                    if bot.dom_active_point != Some(pt_idx) {
+                        bot.dom_stuck_count = 0;
+                    }
                     bot.dom_active_point = Some(pt_idx);
                 }
                 trace_role = if dom_escort_owner.is_some() {

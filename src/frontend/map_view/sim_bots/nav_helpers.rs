@@ -1,7 +1,8 @@
 use super::super::sim::{
-    NavPathMode, compute_og_fasttrace_path_steps_with_movers,
-    compute_og_recursive_path_steps_with_movers, compute_reverse_dijkstra_path,
-    find_og_jump_path_to_target_with_mode, find_og_ledge_drop_path_with_mode, RecursivePathStep,
+    NavPathMode, compute_og_fasttrace_path_steps_with_start,
+    compute_og_recursive_path_steps_with_start, compute_reverse_dijkstra_path,
+    find_og_jump_path_to_target_with_mode, find_og_ledge_drop_path_with_mode,
+    select_og_start_waypoint_index, RecursivePathStep,
 };
 use super::super::types::*;
 use super::super::*;
@@ -474,17 +475,28 @@ impl MapWorld {
                 })
                 .collect()
         };
+        let start_eye = [bot_feet[0], bot_feet[1], bot_feet[2] + 30.0];
+        let start_idx = select_og_start_waypoint_index(&self.bot_patrol_graph, bot_feet, &|wp| {
+            let d = [wp[0] - start_eye[0], wp[1] - start_eye[1], wp[2] - start_eye[2]];
+            let dist = len3(d);
+            dist <= 1.0
+                || self
+                    .trace_ray(start_eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                    .is_none()
+        });
         let path = match mode {
-            NavPathMode::OgFastTrace => steps_to_points(compute_og_fasttrace_path_steps_with_movers(
+            NavPathMode::OgFastTrace => steps_to_points(compute_og_fasttrace_path_steps_with_start(
                 &self.bot_patrol_graph,
                 bot_feet,
+                start_idx,
                 target_point,
                 fast_rand_idx,
                 &mover_ok,
             )),
-            NavPathMode::OgRecursive => steps_to_points(compute_og_recursive_path_steps_with_movers(
+            NavPathMode::OgRecursive => steps_to_points(compute_og_recursive_path_steps_with_start(
                 &self.bot_patrol_graph,
                 bot_feet,
+                start_idx,
                 target_point,
                 &mut seed,
                 &mover_ok,
@@ -534,6 +546,7 @@ impl MapWorld {
                     &self.bot_patrol_graph,
                     visible_hops,
                     bot_feet,
+                    start_idx,
                     target_point,
                     bot_health,
                     self.gravity,
@@ -560,6 +573,7 @@ impl MapWorld {
                     &self.bot_patrol_graph,
                     visible_hops,
                     bot_feet,
+                    start_idx,
                     target_point,
                     self.movement.jump_speed,
                     self.movement.max_speed,

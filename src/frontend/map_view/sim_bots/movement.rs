@@ -196,6 +196,7 @@ impl MapWorld {
                     bot.ctf_defend_returning = false;
                     bot.dom_active_point = None;
                     bot.dom_last_failed_point = None;
+                    bot.dom_stuck_count = 0;
                     bot.ctf_defend_timer = 0.0;
                     bot.ctf_carrier_defend_target = None;
                     bot.last_enemy_lost_time = 0.0;
@@ -1486,6 +1487,19 @@ impl MapWorld {
                         bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
                     } else {
                         bot.patrol_previous = None;
+                    }
+                    if let Some(pt_idx) = bot.dom_active_point {
+                        bot.dom_stuck_count = bot.dom_stuck_count.saturating_add(1);
+                        if bot.ai.nav_jump_point.is_some() || bot.dom_stuck_count >= 2 {
+                            bot.dom_last_failed_point = Some((pt_idx, bot.feet));
+                            if !bot.dom_recent_points.contains(&Some(pt_idx)) {
+                                let slot = bot.dom_recent_cursor % 3;
+                                bot.dom_recent_points[slot] = Some(pt_idx);
+                                bot.dom_recent_cursor = (slot + 1) % 3;
+                            }
+                            bot.dom_active_point = None;
+                            bot.dom_stuck_count = 0;
+                        }
                     }
                     bot.active_nav_path.clear();
                     bot.nav_path_cursor = 0;

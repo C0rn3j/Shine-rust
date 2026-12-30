@@ -238,6 +238,7 @@ pub struct BotActor {
     /// Last DOM control point that failed with `NO_TRACE` (`DOM_OB_Main` slot 6) plus
     /// bot position at failure so disconnected islands do not retry at 30 Hz from the same spot.
     pub(in crate::frontend::map_view) dom_last_failed_point: Option<(usize, [f32; 3])>,
+    pub(in crate::frontend::map_view) dom_stuck_count: u8,
     /// Last-known visible enemy eye position and seconds elapsed since LOS was lost
     /// (`AICallback_RLAUNCHER_Fire_Check_1` `0x100b30a0`: 0.6s; `HYPERBLASTER` `0x100b0e60`: 0.3s).
     pub(in crate::frontend::map_view) last_enemy_pos: Option<[f32; 3]>,

@@ -459,6 +459,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         dom_recent_cursor: 0,
         dom_active_point: None,
         dom_last_failed_point: None,
+        dom_stuck_count: 0,
         last_enemy_pos: None,
         last_enemy_lost_time: 0.0,
         ctf_defend_returning: false,
