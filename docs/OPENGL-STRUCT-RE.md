@@ -670,6 +670,28 @@ intensity. +0x28 is a working position: `0x20047b80` copies the world position
 there, while `0x20047be0` transforms it to object space. Color scaling and
 potentially inconsistent distance comparisons still require verification.
 
+### Model registry and resource loading
+
+`FindOrCreateModelByName` (`0x2000e9c0`) compares names case-insensitively.
+The first lookup reserves slot zero for `"NULL model"`. A new entry remains
+marked for loading until `LoadModelAndRelatedLods` (`0x2000f0d0`) clears
+that flag, before opening the resource. BSP files resolve through the model
+path; SMD and SMM files resolve through the texture path. An optional missing
+BSP returns the model, while missing SMD and SMM resources return null.
+
+The SMD and SMM loops probe numbered levels 1 through 15 in order and stop
+at the first failed open. Each probe opens the resource before checking
+the registry. A registry hit bypasses deletion of that resource. On a miss
+the SMD path constructs a new model; the SMM path at `0x2000f725` uses EBX
+as the destination without a corresponding allocation. The latter path's
+runtime behavior remains untested.
+
+`LoadSlvBspModel` (`0x20012d40`) accepts versions 50 and 51. The former
+expands 76-byte `STexInfo` records to the 104-byte form. The inline
+`SLeafBrushes` loader checks divisibility by two but counts and copies
+four-byte indices. `SObjects` is copied at its exact byte length. The
+model's loaded flag is set after surface material preparation.
+
 ### SMM mesh selection and compressed vertices
 
 `SelectCullAndQueueMeshModel` (`0x2000e070`) measures the distance between
@@ -693,15 +715,26 @@ and the unused third stream have no demonstrated role in this calculation.
 
 ### SMD skeleton debug preview
 
-`LoadSmdSkeletalModel` (`0x200170e0`) selects `MBones` strides 0x11c,
-0x124, or 0x144 and validates the `MChilds` short-index array.
+`LoadSmdSkeletalModel` (`0x200170e0`) accepts version 1 `MModelInfo`
+headers of 164 or 168 bytes. The shorter header selects 0x11c-byte
+`MBones` records by integer quotient. The extended header first tries
+0x124, then 0x144, requiring an exact multiple and matching count for
+each. Only the extended path reads `MBoneEffectors` and `MNameEffectors`.
 `BuildSmdModelFromSections` (`0x20016b80`) takes the root from the
 `MChilds` slot indexed by `MModelInfo+0x9c`. The version-0x124 loader
 (`0x20014a70`) reads child count/start at bone +0xc8/+0xca, copies the
 matrix at +0xdc, and adds the vector at +0x40 to its decomposed translation.
-The 0x144 variant uses +0xd8/+0xda and +0xfc. These source records are
-distinct from runtime `OGLSmdBonePartial`; Ghidra now contains
-`SmdDiskBone124Partial`.
+The 0x144 variant uses +0xd8/+0xda and +0xfc. Both loaders copy three
+vertex and three UV indices per face and resolve each material through
+renderer slot `+0xf4` with type 5 for nonzero vertex counts and 4 otherwise.
+They clear the bounds and radius above 8192 but retain the computed center.
+
+`FinalizeSmdModelCoordinates` (`0x200161f0`) trims the model and animation
+arrays, flips V, and remaps positions and normals to `(-z,-x,y)`. It
+reorders the converted bounds, negates X and Z in the base rotation, and
+rebuilds each bind matrix with translation followed by X, Z and Y rotations
+using components 2, 1 and 0 respectively. It then writes the alias and
+alias-group indices back to the bones.
 
 `UpdateSmdBoneHierarchyTransforms` (`0x200186e0`) recursively traverses
 child links. Runtime transform flag 8 enables translation, while the low
