@@ -6902,3 +6902,5 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10155220,155220,Unwind@10155220,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10155240,155240,Unwind@10155240,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10155260,155260,Unwind@10155260,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
+1000a590,a590,CLightStyle::InitializeLightStyleFrames,14,__thiscall,False,True,,
+1011e0b0,11e0b0,HandleLightThink,20,__cdecl,False,True,,

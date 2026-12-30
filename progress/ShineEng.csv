@@ -6902,3 +6902,5 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 10155220,155220,Unwind@10155220,/undefined,,,unknown,unknown,unknown,,,
 10155240,155240,Unwind@10155240,/undefined,,,unknown,unknown,unknown,,,
 10155260,155260,Unwind@10155260,/undefined,,,unknown,unknown,unknown,,,
+1000a590,a590,CLightStyle::InitializeLightStyleFrames,/ghidra-mcp/CLightStyle *,/ghidra-mcp/CLightStyle * this,,unknown,unknown,unknown,,,
+1011e0b0,11e0b0,HandleLightThink,/void,/ghidra-mcp/CEntity * light,,unknown,unknown,unknown,,,
