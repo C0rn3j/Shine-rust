@@ -594,3 +594,44 @@ fn singleplayer_baseline_fixtures_and_team_scoring_via_match_runner() {
     let (blue_score, red_score) = preview_team_scores(tdm.match_state.players.get(blue_id).unwrap().frags, &bot_scores);
     assert_eq!((blue_score, red_score), (1, 0), "TDM kill of RedBot must credit Blue team");
 }
+
+#[test]
+fn landing_event_drives_weapon_spring_dip_smoothly_for_normal_and_rocket_weapons() {
+    let Some((_, mut map)) = load_enter_headless() else { return };
+    let opts = GameOptionsSettings::default();
+    let loc = LocalizationTable::default();
+    let cmd = PlayerCommand::default();
+
+    for (weapon, expected_vel, max_travel) in [(0usize, -2.5f32, 16.0f32), (5usize, -0.625f32, 4.0f32)] {
+        let (mut ms, pid) = make_test_match(map.spawn_pos);
+        ms.players.get_mut(pid).unwrap().active_weapon = weapon;
+        let mut pres = LocalPresentationState::default();
+        let mut hud_feed = Vec::new();
+        let mut audio = RecordingAudioSink::default();
+        let events = [GameplayEvent::PlayerLanded {
+            player_id: pid,
+            pos: map.spawn_pos,
+            fall_speed: 700.0,
+            fall_damage: 0.0,
+            tactical_kick: None,
+            ground_jump_sound: None,
+        }];
+        let _ = consume_presentation_events(
+            &mut map, &ms, &mut pres, Some(pid), &events, &opts, &loc, &mut hud_feed, 3.0, &mut audio, 0.0,
+        );
+        assert_eq!(pres.view_weapon_spring.vel_z, expected_vel, "weapon {weapon}");
+        apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &cmd, 0.05, &opts, &mut audio, 0.05);
+        assert!(pres.view_weapon_spring.rendered_z < 0.0, "weapon {weapon} must dip downward");
+        assert!(pres.view_weapon_spring.rendered_z >= -max_travel, "weapon {weapon} exceeded limit");
+        // Verify smooth recovery across frames and across on_ground toggles.
+        let mut prev = pres.view_weapon_spring.rendered_z;
+        for f in 0..90 {
+            ms.players.get_mut(pid).unwrap().on_ground = f % 2 == 0;
+            apply_presentation_timers(&mut map, &ms, &mut pres, Some(pid), &cmd, 1.0 / 60.0, &opts, &mut audio, 0.05 + (f + 1) as f32 / 60.0);
+            let cur = pres.view_weapon_spring.rendered_z;
+            assert!((cur - prev).abs() < 1.5, "weapon {weapon} jumped {prev} -> {cur} on frame {f}");
+            prev = cur;
+        }
+        assert!(pres.view_weapon_spring.rendered_z.abs() < 0.05, "weapon {weapon} did not settle");
+    }
+}

@@ -10,81 +10,61 @@ pub(in crate::frontend::sdl3_window) use crate::frontend::match_sim::{
     grenade_reload_event_crossed, shotgun_reload_event_crossed, single_shot_time, DeathCamera,
 };
 
-#[derive(Clone, Copy, Default)]
+/// Vertical weapon landing spring matching OG `g_clientRuntime.fifth` in
+/// `ClientCalculateViewWeaponTransform` (`0x10014650`), `StepDampedSpringVector3`
+/// (`0x1001bdc0`), and `ClientApplyInputRecoilJitter` (`0x1001c770`).
+#[derive(Clone, Copy, Debug, Default)]
 pub(in crate::frontend::sdl3_window) struct ViewWeaponSpring {
-    pub(in crate::frontend::sdl3_window) offset: [f32; 3],
-    pub(in crate::frontend::sdl3_window) vel: [f32; 3],
-    pub(in crate::frontend::sdl3_window) prev_yaw: f32,
-    pub(in crate::frontend::sdl3_window) prev_pitch: f32,
-    pub(in crate::frontend::sdl3_window) initialized: bool,
+    pub(in crate::frontend::sdl3_window) z: f32,
+    pub(in crate::frontend::sdl3_window) vel_z: f32,
+    pub(in crate::frontend::sdl3_window) rendered_z: f32,
 }
 
 impl ViewWeaponSpring {
-    /// Damped 3-axis viewmodel lag matching `ClientCalculateViewWeaponTransform` (`0x10014650`)
-    /// and `StepDampedSpringVector3` (`0x1001bdc0`) using `v_mViewKolbasa_*` defaults.
-    pub(in crate::frontend::sdl3_window) fn step(
-        &mut self,
-        yaw_deg: f32,
-        pitch_deg: f32,
-        vel_z: f32,
-        dt: f32,
-        tactical_mode: bool,
-        leg_damage: i16,
-        arm_damage: i16,
-        time_sec: f32,
-    ) -> [f32; 3] {
-        if !self.initialized {
-            self.prev_yaw = yaw_deg;
-            self.prev_pitch = pitch_deg;
-            self.initialized = true;
-            return [0.0; 3];
-        }
-        let mut dyaw = yaw_deg - self.prev_yaw;
-        if dyaw > 180.0 { dyaw -= 360.0; }
-        if dyaw < -180.0 { dyaw += 360.0; }
-        let dpitch = pitch_deg - self.prev_pitch;
-        self.prev_yaw = yaw_deg;
-        self.prev_pitch = pitch_deg;
+    pub(in crate::frontend::sdl3_window) fn reset(&mut self) {
+        *self = Self::default();
+    }
 
-        self.offset[1] = (self.offset[1] + dyaw * 0.12).clamp(-8.0, 8.0);
-        let z_limit = if tactical_mode { 4.0 } else { 16.0 };
-        self.offset[2] = (self.offset[2] + dpitch * 0.12 - vel_z * 0.002 * dt).clamp(-z_limit, z_limit);
-        self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
-
-        let mut remaining = dt.clamp(0.001, 0.25);
-        let (impulse_scale, damping, base_stiffness) = if tactical_mode && leg_damage >= 50 {
-            (2.5 * 0.6, 0.015f32, 3.8f32)
-        } else if tactical_mode && leg_damage >= 15 {
-            (2.5 * 0.8, 0.015f32, 4.2f32)
+    pub(in crate::frontend::sdl3_window) fn land(&mut self, speed: f32, active_weapon: usize) {
+        let dip = (-0.01 * speed).max(-7.0);
+        let impulse = if dip <= -4.5 {
+            (dip - 3.0) * 0.25
+        } else if dip < -1.5 {
+            (dip - 1.5) * 0.125
         } else {
-            (2.5f32, 0.04f32, 5.95f32)
-        };
+            0.0
+        } * if active_weapon == 5 { 0.25 } else { 1.0 };
+        self.vel_z = (self.vel_z + impulse).max(impulse);
+    }
+
+    pub(in crate::frontend::sdl3_window) fn advance(&mut self, dt: f32, active_weapon: usize) {
+        if dt <= 0.0 {
+            return;
+        }
+        // 10014650 clamps before integration and again for submission only.
+        let limit = if active_weapon == 5 { 4.0 } else { 16.0 };
+        self.z = self.z.clamp(-limit, limit);
+        let damping = if self.z > 0.0 { 11.45 } else { 5.95 };
+        let mut remaining = dt.clamp(0.001, 1.0);
         while remaining > 0.0 {
-            let sub = remaining.min(0.02);
-            remaining -= sub;
-            let follow_rate = 1.5f32;
-            for i in 0..3 {
-                let stiffness = if i == 2 && self.offset[2] > 0.0 { base_stiffness + 5.5 } else { base_stiffness };
-                let accel = -self.offset[i] * follow_rate - self.vel[i] * impulse_scale;
-                self.vel[i] = (self.vel[i] + accel * sub * stiffness) / (1.0 + sub * damping);
-                self.offset[i] += self.vel[i] * sub;
-            }
+            let step = remaining.min(0.02);
+            remaining -= step;
+            let old = self.vel_z;
+            let d = step * damping;
+            let v = (old - self.z * step * 2.5) / (1.0 + d + d * d * d);
+            self.vel_z = (v.abs() - 0.00021 * step).max(0.0).copysign(v);
+            self.z += step * 25.0 * (old + self.vel_z);
         }
-        if tactical_mode && arm_damage >= 15 {
-            let amp = if arm_damage >= 50 { 0.85 } else { 0.4 };
-            self.offset[0] = (self.offset[0] + (time_sec * 4.7).sin() * amp * dt * 8.0).clamp(-8.0, 8.0);
-            self.offset[1] = (self.offset[1] + (time_sec * 3.9).cos() * amp * dt * 8.0).clamp(-8.0, 8.0);
-        }
-        for axis in &mut self.offset {
-            if *axis > 0.02 {
-                *axis -= 0.02;
-            } else if *axis < -0.02 {
-                *axis += 0.02;
-            } else {
-                *axis = 0.0;
-            }
-        }
-        self.offset
+        self.z = (self.z.abs() - 0.02).max(0.0).copysign(self.z);
+        self.rendered_z = self.z.clamp(-limit, limit);
+    }
+
+    /// Projects the vertical world-Z landing offset onto the rolled camera axes
+    /// so gun cvars and FOV adjustment remain in local space (`10014a80`).
+    pub(in crate::frontend::sdl3_window) fn local_offset(&self, pitch_deg: f32, roll_deg: f32) -> [f32; 3] {
+        let (sp, cp) = pitch_deg.to_radians().sin_cos();
+        let (sr, cr) = roll_deg.to_radians().sin_cos();
+        [-sp, -sr * cp, cr * cp].map(|v| v * self.rendered_z)
     }
 }
 
@@ -196,6 +176,39 @@ impl ViewOriginSpring {
             self.offset[2].clamp(-25.0, 25.0),
         ]
     }
+}
+
+#[test]
+pub(in crate::frontend::sdl3_window) fn view_weapon_spring_matches_og_landing_dip_and_settles() {
+    let mut spring = ViewWeaponSpring::default();
+    spring.land(700.0, 0);
+    assert_eq!(spring.vel_z, -2.5);
+    spring.advance(0.05, 0);
+    assert!(
+        (spring.rendered_z + 5.29314).abs() < 0.0001,
+        "unexpected dip after 50ms: {}",
+        spring.rendered_z
+    );
+    let mut prev = spring.rendered_z;
+    for _ in 0..120 {
+        spring.advance(1.0 / 60.0, 0);
+        let cur = spring.rendered_z;
+        assert!(
+            (cur - prev).abs() < 1.5,
+            "unexpected single-frame jump: {prev} -> {cur}"
+        );
+        prev = cur;
+    }
+    assert!(spring.rendered_z.abs() < 0.05, "spring did not settle: {}", spring.rendered_z);
+
+    let mut rl = ViewWeaponSpring::default();
+    rl.land(700.0, 5);
+    assert_eq!(rl.vel_z, -0.625);
+    rl.advance(0.05, 5);
+    assert!(rl.rendered_z >= -4.0 && rl.rendered_z < 0.0, "unexpected RL dip: {}", rl.rendered_z);
+    rl.z = -10.0;
+    rl.advance(0.001, 5);
+    assert!(rl.rendered_z >= -4.0, "weapon 5 travel must clamp at -4.0, got {}", rl.rendered_z);
 }
 
 #[test]

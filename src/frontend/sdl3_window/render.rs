@@ -329,17 +329,26 @@ impl Sdl3Window {
                         WeaponSwitchState::Draw { elapsed } => (true, elapsed),
                     })),
                     hand: self.game_session.as_ref().map_or(0, |s| s.local_player().weapon_hand),
-                    gun_offset: self.game_session.as_ref().map_or_else(|| self.demo_view.weapon_offset(render_cam_pitch), |s| [
-                        s.presentation.v_gun_offset[0] + s.presentation.view_weapon_spring.offset[0],
-                        s.presentation.v_gun_offset[1] + s.presentation.view_weapon_spring.offset[1],
-                        s.presentation.v_gun_offset[2] + s.presentation.view_weapon_spring.offset[2],
-                    ]),
+                    gun_offset: self.game_session.as_ref().map_or_else(
+                        || self.demo_view.weapon_offset(render_cam_pitch),
+                        |s| {
+                            let spring = s.presentation.view_weapon_spring.local_offset(
+                                render_cam_pitch + bob_pru[0] + run_pr[0],
+                                dmg_roll + bob_pru[1] + run_pr[1],
+                            );
+                            [
+                                s.presentation.v_gun_offset[0] + spring[0],
+                                s.presentation.v_gun_offset[1] + spring[1],
+                                s.presentation.v_gun_offset[2] + spring[2],
+                            ]
+                        },
+                    ),
                     shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.local_player().ammo[2] > 0)
                         || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.weapon_ammo(2) > 0),
                     horizontal_speed: self.game_session.as_ref().map_or(self.demo_view.speed, |s| s.presentation.bob_xy_speed),
                     signed_stride: self.game_session.as_ref().map_or(self.demo_view.stride, |s| {
                         let p = s.local_player();
-                        if p.on_ground && !p.noclip { stride_wave(p.bob_phase_byte()) } else { 0. }
+                        if !p.noclip { stride_wave(p.bob_phase_byte()) } else { 0. }
                     }),
                     muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.presentation.muzzle_flash_timer > 0.0),
                     demo_muzzle_dlight: if self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.active_weapon() == 1) {

@@ -138,12 +138,15 @@ impl LoadedMap {
                 weapon_mv[col] * frame.cam_right[i] + weapon_mv[col + 1] * frame.cam_up[i]
                     - weapon_mv[col + 2] * frame.cam_forward[i]
             });
-            let (right, up) = if demo_time.is_some() {
-                weapon_axes(frame.cam_right, frame.cam_up, frame.eff_roll_deg)
+            let (forward, right, up, camera_basis) = if demo_time.is_some() {
+                let (right, up) = weapon_axes(frame.cam_right, frame.cam_up, frame.eff_roll_deg);
+                (frame.cam_forward, right, up, [right, up, frame.model_basis[2]])
+            } else if frame.eff_roll_deg == 0.0 && frame.eff_pitch_deg == frame.camera.pitch_deg {
+                (frame.cam_forward, frame.cam_right, frame.cam_up, frame.model_basis)
             } else {
-                (frame.cam_right, frame.cam_up)
+                let basis = view_basis(frame.camera.yaw_deg + 90.0, frame.eff_pitch_deg, frame.eff_roll_deg);
+                (basis[2].map(|v| -v), basis[0], basis[1], basis)
             };
-            let camera_basis = if demo_time.is_some() { [right, up, frame.model_basis[2]] } else { frame.model_basis };
             let model_pitch = view_axes.map(|[f,_]| {
                 let [x,y,z] = f.map(f64::from);
                 (-z).atan2(x.hypot(y)).to_degrees() as f32
@@ -152,8 +155,8 @@ impl LoadedMap {
             let offset = [v_gun_offset[0] - recoil_kick * 2.0, v_gun_offset[1],
                 view_weapon_fov_drop(frame.fov, frame.aspect as f32) + v_gun_offset[2]];
             let origin = std::array::from_fn(|i| frame.eff_cam_pos[i] +
-                (offset[0] * frame.cam_forward[i] + offset[1] * right[i] + offset[2] * up[i]));
-            let entity = (bone_local && x_scale > 0.0 && (demo_time.is_some() || frame.eff_roll_deg == 0.0)).then(|| {
+                (offset[0] * forward[i] + offset[1] * right[i] + offset[2] * up[i]));
+            let entity = (bone_local && x_scale > 0.0).then(|| {
                 let mut angles = viewmodel_angles([model_pitch, frame.camera.yaw_deg + 90., frame.eff_roll_deg],
                     weapon_time, horizontal_speed, signed_stride, active_weapon);
                 angles[0] -= recoil_kick * 2.;

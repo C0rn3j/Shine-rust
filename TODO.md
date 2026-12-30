@@ -9,7 +9,7 @@
 # ShineNative
 ## Bugs/Implementation
 - [ ] git filter out the mess out of the history when the project stabilizes
-- [ ] Landing a jump bugs out the weapon animation for a frame or so
+- [x] Landing a jump bugs out the weapon animation for a frame or so (Matched OG `ClientBuildCameraView` / `ClientCalculateViewWeaponTransform` / `StepDampedSpringVector3`: stopped zeroing `signed_stride` while airborne in `render.rs`, unified live viewmodel `view_basis` across `eff_roll_deg == 0.0` in `viewmodel.rs`, and replaced the ad-hoc `ViewWeaponSpring` with the exact vertical landing spring in `springs.rs`.)
 - [ ] SnowNO1/2 have a box around them and it seems that's an OG bug
 - [ ] arm64 builds for Windows & Linux for everything
 - [ ] Fix OG bug swith mirrors darkening - we didn't have this one but more correct rendering parity introduced it - hide it behind a legacy flag

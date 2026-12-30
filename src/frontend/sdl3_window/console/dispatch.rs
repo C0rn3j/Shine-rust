@@ -780,6 +780,7 @@ impl Sdl3Window {
                 sess.presentation.previous_view = Default::default();
                 sess.presentation.view_origin_spring.reset();
                 sess.presentation.view_origin_spring_offset = [0.0; 3];
+                sess.presentation.view_weapon_spring.reset();
                 self.cam_pos = [
                     feet[0],
                     feet[1],

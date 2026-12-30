@@ -1,5 +1,5 @@
 //! First-person view offsets (ShineEng 10015030, 10015ae0).
-use super::session::{ViewOriginSpring, kick_factor, stride_wave};
+use super::session::{ViewOriginSpring, ViewWeaponSpring, kick_factor, stride_wave};
 use crate::engine::demo::snapshot::{PlaybackFrame, Snapshot};
 use crate::frontend::map_view::camera_axes;
 
@@ -147,7 +147,7 @@ pub(super) struct DemoView {
     pub(super) speed: f32,
     pub(super) stride: f32,
     pub(super) frame_delta: f32,
-    weapon: WeaponLanding,
+    weapon: ViewWeaponSpring,
     time: Option<f32>,
     damage: Option<(f32, f32, f32)>,
     spring: ViewOriginSpring,
@@ -159,47 +159,6 @@ pub(super) struct DemoView {
     pub(super) mg_pending_attack: bool,
     pub(super) mg_dlight_active: bool,
     pub(super) mg_flash_remaining: f32,
-}
-
-// Only the vertical velocity receives impulses (ShineEng 1001c770).
-#[derive(Default)]
-struct WeaponLanding {
-    z: f32,
-    velocity: f32,
-    rendered_z: f32,
-}
-
-impl WeaponLanding {
-    fn land(&mut self, speed: f32, weapon: i16) {
-        let dip = (-0.01 * speed).max(-7.);
-        let impulse = if dip <= -4.5 {
-            (dip - 3.) * 0.25
-        } else if dip < -1.5 {
-            (dip - 1.5) * 0.125
-        } else {
-            0.
-        } * if weapon == 5 { 0.25 } else { 1. };
-        self.velocity = (self.velocity + impulse).max(impulse);
-    }
-
-    fn advance(&mut self, dt: f32, weapon: i16) {
-        // 10014650 clamps before integration and again for submission only.
-        let limit = if weapon == 5 { 4. } else { 16. };
-        self.z = self.z.clamp(-limit, limit);
-        let damping = if self.z > 0. { 11.45 } else { 5.95 };
-        let mut remaining = dt.clamp(0.001, 1.);
-        while remaining > 0. {
-            let step = remaining.min(0.02);
-            remaining -= step;
-            let old = self.velocity;
-            let d = step * damping;
-            let v = (old - self.z * step * 2.5) / (1. + d + d*d*d);
-            self.velocity = (v.abs() - 0.00021 * step).max(0.).copysign(v);
-            self.z += step * 25. * (old + self.velocity);
-        }
-        self.z = (self.z.abs() - 0.02).max(0.).copysign(self.z);
-        self.rendered_z = self.z.clamp(-limit, limit);
-    }
 }
 
 #[test]
@@ -215,9 +174,9 @@ fn weapon_landing_is_vertical_and_weapon_five_limits_travel() {
     assert!((u + f * 30f32.to_radians().cos()).abs() < 0.0001);
     view.weapon.advance(0.05, 5);
     assert_eq!(view.weapon.rendered_z, -4.);
-    let mut light = WeaponLanding::default();
+    let mut light = ViewWeaponSpring::default();
     light.land(700., 5);
-    assert_eq!(light.velocity, -0.625);
+    assert_eq!(light.vel_z, -0.625);
 }
 
 #[test]
@@ -336,11 +295,7 @@ impl DemoView {
     }
 
     pub(super) fn weapon_offset(&self, pitch: f32) -> [f32; 3] {
-        // Project world Z onto the rolled forward/right/up axes. Gun cvars
-        // and the FOV adjustment are applied in that local space (10014a80).
-        let (sp, cp) = pitch.to_radians().sin_cos();
-        let (sr, cr) = self.roll.to_radians().sin_cos();
-        [-sp, -sr * cp, cr * cp].map(|v| v * self.weapon.rendered_z)
+        self.weapon.local_offset(pitch, self.roll)
     }
 
     pub(super) fn transition(&mut self, old: Option<&Snapshot>, new: &Snapshot) {
@@ -439,7 +394,7 @@ impl DemoView {
             snap.player.fields[3] & 1 != 0,
         );
         let offset = self.spring.integrate(dt);
-        let weapon = snap.player.active_weapon();
+        let weapon = snap.player.active_weapon().max(0) as usize;
         if dt > 0. {
             self.weapon.advance(dt, weapon);
         }

@@ -186,7 +186,7 @@ pub(super) fn apply_presentation_timers(
     match_state: &MatchState,
     pres: &mut LocalPresentationState,
     local_player: Option<PlayerId>,
-    cmd: &PlayerCommand,
+    _cmd: &PlayerCommand,
     frame_dt: f32,
     options: &GameOptionsSettings,
     audio: &mut impl GameplayAudioSink,
@@ -246,16 +246,11 @@ pub(super) fn apply_presentation_timers(
         } else {
             pres.underwater_sound_timer = 0.0;
         }
-        pres.view_weapon_spring.step(
-            cmd.aim_yaw_deg,
-            cmd.aim_pitch_deg,
-            p.velocity[2],
-            frame_dt,
-            match_state.weapon_rules.tactical_mode,
-            p.tactical_organ_damage[2],
-            p.tactical_organ_damage[1],
-            now_sec,
-        );
+        if p.noclip || p.death_cam.is_some() {
+            pres.view_weapon_spring.reset();
+        } else {
+            pres.view_weapon_spring.advance(frame_dt, p.active_weapon);
+        }
         let xy_speed = p.velocity[0].hypot(p.velocity[1]);
         pres.bob_xy_speed = (xy_speed + pres.bob_xy_speed) * 0.5;
         pres.view_origin_spring_offset = if p.noclip || p.death_cam.is_some() {
@@ -358,20 +353,7 @@ pub(super) fn consume_presentation_events(
                 if !is_local(*player_id) {
                     continue;
                 }
-                let dip = (*fall_speed * -0.01).max(-7.0);
                 pending_fall = Some(*fall_speed);
-                let dip_abs = dip.abs();
-                let w_dip = if dip_abs >= 4.5 {
-                    (dip - 3.0) * 0.25
-                } else if dip_abs > 1.5 {
-                    (dip - 1.5) * 0.125
-                } else {
-                    0.0
-                };
-                pres.view_weapon_spring.vel[2] += w_dip;
-                if pres.view_weapon_spring.vel[2] < w_dip {
-                    pres.view_weapon_spring.vel[2] = w_dip;
-                }
                 if let Some((pk, rk)) = tactical_kick {
                     pres.damage_view_kick = (*pk, *rk, 0.5);
                 }
@@ -1000,9 +982,10 @@ pub(super) fn consume_presentation_events(
     }
 
     if let Some(speed) = pending_fall
-        && local_state.is_some_and(|p| !p.noclip && p.death_cam.is_none())
+        && let Some(p) = local_state.filter(|p| !p.noclip && p.death_cam.is_none())
     {
         pres.view_origin_spring.land(speed);
+        pres.view_weapon_spring.land(speed, p.active_weapon);
     }
 
     out

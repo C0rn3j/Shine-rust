@@ -667,6 +667,32 @@ fn pistol_entity_uses_world_yaw_before_converting_to_radians() {
     assert_eq!(&matrix[12..], &[-14960., 40., 55.345753, 1.]);
 }
 
+#[test]
+fn viewmodel_eye_transform_is_continuous_across_zero_roll_with_pitch_bob() {
+    use crate::frontend::map_view::view_basis;
+    let cam = [100.0, 200.0, 50.0];
+    let yaw = 35.0;
+    let eff_pitch = 12.5;
+    let offset = [0.0, 0.0, -2.0];
+    let compute = |eff_roll: f32| {
+        let basis = view_basis(yaw + 90.0, eff_pitch, eff_roll);
+        let (fwd, right, up) = (basis[2].map(|v| -v), basis[0], basis[1]);
+        let origin = std::array::from_fn(|i| {
+            cam[i] + offset[0] * fwd[i] + offset[1] * right[i] + offset[2] * up[i]
+        });
+        let angles = viewmodel_angles([eff_pitch, yaw + 90.0, eff_roll], 1.25, 250.0, 0.6, 0);
+        let entity = weapon_entity_matrix(origin, angles).unwrap();
+        weapon_world_to_eye(entity, basis, cam)
+    };
+    let neg = compute(-0.001);
+    let zero = compute(0.0);
+    let pos = compute(0.001);
+    for i in 0..16 {
+        assert!((zero[i] - neg[i]).abs() < 1e-3, "discontinuity at {i}: {} vs {}", neg[i], zero[i]);
+        assert!((pos[i] - zero[i]).abs() < 1e-3, "discontinuity at {i}: {} vs {}", zero[i], pos[i]);
+    }
+}
+
 pub(super) fn switch_weapon_frame(weapon: usize, is_draw: bool, elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
     if !elapsed.is_finite() || elapsed < 0.0 || !frame_time.is_finite() || frame_time <= 0.0 {
         return None;
