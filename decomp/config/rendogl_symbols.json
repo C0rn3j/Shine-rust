@@ -3228,6 +3228,29 @@
           "end_va": "0x2006bf01"
         }
       ]
+    },
+    {
+      "source": "src/RendOGL/color_quantize.cpp",
+      "compiler": "msvc6.4",
+      "flags": ["/nologo", "/c", "/O2", "/G5"],
+      "functions": [
+        { "name": "InitializeColorQuantizationHistogram", "va": "0x200869f0", "end_va": "0x20086a25" },
+        { "name": "FreeColorQuantizationBuffers", "va": "0x20086a30", "end_va": "0x20086a75" },
+        { "name": "AccumulateRgb565ColorHistogram", "va": "0x20086a80", "end_va": "0x20086b55" },
+        { "name": "ComputeQuantizationBoxWeightedExtent", "symbol": "@ComputeQuantizationBoxWeightedExtent@4", "va": "0x20087840", "end_va": "0x200878a5" },
+        { "name": "CountQuantizationBoxHistogram", "symbol": "@CountQuantizationBoxHistogram@4", "va": "0x200878b0", "end_va": "0x2008796b" },
+        { "name": "OGLQuantizationBox::TrimQuantizationBoxRedMinimum", "symbol": "?TrimQuantizationBoxRedMinimum@OGLQuantizationBox@@QAEHXZ", "va": "0x20087970", "end_va": "0x20087a3e" },
+        { "name": "OGLQuantizationBox::TrimQuantizationBoxRedMaximum", "symbol": "?TrimQuantizationBoxRedMaximum@OGLQuantizationBox@@QAEHXZ", "va": "0x20087a40", "end_va": "0x20087b13" },
+        { "name": "OGLQuantizationBox::TrimQuantizationBoxGreenMinimum", "symbol": "?TrimQuantizationBoxGreenMinimum@OGLQuantizationBox@@QAEHXZ", "va": "0x20087b20", "end_va": "0x20087bf3" },
+        { "name": "OGLQuantizationBox::TrimQuantizationBoxGreenMaximum", "symbol": "?TrimQuantizationBoxGreenMaximum@OGLQuantizationBox@@QAEHXZ", "va": "0x20087c00", "end_va": "0x20087cd3" },
+        { "name": "OGLQuantizationBox::TrimQuantizationBoxBlueMinimum", "symbol": "?TrimQuantizationBoxBlueMinimum@OGLQuantizationBox@@QAEHXZ", "va": "0x20087ce0", "end_va": "0x20087db5" },
+        { "name": "OGLQuantizationBox::TrimQuantizationBoxBlueMaximum", "symbol": "?TrimQuantizationBoxBlueMaximum@OGLQuantizationBox@@QAEHXZ", "va": "0x20087dc0", "end_va": "0x20087e95" },
+        { "name": "OGLQuantizationBox::ComputeQuantizationBoxAverageColor", "symbol": "?ComputeQuantizationBoxAverageColor@OGLQuantizationBox@@QAEXPAUOGLByteRGBA@@@Z", "va": "0x20087ea0", "end_va": "0x20088035" },
+        { "name": "CompareByteEntryWeightDesc", "va": "0x20088040", "end_va": "0x20088078" },
+        { "name": "MapPixelsToQuantizedPalette", "va": "0x20088080", "end_va": "0x20088290" },
+        { "name": "QuantizeImagePixels", "va": "0x20088630", "end_va": "0x200886a6" },
+        { "name": "OGLByteRGBA::SetRgbColorOpaque", "symbol": "?SetRgbColorOpaque@OGLByteRGBA@@QAEAAU1@EEE@Z", "va": "0x200886c0", "end_va": "0x200886dd" }
+      ]
     }
   ]
 }
