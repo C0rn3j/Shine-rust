@@ -23,6 +23,7 @@ struct ClientMarkObject : ShineIntrusiveLink {
 struct CClientGame {
     CClientGame();
     ~CClientGame();
+    void ClientWriteGameMemoryDump(char*);
     void ParsePipeDelimitedFloatVectors(CLightStyle*, char*);
     void CopyFloatVectorArray(CLightStyle*, CLightStyle*);
     int latestSnapshot;
@@ -78,6 +79,9 @@ struct ClientRuntime {
     ClientRuntime();
     ~ClientRuntime();
     void ClientDisconnectAndReset(const char* reason, int notify);
+    void ClientDisconnectAndScheduleNetworkRequest(char*);
+    void ClientStopDemoPlayback();
+    void ClientQueueNextDemoPlayback();
     void ClientRunFrameAndPollServer();
     void ClientInitialize();
     void ClientFreeGameAndStopAviRecording();
@@ -162,11 +166,23 @@ struct CServer {
     void InitializeGameProtocolAndRuleState();
     void ServerSendClientMessages();
     void ServerDropCurrentClient(int immediate, const char* reason);
+    void ServerSpawnMap(char*);
+    void ServerQueueClientObjectBaselines(CClient*);
+    void ServerWriteSaveGameFiles(char*);
+    void ServerLoadSaveGameFiles(char*);
+    void ServerWriteDiagnosticDumps(char*);
+    void GameRulesLoadMapsLoopScript(char*);
+    void GameRulesClearMapsLoop();
+    char* GameRulesApplyCurrentMapsLoopEntry();
+    void ServerInvokeActiveClientCallbacks();
+    void ServerBuildClientSnapshot(CEntity*, ShineSizeBuffer*);
     void ServerFreeGameRulesAndObjectTables();
     void ClearObjectPointerTable();
     void ResetGameStateTables();
     int nextUniqueId, maxClients;
-    unsigned char fields0c[0x10];
+    int allocatedClientSlots;
+    CClient* clients;
+    int active, restartOrLevelChange;
     ServerFreeIndices freeIndices;
     ShineIntrusiveLink objectBuckets[256];
     unsigned char field828[0xc];
@@ -228,6 +244,16 @@ struct EngineObjectTable : EngineObjectBase {
 typedef char CheckInputEvent[sizeof(InputEvent) == 16 ? 1 : -1];
 typedef char CheckEngineObjectTable[sizeof(EngineObjectTable) == 0x241c ? 1 : -1];
 
+struct NetworkCvar;
+struct CommandEntry;
+struct ConsoleCompletion {
+    int type;
+    union {
+        NetworkCvar* variable;
+        CommandEntry* command;
+    };
+};
+
 struct CConsole {
     CConsole();
     virtual void ActivateInput();
@@ -246,13 +272,29 @@ struct CConsole {
     void TrimConsoleInputBackspaceMarker();
     void ConsoleParseInputPrefix();
     void UpdateConsolePopupVisibility();
+    void ConsoleAutocompleteInput();
+    void GetConsoleAutocompleteItemColor(ConsoleCompletion*, unsigned*, unsigned*, unsigned*);
 
-    int fields04[10];
+    int fields04[2];
+    float foreColor[4], backColor[3];
+    int backgroundType;
     int active, font, initialized, drawBackground;
-    unsigned char fields3c[0x3c];
+    int notifyExpireTime, blinkOn, nextBlinkTime, cursorPosition, logoTexture;
+    int fields50[3];
+    char** lines;
+    int lineCount, scrollLine, maxLines;
+    char** notifyLines;
+    int notifyCount, maxNotifyLines;
     char* input;
-    int cursor, fields80[8], predict, fielda4, fielda8, matchCount;
+    int inputCursor, inputCapacity;
+    char** history;
+    int historyCount, historyCapacity, historyIndex;
+    char* partialLine;
+    float gameStringDelay;
+    int maxGameStrings, predictEnabled, selectedIndex, scrollOffset, matchCount;
+    ConsoleCompletion matches[64];
 };
+typedef char CheckConsoleSize[sizeof(CConsole) == 0x2b0 ? 1 : -1];
 
 struct ShineCpuInfo {
     ShineCpuInfo();

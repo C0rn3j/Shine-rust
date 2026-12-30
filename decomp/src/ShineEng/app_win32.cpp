@@ -188,7 +188,6 @@ void EndGameAndCleanup(const char* reason, int flags) {
 }
 
 extern CClient* g_currentServerClient;
-extern int g_connectedClients;
 extern ShineSizeBuffer g_netReceiveMessage;
 
 void LogAppView::ShutdownServerClients(int reason) {
@@ -209,7 +208,7 @@ void LogAppView::ShutdownServerClients(int reason) {
         }
         reinterpret_cast<CNetworkSubsystem*>(&g_networkMessages)->NetworkPublishMasterShutdownCandidate();
         memset(g_pServer_clients, 0, g_nServer_allocated_client_slots * sizeof(CClient));
-        g_connectedClients = 0;
+        g_server.restartOrLevelChange = 0;
         SizeBufferResetExtended(&g_netReceiveMessage);
         g_nServer_active = 0;
     } SHINE_UNGUARD

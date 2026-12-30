@@ -7,6 +7,7 @@ struct CClient;
 struct CSMovedObject;
 
 struct IdealStringPool {
+    void ServerInitializeGameImportsAndItemCount();
     char* InternStringAndDecodeNewlines(char*);
     int ServerBroadcastSoundMessage(char*, int, unsigned, CEntity*, float*, float*, float*, int, int);
     int ServerQueueClientOpcode13String(CClient*, char*, unsigned, int);

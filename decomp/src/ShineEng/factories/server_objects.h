@@ -428,14 +428,18 @@ struct CSViewVoiceObject : CEntity {
 };
 
 struct CWaypointClusterEntry {
-    int fields[6];
+    char* targetName;
+    CEntity* target;
+    int fields[4];
     unsigned char active;
 };
 struct CWaypointClusterList {
-    void* vtable;
+    CWaypointClusterList();
+    virtual ~CWaypointClusterList();
     int kind, count;
     CWaypointClusterEntry entries[20];
 };
+typedef char CheckWaypointClusterList[sizeof(CWaypointClusterList) == 0x23c ? 1 : -1];
 struct CSMovedGeomModelObject : CEntity {
     CSMovedGeomModelObject();
     virtual void PrintFieldDescriptors(_iobuf*);
@@ -466,20 +470,26 @@ struct CSMovedGeomModelObject : CEntity {
     virtual void UpdateMoverDecelerationPhase();
     virtual void UpdateMoverAccelerationPhase();
 
-    unsigned unknown468;
+    float lastMoveTime;
     float moveDirection[3], pos1[3], angles1[3], pos2[3], angles2[3], finalPosition[3];
     float speedUp, acceleration, deceleration, distance, wait;
     int moveState;
     float travelDirection[3], currentSpeed, peakSpeed, endSpeed, totalTravel, decelTravel;
     unsigned unknown4ec;
-    void* moveDone;
+    int moveDone;
     float lip, lipKey;
     unsigned char stepPending, unknown4fd[3];
-    void *moverPrev, *moverNext;
+    ShineIntrusiveLink moverLink;
     char* cargoNames[16];
     char *runSound, *stopSound, *startSound, *idleSound, *lockedSound;
     float lastLockedSoundTime, lockedSoundDelay;
     CWaypointClusterList waypointClusters;
+    void PrecacheRawSounds();
+    void SetLoopSound(char*);
+    void StartSounds();
+    void StopSounds();
+    void NotifyBlocked(CEntity*);
+    void GetAngularDelta(float*);
 };
 struct CSTriggerObject : CSMovedGeomModelObject {
     CSTriggerObject();
@@ -642,19 +652,64 @@ struct CSMGMDoorObject : CSMovedGeomModelObject {
     void FinishDoorMoveToFirstEndpoint();
     void FinishDoorMoveToSecondEndpoint();
     void StartDoorMotionTowardFirstEndpoint();
+    void StartDoorMotionTowardSecondEndpoint(CEntity*);
 
     char* modelName;
 };
 struct CSMGMPlatObject : CSMovedGeomModelObject {
     CSMGMPlatObject();
-    unsigned platformData;
+    virtual int GetClassSize();
+    virtual ~CSMGMPlatObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int ParseKeyValue(char*, char*);
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual void InvokeBlocked(void*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    void CreateFloorTrigger();
+    void SetMoverStateClosing();
+    void SetMoverStateOpening();
+    void FinishPlatformClosing();
+    void FinishPlatformOpening();
+    float height;
 };
-struct CSMGMRotateObject : CSMovedGeomModelObject { CSMGMRotateObject(); };
+struct CSMGMRotateObject : CSMovedGeomModelObject {
+    CSMGMRotateObject();
+    virtual ~CSMGMRotateObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void InvokeBlocked(void*);
+    virtual void OnTouch(CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
+};
 struct CSMGMRotDoorObject : CSMGMDoorObject {
     CSMGMRotDoorObject();
+    virtual ~CSMGMRotDoorObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual int GetClassSize();
+    virtual int ParseKeyValue(char*, char*);
+    virtual void PrintFieldDescriptors(_iobuf*);
+    virtual void OnSpawn();
     float rotationDistance;
 };
-struct CSMGMTrainObject : CSMovedGeomModelObject { CSMGMTrainObject(); };
+struct CSMGMTrainObject : CSMovedGeomModelObject {
+    CSMGMTrainObject();
+    virtual ~CSMGMTrainObject();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void InvokeBlocked(void*);
+    virtual void OnUse(CEntity*, CEntity*);
+    virtual void OnSpawn();
+    virtual void OnThink();
+    void StartTrainMoveToTargetCorner();
+    void AdvanceTrainToNextPathCorner();
+    void FinishTrainMoveToPathCorner();
+    void FindTrainInitialPathCorner();
+};
 
 typedef char CheckMovedObjectSize[sizeof(CSMovedObject) == 0x4ec ? 1 : -1];
 typedef char CheckBoxObjectSize[sizeof(CSBoxObject) == 0x4f8 ? 1 : -1];

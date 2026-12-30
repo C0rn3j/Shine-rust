@@ -735,6 +735,14 @@ seconds times 1,000 plus the millisecond field.
 
 ## Console, command and client initialization
 
+[`RegisterGameCommands`](../decomp/src/ShineEng/engine_commands.cpp)
+(`10144900`) installs 74 command bindings. `load` and `save` both point
+to the empty routine at `100041f0`; `loadgame` and `savegame` have separate
+handlers. `HandleStatusCommand` (`1013e300`) pushes the address of the
+three-byte `CNetworkSubsystem::GetActiveClientCount` (`10140cb0`) as the
+active-player integer argument. The original code never calls the getter
+at that site. The C++ reconstruction preserves this formatting mistake.
+
 The [dedicated console](../decomp/src/ShineEng/console_window.cpp) handles
 Enter at `1012e3e0` by clearing the input and appending the text plus LF
 to the command buffer. Changing the prefix restarts completion, with

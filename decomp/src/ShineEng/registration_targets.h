@@ -306,7 +306,7 @@ void __cdecl CommitPlayerEntityRespawnState(CEntity*);  // 10116cb0
 void __cdecl PlayerDie(CEntity*, CEntity*, CEntity*);  // 10116d40
 void __cdecl CorpseTouch(CEntity*, CEntity*, ShineCollisionPlane*, ShineCollisionSurface*);  // 10117160
 void __cdecl CorpseThink(CEntity*);  // 10117240
-void __cdecl SpawnPlayerCorpseAndResetModel(CEntity*);  // 10117560
+void __cdecl SpawnPlayerCorpseAndResetModel(CEntity*, CEntity*, CEntity*);  // 10117560
 void __cdecl PlayerThink(CEntity*);  // 10118760
 void __cdecl PathCornerCallback_10119ec0(int, int);  // 10119ec0
 void __cdecl EnableTriggerTouchAndModel(CEntity*);  // 1011a010

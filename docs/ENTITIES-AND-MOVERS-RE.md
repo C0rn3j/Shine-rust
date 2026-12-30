@@ -106,6 +106,14 @@ conditions and timing rules. Actual firing times also depend on frame scheduling
 
 ### Movers
 
+The [platform think dispatcher](../decomp/src/ShineEng/entity_movers.cpp)
+at `10071330` uses IDs 16 and 17 to start travel toward `pos1` and `pos2`.
+IDs 14 and 15 tail-jump to the completion routines at `100712f0` and
+`100712d0`. Arrival at `pos1` schedules ID 17 three seconds later. Arrival
+at `pos2` sets state 1 without scheduling a return. Both paths refresh
+mover navigation links if the waypoint count is positive. Ghidra includes
+both tail targets in the dispatcher's body; VC6 emits three separate functions.
+
 At `1006cf00`, a button reaching its destination switches to idle sound,
 checks the activator against the server object hash, and clears a stale
 activator before firing targets. A message requires a surviving activator

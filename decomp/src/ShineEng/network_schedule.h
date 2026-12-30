@@ -45,13 +45,17 @@ typedef char NetworkChannelSize[(sizeof(SocketChannel) == 0x260b8) ? 1 : -1];
 // Server slot shared by frame shutdown and outgoing messages.
 struct CPlayerState;
 struct CClient {
-    int state, active;
-    unsigned char fields08[0x20 - 8];
+    int state, active, field08, spawnCount;
+    unsigned char fields10[0x20 - 0x10];
     ShineNetworkSocket* connection;
-    unsigned char fields24[0x2044 - 0x24];
+    unsigned char fields24[0x2040 - 0x24];
+    int rateOrProtocol;
     CPlayerState* allocatedPlayerState;
     CPlayerState* playerState;
-    unsigned char fields204c[0xf6f8 - 0x204c];
+    int predictItems;
+    unsigned char fields2050[0xf6dc - 0x2050];
+    float ping;
+    unsigned char fieldsf6e0[0xf6f8 - 0xf6e0];
 };
 typedef char CheckClientSlot[sizeof(CClient) == 0xf6f8 ? 1 : -1];
 
@@ -70,6 +74,7 @@ struct SocketAddress {
 // The subsystem starts at 1019c6d8. Its allocatedSockets field overlaps
 // the start of g_net, and the Winsock imports precede the loopback buffers.
 struct CNetworkSubsystem {
+    int GetActiveClientCount() { return activeClients; }
     int activeClients, field04;
     double netTime;
     ShineSizeBuffer message;

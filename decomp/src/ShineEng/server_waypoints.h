@@ -3,12 +3,22 @@
 
 #include "shine_object.h"
 #include "world_collision.h"
+#include "registry.h"
 
 struct CWaypointNode;
+struct CSMovedGeomModelObject;
 struct CReferenceMap;
 struct CWaypointCluster;
-struct CWaypointMgmFrame;
-struct CWaypointMgmLink;
+struct CWaypointMgmFrame {
+    Vector3 origin, angles;
+    int state, targetCount;
+    CWaypointNode* targets[4];
+    int targetIds[4];
+};
+struct CWaypointMgmLink {
+    CWaypointNode* target;
+    short targetId, frameIndex;
+};
 
 struct CBotTrajectorySample {
     Vector3 position, projectedPosition, velocity;
@@ -53,7 +63,8 @@ struct CWaypointNode : CShineObject {
     Vector3 origin;
     float radius;
     int envPointCount;
-    unsigned char poiType, neighborCount, hasWater, hops;
+    signed char poiType;
+    unsigned char neighborCount, hasWater, hops;
     float waterLevel;
     CWaypointNode* predecessor;
     Vector3 center;
@@ -82,17 +93,56 @@ struct CWaypointNode : CShineObject {
     void RelaxAndRepositionObjectWaypoints(CReferenceMap*);
     void RelaxAndRepositionWorldWaypoints(CReferenceMap*);
     bool CheckPointNearWaypointNode(const float*, int);
+    bool CheckPointInWaypointNode(const float*, unsigned char*);
     float ComputeWeightedDistanceToWaypoint(const float*, float);
     void PropagateSpecialWaypointFlags();
+    void AddSpecialWaypointBacklink(CWaypointNode*);
+    void PartitionClusterPointsByFlag4();
+    void FinalizeWaypointClustersAndPoints();
+    void UpdateWaypointSpecialTypeMask();
+    float ComputeWaypointNodeCost();
+    float ComputeWaypointDirectionAlignment(const float*);
+    int FindMatchingMoverFrame(float*, float*, bool);
+    void PruneIsolatedLadderEnvironmentPoints(CReferenceMap*);
+    bool IsWaypointLinkAvailableAtTime(int, float);
+    void RefineDenseWaypointHeight();
     void GetMoverWaypointZAtEndpoint(int, float*);
 };
 
+struct WaypointAttachment {
+    int kind;
+    ShineIntrusiveLink link;
+    CEntity* parent;
+};
+
 struct CWaypointCluster : CShineObject {
-    char field04[0x2c - 4];
+    CWaypointCluster();
+    virtual ~CWaypointCluster();
+    virtual int ParseKeyValue(char*, char*);
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    int ParseWaypointClusterField(char*, char*, ShineTypedFieldDescriptor*);
+    void ApplyWaypointClusterKeyValues(CSObjectParser*);
+    void ResolveWaypointClusterNeighborRefs(CReferenceMap*);
+    void WriteWaypointClusterToFile(_iobuf*);
+    void RecomputeWaypointClusterCenter();
+    void ExpandWaypointClusterGreedy();
+    float EvaluateWaypointClusterRadius(CWaypointNode*);
+    bool TryAddWaypointClusterMember(CWaypointNode*);
+    void AveragePoints();
+    void SetCargoOffset();
+
+    int field04;
+    Vector3 field08;
+    int field14, field18, field1c;
+    char* groundClass;
+    int groundNumber;
+    char* groundTarget;
     CEntity* groundObject;
-    Vector3 cargoOrigin, cargoAngles;
-    char field48[0x6e - 0x48];
-    unsigned short number;
+    Vector3 cargoOrigin, cargoAngles, angles;
+    WaypointAttachment attachment;
+    char field64[10];
+    short number;
     int field70;
     Vector3 origin;
     CWaypointNode* points[16];
@@ -149,6 +199,10 @@ struct CReferenceMap {
     bool CheckWaypointLineOfSightToPoint(float*, CEntity*, CWaypointNode*);
     bool IsWaypointGraphLoadedForCurrentMap();
     void ClearAllWaypointNodeLinks();
+    void ClearWaypointNodesClustersAndGrid();
+    void DumpWaypointGraphToFile(char*);
+    void RebuildWaypointReferenceMap();
+    void BuildMoverNavigationLinks(CSMovedGeomModelObject*);
     void ClearAllEntityWaypointLinks();
     void ApplyWorldspawnWaypointVars(CSObjectParser*);
     int SetWaypointVarFromString(char*, char*);
@@ -165,6 +219,8 @@ bool TraceNavigationStepAgainstObjects(float*, float*);
 
 typedef char CheckWaypointTrajectory[sizeof(CBotTrajectorySample) == 80 ? 1 : -1];
 typedef char CheckWaypointScratch[sizeof(WaypointGridScratch) == 36 ? 1 : -1];
+typedef char CheckWaypointFrame[sizeof(CWaypointMgmFrame) == 64 ? 1 : -1];
+typedef char CheckWaypointLink[sizeof(CWaypointMgmLink) == 8 ? 1 : -1];
 typedef char CheckWaypointNode[sizeof(CWaypointNode) == 0xf78 ? 1 : -1];
 typedef char CheckWaypointCluster[sizeof(CWaypointCluster) == 0x13c ? 1 : -1];
 typedef char CheckReferenceMap[sizeof(CReferenceMap) == 0xb14c ? 1 : -1];

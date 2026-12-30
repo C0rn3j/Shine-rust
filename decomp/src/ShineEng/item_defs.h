@@ -6,7 +6,8 @@ struct CSBaseItemObject;
 struct CItemDef {
     char* className;
     int (__cdecl* pickup)(CSBaseItemObject*, CEntity*);
-    void *use, *drop;
+    void (__cdecl* use)(CEntity*, CItemDef*);
+    void (__cdecl* drop)(CEntity*, CItemDef*);
     void (__cdecl* weaponThink)(CEntity*);
     char *pickupSound, *worldModel, *thirdPersonHands;
     unsigned renderEffects;

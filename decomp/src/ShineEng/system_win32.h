@@ -37,6 +37,7 @@ struct LogAppView {
     int initialized;
     void ShutdownFilesystemAndMemory();
     void ShutdownServerClients(int reason);
+    void ClearGameMemory(int fullClear);
 };
 
 struct CInputObject;

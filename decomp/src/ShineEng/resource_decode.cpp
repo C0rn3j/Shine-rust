@@ -1,6 +1,7 @@
 #include "eng_types.h"
 #include "static_arrays.h"
 #include "cycle_timer.h"
+#include "resource_file.h"
 
 struct _iobuf;
 extern "C" {
@@ -36,26 +37,8 @@ struct ShineResourceDirectoryEntry {
     int field5c;
 };
 
-struct CResourceFile {
-    int slot, fileState, entryCount;
-    char error[1024];
-
-    CResourceFile(const char* name);
-    void Release();
-    static void ClearAll();
-    int Clear();
-    int Find(const char* name);
-    int ReadToCache(int index);
-    int ReadNamedToCache(const char* name);
-    int ReadIntoBuffer(int index, void* dest);
-    int ReadNamedIntoBuffer(const char* name, void* dest);
-    void* GetBuffer(int index);
-    void* GetNamedBuffer(const char* name);
-};
-
 typedef char CheckSlotHeader[sizeof(ResourceSlotHeader) == sizeof(g_resourceCache[0].header) ? 1 : -1];
 typedef char CheckResourceEntry[sizeof(ShineResourceDirectoryEntry) == 0x60 ? 1 : -1];
-typedef char CheckResourceFile[sizeof(CResourceFile) == 0x40c ? 1 : -1];
 
 static inline ResourceSlotHeader& Header(ResourceCacheSlot& cache) {
     return *(ResourceSlotHeader*)cache.header;

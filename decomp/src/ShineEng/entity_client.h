@@ -57,7 +57,8 @@ struct CPlayerState {
     float inactivityTime;
     int inactivityWarning;
     float airFinishedTime;
-    int intermissionReady, field454;
+    int intermissionReady;
+    float spawnTime;
     char modelName[64];
     int smoothMoveCursor;
     float smoothMoveSpeedWeights[24], smoothMoveDirections[24][3], smoothMoveTimes[24];

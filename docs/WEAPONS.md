@@ -32,6 +32,21 @@ for the client muzzle flash, shell casing RNG, and `RendOGL` dynamic-light pipel
 
 All 9 weapons share `pPickup = PickupWeaponItem` (`0x1011a910`) and `pDrop = DropPlayerWeaponItem` (`0x1011aa80`).
 
+The [C++ item table](../decomp/src/ShineEng/item_defs.cpp) has 29 populated
+records followed by 227 zero records. The [pickup handlers](../decomp/src/ShineEng/items.cpp)
+use the table index as event `0x3b`'s argument. Clients with item prediction
+receive the event via player state; other players use the entity event queue.
+`PickupArmorItem` (`10119220`) caps total armor at 200, or 500 when
+`new_game_test` equals `0x1d9e2`. The armor entries' 50 and 100 are pickup
+amounts. Fatality, Boomerang and Protector set their expiry to game time
+plus 20 seconds, even if an earlier pickup is still active.
+
+`DropPlayerWeaponItem` refuses to drop the equipped weapon when its ownership
+bit is set. Otherwise `SpawnDroppedItemEntity` (`10118d00`) starts the item
+40 units above the owner, scales forward by 80, replaces the vertical
+component with 400, adds the owner's velocity and halves the result. The
+weapon drop schedules think ID 2 after 45 seconds and clears the ownership bit.
+
 Key runtime index fields inside `CItemDef` (100 bytes):
 - `+0x4c` `nWorld_model_index` — floor pickup model index
 - `+0x50` `nClient_view_model_index` — client first-person viewmodel index (loaded when `g_nClient_predict_active != 0`)
@@ -172,6 +187,14 @@ There is **no manual reload command or key** in Hired Team: Trial Gold; all relo
 ---
 
 ## 4. Third-Person Switching Animations & Client Prediction
+
+The [server animation and death handlers](../decomp/src/ShineEng/player_animation.cpp)
+use simulation time for model dispatch and game time for respawn. `PlayerDie`
+passes victim, attacker and a floating-point score adjustment at `10116e0c`.
+`FormatAndApplyClientDamageReport` adds that adjustment to the attacker's
+frag count at `101199f6` before conversion to an integer. In the corpse
+callback `BodyQueDie` (`10117560`), the third argument supplies the AI
+event source; the corpse owner goes into a separate event parameter.
 
 ### Server & Client 3P `switching_*` Descriptors (`flags = 0x21`, `FrameTime = 0.033s`)
 

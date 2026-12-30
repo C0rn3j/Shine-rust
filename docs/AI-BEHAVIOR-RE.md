@@ -412,6 +412,14 @@ side. Moving nodes have their own list. The fallback in `FindNearestWaypointInGr
 keeps the last node below the fixed distance limit; it never lowers the limit
 when it finds a closer node.
 
+`IsWaypointLinkAvailableAtTime` (`1010e510`, [node helpers](../decomp/src/ShineEng/waypoint_helpers.cpp))
+accepts ordinary neighbors immediately. For a moving-ground link it clamps
+time until arrival to zero or above and checks the target frame index when
+a mover exists. For type `0x4d`, a state-1 frame can require waiting for
+the platform. The estimate divides endpoint distance by the field named
+`acceleration` and uses `damage` as a delay. The comparison with remaining
+travel time is strict: equality still leaves the link unavailable.
+
 - **`LoadWaypointReferenceMap` (`0x100ffe40`)** loads `BotMaps/<level>_rmp.map`, calls `ParseWaypointReferenceMapEntities` (`0x10100050`), clears entity waypoint links, and calls `RebuildWaypointSpatialGrid` (`0x10106f50`).
 - **`ParseWaypointReferenceMapEntities` (`0x10100050`)** dispatches `refpoint`, `refpointcluster`, and `worldspawn` case-insensitively, storing up to 30 `referenceneis` per node (`nofneis` clamped at `0x10109f90`).
 - **`SearchWaypointPathRecursive` (`0x100d1f10`)** runs recursive hop-count search (max depth `0x40`, max `0x2000` expansions, randomized neighbor order via `rand()`). Node fields: hop distance `+0xde`, search generation `+0xe4`, neighbor count `+0xfd`, predecessor pointer `+0x104`, neighbor pointers `+0x120`. Also traverses secondary moving-ground links (`+0x0c`/`+0x10`, parsed from `nmgmlinks` / `mgmlink{k} "<node_id> <frame_idx>"`) and moving-ground frame links (`+0x0d`/`+0x1c`, parsed from `nmgmframes` / `mgmframe{k} "<ax> <ay> <az> <px> <py> <pz> <state> <count> <node_id_0> ..."`, up to 4 targets per frame). `ShineNative` (`bot_logic.rs::patrol_graph`) parses all three link tables.

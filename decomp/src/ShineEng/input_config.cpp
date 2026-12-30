@@ -30,12 +30,12 @@ void CConsole::TrimConsoleInputBackspaceMarker() {
     while ((c = input[i]) != 0) {
         if (c == '\\' && input[i + 1] == 'b') {
             input[i] = 0;
-            cursor = strlen(input);
+            inputCursor = strlen(input);
             return;
         }
         ++i;
     }
-    cursor = strlen(input);
+    inputCursor = strlen(input);
     matchCount = 0;
 }
 
@@ -48,13 +48,13 @@ void CConsole::ConsoleParseInputPrefix() {
                     char suffix[128];
                     strcpy(suffix, input + j + 1);
                     strcpy(input + i, suffix);
-                    cursor = strlen(input);
+                    inputCursor = strlen(input);
                     return;
                 }
             }
         }
     }
-    cursor = strlen(input);
+    inputCursor = strlen(input);
 }
 
 void CConsole::UpdateConsoleActiveVisibility() {
@@ -65,9 +65,9 @@ void CConsole::UpdateConsoleActiveVisibility() {
 
 void CConsole::UpdateConsolePopupVisibility() {
     if (g_cvar_con_predict.numericValue == 2)
-        predict = 1;
+        predictEnabled = 1;
     else
-        predict = 0;
+        predictEnabled = 0;
 }
 
 inline int IsTokenChar(char c) {
