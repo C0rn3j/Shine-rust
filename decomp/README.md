@@ -1,4 +1,4 @@
-# RendOGL.dll Matching Decompilation (`shine-rust/decomp/`)
+# Matching Decompilation: RendOGL.dll, ShineEng.dll, RendD3D8.dll (`shine-rust/decomp/`)
 
 <p align="center">
 	<a href="https://c0rn3j.github.io/Shine-rust/decomp/progress.html">
@@ -7,7 +7,15 @@
 	</a>
 </p>
 
-Experimental 1:1 matching C++ reconstruction harness targeting `Bin/RendOGL.dll` (SHA-256 `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493`).
+Experimental 1:1 matching C++ reconstruction harness. Targets (each configured in `config/<name>_symbols.json`):
+
+| Target | Binary | SHA-256 |
+|---|---|---|
+| `RendOGL` | `Bin/RendOGL.dll` | `24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493` |
+| `ShineEng` | `Bin/ShineEng.dll` | `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70` |
+| `RendD3D8` | `NMG/HTT/Bin/RendD3D8.dll` | `61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06` |
+
+Initial units: `src/ShineEng/net_msg.cpp` (CNet bit-packed message read/write, 18/20 matched; `NetworkMessageWriteBits` and `NetworkMessageReadBits` are WIP) and `src/RendD3D8/math_util.cpp` (same math cluster as RendOGL, 11/14 matched; `RotateVectorAroundAxis`, `ClassifyBoundsAgainstPlane`, `InvertMatrix4x4` WIP). Objects are built to `build/<Binary>/<unit>.obj`.
 
 ## Layout
 
@@ -52,10 +60,14 @@ Extract `msvc6.4.tar.gz` and `msvc6.5.tar.gz` into `decomp/tools/msvc6.4/` and `
 From `shine-rust/decomp/`:
 
 ```sh
-python3 scripts/build.py --no-warm
-python3 scripts/diff_func.py
-python3 scripts/diff_func.py --write-progress
+python3 scripts/build.py --no-warm            # all targets
+python3 scripts/build.py --target ShineEng --no-warm
+python3 scripts/diff_func.py                  # all targets
+python3 scripts/diff_func.py --target RendD3D8 -v
+python3 scripts/diff_func.py --write-progress # updates all targets in progress.json
 ```
+
+`--target` accepts `RendOGL`, `ShineEng`, `RendD3D8` or `all` (default); `--config <path>` still selects one config file.
 
 Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--write-progress` updates `decomp/progress.json` (used to generate `decomp/progress.html` and `decomp/progress.svg`).
 

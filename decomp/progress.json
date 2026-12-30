@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "fe945579b9fd13bd5903b4205ad07ab803a418bc",
+  "revision": "b072f500173183fff84dae58c0e7ea55871048fd",
   "targets": [
     {
       "name": "RendOGL",
@@ -7720,6 +7720,458 @@
               "comp_bytes": 7,
               "raw_matched_bytes": 7,
               "masked_matched_bytes": 7,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ShineEng",
+      "binary": "ShineEng.dll",
+      "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+      "image_base": "0x10000000",
+      "config": "config/shineeng_symbols.json",
+      "inventory": "ShineEng",
+      "units": [
+        {
+          "source": "src/ShineEng/net_msg.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "NetworkMessageWriteBits",
+              "va": "0x10001070",
+              "end_va": "0x1000116d",
+              "orig_bytes": 253,
+              "comp_bytes": 253,
+              "raw_matched_bytes": 236,
+              "masked_matched_bytes": 248,
+              "reloc_bytes": 12,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "NetworkMessageWriteByte",
+              "va": "0x10001170",
+              "end_va": "0x10001184",
+              "orig_bytes": 20,
+              "comp_bytes": 20,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 20,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWrite16Bits",
+              "va": "0x10001190",
+              "end_va": "0x100011a4",
+              "orig_bytes": 20,
+              "comp_bytes": 20,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 20,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWrite32Bits_100011b0",
+              "va": "0x100011b0",
+              "end_va": "0x100011c4",
+              "orig_bytes": 20,
+              "comp_bytes": 20,
+              "raw_matched_bytes": 16,
+              "masked_matched_bytes": 20,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWrite32Bits_100011d0",
+              "va": "0x100011d0",
+              "end_va": "0x100011ea",
+              "orig_bytes": 26,
+              "comp_bytes": 26,
+              "raw_matched_bytes": 22,
+              "masked_matched_bytes": 26,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWriteString",
+              "va": "0x100011f0",
+              "end_va": "0x10001278",
+              "orig_bytes": 136,
+              "comp_bytes": 136,
+              "raw_matched_bytes": 118,
+              "masked_matched_bytes": 136,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWriteScaledFloatAs24Bits",
+              "va": "0x10001280",
+              "end_va": "0x100012b5",
+              "orig_bytes": 53,
+              "comp_bytes": 53,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 53,
+              "reloc_bytes": 16,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWriteScaledFloatAs16Bits",
+              "va": "0x100012c0",
+              "end_va": "0x100012e3",
+              "orig_bytes": 35,
+              "comp_bytes": 35,
+              "raw_matched_bytes": 24,
+              "masked_matched_bytes": 35,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageWriteThree32BitValues",
+              "va": "0x100012f0",
+              "end_va": "0x1000131b",
+              "orig_bytes": 43,
+              "comp_bytes": 43,
+              "raw_matched_bytes": 39,
+              "masked_matched_bytes": 43,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageResetReadCursor",
+              "va": "0x10001320",
+              "end_va": "0x10001332",
+              "orig_bytes": 18,
+              "comp_bytes": 18,
+              "raw_matched_bytes": 18,
+              "masked_matched_bytes": 18,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadBits",
+              "va": "0x10001340",
+              "end_va": "0x10001401",
+              "orig_bytes": 193,
+              "comp_bytes": 189,
+              "raw_matched_bytes": 61,
+              "masked_matched_bytes": 61,
+              "reloc_bytes": 0,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "NetworkMessageReadSignedByte",
+              "va": "0x10001410",
+              "end_va": "0x1000143c",
+              "orig_bytes": 44,
+              "comp_bytes": 44,
+              "raw_matched_bytes": 40,
+              "masked_matched_bytes": 44,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadUnsignedByte",
+              "va": "0x10001440",
+              "end_va": "0x1000146e",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadSigned16",
+              "va": "0x10001470",
+              "end_va": "0x1000149e",
+              "orig_bytes": 46,
+              "comp_bytes": 46,
+              "raw_matched_bytes": 42,
+              "masked_matched_bytes": 46,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageRead32",
+              "va": "0x100014a0",
+              "end_va": "0x100014cb",
+              "orig_bytes": 43,
+              "comp_bytes": 43,
+              "raw_matched_bytes": 39,
+              "masked_matched_bytes": 43,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadFloat32",
+              "va": "0x100014d0",
+              "end_va": "0x10001506",
+              "orig_bytes": 54,
+              "comp_bytes": 54,
+              "raw_matched_bytes": 46,
+              "masked_matched_bytes": 54,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadString",
+              "va": "0x10001510",
+              "end_va": "0x1000156a",
+              "orig_bytes": 90,
+              "comp_bytes": 90,
+              "raw_matched_bytes": 70,
+              "masked_matched_bytes": 90,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadFixed24",
+              "va": "0x10001570",
+              "end_va": "0x100015ab",
+              "orig_bytes": 59,
+              "comp_bytes": 59,
+              "raw_matched_bytes": 47,
+              "masked_matched_bytes": 59,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadScaledSigned16",
+              "va": "0x100015b0",
+              "end_va": "0x100015cb",
+              "orig_bytes": 27,
+              "comp_bytes": 27,
+              "raw_matched_bytes": 19,
+              "masked_matched_bytes": 27,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "NetworkMessageReadVector3Float",
+              "va": "0x100015d0",
+              "end_va": "0x100015fa",
+              "orig_bytes": 42,
+              "comp_bytes": 42,
+              "raw_matched_bytes": 38,
+              "masked_matched_bytes": 42,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RendD3D8",
+      "binary": "RendD3D8.dll",
+      "sha256": "61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06",
+      "image_base": "0x20000000",
+      "config": "config/rendd3d8_symbols.json",
+      "inventory": "RendD3D8",
+      "units": [
+        {
+          "source": "src/RendD3D8/math_util.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5"
+          ],
+          "functions": [
+            {
+              "name": "ExtractMatrixTransformComponents",
+              "va": "0x20001970",
+              "end_va": "0x20001a18",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 160,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "FindBestNormalTableIndex",
+              "va": "0x20001a20",
+              "end_va": "0x20001a79",
+              "orig_bytes": 89,
+              "comp_bytes": 89,
+              "raw_matched_bytes": 81,
+              "masked_matched_bytes": 89,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RotateVectorAroundAxis",
+              "va": "0x20001a80",
+              "end_va": "0x20001ce1",
+              "orig_bytes": 609,
+              "comp_bytes": 611,
+              "raw_matched_bytes": 328,
+              "masked_matched_bytes": 345,
+              "reloc_bytes": 24,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "AnglesToDirectionVectors",
+              "va": "0x20001cf0",
+              "end_va": "0x20001ddd",
+              "orig_bytes": 237,
+              "comp_bytes": 237,
+              "raw_matched_bytes": 217,
+              "masked_matched_bytes": 237,
+              "reloc_bytes": 20,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SubtractScaledAxisComponent",
+              "va": "0x20001de0",
+              "end_va": "0x20001e69",
+              "orig_bytes": 137,
+              "comp_bytes": 137,
+              "raw_matched_bytes": 133,
+              "masked_matched_bytes": 137,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "BuildPerpendicularVectorCandidate",
+              "va": "0x20001e70",
+              "end_va": "0x20001f35",
+              "orig_bytes": 197,
+              "comp_bytes": 197,
+              "raw_matched_bytes": 185,
+              "masked_matched_bytes": 197,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "MultiplyMatrix3x3",
+              "va": "0x20001f40",
+              "end_va": "0x20002027",
+              "orig_bytes": 231,
+              "comp_bytes": 231,
+              "raw_matched_bytes": 231,
+              "masked_matched_bytes": 231,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "ClassifyBoundsAgainstPlane",
+              "va": "0x20002030",
+              "end_va": "0x20002258",
+              "orig_bytes": 552,
+              "comp_bytes": 548,
+              "raw_matched_bytes": 100,
+              "masked_matched_bytes": 132,
+              "reloc_bytes": 40,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "FindPositiveUnitNormalAxis",
+              "va": "0x20002260",
+              "end_va": "0x200022a7",
+              "orig_bytes": 71,
+              "comp_bytes": 71,
+              "raw_matched_bytes": 59,
+              "masked_matched_bytes": 71,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "SetPlaneNormalSignBits",
+              "va": "0x200022b0",
+              "end_va": "0x200022e3",
+              "orig_bytes": 51,
+              "comp_bytes": 51,
+              "raw_matched_bytes": 47,
+              "masked_matched_bytes": 51,
+              "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "RoundUpPowerOfTwoPositive",
+              "va": "0x200022f0",
+              "end_va": "0x20002319",
+              "orig_bytes": 41,
+              "comp_bytes": 41,
+              "raw_matched_bytes": 41,
+              "masked_matched_bytes": 41,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "InvertMatrix4x4",
+              "va": "0x20002320",
+              "end_va": "0x2000286a",
+              "orig_bytes": 1354,
+              "comp_bytes": 1269,
+              "raw_matched_bytes": 63,
+              "masked_matched_bytes": 93,
+              "reloc_bytes": 36,
+              "exact": false,
+              "status": "diff"
+            },
+            {
+              "name": "MultiplyMatrix4x4",
+              "va": "0x20002870",
+              "end_va": "0x20002918",
+              "orig_bytes": 168,
+              "comp_bytes": 168,
+              "raw_matched_bytes": 168,
+              "masked_matched_bytes": 168,
+              "reloc_bytes": 0,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLVec3::SetThreeWordComponents",
+              "va": "0x20002920",
+              "end_va": "0x20002939",
+              "orig_bytes": 25,
+              "comp_bytes": 25,
+              "raw_matched_bytes": 25,
+              "masked_matched_bytes": 25,
               "reloc_bytes": 0,
               "exact": true,
               "status": "match"

@@ -489,11 +489,9 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
 <a href="{REPO}/commit/{revision}">{revision[:7]}</a></p>"""]
 
     parts.append("<h2>Targets</h2>")
-    parts.append(table(
-        ["Binary", "Matched / code funcs", "Matched / code bytes", "Tracked funcs", "Tracked bytes", "Units"],
-        [
+    target_rows = [
             (
-                escape(t["binary"]),
+                f'<a href="#target-{escape(t["name"])}">{escape(t["binary"])}</a>',
                 f'{t["exact_funcs"]:,} / {t["inventory_totals"]["code_functions"]:,} · {bar(t["exact_func_pct"])}',
                 f'{t["exact_bytes"]:,} / {t["inventory_totals"]["code_bytes"]:,} B · {bar(t["exact_code_pct"])}',
                 f'{t["tracked_funcs"]:,}',
@@ -501,7 +499,20 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
                 f'{t["unit_count"]}',
             )
             for t in targets
-        ],
+    ]
+    if len(targets) > 1:
+        tot = summary["totals"]
+        target_rows.append((
+            "<strong>Total</strong>",
+            f'{tot["exact_funcs"]:,} / {tot["code_functions"]:,} · {bar(tot["exact_func_pct"])}',
+            f'{tot["exact_bytes"]:,} / {tot["code_bytes"]:,} B · {bar(tot["exact_code_pct"])}',
+            f'{tot["tracked_funcs"]:,}',
+            f'{tot["tracked_bytes"]:,} B',
+            f'{tot["unit_count"]}',
+        ))
+    parts.append(table(
+        ["Binary", "Matched / code funcs", "Matched / code bytes", "Tracked funcs", "Tracked bytes", "Units"],
+        target_rows,
     ))
     inv_notes = ", ".join(
         f'{escape(t["binary"])}: {t["inventory_totals"]["all_functions"]:,} total funcs / '
@@ -522,18 +533,20 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
             flags_str = " ".join(u["flags"])
             unit_rows.append((
                 f'<a href="{escape(src_url)}"><code>{escape(u["source"])}</code></a>',
+                escape(t["binary"]),
                 f'<code>{escape(u["compiler"])}</code> <span class="muted">{escape(flags_str)}</span>',
                 f'{u["exact_funcs"]} / {u["tracked_funcs"]}',
                 f'{u["exact_bytes"]:,} / {u["tracked_bytes"]:,} B · {bar(u["exact_byte_pct"])}',
                 percent(u["masked_byte_pct"]),
             ))
     parts.append(table(
-        ["Source", "Compiler & flags", "Matched funcs", "Exact bytes", "Masked accuracy"],
+        ["Source", "Binary", "Compiler & flags", "Matched funcs", "Exact bytes", "Masked accuracy"],
         unit_rows,
     ))
 
     parts.append("<h2>Functions by unit</h2>")
     for t in targets:
+        parts.append(f'<h3 id="target-{escape(t["name"])}">{escape(t["binary"])}</h3>')
         for u in t["units"]:
             summary_label = (
                 f'{escape(t["binary"])} · {escape(u["source"])} '

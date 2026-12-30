@@ -1,0 +1,92 @@
+{
+  "name": "RendD3D8",
+  "inventory": "RendD3D8",
+  "binary": "../../NMG/HTT/Bin/RendD3D8.dll",
+  "sha256": "61ea2d2a7003d635a9269e87a6833f8ca8d45c088b793e6d203ce17950f90d06",
+  "image_base": "0x20000000",
+  "units": [
+    {
+      "source": "src/RendD3D8/math_util.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "ExtractMatrixTransformComponents",
+          "va": "0x20001970",
+          "end_va": "0x20001a18"
+        },
+        {
+          "name": "FindBestNormalTableIndex",
+          "va": "0x20001a20",
+          "end_va": "0x20001a79"
+        },
+        {
+          "name": "RotateVectorAroundAxis",
+          "va": "0x20001a80",
+          "end_va": "0x20001ce1"
+        },
+        {
+          "name": "AnglesToDirectionVectors",
+          "va": "0x20001cf0",
+          "end_va": "0x20001ddd"
+        },
+        {
+          "name": "SubtractScaledAxisComponent",
+          "va": "0x20001de0",
+          "end_va": "0x20001e69"
+        },
+        {
+          "name": "BuildPerpendicularVectorCandidate",
+          "va": "0x20001e70",
+          "end_va": "0x20001f35"
+        },
+        {
+          "name": "MultiplyMatrix3x3",
+          "va": "0x20001f40",
+          "end_va": "0x20002027"
+        },
+        {
+          "name": "ClassifyBoundsAgainstPlane",
+          "va": "0x20002030",
+          "end_va": "0x20002258"
+        },
+        {
+          "name": "FindPositiveUnitNormalAxis",
+          "va": "0x20002260",
+          "end_va": "0x200022a7"
+        },
+        {
+          "name": "SetPlaneNormalSignBits",
+          "va": "0x200022b0",
+          "end_va": "0x200022e3"
+        },
+        {
+          "name": "RoundUpPowerOfTwoPositive",
+          "va": "0x200022f0",
+          "end_va": "0x20002319"
+        },
+        {
+          "name": "InvertMatrix4x4",
+          "va": "0x20002320",
+          "end_va": "0x2000286a"
+        },
+        {
+          "name": "MultiplyMatrix4x4",
+          "va": "0x20002870",
+          "end_va": "0x20002918"
+        },
+        {
+          "name": "OGLVec3::SetThreeWordComponents",
+          "symbol": "?SetThreeWordComponents@OGLVec3@@QAEAAU1@MMM@Z",
+          "va": "0x20002920",
+          "end_va": "0x20002939"
+        }
+      ]
+    }
+  ]
+}

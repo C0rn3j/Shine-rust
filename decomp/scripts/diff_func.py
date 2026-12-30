@@ -12,7 +12,32 @@ from pathlib import Path
 DECOMP_ROOT = Path(__file__).resolve().parent.parent
 BUILD_DIR = DECOMP_ROOT / "build"
 CONFIG_PATH = DECOMP_ROOT / "config" / "rendogl_symbols.json"
+TARGET_CONFIGS = {
+    "RendOGL": DECOMP_ROOT / "config" / "rendogl_symbols.json",
+    "ShineEng": DECOMP_ROOT / "config" / "shineeng_symbols.json",
+    "RendD3D8": DECOMP_ROOT / "config" / "rendd3d8_symbols.json",
+}
 DEFAULT_PROGRESS_PATH = DECOMP_ROOT / "progress.json"
+
+
+def obj_path_for(unit: dict) -> Path:
+    src = Path(unit["source"])
+    rel = src.relative_to("src") if src.parts and src.parts[0] == "src" else src
+    return BUILD_DIR / rel.with_suffix(".obj")
+
+
+def resolve_configs(config: Path | None, target: str | None) -> list[Path]:
+    if config is not None:
+        return [config]
+    if target is not None and target.lower() != "all":
+        lookup = {k.lower(): v for k, v in TARGET_CONFIGS.items()}
+        key = target.lower()
+        if key not in lookup:
+            raise ValueError(
+                f"Unknown target {target!r} (expected one of: {', '.join(TARGET_CONFIGS)}, all)"
+            )
+        return [lookup[key]]
+    return [p for p in TARGET_CONFIGS.values() if p.exists()]
 
 
 def parse_obj_functions(obj_path: Path) -> tuple[dict[str, bytes], dict[str, set[int]]]:
@@ -86,46 +111,40 @@ def first_diff_summary(orig: bytes, comp: bytes, mask: set[int], max_show: int =
     return ", ".join(diffs)
 
 
-def write_progress(path: Path, target_entry: dict) -> None:
+def write_progress(path: Path, target_entries: list[dict]) -> None:
     revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=DECOMP_ROOT, text=True
     ).strip()
+    by_name: dict[str, dict] = {}
     if path.exists():
         data = json.loads(path.read_text(encoding="utf-8"))
-        targets = [t for t in data.get("targets", []) if t.get("name") != target_entry["name"]]
-    else:
-        targets = []
-    targets.append(target_entry)
+        for t in data.get("targets", []):
+            name = t.get("name")
+            if name:
+                by_name[name] = t
+    for entry in target_entries:
+        by_name[entry["name"]] = entry
+
+    canonical_order = list(TARGET_CONFIGS.keys())
+    ordered_targets: list[dict] = []
+    for name in canonical_order:
+        if name in by_name:
+            ordered_targets.append(by_name.pop(name))
+    ordered_targets.extend(by_name.values())
+
     payload = {
         "schema_version": 1,
         "revision": revision,
-        "targets": targets,
+        "targets": ordered_targets,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=CONFIG_PATH)
-    parser.add_argument("--verbose", "-v", action="store_true", help="Dump hex bytes on mismatch")
-    parser.add_argument(
-        "--only-diffs",
-        "-q",
-        action="store_true",
-        help="Suppress [MATCH] lines (print headers, diffs, and totals only)",
-    )
-    parser.add_argument(
-        "--write-progress",
-        nargs="?",
-        const=DEFAULT_PROGRESS_PATH,
-        default=None,
-        type=Path,
-        help="Write/update decomp progress JSON (default: decomp/progress.json)",
-    )
-    args = parser.parse_args()
-
-    cfg = json.loads(args.config.read_text(encoding="utf-8"))
+def diff_config(
+    config_path: Path, verbose: bool, only_diffs: bool
+) -> tuple[dict, int, int, int, int, int] | None:
+    cfg = json.loads(config_path.read_text(encoding="utf-8"))
     dll_path = (DECOMP_ROOT / cfg["binary"]).resolve()
     image_base = int(cfg["image_base"], 16)
     dll_bytes = dll_path.read_bytes()
@@ -137,14 +156,14 @@ def main() -> int:
             f"SHA-256 mismatch for {dll_path}: expected {expected_sha256}, got {actual_sha256}",
             file=sys.stderr,
         )
-        return 1
+        return None
 
     target_name = cfg.get("name") or dll_path.stem
     inventory_name = cfg.get("inventory") or target_name
     try:
-        config_rel = str(args.config.resolve().relative_to(DECOMP_ROOT))
+        config_rel = str(config_path.resolve().relative_to(DECOMP_ROOT))
     except ValueError:
-        config_rel = str(args.config)
+        config_rel = str(config_path)
 
     total_funcs = 0
     exact_funcs = 0
@@ -154,10 +173,10 @@ def main() -> int:
     progress_units: list[dict] = []
 
     for unit in cfg.get("units", []):
-        obj_path = BUILD_DIR / (Path(unit["source"]).stem + ".obj")
+        obj_path = obj_path_for(unit)
         if not obj_path.exists():
             print(f"MISSING OBJ: {obj_path} (run scripts/build.py first)")
-            return 1
+            return None
         funcs, relocs = parse_obj_functions(obj_path)
         compiler = unit.get("compiler", "msvc6.4")
         print(f"=== {unit['source']} ({compiler}) ===")
@@ -205,7 +224,7 @@ def main() -> int:
                 exact_bytes += len(orig)
 
             status = "MATCH" if is_exact else "DIFF "
-            if not (args.only_diffs and is_exact):
+            if not (only_diffs and is_exact):
                 print(
                     f"  [{status}] {name:34s} orig={len(orig):3d}B comp={len(comp):3d}B "
                     f"raw={raw_count:3d} masked={m_count:3d}/{len(orig):3d} ({pct:5.1f}%) "
@@ -215,7 +234,7 @@ def main() -> int:
                 summary = first_diff_summary(orig, comp, mask)
                 if summary:
                     print(f"          diffs: {summary}")
-                if args.verbose:
+                if verbose:
                     print(f"          orig: {orig.hex(' ')}")
                     print(f"          comp: {comp.hex(' ')}")
 
@@ -239,28 +258,94 @@ def main() -> int:
             "functions": progress_funcs,
         })
 
-    exact_pct = 100.0 * exact_bytes / total_bytes if total_bytes else 0.0
-    masked_pct = 100.0 * masked_bytes / total_bytes if total_bytes else 0.0
-    print(
-        f"\nTotal: {exact_funcs}/{total_funcs} functions matched | "
-        f"exact={exact_bytes}/{total_bytes}B ({exact_pct:.1f}%) | "
-        f"masked={masked_bytes}/{total_bytes}B ({masked_pct:.1f}%)"
+    target_entry = {
+        "name": target_name,
+        "binary": dll_path.name,
+        "sha256": actual_sha256,
+        "image_base": cfg["image_base"],
+        "config": config_rel,
+        "inventory": inventory_name,
+        "units": progress_units,
+    }
+    return target_entry, exact_funcs, total_funcs, exact_bytes, masked_bytes, total_bytes
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=None)
+    parser.add_argument(
+        "--target",
+        help="Target to diff (RendOGL, ShineEng, RendD3D8, or all; default: all)",
     )
+    parser.add_argument("--verbose", "-v", action="store_true", help="Dump hex bytes on mismatch")
+    parser.add_argument(
+        "--only-diffs",
+        "-q",
+        action="store_true",
+        help="Suppress [MATCH] lines (print headers, diffs, and totals only)",
+    )
+    parser.add_argument(
+        "--write-progress",
+        nargs="?",
+        const=DEFAULT_PROGRESS_PATH,
+        default=None,
+        type=Path,
+        help="Write/update decomp progress JSON (default: decomp/progress.json)",
+    )
+    args = parser.parse_args()
+
+    try:
+        config_paths = resolve_configs(args.config, args.target)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    multi = len(config_paths) > 1
+    target_entries: list[dict] = []
+    grand_exact_funcs = 0
+    grand_total_funcs = 0
+    grand_exact_bytes = 0
+    grand_masked_bytes = 0
+    grand_total_bytes = 0
+
+    for idx, config_path in enumerate(config_paths):
+        if multi:
+            if idx:
+                print()
+            print(f"######## {config_path.name} ########")
+        res = diff_config(config_path, args.verbose, args.only_diffs)
+        if res is None:
+            return 1
+        entry, e_funcs, t_funcs, e_bytes, m_bytes, t_bytes = res
+        target_entries.append(entry)
+        grand_exact_funcs += e_funcs
+        grand_total_funcs += t_funcs
+        grand_exact_bytes += e_bytes
+        grand_masked_bytes += m_bytes
+        grand_total_bytes += t_bytes
+
+        exact_pct = 100.0 * e_bytes / t_bytes if t_bytes else 0.0
+        masked_pct = 100.0 * m_bytes / t_bytes if t_bytes else 0.0
+        print(
+            f"\n{entry['name']} Total: {e_funcs}/{t_funcs} functions matched | "
+            f"exact={e_bytes}/{t_bytes}B ({exact_pct:.1f}%) | "
+            f"masked={m_bytes}/{t_bytes}B ({masked_pct:.1f}%)"
+        )
+
+    if multi:
+        grand_exact_pct = 100.0 * grand_exact_bytes / grand_total_bytes if grand_total_bytes else 0.0
+        grand_masked_pct = 100.0 * grand_masked_bytes / grand_total_bytes if grand_total_bytes else 0.0
+        print(
+            f"\nGrand Total: {grand_exact_funcs}/{grand_total_funcs} functions matched | "
+            f"exact={grand_exact_bytes}/{grand_total_bytes}B ({grand_exact_pct:.1f}%) | "
+            f"masked={grand_masked_bytes}/{grand_total_bytes}B ({grand_masked_pct:.1f}%)"
+        )
 
     if args.write_progress is not None:
-        target_entry = {
-            "name": target_name,
-            "binary": dll_path.name,
-            "sha256": actual_sha256,
-            "image_base": cfg["image_base"],
-            "config": config_rel,
-            "inventory": inventory_name,
-            "units": progress_units,
-        }
-        write_progress(args.write_progress, target_entry)
+        write_progress(args.write_progress, target_entries)
         print(f"Wrote {args.write_progress}")
 
-    return 0 if exact_funcs == total_funcs else 1
+    return 0 if grand_exact_funcs == grand_total_funcs else 1
 
 
 if __name__ == "__main__":

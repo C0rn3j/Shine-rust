@@ -1,0 +1,141 @@
+{
+  "name": "ShineEng",
+  "inventory": "ShineEng",
+  "binary": "../../Bin/ShineEng.dll",
+  "sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "image_base": "0x10000000",
+  "units": [
+    {
+      "source": "src/ShineEng/net_msg.cpp",
+      "compiler": "msvc6.4",
+      "flags": [
+        "/nologo",
+        "/c",
+        "/O2",
+        "/G5"
+      ],
+      "functions": [
+        {
+          "name": "NetworkMessageWriteBits",
+          "va": "0x10001070",
+          "end_va": "0x1000116d",
+          "symbol": "?NetworkMessageWriteBits@CNet@@QAEXPAUShineSizeBuffer@@HH@Z"
+        },
+        {
+          "name": "NetworkMessageWriteByte",
+          "va": "0x10001170",
+          "end_va": "0x10001184",
+          "symbol": "?NetworkMessageWriteByte@CNet@@QAEXPAUShineSizeBuffer@@H@Z"
+        },
+        {
+          "name": "NetworkMessageWrite16Bits",
+          "va": "0x10001190",
+          "end_va": "0x100011a4",
+          "symbol": "?NetworkMessageWrite16Bits@CNet@@QAEXPAUShineSizeBuffer@@H@Z"
+        },
+        {
+          "name": "NetworkMessageWrite32Bits_100011b0",
+          "va": "0x100011b0",
+          "end_va": "0x100011c4",
+          "symbol": "?NetworkMessageWrite32Bits_100011b0@CNet@@QAEXPAUShineSizeBuffer@@H@Z"
+        },
+        {
+          "name": "NetworkMessageWrite32Bits_100011d0",
+          "va": "0x100011d0",
+          "end_va": "0x100011ea",
+          "symbol": "?NetworkMessageWrite32Bits_100011d0@CNet@@QAEXPAUShineSizeBuffer@@M@Z"
+        },
+        {
+          "name": "NetworkMessageWriteString",
+          "va": "0x100011f0",
+          "end_va": "0x10001278",
+          "symbol": "?NetworkMessageWriteString@CNet@@QAEXPAUShineSizeBuffer@@PAD@Z"
+        },
+        {
+          "name": "NetworkMessageWriteScaledFloatAs24Bits",
+          "va": "0x10001280",
+          "end_va": "0x100012b5",
+          "symbol": "?NetworkMessageWriteScaledFloatAs24Bits@CNet@@QAEXPAUShineSizeBuffer@@M@Z"
+        },
+        {
+          "name": "NetworkMessageWriteScaledFloatAs16Bits",
+          "va": "0x100012c0",
+          "end_va": "0x100012e3",
+          "symbol": "?NetworkMessageWriteScaledFloatAs16Bits@CNet@@QAEXPAUShineSizeBuffer@@M@Z"
+        },
+        {
+          "name": "NetworkMessageWriteThree32BitValues",
+          "va": "0x100012f0",
+          "end_va": "0x1000131b",
+          "symbol": "?NetworkMessageWriteThree32BitValues@CNet@@QAEXPAUShineSizeBuffer@@PAM@Z"
+        },
+        {
+          "name": "NetworkMessageResetReadCursor",
+          "va": "0x10001320",
+          "end_va": "0x10001332",
+          "symbol": "?NetworkMessageResetReadCursor@CNet@@QAEXPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadBits",
+          "va": "0x10001340",
+          "end_va": "0x10001401",
+          "symbol": "?NetworkMessageReadBits@CNet@@QAEHPAUShineSizeBuffer@@H@Z"
+        },
+        {
+          "name": "NetworkMessageReadSignedByte",
+          "va": "0x10001410",
+          "end_va": "0x1000143c",
+          "symbol": "?NetworkMessageReadSignedByte@CNet@@QAEHPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadUnsignedByte",
+          "va": "0x10001440",
+          "end_va": "0x1000146e",
+          "symbol": "?NetworkMessageReadUnsignedByte@CNet@@QAEHPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadSigned16",
+          "va": "0x10001470",
+          "end_va": "0x1000149e",
+          "symbol": "?NetworkMessageReadSigned16@CNet@@QAEHPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageRead32",
+          "va": "0x100014a0",
+          "end_va": "0x100014cb",
+          "symbol": "?NetworkMessageRead32@CNet@@QAEHPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadFloat32",
+          "va": "0x100014d0",
+          "end_va": "0x10001506",
+          "symbol": "?NetworkMessageReadFloat32@CNet@@QAEMPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadString",
+          "va": "0x10001510",
+          "end_va": "0x1000156a",
+          "symbol": "?NetworkMessageReadString@CNet@@QAEPADPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadFixed24",
+          "va": "0x10001570",
+          "end_va": "0x100015ab",
+          "symbol": "?NetworkMessageReadFixed24@CNet@@QAEMPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadScaledSigned16",
+          "va": "0x100015b0",
+          "end_va": "0x100015cb",
+          "symbol": "?NetworkMessageReadScaledSigned16@CNet@@QAEMPAUShineSizeBuffer@@@Z"
+        },
+        {
+          "name": "NetworkMessageReadVector3Float",
+          "va": "0x100015d0",
+          "end_va": "0x100015fa",
+          "symbol": "?NetworkMessageReadVector3Float@CNet@@QAEXPAUShineSizeBuffer@@PAM@Z"
+        }
+      ]
+    }
+  ]
+}

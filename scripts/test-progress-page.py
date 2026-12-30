@@ -88,6 +88,19 @@ class ProgressPageTests(unittest.TestCase):
         self.assertGreater(inv["code_functions"], 0)
         self.assertGreater(inv["code_bytes"], 0)
 
+    def test_decomp_real_progress_all_targets(self):
+        summary = page.load_decomp_progress(page.DECOMP_PROGRESS)
+        names = [t["name"] for t in summary["targets"]]
+        for name in ("RendOGL", "ShineEng", "RendD3D8"):
+            self.assertIn(name, names)
+        html = page.render_decomp(summary)
+        for binary in ("RendOGL.dll", "ShineEng.dll", "RendD3D8.dll"):
+            self.assertIn(binary, html)
+        for name in names:
+            self.assertIn(f'id="target-{name}"', html)
+            self.assertIn(f'href="#target-{name}"', html)
+        self.assertIn("<strong>Total</strong>", html)
+
     def test_decomp_progress_validation_and_render(self):
         inv = page.code_inventory("RendOGL")
         sample = {
