@@ -471,12 +471,12 @@ void CIdealWorld::SetIdealMainObjective(CIdealObjective* obj) {
         obj->prevMainGoal = mainObjective;
     }
     mainObjective = obj;
-    traceValid = -1;
+    path.stuck = -1;
 }
 
 void CIdealWorld::UnlinkDestroyedBotObjective(CIdealObjective* removed) {
     if (removed == mainObjective) {
-        traceValid = -1;
+        path.stuck = -1;
 #define INVALID_GOAL (!mainObjective || !IsIdealObjectActiveInBucket(mainObjective, 3) || \
                       mainObjective->deleted || mainObjective == removed || mainObjective->type != 3)
         mainObjective = (CIdealObjective*)removed->prevMainGoal;
@@ -587,7 +587,7 @@ CIdealObjective* CIdealWorld::AIFindOrCreateObjective(char* name, float priority
     case 1:
         AppendObjective(&obj->bucketLink, head);
         if (obj->priority >= mainObjective->priority) {
-            traceValid = -1;
+            path.stuck = -1;
             mainObjective = obj;
             if (!parent) obj->prevMainGoal = mainObjective;
             else {
@@ -598,7 +598,7 @@ CIdealObjective* CIdealWorld::AIFindOrCreateObjective(char* name, float priority
         break;
     case 2:
         AppendObjective(&obj->bucketLink, head);
-        traceValid = -1;
+        path.stuck = -1;
         if (!parent) obj->prevMainGoal = mainObjective;
         else {
             obj->prevMainGoal = 0;

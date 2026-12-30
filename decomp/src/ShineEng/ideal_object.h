@@ -5,6 +5,8 @@
 #include "shine_object.h"
 #include "ideal_subscriptions.h"
 #include "world_events.h"
+#include "bot_input.h"
+#include "bot_path.h"
 
 struct CIdealObject;
 struct CIdealObjective;
@@ -55,7 +57,10 @@ typedef char CheckIdealExtendedData[sizeof(CIdealExtendedData) == 0x70 ? 1 : -1]
 
 struct IdealObjectCacheBase;
 struct CWaypointNode;
-struct IdealStringPage;
+struct IdealStringPage {
+    short used;
+    char text[510];
+};
 struct IdealTraceEntry;
 struct IdealEventSlot {
     ShineIntrusiveLink link;
@@ -64,14 +69,27 @@ struct IdealEventSlot {
     int index;
 };
 
-struct CIdealWorld {
-    struct Methods {
-        void (*slots00[4])();
-        int (CIdealWorld::*getMemorySize)();
-        void (*slots14[18])();
-        void (CIdealWorld::*updateMovementAndAim)();
-    }* methods;
-    char prefix[0x84];
+template<class T> struct IdealArray {
+    T* data;
+    int count, capacity;
+    IdealArray() { data = 0; count = capacity = 0; }
+    ~IdealArray() {
+        if (data) {
+            g_pMemoryAllocator->Free(data);
+            data = 0;
+        }
+        count = capacity = 0;
+    }
+    T& operator[](int i) { return data[i]; }
+};
+
+struct CIdealWorld : CShineObject {
+    int field04;
+    float waypointCheckTime;
+    CWaypointNode* waypointCache[4];
+    unsigned char waypointResults[4];
+    int waypointCheckCount;
+    char field24[0x88 - 0x24];
     unsigned char eventIndices[64];
     unsigned short hashSlots[256];
     short templateHashSlots[256];
@@ -80,27 +98,22 @@ struct CIdealWorld {
     int traceLines, tracePage;
     short debugSubindex, lastThinkPass;
     int framesSinceHeader, debugFrame;
-    char field560[0x56c - 0x560];
+    int searchExpansions, landingGeneration;
+    float landingVelocity;
     unsigned motionFlags;
-    int field570;
+    CWaypointNode* predictedWaypoint;
     short operationTraceCount;
     struct OperationTrace { char data[0x14c]; };
-    OperationTrace* operationTraces;
-    int operationTraceSlots, operationTraceCapacity;
+    IdealArray<OperationTrace> operationTraces;
     unsigned eventChannel;
-    char field588[0xe88 - 0x588];
-    CEntity* inputOwner;
-    char fieldE8C[0xe95 - 0xe8c];
-    unsigned char directPath;
-    short traceValid;
-    char fieldE98[0x13b4 - 0xe98];
-    short tracePosition, traceLength;
-    int field13b8;
+    CBotInputController input;
+    CNavPathState path;
     float aimTarget[3], evasionTarget[3];
-    char field13d4[0x18];
-    int field13ec, field13f0;
+    float headRotation[3], headAngles[3];
+    int field13ec;
+    float maxSpeed;
     unsigned actionButtons, allowedButtons;
-    int field13fc, field1400;
+    float headAnglePause, nextHeadAngleTime;
     unsigned controlFlags, field1408;
     ShineIntrusiveLink buckets[11];
     ShineIntrusiveLink templates[11];
@@ -108,30 +121,26 @@ struct CIdealWorld {
     ShineIntrusiveLink priorities[6];
     ShineIntrusiveLink pendingOps;
     ShineIntrusiveLink pending;
-    char field1500[12];
+    float fovExtension;
+    int awaitedEvent;
+    float channelCapacity;
     int eventCount;
     IdealEventSlot eventSlots[64];
     ShineIntrusiveLink eventList;
     CWorldEventHeap eventHeap;
     CEntity* owner;
     char* aiFile;
-    unsigned short* freeIndices;
-    int freeIndexCount, freeIndexCapacity;
+    IdealArray<unsigned short> freeIndices;
     short freeCount;
     short objectCount;
-    CIdealObject** objects;
-    int objectSlotCount, objectSlotCapacity;
-    unsigned short* freeTemplates;
-    int freeTemplateIndexCount, freeTemplateIndexCapacity;
+    IdealArray<CIdealObject*> objects;
+    IdealArray<unsigned short> freeTemplates;
     short freeTemplateCount;
     short secondaryCount;
-    CIdealObject** secondary;
-    int templateSlotCount, templateSlotCapacity;
+    IdealArray<CIdealObject*> secondary;
     short operationCount, usedOperations;
-    IdealOperationSlot* operations;
-    int operationSlotCount, operationSlotCapacity;
-    unsigned char* operationIndices;
-    int operationIndexCount, operationIndexCapacity;
+    IdealArray<IdealOperationSlot> operations;
+    IdealArray<unsigned char> operationIndices;
     CIdealWorldBuckets events;
     CIdealBucketTable sentences;
     int visibleCount, field1c68;
@@ -149,7 +158,11 @@ struct CIdealWorld {
     void LoadBotIdealScriptFile(char*);
     void ParseIdealScriptBlock(char*, bool);
     CIdealWorld();
-    ~CIdealWorld();
+    virtual ~CIdealWorld();
+    virtual int GetClassSize();
+    virtual ShineClassHierarchyNode* GetNode();
+    virtual void PrintHierarchy(_iobuf*);
+    virtual void UpdateBotMovementAndAimControls();
     void SaveIdealObjectsMapFile(char*);
     void LoadIdealObjectsMapFile(char*);
     void InsertIdealObjectThinkNodeSorted(CIdealObject*);
@@ -203,7 +216,6 @@ struct CIdealWorld {
     int SpawnIdealObjectFromKeyValues(char*, int);
     IdealEventSlot* AllocateIdealEventSlot(float);
     void ResetIdealEventAndBucketState();
-    int GetIdealWorldMemorySize();
     void RefreshBotVisibleWaypoints();
     CIdealObject* FindIdealOperationByNameAndType(char*, int, unsigned char);
     bool AddIdealObjectUniqueEntry(CWaypointNode*);

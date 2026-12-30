@@ -54,7 +54,7 @@ CSVPIdealBotObject::CSVPIdealBotObject() {
     aiFile = 0;
     skillDigits = "99999";
     world.owner = this;
-    world.inputOwner = this;
+    world.input.owner = this;
 }
 
 int CSVPIdealBotObject::ParseKeyValue(char* key, char* value) {
@@ -112,7 +112,7 @@ void CSVPIdealBotObject::OnSpawn() {
     botLink.InsertAfter(&g_botList);
     if (aiFile) {
         world.owner = this;
-        world.inputOwner = this;
+        world.input.owner = this;
         world.InitializeBotIdealWorldSession();
         world.aiFile = aiFile;
         world.LoadBotIdealScriptFile(0);
@@ -156,7 +156,8 @@ void CSVPIdealBotObject::OnThink() {
 }
 
 int CSVPIdealBotObject::GetClassSize() {
-    return (world.*world.methods->getMemorySize)() + sizeof(*this) - sizeof(world);
+    CIdealWorld* context = &world;
+    return context->GetClassSize() + sizeof(*this) - sizeof(world);
 }
 
 int CSVPIdealBotObject::Slot60(int type, int subtype, int lifetime, int brightness, int flags, int option) {
@@ -178,7 +179,7 @@ unsigned char CSVPIdealBotObject::Slot20(int directory) {
 void CSVPIdealBotObject::Slot18(int directory) {
     botLink.InsertAfter(&g_botList);
     world.owner = this;
-    world.inputOwner = this;
+    world.input.owner = this;
     if (aiFile) {
         char name[32], path[1024];
         sprintf(name, "/AI%i", number);

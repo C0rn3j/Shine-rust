@@ -80,7 +80,7 @@ float CIdealWorld::EvaluateIdealPerceptionScore(IdealEventRecord* event) {
 int CIdealWorld::AcquireObjectIndex() {
     if (freeCount >= 511)
         InitializeIdealDebugLogDirectory((int)"\xce\xf8\xe8\xe1\xea\xe0! \xd1\xeb\xe8\xf8\xea\xee\xec \xec\xed\xee\xe3\xee \xee\xe1\xfa\xe5\xea\xf2\xee\xe2!");
-    int i = (short)freeIndices[freeCount++];
+    int i = (short)freeIndices.data[freeCount++];
     if (i >= objectCount) objectCount = i + 1;
     return i;
 }
@@ -88,13 +88,13 @@ int CIdealWorld::AcquireObjectIndex() {
 int CIdealWorld::AcquireTemplateIndex() {
     if (freeTemplateCount >= 511)
         InitializeIdealDebugLogDirectory((int)"\xce\xf8\xe8\xe1\xea\xe0! \xd1\xeb\xe8\xf8\xea\xee\xec \xec\xed\xee\xe3\xee \xf8\xe0\xe1\xeb\xee\xed\xee\xe2!");
-    int i = (short)freeTemplates[freeTemplateCount++];
+    int i = (short)freeTemplates.data[freeTemplateCount++];
     if (i >= secondaryCount) secondaryCount = i + 1;
     return i;
 }
 
 int CIdealWorld::PopOperationIndex() {
-    int i = operationIndices[usedOperations++];
+    int i = operationIndices.data[usedOperations++];
     if (usedOperations >= 80) return -1;
     return i;
 }

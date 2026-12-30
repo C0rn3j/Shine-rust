@@ -29,22 +29,22 @@ static inline T* ResizeStorage(T* data, int count) {
     return (T*)g_pMemoryAllocator->Reallocate(data, count * sizeof(T), (unsigned)"TArray");
 }
 
-#define RESET_ARRAY(data, count, capacity, size) do { \
-    count = capacity = size; \
-    data = ResizeStorage(data, capacity); \
-    memset(data, 0, count * sizeof(*data)); \
+#define RESET_ARRAY(array, size) do { \
+    array.count = array.capacity = size; \
+    array.data = ResizeStorage(array.data, array.capacity); \
+    memset(array.data, 0, array.count * sizeof(*array.data)); \
 } while (0)
 
 void CIdealWorld::InitializeBotIdealWorldSession() {
     SHINE_GUARD("CIdeal_AI_World::mfInit") {
         operationTraceCount = 0;
-        RESET_ARRAY(operationTraces, operationTraceSlots, operationTraceCapacity, 2);
-        RESET_ARRAY(objects, objectSlotCount, objectSlotCapacity, 512);
-        RESET_ARRAY(freeIndices, freeIndexCount, freeIndexCapacity, 512);
-        RESET_ARRAY(freeTemplates, freeTemplateIndexCount, freeTemplateIndexCapacity, 512);
-        RESET_ARRAY(secondary, templateSlotCount, templateSlotCapacity, 512);
-        RESET_ARRAY(operations, operationSlotCount, operationSlotCapacity, 80);
-        RESET_ARRAY(operationIndices, operationIndexCount, operationIndexCapacity, 80);
+        RESET_ARRAY(operationTraces, 2);
+        RESET_ARRAY(objects, 512);
+        RESET_ARRAY(freeIndices, 512);
+        RESET_ARRAY(freeTemplates, 512);
+        RESET_ARRAY(secondary, 512);
+        RESET_ARRAY(operations, 80);
+        RESET_ARRAY(operationIndices, 80);
         ResetIdealWorldPools();
         eventChannel = g_Ideal_ai_event_heap.AllocateChannel();
         if (!owner) return;
@@ -161,7 +161,7 @@ void CIdealWorld::ParseIdealScriptBlock(char* text, bool instancePass) {
         int index;
         CIdealObject* object;
         if (isTemplate) {
-            CIdealObject**& table = secondary;
+            CIdealObject**& table = secondary.data;
             index = AcquireTemplateIndex();
             CIdealObject** slot = &table[index];
             *slot = FindOrCreateIdealObjectByTypeName(parser->className);

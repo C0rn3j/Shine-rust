@@ -4,6 +4,15 @@ Reference specification of bot AI behavior verified against `Bin/ShineEng.dll` (
 
 ## 1. Key `CIdealWorld` Control Fields
 
+The [world constructor](../decomp/src/ShineEng/ideal_lifetime.cpp)
+(`0x100c9f20`) starts the string table at index 1 with a null entry at
+index 0. Both 256-entry hash tables use 511 as their empty marker. The
+constructor initializes a local 32-record event heap and 64 event-list
+heads. The destructor (`0x100ca3a0`) closes the logs, deletes live objects
+and templates through virtual slot `+0x50`, releases the global event
+channel if assigned, then deletes the string pages. The two exception
+cleanup tables each cover the base object and twelve member destructors.
+
 Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 
 | Offset | Field | Type | Meaning |

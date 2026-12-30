@@ -29,6 +29,18 @@ isn't in state 2 when the in-game menu is requested. The first visit to the
 main menu checks `Player/WelcomeWin` and queues `cd play 2`. Drawing
 (`0x10039600`) requires key destination 3 and guards against reentry.
 
+### Credits and main menu
+
+[UIBuildMainMenu](../decomp/src/ShineEng/ui_credits.cpp) (`0x100378f0`)
+connects `MBUsers` to the credits window. `UIBuildCreditsWindow`
+(`0x10037390`) reads `Total/Nums` from `credits.ini`, then `Name`, `J1`
+and `J2` from each numbered section starting at zero. The name label's
+draw callback (`0x100370c0`) updates all three labels together. Each
+draw more than 100 ms after the last update advances one fade step.
+It visits steps 0 through 20 in each direction and recenters the next
+entry after the fade-out. Opening the window resets the entry index
+but preserves the fade phase.
+
 ### Multiplayer browser
 
 The [master-list tab](../decomp/src/ShineEng/ui_server_browser.cpp)

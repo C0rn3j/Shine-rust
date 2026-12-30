@@ -90,7 +90,7 @@ extern UIImageControl* g_uiCalibrationTarget;
 extern UIControl* g_pUiBtnInGameQuit;
 extern UIControl *g_pUiBtnInGameIgrab, *g_pUiBtnInGameIgrdb, *g_pUiBtnInGameIgjr, *g_pUiBtnInGameIgjb;
 extern UILabel* g_uiCalibrationLabel;
-static int firstMenu = 1;
+extern "C" int firstMenu = 1;
 
 struct UIMessageColor {
     float r, g, b, a;

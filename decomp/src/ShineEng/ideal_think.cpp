@@ -33,7 +33,7 @@ void CIdealWorld::ThinkIdealWorldFrame() {
         ProcessIdealWorldEventsAndPerception();
         g_nBotThinkDebugLine = 1917;
         markedCount = 0;
-        if (traceValid || directPath) DebugDrawBotNavigationMarkers();
+        if (path.stuck || path.direct) DebugDrawBotNavigationMarkers();
         memset(markedNodes, 0, sizeof(markedNodes));
         int navigationPasses = lastThinkPass / 3 + 1;
         g_nBotThinkDebugLine = 1926;
@@ -45,12 +45,12 @@ void CIdealWorld::ThinkIdealWorldFrame() {
             if (mainObjective) {
                 g_nBotThinkDebugLine = 1932;
                 mainObjective->RunAutorun();
-            } else traceValid = -1;
+            } else path.stuck = -1;
             if (debugSubindex < navigationPasses) {
                 g_nBotThinkDebugLine = 1937;
                 StepBotNavigationPath();
             }
-            if (traceValid && debugSubindex < navigationPasses && mainObjective) {
+            if (path.stuck && debugSubindex < navigationPasses && mainObjective) {
                 CIdealObjective* previous;
                 do {
                     previous = mainObjective;
@@ -58,7 +58,7 @@ void CIdealWorld::ThinkIdealWorldFrame() {
                     g_nBotThinkDebugLine = 1948;
                     mainObjective->RunFrameProcedure();
                 } while (mainObjective != previous);
-                if (traceValid) {
+                if (path.stuck) {
                     g_nBotThinkDebugLine = 1954;
                     UpdateBotIdealNavigationAndCombat(mainObjective);
                 }
@@ -89,9 +89,9 @@ void CIdealWorld::ThinkIdealWorldFrame() {
             RunIdealObjectThinkBucket(5);
             if (start == mainObjective && debugSubindex >= navigationPasses) break;
         }
-        if (traceValid) CheckBotStuckAndJump();
+        if (path.stuck) CheckBotStuckAndJump();
         g_nBotThinkDebugLine = 1978;
-        (this->*methods->updateMovementAndAim)();
+        UpdateBotMovementAndAimControls();
         g_nBotThinkDebugLine = 1979;
         FlushIdealWorldDebugLogs();
         FreeIdealWorldTraceBuffer();

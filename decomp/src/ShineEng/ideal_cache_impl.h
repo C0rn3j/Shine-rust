@@ -85,7 +85,7 @@ template<int N> struct IdealObjectCache : IdealObjectCacheBase {
 
     virtual IdealCacheObject* Find(char* name, int key, CacheIndex type, CacheIndex mode) {
         unsigned bucket = hash[Hash(key, type, mode)];
-        IdealCacheObject** objects = context->world->objects;
+        IdealCacheObject** objects = context->world->objects.data;
         unsigned next;
         for (unsigned i = links[bucket].head; i != Empty; i = next) {
             next = links[i].next;
@@ -148,7 +148,7 @@ template<int N> struct IdealObjectCache : IdealObjectCacheBase {
         char text[256];
         fprintf(file, "_________Contents_of_the_cache:_(%2i_units)_________\n", N);
         fprintf(file, "##|Chain|start|next|prev| IdealObject\n");
-        IdealCacheObject** objects = context->world->objects;
+        IdealCacheObject** objects = context->world->objects.data;
         for (int i = 0; i < N; ++i) {
             IdealCacheObject* object = objects[links[i].object];
             if (!object) {

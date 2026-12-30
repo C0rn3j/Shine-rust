@@ -27,10 +27,10 @@ void CIdealWorld::WriteBotIdealDebugLogHeader() {
         fprintf(log, "\n________________________________________________\n");
         _strtime(time);
         fprintf(log, "time - %s; hosttime = %7.2f\n", time, g_flServer_game_time);
-        fprintf(log, "BTrace.bDirectPath = %i; ", directPath);
-        fprintf(log, "BTrace.is_valid    = %i\n", traceValid);
-        fprintf(log, "BTrace.CurTracePos = %i; ", tracePosition);
-        fprintf(log, "BTrace.TraceLength = %i\n", traceLength);
+        fprintf(log, "BTrace.bDirectPath = %i; ", path.direct);
+        fprintf(log, "BTrace.is_valid    = %i\n", path.stuck);
+        fprintf(log, "BTrace.CurTracePos = %i; ", path.cursor);
+        fprintf(log, "BTrace.TraceLength = %i\n", path.count);
         fprintf(log, "main_objective = 0x%p; ", mainObjective);
         if (mainObjective) {
             fprintf(log, "%s\n", mainObjective->name);

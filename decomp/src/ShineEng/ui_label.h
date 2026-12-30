@@ -18,6 +18,7 @@ struct UISegments : ShineArray {
 };
 
 struct UILabel : UIChild {
+    static void* operator new(unsigned size);
     UILabel(int x, int y, const char* text, const float* color, bool autoSize);
     virtual ~UILabel();
     virtual void Draw();
@@ -181,6 +182,8 @@ struct UIFrameWindow : UIWindow {
 };
 
 struct UIDesktopWindow : UIWindow {
+    UIDesktopWindow();
+    virtual ~UIDesktopWindow();
     virtual void Update();
     virtual void Draw();
     virtual void SetSize(int width, int height);

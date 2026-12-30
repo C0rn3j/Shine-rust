@@ -123,7 +123,7 @@ void AICallback_EE_MAN_Go_Think(CIdealObjective* obj) {
     if (target == world->owner || !target || !target->currentWaypoint) return;
     CWaypointNode* waypoint = (CWaypointNode*)obj->waypoint;
     if (!waypoint || target->currentWaypoint->cluster != waypoint->cluster)
-        world->traceValid = -3;
+        world->path.stuck = -3;
 }
 
 static inline void FollowPath(CIdealObjective* obj, CEntity* owner) {
@@ -415,7 +415,7 @@ void AICallback_EE_WOMAN_Process_Think(CIdealObject* obj) {
                 CIdealObjective* goal = obj->world->AIFindOrCreateObjective("EE_OB_WOMAN_Go", 2, 0, obj);
                 if (goal) goal->ScheduleNextThink(g_flServer_game_time + 0.05);
             }
-            obj->world->traceValid = -1;
+            obj->world->path.stuck = -1;
         }
     } else if (state == 3) {
         if (!obj->LookupIdealObjectInBucket("EE_OB_WOMAN_Wait", 0, 3, true)) {

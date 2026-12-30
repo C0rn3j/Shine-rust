@@ -356,12 +356,7 @@ void CIdealWorld::ResetIdealEventAndBucketState() {
     }
 }
 
-struct IdealStringPage {
-    short used;
-    char text[510];
-};
-
-int CIdealWorld::GetIdealWorldMemorySize() {
+int CIdealWorld::GetClassSize() {
     int total, heap, templatesSize;
     int i;
     CWorldEventHeap* events = &eventHeap;
@@ -422,7 +417,7 @@ void CIdealWorld::StampMarkedWaypointGeneration() {
 }
 
 void CIdealWorld::ForwardToFunc100f8020(char* message, int flags) {
-    ((CBotInputController*)((char*)this + 0x588))->SendBotDebugPrintToClients(message, flags);
+    input.SendBotDebugPrintToClients(message, flags);
 }
 
 struct IdealTraceEntry {
@@ -481,7 +476,7 @@ void CIdealWorld::CountActiveIdealObjects() {
     slot = freeCount;
     for (i = 0; i < 512; ++i)
         if (!objects[i])
-            FreeSlot(freeIndices, slot++) = i;
+            FreeSlot(freeIndices.data, slot++) = i;
     freeTemplateCount = 0;
     for (i = 0; i < 512; ++i)
         if (secondary[i])
@@ -489,7 +484,7 @@ void CIdealWorld::CountActiveIdealObjects() {
     slot = freeTemplateCount;
     for (i = 0; i < 512; ++i)
         if (!secondary[i])
-            FreeSlot(freeTemplates, slot++) = i;
+            FreeSlot(freeTemplates.data, slot++) = i;
 }
 
 extern int g_nMax_server_entities;
