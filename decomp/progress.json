@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "93b0c151d05ca0cbcbc64b92af7c6895a89fcabd",
+  "revision": "60c9d7de6a3f019f51d9cb9436ba140bce806566",
   "targets": [
     {
       "name": "RendOGL",
@@ -92289,6 +92289,31 @@
               "raw_matched_bytes": 1552,
               "masked_matched_bytes": 2316,
               "reloc_bytes": 768,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/ShineEng/ideal_descent_search.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CIdealWorld::FindBotEscapePath",
+              "va": "0x100dc4b0",
+              "end_va": "0x100dca97",
+              "orig_bytes": 1511,
+              "comp_bytes": 1511,
+              "raw_matched_bytes": 1304,
+              "masked_matched_bytes": 1511,
+              "reloc_bytes": 236,
               "exact": true,
               "status": "match"
             }

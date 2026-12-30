@@ -2907,7 +2907,6 @@
     "_g_nCtf_blue_flag_item_index": "0x101a3384",
     "_g_botNames": "0x10177d18",
     "_g_nBotVisibilityDebugLine": "0x10340ddc",
-    "?FindBotEscapePath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z": "0x100dc4b0",
     "?FindBotLedgeDropPath@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z": "0x100daad0",
     "?FindBotPathToTargetList@CIdealWorld@@QAE_NPAUCIdealObjective@@PAPAUCWaypointNode@@HPAUCNavPathState@@@Z": "0x100dbe50",
     "_g_joinMenuVisible": "0x1029a24c",

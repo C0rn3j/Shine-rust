@@ -746,6 +746,15 @@ The [jump search](../decomp/src/ShineEng/ideal_jump_transition.cpp)
 (`100e0500`) appends a type-7 launch, the landing and, if different,
 the goal. It adds one to the path cost even when it appends three nodes.
 
+[`FindBotEscapePath`](../decomp/src/ShineEng/ideal_descent_search.cpp)
+(`100dc4b0`) adds jump speed to the owner's vertical velocity and scans
+possible landings. The first sample with fall damage above
+`max(0, (health - 20) / 2)` ends the scan. The distance penalty divides
+by the zero-based sample index, and the duplicate check never records
+a visited candidate. The follow-up search uses only the first supplied
+target. A successful route starts with a type-7 jump from the owner's
+current waypoint.
+
 - **`LoadWaypointReferenceMap` (`0x100ffe40`)** loads `BotMaps/<level>_rmp.map`, calls `ParseWaypointReferenceMapEntities` (`0x10100050`), clears entity waypoint links, and calls `RebuildWaypointSpatialGrid` (`0x10106f50`).
 - **`ParseWaypointReferenceMapEntities` (`0x10100050`)** dispatches `refpoint`, `refpointcluster`, and `worldspawn` case-insensitively, storing up to 30 `referenceneis` per node (`nofneis` clamped at `0x10109f90`).
 - **`SearchWaypointPathRecursive` (`0x100d1f10`)** runs recursive hop-count search (max depth `0x40`, max `0x2000` expansions, randomized neighbor order via `rand()`). Node fields: hop distance `+0xde`, search generation `+0xe4`, neighbor count `+0xfd`, predecessor pointer `+0x104`, neighbor pointers `+0x120`. Also traverses secondary moving-ground links (`+0x0c`/`+0x10`, parsed from `nmgmlinks` / `mgmlink{k} "<node_id> <frame_idx>"`) and moving-ground frame links (`+0x0d`/`+0x1c`, parsed from `nmgmframes` / `mgmframe{k} "<ax> <ay> <az> <px> <py> <pz> <state> <count> <node_id_0> ..."`, up to 4 targets per frame). `ShineNative` (`bot_logic.rs::patrol_graph`) parses all three link tables.
