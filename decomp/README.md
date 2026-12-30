@@ -22,7 +22,8 @@ decomp/
 │   └── ogl_types.h             # typedefs, OGLPlane, OGLVec3, OGLTransformDecomposition
 ├── src/RendOGL/
 │   ├── math_util.cpp           # math/matrix/plane helper unit (14 functions)
-│   └── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
+│   ├── proc_base.cpp           # texture procedure & water/spark helpers (18 functions)
+│   └── qgl_log.cpp             # OpenGL/WGL call-logging wrappers & toggle (502 functions)
 ├── progress.json               # versioned match snapshot (feeds decomp/progress.html)
 ├── scripts/
 │   ├── build.py                # compiles units with MSVC 6.0 SP4/SP5 under Wine
@@ -54,7 +55,7 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 
 ## Current Status (`/nologo /c /O2 /G5`, `msvc6.4`)
 
-**Total:** **29 / 32** tracked functions matched | **2,668 / 5,183** exact bytes (51.5%) | **3,238 / 5,183** masked bytes (62.5%) | **0.49%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions).
+**Total:** **531 / 534** tracked functions matched | **45,897 / 48,412** exact bytes (94.8%) | **46,467 / 48,412** masked bytes (96.0%) | **8.44%** of `RendOGL.dll` code bytes (543,999 B across 1,680 code functions) | **31.61%** of code functions.
 
 ### `src/RendOGL/math_util.cpp` (11 / 14 matched — 1,415 / 3,930 B exact)
 
@@ -97,3 +98,12 @@ Pass `--verbose` / `-v` to `diff_func.py` to dump full hex on mismatches. `--wri
 | `IgnoreTextureProcedureResetStub` | `0x20005aa0` | 3 B | **MATCH** (3/3 raw!) |
 | `OGLSparksProcedure::WriteSparkProcedurePixel` | `0x20007190` | 40 B | **MATCH** (40/40 masked, 4B reloc) |
 | `OGLSparksProcedure::ResetSparkProcedureFlag` | `0x200071c0` | 24 B | **MATCH** (24/24 raw!) |
+
+### `src/RendOGL/qgl_log.cpp` (502 / 502 matched — 43,229 / 43,229 B exact)
+
+Complete contiguous OpenGL/WGL call-logging unit (`0x20060a80..0x2006bf01`):
+- 497 `__stdcall` `LogGl*` / `LogWgl*` wrappers (485 straight logging/forwarding wrappers + 12 GLenum `switch` wrappers, preserving original binary quirks such as `LogWglCreateLayerContext` `RET 4`, `LogGlMultiTexCoord2fvARB` `RET 0xc`, and `LogGlClearDepth` logging `double` with `0x%x`).
+- 4 enum-name helpers: `GetGlCapabilityName` (`0x20061cd0`, 419 B), `FormatGlListModeName` (`0x200637c0`, 80 B), `FormatGlPixelTypeName` (`0x20063a40`, 133 B), `FormatGlFenceConditionName` (`0x20066910`, 67 B).
+- `SetOpenGLCallLoggingEnabled` (`0x20067f10`, 16,369 B) — saves, hooks, and restores all 500 OpenGL/WGL dispatch pointers.
+
+See [progress.html](https://c0rn3j.github.io/Shine-rust/decomp/progress.html) for the full per-function table.
