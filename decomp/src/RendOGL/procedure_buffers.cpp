@@ -45,9 +45,9 @@ void OGLGlassProcedure::InitTextureProcedureDimensions() {
     width_mask = width - 1;
     height_mask = height - 1;
     if (width < 8 || height < 8) glass_texture = 0;
-    else if (glass_texture && width == glass_texture->width && height == glass_texture->height)
-        software_mode = 0;
-    else glass_texture = 0;
+    else if (!glass_texture || width != glass_texture->width) glass_texture = 0;
+    else if (height != glass_texture->height) glass_texture = 0;
+    else software_mode = 0;
     force_update = 1;
     AllocatePixels(this);
 }
