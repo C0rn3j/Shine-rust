@@ -1787,15 +1787,12 @@ register-or-stack,10095f20,extraout_var extraout_var_00
 register-or-stack,100967d0,extraout_var extraout_var_00
 register-or-stack,10097e68,unaff_EBP
 register-or-stack,1009834d,unaff_EBP
-register-or-stack,100983e0,in_stack_00000008 unaff_EBX unaff_retaddr
 register-or-stack,10099520,unaff_EBP
-register-or-stack,100995b0,in_stack_00000008 in_stack_0000000c
 register-or-stack,10099e82,unaff_EBP
 register-or-stack,1009a030,unaff_EBP
 register-or-stack,1009a0c0,in_stack_00000008
 register-or-stack,1009a580,in_stack_00000008
 register-or-stack,1009b0ba,unaff_EBP
-register-or-stack,1009b150,in_stack_00000008 in_stack_0000000c
 register-or-stack,1009c974,unaff_EBP
 register-or-stack,1009cebd,unaff_EBP
 register-or-stack,1009cf00,extraout_var
@@ -1913,8 +1910,6 @@ register-or-stack,100e6190,unaff_EDI
 register-or-stack,100e7fb0,unaff_EBP
 register-or-stack,100e8260,extraout_EAX
 register-or-stack,100e8280,extraout_EAX
-register-or-stack,100e85b0,extraout_EAX
-register-or-stack,100e85d0,extraout_EAX
 register-or-stack,100e8e01,unaff_EBP
 register-or-stack,100e9f57,unaff_EBP
 register-or-stack,100ea096,unaff_EBP
@@ -4041,3 +4036,4 @@ structure-access,10053490,100535c5 /ghidra-mcp/RuleCvarList offset=12 width=4 si
 structure-access,10053490,100535d8 /ghidra-mcp/RuleCvarList offset=12 width=4 size=12
 structure-access,10053490,100535e5 /ghidra-mcp/RuleCvarList offset=20 width=4 size=12
 structure-access,10053490,100535e8 /ghidra-mcp/RuleCvarList offset=16 width=4 size=12
+register-or-stack,100983e0,unaff_EBX unaff_retaddr

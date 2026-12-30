@@ -3026,7 +3026,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10099570,AIRegister_DOM_FREE_WALKER_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10099590,RegisterExitFor_DOM_FREE_WALKER_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100995a0,Unregister_DOM_FREE_WALKER_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100995b0,AICallback_DOM_FREE_WALKER_Think,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100995b0,AICallback_DOM_FREE_WALKER_Think,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10099c70,Initialize_DOM_CHECK_POINT_Check,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10099c80,AIRegister_DOM_CHECK_POINT_Check,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10099ca0,RegisterExitFor_DOM_CHECK_POINT_Check,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3082,7 +3082,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1009b110,RegisterDOMAttackEnemyPointsThink,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1009b130,RegisterExitFor_DOM_ATTACK_ENEMY_POINTS_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1009b140,Unregister_DOM_ATTACK_ENEMY_POINTS_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1009b150,AICallback_DOM_ATTACK_ENEMY_POINTS_Think,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1009b150,AICallback_DOM_ATTACK_ENEMY_POINTS_Think,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1009b880,Initialize_DOM_R_POINTS_DEFENDER,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1009b890,RegisterDOMRPointsDefender,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1009b8b0,RegisterExitFor_DOM_R_POINTS_DEFENDER,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4222,8 +4222,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100e8530,GetIdealObjectType5Size,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e8590,GetIdealObjectStorageWord0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e85a0,GetIdealObjectStorageWord1,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100e85b0,CIdealObject::CIdealObjectSetStorageWordZeroAndSucceed,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100e85d0,CIdealObject::CIdealObjectSetStorageWordOneAndSucceed,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100e85b0,CIdealObject::CIdealObjectSetStorageWordZeroAndSucceed,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100e85d0,CIdealObject::CIdealObjectSetStorageWordOneAndSucceed,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e85f0,FindIdealObjectMatchingPointIndex,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e87b0,ConstructIdealWorldBuckets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e87f0,CIdealWorldBuckets::DeletingDestructIdealWorldBuckets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

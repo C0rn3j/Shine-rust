@@ -3009,7 +3009,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100983a0,983a0,AIRegister_DOM_Commander_Think,30,__cdecl,False,True,,
 100983c0,983c0,RegisterExitFor_DOM_Commander_Think,12,__cdecl,False,True,,
 100983d0,983d0,Unregister_DOM_Commander_Think,10,__cdecl,False,True,,
-100983e0,983e0,AICallback_DOM_Commander_Think,4004,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000008 unaff_EBX unaff_retaddr
+100983e0,983e0,AICallback_DOM_Commander_Think,4004,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX unaff_retaddr
 10099390,99390,Initialize_DOM_Commander_Init,10,__cdecl,False,True,,
 100993a0,993a0,AIRegister_DOM_Commander_Init,30,__cdecl,False,True,,
 100993c0,993c0,RegisterExitFor_DOM_Commander_Init,12,__cdecl,False,True,,
@@ -3026,7 +3026,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10099570,99570,AIRegister_DOM_FREE_WALKER_Think,30,__cdecl,False,True,,
 10099590,99590,RegisterExitFor_DOM_FREE_WALKER_Think,12,__cdecl,False,True,,
 100995a0,995a0,Unregister_DOM_FREE_WALKER_Think,10,__cdecl,False,True,,
-100995b0,995b0,AICallback_DOM_FREE_WALKER_Think,1728,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000008 in_stack_0000000c
+100995b0,995b0,AICallback_DOM_FREE_WALKER_Think,1728,__cdecl,False,True,decompiler-warning,
 10099c70,99c70,Initialize_DOM_CHECK_POINT_Check,10,__cdecl,False,True,,
 10099c80,99c80,AIRegister_DOM_CHECK_POINT_Check,30,__cdecl,False,True,,
 10099ca0,99ca0,RegisterExitFor_DOM_CHECK_POINT_Check,12,__cdecl,False,True,,
@@ -3082,7 +3082,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1009b110,9b110,RegisterDOMAttackEnemyPointsThink,30,__cdecl,False,True,,
 1009b130,9b130,RegisterExitFor_DOM_ATTACK_ENEMY_POINTS_Think,12,__cdecl,False,True,,
 1009b140,9b140,Unregister_DOM_ATTACK_ENEMY_POINTS_Think,10,__cdecl,False,True,,
-1009b150,9b150,AICallback_DOM_ATTACK_ENEMY_POINTS_Think,1839,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000008 in_stack_0000000c
+1009b150,9b150,AICallback_DOM_ATTACK_ENEMY_POINTS_Think,1839,__cdecl,False,True,decompiler-warning,
 1009b880,9b880,Initialize_DOM_R_POINTS_DEFENDER,10,__cdecl,False,True,,
 1009b890,9b890,RegisterDOMRPointsDefender,30,__cdecl,False,True,,
 1009b8b0,9b8b0,RegisterExitFor_DOM_R_POINTS_DEFENDER,12,__cdecl,False,True,,
@@ -4222,8 +4222,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100e8530,e8530,GetIdealObjectType5Size,88,__fastcall,False,True,,
 100e8590,e8590,GetIdealObjectStorageWord0,15,__stdcall,False,True,,
 100e85a0,e85a0,GetIdealObjectStorageWord1,15,__stdcall,False,True,,
-100e85b0,e85b0,CIdealObject::CIdealObjectSetStorageWordZeroAndSucceed,22,__thiscall,False,True,register-or-stack,extraout_EAX
-100e85d0,e85d0,CIdealObject::CIdealObjectSetStorageWordOneAndSucceed,22,__thiscall,False,True,register-or-stack,extraout_EAX
+100e85b0,e85b0,CIdealObject::CIdealObjectSetStorageWordZeroAndSucceed,22,__thiscall,False,True,,
+100e85d0,e85d0,CIdealObject::CIdealObjectSetStorageWordOneAndSucceed,22,__thiscall,False,True,,
 100e85f0,e85f0,FindIdealObjectMatchingPointIndex,445,__fastcall,False,True,decompiler-warning,
 100e87b0,e87b0,ConstructIdealWorldBuckets,61,__fastcall,False,True,,
 100e87f0,e87f0,CIdealWorldBuckets::DeletingDestructIdealWorldBuckets,30,__thiscall,False,True,,

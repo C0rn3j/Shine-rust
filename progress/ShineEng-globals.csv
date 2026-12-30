@@ -2072,3 +2072,4 @@ ffdfffe0,efdfffe0,ResourceRetValue,/void *32,4,0,
 1015c738,15c738,IID_IA3dSource,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
 1015c758,15c758,IID_IA3dList,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
 1015c768,15c768,IID_IA3dMaterial,/GUID,16,0,Aureal A3D SDK interface identifier. No direct reference found.
+10341ee0,341ee0,g_nEnemyStateLine,/int,4,4,"Source line 26, 41 or 60 for the catch-all diagnostic in AICallback_C_EnemyState (100a4ba0)."
