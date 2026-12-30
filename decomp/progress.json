@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "a64471dd305dba608b261d89df2dc0c58e6090dc",
+  "revision": "2c8db05ba7103df54a3b89b419528cf890c7cfb2",
   "targets": [
     {
       "name": "RendOGL",
@@ -6875,6 +6875,18 @@
               "status": "match"
             },
             {
+              "name": "OGLResourceFileHandle::OGLResourceFileHandle",
+              "va": "0x20084ee0",
+              "end_va": "0x20085018",
+              "orig_bytes": 312,
+              "comp_bytes": 312,
+              "raw_matched_bytes": 250,
+              "masked_matched_bytes": 312,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLResourceFileHandle::ReleaseResourceFileHandle",
               "va": "0x20085020",
               "end_va": "0x2008506d",
@@ -6959,6 +6971,18 @@
               "status": "match"
             },
             {
+              "name": "OGLResourceFileHandle::LoadResourceEntryToCache",
+              "va": "0x200856a0",
+              "end_va": "0x20085904",
+              "orig_bytes": 612,
+              "comp_bytes": 612,
+              "raw_matched_bytes": 539,
+              "masked_matched_bytes": 612,
+              "reloc_bytes": 76,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLResourceFileHandle::LoadResourceEntryByName",
               "va": "0x20085910",
               "end_va": "0x20085929",
@@ -6971,6 +6995,18 @@
               "status": "match"
             },
             {
+              "name": "OGLResourceFileHandle::ReadResourceEntryIntoBuffer",
+              "va": "0x20085930",
+              "end_va": "0x20085b44",
+              "orig_bytes": 532,
+              "comp_bytes": 532,
+              "raw_matched_bytes": 467,
+              "masked_matched_bytes": 532,
+              "reloc_bytes": 68,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "OGLResourceFileHandle::ReadResourceEntryByNameIntoBuffer",
               "va": "0x20085b50",
               "end_va": "0x20085b70",
@@ -6979,6 +7015,18 @@
               "raw_matched_bytes": 24,
               "masked_matched_bytes": 32,
               "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "OGLResourceFileHandle::ReadResourceEntryChunkAllocated",
+              "va": "0x20085b70",
+              "end_va": "0x20085cde",
+              "orig_bytes": 366,
+              "comp_bytes": 366,
+              "raw_matched_bytes": 322,
+              "masked_matched_bytes": 366,
+              "reloc_bytes": 44,
               "exact": true,
               "status": "match"
             },
@@ -9205,6 +9253,18 @@
               "reloc_bytes": 4,
               "exact": true,
               "status": "match"
+            },
+            {
+              "name": "CloneRenderElementType7",
+              "va": "0x200294b0",
+              "end_va": "0x2002955d",
+              "orig_bytes": 173,
+              "comp_bytes": 173,
+              "raw_matched_bytes": 166,
+              "masked_matched_bytes": 173,
+              "reloc_bytes": 8,
+              "exact": true,
+              "status": "match"
             }
           ]
         },
@@ -9253,6 +9313,18 @@
               "raw_matched_bytes": 32,
               "masked_matched_bytes": 35,
               "reloc_bytes": 4,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CloneRenderElementType8",
+              "va": "0x20029970",
+              "end_va": "0x20029a1d",
+              "orig_bytes": 173,
+              "comp_bytes": 173,
+              "raw_matched_bytes": 166,
+              "masked_matched_bytes": 173,
+              "reloc_bytes": 8,
               "exact": true,
               "status": "match"
             }
@@ -11649,6 +11721,30 @@
           ],
           "functions": [
             {
+              "name": "GenerateOpaqueRgbaTexturePixels",
+              "va": "0x2006bf10",
+              "end_va": "0x2006c09c",
+              "orig_bytes": 396,
+              "comp_bytes": 396,
+              "raw_matched_bytes": 335,
+              "masked_matched_bytes": 396,
+              "reloc_bytes": 64,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "UploadGeneratedRgbaTextureWithMipmaps",
+              "va": "0x2006c470",
+              "end_va": "0x2006c628",
+              "orig_bytes": 440,
+              "comp_bytes": 440,
+              "raw_matched_bytes": 368,
+              "masked_matched_bytes": 440,
+              "reloc_bytes": 72,
+              "exact": true,
+              "status": "match"
+            },
+            {
               "name": "ApplyTextureColorLookupTables",
               "va": "0x2007c890",
               "end_va": "0x2007c9a3",
@@ -11729,18 +11825,6 @@
               "raw_matched_bytes": 89,
               "masked_matched_bytes": 93,
               "reloc_bytes": 4,
-              "exact": true,
-              "status": "match"
-            },
-            {
-              "name": "GenerateOpaqueRgbaTexturePixels",
-              "va": "0x2006bf10",
-              "end_va": "0x2006c09c",
-              "orig_bytes": 396,
-              "comp_bytes": 396,
-              "raw_matched_bytes": 335,
-              "masked_matched_bytes": 396,
-              "reloc_bytes": 64,
               "exact": true,
               "status": "match"
             }
@@ -20889,6 +20973,68 @@
               "raw_matched_bytes": 284,
               "masked_matched_bytes": 396,
               "reloc_bytes": 128,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/texture_load.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "LoadTextureByTryingImageExtensions",
+              "va": "0x200802f0",
+              "end_va": "0x20080456",
+              "orig_bytes": 358,
+              "comp_bytes": 358,
+              "raw_matched_bytes": 324,
+              "masked_matched_bytes": 358,
+              "reloc_bytes": 36,
+              "exact": true,
+              "status": "match"
+            }
+          ]
+        },
+        {
+          "source": "src/RendOGL/poly_blend_clone.cpp",
+          "compiler": "msvc6.4",
+          "flags": [
+            "/nologo",
+            "/c",
+            "/O2",
+            "/G5",
+            "/GX"
+          ],
+          "functions": [
+            {
+              "name": "CloneBlendedPolygonRenderElement",
+              "va": "0x20041510",
+              "end_va": "0x200415f1",
+              "orig_bytes": 225,
+              "comp_bytes": 225,
+              "raw_matched_bytes": 213,
+              "masked_matched_bytes": 225,
+              "reloc_bytes": 12,
+              "exact": true,
+              "status": "match"
+            },
+            {
+              "name": "CloneAnimatedBlendedPolygonRenderElement",
+              "va": "0x20041930",
+              "end_va": "0x20041a17",
+              "orig_bytes": 231,
+              "comp_bytes": 231,
+              "raw_matched_bytes": 219,
+              "masked_matched_bytes": 231,
+              "reloc_bytes": 12,
               "exact": true,
               "status": "match"
             }

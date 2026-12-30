@@ -215,4 +215,40 @@ uchar* __cdecl GenerateOpaqueRgbaTexturePixels(const uchar* src, int dst_w, int 
     }
     return dst;
 }
+
+uchar* __cdecl DownsampleRgbaTextureAndFreeSource(uchar*, int, int, int, int);
+
+// 0x2006c470: UploadGeneratedRgbaTextureWithMipmaps
+void __cdecl UploadGeneratedRgbaTextureWithMipmaps(uchar* src, int w, int h, int src_w, int src_h,
+                                                   float scale, int flags, int update) {
+    uchar* pixels = GenerateOpaqueRgbaTexturePixels(src, w, h, src_w, src_h, scale);
+    int level = 0;
+    if (!update)
+        glTexImage2D(0xde1, 0, 0x8058, w, h, 0, g_texture_upload_pixel_format, 0x1401, pixels);
+    else
+        glTexSubImage2D(0xde1, 0, 0, 0, w, h, g_texture_upload_pixel_format, 0x1401, pixels);
+    if (flags & 2) {
+        glTexParameterf(0xde1, 0x2801, 9729.0f);
+        glTexParameterf(0xde1, 0x2800, 9729.0f);
+        if (pixels) g_ppMemory_allocator->free_allocation(pixels);
+        return;
+    }
+    glTexParameterf(0xde1, 0x2801, (float)g_pActive_renderer->filter_enums[0]);
+    glTexParameterf(0xde1, 0x2800, (float)g_pActive_renderer->filter_enums[1]);
+    while (w > 1 || h > 1) {
+        ++level;
+        int nw = w >> 1;
+        int nh = h >> 1;
+        if (!nw) nw = 1;
+        if (!nh) nh = 1;
+        pixels = DownsampleRgbaTextureAndFreeSource(pixels, w, h, nw, nh);
+        if (!update)
+            glTexImage2D(0xde1, level, 0x8058, nw, nh, 0, g_texture_upload_pixel_format, 0x1401, pixels);
+        else
+            glTexSubImage2D(0xde1, level, 0, 0, nw, nh, g_texture_upload_pixel_format, 0x1401, pixels);
+        w = nw;
+        h = nh;
+    }
+    if (pixels) g_ppMemory_allocator->free_allocation(pixels);
+}
 }

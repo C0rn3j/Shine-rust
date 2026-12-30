@@ -1685,7 +1685,17 @@
     "__real@8@3ff78080808080808000": "0x20095478",
     "__real@8@4006ff00000000000000": "0x20090660",
     "??_C@_0CA@BMLA@CRender3DOpenGL?3?3mfBuildDefault?$AA@": "0x200955dc",
-    "??_C@_0CA@CKJC@CRender3DOpenGL?3?3mfFreeTextures?$AA@": "0x200955fc"
+    "??_C@_0CA@CKJC@CRender3DOpenGL?3?3mfFreeTextures?$AA@": "0x200955fc",
+    "??_C@_0DD@GDEA@CResFile?3?3CResFile?3?5Couldn?8t?5fin@": "0x200ad90c",
+    "??_C@_0FE@MGIL@CResFile?3?3mfFileRead?5?9?5Can?8t?5all@": "0x200add00",
+    "??_C@_0EC@DGCG@CResFile?3?3mfFileRead?5?9?5Error?5rea@": "0x200adcbc",
+    "??_C@_0DP@HBDB@CResFile?3?3mfFileRead?5?9?5error?5fil@": "0x200adc7c",
+    "??_C@_0EI@NCPL@CResFile?3?3mfFileRead?5?9?5data?5is?5N@": "0x200add54",
+    "??_C@_0FF@HNEN@CResFile?3?3mfFileRead2?5?9?5Can?8t?5al@": "0x200ade20",
+    "??_C@_0ED@JJKL@CResFile?3?3mfFileRead2?5?9?5Error?5re@": "0x200adddc",
+    "??_C@_0EA@DACP@CResFile?3?3mfFileRead2?5?9?5error?5fi@": "0x200add9c",
+    "??_C@_0BB@IADM@new?5CREPolyBlend?$AA@": "0x200a3fbc",
+    "??_C@_0BF@HABE@new?5CREAnimPolyBlend?$AA@": "0x200a3f94"
   },
   "overrides": {
     "0x2000107b": "0x2008f218",

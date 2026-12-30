@@ -1,4 +1,5 @@
 #include "ogl_resfile.h"
+#include "ogl_timer.h"
 
 extern "C" {
 
@@ -6,9 +7,19 @@ extern "C" {
 __declspec(dllimport) int __cdecl sprintf(char* buf, const char* fmt, ...);
 __declspec(dllimport) int __cdecl fclose(void* fp);
 __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
+__declspec(dllimport) int __cdecl fseek(void* fp, long offset, int origin);
+__declspec(dllimport) uint __cdecl fread(void* buf, uint size, uint count, void* fp);
 
 extern void* __cdecl memset(void* dst, int val, unsigned int count);
-#pragma intrinsic(memset)
+extern void* __cdecl memcpy(void* dst, const void* src, unsigned int count);
+extern char* __cdecl strcpy(char* dst, const char* src);
+#pragma intrinsic(memset, memcpy, strcpy)
+
+static inline void* AllocBytes(uint size) {
+    if (!size)
+        return 0;
+    return g_ppMemory_allocator->allocate(size, "malloc");
+}
 
 // 0x20084e20..0x20084e77: VC6 emits the array initializer, atexit
 // registration, and shutdown helper for these eight cache entries.
@@ -115,6 +126,35 @@ void __cdecl DecompressResourceLzss(uchar* pCompressed, uchar* pDestination, int
 
 } // extern "C"
 
+// 0x20084ee0: OGLResourceFileHandle::OGLResourceFileHandle
+OGLResourceFileHandle::OGLResourceFileHandle(char* name) {
+    error[0] = 0;
+    for (int i = 0; i < 8; ++i) {
+        if (!_stricmp(g_aResource_file_cache[i].path, name)) break;
+    }
+    if (i == 8) {
+        float best_time = -1.0f;
+        i = -1;
+        for (int j = 0; j < 8; ++j) {
+            if (!(g_aResource_file_cache[j].flags & 1) &&
+                (best_time == -1.0f || g_aResource_file_cache[j].last_used < best_time)) {
+                best_time = g_aResource_file_cache[j].last_used;
+                i = j;
+            }
+        }
+        if (i < 0)
+            g_pEngine_import->methods->fatal(g_pEngine_import, "CResFile::CResFile: Couldn't find free Cache items");
+        cache_index = i;
+        CloseResourceFileCacheEntry(&cache_index);
+        strcpy(g_aResource_file_cache[i].path, name);
+    }
+    cache_index = i;
+    g_aResource_file_cache[i].flags |= 1;
+    uint lo, hi;
+    SHINE_READ_COUNTER(lo, hi);
+    g_aResource_file_cache[i].last_used = (float)((hi * 4294967296.0 + lo) * g_dblSeconds_per_cpu_cycle);
+}
+
 // 0x20085020: OGLResourceFileHandle::ReleaseResourceFileHandle
 void OGLResourceFileHandle::ReleaseResourceFileHandle() {
     OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
@@ -156,15 +196,138 @@ int OGLResourceFileHandle::FindResourceEntry(const char* entry_name) {
     return -1;
 }
 
+// 0x200856a0: OGLResourceFileHandle::LoadResourceEntryToCache
+uint OGLResourceFileHandle::LoadResourceEntryToCache(int entry_index) {
+    int idx = entry_index;
+    OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
+    if (idx < 0 || idx >= slot->entries.Count()) {
+        sprintf(error, "CResFile::mfFileRead - error file number in resource file <%s>", slot->path);
+        return 0;
+    }
+    if (slot->entries[idx].cached_data)
+        return slot->entries[idx].loaded_size;
+    if (slot->entries[idx].compression) {
+        fseek(slot->file, slot->entries[idx].file_offset, 0);
+        uint out_size;
+        fread(&out_size, 1, 4, slot->file);
+        slot->entries[idx].cached_data = AllocBytes(out_size);
+        if (!slot->entries[idx].cached_data) {
+            sprintf(error, "CResFile::mfFileRead - Can't allocate %i memory for file <%s> in resource file <%s>",
+                    out_size, slot->entries[idx].name, slot->path);
+            return 0;
+        }
+        uchar* compressed = (uchar*)AllocBytes(slot->entries[idx].stored_size);
+        if (!compressed) {
+            sprintf(error, "CResFile::mfFileRead - Can't allocate %i memory for file <%s> in resource file <%s>",
+                    slot->entries[idx].stored_size, slot->entries[idx].name, slot->path);
+            return 0;
+        }
+        fread(compressed, slot->entries[idx].stored_size - 4, 1, slot->file);
+        switch (slot->entries[idx].compression) {
+        case 2:
+            DecompressResourceLzss(compressed, (uchar*)slot->entries[idx].cached_data, slot->entries[idx].stored_size - 4);
+            break;
+        }
+        g_ppMemory_allocator->free_allocation(compressed);
+        slot->entries[idx].loaded_size = out_size;
+        return out_size;
+    }
+    slot->entries[idx].cached_data = AllocBytes(slot->entries[idx].stored_size);
+    if (!slot->entries[idx].cached_data) {
+        sprintf(error, "CResFile::mfFileRead - Can't allocate %i memory for file <%s> in resource file <%s>",
+                slot->entries[idx].stored_size, slot->entries[idx].name, slot->path);
+        return 0;
+    }
+    fseek(slot->file, slot->entries[idx].file_offset, 0);
+    if (fread(slot->entries[idx].cached_data, 1, slot->entries[idx].stored_size, slot->file) != slot->entries[idx].stored_size) {
+        sprintf(error, "CResFile::mfFileRead - Error read file <%s> in resource file <%s>",
+                slot->entries[idx].name, slot->path);
+        return 0;
+    }
+    slot->entries[idx].loaded_size = slot->entries[idx].stored_size;
+    return slot->entries[idx].loaded_size;
+}
+
 // 0x20085910: OGLResourceFileHandle::LoadResourceEntryByName
 uint OGLResourceFileHandle::LoadResourceEntryByName(const char* entry_name) {
     int entry_index = FindResourceEntryOrSetError(entry_name);
     return LoadResourceEntryToCache(entry_index);
 }
 
+// 0x20085930: OGLResourceFileHandle::ReadResourceEntryIntoBuffer
+uint OGLResourceFileHandle::ReadResourceEntryIntoBuffer(int entry_index, void* dest) {
+    int idx = entry_index;
+    OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
+    if (idx < 0 || idx >= slot->entries.Count()) {
+        sprintf(error, "CResFile::mfFileRead - error file number in resource file <%s>", slot->path);
+        return 0;
+    }
+    if (!dest) {
+        sprintf(error, "CResFile::mfFileRead - data is NULL for file <%s> in resource file <%s>",
+                slot->entries[idx].name, slot->path);
+        return 0;
+    }
+    if (slot->entries[idx].compression) {
+        fseek(slot->file, slot->entries[idx].file_offset, 0);
+        uint out_size;
+        fread(&out_size, 1, 4, slot->file);
+        uchar* compressed = (uchar*)AllocBytes(slot->entries[idx].stored_size);
+        if (!compressed) {
+            sprintf(error, "CResFile::mfFileRead - Can't allocate %i memory for file <%s> in resource file <%s>",
+                    slot->entries[idx].stored_size, slot->entries[idx].name, slot->path);
+            return 0;
+        }
+        fread(compressed, slot->entries[idx].stored_size - 4, 1, slot->file);
+        switch (slot->entries[idx].compression) {
+        case 2:
+            DecompressResourceLzss(compressed, (uchar*)dest, slot->entries[idx].stored_size - 4);
+            break;
+        }
+        g_ppMemory_allocator->free_allocation(compressed);
+        slot->entries[idx].loaded_size = out_size;
+        return out_size;
+    }
+    fseek(slot->file, slot->entries[idx].file_offset, 0);
+    if (fread(dest, 1, slot->entries[idx].stored_size, slot->file) != slot->entries[idx].stored_size) {
+        sprintf(error, "CResFile::mfFileRead - Error read file <%s> in resource file <%s>",
+                slot->entries[idx].name, slot->path);
+        return 0;
+    }
+    slot->entries[idx].loaded_size = slot->entries[idx].stored_size;
+    return slot->entries[idx].loaded_size;
+}
+
 // 0x20085b50: OGLResourceFileHandle::ReadResourceEntryByNameIntoBuffer
 uint OGLResourceFileHandle::ReadResourceEntryByNameIntoBuffer(const char* pszEntryName, void* pDestBuf) {
     return ReadResourceEntryIntoBuffer(FindResourceEntryOrSetError(pszEntryName), pDestBuf);
+}
+
+// 0x20085b70: OGLResourceFileHandle::ReadResourceEntryChunkAllocated
+uint OGLResourceFileHandle::ReadResourceEntryChunkAllocated(int entry_index, uint size) {
+    OGLResourceCacheEntry* slot = &g_aResource_file_cache[cache_index];
+    if (entry_index < 0 || entry_index >= slot->entries.Count()) {
+        sprintf(error, "CResFile::mfFileRead2 - error file number in resource file <%s>", slot->path);
+        return 0;
+    }
+    void* buf = AllocBytes(size);
+    if (!buf) {
+        sprintf(error, "CResFile::mfFileRead2 - Can't allocate %i memory for file <%s> in resource file <%s>",
+                size, slot->entries[entry_index].name, slot->path);
+        return 0;
+    }
+    if (slot->entries[entry_index].cached_data) {
+        memcpy(buf, (uchar*)slot->entries[entry_index].cached_data + slot->entries[entry_index].read_cursor, size);
+        slot->entries[entry_index].read_cursor += size;
+        return (uint)buf;
+    }
+    fseek(slot->file, slot->entries[entry_index].file_offset + slot->entries[entry_index].read_cursor, 0);
+    if (fread(buf, 1, size, slot->file) != size) {
+        sprintf(error, "CResFile::mfFileRead2 - Error read file <%s> in resource file <%s>",
+                slot->entries[entry_index].name, slot->path);
+        return 0;
+    }
+    slot->entries[entry_index].read_cursor += size;
+    return (uint)buf;
 }
 
 // 0x20085ce0: OGLResourceFileHandle::ReadResourceEntryChunkByName
