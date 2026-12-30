@@ -7,7 +7,7 @@ use super::super::render_surfaces::*;
 use super::super::types::*;
 use super::super::*;
 use super::actors::{draw_lit_mesh, draw_smd_triangles, draw_smd_triangles_lit};
-use super::math::{aabb_behind_clip_plane, aabb_outside_frustum, billboard_corner, bone_light, packed_light};
+use super::math::{aabb_behind_clip_plane, aabb_outside_frustum, billboard_corner, bone_light, normal_light_dot, packed_light, packed_light_255};
 use super::shadows::stencil_batch;
 use super::RenderFrame;
 
@@ -138,14 +138,14 @@ impl LoadedMap {
                 .flatten();
             let is_lit = opts.model_lighting && model.lighting_diffuse;
             let (amb, dir, ldir) = if is_lit {
-                self.sample_light_grid_and_dlights_scaled(
+                self.sample_light_grid_and_dlights_255(
                     proj.pos,
                     dlights,
                     opts.ambient_light_scale,
                     opts.direct_light_scale,
                 )
             } else {
-                ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                ([255.0, 255.0, 255.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
             };
             let shadow_light = if opts.enhanced_shadows {
                 if opts.model_lighting && !model.lighting_diffuse {
@@ -222,19 +222,39 @@ impl LoadedMap {
                             &model.mesh.vertices,
                             &model.mesh.normals,
                             &model.mesh,
-                            amb,
-                            dir,
+                            amb.map(|v| v * (1.0 / 255.0)),
+                            dir.map(|v| v * (1.0 / 255.0)),
                             local_ldir,
                             [1.0, 1.0, 1.0],
                             true,
                         );
+                    } else if model.mesh.normals.len() == model.mesh.vertices.len() {
+                        // ComputeDirectionalVertexColor (0x20042c70): 0..255 space x87 dot/mul/add.
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &model.mesh.faces {
+                            for k in 0..3 {
+                                let vi = verts[k] as usize;
+                                let dot = normal_light_dot(model.mesh.normals[vi], local_ldir).max(0.0);
+                                glColor4f(
+                                    packed_light_255(amb[0], dir[0], dot),
+                                    packed_light_255(amb[1], dir[1], dot),
+                                    packed_light_255(amb[2], dir[2], dot),
+                                    1.0,
+                                );
+                                let [x, y, z] = model.mesh.vertices[vi];
+                                let uv = model.mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(x, y, z);
+                            }
+                        }
+                        glEnd();
                     } else {
                         draw_lit_mesh::<true>(
                             &model.mesh.vertices,
                             &model.mesh.normals,
                             &model.mesh,
-                            amb,
-                            dir,
+                            amb.map(|v| v * (1.0 / 255.0)),
+                            dir.map(|v| v * (1.0 / 255.0)),
                             local_ldir,
                             [1.0, 1.0, 1.0],
                             false,
@@ -1366,15 +1386,15 @@ impl LoadedMap {
                     let age = (frame.time_sec - w.start_time).max(0.0);
                     let frac = (age / w.duration).clamp(0.0, 1.0);
                     let r = w.radius;
-                    let c0 = (w.color[0].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
-                    let c1 = (w.color[1].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
-                    let c2 = (w.color[2].clamp(0.0, 1.0) * 255.0).trunc() / 255.0;
+                    let c0 = f32::from((w.color[0].clamp(0.0, 1.0) * 255.0).trunc() as u8) * (1.0 / 255.0);
+                    let c1 = f32::from((w.color[1].clamp(0.0, 1.0) * 255.0).trunc() as u8) * (1.0 / 255.0);
+                    let c2 = f32::from((w.color[2].clamp(0.0, 1.0) * 255.0).trunc() as u8) * (1.0 / 255.0);
                     let alpha = (w.color[3] * (1.0 - frac)).clamp(0.0, 1.0);
-                    let alpha_b = (alpha * 255.0).trunc() / 255.0;
+                    let alpha_b = f32::from((alpha * 255.0).trunc() as u8) * (1.0 / 255.0);
                     if alpha_b <= 0.0 || w.tex_id == 0 {
                         continue;
                     }
-                    let polys = self.clip_surface_mark_polys_exact(w.origin, w.normal, r, w.rot_angle.sin_cos());
+                    let polys = self.clip_surface_mark_polys_exact(w.origin, w.normal, r, axis_sin_cos(w.rot_angle));
                     if polys.is_empty() {
                         continue;
                     }
@@ -1451,10 +1471,43 @@ impl LoadedMap {
         min_sort: i32,
         max_sort_exclusive: i32,
     ) -> bool { unsafe {
+        self.render_particle_sprays_in_view(
+            frame.material_time,
+            frame.weapon.demo_time.is_some(),
+            frame.opts,
+            frame.captured_view,
+            right,
+            up,
+            min_sort,
+            max_sort_exclusive,
+            true,
+            frame.walls.as_ref(),
+            |lo, hi| {
+                aabb_outside_frustum(&frame.frustum_planes, lo, hi)
+                    || aabb_behind_clip_plane(frame.far_plane, lo, hi)
+            },
+        )
+    }}
+
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::frontend::map_view) unsafe fn render_particle_sprays_in_view(
+        &self,
+        material_time: f32,
+        demo_time_active: bool,
+        opts: &RenderOptions,
+        view_matrix: Option<[f32; 16]>,
+        right: [f32; 3],
+        up: [f32; 3],
+        min_sort: i32,
+        max_sort_exclusive: i32,
+        record_spray_alpha: bool,
+        walls: Option<&super::WallOccluders>,
+        cull_outside: impl Fn([f32; 3], [f32; 3]) -> bool,
+    ) -> bool { unsafe {
         let mut drew_any = false;
     {
         let sprays = self.particle_sprays.borrow();
-        let advance_sprays = frame.opts.particles || frame.weapon.demo_time.is_some();
+        let advance_sprays = opts.particles || demo_time_active;
         if !sprays.is_empty() && (advance_sprays || sprays.iter().any(|s| s.player_spawn)) {
             let mut order: Vec<usize> = (0..sprays.len())
                 .filter(|&i| {
@@ -1470,16 +1523,15 @@ impl LoadedMap {
             glDepthMask(0);
             for idx in order {
                 let spray = &sprays[idx];
-                if !spray.enabled || (!frame.opts.particles && !spray.player_spawn) || spray.particles.is_empty() { continue; }
+                if !spray.enabled || (!opts.particles && !spray.player_spawn) || spray.particles.is_empty() { continue; }
                 let simple = |mode| matches!(mode, ParticleSprayMode::Lines | ParticleSprayMode::Points);
                 let secondary = spray.config.collide_plane.as_ref().map(|c| &c.sparks);
                 // Line and point widths are screen-space; the world bounds
                 // only enclose their centerlines, so keep them at wall edges.
                 let use_wall = !simple(spray.config.mode) && !secondary.is_some_and(|s| simple(s.mode));
-                if !frame.opts.no_cull && spray.outside_view(|lo, hi| {
-                    aabb_outside_frustum(&frame.frustum_planes, lo, hi)
-                        || aabb_behind_clip_plane(frame.far_plane, lo, hi)
-                        || (use_wall && frame.walls.as_ref().is_some_and(|w| w.hides(lo, hi)))
+                if !opts.no_cull && spray.outside_view(|lo, hi| {
+                    cull_outside(lo, hi)
+                        || (use_wall && walls.is_some_and(|w| w.hides(lo, hi)))
                 }) { continue; }
                 glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
                 let separate = !simple(spray.config.mode) && secondary.is_some_and(|s| simple(s.mode));
@@ -1497,7 +1549,7 @@ impl LoadedMap {
                     if !simple(mode) {
                         let texture = spray.config.sequence.as_ref().and_then(|seq| {
                             let i = crate::renderer::formats::resource::wall_sequence_frame(
-                                frame.material_time, seq.frame_seconds, spray.sequence_ids.len())?;
+                                material_time, seq.frame_seconds, spray.sequence_ids.len())?;
                             spray.sequence_ids.get(i).copied()
                         }).filter(|&id| id != 0).unwrap_or(spray.texture_id);
                         if texture != 0 {
@@ -1517,7 +1569,7 @@ impl LoadedMap {
                         // the modelview transform, even far from world zero.
                         let [x, y, z] = spray.emitter_origin;
                         glPushMatrix();
-                        if let Some(view) = frame.captured_view {
+                        if let Some(view) = view_matrix {
                             let mut world = [0.; 16];
                             world[0] = 1.;
                             world[5] = 1.;
@@ -1551,7 +1603,7 @@ impl LoadedMap {
                             for _ in 0..num_segs {
                                 // A later ShockWave batch consumes the separate color
                                 // buffer. Preserve its untouched tail across draws.
-                                if cursor < 256 * 4 {
+                                if record_spray_alpha && cursor < 256 * 4 {
                                     if cursor < alpha.len() { alpha[cursor] = a; } else { alpha.push(a); }
                                     cursor += 1;
                                 }
@@ -1645,6 +1697,7 @@ impl LoadedMap {
         }
 
         // Match RenderQueuedBillboardsAndBeamQuads (0x20046ca0) billboard corner & basis path.
+        let forward = frame.model_basis[2].map(|v| -v);
         let draw_smoke_billboard = |pos: [f32; 3], radius: f32, angle_deg: f32, rgba: [u8; 4], tex: u32| {
             if tex != 0 {
                 glEnable(GL_TEXTURE_2D);
@@ -1662,11 +1715,13 @@ impl LoadedMap {
                 // Zero angle uses the view's lateral (left) axis (0x20046d3d).
                 (right.map(|v| -v * radius), up.map(|v| v * radius))
             } else {
-                let (s, c) = axis_sin_cos(-angle_deg);
-                (
-                    std::array::from_fn(|i| (right[i] * c + up[i] * s) * radius),
-                    std::array::from_fn(|i| (up[i] * c - right[i] * s) * radius),
-                )
+                let bu = super::super::particles::teleporter::rotate_vector_around_axis(forward, up, angle_deg);
+                let br = [
+                    forward[1] * bu[2] - forward[2] * bu[1],
+                    forward[2] * bu[0] - forward[0] * bu[2],
+                    forward[0] * bu[1] - forward[1] * bu[0],
+                ];
+                (br.map(|v| v * radius), bu.map(|v| v * radius))
             };
             let uvs = [(0.0f32, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
             let corners = uvs.map(|(u, v)| billboard_corner(pos, br, bu, u, v));
@@ -1767,7 +1822,8 @@ impl LoadedMap {
                     let ry = sy * r;
                     let ux = -sy * r;
                     let uy = cy * r;
-                    glColor4f(f, f, f, 1.0);
+                    let fb = f32::from((f.clamp(0.0, 1.0) * 255.0).trunc() as u8) * (1.0 / 255.0);
+                    glColor4f(fb, fb, fb, 1.0);
                     glBegin(GL_QUADS);
                     glTexCoord2f(0.0, 0.0);
                     glVertex3f(x - rx - ux, y - ry - uy, z);
@@ -1813,7 +1869,8 @@ impl LoadedMap {
                         feet, |a, b, min, max| self.trace_world_box(a, b, min, max).ok(),
                     )
                     {
-                        glColor4f(f, f, f, 1.0);
+                        let fb = f32::from((f.clamp(0.0, 1.0) * 255.0).trunc() as u8) * (1.0 / 255.0);
+                        glColor4f(fb, fb, fb, 1.0);
                         // Rounding yaw to f32 radians shifts the clipped
                         // floor UVs even for a quarter turn.
                         let polys = self.clip_surface_mark_polys_exact(
@@ -1987,10 +2044,10 @@ impl LoadedMap {
                 }
                 glBlendFunc(c.blend_src, c.blend_dst);
                 glColor4f(
-                    f32::from(rgba[0]) / 255.0,
-                    f32::from(rgba[1]) / 255.0,
-                    f32::from(rgba[2]) / 255.0,
-                    f32::from(rgba[3]) / 255.0,
+                    f32::from(rgba[0]) * (1.0 / 255.0),
+                    f32::from(rgba[1]) * (1.0 / 255.0),
+                    f32::from(rgba[2]) * (1.0 / 255.0),
+                    f32::from(rgba[3]) * (1.0 / 255.0),
                 );
                 let p0 = c.p0;
                 let p1 = c.p1;
@@ -2019,26 +2076,36 @@ impl LoadedMap {
                 for step in 0..=16 {
                     let t = step as f32 * 0.0625;
                     let curr = eval(t);
-                    let view_to_b = [curr[0] - frame.camera.pos[0], curr[1] - frame.camera.pos[1], curr[2] - frame.camera.pos[2]];
-                    let seg = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
+                    let view_to_b = [
+                        f64::from(curr[0]) - f64::from(frame.camera.pos[0]),
+                        f64::from(curr[1]) - f64::from(frame.camera.pos[1]),
+                        f64::from(curr[2]) - f64::from(frame.camera.pos[2]),
+                    ];
+                    let seg = [
+                        f64::from(curr[0]) - f64::from(prev[0]),
+                        f64::from(curr[1]) - f64::from(prev[1]),
+                        f64::from(curr[2]) - f64::from(prev[2]),
+                    ];
                     let sx = view_to_b[2] * seg[1] - view_to_b[1] * seg[2];
                     let sy = view_to_b[0] * seg[2] - view_to_b[2] * seg[0];
                     let sz = view_to_b[1] * seg[0] - view_to_b[0] * seg[1];
                     let slen = (sx * sx + sy * sy + sz * sz).sqrt();
-                    let side = if slen > 1e-6 {
-                        [sx / slen * half_w, sy / slen * half_w, sz / slen * half_w]
+                    let side = if slen != 0.0 {
+                        let inv = 1.0 / slen;
+                        let hw = f64::from(half_w);
+                        [sx * inv * hw, sy * inv * hw, sz * inv * hw]
                     } else {
                         [0.0; 3]
                     };
                     if !has_prev {
-                        prev_bot = [prev[0] - side[0], prev[1] - side[1], prev[2] - side[2]];
-                        prev_top = [prev[0] + side[0], prev[1] + side[1], prev[2] + side[2]];
+                        prev_bot = std::array::from_fn(|k| (f64::from(prev[k]) - side[k]) as f32);
+                        prev_top = std::array::from_fn(|k| (f64::from(prev[k]) + side[k]) as f32);
                         has_prev = true;
                     }
-                    let curr_top = [curr[0] + side[0], curr[1] + side[1], curr[2] + side[2]];
-                    let curr_bot = [curr[0] - side[0], curr[1] - side[1], curr[2] - side[2]];
+                    let curr_top: [f32; 3] = std::array::from_fn(|k| (f64::from(curr[k]) + side[k]) as f32);
+                    let curr_bot: [f32; 3] = std::array::from_fn(|k| (f64::from(curr[k]) - side[k]) as f32);
                     let (v0, v1) = if (c.flags & 0x1000) != 0 {
-                        ((step - 1).max(0) as f32 * 0.0625 * c.u_scale, t * c.u_scale)
+                        (t * c.u_scale, (t + 0.0625) * c.u_scale)
                     } else {
                         (0.0, 1.0)
                     };

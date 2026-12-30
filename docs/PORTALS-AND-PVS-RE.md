@@ -97,14 +97,19 @@ BSP/PVS/lightmap lumps.
   `level.time + 0.1`) links to `target_portal "glass"` at `(4224, 692, 96)`.
   Paired with persisted `WaterProcedure::last_tex_id` same-timestamp no-op
   handling (`0x200032f0` + `0x200034a0`), `Displays07` matches `0/0 · 0/0`.
-- **Enhanced stencil-shadow portal interaction:**
+- **Enhanced stencil-shadow portal interaction & reflected sprays:**
   `render_portal_surfaces_recursive` leaves non-zero stencil mask values
   (`1..depth`) on rendered mirror and portal quads. When
   `opts.enhanced_shadows` is enabled, `render.rs` clears the stencil buffer
   (`glStencilMask(0xFF); glClearStencil(0); glClear(GL_STENCIL_BUFFER_BIT)`)
   immediately after the portal pass so `DrawStencilShadowFullscreenOverlay`
-  (`0x20076670`, `GL_NOTEQUAL 0`) does not darken mirrors by `0.6×`
-  (`Mirrors09–11`: `0/0, 1/0, 1/0`).
+  (`0x20076670`, `GL_NOTEQUAL 0`) does not darken mirrors by `0.6×`.
+  `render.rs` also steps `particle_sprays` before the portal pass and
+  `render_portal_surfaces_recursive` draws them via
+  `render_particle_sprays_in_view` (negating the billboard `up` axis when
+  `flip_front_face` / `VIEW_FLAG_MIRROR` is set per `RenderParticleSpray`
+  `0x2002dd70`), clearing reflected `partSpawn01` particles in
+  `Mirrors09–11` (`0/0 · 0/0`).
 
 ## Open Gaps
 

@@ -4,35 +4,36 @@ Fresh full-suite re-run against the current 871 KB spine/z-fighting-fixed
 `EffectLab.slv` (**304 generated bays**: 299 non-missing + 5 in the `Missing`
 room; release binaries built from current `src/`):
 
-- **Standard sweep (`target/lab-verify-std` replaying `target/lab-full-std`):**
-  **283 of 299 matched exactly** (`0/0 · 0/0 · 0`), **16 bays differed**, and
+- **Standard sweep (`target/verify-final-std` replaying `target/lab-full-std`):**
+  **286 of 299 matched exactly** (`0/0 · 0/0 · 0`), **13 bays differed**, and
   **Legacy == Modern on every single bay** (0 backend divergences).
   Console masking used the verified `Materials44` timeout hash (`b6d52e8b...`);
   `Animation11–13` had bright animation pixels inside the console bounding box
   with 0 missing console glyphs (`timeout-subset`, all `0/0 · 0/0 · 0`).
-  Breakdown of the 16 differing standard bays: 8 `Animation01–08` (`Morph`
-  `NoDeformEdges` OG UB / `max=1`) and 8 1–3 px residuals (`Particles07`,
-  `Physics02`, `Players20`, `Sprays02`, `Projectiles02, 05, 07, 09`).
-- **Enhanced stencil-shadow sweep (`target/lab-verify-enh` replaying
+  Breakdown of the 13 differing standard bays: 8 `Animation01–08` (`Morph`
+  `NoDeformEdges` OG UB; `Animation08` `7/12` `max=1` sits on the adjacent
+  `Animation07` edge) and 5 1–2 px residuals (`Physics02`, `Sprays02`,
+  `Projectiles02`, `Projectiles05`, `Projectiles09`). All 23 `Players` bays
+  and all 8 `Particles` bays match `0/0 · 0/0 · 0`.
+- **Enhanced stencil-shadow sweep (`target/verify-final-enh` replaying
   `target/lab-full-enh`, 56 model bays + `Materials44` control = 57 bays):**
-  **53 of 57 matched exactly** (**52 of 56 model bays** + `Materials44`
+  **55 of 57 matched exactly** (**54 of 56 model bays** + `Materials44`
   control: `Players01–23`: 23/23, `Ammo01–07`: 7/7, `Items01–10`: 10/10,
-  `Weapons01–09`: 9/9, `Mirrors09`: 1/3, `Projectiles01, 06`: 2/4), and
-  **Legacy == Modern on every single bay** (0 backend divergences). **4
-  enhanced bays differed**: four 1 px residuals (`Mirrors10`, `Mirrors11`,
-  `Projectiles02`, `Projectiles05`).
+  `Weapons01–09`: 9/9, `Mirrors09–11`: 3/3, `Projectiles01, 06`: 2/4), and
+  **Legacy == Modern on every single bay** (0 backend divergences). **2
+  enhanced bays differed**: two 1 px residuals (`Projectiles02`,
+  `Projectiles05`).
 - **Auxiliary checks:**
   - `check_cutouts.py` (`Materials10–48`, 39 T12 grates): **PASS** (all 39
     crops matched OG on both frames and backends).
+  - `check_visibility.py` (default, `--floors`, `--liquids`, `--liquid-fog`,
+    `--submerged`, `--particles`): **PASS** across all six modes on both
+    Legacy and Modern.
   - `sky-panels` (`target/lab-redo-sky-panels`, `Atmosphere01–02`): **PASS**
     direct check (`0.000` MAE on both frames and backends).
   - Native gallery tour (`target/lab-redo-gallery`, `--native-only`):
     **PASS** (`759` views, `36` animated samples changed on both Legacy and
     Modern).
-  - `check_visibility.py` (default, `--floors`, `--liquids`, `--liquid-fog`,
-    `--submerged`, `--particles`) and `sky-panels` wrapper: blocked by a
-    pre-existing bug in `effectlab/summarize.py` (`spawn_y` defaults to `40`
-    for Rows 2–6 where `ry != 0`).
 
 ### Summary of rendering issues found (6-row hub layout)
 
@@ -123,27 +124,47 @@ room; release binaries built from current `src/`):
    resolved):** Moving `render_shadow_and_wake_marks` ahead of
    `render_projectile_models`, `render_particle_sprays_range`, and
    `render_smoke_puffs` cleared `Players18` (`0/930 -> 0/0 · 0/0`) and
-   `Players20` frame 23 (`1/980 -> 1/0 · 1/0`; 1 px residual at `(248, 385)`).
-9. **Enhanced mirror darkening (`Mirrors09–11` — resolved):** Clearing the
-   stencil buffer after `render_portal_surfaces_recursive` when
-   `opts.enhanced_shadows` is set cleared `Mirrors09` (`59535 -> 0/0`),
-   `Mirrors10` (`25942 -> 0/0`), and `Mirrors11` (`25943 -> 1/0 · 1/0`; 1 px
-   faint green spawn particle residual at `(332, 245)`).
+   `Players20` frame 23 (`1/980 -> 1/0 · 1/0`); computing `SurfaceMark` UVs
+   and `mark_axes_from_rotation` in `f64` (`ClientProjectSurfaceMark`
+   `0x1000ad30`) cleared the final pixel at `(248, 385)` (`Players20` std
+   `0/0 · 0/0`, all 23/23 `Players` exact in both standard and enhanced).
+9. **Enhanced mirror darkening & reflected spawn particles (`Mirrors09–11` —
+   resolved):** Clearing the stencil buffer after
+   `render_portal_surfaces_recursive` when `opts.enhanced_shadows` is set
+   cleared `Mirrors09` (`59535 -> 0/0`), `Mirrors10` (`25942 -> 1/0`), and
+   `Mirrors11` (`25943 -> 1/0`). Stepping `particle_sprays` before the portal
+   pass and rendering them inside `render_portal_surfaces_recursive` (negating
+   the billboard `up` axis when `flip_front_face` / `VIEW_FLAG_MIRROR` per
+   `RenderParticleSpray` `0x2002dd70`) cleared the reflected green
+   `partSpawn01` pixels in `Mirrors10` (`0/0 · 0/0`) and `Mirrors11`
+   (`0/0 · 0/0`).
 10. **Enhanced projectile stencil shadows (`Projectiles01–02, 05, 06` —
     resolved):** Adding `stencil_batch` to `render_projectile_models` and
     `DebrisKind::Explosion`, plus emitting `spawn_spray` for all scenarios
     (including non-explode `rocket_fly` / `grenade_fly`) in
     `effectlab/compare.py` while keeping `blood_flow` RNG seed attachment on
     line 0 of `lab-state.txt`, cleared `Projectiles01` (`75/0 -> 0/0 · 0/0`),
-    `Projectiles02` (`55/0 -> 1/0 · 1/0`, same `max=1` std rounding),
-    `Projectiles05` (`5/0 -> 1/0 · 1/0`, 1 px at `(386, 171)`), and
-    `Projectiles06` (`60/0 -> 0/0 · 0/0`).
-11. **Minor 1–3 px residuals:** `Particles07` (`0/1`, `max=1` at `(296, 75)`),
-    `Physics02` (`1/0`, `max=49` at `(48, 357)`), `Sprays02` (`1/0`, `max=3` at
-    `(48, 357)`), `Players20` std (`1/0`, `max=1` at `(248, 385)`),
-    `Projectiles02, 05, 07, 09` std (`1–3 px`, all `max=1`), `Mirrors10` enh
-    (`1/0`, `max=3` at `(336, 245)`), `Mirrors11` enh (`1/0`, `max=6` at
-    `(303, 245)`), and `Projectiles02, 05` enh (`1/0`, `max=1`).
+    `Projectiles02` (`55/0 -> 1/0 · 1/0`, same `max=1` std rounding on the
+    grenade rim at `(312, 111)`), `Projectiles05` (`5/0 -> 1/0 · 1/0`, 1 px at
+    `(386, 171)`), and `Projectiles06` (`60/0 -> 0/0 · 0/0`).
+11. **Unified `SpawnParticleFromPool`, `HBWave`, and `SurfaceMark` x87 math
+    (`Particles07`, `Projectiles07`, `Projectiles05`, `Projectiles09`):**
+    - Unifying `particles.rs::spawn_one` with `RendOGL` `0x2002d4a0` x87 `f64`
+      radians/trig, `signed_wide` sizes, and direct `/ life_f` cleared
+      **`Particles07` (`SnowN01`) `0/1 → 0/0 · 0/0`**.
+    - Keeping `HBWave`'s `rot_angle` in degrees (`axis_sin_cos` in `f64`),
+      packing `HBWave`/`ShadowMark`/smoke/`PulserRibbon` byte colors with
+      `* (1.0 / 255.0)`, and evaluating `mark_axes_from_rotation` /
+      `SurfaceMark` UVs in `f64` (`0x1000ad30`) cleared **`Projectiles07`
+      (`BlasterExplode`) `0/1 → 0/0 · 0/0`**, **`Players20` std
+      `1/0 → 0/0 · 0/0`**, **`Projectiles05` std `2/0 → 1/0`**, and
+      **`Projectiles09` std `3/0 → 2/0`**.
+    - Remaining 1–2 px residuals: `Physics02` (`1/0`, `max=49` at `(48, 357)`,
+      pedestal edge passing `0.00018 px` from pixel center), `Sprays02` (`1/0`,
+      `max=3` at `(48, 357)`), `Projectiles02` std+enh (`1/0`, `max=1` at
+      `(312, 111)` on the grenade metallic rim), `Projectiles05` std (`1/0`,
+      `max=1` at `(369, 141)`) & enh (`1/0`, `max=1` at `(386, 171)`), and
+      `Projectiles09` std (`2/0`, `max=1` at `(242, 158)` and `(430, 178)`).
 
 Prior milestone baseline notes (before `82931853` row reorganization):
 **254 of 254 previously verified standard bays matched across both saved
@@ -732,7 +753,7 @@ beam endpoint, so its center should stay clear of neighboring droplets.
 - [x] Particles04 `RainN01` — 0/0 · 0/0 · 0
 - [x] Particles05 `SmokeN01` — 0/0 · 0/0 · 0
 - [x] Particles06 `BubbleN01` — 0/0 · 0/0 · 0
-- [ ] Particles07 `SnowN01` — 0/1 · 0/1 · 1
+- [x] Particles07 `SnowN01` — 0/0 · 0/0 · 0
 - [x] Particles08 `SnowN02` — 0/0 · 0/0 · 0
 
 Explicit billboard triangles and higher precision for initial offsets and
@@ -1030,11 +1051,11 @@ HBExp1 at Y=244, despite the server collision at Y=251.9875.
 - [ ] Projectiles02 `GrenadeFly` — 1/0 · 1/0 · 1
 - [x] Projectiles03 `BlasterFly` — 0/0 · 0/0 · 0
 - [x] Projectiles04 `SonicFly` — 0/0 · 0/0 · 0
-- [ ] Projectiles05 `RocketExplode` — 2/0 · 2/0 · 2
+- [ ] Projectiles05 `RocketExplode` — 1/0 · 1/0 · 1
 - [x] Projectiles06 `GrenadeExplode` — 0/0 · 0/0 · 0
-- [ ] Projectiles07 `BlasterExplode` — 0/1 · 0/1 · 1
+- [x] Projectiles07 `BlasterExplode` — 0/0 · 0/0 · 0
 - [x] Projectiles08 `SonicExplode` — 0/0 · 0/0 · 0
-- [ ] Projectiles09 `PulserRibbon` — 3/0 · 3/0 · 3
+- [ ] Projectiles09 `PulserRibbon` — 2/0 · 2/0 · 2
 - [x] Projectiles10 `SonicProjectile` — 0/0 · 0/0 · 0
 
 `target/p115-110` and `target/p115-112` matched Projectiles09 with and
@@ -1099,7 +1120,7 @@ masking leaves 1365 differing pixels on frame 20 and none on frame 23.
 - [x] Players17 `BasterShotgun` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players18 `BasterGrenade` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players19 `BasterRifle` (fire, animated) — 0/0 · 0/0 · 0
-- [ ] Players20 `BasterRocket` (fire, animated) — 1/0 · 1/0 · 0
+- [x] Players20 `BasterRocket` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players21 `BasterHyperBlaster` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players22 `BasterElektra` (fire, animated) — 0/0 · 0/0 · 0
 - [x] Players23 `BasterSuperSonic` (fire, animated) — 0/0 · 0/0 · 0
@@ -1235,8 +1256,8 @@ all six players, and all 30 GL parity shots.
 - [x] Items09 `item_protector` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Items10 `item_boomerang` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Mirrors09 `MirrorN01` — 0/0 · 0/0 · 0 (enhanced)
-- [ ] Mirrors10 `MirrorN02` — 1/0 · 1/0 · 1 (enhanced)
-- [ ] Mirrors11 `MirrorN03` — 1/0 · 1/0 · 1 (enhanced)
+- [x] Mirrors10 `MirrorN02` — 0/0 · 0/0 · 0 (enhanced)
+- [x] Mirrors11 `MirrorN03` — 0/0 · 0/0 · 0 (enhanced)
 - [x] Projectiles01 `RocketFly` — 0/0 · 0/0 · 0 (enhanced)
 - [ ] Projectiles02 `GrenadeFly` — 1/0 · 1/0 · 1 (enhanced)
 - [ ] Projectiles05 `RocketExplode` — 1/0 · 1/0 · 1 (enhanced)

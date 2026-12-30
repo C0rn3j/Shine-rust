@@ -1,7 +1,7 @@
 //! Teleporter spray and scripted multi-stage particle spray simulation.
 
 mod config;
-mod teleporter;
+pub(in crate::frontend::map_view) mod teleporter;
 #[cfg(test)]
 mod tests;
 
@@ -227,22 +227,20 @@ impl ParticleSprayInstance {
             }
         };
         let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
-        let direction = if self.client_effect.as_deref().is_some_and(|name| name.starts_with(b"partExplGren") || name == b"SonicCloud") {
-            // 0x2002d651 stores each randomized angle as float; 0x20002850
-            // rounds the direction after multiplying the trig terms.
+        let direction = {
+            // RendOGL 0x2002d651 stores each randomized angle as float;
+            // 0x20002850 keeps radians/trig in x87 f64 and rounds the direction.
             let mut angle = |base: f32, variation: f32| {
-                let degrees = (f64::from(base) + signed_wide(rng) * f64::from(variation)) as f32;
+                let degrees = if beam {
+                    base
+                } else {
+                    (f64::from(base) + signed_wide(rng) * f64::from(variation)) as f32
+                };
                 f64::from(degrees).to_radians()
             };
             let (sy, cy) = angle(base_yaw + self.config.yaw, self.config.var_yaw).sin_cos();
             let (sp, cp) = angle(self.config.pitch, self.config.var_pitch).sin_cos();
             [(cp * cy) as f32, (cp * sy) as f32, sp as f32]
-        } else {
-            let yaw_deg = base_yaw + self.config.yaw + if beam { 0. } else { signed(rng) * self.config.var_yaw };
-            let pitch_deg = -(self.config.pitch + if beam { 0. } else { signed(rng) * self.config.var_pitch });
-            let (sp, cp) = pitch_deg.to_radians().sin_cos();
-            let (sy, cy) = yaw_deg.to_radians().sin_cos();
-            [cp * cy, cp * sy, -sp]
         };
         let axis = variation::<3>(rng);
         // 0x2002d965 keeps speed on the x87 stack for all three products.
@@ -255,7 +253,7 @@ impl ParticleSprayInstance {
         let initial = variation::<4>(rng);
         let target = variation::<4>(rng);
         let life = self.config.life.saturating_add(signed_count(rng, self.config.var_life)).max(1);
-        let inv_life = 1.0 / life as f32;
+        let life_f = life as f32;
         let start_color = std::array::from_fn(|i| {
             (self.config.start_color[i] + initial[i] * self.config.var_start_color[i])
                 .clamp(0.0, 1.0)
@@ -264,17 +262,13 @@ impl ParticleSprayInstance {
             (self.config.end_color[i] + target[i] * self.config.var_end_color[i])
                 .clamp(0.0, 1.0)
         });
-        let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
+        let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) / life_f);
         let mut size = |base: f32, range: f32| {
-            if self.player_spawn || self.client_effect.as_deref() == Some(b"SonicCloud") {
-                (f64::from(base) + signed_wide(rng) * f64::from(range)) as f32
-            } else {
-                (base + signed(rng) * range).max(0.)
-            }
+            (f64::from(base) + signed_wide(rng) * f64::from(range)) as f32
         };
         let start_size = size(self.config.start_size, self.config.var_start_size);
         let end_size = size(self.config.end_size, self.config.var_end_size);
-        let size_delta = (end_size - start_size) * inv_life;
+        let size_delta = (end_size - start_size) / life_f;
         let movement_axis: [f32; 3] = std::array::from_fn(|i| {
             self.config.movement_axis_base[i]
                 + axis[i] * self.config.movement_axis_variation[i]

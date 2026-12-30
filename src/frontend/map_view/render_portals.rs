@@ -63,6 +63,8 @@ pub(super) struct PortalRenderCtx<'a> {
     pub(super) cam_forward: [f32; 3],
     pub(super) pvs_cam_pos: [f32; 3],
     pub(super) time_sec: f32,
+    pub(super) material_time: f32,
+    pub(super) demo_time_active: bool,
     pub(super) lightmaps: bool,
     pub(super) curve_lod_bias: f32,
     pub(super) projectiles: &'a [Projectile],
@@ -78,7 +80,7 @@ impl LoadedMap {
         frustum_planes: Option<&[[f32; 4]; 4]>,
     ) { unsafe {
         let PortalRenderCtx {
-            opts, cam_pos, cam_forward, pvs_cam_pos, time_sec, lightmaps, curve_lod_bias, projectiles, impacts, ..
+            opts, cam_pos, cam_forward, pvs_cam_pos, time_sec, material_time, demo_time_active, lightmaps, curve_lod_bias, projectiles, impacts, ..
         } = *ctx;
         if depth >= 3 || (depth > 0 && !opts.portals_recursive) {
             return;
@@ -973,6 +975,54 @@ impl LoadedMap {
             }
             glDisable(GL_BLEND);
             glDepthMask(1);
+
+            // Render stepped particle sprays inside the portal/mirror view (0x20075380 -> 0x2002dd70).
+            // Mirror views (VIEW_FLAG_MIRROR / dwFlags & 2) negate the billboard up axis.
+            {
+                let child_spray_right = [child_view[0], child_view[4], child_view[8]];
+                let child_spray_up = if flip_front_face {
+                    [-child_view[1], -child_view[5], -child_view[9]]
+                } else {
+                    [child_view[1], child_view[5], child_view[9]]
+                };
+                glDisable(GL_CULL_FACE);
+                self.render_particle_sprays_in_view(
+                    material_time,
+                    demo_time_active,
+                    opts,
+                    Some(child_view),
+                    child_spray_right,
+                    child_spray_up,
+                    i32::MIN,
+                    i32::MAX,
+                    false,
+                    None,
+                    |lo, hi| {
+                        aabb_behind_clip_plane(child_far, lo, hi)
+                            || mask_planes.as_ref().is_some_and(|planes| {
+                                planes.iter().copied().any(|p| aabb_behind_clip_plane(p, lo, hi))
+                            })
+                            || aabb_behind_clip_plane(clip_eq, lo, hi)
+                            || child_frustum_planes
+                                .as_ref()
+                                .is_some_and(|planes| aabb_outside_frustum(planes, lo, hi))
+                            || (!opts.no_vis
+                                && child_pvs_src.is_some()
+                                && !self.point_visible_from_raw_leaf(
+                                    child_pvs_src,
+                                    [
+                                        (lo[0] + hi[0]) * 0.5,
+                                        (lo[1] + hi[1]) * 0.5,
+                                        (lo[2] + hi[2]) * 0.5,
+                                    ],
+                                    opts.portals,
+                                ))
+                    },
+                );
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+            }
 
             if !projectiles.is_empty() || !impacts.is_empty() || (opts.particles && !self.world_effects.borrow().is_empty()) {
                 let child_cam_right = [child_view[0], child_view[4], child_view[8]];

@@ -307,6 +307,16 @@ impl LoadedMap {
             self.render_overlay_surfaces(&frame);
             self.render_debug_wireframe_and_normals(&frame);
 
+            let prev_flare_time = self.last_flare_time.get();
+            let flare_dt = if time_sec > prev_flare_time {
+                (time_sec - prev_flare_time).clamp(0.0, 0.1)
+            } else {
+                0.016
+            };
+            self.last_flare_time.set(time_sec);
+            // Step particle sprays before portal rendering so mirrors see the current frame's particles.
+            self.step_particle_sprays(&frame, flare_dt);
+
             // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
             if opts.portals {
                 let portal_ctx = PortalRenderCtx {
@@ -318,6 +328,8 @@ impl LoadedMap {
                     cam_forward,
                     pvs_cam_pos,
                     time_sec,
+                    material_time,
+                    demo_time_active: weapon.demo_time.is_some(),
                     lightmaps,
                     curve_lod_bias,
                     projectiles,
@@ -358,15 +370,6 @@ impl LoadedMap {
 
             self.render_dynamic_lights(&frame, &dlights);
             self.render_fog_only_volumes(&frame);
-
-            let prev_flare_time = self.last_flare_time.get();
-            let flare_dt = if time_sec > prev_flare_time {
-                (time_sec - prev_flare_time).clamp(0.0, 0.1)
-            } else {
-                0.016
-            };
-            self.last_flare_time.set(time_sec);
-            self.step_particle_sprays(&frame, flare_dt);
 
             let mut view = [0.0f32; 16];
             glGetFloatv(GL_MODELVIEW_MATRIX, view.as_mut_ptr());

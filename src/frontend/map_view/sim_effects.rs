@@ -44,8 +44,16 @@ fn mark_axes_from_rotation(n: [f32; 3], (s, c): (f32, f32)) -> ([f32; 3], [f32; 
     perpendicular[axis] += 1.0;
     let tangent = normalize3_or(perpendicular, [1.0, 0.0, 0.0]);
     let bitangent = cross3(n, tangent);
-    let v = std::array::from_fn(|i| tangent[i] * c + bitangent[i] * s);
-    (cross3(n, v), v)
+    let (sf, cf) = (f64::from(s), f64::from(c));
+    let v: [f32; 3] = std::array::from_fn(|i| {
+        (f64::from(tangent[i]) * cf + f64::from(bitangent[i]) * sf) as f32
+    });
+    let u = [
+        (f64::from(n[1]) * f64::from(v[2]) - f64::from(n[2]) * f64::from(v[1])) as f32,
+        (f64::from(n[2]) * f64::from(v[0]) - f64::from(n[0]) * f64::from(v[2])) as f32,
+        (f64::from(n[0]) * f64::from(v[1]) - f64::from(n[1]) * f64::from(v[0])) as f32,
+    ];
+    (u, v)
 }
 
 fn mark_clip_planes(
@@ -955,55 +963,76 @@ impl LoadedMap {
             let dx = end[0] - pos[0];
             let dy = end[1] - pos[1];
             let dz = end[2] - pos[2];
-            let len = (dx * dx + dy * dy + dz * dz).sqrt();
+            let len = (f64::from(dx) * f64::from(dx) + f64::from(dy) * f64::from(dy) + f64::from(dz) * f64::from(dz)).sqrt();
             if len <= 1e-4 {
                 return;
             }
-            let dir = [dx / len, dy / len, dz / len];
+            let inv_len = 1.0 / len;
+            let dir: [f32; 3] = [
+                (f64::from(dx) * inv_len) as f32,
+                (f64::from(dy) * inv_len) as f32,
+                (f64::from(dz) * inv_len) as f32,
+            ];
             // Matches ClientSpawnRandomCurvedSpriteAndMark (0x10017ef0):
             // P1 = start + dir * (len * 0.5) (_DAT_10156454),
             // P2 = start + dir * (len * 0.25) (_DAT_10156440).
-            let p1 = [pos[0] + dir[0] * (len * 0.5), pos[1] + dir[1] * (len * 0.5), pos[2] + dir[2] * (len * 0.5)];
-            let p2 = [pos[0] + dir[0] * (len * 0.25), pos[1] + dir[1] * (len * 0.25), pos[2] + dir[2] * (len * 0.25)];
+            let half_len = f64::from(len as f32) * 0.5;
+            let quarter_len = f64::from(len as f32) * 0.25;
+            let p1: [f32; 3] = std::array::from_fn(|k| (f64::from(pos[k]) + f64::from(dir[k]) * half_len) as f32);
+            let p2: [f32; 3] = std::array::from_fn(|k| (f64::from(pos[k]) + f64::from(dir[k]) * quarter_len) as f32);
             let mut seed = self.break_seed.get();
             let mut next_rand = || match &mut replay {
                 Some(rng) => rng.next_value(),
                 None => (lcg_next(&mut seed) >> 16) & 0x7fff,
             };
             let pitch_yaw = |v: [f32; 3]| -> (f32, f32) {
-                let horiz = (v[0] * v[0] + v[1] * v[1]).sqrt();
+                let vx = f64::from(v[0]);
+                let vy = f64::from(v[1]);
+                let vz = f64::from(v[2]);
+                let horiz = (vx * vx + vy * vy).sqrt();
                 let pitch = if horiz < 1e-6 {
-                    if v[2] > 0.0 { -90.0 } else { 90.0 }
+                    if vz > 0.0 { -90.0 } else { 90.0 }
                 } else {
-                    (-v[2]).atan2(horiz).to_degrees()
+                    (-vz).atan2(horiz).to_degrees() as f32
                 };
-                let yaw = v[1].atan2(v[0]).to_degrees();
+                let yaw = vy.atan2(vx).to_degrees() as f32;
                 (pitch, yaw)
             };
             let angles_to_up = |pitch_deg: f32, yaw_deg: f32, roll_deg: f32| -> [f32; 3] {
-                let (sp, cp) = pitch_deg.to_radians().sin_cos();
-                let (sy, cy) = yaw_deg.to_radians().sin_cos();
-                let (sr, cr) = roll_deg.to_radians().sin_cos();
+                let (sp, cp) = super::render_surfaces::axis_sin_cos(pitch_deg);
+                let (sy, cy) = super::render_surfaces::axis_sin_cos(yaw_deg);
+                let (sr, cr) = super::render_surfaces::axis_sin_cos(roll_deg);
+                let (sp, cp) = (f64::from(sp), f64::from(cp));
+                let (sy, cy) = (f64::from(sy), f64::from(cy));
+                let (sr, cr) = (f64::from(sr), f64::from(cr));
                 [
-                    cr * sp * cy - sr * (-sy),
-                    cr * sp * sy - sr * cy,
-                    cr * cp,
+                    (cr * sp * cy - sr * (-sy)) as f32,
+                    (cr * sp * sy - sr * cy) as f32,
+                    (cr * cp) as f32,
                 ]
             };
+            let inv_32767 = f64::from(f32::from_bits(0x3800_0100));
+            let speed_scale = f64::from(f32::from_bits(0x3b8c_0118));
             let (base_pitch, base_yaw) = pitch_yaw(dir);
-            let roll1 = ((next_rand() as f32) * 3.051_851e-5 - 0.5) * 2.0 * 360.0;
+            let roll1 = {
+                let t = (f64::from(next_rand()) * inv_32767 - 0.5) as f32;
+                ((f64::from(t) + f64::from(t)) * 360.0) as f32
+            };
             let n1 = angles_to_up(base_pitch, base_yaw, roll1);
-            let roll2 = ((next_rand() as f32) * 3.051_851e-5 - 0.5) * 2.0 * 360.0;
+            let roll2 = {
+                let t = (f64::from(next_rand()) * inv_32767 - 0.5) as f32;
+                ((f64::from(t) + f64::from(t)) * 360.0) as f32
+            };
             let n2 = angles_to_up(base_pitch, base_yaw, roll2);
             let v1 = [
-                ((next_rand() as f32) * 0.004_272_591_3 + 12.0) * n1[0],
-                ((next_rand() as f32) * 0.004_272_591_3 + 12.0) * n1[1],
-                ((next_rand() as f32) * 0.004_272_591_3 + 12.0) * n1[2],
+                ((f64::from(next_rand()) * speed_scale + 12.0) * f64::from(n1[0])) as f32,
+                ((f64::from(next_rand()) * speed_scale + 12.0) * f64::from(n1[1])) as f32,
+                ((f64::from(next_rand()) * speed_scale + 12.0) * f64::from(n1[2])) as f32,
             ];
             let v2 = [
-                (12.0 - (next_rand() as f32) * 0.004_272_591_3) * n2[0],
-                (12.0 - (next_rand() as f32) * 0.004_272_591_3) * n2[1],
-                (12.0 - (next_rand() as f32) * 0.004_272_591_3) * n2[2],
+                ((12.0 - f64::from(next_rand()) * speed_scale) * f64::from(n2[0])) as f32,
+                ((12.0 - f64::from(next_rand()) * speed_scale) * f64::from(n2[1])) as f32,
+                ((12.0 - f64::from(next_rand()) * speed_scale) * f64::from(n2[2])) as f32,
             ];
             self.break_seed.set(seed);
             let mut curved = self.curved_effects.borrow_mut();
@@ -1162,7 +1191,8 @@ impl LoadedMap {
         push_capped(&mut waves, 128, ExpandingSurfaceWave {
             origin,
             normal: n,
-            rot_angle: pool_angle(r0),
+            // Store degrees so render uses axis_sin_cos (f64 radians/trig) per 0x1000ad30.
+            rot_angle: r0 as f32 * f32::from_bits(0x3bb4_0168),
             tex_id,
             start_time: time_sec,
             duration: 0.25,
@@ -1301,9 +1331,17 @@ impl LoadedMap {
                     let verts = poly
                         .into_iter()
                         .map(|p| {
-                            let d = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
-                            let u = dot3(d, right) * inv_2r + 0.5;
-                            let v = dot3(d, up) * inv_2r + 0.5;
+                            let inv_2r_f64 = f64::from(inv_2r);
+                            let u = (((f64::from(p[0]) - f64::from(origin[0])) * f64::from(right[0])
+                                + (f64::from(p[1]) - f64::from(origin[1])) * f64::from(right[1])
+                                + (f64::from(p[2]) - f64::from(origin[2])) * f64::from(right[2]))
+                                * inv_2r_f64
+                                + 0.5) as f32;
+                            let v = (((f64::from(p[0]) - f64::from(origin[0])) * f64::from(up[0])
+                                + (f64::from(p[1]) - f64::from(origin[1])) * f64::from(up[1])
+                                + (f64::from(p[2]) - f64::from(origin[2])) * f64::from(up[2]))
+                                * inv_2r_f64
+                                + 0.5) as f32;
                             // Keep exact clipped world positions so adjacent curved-patch facets
                             // stay watertight; z-fighting is handled by GL_POLYGON_OFFSET_FILL.
                             let mut wp = p;

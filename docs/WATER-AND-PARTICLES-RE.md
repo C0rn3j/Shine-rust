@@ -190,9 +190,14 @@ Static findings from `Bin/RendOGL.dll` (SHA-256
      `UpdateAndCullParticleSpray` (`0x2002caa0`) adds `entity.aOrigin` a second
      time when `(render_reference & 1) != 0`; `water_order.rs` applies
      `origin_scale = 2.0` to match.
-  4. `render.rs` runs `step_particle_sprays` before
-     `render_translucent_surfaces` so `water_order.rs` observes current-frame
-     spray bounds.
+  4. `render.rs` runs `step_particle_sprays` before the portal pass and
+     `render_translucent_surfaces` so both mirror/portal reflections and
+     `water_order.rs` observe current-frame spray bounds.
+- **Resolved — Unified `SpawnParticleFromPool` x87 precision (`Particles07` → `0/0 · 0/0`):**
+  `particles.rs::spawn_one` now uses `f64` radians/trig (`0x20002850`),
+  `signed_wide` for sizes, and direct division by `life as f32` matching
+  `SpawnParticleFromPool` (`0x2002d4a0`) across all emitters (not only
+  `partExplGren*`, `SonicCloud`, and `player_spawn`).
 - `Collide 'World'` (`nCollision_mode == 1` in `UpdateParticleAndHandleCollision`
   `0x2002ccb0`) is not yet implemented in `ParticleSprayInstance`.
 - Multi-layer `liquids_bump.ses` shaders using `TexType = Bump`,

@@ -22,7 +22,7 @@ pub(in crate::frontend::map_view) struct ParticleMovementStage {
 }
 
 /// Whirl builds a basis from the scripted axis, including its length.
-pub(super) fn rotate_vector_around_axis(axis: [f32; 3], vec: [f32; 3], angle_deg: f32) -> [f32; 3] {
+pub(in crate::frontend::map_view) fn rotate_vector_around_axis(axis: [f32; 3], vec: [f32; 3], angle_deg: f32) -> [f32; 3] {
     if axis == [0., 0., 1.] {
         // 20001bf9 uses double constants for radians. The rotation matrix
         // stores f32 coefficients, then 20001cba rounds each dot product once.
